@@ -24,11 +24,11 @@ export function workspaceZip(records: WorkRecord[], when: Date): Uint8Array<Arra
   out.push({ name: 'README.txt', data: enc.encode([
     `Your clients on Arthaganit, as kept on ${day}.`,
     '',
-    'A folder a client: its card (client.json), each project\'s answers with every version of its paper (one JSON a',
+    'A folder a client: its card (client.json), each project\'s answers with every version of its report (one JSON a',
     'project), and each project\'s latest PDF as it was downloaded.',
-    'firm.json: your firm\'s look on every paper. workspace.json: the whole workspace in one file, every record as kept.',
+    'firm.json: your firm\'s look on every document. workspace.json: the whole workspace in one file, every record as kept.',
     '',
-    'Nothing here is sealed: this copy is yours. Keep it where you keep your clients\' papers.',
+    'Nothing here is sealed: this copy is yours. Keep it where you keep your clients\' documents.',
     '',
   ].join('\n')) });
   out.push({ name: 'workspace.json', data: json({ kept: when.toISOString(), records: records.map((r) => (r.kind === 'file' ? { ...r, body: { ...(r as FileRecord).body, pdf: `${(r as FileRecord).body.pdf.length} bytes, in its client's folder` } } : r)) }) });

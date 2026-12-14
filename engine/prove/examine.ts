@@ -201,9 +201,9 @@ export function examine(w: World, o: Depth = {}): Seen {
     if (v) run(T, 'what would mend it, checked', () => {
       reach.push(v.meets ? 'the report: every level met' : 'the report: a level missed');
       for (const id of v.diagnosis.misses) reach.push(`the report misses: ${id}`);
-      for (const l of ['sales', 'loan', 'wc', 'collateral', 'moratorium', 'instalments', 'costs', 'rate'] as const) if (v[l]) reach.push(`the report offers: ${l}`);
+      for (const l of ['sales', 'loan', 'wc', 'own', 'collateral', 'moratorium', 'instalments', 'costs', 'rate'] as const) if (v[l]) reach.push(`the report offers: ${l}`);
       if (v.meets !== (v.diagnosis.misses.length === 0)) hit('disagrees', T, 'what would mend it: "meets" and the list of misses differ');
-      if (!v.meets && !v.sales && !v.loan && !v.wc && !v.collateral && !v.moratorium && !v.instalments) hit('silent', T, 'what would mend it: a level is missed and no change is offered');
+      if (!v.meets && !v.sales && !v.loan && !v.wc && !v.own && !v.collateral && !v.moratorium && !v.instalments) hit('silent', T, 'what would mend it: a level is missed and no change is offered');
       if (v.loan) {
         if (v.loan.largest < 0 || v.loan.more < 0) hit('breaks', T, 'what would mend it: a smaller loan below nil');
         if (v.loan.largest > v.loan.now) hit('disagrees', T, 'what would mend it: the smaller loan is larger than the loan asked');

@@ -20,7 +20,7 @@ export interface Step {
 const ALL: Step[] = [
   { id: 'project', name: 'The project', short: 'Project', q: 'What is the project?', why: 'It decides what the report asks next.' },
   { id: 'kind', name: 'What it does', short: 'Does', q: 'What will the business do?', why: 'It names the costs asked next.' },
-  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Who is the borrower?', why: 'It sets the tax.' },
+  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Who is the borrower?', why: 'We need this to work out the tax.' },
   { id: 'scheme', name: 'A scheme', short: 'Scheme', q: 'Is it under a government scheme?', why: 'A scheme changes your own share and what backs the loan.' },
   { id: 'pmegp', name: 'For PMEGP', short: 'PMEGP', q: 'For PMEGP, a little about you.', why: 'The scheme’s share and your own depend on these.' },
   { id: 'cost', name: 'The cost', short: 'Cost', q: 'What will it cost to set up?', why: 'From the quotes you have. Leave a head empty if there is none; the working-capital margin is added for you.' },
@@ -54,7 +54,7 @@ export function stepOfBox(id: string, s?: Pick<ReportState, 'scheme'>): StepId {
   if (id === 'fld-pending') return 'check';
   if (/^fld-feeRate/.test(id)) return s?.scheme === 'mudra' ? 'loan' : 'security';
   if (/^fld-(security|collateral|concession)/.test(id)) return s?.scheme === 'mudra' ? 'loan' : 'security';
-  if (/^fld-(tl-|years|tarun|subsidy|unsecured|cashAtStart|running)|^rep-running/.test(id)) return 'loan';
+  if (/^fld-(tl-|years|tarun|subsidy|unsecured|cashAtStart|running|losses)|^rep-(running|losses)/.test(id)) return 'loan';
   if (/^fld-(wc|days-)/.test(id)) return 'wc';
   if (/^fld-(variablePct|fixedMonth|fixedGrowth|drawings|head-)|^rep-heads/.test(id)) return 'costs';
   return 'sales';

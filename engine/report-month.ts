@@ -97,7 +97,8 @@ export function firstYearMonthly(x: ReportInput, r: Report): FirstYear | Blocked
     return (today + line) / 12;
   };
   const fixedAgain = (k: number) => (fixedFirst * Math.pow(1 + (x.fixedGrowthPct as number) / 100, k)) / 12;
-  const wcAgain = r.wcLimit > 0.5 ? (r.wcLimit * (x.wcRatePct as number)) / 100 / 12 : 0;
+  // CONV3: the year's own limit, which moves with the gap it funds.
+  const wcAgain = (y: ReportYear) => (r.wcLimit > 0.5 ? (y.wcLoan * (x.wcRatePct as number)) / 100 / 12 : 0);
 
   const months: MonthFigures[] = [];
   let total = 0;
@@ -107,7 +108,7 @@ export function firstYearMonthly(x: ReportInput, r: Report): FirstYear | Blocked
     const fixed = y.fixed / over(y), wcInterest = y.wcInterest / y.months, guaranteeFee = y.guaranteeFee / over(y);
     if (!close(sales, salesAgain(k))) return blocked(`the sales in ${ym}`);
     if (!close(fixed, fixedAgain(k))) return blocked(`the fixed costs in ${ym}`);
-    if (!close(wcInterest, wcAgain)) return blocked(`the interest on the limit in ${ym}`);
+    if (!close(wcInterest, wcAgain(y))) return blocked(`the interest on the limit in ${ym}`);
     const variable = (sales * v) / 100, pbdit = sales - variable - fixed;
     const t = at(tl.byMonth, ym), run = runs.map((m) => at(m, ym));
     const runningInterest = run.reduce((s, q) => s + q.interest, 0), runningPrincipal = run.reduce((s, q) => s + q.principal, 0);

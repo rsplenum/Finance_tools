@@ -24,6 +24,63 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-51.A1 | The DSCR answer at 1440 px: the "Every year" figures overlap | Open: UXR1 (`docs/rows/UXR1.md` A1) | show-dont-tell, walk-and-space |
+| UX-51.A2 | The same squeeze wraps "The lender's tests" one word per line; step names split | Open: UXR1 (`docs/rows/UXR1.md` A2) | show-dont-tell, walk-and-space |
+| UX-51.A3 | The project report's write-up numbered 1, 2, 3, 4, 8, 10 | Open: UXR1 (`docs/rows/UXR1.md` A3) | show-dont-tell, walk-and-space |
+| UX-51.A4 | The estimate's rail says "KEY RATIOS" over rupee cost heads | Open: UXR1 (`docs/rows/UXR1.md` A4) | show-dont-tell, walk-and-space |
+| UX-51.A5 | "Prepared 2026-12-13" beside 13-12-2026 elsewhere | Open: UXR1 (`docs/rows/UXR1.md` A5) | show-dont-tell, walk-and-space |
+| UX-51.A6 | "Instalments and interest it can pay" shown in red though it is good news | Open: UXR1 (`docs/rows/UXR1.md` A6) | show-dont-tell, walk-and-space |
+| UX-51.B7 | The first screen shows the step list twice, one an empty dashed copy in the rail | Open: UXR1 (`docs/rows/UXR1.md` B7) | walk-and-space, smooth-flow |
+| UX-51.B8 | The DSCR statement in the rail and in the preview; "The questions this statement answers" twice | Open: UXR1 (`docs/rows/UXR1.md` B8) | walk-and-space, smooth-flow |
+| UX-51.B9 | Downloads in up to three places on one page | Open: UXR1 (`docs/rows/UXR1.md` B9) | walk-and-space, smooth-flow |
+| UX-51.B10 | "Questions left" twice on one screen (projections, schedule) | Open: UXR1 (`docs/rows/UXR1.md` B10) | walk-and-space, smooth-flow |
+| UX-51.C | "Paper(s)" about 120 times, and other words people do not use (the table in the plan) | Open: UXR2 (`docs/rows/UXR1.md` C) | no-slop, lender-documents |
+| UX-51.C11 | "Your" and "my" switch on the DSCR | Open: UXR2 (`docs/rows/UXR1.md` C11) | no-slop, lender-documents |
+| UX-51.C12 | The DSCR's "Get the report" button | Open: UXR2 (`docs/rows/UXR1.md` C12) | no-slop, lender-documents |
+| UX-51.C13 | Money in three forms on one screen | Open: UXR2 (`docs/rows/UXR1.md` C13) | no-slop, lender-documents |
+| UX-51.D14 | The home has one button but names five jobs | Open: UXR1 (`docs/rows/UXR1.md` D14) | walk-and-space, smooth-flow |
+| UX-51.D15 | The hero sentence is 43 words | Open: UXR1 (`docs/rows/UXR1.md` D15) | walk-and-space, smooth-flow |
+| UX-51.D16 | Home on a phone: the arrow far from the button's words; a phrase broken mid-line | Open: UXR1 (`docs/rows/UXR1.md` D16) | walk-and-space, smooth-flow |
+| UX-51.D17 | Tools hide their H1 | Open: UXR1 (`docs/rows/UXR1.md` D17) | walk-and-space, smooth-flow |
+| UX-51.D18 | The phone's tool menu pill has no ▾ | Open: UXR1 (`docs/rows/UXR1.md` D18) | walk-and-space, smooth-flow |
+| UX-51.D19 | Question patterns differ between tools; Continue left in one, right in another | Open: UXR1 (`docs/rows/UXR1.md` D19) | walk-and-space, smooth-flow |
+| UX-51.D20 | The DSCR's step names change after answers | Open: UXR1 (`docs/rows/UXR1.md` D20) | walk-and-space, smooth-flow |
+| UX-51.D21 | The preview opens on a mostly blank cover | Open: UXR1 (`docs/rows/UXR1.md` D21) | walk-and-space, smooth-flow |
+| UX-51.D22 | Price cards: no "Free now" tag; the bottom edge missing | Open: UXR1 (`docs/rows/UXR1.md` D22) | walk-and-space, smooth-flow |
+| UX-51.D23 | The background dots look like dust (Rahul chose them, D-8: his call) | Open: UXR1 (`docs/rows/UXR1.md` D23) | walk-and-space, smooth-flow |
+| UX-51.E1 | No theme-color meta for light and dark | Open: UXR1 (`docs/rows/UXR1.md` E1) | accessibility |
+| UX-51.E2 | Stray spaces before commas in the hero's accessible name | Open: UXR1 (`docs/rows/UXR1.md` E2) | accessibility |
+
+**UX-50 (13-12-2026), Rahul in chat: "the pricing page appears to be AI slop … critically analyse the pricing, privacy and terms & conditions, about us, contact pages, i think they look like AI slop." Then, on the critique: "dont do CA compare at all, CA are our potential client. fix all you have found to be AI slop. record it and enforce checks for it so that we dont accidently build ai slop again in future. this is very important, top priority." Row SLOP1.** **Again** in kind: UX-42.4 (words added unasked), the say-it-once repeats (EL-7, D-10 point 3), UX-35 (space that looks retrofitted). Why it came back: all five pages were built on one legal-page template (`Policy.astro`) and filled with prose, and no check looked at how a page reads.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-50.1 | One template for five jobs: Prices and Contact under "Arthaganit · Policies", a "Last changed" date on Prices, About and Contact | Done (SLOP1): Prices, About and Contact have their own pages; only the five legal pages keep the kicker and the date; `npm run slop` fails on either off a legal page | no-slop |
+| UX-50.2 | Formula headings ("What one payment opens / What stays free / How you pay", "Who we are / Why it exists", "What we count, never what you type") | Done: the legal pages' headings are short nouns, numbered; `npm run slop` fails on more than two headings starting What/Why/How/Who/Where/When on a page, and on a heading built "X, never Y" | no-slop |
+| UX-50.3 | No hierarchy: every heading about 40 px over 16 px text, one paragraph each | Done: the legal pages' headings 20 px (the block title), numbered, with a contents list | no-slop, walk-and-space |
+| UX-50.4 | Stiff, repeated words: "its answer and its paper" on four bullets, Contact's lead repeated as its first line | Done: said once; `npm run slop` fails on a sentence said twice on a page and on a list of four rows or more all ending alike | no-slop, show-dont-tell |
+| UX-50.5 | The column off-centre at 1440 (text 368 to 880 px, the right half empty) | Done: the legal pages are the text and a contents rail, centred as one; Prices, About and Contact are laid out for their width | walk-and-space |
+| UX-50.6 | Not one picture on five pages | Done: Prices shows each paper's real first page; Privacy opens with what leaves your device, drawn; About draws how a figure is made | show-dont-tell |
+| UX-50.7 | Prices: "free today" buried; the project report's three levels with no word on what differs; no look at what you buy; no button; "Rs." where the tools say ₹ | Done: free today first; each paper a card with its first page, price in ₹, its sample PDF and a Start button; the three levels from `levels.json`; `npm run slop` fails on "Rs." on a page | show-dont-tell |
+| UX-50.8 | No comparison with what a CA charges, anywhere: CAs are potential clients | Done (D-BIZ-56): About's "Most borrowers pay someone to make them, wait days" removed; `npm run slop` fails on a page that runs down CAs or consultants | no-slop |
+| UX-50.9 | About: who runs it said in one line, the method told, not shown, ends on ads | Done: the name stays Arthaganit alone (D-BIZ-55); how a figure is made drawn as four steps; ads one line | show-dont-tell |
+| UX-50.10 | Contact: email a link in a sentence, a 40 px heading over five words, ends on "What we cannot do" | Done: one card, email and call as buttons, the address; what to send for a wrong figure as three items; the complaints part as the law asks | show-dont-tell |
+| UX-50.11 | Privacy: 6,079 px, one paragraph about 280 words, no contents | Done: a contents list, the long paragraph as a list of what the browser keeps; every fact and its test kept; `npm run slop` fails on a paragraph over 120 words | no-slop |
+| UX-50.12 | Record it and enforce checks so AI slop is not built again | Done: skill `no-slop`, `docs/DESIGN.md` "No AI slop", `npm run slop` in CI after the build, D-TECH-144 | no-slop |
+
+
+**UX-49 (13-12-2026), Rahul, a screen recording of SUBS6's preview, the estimate in Professional: new house, Mumbai, G+1, 500 sq ft, 2 BHK, Luxury, "See your estimate". The page said "Working it out" forever, the rooms step was empty and the rail said "Your home, not described yet"; no console error. Row EDGE1.** "we need to build error handling and tolerance for extreme cases that the user may deliberately put in or just inadvertently put in." **Again**: UX-9.7 ("do these journeys a 100 times … see where the UI breaks", FLOW2's journeys) and the report review's point 5 ("We have not tried extreme and edge cases", SIM0; SIM0b open). Why it came back: the journeys look for NaN, script errors and a silent Next, never for a figure that waits forever; the engine's own need was not one of the page's six questions, so the page counted nothing left and said it was working.
+
+| # | Point | Status | Skill |
+|---|---|---|---|
+| UX-49.1 | No dead ends: whenever an engine stops, the reason in plain words where the figure goes, pointing to and opening the answer to change; never a loading text once the working has loaded; steps that wait on the result (the rooms, the rail's title) say why they are empty | Done (EDGE1): one shared part, `worked/Stop.tsx`, on the estimate (verdict, rooms step, rail's title; each need's box opened), the report (its block; the simple mode's reasons kept), the CMA, the eligibility, the DSCR and the projections; the schedule's own line walked | smooth-flow |
+| UX-49.2 | Catch it early: an answer that alone makes the case impossible or absurd (an area too small for its floors, zero or negative, a rate of 300%, a tenure of 0 or 99 years, sales of ₹1, a plot narrower than a stair) said at the field as it is typed, kindly; never clamped or defaulted (rule 14) | Open, EDGE2 | smooth-flow |
+| UX-49.3 | Never crash, never NaN or ₹Infinity: very large, very small, empty, pasted text, commas, lakh and crore words, negatives, decimals in counts each read correctly or say what they need | Part done (EDGE1): every tool's boxes walked with blank, 0, −5, ₹10¹⁵, words, "1.5 crore", 2.5 and pasted commas: no NaN, Infinity or crash left (the report's paper checks threw at ₹10¹⁷, mended: `slack`, report-compose.ts); reading lakh and crore words and decimals in counts is EDGE2 | money-maths-checks |
+| UX-49.4 | Prove it: an extreme-case walk for each tool (DSCR, project report, CMA, estimate, eligibility, projections, schedule), the worst inputs and every combination that trips an engine stop; the page always shows a figure or a reason; in CI, so a swallowed reason fails the build; the estimate case walked at 390 and 1440 px, light and dark, shown to Rahul | Done (EDGE1): `npm run edge` (scripts/edge.mjs) in CI after smoke, 7 tools, about 2,000 worst inputs, and Rahul's estimate case (reason said, its button opens the area; 800 sq ft gives a figure); walked at 390 and 1440 px, light and dark, sent to Rahul | checks |
 
 **UX-47 (12-12-2026), Rahul in chat on PR #519 (REV47, the At a glance sheet after his v2 mockup).**
 
@@ -850,6 +907,15 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Estimate
 
+**UX-48 (13-12-2026), Rahul in chat, seven phone screenshots of /estimate, a commercial building (Delhi NCR, 500 sq m, 2 floors, shops and offices, Professional), row EST10c:** "Something is seriously wrong here."
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-48.1 | "Going through the first time it doesn't ask for basement however when you go back suddenly it shows basement and lifts." | Done: the Professional boxes waited for the finished estimate, which needs the level, asked a step later; their rules now come from the answers so far (`boxRules`, plan-state.ts), so the lifts box shows on the first pass. The same class fixed for the new house's lift, steel and plot boxes | smooth-flow |
+| UX-48.2 | "It should ask for basements like it is asking for number of floors." | Done: "How many basements?" asked on the Building step in both ways, beside the floors, never assumed; blank or out of range is named before the step is left; under the box, what the parking needs ("Its 18 cars need 2 basements, 10 parked in the open"). Commercial asks seven (Rahul raised it). The Pro basements box removed | smooth-flow |
+| UX-48.3 | "Filling 1 in basement cell and filling 2 in basement cell, causes the estimate to double and triple in amount as opposed to basement 0." | Answered, no double count: each basement is a whole floor, half the area above the ground (250 sq m here), dug, walled, waterproofed and sprinkled, about ₹24,900 a sq m against ₹30,600 above. Delhi, 500 sq m, 2 floors: 0, 1, 2 basements = ₹1,53,07,627, ₹2,15,32,187, ₹2,75,27,577 (worked line by line from the engine and its second computation); the screenshot's 1.79 Cr also had ₹8 L of lifts. The digging and sprinkler rates may run high: row EST10d | money-maths-checks |
+| UX-48.4 | "Remove the assumed here or if you want to display it make it a field in professional mode that professionals can fill. Don't clutter my UI with these warnings." **Again** in part: UX-39.2 asked Professional to show each assumption editable; the ones not yet editable were left as a read-only list | Done: the "Assumed here" and "Assumed so far" lists gone from every step; an assumption shows only as a box Professional can fill (the rest are EST10b); the full list stays in the data review | walk-and-space |
+
 **E-3 (01-12-2026), Rahul in chat with a desktop screenshot of the estimate (the Pune flat, Simple, the answer), a recording of reboot.studio and a recording of an estimate walk (Chennai, interiors, 4 BHK, Bespoke). Row EST3 (`docs/rows/EST3.md`).**
 
 | # | Point | Answered | Skill |
@@ -875,6 +941,20 @@ Answered by one working DSCR page on the real engine, the reference for every to
 | 17 | A full-screen plan on a phone: "Yes" | "Full screen" on the plan; Escape returns | flow |
 
 ## Eligibility
+
+**ELIG21 (13-12-2026), ChatGPT's review of its own eligibility cases, batches 1 and 2 (elig-01 to elig-20, run on `/cases/`), pasted by Rahul.** An outside review, judged point by point through `docs/READER.md`'s three gates (settled? does it hold? bug or rule?), never by its summary.
+
+| # | Point | Skill | Answered | Status |
+|---|---|---|---|---|
+| 1 | elig-09, elig-18: a pension loan with no `years` should ask the tenure, not take one | maths | **Settled, dropped**: Rahul's UX-19.1 (06-12-2026), "must suggest maximum if nothing entered": a blank tenure takes the longest, to the exit age. Now on the sheet (the tenure asked, the one used, what sets it) and in the prompt's rules | Done |
+| 2 | elig-12, elig-19: a tenure asked past the exit age is answered; reject or ask again | maths, flow | **Held in part**: the engine already cut it to the exit age (tested, `horizon.sets` 'exit'), and odd answers are said, never refused (PROVE1). What did not hold: the page and paper never said the cut. Now "You asked for 20 years; the loan may run 12 years 6 months: the age the loan must end by, 75." (`working`, page and paper alike) | Done |
+| 3 | elig-03, elig-08: the pension's tax and take-home are hidden | show, maths | **Held for the sheet only**: the page and paper already say both (`pensionKeepWords`, the assumptions); the case sheet ChatGPT reads did not. Now its readings carry the gross pension, the tax a month, its % and whether typed or the slabs, the take-home, each income line as counted or why not, and the stated assumptions. ChatGPT's own elig-05 and elig-08 figures were its errors, by its own account | Done |
+| 4 | ELIG10: a stream counts only when verifiable and continuous; a missing flag never taken as true | maths | **Holds on every loan but the pension loan by design**: D-POL-55's pension is guaranteed, its ticks never asked. Found doing it: a pension ticked `false` still counted, and a second pension was dropped. Now every pension counts, summed; one ticked false is shown and counts nothing | Done |
+| 5 | Zero or negative tenure | maths | **Held, a bug**: a typed 0 or −3 was taken as blank, so the longest. Now asked again (needs "years") | Done |
+| 6 | Zero interest; a one-year tenure | maths | **Holds**: at 0% the loan is the room × the instalments (₹36,000 × 120 = ₹43,20,000); 12 months answers | No change |
+| 7 | Income that counts nothing: `needs` or `refused` | maths | **Held, a bug**: income all ticked out said nothing at all (no wait, no answer, no line). Now "A lender counts none of the income given …", the line naming the unticked | Done |
+| 8 | Several pensions: aggregation | maths | **Held, a bug** (as 4): only the first was read. A rate typed taxes its own pension; those without are taxed together at the slabs, as one person's (D-POL-71) | Done |
+| 9 | Rounding: loan down to ₹1,000, EMI up to the rupee | maths | **Holds** for the loan (said in the prompt now); the EMI is the engine's, worked twice | No change |
 
 **EL-29 (08-12-2026), Rahul in chat with a recording of `/eligibility/` (Simple, step 12 of 12, the answer, scrolled whole) and four design files (Vercel, Linear, Stripe, Apple): "what is the minimum quantity … of 'text + graphics' required to display all this information … absolute minimum, say no to every temptation to go beyond minimum but we can't hold back important information"; "when we can use a pencil … why invent a space suited pen"; "give it one last try and get the proportions, symmetry, balance, composition, relative sizing, use of whitespace, spacing and placing of panels, shadows"; "the adaptability of UI/UX to mobile and desktop, we can't have two, we need one that is at its best whether its desktop or mobile"; "record everything and create checks so that it is not missed".** Then, binding: "i am not asking for replacement of font necessarity, i like our fonts but i dont like our craftmenship … ask followup questions before assuming anything". His answers: take Vercel's "Proportions and sizing, Spacing and whitespace, Panels, edges and shadows"; a mockup in Vercel's colours to compare, in our fonts; "Same blocks, reflowed"; "Eligibility answer first"; "Be ruthless". Answers EL-28 point 13 (the design file). **Again**: say it once (DESIGN.md, eight times before), room on purpose (EL-26), an action is a button (EL-28 point 8).
 

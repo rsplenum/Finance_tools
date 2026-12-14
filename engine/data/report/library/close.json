@@ -19,7 +19,7 @@
     },
     {
       "id": "lede.assume", "v": 2, "rule": "ch.assume",
-      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s|the partners’] own estimate. What the report assumes until [one?the proprietor changes|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued." }
+      "parts": { "text": "Every figure in this report follows from these. Each says its value and what backs it: a document or [one?the proprietor’s|the partners’] own estimate. What the report assumes until [one?the proprietor changes|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued." }
     },
     {
       "id": "table.assumptions", "v": 4, "rule": "ch.assume",
@@ -77,10 +77,12 @@
       }
     },
     {
-      "id": "close", "v": 3, "rule": "ch.close",
+      "id": "close", "v": 4, "rule": "ch.close",
       "parts": {
         "text": [
+          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every full year of sales[has.cases?, and Chapter 9 shows how much room is left if things go worse|]." },
           { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse|]." },
+          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse|]." },
           { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find if things go worse|]." },
           { "text": "[one?The proprietor asks|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much." }
         ]
@@ -92,7 +94,7 @@
     },
     {
       "id": "table.papers", "v": 2, "rule": "ch.close",
-      "parts": { "title": "Papers with this report", "head.what": "Paper", "head.date": "Dated" }
+      "parts": { "title": "Documents with this report", "head.what": "Document", "head.date": "Dated" }
     },
     {
       "id": "is-and-is-not", "v": 2, "rule": "ch.close",
@@ -105,7 +107,7 @@
       "id": "declaration", "v": 2, "rule": "ch.close",
       "parts": {
         "title": "Declaration",
-        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the papers with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
+        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the documents with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
         "place": "Place and date"
       }
     },

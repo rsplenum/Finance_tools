@@ -54,7 +54,8 @@
       "shown": "The concessional regime of section 200 of the Income-tax Act, 2025 (section 115BAA of the 1961 Act)",
       "why": "No regime was given, so the concessional one is taken, the rate a company may choose under section 200. The regular rates are higher, so on them the DSCR would be lower: the borrower's CA confirms the regime",
       "brief": "The concessional regime, section 200",
-      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher."
+      "reason": "The concessional rate is taken until the company's regime is given; the regular rates are higher.",
+      "decided": "D-POL-30 (29-11-2026): the stated assumption on the DSCR; said on the report, the CMA and the projections, each with the regular rate to pick, from DSCR8f (13-12-2026)"
     },
     {
       "id": "margin",
@@ -202,7 +203,7 @@
       "what": "A year's loss",
       "value": "carried",
       "shown": "Set off against later profit before it is taxed, each return filed in time",
-      "why": "A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date. A closely held company's business loss lapses once those who held 51% of its votes in the loss year no longer do (section 119(3); the 1961 Act's section 79): if yours changed hands, leave that loss out. A business taxed on presumptive income (section 58; the 1961 Act's sections 44AD and 44ADA) is not worked here: its depreciation counts as allowed already, so none is left unabsorbed, and whether a business loss carried in is set off against that income is argued both ways",
+      "why": "A business loss is set off against business profit for the eight years after the year it arose; depreciation a loss leaves unabsorbed is carried with no time limit (Income-tax Act, 2025, sections 112 and 33(11); the 1961 Act's sections 72 and 32(2) for the years to 2025-26). A business loss is carried only when its year's return is filed by the due date. A closely held company's business loss lapses once those who held 51% of its votes in the loss year no longer do (section 119(3); the 1961 Act's section 79): if yours changed hands, leave that loss out. A business taxed on presumptive income (section 58; the 1961 Act's sections 44AD and 44ADA) is not worked here: its depreciation counts as allowed already, so none is left unabsorbed, and whether a business loss carried in is set off against that income is argued both ways. The whole profit is taken as the business’s unless you say how much of it is rent or interest: a business loss is set off only against the business’s own profit, and depreciation left unabsorbed against any income (section 112(3); the 1961 Act’s section 72(1))",
       "brief": "Set off later",
       "reason": "The tax law lets a loss lower later years' tax, when each return is filed in time.",
       "decided": "Rahul's word for TAX1, 27-11-2026 (D-POL-28): losses carried forward as the tax law allows, in every tool"
@@ -253,6 +254,19 @@
         "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them: ₹{added} over the years above the Act’s limits, added back for the tax; taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date",
         "brief": "Partners as you gave them",
         "reason": "The partners’ figures are yours; most businesses pay their dues on time, and a due unpaid at the return’s date raises the tax."
+      },
+      "duesGiven": {
+        "shown": "The profit as the books give it, with the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}; a firm’s partners’ interest and pay within the Act’s limits",
+        "brief": "Dues as you gave them",
+        "reason": "The dues are yours; the tax deducts them only in the year they are paid.",
+        "later": "after the years shown",
+        "in": "in {fy}",
+        "decided": "Claude, for LAW1c (13-12-2026): T6 asked as one sum, the year it is for and the year paid, under More options in every tool, on Rahul’s ruling of 13-12-2026 to take the recommended choice"
+      },
+      "bothGiven": {
+        "shown": "The profit as the books give it, with the firm’s partners’ pay and interest as you gave them (₹{added} over the years above the Act’s limits, added back for the tax) and the dues unpaid at the return’s date as you gave them: ₹{dues} for {owed}, deducted for the tax {paid}",
+        "brief": "Partners and dues as you gave them",
+        "reason": "The partners’ figures and the dues are yours; the tax deducts the dues only in the year they are paid."
       }
     },
     {
@@ -373,6 +387,28 @@
       "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
       "reason": "Most loans are repaid every month.",
       "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+    },
+    {
+      "id": "scheduleRounding",
+      "page": "schedule",
+      "what": "Figures",
+      "value": 0,
+      "shown": "As a lender rounds",
+      "brief": "as a lender rounds",
+      "why": "Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so",
+      "reason": "Interest to the rupee, the instalment up to the next rupee, as lenders charge.",
+      "basis": "REPAY1 (D-BIZ-32): the schedule page’s way; a stated assumption since FLOW3 (13-12-2026, D-UX-435)"
+    },
+    {
+      "id": "scheduleInterestWith",
+      "page": "schedule",
+      "what": "Interest paid",
+      "value": 0,
+      "shown": "With each instalment",
+      "brief": "with each instalment",
+      "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
+      "reason": "The interest falls due with each instalment, as most such loans are written.",
+      "basis": "REPAY1 (D-BIZ-32); a stated assumption since FLOW3 (13-12-2026, D-UX-435), asked only when instalments are less often than monthly"
     }
   ]
 }

@@ -66,7 +66,7 @@ describe('point 18: how far the depreciation may fall', () => {
     // 2026-27 to 2028-29 lose ₹7,54,580.22 each, six times 2029-30's rupees: the tile gives the share and the year.
     expect((d.pct / 100) * 6e6).toBeCloseTo(754580.2162, 3);
     const tile = reachItems(breaksView(b, 1.38)).find((x) => x.id === 'depreciation');
-    expect(tile).toMatchObject({ label: 'Depreciation may fall by', value: '12.6%', note: 'of each year’s; 2029-30 reaches 1.38 first' });
+    expect(tile).toMatchObject({ label: 'Depreciation can fall by', value: '12.6%', note: 'of each year’s; 2029-30 reaches 1.38 first' });
     expect(tile?.value).not.toMatch(/₹/);
   });
   it('only when asked, only while the lowest year meets the benchmark, and only with some depreciation', () => {

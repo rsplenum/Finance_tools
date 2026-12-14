@@ -11,6 +11,9 @@
  * Figures: engine/dscr.ts only, via model.ts.
  */
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
+import { duesYears } from '../dues-in';
+import { LossesBoxes } from '../Losses';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import DSCR_FILE from '../../../engine/data/dscr.json';
@@ -19,7 +22,9 @@ import { LENDER, WC_BOOKS_LABELS, type WcBooks } from '../../../engine/lender';
 import { STEPPED } from '../../../engine/loan';
 import { parseMonth } from '../../../engine/parse';
 import { rs } from '../../../engine/util';
-import { BORROWERS, COMPANY_REGULAR, TAX_STATUS, borrowerOf } from '../../../engine/tax';
+import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
+import { CompanyRegime } from '../CompanyRegime';
+import { LoanDraws } from '../LoanDraws';
 import TAX_FILE from '../../../engine/data/tax.json';
 import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
 import { Downloads } from '../Downloads';
@@ -33,7 +38,7 @@ import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf, lossYearsBefore, lossRowsOf, type LossesText, type LossYearText,
+  changeLoan, runOf, tenureText, wcByOf, growthOf,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS, auditedOfWalk} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
@@ -139,24 +144,11 @@ function LoanDrawn({ s, update, bare }: { s: State; update: Update; bare?: boole
   const l = s.loan, hol = numberOf(l.moratoriumMonths) ?? 0, D = W.draws;
   if (hol <= 0) return null;
   const set = (patch: Partial<LoanText>) => update((x) => ({ ...x, loan: changeLoan(x.loan, patch) }));
-  const draws = l.draws ?? [], setDraw = (i: number, k: keyof DrawText) => (v: string) => set({ draws: draws.map((d, j) => (j === i ? { ...d, [k]: v } : d)) });
+  const draws = l.draws ?? [];
   const inner = <>
     <Choice name="fld-loan-purpose" legend={D.purpose} value={l.purpose ?? 'in-use'} columns onChange={(v) => set({ purpose: v === 'in-use' ? undefined : v })}
       options={[{ value: 'in-use', label: D.inUse, hint: D.inUseHint }, { value: 'new-asset', label: D.newAsset, hint: D.newAssetHint }]} />
-    <fieldset id="fld-draws" data-testid="draws" class="mt-4">
-      <legend class="text-sm font-medium text-ink">{D.draws}</legend>
-      <p class={`mt-1 ${HINT}`}>{draws.length ? D.rest : D.once}</p>
-      {draws.map((d, i) => <div key={i} class="mt-3 grid items-end gap-3 sm:grid-cols-2">
-        <TextField id={`fld-draw-month-${i + 1}`} type="month" label={D.month(i + 2)} hint={D.monthHint} value={d.month}
-          onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, '2026-08')} />
-        <TextField id={`fld-draw-pct-${i + 1}`} label={D.pct} unit="%" inputMode="decimal" value={d.pct}
-          onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, numberOf, '40')} />
-      </div>)}
-      <div class="mt-3 flex flex-wrap gap-2">
-        <button type="button" data-testid="add-draw" class={BUTTON} onClick={() => set({ draws: [...draws, { month: '', pct: '' }] })}>{D.add}</button>
-        {draws.length > 0 && <button type="button" data-testid="remove-draw" class={BUTTON} onClick={() => set({ draws: draws.length > 1 ? draws.slice(0, -1) : undefined })}>{D.remove}</button>}
-      </div>
-    </fieldset>
+    <LoanDraws draws={l.draws} onChange={(draws) => set({ draws })} />
   </>;
   if (bare) return inner;
   return <details id="loan-drawn" data-testid="loan-drawn" open={!!l.purpose || draws.length > 0} class="mt-4 rounded-card border border-line p-3">
@@ -165,14 +157,9 @@ function LoanDrawn({ s, update, bare }: { s: State; update: Update; bare?: boole
   </details>;
 }
 
-/** DSCR8c (Q2, C2): a company's regime, the concessional rate of section 200 unless a regular rate is picked. */
-function CompanyRegime({ s, update }: { s: State; update: Update }) {
-  if (borrowerOf(s.borrower)?.id !== 'company') return null;
-  const R = W.regime;
-  return <div class="mt-3"><Choice name="fld-company-regime" legend={R.legend} value={s.companyRegime ?? 'concessional'} columns
-    onChange={(v) => update((x) => ({ ...x, companyRegime: v === 'concessional' ? undefined : v }))}
-    options={[{ value: 'concessional', label: R.concessional, hint: R.concessionalHint }, ...COMPANY_REGULAR.map((b) => ({ value: b.id, label: b.label, hint: b.who }))]} /></div>;
-}
+/** DSCR8c (Q2, C2): a company's regime, the concessional rate of section 200 unless a regular rate is picked (shared part). */
+const Regime = ({ s, update }: { s: State; update: Update }) =>
+  <CompanyRegime id="fld-company-regime" company={borrowerOf(s.borrower)?.id === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />;
 
 /**
  * DSCR7, point 5: a business with audited years is never asked which year its figures start in (Rahul, 25-11-2026,
@@ -238,34 +225,8 @@ function StartQuestion({ s, y, p, update }: { s: State; y: Years; p: Preview; up
  * assumptions' in-place changes (`losses`, `lossesBefore`) use the same ones. A business loss is typed a line a year
  * (TAX1b): each year's lasts its own eight years, so the oldest lapses first. The first line keeps its ids. */
 function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update; first: string; pre?: string }) {
-  const t = s.losses ?? {}, L = W.losses, set = (k: keyof LossesText) => (v: string) => update((x) => ({ ...x, losses: { ...x.losses, [k]: v || undefined } }));
-  const years = lossYearsBefore(first), rows = lossRowsOf(t), more = t.more ?? [];
-  const setRow = (i: number, k: keyof LossYearText) => (v: string) => i === 0 ? set(k)(v)
-    : update((x) => ({ ...x, losses: { ...x.losses, more: (x.losses?.more ?? []).map((r, j) => (j === i - 1 ? { ...r, [k]: v || undefined } : r)) } }));
-  const tail = (i: number) => (i ? `-${i + 1}` : '');
-  return <>
-    <Choice name={`${pre}fld-losses-count`} legend={L.count} value={t.count === 'no' ? 'no' : 'yes'} columns onChange={(v) => set('count')(v === 'no' ? 'no' : '')}
-      options={[{ value: 'yes', label: L.yes, hint: L.yesHint }, { value: 'no', label: L.no, hint: L.noHint }]} />
-    {t.count !== 'no' && !ruledOut(s).has('lossesBefore') && <>
-      <p class={`mt-4 ${HINT}`}>{yearsIn(L.why(first))}</p>
-      <div class="mt-3 grid items-end gap-3 sm:grid-cols-2" data-testid={`${pre}losses-years`}>
-        {rows.map((r, i) => <Fragment key={i}>
-          <Cell id={`${pre}fld-losses-business${tail(i)}`} label={i ? L.businessMore : L.business} value={r.business ?? ''} onCommit={setRow(i, 'business')} kind="amount" />
-          <SelectField id={`${pre}fld-losses-fy${tail(i)}`} label={<span class={`text-xs font-normal ${MUTED}`}>{i ? L.fyMore : L.fy}</span>} value={r.fy ?? ''} placeholder={L.pick}
-            options={years.map((fy) => ({ value: fy, label: fy }))} onChange={setRow(i, 'fy')} invalid={!!r.business?.trim() && !years.includes(r.fy ?? '')} />
-        </Fragment>)}
-      </div>
-      <div class="mt-3 flex flex-wrap gap-2">
-        {rows.length < years.length && <button type="button" data-testid={`${pre}add-loss-year`} class={BUTTON}
-          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: [...(x.losses?.more ?? []), {}] } }))}>{L.add}</button>}
-        {more.length > 0 && <button type="button" data-testid={`${pre}remove-loss-year`} class={BUTTON}
-          onClick={() => update((x) => ({ ...x, losses: { ...x.losses, more: more.slice(0, -1).length ? more.slice(0, -1) : undefined } }))}>{L.remove(rows.length)}</button>}
-      </div>
-      <div class="mt-3 grid gap-3 sm:grid-cols-2">
-        <Cell id={`${pre}fld-losses-depreciation`} label={L.depreciation} value={t.depreciation ?? ''} onCommit={set('depreciation')} kind="amount" />
-      </div>
-    </>}
-  </>;
+  return <LossesBoxes value={s.losses} first={first} pre={pre} rows={!ruledOut(s).has('lossesBefore')}
+    onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />;
 }
 
 /** DRAW2 (D-POL-54): a proprietor's drawings a month, the report's own question; Professional mode and the assumption's
@@ -451,7 +412,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
     {mode === 'borrower' && <p data-testid="tax-by" class="mt-2 text-sm text-ink">{by
       ? `Worked out each year for a ${by.label.toLowerCase()}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
       : 'Say who the borrower is, at the top of this section.'}</p>}
-    {mode === 'borrower' && <CompanyRegime s={s} update={update} />}
+    {mode === 'borrower' && <Regime s={s} update={update} />}
     {mode === 'emi' && <RunningFields s={s} update={update} />}
     {mode === 'from' && <div class="mt-2 grid gap-3 sm:grid-cols-2">
       <div>
@@ -529,6 +490,9 @@ export const needLinks = (s: State, p: Preview): { text: string; full: string; t
     // A firm's partners' figure not understood (T13): to its box under More options.
     const partner = n.startsWith('The interest to partners') ? 'interest' : n.startsWith('The rate of interest to partners') ? 'rate' : n.startsWith('The partners’ pay') ? 'pay' : undefined;
     if (partner) return { text: N.todo.short(n), full: n, to: `fld-dscr-partners-${partner}` };
+    // The dues unpaid at the return's date (T6): to their box.
+    const due = n.startsWith('The dues unpaid') ? 'amount' : n.startsWith('The year the unpaid dues are for') ? 'owed' : n.startsWith('The year the unpaid dues are paid') ? 'paid' : undefined;
+    if (due) return { text: N.todo.short(n), full: n, to: `fld-dscr-dues-${due}` };
     return { text: N.todo.short(n), full: n };
   });
 };
@@ -747,8 +711,11 @@ export function InPlace({ id, s, update, skip }: { id: string; s: State; update:
   if (id === 'pastSplit') return <PastSection s={s} update={update} y={y} />;
   if (id === 'drawings' || id === 'drawingsFlat') return <Drawings s={s} update={update} pre="in-" />;
   if (id === 'losses' || id === 'lossesBefore') return <LossesFields s={s} update={update} first={y.years[0] ?? ''} pre="in-" />;
-  if (id === 'taxedAsBooked' && taxedAsFirm(s, rowsOf(s)))
-    return <PartnersBoxes id="in-fld-dscr-partners" class="" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />;
+  // T6 (LAW1c): the dues unpaid at the return's date, for every borrower; a firm's partners above them (T13).
+  if (id === 'taxedAsBooked') return <div>
+    {taxedAsFirm(s, rowsOf(s)) && <PartnersBoxes id="in-fld-dscr-partners" class="mb-6" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+    <DuesBoxes id="in-fld-dscr-dues" class="" years={duesYears(y.years)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />
+  </div>;
   if (id === 'loanPurpose' || id === 'oneDraw') return <div><LoanDrawn s={s} update={update} bare /></div>;
   if (id === 'loanStart') {
     const f = loanFields(s, update, () => undefined);

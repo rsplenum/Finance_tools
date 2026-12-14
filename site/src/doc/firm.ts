@@ -73,15 +73,15 @@ export function firmProblems(f: Firm): Partial<Record<FirmField, string>> {
   const words = (k: 'name' | 'address', t: string, font: 'R' | 'B', size: number, room: number) => {
     const v = t.trim();
     if (k === 'name' && !v) return void (out.name = 'Type the firm’s name.');
-    if (/architect/i.test(v)) return void (out[k] = 'This site cannot print the word “architect” on a paper (the Architects Act, 1972). Leave it out.');
-    if (idIn(v)) return void (out[k] = 'No PAN, GSTIN, Udyam or Aadhaar number here: the papers never print one.');
+    if (/architect/i.test(v)) return void (out[k] = 'This site cannot print the word “architect” on a document (the Architects Act, 1972). Leave it out.');
+    if (idIn(v)) return void (out[k] = 'No PAN, GSTIN, Udyam or Aadhaar number here: our documents never print one.');
     if (!printable(v)) return void (out[k] = 'Type it in English letters: the PDF prints Latin letters only.');
-    if (textWidth(v, font, size) > room) out[k] = 'Too long for one line at the top of the paper: shorten it.';
+    if (textWidth(v, font, size) > room) out[k] = 'Too long for one line at the top of the page: shorten it.';
   };
   words('name', f.name, 'B', NAME_SIZE, NAME_W);
   words('address', f.address, 'R', ADDRESS_SIZE, ADDRESS_W);
   if (!rgbOf(f.colour)) out.colour = 'Pick a colour.';
-  else if (contrastOnWhite(f.colour) < 4.5) out.colour = 'Too light to read on white paper: pick a darker one.';
+  else if (contrastOnWhite(f.colour) < 4.5) out.colour = 'Too light to read on a white page: pick a darker one.';
   return out;
 }
 /** A firm's look ready for a paper: its name set, and nothing in it refused. */

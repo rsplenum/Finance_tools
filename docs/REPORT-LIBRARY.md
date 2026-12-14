@@ -114,7 +114,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 | `trade` | when `expansion`: A box plant that adds machines usually does so because its buyers want more sizes, more layers or printing it cannot yet give. The buyers are already known; what the new line has to prove is that it can deliver on time at the new volume.<br>else: Corrugated boxes carry almost everything that is sold packed: food, medicines, electrical goods, parts. Every factory that ships goods needs boxes cut to its own sizes, often at short notice, so a plant close to its buyers wins on delivery and on boxes made to order. |
 | `usual` | Units of this kind usually find that the single facer, the machine that makes the fluted sheet, sets the day’s output. Kraft paper is most of the cost and its price moves with waste paper and pulp, so the margin is made or lost in buying paper well and in how quickly a rise is passed on to buyers. |
 | `buyers` | when `expansion`: A plant that already sells usually fills new capacity first from its own buyers’ other sizes, then from the next factories in the same industrial area.<br>else: Box plants usually sell to factories nearby, each ordering its own sizes; a new plant starts with a few buyers it knows and grows by the next factory in the same industrial area. A few buyers often take most of the sales, so losing one shows at once. |
-| `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its paper before it is paid for its boxes, and the working capital carries the gap. |
+| `terms` | Factories usually buy boxes on a month’s credit or more; paper mills and dealers usually give less, so the unit pays for its kraft paper before it is paid for its boxes, and the working capital carries the gap. |
 | `process` | Paper reels in: Kraft paper stored dry, by strength<br>Corrugation: The single facer makes the fluted sheet<br>Pasting: Sheets pasted into board of as many layers as the box needs<br>Cutting and creasing: Board cut to size and creased to the box’s design<br>Printing: The buyer’s name and marks, when asked<br>Slotting and stitching: Flaps slotted; the box stitched or glued<br>Bundling: Counted, bundled and loaded by order |
 
 | Paper | Why | Source |
@@ -241,7 +241,7 @@ Rule `ch.people`.
 
 | Part | Words |
 |---|---|
-| `text` | Registration numbers, PAN and GSTIN are on the papers themselves and are not printed in this report. |
+| `text` | Registration numbers, PAN and GSTIN are on the documents themselves and are not printed in this report. |
 
 #### `what.products` version 1
 
@@ -421,8 +421,8 @@ Rule `pack`; only when `pack`.
 | Part | Words |
 |---|---|
 | `title` | What a [do?service\|unit] of this kind needs before it [do?opens\|sells] |
-| `note` | The usual papers for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
-| `head.what` | Paper |
+| `note` | The usual documents for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
+| `head.what` | Document |
 | `head.why` | Why it is needed |
 
 #### `table.site` version 2
@@ -480,7 +480,7 @@ Rule `ch.assume`.
 
 | Part | Words |
 |---|---|
-| `text` | Every figure in this report follows from these. Each says its value and what backs it: a paper or [one?the proprietor’s\|the partners’] own estimate. What the report assumes until [one?the proprietor changes\|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued. |
+| `text` | Every figure in this report follows from these. Each says its value and what backs it: a document or [one?the proprietor’s\|the partners’] own estimate. What the report assumes until [one?the proprietor changes\|the partners change] it is listed in one place, in full and each with its reason: Annex A, continued. |
 
 #### `table.assumptions` version 4
 
@@ -522,13 +522,13 @@ Rule `ch.assume`.
 | `cases.value` | {case.label}: {case.says} |
 | `cases.backs` | Assumed: sizes chosen for this kind of business, to be set from a dated source |
 
-#### `close` version 3
+#### `close` version 4
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
+| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every full year of sales[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with room in every year[has.cases?, and Chapter 9 shows how much room is left if things go worse\|].<br>when `reading.tight` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the least room in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find if things go worse\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
 
 #### `table.open` version 2
 
@@ -547,8 +547,8 @@ Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `title` | Papers with this report |
-| `head.what` | Paper |
+| `title` | Documents with this report |
+| `head.what` | Document |
 | `head.date` | Dated |
 
 #### `is-and-is-not` version 2
@@ -567,7 +567,7 @@ Rule `ch.close`.
 | Part | Words |
 |---|---|
 | `title` | Declaration |
-| `text` | [one?I declare\|We declare] that the facts in this report are true to the best of [one?my\|our] knowledge, that the papers with it are true copies, and that [one?I\|we] will tell the lender of any change before sanction. |
+| `text` | [one?I declare\|We declare] that the facts in this report are true to the best of [one?my\|our] knowledge, that the documents with it are true copies, and that [one?I\|we] will tell the lender of any change before sanction. |
 | `place` | Place and date |
 
 #### `table.machines` version 2
@@ -628,7 +628,7 @@ Rule `cover`.
 | `date.label` | Date |
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
-| `specimen` | Specimen · a fictional business |
+| `specimen` | Specimen · a sample business |
 | `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit |
 
 #### `contents` version 3
@@ -702,14 +702,14 @@ Rule `summary`.
 | `head.usual` | Benchmark |
 | `note` | Dashes in the drawing: the benchmarks. |
 
-#### `summary.favour` version 2
+#### `summary.favour` version 3
 
 Rule `summary.favour`.
 
 | Part | Words |
 |---|---|
 | `title` | In its favour |
-| `low` | when `lowAbove`: In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}. |
+| `low` | when `lowAbove` and `partLow`: From the first full year of sales, in every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}.<br>when `lowAbove`: In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}. |
 | `severe` | when `severeSafe`: Even if things go much worse, the business does not run out of cash in any year. |
 | `written` | when `written`: {written.lead} put it in writing: {written.names}. |
 | `trade` | [one?The proprietor knows\|The partners know] the trade: {past}. |
@@ -767,7 +767,7 @@ Rule `ch.timeline`.
 
 | Part | Words |
 |---|---|
-| `text` | when `expansion` and `beforeSales` and `idcAdded`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `expansion` and `beforeSales`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project.<br>when `beforeSales` and `idcAdded`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `beforeSales`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}\|the partners] and counted in the cost of the project.<br>else: Sales start in {start}, the month the loan is first drawn: there are no months without earnings. |
+| `text` | when `expansion` and `beforeSales` and `idcLump`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is owed on the loan until the holiday ends, paid then in one sum, and counted in the cost of the project.<br>when `expansion` and `beforeSales` and `idcAdded`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `expansion` and `beforeSales`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project.<br>when `beforeSales` and `idcLump`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is owed on the loan until the holiday ends, paid then in one sum, and counted in the cost of the project.<br>when `beforeSales` and `idcAdded`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `beforeSales`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}\|the partners] and counted in the cost of the project.<br>else: Sales start in {start}, the month the loan is first drawn: there are no months without earnings. |
 
 #### `picture.money-in-out` version 2
 
@@ -782,7 +782,7 @@ Rule `ch.cost`.
 | `head.backs` | What backs it |
 | `building` | when `quote.building`: On the {quote.building}<br>else: [one?The proprietor’s\|The partners’] own figure |
 | `machinery` | when `quote.machinery`: On the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] own figure |
-| `idc` | when `idcAdded`: Before the first sale; added to the loan<br>when `expansion`: Before the new line’s first sale; paid from the business’s own earnings<br>else: Before the first sale; paid by [one?{who}\|the partners] |
+| `idc` | when `idcLump`: Before the first sale; owed on the loan, paid in one sum when the holiday ends<br>when `idcAdded`: Before the first sale; added to the loan<br>when `expansion`: Before the new line’s first sale; paid from the business’s own earnings<br>else: Before the first sale; paid by [one?{who}\|the partners] |
 | `margin` | [one?The proprietor’s\|The owners’] share of the money held in stock and owed by buyers |
 | `promoter` | [one?The proprietor\|The partners] |
 | `promoter.note` | {promoter.pct} of the cost |
@@ -880,26 +880,26 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the business earns just enough; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
 
-#### `picture.cover-by-year` version 3
+#### `picture.cover-by-year` version 4
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `title` | when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
+| `title` | when `reading.comfortable` and `partLow`: The business covers what it owes the bank with room in every full year of sales<br>when `reading.comfortable`: The business covers what it owes the bank with room in every year<br>when `reading.tight` and `partLow`: Enough to pay in every full year of sales; the room is thin in {dscr.low.fy}<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
 | `note` | DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the business earns just enough. |
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Over the loan |
 | `part` | Over the loan without {dscr.part.fy}, the last part year |
 
-#### `reading.dscr` version 4
+#### `reading.dscr` version 5
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
+| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not judged: lenders read the years from the first full year of sales. From then on, in every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan, {dscr.first.fy} included, it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not judged: lenders read the years from the first full year of sales. From then on the business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan, {dscr.first.fy} included, it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.comfortable`: In every year the business earns at least {dscr.low} times what it must pay the bank, above the {level.low} lenders usually look for. Over the whole loan it earns {dscr.avg} times what is due, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, it earns {dscr.avg.part} times; lenders read both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} it earns {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the least room in {dscr.low.fy}: {dscr.low} times what it must pay, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan it earns {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, it earns {dscr.avg.part} times; lenders read both.]<br>else: In {dscr.low.fy} the business does not earn enough to pay the bank: it earns {dscr.low} times what is due. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
 
 #### `table.cash-for-loan` version 2
 
@@ -1005,14 +1005,14 @@ Rule `annex.a`.
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 5
+#### `statement.ratios-worked` version 6
 
 Rule `annex.a.ratios`.
 
 | Part | Words |
 |---|---|
 | `title` | Key ratios, worked out |
-| `lede` | Each ratio is set out as a sum on paper. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
+| `lede` | Each ratio is set out as a sum. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
 | `divided` | ÷ |
 | `usual.least` | Usual for a new loan: at least |
 | `usual.most` | Usual for a new loan: at most |
@@ -1026,15 +1026,16 @@ Rule `annex.a.ratios`.
 | `currentRatio.what` | What the business owns that turns to cash within a year, against what it owes within a year. |
 | `currentRatio.top` | Owns, turning to cash within a year |
 | `currentRatio.bottom` | Owes within a year |
-| `debtEquity` | Term loan ÷ tangible net worth |
+| `debtEquity` | Term debt ÷ tangible net worth |
+| `debtEquity.top` | Owed for longer than a year |
 | `debtEquity.bottom` | Tangible net worth |
-| `debtEquity.what` | What the bank has lent for every rupee the owners have in the business, leaving out what no buyer would pay for. |
+| `debtEquity.what` | What the business owes for longer than a year, for every rupee the owners have in it, leaving out what no buyer would pay for. |
 | `tolTnw` | Total outside liabilities ÷ tangible net worth |
 | `tolTnw.bottom` | Tangible net worth |
 | `tolTnw.what` | All the business owes to others, for every rupee the owners have in it, leaving out what no buyer would pay for. |
 | `tolTnw.top` | Owed to others |
 | `interestCover` | Interest cover |
-| `interestCover.what` | How many times the profit before interest and tax pays the year’s interest. |
+| `interestCover.what` | How many times the profit before interest and tax, after depreciation, pays the year’s interest. |
 | `interestCover.top` | Profit before interest and tax |
 | `interestCover.bottom` | All interest |
 | `netMarginPct` | Net profit margin |
@@ -1066,6 +1067,8 @@ Rule `annex.a.ratios`.
 | `wcLoan` | Working-capital loan |
 | `creditors` | Creditors |
 | `termLoan` | Term loan |
+| `due12` | Term loan due within a year (the next year’s principal on the repayment schedule) |
+| `-due12` | Less the term loan due within a year (the next year’s principal on the repayment schedule) |
 | `netWorth` | Net worth |
 | `-preliminaryLeft` | Less preliminary expenses not yet written off |
 | `unsecured` | Unsecured loans |
@@ -1079,7 +1082,7 @@ Rule `annex.a.ratios`.
 | `available` | Cash available (A) |
 | `service` | Debt service (B) |
 
-Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
+Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors","due12"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan","-due12","unsecured"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan","-due12"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
 
 #### `statement.wc-worth-repay` version 2
 

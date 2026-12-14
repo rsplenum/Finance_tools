@@ -53,8 +53,8 @@ A1 changes D-POL-16 ("profit and tax see it"): write the new line in `docs/DECIS
 |---|---|---|---|
 | Added interest deducted only as repaid (T2, T3) | A1 | Reaches it through `planStatement`; its own D-POL-16 lines in `engine/report.ts` must follow | n/a: the books' interest is typed |
 | Interest before first use to the asset's cost (T4, P4) | Done, DSCR8c (`beforeUse` in `engine/dscr.ts`; `beforeUseCheck` in `engine/dscr-check.ts`): the holiday's interest paid is added back for tax, the added or lump part never released, 15% written-down depreciation on it (half in a first year under 180 days) | **Open**: the report never sets `purpose`, so `planStatement` takes its loan as in use; its own interest before the first sale stays in the preliminary spread (`engine/report.ts` 405, 434, 449), to move into the depreciable heads in its own row | n/a: the books' interest is typed |
-| Draws in stages and the lump at the holiday's end (A8, Q5, Q6) | Done, DSCR8c (`draws`, `lump` in `engine/loan.ts` and `engine/schedule.ts`; closed forms in `engine/schedule-check.ts` and `engine/dscr-check.ts`) | **Open**: the report asks one drawing; its loan reaches the engine through `planStatement`, so only its page needs the questions | n/a: no schedule. Eligibility's construction interest is its own `paid` or `added` (`engine/eligibility*`): the lump **open** there, a later row |
-| A company's regular rates (Q2, C2) | Done, DSCR8c (`companyRegular` in `tax.json`, `taxByOf` in `site/src/dscr/model.ts`) | **Open**: its picker lists `BORROWERS` only; the engine taxes a regular rate when given (`borrowerOf`) | **Open**, with the projections: the same picker; the engine is ready |
+| Draws in stages and the lump at the holiday's end (A8, Q5, Q6) | Done, DSCR8c (`draws`, `lump` in `engine/loan.ts` and `engine/schedule.ts`; closed forms in `engine/schedule-check.ts` and `engine/dscr-check.ts`) | Done, DSCR8f: later draws under Professional (`LoanDraws`, shared with the DSCR) and the third holiday choice; a sum paid before the first sale is paid from the cost, the paid schedule's from the sale; after it, the loan carries what is owed at the sale and the business pays the sum, the tax deducting only the part after the sale (`engine/report.ts`; `tests/dscr8f.test.ts` by hand) | n/a: no schedule. Eligibility's construction interest is its own `paid` or `added` (`engine/eligibility*`): the lump **open** there, a later row |
+| A company's regular rates (Q2, C2) | Done, DSCR8c (`companyRegular` in `tax.json`, `taxByOf` in `site/src/dscr/model.ts`) | Done, DSCR8f: the regime under Professional's who step (`CompanyRegime`, shared), `companyTax` said until a regular rate is picked (`taxByWho`, `engine/tax.ts`) | Done, DSCR8f, with the projections: the same picker; `COMPANY_TAX` beside the tax rule through `withTaxedAsBooked` |
 | Rate stress and break points (rule 9) | Done, A3, A4 (8a2) | Done: rate +1 and +2 (`report.json`), its rooms, and `lenderReadings` for the headroom, PBDIT fall and rate rise; the tax-rate break n/a, as the report taxes by slabs (`taxBy`) | Open: no stresses; the rate n/a while interest is typed (no schedule); the shortfall in rupees exists (`cma-plan.ts`) |
 | The average without the part years (D-POL-25) | Done, A5 (8a2); since Q4 (D-POL-30) only the last part year's is tested and shown, the first's kept in the working | Done through `planStatement`, never shown | n/a: the service is typed, no schedule to find a first part year |
 | The average over the new loan's tenure (A10, D-POL-30) | Done, DSCR8b (`tenure` in `plan`, worked again in `planCheck`) | Done through `planStatement` | n/a: each year's service is typed, no new loan's schedule to bound the years |
@@ -216,12 +216,17 @@ Over L as one. Three rows, in order, each M, high, its own branch:
 - **Set aside, one line:** the borrower's constitution on page 1. Page 1 is full; page 1's facts already say "The borrower: <its kind>" when one is entered, and chapter 3 says it either way.
 - D-12 points ticked: 15, 16, 18, 22, 23, 40, 44. D-12 is closed; only D-11 point 4 (AUDIT1's) is open in `docs/DSCR-TODO.md`.
 
-## DSCR8f: left for the next session
+## DSCR8f: done 13-12-2026
 
-Each is open in the carry-across table above or the `loan-cash-model` table; none blocks a DSCR paper a lender relies on.
+- **The project report:** draws in stages and the holiday's interest paid in one sum at its end (A8), on the page under Professional, in the engine and on the paper ("owed on the loan until the holiday ends, paid then in one sum"); a company's regular rate in its picker. Interest before first use was already done (SIM1p).
+- **The CMA and the projections:** a company's regular rate in their pickers; the stated concessional rate said beside the tax rule until one is picked.
+- One shared part each: `site/src/CompanyRegime.tsx` (the DSCR, report, CMA, projections) and `site/src/LoanDraws.tsx` (the DSCR, report).
+- A sum paid before the first sale shows on the report's schedule as the interest paid each month: both are paid from the cost before any sale, and every figure from the sale on is the same.
 
-- **The project report:** interest before an asset is first used, to its cost (T4); draws in stages and the lump at the holiday's end (A8); a company's regular rate in its picker; the framework line in its annex (a new unit has no books: say what its projections follow instead).
-- **The CMA:** the stresses and break points (rate n/a while the books' interest is typed; PBDIT, tax and depreciation from `dscrLowest`); a company's regular rate in its picker; X3, one tax function (`engine/cma-ahead.ts`).
+## DSCR8g: left for the next session
+
+- **The CMA:** the stresses and break points (PBDIT fall, tax rate, depreciation, from `dscrLowest` in `engine/cma-plan.ts`, worked again in `engine/cma-check.ts`; the rate stress n/a while the books' interest is typed), on the page and the paper.
+- **The project report:** the framework line in its annex (a new unit has no books: say what its projections follow instead).
 - **The DSCR paper:** a Constitution fact on page 1, if room is made.
 
 ## For Rahul (8e)

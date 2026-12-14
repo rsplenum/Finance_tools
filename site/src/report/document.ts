@@ -7,6 +7,7 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
+import { dmy } from '../dates';
 import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
@@ -123,7 +124,6 @@ export function fileName(s: ReportState, p: ReportPreview, ext: string): string 
   return `Project report${level}${name ? ` - ${name}` : ''}${allNeeds(s, p).length ? ' (provisional)' : ''}.${ext}`;
 }
 
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = onPaper;
 
 /** What a table's figures are in, said above it. */
@@ -244,7 +244,7 @@ function readingBlocks(p: ReportPreview, no?: () => string): Block[] {
   return [
     { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
     ...(r.breaks ? [breakFigures(r.breaks)] : []),
-    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who weighs every borrowing will look at that year.` : ''}` } as Block] : []),
+    ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who counts every borrowing will look at that year.` : ''}` } as Block] : []),
   ];
 }
 
@@ -415,7 +415,7 @@ function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
     rows: rows.map((r) => ({ label: r.label.replace(/ \([\d.]+%\)$/, '').replace(/:.*$/, ''), value: r.n?.[0] ?? 0, text: r.values[0], ...(r === own ? { sets: true } : {}) })) } };
 }
 
-/** D-POL-50, said once on a paper: the limit asked and the largest full year's gap on one scale (drawn in the PDF; the
+/** D-POL-50, said once on a paper: the limit asked and the gap it funds in a full first year on one scale (drawn in the PDF; the
  *  Word and Excel copies keep the sentence, which holds every figure), then the engine's sentence. */
 /** SIM22e: under the working-capital table, beside a limit typed, the limit this site would work out and which of the two
  *  it takes (`besideLine`, the page's words under the limit box). */
@@ -426,7 +426,7 @@ function aboveGapBlocks(p: ReportPreview): Block[] {
   if (!a) return [];
   return [
     ...(a.times !== undefined ? [{ kind: 'limits', drawn: true, limits: { title: 'The working-capital limit against the gap it funds', unit: 'Rupees', setsName: `${a.times.toFixed(2)} times the gap`,
-      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Largest gap, ${a.fy}`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
+      rows: [{ label: 'Limit asked', value: a.limit, text: inr(a.limit), sets: true }, { label: `Gap, a full year at ${a.fy}’s rate`, value: a.gap, text: inr(a.gap) }] } } as Block] : []),
     { kind: 'text', text: a.text },
   ];
 }

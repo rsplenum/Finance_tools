@@ -46,7 +46,7 @@ const byHand = () => {
     for (let m = 0; m < 12; m++) { const i = left * q; interest += i; left -= emi - i; }
     const dep = building * 0.1 + machinery * 0.15;
     building *= 0.9; machinery *= 0.85;
-    const wc = limit * 0.1, pbt = pbdit - dep - interest - wc, tax = pbt * 0.312;
+    const wc = limit * (use / 0.6) * 0.1, pbt = pbdit - dep - interest - wc, tax = pbt * 0.312;
     return { sales, pbdit, dep, interest, wc, pbt, available: pbt - tax + dep + interest, service: 12 * emi, bepPct: ((1200000 * 1.05 ** k + dep + interest + wc) / (sales * 0.32)) * 100 };
   });
 };
@@ -110,7 +110,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(b.fy).toBe('2027-28');
     expect(Math.abs(b.n.headroom - (1060357.64 - 1.25 * 458936.17))).toBeLessThan(0.02);
     expect(Math.abs(b.n.pbdit! - (1060357.64 - 1.25 * 458936.17) / (1 - 0.312))).toBeLessThan(0.02);
-    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,86,687', { by: '₹7,07,395', way: 'fall', pct: '53.0%' }, { beyond: '20.00 points' }]);
+    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,86,687', { by: '₹7,07,395', way: 'fall', pct: '53.0%' }, { beyond: '20.00 percentage points' }]);
     expect(b.tax).toBeUndefined(); // the report taxes by who runs it, never a flat rate (taxBy)
     // "Beyond 20 points" worked a second way (rule 15, review of #327): at 10% + 20 = 30% the EMI by its closed form,
     // L × q ÷ (1 − (1 + q)^−60) with q = 0.30 ÷ 12 = 0.025, is 58,236, so a year's 12 instalments are 6,98,834. A higher
@@ -129,13 +129,13 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(Math.abs(a.n.lowest - 1098113.26 / 496691.79)).toBeLessThan(0.0001);
     const sum = (k: 'available' | 'service') => r.years.reduce((t, y) => t + (y[k] as number) + y.wcInterest, 0);
     expect(a.n.average).toBeCloseTo(sum('available') / sum('service'), 6);
-    expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.76', '2.21', '2027-28']);
+    expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.71', '2.21', '2027-28']);
     const lines = docText(doc).split('\n'), old = docText(pageDoc(s, p, TODAY)!).split('\n');
     for (const t of [lines, old]) {
       expect(t).toContain('Headroom in 2027-28: ₹4,86,687 above the cash 1.25 needs');
-      expect(t).toContain('PBDIT may fall by: ₹7,07,395 53.0%, in 2027-28');
-      expect(t).toContain('The rate may rise: over 20.00 points before a year falls to 1.25');
-      expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.76 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
+      expect(t).toContain('Profit can fall by: ₹7,07,395 53.0%, in 2027-28');
+      expect(t).toContain('Interest rate can rise by: more than 20.00 percentage points before a year falls to 1.25');
+      expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.71 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
     }
     expect(lines.indexOf('How far from the benchmark')).toBeGreaterThan(lines.indexOf('The proposal, as asked'));
     expect(lines.indexOf('How far from the benchmark')).toBeLessThan(lines.lastIndexOf('1. Who will run the business'));
@@ -164,7 +164,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(byHand()[0].available.toFixed(2)).toBe('1060357.64');
     expect(lines.filter((l) => l.startsWith('Cash available (A) | 10,60,357 | '))).toHaveLength(2);
     expect(lines.filter((l) => l.startsWith('Debt service (B) | 4,58,937 | '))).toHaveLength(2);
-    expect(lines).toContain('Profit after tax | 5,21,041 | 8,27,720 | 11,29,303 | 11,36,074 | 11,39,440 | 47,53,578');
+    // From 2028-29 the limit grows with the sales it funds (CONV3): 37,755.62 of its interest × 1/6, then × 2/6, more, so
+    // the profit after tax is 8,27,720 − 6,292.60 × 0.688 = 8,23,391, then 11,29,303, 11,36,074 and 11,39,440 less
+    // 12,585.21 × 0.688 = 8,658.62 each (the cast prints 11,30,782).
+    expect(lines).toContain('Profit after tax | 5,21,041 | 8,23,391 | 11,20,644 | 11,27,415 | 11,30,782 | 47,23,273');
     expect(lines.find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
     expect(lines).toContain('2027-28: 2.31 | Benchmark 1.25');
   });
@@ -181,7 +184,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect([y1.available.toFixed(2), y1.service.toFixed(2), (y1.available / y1.service).toFixed(2)]).toEqual(['1060357.64', '458936.17', '2.31']);
     // The bars in lakh (UX-43.10): 10,60,357 and 4,58,937 are 10.60 and 4.59 lakh, two places where one would print two years alike.
     expect(d.rows[0]).toMatchObject({ label: '2027-28', cashText: '10.60', dueText: '4.59', ratio: '2.31' });
-    expect(d.rows.map((r) => r.ratio)).toEqual(['2.31', '2.80', '3.28', '3.13', '2.98']);
+    // From 2028-29 the limit grows with the sales it funds (CONV3), its interest × 70 ÷ 60, then × 80 ÷ 60.
+    expect(d.rows.map((r) => r.ratio)).toEqual(['2.31', '2.79', '3.26', '3.11', '2.96']);
     expect([y1.sales, y1.pbdit]).toEqual([7920000, 1334400]);
     // In lakh, as the largest sales (1,05,60,000) are 105.6 lakh, under ten crore (UX-43.10): 79,20,000 ÷ 1,00,000 = 79.20;
     // 13,34,400 is 13.34 and 5,21,041 is 5.21, two places as one would print two different years alike. The full rupees stay in the Word and Excel copies and in what is read aloud.
@@ -228,20 +232,20 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const chart = part.blocks.find((b) => b.kind === 'chart');
     const rows = chart?.kind === 'chart' ? chart.chart.rows.map((r) => `${r.label}: ${r.texts.join(' | ')}`) : [];
     expect(rows[0]).toBe('2027-28: 2.31 | Benchmark 1.25');
-    // By hand (`byHand`): cash available 10,60,357.64 + 12,83,683.57 + 15,06,318.84 + 14,37,098.25 + 13,66,113.78 =
-    // 66,53,572.08 over 5 × 4,58,936.17 = 22,94,680.83: 2.8996 (2.91 while the holiday's interest was written off as a
-    // preliminary expense and the assets held none of it, D-POL-47).
+    // By hand (`byHand`): cash available 10,60,357.64 + 12,79,354.25 + 14,97,660.22 + 14,28,439.63 + 13,57,455.16 =
+    // 66,23,266.91 over 5 × 4,58,936.17 = 22,94,680.83: 2.8864, the limit growing with the sales it funds (CONV3); 2.8996
+    // with the limit flat, 2.91 while the holiday's interest was written off as a preliminary expense (D-POL-47).
     const years = byHand(), over = years.reduce((t, y) => t + y.available, 0) / years.reduce((t, y) => t + y.service, 0);
-    expect(years.map((y) => y.available.toFixed(2))).toEqual(['1060357.64', '1283683.57', '1506318.84', '1437098.25', '1366113.78']);
-    expect(over.toFixed(4)).toBe('2.8996');
-    expect(rows[rows.length - 1]).toBe('Over the loan: 2.90 | Benchmark 1.50');
+    expect(years.map((y) => y.available.toFixed(2))).toEqual(['1060357.64', '1279354.25', '1497660.22', '1428439.63', '1357455.16']);
+    expect(over.toFixed(4)).toBe('2.8864');
+    expect(rows[rows.length - 1]).toBe('Over the loan: 2.89 | Benchmark 1.50');
   });
 
   it('a borrower’s own report: no heading over an empty list or table; nothing listed as still to be written (REV46)', () => {
     const s0 = reportExample(), s = { ...s0, doc: { ...s0.doc, name: 'Asha Snacks', address: 'Plot 4, Sinnar' } }, doc = reportDoc(s, preview(s), TODAY)!;
     const text = docText(doc);
     expect(text).not.toMatch(/Still to be written/);
-    expect(text).not.toMatch(/^(?:Still to be done|Papers with this report)$/m);
+    expect(text).not.toMatch(/^(?:Still to be done|Documents with this report)$/m);
     for (const part of doc.parts) part.blocks.forEach((b, i) => {
       if (b.kind !== 'heading') return;
       const next = part.blocks[i + 1];

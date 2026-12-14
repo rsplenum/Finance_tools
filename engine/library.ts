@@ -28,9 +28,11 @@ import SMART from './data/library/smart.json';
 import FURNITURE from './data/library/furniture.json';
 import STRUCTURE from './data/library/structure.json';
 import OUTSIDE from './data/library/outside.json';
+import INDUSTRIAL from './data/library/industrial.json';
+import COMMERCIAL from './data/library/commercial.json';
 import NOTES_FILE from './data/library/notes.json';
 
-export type Unit = 'sqft' | 'sqm' | 'rft' | 'm' | 'nos' | 'set' | 'lot' | 'kg' | 'cum' | 'bag' | 'litre';
+export type Unit = 'sqft' | 'sqm' | 'rft' | 'm' | 'nos' | 'set' | 'lot' | 'kg' | 'cum' | 'bag' | 'litre' | 'tr';
 export type Basis = 'installed' | 'supply' | 'product' | 'set';
 export type ItemKind = 'fixed' | 'movable' | 'appliance';
 export type Band = [number, number];
@@ -79,7 +81,7 @@ export interface SpendSave extends Note { section: string; way: 'spend' | 'save'
 interface RawFile { title: string; date: string; families: Omit<Family, 'file'>[]; entries: (Omit<Entry, 'file' | 'fix'> & { fix?: (string | Count)[] })[] }
 
 /** The library's files, in the order of the estimate's sections. */
-export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE] as unknown as RawFile[];
+export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE, INDUSTRIAL, COMMERCIAL] as unknown as RawFile[];
 export const SOURCE: Record<string, Source> = SOURCES.sources;
 export const CLASSES: Record<string, string> = SOURCES.classes;
 export const LIBRARY_DATE = SOURCES.date;
@@ -126,8 +128,8 @@ export const mid = (b: Band) => (b[0] + b[1]) / 2;
 const INR = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 const inr = (x: number) => INR.format(x);
 /** A unit as the working says it: ₹75 a sq ft, ₹500 each. */
-export const PER: Record<Unit, string> = { sqft: 'a sq ft', sqm: 'a sq m', rft: 'a running ft', m: 'a metre', nos: 'each', set: 'a set', lot: 'a lot', kg: 'a kg', cum: 'a cu m', bag: 'a bag', litre: 'a litre' };
-const UNIT_WORD: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'nos', set: 'sets', lot: 'lots', kg: 'kg', cum: 'cu m', bag: 'bags', litre: 'litres' };
+export const PER: Record<Unit, string> = { sqft: 'a sq ft', sqm: 'a sq m', rft: 'a running ft', m: 'a metre', nos: 'each', set: 'a set', lot: 'a lot', kg: 'a kg', cum: 'a cu m', bag: 'a bag', litre: 'a litre', tr: 'a ton of cooling' };
+const UNIT_WORD: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'running ft', m: 'm', nos: 'nos', set: 'sets', lot: 'lots', kg: 'kg', cum: 'cu m', bag: 'bags', litre: 'litres', tr: 'tons of cooling' };
 
 /** An item's rate and how it was worked out. `rate` is in rupees per unit, to the paisa. */
 export interface Price { rate: number; how: string[] }
@@ -174,20 +176,23 @@ function rawPrice(id: string, city: number, end?: 0 | 1, cityId?: string): { rat
     // A city's own charge stands as it is; any other rate is scaled by the city's factor.
     const own = cityId === undefined ? undefined : e.byCity?.[cityId], band = own ?? e.rate;
     if (!band) return null;
-    const m = mid(band), k = own ? 1 : city, scaled = own ? ', the city\'s own charge' : k !== 1 ? `, × ${k.toFixed(3)} for the city` : '';
+    // A range says its middle; a single figure (both ends one) says itself (EST10d).
+    const m = mid(band), said = band[0] === band[1] ? `₹${inr(m)}` : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])}`, k = own ? 1 : city, scaled = own ? ', the city\'s own charge' : k !== 1 ? `, × ${k.toFixed(3)} for the city` : '';
     if (e.basis === 'installed') {
+      // A labour-only line is fixed, not supplied (EST9c): its name or spec says so ("labour only", "Labour", "…, labour").
+      const done = /labour only/i.test(e.name) || /^labour\b/i.test(e.name) || /, labour$/i.test(e.spec) ? 'labour only' : 'supplied and fixed';
       const each = e.pack ? m / (e.pack.qty * per(e.pack.unit, e.unit)) : m;
       base = each * k;
       how.push(e.pack
-        ? `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}, supplied and fixed: ₹${inr(r2(each))} ${PER[e.unit]}${scaled}`
-        : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} ${PER[e.unit]}, supplied and fixed${scaled}`);
+        ? `${said} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}, ${done}: ₹${inr(r2(each))} ${PER[e.unit]}${scaled}`
+        : `${said} ${PER[e.unit]}, ${done}${scaled}`);
     } else {
       const each = e.pack ? m / (e.pack.qty * per(e.pack.unit, e.unit)) : m;
       const w = e.basis === 'supply' ? e.wastage ?? 0 : 0;
       base = each * (1 + w);
       how.push(e.pack
         ? `₹${inr(m)} for ${e.pack.what ?? 'a pack'} covering ${e.pack.qty} ${UNIT_WORD[e.pack.unit]}: ₹${inr(r2(each))} ${PER[e.unit]}`
-        : `₹${inr(m)}, the middle of ₹${inr(band[0])}–${inr(band[1])} ${PER[e.unit]}`);
+        : `${said} ${PER[e.unit]}`);
       if (w) how.push(`${+(w * 100).toFixed(2)}% wastage`);
     }
   }

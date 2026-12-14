@@ -169,6 +169,12 @@
           "kind": "shared",
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -556,6 +562,7 @@
         "Get my report",
         "View sample",
         "Get the report",
+        "Get the statement",
         "\\bstampPaper\\b",
         "\\bstamped\\("
       ],
@@ -645,11 +652,12 @@
           "file": "site/src/report/document.ts",
           "kind": "shared",
           "where": "project report: the paper’s record printed on it (REC1)"
-        },
+        }
+      ],
+      "skip": [
         {
-          "file": "site/src/cma/Front.tsx",
-          "kind": "shared",
-          "where": "CMA Simple: the file named by its date through the part (isoDate from download.ts)"
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
         }
       ]
     },
@@ -1044,6 +1052,11 @@
           "where": "project report: the model"
         },
         {
+          "file": "site/src/board-model.ts",
+          "kind": "copy",
+          "where": "project report: the board, a part first year’s cure (the holiday that moves the first instalment, FIND2)"
+        },
+        {
           "file": "site/src/report/words.ts",
           "kind": "copy",
           "where": "project report: the words"
@@ -1107,6 +1120,11 @@
           "file": "site/src/dscr/Misfits.tsx",
           "kind": "copy",
           "where": "DSCR, both modes: a holiday the tenure no longer holds, flagged with its fix"
+        },
+        {
+          "file": "site/src/LoanDraws.tsx",
+          "kind": "shared",
+          "where": "the DSCR and the project report: later draws inside the holiday (DSCR8f)"
         }
       ],
       "skip": [
@@ -1733,6 +1751,30 @@
           "kind": "copy",
           "where": "project report, Your report: the misfits' heading, as the DSCR's",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/pricing.astro",
+          "kind": "copy",
+          "where": "Prices: the line under the heading and each card's",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/about.astro",
+          "kind": "copy",
+          "where": "About: the heading, its lead and how a figure is made",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/contact.astro",
+          "kind": "copy",
+          "where": "Contact: the heading, its lead and the cards",
+          "at": "<h[23]\\b"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
         }
       ]
     },
@@ -2210,6 +2252,11 @@
           "file": "site/src/worked/ModuleShell.tsx",
           "kind": "shared",
           "where": "every tool’s frame (UX-44.5): the count of questions left through the part (questionsLeft from verdict.ts)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "copy",
+          "where": "repayment schedule: “Still needed for the schedule” over its chips, the count said once, in the rail (UXR1 B10)"
         }
       ]
     },
@@ -2556,6 +2603,12 @@
           "kind": "copy",
           "where": "every tool’s live sheet (UX-44.5): the box opened by a tap on its row takes the focus at once, the tap having asked for it"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -2795,6 +2848,22 @@
           "file": "site/src/worked/InlineEdit.tsx",
           "kind": "shared",
           "where": "every tool’s live sheet (UX-44.5): the box changed in place opens its keypad through the part (keypad from fields.tsx; a ₹ box the full keyboard, RC-1)"
+        },
+        {
+          "file": "site/src/LoanDraws.tsx",
+          "kind": "shared",
+          "where": "the draws: the share of the loan in %, a decimal keypad"
+        },
+        {
+          "file": "site/src/Dues.tsx",
+          "kind": "shared",
+          "where": "dues unpaid at the return's date: TextField"
+        }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
         }
       ]
     },
@@ -2969,6 +3038,16 @@
           "where": "project report: the closed row \"If things go worse\" of Fine-tune it yourself, holding What if (CHECK2)",
           "at": "Tune"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/cases/Cases.tsx",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        },
+        {
+          "file": "site/src/pages/cases.astro",
+          "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        }
       ]
     },
     {
@@ -3063,6 +3142,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "the repayment schedule: what still stands assumed (no holiday, monthly, interest with each instalment, rounding as a lender) on the answer page, each opening its box; the same lines on the rail under their step"
         },
         {
           "file": "site/src/fields.tsx",
@@ -3375,6 +3459,75 @@
       ]
     },
     {
+      "id": "dues-boxes",
+      "name": "The dues unpaid at the return's date",
+      "what": "Under More options in every tool, for every borrower: one sum unpaid when the return is filed, the year it is for and the year paid (or after the years shown), read by one parser into the engine's Dues; added back in the year owed and off in the year paid before the partners' book profit; the add-back line where the profit is worked, and the stated assumption naming the dues (T6, LAW1c).",
+      "raised": [
+        "LAW1 (Rahul, 13-12-2026)"
+      ],
+      "merge": "One part: `DuesBoxes` (site/src/Dues.tsx) over `duesIn` (site/src/dues-in.ts), the words in `SHARED` (site/src/words.ts), the rule `duesAddBack` (engine/tax.ts), the assumption through `taxedAsBooked`.",
+      "signatures": [
+        "<DuesBoxes\\b",
+        "function DuesBoxes\\b",
+        "\\bduesIn\\(",
+        "function duesIn\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/Dues.tsx",
+          "kind": "part",
+          "where": "the three answers as drawn",
+          "at": "DuesBoxes"
+        },
+        {
+          "file": "site/src/dues-in.ts",
+          "kind": "part",
+          "where": "the answers read into Dues, NaN when not understood",
+          "at": "duesIn"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR, Professional, with the partners"
+        },
+        {
+          "file": "site/src/dscr/model.ts",
+          "kind": "shared",
+          "where": "DSCR: the dues, the add-back line and the assumption"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "the report, Professional"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "the report: the dues, the add-back line and the assumption"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA, with who runs the business"
+        },
+        {
+          "file": "site/src/cma/model.ts",
+          "kind": "shared",
+          "where": "CMA: the dues into the years ahead"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "projections, More options"
+        },
+        {
+          "file": "site/src/projections/model.ts",
+          "kind": "shared",
+          "where": "projections: the dues and the assumption"
+        }
+      ]
+    },
+    {
       "id": "fy-label",
       "name": "The financial year's label",
       "scan": "engine",
@@ -3398,6 +3551,10 @@
         {
           "file": "engine/report-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/dscr-check.ts",
+          "why": "the independent second computation of the dues add-back, worked again on purpose (CLAUDE.md 15)"
         }
       ]
     },
@@ -3612,6 +3769,16 @@
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
         },
         {
+          "file": "engine/factory-check.ts",
+          "kind": "shared",
+          "where": "the factory shed's second computation: quantities and amounts to the paisa"
+        },
+        {
+          "file": "engine/commercial-check.ts",
+          "kind": "shared",
+          "where": "the commercial building's second computation: quantities and amounts to the paisa"
+        },
+        {
           "file": "engine/library.ts",
           "kind": "shared",
           "where": "the estimate's rates: amounts to the paisa"
@@ -3692,6 +3859,10 @@
         {
           "file": "engine/architect-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/architect-rules.ts",
+          "why": "a shed's widest width cut down (never rounded) to the centimetre for its message; the page's first script reads this file, which may import only architect.json, units and types (UXR7), so it cannot reach util.ts"
         }
       ]
     },
@@ -3911,7 +4082,7 @@
         "Orchestrator 22’s walk of cb2725c",
         "Orchestrator 24’s review of 48932ab (the MUST: 18 beside lakh stored ₹18)"
       ],
-      "merge": "One part: TypeOrNil in cma/Read.tsx, its note from typedNote in cma/gaps.ts; the report’s gaps card passes no unit, so it shows ₹ and the name but no note.",
+      "merge": "One part: TypeOrNil in cma/Read.tsx, its note from typedNote in cma/gaps.ts. The CMA report’s books no longer ask through it: their eight steps are the book ledger (FLOW3).",
       "signatures": [
         "\\bTypeOrNil\\b"
       ],
@@ -3920,11 +4091,37 @@
           "file": "site/src/cma/Read.tsx",
           "kind": "part",
           "where": "the part, and beside a Simple read"
+        }
+      ]
+    },
+    {
+      "id": "book-ledger",
+      "name": "The books, a step a part",
+      "what": "Last year’s books asked in eight steps (sales, running costs, interest and tax, the owners’ money, borrowings, owed to others, fixed assets, stock and cash): a box per head per year, the years side by side, net profit and what the business owns added up under the steps they close, a box in red when it reads below nil or cannot be read.",
+      "raised": [
+        "Rahul, D-UX-433 (FLOW3): each tool a walk built from its STEP1 demo"
+      ],
+      "merge": "One part from FLOW3: BookLedger in cma/BookLedger.tsx, over BOOK_STEPS in cma/heads.ts; the CMA report and the projections pass their own years, values and totals.",
+      "signatures": [
+        "<BookLedger\\b",
+        "function BookLedger\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/cma/BookLedger.tsx",
+          "kind": "part",
+          "where": "the part: a step’s heads by year, and its totals",
+          "at": "BookLedger"
         },
         {
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
-          "where": "CMA report: the books’ gaps card"
+          "where": "CMA report: the eight book steps"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "Projections: the eight book steps"
         }
       ]
     },
@@ -4028,6 +4225,11 @@
           "file": "site/src/home/objects.ts",
           "kind": "shared",
           "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "shared",
+          "where": "home: the seven jobs beside the headline, each a link with its icon and question (UXR1 D14)"
         }
       ]
     },
@@ -4091,6 +4293,58 @@
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: pinned at desktop, the sheet on a phone"
+        }
+      ]
+    },
+    {
+      "id": "engine-stop",
+      "name": "The engine's stop",
+      "what": "Where an engine stops (a need the page's questions do not cover, or a block), the reason in plain words where the figure goes, 'Not yet.' as the large word, with a button that opens the answer to change; a step that waits on the result says why it is empty (EDGE1, UX-49.1). Never a loading text once the working has loaded.",
+      "raised": [
+        "UX-49",
+        "UX-9.7"
+      ],
+      "merge": "One part (`worked/Stop.tsx`, its words in `worked/stop-words.ts`) on every tool; `npm run edge` (scripts/edge.mjs, in CI) gives every box the worst inputs and fails on a page with neither a figure nor a reason.",
+      "signatures": [
+        "worked/Stop'",
+        "worked/stop-words",
+        "export function StopLine"
+      ],
+      "places": [
+        {
+          "file": "site/src/worked/Stop.tsx",
+          "kind": "part",
+          "where": "the part: `Stop` (where the figure goes) and `StopLine` (a step that waits on the result)"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "kind": "shared",
+          "where": "Estimate: the verdict, the rooms step and the rail's title; each need's box from `askedIn` (PlanEstimate.tsx `ASKED`)"
+        },
+        {
+          "file": "site/src/report/Report.tsx",
+          "kind": "shared",
+          "where": "Project report: the engine's block on the answer; simple mode keeps the engine's reason after the colon (`needsWords`, model.ts)"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "kind": "shared",
+          "where": "CMA: the reading, when every year is in and the engine still needs something (`CMA_FIX`)"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "shared",
+          "where": "Eligibility: no answer with no question open (`ELIG_STUCK`)"
+        },
+        {
+          "file": "site/src/dscr/Worked.tsx",
+          "kind": "shared",
+          "where": "DSCR: a block, or every question answered and no figure (`STOP.stuck`)"
+        },
+        {
+          "file": "site/src/projections/Projections.tsx",
+          "kind": "shared",
+          "where": "Projections: the engine's block, said once"
         }
       ]
     }
@@ -4347,13 +4601,16 @@
         "id": "sample-metals",
         "name": "Sample Metals",
         "where": "tests/fixtures/solve-part-year.json",
-        "about": "The project report's part-year case: Balanced's plan (`engine/solve.ts`).",
+        "about": "The project report's part-year case: Borrow less's plan (`engine/solve.ts`); Balanced moves the loan no more since D-POL-58.",
         "figures": [
           {
             "id": "sample-metals.loan",
-            "name": "the term loan in Balanced",
+            "name": "the term loan in Borrow less",
             "as": "rupees",
-            "value": 7145000
+            "value": 4945000,
+            "was": [
+              4705000
+            ]
           }
         ]
       },
@@ -4367,7 +4624,10 @@
             "id": "home-report.sales",
             "name": "the sales that meet the benchmark",
             "as": "rupees",
-            "value": 8211000
+            "value": 9121000,
+            "was": [
+              8211000
+            ]
           }
         ]
       },
@@ -4407,7 +4667,7 @@
             "id": "home-cma.capital",
             "name": "the capital the promoters bring",
             "as": "rupees",
-            "value": 555000
+            "value": 537709
           }
         ]
       }

@@ -7,7 +7,7 @@
  */
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
-import { PRESETS, amortization, firstUseShare, isFy, loanTimeline, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
+import { PRESETS, amortization, drawNeeds, firstUseShare, isFy, loanTimeline, lowestOf, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
 import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
@@ -15,7 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
-import { borrowerOf, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Partners } from './tax';
+import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr } from './util';
 import RATIOS from './data/ratios.json';
 import { oddLimit, type Odd } from './odd';
@@ -25,7 +25,7 @@ export const HEADS = DATA.heads;
 /** The report's stated assumptions (report.json), with the tax law's set-off of a loss after the tax (TAX1, D-POL-28): the
  * DSCR's own words (defaults.json `losses`), one text for both tools; and the profit the tax sees (T6, T13, LAW1). */
 const LOSSES_ASSUMED = DEFAULTS.assumptions.find((a) => a.id === 'losses')!;
-export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, PROPRIETOR_TAX, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
+export const ASSUMPTIONS = DATA.assumptions.flatMap((a) => (a.id === 'tax' ? [a, PROPRIETOR_TAX, COMPANY_TAX, LOSSES_ASSUMED, TAXED_AS_BOOKED] : [a]));
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const METHOD = DATA.method;
@@ -69,6 +69,10 @@ export interface ReportInput {
   /** T13 (LAW1b), under More options: a firm's partners' pay and interest a year, counted in the fixed costs; the tax adds
    * back what passes the Act's limits for each year (`partnersAddBack`, through the DSCR's plan). Not given: within the limits. */
   partners?: Partners;
+  /** T6 (LAW1c), under More options: taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one
+   * sum (`Dues`, engine/tax.ts): added back for the tax in the year they are for, deducted in the year paid. Not given: paid
+   * on time, a stated assumption (`taxedAsBooked`). */
+  dues?: Dues;
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
@@ -115,6 +119,10 @@ export interface ReportInput {
    * first month of sales in a new unit and all year in an expansion; out of the cash and the capital account after tax,
    * never a cost, and taken off the cash available in the DSCR. Ignored for any other borrower. */
   drawingsMonth?: number;
+  /** TAX1 (D-POL-28): an expansion's losses carried in from before its first year (its last return's), each business loss by
+   * the year it arose and the unabsorbed depreciation, set off by the DSCR's plan as it sets off the years' own. Absent, none
+   * is taken: a stated assumption (defaults.json `lossesBefore`). A new unit has none, so it is ignored there. */
+  lossesBefore?: LossesBefore;
 }
 
 export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
@@ -144,10 +152,12 @@ export interface ReportYear {
   /** The guarantee fee in the year, a finance cost (0 without a guarantee). `interestAdded`, the part of `tlInterest` added
    * to the loan and not paid, not deducted for tax in its year; `released`, added interest the year's instalments repay,
    * deducted then; `partnersAdded`, a firm's partners' pay and interest above the year's limits (T13, LAW1b); `taxProfit`,
-   * the profit the tax sees before losses: pbt + interestAdded − released + partnersAdded (D-POL-29). */
-  guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; taxProfit: number; tax: number; pat: number;
+   * the profit the tax sees before losses: pbt + interestAdded − released + duesAdded + partnersAdded (D-POL-29). */
+  guaranteeFee: number; pbt: number; interestAdded: number; released: number; partnersAdded: number; /** T6 (LAW1c): unpaid dues back for the tax in their year, off (negative) in the year paid. */ duesAdded: number; taxProfit: number; tax: number; pat: number;
   /** `drawnToDate`, DRAW: the owner's drawings to the year's end, taken off the capital account (0 but for a proprietor). */
-  capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number; wcLoan: number; creditors: number; liabilities: number;
+  capital: number; subsidy: number; retained: number; drawnToDate: number; netWorth: number; unsecured: number; termLoan: number;
+  /** CONV2 (D-POL-74): the part of `termLoan` repaid in the next twelve months, a current liability in the ratios. */
+  due12: number; wcLoan: number; creditors: number; liabilities: number;
   grossBlock: number; accumulated: number; netBlock: number; preliminaryLeft: number; stock: number; debtors: number; cash: number; assets: number;
   flow: Flow;
   /** `principal`, the new loan's, repaid in the cash flow; `principalRunning`, the loans already running's, in the debt
@@ -213,6 +223,9 @@ export interface Report {
   subsidyTax?: { off: number; over: number; by: 'project' | 'assets' };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
+  /** `lowest`: the lowest year's DSCR among the years that set a suggestion (D-POL-58): a new unit's part first year of
+   * sales is shown in `years` and counted in the average (D-POL-30), never the lowest year judged, unless no other year
+   * counts. The plan's own lowest over every counted year stays in `plan.statement.minimum`. */
   wcLimit: number; years: ReportYear[]; average?: number; lowest?: { dscr: number; fy: string }; plan: Plan;
   /** The average without the last year counted, when it is a part year (D-POL-25, engine/data/dscr.json `lastPartYear`): a
    * benchmark for the average is met only when this meets it too (engine/ratios.ts `testedAverage`). Worked twice with the plan. */
@@ -286,39 +299,39 @@ export function workedLimit(x: ReportInput): { need: number; turnover: number; l
   return money(limit, again) ? { need, turnover, limit } : undefined;
 }
 
-/** A working-capital limit far above the gap it funds (D-POL-50): flagged, never cut. `gap` is the largest of any full
- * year's (stock and debtors less creditors), `fy` its year; `times` the limit over it (none when no full year holds a
- * gap); `unused` the limit less that gap; `interest` what the unused part costs in a full year at the limit's rate, the
- * least of any full year, as the limit and its rate stay and no full year's gap is larger. `text` says it once, for the
- * paper and the examiner alike. */
+/** A working-capital limit far above the gap it funds (D-POL-50): flagged, never cut. `gap` is the first year's stock and
+ * debtors less creditors at its full rate, the gap the limit asked is set against (CONV3: each year's limit moves with its
+ * gap from there, never below the limit asked), `fy` that year; `times` the limit asked over it (none when it holds no
+ * gap); `unused` the limit less that gap, the least part beyond the gap in any year, as the limit moves with the gap and
+ * never falls below the limit asked; `interest` what that part costs in a full year at the limit's rate, the least of any
+ * full year. `text` says it once, for the paper and the examiner alike. */
 export interface AboveGap { limit: number; gap: number; fy: string; times?: number; unused: number; interest: number; ratePct: number; level: number; text: string }
 
-/** D-POL-50: the limit asked against the largest full year's gap, above `report.json` `workingCapital.aboveGap.times`.
- * Each figure worked twice: the gap from the year's stock, debtors and creditors and again from the days typed on that
- * year's own bases; the interest on the unused part at the rate typed and again as that share of the year's interest on
- * the whole limit. None when under the level, with no full year, or when the two disagree. */
+/** D-POL-50: the limit asked against the first year's gap at its full rate, above `report.json`
+ * `workingCapital.aboveGap.times`. Each figure worked twice: the gap from the year's stock, debtors and creditors and again
+ * from the days typed on that year's own bases; the interest on the unused part at the rate typed and again as that share
+ * of the first year's interest on the whole limit, made a full year's. None when under the level, or when the two disagree. */
 export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
-  const full = r.years.filter((y) => y.months === 12), d = x.days, ratePct = x.wcRatePct, level = DATA.workingCapital.aboveGap.times;
-  if (!(r.wcLimit > 0.5) || !full.length || !isNum(ratePct) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors)) return undefined;
-  const top = full.reduce((m, y) => (y.gap > m.gap + 0.005 ? y : m));
+  const top = r.years[0], d = x.days, ratePct = x.wcRatePct, level = DATA.workingCapital.aboveGap.times;
+  if (!(r.wcLimit > 0.5) || !top || !(top.months > 0) || !isNum(ratePct) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors)) return undefined;
   const again = (top.books.stockBase * d.stock + top.books.debtorBase * d.debtors - top.books.creditorBase * d.creditors) / 365;
   if (!money(top.gap, top.stock + top.debtors - top.creditors) || !money(top.gap, again)) return undefined;
   const limit = r.wcLimit, held = Math.max(0, top.gap);
   if (limit <= level * held + 0.005) return undefined;
-  const unused = limit - held, interest = (unused * ratePct) / 100, interestAgain = top.wcInterest * (1 - held / limit);
+  const unused = limit - held, interest = (unused * ratePct) / 100, interestAgain = ((top.wcInterest * 12) / top.months) * (1 - held / limit);
   if (!money(interest, interestAgain)) return undefined;
   const times = held > 0.005 ? limit / held : undefined, dp = times !== undefined && times.toFixed(2) === level.toFixed(2) ? 4 : 2;
   const rate = `${+ratePct.toFixed(2)}%`;
   const text = times !== undefined
-    ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the largest gap of any full year (${top.fy}, stock and debtors less creditors) = ${times.toFixed(dp)} times. Drawn in full, as this report takes it, the part beyond what the business holds = ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)}; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} a year in interest. The limit asked stands, and no figure here changes.`
-    : `No full year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹${inr(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
+    ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the gap it funds in a full year at ${top.fy}'s rate (stock and debtors less creditors) = ${times.toFixed(dp)} times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)} in every year; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} a year in interest. The limit asked stands, and no figure here changes.`
+    : `No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹${inr(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
   return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
 }
 
 /** What is missing, in the order the page asks it. */
 export function reportNeeds(x: ReportInput): string[] {
   const needs: string[] = [];
-  if (!borrowerOf(x.taxBy)) needs.push('Who the borrower is: it sets the tax');
+  if (!borrowerOf(x.taxBy)) needs.push('Who the borrower is: we need this to work out the tax');
   const heads = HEADS.filter((h) => h.id !== 'preliminary' && h.id !== 'land');
   for (const h of HEADS) if (x.cost[h.id] !== undefined && !(isNum(x.cost[h.id]) && (x.cost[h.id] as number) >= 0)) needs.push(`Cost of the project: ${h.label.toLowerCase()}, a figure of 0 or more`);
   if (!heads.some((h) => (x.cost[h.id] ?? 0) > 0)) needs.push('Cost of the project: at least one fixed asset other than land');
@@ -330,6 +343,9 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(l.moratoriumMonths) && l.moratoriumMonths >= 0)) needs.push('The term loan: the moratorium in months (0 if none)');
   if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
+  // DSCR8f: draws in stages under Professional, as the DSCR takes them (each inside the holiday, the shares under 100%).
+  if (l.draws?.length) needs.push(...drawNeeds(l).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
+  if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest in the holiday, paid, added to the loan or paid in one sum at its end');
   needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the holiday`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
@@ -366,7 +382,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
     const total = l.amount + x.wcLimit, most = MUDRA.mostInAll, tarun = (MUDRA.levels.find((v) => v.id === 'tarun') as MudraLevel).upTo;
     if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the most Mudra lends in all, = ₹${inr(total - most)} over. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
-    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans ₹${inr(total)} > ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
+    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans come to ₹${inr(total)}, more than ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
   }
   if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
   const g = x.guarantee;
@@ -374,7 +390,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
-    needs.push(`CGTMSE: the loans ₹${inr(l.amount + x.wcLimit)} > ₹${inr(most)}, the most it guarantees in all; untick it`);
+    needs.push(`CGTMSE: the loans come to ₹${inr(l.amount + x.wcLimit)}, more than ₹${inr(most)}, the most it guarantees in all; untick it`);
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
@@ -420,6 +436,15 @@ export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
 export const DRAWINGS_NEED = 'What you take from the business a month to live on (0 if none)';
 
+/** The financial year of the first sales, the report's first year (TAX1: a loss carried in arose before it), once the month
+ * the loan is first drawn and the months to the first sales are typed; undefined before. */
+export function salesFyOf(x: Pick<ReportInput, 'loan' | 'monthsToStart'>): string | undefined {
+  const d = x.loan?.disbursed, m = x.monthsToStart;
+  if (!d || !/^\d{4}-\d{2}$/.test(d) || !isNum(m) || m < 0) return undefined;
+  const at = monthAfter(d, m);
+  return fyOf(at.year, at.month);
+}
+
 export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const needs = reportNeeds(x);
   if (needs.length) return { needs };
@@ -427,7 +452,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   if ('needs' in when) return when;
   // Sales start `monthsToStart` months after the loan is first drawn; the years before that hold no sales and are left out.
   const at = monthAfter(x.loan.disbursed as string, x.monthsToStart as number);
-  const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = fyOf(at.year, at.month);
+  const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = salesFyOf(x) as string;
   const fys = when.years.filter((fy) => fy >= startFy), n = fys.length, first = fys[0];
   if (!n || !isFy(first)) return { needs: ['Months from the loan to the first sales: sales would start after the loan is repaid'] };
   // PROVE1: a holiday that ends a year or more before the first sale leaves an instalment in a year with no sales, which
@@ -472,6 +497,15 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     return { stock: (runVariable * days.stock) / 365, debtors: (run * days.debtors) / 365, creditors: (runVariable * days.creditors) / 365 };
   };
   const l0 = level(0), marginMoney = Math.max(0, l0.stock + l0.debtors - l0.creditors - limit);
+  // CONV3 (loan-cash-model rule 6, D-POL-72, report.json `wcUsed`): the limit worked again each year in step with the gap it funds,
+  // the year's stock and debtors less creditors against the first year's, never below the limit asked; held as asked when
+  // the first year holds no gap. Drawn in full, so the year's rise is borrowed in the cash flow and bears interest.
+  const gap0 = l0.stock + l0.debtors - l0.creditors;
+  const limits = fys.map((_, k) => {
+    if (!(limit > 0) || !(gap0 > 0)) return limit;
+    const l = level(k);
+    return Math.max(limit, (limit * (l.stock + l.debtors - l.creditors)) / gap0);
+  });
   const fixedAssets = HEADS.filter((h) => h.id !== 'preliminary').reduce((t, h) => t + cost[h.id], 0), prelim = cost.preliminary;
 
   // PMEGP: the margin money on the project cost (fixed assets without land, the preliminary expenses and one cycle of working
@@ -488,7 +522,13 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     scheme = { id: 'pmegp', label: PMEGP.label, cost: pc, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMEGP.ownPct[sc.category],
       workingCapitalPct: pc > 0 ? ((marginMoney + limit) / pc) * 100 : 0, workingCapitalMaxPct: PMEGP.workingCapitalMaxPct[sc.activity], ceiling, flags: [] };
   }
-  const loan: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
+  const asked: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
+  // DSCR8f: a holiday's interest paid in one sum at its end (`lump`) is owed month by month and never bears interest. Paid
+  // before the first sale, it is paid from the cost, as interest paid is (the promoters', or an expansion's business's),
+  // and the schedule from the first sale is the paid one's, so the report runs on that; paid after it, the loan carries
+  // what is owed at the first sale, and the business pays it all in the sum.
+  const lump = asked.holidayInterest === 'lump', lumpEnd = lump && (asked.moratoriumMonths ?? 0) > 0 ? ((d) => `${d.year}-${String(d.month).padStart(2, '0')}`)(monthAfter(asked.disbursed as string, (asked.moratoriumMonths as number) - 1)) : undefined;
+  const loan: LoanInput = lumpEnd && lumpEnd < start ? { ...asked, holidayInterest: 'paid' } : asked;
 
   // Interest before the first sales is paid from the cost of the project and goes to the cost of the assets it built
   // (SIM1p, D-POL-47), month by month: the year sales begin bears only the interest from their first month (the owner's
@@ -558,7 +598,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       taxWdv.set(h.id, (taxWdv.get(h.id) as number) - t);
       depreciation += d; taxDepreciation += t;
     }
-    return { fy, ...(expansion ? { today: today[k], line } : {}), sales, variable, fixed, pbdit: sales - variable - fixed, depreciation, taxDepreciation, preliminary: k < years ? prelimAll / years : 0, wcInterest: part((limit * wcRate) / 100, k), guaranteeFee: feeOf(fy) };
+    return { fy, ...(expansion ? { today: today[k], line } : {}), sales, variable, fixed, pbdit: sales - variable - fixed, depreciation, taxDepreciation, preliminary: k < years ? prelimAll / years : 0, wcInterest: part((limits[k] * wcRate) / 100, k), guaranteeFee: feeOf(fy) };
   });
   const apart = rows.some((r) => !money(r.depreciation, r.taxDepreciation));
   // DRAW (D-POL-52, 53): a proprietor's drawings a year, flat as typed: a new unit's from its first month of sales, an
@@ -567,9 +607,12 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const drawn = fys.map((_, k) => (expansion ? drawMonth * 12 : part(drawMonth * 12, k)));
   const proj: ProjectionYear[] = rows.map((r, k) => ({
     fy: r.fy, pbdit: r.pbdit, assetIncome: 0, depreciation: r.depreciation, ...(apart ? { taxDepreciation: r.taxDepreciation } : {}), nonCash: r.preliminary, interestOther: r.wcInterest + r.guaranteeFee,
-    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}),
+    otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy, ...(x.partners ? { partners: x.partners } : {}), ...(x.dues ? { dues: x.dues } : {}),
     ...(drawn[k] > 0 ? { drawings: drawn[k] } : {}),
   }));
+  // TAX1: an expansion's losses carried in ride on the first year, as the DSCR's plan reads them (lossesBeforeOf), which asks
+  // again for a year a business loss arose in (lossesBeforeNeeds).
+  if (expansion && x.lossesBefore) proj[0].lossesBefore = x.lossesBefore;
   if (early > 0) proj[0].interestFromCost = early;
   if (earlyAdded > 0) proj[0].addedFromCost = earlyAdded;
   // An expansion's loans already running go beside the new loan (O3): the DSCR's plan schedules, splits and checks them.
@@ -582,6 +625,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const earlyCheck = monthsCheck(loan as LoanTerms).reduce((t, m) => t + (m.month < start && m.month >= `${first.slice(0, 4)}-04` ? m.interest : 0), 0);
   if (!money(plan.beforeStart.reduce((t, d) => t + d.interest, 0) + earlyCheck, interestBeforeStart)) return blocked('the interest before the first sales');
   const sum = (f: (m: { month: string; added: number }) => boolean) => monthsCheck(loan as LoanTerms).reduce((t, m) => t + (f(m) ? m.added : 0), 0);
+  // The one sum paid before the first sale, again from the closed form (r × each draw × its months owed, never compounded).
   if (!money(sum((m) => m.month < start), interestAdded) || !money(sum((m) => m.month >= start), later)) return blocked('the interest added to the loan');
 
   const projectCost = blockCost + prelimAll + marginMoney;
@@ -603,7 +647,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
     sc.flags.push(PMEGP.notice);
     if (!(x.scheme as PmegpInput).confirmed) sc.flags.push('PMEGP\'s conditions are not yet confirmed: the scheme finances the project only if each holds.');
-    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} > ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
+    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} is more than ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
     if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMEGP's project cost < `)}%, the least the scheme asks.`);
     if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${readApart(sc.workingCapitalPct, sc.workingCapitalMaxPct).join(`% of PMEGP's project cost > `)}%, the most the scheme allows.`);
   }
@@ -613,7 +657,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   let cash = 0, retained = 0, drawnSoFar = 0, accumulated = 0, written = 0, prev = { stock: 0, debtors: 0, creditors: 0 };
   // The term loan's growth in a year by the interest added to it: in the first, all added up to its end.
   const grew = (k: number) => debt.years.reduce((t, d) => t + ((k ? d.fy === fys[k] : d.fy <= first) ? d.added ?? 0 : 0), 0);
-  let byProductOk = true, headsOk = true;
+  let byProductOk = true, headsOk = true, dueOk = true;
   rows.forEach((r, k) => {
     const p = plan.profit[k], d = plan.schedule.find((s) => s.fy === r.fy), st = plan.statement.rows[k], lv = level(k);
     // Each product's units sold in the year (a twelfth of its year at full running, at the year's use, for each month of
@@ -627,11 +671,16 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const heads = { variable: splitOf(x.costHeads?.variable, 'variable', r.variable), fixed: splitOf(x.costHeads?.fixed, 'fixed', r.fixed) };
     const headed = heads.variable.length + heads.fixed.length > 0;
     if ((heads.variable.length && !money(heads.variable.reduce((t, h) => t + h.amount, 0), r.variable)) || (heads.fixed.length && !money(heads.fixed.reduce((t, h) => t + h.amount, 0), r.fixed))) headsOk = false;
-    const principal = d?.principal ?? 0, tlLeft = d?.closing ?? 0;
+    const principal = d?.principal ?? 0, tlLeft = d?.closing ?? 0, wcLoan = limits[k];
+    // CONV2 (D-POL-74): the term loan's instalments due within 12 months of the year's end, a current liability as on the
+    // CMA (cma.ts `totals`): the next year's principal from the plan's schedule, and again from the loan's own months.
+    const next = plan.schedule.find((s) => s.fy > r.fy), due12 = Math.min(tlLeft, next?.principal ?? 0);
+    const due12Months = Math.min(tlLeft, next ? debt.months.reduce((t, m) => t + (m.fy === next.fy ? m.principal : 0), 0) : 0);
+    if (!money(due12, due12Months)) dueOk = false;
     retained += p.pat; drawnSoFar += drawn[k]; accumulated += r.depreciation; written += r.preliminary;
     const flow: Flow = {
       capital: k ? 0 : capital, subsidy: k ? 0 : subsidy, unsecured: k ? 0 : unsecured, termLoan: (k ? 0 : termLoan) + grew(k),
-      pat: p.pat, depreciation: r.depreciation, preliminary: r.preliminary, wcLoan: k ? 0 : limit, creditors: lv.creditors - prev.creditors, sources: 0,
+      pat: p.pat, depreciation: r.depreciation, preliminary: r.preliminary, wcLoan: k ? limits[k] - limits[k - 1] : limits[0], creditors: lv.creditors - prev.creditors, sources: 0,
       fixedAssets: k ? 0 : blockCost, preliminarySpent: k ? 0 : prelimAll, stock: lv.stock - prev.stock, debtors: lv.debtors - prev.debtors, repaid: principal, drawings: drawn[k], uses: 0,
       net: 0, opening: cash, closing: 0,
     };
@@ -642,17 +691,20 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     flow.closing = cash;
     // The capital account: the capital, the subsidy and the profits kept, less what the owner has drawn to date (DRAW).
     const netWorth = capital + subsidy + retained - drawnSoFar, netBlock = blockCost - accumulated, preliminaryLeft = prelimAll - written;
-    const liabilities = netWorth + unsecured + tlLeft + limit + lv.creditors, assets = netBlock + preliminaryLeft + lv.stock + lv.debtors + cash;
+    const liabilities = netWorth + unsecured + tlLeft + wcLoan + lv.creditors, assets = netBlock + preliminaryLeft + lv.stock + lv.debtors + cash;
     const fixedAll = r.fixed + r.depreciation + r.preliminary + p.interestTL + r.wcInterest + r.guaranteeFee, contribution = r.sales - r.variable;
     const interest = p.interestTL + r.wcInterest + r.guaranteeFee, currentAssets = lv.stock + lv.debtors;
-    const security = netBlock + currentAssets, secured = tlLeft + limit;
+    const security = netBlock + currentAssets, secured = tlLeft + wcLoan;
     // The year as a lender reads it (RATIOS): every ratio is worked once, in engine/ratio-set.ts, from these. Stock,
     // debtors and creditors are measured against a full year at the year's rate, as they were set (`level`).
     const runVariable = (runS[k] * v) / 100;
     const books: Books = {
       fy: r.fy, months: months[k], sales: r.sales, grossProfit: contribution, ebitda: r.pbdit, coverProfit: p.pbt + interest, interest, pbt: p.pbt, pat: p.pat,
-      currentAssets: currentAssets + cash, currentLiabilities: limit + lv.creditors, outside: unsecured + tlLeft + limit + lv.creditors, termDebt: tlLeft, netWorth, tangibleWorth: netWorth - preliminaryLeft,
-      netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft,
+      // CONV2 (D-POL-74), one definition with the CMA: the instalments due within 12 months are current liabilities; the
+      // term debt is the term loan beyond them with the unsecured loans, the CMA's term liabilities (promoters' loans
+      // counted as debt), on which the capital employed rests too.
+      currentAssets: currentAssets + cash, currentLiabilities: wcLoan + lv.creditors + due12, outside: unsecured + tlLeft + wcLoan + lv.creditors, termDebt: tlLeft - due12 + unsecured, netWorth, tangibleWorth: netWorth - preliminaryLeft,
+      netBlock, termLoans: tlLeft, assets, capitalEmployed: netWorth + unsecured + tlLeft - due12,
       stock: lv.stock, stockBase: runVariable, debtors: lv.debtors, debtorBase: runS[k], creditors: lv.creditors, creditorBase: runVariable,
       ...(st.counted ? { available: st.available, service: st.service } : {}),
       ...(collateral ? { security: security + collateral.rsv, secured } : {}),
@@ -666,8 +718,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     }, val = (k: keyof typeof set) => (set[k]?.value !== undefined ? { [k]: set[k]?.value } : {});
     out.push({
       fy: r.fy, months: months[k], ...(drivers ? { utilisationPct: util[k] } : {}), ...(byProduct ? { products: byProduct } : {}), ...(expansion ? { today: r.today, line: r.line } : {}), sales: r.sales, variable: r.variable, fixed: r.fixed, ...(headed ? { heads } : {}), pbdit: r.pbdit, depreciation: r.depreciation, taxDepreciation: r.taxDepreciation, preliminary: r.preliminary,
-      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
-      capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, wcLoan: limit, creditors: lv.creditors, liabilities,
+      tlInterest: p.interestTL, tlInterestNew: p.interestNew, tlInterestRunning: p.interestRunning, wcInterest: r.wcInterest, guaranteeFee: r.guaranteeFee, pbt: p.pbt, interestAdded: p.interestAdded, released: p.released, partnersAdded: p.partnersAdded ?? 0, duesAdded: p.duesAdded ?? 0, taxProfit: p.taxProfit, tax: p.tax, pat: p.pat,
+      capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, due12, wcLoan, creditors: lv.creditors, liabilities,
       grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
       ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
@@ -683,20 +735,21 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
 
   if (!byProductOk) return blocked('the sales by product');
   if (!headsOk) return blocked('the costs by head');
+  if (!dueOk) return blocked('the term loan due within 12 months');
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
-    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver: scheme.cost } : {}), unsecured, limit, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
+    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver: scheme.cost } : {}), unsecured, limit, wcRatePct: wcRate, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
     ...(drivers ? { drivers: { ...(x.products ? { products: x.products.map((p) => ({ unitsMonth: p.unitsMonth as number, price: p.price as number })) } : { capacity: x.capacity as number, price: x.price as number }),
       utilisationPct: util, priceGrowthPct: x.priceGrowthPct as number, fullAt } } : {}),
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
-    pat: plan.profit.map((p) => p.pat), tlInterest: plan.profit.map((p) => p.interestTL), wcInterest: rows.map((r) => r.wcInterest),
+    pat: plan.profit.map((p) => p.pat), tlInterest: plan.profit.map((p) => p.interestTL),
     fee: fys.map((fy) => guarantee?.years.find((y) => y.fy === fy)?.total ?? 0), loan: loan as LoanTerms, fys,
     ...(drawMonth > 0 ? { drawingsMonth: drawMonth } : {}),
   });
   for (const [k, y] of out.entries()) {
     const c = check[k];
-    const off = (['sales', 'depreciation', 'taxDepreciation', 'netBlock', 'stock', 'debtors', 'creditors', 'netWorth', 'termLoan', 'cash'] as const).find((f) => !money(y[f], c[f]))
+    const off = (['sales', 'depreciation', 'taxDepreciation', 'netBlock', 'stock', 'debtors', 'creditors', 'netWorth', 'termLoan', 'wcLoan', 'wcInterest', 'cash'] as const).find((f) => !money(y[f], c[f]))
       ?? ((y.bepSales === undefined) !== (c.bepSales === undefined) || (y.bepSales !== undefined && !money(y.bepSales, c.bepSales as number)) ? 'bepSales' : undefined);
     if (off) return blocked(`${off} in ${y.fy}`);
   }
@@ -715,7 +768,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     if (!money(before, beforeCheck) || !money(before + inProfit, d.interest)) return blocked(`the interest before the first sale in ${d.fy}`);
     split.push({ fy: d.fy, before, after: d.interest - before, shown: castToTotal([before, d.interest - before], d.interest) as [number, number] });
   }
-  const idc: Report['idc'] = { way: loan.holidayInterest === 'added' ? 'added' : 'paid', total: interestBeforeStart, loan: interestAdded,
+  const idc: Report['idc'] = { way: asked.holidayInterest === 'added' || lump ? (asked.holidayInterest as HolidayInterest) : 'paid', total: interestBeforeStart, loan: interestAdded,
     promoters: interestBeforeStart - interestAdded - earnings, business: earnings, later, assets: toAssets, years: split,
     ...(earnings > 0.005 && spare < earnings - 0.005 ? { short: { fy: fys[0], spare } } : {}) };
   // Cash below nil: the promoters' money more, brought in at the start, that keeps every year's cash at nil or above. It
@@ -723,6 +776,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // PROVE1 (rule 16): odd answers said once beside the answer, never refused: a holiday past the longest whole loan (the
   // plan's), a limit above a full first year's sales (engine/odd.ts).
   const fullYear = out.find((y) => y.months === 12), odd = [...(plan.odd ?? []), oddLimit(limit, fullYear?.sales, fullYear?.fy)].filter((o): o is Odd => !!o);
+  // D-POL-58: the lowest year judged leaves out a new unit's part first year of sales (FIND2).
+  const judgedLow = lowestOf(plan.statement.rows, !expansion && months[0] < 12 ? fys[0] : undefined);
   const low = out.reduce((m, y) => (y.cash < m.cash ? y : m)), lowCheck = Math.min(...check.map((c) => c.cash));
   if (!money(low.cash, lowCheck)) return blocked('the lowest cash');
   return {
@@ -738,7 +793,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
-    ...(plan.statement.minimum ? { lowest: plan.statement.minimum } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
+    ...(judgedLow ? { lowest: judgedLow } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
     ...(plan.statement.withoutFirst ? { withoutFirst: plan.statement.withoutFirst } : {}), ...(plan.statement.withoutBoth ? { withoutBoth: plan.statement.withoutBoth } : {}),
     planInput: { proj, loan: planLoan, def: DSCR_METHOD, ...(planStart ? { start: planStart } : {}) },
     loanInterest: debt.totalInterest, firstInstalment: debt.months.find((m) => m.instalment === 1)?.paid ?? 0,

@@ -37,7 +37,7 @@ export function useFirm() {
 }
 /** A day as the site writes it: 27-12-2026. */
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
-const NO_NAME = "Add the borrower's name to the paper first: one payment opens one borrower's paper.";
+const NO_NAME = "Add the borrower's name first: one payment opens one borrower's document.";
 
 export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
@@ -103,7 +103,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
     {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
-      Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A paper for another borrower is a new payment.</p>}
+      Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}
   </>;
   if (cards) return <>{top}<div ref={files} data-flow-report><ul class="dl-cards mt-3">
     {([...KINDS.map(([k]) => k), 'print'] as const).map((kind) => {
@@ -125,29 +125,29 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
 
 /**
  * The gate (PAY1): the price as Rahul has it shown, plus GST; the sum it comes to, as a small bill, before anyone pays
- * (show-dont-tell); what one payment opens; the one button to pay, and the free preview beside it.
+ * (show-dont-tell); while no GST is charged (GST1), the price alone, the sum, with no bill and "No GST added" said; what one payment opens; the one button to pay, and the free preview beside it.
  */
 function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean; due: boolean;
   onPay: () => void; onPreview: () => void }) {
   const row = 'flex justify-between gap-6';
   return <section data-testid={id} aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <p id={`${id}-h`} class="text-base font-semibold text-ink">The clean paper, for the lender</p>
+      <p id={`${id}-h`} class="text-base font-semibold text-ink">The final copy, for the lender</p>
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
-    <p class="mt-1 text-sm text-ink">One payment opens this paper's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
-    <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
+    <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
+    {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
       <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
       <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
       <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>Rs. {rupeesOf(price.total)}</dd></div>
-    </dl>
+    </dl>}
     {!named && <p class="mt-3 text-sm text-ink">{NO_NAME}</p>}
     <div class="mt-3 flex flex-wrap items-center gap-2">
       <button type="button" data-testid={`${id}-button`} class={FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
-        {paying ? (due ? 'Checking the payment…' : 'Opening the payment…') : due ? 'Open the paper you paid for' : `Pay ${priceLine(price)}`}</button>
+        {paying ? (due ? 'Checking the payment…' : 'Opening the payment…') : due ? 'Open what you paid for' : `Pay ${priceLine(price)}`}</button>
       <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
     </div>
-    <p class="mt-2 text-sm text-ink-muted">UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
+    <p class="mt-2 text-sm text-ink-muted">{price.charged ? '' : 'No GST added · '}UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
     {err && <p role="alert" class="mt-2 text-sm text-bad">{err}</p>}
   </section>;
 }

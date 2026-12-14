@@ -47,7 +47,7 @@ export function cmaCheck(years: F[], quasi: boolean, daysInYear: number, needPct
     return {
       pbt, netProfit, pbdit, currentLiabilities, termLiabilities, netWorth, outside, currentAssets, assets, nwc,
       currentRatio: over(currentAssets, currentLiabilities), tolTnw: over(outside, tnw), debtEquity: over(termLiabilities, tnw),
-      interestCover: over(pbdit, interest), netMarginPct: f.sales > 0 ? (100 * netProfit) / f.sales : undefined,
+      interestCover: over(pbdit - f.depreciation, interest), netMarginPct: f.sales > 0 ? (100 * netProfit) / f.sales : undefined,
       stockDays: cos > 0 ? (f.stock * daysInYear) / cos : undefined, debtorDays: f.sales > 0 ? (f.debtors * daysInYear) / f.sales : undefined,
       creditorDays: f.materials > 0 ? (f.creditors * daysInYear) / f.materials : undefined,
       growthPct: before && before.sales > 0 ? (100 * (f.sales - before.sales)) / before.sales : undefined,

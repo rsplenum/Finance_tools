@@ -235,6 +235,8 @@ export interface WizardProps {
   kind: string;
   /** The first row of the step's column, level with the rail's top (EL-28 points 7 and 9): the way to ask, and Clear all at its right. */
   top?: ComponentChildren;
+  /** The tool's title, above the ways in (UXR1 D17). */
+  title?: ComponentChildren;
   /** Above the first question: kept answers waiting, the example band. Under it: the worked example's link. */
   above?: ComponentChildren; under?: ComponentChildren;
   /** The answer's own blocks, drawn on the last stop. */
@@ -244,7 +246,7 @@ export interface WizardProps {
   sheetTitle?: string; sheetSub?: string; sheetKpis?: SheetKpi[]; findings?: SheetFindings;
 }
 
-export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings }: WizardProps) {
+export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top, title, above, under, answer, pop, onPop, sheetTitle, sheetSub, sheetKpis, findings }: WizardProps) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur), names = yearNames(p.input, p.today);
   const head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   // EL-28 point 1: Continue with a box still empty first says which, by name, each a tap to it; a second Continue carries on.
@@ -326,6 +328,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       }}
       head={
         <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
+          {title}
           {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
           {above}
         </div>

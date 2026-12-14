@@ -340,7 +340,7 @@ describe('E5b: a floor added on a house, 1,000 sq ft, 2 BHK, Pune, Basic, by han
 
 describe('the estimate', () => {
   it('asks for what it needs, in order', () => {
-    expect(architectNeeds({})).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, or interiors', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
+    expect(architectNeeds({})).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
     expect(architectNeeds({ kind: 'build' })).toEqual(['How many floors', 'Which city', 'The built-up area of all floors', 'How many bedrooms', 'Which level']);
   });
   it('a house: its rooms inside, worked out as a flat\'s and flagged, with the lines for the whole of it named so', () => {

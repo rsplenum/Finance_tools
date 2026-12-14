@@ -228,13 +228,19 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
    * 20,250 × 4.18 ÷ 2.71 = ₹31,235: kinder by ₹25,765.
    * Then the projection with ₹1 L more of SGA, so its PBT 1.71 is all set off and its tax nil, typed so (reserves and cash
    * ₹79,750 lower): no rate of its own, so the books' 25%. Sales 10% higher: PBT 3.18, taxed 3.18 − 1.9 = 1.28, ₹32,000.
+   * CONV3b (D-POL-73): the bank lends for the more stock and debtors, at the year's 10% (2 L on 20 L both ends), on its
+   * average. To fund: stock 1,14,334, debtors 98,000, less creditors 73,500 = 1,38,834; profit before interest 1,47,000 more.
+   * The first: the bank lends D more, D = 1,38,834 − 3/4 × (1,47,000 − D/20), so D = 28,584 ÷ 0.9625 = 29,697.7 and the
+   * interest D/20 = 1,484.9 more (2,01,485): taxed 81,000 + 1,47,000 − 1,485 = 2,26,515, tax ₹56,629. The second: the tax is
+   * 1/4 × (1,28,000 − D/20), the profit kept 1,15,000 − 3/4 × D/20, so D = 23,834 ÷ 0.9625 = 24,762.6, interest 1,238.1 more,
+   * up to 1,239 with each step rounded up: taxed 1,26,761, ₹31,691.
    */
   it('lets more sales take the same loss, never a larger share of it, in the plan', () => {
     const typed: CmaInput = { ...D, figures: { ...D.figures, ...a.figures } };
-    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(57000);
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(56629);
     const nil: CmaInput = { ...typed, figures: { ...typed.figures, proj: { ...p, sga: p.sga + L, tax: 0, reserves: p.reserves - 79750, cash: p.cash - 79750 } } };
     expect('needs' in cma(nil) || 'blocked' in cma(nil)).toBe(false);
-    expect((withCmaLevers(nil, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(32000);
+    expect((withCmaLevers(nil, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(31691);
   });
   /*
    * The projection's tax typed on the whole profit, ₹67,750 (as before TAX1; reserves and cash ₹47,500 lower), reads as a
@@ -242,13 +248,15 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
    * No rate in the law is that high, so the plan takes the highest: under the old regime an individual above ₹5 crore pays
    * 30% with a 37% surcharge and 4% cess, 30 × 1.37 × 1.04 = 42.744% (the new regime's top, 39%, held only for it; TAX1b):
    * 2,28,000 × 0.3 = 68,400, × 1.37 = 93,708, × 1.04 = 97,456.32, up to the rupee ₹97,457 (the law at the books' 25% gives
-   * ₹57,000; the old scaling ₹1,04,500).
+   * ₹57,000; the old scaling ₹1,04,500). CONV3b: the more profit is 2,28,000 less the more interest on what the bank lends;
+   * the tax 0.42744 × (2,28,000 − D/20) and the profit kept 1,17,293.7 − 0.57256 × D/20, so D = 21,540.3 ÷ 0.971372 =
+   * 22,175.1 and the interest 1,108.8 more, 1,109 to the rupee: 0.42744 × 2,26,891 = 96,982.3, up to ₹96,983.
    */
   it('never takes more tax than the law’s highest rate on the profit left', () => {
     const typed: CmaInput = { ...D, figures: { ...D.figures, ...a.figures, proj: { ...p, tax: 67750, reserves: p.reserves - 47500, cash: p.cash - 47500 } } };
     expect('needs' in cma(typed) || 'blocked' in cma(typed)).toBe(false);
     expect(TOP_RATE).toBeCloseTo(0.42744, 12);
-    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(97457);
+    expect((withCmaLevers(typed, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(96983);
   });
   /*
    * TAX1b, case M-other (fictional, model-worked by hand 28-11-2026, not Rahul's): case M-down with other income of 10 and
@@ -263,7 +271,8 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
    *   Before TAX1b the business loss took the other income too: taxed 0.78, ₹19,500. Drawings a third of 3,58,000 − 44,500.
    * The plan's sales 10% higher: PBT 3.58 + 4.9 − 2.94 − 0.49 = 5.05, the business's own 5.05 − 4.9 = 0.15: the business
    * loss takes 15,000, the depreciation 1,80,000, taxed 3,10,000 at the projection's own 44,500 ÷ 1,78,000 = 25%, ₹77,500
-   * (₹56,250 before, the whole 2,80,000 set off: kinder by ₹21,250).
+   * (₹56,250 before, the whole 2,80,000 set off: kinder by ₹21,250). CONV3b: the more interest on what the bank lends for the
+   * sales comes off the business's own profit, which the business loss then takes less of, so the taxed 3,10,000 holds.
    */
   it('never sets a business loss against other income (case M-other)', () => {
     const O: CmaInput = { ...CASE_M, figures: { a3: inRupees({ ...M, otherIncome: 10, sga: 12, tlInterest: 13, termLoans: 100, tlDue12: 80, cash: 107, tax: 0.75, drawings: 0.75 } as Figures) } };
@@ -282,6 +291,64 @@ describe('a loss in the estimate carried into the projection (TAX1)', () => {
   });
   it('shows no losses when no year ahead makes one', () => {
     expect((projectAhead(CASE_M, 121 * L) as Ahead).losses).toBeUndefined();
+  });
+});
+
+/*
+ * TAX1's leftover, case M-in (fictional, model-worked by hand 13-12-2026, not Rahul's): case M with the losses its latest
+ * return carries into 2026-27: a business loss of 15 L from 2018-19 and 10 L from 2020-21, and 3 L of unabsorbed
+ * depreciation. The books' 25% taxes; other income is never the business's (the `otherIncome` rule).
+ *   2026-27 (estimate): PBT 13.9 L, other income 1.1 L, so the business's own 12.8 L. Oldest first: 12.8 L of 2018-19's
+ *   15 L is set off, and its 2.2 L left lapses at the end of the year, its eighth. The depreciation takes the 1.1 L left
+ *   (other income): taxed nil, tax nil. Carried: 10 L of business loss, 1.9 L of depreciation, 11.9 L.
+ *   Net profit 13.9 L, drawings a third of it, ₹4,63,333; reserves 10 L + 13,90,000 − 4,63,333 = ₹19,26,667; cash case M's
+ *   20,98,333 + its tax 3,47,500 − the more drawings 1,15,833 = ₹23,30,000.
+ *   2027-28 (projection): PBT 16.15 L, other income 1.21 L, business 14.94 L. The 10 L is set off (within its eight years);
+ *   16.15 − 10 = 6.15 L left, the depreciation 1.9 L: taxed 4.25 L, tax ₹1,06,250. Net profit 15,08,750, drawings ₹5,02,917,
+ *   reserves 19,26,667 + 10,05,833 = ₹29,32,500.
+ *   Cash a second way, by the funds flow from the estimate: 23,30,000 + 15,08,750 + 1,62,000 − 5,02,917 − stock 2,50,666
+ *   − debtors 2,20,000 + creditors 1,65,000 − term loan 2,00,000 = ₹29,92,167.
+ *   The tax saved, a third way: 25% of what the losses took, 13.9 + 16.15 − 4.25 = 25.8 L, is ₹6,45,000 = 3,47,500
+ *   + 4,03,750 − 1,06,250.
+ */
+describe('the return’s losses carried into the years ahead (TAX1’s leftover)', () => {
+  const before = { business: [{ fy: '2018-19', amount: 15 * L }, { fy: '2020-21', amount: 10 * L }], depreciation: 3 * L };
+  const IN: CmaInput = { ...CASE_M, lossesBefore: before };
+  it('sets them off oldest first, business losses against the business’s own profit (case M-in)', () => {
+    const a = projectAhead(IN, 121 * L) as Ahead, e = a.figures.est as Figures, p = a.figures.proj as Figures;
+    expect([e.tax, e.drawings, e.reserves, e.cash]).toEqual([0, 463333, 1926667, 2330000]);
+    expect([p.tax, p.drawings, p.reserves, p.cash]).toEqual([106250, 502917, 2932500, 2992167]);
+    const [y1, y2] = a.losses ?? [];
+    expect([y1.broughtBusiness, y1.broughtDepreciation, y1.setOffBusiness, y1.setOffDepreciation, y1.lapsed, y1.taxable, y1.carriedBusiness, y1.carriedDepreciation])
+      .toEqual([2500000, 300000, 1280000, 110000, 220000, 0, 1000000, 190000]);
+    expect([y2.setOffBusiness, y2.setOffDepreciation, y2.taxable, y2.carried]).toEqual([1000000, 190000, 425000, 0]);
+    const base = projectAhead(CASE_M, 121 * L) as Ahead;
+    expect((base.figures.est as Figures).tax + (base.figures.proj as Figures).tax - p.tax).toBe(645000);
+    // The years filled pass the CMA's own checks when typed back.
+    expect('needs' in cma({ ...IN, figures: { ...IN.figures, ...a.figures } })).toBe(false);
+  });
+  it('asks the year each business loss arose, before the estimate’s year', () => {
+    expect(projectAhead({ ...CASE_M, lossesBefore: { business: [{ fy: '', amount: 10 * L }] } }, 121 * L)).toEqual({ needs: ['The year the business loss of 1000000 arose, before 2026-27'] });
+    expect(projectAhead({ ...CASE_M, lossesBefore: { business: [{ fy: '2026-27', amount: 10 * L }] } }, 121 * L)).toEqual({ needs: ['The year the business loss of 1000000 arose, before 2026-27'] });
+    expect(projectAhead({ ...CASE_M, lossesBefore: { depreciation: NaN } }, 121 * L)).toEqual({ needs: ['The unabsorbed depreciation brought forward, as zero or more'] });
+  });
+  /*
+   * The plan's sales 10% higher in the projection: its profit rises at both figures, and the 11.9 L brought is set off in
+   * full at both, so the plan's more tax is the same 25% with the losses as without them (CONV3b's more borrowing too, as
+   * it turns on that more tax alone). So, by a route apart from the ledger: the projection's tax with them is case M's
+   * plan less 25% of 11.9 L, ₹2,97,500.
+   */
+  it('lets the plan take the same losses, so more sales take no larger share of them', () => {
+    const a = projectAhead(IN, 121 * L) as Ahead, b = projectAhead(CASE_M, 121 * L) as Ahead;
+    const tax = (x: CmaInput, y: Ahead) => (withCmaLevers({ ...x, figures: { ...x.figures, ...y.figures } }, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax;
+    expect(tax(IN, a)).toBeGreaterThan(106250);
+    expect(tax(CASE_M, b) - tax(IN, a)).toBe(297500);
+  });
+  it('brings in no loss past its eight years, and none the user does not count', () => {
+    const old = projectAhead({ ...CASE_M, lossesBefore: { business: [{ fy: '2017-18', amount: 15 * L }] } }, 121 * L) as Ahead;
+    expect([(old.figures.est as Figures).tax, old.losses]).toEqual([347500, undefined]);
+    const off = projectAhead({ ...CASE_M, lossesBefore: { ...before, notCounted: true } }, 121 * L) as Ahead;
+    expect((off.figures.est as Figures).tax).toBe(347500);
   });
 });
 
@@ -308,8 +375,11 @@ describe('the years ahead taxed by who runs the business (X3, LAW1)', () => {
   });
   // The plan's sales lever (+10%): the projection's profit 16,15,000 + 12,10,000 of sales − 7,26,000 materials − 1,21,000
   // other direct costs = 19,78,000. By hand: 1,20,000 to 16 L, 3,78,000 at 20% = 75,600: 1,95,600, with cess 2,03,424.
+  // CONV3b: the bank lends for stock 2,82,334, debtors 2,42,000, less creditors 1,81,500 = 3,42,834, at the year's 10% on its
+  // average; the profit kept 0.792 × (3,63,000 − D/20), so D = 55,338 ÷ 0.9604 = 57,619.7 and the interest 2,881 more: the
+  // profit 19,75,119, so 1,20,000 + 3,75,119 at 20% = 1,95,023.8, with cess 2,02,824.75, up to 2,02,825.
   it('the plan taxes the more profit by the same slabs', () => {
     const a = by('proprietor'), x: CmaInput = { ...CASE_M, taxBy: 'proprietor', figures: { ...CASE_M.figures, ...a.figures } };
-    expect((withCmaLevers(x, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(203424);
+    expect((withCmaLevers(x, { ...CMA_AS_TYPED, sales: 100 }).figures.proj as Figures).tax).toBe(202825);
   });
 });

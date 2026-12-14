@@ -50,7 +50,8 @@ const slabTax = (x: number) => {
  * depreciation for five months and the tax's at half the rate (under 180 days in use), the limit's interest for five
  * months; the loan's interest on the loan less 0 to 4 instalments. A later year: use 70% then 80%, fixed costs up 5% a
  * year, depreciation on what is left in the books (10%, 15%) and for tax (half the rate in the first year), the limit's
- * interest for the year, the loan's interest after 5 + 12(k − 2) to 16 + 12(k − 2) instalments. Tax on the profit for tax
+ * interest for the year, the limit moving with the use as the gap it funds does (CONV3, D-POL-72: × 70/60, then × 80/60),
+ * the loan's interest after 5 + 12(k − 2) to 16 + 12(k − 2) instalments. Tax on the profit for tax
  * (the books' depreciation added back, the tax's taken off); used only where no loss of an earlier year is left to set off. */
 function dscrIn(k: number, price: number, p: number, n: number) {
   const first = k === 1, f = inAssets(p), months = first ? 5 : 12, use = first ? 0.6 : Math.min(80, 50 + 10 * k) / 100;
@@ -58,7 +59,7 @@ function dscrIn(k: number, price: number, p: number, n: number) {
   const dep = first ? (500000 + 3750000) * (5 / 12) * f : (5000000 * (1 - (0.1 * 5) / 12) * 0.9 ** (k - 2) * 0.1 + 25000000 * (1 - (0.15 * 5) / 12) * 0.85 ** (k - 2) * 0.15) * f;
   const taxDep = first ? (250000 + 1875000) * f : (5000000 * 0.95 * 0.9 ** (k - 2) * 0.1 + 25000000 * 0.925 * 0.85 ** (k - 2) * 0.15) * f;
   const interest = js.reduce((t, j) => t + left(p, n, j) * i, 0);
-  const pbt = 10000 * months * use * price * 0.4 - (12000000 * 1.05 ** (k - 1) * months) / 12 - dep - interest - (5300000 * 0.093 * months) / 12;
+  const pbt = 10000 * months * use * price * 0.4 - (12000000 * 1.05 ** (k - 1) * months) / 12 - dep - interest - (5300000 * (use / 0.6) * 0.093 * months) / 12;
   return (pbt - slabTax(pbt + dep - taxDep) + dep + interest) / (interest + left(p, n, j0) - left(p, n, j0 + months));
 }
 
@@ -105,7 +106,7 @@ describe('the fix beside the miss (OR2)', () => {
     }
   });
 
-  it('at ₹600 a widget, six levels miss and one fix now meets them all: 10 years and ₹1,86,50,000; the part year shown', () => {
+  it('at ₹600 a widget, six levels miss and one fix now meets them all: 10 years and ₹1,80,30,000; the part year shown', () => {
     // Under D-UX-350 no fix was offered here: interest cover was judged in the five months of 2026-27, about 0.03, and
     // neither the loan nor the repayment could lift it. Judged from 2027-28 (D-POL-47), the part year is shown, never
     // judged: 1,80,00,000 of sales × 40% = 72,00,000 less 50,00,000 fixed and 17,82,270.03 of depreciation = 4,17,730.03,
@@ -119,22 +120,25 @@ describe('the fix beside the miss (OR2)', () => {
     expect([ic?.partFirst?.fy, ic?.partFirst?.months]).toEqual(['2026-27', 5]);
     expect(ic?.partFirst?.value).toBeCloseTo(pf, 9);
     // D-POL-49: the current ratio missed only in the five months of 2026-27; judged from 2027-28 it meets, and the part
-    // year is still shown beside it. Read again off that year's balance sheet: current assets and cash over the limit and
-    // the creditors (each line worked twice by report-check).
+    // year is still shown beside it. Read again off that year's balance sheet: current assets and cash over the limit, the
+    // creditors and the next year's principal (CONV2, D-POL-74), instalments 6 to 17 by hand: 8,37,017.37.
     const cr = f.diagnosis.checks.find((c) => c.id === 'currentRatio'), r0 = projectReport(x) as Report, y0 = r0.years[0];
     expect([cr?.meets, cr?.fy, cr?.partFirst?.fy, cr?.partFirst?.months]).toEqual([true, '2027-28', '2026-27', 5]);
-    expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors), 9);
+    const due12 = left(25000000, 180, 5) - left(25000000, 180, 17);
+    expect(due12.toFixed(2)).toBe('837017.37');
+    expect(cr?.partFirst?.value).toBeCloseTo((y0.currentAssets + y0.cash) / (y0.wcLoan + y0.creditors + due12), 9);
     expect(cr?.partFirst?.value).toBeLessThan(cr?.level as number);
-    expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18650000, 6300787.5]]);
-    expect(6350000 - (6350000 * 9.3) / 1200).toBe(6300787.5);
-    // The DSCR of 2035-36 binds the loan, by hand: 1.25032 at ₹1,86,50,000, 1.24967 at ₹10,000 more, under 1.25. Its
+    expect(f.fixes.map((k) => [k.instalments.needed, k.loan.needed, k.loan.more])).toEqual([[120, 18030000, 6915982.5]]);
+    expect(6970000 - (6970000 * 9.3) / 1200).toBe(6915982.5);
+    // The DSCR of 2035-36 binds the loan, by hand: 1.25035 at ₹1,80,30,000, 1.24967 at ₹10,000 more, under 1.25 (₹1,86,50,000
+    // with the limit held as asked; CONV3 grows it with the use, 53,00,000 × 80/60 by then, and its interest with it). Its
     // year's fixed costs, 1,20,00,000 × 1.05⁹, against flat prices make it the lowest year.
-    expect([dscrIn(10, 600, 18650000, 120).toFixed(5), dscrIn(10, 600, 18660000, 120).toFixed(5)]).toEqual(['1.25032', '1.24967']);
-    const y = { ...x, loan: { ...x.loan, amount: 18650000, instalments: 120 } }, d = diagnose(projectReport(y) as Report, y);
+    expect([dscrIn(10, 600, 18030000, 120).toFixed(5), dscrIn(10, 600, 18040000, 120).toFixed(5)]).toEqual(['1.25035', '1.24967']);
+    const y = { ...x, loan: { ...x.loan, amount: 18030000, instalments: 120 } }, d = diagnose(projectReport(y) as Report, y);
     expect(d.misses).toEqual([]);
     const low = d.checks.find((c) => c.id === 'dscrLowest');
     expect(low?.fy).toBe('2035-36');
-    expect(low?.worst).toBeCloseTo(dscrIn(10, 600, 18650000, 120), 9);
+    expect(low?.worst).toBeCloseTo(dscrIn(10, 600, 18030000, 120), 9);
   });
 
   it('offers none when the repayment and the loan cannot meet a level missed: interest cover at ₹350, the first full year selling below its costs', () => {
@@ -153,13 +157,14 @@ describe('the fix beside the miss (OR2)', () => {
 
 // The sliders on case F (OR11d): the board opens as typed, the fix no longer standing in for the plan (D-UX-182 retired);
 // held at the fix's levers, it agrees with "Use this". The fewest instalments the board takes is where the lowest-year DSCR
-// still meets (the instalments free, the loan held at the fix's), in 2026-27, five instalments by 31 March. By hand
+// still meets and the cash lasts (the instalments free, the loan held at the fix's); 2026-27, five instalments by 31 March,
+// is a part first year whose DSCR is shown and no longer sets it (D-POL-58), while its cash does. Its DSCR by hand
 // (`dscrIn`): at ₹1,75,20,000, 4,50,00,000 of sales leave 1,30,00,000 before depreciation and interest; less 17,78,848.13
 // of depreciation, 5,69,648.94 of the loan's interest over 12 instalments and 2,05,375 of the limit's, 1,04,46,127.94 of
 // profit; for tax the depreciation is 21,34,617.75 (half the rate), so 1,00,90,358.31 is taxed: 3,00,000 on the slabs
 // to 24 lakh and 30% above, 26,07,107.49, the 15% surcharge capped by its relief at 28,38,000 + 90,358.31, and 4% cess,
 // 30,45,492.65. Cash for the loan, 97,49,132.35, over 76,72,941.54 of interest and principal: 1.2706. At 11 instalments
-// 1.1678, under 1.25. The term loan as typed, 2.5 crore, reaches its bound at 17: 1.2586, and 1.1888 at 16.
+// 1.1678, under 1.25. The term loan as typed, 2.5 crore: 1.2586 at 17, and 1.1888 at 16.
 describe('The sliders on case F (OR11d)', () => {
   it('open as typed, and held at the fix work: the promoters bring ₹74,22,030 more', () => {
     const f = fixOf(F)!.fixes[0];
@@ -170,18 +175,35 @@ describe('The sliders on case F (OR11d)', () => {
     expect(q.promoters.plan).toBeCloseTo(f.report.finance.promoter, 6);
   });
 
-  it('let the repayment shorten down to where the lowest-year DSCR stops meeting', () => {
-    const f = fixOf(F)!.fixes[0], q = makePlan(F, { typed: true, held: { promoters: f.levers.promoters } }) as Plan, dscr = (n: number, levers = f.levers) => {
-      const y = withLevers(F, { ...levers, instalments: n - 180 }), k = diagnose(projectReport(y) as Report, y).checks.find((c) => c.id === 'dscrLowest')!;
-      return [k.meets, (k.worst as number).toFixed(4), k.fy];
+  it('let the repayment shorten down to where the lowest-year DSCR stops meeting or the cash runs short', () => {
+    const f = fixOf(F)!.fixes[0], q = makePlan(F, { typed: true, held: { promoters: f.levers.promoters } }) as Plan;
+    const read = (n: number, levers = f.levers) => {
+      const y = withLevers(F, { ...levers, instalments: n - 180 }), r = projectReport(y) as Report, k = diagnose(r, y).checks.find((c) => c.id === 'dscrLowest')!;
+      return { k, r, y0: r.years[0] };
     };
+    const dscr = (n: number, levers = f.levers) => { const { k } = read(n, levers); return [k.meets, k.fy, (k.partFirst?.value as number).toFixed(4)]; };
+    // 2026-27's five months are shown on their own and judged no more (D-POL-58): 1.2706 at 12 and 1.1678 at 11, by hand,
+    // both shown while 2027-28 is judged; the lowest judged meets far below 12.
     expect(slabTax(10090358.313848814).toFixed(2)).toBe('3045492.65');
     expect([dscrIn(1, 1500, 17520000, 12), dscrIn(1, 1500, 17520000, 11)].map((v) => v.toFixed(4))).toEqual(['1.2706', '1.1678']);
-    expect(q.limits.fewest).toBe(12 - 180);
-    expect([dscr(12), dscr(11)]).toEqual([[true, '1.2706', '2026-27'], [false, '1.1678', '2026-27']]);
+    expect([dscr(12), dscr(11)]).toEqual([[true, '2027-28', '1.2706'], [true, '2027-28', '1.1678']]);
     expect([dscrIn(1, 1500, 25000000, 17), dscrIn(1, 1500, 25000000, 16)].map((v) => v.toFixed(4))).toEqual(['1.2586', '1.1888']);
-    const typed = { ...AS_TYPED };
-    expect([dscr(17, typed), dscr(16, typed)]).toEqual([[true, '1.2586', '2026-27'], [false, '1.1888', '2026-27']]);
-    expect((makePlan(F, { typed: true }) as Plan).limits.fewest).toBe(17 - 180);
+    expect([dscr(17, AS_TYPED), dscr(16, AS_TYPED)]).toEqual([[true, '2027-28', '1.2586'], [true, '2027-28', '1.1888']]);
+    // The cash sets the floor now: 2026-27 pays five instalments, so fewer of them take more out of its cash. Its service
+    // is the closed form's, five instalments' principal and interest; between two repayments its cash and service
+    // together move only by its cash for the loan, worked by hand (`dscrIn` × the service). At the fix's 1,75,20,000 the
+    // cash lasts at 10 instalments and is 4,04,911.91 short at 9; as typed, 2.5 crore, it lasts at 14 and is 2,43,791.42
+    // short at 13.
+    const svc = (p: number, n: number) => p - left(p, n, 5) + [0, 1, 2, 3, 4].reduce((t, j) => t + left(p, n, j) * i, 0);
+    const avail = (p: number, n: number) => dscrIn(1, 1500, p, n) * svc(p, n);
+    for (const [p, lv, ok, short, need] of [[17520000, f.levers, 10, 9, '404911.91'], [25000000, AS_TYPED, 14, 13, '243791.42']] as const) {
+      const a = read(ok, lv), b = read(short, lv);
+      expect(a.y0.service).toBeCloseTo(svc(p, ok), 4);
+      expect(b.y0.service).toBeCloseTo(svc(p, short), 4);
+      expect(a.y0.cash + a.y0.service - (b.y0.cash + b.y0.service)).toBeCloseTo(avail(p, ok) - avail(p, short), 4);
+      expect([a.r.cashShort, a.k.meets, b.r.cashShort?.first, b.r.cashShort?.need.toFixed(2)]).toEqual([undefined, true, '2026-27', need]);
+    }
+    expect(q.limits.fewest).toBe(10 - 180);
+    expect((makePlan(F, { typed: true }) as Plan).limits.fewest).toBe(14 - 180);
   });
 });

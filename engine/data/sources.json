@@ -238,6 +238,18 @@
       "class": "4",
       "checked": "2026-10-04"
     },
+    "civilsir-labour": {
+      "what": "Labour rate for building construction in India: footing concrete ₹1,250 to ₹1,400 a cu m, bar bending ₹7 to ₹12 a kg (updated 02-01-2024)",
+      "url": "https://civilsir.com/labour-rate-for-building-construction-in-india/",
+      "class": "4",
+      "checked": "2026-12-13"
+    },
+    "houseyog-brick-labour": {
+      "what": "Brickwork labour rate in India, by the sq ft and cu m (updated 14-04-2026)",
+      "url": "https://www.houseyog.com/blog/brickwork-labour-rate-per-sq-ft-india/",
+      "class": "4",
+      "checked": "2026-12-13"
+    },
     "houseyog-tiling": {
       "what": "Floor tiling cost in India, 2026",
       "url": "https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/",
@@ -2947,6 +2959,318 @@
       "url": "https://solar.delhi.gov.in/page/central-subsidy",
       "class": "R",
       "checked": "2026-12-08"
+    },
+    "im-peb": {
+      "what": "Pre-engineered buildings, sellers' listings on IndiaMART: ₹98 and ₹110 a kg",
+      "url": "https://dir.indiamart.com/impcat/prefabricated-buildings.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-peb-shed": {
+      "what": "Pre-engineered building sheds, sellers' listings on IndiaMART: ₹99 and ₹108 a kg",
+      "url": "https://dir.indiamart.com/search.mp?ss=Pre+Engineered+Building+Turnkey+Shed+With+Foundation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-gi-sheet": {
+      "what": "Galvanised roofing sheets, sellers' listings on IndiaMART: ₹410 a sq m",
+      "url": "https://dir.indiamart.com/impcat/galvanized-roofing-sheets.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-paver-80": {
+      "what": "Interlocking concrete paver blocks 80 mm, sellers' listings on IndiaMART: ₹39, ₹42 and ₹60 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=80+mm+heavy+duty+interlocking+paver+block",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ppgi": {
+      "what": "PPGI roofing sheets 0.5 mm, sellers' listings on IndiaMART: ₹405 and ₹425 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Ppgi+Roofing+Sheet+0.5+Mm",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-puf": {
+      "what": "PUF sandwich panels 50 mm, sellers' listings on IndiaMART: ₹110 to ₹250 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Puf+Sandwich+Panel+50+Mm",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-frp": {
+      "what": "FRP skylight roofing sheets, sellers' listings on IndiaMART: ₹400 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Frp+Skylight+Roofing+Sheet",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-poly": {
+      "what": "Polycarbonate roofing sheets, sellers' listings on IndiaMART: ₹74 to ₹120 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Polycarbonate+Roofing+Sheet",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-turbo": {
+      "what": "Stainless steel turbo ventilators 24 inch, sellers' listings on IndiaMART: ₹3,500 to ₹4,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Stainless+Steel+Turbo+Ventilator+24+Inch",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-gutter": {
+      "what": "Roof gutters, sellers' listings on IndiaMART: an FRP roof gutter at ₹110 a metre",
+      "url": "https://dir.indiamart.com/impcat/gutter-system.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-sheet-fix": {
+      "what": "Roofing sheet fixing services, sellers' listings on IndiaMART: ₹100 and ₹120 a sq m",
+      "url": "https://dir.indiamart.com/search.mp?ss=Roofing+Sheet+Installation+Service",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vdf": {
+      "what": "Trimix (vacuum dewatered) flooring services, sellers' listings on IndiaMART: ₹7 to ₹15 a sq ft",
+      "url": "https://dir.indiamart.com/impcat/tremix-flooring-services.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ind-floor": {
+      "what": "Industrial concrete flooring, sellers' listings on IndiaMART: laser screed ₹15, PU ₹80 and ₹105, PU concrete ₹195 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Industrial+Concrete+Flooring+With+Material",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-epoxy": {
+      "what": "Epoxy flooring, sellers' listings on IndiaMART: ₹35 and ₹45 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Epoxy+Flooring",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter-manual": {
+      "what": "Manual galvanised rolling shutters, sellers' listings on IndiaMART: ₹180 to ₹280 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Manual+Gi+Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter-motor": {
+      "what": "Motorised rolling shutters, sellers' listings on IndiaMART: ₹280 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Motorised+Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-shutter": {
+      "what": "Rolling shutters, sellers' listings on IndiaMART: automatic galvanised shutters at ₹310 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=Rolling+Shutter",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-highbay": {
+      "what": "LED high bay lights 150 W, sellers' listings on IndiaMART: ₹2,405 to ₹3,890 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Led+High+Bay+Light+150w",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-abc6": {
+      "what": "ABC fire extinguishers 6 kg, sellers' listings on IndiaMART: ₹1,000 to ₹2,500 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Abc+Fire+Extinguisher+6+Kg+Isi",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-urinal": {
+      "what": "Ceramic urinals, sellers' listings on IndiaMART: ₹500 and ₹650 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=Ceramic+Urinal+Hindware",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-commercial": {
+      "what": "Commercial building construction services, sellers' listings on IndiaMART: ₹1,200 to ₹2,000 a sq ft",
+      "url": "https://dir.indiamart.com/impcat/commercial-buildings-construction.html",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "dgfasli-factories-act": {
+      "what": "The Factories Act 1948, as published by DGFASLI: s.18 drinking water, s.19 latrines and urinals, s.46 canteens, s.47 shelters, rest rooms and lunch rooms",
+      "url": "https://dgfasli.gov.in/public/Admin/Cms/AllPdf//65005a0c1ebde0.67745153.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "dgfasli-model-rules": {
+      "what": "The Model Rules under the Factories Act, DGFASLI: rule 38 drinking water, rule 44 latrines, rule 48 urinals",
+      "url": "https://dgfasli.gov.in/public/Admin/Cms/AllPdf//6500599d9c0300.86614403.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "nbc-2016-v1": {
+      "what": "National Building Code of India 2016, Volume 1: Part 3 cl. 4.6(c) (6 m open on all sides of a high-rise or special building, not for parking), 10.3(c) (23 sq m a car space in the open, 28 covered on the ground, 32 in a basement), 12.2.1 (2.75 m clear height), 25 (lifts from 15 m); Part 4 cl. 1.2, 2.38 and 4.4.2.4.3.1 (two staircases in a high-rise building, one of 15 m or more, or with a floor over 500 sq m, two basements or one over 500 sq m), 4.4.2.4.3.2(e) (stairs 1.50 m wide), Table 3 (occupant load: business 10 sq m a person; shops 3 on the street floor, 6 above) and Table 7 (fire fighting installations by height). Amendment 1 (2021) changes none of these rows.",
+      "url": "https://archive.org/download/nationalbuilding01/in.gov.nbc.2016.vol1.digital.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "nbc-2016-v2": {
+      "what": "National Building Code of India 2016, Volume 2: Part 8 Section 5A cl. 7.1.1(k) (at least one fire lift in a building over 15 m); Part 9 Section 1 Table 1 (water: offices 45 litres a head a day, shop visitors 15); Part 9 Section 2 Table 1 (office buildings: a water closet for 25 men and for 15 women, a basin for 25, urinals by the table) and Table 15 (shops: for the public, a water closet for 50 men and for 50 women, at least two each, a urinal for 50 men)",
+      "url": "https://archive.org/download/nationalbuilding02/in.gov.nbc.2016.vol2.digital.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "mbbl-2016-commercial": {
+      "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: Table 3.1 (parking: 2 car spaces a 100 sq m of floor for a local shopping centre, 1.8 for an integrated office complex), cl. 4.3.1.1 and 4.3.1.2 (rooms of business and shop buildings 2.75 m clear, 2.4 m under a beam, a duct or a false ceiling), 11.9(a) (lifts from 15 m)",
+      "url": "https://www.mohua.gov.in/static/uploads/2026/07/0e33558a9326c8a89f945cae00cc3647.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "is-2190": {
+      "what": "IS 2190:2010, selection of portable fire extinguishers, Annex B: light hazard, one for every 200 sq m of floor, at least two a floor; moderate hazard (shops, stores, markets), two for every 200 sq m, at least four a floor. Clause 4.4.1 names offices light hazard.",
+      "url": "https://law.resource.org/pub/in/bis/S03/is.2190.2010.pdf",
+      "class": "R",
+      "checked": "2026-12-13"
+    },
+    "im-lift-13": {
+      "what": "Passenger lifts of 13 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹10,00,000 a lift (a hydraulic lift at ₹1,50,000 and one priced by the set left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=passenger+lift+13+person",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-lift-10": {
+      "what": "Commercial passenger lifts of 10 to 12 persons, sellers' listings on IndiaMART: ₹6,00,000 to ₹8,00,000 a lift; one of 12 persons for 12 stops at ₹7,00,000",
+      "url": "https://dir.indiamart.com/search.mp?ss=commercial+passenger+elevator+10+persons",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vrf": {
+      "what": "VRF air conditioning, sellers' listings on IndiaMART: ₹45,000 a ton (the others priced by the horsepower or the piece)",
+      "url": "https://dir.indiamart.com/search.mp?ss=Vrf+Air+Conditioning+System",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-vrf-install": {
+      "what": "VRF systems, sellers' listings on IndiaMART: ₹22,000 a ton (the others priced by the horsepower)",
+      "url": "https://dir.indiamart.com/search.mp?ss=vrf+system+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-ductable": {
+      "what": "Ductable air conditioners, sellers' listings on IndiaMART: ₹30,000 and ₹40,000 a ton (the others priced by the piece)",
+      "url": "https://dir.indiamart.com/search.mp?ss=ductable+ac",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-cassette": {
+      "what": "2 ton cassette air conditioners, sellers' listings on IndiaMART: ₹60,165 to ₹76,900 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=cassette+ac",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-sprinkler": {
+      "what": "Fire sprinkler installation, sellers' listings on IndiaMART: ₹2,100 and ₹5,000 a sq m (the others priced by the piece, the metre or the project)",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+sprinkler+system+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-landing-valve": {
+      "what": "Fire hydrant landing valves, 63 mm, sellers' listings on IndiaMART: ₹1,300 to ₹7,800 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+landing+valve",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-hose-reel": {
+      "what": "Fire hose reel drums with 30 m of hose, sellers' listings on IndiaMART: ₹1,500 to ₹9,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+hose+reel+drum",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-panel": {
+      "what": "Addressable fire alarm panels, sellers' listings on IndiaMART: ₹65,000 to ₹2,14,744 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=addressable+fire+alarm+panel",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-smoke-detector": {
+      "what": "Smoke detectors, sellers' listings on IndiaMART: ₹700 to ₹2,450 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=smoke+detector",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-pumps": {
+      "what": "Fire fighting pump sets, sellers' listings on IndiaMART: a skid with electric, diesel and jockey pumps at ₹10,00,000; a fire pump room at ₹9,00,000 (a diesel set alone at ₹3,50,000 and a jockey pump alone at ₹50,000 left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+fighting+pump+set",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-fire-pump-room": {
+      "what": "Fire pump room packages, sellers' listings on IndiaMART: ₹4,00,000 and ₹25,00,000",
+      "url": "https://dir.indiamart.com/search.mp?ss=fire+pump+room+package",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-acp": {
+      "what": "ACP cladding, supplied and fixed, sellers' listings on IndiaMART: ₹160 to ₹550 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=acp+cladding+installation",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-structural-glazing": {
+      "what": "Structural glazing, sellers' listings on IndiaMART: ₹325 to ₹1,000 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=structural+glazing",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-curtain-wall": {
+      "what": "Curtain wall and unitised glazing, sellers' listings on IndiaMART: ₹435 to ₹1,800 a sq ft (one at ₹200 \"for decoration\" left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=unitized+curtain+wall+glazing",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-alu-window": {
+      "what": "Aluminium sliding windows, sellers' listings on IndiaMART: ₹350 to ₹900 a sq ft",
+      "url": "https://dir.indiamart.com/search.mp?ss=aluminium+sliding+window",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "ireps-dsr-carriage": {
+      "what": "CPWD DSR 2023 items as priced in a Central Railway tender, Bhusawal division (DRMWBSL312026t4, closing 13-10-2026), schedule 'Approach road (DSR 2023 items)': item 1.1.2.1, carriage of earth by mechanical transport including loading, unloading and stacking, lead 1 km, ₹217.55 a cu m; the same schedule prices item 2.6.1 at ₹177.50, as QuickBOQ quotes DSR 2023",
+      "url": "https://www.ireps.gov.in/ireps/works/pdfdocs/102026/91863662/viewNitPdf_5537931.pdf",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "quickboq-dsr-em-sprinkler": {
+      "what": "CPWD E&M DSR 2025, wet riser and sprinkler system, as quoted by QuickBOQ: item 27.21.1 and 27.21.2, 15 mm quartzoid bulb sprinkler, 68 °C, pendent or upright, provided, fixed, tested and commissioned, ₹599 each; items 27.8.1, 27.8.2, 27.8.3 and 27.8.7, 'B' class medium duty GI pipe to IS 1239 with fittings and painting, 25, 32, 40 and 100 mm, ₹711, ₹785, ₹966 and ₹1,925 a metre",
+      "url": "https://quickboq.in/dsr/electrical/2025/chapter/wet-riser-and-sprinkler-system/",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "bis-is15105": {
+      "what": "IS 15105:2002, design and installation of fixed automatic sprinkler systems: cl. 5.1.2, car parks within a building or basement and retail shops are moderate hazard; cl. 11.2.2.1 and 11.2.2.2, at most 12 sq m a sprinkler and 4.0 m apart for moderate hazard (21 sq m and 4.5 m for light hazard); cl. 12.4.3.3, at most six sprinklers on a range; Table 21, on other ranges a 25 mm pipe feeds 3 sprinklers, 32 mm 4, 40 mm 6, 50 mm 9",
+      "url": "https://law.resource.org/pub/in/bis/S03/is.15105.2002.pdf",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "quickboq-dsr-earthwork": {
+      "what": "CPWD DSR 2023, earthwork, as quoted by QuickBOQ: item 2.6.1, excavation over areas by machine, all kinds of soil, the earth disposed of within 50 m, for all lift, ₹177.50 a cu m; items 2.7.1 to 2.7.3, the same in ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m",
+      "url": "https://quickboq.in/dsr/civil/2023/chapter/earthwork/",
+      "class": "1",
+      "checked": "2026-12-13"
+    },
+    "im-excavation": {
+      "what": "Excavation, sellers' listings on IndiaMART: ₹151 to ₹1,750 a cu m (₹1,550 for mass excavation to 3 m deep)",
+      "url": "https://dir.indiamart.com/search.mp?ss=excavation+services",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-basement-wp": {
+      "what": "Basement waterproofing, sellers' listings on IndiaMART: ₹60 to ₹250 a sq ft (two priced a sq m left out)",
+      "url": "https://dir.indiamart.com/search.mp?ss=basement+waterproofing+services",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-jet-fan": {
+      "what": "Car park jet fans, sellers' listings on IndiaMART: ₹18,500 to ₹65,000 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=basement+ventilation+jet+fan",
+      "class": "2",
+      "checked": "2026-12-13"
+    },
+    "im-led-panel": {
+      "what": "2 × 2 ft LED panel lights, 36 W, sellers' listings on IndiaMART: ₹500 to ₹1,699 each",
+      "url": "https://dir.indiamart.com/search.mp?ss=led+panel+light+2x2",
+      "class": "2",
+      "checked": "2026-12-13"
     }
   }
 }

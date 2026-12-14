@@ -6,12 +6,13 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, PARTS, architectNeeds, builds, lifted, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, BLOCK_OWN, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
-import type { ArchitectInput, Bhk, ExtraKind, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
+import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
-import type { ChoiceGroup, LineView, PlanPreview } from './plan-model';
+import { FT_PER_M } from '../../../engine/units';
+import type { ChoiceGroup, HouseRuleView, LineView, PlanPreview, PlotView } from './plan-model';
 import { fitted } from './choices';
 export type Home = 'flat' | 'house';
 export type AreaUnit = 'sqft' | 'sqm';
@@ -54,6 +55,13 @@ export interface PlanState {
   lift?: boolean;
   /** A new house's steel in kg a sq ft as typed, in Professional (UX-39.2); empty or absent, the rule's. */
   steel?: string;
+  /** A factory shed (EST9): its workers as typed; its width in metres as typed in Professional, empty for the rule's. */
+  workers?: string; width?: string;
+  /** A commercial building (EST10): its floors above the ground as typed, what it holds, and its basements as typed in Professional, empty for the rule's. */
+  storeys?: string; holds?: Holds; basements?: string;
+  /** A commercial building's own values in Professional, as typed (EST10b): its car spaces, the columns' spacing in metres, its
+   * stairs, the outer walls' glass and the common areas as a percent; empty or absent, the rule's. Its plot is `plot`. */
+  own?: Partial<Record<BlockOwnKey, string>>;
   /** The last change to the estimate, for What changed: its words, and the engine's input before and after it. */
   change?: Made;
   doc: PlanFacts;
@@ -72,7 +80,13 @@ export const WORK_CHOICES: { value: WorkKind; label: string; hint: string }[] = 
   { value: 'extend', label: WORK_KINDS.extend.label, hint: 'One or two floors on your house: the structure, the stair and tank carried up, and every finish inside' },
   { value: 'renovate', label: WORK_KINDS.renovate.label, hint: 'Floors, walls, bathrooms, kitchen, doors, wiring and plumbing renewed' },
   { value: 'interiors', label: WORK_KINDS.interiors.label, hint: 'Wardrobes, kitchen, ceilings, lights, paint and appliances in a finished home' },
+  { value: 'factory', label: WORK_KINDS.factory.label, hint: 'On your plot: footings, a steel frame, roof and walls, the shop floor, lights, an office and toilets, water and the site' },
+  { value: 'commercial', label: WORK_KINDS.commercial.label, hint: 'Shops, offices or both on your plot: the frame and basements, the outer walls, lifts, fire safety, toilets, water and the site' },
 ];
+/** What a commercial building holds (EST10): the parking, the toilets and who comes set by it. */
+export const HOLDS_CHOICES: { value: Holds; label: string; hint: string }[] = HOLDS.map((h) => ({
+  value: h.id, label: h.label, hint: h.id === 'shops' ? 'Shops on every floor' : h.id === 'offices' ? 'Offices on every floor' : 'Shops on the ground floor, offices above',
+}));
 /** The parts a renovation can be asked for on its own, under the first question (D-UX-276). */
 export const PART_CHOICES: { value: Part; label: string }[] = PARTS.map((x) => ({ value: x.id, label: x.label }));
 export const HOME_CHOICES: { value: Home; label: string; hint?: string }[] = [
@@ -90,6 +104,8 @@ export const CITY_CHOICES = [...CITIES.map((c) => ({ value: c.id, label: c.name 
 export const BHK_CHOICES = BHKS.map((b) => ({ value: b.id, label: b.id === '5' ? '5+ BHK' : b.label }));
 export const LEVEL_CHOICES = LEVELS.map((l) => ({ value: String(l.n), label: l.name, hint: l.means }));
 export const LEVEL_NAMES = LEVELS.map((l) => l.name);
+/** The levels as a shed reads them (EST9b): a home's words never under a factory. */
+export const levelChoices = (kind?: string) => kind === 'factory' ? LEVELS.map((l) => ({ value: String(l.n), label: l.shedName ?? l.name, hint: l.shed ?? l.means })) : LEVEL_CHOICES;
 
 /** A number as typed: 850 or 1,150.5; null when not understood, undefined when empty. */
 /**
@@ -99,10 +115,14 @@ export const LEVEL_NAMES = LEVELS.map((l) => l.name);
  */
 export const MOST = 1_000_000;
 export const AREA_BIG = 'That is far larger than a home. Check the area.';
-export const tooBig = (t: string) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > MOST; };
-export function plainOf(t: string): number | null | undefined {
+/** The same, for a factory shed or a building (EST9b). */
+export const areaBig = (kind?: string) => kind === 'factory' ? 'That is far larger than any shed. Check the area.' : kind === 'commercial' ? 'That is far larger than any building. Check the area.' : AREA_BIG;
+/** A shed's bound sits above the engine's own (`SHED_MOST_SQM` in sq ft), so the engine's words on the largest shed show (EST9c). */
+export const mostFor = (kind?: string) => kind === 'factory' ? 10 * MOST : MOST;
+export const tooBig = (t: string, most = MOST) => { const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false); return n !== undefined && n > most; };
+export function plainOf(t: string, most = MOST): number | null | undefined {
   if (!t.trim()) return undefined;
-  if (tooBig(t)) return null;
+  if (tooBig(t, most)) return null;
   const n = parseAmount(t.replace(/\s*(sq\.?\s*ft|sq\.?\s*m|sqft|sqm|ft|feet|m)\s*$/i, ''), false);
   return n === undefined || !(n > 0) ? null : n;
 }
@@ -163,26 +183,32 @@ function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {
  */
 export function inputOf(state: PlanState): ArchitectInput {
   const s = fitted(state);
-  const area = plainOf(s.area), h = heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
+  const factory = s.kind === 'factory', block = s.kind === 'commercial', area = areaOf(s), h = factory ? eaveOf(s.height) : block ? storeyOf(s.height) : heightOf(s.height), steel = s.kind === 'build' ? steelOf(s.steel) : undefined, rooms = roomSizes(s), plot = s.kind === 'build' ? plotOf(s) : undefined, floors = builds(s.kind) && s.floors;
   return {
     kind: s.kind, ...(s.kind === 'renovate' && s.part ? { part: s.part } : {}), property: builds(s.kind) ? 'house' : s.home, ...(floors ? { floors } : {}),
-    city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, bhk: s.bhk, level: s.level,
+    city: s.city, ...(typeof area === 'number' ? { area } : {}), areaUnit: s.unit, ...(factory || block ? {} : { bhk: s.bhk }), level: s.level,
     sections: s.sections, sliders: s.sliders, items: s.items, ...(typeof h === 'number' ? { heightM: h } : {}),
     ...(Object.keys(rooms).length ? { rooms } : {}), ...(Object.keys(s.roomLevels).length ? { roomLevels: s.roomLevels } : {}),
     ...(Object.keys(s.roomWords).length ? { roomWords: s.roomWords } : {}), ...(s.baths ? { baths: s.baths } : {}), ...(s.balcony === false ? { balcony: false } : {}),
     ...(s.extras?.length ? { extras: s.extras } : {}), ...(plot ? { plot } : {}), ...(s.kind === 'build' && s.sewer ? { sewer: true } : {}),
     ...(s.kind === 'build' && s.lift !== undefined ? { lift: s.lift } : {}), ...(typeof steel === 'number' ? { steel } : {}),
+    ...(factory ? shedInput(s) : {}), ...(block ? blockInput(s) : {}),
   };
 }
 
 /** What is still needed, in the order asked. A new house's floors come from the engine; the others ask flat or house. */
 export function planNeeds(s: PlanState): string[] {
   const needs = architectNeeds(inputOf(s));
-  if (!s.home && !builds(s.kind)) needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
+  if (!s.home && !builds(s.kind) && s.kind !== 'factory' && s.kind !== 'commercial') needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
+  // A building's basements are asked like its floors (UX-48.2): each is a whole floor dug below, never taken from the parking unasked.
+  if (s.kind === 'commercial' && typeof basementsOf(s.basements) !== 'number') {
+    const at = needs.indexOf('Which level');
+    needs.splice(at < 0 ? needs.length : at, 0, basementsOf(s.basements) === null ? `Basements from 0 to ${R.commercial.basement.max}, a whole number` : 'How many basements');
+  }
   return needs;
 }
 /** The area question's words, by the kind (A3). */
-export const areaLabel = (kind?: WorkKind) => (kind === 'extend' ? 'Built-up area being added' : kind === 'build' ? 'Built-up area of all floors' : 'Carpet area, the floor inside the walls');
+export const areaLabel = (kind?: WorkKind) => (kind === 'factory' ? 'Floor area of the shed' : kind === 'commercial' ? 'Built-up area of all floors above the ground' :kind === 'extend' ? 'Built-up area being added' : kind === 'build' ? 'Built-up area of all floors' : 'Carpet area, the floor inside the walls');
 
 /** A quantity to two places, without trailing zeros: 12.5, 40. */
 export const qtyText = (n: number) => inr(n, 2).replace(/\.?0+$/, '');
@@ -197,18 +223,19 @@ function noted(s: PlanState, next: PlanState, what: string): PlanState {
 }
 const sectionName = (id: string) => R.sections.find((x) => x.id === id)?.name ?? id;
 
-/** A new kind: its own sections on (D-UX-19); the sliders and items stay. A whole kind leaves a part. */
-export const withKind = (s: PlanState, kind: WorkKind): PlanState => ({ ...s, kind, part: undefined, sections: {}, ...(kind === 'extend' && (s.floors ?? 0) > FLOORS_ADDED.length ? { floors: undefined } : {}) });
+/** A new kind: its own sections on (D-UX-19); the sliders and items stay. A whole kind leaves a part, and the height and
+ *  the lift, which mean another thing in each kind (a room's ceiling, a shed's eaves, a floor to floor; a house's lift, a building's). */
+export const withKind = (s: PlanState, kind: WorkKind): PlanState => ({ ...s, kind, part: undefined, sections: {}, ...(kind !== s.kind ? { height: EMPTY_PLAN.height, lift: undefined } : {}), ...(kind === 'extend' && (s.floors ?? 0) > FLOORS_ADDED.length ? { floors: undefined } : {}) });
 /** One part on its own (D-UX-276): a renovation, with the part's own sections on. */
 export const withPart = (s: PlanState, part: Part): PlanState => ({ ...s, kind: 'renovate', part, sections: {} });
 /** A new package, from question 6 or the strip: every section and room at that level again. */
 export const withLevel = (s: PlanState, level: Level): PlanState =>
-  noted(s, { ...s, level, sliders: {}, items: {}, brands: {}, roomLevels: {} }, `Every section to ${LEVEL_NAMES[level - 1]}`);
+  noted(s, { ...s, level, sliders: {}, items: {}, brands: {}, roomLevels: {} }, `Every section to ${levelName(level, s.kind)}`);
 /** How much work (ledger UX-26.2): a tier switches the sections as it says; the level, the rooms and the items stay. */
 export function withExtent(s: PlanState, id: string): PlanState {
   const kind = s.kind as WorkKind, tier = extentsOf(kind, s.part).find((t) => t.id === id);
   if (!tier) return s;
-  return noted(s, { ...s, sections: extentSections(kind, tier, builds(kind) ? s.floors ?? null : null) }, tier.name);
+  return noted(s, { ...s, sections: extentSections(kind, tier, builds(kind) ? s.floors ?? null : null, inputOf(s)) }, tier.name);
 }
 /** A section's slider moved: its lines all follow it, so the items chosen in it are set aside (A4). */
 export function withSlider(s: PlanState, section: string, level: Level, keysIn: string[]): PlanState {
@@ -216,7 +243,7 @@ export function withSlider(s: PlanState, section: string, level: Level, keysIn: 
   for (const k of keysIn) { delete items[k]; delete brands[k]; }
   const sliders = { ...s.sliders };
   if (level === s.level) delete sliders[section]; else sliders[section] = level;
-  return noted(s, { ...s, sliders, items, brands }, `${sectionName(section)} to ${LEVEL_NAMES[level - 1]}`);
+  return noted(s, { ...s, sliders, items, brands }, `${sectionName(section)} to ${levelName(level, s.kind)}`);
 }
 export const withSection = (s: PlanState, section: string, on: boolean): PlanState =>
   noted(s, { ...s, sections: { ...s.sections, [section]: on } }, `${sectionName(section)} switched ${on ? 'on' : 'off'}`);
@@ -248,13 +275,172 @@ export const withFloors = (s: PlanState, floors: number): PlanState =>
   noted(s, { ...s, floors }, floorsQuestion(s.kind).options.find((o) => o.value === String(floors))?.label ?? `${floors} floors`);
 /** A new house's lift in or out (UX-39.2); undefined puts the rule's back. */
 export const withLift = (s: PlanState, on: boolean | undefined): PlanState =>
-  noted(s, { ...s, lift: on }, on === undefined ? 'The lift back to the rule' : on ? 'A lift in' : 'No lift');
+  noted(s, { ...s, lift: on }, on === undefined ? 'The lift back to the rule' : s.kind === 'commercial' ? (on ? 'Lifts in' : 'No lifts') : on ? 'A lift in' : 'No lift');
 /** A new house's steel a sq ft as typed (UX-39.2); empty puts the rule's back. */
 export const withSteel = (s: PlanState, text: string): PlanState =>
   noted(s, { ...s, steel: text }, text.trim() ? `Steel to ${text.trim()} kg a sq ft` : 'The steel back to the rule');
 /** The ceiling height as typed; empty puts the rule's back. */
-export const withHeight = (s: PlanState, text: string): PlanState =>
-  noted(s, { ...s, height: text }, text.trim() ? `The ceiling to ${text.trim()} m` : 'The ceiling back to the rule');
+export const withHeight = (s: PlanState, text: string): PlanState => {
+  const what = s.kind === 'factory' ? 'The height to the eaves' : s.kind === 'commercial' ? 'The floor-to-floor height' : 'The ceiling';
+  return noted(s, { ...s, height: text }, text.trim() ? `${what} to ${text.trim()} m` : `${what} back to the rule`);
+};
+/** A factory shed's workers as typed (EST9). */
+export const withWorkers = (s: PlanState, text: string): PlanState => noted(s, { ...s, workers: text }, `Workers to ${text.trim()}`);
+/** A factory shed's width in metres as typed (EST9); empty puts the rule's back. */
+export const withWidth = (s: PlanState, text: string): PlanState =>
+  noted(s, { ...s, width: text }, text.trim() ? `The shed's width to ${text.trim()} m` : 'The shed’s width back to the rule');
+/** The height to the eaves the rule takes, in metres (EST9). */
+export const RULE_EAVE = R.factory.eave.m;
+const shedSqm = (s: PlanState) => { const a = areaOf(s); return typeof a === 'number' ? (s.unit === 'sqm' ? a : a * 0.3048 * 0.3048) : NaN; };
+/** A shed's height to the eaves as typed, when the engine takes it (4 to 15 m); null when typed but not such a height. */
+export function eaveOf(t: string): number | null | undefined {
+  const n = plainOf(t), E = R.factory.eave;
+  return typeof n !== 'number' ? n : n >= E.min && n <= E.max ? n : null;
+}
+/** A shed's width as typed, in metres, when it fits its floor (6 m up to the floor over 6 m); null when typed but not such a width. */
+export function shedWidthOf(s: PlanState): number | null | undefined {
+  const n = plainOf(s.width ?? ''), least = R.factory.plan.minW;
+  return typeof n !== 'number' ? n : n >= least && !(n > shedSqm(s) / least + 1e-9) ? n : null;
+}
+/** The area as typed, held to its kind's bound. */
+export const areaOf = (s: Pick<PlanState, 'area' | 'kind'>) => plainOf(s.area, mostFor(s.kind));
+/** The workers as typed, any figure, so the engine names one it cannot take. */
+function shedInput(s: PlanState): Pick<ArchitectInput, 'workers' | 'widthM'> {
+  const w = plainOf(s.workers ?? ''), wd = shedWidthOf(s);
+  return { ...(typeof w === 'number' ? { workers: w } : {}), ...(typeof wd === 'number' ? { widthM: wd } : {}) };
+}
+/** What a shed's box says where it is typed when its figure will not do, with what to type (EST9; Rahul's repeat 1). */
+export function shedSaid(s: PlanState): { area?: string; workers?: string; height?: string; width?: string } {
+  const sqm = shedSqm(s), w = plainOf(s.workers ?? ''), F = R.factory, out: { area?: string; workers?: string; height?: string; width?: string } = {};
+  if (sqm > 0 && sqm < SHED_LEAST_SQM - 1e-9) out.area = `A shed floor of at least ${SHED_LEAST_SQM} sq m (${Math.ceil(SHED_LEAST_SQM / 0.3048 / 0.3048)} sq ft).`;
+  else if (sqm > SHED_MOST_SQM + 1e-9) out.area = `A shed floor of at most ${inr(SHED_MOST_SQM)} sq m (${inr(Math.floor(SHED_MOST_SQM / 0.3048 / 0.3048))} sq ft): a larger works, a shed at a time.`;
+  if (w === null || (typeof w === 'number' && !(Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max))) out.workers = `Type a whole number of workers from ${WORKERS.min} to ${inr(WORKERS.max)}, like 60.`;
+  if (eaveOf(s.height) === null) out.height = `Type a height from ${F.eave.min} to ${F.eave.max} metres, like 7. Until then the estimate uses ${RULE_EAVE} m.`;
+  if (shedWidthOf(s) === null) out.width = `Type a width from ${F.plan.minW}${sqm > 0 ? ` to ${inr(Math.floor((sqm / F.plan.minW) * 100) / 100, 2)}` : ''} metres. Until then the shed is laid out twice as long as wide.`;
+  return out;
+}
+/** A commercial building's floors above the ground as typed (EST10). */
+export const withStoreys = (s: PlanState, text: string): PlanState => noted(s, { ...s, storeys: text }, `Floors to ${text.trim()}`);
+/** What a commercial building holds (EST10). */
+export const withHolds = (s: PlanState, holds: Holds): PlanState => noted(s, { ...s, holds }, `It holds ${HOLDS.find((h) => h.id === holds)?.label.toLowerCase() ?? holds}`);
+/** A commercial building's basements as typed (EST10, UX-48.2): a question of its own, like the floors. */
+export const withBasements = (s: PlanState, text: string): PlanState => noted(s, { ...s, basements: text }, `Basements to ${text.trim()}`);
+/** The floor-to-floor height the rule takes, in metres (EST10). */
+export const RULE_STOREY = R.commercial.storey.m;
+/** A floor-to-floor height as typed, when the engine takes it (3 to 6 m); null when typed but not such a height. */
+export function storeyOf(t: string): number | null | undefined {
+  const n = plainOf(t), S = R.commercial.storey;
+  return typeof n !== 'number' ? n : n >= S.min && n <= S.max ? n : null;
+}
+/** Basements as typed, a whole number from 0 to the rule's most; null when typed but not such a count. */
+export function basementsOf(t: string | undefined): number | null | undefined {
+  const x = (t ?? '').trim();
+  if (!x) return undefined;
+  return /^\d+$/.test(x) && Number(x) <= R.commercial.basement.max ? Number(x) : null;
+}
+/** The building's answers for the engine: the floors as typed, any figure, so the engine names one it cannot take. */
+function blockInput(s: PlanState): Pick<ArchitectInput, 'floors' | 'holds' | 'basements' | 'lift' | 'cars' | 'bayM' | 'stairs' | 'glassShare' | 'commonsShare' | 'plot'> {
+  const n = plainOf(s.storeys ?? ''), b = basementsOf(s.basements), o = (k: BlockOwnKey) => blockOwnOf(k, s.own?.[k]);
+  const cars = o('cars'), bay = o('bay'), stairs = o('stairs'), glass = o('glass'), commons = o('commons'), plot = blockPlot(s);
+  return {
+    ...(typeof n === 'number' ? { floors: n } : {}), ...(s.holds ? { holds: s.holds } : {}), ...(typeof b === 'number' ? { basements: b } : {}), ...(s.lift !== undefined ? { lift: s.lift } : {}),
+    ...(typeof cars === 'number' ? { cars } : {}), ...(typeof bay === 'number' ? { bayM: bay } : {}), ...(typeof stairs === 'number' ? { stairs } : {}),
+    ...(typeof glass === 'number' ? { glassShare: glass } : {}), ...(typeof commons === 'number' ? { commonsShare: commons } : {}), ...(plot && !('short' in plot) ? { plot } : {}),
+  };
+}
+/** A building's own values in Professional (EST10b): the car spaces, the columns' spacing, the stairs, the glass and the common areas. */
+export type BlockOwnKey = 'cars' | 'bay' | 'stairs' | 'glass' | 'commons';
+/** An own value as typed, when the engine takes it (the glass and the common areas typed as a percent, given as a share); null when typed but not such a value. */
+export function blockOwnOf(k: BlockOwnKey, t: string | undefined): number | null | undefined {
+  const x = (t ?? '').trim().replace(/\s*%$/, '').replace(/,/g, '');
+  if (!x) return undefined;
+  if (!/^\d+(\.\d+)?$/.test(x)) return null;
+  const share = k === 'glass' || k === 'commons', n = share ? Number(x) / 100 : Number(x), b = BLOCK_OWN[k];
+  return n >= b.min - 1e-9 && n <= b.max + 1e-9 && (k === 'cars' || k === 'stairs' ? Number.isInteger(n) : true) ? n : null;
+}
+/** A building's plot in metres when both sides are typed and understood, or the floor it is too small to hold (EST10b). */
+function blockPlot(s: PlanState): { l: number; b: number } | { short: { l: number; w: number } } | undefined {
+  const p = plotOf(s);
+  if (!p) return undefined;
+  const f = blockShows({ kind: 'commercial', area: areaOf(s) ?? undefined, areaUnit: s.unit, floors: plainOf(s.storeys ?? '') ?? undefined, holds: s.holds });
+  return f && (Math.max(p.l, p.b) < f.l - 1e-9 || Math.min(p.l, p.b) < f.w - 1e-9) ? { short: { l: f.l, w: f.w } } : p;
+}
+/** A building's own value as typed (EST10b), named for What changed; empty puts the rule's back. */
+export function withBlockOwn(s: PlanState, k: BlockOwnKey, text: string): PlanState {
+  const own = { ...s.own, [k]: text }, name = { cars: 'The car spaces', bay: 'The columns\u2019 spacing', stairs: 'The stairs', glass: 'The glass', commons: 'The common areas' }[k];
+  const unit = { cars: '', bay: ' m', stairs: '', glass: '%', commons: '%' }[k], x = text.trim().replace(/\s*%$/, '');
+  if (!x) delete own[k];
+  return noted(s, { ...s, own }, x ? `${name} to ${x}${unit}` : `${name} back to the rule`);
+}
+/** What a building's box says where it is typed when its figure will not do, with what to type (EST10; Rahul's repeat 1). */
+export type BlockSaid = Partial<Record<'area' | 'floors' | 'height' | 'basements' | 'plot' | BlockOwnKey, string>>;
+export function blockSaid(s: PlanState): BlockSaid {
+  const C = R.commercial, n = plainOf(s.storeys ?? ''), out: BlockSaid = {};
+  const nOk = typeof n === 'number' && Number.isInteger(n) && n >= C.floors.min && n <= C.floors.max, sqm = shedSqm(s);
+  if ((s.storeys ?? '').trim() && !nOk) out.floors = `Type a whole number of floors from ${C.floors.min} to ${C.floors.max}, like 4.`;
+  if (nOk && sqm > 0 && sqm / n < C.least.plate - 1e-9) {
+    const least = C.least.plate * n;
+    out.area = `A built-up area of at least ${s.unit === 'sqm' ? `${inr(least)} sq m` : `${inr(Math.ceil(least / 0.3048 / 0.3048))} sq ft`} for ${n} floors: ${C.least.plate} sq m a floor.`;
+  }
+  if (storeyOf(s.height) === null) out.height = `Type a height from ${C.storey.min} to ${C.storey.max} metres, like ${RULE_STOREY}. Until then the estimate uses ${RULE_STOREY} m.`;
+  if (basementsOf(s.basements) === null) out.basements = `Type a whole number from 0 to ${C.basement.max}, like 1.`;
+  // Professional's own values (EST10b): what to type, and what the estimate uses until then.
+  const O = BLOCK_OWN, r = boxRules(s).block, bad = (k: BlockOwnKey) => blockOwnOf(k, s.own?.[k]) === null;
+  if (bad('cars')) out.cars = `Type a whole number of car spaces up to ${inr(O.cars.max)}, like ${r?.ruleCars ?? 20}.${r ? ` Until then the estimate uses the bye-laws\u2019 ${r.ruleCars}.` : ''}`;
+  if (bad('bay')) out.bay = `Type a spacing from ${O.bay.min} to ${O.bay.max} metres, like ${C.bay.m}. Until then the estimate uses ${C.bay.m} m.`;
+  if (bad('stairs')) out.stairs = `Type a whole number from ${O.stairs.min} to ${O.stairs.max}, like 2.${r ? ` Until then the estimate uses ${r.stairs}.` : ''}`;
+  if (bad('glass')) out.glass = `Type a share from ${Math.round(O.glass.min * 100)} to ${Math.round(O.glass.max * 100)}%, like ${Math.round(C.walls.glazed * 100)}. Until then the estimate uses ${Math.round(C.walls.glazed * 100)}%.`;
+  if (bad('commons')) out.commons = `Type a share from ${Math.round(O.commons.min * 100)} to ${Math.round(O.commons.max * 100)}%, like ${Math.round(C.commons.share * 100)}. Until then the estimate uses ${Math.round(C.commons.share * 100)}%.`;
+  const p = blockPlot(s), ft = s.unit !== 'sqm', side = (m: number) => qtyText(Math.ceil((ft ? m * FT_PER_M : m) * 100 - 1e-6) / 100), [lo, hi] = plotRange(s.unit), unit = sideUnit(s.unit);
+  const any = !!(s.plot.l.trim() || s.plot.b.trim()), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit);
+  if (any && (l === null || b === null)) out.plot = `Type each side from ${lo} to ${hi} ${unit}. Until then the planned plot is used.`;
+  else if (any && (l === undefined || b === undefined)) out.plot = 'One side is missing. Type both sides. Until then the planned plot is used.';
+  else if (p && 'short' in p) out.plot = `A floor of the building is ${side(p.short.l)} × ${side(p.short.w)} ${unit}: type a plot at least that big. Until then the planned plot is used.`;
+  return out;
+}
+/** The basements question's hint (UX-48.2): what the parking asks, once the area, floors and use are in, and what a basement is. */
+export function basementsHint(s: PlanState): string {
+  const b = boxRules(s).block, open = R.commercial.parking.openUpTo, each = 'Each one is a whole floor below the ground, dug, walled and waterproofed.';
+  if (!b) return each;
+  const cars = `Its ${b.cars} ${b.cars === 1 ? 'car' : 'cars'}`;
+  return `${b.basements ? `${cars} need ${b.basements} ${b.basements === 1 ? 'basement' : 'basements'}, ${open} parked in the open.` : `${cars} can park in the open.`} ${each}`;
+}
+
+/**
+ * The rules behind Professional's linked boxes, from the answers alone (UX-48.1): a new house's lift, steel and plot once its
+ * floors (and, for the plot, its area) are in; a building's parking and lifts once its area, floors and use are. Here and
+ * not in the finished view, so each box shows on the first pass as soon as its own facts are in.
+ */
+export interface BoxRules { house?: HouseRuleView; plot?: PlotView; block?: BlockRules }
+/** A building's rules for its Professional boxes (EST10, EST10b): the basements, cars and lift by the rules alone; the bye-laws' cars, the
+ * stairs the Code asks with the basements given, the grid, the glass and the common areas as typed in a box, and the planned plot. */
+export interface BlockRules { basements: number; cars: number; lift: boolean; ruleCars: number; stairs: number; bay: string; glass: string; commons: string; plot: PlotView }
+export function boxRules(s: PlanState): BoxRules {
+  const out: BoxRules = {};
+  if (s.kind === 'build' && s.floors) {
+    const n = s.floors, band = steelBand(n), sqm = shedSqm(s);
+    out.house = { steel: qtyText(steelFor(n)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: lifted(n), liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` };
+    if (sqm > 0) out.plot = plotView(s, sqm, n);
+  }
+  if (s.kind === 'commercial') {
+    const i = inputOf(s), b = blockShows({ ...i, basements: undefined, lift: undefined }), f = blockShows({ ...i, stairs: undefined, plot: undefined });
+    if (b && f) {
+      const C = R.commercial, ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m);
+      out.block = {
+        basements: b.basements, cars: b.cars, lift: b.lift, ruleCars: f.ruleCars, stairs: f.ruleStairs, bay: qtyText(C.bay.m), glass: qtyText(C.walls.glazed * 100), commons: qtyText(C.commons.share * 100),
+        plot: { l: s.plot.l, b: s.plot.b, planned: { l: side(f.planned.l), b: side(f.planned.b) }, own: !!i.plot },
+      };
+    }
+  }
+  return out;
+}
+/** A new house's plot for its fields (E5): the sides as typed, the planned ones round the house's outline, in the page's unit. */
+function plotView(s: PlanState, sqm: number, floors: number): PlotView {
+  const h = houseOf(sqm, floors, R.height.m), ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), m = R.house.plot, unit = sideUnit(s.unit);
+  const [lo, hi] = plotRange(s.unit), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit), any = !!(s.plot.l.trim() || s.plot.b.trim());
+  const bad = !any ? undefined : l === null || b === null ? `Out of range. Type each side from ${lo} to ${hi} ${unit}.` : l === undefined || b === undefined ? 'One side is missing. Type both sides.' : undefined;
+  return { l: s.plot.l, b: s.plot.b, planned: { l: side(h.l + m.front + m.rear), b: side(h.b + 2 * m.side) }, own: !!plotOf(s), ...(bad ? { bad } : {}) };
+}
 /** A linked field's one-tap fix (UX-39.3): the answers the engine's misfit names, put in. */
 export function withTake(s: PlanState, take: { lift?: boolean; steel?: number; heightM?: number; floors?: number; plot?: undefined }): PlanState {
   if (take.lift !== undefined) return withLift(s, take.lift);
@@ -385,7 +571,8 @@ export function withRoomLevel(s: PlanState, id: string, level: Level | null, nam
 }
 
 /** A date as the page writes it: 31-10-2026. */
-export const dmy = (iso: string) => iso.split('-').reverse().join('-');
+export { dmy } from '../dates';
+import { dmy } from '../dates';
 
 export const WORD_CHOICES: { value: SizeWord; label: string }[] = SIZE_WORDS.map((w) => ({ value: w.id, label: w.name }));
 

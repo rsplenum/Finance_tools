@@ -13,8 +13,8 @@ import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
 import { analyse, aboveLineText, inYears, marginFlags, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
-import { anyLoss, borrowerOf, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type LossInput, type Partners, type SetOffYear } from './tax';
-import { lossesCheck, partnersCheck } from './dscr-check';
+import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type Dues, type LossInput, type Partners, type SetOffYear } from './tax';
+import { duesCheck, lossesCheck, partnersCheck } from './dscr-check';
 import { isSchedule, repaymentSchedule, type Plan } from './schedule';
 import type { Blocked, Needs } from './dscr';
 import { apart, inr } from './util';
@@ -66,6 +66,9 @@ export interface ProjInput extends ProjLevers {
   /** T13 (LAW1b): a firm's partners' pay and interest a year, already in the books' costs, held ahead as given; the tax adds
    * back what passes the Act's limits for the year (`partnersAddBack`). Not given: within the limits, a stated assumption. */
   partners?: Partners;
+  /** T6 (LAW1c): taxes, duties and the employer's PF and gratuity dues unpaid at the return's date, one sum (`Dues`,
+   * engine/tax.ts): back for the tax in the year they are for, off in the year paid. Not given: paid on time. */
+  dues?: Dues;
   /** The term loans' rate, per cent a year, in place of the books'. */
   tlRatePct?: number;
   /** The monthly instalment on all the term loans, in rupees: with it they follow their own schedule (engine/schedule.ts). */
@@ -112,6 +115,8 @@ export interface Projection {
   /** T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits, added back before each year ahead's tax, by
    * its year (fy); only when a year adds some back. */
   partners?: Record<string, number>;
+  /** T6 (LAW1c): the unpaid dues added back (negative: deducted) before each year ahead's tax, by its year; only when one moves. */
+  dues?: Record<string, number>;
   flags: Flag[]; aboveLine: boolean; case: Case;
 }
 
@@ -146,7 +151,7 @@ export function projNeeds(x: ProjInput): string[] {
   if (x.estSales !== undefined && !(isNum(x.estSales) && x.estSales > 0)) needs.push('This year’s sales expected, as a figure above 0, or left empty');
   if (!(isNum(x.growthPct) && x.growthPct > -100)) needs.push('Your growth rate for the years ahead');
   if (!borrowerOf(x.borrower)) needs.push('Who runs the business: a proprietor, a firm or LLP, or a company');
-  needs.push(...partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, x.borrower));
+  needs.push(...partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, x.borrower), ...duesNeeds(x.dues));
   for (const [k, what] of [['tlRatePct', 'The term loans’ rate'], ['wcRatePct', 'The cash-credit rate']] as const)
     if (x[k] !== undefined && !(isNum(x[k]) && (x[k] as number) >= 0 && (x[k] as number) <= 60)) needs.push(`${what}, as a figure from 0 to 60 per cent`);
   if (x.tlEmi !== undefined && !(isNum(x.tlEmi) && x.tlEmi > 0)) needs.push('The monthly instalment on the term loans, as a figure above 0, or left empty');
@@ -223,12 +228,14 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   // (`partnersAddBack`); the books' years stay as booked, their tax already the books'.
   const aheadYear = (fyOf: string, f: Figures): LossInput => {
     const y = lossYear(fyOf, f);
-    return { ...y, pbt: y.pbt + partnersAddBack(fyOf, y.pbt, x.partners, B.id) };
+    // T6 (LAW1c): the unpaid dues first, as the partners' book profit is worked after them.
+    const seen = y.pbt + duesAddBack(fyOf, x.dues);
+    return { ...y, pbt: seen + partnersAddBack(fyOf, seen, x.partners, B.id) };
   };
   const books = pastAsked(x).map((id) => lossYear(fy[id], x.past[id] as Figures));
   const years: LossInput[] = [...books];
   let set: SetOffYear[] = [];
-  const partners: Record<string, number> = {};
+  const partners: Record<string, number> = {}, dues: Record<string, number> = {};
   let b = L;
   // Each year's factor on last year's books: this year's growth, then the rate a year, by the one shared series (project.ts).
   const factors = series({ kind: 'grow', first: 1 + estG, pct: x.growthPct }, AHEAD_IDS.length, 'Your growth rate for the years ahead', fy.est);
@@ -289,10 +296,13 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     f.bankWc = got.bank; f.cash = liab(f) - asset(f);
     // The losses a second way (dscr-check.ts, from running totals): the profit taxed and the loss carried must agree.
     years.push(aheadYear(fy[id], f));
-    partners[fy[id]] = years[years.length - 1].pbt - pbtOf(f);
+    dues[fy[id]] = duesAddBack(fy[id], x.dues);
+    partners[fy[id]] = years[years.length - 1].pbt - pbtOf(f) - dues[fy[id]];
+    if (Math.abs(dues[fy[id]] - duesCheck(fy[id], x.dues)) > 0.01)
+      return { blocked: 'The two computations disagree on the unpaid dues the tax adds back, so no figures are shown. Please report this.' };
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
-    if (Math.abs(years[years.length - 1].pbt - pbtOf(f) - partnersCheck(fy[id], pbtOf(f), x.partners, B.id)) > 0.01)
+    if (Math.abs(partners[fy[id]] - partnersCheck(fy[id], pbtOf(f) + dues[fy[id]], x.partners, B.id)) > 0.01)
       return { blocked: 'The two computations disagree on the partners’ pay and interest the tax adds back, so no figures are shown. Please report this.' };
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01 || f.tax !== r(taxOn(again.taxable, B)))
       return { blocked: 'The two computations disagree on the loss carried forward, so no figures are shown. Please report this.' };
@@ -311,7 +321,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     figures, gap, bankAt, repaid, estG, loans, rates: { ...rt, tl: rt.tl as number, wc: rt.wc as number },
     drawings: sBooks === undefined ? { held: L.drawings } : { pct: sBooks * 100 },
     ...(anyLoss(set.slice(books.length)) ? { losses: set.slice(books.length) } : {}),
-    ...(Object.values(partners).some((v) => v > 0) ? { partners } : {}),
+    ...(Object.values(partners).some((v) => v > 0) ? { partners } : {}), ...(Object.values(dues).some((v) => v) ? { dues } : {}),
   };
 }
 
@@ -322,9 +332,9 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   // Say it once (REP1): past three years, one flag for the run, never "sales grow" on four lines.
   const fast = was.length ? ahead.filter((y) => isNum(y.growthPct) && y.growthPct > was[0] + 1e-9) : [], pct = (y: ProjYear) => `${(y.growthPct as number).toFixed(2)}%`;
   const over = (y: ProjYear) => apart(y.growthPct as number, was[0]);
-  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${over(y)[0]}% > ${over(y)[1]}%, last year’s` });
+  if (fast.length <= 3) for (const y of fast) flags.push({ id: `growth-${y.id}`, text: `${y.fy}: sales grow ${over(y)[0]}%, more than ${over(y)[1]}%, last year’s` });
   else flags.push({ id: 'growth', text: fast.every((y) => pct(y) === pct(fast[0]))
-    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${over(fast[0])[0]}% a year > ${over(fast[0])[1]}%, last year’s`
+    ? `${fast[0].fy} to ${fast.at(-1)!.fy}: sales grow ${over(fast[0])[0]}% a year, more than ${over(fast[0])[1]}%, last year’s`
     : `Sales grow faster than last year’s ${was[0].toFixed(2)}%: ${inYears(fast.map((y) => [pct(y), y.fy]))}` });
   // Two unaudited years must join up: last year's capital and reserves, and its term loans, from the year before.
   const P = x.past.before, L = x.past.last;

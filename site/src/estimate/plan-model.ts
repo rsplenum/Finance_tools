@@ -10,25 +10,26 @@
  */
 import {
   BATHS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, PARTS, R, abstractOf, billOf, WORK_KINDS, architect, assumedSoFar, changeOf, choicesFor, levelName, levelRuns, extentRuns, overPackage, planRooms,
-  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type House, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
+  type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
 } from '../../../engine/architect';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
-import { followed, misfits, steelBand, type Misfit } from '../../../engine/estimate-links';
-import { steelFor } from '../../../engine/architect-rules';
+import { followed, misfits, type Misfit } from '../../../engine/estimate-links';
 import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawing';
+import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
+import { blockDrawnOf, type BlockDrawn } from './block-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 
 export * from './plan-state';
-import { BHK_CHOICES, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, plotRange, plotSideOf, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
+import { BHK_CHOICES, HOLDS_CHOICES, boxRules, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
 
 
 // ---- Words ----
 
-const UNIT_SHORT: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'rft', m: 'm', nos: 'nos', set: 'set', lot: 'lot', kg: 'kg', cum: 'cum', bag: 'bag', litre: 'litres' };
+const UNIT_SHORT: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'rft', m: 'm', nos: 'nos', set: 'set', lot: 'lot', kg: 'kg', cum: 'cum', bag: 'bag', litre: 'litres', tr: 'TR' };
 const UNIT_RATE = PER;
 export const unitText = (u: Unit) => UNIT_SHORT[u];
 /** Whole rupees, grouped the Indian way. */
@@ -36,7 +37,7 @@ const rupees = (n: number) => inr(n);
 /** A rate to the paisa where it has paise. */
 const rateText = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
 /** A line's quantity as estimates show it: areas and lengths to two places, counts whole. */
-const lineQty = (n: number, u: Unit) => (['nos', 'set', 'lot', 'bag', 'kg', 'litre'].includes(u) && Number.isInteger(n) ? inr(n) : inr(n, 2));
+const lineQty = (n: number, u: Unit) => (['nos', 'set', 'lot', 'bag', 'kg', 'litre', 'tr'].includes(u) && Number.isInteger(n) ? inr(n) : inr(n, 2));
 export const rateWords = (n: number, u: Unit) => `₹${rateText(n)} ${UNIT_RATE[u]}`;
 /** One rule for writing figures on screen (UX8, review finding 4): full rupees in tables, "₹" in the column head; a
  * summary chip (the strip, Compare) in lakh to two places, its unit in its group's head, so five fit across a phone. */
@@ -49,10 +50,10 @@ export const roundRupees = (n: number) => lakhCrore(n, { places: 1, about: false
 const KIND_WORD: Record<ItemKind, string> = { fixed: 'Fixed works', movable: 'Movable items', appliance: 'Equipment' };
 /** The engine writes the carpet area in a flag as a bare number ("yours is 1000"); on screen it is grouped as every figure is (UX4, finding 10). */
 const groupedFlag = (t: string) => t.replace(/\byours is (\d{4,})\b/g, (_, n: string) => `yours is ${inr(Number(n))}`);
-export const TITLE: Record<WorkKind, string> = { build: 'Estimate of cost of construction', extend: 'Estimate of cost of an extension', renovate: 'Estimate of cost of renovation', interiors: 'Estimate of cost of interiors and furnishing' };
+export const TITLE: Record<WorkKind, string> = { build: 'Estimate of cost of construction', extend: 'Estimate of cost of an extension', renovate: 'Estimate of cost of renovation', interiors: 'Estimate of cost of interiors and furnishing', commercial: 'Estimate of cost of construction of a commercial building', factory: 'Estimate of cost of a factory shed' };
 /** A part on its own (D-UX-276): its document's title, and what its cost a sq ft is of. */
 const PART_TITLE: Record<Part, string> = { kitchen: 'Estimate of cost of kitchen renovation', bathrooms: 'Estimate of cost of bathroom renovation', paint: 'Estimate of cost of painting' };
-const PER_NAME: Record<ArchitectEstimate['per'], string> = { 'built-up': 'Built-up area', carpet: 'Carpet area', kitchen: 'The kitchen’s floor', bathrooms: 'The bathrooms’ floors' };
+const PER_NAME: Record<ArchitectEstimate['per'], string> = { 'built-up': 'Built-up area', carpet: 'Carpet area', kitchen: 'The kitchen’s floor', bathrooms: 'The bathrooms’ floors', shed: 'The shed’s floor', block: 'Built-up area above the ground' };
 /** What a part's drawing shows in colour (NEW4). */
 const PART_WHAT: Record<Part, string> = { kitchen: 'The kitchen', bathrooms: 'The bathrooms', paint: 'Every room' };
 /** A part's rooms, or null for every room. */
@@ -93,7 +94,7 @@ export interface SectionView {
 /** A tier of how much work (ledger UX-26.2): its total with the user's other choices kept. */
 /** A tier of how much work on the verdict; `just` for a part asked for alone (UX-27), never one of the four. */
 /** A tier of how much work: `on` the sections it takes in and `adds` those the tier before it lacks, for its picture. */
-export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean; just: boolean; on: string[]; adds: string[] }
+export interface ExtentView { id: string; name: string; means: string; total: string; full: string; n: number; current: boolean; /** The kind’s own tier, before any switch: Professional’s “Put it back”. */ usual: boolean; just: boolean; on: string[]; adds: string[] }
 /** A level: `floor` the floor its run lays in the main room, by the item's name, for its picture. */
 export interface StripView { level: Level; name: string; total: string; full: string; n: number; current: boolean; floor: string | null }
 export interface BarView { id: string; name: string; amount: string; n: number; width: number }
@@ -133,7 +134,8 @@ export interface PlanView {
   /** Typed figures the rest of the case no longer fits (UX-39.3), each with the values that fit and its one-tap fix. */
   /** The figures outside the usual rules, each with its drawing as typed beside the usual (MODE1c). */
   misfits: (Misfit & { drawn?: MisfitDrawn })[];
-  house?: HouseRuleView;
+  /** A factory shed's width as the engine laid it out, in metres (EST9), held in Professional's box until typed over. */
+  shed?: { w: string };
   summary: string; title: string; kind: string; home: string; city: string; area: string; bhk: string; level: string;
   /** "Carpet area", or "Built-up area" for a new house: the area typed and the one the cost a sq ft is of. */
   areaName: string;
@@ -172,7 +174,11 @@ export interface PlanView {
   /** Annex 1 by item (REP4): each item once at its rate, its quantity in every room added up, from the engine's `abstractOf`; where it goes is the bill's. */
   abstract: AbstractView[];
   /** What the estimate assumes, drawn (NEW4): the rooms as a plan, the height as a cut, a new house on its plot. */
-  drawn: DrawnView;
+  drawn?: DrawnView;
+  /** A factory shed drawn (EST9b): from above on its plot and a cut across a span. */
+  shedDrawn?: ShedDrawn;
+  /** A commercial building drawn (EST10b): its ground floor on the plot and a cut down through the basements. */
+  blockDrawn?: BlockDrawn;
   /** A part on its own: what is drawn in colour, as "Your kitchen". */
   partWhat?: string;
 }
@@ -216,6 +222,10 @@ const FOLLOWS: Record<string, { said: string; own: (i: ArchitectInput) => boolea
   Lift: { said: 'the lift', own: (i) => i.lift !== undefined },
   Structure: { said: 'the steel', own: (i) => i.steel !== undefined },
   'The plot': { said: 'the plot', own: (i) => !!i.plot },
+  // A building's (EST10b): the bye-laws' cars and the Code's stairs move with its area and floors, the planned plot with its floor.
+  Parking: { said: 'the parking', own: (i) => i.cars !== undefined },
+  Stairs: { said: 'the stairs', own: (i) => i.stairs !== undefined },
+  Plot: { said: 'the plot', own: (i) => !!i.plot },
 };
 function followOf(was: ArchitectEstimate, e: ArchitectEstimate, input: ArchitectInput): string | undefined {
   const said = followed(was.assumptions, e.assumptions).flatMap((m) => (FOLLOWS[m.what] && !FOLLOWS[m.what].own(input) ? [FOLLOWS[m.what].said] : []));
@@ -235,7 +245,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     }
     return v;
   };
-  const pkg = levelName(e.level);
+  const pkg = levelName(e.level, e.kind);
   let no = 0;
   const sections: SectionView[] = e.sections.map((t) => {
     const ls = e.lines.filter((l) => l.section === t.id);
@@ -248,7 +258,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     const roomLevel = new Set(ls.filter((l) => !l.chosen && l.level !== null && ownLevel(l.room) !== null && ownLevel(l.room) !== t.level).map((l) => l.room)).size;
     const mixedText = [chosen ? `${chosen} chosen` : '', roomLevel ? `${roomLevel} room${roomLevel > 1 ? 's' : ''} at ${roomLevel > 1 ? 'their' : 'its'} own level` : ''].filter(Boolean).join(', ');
     return {
-      id: t.id, no: sectionNo, name: t.name, on: t.on, slider: t.slider, level: t.level, levelName: t.level ? levelName(t.level) : '',
+      id: t.id, no: sectionNo, name: t.name, on: t.on, slider: t.slider, level: t.level, levelName: t.level ? levelName(t.level, e.kind) : '',
       amount: rupees(t.amount), n: t.amount, pkg: runs.sections[t.id]?.[e.level - 1] ?? t.amount,
       ...(Math.round(d) !== 0 ? { over: { text: `₹${rupees(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${pkg}`, n: d } } : {}),
       spec: specOf(ls), where: whereOf(ls, e), mixed: chosen + roomLevel, mixedText: mixedText ? `Mixed (${mixedText})` : '', lines,
@@ -270,38 +280,39 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   // The area as typed: the carpet area, or a new house's built-up area.
   const sqm = e.house ? e.house.builtSqm : e.carpetSqm, sqft = e.house ? e.house.builtSqm * SQFT_PER_SQM : e.carpetSqft;
   const area = s.unit === 'sqm' ? `${qtyText(sqm)} sq m (${qtyText(sqft)} sq ft)` : `${qtyText(sqft)} sq ft (${qtyText(sqm)} sq m)`;
-  const kind = e.part ? (PARTS.find((x) => x.id === e.part)?.name ?? WORK_KINDS[e.kind].label) : WORK_KINDS[e.kind].label, bhk = BHK_CHOICES.find((b) => b.value === e.bhk)?.label ?? e.bhk;
-  const home = e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
+  const kind = e.part ? (PARTS.find((x) => x.id === e.part)?.name ?? WORK_KINDS[e.kind].label) : WORK_KINDS[e.kind].label, bhk = e.shed ? '' : e.block ? HOLDS_CHOICES.find((h) => h.value === e.block?.holds)?.label ?? '' : BHK_CHOICES.find((b) => b.value === e.bhk)?.label ?? e.bhk ?? '';
+  const home = e.shed ? `${qtyText(e.shed.workers)} workers` : e.block ? `${e.block.floors} ${e.block.floors === 1 ? 'floor' : 'floors'}` : e.house ? (e.house.added ? `${FLOORS_ADDED[e.house.floors - 1].label} added` : FLOORS[e.house.floors - 1].label) : e.property === 'house' ? 'House' : 'Flat';
   const roomsNote = e.flags.find((f) => f.text.startsWith('With your sizes'))?.text, scale = scaleOf(e.total, 1);
-  const h = e.house, band = h && !h.added ? steelBand(h.floors) : undefined;
+  const plot = boxRules(s).plot;
   // Each note drawn as typed beside the same house with its usual figure taken: the engine's two estimates (MODE1c).
   const mis = misfits(inputOf(s), e).map((m) => {
     const u = architect(inputOf(withTake(s, m.take))), drawn = 'blocked' in u || 'needs' in u ? undefined : misfitDrawn(m.field, e, u, s.unit !== 'sqm');
     return drawn ? { ...m, drawn } : m;
   });
   return {
-    misfits: mis,
-    ...(h && band ? { house: { steel: qtyText(steelFor(h.floors)), band: `${qtyText(band.low)} to ${qtyText(band.high)}`, lift: h.floors >= R.house.lift.from, liftWhy: `A lift from ${R.house.lift.from} floors; the bye-laws ask for one from ${R.house.lift.atM} m.` } } : {}),
+    misfits: mis, ...(e.shed ? { shed: { w: qtyText(e.shed.ruleW) } } : {}),
     rooms: roomsOf(s, e), ...(roomsNote ? { roomsNote } : {}), shares: sharesOf(e),
     add: addOf(s, e), compare: compareOf(e, runs, sections), ...(change ? { change: changeText(change) } : {}),
-    ...(e.stages ? { stages: stageViews(e.stages), loan: e.house?.added ? 'extension' as const : 'construction' as const } : {}), ...(e.house && !e.house.added ? { plot: plotView(s, e.house) } : {}),
+    ...(e.stages ? { stages: stageViews(e.stages), loan: e.house?.added ? 'extension' as const : 'construction' as const } : {}), ...(e.house && !e.house.added && plot ? { plot } : {}),
     // Each answer kept on one line (no-break spaces inside it), so a phone wraps only between answers.
-    summary: [kind, home, city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
-    title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.house ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
+    summary: [kind, ...(e.shed ? [] : [home]), city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, e.shed ? home : bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
+    title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.shed ? 'Floor area' : e.house || e.block ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
     sectionsTotal: rupees(cast.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
     // The cards under the headline follow it (POL3): its unit and places, so "₹77.8 lakh" never stands over 77.77.
     unit: unitHead(scale),
     extent: ext.tiers.map((t, i) => {
       // What the tier adds to the one before it among the four; a part alone adds all it takes in.
       const before = !t.just && i > 0 ? ext.tiers[i - 1].on : [];
-      return { id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, just: t.just, on: t.on, adds: t.on.filter((x) => !before.includes(x)) };
+      return { id: t.id, name: t.name, means: t.means, total: figureIn(t.total, scale), full: rupees(t.total), n: t.total, current: t.id === ext.at, usual: t.id === ext.usual, just: t.just, on: t.on, adds: t.on.filter((x) => !before.includes(x)) };
     }),
-    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: LEVEL_NAMES[i], total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
+    strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: levelName(i + 1, e.kind), total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
     ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),
-    drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
+    ...(e.shed ? { shedDrawn: shedDrawnOf(e.shed, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on), office: e.sections.some((x) => x.id === 'amenities' && x.on) }) } : {}),
+    ...(e.block ? { blockDrawn: blockDrawnOf(e.block, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on) }) } : {}),
+    ...(e.shed || e.block ? {} : { drawn: drawnOf(e, s.unit !== 'sqm', partRooms(e), e.house ? !!s.sewer && s.kind === 'build' : false) }), ...(partRooms(e) ? { partWhat: PART_WHAT[e.part as Part] } : {}),
     ratesDate: dmy(LIBRARY_DATE), sources: [...numbered.values()],
     classes: Object.entries(CLASSES).filter(([id]) => [...numbered.values()].some((x) => x.cls === id)).map(([id, means]) => ({ id, means })),
   };
@@ -313,7 +324,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
  * section is on.
  */
 function rangeOf(e: ArchitectEstimate, runs: LevelRuns): PlanView['range'] {
-  const r = runs.range, name = levelName(e.level), items = (n: number) => `${n} item${n === 1 ? '' : 's'}`;
+  const r = runs.range, name = levelName(e.level, e.kind), items = (n: number) => `${n} item${n === 1 ? '' : 's'}`;
   const at = `At ${name}${Math.abs(e.total - runs.totals[e.level - 1]) >= 0.005 ? ' as a package' : ''}`;
   const text = !r.of ? '' : r.lines
     ? `${at}, the choices run from ₹${rupees(r.low)} to ₹${rupees(r.high)}: the cheapest in each item to the dearest. ${r.lines} of the ${items(r.of)} offer a choice.`
@@ -328,11 +339,12 @@ function rangeBarOf(e: ArchitectEstimate, runs: LevelRuns): { rangeBar?: PlanVie
   const at = e.total >= r.low && e.total <= r.high ? ((e.total - r.low) / (r.high - r.low)) * 100 : undefined;
   const pkg = Math.abs(e.total - runs.totals[e.level - 1]) >= 0.005 ? ' as a package' : '';
   return { rangeBar: { low: roundRupees(r.low), high: roundRupees(r.high), ...(at === undefined ? {} : { at }),
-    text: `At ${levelName(e.level)}${pkg}: the cheapest choice in each item to the dearest; ${r.lines} of the ${r.of} items offer one.` } };
+    text: `At ${levelName(e.level, e.kind)}${pkg}: the cheapest choice in each item to the dearest; ${r.lines} of the ${r.of} items offer one.` } };
 }
 
 /** The rooms that can be added (R2); a part's own kind of room only (D-UX-276). */
 function addOf(s: PlanState, e: ArchitectEstimate): PlanView['add'] {
+  if (e.kind === 'factory' || e.kind === 'commercial') return { bedroom: false, bath: false, balcony: false, extras: [] }; // A shed or a building has no rooms to add (EST9, EST10).
   const only = partRooms(e), may = (k: RoomKind) => !only || only.includes(k);
   return {
     bedroom: may('bedroom') && e.bhk !== '5', bath: may('bath') && e.rooms.filter((r) => r.kind === 'bath').length < BATHS.max,
@@ -343,6 +355,7 @@ function addOf(s: PlanState, e: ArchitectEstimate): PlanView['add'] {
 
 /** The rooms as planned or sized, in the page's unit, each with its own level; a part's own only (D-UX-276). */
 function roomsOf(s: PlanState, e: ArchitectEstimate): RoomView[] {
+  if (e.kind === 'factory' || e.kind === 'commercial') return []; // A shed or a building has no rooms to size (EST9, EST10).
   const ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), unit = sideUnit(s.unit);
   const planned = new Map(planRooms(e.bhk, e.carpetSqm, s.roomWords, { baths: s.baths, balcony: s.balcony, extras: s.extras }, e.house).map((r) => [r.id, r]));
   const baths = e.rooms.filter((r) => r.kind === 'bath').length;
@@ -376,13 +389,6 @@ function stageViews(st: Stage[]): StageView[] {
   return st.map((x) => { upTo += x.share; return { id: x.id, name: x.name, what: x.what, amount: rupees(x.amount), n: x.amount, share: pct(x.share), upTo: pct(upTo), part: x.share, by: upTo }; });
 }
 /** The plot's fields: as typed, the planned sides for the placeholders, and why a typed size is not used yet. */
-function plotView(s: PlanState, h: House): PlotView {
-  const ft = s.unit !== 'sqm', side = (m: number) => qtyText(ft ? m * FT_PER_M : m), m = R.house.plot, unit = sideUnit(s.unit);
-  const [lo, hi] = plotRange(s.unit), l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit), any = !!(s.plot.l.trim() || s.plot.b.trim());
-  const bad = !any ? undefined : l === null || b === null ? `Out of range. Type each side from ${lo} to ${hi} ${unit}.` : l === undefined || b === undefined ? 'One side is missing. Type both sides.' : undefined;
-  return { l: s.plot.l, b: s.plot.b, planned: { l: side(h.l + m.front + m.rear), b: side(h.b + 2 * m.side) }, own: h.plot.own, ...(bad ? { bad } : {}) };
-}
-
 /** Compare: each section that is on, and the total, at the five levels; the estimate's own level marked, and its own amount where it differs. */
 function compareOf(e: ArchitectEstimate, runs: LevelRuns, sections: SectionView[]): CompareView {
   const cells = (ns: number[], at: number): CompareCell[] => ns.map((n, i) => ({ text: lakhs(n), full: rupees(n), n, mine: i + 1 === at }));
@@ -460,7 +466,7 @@ function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[
     return {
       no, name: x.name, amount: rupees(x.amount), n: x.amount,
       lines: x.lines.map((l, j) => ({
-        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level)})` : ''}`,
+        no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level, e.kind)})` : ''}`,
         qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
       })),
     };
@@ -472,7 +478,7 @@ function lineView(s: PlanState, l: Line, no: string, sourceOf: (id: string) => S
   const brands = chosen ? `Brand: ${chosen}` : l.brands.length ? `${l.brands.join(', ')} or equivalent` : '';
   return {
     key: l.key, no, room: l.roomName, name: l.name, entry: l.entry, item: l.entryName, spec: l.spec, brands, ...(chosen ? { brand: chosen } : {}),
-    level: l.level ? levelName(l.level) : '', chosen: l.chosen, at: l.at,
+    level: l.level ? levelName(l.level, s.kind) : '', chosen: l.chosen, at: l.at,
     qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
     kind: KIND_WORD[l.kind], how: l.how, rateHow: l.rateHow, sources: l.sources.filter((x) => x !== 'own').map(sourceOf), ...(l.note ? { note: l.note } : {}), ...(l.checked ? { checked: l.checked } : {}),
     ...(FAMILY_WHY.has(l.family) ? { why: FAMILY_WHY.get(l.family) } : {}),
@@ -551,7 +557,7 @@ export function drawerView(s: PlanState, v: PlanView, key: string): DrawerView |
     for (const x of fresh) shown.add(x.id);
     // Say it once (REP1): "choices" in the first group's head, each other's count alone.
     const n = groups.length ? `${fresh.length}` : `${fresh.length} choice${fresh.length === 1 ? '' : 's'}`;
-    const title = level === null ? `Also in the library: ${n}` : `At ${LEVEL_NAMES[level - 1]}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
+    const title = level === null ? `Also in the library: ${n}` : `At ${levelName(level, s.kind)}${level === s.level && level !== line.at ? ' (the package)' : ''}: ${n}`;
     groups.push({
       level, title, open: !groups.length || fresh.some((x) => x.id === line.entry),
       choices: fresh.map((x) => { if (x.rate !== null) units.add(x.unit); const r: RungView = {

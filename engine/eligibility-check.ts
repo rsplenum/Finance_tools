@@ -297,16 +297,25 @@ function again(i: EligInput): Again {
 }
 
 /** The room in month t, worked from the inputs by the year: income a year, the floor on it, the running EMIs then. */
-/** A pension loan's pension a month, again: the first applicant's line of that kind, as typed. */
+/** A pension loan's pensions, again (ELIG21): the first applicant's lines of that kind above nil, but for one ticked not
+ * verifiable or not continuous (ELIG10). */
+const pensionsAgain = (i: EligInput) => (i.applicants[0]?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && x.verifiable !== false && x.continuous !== false);
+const pensionRate = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct / 100 : undefined);
+/** Their sum a month, again. */
 function pensionAgain(i: EligInput): number {
-  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
-  return l && ok(l.amount) && l.amount > 0 ? l.amount : 0;
+  let g = 0;
+  for (const l of pensionsAgain(i)) g += l.amount as number;
+  return g;
 }
-/** Its tax a year, again: the rate typed (0 to under 100%), else the slabs step by step. */
+/** The tax a year on `year` of pension, again. On the pensions as typed: each with a rate at it, the rest together at the
+ * slabs step by step. On another sum (the pension a loan wanted needs): at the rates' blend when every pension has one, else
+ * the slabs. */
 function pensionTaxYearAgain(i: EligInput, year: number): number {
-  const l = i.applicants[0]?.incomes.find((x) => x.kind === 'pension');
-  const rate = l && ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct / 100 : undefined;
-  return rate !== undefined ? year * rate : slabTaxAgain(year);
+  const ls = pensionsAgain(i);
+  let typed = 0, rest = 0, rated = 0;
+  for (const l of ls) { const r = pensionRate(l), y = (l.amount as number) * 12; if (r === undefined) rest += y; else { typed += y * r; rated += y; } }
+  if (Math.abs(year - (rest + rated)) < 1e-6) return typed + (rest > 0 ? slabTaxAgain(rest) : 0);
+  return ls.length && rest === 0 && rated > 0 ? year * (typed / rated) : slabTaxAgain(year);
 }
 /** The take-home a month on a gross pension, again (D-POL-55): the borrower's own when typed, else the share up to the
  * yearly limit and the flat sum above it. */

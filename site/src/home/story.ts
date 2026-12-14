@@ -173,7 +173,7 @@ const INTRO: Record<Intro['id'], Intro> = {
   dscr: { id: 'dscr', name: 'DSCR statement', gives: 'Whether the business’s earnings cover the loan, year by year, and the largest loan that passes.',
     forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: open('DSCR statement', 'Open the DSCR statement') },
   report: { id: 'report', name: 'Project report', gives: 'What the project costs, how it is paid for and whether it can repay.',
-    forWhom: 'For a business starting or growing a unit, and the CA who prepares its papers.', go: open('Project report', 'Open the project report') },
+    forWhom: 'For a business starting or growing a unit, and the CA who prepares its documents.', go: open('Project report', 'Open the project report') },
   cma: { id: 'cma', name: 'CMA data', gives: 'Forms I to VI, the ratios and the limit, from five years’ figures.',
     forWhom: 'For a business asking for cash credit or renewing it, and its CA.', go: open('CMA data', 'Open CMA data') },
   estimate: { id: 'estimate', name: 'Construction estimate', gives: 'What the work should cost, room by room, at five quality levels.',
@@ -181,12 +181,12 @@ const INTRO: Record<Intro['id'], Intro> = {
   eligibility: { id: 'eligibility', name: 'Loan eligibility', gives: tool('Loan eligibility').what,
     forWhom: 'For anyone about to ask for a loan, alone or with up to three co-applicants: salary, business, rent, pension or farm income.', go: open('Loan eligibility', 'Open loan eligibility') },
   schedule: { id: 'schedule', name: 'Repayment schedule', gives: tool('Repayment schedule').what,
-    forWhom: 'For a borrower weighing ways to repay, and the CA who plans them.', go: open('Repayment schedule', 'Open the schedule') },
+    forWhom: 'For a borrower comparing ways to repay, and the CA who plans them.', go: open('Repayment schedule', 'Open the schedule') },
 };
 
 /** Home's groups (H-1 point 14): the business tools, the family's, and the two for any loan (D-BIZ-32). */
 export const GROUPS: { id: string; name: string; line: string; tools: Intro[] }[] = [
-  { id: 'business', name: 'For your business', line: 'For a term loan or a working-capital limit, and the accountant who prepares the papers.', tools: [INTRO.dscr, INTRO.report, INTRO.cma] },
+  { id: 'business', name: 'For your business', line: 'For a term loan or a working-capital limit, and the accountant who prepares the documents.', tools: [INTRO.dscr, INTRO.report, INTRO.cma] },
   { id: 'home', name: 'For your home', line: 'For a family that builds, renovates or does up a home, before the money is asked for.', tools: [INTRO.estimate] },
   { id: 'any', name: 'For any loan', line: 'For anyone about to ask for a loan, and anyone repaying one.', tools: [INTRO.eligibility, INTRO.schedule] },
 ];

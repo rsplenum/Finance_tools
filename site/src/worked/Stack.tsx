@@ -102,7 +102,8 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
 }) {
   const previewCap = previewOnly ? (only ?? 3) : undefined;
   const chapters = useMemo(() => chaptersOf(doc, pages, previewCap), [doc, pages, previewCap]);
-  const [pick, setPick] = useState(0);
+  // UXR1 D21: the pile opens on At a glance, the first page with something on it, never on the mostly blank cover.
+  const [pick, setPick] = useState(() => Math.max(0, chapters.findIndex((c) => c.short === 'At a glance')));
   const chapter = chapters[Math.min(pick, Math.max(0, chapters.length - 1))];
   const top = chapter?.sheet ?? 0;
   const pile = useRef<HTMLDivElement>(null), tabs = useRef<HTMLDivElement>(null), was = useRef<number>();

@@ -9,7 +9,9 @@ import REPORT from '../data/report.json';
 import DSCR from '../data/dscr.json';
 import TAX from '../data/tax.json';
 import ARCH from '../data/architect.json';
+import ELIG from '../data/eligibility.json';
 import { needed, propertiesOf, type Declaration } from './declarations';
+import { PROJECTION_LABELS } from '../dscr';
 import { TOOL_IDS, type Answer, type Case, type ToolId } from './run';
 
 const list = (xs: { id: string; label?: string; name?: string }[]) => xs.map((x) => `  | '${x.id}'${x.label || x.name ? ` // ${x.label ?? x.name}` : ''}`).join('\n');
@@ -18,6 +20,7 @@ const R = REPORT as unknown as { heads: { id: string; label: string }[]; costHea
 const C = CMA as unknown as { heads: { id: string; label: string }[]; years: { id: string; kind: string }[] };
 const D = DSCR as unknown as { options: Record<string, { choices: object }> };
 const BORROWERS = (TAX as unknown as { borrowers: { id: string; label?: string; name?: string }[] }).borrowers;
+const KEEP = (ELIG as unknown as { takeHome: { upToYear: number; pct: number; aboveMonth: number } }).takeHome;
 const CITIES = (ARCH as unknown as { cities: { list: { id: string; name: string }[] } }).cities.list;
 
 /** Declarations whose values live in a data file, written out for ChatGPT. */
@@ -33,6 +36,10 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
       'Give `today` as "YYYY-MM-DD" in every case: ages, retirement and running loans count from it.',
       'An income stream counts only when it is ticked both `verifiable: true` and `continuous: true`.',
       'Amounts are rupees: a salary a month, a business\'s or profession\'s profit a year (the `period` of each kind is in the IncomeLine comments).',
+      // ELIG21: the rules ChatGPT's first two batches expected otherwise, said up front.
+      'The tenure: `years` left blank takes the longest the loan may run (its own longest, bounded by the exit age), never asked; `years` above that is cut to it and said; `years` of 0 or less is asked again (needs "years").',
+      `A pension loan (\`loan: "pension"\`) counts only the first applicant's guaranteed pensions, summed; their ticks are not asked, but one ticked \`false\` counts nothing. The tax: at \`pensionTaxPct\` when typed, else an individual's slabs (new regime, the standard deduction off). The take-home kept: ${KEEP.pct}% of the gross pension while it is ₹${KEEP.upToYear.toLocaleString('en-IN')} a year or less, ₹${KEEP.aboveMonth.toLocaleString('en-IN')} a month above, unless \`takeHome\` is typed. The EMI's room is the pension less its tax, the take-home and the running EMIs.`,
+      'The largest loan is rounded down to the ₹1,000. At 0% the loan is the room × the instalments. Income that counts nothing (cash, unticked, ticked false) is said as "no income a lender counts"; no income at all needs "income".',
     ],
   },
   schedule: {
@@ -50,6 +57,7 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     },
     notes: [
       '`proj` holds one entry for each financial year the loan runs in, "2027-28" style, from the year the loan is drawn to the year of its last instalment.',
+      'Every year in `proj` gives each of these, 0 where there is none, or the engine asks for it (it never takes a blank as 0): ' + Object.keys(PROJECTION_LABELS).filter((k) => k !== 'leaseRentals' && k !== 'taxPct').map((k) => `\`${k}\``).join(', ') + '; and `taxPct` or `taxBy`; `leaseRentals` too when `def.leases` is "yes".',
       '`taxBy` is who runs the business: ' + BORROWERS.map((b) => `"${b.id}"`).join(', ') + '.',
       'Give `target` (e.g. `{ "average": 1.5, "minimum": 1.25 }`) to also get the largest loan that meets it.',
     ],
@@ -125,13 +133,13 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '3. Put the figures you worked out in `expect.readings`, by the reading ids listed under each tool. Amounts are matched to ₹1 or 0.01% (whichever is more), ratios to 0.005; to set your own margin, give `{ "value": 1234567, "within": 1000 }`.',
     '4. Say in `aim` what the case tries to break, in one line.',
     '',
-    'Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`.',
+    'Vary the cases: ordinary ones first (they show whether the basics hold), then edge cases (zero, nil income, a loss, a very long tenure, a very high rate, a holiday longer than the loan, retirement before the loan ends, a balloon larger than the loan, rounding at the thousand, a year with no debt service), then inconsistent inputs (the engine should ask or refuse, not answer). A case expecting the tool to ask for more uses `"outcome": "needs"` and lists words of what it should ask in `expect.needs`: each entry one or two words that its request will hold, matched as written (any case), such as "amount", "instalments" or "2029-30", never a sentence.',
     '',
-    'Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28".',
+    'Rules: every person and business is fictional; no real name, PAN, GSTIN, bank or lender name. Amounts are in rupees as plain numbers (12 lakh is 1200000). Months are "YYYY-MM", financial years "2027-28". A figure left out is never taken as 0: the engine asks for it, so a case meant to be answered writes 0 where there is none.',
     '',
     '## The file you return',
     '',
-    'One JSON file per batch, any number of cases, saved under `cases/in/` in the repository (any name ending `.json`):',
+    'One JSON block per batch, any number of cases (it is pasted into our cases page, or saved under `cases/in/` in the repository as a `.json` file):',
     '',
     fence('json', JSON.stringify({ cases: [{ tool: 'schedule', id: 'sch-01', title: 'A plain EMI loan', aim: 'The basic EMI and its interest', input: { amount: 1000000, ratePct: 10, tenureMonths: 120, kind: 'emi' }, expect: { outcome: 'answer', readings: { first: 13215, interest: 585800 }, working: 'EMI = P·r(1+r)^n/((1+r)^n−1), r = 10%/12, n = 120: 13,215.07, rounded up to 13,215 … (each step)' } }] }, null, 2)),
     '',
@@ -139,7 +147,7 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     '',
     '## What comes back',
     '',
-    'A GitHub Action runs every case through the engine and writes `cases/out/<file>.md`: for each case the engine\'s outcome, its readings beside yours, each difference, what it asked for, and its own second computation\'s word. You will be handed that file to review: for each difference, say who is right and why (cite the rule), and which cases to write next.',
+    'Every case is run through the engine, and you are handed what came back: for each case the engine\'s outcome, its readings beside yours, each difference, what it asked for, and its own second computation\'s word. Review it: for each difference, say who is right and why (cite the rule), and which cases to write next.',
     '',
   ];
   for (const t of TOOL_IDS) {
@@ -153,6 +161,21 @@ export function promptOf(sources: Record<string, string>, samples: Record<ToolId
     if (sample) parts.push('### A sample case that runs', '', fence('json', JSON.stringify(sample.case, null, 2)), '');
   }
   return `${parts.join('\n').trimEnd()}\n`;
+}
+
+/**
+ * The prompt for one tool (API1): the prompt's opening (the job, the file, what comes back) and that tool's own section
+ * alone, then the ask for one batch: about a seventh of the whole, so it fits in one message to ChatGPT. `prompt` is
+ * cases/PROMPT.md as `promptOf` writes it.
+ */
+export function toolPrompt(prompt: string, tool: ToolId, count: number): string {
+  const at = (t: ToolId) => prompt.indexOf(`\n## Tool \`${t}\``);
+  const start = at(tool), first = at(TOOL_IDS[0]);
+  if (start < 0 || first < 0) throw new Error(`cases/PROMPT.md has no section for ${tool}`);
+  const next = TOOL_IDS.map(at).filter((i) => i > start).sort((x, y) => x - y)[0] ?? prompt.length;
+  const head = prompt.slice(0, first).replace(/^> Written by[^\n]*\n\n/m, '').trimEnd();
+  const ask = `## This batch\n\nWrite ${count} cases, every one for the tool \`${tool}\`, in one JSON block shaped as above. Start with a few ordinary cases, then the edges, then inconsistent inputs. Every figure you expect is your own working by hand.`;
+  return `${head}\n\n${prompt.slice(start + 1, next).trimEnd()}\n\n${ask}\n`;
 }
 
 export type { Case };

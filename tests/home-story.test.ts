@@ -10,18 +10,23 @@
  * 31.2% of it 1,33,806.06, cash available with the interest added back 3,16,193.94; DSCR 1.205230. As typed, 2030-31
  * with 60 EMIs: EMIs 43 to 54, the same steps give 3,21,236 ÷ 3,20,320 = 1.002861.
  * The project report, case R at 70 lakh of sales, its first year (2026-27) the lowest, as worked by hand in
- * tests/viable.test.ts: available 5,95,000, service 7,27,083.33, DSCR 0.8183; Make it viable's sales of 82,11,000 give
- * profit before tax 0.35 × 82,11,000 − 18,00,000 − 4,20,000 − 20,000 − 2,27,083.33 − 55,000 = 3,51,766.67, tax 31.2%
- * 1,09,751.20, available with depreciation, the preliminary expenses and the interest added back 9,09,098.80; DSCR
- * 9,09,098.80 ÷ 7,27,083.33 = 1.250336.
+ * tests/viable.test.ts: available 5,95,000, service 7,27,083.33, DSCR 0.8183; Make it viable's sales of 91,21,000 (17.3% more
+ * before CONV2: the current ratio, with the next year's principal in current liabilities, now binds before the DSCR; the
+ * threshold 91,14,432.79 is worked in tests/viable.test.ts) give profit before tax 0.35 × 91,21,000 − 18,00,000 − 4,20,000
+ * − 20,000 − 2,27,083.33 − 55,000 = 6,70,266.67, tax 31.2% 2,09,123.20, available with depreciation, the preliminary
+ * expenses and the interest added back 11,28,226.80; DSCR 11,28,226.80 ÷ 7,27,083.33 = 1.551716.
  * The estimate, the flat of tests/plan-page.test.ts, each total also worked the second way (engine/architect-check.ts);
  * the 12 lakh is the case's budget.
  * CMA data, case W (site/src/cma/home-case.ts), in lakh (model-worked from the case's own rows): current assets are
  * stock 16% + debtors 17% of sales + cash 3 + other; current liabilities the bank's 55.25 to 74.15 + creditors 8% of
  * sales + other. 2026-27 (sales 280): 44.8 + 47.6 + 3 + 2.5 = 97.9 over 68.65 + 22.4 + 3.5 = 94.55, 1.0354, below the
- * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. The capital that lifts 2026-27 to 1.10 is
- * 94.55 − 97.9 ÷ 1.1 = 5.5500 lakh (₹5,55,000), which repays the bank: 97.9 ÷ 89 = 1.1000, and 108.3 ÷ 97.4 =
- * 1.1119 in 2027-28. The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
+ * fresh limit's 1.10. 2027-28 (sales 310): 108.3 over 102.95, 1.0520. To lift 2026-27 to 1.10 the bank's
+ * borrowing falls by B = 94.55 − 97.9 ÷ 1.1 = 5.5500 lakh (CL 89, 97.9 ÷ 89 = 1.1000). Since CONV3b (D-POL-73) the capital
+ * also saves interest at 2026-27's own rate, 5.5 ÷ (63.75 + 68.65)/2 = 5.5 ÷ 66.2, on half the fall (the average), kept
+ * after tax at 25% (6.2 ÷ 24.8), which repays the bank too: B = c + 0.375 × (5.5 ÷ 66.2) × B, so c = 5.55 × (1 − 2.0625 ÷
+ * 66.2) = 5.55 − 0.172913 = 5.377087 lakh, ₹5,37,709 up to the rupee. 2027-28's borrowing falls by D = c + 0.172913 +
+ * 0.375 × (6 ÷ 71.4) × (5.55 + D), so D = 5.724898 ÷ 0.968487 = 5.91117: 108.3 ÷ (102.95 − 5.91117) = 1.1161.
+ * The turnover-method limit for 2027-28: 25% of 310 = 77.5, less the larger of 5% of sales (15.5)
  * and the net working capital (108.3 − 102.95 = 5.35), so 62 lakh. Each year balances: capital + reserves + current
  * liabilities = net block + 2 + current assets (95, 103.1, 113.5, 124.9, 135.05).
  */
@@ -124,19 +129,27 @@ describe('the DSCR scene', () => {
 describe('the project report scene', () => {
   const p = REPORT_SCENE;
   it('Make it viable\'s higher sales, the lowest year the first, short of its level and then meeting it', () => {
-    expect(REPORT_FIX).toEqual({ move: '+17.3%', sales: '82,11,000', from: '70,00,000' });
+    expect(REPORT_FIX).toEqual({ move: '+30.3%', sales: '91,21,000', from: '70,00,000' });
     for (const s of [REPORT_CASE, REPORT_FIXED]) expect(reportPreview(s).checks?.find((c) => c.id === 'dscrLowest')?.worst).toMatch(/ in 2026-27$/);
     expect([p.level.text, sum(p.sum.typed), p.chip.typed, sum(p.sum.fixed), p.chip.fixed]).toEqual([
-      '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below benchmark 1.25', '9,09,099 ÷ 7,27,083 = 1.25', 'Meets 1.25']);
+      '1.25', '5,95,000 ÷ 7,27,083 = 0.82', 'Below benchmark 1.25', '11,28,227 ÷ 7,27,083 = 1.55', 'Meets 1.25']);
     // As typed, 2026-27 loses 72,083.33, all of it depreciation, carried forward (TAX1): 2027-28 is taxed on 1,89,916.67 −
     // 72,083.33 = 1,17,833.34, tax 36,764 (59,254 before), cash 7,13,236 ÷ 6,77,083.33 = 1.05 (1.02 before TAX1).
-    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.24', '1.54', '1.92']);
-    expect(p.rows.map((b) => b.fixed.text)).toEqual(['1.25', '1.49', '1.81', '2.21', '2.73']);
+    // CONV3 (D-POL-72): the limit, 5,00,000 under the gap of 70 lakh of sales, grows with sales 10% a year, its interest at 11%
+    // 55,000 × 1.1^k: 2027-28 pays 5,500 more, taxed 1,12,333.34, tax 35,048, cash 7,09,452 ÷ 6,77,083.33 = 1.0478; each later
+    // year lower by the extra interest less its tax, 0.688 × 11,550 ÷ 6,27,083.33, 0.688 × 18,205 ÷ 5,77,083.33 and
+    // 0.688 × 25,525.50 ÷ 5,27,083.33: 0.0127, 0.0217 and 0.0333.
+    expect(p.rows.map((b) => b.typed?.text)).toEqual(['0.82', '1.05', '1.23', '1.52', '1.89']);
+    // The higher sales (CONV2: 91,21,000, the current ratio's; 17.3% more before, whose rows read 1.25, 1.49, 1.79, 2.19,
+    // 2.70): the same limit, depreciation and service, so each year's cash available rises by the 9,10,000 more sales × 35%
+    // × 1.1^k × 68.8% alone, 2,19,128 × 1.1^k; on the old sales' 9,09,098.80, 10,07,731.68, 11,25,142.65, 12,62,762.93 and
+    // 14,22,261.09 over 7,27,083.33 less 50,000 a year: 1.5517, 1.8443, 2.2171, 2.6936 and 3.3070.
+    expect(p.rows.map((b) => b.fixed.text)).toEqual(['1.55', '1.84', '2.22', '2.69', '3.31']);
     expect([p.weakest.typed, p.weakest.fixed]).toEqual([0, 0]);
   });
   it('its amounts in lakh (NUM1); the sales the one card that changes', () => {
     expect(p.inputs.map((i) => i.v)).toEqual(['₹33 lakh', '₹25 lakh', '10%', '60 instalments', '65% of sales', '₹18 lakh a year', '₹70 lakh']);
-    expect(p.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['₹82.11 lakh']);
+    expect(p.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['₹91.21 lakh']);
   });
   it('each sum within a rupee of the hand-worked first year', () => {
     const interest = (12 * 2500000 - 2500000 / 60 * 66) * 10 / 1200;
@@ -145,12 +158,12 @@ describe('the project report scene', () => {
       return [pat + 420000 + 20000 + interest, 500000 + interest];
     };
     const sums = [p.sum.typed, p.sum.fixed].map((x) => sumOf(sum(x)));
-    for (const [k, want] of [year1(7000000), year1(8211000)].entries()) sums[k].forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(0.5));
+    for (const [k, want] of [year1(7000000), year1(9121000)].entries()) sums[k].forEach((v, i) => expect(Math.abs(v - want[i])).toBeLessThanOrEqual(0.5));
     expect((year1(7000000)[0] / year1(7000000)[1]).toFixed(4)).toBe('0.8183');
-    expect((year1(8211000)[0] / year1(8211000)[1]).toFixed(6)).toBe('1.250336');
+    expect((year1(9121000)[0] / year1(9121000)[1]).toFixed(6)).toBe('1.551716');
   });
   it('the report beat: every test met, read off the report built for the case', () => {
-    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender reads: the lowest DSCR 1\.25 ≥ 1\.25; the project costs about ₹34\.75 lakh\.$/);
+    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender reads: the lowest DSCR 1\.55 ≥ 1\.25; the project costs about ₹35\.5 lakh\.$/);
     expect(reportPreview(REPORT_FIXED).checks?.map((c) => c.verdict)).toEqual(Array(8).fill('meets'));
     expect(p.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });
@@ -206,11 +219,12 @@ describe('the CMA scene, case W', () => {
     expect([c.weakest.typed, c.weakest.fixed]).toEqual([3, 3]);
   });
   it('the capital that meets it, by hand, and the ratio it gives', () => {
-    expect(CMA_FIX.n).toBe(Math.ceil((cl(3) - ca(3) / 1.1) * 1e5 - 1e-6));
-    expect(CMA_FIX.n).toBe(555000);
+    const B = cl(3) - ca(3) / 1.1, keep = 0.375 * (5.5 / 66.2), rP = 0.375 * (6 / 71.4);
+    expect(CMA_FIX.n).toBe(Math.ceil(B * (1 - keep) * 1e5 - 1e-6));
+    expect(CMA_FIX.n).toBe(537709);
     expect([sum(c.sum.fixed), c.chip.fixed]).toEqual(['97,90,000 ÷ 89,00,000 = 1.10', 'Meets 1.10']);
-    expect(c.rows.at(-1)?.fixed.text).toBe((ca(4) / (cl(4) - 5.55)).toFixed(2));
-    expect(c.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['+₹5.55 lakh']);
+    expect(c.rows.at(-1)?.fixed.text).toBe((ca(4) / (cl(4) - (B + rP * B) / (1 - rP))).toFixed(2));
+    expect(c.inputs.filter((i) => i.to).map((i) => i.to)).toEqual(['+about ₹5.38 lakh']);
   });
   it('the turnover-method limit for the projection, by hand', () => {
     const lim = 0.25 * sales[4] - Math.max(0.05 * sales[4], ca(4) - cl(4));
@@ -244,10 +258,10 @@ describe('the six tools', () => {
 
 describe("the films' change tag (D-UX-282)", () => {
   it('is the engine\'s own string for the DSCR and the report, and none for the CMA and the estimate', () => {
-    // A second computation: the DSCR's change is 94 − 60 = 34 more instalments, the report's 82,11,000 ÷ 70,00,000 − 1 = 17.3%.
+    // A second computation: the DSCR's change is 94 − 60 = 34 more instalments, the report's 91,21,000 ÷ 70,00,000 − 1 = 30.3% (17.3% before CONV2).
     expect(CHANGE_TAG.dscr).toBe(`+${94 - 60} instalments`);
     expect(CHANGE_TAG.dscr).toBe(STORY_FIX.move);
-    expect(CHANGE_TAG.report).toBe(`+${((8211000 / 7000000 - 1) * 100).toFixed(1)}%`);
+    expect(CHANGE_TAG.report).toBe(`+${((9121000 / 7000000 - 1) * 100).toFixed(1)}%`);
     expect(CHANGE_TAG.report).toBe(REPORT_FIX.move);
     expect(CHANGE_TAG.cma).toBeNull();
     expect(CHANGE_TAG.estimate).toBeNull();

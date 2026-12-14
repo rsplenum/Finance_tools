@@ -19,7 +19,7 @@ import { getFirm, listFiles, removeFirm, saveFirm, type FileRecord, type Project
 export function PaperTop({ f, testid }: { f: Firm; testid?: string }) {
   const logo = f.logo && logoBox(f.logo), x = LEFT + (logo ? logo.w + LOGO_GAP : 0), name = f.name.trim() || 'Your firm’s name';
   const lines = [0.92, 0.78, 0.86, 0.55];
-  return <svg data-testid={testid} viewBox={`0 0 ${PAGE_W} 132`} role="img" aria-label={`The top of a paper: ${[name, f.address.trim()].filter(Boolean).join(', ')}`}
+  return <svg data-testid={testid} viewBox={`0 0 ${PAGE_W} 132`} role="img" aria-label={`The top of a document: ${[name, f.address.trim()].filter(Boolean).join(', ')}`}
     class="block h-auto w-full rounded-card border border-line bg-white shadow-sm" style="font-family: 'IBM Plex Sans', system-ui, sans-serif">
     {logo && <image href={`data:image/jpeg;base64,${f.logo!.jpeg}`} x={LEFT} y={20 + (LOGO_H - logo.h) / 2} width={logo.w} height={logo.h} />}
     <text x={x} y={30} font-size={NAME_SIZE} font-weight="700" fill={f.colour}>{name}</text>
@@ -67,7 +67,7 @@ export function YourFirm() {
   const off = async () => { const r = await removeFirm(); setFirm(null); setForm(undefined); if (r) setGone(r.body); };
   const undo = async () => { if (!gone) return; await saveFirm(gone); setFirm(gone); setGone(undefined); requestAnimationFrame(() => change.current?.focus()); };
   return <section data-testid="firm" aria-labelledby="firm-h" class="mt-6 max-w-2xl">
-    <h2 id="firm-h" class="font-medium text-ink">Your firm on every paper</h2>
+    <h2 id="firm-h" class="font-medium text-ink">Your firm on every document</h2>
     {firm ? <div class="mt-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
       <PaperTop f={firm} testid="firm-shown" />
       <button ref={change} type="button" data-testid="firm-change" class={BUTTON} onClick={() => setForm({ f: { ...firm }, tried: false })}>Change</button>
@@ -76,7 +76,7 @@ export function YourFirm() {
       <button type="button" data-testid="firm-add" class={BUTTON} onClick={() => setForm({ f: blankFirm(), tried: false })}>Add your firm</button>
     </div>}
     {gone && <p role="status" data-testid="firm-removed" class="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-ink">
-      <span>Your firm is off the papers.</span><button type="button" data-testid="firm-undo" class={LINK_BUTTON} onClick={undo}>Undo</button></p>}
+      <span>Your firm is off the documents.</span><button type="button" data-testid="firm-undo" class={LINK_BUTTON} onClick={undo}>Undo</button></p>}
     {form && <FirmForm form={form} set={set} fail={(err) => setForm({ ...form, err })} keep={keep} off={firm ? off : undefined} close={() => setForm(undefined)} />}
   </section>;
 }
@@ -102,7 +102,7 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
     try { set({ ...f, logo: await logoOf(x) }); } catch (e) { fail((e as Error).message); }
   };
   const ce = said('colour');
-  return <Sheet title="Your firm on every paper" testid="firm-form" onClose={close}>
+  return <Sheet title="Your firm on every document" testid="firm-form" onClose={close}>
     <div class="grid gap-5">
       <div>
         <PaperTop f={f} testid="firm-preview" />
@@ -132,7 +132,7 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
         <p class={HINT}>{flagged() ? 'Kept with your clients, sealed, on all your devices.' : 'Kept in this browser on this device only, like your clients.'}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="firm-keep" class={FILLED} onClick={keep}>Keep it</button>
-          {off && <button type="button" data-testid="firm-off" class={LINK_BUTTON} onClick={off}>Take it off the papers</button>}
+          {off && <button type="button" data-testid="firm-off" class={LINK_BUTTON} onClick={off}>Take it off the documents</button>}
         </div>
       </div>
     </div>
@@ -148,19 +148,19 @@ export function Papers({ client, name, work }: { client: string; name: string; w
   const take = () => {
     const used = new Set<string>();
     const entries = here.map((x) => {
-      const base = fileName(`${x.body.name} - No. ${x.body.no} v${x.body.v}`) || 'Paper';
+      const base = fileName(`${x.body.name} - No. ${x.body.no} v${x.body.v}`) || 'Document';
       let n = `${base}.pdf`;
       for (let k = 2; used.has(n); k++) n = `${base} (${k}).pdf`;
       used.add(n);
       return { name: n, data: x.body.pdf };
     });
     const d = new Date();
-    download(zip(entries, d), `${fileName(name) || 'Client'} papers ${d.toISOString().slice(0, 10)}.zip`, 'application/zip');
+    download(zip(entries, d), `${fileName(name) || 'Client'} documents ${d.toISOString().slice(0, 10)}.zip`, 'application/zip');
   };
   return <div data-testid="client-papers" class="mt-4">
     {here.length > 0 ? <button type="button" data-testid="client-papers-zip" class={BUTTON} onClick={take}>
-      {here.length === 1 ? 'Its one paper as a zip' : `All ${here.length} papers in one zip`}</button>
-      : <p class={HINT}>No paper downloaded for it yet: each tool’s latest PDF for this client gathers here, for one zip.</p>}
-    {here.length > 0 && none.length > 0 && <p data-testid="client-papers-none" class={HINT}>Not in it yet, as no clean paper is downloaded: {none.map((p) => p.body.name).join(', ')}.</p>}
+      {here.length === 1 ? 'Its one PDF as a zip' : `All ${here.length} PDFs in one zip`}</button>
+      : <p class={HINT}>No PDF downloaded for it yet: each tool’s latest PDF for this client gathers here, for one zip.</p>}
+    {here.length > 0 && none.length > 0 && <p data-testid="client-papers-none" class={HINT}>Not in it yet, as no final copy is downloaded: {none.map((p) => p.body.name).join(', ')}.</p>}
   </div>;
 }

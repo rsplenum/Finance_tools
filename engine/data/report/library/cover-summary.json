@@ -34,7 +34,7 @@
         "date.label": "Date",
         "report.label": "Report",
         "report": "No. {report.no}, version {report.v}",
-        "specimen": "Specimen · a fictional business",
+        "specimen": "Specimen · a sample business",
         "foot": "Prepared by [one?the proprietor|the partners]. Made using Arthaganit"
       }
     },
@@ -98,10 +98,10 @@
       }
     },
     {
-      "id": "summary.favour", "v": 2, "rule": "summary.favour",
+      "id": "summary.favour", "v": 3, "rule": "summary.favour",
       "parts": {
         "title": "In its favour",
-        "low": [{ "when": "lowAbove", "text": "In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}." }],
+        "low": [{ "when": ["lowAbove", "partLow"], "text": "From the first full year of sales, in every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}." }, { "when": "lowAbove", "text": "In every year the business earns at least {dscr.low} times what it owes the bank, above the usual {level.low}." }],
         "severe": [{ "when": "severeSafe", "text": "Even if things go much worse, the business does not run out of cash in any year." }],
         "written": [{ "when": "written", "text": "{written.lead} put it in writing: {written.names}." }],
         "trade": "[one?The proprietor knows|The partners know] the trade: {past}.",

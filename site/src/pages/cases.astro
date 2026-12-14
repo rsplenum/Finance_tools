@@ -1,0 +1,24 @@
+---
+/**
+ * Break the engine (API1): the team's page for ChatGPT's cases, the round trip of cases/README.md in two pastes. Unlisted:
+ * on no menu, the site map nor sitemap.xml, and `noindex`; it holds nothing private, as the engine already runs in every
+ * visitor's browser. Built once: the prompt and each tool's declared inputs (for the check that a case names only fields
+ * the engine knows) are read here at build time; the island runs the cases in the browser.
+ */
+import Base from '../Base.astro';
+import { Cases } from '../cases/Cases';
+import PROMPT from '../../../cases/PROMPT.md?raw';
+import { declsOf } from '../../../engine/cases/prompt';
+import { TOOL_IDS } from '../../../engine/cases/run';
+
+const raw = import.meta.glob('../../../engine/**/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const sources = Object.fromEntries(Object.entries(raw).map(([k, v]) => [k.replace(/^(\.\.\/)+/, ''), v]));
+const decls = Object.fromEntries(TOOL_IDS.map((t) => [t, declsOf(t, sources)]));
+---
+<Base name="Break the engine" description="ChatGPT's cases, run through the engine in your browser." look="new" unlisted>
+  <div class="mx-auto max-w-3xl px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <h1 class="text-hero text-balance text-ink">Break the engine</h1>
+    <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">ChatGPT writes cases meant to break a tool. The engine runs them here, in your browser, and you hand ChatGPT back a short summary to review.</p>
+    <div class="mt-12"><Cases client:load prompt={PROMPT} decls={decls} /></div>
+  </div>
+</Base>

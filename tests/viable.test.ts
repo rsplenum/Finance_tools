@@ -7,20 +7,29 @@
  * 2,27,083.33 − 55,000 = −72,083.33, no tax. Cash available −72,083.33 + 4,40,000 + 2,27,083.33 = 5,95,000; service
  * 7,27,083.33; DSCR 0.8183. Interest cover (−72,083.33 + 2,82,083.33) ÷ 2,82,083.33 = 0.7445. Stock and creditors
  * 3,73,972.60, debtors 5,75,342.47, the margin 75,342.47, the promoters 8,75,342.47; cash 46,17,231.74 − 47,49,315.07 =
- * −1,32,083.33; current ratio 8,17,231.74 ÷ 8,73,972.60 = 0.9351.
+ * −1,32,083.33; current ratio 8,17,231.74 ÷ (8,73,972.60 + the 5,00,000 of the term loan due within a year, CONV2) =
+ * 8,17,231.74 ÷ 13,73,972.60 = 0.5948.
  *
  * Sales: a lowest-year DSCR of 1.25 needs 9,08,854.17 available, profit after tax 2,41,770.83, before tax (31.2%)
- * 3,51,411.09, so 0.35 S = 28,73,494.43: S = 82,09,984.08 (interest cover's 1.50 needs only 76,08,928.57). On the 0.1%
- * steps: 70,00,000 × 1.173 = 82,11,000 (1.172 gives 82,04,000, short); from 1.2 crore, × 0.685 = 82,20,000 (0.684 gives
- * 82,08,000, short).
+ * 3,51,411.09, so 0.35 S = 28,73,494.43: S = 82,09,984.08 (interest cover's 1.50 needs only 76,08,928.57). The current
+ * ratio needs more (CONV2): with k = 30/365, stock and creditors 0.65 k S, debtors k S, and cash −60,000 + the profit
+ * after tax (the promoters' margin moves with the stock and debtors, so cash moves only with the profit), 1.65 k S − 60,000
+ * + 0.688 (0.35 S − 25,22,083.33) ≥ 1.10 × (10,00,000 + 0.65 k S): 0.317649 S ≥ 28,95,193.33, S = 91,14,432.79. On the
+ * 0.1% steps: 70,00,000 × 1.303 = 91,21,000 (1.302 gives 91,14,000, short); from 1.2 crore, × 0.760 = 91,20,000 (0.759
+ * gives 91,08,000, short).
  * A smaller term loan L: year 1's interest (12 L − L/60 × 66) × 10/1200 = 0.0908333 L; interest cover 2,10,000 ÷ (55,000 +
  * 0.0908333 L) ≥ 1.50 when L ≤ 9,35,779.82.
  * A smaller limit W: the margin 5,75,342.47 − W; cash −77,083.33 − 0.11 W; current ratio (8,72,231.74 − 0.11 W) ÷ (W +
- * 3,73,972.60) ≥ 1.10 when W ≤ 3,80,877.59; the promoters bring 5,00,000 − W more as margin.
+ * 8,73,972.60) is 0.998 at W = 0, so no limit meets 1.10 (it met at W ≤ 3,80,877.59 before the term loan due within a
+ * year counted, CONV2).
  */
 import { describe, it, expect } from 'vitest';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
-import { collateralNeeded, diagnose } from '../engine/ratios';
+import { collateralNeeded, diagnose, judgedYears } from '../engine/ratios';
+import { readFileSync } from 'node:fs';
+import { inputsOf } from '../engine/prove/world';
+import type { Kept } from '../engine/prove/report';
+import { makeWork, type Work } from '../engine/work';
 import { makeViable, type Viability } from '../engine/viable';
 import { makePlan, type Plan } from '../engine/plan';
 import { CASE_R } from './report.test';
@@ -38,7 +47,7 @@ describe('case R at 70 lakh: the diagnosis', () => {
   const v = makeViable(weak) as Viability, d = v.diagnosis;
   it('each ratio in its worst year, against a fresh loan\'s level', () => {
     expect(d.checks.map((c) => [c.id, c.worst?.toFixed(4), c.fy, c.meets])).toEqual([
-      ['currentRatio', '0.9351', '2026-27', false], ['tolTnw', expect.any(String), '2026-27', true], ['debtEquity', expect.any(String), '2026-27', true],
+      ['currentRatio', '0.5948', '2026-27', false], ['tolTnw', expect.any(String), '2026-27', true], ['debtEquity', expect.any(String), '2026-27', true],
       ['dscrAverage', expect.any(String), undefined, false], ['dscrLowest', '0.8183', '2026-27', false], ['interestCover', '0.7445', '2026-27', false],
       ['facr', '1.3900', '2026-27', true], ['securityCover', '1.4917', '2026-27', true],
     ]);
@@ -51,8 +60,8 @@ describe('case R at 70 lakh: the diagnosis', () => {
 
 // The shortfall in rupees in each missed ratio's worst year (MV2b), by hand from the year-1 figures above: the lowest DSCR
 // needs 1.25 × 7,27,083.33 = 9,08,854.17 available, 3,13,854.17 more; interest cover 1.50 × 2,82,083.33 = 4,23,125 of
-// profit before interest and tax against 2,10,000, 2,13,125 more; the current ratio 1.10 × 8,73,972.60 = 9,61,369.86 of
-// current assets against 8,17,231.74 (unrounded 8,17,231.735), 1,44,138.13 more.
+// profit before interest and tax against 2,10,000, 2,13,125 more; the current ratio 1.10 × 13,73,972.60 = 15,11,369.86 of
+// current assets against 8,17,231.74 (unrounded 8,17,231.735), 6,94,138.13 more.
 // With a 20 lakh limit and collateral of 3 lakh: no margin, the promoters 8,00,000; working-capital interest 2,20,000,
 // profit before tax 24,50,000 − 18,00,000 − 4,20,000 − 20,000 − 2,27,083.33 − 2,20,000 = −2,37,083.33, net worth
 // 5,62,916.67, tangible 4,82,916.67 (80,000 of the preliminary not yet written off). TOL 20,00,000 + 20,00,000 +
@@ -62,7 +71,7 @@ describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
   const short = (x: ReportInput) => Object.fromEntries(diagnose(projectReport(x) as Report, x).checks.filter((c) => c.meets === false).map((c) => [c.id, [c.short?.amount.toFixed(2), c.short?.of]]));
   it('the cash for the loan, the profit and the current assets', () => {
     expect(short(weak)).toEqual({
-      currentRatio: ['144138.13', 'currentAssets'], dscrAverage: [expect.any(String), 'cash'], dscrLowest: ['313854.17', 'cash'], interestCover: ['213125.00', 'profit'],
+      currentRatio: ['694138.13', 'currentAssets'], dscrAverage: [expect.any(String), 'cash'], dscrLowest: ['313854.17', 'cash'], interestCover: ['213125.00', 'profit'],
     });
   });
   it('the average DSCR\'s over the loan: with that much more cash in total it reads 1.50 exactly', () => {
@@ -78,21 +87,21 @@ describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
 
 describe('case R at 70 lakh: each change alone, against every ratio', () => {
   const v = makeViable(weak) as Viability;
-  it('sales 17.3% higher: 82,11,000, the hand threshold of 82,09,984.08 rounded up to the 0.1% step', () => {
-    expect([v.sales?.tenths, v.sales?.needed.toFixed(2), v.sales?.still]).toEqual([173, '8211000.00', []]);
-    expect([misses({ ...weak, sales: 8209985 }), misses({ ...weak, sales: 8209984 })]).toEqual([[], ['dscrLowest']]);
+  it('sales 30.3% higher: 91,21,000, the hand threshold of 91,14,432.79 (the current ratio) rounded up to the 0.1% step', () => {
+    expect([v.sales?.tenths, v.sales?.needed.toFixed(2), v.sales?.still]).toEqual([303, '9121000.00', []]);
+    expect([misses({ ...weak, sales: 9114433 }), misses({ ...weak, sales: 9114432 })]).toEqual([[], ['currentRatio']]);
   });
-  it('the same threshold from above: as typed, sales can fall 31.5%', () => {
+  it('the same threshold from above: as typed, sales can fall 24.0%', () => {
     const s = makeViable(CASE_R) as Viability;
-    expect([s.meets, s.sales?.tenths, s.sales?.needed.toFixed(2), s.loan, s.instalments]).toEqual([true, -315, '8220000.00', undefined, undefined]);
+    expect([s.meets, s.sales?.tenths, s.sales?.needed.toFixed(2), s.loan, s.instalments]).toEqual([true, -240, '9120000.00', undefined, undefined]);
   });
   it('a term loan of at most 9,35,779, interest cover the last to meet', () => {
     expect([v.loan?.largest, v.loan?.more, v.loan?.still]).toEqual([935779, 2500000 - 935779, []]);
     expect(misses({ ...weak, loan: { ...weak.loan, amount: 935780 } })).toEqual(['interestCover']);
   });
-  it('a limit of at most 3,80,877 meets the current ratio only, the promoters bringing the rest as margin', () => {
-    expect([v.wc?.largest, v.wc?.more.toFixed(2), v.wc?.fixes, v.wc?.still]).toEqual([380877, '119123.00', ['currentRatio'], ['dscrAverage', 'dscrLowest', 'interestCover']]);
-    expect(misses({ ...weak, wcLimit: 380878 })).toContain('currentRatio');
+  it('no smaller limit meets the current ratio: at nil it reads 0.998 (the header)', () => {
+    expect([v.wc, v.wcNone]).toEqual([undefined, 'A smaller working-capital limit alone meets none of the levels missed.']);
+    expect(misses({ ...weak, wcLimit: 0 })).toContain('currentRatio');
   });
   it('the lender\'s: the fewest months of moratorium or instalments, within 180 months; what they break is named', () => {
     const m = v.moratorium as NonNullable<Viability['moratorium']>, n = v.instalments as NonNullable<Viability['instalments']>;
@@ -117,22 +126,29 @@ describe('case R at 70 lakh: each change alone, against every ratio', () => {
 // already 1.20.
 describe('the room as typed: how far the costs can rise and the interest rate climb (Rahul\'s review of NEW2, point 4)', () => {
   // Case R, year 1 by hand (the header): with the costs × f, profit before tax 1,20,00,000 − f (78,00,000 + 18,00,000) −
-  // 7,22,083.33 must reach the 3,51,411.09 a DSCR of 1.25 needs: f ≤ 1,09,26,505.58 ÷ 96,00,000 = 1.138177, so 13.8%.
-  it('case R: costs can rise 13.8% together, 13.9% misses the lowest DSCR', () => {
+  // 7,22,083.33 must reach the 3,51,411.09 a DSCR of 1.25 needs: f ≤ 1,09,26,505.58 ÷ 96,00,000 = 1.138177. The current
+  // ratio binds first (CONV2): with x = f − 1 the stock and creditors rise 6,41,095.89 x and cash falls by the profit after
+  // tax, 0.688 × 96,00,000 x: 27,21,803.93 + 6,41,095.89 x − 66,04,800 x ≥ 1.10 × (16,41,095.89 + 6,41,095.89 x), x ≤
+  // 9,16,598.45 ÷ 66,68,909.59 = 0.137445, so 13.7%.
+  it('case R: costs can rise 13.7% together, 13.8% misses the current ratio', () => {
     const c = (makeViable(CASE_R) as Viability).costs;
-    expect([c?.tenths, c?.capped, c?.variable.most.toFixed(2), c?.fixed.most.toFixed(2)]).toEqual([138, false, '73.97', '2048400.00']);
+    expect([c?.tenths, c?.capped, c?.variable.most.toFixed(2), c?.fixed.most.toFixed(2)]).toEqual([137, false, '73.91', '2046600.00']);
     const at = (t: number) => ({ ...CASE_R, variablePct: 65 * (1 + t / 1000), fixedCosts: 1800000 * (1 + t / 1000) });
-    expect([misses(at(138)), misses(at(139))]).toEqual([[], ['dscrLowest']]);
+    expect([misses(at(137)), misses(at(138))]).toEqual([[], ['currentRatio']]);
   });
-  // Case R at 90 lakh, year 1, the rates up Δ points: term-loan interest 22,708.33 (10 + Δ), the limit's 5,000 (11 + Δ);
-  // profit before tax 6,27,916.67 − 27,708.33 Δ; cash available 10,99,090 + 3,645 Δ against 1.25 × service 9,08,854.17 +
-  // 28,385.42 Δ: Δ ≤ 1,90,235.83 ÷ 24,740.42 = 7.689, so 7.6 points (interest cover's 1.50 allows 11.7).
-  it('case R at 90 lakh: the rate can climb 7.6 points, 7.7 misses the lowest DSCR; at 1.2 crore, 30 points or more', () => {
-    const x = { ...CASE_R, sales: 9000000 }, r = (makeViable(x) as Viability).rate;
-    expect([r?.tenths, r?.capped, r?.term.most.toFixed(1), r?.wc?.most.toFixed(1)]).toEqual([76, false, '17.6', '18.6']);
+  // Case R at 1 crore (90 lakh now misses the current ratio, short of 91,14,432.79), year 1, the rates up Δ points:
+  // term-loan interest 22,708.33 (10 + Δ), the limit's 5,000 (11 + Δ); profit before tax 9,77,916.67 − 27,708.33 Δ. The
+  // lowest DSCR: cash available 13,39,890 + 3,645 Δ against 1.25 × service 9,08,854.17 + 28,385.42 Δ, Δ ≤ 17.42; interest
+  // cover 12,60,000 ≥ 1.50 × (2,82,083.33 + 27,708.33 Δ), Δ ≤ 20.13; the current ratio binds first: current assets
+  // 5,34,246.58 + 8,21,917.81 + cash 6,12,806.67 = 19,68,971.06 − 0.688 × 27,708.33 Δ ≥ 1.10 × 15,34,246.58, Δ ≤ 2,81,299.82 ÷
+  // 19,063.33 = 14.756, so 14.7 points. Its costs × f: the DSCR allows f ≤ 89,26,505.58 ÷ 83,00,000 = 1.0755; the current
+  // ratio 19,68,971.06 + 5,34,246.58 x − 57,10,400 x ≥ 1.10 × (15,34,246.58 + 5,34,246.58 x), x ≤ 0.048804, so 4.8%.
+  it('case R at 1 crore: the rate can climb 14.7 points, 14.8 misses the current ratio; at 1.2 crore, 30 points or more', () => {
+    const x = { ...CASE_R, sales: 10000000 }, r = (makeViable(x) as Viability).rate;
+    expect([r?.tenths, r?.capped, r?.term.most.toFixed(1), r?.wc?.most.toFixed(1)]).toEqual([147, false, '24.7', '25.7']);
     const at = (t: number) => ({ ...x, loan: { ...x.loan, ratePct: 10 + t / 10 }, wcRatePct: 11 + t / 10 });
-    expect([misses(at(76)), misses(at(77))]).toEqual([[], ['dscrLowest']]);
-    expect((makeViable(x) as Viability).costs?.tenths).toBe(36);
+    expect([misses(at(147)), misses(at(148))]).toEqual([[], ['currentRatio']]);
+    expect((makeViable(x) as Viability).costs?.tenths).toBe(48);
     expect([(makeViable(CASE_R) as Viability).rate?.tenths, (makeViable(CASE_R) as Viability).rate?.capped]).toEqual([300, true]);
   });
   it('a case that misses gets no room, only the changes', () => {
@@ -162,7 +178,7 @@ describe('case P at ₹150 a unit: the drivers and PMEGP', () => {
   it('the price that meets, and the use of the capacity beyond full', () => {
     expect(v.meets).toBe(false);
     expect([misses({ ...P, price: s.price?.needed }), misses({ ...P, price: 150 * (1 + (s.tenths - 1) / 1000) }).length > 0]).toEqual([[], true]);
-    expect((s.use?.needed ?? []).map((x, k) => x / (s.use?.now[k] as number))).toEqual((s.use?.now ?? []).map(() => 1 + s.tenths / 1000));
+    expect((s.use?.needed ?? []).map((x, k) => x / (s.use?.now[k] as number))).toEqual((s.use?.now ?? []).map(() => expect.closeTo(1 + s.tenths / 1000, 12)));
     expect([s.use?.overFull, s.use?.overMost]).toEqual([true, true]);
   });
   it('a smaller loan stays above the margin money set off against it', () => {
@@ -180,13 +196,13 @@ it('needs pass through: nothing is guessed', () => {
 
 // Changed benchmarks (BEN1, D-UX-101), case R at 70 lakh, by hand from the workings above. The lowest DSCR 0.8183
 // (5,95,000 ÷ 7,27,083.33) meets a benchmark of 0.80; at 0.85 it misses by 0.85 × 7,27,083.33 − 5,95,000 = 23,020.83.
-// The current ratio 0.9351 meets 0.90. With the 20 lakh limit, year 1's cover 44,07,397.26 ÷ 40,00,000 = 1.1018 meets 1.10
+// The current ratio 0.5948 meets 0.55. With the 20 lakh limit, year 1's cover 44,07,397.26 ÷ 40,00,000 = 1.1018 meets 1.10
 // on the project's own assets, and every later year is above 1.20 already; at 1.15 year 1 needs 46,00,000 − 44,07,397.26 =
 // 1,92,602.74 of realisable value, a market value of 2,14,003.04, 2,14,004 to the rupee (year 2: 40,25,000 < 42,07,136.99).
 describe('changed benchmarks on the project report (BEN1)', () => {
   const at = (x: ReportInput, lv: Parameters<typeof diagnose>[3]) => diagnose(projectReport(x) as Report, x, 'fresh', lv);
   it('a looser lowest DSCR and current ratio flip their misses, each saying its default', () => {
-    const d = at(weak, { dscrLowest: 0.8, currentRatio: 0.9 }), k = (id: string) => d.checks.find((c) => c.id === id);
+    const d = at(weak, { dscrLowest: 0.8, currentRatio: 0.55 }), k = (id: string) => d.checks.find((c) => c.id === id);
     expect([k('dscrLowest')?.meets, k('dscrLowest')?.level, k('dscrLowest')?.byDefault, k('currentRatio')?.meets, k('currentRatio')?.byDefault]).toEqual([true, 0.8, 1.25, true, 1.1]);
     expect(d.misses).toEqual(misses(weak).filter((id) => id !== 'dscrLowest' && id !== 'currentRatio'));
     expect(k('interestCover')?.byDefault).toBeUndefined();
@@ -207,5 +223,42 @@ describe('changed benchmarks on the project report (BEN1)', () => {
     expect([q.works, q.levers.collateral]).toEqual([true, 0]);
     const p = makePlan({ ...big, collateral: 100000 }, { levels: { securityCover: 1.15 } }) as Plan;
     expect([p.works, p.levers.collateral]).toEqual([true, 114004]);
+  });
+});
+
+/**
+ * More of the promoters' own money kept as cash from the start (PROVE6, `own`): the proving ground's business that missed
+ * a level and was offered no change (tests/prove/kept/report-creditors-348.json), the usual made-up business on 348 days
+ * of suppliers' credit, sales 15.71 times the cost and 6.42% left of each rupee after the costs that move with sales. Its
+ * creditors swamp the current ratio and TOL/TNW; neither a smaller loan nor sales nor a longer term mends them, money kept
+ * in the business does, rupee for rupee. The least is worked by the report run again; here it is worked a second way from
+ * each year's balance sheet: the outside liabilities as the total less the net worth, the tangible net worth as the assets
+ * a buyer would pay for less them, so TOL/TNW at 5 needs outside ÷ 5 − tangible more; the current ratio at 1.10 needs
+ * 1.10 × owed − (stock + debtors + cash). The largest over the years judged is in 2029-30, not 2027-28 where the ratio
+ * is worst (38.18): creditors grow with sales, the net worth only by a thin profit.
+ */
+describe('more of your own money (PROVE6)', () => {
+  const kept = JSON.parse(readFileSync('tests/prove/kept/report-creditors-348.json', 'utf8')) as Kept;
+  const x = inputsOf(kept.world).report;
+  it('is offered, to the rupee, and agrees with the balance sheet and Make it work', () => {
+    const v = makeViable(x) as Viability, base = projectReport(x) as Report;
+    expect([v.meets, v.diagnosis.misses, v.sales, v.loan, v.wc, v.moratorium, v.instalments]).toEqual([false, ['currentRatio', 'tolTnw'], undefined, undefined, undefined, undefined, undefined]);
+    expect(v.own).toMatchObject({ now: 0, needed: 14870956, fixes: ['currentRatio', 'tolTnw'], still: [], setBy: [{ id: 'tolTnw', fy: '2029-30' }] });
+    const need = Math.max(...judgedYears(base).flatMap((y) => {
+      const outside = y.liabilities - y.netWorth, tangible = y.assets - y.preliminaryLeft - outside;
+      return [outside / 5 - tangible, 1.1 * (y.wcLoan + y.creditors + y.due12) - (y.currentAssets + y.cash)];
+    }));
+    expect(Math.ceil(need)).toBe(14870956);
+    expect([misses({ ...x, cashAtStart: 14870956 }), misses({ ...x, cashAtStart: 14870955 })]).toEqual([[], ['tolTnw']]);
+    const cash = (makeWork(x) as Work).keep.find((w) => w.id === 'cash');
+    expect(cash?.change.cashAtStart).toBe(14871000);
+  });
+  it('is said to mend only what money can: case R at 70 lakh keeps its DSCR and interest cover short', () => {
+    const v = makeViable(weak) as Viability;
+    expect(v.own?.fixes).toEqual(['currentRatio']);
+    expect(v.own?.still).toEqual(expect.arrayContaining(['dscrLowest', 'interestCover']));
+    // Year 1 by hand (above): 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12, to the rupee above 6,94,139; the later
+    // years need less, so year 1 sets it.
+    expect([v.own?.needed, v.own?.setBy]).toEqual([694139, [{ id: 'currentRatio', fy: '2026-27' }]]);
   });
 });

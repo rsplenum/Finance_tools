@@ -30,7 +30,7 @@ export const LB_KEYS = ['interestTL', 'interestOther', 'principalTL'] as const s
 const BUSINESS = ['margin', 'depreciation', 'interest', 'asset', 'nonCash', 'losses'];
 
 const ALL: Step[] = [
-  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Who is borrowing?', why: 'It sets the tax.', facts: ['borrower'], slots: ['tax', 'partners', 'drawings'] },
+  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Who is borrowing?', why: 'We need this to work out the tax.', facts: ['borrower'], slots: ['tax', 'partners', 'drawings'] },
   { id: 'fy', name: 'Audited year', short: 'Year', q: 'Your latest audited figures are for which year?', why: 'The year ahead and the years before count from it.', facts: ['fy'], slots: ['start'] },
   { id: 'sizing', name: 'Years that size it', short: 'Sizing', q: 'Which years should size the loan?', why: 'Some lenders test the last three audited years too, often for a home loan to a company.', facts: ['sizing'], slots: [] },
   { id: 'pl', name: 'Profit and tax', short: 'Profit', q: 'What do your audited accounts say?', why: 'From the profit and loss account. 0 if none.', facts: [], slots: [], keys: PL_KEYS },

@@ -178,8 +178,10 @@ describe('a part year\'s balance sheet is shown and sets no suggestion (SIM22d, 
   test('the paper names the part year shown, and no suggestion is set by it; the examiner\'s question 1 is quiet', () => {
     const p = reportPaper(x, { name: 'Seed 640, the whole cost borrowed (made up)', deep: true }) as Paper;
     expect(p.tests.filter((t) => ['currentRatio', 'tolTnw', 'debtEquity', 'facr', 'interestCover'].includes(t.id)).every((t) => t.first === 'shown')).toBe(true);
-    expect(p.tests.filter((t) => t.id.startsWith('dscr')).every((t) => t.first === 'judged')).toBe(true);
-    expect(p.moves.flatMap((m) => m.named ?? []).filter((n) => !n.test.startsWith('dscr')).every((n) => n.fy !== '2026-27')).toBe(true);
+    // The average DSCR counts the part year (D-POL-30); the lowest year's shows it and is judged from 2027-28 (D-POL-58, FIND2).
+    expect(p.tests.find((t) => t.id === 'dscrAverage')?.first).toBe('judged');
+    expect(p.tests.find((t) => t.id === 'dscrLowest')?.first).toBe('shown');
+    expect(p.moves.flatMap((m) => m.named ?? []).every((n) => n.fy !== '2026-27')).toBe(true);
     expect(ask(p).filter((q) => q.id === 'binds' || q.id === 'kinds')).toEqual([]);
   });
 });

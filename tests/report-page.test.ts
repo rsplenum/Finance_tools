@@ -15,6 +15,7 @@ import { composeReport } from '../engine/report-compose';
 import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
+import { LOSS_LINES } from '../engine/tax';
 import { makePlan, withLevers } from '../engine/plan';
 import { REPORT_HOME } from '../site/src/report/home-case';
 import { answerRows } from '../site/src/report/answers';
@@ -52,7 +53,7 @@ const row = (p: ReturnType<typeof preview>, table: string, label: string) => p.v
 describe('the project report page', () => {
   it('asks who the borrower is first, then each missing fact; the days are assumed and listed', () => {
     const p = preview(EMPTY);
-    expect(p.needs[0]).toBe('Who the borrower is: it sets the tax');
+    expect(p.needs[0]).toBe('Who the borrower is: we need this to work out the tax');
     expect(p.needs).not.toContain('Days of stock, 0 to 365');
     expect(EMPTY.days).toEqual({ stock: '30', debtors: '30', creditors: '30' });
     // SIM1p (D-POL-47): the interest before the first sale in the assets' cost (`beforeSales`, before the tax), and the
@@ -83,7 +84,7 @@ describe('the project report page', () => {
     expect(row(p, 'cf', 'Cash at the end of the year')?.values[0]).toBe('10,94,407');
     expect(row(p, 'dscr', 'DSCR (A ÷ B)')?.values[0]).toBe('2.51');
     expect(row(p, 'bep', 'Break-even, as a share of sales')?.values[0]).toBe('60.05%');
-    expect(row(p, 'ratios', 'Current ratio')?.values[0]).toBe('2.39');
+    expect(row(p, 'ratios', 'Current ratio')?.values[0]).toBe('1.66'); // CONV2: the next year's principal in (tests/report.test.ts), 2.39 before
     expect(row(p, 'wc', 'Bank finance, second method (75% of current assets less creditors)')?.values[0]).toBe('5,79,452');
     expect(row(p, 'finance', 'Promoters’ contribution (33.97%)')?.values).toEqual(['12,86,301']);
   });
@@ -101,9 +102,13 @@ describe('the project report page', () => {
     const t = { ...P, fixed: '25 L' }, q = preview(t);
     // The first year under nil read off the cash row: the first value with a minus (D-UX-247). Each year is ₹40,479
     // above the figures before D-UX-350: the interest before the first sales, now in the project's cost, comes from the promoters.
-    expect(row(q, 'cf', 'Cash at the end of the year')?.values).toEqual(['-2,41,728', '-15,10,780', '-25,82,603', '-36,72,856', '-48,67,333']); // cast (row CAST): each a rupee from rounded alone at most
+    // CONV3: from 2027-28 the 3 L limit grows with the sales it funds, × 70 ÷ 60 then × 80 ÷ 60, borrowed in the cash flow,
+    // its interest at 11% more (no tax: a loss each year). By hand from the figures with the limit flat: 2027-28 gains
+    // 50,000 − 5,500 = 44,500 (−15,10,780 + 44,500); 2028-29 1,00,000 − 16,500 = 83,500; then 72,500 and 61,500.
+    expect(row(q, 'cf', 'Cash at the end of the year')?.values).toEqual(['-2,41,728', '-14,66,280', '-24,99,103', '-36,00,356', '-48,05,833']);
+    expect([-1510780 + 50000 - 5500, -2582603 + 100000 - 16500, -3672856 + 100000 - 27500, -4867333 + 100000 - 38500]).toEqual([-1466280, -2499103, -3600356, -4805833]); // cast (row CAST): each a rupee from rounded alone at most
     // The shortfall said in words is the cash row's lowest printed figure, so the two never differ by a rupee.
-    expect(q.short).toBe('Cash runs out in 2026-27: ₹48,67,333 short at its lowest, in 2030-31. The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.');
+    expect(q.short).toBe('Cash runs out in 2026-27: ₹48,05,833 short at its lowest, in 2030-31. The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.');
     expect(q.runsOut).toBe('2026-27');
     // A result, not a question (OR11's O1): out of the count, into the verdict; the file stays provisional (D-UX-49).
     expect(statusText(q)).toBe('All questions answered');
@@ -177,7 +182,9 @@ describe('the project report to download', () => {
     expect(pages[0]).toContain('Asha Packaging');
     expect(pages.slice(0, 2).join('\n')).toMatch(/1\. Who will run the business[ .]*\d/);
     expect(pages.join('\n')).toContain('Total assets 55,81,804');
-    expect(pages.join('\n')).toContain('DSCR (A ÷ B) 2.51 2.98 3.57 4.31 5.27 3.62');
+    // CONV3: the 5 L limit grows with sales 10% a year, each later year's cash lower by 0.688 × 55,000 × (1.1^k − 1), 0.0056,
+    // 0.0127, 0.0217 and 0.0333 of its DSCR, the average 41,817 ÷ 31,35,416.67 = 0.0133 (2.98 3.57 4.31 5.27 3.62 before).
+    expect(pages.join('\n')).toContain('DSCR (A ÷ B) 2.51 2.97 3.55 4.29 5.23 3.60');
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
@@ -240,7 +247,7 @@ describe('the Mudra report (SCH1)', () => {
   it('says when the promoters\' most and Mudra\'s 20 lakh cannot fund the project, and stops above Tarun unticked', () => {
     expect(planOf({ ...M, promotersMost: '5 L' })?.mudraShort).toContain('On Mudra, ₹17,86,301 of the project is left unfunded.');
     expect(planOf({ ...M, promotersMost: '30 L' })?.mudraShort).toBeUndefined();
-    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans ₹15,00,000 > ₹10,00,000, Tarun's most/);
+    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans come to ₹15,00,000, more than ₹10,00,000, Tarun's most/);
   });
 });
 
@@ -259,8 +266,9 @@ describe('changed benchmarks on the page (BEN1)', () => {
   it('a looser benchmark flips the verdict, says its default and warns', () => {
     const p = preview({ ...weak, benchmarks: { dscrLowest: '0.8', currentRatio: '0.9' } });
     expect(p.checks?.filter((c) => c.byDefault).map((c) => `${c.id} ${c.level} ${c.verdict} default ${c.byDefault} ${c.looser}`)).toEqual([
-      'currentRatio 0.90 or more meets default 1.10 true', 'dscrLowest 0.80 or more meets default 1.25 true']);
-    expect(p.misses).toBe('Misses 2 of 8 benchmarks: average DSCR and interest cover.');
+      // CONV2 (D-POL-74): the next year's principal in current liabilities, 0.5948 (tests/viable.test.ts) misses even 0.90.
+      'currentRatio 0.90 or more misses default 1.10 true', 'dscrLowest 0.80 or more meets default 1.25 true']);
+    expect(p.misses).toBe('Misses 3 of 8 benchmarks: current ratio, average DSCR and interest cover.');
     expect(p.benchmarks).toBe('Your benchmarks for current ratio and DSCR in the lowest year, in place of the defaults. Looser than the default for current ratio and DSCR in the lowest year: a pass here is one a bank may not give.');
     expect(preview(weak).benchmarks).toBeUndefined();
   });
@@ -282,21 +290,27 @@ describe('the lender\'s levels and make it viable, in words', () => {
   // By hand (tests/viable.test.ts): the promoters 8,75,342.47 less the year's loss of 72,083.33, 8,03,259.14, less the
   // 80,000 of preliminary expenses left, a tangible net worth of 7,23,259.14; owed 20,00,000 + 5,00,000 + 3,73,972.60.
   // TAX1 (D-POL-28), by hand: 2026-27's loss of 72,083.33 is set off in 2027-28, taxed on 1,89,916.67 less it, 1,17,833.34,
-  // at a firm's 31.2%: 36,764.00, 22,490.00 less, so the average is 1.2721 (1.2649 without the set-off), its bar 42.4.
+  // at a firm's 31.2%: 36,764.00, 22,490.00 less, so the average was 1.2721 (1.2649 without the set-off). CONV3: the limit
+  // grows with sales 10% a year, its interest 55,000 × 1.1^k, the cash lower by 0.688 × (5,500 + 11,550 + 18,205 +
+  // 25,525.50) = 41,817 over 31,35,416.67 of debt service: 1.2588 (tests/home-story.test.ts works each year).
+  // CONV2 (D-POL-74): current liabilities add the next year's principal, 5,00,000: 8,17,231.74 ÷ 13,73,972.60 = 0.5948,
+  // short 1.1 × 13,73,972.60 − 8,17,231.74 = 6,94,138.13 (0.94 and 1,44,139 before); debt-equity the term debt beyond
+  // a year, 20,00,000 − 5,00,000, over 7,23,259.14 = 2.07 (2.77 before). A bar is the figure ÷ its level × 50.
   it('each ratio against its level in its worst year, and what misses', () => {
     const p = preview(weak);
-    expect([(2873972.60 / 723259.14).toFixed(2), (2000000 / 723259.14).toFixed(2)]).toEqual(['3.97', '2.77']);
+    expect([(2873972.60 / 723259.14).toFixed(2), (1500000 / 723259.14).toFixed(2), (817231.74 / 1373972.60).toFixed(2)]).toEqual(['3.97', '2.07', '0.59']);
+    expect([(0.5948 / 1.1 * 50).toFixed(1), (1500000 / 723259.14 / 4 * 50).toFixed(1), Math.ceil(1.1 * 1373972.60 - 817231.74)]).toEqual(['27.0', '25.9', 694139]);
     expect(p.checks?.map((c) => `${c.label} | ${c.level} | ${c.verdict} ${c.worst}`)).toEqual([
-      'Current ratio | 1.10 or more | misses 0.94 in 2026-27', 'Total outside liabilities ÷ tangible net worth | 5.00 or less | meets 3.97 in 2026-27',
-      'Term loan ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.77 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.27 over the loan',
+      'Current ratio | 1.10 or more | misses 0.59 in 2026-27', 'Total outside liabilities ÷ tangible net worth | 5.00 or less | meets 3.97 in 2026-27',
+      'Term debt ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.07 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.26 over the loan',
       'DSCR in the lowest year | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
       'Fixed-asset cover | 1.20 or more | meets 1.39 in 2026-27', 'Security cover | 1.20 or more | meets 1.49 in 2026-27 on the project’s own assets',
     ]);
     expect([p.misses, p.collateralNote]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', undefined]);
     // The bars (the level at the middle) and the rupees short, rounded up from tests/viable.test.ts's hand figures.
     expect(p.checks?.map((c) => [c.id, c.bar.toFixed(1), c.short])).toEqual([
-      ['currentRatio', '42.5', 'Short by ₹1,44,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '39.7', undefined], ['debtEquity', '34.6', undefined],
-      ['dscrAverage', '42.4', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
+      ['currentRatio', '27.0', 'Short by ₹6,94,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '39.7', undefined], ['debtEquity', '25.9', undefined],
+      ['dscrAverage', '42.0', expect.stringMatching(/^Short by ₹[\d,]+ of cash to pay the loan, in total over the loan\.$/)],
       ['dscrLowest', '32.7', 'Short by ₹3,13,855 of cash to pay the loan in 2026-27.'], ['interestCover', '24.8', 'Short by ₹2,13,125 of profit before interest and tax in 2026-27.'],
       ['facr', '57.9', undefined], ['securityCover', '62.2', undefined],
     ]);
@@ -306,33 +320,36 @@ describe('the lender\'s levels and make it viable, in words', () => {
     // Each names what sets it (SIM1p, D-POL-47 point 6): the level that misses one step short of it, in its year. Case R
     // sells from its first month, so it has no interest before sales and no part first year: only the words are new.
     expect(v?.lines.map((l) => [l.by, l.text])).toEqual([
-      ['borrower', 'Sales 17.3% higher in every year: ₹70,00,000 → ₹82,11,000 in 2026-27. Set by DSCR in the lowest year in 2026-27.'],
+      // CONV2 (D-POL-74): the current ratio binds the sales now (91,21,000, tests/viable.test.ts; set by the lowest DSCR
+      // year before), and no smaller limit alone meets it (3,80,877 before).
+      ['borrower', 'Sales 30.3% higher in every year: ₹70,00,000 → ₹91,21,000 in 2026-27. Set by current ratio in 2026-27.'],
       ['borrower', 'Term loan: ₹25,00,000 → at most ₹9,35,779, the promoters bringing ₹15,64,221 more. Set by interest cover in 2026-27.'],
-      ['borrower', 'Working-capital limit: ₹5,00,000 → at most ₹3,80,877, the promoters bringing ₹1,19,123 more as margin. Set by current ratio in 2026-27.'],
+      ['borrower', 'A smaller working-capital limit alone meets none of the levels missed.'],
+      // PROVE6: money kept in the business, 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12 in year 1 (tests/viable.test.ts).
+      ['borrower', 'Your own money kept in the business: ₹0 → ₹6,94,139, as cash from the start. Set by current ratio in 2026-27.'],
       ['lender', expect.stringMatching(/^Holiday before the first instalment: 0 → \d+ months, the whole loan within 180 months\. Set by DSCR in the lowest year in 2028-29\.$/)],
       ['lender', expect.stringMatching(/^Monthly instalments: 60 → \d+, .+, the whole loan within 180 months\. Set by DSCR in the lowest year in 2026-27\.$/)],
     ]);
-    // One step short, read from the report's own checks (never the levers' search): sales 17.2% higher miss the lowest
-    // year in 2026-27; a term loan ₹1 larger, interest cover in 2026-27; a limit ₹1 larger, the current ratio in 2026-27.
+    // One step short, read from the report's own checks (never the levers' search): sales 30.2% higher, 91,14,000, below
+    // the threshold 91,14,432.79, miss the current ratio in 2026-27; a term loan ₹1 larger, interest cover in 2026-27.
     const x = inputOf(weak), short = (y: ReportInput) => diagnose(projectReport(y) as Report, y, 'fresh');
     const named = (y: ReportInput, id: string) => { const d = short(y); return [d.misses.includes(id as never), d.checks.find((c) => c.id === id)?.fy]; };
-    expect(named({ ...x, sales: (x.sales as number) * 1.172 }, 'dscrLowest')).toEqual([true, '2026-27']);
+    expect(named({ ...x, sales: (x.sales as number) * 1.302 }, 'currentRatio')).toEqual([true, '2026-27']);
     expect(named({ ...x, loan: { ...x.loan, amount: 935780 } }, 'interestCover')).toEqual([true, '2026-27']);
-    expect(named({ ...x, wcLimit: 380878 }, 'currentRatio')).toEqual([true, '2026-27']);
-    expect([named({ ...x, sales: (x.sales as number) * 1.173 }, 'dscrLowest')[0], named({ ...x, loan: { ...x.loan, amount: 935779 } }, 'interestCover')[0],
-      named({ ...x, wcLimit: 380877 }, 'currentRatio')[0]]).toEqual([false, false, false]);
-    expect(v?.lines.map((l) => [l.head, l.move])).toEqual([['Higher sales', '+17.3%'], ['A smaller term loan', '₹15,64,221 less'], ['A smaller working-capital limit', '₹1,19,123 less'],
-      ['A longer holiday', expect.stringMatching(/^\+\d+ months?$/)], ['A longer repayment', expect.stringMatching(/^\+\d+ instalments?$/)]]);
-    expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(8211000, 6), nowText: '₹70,00,000', toText: '₹82,11,000' });
-    expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([undefined, ['current ratio'], ['average DSCR', 'DSCR in the lowest year', 'interest cover']]);
-    expect(v?.lines[2].note).toMatch(/^Cash still runs out/);
-    expect([v?.lines[3].fixes, v?.lines[3].still]).toEqual([['current ratio', 'average DSCR', 'DSCR in the lowest year'], ['interest cover', 'fixed-asset cover']]);
+    expect([named({ ...x, sales: (x.sales as number) * 1.303 }, 'currentRatio')[0], named({ ...x, loan: { ...x.loan, amount: 935779 } }, 'interestCover')[0]]).toEqual([false, false]);
+    expect(v?.lines.map((l) => [l.head, l.move])).toEqual([['Higher sales', '+30.3%'], ['A smaller term loan', '₹15,64,221 less'], ['A smaller working-capital limit', undefined],
+      ['More of your own money', '+₹6,94,139'], ['A longer holiday', expect.stringMatching(/^\+\d+ months?$/)], ['A longer repayment', expect.stringMatching(/^\+\d+ instalments?$/)]]);
+    expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(9121000, 6), nowText: '₹70,00,000', toText: '₹91,21,000' });
+    expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([undefined, [], []]);
+    expect([v?.lines[3].fixes, v?.lines[3].bars?.to]).toEqual([['current ratio'], 694139]);
+    expect([v?.lines[4].fixes, v?.lines[4].still]).toEqual([['current ratio', 'average DSCR', 'DSCR in the lowest year'], ['interest cover', 'fixed-asset cover']]);
   });
   it('as typed, it meets and says how far sales can fall, costs rise and the rate climb (tests/viable.test.ts by hand)', () => {
     expect(preview(R).misses).toBeUndefined();
     expect(viableOf(R)?.lines.map((l) => [l.move, l.text])).toEqual([
-      ['31.5%', 'Sales in 2026-27: ₹1,20,00,000 → ₹82,20,000, and every ratio still meets its level.'],
-      ['13.8%', 'Variable costs: 65% → 73.97% of sales; fixed costs: ₹18,00,000 → ₹20,48,400 a year; together, and every ratio still meets its level.'],
+      // CONV2: the current ratio binds both (31.5% and 13.8% before); 65% × 1.137 = 73.91%, 18,00,000 × 1.137 = 20,46,600.
+      ['24.0%', 'Sales in 2026-27: ₹1,20,00,000 → ₹91,20,000, and every ratio still meets its level.'],
+      ['13.7%', 'Variable costs: 65% → 73.91% of sales; fixed costs: ₹18,00,000 → ₹20,46,600 a year; together, and every ratio still meets its level.'],
       ['+30.0 points or more', 'The term loan’s rate: 10% → 40%; the working-capital limit’s: 11% → 41%; and every ratio still meets its level.'],
     ]);
   });
@@ -360,7 +377,8 @@ describe('the lender\'s levels and make it viable, in words', () => {
 });
 
 // The combined plan (MV3) on case R at 70 lakh, the promoters able to bring 12 lakh in all: the levers worked by hand in
-// tests/plan.test.ts (a limit 1,19,123 less, a term loan 1,23,260 less, sales 14.3% higher), here in words and written back.
+// tests/plan.test.ts (a term loan 1,72,191 less, sales 26.5% higher; CONV2: a limit 1,19,123 less, a term loan 1,23,260 less
+// and sales 14.3% higher before), here in words and written back.
 // The sliders open on the figures as typed (OR11d, D-UX-182 retired); the board is read here at the engine's solved plan
 // (engine/plan.ts, tests/plan.test.ts), as if each slider were moved to it.
 describe('the plan on the board, in words, used and undone', () => {
@@ -369,30 +387,31 @@ describe('the plan on the board, in words, used and undone', () => {
   it('the steps in order, the promoters within their most, the limits kept', () => {
     expect(q?.levers).toEqual(AS_TYPED);
     expect(planOf(weak, { promoters: 0 })?.levers).toEqual(AS_TYPED);
-    expect(L).toEqual({ ...AS_TYPED, wc: 119123, promoters: 123260, sales: 143 });
+    expect(L).toEqual({ ...AS_TYPED, promoters: 172191, sales: 265 });
     expect(b?.steps).toEqual([
-      'Working-capital limit: ₹5,00,000 → ₹3,80,877.',
-      'Term loan: ₹25,00,000 → ₹23,76,740, the promoters bringing the rest.',
-      'Sales in a full first year: ₹70,00,000 → ₹80,01,000, 14.3% higher.']);
+      'Term loan: ₹25,00,000 → ₹23,27,809, the promoters bringing the rest.',
+      'Sales in a full first year: ₹70,00,000 → ₹88,55,000, 26.5% higher.']);
     expect([b?.works, b?.verdict, b?.line]).toEqual([true, 'With these changes it meets every default benchmark ratio.', 'Meets every benchmark']);
-    expect(b?.promoters).toBe('The promoters bring in all: ₹8,75,342 → ₹11,99,999 ≤ ₹12,00,000, the most they can.');
+    expect(b?.promoters).toBe('The promoters bring in all: ₹8,75,342 → ₹11,99,999, within the ₹12,00,000 they can bring.');
     expect(q?.limits).toMatch(/^The limits kept: the promoters bring at most ₹12,00,000 in all; sales with no limit known/);
     expect(q?.cards.map((c) => c.id)).toEqual(['wc', 'promoters', 'unsecured', 'fixed', 'sales', 'moratorium', 'instalments']);
-    expect([b?.moves.sales.move, b?.moves.sales.to, b?.moves.fixed.move]).toEqual(['+14.3%', '₹80,01,000 in a full first year', 'As typed']);
+    expect([b?.moves.sales.move, b?.moves.sales.to, b?.moves.fixed.move]).toEqual(['+26.5%', '₹88,55,000 in a full first year', 'As typed']);
   });
   it('a slider moved back: still misses, named with its shortfall; the most passed is said', () => {
     const c = q && boardOf(q, { ...L, sales: 100 });
     expect(c?.works).toBe(false);
-    expect(c?.line).toBe('Misses 1: DSCR in the lowest year');
-    expect(c?.still[0]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
-    expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/ > ₹12,00,000, the most they can: ₹76,7\d\d over\.$/);
+    expect(c?.line).toBe('Misses 2: current ratio and DSCR in the lowest year');
+    expect(c?.still[0]).toMatch(/^Current ratio: 0\.8\d in 2026-27, benchmark 1\.10 or more\. Short by ₹[\d,]+ of current assets \(stock, debtors and cash\) in 2026-27\.$/);
+    expect(c?.still[1]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
+    // The plan's 11,99,999.22 (tests/plan.test.ts) less its 1,72,191 plus 2,00,000: 12,27,808.22, 27,808 over.
+    expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/, more than the ₹12,00,000 they can bring: ₹27,808 over\.$/);
   });
   it('"Use this plan" writes the engine\'s figures, and undo puts back only those still as written', () => {
     const { s, changes } = applyPlan(weak, L);
-    expect(changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Term loan: 25 L → 23,76,740', 'Working-capital limit: 5 L → 3,80,877', 'Sales: 70 L → 80,01,000']);
+    expect(changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Term loan: 25 L → 23,27,809', 'Sales: 70 L → 88,55,000']);
     expect(inputOf(s)).toEqual(withLevers(inputOf(weak), L));
     expect(undoPlan(s, changes)).toEqual(weak);
-    expect(undoPlan({ ...s, wcLimit: '4 L' }, changes)).toEqual({ ...weak, wcLimit: '4 L' });
+    expect(undoPlan({ ...s, fixed: '19 L' }, changes)).toEqual({ ...weak, fixed: '19 L' });
   });
   it('every lever written back is the figure the engine worked on, by the drivers too', () => {
     const all = { wc: 1000, promoters: 50000, unsecured: 25000, fixed: 33, sales: 77, collateral: 150000, moratorium: 3, instalments: 7 };
@@ -472,8 +491,9 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     }
   });
   it('a better margin that moves the share by less than one point is still written (Rahul\'s review of NEW2)', () => {
-    // Case R at ₹70,00,000 of sales with a loan of ₹12,00,000: the DSCRs carry it, the interest cover alone misses.
-    const t: ReportState = { ...REPORT_HOME, loan: { ...REPORT_HOME.loan, amount: '12,00,000' } };
+    // Case R at ₹70,00,000 of sales with a loan of ₹10,00,000: the DSCRs carry it, the interest cover alone misses (at
+    // ₹12,00,000 since CONV2 the next year's principal, 2,40,000, takes the current ratio under its level too).
+    const t: ReportState = { ...REPORT_HOME, loan: { ...REPORT_HOME.loan, amount: '10,00,000' } };
     const misses = (x: ReportState) => preview(x).checks?.filter((c) => c.verdict === 'misses').map((c) => c.id);
     expect(misses(t)).toEqual(['interestCover']);
     expect(heldOf(preview(t).checks ?? []).map((h) => h.head)).toEqual(['Profit thin against the interest']);
@@ -485,19 +505,20 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect(undoPlan(s, changes)).toEqual(t);
   });
   it('a card\'s question left open keeps the report provisional; its answer closes it, and the undo takes both back', () => {
-    // Case R at ₹70,00,000 (tests/work.test.ts by hand): sales of ₹82,11,000, a plant selling ₹1,41,43,206 running full.
+    // Case R at ₹70,00,000 (tests/work.test.ts by hand): sales of ₹91,21,000, a plant selling ₹1,57,10,655 running full
+    // (CONV2: the current ratio binds, the lowest DSCR before).
     const sales = workView(REPORT_HOME)!.keep[0];
-    expect([sales.head, sales.text, sales.ask?.id, sales.ask?.note]).toEqual(['Sell more', 'Sales in a full first year: ₹70,00,000 → ₹82,11,000.', 'plantSales',
-      'It needs a plant that sells ₹1,41,43,206 a year running full. Use this, and you are asked what yours can sell.']);
+    expect([sales.head, sales.text, sales.ask?.id, sales.ask?.note]).toEqual(['Sell more', 'Sales in a full first year: ₹70,00,000 → ₹91,21,000.', 'plantSales',
+      'It needs a plant that sells ₹1,57,10,655 a year running full. Use this, and you are asked what yours can sell.']);
     const { s, changes } = applyWay(REPORT_HOME, sales);
-    expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 82,11,000', 'A question left: What can the plant sell in a year, running full? (₹)']);
+    expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 91,21,000', 'A question left: What can the plant sell in a year, running full? (₹)']);
     expect([preview(s).misses, preview(s).needs]).toEqual([undefined, [PENDING.plantSales.need]]);
     const a = answerPending(s, '1.5 Cr');
     expect([a.s.pending, a.s.plantSales, preview(a.s).needs, a.changes]).toEqual([undefined, '1.5 Cr', [], []]);
     expect(answerPending(s, 'a lot')).toEqual({ s, changes: [] });
     expect(undoPlan(s, changes)).toEqual(REPORT_HOME);
     // Typed on the card, the plant's sales say whether the way is within it.
-    expect(workView({ ...REPORT_HOME, plantSales: '1.5 Cr' })!.keep[0].ask?.note).toBe('Within the plant: it needs ₹1,41,43,206 a year running full.');
+    expect(workView({ ...REPORT_HOME, plantSales: '1.6 Cr' })!.keep[0].ask?.note).toBe('Within the plant: it needs ₹1,57,10,655 a year running full.');
   });
   it('the larger plant\'s cost goes to its machinery, beyond the building as typed', () => {
     // 3,00,00,000 for the plant, less the building's 50,00,000: machinery of 2,50,00,000.
@@ -506,17 +527,18 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect(a.changes.map((c) => `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Machinery: 2 Cr → 2,50,00,000']);
     expect(undoPlan(a.s, a.changes)).toEqual({ ...t, pending: undefined, plantCost: '3 Cr' });
   });
-  // TWIN2 (D-POL-24), the page's words for the way TWIN2's walk drew at 77 L (tests/work.test.ts): 84 instalments, a term
-  // of 7 years, 76 beside it; 25 L × 10% ÷ 12 × (84 − 76) ÷ 2 = 83,333.33 less interest. The pair of more sales and a
-  // longer repayment no longer repeats the repayment alone: ₹77,92,400 over 72.
+  // TWIN2 (D-POL-24), the page's words for the way TWIN2's walk drew at 77 L (tests/work.test.ts): 108 instalments, a term
+  // of 9 years, 107 beside it; 25 L × 10% ÷ 12 × (108 − 107) ÷ 2 = 10,416.67 less interest. The pair of more sales and a
+  // longer repayment no longer repeats the repayment alone: ₹79,00,200 over 96. (CONV2: the next year's principal in the
+  // current ratio, which a longer repayment eases; 84 and 76, ₹83,333 less, and ₹77,92,400 over 72 before.)
   it('a longer repayment in whole years, the fewest beside it with its own button (case R at 77 L)', () => {
     const w = workView({ ...R, sales: '77 L' })!, c = w.change.find((k) => k.id === 'instalments')!;
     expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer repayment',
-      'Instalments: 60 → 84, a term of 7 years, if the lender agrees.',
-      'Shortest that works: 76 instalments, a term of 6 years 4 months, ₹83,333 less interest. Banks write a tenure in whole years.',
-      'Use 76 instalments', { instalments: 76 }]);
-    expect((2500000 * 0.1 / 12) * (84 - 76) / 2).toBeCloseTo(83333.33, 2);
-    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales in a full first year: ₹77,00,000 → ₹77,92,400; instalments: 60 → 72, if the lender agrees.');
+      'Instalments: 60 → 108, a term of 9 years, if the lender agrees.',
+      'Shortest that works: 107 instalments, a term of 8 years 11 months, ₹10,417 less interest. Banks write a tenure in whole years.',
+      'Use 107 instalments', { instalments: 107 }]);
+    expect((2500000 * 0.1 / 12) * (108 - 107) / 2).toBeCloseTo(10416.67, 2);
+    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales in a full first year: ₹77,00,000 → ₹79,00,200; instalments: 60 → 96, if the lender agrees.');
   });
 });
 
@@ -613,26 +635,36 @@ describe('simple and expert modes', () => {
     // variable costs; October to December's interest, 20,00,000 × 10% ÷ 12 × 3 = 50,000, in the building and machinery
     // by their cost; three months of the books' rate in 2026-27; the limit of 2,72,219.18 at 10%. 2026-27: (4,32,000 −
     // 3,00,000 − 91,730.77) ÷ (49,146.17 + 6,805.48) = 0.7197, shown; 2027-28 at 70%: (20,16,000 − 12,60,000 −
-    // 3,53,927.88) ÷ (1,69,949.08 + 27,221.92) = 2.0392, judged, and it meets 1.50.
+    // 3,53,927.88) ÷ (1,69,949.08 + 27,221.92 × 70 ÷ 60) = 1.9933, judged, and it meets 1.50: the limit grows with the sales
+    // it funds (CONV3), 2.0392 while it was held flat.
     const i = 0.1 / 12, emi = (2000000 * i) / (1 - (1 + i) ** -48), monthly: number[] = [];
     for (let m = 0, left = 2000000; m < 48; m++) { monthly.push(left * i); left = left * (1 + i) - emi; }
     const sum = (a: number[]) => a.reduce((t, v) => t + v, 0), up = 1 + 50000 / 2600000, limit = (22.5 * 5760000 - 7.5 * 4032000) / 365;
     const ic1 = (1440000 * 0.3 - 300000 - (60000 + 300000) * up * (3 / 12)) / (sum(monthly.slice(0, 3)) + (limit * 0.1 * 3) / 12);
-    const ic2 = (6720000 * 0.3 - 1260000 - (600000 * up * (1 - 0.1 / 4) * 0.1 + 2000000 * up * (1 - 0.15 / 4) * 0.15)) / (sum(monthly.slice(3, 15)) + limit * 0.1);
-    expect([ic1.toFixed(4), ic2.toFixed(4)]).toEqual(['0.7197', '2.0392']);
+    const ic2 = (6720000 * 0.3 - 1260000 - (600000 * up * (1 - 0.1 / 4) * 0.1 + 2000000 * up * (1 - 0.15 / 4) * 0.15)) / (sum(monthly.slice(3, 15)) + (limit * 0.1 * 70) / 60);
+    expect([ic1.toFixed(4), ic2.toFixed(4)]).toEqual(['0.7197', '1.9933']);
     const ic = diagnose(projectReport(inputOf(S)) as Report, inputOf(S), 'fresh').checks.find((k) => k.id === 'interestCover');
     expect([ic?.fy, ic?.meets, ic?.partFirst?.fy, ic?.partFirst?.months]).toEqual(['2027-28', true, '2026-27', 3]);
     expect([ic?.worst, ic?.partFirst?.value]).toEqual([expect.closeTo(ic2, 9), expect.closeTo(ic1, 9)]);
-    expect(c.ways.map((k) => k.misses)).toEqual([['dscrAverage', 'dscrLowest'], ['dscrAverage', 'dscrLowest'], ['dscrAverage', 'dscrLowest']]);
-    expect(w.lead).toBe('Average DSCR and DSCR in the lowest year miss whichever way the loan is repaid: the ways differ in the interest and the instalments. What fixes them is under “Make it work” above.');
-    // Two in question, so each way reads each with its figure (more than two read as one line of what it misses, as
-    // before). The EMI way's lowest year by hand: (1,32,000 − 6,805.48 on the limit; a loss, so no tax) ÷ three EMIs of
+    // CONV2 (D-POL-74): the current ratio misses with each way too, the next year's principal in current liabilities. By
+    // hand, the EMI way's 2027-28, its first full year: stock and creditors 30 days of 67,20,000 × 70%, 3,86,630.14 each;
+    // debtors 30 days of 67,20,000, 5,52,328.77; the limit grown to 70/60 of 2,72,219.18, 3,17,589.04; 2028-29's principal
+    // off the EMIs above, 4,84,696.08; the year's cash read off the report: (9,38,958.91 + its cash) ÷ 11,88,915.26 = 0.8082.
+    const principal: number[] = [];
+    for (let m = 0, left = 2000000; m < 48; m++) { principal.push(emi - left * i); left = left * (1 + i) - emi; }
+    const stock = (6720000 * 0.7 * 30) / 365, debtors = (6720000 * 30) / 365, due = sum(principal.slice(15, 27)), y2 = (projectReport(inputOf(S)) as Report).years[1];
+    const cr2 = (stock + debtors + y2.cash) / ((limit * 70) / 60 + stock + due);
+    expect([due.toFixed(2), cr2.toFixed(4)]).toEqual(['484696.08', '0.8082']);
+    expect(y2.currentRatio).toBeCloseTo(cr2, 9);
+    expect(c.ways.map((k) => k.misses)).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest'], ['currentRatio', 'dscrAverage', 'dscrLowest'], ['currentRatio', 'dscrAverage', 'dscrLowest']]);
+    expect(w.lead).toBe('3 ratios miss whichever way the loan is repaid: the ways differ in the interest and the instalments. What fixes them is under “Make it work” above.');
+    // More than two in question read as one line of what each way misses (two read each with its figure, before CONV2).
+    // The EMI way's lowest year by hand: (1,32,000 − 6,805.48 on the limit; a loss, so no tax) ÷ three EMIs of
     // 50,725.17 = 1,25,194.52 ÷ 1,52,175.50 = 0.8227.
     const dscr1 = (132000 - (limit * 0.1 * 3) / 12) / (3 * emi);
     expect([emi.toFixed(2), dscr1.toFixed(4)]).toEqual(['50725.17', '0.8227']);
-    expect(w.rows.every((r) => r.lines.length === 2 && r.lines.every((l) => l.meets === false) && /^Average DSCR \d\.\d\d .+: misses, benchmark 1\.50 or more\.$/.test(r.lines[0].text)
-      && /^DSCR in the lowest year \d\.\d\d in 2026-27: misses, benchmark 1\.25 or more\.$/.test(r.lines[1].text))).toBe(true);
-    expect(w.rows.find((r) => r.value === 'emi')?.lines[1].text).toBe(`DSCR in the lowest year ${dscr1.toFixed(2)} in 2026-27: misses, benchmark 1.25 or more.`);
+    expect((projectReport(inputOf(S)) as Report).years[0].dscr).toBeCloseTo(dscr1, 9);
+    expect(w.rows.map((r) => r.lines.map((l) => l.text))).toEqual([0, 1, 2].map(() => ['Misses current ratio, average DSCR and DSCR in the lowest year.']));
     const st = { ...S, loan: { ...S.loan, repayment: 'stepped' as const } };
     expect([inputOf(st).loan.style, repaymentView(st)!.rows.find((r) => r.now)?.value]).toEqual(['stepped', 'stepped']);
     expect(assumptionsOf(st).map((a) => a.id)).not.toContain('simpleRepaid');
@@ -696,7 +728,7 @@ describe('check and confirm (OR8)', () => {
   it('reads back the first page’s facts, a needed one not given said so, one that may be left out only once typed (D-UX-216)', () => {
     expect(lines(P).document).toEqual(['Business’s name: Meera Foods', 'What the business does: Roasted snacks', 'Business’s address: Example village, Nashik']);
     expect(lines({ ...S, doc: { name: '', activity: '', address: '', lender: 'Example Bank, Pune', preparedBy: '' } }).document)
-      .toEqual(['Business’s name: Not given yet', 'What the business does: Roasted chana and roasted peanuts', 'Business’s address: Not given yet', 'Lender: Example Bank, Pune']);
+      .toEqual(['Business’s name: Not added yet', 'What the business does: Roasted chana and roasted peanuts', 'Business’s address: Not added yet', 'Lender: Example Bank, Pune']);
   });
   it('has nothing to read back before the report has figures', () => {
     expect(checkOf(EMPTY, preview(EMPTY))).toEqual([]);
@@ -727,6 +759,22 @@ describe('today\'s sales and a new line, on the page', () => {
   it('needs today\'s sales in the line\'s words', () => {
     expect(preview({ ...E, sales: '' }).needs.join(' ')).toContain('Today\'s sales');
   });
+  // TAX1's leftover: an expansion's losses carried in, typed under Professional in the DSCR's own boxes. Case E-loss
+  // (tests/report-losses.test.ts): 5,00,000 from 2023-24 and 2,00,000 of depreciation, all set off in 2026-27.
+  it('takes losses carried in, says them in the profit and loss, and drops the assumption of none', () => {
+    const L: ReportState = { ...E, losses: { business: '5 L', fy: '2023-24', depreciation: '2,00,000' } };
+    expect(inputOf(L).lossesBefore).toEqual({ business: [{ fy: '2023-24', amount: 500000 }], depreciation: 200000 });
+    expect(assumptionsOf(E).map((a) => a.id)).toContain('lossesBefore');
+    expect(assumptionsOf(L).map((a) => a.id)).not.toContain('lossesBefore');
+    const p = preview(L);
+    expect(p.needs).toEqual([]);
+    expect(row(p, 'pl', LOSS_LINES.brought)?.values[0]).toBe('7,00,000');
+    expect(row(p, 'pl', LOSS_LINES.setOff)?.values[0]).toBe('7,00,000');
+    // A new unit has none from before it: the boxes are not read.
+    expect(inputOf({ ...L, salesBy: R.salesBy }).lossesBefore).toBeUndefined();
+    // A loss with no year is asked again, never taken as any year.
+    expect(preview({ ...L, losses: { business: '5 L' } }).needs.join(' ')).toContain('The year the business loss of 500000 arose');
+  });
   // O3: case R's loan already running (tests/dscr-running.test.ts, worked by hand: ₹6,00,000 at 12% from April 2025,
   // 36 equal monthly principal): 37,000 and 13,000 of interest, 2,00,000 of principal in each of the first two years.
   it('a loan already running, by its terms: its interest and principal named apart on the page and the paper', () => {
@@ -750,9 +798,13 @@ describe('today\'s sales and a new line, on the page', () => {
 // Fix it for me (FIX1, D-UX-351) on fictional Sample Metals (tests/fixtures/solve-part-year.json), typed as text. The
 // plans are engine/solve.ts's, worked by hand in tests/solve.test.ts. Since D-POL-47 the three months of sales in 2026-27
 // are shown and their interest cover is not judged, so Borrow less, not offered before, passes too, and every plan asks
-// less. Since D-POL-49 the part year's current ratio sets nothing, so no plan keeps cash for it: Borrow less is a loan of
-// ₹54,03,000 and a holiday of 10 months; Earn more a holiday of 10 months and the use from 53.6%; Balanced a loan of
-// ₹71,45,000, a holiday of 9 months and the use from 55.3%. (Before: Earn more the use at 85% and the price at ₹251.25; Balanced ₹56,33,000, a limit of
+// less. Since D-POL-49 the part year's current ratio sets nothing. Since CONV2 (D-POL-74) the next year's principal sits
+// in current liabilities, so the current ratio of 2027-28 on binds most moves. Since D-POL-58 (FIND2) the part year's DSCR
+// sets nothing either, so no plan moves the holiday: Balanced keeps the loan, ₹10,52,000 of the promoters' money kept, 78
+// instalments and the use from 55.4%; Earn more 78 instalments and the use from 64.3%; Borrow less a loan of ₹49,45,000,
+// ₹3,00,000 kept and 84 instalments. (Before D-POL-58 the DSCR of 2026-27 bound the holiday: Borrow less a smaller loan
+// and a holiday of 10, Earn more a holiday of 9, Balanced a larger loan and a holiday of 8. Before CONV2: Borrow less ₹46,87,000 and a holiday of 9; Earn more a holiday of 10 and 54.5%; Balanced a larger loan, a
+// holiday of 9, 87 instalments and 55.3%. Before CONV3, with a flat limit, each asked less of the use and Borrow less a smaller cut. Before D-POL-49: Earn more the use at 85% and the price at ₹251.25; Balanced ₹56,33,000, a limit of
 // ₹17,00,000, 54 instalments and the use from 80.6%.) What the promoters bring more is read here two more ways: the
 // project's cost less the term loan, plus the money kept, after against before; and by hand (bringsByHand).
 /** What a plan asks the promoters to bring beyond the ₹26,81,250 they bring now (the cost of ₹1,01,81,250 less the loan
@@ -780,18 +832,20 @@ describe('Fix it for me on the page (FIX1)', () => {
     // depreciation − 40,000 written off − January to March's interest after December's first instalment of 1,04,166.67
     // (on 73,95,833.33, 72,91,666.67 and 71,87,500 at 11% ÷ 12: 2,00,520.83) − 57,500 on the limit: a loss of 3,26,351.43.
     // The tangible net worth, 26,81,250 − 3,26,351.43 − 1,60,000 of preliminary expenses left = 21,94,898.57, carries the
-    // loan left (70,83,333.33) 3.23 times and all owed outside (with the limit and 8,38,356.16 of creditors, 30 days of
-    // 1,02,00,000 of a full year's variable costs) 4.52 times. Since D-POL-49 those three months are shown beside each check
+    // loan left beyond a year (70,83,333.33 less 2027-28's twelve instalments of 1,04,166.67, 58,33,333.33; CONV2,
+    // D-POL-74) 2.66 times (3.23 with the whole loan, before) and all owed outside (with the limit and 8,38,356.16 of
+    // creditors, 30 days of 1,02,00,000 of a full year's variable costs) 4.52 times. Since D-POL-49 those three months are shown beside each check
     // and set nothing: both are judged from 2027-28, read again here off that year's balance sheet.
     const dep = (1250000 * (1 + 481250 / 9500000) * 3) / 12, interest = [1, 2, 3].reduce((t, k) => t + ((7500000 - (k * 7500000) / 72) * 0.11) / 12, 0);
     const tnw = 2681250 + (3750000 * 0.32 - 900000 - dep - 40000 - interest - 57500) - 160000, left = 7500000 - (4 * 7500000) / 72;
-    const outside = left + 2000000 + (15000000 * 0.68 * 30) / 365, checks = preview(SM).checks ?? [];
+    const outside = left + 2000000 + (15000000 * 0.68 * 30) / 365, checks = preview(SM).checks ?? [], beyond = left - (12 * 7500000) / 72;
     expect([dep.toFixed(2), interest.toFixed(2), tnw.toFixed(2)]).toEqual(['328330.59', '200520.83', '2194898.57']);
-    const y2 = (projectReport(inputOf(SM)) as Report).years[1], tnw2 = y2.netWorth - y2.preliminaryLeft;
+    // 2027-28's own read off its balance sheet, its term loan less 2028-29's twelve instalments, a full year of them.
+    const y2 = (projectReport(inputOf(SM)) as Report).years[1], tnw2 = y2.netWorth - y2.preliminaryLeft, de2 = (y2.termLoan - (12 * 7500000) / 72) / tnw2;
     expect(['debtEquity', 'tolTnw'].map((id) => checks.find((k) => k.id === id)).map((k) => [k?.value, k?.verdict, k?.worst])).toEqual([
-      [(y2.termLoan / tnw2).toFixed(2), 'meets', `${(y2.termLoan / tnw2).toFixed(2)} in 2027-28; 2026-27: ${(left / tnw).toFixed(2)}`],
+      [de2.toFixed(2), 'meets', `${de2.toFixed(2)} in 2027-28; 2026-27: ${(beyond / tnw).toFixed(2)}`],
       [((y2.liabilities - y2.netWorth) / tnw2).toFixed(2), 'meets', `${((y2.liabilities - y2.netWorth) / tnw2).toFixed(2)} in 2027-28; 2026-27: ${(outside / tnw).toFixed(2)}`]]);
-    expect([(left / tnw).toFixed(2), (outside / tnw).toFixed(2)]).toEqual(['3.23', '4.52']);
+    expect([(beyond / tnw).toFixed(2), (outside / tnw).toFixed(2)]).toEqual(['2.66', '4.52']);
     expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', '2026-27']);
   });
   it('offers the three plans that pass, Borrow less among them, each move as was → becomes', () => {
@@ -799,20 +853,22 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect(v.nearest).toBeUndefined();
     // The moves are tests/solve.test.ts's by hand; the use rises as many points in every year, held to 85% at most.
     // Least strain first (MEND1, D-UX-176): each move's share of its way's room, added up (engine/solve.ts `strain`).
+    // Since D-POL-58 (FIND2) the part year's DSCR sets none of them: no plan moves the holiday any more.
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
-      ['earnMore', 'Earn more', ['Holiday before the first instalment: 6 months → 10 months', 'Use of the capacity by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%'],
+      ['balanced', 'Balanced', ['Your own money kept in the business: none → ₹10,52,000', 'Instalments: 72 → 78, a term of 7 years', 'Use of the capacity by year: 50%, 65%, 80% → 55.4%, 70.4%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['balanced', 'Balanced', ['Term loan: ₹75,00,000 → ₹71,45,000', 'Holiday before the first instalment: 6 months → 9 months', 'Use of the capacity by year: 50%, 65%, 80% → 55.3%, 70.3%, 85%'],
+      ['earnMore', 'Earn more', ['Instalments: 72 → 78, a term of 7 years', 'Use of the capacity by year: 50%, 65%, 80% → 64.3%, 79.3%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹54,03,000', 'Holiday before the first instalment: 6 months → 10 months'],
+      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹49,45,000', 'Your own money kept in the business: none → ₹3,00,000', 'Instalments: 72 → 84, a term of 7 years 6 months'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.']]);
-    // By hand: Borrow less 54,03,000 × 11% × 7/12 = 3,46,692.50 of interest, no margin at 50% (debtors of 18,49,315.07 within
-    // the limit), 26,81,250 less: 19,62,442.50; Earn more's debtors at 53.6%, 19,82,465.75, sit within the limit, so it
-    // asks nothing more; Balanced 4,58,470.83 of interest and 45,342.47 of margin at 55.3%: 3,77,563.30. No plan keeps
-    // cash at the start since D-POL-49 (the part year's current ratio, which asked for it, sets nothing).
-    const hand = [bringsByHand(7500000, 53.6, 0), bringsByHand(7145000, 55.3, 0), bringsByHand(5403000, 50, 0)];
-    expect(hand.map((h) => h.toFixed(2))).toEqual(['0.00', '377563.30', '1962442.50']);
-    expect((30000000 * 0.536 * 45) / 365).toBeLessThan(2000000);
+    // By hand: Balanced 75,00,000 × 11% × 7/12 = 4,81,250 of interest, 49,041.10 of margin at 55.4% and 10,52,000 kept:
+    // 11,01,041.10; Earn more's debtors at 64.3%, 23,78,219.18, pass the limit by 3,78,219.18, all of it margin; Borrow
+    // less 3,17,304.17 of interest, no margin at 50% (debtors of 18,49,315.07 within the limit), 3,00,000 kept, 25,55,000
+    // less loan: 26,91,054.17. The limit grows with the sales after the first year (CONV3), drawn from the bank, never the
+    // promoters, so these asks are the first year's.
+    const hand = [bringsByHand(7500000, 55.4, 1052000), bringsByHand(7500000, 64.3, 0), bringsByHand(4945000, 50, 300000)];
+    expect(hand.map((h) => h.toFixed(2))).toEqual(['1101041.10', '378219.18', '2691054.17']);
+    expect((30000000 * 0.643 * 45) / 365 - 2000000).toBeCloseTo(378219.18, 2);
     v.plans.forEach((c, k) => {
       const more = Math.ceil(own(applySolution(SM, c).s) - own(SM) - 1e-6);
       expect([c.brings, more]).toEqual([more > 0 ? `You bring ₹${inr(more)} more.` : undefined, Math.ceil(hand[k] - 1e-6)]);
@@ -829,18 +885,28 @@ describe('Fix it for me on the page (FIX1)', () => {
       expect(inputOf(back)).toEqual(inputOf(SM));
       return changes.map((k) => `${k.label}: ${k.was} → ${k.now}`);
     });
-    expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 53.6, 68.6, 83.6', 'Holiday: 6 → 10'],
-      ['Use of the capacity: 50, 65, 80 → 55.3, 70.3, 85', 'Term loan: 75 L → 71,45,000', 'Holiday: 6 → 9'],
-      ['Term loan: 75 L → 54,03,000', 'Holiday: 6 → 10']]);
+    expect(wrote).toEqual([['Use of the capacity: 50, 65, 80 → 55.4, 70.4, 85', 'Your own money kept in the business:  → 10,52,000', 'Instalments: 72 → 78'],
+      ['Use of the capacity: 50, 65, 80 → 64.3, 79.3, 85', 'Instalments: 72 → 78'],
+      ['Your own money kept in the business:  → 3,00,000', 'Term loan: 75 L → 49,45,000', 'Instalments: 72 → 84']]);
   });
   it('keeps within the most the promoters can bring, and names what the nearest leaves short when none passes', () => {
     // The promoters bring ₹26,81,250 now (the cost of ₹1,01,81,250 less the loan). At ₹40,00,000 they can bring 13,18,750
-    // more: Earn more's nil and Balanced's 3,77,564 fit, Borrow less's 19,62,443 does not (bringsByHand).
-    expect([2681250 + 1318750, bringsByHand(5403000, 50, 0)]).toEqual([4000000, expect.closeTo(1962442.5, 6)]);
-    expect(solvedOf({ ...SM, promotersMost: '40 L' })?.plans.map((c) => [c.id, c.brings])).toEqual([['earnMore', undefined], ['balanced', 'You bring ₹3,77,564 more.']]);
-    // At ₹27,00,000 they can bring 18,750 more: Earn more alone fits, asking nothing. Before D-POL-49 none fitted there,
-    // the part year's current ratio asking 56.8% use, debtors 1,00,822 past the limit.
-    expect(solvedOf({ ...SM, promotersMost: '27 L' })?.plans.map((c) => [c.id, c.brings])).toEqual([['earnMore', undefined]]);
+    // more: Balanced's 11,01,042 and Earn more's 3,78,220 fit, Borrow less's 26,91,055 does not (bringsByHand), so the two
+    // that fit are the plans above.
+    expect([2681250 + 1318750, bringsByHand(4945000, 50, 300000)]).toEqual([4000000, expect.closeTo(2691054.17, 2)]);
+    expect(solvedOf({ ...SM, promotersMost: '40 L' })?.plans.map((c) => [c.id, c.brings])).toEqual([['balanced', 'You bring ₹11,01,042 more.'], ['earnMore', 'You bring ₹3,78,220 more.']]);
+    // At ₹27,00,000 they can bring 18,750 more: the 3,78,220 of Earn more above is past it, so Earn more takes some of its
+    // rise from the price instead (CONV3), a holiday to 8 months, a longer repayment and prices rising 0.2% a year after
+    // the first: 53.6% use at ₹253.75, a year's sales of 1,20,000 × 0.536 × 253.75 = 1,63,21,200, debtors of 45 days
+    // 20,12,202.74, past the 20 L limit by 12,202.74, with 4,81,250 of interest (seven months on the whole loan, the holiday
+    // past them), which fits. Before D-POL-49 none fitted there.
+    const sales27 = 120000 * 0.536 * 253.75;
+    expect([sales27, (sales27 * 45) / 365 - 2000000].map((n) => n.toFixed(2))).toEqual(['16321200.00', '12202.74']);
+    expect(9700000 + 481250 + (sales27 * 45) / 365 - 2000000 - 7500000 - 2681250).toBeCloseTo(12202.74, 2);
+    expect(solvedOf({ ...SM, promotersMost: '27 L' })?.plans.map((c) => [c.id, c.lines, c.brings])).toEqual([['earnMore',
+      ['Holiday before the first instalment: 6 months → 8 months', 'Instalments: 72 → 126, a term of 11 years 2 months', 'Use of the capacity by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%',
+        'Price: ₹250 → ₹253.75', 'Prices rise a year: 0% → 0.2%'],
+      'You bring ₹12,203 more.']]);
     const none = solvedOf({ ...SM, variablePct: '97' })!;
     expect(none.plans).toEqual([]);
     expect(none.nearest?.still.every((t) => /^[A-Z].* stays short$|^Cash still runs out in 20\d\d-\d\d$/.test(t.text) && t.field.startsWith('fld-') && !!t.box)).toBe(true);

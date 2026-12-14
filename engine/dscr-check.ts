@@ -9,7 +9,7 @@ import DSCR from './data/dscr.json';
 import { keptBy } from './util';
 import { stepOf, type LoanTerms, type RunningTerms, type YearDebt } from './loan';
 import type { Definition, PastYear, ProjectionYear, YearFigures } from './dscr';
-import type { Borrower, LossesBefore, Partners } from './tax';
+import type { Borrower, Dues, LossesBefore, Partners } from './tax';
 
 export interface CheckRow { fy: string; available: number; service: number; counted: boolean; dscr?: number; pbt?: number; released?: number; tax?: number; interestRunning?: number; principalRunning?: number; taxable?: number; carried?: number; lapsed?: number }
 /** `total`: the years counted added up, a loop of its own (the Total column, dscr.ts). */
@@ -285,7 +285,10 @@ export function planCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
     const booked = pbtOf(y) + addedOf(y) - (release.get(y.fy) ?? 0);
     // The tax's own depreciation where the projection gives one apart from the books' (SIM1p): the books' back, the tax's off.
     const books = (y as Required<ProjectionYear>).depreciation, tax = y.taxDepreciation === undefined ? books : y.taxDepreciation;
-    return { fy: y.fy, pbt: booked + partnersCheck(y.fy, booked, y.partners, y.taxBy) + use.paid(y.fy) - use.dep(y.fy) + books - tax, depreciation: tax + use.dep(y.fy) };
+    // T6 (LAW1c): the dues a second way, as the change in the dues unpaid at each year's end (`duesCheck`).
+    const seen = booked + duesCheck(y.fy, proj.find((x) => x.dues)?.dues);
+    return { fy: y.fy, pbt: seen + partnersCheck(y.fy, seen, y.partners, y.taxBy) + use.paid(y.fy) - use.dep(y.fy) + books - tax, depreciation: tax + use.dep(y.fy),
+      other: y.nonBusiness === undefined ? 0 : y.nonBusiness };
   }), before);
   return summarise(proj.map((y, i) => {
     const p = y as Required<ProjectionYear>, d = fresh(y.fy), o = old(y.fy);
@@ -393,6 +396,19 @@ function firstPartCheck(loans: LoanTerms[], running: LoanTerms[], proj: Projecti
  * The tax a second way: the slab rates as the sum of each slab's share of the income; the rebate, then the marginal
  * relief on the surcharge, taken off as amounts; the surcharge rate as that of the last threshold passed.
  */
+/**
+ * T6 (LAW1c), a second way from the engine's `duesAddBack`: the dues still unpaid at a year's end (the sum, from the year
+ * they are for until the year they are paid), and the year's add-back as that balance less the year before's. Nil until the
+ * sum, both years and their order are given.
+ */
+export function duesCheck(fy: string, d: Dues | undefined): number {
+  if (!d || !(d.amount > 0 && d.amount < Infinity) || !d.owed || !d.paid) return 0;
+  const later = d.paid === 'later';
+  if (!later && !(d.owed < d.paid)) return 0;
+  const unpaidAt = (y: string) => (y >= d.owed! && (later || y < d.paid!) ? d.amount : 0);
+  const prev = `${Number(fy.slice(0, 4)) - 1}-${String(Number(fy.slice(0, 4)) % 100).padStart(2, '0')}`;
+  return unpaidAt(fy) - unpaidAt(prev);
+}
 /**
  * A firm's partners added back for the tax (T13, LAW1b), a second way from engine/data/tax.json: the capital the interest
  * is paid on (the interest over its rate), the interest that capital allows at the Act's rate, the rest above; and the pay

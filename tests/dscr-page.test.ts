@@ -221,7 +221,7 @@ describe('one answer for several questions', () => {
     expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,485', '1,61,327']);
   });
   it('asks who the borrower is when the tax is to be worked out by it', () => {
-    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: it sets the tax', 'A target DSCR for the average, the lowest year, or both']);
+    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: we need this to work out the tax', 'A target DSCR for the average, the lowest year, or both']);
   });
 });
 
@@ -279,7 +279,7 @@ describe('a few answers instead of every year (the owner: "that is the job it is
     expect(p.needs).toEqual([
       'Profit before interest, depreciation and tax: growth a year (%)',
       'Other non-cash charges: none, or how much',
-      'Who the borrower is: it sets the tax',
+      'Who the borrower is: we need this to work out the tax',
       'A target DSCR for the average, the lowest year, or both',
     ].filter((n) => !n.startsWith('A target')));
   });

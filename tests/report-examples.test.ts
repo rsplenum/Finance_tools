@@ -7,21 +7,22 @@
  * debtors less the creditors, at the loan's rate; the holiday's simple interest put in the cost of the assets that wear
  * out, by their cost (SIM1p, D-POL-47); depreciation on the written-down value, a full first year.
  *
- * Kavya Beauty Studio (a service, a proprietor; machines 8 L, fit-out 6 L; ₹11 L at 10.5%). Its first year, by hand:
+ * Kavya Beauty Studio (a service, a proprietor; machines 8 L, fit-out 6 L; ₹9.5 L at 10.5%: ₹11 L before CONV2, whose
+ * current ratio, with the next year's principal in current liabilities, read 0.97 in 2027-28). Its first year, by hand:
  *   Full running: (900 × 250 + 300 × 900) × 12 = 59,40,000; at 60%: 35,64,000. Variable 25%: 8,91,000. Fixed 1,80,000 ×
  *   12 = 21,60,000. Before interest, depreciation and tax: 5,13,000.
- *   Interest before sales: 11,00,000 × 10.5% × 6 ÷ 12 = 57,750; machines 57,750 × 8/14 = 33,000, fit-out 24,750.
- *   Depreciation: 15% of 8,33,000 = 1,24,950; 10% of 6,24,750 = 62,475; 1,87,425 in all.
- *   EMI, r = 0.105 ÷ 12 = 0.00875: 1.00875^60 = 1.686621, so 9,625 × 1.686621 ÷ 0.686621 = 23,643.29; twelve 2,83,719.48.
- *   Principal in the first twelve: (23,643.29 − 9,625) × (1.00875^12 − 1) ÷ 0.00875 = 14,018.29 × 12.59470 = 1,76,555.88;
- *   so interest 1,07,163.60.
+ *   Interest before sales: 9,50,000 × 10.5% × 6 ÷ 12 = 49,875; machines 49,875 × 8/14 = 28,500, fit-out 21,375.
+ *   Depreciation: 15% of 8,28,500 = 1,24,275; 10% of 6,21,375 = 62,137.50; 1,86,412.50 in all.
+ *   EMI, r = 0.105 ÷ 12 = 0.00875: 1.00875^60 = 1.686621, so 8,312.50 × 1.686621 ÷ 0.686621 = 20,419.21; twelve 2,45,030.46.
+ *   Principal in the first twelve: (20,419.21 − 8,312.50) × (1.00875^12 − 1) ÷ 0.00875 = 12,106.71 × 12.59470 = 1,52,480.08;
+ *   so interest 92,550.38.
  *   The limit: (22.5 × 35,64,000 − 7.5 × 8,91,000) ÷ 365 = 7,35,07,500 ÷ 365 = 2,01,390.41; its interest at 10.5%: 21,145.99.
- *   Profit before tax: 5,13,000 − 1,87,425 − 1,07,163.60 − 21,145.99 = 1,97,265.41: under ₹12 lakh, so the rebate leaves no
- *   tax (in every year: the most is 9,54,468 in the third). Cash for repayment: 1,97,265.41 + 1,87,425 + 1,07,163.60 =
- *   4,91,854.01, less the owner's drawings, 10,000 × 12 = 1,20,000 (DRAW, D-POL-54): 3,71,854.01; ÷ 2,83,719.48 = 1.31.
+ *   Profit before tax: 5,13,000 − 1,86,412.50 − 92,550.38 − 21,145.99 = 2,12,891.13: under ₹12 lakh, so the rebate leaves no
+ *   tax (in every year: the most is 9,57,194 in the third). Cash for repayment: 2,12,891.13 + 1,86,412.50 + 92,550.38 =
+ *   4,91,854.01, less the owner's drawings, 10,000 × 12 = 1,20,000 (DRAW, D-POL-54): 3,71,854.01; ÷ 2,45,030.46 = 1.52.
  *   Drawings are out of cash, never a cost, so the profit and the tax do not move.
  *   Cost of the project: 14,00,000 + 57,750 + the margin, debtors 35,64,000 × 30 ÷ 365 = 2,92,931.51 (stock and creditors
- *   cancel) less the limit, 91,541.10: 15,49,291.10.
+ *   cancel) less the limit, 91,541.10: 15,41,416.10.
  * Patil Grain Traders (buying and selling, a firm; godown 10 L, racks 4 L; ₹10 L at 10%). Its first year, by hand:
  *   Full running: (20 × 55,000 + 10 × 1,10,000) × 12 = 2,64,00,000; at 60%: 1,58,40,000. Variable 87%: 1,37,80,800.
  *   Fixed 1,10,000 × 12 = 13,20,000. Before interest, depreciation and tax: 7,39,200.
@@ -38,14 +39,16 @@
  *   2,80,000 × 12 = 33,60,000. Before interest, depreciation and tax: 8,52,000.
  *   Interest before sales: 15,00,000 × 10.5% × 6 ÷ 12 = 78,750; fit-out 19,687.50, equipment 59,062.50.
  *   Depreciation: 10% of 5,19,687.50 + 15% of 15,59,062.50 = 51,968.75 + 2,33,859.38 = 2,85,828.13.
- *   EMI and its interest are the salon's scaled by 15/11: 32,240.85, twelve 3,86,890.21; interest 1,46,132.18.
+ *   EMI and its interest are the salon's scaled by 15/9.5: 32,240.85, twelve 3,86,890.21; interest 1,46,132.18.
  *   The limit: (22.5 × 64,80,000 − 7.5 × 22,68,000) ÷ 365 = 12,87,90,000 ÷ 365 = 3,52,849.32; its interest 37,049.18.
  *   Profit before tax: 8,52,000 − 2,85,828.13 − 1,46,132.18 − 37,049.18 = 3,82,990.51; tax at 25.168% (22%, 10% surcharge,
  *   4% cess): 96,391.05. Cash for repayment: 2,86,599.46 + 2,85,828.13 + 1,46,132.18 = 7,18,559.77; ÷ 3,86,890.21 = 1.86.
  *   Cost of the project: 20,00,000 + 78,750 + (5,32,602.74 − 3,52,849.32 = 1,79,753.42) = 22,58,503.42.
  * The later years go the same way in `byHand` below, apart from the engine: each year's use, fixed costs up 5%, the
- * written-down value, the interest month by month and the tax by borrower. Average DSCR, all cash over all debt service:
- * salon 2.71 (3.13 before drawings, less 6,00,000 ÷ 14,18,597.40 = 0.42), wholesaler 2.94, studio 2.99; the lowest is each first year.
+ * written-down value, the interest month by month, the limit moving with the use as the gap it funds does (CONV3: × 70/60,
+ * then × 80/60, its interest at the loan's rate) and the tax by borrower. Average DSCR, all cash over all debt service:
+ * salon 3.12 (3.61 before drawings, less 6,00,000 ÷ 12,25,152.32 = 0.49), wholesaler 2.90, studio 2.97 (2.71, 2.94 and
+ * 2.99 with the limit held as asked, before CONV3); the lowest is each first year.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { changedOf, inputOf, preview } from '../site/src/report/model';
@@ -78,7 +81,8 @@ function byHand(c: Case) {
     const depreciation = wdv.reduce((t, w) => { const d = w[0] * w[1]; w[0] -= d; return t + d; }, 0);
     let interest = 0;
     for (let m = 0; m < 12; m++) { const i = balance * r; interest += i; balance -= emi - i; }
-    const pbt = sales - variable - fixed - depreciation - interest - (limit * c.ratePct) / 100, tax = c.tax(pbt);
+    // CONV3 (D-POL-72): the limit moves with the gap it funds, a fixed share of the year's sales here, against the first year's.
+    const pbt = sales - variable - fixed - depreciation - interest - (limit * (use / 0.6) * c.ratePct) / 100, tax = c.tax(pbt);
     // DRAW (D-POL-54): a proprietor's drawings, twelve months of sales a year, out of the cash for the loan.
     const cash = pbt - tax + depreciation + interest - (c.drawingsMonth ?? 0) * 12;
     return { sales, ebitda: sales - variable - fixed, depreciation, interest, pbt, tax, cash, dscr: cash / (emi * 12) };
@@ -88,12 +92,12 @@ function byHand(c: Case) {
 }
 const firm = (pbt: number) => Math.max(0, pbt) * 0.312, company = (pbt: number) => Math.max(0, pbt) * 0.22 * 1.1 * 1.04;
 const CASES: [string, Case, string[], string[]][] = [
-  ['salon', { heads: [[800000, 15], [600000, 10]], full: (900 * 250 + 300 * 900) * 12, variablePct: 25, fixedMonth: 180000, loan: 1100000, ratePct: 10.5, tax: proprietorTax, drawingsMonth: 10000 },
-    ['35,64,000', '5,13,000', '1,87,425', '2,83,719', '1,07,164', '2,01,390', '1,97,265', '0', '3,71,854', '1.31'], ['₹15,49,291', '2.71', '1.31']],
+  ['salon', { heads: [[800000, 15], [600000, 10]], full: (900 * 250 + 300 * 900) * 12, variablePct: 25, fixedMonth: 180000, loan: 950000, ratePct: 10.5, tax: proprietorTax, drawingsMonth: 10000 },
+    ['35,64,000', '5,13,000', '1,86,413', '2,45,030', '92,550', '2,01,390', '2,12,891', '0', '3,71,854', '1.52'], ['₹15,41,416', '3.12', '1.52']],
   ['wholesale', { heads: [[1000000, 10], [400000, 10]], full: (20 * 55000 + 10 * 110000) * 12, variablePct: 87, fixedMonth: 110000, loan: 1000000, ratePct: 10, tax: firm },
-    ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.94', '2.10']],
+    ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.90', '2.10']],
   ['studio', { heads: [[500000, 10], [1500000, 15]], full: (6 * 120000 + 12 * 15000) * 12, variablePct: 35, fixedMonth: 280000, loan: 1500000, ratePct: 10.5, tax: company },
-    ['64,80,000', '8,52,000', '2,85,828', '3,86,890', '1,46,132', '3,52,849', '3,82,991', '96,391', '7,18,560', '1.86'], ['₹22,58,503', '2.99', '1.86']],
+    ['64,80,000', '8,52,000', '2,85,828', '3,86,890', '1,46,132', '3,52,849', '3,82,991', '96,391', '7,18,560', '1.86'], ['₹22,58,503', '2.97', '1.86']],
 ];
 
 describe('the report’s worked-example library', () => {

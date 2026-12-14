@@ -4,8 +4,12 @@
  * costs; working capital. Then the report as the engine works it out, provisional while anything is missing, table by
  * table; what it assumes until changed; and the three downloads. Figures: engine/report.ts only, via model.ts.
  */
+import { dmy } from '../dates';
 import { Peek, useStepPop } from '../worked/Sheet';
+import { CompanyRegime } from '../CompanyRegime';
+import { LoanDraws } from '../LoanDraws';
 import { PartnersBoxes } from '../Partners';
+import { DuesBoxes } from '../Dues';
 import { Fragment, type ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { parseMonth } from '../../../engine/parse';
@@ -14,8 +18,9 @@ import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
-import { FlowMark, may, type Flow } from '../worked/Flow';
+import { FlowMark, type Flow } from '../worked/Flow';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
+import { Stop } from '../worked/Stop';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
 import { buildReportSheet } from './Review';
@@ -31,7 +36,7 @@ import { Paper, PaperPart, sheetId, still } from '../Paper';
 import { forDocument, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
-import { autofill, afterDraw, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, TOOL_TITLE, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -58,6 +63,9 @@ import { gateOn } from '../pay';
 import { DEFAULT_LEVEL, type LevelId } from '../../../engine/report-compose';
 import { Read } from './Read';
 import { RunningLoans } from './Running';
+import { LossesBoxes } from '../Losses';
+import { W as DSCR_WORDS } from '../dscr/words';
+import { salesFyOf } from '../../../engine/report';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
 import { Cause } from '../worked/Mend';
@@ -70,10 +78,10 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
-  type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
+  inputOf, type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
 } from './model';
 import { drawnActivity, factsOf, mendOf, reportMisfitsOf } from './model';
 import { MisfitNote, Misfits } from './Misfits';
@@ -109,8 +117,10 @@ const BOXES: [string, string][] = [
   ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
+  ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
+  ['The dues unpaid', 'fld-dues-amount'], ['The year the unpaid dues are for', 'fld-dues-owed'], ['The year the unpaid dues are paid', 'fld-dues-paid'],
   ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
@@ -284,6 +294,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
+  // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Professional).
+  const salesFy = useMemo(() => (s.salesBy === 'expansion' ? salesFyOf(inputOf(s)) : undefined), [s]);
 
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
   // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
@@ -335,12 +347,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed0((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
   // No "These are right" (UX-43.11: "what is right?"): the files stand once the figures do; each figure is changed in place.
   const ok = !!p.view && !p.blocked;
-  // The bar's way on at the check (Rahul, 15-11-2026): to the files.
-  const toDownload = () => {
-    const t = document.querySelector<HTMLElement>('[data-testid="rep-download-pdf"]');
-    t?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
-    t?.focus({ preventScroll: true });
-  };
   const undo = () => { setS((x) => undoPlan(x, used)); setUsed0([]); setAtCheck((a) => a.filter((c) => !used.some((u) => u.field === c.field && u.was === c.was))); };
   // Clear all, with an undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
@@ -601,12 +607,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     inlineFor,
     inlineAssumedFor,
     benchInlineFor,
-    preparedText: today ? `Prepared ${today}` : undefined,
+    preparedText: today ? `Prepared ${dmy(today)}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
   });
 
-  return <><h1 class="sr-only">{W.title}</h1><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
+  return <><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell
     rootRef={root}
     rootProps={{ 'data-builder': '', 'data-at': step }}
@@ -620,6 +626,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     wide={step === 'check'}
     sheet={reportSheet}
     head={<div class="builder-ask"><div class="builder-head">
+      <h1 class={TOOL_TITLE}>{W.title}</h1>
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
       {!ex.on && <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
@@ -637,6 +644,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <ExampleHint id="fld-borrower" class="mt-1" />
           {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
           {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
+          {/* DSCR8f: a company's regular rate, in Professional only; the concessional one is taken and said otherwise. */}
+          {pro && <CompanyRegime id="fld-company-regime" class="mt-6 pro-slot" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />}
+          {/* T6 (LAW1c): dues unpaid at the return's date, in Professional only, so the default path keeps its count. */}
+          {pro && <DuesBoxes id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
         </>)}
         {stepOf('scheme', <>
           <Choice name="fld-scheme" legend="A government scheme" quiet options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
@@ -680,6 +691,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               'Cash at the start, beyond your share of the project.', OPTIONAL)}
           </div>
           {pro && s.salesBy === 'expansion' && <div id="rep-running" class="mt-4 pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
+          {/* TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes; blank, none is taken (the assumption says so). */}
+          {pro && s.salesBy === 'expansion' && salesFy && <fieldset id="rep-losses" data-testid="rep-losses" class="mt-6 pro-slot">
+            <legend class="font-medium text-ink">{DSCR_WORDS.losses.title}</legend>
+            <LossesBoxes value={s.losses} first={salesFy} count={false} other={false} onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />
+          </fieldset>}
           </Group>
           <Group id="loan">
           {/* Professional adds the month the loan is drawn and the holiday, each filled with what is assumed (D-UX-112, D-UX-174). */}
@@ -705,6 +721,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
               onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
           </ProSlot>}
+          {/* DSCR8f (A8): drawn in stages inside the holiday, the DSCR's own part. */}
+          {pro && !out.has('holidayInterest') && <LoanDraws class="mt-6 pro-slot" draws={s.loan.draws} onChange={(draws) => update((x) => ({ ...x, loan: { ...x.loan, draws } }))} />}
           {/* Under Mudra there is no step for security: CGFMU's fee stands with the loan. */}
           {pro && g && s.scheme === 'mudra' && feeBox}
           </Group>
@@ -850,10 +868,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {step === 'check' && <BarStatus s={s} p={p} />}
         {step !== 'check' && empties.length > 0 && <Empties list={empties} onGo={toEmpty} testid="rep-empty" />}
         <div class="mt-1.5 flex flex-wrap items-center gap-2">
+          {/* UXR1 D19: Continue, then Back, on the left, as in every other tool. */}
+          {next && <button type="button" data-testid="rep-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
           {step === 'check' && figures && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={openPaper}>See the report</button>}
-          {step === 'check' && p.view && !p.blocked && may.report(flow) && <button type="button" data-testid="rep-get" data-flow-report class={`ml-auto ${NEXT}`} onClick={toDownload}>Download</button>}
-          {next && <button type="button" data-testid="rep-next" class={`ml-auto ${NEXT}`} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
+          {/* UXR1 B9: no Download here; the files are in one place, at the end of the report. */}
         </div>
       </div>
       </div>
@@ -1014,7 +1033,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         {figures && pro && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
         {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
         {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
-        {(!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
+        {!p.blocked && (!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>
           {/* One child, so the status stays one line when nothing is left (Counter reads any child as a list). */}
           {/* The list names what the count counts: the figures' answers, then the first page's facts. */}
@@ -1023,7 +1042,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
             return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
           })}{own.map(docItem)}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
         </Counter>}
-        {p.blocked && <p role="alert" class={`mt-3 ${answerRule(true)} text-ink`}>{p.blocked}</p>}
+        {p.blocked && <Stop testid="rep-stop" q={W.asked} blocked={p.blocked} fixes={[]} />}
         {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
         {p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
         {p.flags.length > 0 && <ul data-testid="rep-flags" class="mt-3 list-disc space-y-0.5 pl-5 text-sm text-warn">{p.flags.map((n) => <li key={n}>{n}</li>)}</ul>}

@@ -82,3 +82,36 @@ export function indexOf(files: { file: string; sheet: string; answers: Answer[] 
   const all = files.flatMap((f) => f.answers);
   return `${[`# Cases: every file`, '', `Run ${at}. ${tally(all)}.`, '', '| file | cases | result |', '|---|---:|---|', ...files.map((f) => `| [${f.file}](${f.sheet}) | ${f.answers.length} | ${tally(f.answers)} |`)].join('\n')}\n`;
 }
+
+const LETTER: Record<Verdict, string> = { matches: '✅', differs: '⚠️', breaks: '❌', asks: '•', bad: '⛔' };
+
+/**
+ * The short summary handed back to ChatGPT (API1): one line for every case that matches, and for every other case only
+ * what differs (the case's figure beside the engine's), what the tool said and its problems, then what we ask of the
+ * reviewer. ChatGPT wrote the cases, so their inputs and workings are left out: it has them already. Every figure beside
+ * "engine" is the engine's; every figure beside "you" is the case's own.
+ */
+export function summaryOf(answers: Answer[], at: string): string {
+  const tools = [...new Set(answers.map((a) => a.case.tool))].join(', ');
+  const out = [`The engine's results for your ${answers.length} case${answers.length === 1 ? '' : 's'} (${tools}), run ${at}: ${tally(answers)}.`, ''];
+  const ok = answers.filter((a) => a.verdict === 'matches');
+  if (ok.length) out.push(`✅ Match in full: ${ok.map((a) => a.case.id).join(', ')}.`, '');
+  for (const a of answers.filter((x) => x.verdict !== 'matches')) {
+    out.push(`${LETTER[a.verdict]} ${a.case.id}: ${a.case.title ?? ''} (the engine's outcome: ${a.outcome ?? 'none'})`);
+    for (const p of a.problems) out.push(`  - ${p}`);
+    const none = a.checks.filter((k) => !k.ok && k.got === undefined && k.id !== 'outcome' && k.id !== 'needs');
+    for (const k of a.checks.filter((x) => !x.ok && !none.includes(x))) {
+      if (k.id === 'outcome') out.push(`  - outcome: you ${k.expected}, engine ${k.got}`);
+      else if (k.id === 'needs') out.push(`  - you expected it to ask for "${k.expected}"; it did not`);
+      else out.push(`  - ${k.id}: you ${want(k.expected)}, engine ${show(k.got)}${k.note ? ` (${k.note})` : ''}`);
+    }
+    // Readings the engine does not give, said once for the case (D-UX "say it once"): all of them when it did not answer.
+    if (none.length) out.push(`  - ${a.outcome === 'answer' ? 'no such reading from the engine' : 'not given, as the engine did not answer'}: ${none.map((k) => k.id).join(', ')}`);
+    if (none.length && a.readings.length) out.push(`  - the readings it gives: ${a.readings.map((r) => `${r.id} ${show(r.value)}`).join('; ')}`);
+    if (a.verdict === 'asks' && a.readings.length) out.push(`  - it reads: ${a.readings.slice(0, 12).map((r) => `${r.id} ${show(r.value)}`).join('; ')}`);
+    if (a.said.length) out.push(`  - it says: ${a.said.slice(0, 5).map((s) => cell(s)).join(' | ')}${a.said.length > 5 ? ` (and ${a.said.length - 5} more)` : ''}`);
+    out.push('');
+  }
+  out.push(REVIEW[2].replace('as `cases/PROMPT.md`', 'as before'));
+  return `${out.join('\n').trimEnd()}\n`;
+}

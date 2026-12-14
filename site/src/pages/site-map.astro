@@ -13,12 +13,12 @@ const groups = [
   { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
   { h: 'Your work', links: [{ href: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.' }] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
-  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for three fictional businesses, each as a lender reads it.' }] },
+  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report specimen', line: 'The report’s words for three sample businesses, each as a lender reads it.' }] },
 ];
 ---
 <Base name="Site map" description={`Every page on ${SITE_NAME}: home, the tools and the policies.`} look="new">
   <article class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16">
-    <p class="caps text-ink-muted">{SITE_NAME}</p>
+    <p class="kicker text-ink-muted">{SITE_NAME}</p>
     <h1 class="mt-4 text-hero text-ink">Site map</h1>
     <p data-answer class="mt-6 max-w-lg text-lead text-ink-muted">Every page on {SITE_NAME}, in one list.</p>
     {groups.map((g) => (

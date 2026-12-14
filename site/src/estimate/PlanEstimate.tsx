@@ -29,8 +29,8 @@ import { sharePlan } from './shared';
 import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileName } from './plan-document';
 import {
   BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
-  withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withFloors, withLift, withSteel, withTake, steelOf, qtyText,
-  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, AREA_BIG,
+  withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withWidth, withWorkers, shedSaid, RULE_EAVE, HOLDS_CHOICES, RULE_STOREY, blockSaid, basementsHint, boxRules, withBasements, withHolds, withStoreys, withFloors, withLift, withSteel, withTake, steelOf, qtyText, withBlockOwn, type BlockOwnKey,
+  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, mostFor, areaBig, levelChoices,
 } from './plan-state';
 import type { Misfit } from '../../../engine/estimate-links';
 import { FloorGlyph, TierGlyph } from './glyphs';
@@ -70,7 +70,7 @@ const SHARE_COLOR: Record<string, string> = {
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
 /** The area as typed, when the engine cannot take it (D-UX-438): what is wrong and what to type; said under its box and on its line in the review. */
-export const areaProblem = (t: string): string | undefined => plainOf(t) === null ? (tooBig(t) ? AREA_BIG : 'Not understood. Type a number, like 850.') : undefined;
+export const areaProblem = (t: string, kind?: string): string | undefined => plainOf(t, mostFor(kind)) === null ? (tooBig(t, mostFor(kind)) ? areaBig(kind) : 'Not understood. Type a number, like 850.') : undefined;
 
 export function toTyped(e: Event) {
   const d = document.getElementById('typed-path') as HTMLDetailsElement | null;
@@ -83,11 +83,17 @@ export function toTyped(e: Event) {
 
 /** The question each of the engine's needs is answered in, by its first words (engine/architect.ts). */
 const ASKED: [string, string][] = [['What the work', 'fld-work'], ['How many floors', 'fld-floors'], ['Flat or house', 'fld-home'], ['Which city', 'fld-city'],
-  ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['How many bedrooms', 'fld-bhk'], ['Which level', 'fld-level']];
+  ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['How many bedrooms', 'fld-bhk'], ['Which level', 'fld-level'],
+  ['The shed', 'fld-carpet'], ['A shed floor', 'fld-carpet'], ['How many workers', 'fld-workers'], ['How many basements', 'fld-basements'], ['Basements from', 'fld-basements'], ['Workers from', 'fld-workers'], ['A height to the eaves', 'fld-height'], ['A width from', 'fld-width'],
+  ['Car spaces from', 'fld-cars'], ['Columns from', 'fld-bay'], ['Stairs from', 'fld-stairs'], ['Glass from', 'fld-glass'], ['Common areas from', 'fld-commons'], ['Each side of the plot', 'fld-plot-l'], ['A plot of at least', 'fld-plot-l'],
+  // The checks between answers (EDGE1, UX-49.1): each opens the box whose answer settles it, so no stop is a dead end.
+  ['A larger built-up area', 'fld-carpet'], ['A built-up area of at least', 'fld-carpet'], ['Floors from', 'fld-floors'], ['What it holds', 'fld-holds'],
+  ['A ceiling height', 'fld-height'], ['A floor-to-floor height', 'fld-height'], ['The lift', 'fld-lift'], ['Steel from', 'fld-steel'], ['One part with', 'fld-work'],
+  ['Each side of a room', 'rooms'], ['A room', 'rooms'], ['Bathrooms from', 'rooms'], ['The balcony', 'rooms'], ['The added rooms', 'rooms']];
 export const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
 
 /** The six questions' ids, in the order the engine needs them. */
-export type AskId = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level';
+export type AskId = 'work' | 'floors' | 'home' | 'city' | 'area' | 'bhk' | 'level' | 'workers' | 'holds' | 'basements';
 
 /** One of the six questions as its box on the form (A3, MODE4b): the same box in both views, under its head. */
 export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: PlanState; update: Update; toLevel: (l: Level) => void;
@@ -107,18 +113,23 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </div>
       </fieldset>
     </div>;
-    case 'floors': return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => withFloors(x, Number(f)))} /></div>;
+    case 'floors': if (s.kind === 'commercial') {
+      const bad = blockSaid(s).floors;
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-floors" label="How many floors above the ground?" inputMode="numeric" value={s.storeys ?? ''} placeholder="like 4"
+        hint="The ground floor counts as one; basements come next." invalid={!!bad} said={bad} onCommit={(t) => update((x) => withStoreys(x, t))} /></div>;
+    }
+    return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => withFloors(x, Number(f)))} /></div>;
     case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
     // The six cities and another place as tiles of their own step (FLOW3, the STEP1 demo), never a list to open.
     case 'city': return <div data-question><Choice name="fld-city" legend="Which city?" quiet={quiet} columns value={s.city}
       options={CITY_CHOICES.map((c) => (c.value === OTHER_CITY ? { value: c.value, label: 'Another place', hint: 'The six cities’ average' } : c))}
       onChange={(city) => update((x) => ({ ...x, city }))} /></div>;
     case 'area': {
-      const badArea = areaProblem(s.area);
+      const badArea = areaProblem(s.area, s.kind) ?? (s.kind === 'factory' ? shedSaid(s).area : s.kind === 'commercial' ? blockSaid(s).area : undefined);
       return <div data-question class="mt-6">
         <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
         <div class="mt-1 flex flex-wrap items-start gap-3">
-          <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={builds(s.kind) ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
+          <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={s.kind === 'factory' ? 'Floor area' : builds(s.kind) || s.kind === 'commercial' ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'factory' || s.kind === 'commercial' ? 'like 20000' : s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
             invalid={!!badArea} said={badArea} onCommit={(area) => update((x) => ({ ...x, area }))} />
           <fieldset class="mt-2 flex gap-2">
             <legend class="sr-only">Unit of the area</legend>
@@ -130,6 +141,17 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </div>
       </div>;
     }
+    case 'workers': {
+      const bad = shedSaid(s).workers;
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-workers" label="How many people will work in the shed?" inputMode="numeric" value={s.workers ?? ''} placeholder="like 60"
+        invalid={!!bad} said={bad} onCommit={(t) => update((x) => withWorkers(x, t))} /></div>;
+    }
+    case 'basements': {
+      const bad = blockSaid(s).basements;
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-basements" label="How many basements?" inputMode="numeric" value={s.basements ?? ''} placeholder="like 0"
+        hint={basementsHint(s)} invalid={!!bad} said={bad} onCommit={(t) => update((x) => withBasements(x, t))} /></div>;
+    }
+    case 'holds': return <div data-question class="mt-6"><Choice name="fld-holds" legend="What will it hold?" options={HOLDS_CHOICES} value={s.holds} columns onChange={(h) => update((x) => withHolds(x, h))} /></div>;
     case 'bhk': return <div data-question class="mt-6"><fieldset id="fld-bhk" class="min-w-0">
       <legend class={LABEL}>How many bedrooms?</legend>
       <div class="mt-2 flex flex-wrap gap-2">
@@ -139,7 +161,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </label>)}
       </div>
     </fieldset></div>;
-    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={LEVEL_CHOICES} value={s.level ? String(s.level) : undefined} columns
+    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={levelChoices(s.kind)} value={s.level ? String(s.level) : undefined} columns
       onChange={(l) => toLevel(Number(l) as Level)} /></div>;
   }
 }
@@ -634,12 +656,43 @@ export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) =
  * the outline it is drawn round (the area and the floors): nothing missing is defaulted. Each is drawn in The rooms' plan.
  */
 export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; update: Update; why: (what: string) => string | undefined }) {
-  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), plot = v?.plot, rule = v?.house, steelBad = steelOf(s.steel) === null;
+  const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), box = boxRules(s), plot = box.plot, rule = box.house, block = box.block, steelBad = steelOf(s.steel) === null, shed = shedSaid(s), blk = blockSaid(s);
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
     value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
+  const ownBox = (k: BlockOwnKey, label: string, mode: 'numeric' | 'decimal', rule: string, row: string) => <div class="max-w-xs"><TextField id={`fld-${k}`} pro label={label} inputMode={mode}
+    value={s.own?.[k] ?? ''} byDefault={rule} keepBlank invalid={!!blk[k]} hint={why(row)} said={blk[k]} onCommit={(t) => update((x) => withBlockOwn(x, k, t))} /></div>;
+  const blockSide = (which: 'l' | 'b') => block && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
+    value={block.plot[which]} placeholder={block.plot.planned[which]} invalid={!!blk.plot} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
   return <>
-    <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
-      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} /></div>
+    {s.kind === 'factory' && <div class="mt-8 flex flex-wrap items-start gap-x-6 gap-y-8">
+      <div class="max-w-xs"><TextField id="fld-height" pro label="Height to the eaves, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_EAVE)} keepBlank invalid={!!shed.height}
+        hint={why('Height to the eaves')} said={shed.height} onCommit={(t) => update((x) => withHeight(x, t))} /></div>
+      <div class="max-w-xs"><TextField id="fld-width" pro label="Width of the shed, in metres" inputMode="decimal" value={s.width ?? ''} byDefault={v?.shed?.w ?? ''} keepBlank invalid={!!shed.width}
+        hint={why('Shed')} said={shed.width} onCommit={(t) => update((x) => withWidth(x, t))} /></div>
+    </div>}
+    {/* The building's assumptions in Professional (EST10, EST10b): each shows the rule's figure as Assumed until typed over, then Yours with Put it back. */}
+    {s.kind === 'commercial' && <div class="mt-8 flex flex-wrap items-start gap-x-6 gap-y-8">
+      <div class="max-w-xs"><TextField id="fld-height" pro label="Floor to floor, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_STOREY)} keepBlank invalid={!!blk.height}
+        hint={why('Floor to floor')} said={blk.height} onCommit={(t) => update((x) => withHeight(x, t))} /></div>
+      {block && ownBox('cars', 'Car spaces', 'numeric', String(block.ruleCars), 'Parking')}
+      {block && ownBox('bay', 'Columns apart, in metres', 'decimal', block.bay, 'Frame')}
+      {block && ownBox('stairs', 'Stairs', 'numeric', String(block.stairs), 'Stairs')}
+      {block && ownBox('glass', 'Glass, % of the outer walls', 'decimal', block.glass, 'Façade')}
+      {block && ownBox('commons', 'Common areas, % of the floor area', 'decimal', block.commons, 'Common areas')}
+    </div>}
+    {s.kind === 'commercial' && block && <div class="mt-8"><ProSlot id="pl-lift" mine={s.lift !== undefined} reason={why('Lifts')} onBack={() => update((x) => withLift(x, undefined))}>
+      <label for="fld-lift" class="flex min-h-6 items-center gap-2 text-base text-ink">
+        <input type="checkbox" id="fld-lift" checked={s.lift ?? block.lift} onChange={(e) => update((x) => withLift(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
+        Lifts
+      </label>
+    </ProSlot></div>}
+    {s.kind === 'commercial' && block && (!v || v.assumed.some((a) => a.what === 'Plot')) && <div class="mt-8"><ProSlot id="pl-plot" mine={block.plot.own} reason={why('Plot')} onBack={() => update(withPlotReset)}>
+      <h3 class="text-base font-semibold text-ink">The plot</h3>
+      <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{blockSide('l')}{blockSide('b')}</div>
+      {blk.plot && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{blk.plot}</p>}
+    </ProSlot></div>}
+    {s.kind !== 'factory' && s.kind !== 'commercial' && <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
+      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} /></div>}
     {s.kind === 'build' && plot && <div class="mt-8"><ProSlot id="pl-plot" mine={plot.own} reason={why('The plot')} onBack={() => update(withPlotReset)}>
       <h3 class="text-base font-semibold text-ink">The plot</h3>
       <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{plotSide('l')}{plotSide('b')}</div>

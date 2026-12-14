@@ -7,8 +7,11 @@
  */
 import { writeFile } from 'node:fs/promises';
 
+/** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1). */
+export const UNLISTED = ['/cases/'];
+
 export const sitemapPaths = (pathnames) => [...new Set(pathnames.map((p) => `/${p}`.replace(/\/?$/, '/').replace(/^\/+/, '/')))]
-  .filter((p) => p !== '/404/')
+  .filter((p) => p !== '/404/' && !UNLISTED.includes(p))
   .sort();
 
 export default function sitemap() {

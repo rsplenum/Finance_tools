@@ -61,7 +61,8 @@ describe('CMA, case K worked outside the engine', () => {
     const four = (k: 'currentRatio' | 'tolTnw' | 'interestCover' | 'stockDays' | 'debtorDays' | 'creditorDays') => r.years.map((y) => +(y[k] as number).toFixed(4));
     expect(four('currentRatio')).toEqual([1.0476, 1.0968, 1.1167, 1.1447, 1.1516]);
     expect(four('tolTnw')).toEqual([4.1, 3.1068, 2.5187, 2.1557, 2.1983]);
-    expect(four('interestCover')).toEqual([5, 5.3333, 5.6842, 6.2, 6.1667]);
+    // Interest cover after depreciation (D-POL-57, CONV2): PBIT 34, 42, 47, 54, 65 L over interest 8, 9, 9.5, 10, 12 L.
+    expect(four('interestCover')).toEqual([4.25, 4.6667, 4.9474, 5.4, 5.4167]);
     expect(four('stockDays')).toEqual([55.303, 55.303, 56.1538, 55.6598, 54.8872]);
     expect(four('debtorDays')).toEqual([40.15, 40.2029, 40.2436, 41.0112, 40.7115]);
     expect(four('creditorDays')).toEqual([46.7949, 45.625, 46.166, 45.4671, 45.355]);
@@ -84,7 +85,7 @@ describe('CMA, case K worked outside the engine', () => {
   });
   it('flags the projection against the borrower’s own past, and the short margin', () => {
     expect(r.flags.map((f) => f.id)).toEqual(['growth-proj', 'margin-2026-27', 'margin-2027-28']);
-    expect(r.flags[0].text).toBe('2027-28 (projection): sales grow 16.85% > 15.00%, the most in any audited year');
+    expect(r.flags[0].text).toBe('2027-28 (projection): sales grow 16.85%, more than 15.00%, the most in any audited year');
     expect(r.flags[2].text).toBe('2027-28: the borrower’s 5% margin ₹26,00,000 − net working capital ₹23,80,000 = ₹2,20,000 short; the limit is worked on the 5% margin');
   });
   it('counts promoters’ loans as the owners’ funds when told they stay in', () => {
