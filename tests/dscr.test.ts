@@ -127,7 +127,7 @@ describe('a missing fact is never assumed', () => {
     expect(planStatement(proj, { ...LOAN, amount: undefined }, COMMON)).toEqual({ needs: ['Loan amount', 'Tax rate (%) for 2027-28'] });
     expect(planStatement(CASE_A.slice(0, 3), LOAN, COMMON)).toEqual({ needs: ['Projections for 2029-30: the loan is still running then'] });
     expect(dscrStatement([{ fy: '2026-27', pat: 1, depreciation: 1, nonCash: 0, principalTL: 1 }], COMMON)).toEqual({ needs: ['Interest on term loans for 2026-27'] });
-    expect(maxLoanAmount(CASE_A, LOAN, COMMON, {})).toEqual({ needs: ['A target DSCR for the average, the lowest year, or both'] });
+    expect(maxLoanAmount(CASE_A, LOAN, COMMON, {})).toEqual({ needs: ['A benchmark DSCR for the average, the lowest year, or both'] });
   });
 });
 

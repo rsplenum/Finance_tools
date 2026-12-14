@@ -86,7 +86,7 @@ function Doors({ done, hold }: { done: () => void; hold: (on: boolean) => void }
   }, []);
   const back = stage.at === 'needs' ? leaving(stage, () => { setStage({ at: 'start' }); done(); }) : undefined;
   return <>
-    <p class={LEAD}>Your clients, their projects and documents, on every device you use, sealed on each. No password and no email: your phone’s or computer’s own lock signs you in.</p>
+    <p class={LEAD}>Your clients, their projects and documents, on every device you use, sealed on each one. No password and no email: your phone’s or computer’s own lock signs you in.</p>
     <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-x-12">
       <div data-testid="account-doors" class={`${PANEL} lg:col-span-5 lg:col-start-8 lg:row-start-1`}>
         {stage.at === 'start' ? <>
@@ -343,7 +343,7 @@ function YourData({ me, info, busy, run, gone }: { me: Me; info?: MeShown; busy?
     <div class={PART}>
       <h3 class={H3}>A copy of everything</h3>
       <div class="mt-2"><button type="button" data-testid="account-everything" class={BUTTON} disabled={!!busy} onClick={everything}>Download everything</button></div>
-      <p class={`${HINT} text-pretty`}>One zip: a folder a client, each project with its versions and its latest PDF. Yours, not sealed.</p>
+      <p class={`${HINT} text-pretty`}>One zip: a folder for each client, each project with its versions and its latest PDF. Yours, not sealed.</p>
     </div>
     <div class={PART}>
       <h3 class="sr-only">Sign out or delete</h3>

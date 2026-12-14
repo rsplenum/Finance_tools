@@ -1668,7 +1668,7 @@ export function mendOf(s: ReportState): MendView | undefined {
   if (!('needs' in r) && !('blocked' in r)) {
     const d = diagnose(r, x, 'fresh', lv), n = benchCount(r, d), level = lowestLevel(lv), c = causeOf(r, d);
     const miss = n.read - n.met, cash = n.cashShort ? `cash runs out in ${n.cashShort}` : '';
-    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks miss` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
+    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks missed` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
     // UX-41.1: the cause as a ledger, a figure a row, never an equation in a sentence.
     const cause: CauseView | undefined = c && {
       head: `${c.fy}, the lowest year`,

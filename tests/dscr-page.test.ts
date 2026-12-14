@@ -44,7 +44,7 @@ describe('fictional case A from the loan terms', () => {
   });
   it('shows the statement and stays provisional until the target is in', () => {
     const p = preview(CASE_A);
-    expect(p.needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
+    expect(p.needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
     expect([p.average, p.lowest, p.lowestYear]).toEqual(['1.45', '1.16', '2027-28']);
     // The statement in the CA layout: profit build-up, then cash available (A), debt service (B) and DSCR.
     expect(p.statement?.years).toEqual(['2026-27', '2027-28', '2028-29', '2029-30']);
@@ -119,7 +119,7 @@ describe('what is still needed', () => {
     expect(p.needs).toEqual([
       'Loan amount', 'Interest rate (% a year)', 'Month the loan is drawn (like 2026-04)', 'Holiday before the first instalment, in months (0 if none)',
       'Whole tenure in months, the holiday inside it', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
-      'A target DSCR for the average, the lowest year, or both',
+      'A benchmark DSCR for the average, the lowest year, or both',
     ]);
   });
   it('on the front door, lists every missing fact at once by the label it shows, in its order (design review 5, UX4)', () => {
@@ -139,12 +139,12 @@ describe('what is still needed', () => {
   it('takes one answer for how the loan is repaid: an EMI is monthly', () => {
     const s: State = { ...CASE_A, loan: { ...CASE_A.loan, repayment: 'emi', instalments: '36' } };
     expect(yearsOf(s).years).toEqual(['2026-27', '2027-28', '2028-29', '2029-30']);
-    expect(preview(s).needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
+    expect(preview(s).needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
   });
   it('asks for a target it cannot read, and never one below 1.00', () => {
     expect(preview({ ...CASE_A, target: { average: 'high', minimum: '0.9' } }).needs).toEqual([
-      'Target for the average',
-      'Target for the lowest year, 1.00 or more: below 1 the earnings would not cover the debt service',
+      'Benchmark for the average',
+      'Benchmark for the lowest year, 1.00 or more: below 1 the earnings would not cover the debt service',
     ]);
   });
 });
@@ -217,11 +217,11 @@ describe('one answer for several questions', () => {
     const s = withBorrower({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'years' }, cells: { ...CASE_A.cells, taxPct: ['', '30'] } }, 'company');
     expect([s.borrower, s.modes.taxPct]).toEqual(['company', 'borrower']);
     const p = preview(s);
-    expect(p.needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
+    expect(p.needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
     expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,485', '1,61,327']);
   });
   it('asks who the borrower is when the tax is to be worked out by it', () => {
-    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: we need this to work out the tax', 'A target DSCR for the average, the lowest year, or both']);
+    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: we need this to work out the tax', 'A benchmark DSCR for the average, the lowest year, or both']);
   });
 });
 
@@ -280,8 +280,8 @@ describe('a few answers instead of every year (the owner: "that is the job it is
       'Profit before interest, depreciation and tax: growth a year (%)',
       'Other non-cash charges: none, or how much',
       'Who the borrower is: we need this to work out the tax',
-      'A target DSCR for the average, the lowest year, or both',
-    ].filter((n) => !n.startsWith('A target')));
+      'A benchmark DSCR for the average, the lowest year, or both',
+    ].filter((n) => !n.startsWith('A benchmark')));
   });
   it('depreciation on the written-down value falls by its rate: 9,00,000 at 15% gives 7,65,000 then 6,50,250', () => {
     const s = withTaxRate({ ...SHORT, cells: { ...SHORT.cells, depreciation: ['9 L'] }, rates: { pbdit: '10', depreciation: '15' }, modes: { ...SHORT.modes, depreciation: 'fall' } }, '25.168');

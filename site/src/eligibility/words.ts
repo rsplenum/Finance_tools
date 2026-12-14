@@ -128,9 +128,14 @@ export function growsWords(g: Grows): string {
 /** ELIG15: the short mark on a row of plans or ways. */
 export const growsShort = (g: Grows) => `The balance grows for ${span(g.months)} at first`;
 
+/** Who the shared lines speak to (COPY8): the page to the borrower, "your", whether one applicant or several; the
+ * document, which a lender reads, of the applicant, "the applicant’s". With several, each is named by number on both. */
+export type Voice = 'page' | 'paper';
+const yours = (v: Voice) => (v === 'page' ? 'your' : 'the applicant’s');
+
 /** Whose income a stretch counts: "the applicant’s income" with one applicant, else the applicants by number. */
-export function whose(who: number[], applicants: number): string {
-  if (applicants <= 1) return 'the applicant’s income';
+export function whose(who: number[], applicants: number, v: Voice = 'paper'): string {
+  if (applicants <= 1) return `${yours(v)} income`;
   if (!who.length) return 'no income';
   const n = who.map(String);
   const list = n.length === 1 ? n[0] : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
@@ -160,8 +165,8 @@ export function tierTurn(w: Way): string {
 }
 
 /** No room: the take-home and the running EMIs take all the income counted. */
-export const noRoomLine = (e: Eligibility) =>
-  `Out of ${rs(e.counted ?? 0)} a month of income counted, the applicants keep ${rs(e.keep ?? 0)}${e.running ? ` and running EMIs take ${rs(e.running)}` : ''}: no room is left for a new EMI until a running loan ends or the income rises.`;
+export const noRoomLine = (e: Eligibility, v: Voice = 'paper') =>
+  `Out of ${rs(e.counted ?? 0)} a month of income counted, ${v === 'page' ? 'you' : 'the applicants'} keep ${rs(e.keep ?? 0)}${e.running ? ` and running EMIs take ${rs(e.running)}` : ''}: no room is left for a new EMI until a running loan ends or the income rises.`;
 
 /** No tenure: the income stops counting before the first instalment would fall. */
 export const noTenureLine = (e: Eligibility) =>
@@ -177,8 +182,18 @@ export const pensionKeepWords = (p: NonNullable<Eligibility['pension']>) => p.ow
   ? `The applicant keeps ${rs(p.keep)} a month, as given; the running EMIs and the new one may use the rest of the pension after its tax.`
   : `The applicant keeps ${rs(p.keep)} a month: ${TAKE_HOME.pct}% of the pension before tax, up to ${lakhCrore(TAKE_HOME.upToYear, { about: false })} a year of it, and ${rs(TAKE_HOME.aboveMonth)} a month above that; the running EMIs and the new one may use the rest after its tax.`;
 
-/** Nothing counts: only cash income, or future rent while the applicants live away from their own home. */
-export const NOTHING_LINE = 'A lender counts none of the income given. An income counts only when a record proves it and it will go on, so it needs both boxes ticked, verifiable and continuous; cash income never counts, and future rent counts only when the applicants live in a home they own. Add an income that bank entries, Form 26AS or an agreement prove.';
+/** Nothing counts (the engine's `nothingCounts`: every line cash, unticked or future rent away from home): only the
+ * causes this case has are said, so a pension, which asks no ticks, is never told to tick two boxes (COPY8). */
+export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
+  const has = (o: CountedLine['out']) => e.lines.some((l) => l.out === o);
+  const why = [
+    ...(has('unticked') ? ['an income counts only once both its boxes are ticked: a record proves it, and it will go on'] : []),
+    ...(has('cash') ? ['cash income never counts'] : []),
+    ...(has('notHome') ? [v === 'page' ? 'future rent counts only when you live in a home you own' : 'future rent counts only when the applicants live in a home they own'] : []),
+  ];
+  const list = why.length > 1 ? `${why.slice(0, -1).join('; ')}; and ${why[why.length - 1]}` : why[0] ?? 'an income counts only when a record proves it and it will go on';
+  return `A lender counts none of the income given: ${list}. Add an income that bank entries, Form 26AS or an agreement prove.`;
+}
 /** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
 export const ELIG_STUCK = 'Every question is answered, yet the loan could not be worked out. Your answers are kept: check the new loan’s tenure and rate (months typed as years is a common slip), then try again.';
 
@@ -208,15 +223,15 @@ const INCOME_SHORT: Partial<Record<CountedLine['kind'], string>> = { salary: 'sa
   rent: 'rent', other: 'other income', lease: 'lease rent' };
 
 /** The incomes counted in month m, named: "the applicant’s salary and this home’s rent"; past three, whose income it is. */
-function paidFrom(e: Eligibility, m: number, who: number[], many: number): string {
+function paidFrom(e: Eligibility, m: number, who: number[], many: number, v: Voice): string {
   const ls = e.lines.filter((l) => l.counted > 0 && l.kind !== 'addback' && l.from <= m && (l.to === undefined || l.to >= m));
   const names = [...new Set(ls.map((l) => (l.kind === 'future' ? 'this home’s rent'
-    : `${many > 1 ? `applicant ${l.who}’s` : 'the applicant’s'} ${INCOME_SHORT[l.kind] ?? l.label.toLowerCase()}`)))];
-  if (!names.length || names.length > 3) return many > 1 ? `the income of ${whose(who, many)}` : 'the applicant’s income';
+    : `${many > 1 ? `applicant ${l.who}’s` : yours(v)} ${INCOME_SHORT[l.kind] ?? l.label.toLowerCase()}`)))];
+  if (!names.length || names.length > 3) return many > 1 ? `the income of ${whose(who, many, v)}` : `${yours(v)} income`;
   return names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
-export function repayPlan(w: Way, e: Eligibility, many: number): PlanStep[] {
+export function repayPlan(w: Way, e: Eligibility, many: number, v: Voice = 'paper'): PlanStep[] {
   const rows = w.schedule.rows, paid = (k: number) => rows.find((r) => r.k === k)?.paid;
   const out: PlanStep[] = [];
   if (e.hold > 0) {
@@ -245,7 +260,7 @@ export function repayPlan(w: Way, e: Eligibility, many: number): PlanStep[] {
       const lastWords = flat && last !== undefined && Math.abs(last - first) >= 0.5 ? ` The last EMI is ${rs(last)}.` : '';
       out.push({ kind: 'emi', from, to, tier: k, amount: first,
         pay: flat || last === undefined ? `${rs(first)} a month` : `${rs(first)} a month, ${last < first ? 'falling' : 'rising'} to ${rs(last)}`,
-        note: `${span(to - from + 1)}, from ${paidFrom(e, from, t.who, many)}${ended}. ${allows}.${lastWords}` });
+        note: `${span(to - from + 1)}, from ${paidFrom(e, from, t.who, many, v)}${ended}. ${allows}.${lastWords}` });
       for (const l of lumps.filter((l) => l.month === to)) out.push({ kind: 'lump', from: l.month, to: l.month, amount: l.amount, pay: `${rs(l.amount)} at once`, note: l.note });
     });
   });
@@ -327,9 +342,10 @@ export function salaryWords(p: SalaryParts, why: string): string {
   return `${rs(Math.round(p.gross))} a month before deductions, ${p.deductions > 0 ? `less ${rs(Math.round(p.deductions))} deductions` : 'with none'}${plus.length ? `, ${plus.join(', ')}` : ''}${p.tax !== undefined || p.deductions > 0 ? tax : ''}: ${rs(Math.round(Math.max(0, p.net)))} a month.`;
 }
 
-export function lineWhy(l: CountedLine, books?: number): string {
-  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.' : l.out === 'home' ? 'It counts once it is said whether the applicants own the home they live in.'
-    : l.out === 'notHome' ? 'Does not count: the applicants do not own the home they live in.' : l.out === 'build' ? 'Give the month of possession for it to count.'
+export function lineWhy(l: CountedLine, books?: number, v: Voice = 'paper'): string {
+  const why = l.out === 'taxes' ? 'Give the municipal taxes for it to count.'
+    : l.out === 'home' ? (v === 'page' ? 'Say whether you own the home you live in for it to count.' : 'It counts once it is said whether the applicants own the home they live in.')
+    : l.out === 'notHome' ? (v === 'page' ? 'Does not count: you do not own the home you live in.' : 'Does not count: the applicants do not own the home they live in.') : l.out === 'build' ? 'Give the month of possession for it to count.'
     : l.out === 'deductions' ? 'Give the deductions from the salary for it to count.' : l.out === 'upkeep' ? 'Give the maintenance paid on the property for it to count (0 if none).' : l.out === 'itr' ? 'Counts once the income tax for the year is in, below (0 if none).' : l.out === 'all3' ? 'Say whether it came in each of the last three years for it to count.'
     : l.out === 'not3' ? 'Does not count: not in each of the last three years.'
     : l.out === 'ticks' ? 'Counts only with both boxes above ticked.' : l.out === 'unticked' ? 'Counts only with both boxes above ticked.'

@@ -328,9 +328,9 @@ export function runningNeeds(r: Partial<RunningTerms>): string[] {
 }
 
 export function targetNeeds(t: Target): string[] {
-  if (t.average === undefined && t.minimum === undefined) return ['A target DSCR for the average, the lowest year, or both'];
+  if (t.average === undefined && t.minimum === undefined) return ['A benchmark DSCR for the average, the lowest year, or both'];
   const needs: string[] = [];
-  for (const [k, name] of [['average', 'Target for the average'], ['minimum', 'Target for the lowest year']] as const) {
+  for (const [k, name] of [['average', 'Benchmark for the average'], ['minimum', 'Benchmark for the lowest year']] as const) {
     const v = t[k];
     if (v === undefined) continue;
     if (!isNum(v)) needs.push(name);
@@ -930,12 +930,12 @@ export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Defi
   const at = (amount: number) => must(plan(proj, { ...(loan as LoanTerms), amount }, def, start));
   return solve((): AmountAnswer | NoAnswer => {
     const first = shortfall(at(1).statement, target);
-    if (first) return { none: `No loan amount meets the target: even at ₹1, ${limitText(first)}.` };
+    if (first) return { none: `No loan amount meets the benchmark: even at ₹1, ${limitText(first)}.` };
     let lo = 1, hi = 1024;
     while (!shortfall(at(hi).statement, target)) {
       lo = hi;
       hi *= 2;
-      if (hi > 1e13) return { none: 'No upper limit found: the figures meet the target at any amount. Please check them.' };
+      if (hi > 1e13) return { none: 'No upper limit found: the figures meet the benchmark at any amount. Please check them.' };
     }
     hi = leastWhole(lo, hi, (m) => !!shortfall(at(m).statement, target)); lo = hi - 1;
     // The answer must top an unbroken range from ₹1. A year too weak to cover its other debts can make the
