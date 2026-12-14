@@ -16,7 +16,11 @@ import { fileURLToPath } from 'node:url';
 
 export const MIN_FIGS = 5;
 /** Each kind of guide and the page that lists all of its guides (test 4's hub). */
-export const HUBS = [{ under: '/dscr/', hub: '/dscr/' }];
+export const HUBS = [
+  { under: '/dscr/', hub: '/dscr/' },
+  { under: '/project-report/', hub: '/project-report/' },
+  { under: '/repayment-schedule/', hub: '/repayment-schedule/' },
+];
 
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const all = (h, t) => [...h.matchAll(new RegExp(`<${t}\\b[^>]*>([\\s\\S]*?)<\\/${t}>`, 'gi'))].map((m) => m[1]);

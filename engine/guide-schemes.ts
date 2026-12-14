@@ -1,0 +1,93 @@
+/**
+ * The scheme and loan guides' calculators (SEO2b+): the few figures a reader types on a project-report or EMI guide page,
+ * worked by the same rules the project report uses (engine/data/report.json `schemes`), each twice by another route
+ * (engine/report-check.ts), and withheld when the two disagree. Pure: no DOM. Worked again by hand in tests/seo2b-plus.test.ts.
+ */
+import DATA from './data/report.json';
+import LIST from './data/pmegp-list.json';
+import { pmegpCheck, pmfmeCheck } from './report-check';
+import { emi, outstandingAfter } from './util';
+import { repaymentSchedule, isSchedule, type Year } from './schedule';
+
+const PMEGP = DATA.schemes.pmegp, PMFME = DATA.schemes.pmfme, MUDRA = DATA.schemes.mudra;
+export type Category = keyof typeof PMEGP.ownPct;
+export type Area = keyof typeof PMEGP.subsidyPct.general;
+export type Activity = keyof typeof PMEGP.ceiling;
+/** Two routes agree to the paisa. */
+const same = (a: number, b: number) => Math.abs(a - b) <= 0.005 + 1e-9 * Math.abs(a);
+
+export interface PmegpSplit {
+  ratePct: number; ceiling: number; base: number; capped: boolean;
+  /** The margin money (the subsidy), set off against the loan after three years. */
+  margin: number;
+  ownPct: number; own: number;
+  /** What the bank lends: the cost less the owner's share (the margin money sits inside it as a deposit). */
+  loan: number;
+  /** The loan the instalments repay once the margin money is set off. */
+  repaid: number;
+}
+/** PMEGP on a project cost: the margin money at the category and area's rate on the cost up to the ceiling, the owner's
+ * least share, and the bank's loan for the rest. Undefined when the two routes to the margin money disagree. */
+export function pmegpSplit(cost: number, category: Category, area: Area, activity: Activity): PmegpSplit | undefined {
+  if (!(cost > 0)) return undefined;
+  const ratePct = PMEGP.subsidyPct[category][area], ceiling = PMEGP.ceiling[activity];
+  const base = cost > ceiling ? ceiling : cost, margin = (ratePct / 100) * base;
+  if (!same(margin, pmegpCheck(cost, ratePct, ceiling))) return undefined;
+  const ownPct = PMEGP.ownPct[category], own = (ownPct / 100) * cost, loan = cost - own;
+  return { ratePct, ceiling, base, capped: cost > ceiling, margin, ownPct, own, loan, repaid: loan - margin };
+}
+
+export interface PmfmeSplit {
+  ratePct: number; ceiling: number;
+  /** The building counted: the whole of it, or the most that keeps it under 30% of the eligible cost. */
+  civil: number; base: number; worked: number; grant: number; capped: boolean;
+}
+/** PMFME on plant and machinery and the building for it: the civil work counted up to 30% of the eligible cost (3/7 of
+ * the machinery), the grant 35% of the eligible cost and at most ₹10 lakh. Undefined when the two routes disagree. */
+export function pmfmeSplit(machinery: number, building: number): PmfmeSplit | undefined {
+  if (!(machinery > 0) || !(building >= 0)) return undefined;
+  const cap = PMFME.civilMaxPct / 100, civil = Math.min(building, (cap * machinery) / (1 - cap));
+  const base = machinery + civil, worked = (PMFME.subsidyPct / 100) * base, grant = worked > PMFME.ceiling ? PMFME.ceiling : worked;
+  if (!same(grant, pmfmeCheck(machinery, building, PMFME.subsidyPct, PMFME.civilMaxPct, PMFME.ceiling))) return undefined;
+  return { ratePct: PMFME.subsidyPct, ceiling: PMFME.ceiling, civil, base, worked, grant, capped: worked > PMFME.ceiling };
+}
+
+export type MudraLevelData = (typeof MUDRA.levels)[number];
+export interface MudraFit { total: number; level?: MudraLevelData; /** Tarun Plus, open only once a Tarun loan is repaid. */ needsTarun: boolean; over: boolean }
+/** Mudra's level for a term loan and a working-capital limit together; above ₹20 lakh, none. */
+export function mudraFit(termLoan: number, limit: number): MudraFit | undefined {
+  if (!(termLoan >= 0) || !(limit >= 0) || termLoan + limit <= 0) return undefined;
+  const total = termLoan + limit, level = MUDRA.levels.find((v) => total <= v.upTo);
+  return { total, level, needsTarun: !!(level && 'onlyAfterTarun' in level && level.onlyAfterTarun), over: !level };
+}
+export const MUDRA_LEVELS = MUDRA.levels;
+
+export interface Emi { emi: number; months: number; paid: number; interest: number; years: Year[] }
+/** A level EMI on a monthly rest, rounded up to the rupee as banks do, drawn as `start` opens, its first instalment at that month's end: the
+ * schedule's own (engine/schedule.ts), its instalment checked against the closed form (engine/util.ts `emi`) and its total
+ * paid against the closed form's (n − 1 level instalments and the balance left, with its month's interest), within a rupee
+ * an instalment for the schedule's rounding. Undefined when a figure is missing or the two disagree. */
+export function loanEmi(amount: number, ratePct: number, years: number, start: string): Emi | undefined {
+  const months = Math.round(years * 12);
+  if (!(amount > 0) || !(ratePct > 0) || !(months > 0)) return undefined;
+  const s = repaymentSchedule({ amount, ratePct, tenureMonths: months, holidayMonths: 0, every: 1, kind: 'emi', start });
+  if (!isSchedule(s)) return undefined;
+  const e = emi(amount, ratePct, months), closed = e * (months - 1) + outstandingAfter(amount, ratePct, months, months - 1, e) * (1 + ratePct / 1200);
+  if (s.first !== e || s.count !== months || Math.abs(s.paid - closed) > months) return undefined;
+  return { emi: e, months, paid: s.paid, interest: s.interest, years: s.years };
+}
+
+export type ListKind = keyof typeof LIST.kinds;
+export type ListFit = keyof typeof LIST.fits;
+export interface ListRow { id: string; name: string; kind: ListKind; fit: ListFit; why: string; para: string; ceiling?: number }
+/** PMEGP's fit for the businesses people search (engine/data/pmegp-list.json), each with the project cost PMEGP's margin
+ * money stops at for its sector (a trading outlet's is the service sector's, para 4.1 (iv)(d)); none where the sector is
+ * not set by the guidelines. */
+export function pmegpList(): { rows: ListRow[]; count: Record<ListFit, number>; perWorker: typeof LIST.perWorker; source: string; date: string } {
+  const rows = (LIST.activities as Omit<ListRow, 'ceiling'>[]).map((a) => ({
+    ...a, ...(a.kind === 'manufacturing' ? { ceiling: PMEGP.ceiling.manufacturing } : a.kind === 'service' || a.kind === 'trading' ? { ceiling: PMEGP.ceiling.service } : {}),
+  }));
+  const count = Object.fromEntries((Object.keys(LIST.fits) as ListFit[]).map((f) => [f, rows.filter((r) => r.fit === f).length])) as Record<ListFit, number>;
+  return { rows, count, perWorker: LIST.perWorker, source: LIST.source, date: LIST.date };
+}
+export const LIST_WORDS = { kinds: LIST.kinds, fits: LIST.fits };
