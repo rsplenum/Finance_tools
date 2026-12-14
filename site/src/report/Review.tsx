@@ -206,6 +206,11 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     return { id: c.id, label: c.label, value: `${c.worst} ${part.bench}`.trim(), figure: part.figure, meta: part.meta, bench: part.bench,
       alert: c.verdict === 'misses', ...(inline ? { inline } : {}) };
   });
+  // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading as the DSCR's rows do; lenders
+  // set their own level, so no benchmark and no alert.
+  const ic = p.p.readings?.iscr;
+  if (ic && ratioRows.length) ratioRows.push({ id: 'iscr', label: ic.label, value: `${ic.lowest} in ${ic.lowestYear}; ${ic.average} on average`,
+    figure: ic.lowest, meta: `in ${ic.lowestYear}; ${ic.average} on average`, bench: '(no set level)' });
   const returns = glanceReturns(p.p);
 
   let findings: SheetFindings | undefined;

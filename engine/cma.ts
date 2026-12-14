@@ -76,6 +76,10 @@ export interface CmaYear<I extends string = YearId, K extends string = YearKind>
   /** DSCR8 A6 (D-12 point 9): the DSCR over all borrowings, the working-capital interest added back to the cash and
    * counted in the debt service, beside the term-loan one; only when it is typed. Shown only, never a benchmark. */
   dscrAll?: number;
+  /** ISCR2 (D-POL-75): the interest service cover, the cash before interest (the cash available with the working-capital
+   * interest added back too) over every interest charged, term loans' and working capital's; each year with interest.
+   * Shown only, with no pass or fail: lenders set their own level (`dscr.json` `lender.iscr`). */
+  iscr?: number;
 }
 /** Form V by the turnover method, for the estimate and the projection. */
 export interface Turnover { fy: string; turnover: number; need: number; margin: number; nwc: number; onMargin: number; onNwc: number; limit: number; short: number }
@@ -234,6 +238,7 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
     stockDays: v('stockDays'), debtorDays: v('debtorDays'), creditorDays: v('creditorDays'),
     available, ...(principal !== undefined ? { principal } : {}), ...(service !== undefined ? { service } : {}), dscr: v('dscr'),
     ...(service !== undefined && f.wcInterest > 0 ? { dscrAll: (available + f.wcInterest) / (service + f.wcInterest) } : {}),
+    ...(interest > 0 ? { iscr: (available + f.wcInterest) / interest } : {}),
     facr: v('facr'), security, secured, securityCover: v('securityCover'), books,
   };
 }
@@ -342,7 +347,7 @@ export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[]
     const c = check[i];
     for (const k of ['pbt', 'netProfit', 'pbdit', 'currentLiabilities', 'termLiabilities', 'netWorth', 'outside', 'currentAssets', 'assets', 'nwc', 'available', 'security', 'secured'] as const)
       if (!money(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
-    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'principal', 'service', 'dscr', 'dscrAll', 'facr', 'securityCover'] as const)
+    for (const k of ['currentRatio', 'tolTnw', 'debtEquity', 'interestCover', 'netMarginPct', 'stockDays', 'debtorDays', 'creditorDays', 'growthPct', 'principal', 'service', 'dscr', 'dscrAll', 'iscr', 'facr', 'securityCover'] as const)
       if (!same(y[k], c[k])) return blocked(`${y.fy}: ${k}`);
     // Form VI must close: what the flows leave over is what the bank borrowing fell by, from the balance sheets alone.
     if (i > 0 && !money(flow[i - 1].net, -c.bankChange)) return blocked(`${y.fy}: the funds flow`);

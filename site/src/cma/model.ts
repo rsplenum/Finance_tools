@@ -18,6 +18,9 @@ import { EXAMPLE } from './example';
 import type { BenchmarkText } from '../board-model';
 import { lossesOfText, type LossesText } from '../losses-in';
 import { W } from './words';
+import DSCR_DATA from '../../../engine/data/dscr.json';
+/** ISCR2 (D-POL-75): the interest service cover's name and its reading, dated in the DSCR's data. */
+const LENDER_ISCR = DSCR_DATA.lender.iscr;
 
 export interface CmaFacts { name: string; preparedBy: string; lender?: string }
 export type Grid = Record<YearId, Record<HeadId, string>>;
@@ -226,7 +229,10 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     rows: [
       ratios('Current ratio', (y) => y.currentRatio), line('Net working capital (₹)', (y) => y.nwc),
       ratios('Outside liabilities to net worth', (y) => y.tolTnw), ratios('Term liabilities to net worth', (y) => y.debtEquity),
-      ratios('Interest cover: profit before interest, depreciation and tax ÷ interest', (y) => y.interestCover),
+      // CONV2 (D-POL-74): the cover is on profit before interest and tax, after depreciation, as the engine works it.
+      ratios('Interest cover: profit before interest and tax ÷ interest', (y) => y.interestCover),
+      // ISCR2 (D-POL-75): the interest service cover beside it, the engine's, shown with no benchmark.
+      ...(ys.some((y) => y.iscr !== undefined) ? [ratios(`${LENDER_ISCR.label}: cash before interest ÷ interest`, (y) => y.iscr)] : []),
       ratios('Net profit to net sales', (y) => y.netMarginPct, pct), ratios('Growth in sales', (y) => y.growthPct, pct),
     ],
   };

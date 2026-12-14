@@ -13,6 +13,9 @@ import { benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow, type
 import { BUTTON, HINT, TextField, keepYears } from '../fields';
 import { heldOf, inputOf, type ReportPreview, type ReportState, type WorkView } from './model';
 import { PLAIN, SHORT, W } from './words';
+import { LENDER } from '../../../engine/lender';
+/** ISCR2 (D-POL-75): lenders set their own level for the interest service cover, so it is shown without a pass or fail. */
+const ISCR_LEVEL = LENDER.iscr.level;
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const MUTED = 'text-ink-muted';
@@ -130,6 +133,9 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
       </table>
     </div>
     {/* A new unit's part first year: said once under the table, never on each row (POL4b, UX-32 §4). */}
+    {/* ISCR2 (D-POL-75): the interest service cover beside the DSCR, said once under the table; no pass or fail. */}
+    {p.readings?.iscr && checks.length > 0 && <p data-testid="rep-iscr" class="mt-2 text-sm text-ink">
+      {keepYears(`${p.readings.iscr.label}: ${p.readings.iscr.average} on average, ${p.readings.iscr.lowest} in the lowest year, ${p.readings.iscr.lowestYear}. ${ISCR_LEVEL}.`)}</p>}
     {partNote(checks) && <p data-testid="rep-part-note" class={`mt-2 text-xs ${MUTED}`}>{partNote(checks)}</p>}
     {changed && <button type="button" data-testid="rep-benchmarks-reset" class={`mt-3 ${BUTTON}`} onClick={() => update((t) => ({ ...t, benchmarks: undefined }))}>Reset to defaults</button>}
     {held.map((h) => <div key={h.cause} data-testid={`rep-cause-${h.cause}`} class="mt-4">

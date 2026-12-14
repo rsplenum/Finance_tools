@@ -65,7 +65,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
     expect(sections.slice(0, 3)).toEqual(['At a glance', 'At a glance: the findings', '1. Who will run the business']);
     expect(sections).toContain('12. What is still to be done, and the declaration');
-    expect(sections.indexOf('Annex A, continued. The loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
+    expect(sections.indexOf('Annex A, continued. The interest cover, the loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
     const text = docText(doc);
     expect(text).not.toMatch(/undefined|NaN|\{|\}|Still to be written/);
   });
