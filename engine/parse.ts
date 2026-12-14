@@ -2,13 +2,38 @@ import { round2 } from './util';
 
 /** Indian-style input: "70 L", "1.2 Cr", "7,00,000"; dates typed as dd-mm-yyyy. Pure — no DOM. */
 
-const UNITS: Record<string, number> = { l: 1e5, lac: 1e5, lacs: 1e5, lakh: 1e5, lakhs: 1e5, cr: 1e7, crore: 1e7, crores: 1e7, k: 1e3 };
+const UNITS: Record<string, number> = { l: 1e5, lac: 1e5, lacs: 1e5, lakh: 1e5, lakhs: 1e5, cr: 1e7, crore: 1e7, crores: 1e7, crs: 1e7, k: 1e3, thousand: 1e3, thousands: 1e3 };
+
+/** Text as people paste it, made plain (EDGE2, UX-49.3): a no-break or thin space, a typographic minus or dash,
+ * "Rs.", "INR" or "₹" in front, and "/-", "only" or "rupees" behind, as on a cheque or a sanction letter. */
+function plain(s: string): string {
+  return s.toLowerCase().replace(/[\u00a0\u2007\u2009\u202f]/g, ' ').replace(/[\u2212\u2013\u2014]/g, '-').trim()
+    .replace(/^(-?)\s*(rupees|rs\.?|inr|₹)\s*/, '$1').replace(/(\s*(\/-|\/=|only|rupees))+\s*$/, '').replace(/\.$/, '').trim();
+}
+
+/** "1 crore 20 lakh", "2 lakh 50 thousand": each part a smaller unit than the one before it, and each with its unit.
+ * A bare figure after a lakh or crore ("2 lakh 50") is not read: it may mean ₹2,00,050 or 2.5 lakh, so the box asks (EDGE2 review). */
+function compound(t: string): number | undefined {
+  const sign = t.startsWith('-') ? -1 : 1, body = t.replace(/^-\s*/, '').replace(/,/g, '').replace(/\band\b/g, ' ');
+  const re = /\s*(\d+(?:\.\d+)?)\s*([a-z]*)\s*/y;
+  let at = 0, sum = 0, last = Infinity, parts = 0;
+  while (at < body.length) {
+    re.lastIndex = at;
+    const m = re.exec(body);
+    if (!m || m[0].length === 0) return undefined;
+    // After "thousand" a bare whole figure under 1,000 is the rupees ("50 thousand and 300"); anywhere else it is not guessed.
+    const k = m[2] ? UNITS[m[2]] : last === 1000 && Number.isInteger(Number(m[1])) && Number(m[1]) < 1000 ? 1 : undefined;
+    if (k === undefined || k >= last) return undefined;
+    sum += Number(m[1]) * k; last = k; parts++; at = re.lastIndex;
+  }
+  return parts > 1 ? round2(sign * sum) : undefined;
+}
 
 /** Parse an amount; `units` allows L / Cr / K suffixes. Returns undefined when the entry is not understood. */
 export function parseAmount(s: string, units = true): number | undefined {
-  const t = s.trim().toLowerCase().replace(/^(rs\.?|inr|₹)\s*/, '').replace(/[,\s]/g, '').replace(/\.$/, '');
+  const p = plain(s), t = p.replace(/[,\s]/g, '').replace(/\.$/, '');
   const m = /^(-?(?:\d+\.?\d*|\.\d+))([a-z]*)$/.exec(t);
-  if (!m) return undefined;
+  if (!m) return units ? compound(p) : undefined;
   const n = Number(m[1]);
   if (!m[2]) return n;
   const k = units ? UNITS[m[2]] : undefined;

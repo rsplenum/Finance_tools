@@ -2,6 +2,7 @@
 import { beyond, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import { ID_SAID, idIn, withoutIds } from './ids';
+import { senseAt, type SenseAt } from './sense';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
@@ -86,6 +87,9 @@ export interface TextProps {
   first?: boolean;
   /** The label read to a screen reader only, where the line the box opens under already says it. */
   labelHidden?: boolean;
+  /** EDGE2 (UX-49.2): what the box says of a figure as it is typed. By default its kind's check from its id (`site/src/sense.ts`);
+   * a function for a box whose check needs more (the estimate's area with its floors); false for none. */
+  sense?: SenseAt | false;
   class?: string;
 }
 /** The words of a Professional box, one set for every tool. */
@@ -108,9 +112,13 @@ export function TextField(p: TextProps) {
   // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
   // A box for a figure or a month is left alone: a text that is only a number is an amount.
   const words = !p.unit && p.type !== 'month' && p.inputMode !== 'decimal' && p.inputMode !== 'numeric';
-  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? p.said;
+  // EDGE2: a figure that cannot be is said in red as it is typed; one far from any likely case is asked to be checked,
+  // with the likely slip, and never blocks. Neither changes the figure (rule 14).
+  const live = senseAt(p.id, d.value, p.sense, p.unit), liveWrong = live?.level === 'wrong' ? live.text : undefined;
+  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? liveWrong ?? p.said;
   // A read-back saying the text was not understood marks the field wrong too, for screen readers and the error count (UD1).
-  const bad = p.invalid || !!id || /^Not understood/.test(said ?? '');
+  const bad = p.invalid || !!id || !!liveWrong || /^Not understood/.test(said ?? '');
+  const check = live?.level === 'check' && !bad ? live.text : undefined, ask = p.ask || check;
   const tag = p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
@@ -123,18 +131,18 @@ export function TextField(p: TextProps) {
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
-        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, p.ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
+        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
         data-changed={changed ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     <div>
-    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
+    {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
-    {p.ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{p.ask}</div>}
+    {ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{check && <p data-sense="check" class="text-pretty">{check}</p>}{p.ask}</div>}
     </div>
   </div>;
 }
@@ -191,15 +199,20 @@ export function dateMask(now: string, was: string, form: 'date' | 'month'): stri
  * an invalid cell is refused when it was understood (below nil), in place of "Not understood". */
 export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
-  const wrong = p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
+  // EDGE2: the cell's kind says an impossible or absurd figure as it is typed (`site/src/sense.ts`), as a box does.
+  const live = p.month ? undefined : senseAt(p.id, d.value), liveWrong = live?.level === 'wrong' ? live.text : undefined;
+  const invalid = p.invalid || !!liveWrong;
+  const wrong = liveWrong ?? p.wrong ?? (p.month ? 'Not understood. Type 2028-03 or Mar 2028.' : 'Not understood. Type 1,50,000 or 1.5 L.');
+  const check = !invalid && live?.level === 'check' ? live.text : undefined;
   // The error shows under the cell and is tied to it, not left in a tooltip (WCAG 3.3.1; docs/DESIGN.md, Field; UX1).
   return <>
     <input id={p.id} type={p.month ? 'month' : 'text'} inputMode={p.decimal ? 'decimal' : undefined} autocomplete="off" spellcheck={false} enterkeyhint="next"
-      aria-label={p.name} aria-invalid={p.invalid || undefined} aria-describedby={p.invalid ? `${p.id}-error` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
-      title={p.invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
+      aria-label={p.name} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${p.id}-error` : check ? `${p.id}-sense` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
+      title={invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
-      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${p.invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
-    {p.invalid && <p id={`${p.id}-error`} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+      {...d} class={`${INPUT.replace('px-3', 'px-2')} ${invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
+    {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+    {check && <p id={`${p.id}-sense`} data-sense="check" aria-live="polite" class="mt-1 max-w-56 text-sm text-warn text-pretty">{check}</p>}
   </>;
 }
 

@@ -6,12 +6,14 @@
  */
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import {
-  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, BLOCK_OWN, architectNeeds, blockShows, builds, houseOf, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
+  BATHS, BHKS, CITIES, EXTRAS, FLOORS, FLOORS_ADDED, LEVELS, PLOT_SIDE, R, ROOM_SIDE, STEEL, SIZE_WORDS, bathsOf, bedroomsOf, WORK_KINDS, WORKERS, SHED_LEAST_SQM, SHED_MOST_SQM, levelName, PARTS, HOLDS, BLOCK_OWN, architectNeeds, blockShows, builds, houseOf, leastBuiltSqm, lifted, steelBand, steelFor, wordName, extentsOf, extentSections,
 } from '../../../engine/architect-rules';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, Level, Part, SizeWord, WorkKind } from '../../../engine/architect';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
-import { FT_PER_M } from '../../../engine/units';
+import { FT_PER_M, SQFT_PER_SQM } from '../../../engine/units';
+import { senseOf } from '../../../engine/sense';
+import type { SenseAt } from '../sense';
 import type { ChoiceGroup, HouseRuleView, LineView, PlanPreview, PlotView } from './plan-model';
 import { fitted } from './choices';
 export type Home = 'flat' | 'house';
@@ -166,6 +168,41 @@ export function plotSideOf(t: string, u: AreaUnit): number | null | undefined {
 function plotOf(s: PlanState): { l: number; b: number } | undefined {
   const l = plotSideOf(s.plot.l, s.unit), b = plotSideOf(s.plot.b, s.unit);
   return typeof l === 'number' && typeof b === 'number' ? { l, b } : undefined;
+}
+/**
+ * A plot's side read as it is typed (EDGE2, UX-49.2): narrower than the least the engine takes (a stair well and its
+ * walls), or past the most, said at the box with the range, before the box is left. Never clamped.
+ */
+export function plotSense(u: AreaUnit): SenseAt {
+  const [lo, hi] = plotRange(u), unit = sideUnit(u);
+  return (t) => {
+    const n = plainOf(t);
+    if (typeof n !== 'number') return undefined;
+    const m = n * METRES[u];
+    if (m <= 0) return { level: 'wrong', text: `A side is more than 0. Type at least ${lo} ${unit}.` };
+    if (m < PLOT_SIDE.min - 1e-9) return { level: 'wrong', text: `Narrower than a stair and its walls. Type at least ${lo} ${unit}${u === 'sqm' ? '' : `, or switch to sq m if you meant ${qtyText(n)} m`}.` };
+    if (m > PLOT_SIDE.max + 1e-9) return { level: 'wrong', text: `Past ${qtyText(hi)} ${unit} a side. Check the figure${u === 'sqm' ? '' : `; if it is in inches, ${qtyText(n / 12)} ft`}.` };
+    return undefined;
+  };
+}
+/**
+ * The area box read as it is typed (EDGE2, UX-49.2). A house too small for its floors, the engine's own test, is said
+ * with the least that fits; then the usual sense of a home's area in sq ft (a slip of sq m, a figure past any home).
+ * A shed and a block take larger floors, so only the first applies to them.
+ */
+export function areaSense(s: PlanState): SenseAt {
+  const i = builds(s.kind) && s.floors ? inputOf(s) : undefined, ft = s.unit !== 'sqm', unit = ft ? 'sq ft' : 'sq m';
+  const lst = i && s.floors ? leastBuiltSqm(s.floors, i.heightM ?? R.height.m, s.kind === 'extend', { lift: i.lift, steel: i.steel }) : undefined;
+  const at = lst === undefined ? undefined : Math.ceil(ft ? lst * SQFT_PER_SQM : lst), home = s.kind !== 'factory' && s.kind !== 'commercial';
+  return (t) => {
+    const n = plainOf(t, mostFor(s.kind));
+    if (typeof n === 'number' && n > 0 && at !== undefined && n < at) {
+      const f = s.floors as number;
+      return { level: 'wrong', text: `Too small for ${f} floor${f > 1 ? 's' : ''}: the outer walls and stairs would take more than half. Type at least ${qtyText(at)} ${unit}, or choose fewer floors.` };
+    }
+    if (typeof n === 'number' && n <= 0) return { level: 'wrong', text: `An area is more than 0. Type it in ${unit}, like ${ft ? '850' : '80'}.` };
+    return home && ft ? senseOf('sqft', t) : undefined;
+  };
 }
 /** The rooms' own sizes in metres: only those with both sides typed and understood. */
 function roomSizes(s: PlanState): Record<string, { l: number; b: number }> {

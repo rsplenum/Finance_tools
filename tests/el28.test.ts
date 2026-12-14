@@ -68,6 +68,8 @@ describe('EL-28 point 1: 300 years typed for 300 months', () => {
     expect(said.v).toBeUndefined();
     expect(said.problem).toMatch(/If you meant 300 months, type 25/);
     expect(said.now).toBe(true);
+    // EDGE2: 99 months is 8.25 years (99 / 12), and the box takes whole years, so it names 8 and 9.
+    expect(readAnswer(d, '99', '2026-12-08').problem).toMatch(/If you meant 99 months, that is 8\.25 years: type 8 or 9/);
   });
   it('the engine agrees with itself whatever is typed, and no running loan means no tiers at its end (point 14)', () => {
     const got = [300, undefined, 1000, 31].map((years) => checkedEligibility({ ...base, years }));

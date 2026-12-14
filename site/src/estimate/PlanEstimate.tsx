@@ -32,7 +32,7 @@ import { billDoc, billFileName, planDoc, planDocNeeds, planDocStatus, planFileNa
 import {
   BHK_CHOICES, CITY_CHOICES, OTHER_CITY, EMPTY_PLAN, HOME_CHOICES, LEVEL_CHOICES, LEVEL_NAMES, RULE_HEIGHT, WORD_CHOICES, WORK_CHOICES, PART_CHOICES, areaLabel, builds, checkedLine, floorsQuestion, heightOf, plainOf, sideUnit,
   withItem, withKind, withPart, withLevel, withPlotReset, withPlotSide, withAttached, withBalcony, withExtra, withBathAdded, withBathTakenOut, withBedroomAdded, withBedroomTakenOut, withBhk, withRoomLevel, withRoomReset, withRoomSide, withRoomWord, withSection, withSewer, withSlider, withUnit, withHeight, withWidth, withWorkers, shedSaid, RULE_EAVE, HOLDS_CHOICES, RULE_STOREY, blockSaid, basementsHint, boxRules, withBasements, withHolds, withStoreys, withFloors, withLift, withSteel, withTake, steelOf, qtyText, withBlockOwn, type BlockOwnKey,
-  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, mostFor, areaBig, levelChoices,
+  type AreaUnit, type PlanFacts, type PlanState, groupKey, tooBig, mostFor, areaBig, levelChoices, areaSense, plotSense,
 } from './plan-state';
 import type { Misfit } from '../../../engine/estimate-links';
 import { FloorGlyph, TierGlyph } from './glyphs';
@@ -132,7 +132,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
         <div class="mt-1 flex flex-wrap items-start gap-3">
           <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={s.kind === 'factory' ? 'Floor area' : builds(s.kind) || s.kind === 'commercial' ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'factory' || s.kind === 'commercial' ? 'like 20000' : s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
-            invalid={!!badArea} said={badArea} onCommit={(area) => update((x) => ({ ...x, area }))} />
+            invalid={!!badArea} said={badArea} sense={areaSense(s)} onCommit={(area) => update((x) => ({ ...x, area }))} />
           <fieldset class="mt-2 flex gap-2">
             <legend class="sr-only">Unit of the area</legend>
             {(['sqft', 'sqm'] as AreaUnit[]).map((u) => <label key={u} for={`fld-carpetUnit-${u}`} class={CHIP}>
@@ -660,11 +660,11 @@ export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) =
 export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; update: Update; why: (what: string) => string | undefined }) {
   const bad = heightOf(s.height) === null, unit = sideUnit(s.unit), box = boxRules(s), plot = box.plot, rule = box.house, block = box.block, steelBad = steelOf(s.steel) === null, shed = shedSaid(s), blk = blockSaid(s);
   const plotSide = (which: 'l' | 'b') => plot && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
-    value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
+    value={plot[which]} placeholder={plot.planned[which]} invalid={!!plot.bad} sense={plotSense(s.unit)} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
   const ownBox = (k: BlockOwnKey, label: string, mode: 'numeric' | 'decimal', rule: string, row: string) => <div class="max-w-xs"><TextField id={`fld-${k}`} pro label={label} inputMode={mode}
     value={s.own?.[k] ?? ''} byDefault={rule} keepBlank invalid={!!blk[k]} hint={why(row)} said={blk[k]} onCommit={(t) => update((x) => withBlockOwn(x, k, t))} /></div>;
   const blockSide = (which: 'l' | 'b') => block && <TextField id={`fld-plot-${which}`} class="w-28" label={`Plot ${which === 'l' ? 'length' : 'width'}, ${unit}`} inputMode="decimal"
-    value={block.plot[which]} placeholder={block.plot.planned[which]} invalid={!!blk.plot} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
+    value={block.plot[which]} placeholder={block.plot.planned[which]} invalid={!!blk.plot} sense={plotSense(s.unit)} onCommit={(t) => update((x) => withPlotSide(x, which, t))} />;
   return <>
     {s.kind === 'factory' && <div class="mt-8 flex flex-wrap items-start gap-x-6 gap-y-8">
       <div class="max-w-xs"><TextField id="fld-height" pro label="Height to the eaves, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_EAVE)} keepBlank invalid={!!shed.height}

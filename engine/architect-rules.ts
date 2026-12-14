@@ -6,6 +6,7 @@
  */
 import RULES from './data/architect.json';
 import { SQFT_PER_SQM } from './units';
+import { least } from './util';
 import type { ArchitectInput, Bhk, ExtraKind, Holds, House, Part, Rules, SizeWord, WorkKind } from './architect';
 
 export const R = RULES as unknown as Rules;
@@ -130,6 +131,15 @@ export function houseOf(builtSqm: number, floors: number, H: number, own?: { l: 
   const pl = own ? Math.max(own.l, own.b) : l + m.front + m.rear, pb = own ? Math.min(own.l, own.b) : b + 2 * m.side;
   const plot = { l: pl, b: pb, sqm: pl * pb, own: !!own, fits: l <= pl + 1e-9 && b <= pb + 1e-9 };
   return { floors, added, steel: mine.steel ?? steelFor(floors, added), builtSqm, footprint, l, b, wall, stair, lift, carpetSqm: builtSqm - floors * (wall + stair + lift), floorToFloor: H + s.slab.m, cabin: stair + lift, plot };
+}
+
+/**
+ * The least built-up area (sq m) a house of these floors can have: below it the outer walls, stairs and lift take more
+ * than half, the test architectNeeds makes. The carpet's share grows with the area (the walls with its root, the stairs
+ * fixed), so the search finds the one edge (EDGE2: said at the box as it is typed, with the least that fits).
+ */
+export function leastBuiltSqm(floors: number, H: number, added = false, mine: { lift?: boolean; steel?: number } = {}): number | undefined {
+  return least(1, 1e6, (sqm) => houseOf(sqm, floors, H, undefined, added, mine).carpetSqm >= sqm / 2);
 }
 
 /** The largest number of workers the factory shed's rules are read for (EST9). */

@@ -530,12 +530,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     const costMatch = /^fld-cost-(.+)$/.exec(box);
     if (costMatch) {
       const h = HEADS.find((x) => x.id === costMatch[1]);
-      if (h) return (done) => <InlineText label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
+      if (h) return (done) => <InlineText box={box} label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
     }
-    if (box === 'fld-tl-amount') return (done) => <InlineText label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
-    if (box === 'fld-tl-rate') return (done) => <InlineText label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
-    if (box === 'fld-years') return (done) => <InlineText label="Repayment period after holiday" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
-    if (box === 'fld-tl-moratorium') return (done) => <InlineText label="Holiday before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
+    if (box === 'fld-tl-amount') return (done) => <InlineText box={box} label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
+    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
+    if (box === 'fld-years') return (done) => <InlineText box={box} label="Repayment period after holiday" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
+    if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Holiday before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
     if (box === 'fld-tl-disbursed') return (done) => <InlineText label="Month first drawn (YYYY-MM)" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
     if (box === 'fld-tl-repayment' || box.startsWith('fld-tl-repayment-')) return (done) => <InlineChoice label="How it is repaid" value={s.loan.repayment ?? ASSUMED_IN.repayment} options={REPAYMENT_CHOICES} onPick={(rep) => update((x) => ({ ...x, loan: { ...x.loan, repayment: rep === ASSUMED_IN.repayment ? undefined : (rep as Repayment) } }))} done={done} />;
     if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest in the holiday" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
@@ -547,14 +547,14 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
     if (box === 'fld-wcLimit') return (done) => <InlineText label="Working-capital limit" unit="₹" inputMode="decimal" value={s.wcLimit} onCommit={(wcLimit) => update((x) => ({ ...x, wcLimit }))} done={done} />;
-    if (box === 'fld-wcRate') return (done) => <InlineText label="Working-capital rate (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={s.loan.ratePct.trim() || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
+    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Working-capital rate (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={s.loan.ratePct.trim() || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
     const dayMatch = /^fld-days-(stock|debtors|creditors)$/.exec(box);
     if (dayMatch) {
       const k = dayMatch[1] as 'stock' | 'debtors' | 'creditors';
       return (done) => <InlineText label={`Days of ${k}`} unit="days" inputMode="decimal" value={s.days[k]} placeholder={EMPTY.days[k]} onCommit={(t) => update((x) => ({ ...x, days: { ...x.days, [k]: t } }))} done={done} />;
     }
     if (box === 'fld-sales') return (done) => <InlineText label="Sales in a full first year" unit="₹" inputMode="decimal" value={s.sales} onCommit={(sales) => update((x) => ({ ...x, sales }))} done={done} />;
-    if (box === 'fld-salesGrowth') return (done) => <InlineText label="Sales growth a year (%)" unit="%" inputMode="decimal" value={s.salesGrowth} onCommit={(salesGrowth) => update((x) => ({ ...x, salesGrowth }))} done={done} />;
+    if (box === 'fld-salesGrowth') return (done) => <InlineText box={box} label="Sales growth a year (%)" unit="%" inputMode="decimal" value={s.salesGrowth} onCommit={(salesGrowth) => update((x) => ({ ...x, salesGrowth }))} done={done} />;
     const prodMatch = /^fld-product-(\d+)-(units|price)$/.exec(box);
     if (prodMatch) {
       const idx = Number(prodMatch[1]), pr = s.products[idx], u = pr && soldBy(pr.unit);
@@ -572,7 +572,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-sellFrom') return (done) => <InlineText label="When will you start selling? (YYYY-MM)" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
     if (box === 'fld-utilisation') return (done) => <InlineText label="Use of capacity by year (%)" unit="%" value={s.utilisation} placeholder={EMPTY.utilisation || undefined} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} done={done} />;
     if (box === 'fld-priceGrowth') return (done) => <InlineText label="Price growth a year (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
-    if (box === 'fld-variablePct') return (done) => <InlineText label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
+    if (box === 'fld-variablePct') return (done) => <InlineText box={box} label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
     if (box === 'fld-fixedMonth') return (done) => <InlineText label="Fixed costs a month" unit="₹" inputMode="decimal" value={fixedMonthText(s)} onCommit={(t) => update((x) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }))} done={done} />;
     if (box === 'fld-fixedGrowth') return (done) => <InlineText label="Fixed costs growth a year (%)" unit="%" inputMode="decimal" value={s.fixedGrowth} placeholder={ASSUMED_IN.fixedGrowth || undefined} onCommit={(fixedGrowth) => update((x) => ({ ...x, fixedGrowth }))} done={done} />;
     if (box === 'fld-drawings') return (done) => <InlineText label="Drawings a month" unit="₹" inputMode="decimal" value={s.drawings ?? ''} onCommit={(drawings) => update((x) => ({ ...x, drawings }))} done={done} />;

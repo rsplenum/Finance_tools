@@ -1196,6 +1196,10 @@
         {
           "file": "site/src/report/Mend.tsx",
           "why": "names the moratorium only as a lock's lever id (the terms lock holds the holiday and the instalments); asks and shows no tenure"
+        },
+        {
+          "file": "site/src/sense.ts",
+          "why": "maps a holiday box id to the sense kind that says an absurd holiday as it is typed; asks no holiday itself"
         }
       ]
     },
@@ -3782,6 +3786,12 @@
           "kind": "copy",
           "where": "Schedule, tiered: the largest loan the worked tiers' surpluses repay, halved on whole rupees or paise (UX-19.2)",
           "at": "shortfallOf"
+        },
+        {
+          "file": "engine/architect-rules.ts",
+          "kind": "shared",
+          "where": "estimate: the least built-up area whose carpet is at least half of it, for the area box (EDGE2)",
+          "at": "leastBuiltSqm"
         }
       ],
       "skip": [
