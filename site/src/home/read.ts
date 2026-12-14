@@ -1,7 +1,7 @@
 /**
- * The home's reading (HOME8, after reboot.studio): the words after the first line light from pale to ink in step with the
- * scroll, all of them by the time the column's end reaches the middle of the screen, and go pale again on the way up.
- * A sentence's object pops in once its last word is lit. Without scripts, or under reduced motion, every word stands in
+ * The home's reading (HOME8, HOME8b; after reboot.studio): the words after the first line light from pale to ink in step
+ * with the scroll, all of them by the time the column's end reaches the middle of the screen, and go pale again on the
+ * way up. A part or an object acts once its word is lit (Read.astro, home.css). Without scripts, or under reduced motion, every word stands in
  * ink and every object in place.
  */
 const clamp = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -13,8 +13,8 @@ export function readAlong() {
   const words = [...root.querySelectorAll<HTMLElement>('[data-w]')];
   const lines = [...root.querySelectorAll<HTMLElement>('[data-line]')].map((el) => {
     const ws = [...el.querySelectorAll<HTMLElement>('[data-w]')];
-    // The lead line has no words to light and is on from the start; the closing action comes on with the last word.
-    const last = ws.length ? Number(ws[ws.length - 1].dataset.w) : el.hasAttribute('data-explore') ? words.length - 1 : -1;
+    // The lead line has no words to light and is on from the start.
+    const last = ws.length ? Number(ws[ws.length - 1].dataset.w) : -1;
     return { el, last, on: false };
   });
   const still = matchMedia('(prefers-reduced-motion: reduce)');

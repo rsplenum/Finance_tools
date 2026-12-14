@@ -1,90 +1,32 @@
 ---
 /**
- * The home (`/`), HOME8 (Rahul 14-12-2026: "finish the homepage refinement", after reboot.studio): one column of Rahul's
- * four lines, in Rahul's words (HOME7, UX-54.5). The first stands in ink; the rest light word by word as the page is
- * scrolled and go pale again on the way up (read.ts). Each sentence ends on one small drawn object that pops in once it
- * is read: the report, the loan file with its seven coloured tabs (the tiles' colours), a stopwatch, and the marigold
- * arrow down to the tiles. "Explore the tools" closes the column as reboot.studio's "Book a call"; its floating pill is
- * left out, as here it would only repeat that line on the first screen (390 and 1440 px). Then the seven tiles (HOME6).
+ * The home (`/`), HOME8b (Rahul 14-12-2026, on HOME8: "You've done nothing. Just added one icon at the end of each line"),
+ * after reboot.studio as its principle: Rahul's four lines in one column (UX-54.5), read with the scroll, the loan file's
+ * seven parts each acting out what it is (home/Read.astro); then the seven tiles (HOME6); and the floating pill that opens
+ * the seven tools from anywhere on the reading (home/ToolsPill.astro), as reboot.studio's "See work".
  */
 import Base from '../Base.astro';
 import Tiles from '../home/Tiles.astro';
 import { tiles } from '../home/tiles';
-import { CARDS } from '../tool-cards';
+import Read from '../home/Read.astro';
+import ToolsPill from '../home/ToolsPill.astro';
 import '../home/home.css';
 
 const T = tiles();
 const SIDE = 'px-5 sm:px-8 lg:px-14';
 const WIDE = 'mx-auto max-w-[64rem]';
 
-/** Rahul's lines (UX-54.5), each with the object that closes it. */
-const LINES: { text: string; obj: 'file' | 'clock' }[] = [
-  { text: 'A bank-ready loan file has one or more of these seven parts: Cash flow, ratios, projections, CMA forms, schedules, eligibility and estimates.', obj: 'file' },
-  { text: 'We make these reports in few minutes by asking only a few simple questions.', obj: 'clock' },
-];
-let n = 0;
-const lines = LINES.map((l) => ({ ...l, words: l.text.split(' ').map((w) => ({ w, i: n++ })) }));
-const N = n;
-/** The seven tabs of the loan file, in the tiles' order and colours. */
-const TABS = CARDS.map((c) => `var(--t-${c.look.bg})`);
 ---
 <Base look="new" description="Free tools for borrowers and their accountants: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates, laid out as a lender reads them.">
-  <div data-home="read" data-read data-n={N} class={`${WIDE} ${SIDE} pt-20 sm:pt-28 lg:pt-44`}>
-    <div class="read">
-      <h1 class="read-line read-lead" data-line>We make financial reports that banks require before they sanction <span class="whitespace-nowrap">loan<span class="stk" data-stk aria-hidden="true"><svg viewBox="0 0 48 48" class="stk-svg">
-        <g transform="rotate(-7 24 26)">
-          <rect x="9" y="6" width="30" height="38" rx="3.5" fill="#fff" stroke="oklch(0.86 0.02 268)" stroke-width="0.8" />
-          <rect x="9" y="6" width="30" height="8" rx="3.5" fill="var(--t-ink)" /><rect x="9" y="10" width="30" height="4" fill="var(--t-ink)" />
-          <rect x="13.5" y="18" width="16" height="2" rx="1" fill="oklch(0.8 0.02 268)" />
-          <rect x="13.5" y="22.5" width="21" height="2" rx="1" fill="oklch(0.86 0.02 268)" />
-          <rect class="stk-bar" style="--d:.12s" x="14" y="33" width="4" height="6" rx="0.8" fill="var(--t-ink)" />
-          <rect class="stk-bar" style="--d:.2s" x="20" y="30" width="4" height="9" rx="0.8" fill="var(--t-ink)" />
-          <rect class="stk-bar" style="--d:.28s" x="26" y="28" width="4" height="11" rx="0.8" fill="var(--t-indigo)" />
-          <rect class="stk-bar" style="--d:.36s" x="32" y="26" width="4" height="13" rx="0.8" fill="var(--t-marigold)" />
-        </g></svg></span></span>
-      </h1>
-
-      {lines.map((l) => (
-        <p class="read-line" data-line>
-          {l.words.map(({ w, i }, k) => k < l.words.length - 1
-            ? <><span class="rw" data-w={i}>{w}</span>{' '}</>
-            : <span class="whitespace-nowrap"><span class="rw" data-w={i}>{w}</span><span class="stk" data-stk aria-hidden="true">{l.obj === 'file' ? (
-              <svg viewBox="0 0 48 48" class="stk-svg">
-                <path d="M5 13a3 3 0 0 1 3-3h10l3 3.5h19a3 3 0 0 1 3 3V40a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="oklch(0.62 0.1 70)" />
-                {TABS.map((c, t) => <rect class="stk-tab" style={`--d:${0.08 + t * 0.06}s`} x={8.5 + t * 4.6} y={9 + (t % 2) * 1.6} width="4.6" height="14" rx="1" fill={c} stroke="oklch(0.3 0.04 268 / 0.25)" stroke-width="0.5" />)}
-                <path d="M4 20.5a2.5 2.5 0 0 1 2.5-2.5h35a2.5 2.5 0 0 1 2.5 2.7l-1.6 19.6a3 3 0 0 1-3 2.7H8.6a3 3 0 0 1-3-2.7z" fill="url(#stk-manila)" />
-                <rect x="17" y="28" width="14" height="5" rx="1.2" fill="oklch(1 0 0 / 0.55)" />
-                <defs><linearGradient id="stk-manila" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.9 0.09 82)" /><stop offset="1" stop-color="oklch(0.8 0.11 74)" /></linearGradient></defs>
-              </svg>) : (
-              <svg viewBox="0 0 48 48" class="stk-svg">
-                <rect x="20.5" y="2.5" width="7" height="5" rx="1.5" fill="var(--t-ink)" />
-                <rect x="22.5" y="6" width="3" height="4" fill="var(--t-ink)" />
-                <path d="M36 9.5l3.5 3.5" stroke="var(--t-ink)" stroke-width="3" stroke-linecap="round" />
-                <circle cx="24" cy="27" r="18" fill="url(#stk-gold)" />
-                <circle cx="24" cy="27" r="14" fill="#fff" />
-                <path class="stk-sweep" pathLength="1" d="M24 17a10 10 0 0 1 9.5 6.9" fill="none" stroke="var(--t-green)" stroke-width="5" />
-                <path class="stk-hand" d="M24 27V16.5" stroke="var(--t-ink)" stroke-width="2.2" stroke-linecap="round" />
-                <circle cx="24" cy="27" r="2.2" fill="var(--t-ink)" />
-                <defs><linearGradient id="stk-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.88 0.13 85)" /><stop offset="1" stop-color="oklch(0.74 0.15 66)" /></linearGradient></defs>
-              </svg>)}</span></span>)}
-        </p>
-      ))}
-
-      {/* The closing action, underlined as reboot.studio's "Book a call"; the arrow rides with the last word (UXR1 D16). */}
-      <p class="read-line" data-line data-explore>
-        <a href="#tools" class="read-cta">Explore the <span class="whitespace-nowrap">tools<span class="stk stk-cta" data-stk aria-hidden="true"><svg viewBox="0 0 48 48" class="stk-svg">
-          <circle cx="24" cy="24" r="19" fill="url(#stk-mari)" />
-          <path class="stk-arrow" d="M24 14v19M16 25.5l8 8 8-8" fill="none" stroke="var(--t-ink)" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-          <defs><linearGradient id="stk-mari" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.88 0.13 85)" /><stop offset="1" stop-color="oklch(0.76 0.16 70)" /></linearGradient></defs>
-        </svg></span></span></a>
-      </p>
-    </div>
+  <div data-home="read" class={`${WIDE} ${SIDE} pt-20 sm:pt-28 lg:pt-44`}>
+    <Read tiles={T} />
   </div>
 
   {/* The seven tools as tiles, each its own sample's figure and picture; a tap opens the tool (HOME6). */}
-  <section id="tools" aria-label="The seven tools" class={`${WIDE} ${SIDE} scroll-mt-24 pt-16 pb-24 sm:pt-24 lg:pt-36`}>
+  <section aria-label="The seven tools" class={`${WIDE} ${SIDE} scroll-mt-24 pt-16 pb-24 sm:pt-24 lg:pt-36`}>
     <Tiles tiles={T} />
   </section>
 
+  <ToolsPill />
 </Base>
-<script>import { readAlong } from '../home/read'; import { tilePlay } from '../home/tile-play'; readAlong(); tilePlay();</script>
+<script>import { readAlong } from '../home/read'; import { tilePlay } from '../home/tile-play'; import { pill } from '../home/pill'; readAlong(); tilePlay(); pill();</script>

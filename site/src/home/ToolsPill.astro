@@ -1,0 +1,25 @@
+---
+/**
+ * The home's floating pill (HOME8b, after reboot.studio's "See work", as its principle): one dark pill at the foot of the
+ * screen, "The seven tools", that opens the seven tools as glazed app icons with each tool's question, from anywhere on
+ * the reading. It steps aside while the tiles are on screen, where it would only repeat them (pill.ts). A disclosure:
+ * the button says open or shut, Escape and a tap outside close it, and focus returns to the pill.
+ */
+import { CARDS } from '../tool-cards';
+import { iconSvg } from './tile-icons';
+---
+<div class="pill-dock" data-pill-dock>
+  <div id="pill-pop" class="pill-pop" data-pill-pop hidden>
+    <ul class="grid gap-1">
+      {CARDS.map((c) => (
+        <li><a href={c.href} class="pill-row" style={`--c:var(--t-${c.tile})`}>
+          <span class="pill-ico" set:html={iconSvg(c.id, 'size-[22px]')} />
+          <span class="min-w-0"><span class="block text-[15px] leading-tight font-semibold">{c.name}</span><span class="block text-[13px] leading-snug text-[var(--muted,oklch(0.5_0.03_270))]">{c.q}</span></span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+  <button type="button" class="pill-btn" data-pill aria-expanded="false" aria-controls="pill-pop">
+    The seven tools<span class="pill-plus" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9" /></svg></span>
+  </button>
+</div>

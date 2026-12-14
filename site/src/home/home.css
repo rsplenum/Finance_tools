@@ -1,7 +1,9 @@
 /*
- * The home's reading (HOME8, after reboot.studio; read.ts): one column of large sentences, pale until read and ink once
- * read, each closing on one small drawn object that pops in. Pale is the lightest that still
- * reads at 3:1 on the page (large text, WCAG 2.2 AA), so axe passes it at any point of the scroll.
+ * The home's reading (HOME8b, after reboot.studio, as its principle; Read.astro, read.ts): one column of large sentences,
+ * pale until read and ink once read. The loan file's seven parts each act out what they are as the reading reaches
+ * them, in their own tool's colour; the file at the end takes a tab for each. Pale is the lightest that still reads at 3:1
+ * (large text, WCAG 2.2 AA). Every hidden state lives under [data-reading] (scripts on), so without scripts the words and
+ * their marks stand whole; under reduced motion everything lands at once.
  */
 @layer components {
 html:has([data-home]) { --page-w: 64rem; }
@@ -9,90 +11,188 @@ html:has([data-home]) { --page-w: 64rem; }
 .read {
   --read-pale: oklch(0.65 0.02 270);
   --spring: linear(0, 0.074, 0.244, 0.45, 0.649, 0.817, 0.944, 1.028, 1.075, 1.094, 1.092, 1.078, 1.06, 1.04, 1.023, 1.009, 1, 0.994, 0.992, 0.991, 0.992, 0.994, 0.996, 0.997, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   max-width: 52rem;
   color: var(--ink);
   font-family: var(--font-heading);
   font-weight: 500;
   font-size: 1.75rem;
-  line-height: 1.45;
+  line-height: 1.5;
   letter-spacing: -0.015em;
 }
 @supports not (transition-timing-function: linear(0, 1)) { .read { --spring: cubic-bezier(0.34, 1.5, 0.64, 1); } }
 .dark .read { --read-pale: oklch(0.53 0.03 265); }
-@media (min-width: 40rem) { .read { font-size: 2.125rem; line-height: 1.5; } }
-@media (min-width: 64rem) { .read { font-size: 2.5rem; line-height: 1.6; } }
+@media (min-width: 40rem) { .read { font-size: 2.125rem; line-height: 1.55; } }
+@media (min-width: 64rem) { .read { font-size: 2.5rem; line-height: 1.65; } }
 
-/* One empty line between sentences, as on a page of prose. */
 .read-line + .read-line { margin-top: 1.5em; }
-/* One weight for every line, as reboot.studio: the first line stands out by being read, not by being bold (the new
-   look's headings are unlayered, hence the weight is pressed). */
 .read-lead { font: inherit; font-weight: 500 !important; }
+.nw { white-space: nowrap; }
 
-.rw { transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1); }
+.rw { transition: color 0.35s var(--ease); }
 [data-reading] .rw:not([data-lit]) { color: var(--read-pale); }
 
-/* ---- The objects: room kept in the line from the start, so nothing reflows when one lands ---- */
-.stk {
-  display: inline-block;
-  width: 1.5em;
-  height: 1.5em;
-  margin: -0.2em 0 -0.2em 0.18em;
-  vertical-align: -0.38em;
+/* ---- The seven parts: each its tool's colour (--c), and an ink for its words that reads on the page (--cx) ---- */
+.part { position: relative; isolation: isolate; white-space: nowrap; }
+.p-cash { --c: var(--t-green); --cx: var(--t-green); }
+.p-ratio { --c: var(--t-ink); --cx: var(--ink); }
+.p-proj { --c: var(--t-link); --cx: var(--t-link); }
+.p-form { --c: var(--t-red); --cx: var(--ink); }
+.p-sched { --c: var(--t-amber); --cx: var(--ink); }
+.p-elig { --c: var(--t-indigo); --cx: var(--t-indigo); }
+.p-est { --c: var(--t-red); --cx: oklch(0.5 0.19 27); }
+.dark .p-cash { --c: oklch(0.72 0.12 162); --cx: oklch(0.82 0.1 162); }
+.dark .p-proj { --c: oklch(0.72 0.13 268); }
+.dark .p-elig { --c: oklch(0.7 0.14 268); --cx: oklch(0.8 0.09 268); }
+.dark .p-est { --c: oklch(0.68 0.17 27); --cx: oklch(0.76 0.13 27); }
+.dark .p-form { --c: oklch(0.68 0.17 27); }
+.part[data-lit] { color: var(--cx); }
+
+/* The two underlines draw in screen units (non-scaling strokes ignore pathLength in Chromium), 6em being longer than either word (each about 5em). */
+/* Cash flow: a current runs through the words, left to right, and leaves them in the report's green. */
+.p-flow {
+  background: linear-gradient(90deg, var(--cx) 0 30%, oklch(0.86 0.14 172) 36%, var(--cx) 41%, currentColor 47% 100%);
+  background-size: 330% 100%;
+  background-position: 0 0;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: background-position 1.6s cubic-bezier(0.45, 0, 0.2, 1);
 }
+[data-reading] .p-cash:not([data-lit]) .p-flow { background-position: 100% 0; transition-duration: 0.3s; }
+.p-wave { position: absolute; left: 0; bottom: -0.16em; width: 100%; height: 0.2em; overflow: visible; }
+.p-wave path { fill: none; stroke: var(--c); stroke-width: 2.2; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 6em; stroke-dashoffset: 0; opacity: 0.7; transition: stroke-dashoffset 1.5s cubic-bezier(0.45, 0, 0.2, 1) 0.1s; }
+[data-reading] .p-cash:not([data-lit]) .p-wave path { stroke-dashoffset: 6em; transition-duration: 0.3s; transition-delay: 0s; }
+
+/* Ratios: a dial rings round to the DSCR sample's lowest year, its figure last. */
+.p-gauge {
+  display: inline-flex; align-items: center; gap: 0.2em;
+  margin-left: 0.28em; padding: 0.14em 0.6em 0.14em 0.16em;
+  vertical-align: 0.42em;
+  font-size: 0.4em; line-height: 1; letter-spacing: 0;
+  color: #fff; border-radius: 99px;
+  background: linear-gradient(180deg, oklch(0.42 0.08 270), oklch(0.22 0.06 270));
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.35), inset 0 0 0 1px oklch(1 0 0 / 0.08), 0 0.5em 1em -0.5em oklch(0.2 0.06 270 / 0.7);
+  transform-origin: 0 50%;
+  transition: scale 0.7s var(--spring), opacity 0.2s ease-out;
+}
+.p-gauge svg { width: 1.9em; height: 1.9em; rotate: -90deg; }
+.g-track { fill: none; stroke: oklch(1 0 0 / 0.16); stroke-width: 5; }
+.g-arc { fill: none; stroke: var(--t-marigold); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--g) 2; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) 0.25s; }
+.p-gauge b { font-weight: 600; font-size: 1.2em; transition: opacity 0.3s ease 1s; }
+[data-reading] .p-ratio:not([data-lit]) .p-gauge { scale: 0.8; opacity: 0.2; transition-duration: 0.2s; }
+[data-reading] .p-ratio:not([data-lit]) .g-arc { stroke-dashoffset: var(--g); transition: none; }
+[data-reading] .p-ratio:not([data-lit]) .p-gauge b { opacity: 0; transition: none; }
+
+/* Projections: the letters climb, one step a letter, over a rising line. */
+.p-climb { position: relative; display: inline-block; }
+.p-climb > span { display: inline-block; translate: 0 calc(var(--j) * -0.032em); transition: translate 0.6s var(--spring) calc(var(--j) * 40ms); }
+[data-reading] .p-proj:not([data-lit]) .p-climb > span { translate: 0 0; transition-duration: 0.25s; transition-delay: 0s; }
+.p-trend { position: absolute; left: 0; bottom: -0.08em; width: 100%; height: 0.42em; overflow: visible; }
+.p-trend path { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 6em; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s var(--ease) 0.1s; }
+[data-reading] .p-proj:not([data-lit]) .p-trend path { stroke-dashoffset: 6em; transition-duration: 0.2s; transition-delay: 0s; }
+
+/* CMA forms: each letter drops into its box, as on a bank's printed form. */
+.p-cells { display: inline-flex; gap: 0.05em; }
+.p-cell {
+  display: inline-block; min-width: 0.74em; padding: 0 0.03em; text-align: center; line-height: 1.12;
+  border-radius: 0.07em;
+  box-shadow: inset 0 0 0 0.04em color-mix(in oklch, var(--c) 75%, transparent);
+  background: color-mix(in oklch, var(--c) 8%, transparent);
+}
+.p-gap { display: inline-block; width: 0.22em; }
+@keyframes cell-drop { from { translate: 0 -0.45em; opacity: 0; } }
+@keyframes cell-box { from { box-shadow: inset 0 0 0 0.04em color-mix(in oklch, var(--read-pale) 45%, transparent); background-color: transparent; } }
+[data-reading] .p-form[data-lit] .p-cell { animation: cell-box 0.4s ease-out calc(var(--j) * 50ms) both, cell-drop 0.55s var(--spring) calc(80ms + var(--j) * 50ms) both; }
+[data-reading] .p-form:not([data-lit]) .p-cell { box-shadow: inset 0 0 0 0.04em color-mix(in oklch, var(--read-pale) 45%, transparent); background-color: transparent; }
+
+/* Schedules: the loan's years laid under the word, interest on top of principal, as the schedule sample repays. */
+.p-years { position: absolute; left: 0; right: 0.3em; top: calc(100% - 0.06em); height: 0.26em; display: flex; align-items: flex-end; gap: 0.05em; }
+.p-years > span { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; transform-origin: 50% 100%; transition: scale 0.55s var(--spring) calc(var(--j) * 55ms); }
+.p-years i { display: block; }
+.p-years i:first-child { height: calc(var(--i) * 100%); background: var(--t-marigold); border-radius: 0.04em 0.04em 0 0; }
+.p-years i:last-child { height: calc(var(--p) * 100%); background: var(--t-ink); }
+.dark .p-years i:last-child { background: oklch(0.82 0.04 268); }
+[data-reading] .p-sched:not([data-lit]) .p-years > span { scale: 1 0; transition-duration: 0.2s; transition-delay: 0s; }
+
+/* Eligibility: a tick writes itself. */
+.p-tick { display: inline-block; width: 0.62em; height: 0.62em; margin-left: 0.08em; vertical-align: -0.02em; overflow: visible; }
+.p-tick path { fill: none; stroke: var(--t-green); stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.55s cubic-bezier(0.65, 0, 0.35, 1) 0.15s; }
+.p-tick .tk-ghost { stroke: color-mix(in oklch, var(--read-pale) 40%, transparent); stroke-dasharray: none; transition: none; }
+.dark .p-tick path:not(.tk-ghost) { stroke: var(--t-mint); }
+[data-reading] .p-elig:not([data-lit]) .p-tick path:not(.tk-ghost) { stroke-dashoffset: 1; transition-duration: 0.15s; transition-delay: 0s; }
+
+/* Estimates: the word is measured, end to end, on a squared sheet. */
+.p-plan { position: relative; }
+.p-plan::before {
+  content: ''; position: absolute; inset: 0.1em -0.12em -0.04em; z-index: -1; border-radius: 0.06em;
+  background-image: linear-gradient(color-mix(in oklch, var(--c) 16%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in oklch, var(--c) 16%, transparent) 1px, transparent 1px);
+  background-size: 0.2em 0.2em;
+  transition: opacity 0.6s ease 0.2s;
+}
+.p-dim { position: absolute; left: 0; right: 0.3em; top: -0.06em; height: 0.2em; }
+.p-dim i { position: absolute; }
+.p-dim i:first-child { left: 0; right: 0; top: calc(50% - 0.02em); height: 0.04em; background: var(--c); transition: scale 0.7s var(--ease) 0.15s; }
+.p-dim i:last-child { inset: 0; border-inline: 0.045em solid var(--c); transition: opacity 0.3s ease; }
+[data-reading] .p-est:not([data-lit]) .p-plan::before { opacity: 0; transition-delay: 0s; }
+[data-reading] .p-est:not([data-lit]) .p-dim i:first-child { scale: 0 1; transition-duration: 0.2s; transition-delay: 0s; }
+[data-reading] .p-est:not([data-lit]) .p-dim i:last-child { opacity: 0; }
+
+/* ---- The objects: room kept in the line from the start, so nothing reflows when one lands ---- */
+.stk { display: inline-block; width: 1.5em; height: 1.5em; margin: -0.2em 0 -0.2em 0.18em; vertical-align: -0.38em; white-space: normal; }
 .stk-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  transform-origin: 50% 80%;
-  filter: drop-shadow(0 0.04em 0.05em oklch(0.2 0.04 268 / 0.2)) drop-shadow(0 0.14em 0.2em oklch(0.2 0.04 268 / 0.16));
+  display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 80%;
+  filter: drop-shadow(0 0.03em 0.04em oklch(0.2 0.04 268 / 0.22)) drop-shadow(0 0.16em 0.22em oklch(0.2 0.04 268 / 0.2));
   transition: transform 0.75s var(--spring), opacity 0.15s ease-out;
 }
-.dark .stk-svg { filter: drop-shadow(0 0.04em 0.05em oklch(0 0 0 / 0.45)) drop-shadow(0 0.14em 0.2em oklch(0 0 0 / 0.4)); }
-.stk-svg :is(.stk-bar, .stk-tab, .stk-sweep, .stk-hand, .stk-arrow) { transform-box: fill-box; }
-.stk-bar { transform-origin: 50% 100%; }
-.stk-hand { transform-origin: 50% 100%; }
-
-[data-reading] [data-line]:not([data-read-on]) .stk-svg { transform: translateY(0.12em) scale(0.2) rotate(-14deg); opacity: 0; transition: transform 0.2s ease-in, opacity 0.2s ease-in 0.05s; }
-[data-reading] [data-line]:not([data-read-on]) .stk-bar { scale: 1 0; }
-[data-reading] [data-line]:not([data-read-on]) .stk-tab { translate: 0 6px; }
-[data-reading] [data-line]:not([data-read-on]) .stk-sweep { stroke-dashoffset: 1; }
-[data-reading] [data-line]:not([data-read-on]) .stk-hand { rotate: -90deg; }
-.stk-bar { transition: scale 0.6s var(--spring) var(--d, 0s); }
-.stk-tab { transition: translate 0.55s var(--spring) var(--d, 0s); }
-.stk-sweep { stroke-dasharray: 1 2; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) 0.2s; }
-.stk-hand { transition: rotate 0.9s cubic-bezier(0.2, 0.9, 0.25, 1) 0.2s; rotate: 0deg; transform-origin: 50% 100%; }
-
-/* The first line is read on arrival: its report lands a moment after the page. */
+.dark .stk-svg { filter: drop-shadow(0 0.03em 0.04em oklch(0 0 0 / 0.5)) drop-shadow(0 0.16em 0.22em oklch(0 0 0 / 0.45)); }
+.stk-svg :is(.stk-bar, .stk-tab, .b-1, .b-2) { transform-box: fill-box; }
+.stk-svg .stk-bar { transform-origin: 50% 100%; }
 @keyframes stk-pop { from { transform: translateY(0.12em) scale(0.2) rotate(-14deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes stk-rise { from { scale: 1 0; } }
-[data-reading] .read-lead .stk-svg { animation: stk-pop 0.8s var(--spring) 0.35s both; }
-[data-reading] .read-lead .stk-bar { animation: stk-rise 0.6s var(--spring) calc(0.6s + var(--d, 0s)) both; }
+@media (hover: hover) { .stk:hover .stk-svg { transform: translateY(-0.08em) scale(1.08) rotate(-3deg); } }
 
-@media (hover: hover) {
-  [data-read-on] .stk:hover .stk-svg { transform: translateY(-0.08em) scale(1.08) rotate(-3deg); }
-}
+/* An object waits faint, small and turned (never a hole in the sentence) until the word it closes is read. */
+[data-reading] .read-line:not(.read-lead) .nw:not(:has(> .rw[data-lit])) > .stk .stk-svg { transform: scale(0.72) rotate(-8deg); opacity: 0.22; transition: transform 0.2s ease-in, opacity 0.2s ease-in; }
+
+/* The lead's report lands a moment after the page, its pages fanning out behind, its years rising. */
+.stk-report .rp { transform-box: view-box; transform-origin: 12px 41px; }
+.stk-report .rp-1 { rotate: 8deg; }
+.stk-report .rp-2 { rotate: 16deg; }
+@keyframes fan { from { rotate: 0deg; } }
+[data-reading] .read-lead .stk-svg { animation: stk-pop 0.8s var(--spring) 0.35s both; }
+[data-reading] .read-lead :is(.rp-1, .rp-2) { animation: fan 0.7s var(--spring) 0.75s both; }
+[data-reading] .read-lead .stk-bar { animation: stk-rise 0.6s var(--spring) calc(0.4s + var(--d, 0s)) both; }
+
+/* The file arrives with the first part and takes each part's tab as that part is read. */
+.stk-file .stk-tab { transition: translate 0.55s var(--spring); }
+[data-reading] .read-line:not(:has(.p-cash[data-lit])) .stk-file .stk-svg { transform: scale(0.72) rotate(-8deg); opacity: 0.22; transition: transform 0.2s ease-in, opacity 0.2s ease-in; }
+[data-reading] .read-line:not(:has(.p-cash[data-lit])) .t-report,
+[data-reading] .read-line:not(:has(.p-ratio[data-lit])) .t-dscr,
+[data-reading] .read-line:not(:has(.p-proj[data-lit])) .t-projections,
+[data-reading] .read-line:not(:has(.p-form[data-lit])) .t-cma,
+[data-reading] .read-line:not(:has(.p-sched[data-lit])) .t-schedule,
+[data-reading] .read-line:not(:has(.p-elig[data-lit])) .t-eligibility,
+[data-reading] .read-line:not(:has(.p-est[data-lit])) .t-estimate { translate: 0 9px; }
+
+/* The stopwatch runs a turn and a quarter. */
+.stk-watch .w-hand { transform-box: view-box; transform-origin: 24px 27.5px; rotate: 450deg; transition: rotate 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s; }
+.stk-watch .w-sweep { stroke-dasharray: 1 1; stroke-dashoffset: 0.75; transition: stroke-dashoffset 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s; }
+[data-reading] .nw:not(:has(> .rw[data-lit])) .w-hand { rotate: 0deg; transition: none; }
+[data-reading] .nw:not(:has(> .rw[data-lit])) .w-sweep { stroke-dashoffset: 1; transition: none; }
+
+/* The questions: one bubble, then its answer. */
+.stk-ask .b-1 { transform-origin: 20% 100%; transition: scale 0.6s var(--spring) 0.05s; }
+.stk-ask .b-2 { transform-origin: 80% 100%; transition: scale 0.6s var(--spring) 0.4s; }
+[data-reading] .nw:not(:has(> .rw[data-lit])) :is(.b-1, .b-2) { scale: 0; transition: none; }
 
 /* ---- The closing action, underlined as reboot.studio's "Book a call" ---- */
-.read-cta {
-  display: inline-block;
-  min-height: 2.75rem;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
-  transition: color 0.3s cubic-bezier(0.22, 1, 0.36, 1), text-decoration-color 0.2s ease-out;
-}
-[data-reading] [data-explore]:not([data-read-on]) .read-cta { color: var(--read-pale); }
+.read-cta { display: inline-block; min-height: 2.75rem; color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.2em; }
 .stk-cta .stk-svg { transform-origin: 50% 50%; }
-@media (hover: hover) {
-  .read-cta:hover .stk-arrow { translate: 0 2px; }
-}
 .stk-arrow { transition: translate 0.35s var(--spring); }
-
+@media (hover: hover) { .read-cta:hover .stk-arrow { translate: 0 2px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .rw, .read-cta, .stk-svg, .stk-svg * { transition: none !important; animation: none !important; }
+  .read *, .read *::before { transition: none !important; animation: none !important; }
 }
 }
 
@@ -141,3 +241,38 @@ html:has([data-home]) { --page-w: 64rem; }
 @keyframes tf-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes tf-deal { from { opacity: 0; transform: translate(-40px, 30px) rotate(-14deg); } }
 @keyframes tf-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: scale(1); opacity: 1; } }
+
+@layer components {
+  /* ---- The floating pill (HOME8b, ToolsPill.astro, pill.ts): the seven tools from anywhere on the reading ---- */
+  .pill-dock { position: fixed; z-index: 40; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: none; flex-direction: column; align-items: center; gap: 0.625rem; width: max-content; max-width: calc(100vw - 2rem); }
+  .pill-dock[data-on] { display: flex; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0s; }
+  .pill-dock[data-away] { translate: -50% 140%; opacity: 0; visibility: hidden; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0.45s; }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+    border-radius: 99px; color: #fff; font-size: 15px; font-weight: 600; letter-spacing: -0.005em;
+    background: linear-gradient(180deg, oklch(0.34 0.05 270), oklch(0.2 0.04 270));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.18), 0 10px 24px -10px oklch(0.15 0.05 270 / 0.6), 0 2px 6px oklch(0.15 0.05 270 / 0.2);
+  }
+  .dark .pill-btn { background: linear-gradient(180deg, oklch(0.42 0.05 270), oklch(0.3 0.05 270)); box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.22), inset 0 0 0 1px oklch(1 0 0 / 0.08), 0 10px 24px -10px oklch(0 0 0 / 0.7); }
+  .pill-plus { display: grid; place-items: center; width: 1.875rem; height: 1.875rem; border-radius: 99px; background: oklch(1 0 0 / 0.14); transition: rotate 0.4s cubic-bezier(0.34, 1.5, 0.64, 1); }
+  .pill-plus svg { width: 1rem; height: 1rem; }
+  [data-open] .pill-plus { rotate: 45deg; }
+  .pill-pop {
+    width: min(26rem, calc(100vw - 2rem)); max-height: calc(100dvh - 7rem); overflow: auto; padding: 0.5rem;
+    border-radius: 1.25rem; background: var(--canvas, #fff); color: var(--ink);
+    box-shadow: 0 0 0 1px oklch(0.5 0.03 270 / 0.12), 0 24px 48px -20px oklch(0.15 0.05 270 / 0.45);
+    transform-origin: 50% 100%; scale: 0.92; translate: 0 0.75rem; opacity: 0;
+    transition: scale 0.35s cubic-bezier(0.34, 1.4, 0.64, 1), translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .dark .pill-pop { box-shadow: 0 0 0 1px oklch(1 0 0 / 0.1), 0 24px 48px -20px oklch(0 0 0 / 0.7); }
+  [data-open] .pill-pop { scale: 1; translate: 0 0; opacity: 1; }
+  .pill-row { display: flex; align-items: center; gap: 0.875rem; padding: 0.5rem 0.625rem; border-radius: 0.875rem; color: inherit; text-decoration: none; }
+  .pill-row:hover { background: oklch(0.5 0.03 270 / 0.07); }
+  /* A glazed app icon in the tool's colour: light from the top left, a bright rim, a soft glow under it. */
+  .pill-ico {
+    display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.8rem; color: #fff;
+    background: radial-gradient(120% 100% at 28% 12%, color-mix(in oklch, var(--c) 62%, white), var(--c) 55%, color-mix(in oklch, var(--c) 78%, black));
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 0.5), inset 0 -2px 4px oklch(0 0 0 / 0.18), 0 6px 14px -6px color-mix(in oklch, var(--c) 80%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) { .pill-dock, .pill-pop, .pill-plus { transition: none !important; } }
+}
