@@ -28,8 +28,9 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Status | Reaches |
 |---|---|---|---|
-| UX-52.1 | The space under the walk explains what each step asks | **Done 14-12-2026 (HUB1)**: one shared block, `site/src/guide/Asks.astro` over `site/src/guide/asks.ts`, under the DSCR, the project report and the repayment schedule; `tests/asks.test.ts` fails a step with no words | show-dont-tell, walk-and-space. The other tools have no block under their walk yet: row ASKS2 |
-| UX-52.2 | The card grid of guide links clutters the page; feed Google another way | **Done 14-12-2026 (HUB1)**: the grids are gone; each guide is linked inside the sentence it belongs to (the hub still links all, so `npm run thin` test 4 holds), and Google also reads `sitemap.xml` (every page, named in `robots.txt`), the footer's site map and the guides' links to each other | show-dont-tell |
+| UX-52.1 | The space under the walk should explain "the things being asked" | **Open, misread once**: PR #578 (not merged) listed what each step asks; Rahul: "No no no, you misunderstood". Row HUB1 asks him first | brief-first, show-dont-tell |
+| UX-52.2 | The guide links clutter the page; reach Google another way | Open with HUB1 | show-dont-tell |
+| UX-52.3 | "Stop using AI slop language. Use human language", on the page and in chat | Open with HUB1 | no-slop |
 
 **UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
 
