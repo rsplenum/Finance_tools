@@ -46,7 +46,7 @@ export const MEND_E = {
     none: 'No income is counted in these months.',
     why: { running: 'Your running EMIs take that room: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },
   },
-  property: 'The loan is above what the property’s value allows, so a longer tenure or another way to repay will not raise it.',
+  property: 'The loan is above what the property’s value allows, so a longer tenure or another repayment plan will not raise it.',
   locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' } satisfies Record<EligLockId, string>,
   plans: (n: number) => (n === 1 ? 'This one works.' : `Any of these ${n === 2 ? 'two' : 'three'} works, the least change first.`),
   none: 'With both held, no plan here makes it work. Change your case instead:',
