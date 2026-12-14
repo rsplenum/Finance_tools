@@ -13,6 +13,7 @@ import { keepYears, LINK_BUTTON, yearsIn } from '../../fields';
 import { DscrBars, barsSaid } from '../Mend';
 import type { Bar } from '../../../../engine/mend';
 import { land } from '../../land';
+import { levelShare } from '../level-scale';
 import { Fig as Figure, chars } from './Headline';
 
 type State = 'carries' | 'short' | 'cannot' | 'wait';
@@ -324,20 +325,59 @@ export function Weigh(p: { row: YearRow; top: number; level?: number; title: str
   </figure>;
 }
 
-/** Every year as a cell: its ratio and its year, the lowest outlined, part and past years quieter; a tap weighs that year above. */
-export function YearStrip(p: { rows: YearRow[]; low?: string; at: string; label: string; onPick: (key: string) => void }) {
-  const n = p.rows.length;
-  return <ol data-testid="years-chart" aria-label={p.label} class="ans-strip" style={{ '--n': n }}>
-    {p.rows.map((r, i) => <li key={r.key} data-testid={`yearbar-${r.key}`} aria-label={r.spoken} title={r.spoken}
-      data-low={r.label === p.low && !r.key.startsWith('past-') || undefined} data-bad={r.below || undefined} data-part={r.part || undefined} data-past={r.key.startsWith('past-') || undefined}>
-      {r.group && r.group !== p.rows[i - 1]?.group && <span aria-hidden="true" data-testid="yeargroup" class="ans-group"
-        data-one={spanOf(p.rows, i) === 1 || undefined} style={{ '--span': spanOf(p.rows, i) }}>{r.group.split(':')[0]}</span>}
-      <button type="button" aria-pressed={r.key === p.at} onClick={() => p.onPick(r.key)}>
-        <span class="figure ans-n">{r.below && <span class="sr-only">below </span>}{r.ratio ?? '–'}</span>
-        <span class="ans-fy">{brief(r.label)}</span><span class="sr-only">, {r.spoken}</span>
-      </button>
-    </li>)}
-  </ol>;
+/**
+ * Every year as a thin bar (YRS1, Rahul 14-12-2026): its height the engine's ratio on the shared scale (levelShare: the
+ * benchmark a dashed line at a fixed height, a shortfall straight from 0, room above it eased so 1.47 and 23 both read),
+ * a bar below the line in red, pro forma years lighter, the year under each bar. Figures only where they answer
+ * something: the lowest year's and the year tapped, which is weighed above. No boxes, no group labels: a pro forma year
+ * says what it is to a screen reader and in its title. One stop on the keyboard; the arrows, Home and End move the year.
+ * Nothing worked out here but each bar's place on the scale.
+ */
+export function YearBars(p: { rows: YearRow[]; low?: string; at: string; level?: number; levelText?: string; label: string; onPick: (key: string) => void }) {
+  const box = useRef<HTMLOListElement>(null);
+  const lv = p.level !== undefined && Number.isFinite(p.level) && p.level > 0 ? p.level : undefined;
+  const n = (r: YearRow) => (r.ratio ? Number(r.ratio.replace(/[^\d.-]/g, '')) : NaN);
+  const ns = p.rows.map(n).filter(Number.isFinite);
+  const top = Math.max(1e-9, ...ns);
+  const sc = lv !== undefined ? levelShare(lv, ns) : undefined;
+  const share = (x: number) => (sc ? sc.share(x) : Math.max(0, x) / top);
+  const go = (i: number) => {
+    const r = p.rows[Math.max(0, Math.min(p.rows.length - 1, i))];
+    p.onPick(r.key);
+    requestAnimationFrame(() => box.current?.querySelector<HTMLButtonElement>(`[data-key="${r.key}"]`)?.focus());
+  };
+  const onKey = (e: KeyboardEvent, i: number) => {
+    const to = ({ ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: p.rows.length - 1 } as Record<string, number>)[e.key];
+    if (to !== undefined) { e.preventDefault(); go(to); }
+  };
+  // Where the years run past the column (many years on a phone), the edge with more fades, and the year in hand is kept in view.
+  const more = () => { const ol = box.current; if (!ol) return; const l = ol.scrollLeft > 2, r = ol.scrollLeft + ol.clientWidth < ol.scrollWidth - 2;
+    ol.dataset.more = l && r ? 'both' : l ? 'left' : r ? 'right' : ''; };
+  useEffect(() => {
+    const ol = box.current, b = ol?.querySelector<HTMLElement>(`[data-key="${p.at}"]`);
+    if (ol && b && ol.scrollWidth > ol.clientWidth) ol.scrollLeft = b.offsetLeft - (ol.clientWidth - b.offsetWidth) / 2;
+    more();
+  }, [p.at, p.rows.length]);
+  return <div class="ans-ybars" data-level={sc ? '' : undefined} style={sc ? { '--lv': sc.line.toFixed(4) } : undefined}>
+    {sc && <span aria-hidden="true" class="ans-ybars-lv figure">{p.levelText?.trim() || String(lv)}</span>}
+    <ol ref={box} data-testid="years-chart" aria-label={p.label} onScroll={more} style={{ '--n': p.rows.length }}>
+      {p.rows.map((r, i) => {
+        const x = n(r), on = r.key === p.at, low = r.label === p.low && !r.key.startsWith('past-');
+        return <li key={r.key} data-testid={`yearbar-${r.key}`} data-low={low || undefined} data-bad={r.below || undefined}
+          data-part={r.part || undefined} data-past={r.key.startsWith('past-') || undefined}>
+          <button type="button" data-key={r.key} aria-pressed={on} tabIndex={on ? 0 : -1} title={r.spoken}
+            onClick={() => p.onPick(r.key)} onKeyDown={(e) => onKey(e, i)}>
+            <span class="sr-only">{r.spoken}</span>
+            <span aria-hidden="true" class="ans-ybars-n figure">{(on || low) && r.ratio ? r.ratio : ''}</span>
+            <span aria-hidden="true" class="ans-ybars-track">
+              {Number.isFinite(x) && <i style={{ height: `${(Math.min(1, share(x)) * 100).toFixed(2)}%` }} data-cut={sc?.broken(x) || undefined} />}
+            </span>
+            <span aria-hidden="true" class="ans-ybars-fy">{brief(r.label)}</span>
+          </button>
+        </li>;
+      })}
+    </ol>
+  </div>;
 }
 
 /** How far it holds, as one figure set large and the line that says what it is (Demo B's tile). */
