@@ -7,6 +7,7 @@
  * figures are worked out and the rules' sources; and the declaration, signed. Built from the page's state and preview
  * only: the tables are the page's (model.ts), every figure the engine's or as typed, none computed here.
  */
+import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
 import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
@@ -498,7 +499,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
 }
 
 /** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
-export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
+function pageDocWhole(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const f = factsOf(s), needs = allNeeds(s, p), name = ok(f.name);
@@ -641,7 +642,7 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
  * tree does not print yet kept whole after Annex A: the repayment month by month, collateral and net worth, how the
  * figures are worked out and the rules' sources. Provisional, with what is missing, while the page or the tree lacks a fact.
  */
-export function reportDoc(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
+function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview = false): Doc | undefined {
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
   const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
@@ -691,3 +692,9 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const reportDoc = briefed(reportDocWhole);
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const pageDoc = briefed(pageDocWhole);

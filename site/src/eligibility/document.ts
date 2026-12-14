@@ -4,6 +4,7 @@
  * tier's months, EMI and whose income pays it (one head row), the loan's ways side by side, what we asked, each income and
  * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
  */
+import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { inShort } from '../doc/doc';
@@ -82,7 +83,7 @@ function asked(i: EligInput, today: string): string[][] {
   }));
 }
 
-export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc | undefined {
+function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc | undefined {
   if (e.counted === undefined) return undefined;
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
   // ELIG15: a plan picked under "what matters most" leads page 1, as it leads the page; the largest loan stays beside it.
@@ -161,3 +162,6 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     creator: SITE_NAME, parts: answers ? [head, answers, income] : [head, income],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const eligibilityDoc = briefed(eligibilityDocWhole);

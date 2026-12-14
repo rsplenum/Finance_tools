@@ -4,6 +4,7 @@
  * (every tier's), the loan against its interest drawn once, and the facts; the schedule itself from page 2, tables
  * alone, no bars; then how it is worked. Every figure is the engine's (engine/schedule.ts), only formatted here.
  */
+import { briefed } from '../doc/brief';
 import { HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Doc, type Row } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import DATA from '../../../engine/data/schedule.json';
@@ -35,7 +36,7 @@ export function fileName(a: Answer | undefined, ext: string) {
   return `Repayment schedule${a ? ` - ${KIND_WORDS[a.kind].label}` : ''}.${ext}`;
 }
 
-export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefined {
+function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined {
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
@@ -116,3 +117,6 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     ],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const scheduleDoc = briefed(scheduleDocWhole);

@@ -3,6 +3,7 @@
  * abstract of cost by head and the total, signed; Annex 1 the detailed estimate, item by item, with how the totals are
  * worked out. Built from the page's state and preview only: every figure is the engine's, and none is computed here.
  */
+import { briefed } from '../doc/brief';
 import { KINDS, METHOD } from '../../../engine/estimate';
 import type { Block, Cell, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
@@ -42,7 +43,7 @@ const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cel
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
 
 /** The document, or undefined while the page shows no estimate. `today` as 2026-10-02. */
-export function estimateDoc(s: EstimateState, p: EstimatePreview, today: string): Doc | undefined {
+function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked || !s.kind) return undefined;
   const f = s.doc, needs = allNeeds(s, p), borrower = ok(f.borrower), by = ok(f.preparedBy), area = plainOf(s.area);
@@ -98,3 +99,6 @@ export function estimateDoc(s: EstimateState, p: EstimatePreview, today: string)
     ],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const estimateDoc = briefed(estimateDocWhole);

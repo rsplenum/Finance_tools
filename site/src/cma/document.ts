@@ -4,6 +4,7 @@
  * Excel copy holds every figure as a number, never a formula (D-DOC-21). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
+import { briefed } from '../doc/brief';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Table } from '../doc/doc';
 import { forDocument, inShort } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -69,7 +70,7 @@ export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block =
  * as the engine's years ahead, the rule on a year's loss prints only when one makes a loss (FLOW1), and given as `true`, never.
  * `way`: the Simple's first choice, so what is assumed says that case's own words (`choices.ts`).
  */
-export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'> = false, way?: CmaWay | ''): Doc | undefined {
+function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'> = false, way?: CmaWay | ''): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const needs = allNeeds(s, p), name = ok(s.doc.name), by = ok(s.doc.preparedBy), table = (id: string) => tableOf(v.tables.find((t) => t.id === id) as ViewTable);
@@ -113,3 +114,6 @@ export function cmaDoc(s: CmaState, p: CmaPreview, today: string, ahead: boolean
     ],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const cmaDoc = briefed(cmaDocWhole);

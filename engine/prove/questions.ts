@@ -140,7 +140,8 @@ export function ask(p: Paper, r: Rules = RULES): Question[] {
 
   // 8. Every figure names its maker.
   // An assumption is said when the paper prints its own words (SIM22b (c): a proprietor's only income, never printed).
-  for (const f of p.facts) if (f.maker !== 'typed' && !f.said && !(f.maker === 'assumption' && f.forms.some((s) => p.text.includes(s)))) raise('maker', `${f.label}: ${asTyped(f)}, made by ${f.maker === 'slider' ? 'a slider on the page' : f.maker === 'assumption' ? 'a stated assumption' : 'the tool'}; the paper does not say so.`);
+  // A stated assumption stays on the page, never on a paper (Rahul, 14-12-2026, D-DOC-36): only what the tool or a slider made must be named.
+  for (const f of p.facts) if (f.maker !== 'typed' && f.maker !== 'assumption' && !f.said) raise('maker', `${f.label}: ${asTyped(f)}, made by ${f.maker === 'slider' ? 'a slider on the page' : 'the tool'}; the paper does not say so.`);
 
   // 9. The project's return counts only the project's money (SIM22b (e), D-POL-17): the working capital the business
   // holds of its own, as the project's flows imply it (the margin at the first draw, then each year's cash available less
