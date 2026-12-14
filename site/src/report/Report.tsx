@@ -77,7 +77,7 @@ import { withoutPencil } from './example';
 import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
-  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, REPORT_REVIEW_BY, pmegpConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
+  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
@@ -257,7 +257,7 @@ function emptyOf(s: ReportState, p: ReportPreview, step: StepId): { label: strin
     .filter((x, i, all) => all.findIndex((y) => y.to === x.to) === i);
 }
 /** The part of the paper a step fills: where the paper stands while the step is open. */
-const partOf = (step: StepId, figures: boolean) => (({ project: PARTS.cover, kind: PARTS.cover, who: PARTS.cover, scheme: PARTS.cost, pmegp: PARTS.cost, cost: PARTS.cost,
+const partOf = (step: StepId, figures: boolean) => (({ project: PARTS.cover, kind: PARTS.cover, who: PARTS.cover, scheme: PARTS.cost, pmegp: PARTS.cost, pmfme: PARTS.cost, cost: PARTS.cost,
   loan: figures ? PARTS.repayment : PARTS.cost, security: PARTS.cost, wc: PARTS.cost, sales: PARTS.basis, costs: PARTS.basis, check: PARTS.glance }) as Record<StepId, string>)[step];
 /** The one filled button of a step: the way on. */
 const NEXT = FILLED.replace('sm:min-h-0', '');
@@ -390,6 +390,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     </label>;
   // FLOW1: the page offers only what the case's early choices leave (`choices.ts`); the boxes still edit the saved answers.
   const fs = fitted(s), out = ruledOut(s);
+  // The schemes this case may take: PMEGP not for an expansion, PMFME only for a unit that makes goods (ODOP1).
+  const schemes = SCHEME_CHOICES.filter((o) => !o.value || o.value === 'mudra' || !out.has(`scheme:${o.value}`));
   const g = guaranteeOf(fs);
   const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), askedCost = simpleCostOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s),
     barsSaid = wbars && (worked ?? `${wbars.unit} ${wbars.rows.map((b) => `${b.label}: ${b.text}`).join("; ")}.`);
@@ -520,7 +522,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box.startsWith('fld-borrower-')) return (done) => <InlineChoice label="Who is the borrower?" value={s.borrower} options={BORROWER_CHOICES} onPick={(borrower) => update((x) => ({ ...x, borrower }))} done={done} />;
     if (box.startsWith('fld-purpose-')) return (done) => <InlineChoice label="What is the report for?" value={s.purpose} options={PURPOSE_CHOICES} onPick={(pu) => update((x) => withPurpose(x, pu as typeof PURPOSE_CHOICES[number]['value']))} done={done} />;
     if (box.startsWith('fld-kind-')) return (done) => <InlineChoice label="What kind of business is it?" value={s.kind} options={KIND_CHOICES} onPick={(kind) => update((x) => ({ ...x, kind: kind as typeof KIND_CHOICES[number]['value'] }))} done={done} />;
-    if (box.startsWith('fld-scheme-')) return (done) => <InlineChoice label="Scheme" value={fs.scheme} options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} onPick={(scheme) => update((x) => ({ ...x, scheme: scheme as Scheme }))} done={done} />;
+    if (box.startsWith('fld-scheme-')) return (done) => <InlineChoice label="Scheme" value={fs.scheme} options={schemes} onPick={(scheme) => update((x) => ({ ...x, scheme: scheme as Scheme }))} done={done} />;
     if (box.startsWith('fld-category-')) return (done) => <InlineChoice label="Category" value={s.category} options={CATEGORY_CHOICES} onPick={(category) => update((x) => ({ ...x, category: category as typeof CATEGORY_CHOICES[number]['value'] }))} done={done} />;
     if (box.startsWith('fld-area-')) return (done) => <InlineChoice label="Area" value={s.area} options={AREA_CHOICES} onPick={(area) => update((x) => ({ ...x, area: area as typeof AREA_CHOICES[number]['value'] }))} done={done} />;
     if (box.startsWith('fld-activity-')) return (done) => <InlineChoice label="Activity" value={activityOf(s)} options={ACTIVITY_CHOICES} onPick={(activity) => update((x) => ({ ...x, activity: activity as typeof ACTIVITY_CHOICES[number]['value'] }))} done={done} />;
@@ -650,7 +652,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {pro && <DuesBoxes id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
         </>)}
         {stepOf('scheme', <>
-          <Choice name="fld-scheme" legend="A government scheme" quiet options={out.has('scheme:pmegp') ? SCHEME_CHOICES.filter((o) => o.value !== 'pmegp') : SCHEME_CHOICES} value={fs.scheme} columns
+          <Choice name="fld-scheme" legend="A government scheme" quiet options={schemes} value={fs.scheme} columns
             onChange={(scheme) => update((x) => ({ ...x, scheme }))} />
           {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
         </>)}
@@ -666,10 +668,22 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <ul data-testid="rep-pmegp-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmegpConditions(s).map((c) => <li key={c}>{c}</li>)}</ul>
           {tick('fld-pmegp-confirmed', 'Each of these holds for my project', !!s.pmegpConfirmed, (x, pmegpConfirmed) => ({ ...x, pmegpConfirmed }))}
         </>)}
+        {stepOf('pmfme', <>
+          <p data-testid="rep-pmfme-notice" class="mt-2 text-ink">{PMFME.notice}</p>
+          <p class={`mt-2 ${HINT}`}>{PMFME.odop.what} {PMFME.odop.list}</p>
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            <TextField id="fld-district" label="Your district" value={s.district ?? ''} onCommit={(t) => update((x) => ({ ...x, district: t }))} />
+            <TextField id="fld-odop-product" label="Its ODOP product" value={s.odopProduct ?? ''} onCommit={(t) => update((x) => ({ ...x, odopProduct: t }))} />
+          </div>
+          {tick('fld-odop', 'My unit makes this product', !!s.odop, (x, odop) => ({ ...x, odop }))}
+          <p class="mt-4 font-medium text-ink">PMFME gives its grant only if each of these holds:</p>
+          <ul data-testid="rep-pmfme-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmfmeConditions().map((c) => <li key={c}>{c}</li>)}</ul>
+          {tick('fld-pmfme-confirmed', 'Each of these holds for my project', !!s.pmfmeConfirmed, (x, pmfmeConfirmed) => ({ ...x, pmfmeConfirmed }))}
+        </>)}
         {stepOf('cost', <Group id="cost">
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
-              h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
+              h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : h.id === 'building' && fs.scheme === 'pmfme' ? PMFME_CIVIL : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
           </div>
         </Group>)}
         {stepOf('loan', <>

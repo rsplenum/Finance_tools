@@ -13,7 +13,7 @@ import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
 import { sureLower, sureText, type Marked } from '../../../engine/sure';
-import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
+import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, PMFME, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
 import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
 import { GUARANTEES } from '../../../engine/guarantee';
@@ -32,7 +32,7 @@ import { monthText } from '../dscr/model';
 import { breakFigures, forLender, iscrBlocks } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
@@ -58,7 +58,7 @@ const sureRules = (s0: ReportState) => {
   return [
     ...(who ? [`The tax for a ${who.label.replace(/^\w/, (c) => c.toLowerCase())}: ${sureLower(who)}.`] : []),
     ...(wcByOf(s) === 'none' ? [] : [`The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`]),
-    ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
+    ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'pmfme' ? [`PMFME's rules: ${sureLower(PMFME as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
     ...(gid ? [`The guarantee fee (${gid.toUpperCase()}): ${sureLower(GUARANTEES[gid] as Marked)}.`] : []),
   ];
 };
@@ -186,9 +186,14 @@ function proposal(s0: ReportState): [string, string][] {
     const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
     pairs.push(['Scheme', `PMEGP; ${inSentence(label(CATEGORY_CHOICES, s.category).split(':')[0])} category; ${inSentence(label(AREA_CHOICES, s.area))}; ${inSentence(label(ACTIVITY_CHOICES, activityOf(s)))}; its conditions ${s.pmegpConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
+  // PMFME (ODOP1): the district and its ODOP product as typed, whether the unit makes it, and its conditions.
+  if (s.scheme === 'pmfme') {
+    const odop = s.odopProduct?.trim() ? `${s.district?.trim() ? `${s.district.trim()}'s` : 'the district\'s'} ODOP product ${s.odopProduct.trim()}, ${s.odop ? 'which the unit makes' : 'not the unit\'s own'}` : s.district?.trim() ? `${s.district.trim()} district, its ODOP product not yet said` : 'the district and its ODOP product not yet said';
+    pairs.push(['Scheme', `PMFME; ${odop}; its conditions ${s.pmfmeConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
+  }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -491,7 +496,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
       ...facts,
     ],
     findings: [
-      ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
+      ...(p.flags.length ? [{ kind: 'box', title: s.scheme === 'pmfme' ? 'PMFME: to look at' : s.scheme === 'pmegp' ? 'PMEGP: to look at' : 'To look at', items: p.flags } as Block] : []),
       ...(tests ? [tests] : []),
       ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
       // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading; a figure without a pass or fail.
@@ -555,6 +560,9 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,
           `Source: ${PMEGP.source}. The guideline of 2023: ${sureLower(PMEGP as Marked)}. ${overdueNote(REPORT_REVIEW_BY, todayIso())}`.trim()] } as Block,
           { kind: 'heading', text: 'PMEGP: its conditions' } as Block, { kind: 'list', items: [...pmegpConditions(s, 'guideline'), `${s.pmegpConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMEGP.conditionsSource}`] } as Block] : []),
+        ...(s.scheme === 'pmfme' ? [{ kind: 'heading', text: 'PMFME: the rules used' } as Block, { kind: 'list', items: [...PMFME.rules, PMFME.ours, PMFME.odop.newUnits,
+          `Source: ${PMFME.source}. ${sureText(PMFME as Marked)}.`] } as Block,
+          { kind: 'heading', text: 'PMFME: its conditions' } as Block, { kind: 'list', items: [...pmfmeConditions('guideline'), `${s.pmfmeConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMFME.conditionsSource}`] } as Block] : []),
         ...(s.scheme === 'mudra' ? [{ kind: 'heading', text: 'Mudra: the rules used' } as Block, { kind: 'list', items: [...MUDRA.rules, `Apply on ${MUDRA.apply.label}: ${MUDRA.apply.url}.`, `Source: ${MUDRA.source} ${sureText(MUDRA as Marked)}.`] } as Block] : []),
         ...(gid ? [{ kind: 'heading', text: `The guarantee fee: ${gid.toUpperCase()}` } as Block, { kind: 'list', items: [...(p.hybrid ? [p.hybrid] : []), `Source: ${GUARANTEES[gid].source} ${sureText(GUARANTEES[gid] as Marked)}.`] } as Block] : []),
       ] },
