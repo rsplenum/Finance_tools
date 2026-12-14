@@ -40,6 +40,7 @@ import { autofill, afterDraw, TOOL_TITLE, answerRule, BUTTON, reach, Choice, Cou
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
+import { OdopPick } from './OdopPick';
 
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
 const LIB = libraryOf(REPORT_EXAMPLES);
@@ -670,12 +671,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </>)}
         {stepOf('pmfme', <>
           <p data-testid="rep-pmfme-notice" class="mt-2 text-ink">{PMFME.notice}</p>
-          <p class={`mt-2 ${HINT}`}>{PMFME.odop.what} {PMFME.odop.list}</p>
-          <div class="mt-4 grid gap-4 @md:grid-cols-2">
-            <TextField id="fld-district" label="Your district" value={s.district ?? ''} onCommit={(t) => update((x) => ({ ...x, district: t }))} />
-            <TextField id="fld-odop-product" label="Its ODOP product" value={s.odopProduct ?? ''} onCommit={(t) => update((x) => ({ ...x, odopProduct: t }))} />
-          </div>
-          {tick('fld-odop', 'My unit makes this product', !!s.odop, (x, odop) => ({ ...x, odop }))}
+          <OdopPick state={s.state} district={s.district} odopProduct={s.odopProduct} onPick={(v) => update((x) => ({ ...x, state: v.state, district: v.district, odopProduct: v.odopProduct }))} />
+          {tick('fld-odop', s.odopProduct?.trim() ? `My unit makes ${s.odopProduct.trim().toLowerCase()}` : 'My unit makes this product', !!s.odop, (x, odop) => ({ ...x, odop }))}
           <p class="mt-4 font-medium text-ink">PMFME gives its grant only if each of these holds:</p>
           <ul data-testid="rep-pmfme-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmfmeConditions().map((c) => <li key={c}>{c}</li>)}</ul>
           {tick('fld-pmfme-confirmed', 'Each of these holds for my project', !!s.pmfmeConfirmed, (x, pmfmeConfirmed) => ({ ...x, pmfmeConfirmed }))}

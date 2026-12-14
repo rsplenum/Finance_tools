@@ -188,7 +188,7 @@ function proposal(s0: ReportState): [string, string][] {
   }
   // PMFME (ODOP1): the district and its ODOP product as typed, whether the unit makes it, and its conditions.
   if (s.scheme === 'pmfme') {
-    const odop = s.odopProduct?.trim() ? `${s.district?.trim() ? `${s.district.trim()}'s` : 'the district\'s'} ODOP product ${s.odopProduct.trim()}, ${s.odop ? 'which the unit makes' : 'not the unit\'s own'}` : s.district?.trim() ? `${s.district.trim()} district, its ODOP product not yet said` : 'the district and its ODOP product not yet said';
+    const odop = s.odopProduct?.trim() ? `${s.district?.trim() ? `${s.district.trim()}'s` : 'the district\'s'} ODOP product ${s.odopProduct.trim()}${s.state ? ` (${s.state}, the ministry's ODOP list)` : ', as typed'}, ${s.odop ? 'which the unit makes' : 'not the unit\'s own'}` : s.district?.trim() ? `${s.district.trim()} district, its ODOP product not yet said` : 'the district and its ODOP product not yet said';
     pairs.push(['Scheme', `PMFME; ${odop}; its conditions ${s.pmfmeConfirmed ? 'confirmed' : 'not yet confirmed'}`]);
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.

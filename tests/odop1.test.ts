@@ -105,3 +105,12 @@ describe('PMFME on the page', () => {
     expect(grantOf({ id: 'pmegp', lockInYears: 3 }).name).toBe('PMEGP margin money');
   });
 });
+
+describe('ODOP1b: a district picked from the list needs no product typed', () => {
+  it('the list gives the product, so the district is said', () => {
+    const fl = report({ ...CASE_F, scheme: { id: 'pmfme', state: 'Maharashtra', district: 'Nashik', odop: true, confirmed: true } }).scheme?.flags ?? [];
+    expect(fl).toEqual([PMFME.notice]);
+    const off = report({ ...CASE_F, scheme: { id: 'pmfme', state: 'Maharashtra', district: 'Nowhere', odop: true, confirmed: true } }).scheme?.flags ?? [];
+    expect(off.some((f) => f.startsWith('The district and its One District One Product are not yet said'))).toBe(true);
+  });
+});
