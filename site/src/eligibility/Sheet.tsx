@@ -12,7 +12,7 @@ import { useState } from 'preact/hooks';
 import { EXIT, STREAMS, incomeRule, otherPeriod, ticksFor, yearsAsked, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { fyLabel, lastFyEnd } from '../../../engine/eligibility-facts';
 import { rs } from '../../../engine/util';
-import { dateMask, keypad } from '../fields';
+import { dateMask, keypad, ONE_LEFT_SPANS, RadioCard } from '../fields';
 import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, stepName, type Def } from './ask';
 import { picked } from './Streams';
 import { lineWhy } from './words';
@@ -107,29 +107,26 @@ function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
 /** One box as a row: a figure, a date, a few words or a pick. */
 export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string; tiles?: boolean; /** The head above has asked it: its words stay for a screen reader only. */ quiet?: boolean }) {
   const k = key(q), id = cellId(k), b = useBox(q, d, today, put), v = b.v;
-  // In the steps a long pick is answered once and folds to its answer; a tap on the answer opens the tiles again.
-  const [open, setOpen] = useState(false);
   // Under an income's own head the box does not say the income again: "Dividend, FY 2025-26" is "FY 2025-26" there.
   const cut = under && d.short.startsWith(under) ? d.short.slice(under.length).replace(/^[,:]\s*/, '') : '';
   const words = SAY[q.id] ?? (cut ? cut.charAt(0).toUpperCase() + cut.slice(1) : d.short);
   const name = <span id={`${id}-l`} class={quiet ? 'sr-only' : 'block text-base text-ink text-pretty'} title={d.label}>{words}{need(q) && STAR}</span>;
   if (d.type === 'choice') {
-    const os = d.options ?? [], side = !quiet && os.length <= 2 && os.every((o) => o.label.length <= 5), segs = os.length <= 3 && os.reduce((n, o) => n + o.label.length, 0) <= 30;
+    // In the steps (`tiles`) every choice is the one pattern of every tool, radio cards (UXR1 D19); the sheet keeps its
+    // short segments and its list, sized for a line.
+    const os = d.options ?? [], side = !tiles && !quiet && os.length <= 2 && os.every((o) => o.label.length <= 5), segs = !tiles && os.length <= 3 && os.reduce((n, o) => n + o.label.length, 0) <= 30;
     const said = v === undefined && q.optional && d.skip ? `Left blank: ${lower(d.skip)}` : '';
     return <div data-cell={k} data-box="choice" data-optional={q.optional || undefined} class="py-2.5">
       <div class={side ? ROW : ''}>
         <div class="min-w-0">{name}{said && <span data-testid="cell-said" class="block text-sm text-ink-muted">{said}</span>}</div>
-        {tiles && !segs ? null : segs ? <div role="group" aria-labelledby={`${id}-l`} class={`flex gap-1.5 ${side ? '' : 'mt-1.5'}`}>{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v} title={o.hint} class={`${SEG(v === o.v)} ${side ? 'min-w-16' : '!px-2'}`}
+        {tiles ? null : segs ? <div role="group" aria-labelledby={`${id}-l`} class={`flex gap-1.5 ${side ? '' : 'mt-1.5'}`}>{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v} title={o.hint} class={`${SEG(v === o.v)} ${side ? 'min-w-16' : '!px-2'}`}
           onClick={() => put(q, v === o.v && q.optional ? undefined : o.v)}>{o.label}</button>)}</div>
           : <select id={id} aria-labelledby={`${id}-l`} class={`mt-1.5 ${BOX}`} value={boxText(d, v)} onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; put(q, s ? readAnswer(d, s, today).v : undefined); }}>
             <option value="">Pick</option>{os.map((o) => <option key={String(o.v)} value={String(o.v)}>{o.label}</option>)}</select>}
       </div>
-      {tiles && !segs && (v !== undefined && !open
-        ? <button type="button" data-testid="cell-picked" aria-labelledby={`${id}-l ${id}-v`} class="mt-1.5 flex min-h-12 w-full items-center justify-between gap-3 rounded-control border border-ink bg-field px-4 text-left text-base text-ink hover:bg-ink/6" onClick={() => setOpen(true)}>
-          <span id={`${id}-v`} class="min-w-0 font-medium text-pretty">{os.find((o) => o.v === v)?.label}</span><span class="shrink-0 text-sm font-medium text-link">Change</span></button>
-        : <div role="group" aria-labelledby={`${id}-l`} class="mt-2 grid gap-2 sm:grid-cols-2">{os.map((o) => <button key={String(o.v)} type="button" data-v={String(o.v)} aria-pressed={v === o.v}
-          class={`flex min-h-14 flex-col items-start justify-center rounded-control border px-4 py-2 text-left text-base ${v === o.v ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`}
-          onClick={() => { put(q, o.v); setOpen(false); }}>{o.label}</button>)}</div>)}
+      {tiles && <fieldset aria-labelledby={`${id}-l`} class={`${quiet ? '' : 'mt-2'} min-w-0 @container`}><div class={`grid gap-2 ${ONE_LEFT_SPANS}`}>{os.map((o, i) =>
+        <RadioCard key={String(o.v)} id={`${id}-${i}`} name={id} v={String(o.v)} checked={v === o.v} label={o.label} hint={o.hint}
+          onPick={() => put(q, o.v)} onClear={q.optional ? () => put(q, undefined) : undefined} />)}</div></fieldset>}
     </div>;
   }
   const money = d.type === 'money', num = money || d.type === 'num', per = d.per ?? d.unit;

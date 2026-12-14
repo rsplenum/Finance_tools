@@ -10,7 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
-import { afterDraw, BUTTON, LINK_BUTTON, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
+import { afterDraw, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Stop as EngineStop } from '../worked/Stop';
@@ -61,7 +61,7 @@ void MEASURE;
 import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
-import { booksOpen, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, type Step, type StepId } from './steps';
+import { booksOpen, BY_YEAR, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, yearOpen, type Step, type StepId } from './steps';
 // The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
 // case (FLOW2, UX-33), every fact in one place, each changed there; then the answer's own page, the last (UX-30.1). No
 // step before it shows a figure: the answer comes last.
@@ -487,8 +487,13 @@ export function DscrWorked() {
   // A step (FLOW3, the STEP1 demo): its question as the heading, one line of why, the boxes that answer it; in
   // Professional the boxes it holds besides, each filled with the engine's assumption until typed over.
   const shownIn = (st: Step) => st.facts.filter((f) => walkOf(c.s).includes(f) && factShown(c.s, f) && !(sheet?.edit.kind === 'fact' && sheet.edit.id === f));
-  const section = (st: Step) => <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
-    <h2 id={`step-${st.id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium">{st.q}</h2>
+  // D20: a step of the accounts, reached before their year is named, says so with one way to the year, never an empty step.
+  const section = (st: Step) => yearOpen(c.s) && BY_YEAR.includes(st.id) ? <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
+    <h2 id={`step-${st.id}-h`} tabIndex={-1} class={STEP_HEAD}>{st.q}</h2>
+    <p data-testid="dscr-year-first" class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{N.form.yearFirst}</p>
+    <button type="button" data-testid="dscr-to-year" class={`${QUIET} mt-4`} onClick={() => goHead('fy')}>{N.form.toYear}</button>
+  </section> : <section key={st.id} data-step={st.id} hidden={head !== st.id} aria-labelledby={`step-${st.id}-h`} class="@container max-w-[40rem]">
+    <h2 id={`step-${st.id}-h`} tabIndex={-1} class={STEP_HEAD}>{st.q}</h2>
     <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>
     <MoreLine pre={`dscr-${st.id}`} more={moreIn(st.slots, extras)} pro={pro} onTurn={() => toWay(!pro)} />
     {st.id === 'repay' && <p data-testid="dscr-lender-lead" class="mt-3 max-w-prose text-base text-ink-muted">{N.form.lender(target.average, target.minimum)}</p>}
@@ -606,6 +611,7 @@ export function DscrWorked() {
   // The step's empty boxes, named after Continue: each a tap to its box (walk-and-space, repeat 2).
   const stepAt = steps.find((x) => x.id === head);
   const emptyOf = (st: Step): { label: string; to: string }[] => {
+    if (yearOpen(c.s) && BY_YEAR.includes(st.id)) return [];
     if (st.keys) { const fys = sizingYears(c.s);
       return booksOpen(c.s, st.keys).map((x) => { const [k, i] = x.at.split('-'); return { label: N.size.lines[k as SizingKey] + (fys.length > 1 ? `, FY ${fys[Number(i)]}` : ''), to: `size-${i}-${k}` }; }); }
     const open = new Set(unanswered(c));

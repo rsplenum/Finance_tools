@@ -320,7 +320,7 @@ export const N = {
     follows: (instalment: string) => `${instalment}, worked from these terms.`,
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
     untitled: 'Name not added yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
-    back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', useTotal: 'Use this total',
+    back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', yearFirst: 'These come from the audited accounts of the year you name. Name it first.', toYear: 'Name the year', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
       : 'Set the benchmark your lender looks for.'),

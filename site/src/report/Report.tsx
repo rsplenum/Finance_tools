@@ -36,7 +36,7 @@ import { Paper, PaperPart, sheetId, still } from '../Paper';
 import { forDocument, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
-import { autofill, afterDraw, TOOL_TITLE, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
+import { autofill, afterDraw, STEP_HEAD, TOOL_TITLE, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, StartLine, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -494,7 +494,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (!steps.some((x) => x.id === id)) return null;
     const st = steps.find((x) => x.id === id)!;
     return pop.place(id, <section data-step={id} hidden={id !== step && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
-      <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{st.q}</h2>
+      <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : STEP_HEAD}>{st.q}</h2>
       {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
       {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs') && more(id)}
       {body}

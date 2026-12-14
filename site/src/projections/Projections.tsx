@@ -58,7 +58,7 @@ import { Empties, GO } from '../worked/go';
 import { BookLedger } from '../cma/BookLedger';
 import { BOOK_IDS, BOOK_STEPS, bookOf, isBook, type BookStop } from '../cma/heads';
 import { F } from '../cma/front-words';
-import { FILLED, TOOL_TITLE } from '../fields';
+import { FILLED, STEP_HEAD, TOOL_TITLE } from '../fields';
 import { Stop as EngineStop } from '../worked/Stop';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
@@ -273,7 +273,7 @@ export function ProjectionsPage() {
   const why = (id: string) => (isBook(id) ? P.walk.bookWhy(s.audited !== 'no', BOOK_STEPS.find((b) => b.id === id)!.part, way === 'read')
     : id === 'who' ? P.borrowerHint : P.walk.why[id]);
   const section = (id: string, body: ComponentChildren, m?: More) => <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{isBook(id) ? F.heads[id] : P.walk.heads[id]}</h2>
+    <h2 id={`step-${id}-h`} tabIndex={-1} class={STEP_HEAD}>{isBook(id) ? F.heads[id] : P.walk.heads[id]}</h2>
     {why(id) && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{why(id)}</p>}
     {m && <MoreLine pre={`head-${id}`} more={m} pro={pro} onTurn={turn} />}
     {body}

@@ -12,7 +12,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, LINK_BUTTON, TOOL_TITLE, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -293,7 +293,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
   const whyOf = (id: Stop) => id === 'figures' ? F.wayHint : id === 'statement' ? F.statementWhy
     : isBook(id) ? (way === 'read' ? F.bookWhy.read : F.bookWhy[BOOK_STEPS.find((b) => b.id === id)!.part]) : undefined;
   const section = (id: Exclude<Stop, 'check'>) => pop.place(id, <section key={id} data-step={id} hidden={head !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
-    <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : 'text-lg font-semibold text-ink outline-none new:text-title new:font-medium'}>{F.heads[id]}</h2>
+    <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : STEP_HEAD}>{F.heads[id]}</h2>
     {whyOf(id) && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{whyOf(id)}</p>}
     <MoreLine pre={`cma-${id}`} more={more(id)} pro={pro} onTurn={() => toWay(!pro)} />
     {body[id]()}
