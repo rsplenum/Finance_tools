@@ -60,6 +60,9 @@ jobs:
       - run: npm run build
       - run: npm run slop
       - run: npm run thin
+      # The site as Rahul's AdSense ID will make it, built with a test ID no account owns (ADS2): the ownership tag,
+      # ads.txt, Google's code on guide pages alone, and their own security policy.
+      - run: npm run ads:test
       - run: npm run worker:build
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke

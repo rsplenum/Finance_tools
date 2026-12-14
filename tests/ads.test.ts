@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { adsViolations, namedHrefs, neverAds } from '../scripts/ads-check.mjs';
 import { adsTxt } from '../site/ads.mjs';
+import { adsSetting, TEST_ADS } from '../site/ads-setting.mjs';
 import ADS from '../site/src/ads.json';
 
 // ADS1 (D-BIZ-35, by REV1's tradeoffs, D-BIZ-16): Google's ad code only where an ad may go, ads.txt only with a real ID,
@@ -21,6 +22,14 @@ describe('the ads check', () => {
     expect(existsSync('site/public/ads.txt')).toBe(false);
     expect(adsTxt(null)).toBeNull();
     expect(adsTxt(PUB)).toBe(`google.com, ${PUB}, DIRECT, f08c47fec0942fa0\n`);
+  });
+  it('swaps in the test ID only for a check build, never on the live site’s build of main (ADS2)', () => {
+    const file = { publisher: null, slot: null };
+    expect(adsSetting(file, {})).toBe(file);
+    expect(adsSetting(file, { ADS_TEST: '0' })).toBe(file);
+    expect(adsSetting(file, { ADS_TEST: '1', CF_PAGES_BRANCH: 'claude/ads2' })).toEqual({ publisher: 'pub-0000000000000000', slot: '0000000000' });
+    expect(() => adsSetting(file, { ADS_TEST: '1', CF_PAGES_BRANCH: 'main' })).toThrow(/never the live site/);
+    expect(TEST_ADS.publisher).toMatch(/^pub-0{16}$/);
   });
   it('passes a site with no ads, and fails any Google code or an ads.txt while the setting is empty', () => {
     expect(adsViolations([{ path: '/', html: page('', '<h1>Home</h1>') }], off)).toEqual([]);

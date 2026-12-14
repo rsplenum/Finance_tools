@@ -12,9 +12,11 @@
  * AdSense account, no code here (A4); the privacy page says so.
  */
 import ADS from './ads.json';
+import { adsSetting } from '../ads-setting.mjs';
 
 const PUB = /^pub-\d{16}$/, UNIT = /^\d{10}$/;
-const setting = ADS as { publisher: string | null; slot: string | null };
+// ADS_TEST=1 swaps in a test ID for a check build (site/ads-setting.mjs, ADS2), never on the live site.
+const setting = adsSetting(ADS as { publisher: string | null; slot: string | null });
 if (setting.publisher !== null && !PUB.test(setting.publisher)) throw new Error(`site/src/ads.json: publisher "${setting.publisher}" is not pub- and 16 digits`);
 if (setting.slot !== null && !UNIT.test(setting.slot)) throw new Error(`site/src/ads.json: slot "${setting.slot}" is not 10 digits`);
 

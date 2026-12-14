@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: plain JS modules of the build and the scripts.
-import { WORKER, apiOrigin, policy, scriptHashes } from '../site/csp.mjs';
+import { WORKER, apiOrigin, guideRules, policy, scriptHashes, urlPath } from '../site/csp.mjs';
 // @ts-expect-error: as above.
 import { headersFor } from '../scripts/serve-dist.mjs';
 
@@ -32,6 +32,18 @@ describe('the CSP (ACCT2)', () => {
     expect(apiOrigin(`${WORKER}/`)).toBeUndefined();
     expect(apiOrigin('')).toBeUndefined();
     expect(dir(policy([], 'https://w.example.dev'), 'connect-src')).toContain('https://w.example.dev');
+  });
+  it('gives a guide page that carries Google’s ads its own policy, inline scripts still by hash (ADS2)', () => {
+    const p: string = policy(["'sha256-x'"], undefined, true);
+    expect(dir(p, 'script-src')).toBe("script-src 'self' 'sha256-x' 'wasm-unsafe-eval' https:");
+    expect(dir(p, 'script-src')).not.toMatch(/'unsafe-inline'|'unsafe-eval'|http:/);
+    for (const d of ['frame-src', 'img-src', 'connect-src']) expect(dir(p, d)).toContain('https:');
+    expect(p).toContain("frame-ancestors 'none'");
+    expect(guideRules([], p)).toBe('');
+    const text = `/*\n  Content-Security-Policy: strict\n${guideRules(['/dscr/formula/'], 'ads')}`;
+    expect(headersFor(text, '/dscr/formula/index.html')['content-security-policy']).toBe('ads');
+    expect(headersFor(text, '/dscr/index.html')['content-security-policy']).toBe('strict');
+    expect(urlPath('/d', '/d/dscr/formula/index.html')).toBe('/dscr/formula/');
   });
   it('names the Worker the site calls', () => {
     expect(readFileSync('site/src/account/api.ts', 'utf8')).toContain(`const WORKER = '${WORKER}';`);
