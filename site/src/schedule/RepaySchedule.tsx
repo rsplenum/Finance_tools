@@ -472,7 +472,7 @@ export function RepaySchedule() {
       ...(assumed.length ? { assumed } : {}),
       ...(id === 'long' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
     { id: 'answer', name: 'Your schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
-      sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
+      sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: a.s.added ? 'Interest, with the holiday’s added' : 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
   const steps = [...railIds, 'answer'] as StepId[];
   const at = Math.max(0, steps.indexOf(step));
 
@@ -658,7 +658,7 @@ export function RepaySchedule() {
                 facts: [
                   ['Instalments', String(a.view.count)],
                   ['Loan repaid', `₹${a.view.loan}`],
-                  ['Interest', `₹${a.view.interest}`],
+                  [a.s.added ? 'Interest, with the holiday’s added' : 'Interest', `₹${a.view.interest}`],
                 ],
               })}
               pages={[]}

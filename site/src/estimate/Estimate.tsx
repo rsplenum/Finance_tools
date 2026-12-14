@@ -99,7 +99,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
               {p.amounts[i] ? `₹${p.amounts[i]}` : '—'}</span></p>
           </div>
           {q?.lines[i] && <p data-testid={`item-${n}-check`} class={`mt-3 text-sm ${q.lines[i].flagged ? 'font-medium text-warn' : MUTED}`}>{q.lines[i].text}</p>}
-          {q && !it.from && (q.lines[i]?.where === 'not-matched' || it.pick) && <SelectField id={`fld-item-${n}-pick`} class="mt-2 max-w-sm" label="What it is in the library"
+          {q && !it.from && (q.lines[i]?.where === 'not-matched' || it.pick) && <SelectField id={`fld-item-${n}-pick`} class="mt-2 max-w-sm" label="What it is in our list of rates"
             value={it.pick ?? ''} placeholder="Choose one" options={FAMILY_CHOICES} onChange={(pick) => set(i, { pick: pick || undefined })} />}
         </li>;
       })}
@@ -123,7 +123,7 @@ function FromBill({ s, update }: { s: EstimateState; update: Update }) {
     update(() => next);
   };
   return <div class="mb-6">
-    <p class={`mt-4 ${HINT}`}>Asked contractors to quote on the bill of quantities above? Start from it: its lines filled in, for you to type one contractor’s rates and see each against the library.</p>
+    <p class={`mt-4 ${HINT}`}>Asked contractors to quote on the bill of quantities above? Start from it: its lines filled in, for you to type one contractor’s rates and see each against our list of rates for materials and work.</p>
     <button type="button" data-testid="from-bill" class={`mt-2 ${BUTTON}`} onClick={go}>Start from the bill</button>
     {said && <p data-testid="from-bill-said" class="mt-2 text-sm text-warn">{said}</p>}
   </div>;
@@ -135,14 +135,14 @@ function Against({ q }: { q: QuoteView }) {
     <p class="text-sm font-medium text-ink">{title}: {xs.length}</p>
     <ul data-testid={id} class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{xs.map((x, k) => <li key={k}>{x}</li>)}</ul>
   </div>;
-  return <Section id="against" title="Against the library">
+  return <Section id="against" title="Against our list of rates">
     <p data-testid="quote-gst" class="mt-2 text-sm text-ink">{QUOTE_GST}</p>
     <p data-testid="quote-rule" class={`mt-2 text-sm ${MUTED}`}>{QUOTE_RULE} {QUOTE_WHY}</p>
     {q.blocked && <><p class="mt-2 text-sm text-bad">{q.blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
     {!q.blocked && !q.flagged.length && !q.leftOut.length && !q.unmatched.length && <p data-testid="quote-clear" class="mt-3 text-sm text-ink">No rate to check, and nothing left out.</p>}
     {list('quote-flagged', 'Rates to check', q.flagged)}
     {list('quote-left-out', 'Left out of the quotation (no rate)', q.leftOut)}
-    {list('quote-unmatched', 'Not matched to the library', q.unmatched)}
+    {list('quote-unmatched', 'Not matched to our list of rates', q.unmatched)}
   </Section>;
 }
 

@@ -26,7 +26,7 @@ interface TextOpt { size?: number; fill?: string; anchor?: 'start' | 'middle' | 
 /** A word or figure; `word` marks it as one the film shows only when wide enough (`.ft`). */
 const text = (x: number, y: number, s: string, o: TextOpt = {}, m: A = {}) => {
   const cls = [o.word !== false ? 'ft' : '', m.a ? `a-${m.a}` : ''].filter(Boolean).join(' ');
-  return `<text x="${n2(x)}" y="${n2(y)}" font-size="${o.size ?? 15}" fill="${o.fill ?? C.muted}" text-anchor="${o.anchor ?? 'start'}" font-weight="${o.weight ?? 500}"${o.num ? ' font-family="Anek, Figtree, sans-serif"' : ''}${cls ? ` class="${cls}"` : ''}${m.a ? ` style="--d:${(m.d ?? 0).toFixed(2)}s"` : ''}>${esc(s)}</text>`;
+  return `<text x="${n2(x)}" y="${n2(y)}" font-size="${o.size ?? 15}" fill="${o.fill ?? C.muted}" text-anchor="${o.anchor ?? 'start'}" font-weight="${o.weight ?? 500}"${o.num ? ' font-family="Inter, sans-serif"' : ''}${cls ? ` class="${cls}"` : ''}${m.a ? ` style="--d:${(m.d ?? 0).toFixed(2)}s"` : ''}>${esc(s)}</text>`;
 };
 const line = (x1: number, y1: number, x2: number, y2: number, stroke: string, more = '', m: A = {}) =>
   `<line x1="${n2(x1)}" y1="${n2(y1)}" x2="${n2(x2)}" y2="${n2(y2)}" stroke="${stroke}"${more}${mo(m)}/>`;
@@ -76,7 +76,7 @@ function cma(f: Extract<FilmData, { id: 'cma' }>): string {
   ['I', 'II', 'III', 'IV', 'V', 'VI'].forEach((r, i) => {
     const x = 14 + i * 84;
     out.push(`<g${mo({ a: 'deal', d: i * 0.09 })}>${rect(x, 8, 68, 80, '#fff', {}, ` rx="3" stroke="${C.ink}" stroke-width="1.3"`)}` +
-      `<text x="${x + 34}" y="40" font-size="20" fill="${C.ink}" font-family="Anek, Figtree, sans-serif" text-anchor="middle">${r}</text>` +
+      `<text x="${x + 34}" y="40" font-size="20" fill="${C.ink}" font-family="Inter, sans-serif" text-anchor="middle">${r}</text>` +
       [50, 60, 70].map((y, j) => rect(x + 12, y, 44 - j * 8, 3, C.line)).join('') + '</g>');
   });
   out.push(text(14, 112, 'Forms I to VI, then the limit', { fill: C.ink, weight: 600 }));
@@ -171,5 +171,5 @@ const DRAW: { [K in FilmData['id']]: (f: Extract<FilmData, { id: K }>) => string
 /** The film as an SVG, `label` read by a screen reader in place of the picture. */
 export function filmSvg(f: FilmData, label: string): string {
   const body = (DRAW[f.id] as (x: FilmData) => string)(f);
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" font-family="Figtree, sans-serif" class="block h-auto w-full overflow-visible">${body}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}" font-family="Inter, sans-serif" class="block h-auto w-full overflow-visible">${body}</svg>`;
 }

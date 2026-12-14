@@ -315,7 +315,7 @@ function CmaOne({ example, onLoad, onClear }: { example: boolean; onLoad: () => 
       {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
     </Reading>
-    : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={F.firstBanker(rs(one.need), rs(one.margin))}>
+    : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={one.aboveLine ? F.above : F.firstBanker(rs(one.need), rs(one.margin))}>
       <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
       {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={[

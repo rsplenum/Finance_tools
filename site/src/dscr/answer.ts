@@ -38,7 +38,7 @@ export interface Story {
   /** When it falls short: the ready plans, each a sentence, the profit it would take, or nothing the loan alone can do. */
   fix?: Told & { kind: 'plans' | 'profit' | 'none'; plans: PlanLine[] };
   /** The borrower's own figures, each changed where it stands: how much room when it carries, what else when it does not. */
-  room?: Told & { tile?: { big: string; line: string } };
+  room?: Told & { tile?: { big: string; line: string }[] };
   paper: Told;
 }
 
@@ -141,7 +141,8 @@ function roomOf(p: Preview, r: Reading): Story['room'] {
   if (!w || (!w.pbdit && !w.rate)) return { q: S.room.else, a: S.room.any };
   const points = w.rate && 'points' in w.rate ? w.rate.points : undefined;
   return { q: S.room.q, a: S.room.holds(w.pbdit?.pct, w.pbdit?.gives, w.rate),
-    ...(w.pbdit ? { tile: { big: w.pbdit.pct, line: S.room.tile(w.pbdit.gives, points) } } : {}) };
+    tile: [...(w.pbdit ? [{ big: w.pbdit.pct, line: S.room.tile(w.pbdit.gives) }] : []),
+      ...(points && w.rate && 'gives' in w.rate ? [{ big: points.replace(/ points?$/, ''), line: S.room.rateTile(w.rate.gives) }] : [])] };
 }
 
 /** The whole answer, for the page and every paper that tells it: what is asked, what is said, in this order. */
