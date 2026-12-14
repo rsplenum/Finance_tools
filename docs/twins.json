@@ -2102,11 +2102,6 @@
           "where": "the part: the scale"
         },
         {
-          "file": "site/src/worked/RatioYears.tsx",
-          "kind": "shared",
-          "where": "project report and CMA: every ratio, year by year, a small bar a year on the level scale"
-        },
-        {
           "file": "site/src/Paper.tsx",
           "kind": "shared",
           "where": "the paper on screen"

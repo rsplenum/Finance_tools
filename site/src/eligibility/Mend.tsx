@@ -95,7 +95,8 @@ export function EligCheck({ m, wanted, onUse, rest }: { m: EligMend; wanted: num
   }));
   return <div data-testid="elig-mend" class="mt-2">
     <p data-testid="elig-mend-count" class="text-base font-medium text-ink">{MEND_E.count(m.misses.length, m.read, m.misses.map((x) => MEND_E.limit[x]).join(' and '))}</p>
-    {m.misses.includes('income') && m.bars.length > 0 && <RoomBars m={m} />}
+    {/* GFX1: one stretch drew one box against one line, the table under it saying the same; the columns earn their place only when stretches differ. */}
+    {m.misses.includes('income') && m.bars.length > 1 && <RoomBars m={m} />}
     {c && <div class="mt-3"><Cause c={eligCause(c)} id="elig" /></div>}
     {m.misses.includes('property') && <p data-testid="elig-mend-property" class="mt-3 max-w-prose text-sm text-ink">{MEND_E.property}</p>}
     {m.plans.length > 0 && <Locks id="elig" words={MEND_E.locks} on={locks} set={(l) => setLocks(ELIG_LOCK_IDS.filter((x) => l.includes(x)))} />}

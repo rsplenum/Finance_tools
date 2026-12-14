@@ -1392,7 +1392,6 @@ function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: 
   return <div data-testid="rep-level"><Choice name="rep-level" legend="Which report do you need?" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
-      <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
       {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium num text-ink">{priceLine(levelPrice(l.id)!)}</span>}
     </>,

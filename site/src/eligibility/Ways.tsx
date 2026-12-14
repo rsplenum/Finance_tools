@@ -65,7 +65,10 @@ function Axis({ months }: { months: number }) {
 /** C: the answer's way, large. */
 export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan: PlanStep[] }) {
   const { months, top } = scaleOf(rows), w = r.way;
+  // GFX1: with two ways or more, the list below draws this way's shape on its own row; drawn here too it said it twice.
+  const drawn = rows.length <= 1 || (w.bullets ?? []).length > 0;
   return <div data-testid="elig-picture">
+    {drawn && <>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-ink-muted">
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-ink" />Your EMI</span>
       <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="h-0 w-4 border-t-2 border-dashed border-marigold" />The most your income allows</span>
@@ -82,9 +85,10 @@ export function WayPicture({ r, rows, plan }: { r: WayRow; rows: WayRow[]; plan:
         <span class={`absolute bottom-1 whitespace-nowrap rounded bg-marigold px-1 text-sm font-medium num text-ink ${at > 0.7 ? 'right-1' : 'left-1'}`}>{lakh(b.amount)}</span></span>; })}
     </div>
     <Axis months={months} />
+    </>}
     {/* Against one EMI, the loan and the interest, is said once, on this way's row of the list below (EL-29). */}
     {/* What you pay and when, in plain words (EL-15): the same plan as the paper's, from `repayPlan`. */}
-    <ol data-testid="elig-tiers" class="mt-4 grid text-sm">
+    <ol data-testid="elig-tiers" class={`${drawn ? 'mt-4' : 'mt-2'} grid text-sm`}>
       {plan.map((p, k) => <li key={k} data-kind={p.kind} class={`grid grid-cols-[1fr_auto] gap-x-3 py-1.5 ${k ? 'border-t border-line' : ''}`}>
         <span class="text-ink">{p.kind === 'lump' && <span aria-hidden="true" class="mr-1.5 inline-block size-2 rounded-full bg-marigold" />}{p.from === p.to ? `Month ${p.from}` : `Months ${p.from} to ${p.to}`}</span>
         <span class={`text-right num text-ink ${p.kind === 'lump' ? 'font-medium' : ''}`}>{p.pay}</span>
