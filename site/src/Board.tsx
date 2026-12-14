@@ -23,7 +23,7 @@ export function Bar({ c, pre = 'rep', plain, children }: { c: CheckRow; pre?: st
     <div class="flex items-baseline justify-between gap-4">
       <p class="min-w-0 text-sm text-ink">{plain ?? c.label}{plain && <span class={`text-xs ${MUTED}`}> · {c.label}</span>}
         <span class={`block text-xs num ${MUTED}`}>{targetOf(c)}</span></p>
-      <p class={`shrink-0 text-right text-sm num ${c.near ? 'text-warn' : INK[c.verdict]}`}>{c.verdict === 'misses' ? (c.near ? 'Near: ' : 'Misses: ') : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</p>
+      <p class={`max-w-[55%] text-right text-sm num text-balance ${c.near ? 'text-warn' : INK[c.verdict]}`}>{c.verdict === 'misses' ? (c.near ? 'Near: ' : 'Misses: ') : c.verdict === 'meets' ? <span class="sr-only">Meets: </span> : ''}{c.worst}</p>
     </div>
     {c.short && <p data-testid={`${pre}-short-${c.id}`} class="text-sm font-medium text-bad">{c.short}</p>}
     {children}
