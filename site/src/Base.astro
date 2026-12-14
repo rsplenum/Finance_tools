@@ -11,6 +11,8 @@ import './global.css';
 import ThemeToggle from './ThemeToggle.astro';
 import Logo from './Logo.astro';
 import ToolsMenu from './ToolsMenu.astro';
+import AccountLinks from './AccountLinks.astro';
+import { ACCOUNT_BOOT } from './account/flag';
 import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
 import { COUNTING, SITE_NAME, pageTitle } from './site';
@@ -59,6 +61,8 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     {CLIENT && <meta name="google-adsense-account" content={CLIENT} />}
     {guide && ADS_SRC && <script async src={ADS_SRC} crossorigin="anonymous"></script>}
     <script is:inline set:html={THEME_BOOT}></script>
+    {/* ACCT3: the header shows Sign in or Account from the first paint (account/flag.ts). */}
+    <script is:inline set:html={ACCOUNT_BOOT}></script>
     {fresh && <script is:inline set:html={MOTION_BOOT}></script>}
     {fresh && <link rel="preload" href="/fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin />}
     {fresh && <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />}
@@ -83,6 +87,7 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
           </div>
           <div class="ml-auto flex items-center gap-2">
             <ToolsMenu part="button" />
+            <AccountLinks here={here} />
             <ThemeToggle quiet />
           </div>
         </div>

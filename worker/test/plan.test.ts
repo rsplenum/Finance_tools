@@ -119,6 +119,12 @@ describe('a plan is bought for the account at the engine\'s sum', () => {
     expect(rows).toHaveLength(2);
     expect(rows.map((r) => r.paise)).toEqual([PRO, PRO]);
     expect(rows[1].start).toBe(rows[0].until);
+    // ACCT3: the dashboard lists each payment, the renewal first, with the sum paid and the year it bought.
+    const paid = (await call(env, '/account/me', {}, me.token)).body.payments as { plan: string; what: string; paise: number; start: number; until: number; payment: string }[];
+    expect(paid.map((p) => [p.plan, p.what, p.paise])).toEqual([['pro', 'Pro', PRO], ['pro', 'Pro', PRO]]);
+    expect(paid.map((p) => p.start)).toEqual([rows[1].start, rows[0].start]);
+    expect(paid.map((p) => p.until)).toEqual([rows[1].until, rows[0].until]);
+    expect(paid.every((p) => /^pay_/.test(p.payment))).toBe(true);
   });
   it('lets another plan be bought once the plan held has ended, and gives Enterprise its people\'s reads', async () => {
     const { env, db } = fresh(); fakes();
@@ -192,6 +198,7 @@ describe('the account and its plan end together; a database without 0004 still w
     expect(m.status).toBe(200);
     expect(m.body.plan).toBeNull();
     expect(m.body.uses).toBeUndefined();
+    expect(m.body.payments).toBeUndefined();
     expect((await call(env, '/account/plan-order', { plan: 'pro' }, me.token)).status).toBe(503);
     expect((await call(env, '/account/use', { kind: 'paper' }, me.token)).body.counted).toBe(false);
     expect(await read(env, me.token)).toBe(200);

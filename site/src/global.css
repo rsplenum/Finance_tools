@@ -3143,3 +3143,8 @@ html:has([data-module-shell]) {
   [data-barred]:not([data-wide]) .ls-ch-clean[data-empty='true'] { display: none; }
   [data-barred]:not([data-wide]) .ls-empty-note { display: block; margin: 0.75rem 0 0.25rem; font-size: 0.875rem; color: var(--ink-muted); }
 }
+
+/* ACCT3: the header's account links, by the device's mark set in the head (account/flag.ts): signed out shows Sign in and
+   Sign up, signed in shows Account. !important, as the links' own display (inline-flex, sm:inline-flex) would win otherwise. */
+html:not([data-account='in']) [data-account-in],
+html[data-account='in'] [data-account-out] { display: none !important; }

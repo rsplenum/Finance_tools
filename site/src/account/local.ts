@@ -4,6 +4,9 @@
  * sent or took (`synced`), so it can tell what changed here since. In IndexedDB `account`, or memory where the browser
  * keeps nothing. A flag in localStorage lets any page tell, without opening a database, that this device is signed in.
  */
+import { flag, flagged } from './flag';
+
+export { flagged };
 export interface Synced { sid: string; seq: number; version: number; updated: string; gone?: true }
 export interface Me {
   account: string;
@@ -21,13 +24,6 @@ export interface Me {
 /** `owner`: the account this device's workspace was last signed in to, kept after signing out (ACCT2: never mixed unasked). */
 export interface MeStore { read(): Promise<Me | undefined>; write(m: Me | undefined): Promise<void>; owner(): Promise<string | undefined> }
 
-const FLAG = 'arthaganit-account';
-export function flagged(): boolean {
-  try { return localStorage.getItem(FLAG) === '1'; } catch { return false; }
-}
-function flag(on: boolean) {
-  try { if (on) localStorage.setItem(FLAG, '1'); else localStorage.removeItem(FLAG); } catch { /* nothing kept: the flag only saves a look */ }
-}
 
 export function memoryMe(): MeStore {
   let m: Me | undefined, owner: string | undefined;

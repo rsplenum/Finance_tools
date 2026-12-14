@@ -38,6 +38,8 @@ export interface MeShown {
   /** SUBS8: the plan running now, or null; this month's papers and AI reads, once the Worker counts them. */
   plan?: PlanHeld | null;
   uses?: PlanUses;
+  /** ACCT3: each plan payment, the newest first: the sum in paise as paid, the period it bought; none before the Worker lists them. */
+  payments?: { payment: string; plan: string; what: string; paise: number; paid: number; start: number; until: number }[];
 }
 const deviceOf = (d: Deps) => d.device ?? deviceLabel(typeof navigator === 'undefined' ? '' : navigator.userAgent);
 const challenge = async (d: Deps) => (await d.post<{ challenge: string }>('challenge')).challenge;
