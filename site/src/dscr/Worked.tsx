@@ -341,8 +341,17 @@ export function DscrWorked() {
     {story.state === 'carries' && p.fewest && <p data-testid="dscr-fewest-line">{p.fewest.text}</p>}
     {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
   </>;
-  const tests = w && <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
-    tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />;
+  // ISCR (Rahul, 14-12-2026): the interest cover beside the lender's tests, the ratio alone.
+  const ic = w?.iscr;
+  const tests = w && <>
+    <Tests caption={story.open ? S.why.ratiosCaption : S.why.tests.caption} head={S.why.tests} yes={S.why.tests.yes} no={S.why.tests.no} rows={w.tests}
+      tid={(id) => ({ minimum: 'dscr-lowest', average: 'dscr-average', 'average-without': 'dscr-average-without' })[id]} />
+    {ic && <div data-testid="iscr" class="mt-6">
+      <Tests testid="iscr-tests" caption={S.why.iscr.caption} head={{ ...S.why.tests, what: S.why.iscr.what }} yes={S.why.tests.yes} no={S.why.tests.no} rows={ic.rows}
+        tid={(id) => ({ 'iscr-minimum': 'dscr-iscr-lowest', 'iscr-average': 'dscr-iscr-average' })[id]} />
+      <p class="ans-note mt-2">{S.why.iscr.level}{ic.whole ? ` ${S.why.iscr.whole}` : ''}</p>
+    </div>}
+  </>;
   // 3. What would make it work? The check's head (MEND1b): the count, the loan as asked drawn year by year, why its
   // weakest year misses and what reaches the benchmark; then the locks and the plans left, least change first. When it
   // shows, "Why not?" does not (MEND1c): its year weighed and its strip drew the check's years again, so the check says it

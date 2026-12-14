@@ -29,6 +29,8 @@ export interface Story {
   /** Why, or why not: the sentence, the years as columns (the past years first), the lowest year's key and the tests. */
   why?: Told & {
     years: YearRow[]; low?: string; level?: number; levelText: string; notes: string[]; tests: TestRow[];
+    /** ISCR (Rahul, 14-12-2026): the interest cover's lowest year and average, the ratio alone (no `bench`, no `ok`). */
+    iscr?: { rows: TestRow[]; whole: boolean };
     key?: { fy: string; cash: string; due: string; gap?: { text: string; short: boolean } };
     /** The new loan's instalment and its interest in all, the engine's texts (`loanLine`); absent when the dues are typed. */
     loan?: { id: 'instalment' | 'total-interest'; label: string; value: string }[];
@@ -87,6 +89,12 @@ export function testsOf(p: Preview): TestRow[] {
   });
 }
 
+/** ISCR: the lowest year and the average, as the engine's texts; none until the engine works it. */
+export function iscrOf(p: Preview): { iscr?: { rows: TestRow[]; whole: boolean } } {
+  const x = p.lender?.iscr, T = S.why.tests;
+  return x ? { iscr: { rows: [{ id: 'iscr-minimum', label: T.minimum(x.lowestYear), yours: x.lowest }, { id: 'iscr-average', label: T.average, yours: x.average }], whole: x.whole } } : {};
+}
+
 function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
   const open = openOf(p);
   if (!open && (r.state === 'wait' || !p.statement || !p.verdict)) return undefined;
@@ -109,7 +117,7 @@ function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
   const cash = line('available'), due = line('service');
   const notes = [S.why.under, ...Object.entries(p.partYears ?? {}).map(([y, t]) => `${y}: ${t}.`.replace(/\.\.$/, '.')), ...(p.cashLine?.checked ? [p.cashLine.text] : [])];
   return {
-    q: open ? S.why.stand : S.why.q(ok), a, years, ...(fy ? { low: fy } : {}), ...(Number.isFinite(level) && bench.trim() ? { level } : {}), levelText: bench, notes, tests: testsOf(p),
+    q: open ? S.why.stand : S.why.q(ok), a, years, ...(fy ? { low: fy } : {}), ...(Number.isFinite(level) && bench.trim() ? { level } : {}), levelText: bench, notes, tests: testsOf(p), ...iscrOf(p),
     ...(p.loanLine ? { loan: [
       { id: 'instalment' as const, label: /^EMI /.test(p.loanLine.instalment) ? S.why.loan.emi : S.why.loan.instalment, value: p.loanLine.instalment.replace(/^EMI /, '') },
       { id: 'total-interest' as const, label: S.why.loan.interest, value: p.loanLine.totalInterest }] } : {}),

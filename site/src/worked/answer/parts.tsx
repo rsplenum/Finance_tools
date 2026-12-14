@@ -120,11 +120,13 @@ export function Facts(p: { title: string; rows: { id: string; label: string; val
 export function Tests(p: {
   caption: string; head: { what: string; bench: string; yours: string; passes: string }; yes: string; no: string;
   rows: { id: string; label: string; bench?: string; yours: string; ok?: boolean }[]; tid?: (id: string) => string | undefined;
+  /** The table's own test id, when a page shows a second one (the DSCR's interest cover). */
+  testid?: string;
 }) {
   if (!p.rows.length) return null;
   // No benchmark set: the ratios alone, with no column to hold them against and no verdict.
   const judged = p.rows.some((r) => r.ok !== undefined);
-  return <table data-testid="tests" class="ans-tests">
+  return <table data-testid={p.testid ?? 'tests'} class="ans-tests">
     <caption>{p.caption}</caption>
     <thead><tr><th scope="col">{p.head.what}</th>{judged && <th scope="col">{p.head.bench}</th>}<th scope="col">{p.head.yours}</th>{judged && <th scope="col"><span class="sr-only">{p.head.passes}</span></th>}</tr></thead>
     <tbody>{p.rows.map((r) => <tr key={r.id} data-testid={`test-${r.id}`} data-ok={r.ok === undefined ? undefined : r.ok ? 'yes' : 'no'}>

@@ -717,6 +717,12 @@ export const STORY = {
       average: 'The average over the loan',
       without: (fy: string) => `The average without ${fy}, a part year`,
     },
+    // ISCR (Rahul, 14-12-2026): interest alone against the cash before it, a figure without a verdict.
+    iscr: {
+      caption: 'Interest cover (ISCR)', what: 'Cash for every ₹1 of interest',
+      level: 'Lenders set their own level for this one, so it has no pass or fail.',
+      whole: 'An EMI you typed as one sum counts whole as interest here, as its interest is not known.',
+    },
   },
   fix: {
     q: 'What would make it work?',

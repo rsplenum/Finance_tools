@@ -15,7 +15,7 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, answerBreaks, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type AnswerBreaks, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, answerBreaks, iscr, type Iscr, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type AnswerBreaks, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
@@ -921,6 +921,17 @@ export interface ProFormaView {
 export interface TargetRow { id: 'minimum' | 'average'; fy?: string; value: number; text: string; target: number; targetText: string; ok: boolean; near?: boolean; without?: { fy: string; value: number; text: string } }
 
 /** A DSCR line beside the borrower's: average and lowest year, `below` under 1.00 (the cash does not cover the debt service). */
+/** ISCR: the lowest year and the average in words, each year's cash before interest, interest and cover, and the engine's
+ * figures in `n` (for the Excel copy). `whole`: an EMI typed as one sum counted whole as interest. */
+export interface IscrView {
+  label: string; average: string; lowest: string; lowestYear: string; whole: boolean;
+  years: { fy: string; cash: string; interest: string; iscr: string }[];
+  n: Iscr;
+}
+export const iscrView = (x: Iscr): IscrView => ({
+  label: LENDER.iscr.label, average: ratioText(x.average), lowest: ratioText(x.minimum.iscr), lowestYear: x.minimum.fy, whole: x.whole,
+  years: x.years.map((y) => ({ fy: y.fy, cash: rs(y.cash), interest: rs(y.interest), iscr: ratioText(y.iscr) })), n: x,
+});
 export interface LenderLine {
   label: string; average: string; lowest: string; lowestYear: string; below: boolean; meets?: boolean; low: number;
   /** With a target: the lowest year against its own line, for its figure and bar (O20's review of d7c1cd9). */
@@ -978,6 +989,8 @@ export interface LenderView {
    * interest is typed; each beside the stresses, none changes the verdict. */
   rate: LenderLine[];
   all?: LenderLine;
+  /** ISCR (Rahul, 14-12-2026): the interest service cover, a figure without a verdict (lenders set their own level). */
+  iscr?: IscrView;
   /** The figures as they stand, read as every test is (O21's walk of 3765fd9, W1): judged by D-POL-25, the miss said. */
   own?: LenderLine;
 }
@@ -1685,6 +1698,9 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
   const all = allBorrowings(proj, loan, def, y.start);
   if (all && 'blocked' in all) v.blocked ??= all.blocked;
   else if (all && !('needs' in all)) v.all = lenderLine(LENDER.all.label, all);
+  const ic = iscr(proj, loan, def, y.start);
+  if (ic && 'blocked' in ic) v.blocked ??= ic.blocked;
+  else if (ic && !('needs' in ic)) v.iscr = iscrView(ic);
   const st = stressTests(proj, loan, def, extra, y.start);
   if ('blocked' in st) v.blocked = st.blocked;
   else if ('needs' in st) {
