@@ -737,12 +737,17 @@ export const STORY = {
   },
   room: {
     q: 'How much room is there?',
-    holds: (fy: string, by: string, pct: string | undefined, points: string | undefined) =>
-      `The lowest year, ${fy}, still meets the benchmark until profit is ${by} lower${pct ? ` (${pct})` : ''}${points ? `, or interest ${points} higher` : ''}.`,
-    beyond: (fy: string, points: string) => `The lowest year, ${fy}, still meets the benchmark even with interest ${points} higher.`,
-    average: 'The average over the loan has its own benchmark.',
-    // The room as one figure set large (Demo B): how far profit can fall before the lowest year misses the benchmark.
-    tile: (fy: string, by: string, points?: string) => `Profit can fall this far, ${by}, before ${fy} misses the benchmark${points ? `; or interest can rise ${points}` : ''}.`,
+    // The room of the whole answer (ANSWER2b): every test it is held to, profit cut by the same share in every year, the
+    // new loan dearer by points; each says which test gives way first (engine/lender.ts answerBreaks).
+    holds: (pct: string | undefined, gives: string | undefined, rate?: { points: string; gives: string } | { beyond: string }) => {
+      const r = rate && 'points' in rate ? rate : undefined, beyond = rate && 'beyond' in rate ? rate.beyond : undefined;
+      if (!pct) return r ? `The answer holds until interest rises ${r.points}; then ${r.gives} misses its benchmark.` : `The answer holds even with interest ${beyond} higher.`;
+      if (r && r.gives === gives) return `The answer holds until profit falls ${pct} in every year, or interest rises ${r.points}; then ${gives} misses its benchmark.`;
+      if (r) return `The answer holds until profit falls ${pct} in every year, when ${gives} misses its benchmark; or until interest rises ${r.points}, when ${r.gives} does.`;
+      return `The answer holds until profit falls ${pct} in every year; then ${gives} misses its benchmark${beyond ? `. It holds even with interest ${beyond} higher` : ''}.`;
+    },
+    // The room as one figure set large (Demo B): how far profit can fall in every year before the answer gives way.
+    tile: (gives: string, points?: string) => `Profit can fall this far in every year before ${gives} misses its benchmark${points ? `; or interest can rise ${points}` : ''}.`,
     else: 'What else could I change?', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
     rows: 'Your figures, each changed where it stands',

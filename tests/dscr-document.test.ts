@@ -271,15 +271,16 @@ describe('the PDF, read back by pdf.js', () => {
     const tests = first.indexOf('The benchmarks tested Under each figure, its benchmark');
     expect(first.slice(tests, tests + 6)).toEqual(['The benchmarks tested Under each figure, its benchmark', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt service; 0.98 without',
       '2029-30, the last part year', '0.84 1.16', 'Falls short ≥ 1.25 Falls short ≥ 1.50']);
-    // Each year's cash / due and its DSCR, the marigold mark named once in the key, the years below the benchmark named.
+    // A column a year, as the page draws them (ANSWER2b): pdf.js reads the columns across, line by line: the DSCRs, the
+    // years, each year's cash / due, then the notes; the benchmark's line named once in the key, the years below it named.
     const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due');
     // A long note wraps under its year, never cut (F-1 point 1).
-    expect(first.slice(pic, pic + 15)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Cash available Due Cash needed for 1.25',
-      '2026-27', '4.00 / 3.41 1.17', 'below the benchmark, part year,', '2 of 4 instalments', '2027-28', '4.23 / 5.02 0.84', 'below the benchmark',
-      '2028-29', '4.45 / 4.54 0.98', 'below the benchmark', '2029-30', '4.73 / 2.09 2.26', 'part year, 2 of 4 instalments']);
+    expect(first.slice(pic, pic + 8)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Cash available Due Cash needed for 1.25',
+      '1.17 0.84 0.98 2.26', '2026-27 2027-28 2028-29 2029-30', '4.00 / 3.41 4.23 / 5.02 4.45 / 4.54 4.73 / 2.09',
+      'below the benchmark, below the benchmark below the benchmark part year, 2 of 4', 'part year, 2 of 4 instalments', 'instalments']);
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit, and the amount asked marked against it.
-    expect(first.slice(pic + 15, pic + 18)).toEqual(['Short in 2027-28 PBDIT must rise by', '₹2,04,876 ₹2,97,785', 'below the cash 1.25 needs 54.1% more, in 2027-28']);
-    expect(first.slice(pic + 18, pic + 24)).toEqual(['How much debt it can service Largest loan, ₹ lakh', 'The years ahead', '7.6', // ₹7,61,539 in lakh to one place (UX-43.10)
+    expect(first.slice(pic + 8, pic + 11)).toEqual(['Short in 2027-28 PBDIT must rise by', '₹2,04,876 ₹2,97,785', 'below the cash 1.25 needs 54.1% more, in 2027-28']);
+    expect(first.slice(pic + 11, pic + 17)).toEqual(['How much debt it can service Largest loan, ₹ lakh', 'The years ahead', '7.6', // ₹7,61,539 in lakh to one place (UX-43.10)
       'You apply for ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those', 'is made. Each test is against the benchmarks set on the page.']);
     // Two columns, read down then across (INK1): split each line at its page numbers.
@@ -338,7 +339,7 @@ describe('the PDF, read back by pdf.js', () => {
     for (const page of pages) expect(page.split('\n')[0]).toBe('DSCR statement Provisional');
     expect(pages[0]).toContain("• The borrower's name");
     // Each year's cash / due and its DSCR (point 5): by hand, 5.83 ÷ 5.02 = 1.16 in 2027-28; the average is said in words.
-    expect(pages[0]).toContain('2027-28\n5.8 / 5.0 1.16'); // in lakh to one place (UX-43.10)
+    expect(pages[0]).toContain('1.20 1.16 1.33 2.82\n2026-27 2027-28 2028-29 2029-30\n4.1 / 3.4 5.8 / 5.0 6.0 / 4.5 5.9 / 2.1'); // in lakh to one place (UX-43.10)
     expect(pages[0].replace(/\n/g, ' ')).toContain('1.45 times on average');
     // Case A by hand (tests/dscr.test.ts): cash available 4,10,250 and 5,83,000 against 3,41,000 and 5,02,000 in the
     // first two years; DSCR 1.2031, 1.1614, 1.3293 and 2.8218; average 1.45, lowest 1.16 in 2027-28.
@@ -424,7 +425,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Loan asked | ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter', 'Status | Every input given. A lender will still ask for the papers behind these figures.',
       'The benchmarks tested', 'Tested | DSCR | Benchmark | Answer',
       'Any one year, lowest year, 2027-28 | 0.84 | ≥ 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | ≥ 1.50 | Falls short',
-      'In amber: 2026-27, 2027-28 and 2028-29, below the benchmark.',
+      'In red: 2026-27, 2027-28 and 2028-29, below the benchmark.',
       'Short in 2027-28 ₹2,04,876 below the cash 1.25 needs | PBDIT must rise by ₹2,97,785 54.1% more, in 2027-28',
       'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'You apply for ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.',

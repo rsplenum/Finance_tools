@@ -15,7 +15,7 @@ import {
   type Target, type YearFigures, type Plan, type DebtSplit, BUSINESS_LOSS_YEARS, lossesBeforeNeeds, coverageYear,
 } from '../../../engine/dscr';
 import { fitted, ruledOut } from './choices';
-import { LENDER, allBorrowings, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
+import { LENDER, allBorrowings, answerBreaks, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type AnswerBreaks, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
@@ -963,6 +963,9 @@ export interface ReachView {
     depreciation?: { nil: string; fy: string } | { by: string; pct: string; fy: string; varies: boolean };
     n: { dscr: number; bench: number; headroom: number; pbdit?: number; pbditPct?: number; rate?: number; tax?: number; depreciation?: number; depreciationPct?: number; depreciationNil?: number };
   };
+  /** ANSWER2b: the room in the whole answer, every benchmark set at once (`answerBreaks`): how far every year's profit may
+   *  fall together, and the rate rise, before the answer turns; `gives`, the test that gives way first, in words. */
+  answer?: { pbdit?: { pct: string; gives: string }; rate?: { points: string; gives: string } | { beyond: string }; n: { pbditPct?: number; rate?: number } };
   /** The average with every year counted first, then without the last part year, the first, and both (when each exists). */
   averages: { id: 'all' | 'last'; fy?: string; value: string; n: number }[];
 }
@@ -1454,6 +1457,10 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
     // The first part year counts, with no test without it (Q4, D-POL-30): only the last part year's is beside the average.
     if (st.without) out.averages.push({ id: 'last', fy: st.without.fy, value: ratioText(st.without.average, avg), n: st.without.average });
   }
+  // The whole answer's room, every benchmark set at once (ANSWER2b): only while it carries.
+  const a = answerBreaks(proj, loan, def, target, start);
+  if (a && 'blocked' in a) return a.blocked;
+  if (a && !('needs' in a) && (a.pbdit || a.rate)) out.answer = answerView(a);
   const bench = target.minimum;
   if (bench === undefined || !Number.isFinite(bench)) return out;
   // The depreciation is the borrower's own figure, as typed: how far it may fall is a break point here (DSCR8e).
@@ -1462,6 +1469,19 @@ function reachOf(st: Statement, am: Amortization | undefined, proj: ProjectionYe
   if (!b || 'needs' in b) return out;
   out.breaks = breaksView(b, bench);
   return out;
+}
+
+/** The test that gave way, in the words the tests' rows use. */
+const givesWay = (l: Limit) => (l.kind === 'minimum' ? `the lowest year, ${l.fy}` : l.kind === 'cash' ? `cash available in ${l.fy}` : l.part ? `the average without ${l.part}` : 'the average');
+const points = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
+
+/** The whole answer's room in words (`ReachView['answer']`), the engine's figures in `n`. */
+export function answerView(a: AnswerBreaks): NonNullable<ReachView['answer']> {
+  return {
+    ...(a.pbdit ? { pbdit: { pct: `${a.pbdit.pct.toFixed(1)}%`, gives: givesWay(a.pbdit.limit) } } : {}),
+    ...(a.rate ? { rate: 'points' in a.rate ? { points: points(a.rate.points), gives: givesWay(a.rate.limit) } : { beyond: points(a.rate.beyond) } } : {}),
+    n: { ...(a.pbdit ? { pbditPct: a.pbdit.pct } : {}), ...(a.rate && 'points' in a.rate ? { rate: a.rate.points } : {}) },
+  };
 }
 
 /** The lowest year's break points in words (`ReachView['breaks']`), the engine's figures in `n`: the DSCR's and the

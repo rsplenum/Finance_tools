@@ -127,13 +127,13 @@ function fixOf(p: Preview, r: Reading, options: OptionCard[]): Story['fix'] {
 
 function roomOf(p: Preview, r: Reading): Story['room'] {
   if (r.state === 'wait') return undefined;
-  const b = p.reach?.breaks;
-  if (r.state !== 'carries' || !b || b.short) return { q: S.room.else, a: S.room.any };
-  const points = b.rate && 'points' in b.rate ? b.rate.points : undefined, more = (p.verdict?.rows ?? []).some((x) => x.id === 'average') ? ` ${S.room.average}` : '';
-  if (b.pbdit?.way === 'fall') return { q: S.room.q, a: S.room.holds(b.fy, b.pbdit.by, b.pbdit.pct, points) + more,
-    ...(b.pbdit.pct ? { tile: { big: b.pbdit.pct, line: S.room.tile(b.fy, b.pbdit.by, points) } } : {}) };
-  if (b.rate && 'beyond' in b.rate) return { q: S.room.q, a: S.room.beyond(b.fy, b.rate.beyond) + more };
-  return { q: S.room.else, a: S.room.any };
+  if (r.state !== 'carries') return { q: S.room.else, a: S.room.any };
+  // The whole answer, every test it is held to (ANSWER2b); the lowest year alone stays in the reach tiles.
+  const w = p.reach?.answer;
+  if (!w || (!w.pbdit && !w.rate)) return { q: S.room.else, a: S.room.any };
+  const points = w.rate && 'points' in w.rate ? w.rate.points : undefined;
+  return { q: S.room.q, a: S.room.holds(w.pbdit?.pct, w.pbdit?.gives, w.rate),
+    ...(w.pbdit ? { tile: { big: w.pbdit.pct, line: S.room.tile(w.pbdit.gives, points) } } : {}) };
 }
 
 /** The whole answer, for the page and every paper that tells it: what is asked, what is said, in this order. */

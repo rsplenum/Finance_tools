@@ -117,7 +117,8 @@ The rest, one row each (M unless said; high, Opus):
    - LAW1 leftovers: unpaid statutory dues; D4 and D5 in the simulation (`docs/rows/LAW1.md`).
    - ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
    - UX1c: each tool's first screen and answer, the estimate first (L in parts; `docs/rows/UX1.md`).
-   - ANSWER2b: the paper's chart matches the page; the break point in the engine (`docs/rows/ANSWER2.md`).
+   - ~~ANSWER2b: the paper's chart matches the page; the break point in the engine~~ done 14-12-2026 (`docs/rows/ANSWER2.md`).
+   - ANSWER2c (S): a true minus sign in the ratio labels, the case card and the statement; Professional on a phone, the gap of about 220 px under the form and the gap under "Scenarios"; Professional on a desk, the tests under the pane's fold; print and "a fix used and taken back" walked by eye (`docs/rows/ANSWER2.md`, Left 1).
    - HOME1's look on the seven tools, one row each (`docs/rows/HOME1.md`, "After HOME1").
    - TIERS leftovers: stock by material, a second term loan, more trades, seasons (L, Extra; `docs/rows/TIERS.md`).
    - CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 paused).
