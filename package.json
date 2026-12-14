@@ -9,6 +9,7 @@
     "dev": "cd site && astro dev",
     "build": "cd site && astro build",
     "preview": "cd site && astro preview",
+    "ads:test": "cd site && ADS_TEST=1 astro build --outDir dist-ads && cd .. && ADS_TEST=1 node scripts/ads-check.mjs site/dist-ads",
     "test": "vitest run",
     "typecheck": "npm run -s worker:types > /dev/null && tsc --noEmit -p tsconfig.json && tsc --noEmit -p worker/tsconfig.json",
     "smoke": "node scripts/smoke.mjs",

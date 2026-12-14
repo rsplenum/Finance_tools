@@ -5,6 +5,7 @@
  * publisher ID, DIRECT, and Google's certification ID.
  */
 import { readFile, writeFile } from 'node:fs/promises';
+import { adsSetting } from './ads-setting.mjs';
 
 export const adsTxt = (publisher) => (publisher ? `google.com, ${publisher}, DIRECT, f08c47fec0942fa0\n` : null);
 
@@ -13,7 +14,7 @@ export default function ads() {
     name: 'arthaganit-ads-txt',
     hooks: {
       'astro:build:done': async ({ dir }) => {
-        const { publisher } = JSON.parse(await readFile(new URL('./src/ads.json', import.meta.url), 'utf8'));
+        const { publisher } = adsSetting(JSON.parse(await readFile(new URL('./src/ads.json', import.meta.url), 'utf8')));
         const line = adsTxt(publisher);
         if (line) await writeFile(new URL('ads.txt', dir), line);
       },

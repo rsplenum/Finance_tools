@@ -12,12 +12,18 @@
  * - blob: and data: for the papers this site writes in the browser (the PDF opened to print, pdf.js reading one), and
  *   the layout worker. 'wasm-unsafe-eval' lets pdf.js's image decoders run; plain eval stays refused.
  *
- * AdSense needs its own hosts: the build stops once site/src/ads.json names a publisher, until they are added here.
+ * Guide pages, once site/src/ads.json names a publisher (ADS2), get a policy of their own. Google supports AdSense only
+ * under a strict policy with a fresh nonce on each load, because the hosts its code uses change over time (AdSense help
+ * 16283098, read 14-12-2026), and a static page cannot carry a nonce. So each guide page's rule detaches the site's
+ * policy and sets one that allows scripts from any https host (inline scripts still only by hash) and frames, images
+ * and connections from any https host; every other page keeps the strict one. The nonce, from a Pages Function on the
+ * guide pages alone, is row ADS3, before the ad unit's ID goes in.
  */
 import { createHash } from 'node:crypto';
 import { readFile, readdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { adsSetting } from './ads-setting.mjs';
 
 const RAZORPAY = 'https://*.razorpay.com';
 export const WORKER = 'https://api.arthaganit.com';
@@ -36,18 +42,20 @@ export function apiOrigin(url) {
   try { const o = new URL(url).origin; return o === WORKER ? undefined : o; } catch { return undefined; }
 }
 
-/** The policy, one line, for these inline-script hashes and the build's API address. */
-export function policy(hashes, api) {
+/** The policy, one line, for these inline-script hashes and the build's API address; `ads` for a guide page that loads
+ * Google's ad code (ADS2): any https host for scripts, frames, images and connections, inline scripts still by hash. */
+export function policy(hashes, api, ads = false) {
   const extra = apiOrigin(api ?? '');
+  const far = ads ? 'https:' : RAZORPAY;
   return [
     "default-src 'self'",
-    `script-src 'self' ${[...hashes, "'wasm-unsafe-eval'", RAZORPAY].join(' ')}`,
+    `script-src 'self' ${[...hashes, "'wasm-unsafe-eval'", far].join(' ')}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${RAZORPAY}`,
+    `img-src 'self' data: blob: ${far}`,
     "font-src 'self' data:",
-    `connect-src 'self' ${[WORKER, extra, RAZORPAY].filter(Boolean).join(' ')} data: blob:`,
+    `connect-src 'self' ${[WORKER, extra, far].filter(Boolean).join(' ')} data: blob:`,
     "worker-src 'self' blob:",
-    `frame-src ${RAZORPAY}`,
+    `frame-src ${far}`,
     // blob: alone: the browser's own PDF viewer shows the paper opened to print in a blob: tab, which keeps this policy.
     'object-src blob:',
     "base-uri 'self'",
@@ -55,6 +63,14 @@ export function policy(hashes, api) {
     "frame-ancestors 'none'",
   ].join('; ');
 }
+
+/** A built file's address: `dscr/formula/index.html` → `/dscr/formula/`. */
+export const urlPath = (root, file) => '/' + file.slice(root.length).split(sep).filter(Boolean).join('/').replace(/(^|\/)index\.html$/, '$1');
+
+/** Each guide page's own rule, after the site's (Cloudflare applies rules in file order, and `! ` detaches a header an
+ * earlier rule set, so the two policies are never joined). */
+export const guideRules = (paths, line) =>
+  paths.length ? `\n# Guide pages carry Google's ads: their own policy (ADS2).\n${paths.map((p) => `${p}\n  ! Content-Security-Policy\n  Content-Security-Policy: ${line}\n`).join('')}` : '';
 
 async function htmlFiles(dir) {
   const out = [];
@@ -71,14 +87,16 @@ export default function csp() {
     name: 'arthaganit-csp',
     hooks: {
       'astro:build:done': async ({ dir }) => {
-        const { publisher } = JSON.parse(await readFile(new URL('./src/ads.json', import.meta.url), 'utf8'));
-        if (publisher) throw new Error('site/csp.mjs: AdSense is set (site/src/ads.json); add its hosts to the policy first.');
+        const { publisher } = adsSetting(JSON.parse(await readFile(new URL('./src/ads.json', import.meta.url), 'utf8')));
         const root = fileURLToPath(dir);
-        const pages = await Promise.all((await htmlFiles(root)).map((f) => readFile(f, 'utf8')));
-        const line = policy(scriptHashes(pages), process.env.PUBLIC_API_URL);
+        const files = await htmlFiles(root);
+        const pages = await Promise.all(files.map((f) => readFile(f, 'utf8')));
+        const hashes = scriptHashes(pages);
+        const line = policy(hashes, process.env.PUBLIC_API_URL);
+        const guides = publisher ? files.filter((_, i) => /<body[^>]*\bdata-guide\b/.test(pages[i])).map((f) => urlPath(root, f)) : [];
         const headers = new URL('_headers', dir);
         const was = await readFile(headers, 'utf8');
-        await writeFile(headers, `${was.trimEnd()}\n\n# The site's Content-Security-Policy, written by site/csp.mjs at build.\n/*\n  Content-Security-Policy: ${line}\n`);
+        await writeFile(headers, `${was.trimEnd()}\n\n# The site's Content-Security-Policy, written by site/csp.mjs at build.\n/*\n  Content-Security-Policy: ${line}\n${guideRules(guides, policy(hashes, process.env.PUBLIC_API_URL, true))}`);
       },
     },
   };
