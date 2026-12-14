@@ -23,7 +23,7 @@ export type EstimateItem =
   | 'balcony'
   /** The bathrooms, their number and which bedroom each is attached to. */
   | 'baths'
-  /** How the carpet area is shared among the whole home's rooms: the bar of shares and its words. */
+  /** How the carpet area is shared among the whole home's rooms: the rail's line of shares (GFX1: no bar on the page). */
   | 'shares'
   /** The Bathrooms assumption: the number of bathrooms. */
   | 'assumed:bathrooms'

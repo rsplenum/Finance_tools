@@ -26,7 +26,7 @@ const D = {
   plotNote: 'To scale from above, the front at the bottom.',
   full: 'Full screen', close: 'Close',
   on: 'In', off: 'Left out',
-  cheaper: '← cheaper', dearer: 'dearer →', average: 'Labour against the average of these cities, × 1 in the middle.',
+  average: 'Labour against the average of these cities: under × 1 costs less.',
   each: 'For each sq ft built',
 };
 
@@ -73,39 +73,26 @@ function Key({ v, testid }: { v: DrawnView; testid: string }) {
 }
 
 /**
- * The city's factor on labour against the other cities the rates have a figure for, each a bar from their average: left
- * for cheaper, right for dearer, this city's in ink.
+ * The city's factor on labour against the other cities the rates have a figure for, cheapest first, this city's in ink.
+ * The figures alone (GFX1, Rahul 14-12-2026: a bar each from the average said the factor beside it again, more slowly).
  */
-function CityBars({ c }: { c: NonNullable<DrawnView['city']> }) {
-  const most = Math.max(...c.cities.map((x) => Math.abs(x.factor - 1)), 0.01), w = (f: number) => (Math.abs(f - 1) / most) * 50;
-  return <div>
-    <div aria-hidden="true" class="mb-1 grid grid-cols-[5.5rem_1fr_3rem] gap-2 text-xs text-ink-muted"><span /><span class="flex justify-between"><span>{D.cheaper}</span><span>{D.dearer}</span></span><span /></div>
-    <ul class="space-y-1 text-xs">
-      {[...c.cities].sort((a, b) => a.factor - b.factor).map((x) => <li key={x.name} class="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2">
-        <span class={`truncate ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{x.name}</span>
-        <span aria-hidden="true" class="relative h-3">
-          <span class="absolute inset-y-[-3px] left-1/2 w-px bg-ink-muted/50" />
-          <span class={`absolute inset-y-0 rounded-sm ${x.on ? 'bg-ink' : 'bg-ink-muted/35'}`} style={x.factor < 1 ? { right: '50%', width: `${w(x.factor)}%` } : { left: '50%', width: `${w(x.factor)}%` }} />
-        </span>
-        <span class={`text-right num ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>× {x.factor.toFixed(3)}</span>
+function CityFactors({ c }: { c: NonNullable<DrawnView['city']> }) {
+  return <div class="max-w-56">
+    <ul class="divide-y divide-line text-xs">
+      {[...c.cities].sort((a, b) => a.factor - b.factor).map((x) => <li key={x.name} class={`flex items-baseline justify-between gap-3 py-0.5 ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>
+        <span class="truncate">{x.name}</span><span class="num">× {x.factor.toFixed(3)}</span>
       </li>)}
     </ul>
     <p class="mt-1 text-xs text-ink-muted">{D.average}</p>
   </div>;
 }
 
-/** A new house's stages for its loan, each its share of the total, as one bar. */
-function StageBar({ st }: { st: NonNullable<DrawnView['stages']> }) {
-  const shades = ['bg-ink/75', 'bg-ink/55', 'bg-ink/40', 'bg-ink/28', 'bg-ink/18', 'bg-ink/12'];
-  return <div>
-    <div aria-hidden="true" class="flex h-3 gap-px overflow-hidden rounded-full">
-      {st.map((x, i) => <span key={x.name + i} class={shades[Math.min(i, shades.length - 1)]} style={{ width: `${(x.share * 100).toFixed(2)}%` }} />)}
-    </div>
-    <ol class="mt-2 space-y-0.5 text-xs text-ink">
-      {st.map((x, i) => <li key={x.name + i} class="flex items-center gap-1.5"><span aria-hidden="true" class={`size-2.5 shrink-0 rounded-sm ${shades[Math.min(i, shades.length - 1)]}`} />
-        <span class="min-w-0 flex-1">{x.name}</span><span class="num text-ink-muted">{inr(x.share * 100, 1)}%</span></li>)}
-    </ol>
-  </div>;
+/** A new house's stages for its loan, each its share of the total, a row each (GFX1: no bar of the shares named beside it). */
+function StageList({ st }: { st: NonNullable<DrawnView['stages']> }) {
+  return <ol class="max-w-72 divide-y divide-line text-xs text-ink">
+    {st.map((x, i) => <li key={x.name + i} class="flex items-baseline justify-between gap-3 py-0.5">
+      <span class="min-w-0">{x.name}</span><span class="num text-ink-muted">{inr(x.share * 100, 1)}%</span></li>)}
+  </ol>;
 }
 
 /** One more thing assumed, as a line of the block: what, its value, and its small picture under them. */
@@ -450,8 +437,8 @@ export function Drawn(p: { v: DrawnView; rows: AssumedRow[]; testid: string; par
   const tile = (r: AssumedRow) => <Tile key={r.id} r={r} testid={`${t}-tile-${slug(r.what)}`} class={item}>{picture(r)}</Tile>;
   const join = (xs: (string | undefined | false)[]) => xs.filter(Boolean).join(' · ');
   // The sections are the cost page's ledger, in both modes (POL7): here only their count, never their names again.
-  const picture = (r: AssumedRow) => r.what === 'City' && v.city ? <CityBars c={v.city} />
-      : r.what === 'Stages' && v.stages ? <StageBar st={v.stages} />
+  const picture = (r: AssumedRow) => r.what === 'City' && v.city ? <CityFactors c={v.city} />
+      : r.what === 'Stages' && v.stages ? <StageList st={v.stages} />
         : r.what === 'Structure' && v.thumb ? <div><p class="text-xs text-ink-muted">{D.each}</p>
           <ul class="mt-1 grid grid-cols-2 gap-x-3 gap-y-0.5 text-sm text-ink">{v.thumb.map((x) => <li key={x.what}><span class="num font-medium">{x.n}</span> {x.unit && `${x.unit} `}{x.what}</li>)}</ul></div>
           : null;
