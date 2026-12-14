@@ -93,7 +93,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
   quiet?: boolean }) {
   switch (id) {
     case 'work': return <div data-question>
-      <Choice name="fld-work" legend="What is the work?" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
+      <Choice name="fld-work" legend="Type of work" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
       {/* One part of a renovation on its own, a quiet row under the four kinds: the same question, so one name (D-UX-276). */}
       <fieldset id="fld-part" class="mt-3 min-w-0">
         <legend class={`text-sm ${MUTED}`}>Or just one part</legend>
@@ -111,15 +111,15 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         hint="The ground floor counts as one; basements come next." invalid={!!bad} said={bad} onCommit={(t) => update((x) => withStoreys(x, t))} /></div>;
     }
     return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => withFloors(x, Number(f)))} /></div>;
-    case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house?" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
+    case 'home': return <div data-question><Choice name="fld-home" legend="Flat or house" options={HOME_CHOICES} value={s.home} columns onChange={(home) => update((x) => ({ ...x, home }))} /></div>;
     // The six cities and another place as tiles of their own step (FLOW3, the STEP1 demo), never a list to open.
-    case 'city': return <div data-question><Choice name="fld-city" legend="Which city?" quiet={quiet} columns value={s.city}
+    case 'city': return <div data-question><Choice name="fld-city" legend="City" quiet={quiet} columns value={s.city}
       options={CITY_CHOICES.map((c) => (c.value === OTHER_CITY ? { value: c.value, label: 'Another place', hint: 'The six cities’ average' } : c))}
       onChange={(city) => update((x) => ({ ...x, city }))} /></div>;
     case 'area': {
       const badArea = areaProblem(s.area, s.kind) ?? (s.kind === 'factory' ? shedSaid(s).area : s.kind === 'commercial' ? blockSaid(s).area : undefined);
       return <div data-question class="mt-6">
-        <label for="fld-carpet" class={LABEL}>How big? {areaLabel(s.kind)}</label>
+        <label for="fld-carpet" class={LABEL}>Size: {areaLabel(s.kind)}</label>
         <div class="mt-1 flex flex-wrap items-start gap-3">
           <TextField id="fld-carpet" class="w-40 [&>label]:sr-only" label={s.kind === 'factory' ? 'Floor area' : builds(s.kind) || s.kind === 'commercial' ? 'Built-up area' : 'Carpet area'} inputMode="decimal" value={s.area} placeholder={s.kind === 'factory' || s.kind === 'commercial' ? 'like 20000' : s.kind === 'build' ? 'like 2000' : s.kind === 'extend' ? 'like 1000' : 'like 850'}
             invalid={!!badArea} said={badArea} sense={areaSense(s)} onCommit={(area) => update((x) => ({ ...x, area }))} />
@@ -143,9 +143,9 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
       return <div data-question class="mt-6 max-w-xs"><TextField id="fld-basements" label="How many basements?" inputMode="numeric" value={s.basements ?? ''} placeholder="like 0"
         hint={basementsHint(s)} invalid={!!bad} said={bad} onCommit={(t) => update((x) => withBasements(x, t))} /></div>;
     }
-    case 'holds': return <div data-question class="mt-6"><Choice name="fld-holds" legend="What will it hold?" options={HOLDS_CHOICES} value={s.holds} columns onChange={(h) => update((x) => withHolds(x, h))} /></div>;
+    case 'holds': return <div data-question class="mt-6"><Choice name="fld-holds" legend="Use of the building" options={HOLDS_CHOICES} value={s.holds} columns onChange={(h) => update((x) => withHolds(x, h))} /></div>;
     case 'bhk': return <div data-question class="mt-6"><fieldset id="fld-bhk" class="min-w-0">
-      <legend class={LABEL}>How many bedrooms?</legend>
+      <legend class={LABEL}>Bedrooms</legend>
       <div class="mt-2 flex flex-wrap gap-2">
         {BHK_CHOICES.map((b) => <label key={b.value} for={`fld-bhk-${b.value}`} class={CHIP}>
           <input type="radio" id={`fld-bhk-${b.value}`} name="fld-bhk" checked={s.bhk === b.value} onChange={() => update((x) => withBhk(x, b.value as Bhk))} class={RADIO} />
@@ -153,7 +153,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
         </label>)}
       </div>
     </fieldset></div>;
-    case 'level': return <div data-question><Choice name="fld-level" legend="Which level?" quiet={quiet} options={levelChoices(s.kind)} value={s.level ? String(s.level) : undefined} columns
+    case 'level': return <div data-question><Choice name="fld-level" legend="Level of finish" quiet={quiet} options={levelChoices(s.kind)} value={s.level ? String(s.level) : undefined} columns
       onChange={(l) => toLevel(Number(l) as Level)} /></div>;
   }
 }

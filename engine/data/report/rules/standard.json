@@ -12,7 +12,7 @@
     { "no": "5", "id": "timeline", "title": "From the loan to the first sale" },
     { "no": "6", "id": "cost", "title": "What it costs and how it is paid for" },
     { "no": "7", "id": "sales", "title": "Sales and profit" },
-    { "no": "8", "id": "repay", "title": "Can the business repay the loan?" },
+    { "no": "8", "id": "repay", "title": "Repayment capacity" },
     { "no": "9", "id": "cases", "title": "If things go [better?better or worse|worse]" },
     { "no": "10", "id": "risks", "title": "What could go wrong, and what is done about it" },
     { "no": "11", "id": "assume", "title": "What the figures assume" },
@@ -52,15 +52,15 @@
     { "id": "pack", "when": ["pack"], "says": "The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the documents it needs and the risks it usually watches; general to the trade, said so on the page (LIB2)." }
   ],
   "accept": [
-    { "q": "What is being set up?", "chapters": ["2"] },
-    { "q": "Who will run it?", "chapters": ["1"] },
-    { "q": "Who will buy?", "chapters": ["3"] },
-    { "q": "How much can be made and sold?", "chapters": ["4", "7"] },
-    { "q": "What backs the sales plan?", "chapters": ["3", "11"] },
-    { "q": "How much money, and where does it go?", "chapters": ["6"] },
-    { "q": "What cash pays the instalments?", "chapters": ["8"] },
-    { "q": "What can go wrong?", "chapters": ["9", "10"] },
-    { "q": "What is still unverified?", "chapters": ["11", "12"] }
+    { "q": "The project", "chapters": ["2"] },
+    { "q": "Management", "chapters": ["1"] },
+    { "q": "Market", "chapters": ["3"] },
+    { "q": "Capacity and sales", "chapters": ["4", "7"] },
+    { "q": "Basis of the sales plan", "chapters": ["3", "11"] },
+    { "q": "Cost of project and means of finance", "chapters": ["6"] },
+    { "q": "Cash for repayment", "chapters": ["8"] },
+    { "q": "Risks", "chapters": ["9", "10"] },
+    { "q": "Items to verify", "chapters": ["11", "12"] }
   ],
   "factoryWords": "\\b(exhibits?|pencil|the register|rule thirteen|trade pack|LIB\\d|provenance|evidence class|tightest|slots?|the engine|piece|architect)\\b"
 }

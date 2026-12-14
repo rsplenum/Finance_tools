@@ -37,7 +37,7 @@ export interface KeyFigure { label: string; value: string; level?: string; note?
 export interface Chart {
   title: string; unit: string; names: [string, string]; tightName: string;
   /**
-   * 'level': a ratio a row against the level looked for (DSCR-D, SPEC4's "Can it repay?"): `values` and `texts` are the
+   * 'level': a ratio a row against the level looked for (DSCR-D, SPEC4's "Repayment capacity"): `values` and `texts` are the
    * ratio and its level ("Usual level 1.25"). The PDF draws one bar a row, the level as a rule across it and the figure in
    * a column of its own; the Word and Excel charts show the two as bars, the level's lighter.
    */

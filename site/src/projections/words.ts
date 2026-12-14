@@ -13,8 +13,8 @@ export const P = {
   /** FLOW3 (D-UX-433; the step demo's projections): each step asks one thing as a person would, its line of why under it,
    * its short name on the rail. The eight book steps are the CMA's own (`cma/heads.ts` BOOK_STEPS), their words the CMA's. */
   walk: {
-    heads: { books: 'Are last year’s books audited?', who: 'Who runs the business?', way: 'How will you give the books?',
-      growth: 'What do you expect in the years ahead?', 'proj-loans': 'The loans’ rates and instalment?', 'proj-business': 'Anything more about the business?' } as Record<string, string>,
+    heads: { books: 'Audit status', who: 'Constitution of the business', way: 'Source of figures',
+      growth: 'Projection assumptions', 'proj-loans': 'Rates and instalments of the loans', 'proj-business': 'Other details of the business' } as Record<string, string>,
     shorts: { books: 'Books', who: 'Who runs it', way: 'How you give them', growth: 'Years ahead', 'proj-loans': 'The loans', 'proj-business': 'The business' } as Record<string, string>,
     why: { books: 'Not audited yet adds the year before, as a second column.', way: 'Type them a part at a time, or read them from the statement.',
       growth: 'This year and three ahead grow from last year’s sales.', 'proj-loans': 'Blank, each is read from your books.', 'proj-business': 'Each one is optional.' } as Record<string, string>,
@@ -34,8 +34,8 @@ export const P = {
   estShort: 'Sales this year', tlEmiShort: 'Term-loan instalment', intangiblesShort: (fy: string) => `Intangibles, ${fy}`, existingShort: 'Limit today',
   quasiShort: 'Promoters’ loans as own funds', collateralShort: 'Collateral', freshShort: 'Fresh or enhanced limit', yes: 'Yes',
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
-  asked: 'Do these projections meet the usual benchmarks?',
-  auditedQ: 'Are last year’s books audited?',
+  asked: 'Benchmark check',
+  auditedQ: 'Audit status of last year’s books',
   audited: [
     { value: 'yes' as const, label: 'Audited', hint: 'Type last year’s audited books.' },
     { value: 'no' as const, label: 'Not audited yet', hint: 'Type last year’s books and the year before’s.' },
@@ -92,7 +92,7 @@ export const P = {
   gapLede: 'Cash falls below nil in these years: the bank lends no more than its limit.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
   mend: {
-    title: 'What would make it work?',
+    title: 'Ways to meet the benchmark',
     /** How many missed, never their names: the answer above marks each once (UX-41.2). */
     count: (missed: number, read: number, funds: number) => {
       const years = funds === 1 ? 'one year ahead' : `${funds} years ahead`;

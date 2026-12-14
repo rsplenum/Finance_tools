@@ -87,7 +87,7 @@
     {
       "id": "summary.repay", "v": 3, "rule": "summary",
       "parts": {
-        "kick": "Can it repay?",
+        "kick": "Repayment capacity",
         "low": "Lowest year, {dscr.low.fy}",
         "avg": "Over the loan",
         "part": "Over the loan without {dscr.part.fy}, the last part year",

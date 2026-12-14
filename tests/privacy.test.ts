@@ -138,7 +138,7 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     expect(cols.sort()).toEqual(['account', 'account', 'account', 'alg', 'blob', 'bytes', 'created', 'created', 'created', 'expires', 'hash', 'id', 'id', 'id', 'id', 'id', 'label', 'label', 'public_key', 'recovery_auth', 'recovery_key', 'seen', 'seq', 'seq', 'sign_count', 'size', 'used', 'wrapped']);
   });
   it('sends a record only sealed, under its sealed name, and keeps the session and the code as fingerprints', () => {
-    expect(words(true)).toMatch(/sealed in your browser before they leave it, with a key made on your device\. We keep them sealed and cannot read them; we cannot even tell one from another by its name/);
+    expect(words(true)).toMatch(/encrypted in your browser before they leave it, with a key made on your device\. We keep them encrypted and cannot read them; we cannot even tell one from another by its name/);
     expect(sync).toMatch(/const \{ blob \} = await sealRecord\(k, local\);/);
     expect(sync.match(/push\.push\(\{[^}]*\}\)/g)).toEqual(['push.push({ id: sid, blob: null, base: s!.seq })', 'push.push({ id: sid, blob, base: s?.seq ?? 0 })']);
     // What making an account sends: its random id, the passkey, the key sealed by the passkey and by the code, the device's kind, the words' version.
@@ -160,7 +160,7 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     // LOGS1 (D-BIZ-44): one more column, the address, and only sealed (worker/src/log-seal.ts).
     expect([...read('worker/migrations-accounts/0003_logs.sql').matchAll(/ADD COLUMN (\w+)/g)].map((m) => m[1])).toEqual(['address']);
     expect(read('worker/src/account.ts')).toMatch(/const addr = await sealAddress\(env\.LOG_SEAL, ip\);/);
-    expect(words(true)).toContain('and the internet address it came from, sealed with a key kept apart from the database, so the database alone never shows it. We open an address only to look into misuse of an account or when the law requires it.');
+    expect(words(true)).toContain('and the internet address it came from, encrypted with a key kept apart from the database, so the database alone never shows it. We open an address only to look into misuse of an account or when the law requires it.');
     expect(words(true)).toContain(`Each line, its address with it, is kept ${LOG_DAYS} days from its own event, then removed`);
     expect(LOG_DAYS).toBe(366);
     expect(words(true)).toMatch(/Never your browser’s full name or anything you typed\./);

@@ -1793,7 +1793,7 @@ export function barText(p: Preview): string {
 /** "All questions answered", or "All questions answered, on 7 assumptions" while any still holds. */
 /** The front door's needs by the labels it shows, in its order, each linked to its field (design review 5, UX4). */
 export const FRONT: [RegExp, string, string][] = [
-  [/^Who the borrower is/, 'Who is the borrower?', 'fld-fd-borrower'],
+  [/^Who the borrower is/, 'Borrower', 'fld-fd-borrower'],
   [/^(This year’s profit|Profit before interest, depreciation and tax (in|for) )/, 'This year’s profit before interest, depreciation and tax', 'fld-fd-profit'],
   [/^(Growth in sales|Profit before interest, depreciation and tax: growth)/, 'Growth in sales a year (%)', 'fld-fd-growth'],
   [/^Loan amount$/, 'Loan amount', 'fld-fd-amount'],

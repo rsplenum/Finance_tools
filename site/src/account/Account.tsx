@@ -52,10 +52,10 @@ export type Stage = { at: 'start' } | { at: 'code'; code: string; unlocks: boole
   | { at: 'mix'; clients: number; answer: (a: Mixed) => void };
 
 /** How far a signed-in device is in step, in one line: on Your clients and on the account page. */
-export const stepLine = (sync: SyncState) => sync.state === 'syncing' ? 'Keeping in step…'
+export const stepLine = (sync: SyncState) => sync.state === 'syncing' ? 'Syncing…'
   : sync.state === 'offline' ? 'Offline: kept here, and sent once back online.'
-    : sync.state === 'error' ? 'Not in step just now: kept here, tried again soon.'
-      : `On all your devices, sealed${sync.at ? ` · in step at ${timeOf(sync.at)}` : ''}.`;
+    : sync.state === 'error' ? 'Not synced just now: kept on this device, tried again soon.'
+      : `On all your devices, encrypted${sync.at ? ` · last synced at ${timeOf(sync.at)}` : ''}.`;
 
 /** The line under Your clients, and the sheet it opens. Nothing where accounts are not open yet. */
 export function AccountStrip() {
@@ -109,7 +109,7 @@ export function Mark({ on }: { on: boolean }) {
 
 /** Two devices of one person, the workspace sealed between them: what an account does, at a glance. */
 export function InStep() {
-  return <svg data-testid="account-picture" viewBox="0 0 320 120" role="img" aria-label="Your phone and your laptop hold the same clients; between them they travel sealed, so only your devices can read them."
+  return <svg data-testid="account-picture" viewBox="0 0 320 120" role="img" aria-label="Your phone and your laptop hold the same clients; between them they travel encrypted, so only your devices can read them."
     class="block h-auto w-full max-w-md text-ink" fill="none" stroke="currentColor" stroke-width="1.6">
     <rect x="22" y="22" width="44" height="78" rx="7" class="fill-surface" />
     <path d="M38 92h12" />
@@ -189,11 +189,11 @@ export function useDoors(run: Run, go: (s: Stage) => void, done: () => void) {
 
 /** What an account keeps and why, item by item (DPDP Rules 2025, rule 3): shown before an account is made. */
 const KEPT: [string, string][] = [
-    ['Sealed on your device before it leaves', 'Your clients, their projects and documents, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
+    ['Encrypted on your device before it leaves', 'Your clients, their projects and documents, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
     ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
     ['Never asked', 'Your email, your name or your phone.'],
-    ['Why', 'Only to keep your clients in step across your devices.'],
-    ['Delete it any time', `Everything we hold goes at once, save a bare log line for each thing done, kept ${LOG_DAYS} days from its own event; the sealed backups lapse within 30 days. Each device keeps its own copy.`],
+    ['Why', 'Only to sync your clients across your devices.'],
+    ['Delete it any time', `Everything we hold goes at once, save a bare log line for each thing done, kept ${LOG_DAYS} days from its own event; the encrypted backups lapse within 30 days. Each device keeps its own copy.`],
 ];
 export function Kept({ class: cls = '' }: { class?: string }) {
   // The link sits after the list: a <dl> holds only its terms and their lines (axe, definition-list).
@@ -211,7 +211,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
   const here = passkeysHere(), { make, enter, byCode } = useDoors(run, go, close);
   return <div class="grid gap-5">
     <InStep />
-    <p class="text-ink text-pretty">Make an account and your clients, projects and documents stay in step on your phone, your laptop and any device you sign in on.</p>
+    <p class="text-ink text-pretty">With an account, your clients, projects and documents stay synced on your phone, your laptop and any device you sign in on.</p>
     <Kept class="border-y border-line py-4" />
     {here ? <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
       <button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Making your account…' : 'Make an account with a passkey'}</button>

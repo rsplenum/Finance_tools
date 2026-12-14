@@ -100,7 +100,7 @@ export const FLOOR_CHOICES = FLOORS.map((f) => ({ value: String(f.n), label: f.l
 export { builds };
 export const ADDED_CHOICES = FLOORS_ADDED.map((f) => ({ value: String(f.n), label: f.label, hint: 'On top of the house' }));
 /** The second question for a kind that builds floors: its words and choices. */
-export const floorsQuestion = (kind?: WorkKind) => (kind === 'extend' ? { legend: 'How many floors are you adding?', options: ADDED_CHOICES } : { legend: 'How many floors?', options: FLOOR_CHOICES });
+export const floorsQuestion = (kind?: WorkKind) => (kind === 'extend' ? { legend: 'Floors to add', options: ADDED_CHOICES } : { legend: 'Floors', options: FLOOR_CHOICES });
 export const OTHER_CITY = 'other';
 export const CITY_CHOICES = [...CITIES.map((c) => ({ value: c.id, label: c.name })), { value: OTHER_CITY, label: 'Another place (the six cities’ average)' }];
 export const BHK_CHOICES = BHKS.map((b) => ({ value: b.id, label: b.id === '5' ? '5+ BHK' : b.label }));

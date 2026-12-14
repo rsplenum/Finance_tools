@@ -258,7 +258,7 @@ export function EligibilityTool() {
 
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
-  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK} contact={false}
+  const stuck = (testid: string) => <Stop testid={testid} q="Loan eligibility" blocked={ELIG_STUCK} contact={false}
     fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>

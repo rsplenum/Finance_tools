@@ -115,7 +115,7 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
   const sl = v.sales;
   if (sl) push({ id: 'sales', head: HEAD.sales, move: `+${pct(sl.tenths)}`, ...chips(sl),
     bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: rs(sl.needed) },
-    text: `Sales ${pct(sl.tenths)} higher in ${sl.fy}: ${rs(sl.now)} → ${rs(sl.needed)}, with costs, stock, debtors and creditors in step.` });
+    text: `Sales ${pct(sl.tenths)} higher in ${sl.fy}: ${rs(sl.now)} → ${rs(sl.needed)}, with direct costs in proportion and stock, debtors and creditors at the same days.` });
   else if (v.salesNone) push({ id: 'sales', head: HEAD.sales, text: v.salesNone, ...none });
   const cl = v.collateral;
   if (cl && cl.now !== undefined && cl.needed > cl.now) push({ id: 'collateral', head: HEAD.collateral, move: `+${rs(cl.needed - cl.now)}`,
@@ -189,7 +189,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
   const step: Record<CmaLeverId, () => string> = {
     quasi: () => `The promoters’ loans (${rs(P.promoterLoans)} in ${p}) kept in the business till the bank is repaid, counted as the owners’ funds.`,
     capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, the bank’s working-capital borrowing less by as much.`,
-    sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with costs, stock, debtors and creditors in step.`,
+    sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with direct costs in proportion and stock, debtors and creditors at the same days.`,
     months: () => `Every term loan’s remaining repayment over ${l.months} months more, if the lender agrees. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
     collateral: () => `Collateral’s market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
   };

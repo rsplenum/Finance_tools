@@ -32,7 +32,7 @@ export const SHARED = {
   lender: 'The bank and the branch, if known.',
   preparedBy: 'If not the borrower.',
   /** Who runs the business, which sets the tax (LAW1: one question, one set of words, in every tool that asks it). */
-  borrower: 'Who runs the business?',
+  borrower: 'Constitution of the business',
   borrowerHint: 'We need this to work out the tax on each year’s profit.',
   /** A firm’s partners’ pay and interest (LAW1b, T13; Rahul, 29-11-2026: "ask them"), the same three boxes in every tool. */
   partners: 'A firm’s partners, each year',

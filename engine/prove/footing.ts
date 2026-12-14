@@ -72,7 +72,7 @@ export function footings(text: string): Miss[] {
   // The CMA's forms have ties of their own (cmaForms); a "balance sheet" in a form's title is not the report's.
   const own = ts.filter((t) => !/^Form [IVX]+\. /.test(t.title));
   const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
-  const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|repay the loan\?$/.test(t.title)), dscr = dscrs[0];
+  const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|Repayment capacity$/.test(t.title)), dscr = dscrs[0];
   const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
   const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
   const sales = own.find((t) => /Sales by product/i.test(t.title));

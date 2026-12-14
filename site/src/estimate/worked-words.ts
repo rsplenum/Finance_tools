@@ -1,8 +1,8 @@
 // The new estimate page's words (NEW4, docs/WORKED-PAGE.md §4), in one place. Never "architect" on a screen (rule 21).
 export const E = {
-  title: 'What will the work cost?',
+  title: 'Construction cost estimate',
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
-  asked: 'What will it cost?',
+  asked: 'Estimated cost',
   lead: 'Six questions, then the cost, room by room.',
   simple: 'Simple',
   pro: 'Professional',
@@ -13,10 +13,10 @@ export const E = {
   short: { work: 'Work', where: 'Where', home: 'Home', finish: 'Finish', rooms: 'Rooms', cost: 'Estimate' } as Record<string, string>,
   /** Each step's question, its heading, and one line of why under it (FLOW3, the STEP1 demo). */
   asks: {
-    work: { q: 'What work is it?', why: 'It decides what the next steps ask: floors for a new house, the floor and workers for a factory shed, and flat or house for the rest.' },
-    where: { q: 'Where is the home?', why: 'Rates differ city to city.' },
-    home: { q: 'What is the home like?', why: 'The rooms are laid out from its area and bedrooms.' },
-    finish: { q: 'What level of finish?', why: 'Every level is priced; the estimate shows all five side by side.' },
+    work: { q: 'Type of work', why: 'It decides what the next steps ask: floors for a new house, the floor and workers for a factory shed, and flat or house for the rest.' },
+    where: { q: 'Location', why: 'Rates differ city to city.' },
+    home: { q: 'Size and layout', why: 'The rooms are laid out from its area and bedrooms.' },
+    finish: { q: 'Level of finish', why: 'Every level is priced; the estimate shows all five side by side.' },
     rooms: { q: 'Your rooms, as we have them', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
   } as Record<string, { q: string; why: string }>,
   /** A factory shed's own words for its steps (EST9). */
@@ -24,8 +24,8 @@ export const E = {
     heads: { home: 'The shed' } as Record<string, string>,
     short: { home: 'Shed' } as Record<string, string>,
     asks: {
-      where: { q: 'Where is the shed?', why: 'Rates differ city to city.' },
-      home: { q: 'How big is the shed?', why: 'Its floor sets the frame, the roof and the walls; its workers set the toilets, the office and the water.' },
+      where: { q: 'Location', why: 'Rates differ city to city.' },
+      home: { q: 'Size of the shed', why: 'Its floor sets the frame, the roof and the walls; its workers set the toilets, the office and the water.' },
     } as Record<string, { q: string; why: string }>,
   },
   /** A commercial building's own words for its steps (EST10). */
@@ -33,8 +33,8 @@ export const E = {
     heads: { home: 'The building' } as Record<string, string>,
     short: { home: 'Building' } as Record<string, string>,
     asks: {
-      where: { q: 'Where is the building?', why: 'Rates differ city to city.' },
-      home: { q: 'How big is the building?', why: 'Its floors and area set the frame, the lifts and the stairs; what it holds sets the parking, the toilets and the water.' },
+      where: { q: 'Location', why: 'Rates differ city to city.' },
+      home: { q: 'Size of the building', why: 'Its floors and area set the frame, the lifts and the stairs; what it holds sets the parking, the toilets and the water.' },
     } as Record<string, { q: string; why: string }>,
   },
   form: { rail: 'Steps of the estimate', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your estimate',
@@ -45,7 +45,7 @@ export const E = {
   /** The two ways to change the cost, beside it: how much work, how good. */
   extent: 'How much work',
   levels: 'How good',
-  extentAsk: 'How much work?',
+  extentAsk: 'Extent of work',
   /** The parts of the work people ask for alone (UX-27), under the four tiers. */
   extentJust: 'Or a part alone',
   /** The reading's words when a part of the work alone is taken (UX-27): the part, then the level. */

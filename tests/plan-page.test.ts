@@ -258,7 +258,7 @@ describe('E5b on the page: a floor added on a house', () => {
   const EXT: PlanState = { ...EMPTY_PLAN, kind: 'extend', floors: 1, city: 'pune', area: '1,000', bhk: '2', level: 1, doc: { owner: 'Asha Rao', property: 'House 7, Example Colony, Pune', lender: '', preparedBy: '' } };
   it('asks how many floors are being added, one or two, and the built-up area being added: still six questions; a third floor from a new house is cleared', () => {
     expect(planNeeds({ ...EMPTY_PLAN, kind: 'extend' })).toEqual(['How many floors are being added', 'Which city', 'The built-up area being added', 'How many bedrooms', 'Which level']);
-    expect([areaLabel('extend'), floorsQuestion('extend').legend, floorsQuestion('extend').options.map((o) => o.label)]).toEqual(['Built-up area being added', 'How many floors are you adding?', ['One floor', 'Two floors']]);
+    expect([areaLabel('extend'), floorsQuestion('extend').legend, floorsQuestion('extend').options.map((o) => o.label)]).toEqual(['Built-up area being added', 'Floors to add', ['One floor', 'Two floors']]);
     expect(inputOf(EXT)).toMatchObject({ kind: 'extend', property: 'house', floors: 1, area: 1000 });
     expect([withKind({ ...EXT, kind: 'build', floors: 3 }, 'extend').floors, withKind({ ...EXT, kind: 'build', floors: 2 }, 'extend').floors]).toEqual([undefined, 2]);
   });
