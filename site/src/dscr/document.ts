@@ -296,7 +296,7 @@ function typed(t: string | undefined, percent?: boolean): string {
 /** The growth an estimate implies (REV7), in words: the engine's rate and the estimate it came from. */
 function estimateWords(s: State): string {
   const g = growthOf(s), fy = estimateFy(s);
-  if (g.pct === undefined) return g.blocked ? 'not shown, as its two computations disagree' : `still needed (${(g.needs ?? []).join('; ')})`;
+  if (g.pct === undefined) return g.blocked ? 'not shown, as its two workings do not agree' : `still needed (${(g.needs ?? []).join('; ')})`;
   return `${pctText(g.pct)}, the rate ${fy ? `the ${fy} ` : ''}estimate of ₹${tidyAmount(s.ahead?.estimate ?? '')} implies over the audited year`;
 }
 

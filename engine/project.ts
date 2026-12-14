@@ -18,7 +18,7 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isMonth = (s?: string): s is string => typeof s === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s);
 const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const agree = (out: number[], check: number[], label: string): number[] | Blocked =>
-  out.length === check.length && out.every((v, k) => close(v, check[k])) ? out : { blocked: `The two computations disagree on ${label}, so no figures are shown. Please report this.` };
+  out.length === check.length && out.every((v, k) => close(v, check[k])) ? out : { blocked: `The two ways of working this out do not agree on ${label}, so no figures are shown.` };
 
 /** `count` yearly figures from the rule; `label` and `firstYear` name what is missing. */
 export function series(rule: Rule, count: number, label: string, firstYear: string): number[] | Needs | Blocked {
@@ -51,7 +51,7 @@ export function impliedGrowth(base: number | undefined, estimate: number | undef
   if (needs.length) return { needs };
   const b = base as number, e = estimate as number, pct = (e / b - 1) * 100, again = ((e - b) / b) * 100;
   return close(pct, again) && close(b * (1 + pct / 100), e) ? { pct }
-    : { blocked: `The two computations disagree on ${label}'s growth, so no figures are shown. Please report this.` };
+    : { blocked: `The two ways of working this out do not agree on ${label}'s growth, so no figures are shown.` };
 }
 
 /** The twelve months of financial year '2026-27', April to March, as 'YYYY-MM': kept once made, frozen (PROVE4). */

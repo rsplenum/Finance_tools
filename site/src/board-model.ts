@@ -5,6 +5,7 @@
  */
 import { isNear, LEVELS, nearCheck, type Case, type Levels, type PartCure, type RatioCheck, type RatioId, type Shortfall } from '../../engine/ratios';
 import { inr } from '../../engine/util';
+import { fault, figureOf } from './words';
 
 const rupees = (x: number) => inr(x);
 
@@ -126,7 +127,7 @@ export interface BenchmarkField { id: RatioId; label: string; hint: string; valu
 export const benchmarkFields = (c: Case | undefined, t: BenchmarkText = {}): BenchmarkField[] => LEVELS.ratios.map((d) => {
   const id = d.id as RatioId, value = t[id] ?? '';
   return { id, label: d.label, value, byDefault: d[c ?? 'fresh'].toFixed(2), hint: d.at === 'least' ? 'At least this.' : 'At most this.',
-    ...(value.trim() && benchmarkOf(value) === undefined ? { error: 'Not understood. Type a figure above nil, as 1.25, or Reset for the default.' } : {}) };
+    ...(value.trim() && benchmarkOf(value) === undefined ? { error: fault(`Type the ${figureOf(d.label)} as a number above nil, for example 1.25, or Reset for the default.`) } : {}) };
 });
 /** The line under the heading once a benchmark is changed: which, and a looser one's warning. */
 export function benchmarksNote(checks: RatioCheck[]): string | undefined {

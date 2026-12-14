@@ -4454,6 +4454,26 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "Projections: the engine's block, said once"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA: `TellUs`, the Contact line under a block where the two workings do not agree (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR (Professional): `TellUs` under each block line (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "Estimate (by quantities): `TellUs` under the block line (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "Repayment schedule: `TellUs` under `schedule-blocked` (COPY4, P1-02)"
         }
       ]
     }

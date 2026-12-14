@@ -95,3 +95,11 @@ These are the most serious items, because a lender or a borrower is misled:
 - **Conflict 9 resolved:** the data keeps its sure marks and the pages show them; the papers print none (D-UX-439).
 - **Carried:** the eligibility paper still says "your salary", "your income" and "your last ITR" in its plan and working, shared with the page (`eligibility/words.ts`, COPY5); COPY2's carried items stand.
 - **For Rahul:** the schedule's "Illustrative" mark is removed (set aside, you can overrule); the DSCR paper is one page shorter, as the assumption reasons lost the page's words.
+
+## COPY4, done (14-12-2026)
+
+- **Merged:** one error pattern on every tool (P1-01). When a box cannot read what was typed, it says beside it which figure, its unit and an example ("Type the interest rate as a percentage, for example 10.5."; a grid cell: "Sales, FY 2025-26: type a figure in rupees, for example 1,50,000 or 1.5 L."). The words come from one helper, `misread` in `site/src/words.ts`. Each line it makes is registered by `fault()`, and the shared box marks itself wrong (`aria-invalid`, `data-fault`) from that flag, in place of the `/^Not understood/` match. "Not understood" is gone from every tool and the benchmarks, and the edge walk (`scripts/edge.mjs`) now reads `data-fault`. On the tiered schedule, a misread loan amount says it may be left empty for the largest loan the tiers repay. The schedule's tier, run, lump-sum and balloon boxes now say a misread at the box too.
+- **Merged:** one contact line (P1-02). Every engine's "The two computations disagree … Please report this." now reads "The two ways of working this out do not agree on …". Under it, on every tool, sits "Write to us from the Contact page and we will look into it.", with the link (`TellUs`). The schedule's "Please tell us the figures you typed" is replaced by the same line.
+- **Merged:** the rail heading reads "Your case" until a name is given (P1-27), on the DSCR, report, projections and CMA.
+- **Carried:** the estimate's rail still opens "Your home, not described yet" (not in P1-27's list); a below-nil cell in the CMA books still says "Cannot be below 0 here." without its row's name.
+- **For Rahul:** on a narrow box at 390 px a misread line wraps to three or four lines (the tiered loan amount); it is one sentence and stays beside the box.

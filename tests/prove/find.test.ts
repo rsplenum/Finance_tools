@@ -12,7 +12,7 @@ const f = (kind: Finding['kind'], check: string, count: number, sensible = 0, wh
 const study: Study = { worlds: 1000, deep: 50, reach: {}, extremes: [], findings: [
   f('breaks', 'the report: tax below nil', 2),
   f('breaks', 'the CMA: a sentence holding "₹-" at flags[].text', 400),
-  f('refuses', 'the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.', 9, 9),
+  f('refuses', 'the report withholds: The two ways of working this out do not agree on FY, so no figures are shown.', 9, 9),
   f('refuses', 'the report asks for: Days of stock, # to #', 300, 0),
   f('refuses', 'the report asks for: Months from the loan to the first sales: sales would start after the loan is repaid', 20, 12),
   f('silent', 'the report answers with this past any end we could think of, and says nothing of it: the repayment holiday', 5),

@@ -10,6 +10,7 @@
  * to download: the document's own facts asked once, then a PDF, an Excel copy and a Word copy made in the browser (document.ts).
  * Figures: engine/dscr.ts only, via model.ts.
  */
+import { TellUs } from '../worked/Stop';
 import { PartnersBoxes } from '../Partners';
 import { DuesBoxes } from '../Dues';
 import { duesYears } from '../dues-in';
@@ -44,14 +45,14 @@ import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './ch
 import { Schedule } from './Schedule';
 import { N, STORY, W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
-import { SHARED } from '../words';
+import { figureOf, misread, SHARED } from '../words';
 
 export type Update = (f: (s: State) => State) => void;
 /** What round 1 had in a field a later round changed, said under it while the rounds are kept. */
 type Was = (key: 'amount' | 'instalments') => string | undefined;
 const showDate = (iso: string) => iso.split('-').reverse().join('-');
-const notUnderstood = (text: string, read: (t: string) => unknown, example: string) =>
-  text.trim() && read(text) === undefined ? `Not understood. Type ${example}.` : undefined;
+/** A text the box cannot read: the shared line naming the figure, its unit and an example (COPY4). */
+const notUnderstood = (text: string, read: (t: string) => unknown, line: string) => (text.trim() && read(text) === undefined ? line : undefined);
 const MUTED = 'text-ink-muted';
 
 const M = N.pro.method;
@@ -112,9 +113,9 @@ function loanFields(s: State, update: Update, was: Was) {
   return {
     set,
     rate: <TextField id="fld-ratePct" label="Interest rate, % a year" unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
-      onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, '10.5')} />,
+      onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, misread.percent('the interest rate', '10.5'))} />,
     drawn: <TextField id="fld-disbursed" type="month" label="Month the loan is first drawn" hint="Like 2026-04." value={l.disbursed}
-      onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, '2026-04 or Apr 2026')} />,
+      onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, misread.month('the month the loan is first drawn'))} />,
     repaid: <Choice name="fld-repayment" legend="How is it repaid?" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
       { value: 'emi', label: 'EMI every month', hint: 'The same amount each month, interest included.' },
       { value: 'monthly', label: 'Equal principal every month', hint: 'Interest on the balance on top, so the payment falls.' },
@@ -123,13 +124,13 @@ function loanFields(s: State, update: Update, was: Was) {
     ]} />,
     holiday: <TextField id="fld-moratoriumMonths" label="Holiday before the first instalment (months)" unit="months" inputMode="numeric" value={l.moratoriumMonths}
       hint="Interest only, no instalments; 0 if none." onCommit={(t) => set({ moratoriumMonths: t })}
-      said={notUnderstood(l.moratoriumMonths, numberOf, '6, or 0 if none')} />,
+      said={notUnderstood(l.moratoriumMonths, numberOf, misread.in('the holiday', 'months', '6, or 0 if none'))} />,
     // The whole tenure, as the sanction letter gives it, the holiday inside it (DSCR row C, point 6); the engine works out the instalments.
     tenure: <TextField id="fld-tenure" label="Whole tenure, months (holiday included)" unit="months" inputMode="numeric" value={tenureText(l)}
       hint={was('instalments') ?? (n !== undefined && l.repayment && l.tenure !== undefined
         ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the holiday' : ''}.`
         : 'Like 60 for five years. The holiday counts inside it.')}
-      onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, '60')} />,
+      onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, misread.in('the whole tenure', 'months', '60'))} />,
     holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest in the holiday" value={l.holidayInterest}
       options={NEW_HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
       {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>,
@@ -468,9 +469,9 @@ export function TargetFields({ s, update, id = 'target' }: { s: State; update: U
   const t = s.target, set = (patch: Partial<State['target']>) => update((x) => ({ ...x, target: { ...x.target, ...patch } }));
   return <div class="grid gap-4 sm:grid-cols-2">
     <TextField id={`fld-${id}Average`} label="Average" hint="Like 1.50." inputMode="decimal" value={t.average} byDefault={s.assume ? ASSUMED.target.average : undefined}
-      onCommit={(v) => set({ average: v })} said={notUnderstood(t.average, numberOf, '1.50')} />
+      onCommit={(v) => set({ average: v })} said={notUnderstood(t.average, numberOf, misread.number('the average benchmark', '1.50'))} />
     <TextField id={`fld-${id}Minimum`} label="Lowest year" hint="Like 1.20." inputMode="decimal" value={t.minimum} byDefault={s.assume ? ASSUMED.target.minimum : undefined}
-      onCommit={(v) => set({ minimum: v })} said={notUnderstood(t.minimum, numberOf, '1.20')} />
+      onCommit={(v) => set({ minimum: v })} said={notUnderstood(t.minimum, numberOf, misread.number('the lowest year’s benchmark', '1.20'))} />
   </div>;
 }
 
@@ -539,7 +540,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-title text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
-    {v.blocked && <p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p>}
+    {v.blocked && <><p role="alert" class="mt-1 text-sm text-bad">{v.blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
     {/* A part year every line leaves out is said once, in the key, not on each row (UX-32 §4, POL4). */}
     <Cases large={head === 'h2'} level={lv} keyText={level ? W.worseKey(level.text, partOnAll) : undefined} lines={lines.map((x) => ({
       testid: `lender-${x.id}`, label: x.l.label, own: x.own, n: x.l.low, text: minus(x.l.lowest), short: short(x),
@@ -584,7 +585,7 @@ export function PastTable({ p }: { p: Preview }) {
   const v = p.past;
   if (!v || (!v.statement && !v.blocked)) return null;
   return <div data-testid="dscr-past">
-    {v.blocked && <p data-testid="dscr-past-blocked" role="alert" class="mt-8 text-bad">{v.blocked}</p>}
+    {v.blocked && <><p data-testid="dscr-past-blocked" role="alert" class="mt-8 text-bad">{v.blocked}</p><TellUs /></>}
     {v.line && <p data-testid="dscr-past-line" class={`mt-2 ${HINT}`}>{yearsIn(v.line)}</p>}
     {v.split && <p data-testid="dscr-past-split" class={`mt-2 ${HINT}`}>{yearsIn(v.split)}</p>}
     {v.proForma && <p data-testid="dscr-proforma-line" class={`mt-2 ${HINT}`}>{yearsIn(W.proForma.line(v.proForma.yearly, v.proForma.interest, v.proForma.principal, v.proForma.average, v.proForma.lowest, v.proForma.lowestYear, v.proForma.averageActual))}</p>}
@@ -617,7 +618,7 @@ function SizingFields({ s, update }: { s: State; update: Update }) {
       options={[{ value: 'no', label: N.size.ways.ahead, hint: N.size.ways.aheadLine }, { value: 'yes', label: N.size.ways.books, hint: N.size.ways.booksLine }]} />
     {t.on && <div class="grid gap-x-4 sm:grid-cols-2">
       <TextField id="fld-sizing-value" label={N.size.value} unit="₹" inputMode="decimal" value={t.value} tidy={tidyAmount}
-        said={notUnderstood(t.value, amountOf, '1,00,00,000 or 1 Cr')} onCommit={(v) => set((x) => ({ ...x, value: v }))} />
+        said={notUnderstood(t.value, amountOf, misread.amount('the value of the security', '1,00,00,000 or 1 Cr'))} onCommit={(v) => set((x) => ({ ...x, value: v }))} />
       <TextField id="fld-sizing-ltv" label={N.size.ltv} unit="%" inputMode="decimal" value={t.ltvPct} onCommit={(v) => set((x) => ({ ...x, ltvPct: v }))} />
     </div>}
   </>;
@@ -741,7 +742,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   const [back, setBack] = useState(filled(l.promoters));
   if (k === 'sales') return s.modes.pbdit === 'years' ? cells('sales', 'Sales')
     : <TextField id={`${pre}fld-lender-sales`} label="This year’s sales" unit="₹" hint="They grow as the profit does." inputMode="decimal" value={l.sales[0] ?? ''}
-      tidy={tidyAmount} said={notUnderstood(l.sales[0] ?? '', amountOf, '50,00,000 or 50 L')} onCommit={(t) => set((x) => ({ ...x, sales: [t] }))} />;
+      tidy={tidyAmount} said={notUnderstood(l.sales[0] ?? '', amountOf, misread.amount('this year’s sales', '50,00,000 or 50 L'))} onCommit={(t) => set((x) => ({ ...x, sales: [t] }))} />;
   if (k === 'promoters') return <div>
     <p data-testid="lender-promoters-why" class={HINT}>{LENDER.promoters.why}.</p>
     <div class="mt-3"><Pills id={`${pre}fld-lender-promoters-back`} legend={C.promoters.ask} value={back ? 'yes' : 'no'}
@@ -774,7 +775,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   // Working capital from the last balance sheet (DSCR row C, point 7): three figures the borrower knows, worked by the engine.
   const fresh = ruledOut(s).has('wc:books'), byBooks = !fresh && wcByOf(l) === 'books';
   const book = (key: keyof WcBooks) => <TextField id={`${pre}fld-lender-books-${key}`} label={WC_BOOKS_LABELS[key]} unit="₹" inputMode="decimal" value={l.books?.[key] ?? ''} tidy={tidyAmount}
-    said={notUnderstood(l.books?.[key] ?? '', amountOf, '6,00,000 or 6 L')} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [key]: t } }))} />;
+    said={notUnderstood(l.books?.[key] ?? '', amountOf, misread.amount(figureOf(WC_BOOKS_LABELS[key]), '6,00,000 or 6 L'))} onCommit={(t) => set((x) => ({ ...x, books: { ...x.books, [key]: t } }))} />;
   return <div>
     <p data-testid="lender-cash-why" class={HINT}>{LENDER.cashWhy}.</p>
     {fresh ? <p data-testid="lender-cash-fresh" class={`mt-3 ${HINT}`}>{C.cash.fresh}</p>
@@ -783,7 +784,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
     {byBooks
       ? <div class="mt-2 grid gap-3 sm:grid-cols-3">{book('stock')}{book('debtors')}{book('creditors')}</div>
       : <div class="mt-2 grid gap-3 sm:grid-cols-2"><TextField id={`${pre}fld-lender-wc`} label="Working capital needed, % of sales" unit="%" hint="Stock and debtors less creditors, as a share of sales." inputMode="decimal" value={l.wcPct}
-        onCommit={(t) => set((x) => ({ ...x, wcPct: t }))} said={notUnderstood(l.wcPct, numberOf, '20')} /></div>}
+        onCommit={(t) => set((x) => ({ ...x, wcPct: t }))} said={notUnderstood(l.wcPct, numberOf, misread.percent('the working capital needed', '20'))} /></div>}
     {byBooks && p?.lender?.wcWorked && <p data-testid="lender-wc-worked" class="mt-2 text-sm text-ink-muted">{p.lender.wcWorked}</p>}
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
       <TextField id={`${pre}fld-lender-capex`} label="Spent each year replacing worn machines" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
@@ -847,7 +848,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
     <TextField id={`fld-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} onCommit={(t) => set({ [id]: t })}
       said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} />;
   // Before the statement shows figures the section is one line (UX8, review finding 9).
-  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two computations disagree.' : SHARED.wait}</span>;
+  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two ways of working this out do not agree.' : SHARED.wait}</span>;
   if (!ready) return bare ? <div id="download"><p class={HINT}>{wait}</p></div> : <Folded id="download" title="Download the statement">{wait}</Folded>;
   // A plain element either way, never a component made here, so a field keeps its focus across a render.
   const body = <>

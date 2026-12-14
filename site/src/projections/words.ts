@@ -23,7 +23,7 @@ export const P = {
     see: 'See your projections',
   },
   // The case so far on the rail (RAIL1): each answer's short name, read back beside what was typed.
-  rail: 'Parts of the projections', untitled: 'Name not added yet', sheet: 'Your projections so far', end: 'Your projections',
+  rail: 'Parts of the projections', untitled: 'Your case', sheet: 'Your projections so far', end: 'Your projections',
   growthThis: 'Growth this year, from your estimate', differsShort: (t: string) => `The two sides of the balance sheet differ by ${t}`,
   booksShort: 'Books', borrowerShort: 'Who runs it', salesShort: 'Sales', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
   estShort: 'Sales this year', tlEmiShort: 'Term-loan instalment', intangiblesShort: (fy: string) => `Intangibles, ${fy}`, existingShort: 'Limit today',

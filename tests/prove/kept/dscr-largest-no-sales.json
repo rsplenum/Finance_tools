@@ -3,7 +3,7 @@
  "found": "docs/FINDINGS.md Fd925: 2 of 1,000 businesses",
  "kind": "refuses",
  "tool": "dscr",
- "check": "the largest loan withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+ "check": "the largest loan withholds: The two ways of working this out do not agree on FY, so no figures are shown.",
  "world": {
   "seed": 11922,
   "who": "company",

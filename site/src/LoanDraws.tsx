@@ -5,6 +5,7 @@
  */
 import { parseAmount, parseMonth } from '../../engine/parse';
 import { BUTTON, HINT, TextField } from './fields';
+import { misread } from './words';
 
 export interface DrawText { month: string; pct: string }
 
@@ -17,8 +18,7 @@ export const DRAW_WORDS = {
 };
 
 const pctOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
-const notUnderstood = (text: string, read: (t: string) => unknown, example: string) =>
-  text.trim() && read(text) === undefined ? `Not understood. Type ${example}.` : undefined;
+const notUnderstood = (text: string, read: (t: string) => unknown, line: string) => (text.trim() && read(text) === undefined ? line : undefined);
 
 /** The draws typed, as the engine takes them; a month or share not understood stays unread, and the engine asks for it. */
 export const drawsOf = (draws?: DrawText[]) => (draws?.length ? draws.map((d) => ({ month: parseMonth(d.month) ?? '', pct: pctOf(d.pct) ?? NaN })) : undefined);
@@ -30,9 +30,9 @@ export function LoanDraws({ draws = [], onChange, class: cls = 'mt-4' }: { draws
     <p class={`mt-1 ${HINT}`}>{draws.length ? D.rest : D.once}</p>
     {draws.map((d, i) => <div key={i} class="mt-3 grid items-end gap-3 sm:grid-cols-2">
       <TextField id={`fld-draw-month-${i + 1}`} type="month" label={D.month(i + 2)} hint={D.monthHint} value={d.month}
-        onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, '2026-08')} />
+        onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, misread.month('the month of this draw', '2026-08 or Aug 2026'))} />
       <TextField id={`fld-draw-pct-${i + 1}`} label={D.pct} unit="%" inputMode="decimal" value={d.pct}
-        onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, pctOf, '40')} />
+        onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, pctOf, misread.percent('this draw’s share of the loan', '40'))} />
     </div>)}
     <div class="mt-3 flex flex-wrap gap-2">
       <button type="button" data-testid="add-draw" class={BUTTON} onClick={() => onChange([...draws, { month: '', pct: '' }])}>{D.add}</button>

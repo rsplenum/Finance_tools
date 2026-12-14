@@ -207,7 +207,7 @@ function loanSchedule(startYear: number, owed: number, ratePct: number, emi: num
     ...(n === 1 ? { kind: 'emi' as const } : { kind: 'tiered' as const, tiers: [{ count: n - 1, instalment: emi }, { count: 1 }] }),
   };
   const s = repaymentSchedule(plan);
-  if (!isSchedule(s)) return { blocked: 'The term loans’ schedule could not be worked, so no figures are shown. Please report this.' };
+  if (!isSchedule(s)) return { blocked: 'The term loans’ schedule could not be worked, so no figures are shown.' };
   return { years: new Map(s.years.map((y) => [y.year, y])), months: s.count };
 }
 
@@ -241,7 +241,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   let b = L;
   // Each year's factor on last year's books: this year's growth, then the rate a year, by the one shared series (project.ts).
   const factors = series({ kind: 'grow', first: 1 + estG, pct: x.growthPct }, AHEAD_IDS.length, 'Your growth rate for the years ahead', fy.est);
-  if (!Array.isArray(factors)) return 'blocked' in factors ? factors : { blocked: 'The growth could not be worked, so no figures are shown. Please report this.' };
+  if (!Array.isArray(factors)) return 'blocked' in factors ? factors : { blocked: 'The growth could not be worked, so no figures are shown.' };
   for (const [i, id] of AHEAD_IDS.entries()) {
     const factor = factors[i];
     const f = {} as Figures;
@@ -292,7 +292,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     if (got.bank !== bank) {
       const low = Math.min(bank, got.bank);
       got = at(low);
-      if (Math.abs(got.bank - low) > 1) return { blocked: `The bank borrowing for ${fy[id]} does not settle with its interest, so no figures are shown. Please report this.` };
+      if (Math.abs(got.bank - low) > 1) return { blocked: `The bank borrowing for ${fy[id]} does not settle with its interest, so no figures are shown.` };
       got = { ...got, bank: Math.min(low, got.bank) }; at(got.bank);
     }
     f.bankWc = got.bank; f.cash = liab(f) - asset(f);
@@ -301,13 +301,13 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     dues[fy[id]] = duesAddBack(fy[id], x.dues);
     partners[fy[id]] = years[years.length - 1].pbt - pbtOf(f) - dues[fy[id]];
     if (Math.abs(dues[fy[id]] - duesCheck(fy[id], x.dues)) > 0.01)
-      return { blocked: 'The two computations disagree on the unpaid dues the tax adds back, so no figures are shown. Please report this.' };
+      return { blocked: 'The two ways of working this out do not agree on the unpaid dues the tax adds back, so no figures are shown.' };
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
     if (Math.abs(partners[fy[id]] - partnersCheck(fy[id], pbtOf(f) + dues[fy[id]], x.partners, B.id)) > 0.01)
-      return { blocked: 'The two computations disagree on the partners’ pay and interest the tax adds back, so no figures are shown. Please report this.' };
+      return { blocked: 'The two ways of working this out do not agree on the partners’ pay and interest the tax adds back, so no figures are shown.' };
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01 || f.tax !== r(taxOn(again.taxable, B)))
-      return { blocked: 'The two computations disagree on the loss carried forward, so no figures are shown. Please report this.' };
+      return { blocked: 'The two ways of working this out do not agree on the loss carried forward, so no figures are shown.' };
     bankAt[id] = got.most; gap[id] = Math.max(0, -f.cash);
     // Second route: the cash from the year before through the funds flow, never from the balance sheet.
     const np = pbtOf(f) - f.tax;
@@ -315,7 +315,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
       - (f.stock - b.stock) - (f.debtors - b.debtors) - (f.otherCa - b.otherCa) + (f.creditors - b.creditors) + (f.otherCl - b.otherCl)
       - (b.termLoans - f.termLoans) + (f.bankWc - b.bankWc) - (f.netBlock + f.depreciation - b.netBlock);
     if (Math.abs(flow - f.cash) > 0.01 || Math.abs(liab(f) - asset(f)) > 0.01 || Math.abs(f.wcInterest - r((wcRate * (b.bankWc + f.bankWc)) / 2)) > 0.01)
-      return { blocked: `The two computations disagree on ${id === 'est' ? 'this year' : 'a projected year'}’s cash, so no figures are shown. Please report this.` };
+      return { blocked: `The two ways of working this out do not agree on ${id === 'est' ? 'this year' : 'a projected year'}’s cash, so no figures are shown.` };
     figures[id] = f; b = f;
   }
   // FIND3: a cash-credit rate the books cannot give is needed only by a year ahead that borrows from the bank (its average

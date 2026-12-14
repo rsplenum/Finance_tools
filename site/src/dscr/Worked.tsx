@@ -13,7 +13,7 @@ import { SHARED, beyond, plain } from '../words';
 import { afterDraw, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
-import { Stop as EngineStop } from '../worked/Stop';
+import { Stop as EngineStop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
@@ -318,7 +318,7 @@ export function DscrWorked() {
   const needs = r.state === 'wait' && !p.blocked;
   // The engine's block said where the answer goes (EDGE1, UX-49.1), as every tool says it.
   const stuck = p.blocked ?? (!p.needs.length && (!p.statement || !p.verdict) ? STOP.stuck : undefined);
-  const can = stuck ? <EngineStop id="answer" testid="reading" q={story.can.q} blocked={stuck} fixes={[]} /> : <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
+  const can = stuck ? <EngineStop id="answer" testid="reading" q={story.can.q} blocked={stuck} contact={!!p.blocked} fixes={[]} /> : <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
     {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
     {!waiting && <Limits p={p} onAmount={amountTo} />}
@@ -790,7 +790,7 @@ function Working({ s, p }: { s: State; p: Preview }) {
   return <div class="mb-4">
     <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="ans-status mb-1 text-base text-ink">{statusText(p)}</p>
     {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
-    {p.blocked && <p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p>}
+    {p.blocked && <><p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p><TellUs /></>}
     {p.past?.reconcile && <p data-testid="dscr-reconcile" class="mt-2 text-sm text-ink-muted">{keepYears(p.past.reconcile)}</p>}
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}

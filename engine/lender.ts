@@ -35,7 +35,7 @@ export interface Audited {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const same = (a?: number, b?: number) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b)));
-const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
 const summary = (p: Plan): Summary => ({ average: p.statement.average, minimum: p.statement.minimum, rows: p.statement.rows, ...(p.statement.without ? { without: p.statement.without } : {}) });
 const prevFy = (fy: string) => fyOf(Number(fy.slice(0, 4)) - 1, 4);
 

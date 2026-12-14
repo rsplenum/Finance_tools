@@ -101,7 +101,7 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   const own = (y: (typeof ys)[number]) => { const gap = y.stock + y.debtors - y.creditors; return gap - Math.min(y.wcLoan, Math.max(0, gap)); };
   // The project: its cost without the loan's own costs before sales start (in the cost as preliminary expenses).
   const fee = r.guarantee?.beforeStart ?? 0, outlay = r.projectCost - r.interestBeforeStart - fee;
-  if (!money(outlay, r.fixedAssets + (x.cost.preliminary ?? 0) + r.marginMoney)) return { why: 'The two computations disagree on the project\'s cost' };
+  if (!money(outlay, r.fixedAssets + (x.cost.preliminary ?? 0) + r.marginMoney)) return { why: 'The two ways of working this out do not agree on the project\'s cost' };
   const project: WorthFlow[] = [{ label: 'The cost of the project, without the interest and fee before sales start', months: 0, amount: -outlay }];
   ys.forEach((y, k) => {
     // The cash available is after a proprietor's drawings (DRAW, D-POL-54): the project's return is the business's own,
@@ -119,7 +119,7 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   for (const y of ys) promoters.push({ label: y.flow.drawings > 0 ? 'Net cash flow of the year, with the owner\'s drawings' : 'Net cash flow of the year', fy: y.fy, months: monthsTo(drawn, y.fy), amount: y.flow.net + y.flow.drawings });
   const left = last.netWorth - last.cash - last.preliminaryLeft;
   // The same end value from the balance sheet's other side: the assets kept less everything owed, the whole limit too.
-  if (!money(left, last.netBlock + last.stock + last.debtors - last.creditors - last.wcLoan - last.termLoan - last.unsecured)) return { why: 'The two computations disagree on the promoters\' value at the end' };
+  if (!money(left, last.netBlock + last.stock + last.debtors - last.creditors - last.wcLoan - last.termLoan - last.unsecured)) return { why: 'The two ways of working this out do not agree on the promoters\' value at the end' };
   promoters.push({ label: 'Net worth at book value, less the cash counted and the expenses left to write off', fy: last.fy, months: end, amount: left });
   return {
     ratePct,

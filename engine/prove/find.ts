@@ -58,7 +58,7 @@ const SHOWN_QUESTIONS = new Set([4, 7, 8, 13]);
 /** Asked of the borrower or left unsaid: collection. */
 const ASKED_QUESTIONS = new Set([14]);
 const UNREADABLE = /₹-|an unclear reason|not a number|NaN/;
-const WITHHOLDS = /withholds: The two computations disagree/;
+const WITHHOLDS = /withholds: The two ways of working this out do not agree/;
 
 /** Where an engine finding belongs and how bad it is; undefined when it is the tool doing its job. */
 export function headOf(f: Pick<Finding, 'kind' | 'check' | 'sensible'>): { head: Head; severity: number } | undefined {
