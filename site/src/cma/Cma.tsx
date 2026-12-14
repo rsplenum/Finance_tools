@@ -6,6 +6,7 @@
  * downloads. The page that puts them in heads is `Front.tsx`. Figures: engine/cma.ts and engine/cma-plan.ts only, via
  * model.ts and levers.ts.
  */
+import { TellUs } from '../worked/Stop';
 import { PartnersBoxes } from '../Partners';
 import { DuesBoxes } from '../Dues';
 import { duesYears } from '../dues-in';
@@ -18,7 +19,7 @@ import { cmaDoc, docNeeds, docStatus, fileName } from './document';
 import { Levels } from './Levels';
 import { W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
-import { SHARED } from '../words';
+import { fault, misread, SHARED } from '../words';
 import { BORROWERS } from '../../../engine/tax';
 import { CompanyRegime } from '../CompanyRegime';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
@@ -54,7 +55,7 @@ const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 /** A figure of the books typed that the engine cannot read: kept as typed, flagged (D-UX-438). */
 export const cellBad = bad;
 /** The limit today as typed, when it cannot be taken: what is wrong and what to type, under its box and on its line in the review. */
-export const existingProblem = (t: string): string | undefined => { const n = amountOf(t); return !t.trim() ? undefined : n === undefined ? 'Not understood. Type 70,00,000 or 70 L.' : n < 0 ? 'Type a figure of 0 or more.' : undefined; };
+export const existingProblem = (t: string): string | undefined => { const n = amountOf(t); return !t.trim() ? undefined : n === undefined ? misread.amount('today’s limit', '70,00,000 or 70 L') : n < 0 ? fault('Type today’s limit as 0 or more.') : undefined; };
 
 /** The limit held today, from all banks: the one figure of the limit head Simple asks too. */
 export function ExistingBox({ s, update, onNone }: { s: CmaState; update: Update; onNone?: () => void }) {
@@ -106,7 +107,7 @@ export function IntangiblesBox({ s, update, years }: { s: CmaState; update: Upda
     <legend class="text-ink">{W.intangibles}<span class={`block text-sm ${MUTED}`}>{W.intangiblesHint}</span></legend>
     <div class="mt-2 grid max-w-xl grid-cols-2 gap-4 sm:grid-cols-3">
       {columnsOf(s.startYear).filter((c) => years.includes(c.id)).map((c) => <TextField key={c.id} id={`fld-cma-intangibles-${c.id}`} label={`${c.fy} (${KIND[c.kind]})`} unit="₹" inputMode="decimal"
-        value={s.intangibles[c.id]} tidy={tidyAmount} invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? 'Not understood. Type 5,00,000 or 5 L.' : undefined}
+        value={s.intangibles[c.id]} tidy={tidyAmount} invalid={bad(s.intangibles[c.id])} said={bad(s.intangibles[c.id]) ? misread.amount(`the intangible assets of ${c.fy}`, '5,00,000 or 5 L') : undefined}
         onCommit={(t) => update((x) => ({ ...x, intangibles: { ...x.intangibles, [c.id]: t } }))} />)}
     </div>
   </fieldset>;
@@ -124,7 +125,7 @@ export function QuasiBox({ s, update, was }: { s: CmaState; update: Update; was:
 export function CollateralBox({ s, update, was }: { s: CmaState; update: Update; was: Was }) {
   return <div class="max-w-sm">
     <TextField id="fld-cma-collateral" label="Collateral’s market value (0 if none)" hint={was('fld-cma-collateral') ?? COLLATERAL_HINT} unit="₹" inputMode="decimal" value={s.collateral}
-      tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? 'Not understood. Type 50,00,000 or 50 L.' : undefined}
+      tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? misread.amount('the collateral’s value', '50,00,000 or 50 L') : undefined}
       onCommit={(collateral) => update((x) => ({ ...x, collateral }))} />
   </div>;
 }
@@ -207,7 +208,7 @@ export function Grid({ form, title, s, update, was, year: asked, pick, pencil, y
           </div>)}
         </div>; })}
     </div>
-    {blocked && <p class="mt-2 text-sm text-bad">{blocked}</p>}
+    {blocked && <><p class="mt-2 text-sm text-bad">{blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
     {form === 'III' && next && <p class="mt-2 @min-[36rem]:hidden"><button type="button" data-testid={`cma-next-year${sfx}`} class={LINK_BUTTON} onClick={() => onNext(next.id)}>Next year: {next.fy}</button></p>}
   </Section>;
 }
@@ -339,7 +340,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
           {left.slice(0, 8).map((n) => <li key={n.what}><a href={`#${to(n).to}`} title={n.what} class={CHIP} onClick={to(n).onClick}><span aria-hidden="true">{chipOf(n.what)}</span><span class="sr-only">{n.what}</span></a></li>)}
           {left.length > 8 && <li class={CHIP}>and {left.length - 8} more</li>}</ul>}
       </Counter>}
-      {p.blocked && !stopped && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
+      {p.blocked && !stopped && <><p class="mt-2 text-sm text-bad">{p.blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
       {/* Worked out: the limit against the borrowing planned and today's, on one scale (O2b), then the current ratio. */}
       <dl class="mt-4 grid gap-3 sm:grid-cols-3">
         {/* Folded, from 1024 px the rail beside gives today's limit: it is not said twice (D-UX-237). */}
@@ -453,7 +454,7 @@ export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPrev
     <TextField id={`fld-cma-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} said={boxSaid(f[id] ?? '')} invalid={!!boxSaid(f[id] ?? '')} onCommit={(t) => set({ [id]: t })} />;
   // Before the forms show figures the section is one line (UX8, review finding 9).
   if (!ready) return <Folded id="download" title="Download the CMA data"><span data-testid="cma-doc-wait">{p.blocked
-    ? 'No document while the two computations disagree.' : SHARED.wait}</span></Folded>;
+    ? 'No document while the two ways of working this out do not agree.' : SHARED.wait}</span></Folded>;
   return <Section id="download" title="Download the CMA data">
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

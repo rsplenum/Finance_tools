@@ -22,7 +22,7 @@ import { glanceKpis, glanceReturns, ratioParts, type GlanceKpi } from './glance'
 type Row = [string, string, string?, string?];
 const rs = (n: number) => `₹${inr(n)}`;
 const SAY = {
-  noName: 'Name not added yet',
+  noName: 'Your case',
   soFar: 'Total so far', costLeaves: 'Before the margin for working capital and the interest before sales, which the report adds.',
   projectCost: 'Total cost of the project', finance: 'Means of finance', rest: 'You bring in the rest',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',

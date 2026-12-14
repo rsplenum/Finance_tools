@@ -46,7 +46,7 @@ export function BookLedger({ step, years, value, onCell, totals, wrong, pre, tid
           {hint && <span class="block text-sm text-ink-muted">{hint}</span>}</label>
         {years.map((y) => { const why = wrong?.(y.id, h);
           return <div key={y.id}><CellInput id={`${pre}-${y.id}-${h}`} name={`${head.label}, ${y.fy}`} value={value(y.id, h)} onCommit={(v) => onCell(y.id, h, v)}
-            tidy={tidyAmount} decimal invalid={!!why} wrong={why === 'below' ? F.whyBelow : F.whyUnread} /></div>; })}
+            tidy={tidyAmount} decimal invalid={!!why} wrong={why === 'below' ? F.whyBelow : undefined} /></div>; })}
       </div>; })}
     {step === 'b-cost' && sub(F.grossProfit, (y) => t[y].grossProfit)}
     {step === 'b-int' && sub(F.netProfit, (y) => t[y].netProfit, `${tid}-books-np`)}

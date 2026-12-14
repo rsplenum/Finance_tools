@@ -1233,6 +1233,12 @@
           "kind": "copy",
           "where": "DSCR: the words"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/doc/doc.ts",
+          "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
+        }
       ]
     },
     {
@@ -1406,6 +1412,10 @@
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides build their worked cases in simple mode; no switch is shown"
+        },
+        {
+          "file": "site/src/doc/doc.ts",
+          "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
         }
       ]
     },
@@ -2049,6 +2059,11 @@
           "file": "site/src/menu.ts",
           "kind": "shared",
           "where": "every page on a phone: the menu’s bending line, still under reduced motion (still.ts)"
+        },
+        {
+          "file": "site/src/worked/reveal.ts",
+          "kind": "shared",
+          "where": "every shell tool: an opened fold scrolls into view, at once under reduced motion (WS1)"
         }
       ]
     },
@@ -4444,6 +4459,26 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "Projections: the engine's block, said once"
+        },
+        {
+          "file": "site/src/cma/Cma.tsx",
+          "kind": "shared",
+          "where": "CMA: `TellUs`, the Contact line under a block where the two workings do not agree (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/dscr/Calculator.tsx",
+          "kind": "shared",
+          "where": "DSCR (Professional): `TellUs` under each block line (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/estimate/Estimate.tsx",
+          "kind": "shared",
+          "where": "Estimate (by quantities): `TellUs` under the block line (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/schedule/RepaySchedule.tsx",
+          "kind": "shared",
+          "where": "Repayment schedule: `TellUs` under `schedule-blocked` (COPY4, P1-02)"
         }
       ]
     }

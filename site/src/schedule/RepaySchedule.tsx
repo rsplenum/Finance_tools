@@ -9,6 +9,7 @@
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
+import { TellUs } from '../worked/Stop';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
@@ -20,7 +21,7 @@ import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { Empties, GO } from '../worked/go';
-import { SHARED } from '../words';
+import { fault, misread, SHARED } from '../words';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -59,6 +60,11 @@ function KindShape({ kind }: { kind: Kind }) {
 }
 
 const say = (s: string) => { const n = s.trim() ? parseAmount(s) : undefined; return n !== undefined && Number.isFinite(n) && n > 0 ? `₹${inr(n)}` : undefined; };
+/** The loan amount misread: on the tiered plan it may be left empty, so the line says so (COPY2 carried). */
+const TIERED_AMOUNT = fault('Type the loan amount in rupees, for example 25 L or 1.2 Cr, or leave it empty for the largest the tiers repay.');
+const amountFix = (kind?: Kind | '') => (kind === 'tiered' ? TIERED_AMOUNT : misread.amount('the loan amount', '25 L or 1.2 Cr'));
+/** An amount read back, or, typed and not read, what to type, at the box (COPY4): the figure, its unit and an example. */
+const sayOr = (s: string, what: string, example = '25 L or 1.2 Cr') => say(s) ?? (s.trim() && parseAmount(s) === undefined ? misread.amount(what, example) : undefined);
 /** A span said in months and in years (SCHED3, EL-17 point 8): "90 months, 7 years 6 months", whichever was typed; the
  * years in the DSCR's own words (`termWords`). */
 /** Under the tenure's box, the span in the unit not typed: 90 is "7 years 6 months", 7 years is "84 months". */
@@ -71,7 +77,7 @@ function Pairs({ id, rows, set, count, amount, last, lists }: { id: string; rows
     {rows.map((r, k) => <div key={k} data-testid={`${id}-row`} class="grid grid-cols-[7rem_minmax(0,12rem)_auto] gap-x-3">
       <TextField id={`fld-${id}-${k}-count`} label={`${count} ${k + 1}`} value={r.count} onCommit={(t) => put(k, { count: t })} inputMode="numeric" />
       {k < rows.length - 1
-        ? <TextField id={`fld-${id}-${k}-amount`} label={amount} value={r.amount} onCommit={(t) => put(k, { amount: t })} inputMode="decimal" unit="₹" said={say(r.amount)} />
+        ? <TextField id={`fld-${id}-${k}-amount`} label={amount} value={r.amount} onCommit={(t) => put(k, { amount: t })} inputMode="decimal" unit="₹" said={sayOr(r.amount, `the principal of run ${k + 1}`, '5,00,000 or 5 L')} />
         : <p class={`${HINT} row-start-2 col-start-2 self-center`}>{last}</p>}
       {rows.length > 2 && <RemoveOne name={`run ${k + 1}`} tid={`${id}-remove-${k}`} onClick={() => lists.drop('runs', k, `run ${k + 1}`)} />}
     </div>)}
@@ -172,10 +178,10 @@ function Tiers({ f, put, a, onLoan, lists }: { f: Facts; put: (p: Partial<Facts>
             <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>}</div>
         <div class="grid grid-cols-[minmax(0,6rem)_minmax(0,11rem)_minmax(0,11rem)] gap-3">
           <TextField id={`fld-tier-${k}-count`} label={<>Instalments<span class="sr-only"> in tier {k + 1}</span></>} value={r.count} onCommit={(t) => putRow(k, { count: t })} inputMode="numeric" />
-          <TextField id={`fld-tier-${k}-surplus`} label={<>Surplus<span class="sr-only"> in tier {k + 1}</span></>} value={r.surplus ?? ''} onCommit={(t) => putRow(k, { surplus: t })} inputMode="decimal" unit="₹" said={say(r.surplus ?? '')} />
+          <TextField id={`fld-tier-${k}-surplus`} label={<>Surplus<span class="sr-only"> in tier {k + 1}</span></>} value={r.surplus ?? ''} onCommit={(t) => putRow(k, { surplus: t })} inputMode="decimal" unit="₹" said={sayOr(r.surplus ?? '', `tier ${k + 1}’s surplus`, '60,000 or 0.6 L')} />
           {typed
             ? <TextField id={`fld-tier-${k}-amount`} label={<>EMI<span class="sr-only"> of tier {k + 1}</span></>} value={r.amount} onCommit={(t) => putRow(k, { amount: t })} inputMode="decimal" unit="₹"
-              said={r.amount.trim() || !own ? say(r.amount) : w ? `Worked out: ${w.emi}` : 'Empty: worked out'} />
+              said={r.amount.trim() || !own ? sayOr(r.amount, `tier ${k + 1}’s EMI`, '50,000 or 0.5 L') : w ? `Worked out: ${w.emi}` : 'Empty: worked out'} />
             : <div class="grid grid-rows-subgrid row-span-3 content-start gap-0"><p class={`${LABEL} self-end`}>EMI</p>
               <p data-testid={`tier-${k}-worked`} class="mt-1 flex min-h-11 items-center text-ink">{w ? <span class="num">{w.emi}</span> : <span class="text-ink-muted">Worked out</span>}</p>
               {w && <p class={HINT}>Worked out</p>}</div>}
@@ -282,7 +288,7 @@ const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', sh
 /** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words, as does an
  * empty amount box (COPY2, P0-07: empty is not misread). */
 const TYPED_FIX: Partial<Record<Need, string>> = {
-  amount: 'Type the loan amount as a figure, for example 25 L or 1.2 Cr.', rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
+  amount: amountFix(), rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
   tenure: `Up to ${MOST.tenureMonths} months: type the months, or like 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
 /** The step a box is asked on, by its id. */
@@ -402,7 +408,7 @@ export function RepaySchedule() {
   // What is left, said once: a figure that no longer fits is a misfit with its fix, never also a chip (D-UX-435).
   const covered = new Set(misfits.map((m) => MISFIT_NEED[m.field]));
   const rest = 'needs' in a ? a.needs.filter((n) => !covered.has(n)) : [];
-  const said = 'needs' in a ? rest.map((n) => [(n === 'amount' && !f.amount.trim() ? undefined : TYPED_FIX[n]) ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
+  const said = 'needs' in a ? rest.map((n) => [(n === 'amount' ? (f.amount.trim() ? amountFix(f.kind) : undefined) : TYPED_FIX[n]) ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
   const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to })));
   const misfitsOn = (id: StepId) => misfits.filter((m) => MISFIT_STEP[m.field] === id);
 
@@ -520,7 +526,7 @@ export function RepaySchedule() {
       sheet={{
         chapters,
         title: say(f.amount) && `A loan of ${say(f.amount)}`,
-        untitled: 'Loan name not added yet',
+        untitled: 'Your case',
         subtitle: kind ? `${KIND_WORDS[kind].label}${f.rate.trim() ? ` · ${f.rate.replace(/%/g, '').trim()}%` : ''}` : undefined,
         label: 'Parts of the schedule',
         tid: (id) => `sched-head-${id}`,
@@ -552,7 +558,7 @@ export function RepaySchedule() {
         {section('loan', ASKS.loan[0], ASKS.loan[1], <>
           {/* The amount and the rate on one row where they fit, each box as wide as its figure (SCHED3, EL-17 point 8). */}
           <div data-testid="loan-row" class="mt-4 @container"><div class="grid grid-cols-[minmax(0,12rem)_7rem] gap-x-3 gap-y-6">
-            <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+            <TextField id="fld-amount" class="w-[12rem] max-w-full" label={kind === 'tiered' ? 'Loan amount (optional)' : 'Loan amount'} value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
               hint={kind === 'tiered' ? 'Leave it empty for the largest loan the tiers’ surplus repays.' : 'Like 25 L or 1.2 Cr.'} />
             <TextField id="fld-rate" label="Rate a year" value={f.rate} onCommit={(t) => put({ rate: t })} inputMode="decimal" unit="%" />
           </div></div>
@@ -583,7 +589,7 @@ export function RepaySchedule() {
             <p class={HINT}>Optional, with any way of repaying: a lump paid with an instalment, then a shorter loan or a smaller instalment.</p>
             {f.prepay.map((x, k) => <div key={k} data-testid="lump-row" class="mt-3 grid grid-cols-[9rem_minmax(0,12rem)_auto] gap-x-3">
               <TextField id={`fld-prepay-${k}-at`} label="With instalment" value={x.at} inputMode="numeric" onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, at: t } : y)) })} />
-              <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={say(x.amount)} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
+              <TextField id={`fld-prepay-${k}-amount`} label="Amount" value={x.amount} inputMode="decimal" unit="₹" said={sayOr(x.amount, `lump sum ${k + 1}`, '2,00,000 or 2 L')} onCommit={(t) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, amount: t } : y)) })} />
               <RemoveOne name={`lump sum ${k + 1}`} tid={`prepay-remove-${k}`} onClick={() => lists.drop('prepay', k, `lump sum ${k + 1}`)} />
               <div class="col-span-2 mt-3"><SelectField id={`fld-prepay-${k}-then`} label="Then" value={x.then} onChange={(v) => put({ prepay: f.prepay.map((y, j) => (j === k ? { ...y, then: v as 'sooner' | 'smaller' } : y)) })}
                 options={[{ value: 'sooner', label: 'Keep the instalment, finish sooner' }, { value: 'smaller', label: 'Keep the end, a smaller instalment' }]} /></div>
@@ -604,11 +610,11 @@ export function RepaySchedule() {
         </>)}
         {kind && section('own', OWN_ASKS[kind] ?? NAMES.own, KIND_WORDS[kind].hint, <>
           {kind === 'step' && <div class="mt-4 max-w-[12rem]"><TextField id="fld-step" label="Step each year" value={f.step} onCommit={(t) => put({ step: t })} inputMode="text" unit="%" hint="Like 10; −5 for a falling instalment." /></div>}
-          {kind === 'balloon' && <div class="mt-4 max-w-[14rem]"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={say(f.balloon)} /></div>}
+          {kind === 'balloon' && <div class="mt-4 max-w-[14rem]"><TextField id="fld-balloon" label="Balloon with the last instalment" value={f.balloon} onCommit={(t) => put({ balloon: t })} inputMode="decimal" unit="₹" said={sayOr(f.balloon, 'the balloon', '5,00,000 or 5 L')} /></div>}
           {kind === 'staggered' && <div class="mt-4 max-w-[24rem]"><TextField id="fld-shares" label="Each year’s share of the loan" value={f.shares} onCommit={(t) => put({ shares: t })} unit="%" hint="In order, adding up to 100: like 10, 20, 30, 40." /></div>}
           {kind === 'tiered' && <Tiers f={f} put={put} a={a} onLoan={() => setLoanSheet(true)} lists={lists} />}
           {loanSheet && <Sheet title="The loan amount" testid="loan-sheet" onClose={() => setLoanSheet(false)}>
-            <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount)}
+            <TextField id="sheet-amount" label="Loan amount" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} inputMode="decimal" unit="₹" said={say(f.amount) ?? (f.amount.trim() && parseAmount(f.amount) === undefined ? amountFix(kind) : undefined)}
               hint="Leave it empty for the largest loan their surplus repays." />
             <button type="button" class={`${BUTTON} mt-4`} onClick={() => setLoanSheet(false)}>Done</button>
           </Sheet>}
@@ -635,7 +641,7 @@ export function RepaySchedule() {
           {rest.length > 0 && <Needs needs={rest} plan={a.plan} onGo={(to) => box(to)()} />}
           <Misfits ms={misfits} take={take} all={takeAll} />
         </> : a.blocked.length ? (
-          <p data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink">The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}). Please tell us the figures you typed.</p>
+          <div data-testid="schedule-blocked" class="rounded-card border border-line bg-field px-4 py-3 text-ink"><p>The schedule is withheld: worked a second way, it did not agree ({a.blocked[0]}).</p><TellUs class="mt-1" /></div>
         ) : <>
           <Asked id="schedule-hero" testid="schedule-hero" first fig="word" q={a.hero.label} word={a.hero.figure} a={a.hero.per} />
           <Against a={a} />

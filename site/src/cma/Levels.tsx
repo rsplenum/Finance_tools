@@ -9,6 +9,7 @@ import { Benchmarks, Checks, Lever } from '../Board';
 import { Desk, Score } from '../MakeItWork';
 import { BUTTON, FILLED, HINT, LINK_BUTTON, TextField, keepYears } from '../fields';
 import { amountOf, tidyAmount, type CmaState } from './model';
+import { misread } from '../words';
 import {
   CMA_AS_TYPED, cmaBoardOf, cmaPlanOf, cmaViableOf, levelsOf, sameCmaLevers,
   type CmaLeverId, type CmaLevers, type CmaPlanView,
@@ -94,7 +95,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       <p class={HINT}>The engine’s plan, your changes first and the lender’s last. The sliders change none of the figures above until you use the plan.</p>
       <TextField id="fld-cma-promotersMost" class="mt-3" label="The most the promoters can bring as capital, if known" hint="Without it, no more of their money is assumed."
         unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad}
-        said={bad ? 'Not understood. Type 10,00,000 or 10 L.' : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
+        said={bad ? misread.amount('the most the promoters can bring', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
       {desk()}
       {least && <div class="mt-2 flex flex-wrap items-center gap-x-3">
         <p data-testid="cma-least-months" class="text-sm text-ink-muted">{least.line}</p>

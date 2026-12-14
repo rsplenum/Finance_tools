@@ -353,7 +353,7 @@ function coverageNeeds(debt: YearDebt[], proj: ProjectionYear[]): string[] {
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const ratio = (a?: number, b?: number) =>
   a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
 /** A year's DSCRs agree to a billionth, or by the cash they part by against the profit it is worked from (PROVE2): with
  * no sales and a ₹1 loan (the largest loan's first try), the engine's cash, profit after tax with ₹23 lakh of interest
  * and depreciation added back, rounds to ₹0.0000000002 and the check's is nil; over 18 paise of service that crumb is a

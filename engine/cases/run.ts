@@ -62,7 +62,7 @@ type Run = { outcome: Outcome; said: string[]; problems: string[]; readings: Rea
 const asked = (r: unknown): Run | undefined => {
   const q = r as { needs?: unknown; blocked?: unknown; none?: unknown };
   if (q && q.needs !== undefined) return { outcome: 'needs', said: (Array.isArray(q.needs) ? q.needs : Object.keys(q.needs as object)).map(String), problems: [], readings: [] };
-  if (q && q.blocked !== undefined) return { outcome: 'refused', said: [String(q.blocked)], problems: /disagree/i.test(String(q.blocked)) ? [`the two computations disagree: ${q.blocked}`] : [], readings: [] };
+  if (q && q.blocked !== undefined) return { outcome: 'refused', said: [String(q.blocked)], problems: /disagree|do not agree/i.test(String(q.blocked)) ? [`the two computations disagree: ${q.blocked}`] : [], readings: [] };
   if (q && q.none !== undefined) return { outcome: 'refused', said: [String(q.none)], problems: [], readings: [] };
   return undefined;
 };

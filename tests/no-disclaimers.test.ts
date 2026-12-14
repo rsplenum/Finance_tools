@@ -7,6 +7,8 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { docText } from '../site/src/doc/doc';
+import { papers } from './papers';
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => {
   const p = join(d, n);
@@ -30,6 +32,18 @@ describe('no disclaimer on a tool or a paper', () => {
       .map((line, i) => ({ line, at: `${f}:${i + 1}` }))
       .filter(({ line }) => !/^\s*(\/\/|\*|\/\*)/.test(line) && !RECORD.test(line) && BANNED.some((b) => b.test(line)))
       .map(({ at, line }) => `${at}  ${line.trim().slice(0, 120)}`));
+    expect(hits).toEqual([]);
+  });
+});
+
+/** The built papers, read as a lender reads them (COPY3, audit detector item 5): no field exemption, since the schedule and
+ *  the report printed `status` and `source` notes that the file scan passed. */
+describe('no disclaimer or internal note on a built paper', () => {
+  const INTERNAL = [/\bClaude\b/, /\bRahul\b/, /\bRow [A-Z]/, /unverified/i, /\bD-[A-Z]+-\d+/];
+  it('every paper the tools make reads clean', () => {
+    const hits = papers().flatMap(([name, doc]) => docText(doc).split('\n')
+      .filter((line) => [...BANNED, ...INTERNAL].some((b) => b.test(line)))
+      .map((line) => `${name}: ${line.slice(0, 120)}`));
     expect(hits).toEqual([]);
   });
 });

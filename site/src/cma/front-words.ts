@@ -1,5 +1,7 @@
 // The words of the CMA's front (NEW3), in one place, ready for a second language (WORDS1). Sentences built around a
 // figure take it as an argument; the figure is always the engine's.
+import { fault, figureOf, misread } from '../words';
+
 export const F = {
   question: 'How much working-capital limit can your business get?',
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
@@ -74,8 +76,8 @@ export const F = {
   // RAIL1: the case so far's own words for what was given.
   salesShort: 'Sales', limitToday: 'Limit today', typedN: (n: number) => `${n} figure${n === 1 ? '' : 's'} given`,
   salesHint: 'Without GST. In rupees, or like 80 L or 1.2 Cr.',
-  salesBad: 'Not understood. Type 1,20,00,000 or 1.2 Cr.',
-  salesNil: 'Type the sales you expect, more than 0.',
+  salesBad: misread.amount('the sales you expect', '1,20,00,000 or 1.2 Cr'),
+  salesNil: fault('Type the sales you expect, more than 0.'),
   tooLarge: 'That is more than this page takes. Check the figure.',
   salesPencil: 'In pencil: your books’ growth carried on. Type your own to change it.',
   firstReading: (limit: string) => `A bank may lend about ${limit} for working capital`,
@@ -98,8 +100,8 @@ export const F = {
   todayLabel: 'Limit you have today, from all banks',
   todayHint: '0 if none.',
   todayNeed: 'The limit you have today (0 if none), for the increase asked',
-  todayBad: 'Not understood. Type 70,00,000 or 70 L.',
-  todayNegative: 'Type a figure of 0 or more.',
+  todayBad: misread.amount('today’s limit', '70,00,000 or 70 L'),
+  todayNegative: fault('Type today’s limit as 0 or more.'),
   reading: (limit: string, fy: string) => `A bank may lend ${limit} for working capital in ${fy}`,
   readingAbove: (limit: string, fy: string, need: string) => `By the turnover method ${limit} for ${fy}, but the business needs ${need}, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
   readingAboveNil: (fy: string, need: string) => `By the turnover method no bank limit for ${fy}, but the business needs ${need}, over ₹5 crore, so lenders work the limit out by the working-capital gap instead`,
@@ -129,11 +131,11 @@ export const F = {
   limitWhy: '0 if none.',
   addYear: (fy: string) => `+ Add FY ${fy}`, removeYear: (fy: string) => `Remove FY ${fy}`, removed: (fy: string) => `FY ${fy} removed.`, fyHead: (fy: string) => `FY ${fy}`,
   liabilitiesTotal: 'All it owes and owns', assetsTotal: 'All it has',
-  whyUnread: 'Not understood: type a figure, like 12,00,000 or 12 L.', whyBelow: 'Cannot be below 0 here.',
+  whyBelow: 'Cannot be below 0 here.',
   form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your CMA', useTotal: 'Use this total' },
-  review: { untitled: 'Name not added yet', sheet: 'Your CMA so far', end: 'Your CMA',
+  review: { untitled: 'Your case', sheet: 'Your CMA so far', end: 'Your CMA',
     need: 'Working capital needed, 25% of sales', margin: 'Yours, 5% of sales', bank: 'The bank’s, the rest' },
-  cellsOff: (heads: string[]) => `Not understood: ${heads.join(', ')}. Type a figure, like 70,00,000 or 70 L.`,
+  cellsOff: (heads: string[]) => misread.amount(heads.map(figureOf).join(', '), '70,00,000 or 70 L'),
   booksFirst: 'Choose where your figures are first: the books follow from it.',
   toFigures: 'Choose where your figures are',
   collateralBad: 'Collateral’s market value, as a figure of 0 or more',

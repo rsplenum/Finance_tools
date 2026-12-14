@@ -677,7 +677,7 @@ describe('ELIG1 paper', async () => {
   it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
     for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Does not fit',
-      'What is paid, and when', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'What we asked, and the answers given', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
+      'What is paid, and when', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'Facts stated by the applicant', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {

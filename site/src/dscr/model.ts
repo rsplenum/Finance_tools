@@ -738,7 +738,7 @@ export { lossRowsOf, lossYearsBefore, type LossesText, type LossYearText } from 
 export const lossesBeforeIn = (s: State): LossesBefore | undefined => lossesOfText(s.losses);
 
 /** An assumption the answer still rests on: what, as assumed, why, and where on the page to change it. */
-export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string }
+export interface AssumedLine { id: string; what: string; shown: string; why: string; where: string; /** In a few words, and why in one sentence (NEW4). */ brief?: string; reason?: string; /** The reason as the lender's paper prints it, where the page's speaks to the user (COPY3). */ paper?: string }
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DEFAULTS.date.split('-').reverse().join('-');
 
@@ -752,7 +752,7 @@ const WHERE: Record<string, string> = {
 
 const assumedLine = (id: string): AssumedLine => {
   const a = ASSUMPTION[id];
-  return { id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[id] };
+  return { id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, ...('paper' in a ? { paper: a.paper as string } : {}), where: WHERE[id] };
 };
 
 /** The assumptions (engine/data/defaults.json) still as assumed; one that makes no difference to these figures is not listed. */
@@ -792,7 +792,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   };
   // FLOW1: an assumption whose reason differs for a new business gives that business its own (`new` in defaults.json).
   const fit = (a: (typeof DEFAULTS.assumptions)[number]) => (s.newBusiness && 'new' in a && a.new ? { ...a, why: a.new.why, reason: a.new.reason } : a);
-  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map(fit).map((a) => ({ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, where: WHERE[a.id] }))];
+  return [...implied, ...DEFAULTS.assumptions.filter((a) => holds[a.id] && !s.asked?.includes(a.id)).map(fit).map((a) => ({ id: a.id, what: a.what, shown: a.shown, brief: a.brief, why: a.why, reason: a.reason, ...('paper' in a ? { paper: a.paper as string } : {}), where: WHERE[a.id] }))];
 }
 /** A rate as said: two places, the sign kept, no trailing zeros (8.33%, 5%, −2.5%). */
 export const pctText = (x: number) => `${x < 0 ? '−' : ''}${Number(Math.abs(x).toFixed(2))}%`;
@@ -1224,7 +1224,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   if (assumed.length) {
     v.split = `The accounts do not split the finance cost for ${andList(assumed)}: all of it is counted as interest on term loans, added back and in the debt service.`;
     const a = ASSUMPTION.pastSplit;
-    p.assumed.push({ id: a.id, what: a.what, shown: `${a.shown}: ${andList(assumed)}`, brief: `${a.brief ?? a.shown}: ${andList(assumed)}`, why: a.why, reason: a.reason, where: `fld-past-interestTL-${years.indexOf(assumed[0])}` });
+    p.assumed.push({ id: a.id, what: a.what, shown: `${a.shown}: ${andList(assumed)}`, brief: `${a.brief ?? a.shown}: ${andList(assumed)}`, why: a.why, reason: a.reason, ...(a.paper ? { paper: a.paper } : {}), where: `fld-past-interestTL-${years.indexOf(assumed[0])}` });
   }
   const profit: ProfitYear[] = r.profit.map((x) => ({
     fy: x.fy, pbdit: x.pbdit, assetIncome: 0, depreciation: x.depreciation, nonCash: x.nonCash, interestTL: x.interestTL, interestNew: 0,
@@ -1242,7 +1242,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   const rc = ahead && latest ? reconcileRunning({ fy: latest.fy, interestTL: latest.interestTL ?? 0, principalTL: latest.principalTL ?? 0 }, ahead) : undefined;
   if (rc) v.reconcile = rc.reading === 'none'
     ? `Your books for FY ${rc.fy} show ${rs(rc.books)} paid on term loans (interest ${rs(rc.booksInterest)}, principal ${rs(rc.booksPrincipal)}). No running loan is entered, so the years ahead count none of it. If any of those loans still run, add them as loans you are already repaying.`
-    : `Running loans, counted once: FY ${rc.fy} counts them as your books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms you entered, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
+    : `Running loans, counted once: FY ${rc.fy} counts them as the books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms given, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
   const head = `From the books, ${span(years)}`, tail = projected.length ? `The other figures are for the projected years, ${span(projected)}.` : '';
   if (st.average !== undefined && st.minimum) {
     v.average = ratioText(st.average, t.average);
@@ -1782,7 +1782,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
 
 /** The answer so far, in one line, for the bar that stays in view. */
 export function barText(p: Preview): string {
-  if (p.blocked) return 'No figures: the two computations disagree.';
+  if (p.blocked) return 'No figures: the two ways of working this out do not agree.';
   const parts: string[] = [];
   if (p.average) parts.push(`Average ${p.average}`, `lowest ${p.lowest} in ${p.lowestYear}`);
   if (p.verdict) parts.push(workWords(p.verdict.missed).toLowerCase());

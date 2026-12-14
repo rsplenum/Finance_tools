@@ -2,6 +2,7 @@
  * The DSCR page's words (WORDS1, docs/PLAN.md row 3): what a borrower reads on the default path, one short line a
  * question. Figures and the sentences built around them stay in model.ts; the statement's own words in document.ts.
  */
+import { misread } from '../words';
 export const W = {
   finance: {
     title: 'Finance cost, in two parts', sum: 'Finance cost is working-capital interest plus term-loan interest',
@@ -45,7 +46,7 @@ export const W = {
     // DSCR7, point 5: a business with audited years is never asked where its figures start (Rahul, 25-11-2026).
     runLegend: 'The years of your DSCR',
     run: (first: string, drawn: string, repay: string, holiday: number) =>
-      `Your DSCR runs from FY ${first}, from your books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
+      `The DSCR runs from FY ${first}, from the books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
       + `${holiday > 0 ? ` after a ${holiday}-month holiday (moratorium)` : ''}.`,
     books: 'From your books', drawn: 'Loan drawn', repay: 'Repayment starts', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
     cost: 'Interest from the project cost',
@@ -170,7 +171,6 @@ export const W = {
     paper: 'Chapter 2 sets it out year by year.',
   },
   paper: {
-    stillAsked: 'A lender will still ask for the documents behind these figures.',
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
@@ -288,7 +288,14 @@ export const N = {
     sized: 'Sized on the last three audited years too', notSized: 'Not sized on the audited years',
   },
   sheet: {
-    empty: 'Type a figure to go on.', notMoney: 'Not understood. Type 6 L, 1.2 Cr or 6,00,000.', notNumber: 'Not understood. Type a number, like 12.',
+    empty: 'Type a figure to go on.',
+    /** A text the box cannot read (COPY4): the figure it names, in rupees, with an example. */
+    notMoney: (what: string) => misread.amount(what),
+    /** The facts that are numbers, each named with its unit (COPY4). */
+    notNumber: { rate: misread.percent('the interest rate', '10.5'), years: misread.in('the tenure', 'years', '5'), growth: misread.percent('the growth', '10') } as Record<string, string>,
+    /** The figure each fact names, in a sentence. */
+    what: { profit: 'the profit', amount: 'the loan amount', interest: 'the interest', depreciation: 'the depreciation' } as Record<string, string>,
+    parts: ['the net profit', 'the interest', 'the depreciation', 'the tax'],
     negative: 'Type a figure of 0 or more.', zeroLoan: 'Type the loan you want, more than 0.', tooLarge: 'That is more than this page takes. Check the figure.',
     range: (lo: number, hi: number) => `Type a number from ${lo} to ${hi}.`,
   },
@@ -319,7 +326,7 @@ export const N = {
     /** MODE2c: the instalment follows the amount, the rate and the years; said under them, never asked. */
     follows: (instalment: string) => `${instalment}, worked from these terms.`,
     rail: 'Steps of the DSCR', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`,
-    untitled: 'Name not added yet', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
+    untitled: 'Your case', sheet: 'Your case so far', end: 'Your case', loanPart: 'The loan', interestPart: 'Interest over the whole loan',
     back: 'Back', next: 'Next', see: 'See the answer', answer: 'The answer', answerShort: 'Answer', save: 'Save', saved: 'Saved', help: 'Where to find it', where: 'Where to find these', yearFirst: 'These come from the audited accounts of the year you name. Name it first.', toYear: 'Name the year', useTotal: 'Use this total',
     lender: (avg: string, min: string) => (avg.trim() && min.trim()
       ? `Filled for you: a DSCR of ${avg} or more on average, and no year below ${min}. Change it if your lender asks for another.`
@@ -363,7 +370,7 @@ export const N = {
     limits: {
       title: 'What sets the loan',
       by: { ahead: () => 'The years ahead', books: () => 'The last three audited years', security: (ltv: string) => `The security, at ${ltv || 'its LTV'}` } as Record<'ahead' | 'books' | 'security', (ltv: string) => string>,
-      sets: 'Sets the loan', asked: (x: string) => `You apply for ${x}`,
+      sets: 'Sets the loan', asked: (x: string) => `Loan applied for: ${x}`,
       years: (x: string) => `The audited years, with this loan’s EMI on ${x}`,
       below: (fys: string[], min: string) => `${fys.join(' and ')} ${fys.length > 1 ? 'fall' : 'falls'} below ${min}.`,
       all: (min: string) => `Each stays at ${min} or more.`,
@@ -720,7 +727,7 @@ export const STORY = {
     // ISCR (Rahul, 14-12-2026): interest alone against the cash before it, a figure without a verdict.
     iscr: {
       caption: 'Interest cover (ISCR)', what: 'Cash for every ₹1 of interest',
-      level: 'Lenders set their own level for this one, so it has no pass or fail.',
+      level: 'No benchmark is tested for this one, so it has no pass or fail.',
       whole: 'An EMI you typed as one sum counts whole as interest here, as its interest is not known.',
     },
   },

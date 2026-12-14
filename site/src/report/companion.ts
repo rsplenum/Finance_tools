@@ -47,7 +47,7 @@ export const chartUnit = (rows: BarRow[]) => chartHead(chartScale(rows.flatMap((
 /** The reading at the side's head: the loan carried, then the lowest and the average DSCR beside the usual level. */
 export interface Reading { line?: string; figures: { label: string; value: string; level: string; ok: boolean }[]; wait?: string }
 export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading {
-  if (p.blocked) return { figures: [], wait: 'No figures while the two computations disagree.' };
+  if (p.blocked) return { figures: [], wait: 'No figures while the two ways of working this out do not agree.' };
   if (!p.view) {
     // No count here: the rail over the steps holds the one count of what is left (UX-32 §4, POL4).
     return { figures: [], wait: p.needs.length ? 'The figures show once the questions are answered.' : 'The figures show as you answer.' };

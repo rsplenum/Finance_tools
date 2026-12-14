@@ -3,7 +3,7 @@
  "found": "203 of the first 5718 businesses",
  "kind": "refuses",
  "tool": "report",
- "check": "the report withholds: The two computations disagree on bepSales in FY, so no figures are shown. Please report this.",
+ "check": "the report withholds: The two ways of working this out do not agree on bepSales in FY, so no figures are shown.",
  "world": {
   "seed": 352,
   "who": "company",

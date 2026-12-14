@@ -71,3 +71,27 @@ export const beyond = (why: string, reason?: string) => {
   // Hardly longer than the reason, it is the reason in other words: said once is enough.
   return w.length <= r.length + 30 ? '' : why;
 };
+
+/**
+ * A box that could not read what was typed (COPY4, audit P1-01): which figure, its unit and an example, said beside the
+ * box, one form on every tool. Every such line, and any other line that says a box is wrong (`fault`), is flagged here, so
+ * a box marks itself wrong from the flag (`isFault`), never from how its words begin.
+ */
+const FAULTS = new Set<string>();
+export const fault = (line: string) => (FAULTS.add(line), line);
+export const isFault = (line?: string) => !!line && FAULTS.has(line);
+export const misread = {
+  amount: (what: string, example = '6 L, 1.2 Cr or 6,00,000') => fault(`Type ${what} in rupees, for example ${example}.`),
+  percent: (what: string, example: string) => fault(`Type ${what} as a percentage, for example ${example}.`),
+  number: (what: string, example: string) => fault(`Type ${what} as a number, for example ${example}.`),
+  /** A number in a unit the box shows: months, metres, kg a square foot. */
+  in: (what: string, unit: string, example: string) => fault(`Type ${what} in ${unit}, for example ${example}.`),
+  month: (what: string, example = '2026-04 or Apr 2026') => fault(`Type ${what} as a month, for example ${example}.`),
+  /** A cell of a grid, named by its row and year: the name first, as the cell has no label above it. */
+  cell: (name: string, month?: boolean) => fault(`${name.replace(/, in rupees$/, '')}: type ${month ? 'a month, for example 2028-03 or Mar 2028' : 'a figure in rupees, for example 1,50,000 or 1.5 L'}.`),
+};
+/** A box's label as the figure it names in a sentence ("Sales this year" reads "sales this year"; "GST" stays). */
+export const figureOf = (label: string) => (/^[A-Z][A-Z]/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
+
+/** Under a figure withheld because its two computations disagree (COPY4, audit P1-02): the one way to tell us. */
+export const TELL_US = { before: 'Write to us from the ', link: 'Contact page', after: ' and we will look into it.', href: '/contact/' };

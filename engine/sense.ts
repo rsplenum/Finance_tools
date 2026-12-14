@@ -47,13 +47,13 @@ const dropped = (v: number, lo: number, hi: number) => [10, 100, 1000].map((k) =
 
 /**
  * What to say of `text` typed in a box of this kind; undefined when there is nothing to say (blank, not a figure,
- * or a likely case). A text the box cannot read is the box's own business ("Not understood"), never said here.
+ * or a likely case). A text the box cannot read is the box's own business (its misread line, site/src/words.ts), never said here.
  */
 export function senseOf(kind: SenseKind, text: string): Sense | undefined {
   const t = text.trim();
   if (!t) return undefined;
   // A tenure typed with its unit ("7 years", "84 months") is checked as the figure it comes to in the box's own unit;
-  // whether the box reads the words is its own business ("Not understood").
+  // whether the box reads the words is its own business (its misread line).
   const unit = /^(\d+(?:\.\d+)?)\s*(years?|yrs?|months?|mths?|mos?)$/.exec(t.toLowerCase());
   const tenure = kind === 'months' || kind === 'years' || kind === 'holiday';
   const money = kind === 'amount' || kind === 'big' || kind === 'positive';

@@ -13,7 +13,7 @@
  * 4. (EDGE2, ledger UX-49.2) every box of a known kind is given, as it is typed and before it is left, the figure that
  *    alone makes the case absurd (a rate of 300%, a tenure of 0 or 99 years, sales of ₹1, half a floor, ₹10¹⁴), and a
  *    line at that box (`data-sense`) must say it; one money box a tool reads "1 crore 20 lakh", "1,50,000/-" and
- *    "25 lakhs only" with no "Not understood"; and G+1 on 500 sq ft says "Too small" at the area box as it is typed.
+ *    "25 lakhs only" with no misread line (a `data-fault`, COPY4); and G+1 on 500 sq ft says "Too small" at the area box as it is typed.
  *
  * A swallowed reason fails the build (CI, after the smoke check). Run: npm run edge [-- /estimate/ ...]
  */
@@ -54,11 +54,11 @@ async function senseNear(page, id) {
     return '';
   }, id);
 }
-/** What a box says once left: its own words and those beside it, for "Not understood". */
-const aroundOf = (page, id) => page.evaluate((id) => {
+/** Whether a box, once left, says it could not read what was typed: the shared misread line (`data-fault`, COPY4) at it or beside it. */
+const faultNear = (page, id) => page.evaluate((id) => {
   let p = document.getElementById(id)?.parentElement;
   for (let i = 0; i < 2 && p?.parentElement; i++) p = p.parentElement;
-  return p?.textContent ?? '';
+  return !!p?.querySelector('[data-fault]');
 }, id);
 /** Types into a box as a person does, without leaving it: `input` only, so nothing is committed. */
 async function typeOnly(page, id, value) {
@@ -176,7 +176,7 @@ for (const path of tools) {
         await put(page, id, w);
         await page.evaluate((id) => document.getElementById(id)?.blur(), id);
         await page.waitForTimeout(80);
-        if (/Not understood/i.test(await aroundOf(page, id))) v(`${id} = "${w}": not read`);
+        if (await faultNear(page, id)) v(`${id} = "${w}": not read`);
       }
       await put(page, id, value);
     }

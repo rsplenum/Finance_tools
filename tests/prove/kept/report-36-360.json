@@ -3,7 +3,7 @@
  "found": "docs/PROVE.md: 14 of the first 20,000 businesses",
  "kind": "refuses",
  "tool": "report",
- "check": "the report withholds: The two computations disagree on FY, so no figures are shown. Please report this.",
+ "check": "the report withholds: The two ways of working this out do not agree on FY, so no figures are shown.",
  "world": {
   "seed": 0,
   "who": "company",

@@ -1750,7 +1750,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     const how: CauseView = l.check === 'cash' ? { head: `A larger loan runs the cash short in ${l.fy}.`, rows: [] }
       // The project's cost caps it (Rahul's second look, 16-11-2026): the cost stops it, not the repaying; the figure is
       // the headline's, so it is not said again here.
-      : l.check === 'cost' && /more than the cost of the project/.test(why) ? { head: 'The project’s cost stops it, not the repaying: at this loan the loan, subsidy and unsecured loans pay the whole cost, and you bring none of your own money.', rows: [] }
+      : l.check === 'cost' && /more than the cost of the project/.test(why) ? { head: 'The project’s cost stops it, not the repaying: this loan, with any subsidy and unsecured loans, already pays the whole cost, so none of your own money goes in.', rows: [] }
       : l.check === 'cost' ? { head: `No more can be borrowed: ${why.charAt(0).toLowerCase()}${why.slice(1)}.`, rows: [] }
       : ledger;
     const textOf = (k: Carry['closers'][number]): string => {

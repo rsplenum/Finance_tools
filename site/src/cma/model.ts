@@ -133,7 +133,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
     rows: [
-      { label: 'Limit you have today, from all banks', values: [inr(printed.existingLimit)], n: [r.existingLimit] },
+      { label: 'Existing working-capital limit, all banks', values: [inr(printed.existingLimit)], n: [r.existingLimit] },
       { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(printed.proposed)], n: [r.proposed] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
     ],
@@ -261,7 +261,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     dscr, tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
     key: [
       { label: `Limit by the turnover method, ${last.fy}`, value: at(r.limit), note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
-      { label: 'Limit you have today', value: at(r.existingLimit) },
+      { label: 'Existing working-capital limit', value: at(r.existingLimit) },
       { label: `Current ratio, ${last.fy}`, value: ratio(last.currentRatio) },
     ],
     flags: r.flags.map((x) => x.text),
@@ -280,7 +280,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: at(r.limit), main: true },
       { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: at(r.proposed) },
-      { key: 'today', label: 'The limit you have today', n: r.existingLimit, text: at(r.existingLimit) },
+      { key: 'today', label: 'Existing working-capital limit', n: r.existingLimit, text: at(r.existingLimit) },
     ],
   };
 }

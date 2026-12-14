@@ -261,7 +261,7 @@ export interface Report {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
-const blocked = (where: string): Blocked => ({ blocked: `The two computations disagree on ${where}, so no figures are shown. Please report this.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
 const DSCR_METHOD = (PRESETS.find((p) => p.id === DATA.dscrMethod) as { choice: Definition }).choice;
 
 /** Mudra's level for the term loan and the limit in all; none above the ₹20 lakh it lends in all. */

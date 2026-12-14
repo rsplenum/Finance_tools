@@ -716,7 +716,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* A locked page in the paper itself: blank lines under the words that say when it opens. */
 .sheet-lock { margin: 0; font-weight: 600; color: var(--ink-muted); text-align: center; }
 .thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked) { position: relative; }
-.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked)::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
+.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked)::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
 /* The report as a stack (STACK1, worked/Stack.tsx): its real pages piled as paper, a tab out of the pile's edge for each
  * chapter, the downloads beside once the step has room. The pile is A4 at a width that leaves the tabs their column; each
  * page under the top rests a little lower and to the right (Stack.tsx `rest`), so the edges say how much report there is. */
@@ -901,12 +901,12 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
 .fader-head { grid-column: 1 / -1; margin: 0 4px 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line, var(--color-line));
   font-size: 12px; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
 .fader-group { display: contents; }
-.fader-group-name { align-self: end; margin: 0 2px 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line, var(--color-line)); font-size: 11px; line-height: 1.25;
+.fader-group-name { align-self: end; margin: 0 2px 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line, var(--color-line)); font-size: 12px; line-height: 1.25;
   font-weight: 600; color: var(--ink, var(--color-ink)); }
 .fader { grid-row: 3; display: flex; flex-direction: column; align-items: center; min-width: 0; }
 .fader-val { font-size: clamp(11px, 3.1vw, 14px); font-weight: 650; line-height: 1.35; letter-spacing: -0.03em; white-space: nowrap; text-align: center;
   color: var(--ink, var(--color-ink)); }
-.fader-val small { display: block; font-size: 10px; font-weight: 400; letter-spacing: 0; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
+.fader-val small { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0; line-height: 1.3; color: var(--ink-muted, var(--color-ink-muted)); }
 .fader-rail { --pad: 13.5px; position: relative; width: 100%; max-width: 44px; height: 139px; margin: 2px 0 4px; touch-action: none; cursor: grab; }
 .fader-rail:active { cursor: grabbing; }
 /* The track: 2 px, 112 px of travel, the knob's centre on it from end to end. */
@@ -953,7 +953,7 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
   background: var(--color-canvas); padding: 0.625rem 0.875rem; text-align: left; transition: background 120ms, border-color 120ms; }
 .dl-card:hover { border-color: var(--color-ink-muted); background: var(--color-surface); }
 .dl-card[data-main] { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); }
-.dl-tag { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; background: var(--color-surface); font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-ink); }
+.dl-tag { display: grid; flex: none; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; background: var(--color-surface); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; color: var(--color-ink); }
 .dl-card[data-main] .dl-tag { background: var(--color-ink); color: var(--color-canvas); }
 .dl-tag[data-kind="print"] { font-size: 1.125rem; font-weight: 400; }
 .dl-title { display: block; font-size: 0.9375rem; font-weight: 600; color: var(--color-ink); }
@@ -1249,7 +1249,7 @@ body:has([data-across]) [data-sky] { display: none; }
  * red with one job (short of the benchmark), figures in the figure face. Nothing here is a card. */
 .ans { margin-top: 2.75rem; padding-top: 1.25rem; border-top: 1px solid var(--ink); outline: none; }
 .ans[data-ask='first'] { margin-top: 0; padding-top: 0; border-top: 0; }
-.ans-qa { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; font-size: var(--text-title); line-height: 1.2; color: var(--ink); }
+.ans-qa { font-family: var(--font-heading); font-weight: 600; letter-spacing: -0.012em; text-wrap: balance; font-size: var(--text-sub); line-height: 1.3; color: var(--ink); }
 .ans-q { color: var(--ink-muted); }
 .ans-a b { font-weight: 600; }
 /* The page's answer, on the ladder (POL2, UX-32 §1 and §3): the figure is the loudest thing on the page; the question and
@@ -1306,7 +1306,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-lab { text-align: center; padding-top: 0.35rem; border-top: 1px solid var(--ink); font-size: 0.8125rem; line-height: 1.25; }
 .ans-n { display: block; font-size: 1rem; color: var(--ink); }
 .ans-fy { display: block; color: var(--ink-muted); font-variant-numeric: var(--num); white-space: nowrap; }
-.ans-years[data-many] .ans-lab { font-size: 0.6875rem; }
+.ans-years[data-many] .ans-lab { font-size: 0.75rem; }
 .ans-years[data-many] .ans-n { font-size: 0.8125rem; }
 @container (min-width: 36rem) { .ans-years[data-many] .ans-lab { font-size: 0.75rem; } .ans-years[data-many] .ans-n { font-size: 0.9375rem; } }
 [data-low] > .ans-lab .ans-n { box-shadow: inset 0 -0.42em 0 color-mix(in oklch, var(--ink) 14%, transparent); }
@@ -1553,9 +1553,10 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 }
 
 /* Why: one year weighed on the left, every year and the tests on the right; one column on a phone. */
-.ans-why { display: grid; gap: 2.25rem; margin-top: 1.6rem; }
+/* Side by side only when each half has 22rem (TYPE1): by the screen alone, with the sheet beside it, "Every year" got 246px and ten years of figures ran into each other. */
+.ans-why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.25rem; margin-top: 1.6rem; }
 .ans-why > div { container-type: inline-size; min-width: 0; }
-@media (min-width: 62rem) { .ans-why { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 3.5rem; } }
+@media (min-width: 62rem) { .ans-why { gap: 3.5rem; } }
 .ans-h3, .ans-weigh-t { font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
 .ans-h3 + p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }
 .ans-weigh { margin: 0; }
@@ -1599,8 +1600,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-strip button[aria-pressed='true'] { background: var(--ink); color: var(--canvas); }
 .ans-strip button[aria-pressed='true'] .ans-n, .ans-strip button[aria-pressed='true'] .ans-fy { color: var(--canvas); }
 .ans-strip button:hover:not([aria-pressed='true']) { background: color-mix(in oklch, var(--ink) 10%, var(--surface)); }
-/* TYPE1: Inter's tabular figures set '25-26' 36px wide in a 32px chip at ten years; a year label is a name, not a figure to compare, so it takes Inter's proportional figures and the chip gives up its side padding. */
-@container (max-width: 30rem) { .ans-strip .ans-n { font-size: 0.875rem; } .ans-strip .ans-fy { font-size: 0.6875rem; letter-spacing: -0.02em; font-variant-numeric: proportional-nums lining-nums; } .ans-strip button { padding-inline: 0; } .ans-strip { --gap: 3px; } }
+/* TYPE1: at ten years the chip is 32px and a year in Inter's figures at 12px (the least, WS1) is wider; a year label is a name, not a figure to compare, so it takes proportional figures, the chip gives up its side padding, and '25-26' may break after its hyphen rather than run into the next. */
+@container (max-width: 30rem) { .ans-strip .ans-n { font-size: 0.875rem; } .ans-strip .ans-fy { font-size: 0.75rem; letter-spacing: -0.01em; font-variant-numeric: proportional-nums lining-nums; white-space: normal; } .ans-strip button { padding-inline: 0; } .ans-strip { --gap: 3px; } }
 
 /* The statement and the filled-in figures, each one closed fold with what it holds beside its name. */
 .ans-fold2 { border-top: 1px solid var(--line); }
@@ -1623,7 +1624,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .pro-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; margin-top: 0.375rem; font-size: 0.875rem; color: var(--ink-muted); text-wrap: pretty; }
 .pro-more { display: flex; flex-wrap: wrap; align-items: center; gap: 0.125rem 0.625rem; margin-top: 0.375rem; font-size: 0.875rem; color: var(--ink-muted); }
 /* Under a head's name on the rail: how many answers it still waits for. */
-.step-left { font-size: 0.6875rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; font-weight: 400; }
+.step-left { font-size: 0.75rem; line-height: 1; color: var(--ink-muted); white-space: nowrap; font-weight: 400; }
 /* The rail down the left (FLOW2, UX-33, D-UX-426): from 1024 px, on a desk that gives it a column, the same stops stand one
  * under the other, each head's whole name beside its dot and what is left under the name; the line runs down from dot to
  * dot and fills to the stop in hand. Your case and the answer stand apart at its foot. Below 1024 px the rail runs across
@@ -2035,38 +2036,57 @@ html:has([data-module-shell]) {
   [data-module-shell] > [data-rail-col] { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; min-width: 0; }
   [data-module-shell] > [data-rail-col][data-inline-end='true'] { grid-row: 2; }
 }
+/* WS1 (UX-53, Rahul's workspace spec, 14-12-2026): one desk of three columns whose jobs never change. The steps on the left in
+   every state, the check and the answer included (the spec: "wide" never hides them; this replaces UXR1 A1's hiding); the
+   questions and then the answer in the middle, the larger share (7 to 5); the live sheet on the right. Each rule carries
+   [data-tool-desk] so it outranks the older desk rules above (0,3,0) whatever the order. */
+@media (width >= 64rem) {
+  /* 1024 to 1199 px: the steps as one wrapped row over the middle, so the way through stays in view. */
+  [data-tool-desk][data-module-shell][data-barred],
+  [data-tool-desk][data-module-shell][data-barred][data-wide] {
+    grid-template-columns: minmax(0, 7fr) minmax(21rem, 5fr);
+    grid-template-rows: auto auto 1fr;
+    column-gap: 2rem;
+    justify-content: stretch;
+  }
+  [data-tool-desk][data-module-shell][data-barred] > [data-bar-col] { display: block; grid-column: 1; grid-row: 1; align-self: start; margin-bottom: 1.25rem; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-desk-head] { grid-column: 1; grid-row: 2; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-desk-main] { grid-column: 1; grid-row: 3; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-rail-col] { grid-column: 2; grid-row: 1 / -1; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-rail-col][data-inline-end='true'] { grid-row: 3; }
+  [data-module-shell] > [data-bar-col] .step-bar { position: static; display: block; padding: 0; }
+  [data-module-shell] > [data-bar-col] .step-bar-line { display: none; }
+  [data-module-shell] > [data-bar-col] .step-bar ol { display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0; }
+  [data-module-shell] > [data-bar-col] .step-bar button { width: auto; min-height: 2.5rem; padding: 0.375rem 0.875rem; transform: none; font-size: 0.9375rem;
+    border: 1px solid color-mix(in oklch, var(--ink) 18%, transparent); border-radius: 999px; text-wrap: nowrap; }
+  [data-module-shell] > [data-bar-col] .step-bar button[aria-current='step'] { border-color: var(--link); background: color-mix(in oklch, var(--link) 10%, transparent); }
+}
 @media (width >= 75rem) {
-  [data-bar-col] {
-    display: block;
-    grid-column: 1;
-    grid-row: 1 / span 2;
-    align-self: stretch;
-    min-width: 0;
+  /* 1200 px up: the steps a column of their own, beside the head and the step, from the top. */
+  [data-tool-desk][data-barred] > [data-bar-col] { display: block; }
+  [data-tool-desk][data-module-shell][data-barred],
+  [data-tool-desk][data-module-shell][data-barred][data-wide] {
+    grid-template-columns: 8.5rem minmax(0, 7fr) minmax(22rem, 5fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 1.75rem;
   }
-  [data-module-shell][data-barred] {
-    grid-template-columns: 8.5rem minmax(25rem, 1fr) minmax(24rem, 29rem);
-    column-gap: 1.5rem;
-    justify-content: space-between;
-  }
-  [data-module-shell][data-barred] > [data-desk-head] { grid-column: 2; grid-row: 1; }
-  [data-module-shell][data-barred] > [data-desk-main] { grid-column: 2; grid-row: 2; }
-  [data-module-shell][data-barred] > [data-rail-col] { grid-column: 3; grid-row: 1 / span 2; }
-  [data-module-shell][data-barred] > [data-rail-col][data-inline-end='true'] { grid-row: 2; }
-  /* UXR1 A1, A2: once the answer shows, it takes the step list's room (the rail names every step) and the rail narrows, so
-     the year row and the lender's tests have room to read; before, the answer sat in 30rem between the two and its figures
-     ran into each other at 1440 px. */
-  [data-module-shell][data-barred][data-wide] { grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem); column-gap: 2.5rem; }
-  [data-module-shell][data-barred][data-wide] > [data-bar-col] { display: none; }
-  [data-module-shell][data-barred][data-wide] > [data-desk-head],
-  [data-module-shell][data-barred][data-wide] > [data-desk-main] { grid-column: 1; }
-  [data-module-shell][data-barred][data-wide] > [data-rail-col] { grid-column: 2; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-bar-col] { grid-column: 1; grid-row: 1 / -1; align-self: stretch; margin-bottom: 0; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-desk-head] { grid-column: 2; grid-row: 1; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-desk-main] { grid-column: 2; grid-row: 2; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-rail-col] { grid-column: 3; grid-row: 1 / -1; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-rail-col][data-inline-end='true'] { grid-row: 2; }
+  [data-module-shell] > [data-bar-col] .step-bar { position: sticky; display: grid; padding-block: 0.25rem; }
+  [data-module-shell] > [data-bar-col] .step-bar-line { display: block; }
+  [data-module-shell] > [data-bar-col] .step-bar ol { display: block; padding: 0 0 0 1.625rem; }
+  [data-module-shell] > [data-bar-col] .step-bar button { width: 100%; min-height: 2.25rem; padding: 0.4375rem 0.25rem; transform: translateX(var(--lean, 0px));
+    border: 0; border-radius: 0.375rem; text-wrap: balance; background: none; }
 }
 @media (width >= 84rem) {
-  [data-module-shell][data-barred] {
-    grid-template-columns: 9rem minmax(26rem, 1fr) minmax(28rem, 34rem);
+  [data-tool-desk][data-module-shell][data-barred],
+  [data-tool-desk][data-module-shell][data-barred][data-wide] {
+    grid-template-columns: 9rem minmax(0, 7fr) minmax(24rem, 5fr);
     column-gap: 2rem;
   }
-  [data-module-shell][data-barred][data-wide] { grid-template-columns: minmax(0, 1fr) minmax(24rem, 28rem); column-gap: 3rem; }
 }
 
 .step-bar-tick {
@@ -2133,7 +2153,7 @@ html:has([data-module-shell]) {
 }
 .ls-shell sup,
 .ls-in-sheet sup {
-  font-size: calc(0.6875rem * var(--ls-k, 1));
+  font-size: calc(0.75rem * var(--ls-k, 1));
   line-height: 0;
   vertical-align: super;
   color: var(--ink-muted);
@@ -2175,7 +2195,7 @@ html:has([data-module-shell]) {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.25rem 0.75rem;
-  font-size: calc(0.71875rem * var(--ls-k, 1)); /* 11.5px - crisp & readable */
+  font-size: calc(0.78125rem * var(--ls-k, 1)); /* 11.5px - crisp & readable */
   color: var(--ink-muted);
   margin-bottom: 0.375rem;
 }
@@ -2200,7 +2220,7 @@ html:has([data-module-shell]) {
   gap: 0.625rem;
 }
 .ls-kicker-right {
-  font-size: calc(0.71875rem * var(--ls-k, 1));
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-print-btn {
@@ -2212,7 +2232,7 @@ html:has([data-module-shell]) {
   border-radius: 0.375rem;
   background: transparent;
   color: var(--ink);
-  font-size: calc(0.71875rem * var(--ls-k, 1));
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   cursor: pointer;
 }
 .ls-print-btn:hover {
@@ -2286,7 +2306,7 @@ html:has([data-module-shell]) {
   min-width: 0;
 }
 .ls-kpi-label {
-  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 11px */
   line-height: 1.3;
   color: var(--ink-muted);
 }
@@ -2302,7 +2322,7 @@ html:has([data-module-shell]) {
 .ls-kpi-val[data-tone='bad'] { color: var(--bad); }
 .ls-kpi-val[data-tone='warn'] { color: var(--warn); }
 .ls-kpi-sub {
-  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 11px */
   line-height: 1.3;
   color: var(--ink-muted);
   margin: 0;
@@ -2362,7 +2382,7 @@ html:has([data-module-shell]) {
   margin: 0;
   padding: 0 2px 5px;
   border-bottom: 1px solid var(--ink);
-  font-size: calc(0.6875rem * var(--ls-k, 1));
+  font-size: calc(0.75rem * var(--ls-k, 1));
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ink-muted);
@@ -2412,7 +2432,7 @@ html:has([data-module-shell]) {
 }
 .ls-fin-memo { display: flex; flex-direction: column; padding-top: 4px; }
 .ls-fin-memo:empty { padding: 0; }
-.ls-row.is-memo { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.35; padding-block: 2px; }
+.ls-row.is-memo { font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.35; padding-block: 2px; }
 .ls-row.is-memo .ls-row-label,
 .ls-row.is-memo .ls-row-val { color: var(--ink-muted); }
 @container (max-width: 28.99rem) {
@@ -2445,9 +2465,9 @@ html:has([data-module-shell]) {
   border-top: 1px solid var(--ls-hair);
 }
 .ls-ret-item { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ls-ret-label { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
+.ls-ret-label { font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
 .ls-ret-val { margin: 0; font-size: calc(0.90625rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.ls-ret-sub { margin: 0; font-size: calc(0.65625rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
+.ls-ret-sub { margin: 0; font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.3; color: var(--ink-muted); }
 @container (max-width: 28.99rem) {
   .ls-returns-band { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ls-ret-item[data-id='npv'] { grid-column: 1 / -1; }
@@ -2469,7 +2489,7 @@ html:has([data-module-shell]) {
   color: var(--ink);
 }
 .ls-ops-subhead {
-  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 11px */
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--ls-head, var(--ink-muted));
@@ -2504,7 +2524,7 @@ html:has([data-module-shell]) {
   color: var(--link);
 }
 .ls-ch-state {
-  font-size: calc(0.6875rem * var(--ls-k, 1));
+  font-size: calc(0.75rem * var(--ls-k, 1));
   color: var(--ink-muted);
   white-space: nowrap;
 }
@@ -2551,7 +2571,7 @@ html:has([data-module-shell]) {
   flex: 0 1 auto;
   min-width: 4.5rem;
   max-width: 48%;
-  font-size: calc(0.71875rem * var(--ls-k, 1)); /* 11.5px */
+  font-size: calc(0.78125rem * var(--ls-k, 1)); /* 11.5px */
   line-height: 1.4;
   color: var(--ink-muted);
   overflow-wrap: break-word;
@@ -2572,18 +2592,18 @@ html:has([data-module-shell]) {
   color: var(--warn);
 }
 .ls-ops-item-sub {
-  font-size: calc(0.6875rem * var(--ls-k, 1));
+  font-size: calc(0.75rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-row-warn {
-  font-size: calc(0.71875rem * var(--ls-k, 1));
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--warn);
 }
 .ls-row-warn.is-note {
   color: var(--ink-muted);
 }
 .ls-row-changed {
-  font-size: calc(0.71875rem * var(--ls-k, 1));
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--good);
 }
 .ls-sums {
@@ -2616,9 +2636,9 @@ html:has([data-module-shell]) {
 .ls-sums .review-total.is-quiet .review-label { font-weight: 400 !important; color: var(--ink-muted); }
 .ls-sums .review-total.is-quiet .review-val { font-weight: 400 !important; }
 .ls-sums .review-chart { margin: 7px 2px 4px; }
-.ls-sums .review-note { font-size: calc(0.71875rem * var(--ls-k, 1)); line-height: 1.35; }
+.ls-sums .review-note { font-size: calc(0.78125rem * var(--ls-k, 1)); line-height: 1.35; }
 .ls-sums .review-bar { height: 7px; border: 0; border-radius: 3px; }
-.ls-sums .review-legend { font-size: calc(0.6875rem * var(--ls-k, 1)); gap: 4px 18px; }
+.ls-sums .review-legend { font-size: calc(0.75rem * var(--ls-k, 1)); gap: 4px 18px; }
 
 /* Ratio list (Right col of Operations & Viability) */
 /* REV47: a key ratio on one line: its name, its figure, then its year and benchmark; on a phone the year and benchmark go under. */
@@ -2653,14 +2673,14 @@ html:has([data-module-shell]) {
 .ls-ratio-key { grid-area: label; min-width: 0; color: var(--ink-muted); }
 .ls-ratio-fig { grid-area: figure; color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ls-ratio-fig.alert { color: var(--bad); }
-.ls-ratio-meta { grid-area: meta; padding-left: 4px; color: var(--ink-muted); white-space: nowrap; font-size: calc(0.71875rem * var(--ls-k, 1)); }
+.ls-ratio-meta { grid-area: meta; padding-left: 4px; color: var(--ink-muted); white-space: nowrap; font-size: calc(0.78125rem * var(--ls-k, 1)); }
 .ls-ratio-bench { color: var(--ink-muted); }
 /* A ratio written "A ÷ B" as a true fraction, its qualifier beside it. */
 .ls-frac-wrap { display: inline-flex; align-items: center; gap: 7px; vertical-align: middle; }
-.ls-frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; font-size: calc(0.71875rem * var(--ls-k, 1)); line-height: 1.18; }
+.ls-frac { display: inline-flex; flex-direction: column; align-items: stretch; text-align: center; font-size: calc(0.78125rem * var(--ls-k, 1)); line-height: 1.18; }
 .ls-frac-num { padding: 0 3px 2px; border-bottom: 1px solid var(--ls-frac); }
 .ls-frac-den { padding: 2px 3px 0; }
-.ls-frac-note { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
+.ls-frac-note { font-size: calc(0.78125rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
 @container (max-width: 28.99rem) {
   .ls-ratio-row {
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2739,7 +2759,7 @@ html:has([data-module-shell]) {
 }
 .ls-inline-hint {
   margin: 0;
-  font-size: calc(0.71875rem * var(--ls-k, 1));
+  font-size: calc(0.78125rem * var(--ls-k, 1));
   color: var(--ink-muted);
 }
 .ls-inline-opts {
@@ -2854,7 +2874,7 @@ html:has([data-module-shell]) {
   display: flex;
   align-items: flex-start;
   gap: 0.375rem;
-  font-size: calc(0.6875rem * var(--ls-k, 1)); /* 11px - high contrast & readable */
+  font-size: calc(0.75rem * var(--ls-k, 1)); /* 11px - high contrast & readable */
   line-height: 1.48;
   color: var(--ink-muted);
 }
@@ -2926,36 +2946,36 @@ html:has([data-module-shell]) {
   --ls-head: color-mix(in oklch, var(--ink) 80%, var(--ink-muted));
   gap: 1rem;
 }
-.ls-kicker-row { font-size: calc(0.6875rem * var(--ls-k, 1)); }
+.ls-kicker-row { font-size: calc(0.75rem * var(--ls-k, 1)); }
 .ls-title { font-size: calc(1.3125rem * var(--ls-k, 1)); }
 .ls-header .ls-rule-strong { margin-top: 0.25rem; background: var(--line); animation: none; }
 .ls-kpi-band { gap: 0.5rem 0.75rem; }
 .ls-kpi-val { font-size: calc(0.9375rem * var(--ls-k, 1)); line-height: 1.2; letter-spacing: -0.015em; }
-.ls-kpi-sub { font-size: calc(0.65625rem * var(--ls-k, 1)); line-height: 1.25; }
+.ls-kpi-sub { font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.25; }
 .ls-returns-band { gap: 0.5rem 1rem; padding-top: 9px; }
 .ls-col-head { letter-spacing: 0.05em; border-bottom-color: var(--line); color: var(--ls-head); font-weight: 500; }
 .ls-col-unit { font-weight: 400; color: var(--ink-muted); }
-.ls-col-unit { font-size: calc(0.65625rem * var(--ls-k, 1)); letter-spacing: 0.02em; }
+.ls-col-unit { font-size: calc(0.75rem * var(--ls-k, 1)); letter-spacing: 0.02em; }
 .ls-row, .ls-fin-total { font-size: var(--ls-fs); }
 .ls-row-label { color: var(--ls-ink-2); }
-.ls-row.is-memo { font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.3; padding-top: 4px; }
+.ls-row.is-memo { font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.3; padding-top: 4px; }
 .ls-row.is-memo .ls-row-label { color: var(--ls-ink-2); }
 .ls-section-head-wrap { gap: 5px; }
-.ls-doc .ls-section-title { font-family: inherit; font-weight: 500; font-size: calc(0.6875rem * var(--ls-k, 1)); letter-spacing: 0.05em; color: var(--ls-head); }
+.ls-doc .ls-section-title { font-family: inherit; font-weight: 500; font-size: calc(0.75rem * var(--ls-k, 1)); letter-spacing: 0.05em; color: var(--ls-head); }
 .ls-chapters-clean[data-final] .ls-ops-item-label { font-size: var(--ls-fs); color: var(--ls-ink-2); }
 .ls-chapters-clean[data-final] .ls-ops-item-val { font-size: var(--ls-fs); }
-.ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { margin-left: 6px; font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
+.ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { margin-left: 6px; font-size: calc(0.78125rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
 .ls-sums .review-total .review-label,
 .ls-sums .review-total .review-val { font-size: var(--ls-fs); }
 .ls-sums .review-total.is-quiet .review-label { color: var(--ls-ink-2); }
-.ls-sums .review-chart > .review-note:first-child { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ls-ink-2); }
+.ls-sums .review-chart > .review-note:first-child { font-size: calc(0.78125rem * var(--ls-k, 1)); color: var(--ls-ink-2); }
 .ls-sums .review-total { margin-top: 3px; padding-top: 4.5px; }
 .ls-ratio-row { font-size: var(--ls-fs); }
 .ls-ratio-key { padding-right: 12px; color: var(--ls-ink-2); }
 .ls-ratio-meta { font-size: var(--ls-fs); color: var(--ls-ink-2); }
 .ls-ratio-bench { color: var(--ink-muted); }
 .ls-notes-grid { column-gap: 20px; row-gap: 0; }
-.ls-note-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: start; font-size: calc(0.6875rem * var(--ls-k, 1)); line-height: 1.38; color: var(--ink-muted); }
+.ls-note-item { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px; align-items: start; font-size: calc(0.75rem * var(--ls-k, 1)); line-height: 1.38; color: var(--ink-muted); }
 /* A button lines up by its last line, so the number sits at the top, level with the first line, by the button's padding;
    a line that is not a button takes the same padding, so every row keeps one pitch. */
 .ls-note-body:not(:has(.ls-note-btn)) { padding-block: 4.5px; }
@@ -2971,8 +2991,8 @@ html:has([data-module-shell]) {
   .ls-returns-band { gap: 0.625rem 0.875rem; padding-top: 10px; }
   .ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { display: block; margin: 1px 0 0; white-space: normal; }
   .ls-ratio-key { padding-right: 0; color: var(--ink); }
-  .ls-ratio-meta { font-size: calc(0.71875rem * var(--ls-k, 1)); color: var(--ink-muted); }
-  .ls-note-item { font-size: calc(0.71875rem * var(--ls-k, 1)); }
+  .ls-ratio-meta { font-size: calc(0.78125rem * var(--ls-k, 1)); color: var(--ink-muted); }
+  .ls-note-item { font-size: calc(0.78125rem * var(--ls-k, 1)); }
 }
 
 @media print {
@@ -3142,3 +3162,20 @@ html:has([data-module-shell]) {
    Sign up, signed in shows Account. !important, as the links' own display (inline-flex, sm:inline-flex) would win otherwise. */
 html:not([data-account='in']) [data-account-in],
 html[data-account='in'] [data-account-out] { display: none !important; }
+
+/* WS1 (UX-53.5): a figure on the sheet never breaks inside itself (₹29,33,4 over 03 at 1280 px); the key figures take as
+   many columns as fit whole, and the returns fall to two or one the same way. */
+.ls-kpi-band,
+.ls-kpi-band[data-count] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr)); }
+.ls-returns-band { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.75rem), 1fr)); }
+.ls-kpi-val,
+.ls-ret-val { overflow-wrap: normal; white-space: nowrap; }
+/* WS1 (UX-53.4): the paper's chapters at the sheet's foot, each with its page, then the way into the paper. */
+.ls-page-list { list-style: none; margin: 0; padding: 0; font-size: var(--ls-fs, calc(0.875rem * var(--ls-k, 1))); }
+.ls-page-list li { display: flex; align-items: baseline; gap: 0.5rem; padding-block: 0.3125rem; border-bottom: 1px dotted color-mix(in oklch, var(--ink) 16%, transparent); }
+.ls-page-list li span:first-child { flex: 1; min-width: 0; color: var(--ls-ink-2, var(--ink)); }
+.ls-page-list li .num { color: var(--ink-muted); }
+.ls-pages-open { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: 0.875rem; padding: 0 1rem; border: 1px solid var(--line);
+  border-radius: 999px; font-size: calc(0.875rem * var(--ls-k, 1)); color: var(--ink); background: transparent; }
+.ls-pages-open:hover { border-color: var(--ink); }
+.ls-pages-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -5,7 +5,9 @@
  * rate against the library, where the rates come from, GST and contingency; the estimate as the engine works it out; the
  * three downloads. Figures: engine/estimate.ts only, via model.ts.
  */
+import { TellUs } from '../worked/Stop';
 import { useMemo, useState } from 'preact/hooks';
+import { misread } from '../words';
 import { autofill, answerRule, BUTTON, LINK_BUTTON, Choice, docLink, FILLED, goTo, HINT, MORE, Section, SelectField, STATE, TextField, Tick, InAppNote, useKept } from '../fields';
 import { boxSaid } from '../ids';
 import { Downloads } from '../Downloads';
@@ -89,10 +91,10 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
             <TextField id={`fld-item-${n}-description`} label="What it is" value={it.description} placeholder={head ? `like ${head.example}` : undefined}
               onCommit={(description) => set(i, { description })} />
             <TextField id={`fld-item-${n}-quantity`} label="Quantity" inputMode="decimal" value={it.quantity} invalid={bad(it.quantity, plainOf)}
-              said={bad(it.quantity, plainOf) ? 'Not understood. Type a number, like 45 or 12.5.' : undefined} onCommit={(quantity) => set(i, { quantity })} />
+              said={bad(it.quantity, plainOf) ? misread.number('the quantity', '45 or 12.5') : undefined} onCommit={(quantity) => set(i, { quantity })} />
             <SelectField id={`fld-item-${n}-unit`} label="Unit" value={it.unit} placeholder="Choose a unit" options={UNIT_CHOICES} onChange={(unit) => set(i, { unit })} />
             <TextField id={`fld-item-${n}-rate`} label={`Rate (₹${it.unit ? ` per ${it.unit}` : ''})`} inputMode="text" value={it.rate} tidy={tidyRate}
-              invalid={bad(it.rate, rateOf)} said={bad(it.rate, rateOf) ? 'Not understood. Type 9,500 or 1.85 L.' : undefined} onCommit={(rate) => set(i, { rate })} />
+              invalid={bad(it.rate, rateOf)} said={bad(it.rate, rateOf) ? misread.amount('the rate', '9,500 or 1.85 L') : undefined} onCommit={(rate) => set(i, { rate })} />
             <p class="self-end text-sm text-ink">Amount: <span data-testid={`item-${n}-amount`} class="font-medium num">
               {p.amounts[i] ? `₹${p.amounts[i]}` : '—'}</span></p>
           </div>
@@ -136,7 +138,7 @@ function Against({ q }: { q: QuoteView }) {
   return <Section id="against" title="Against the library">
     <p data-testid="quote-gst" class="mt-2 text-sm text-ink">{QUOTE_GST}</p>
     <p data-testid="quote-rule" class={`mt-2 text-sm ${MUTED}`}>{QUOTE_RULE} {QUOTE_WHY}</p>
-    {q.blocked && <p class="mt-2 text-sm text-bad">{q.blocked}</p>}
+    {q.blocked && <><p class="mt-2 text-sm text-bad">{q.blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
     {!q.blocked && !q.flagged.length && !q.leftOut.length && !q.unmatched.length && <p data-testid="quote-clear" class="mt-3 text-sm text-ink">No rate to check, and nothing left out.</p>}
     {list('quote-flagged', 'Rates to check', q.flagged)}
     {list('quote-left-out', 'Left out of the quotation (no rate)', q.leftOut)}
@@ -152,7 +154,7 @@ function Result({ p }: { p: EstimatePreview }) {
     <div class="paper mt-6 rounded-card p-4 sm:p-6">
     <p data-testid="est-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class={`${STATE} ${answerRule(!p.needs.length && !p.blocked)} ${p.needs.length || p.blocked
       ? 'text-warn' : 'text-ink'}`}>{!p.needs.length && !p.blocked && <Tick />}{statusText(p)}</p>
-    {p.blocked && <p class="mt-2 text-sm text-bad">{p.blocked}</p>}
+    {p.blocked && <><p class="mt-2 text-sm text-bad">{p.blocked}</p><TellUs class="mt-1 text-sm text-ink" /></>}
     {p.needs.length > 0 && <ul data-testid="est-needs" class="mt-2 list-disc space-y-0.5 pl-5 text-sm text-ink">{p.needs.map((n) => <li key={n}>{n}</li>)}</ul>}
     {v && <>
       <table data-testid="est-abstract" class="mt-4 w-full border-collapse text-sm">

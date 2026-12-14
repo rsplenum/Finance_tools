@@ -44,6 +44,17 @@
  *   Profit before tax: 8,52,000 − 2,85,828.13 − 1,46,132.18 − 37,049.18 = 3,82,990.51; tax at 25.168% (22%, 10% surcharge,
  *   4% cess): 96,391.05. Cash for repayment: 2,86,599.46 + 2,85,828.13 + 1,46,132.18 = 7,18,559.77; ÷ 3,86,890.21 = 1.86.
  *   Cost of the project: 20,00,000 + 78,750 + (5,32,602.74 − 3,52,849.32 = 1,79,753.42) = 22,58,503.42.
+ * Tulsi Café (a service, a firm; kitchen 12 L, fit-out 8 L; ₹20 L at 11%, the whole cost), made to fall short (WS1). By hand:
+ *   Full running: (2,400 × 220 + 4,500 × 90) × 12 = 1,11,96,000; at 60%: 67,17,600. Variable 40%: 26,87,040. Fixed 2,80,000
+ *   × 12 = 33,60,000. Before interest, depreciation and tax: 6,70,560.
+ *   Interest before sales: 20,00,000 × 11% × 6 ÷ 12 = 1,10,000; kitchen 66,000, fit-out 44,000.
+ *   Depreciation: 15% of 12,66,000 + 10% of 8,44,000 = 1,89,900 + 84,400 = 2,74,300.
+ *   EMI, r = 0.11 ÷ 12: 1.0091667^60 = 1.728917, so 18,333.33 × 1.728917 ÷ 0.728917 = 43,484.78; twelve 5,21,817.3.
+ *   Principal in the first twelve: 25,151.45 × (1.0091667^12 − 1) ÷ r = 25,151.45 × 12.62393 = 3,17,510; interest 2,04,308.5.
+ *   The limit: (22.5 × 67,17,600 − 7.5 × 26,87,040) ÷ 365 = 13,09,93,200 ÷ 365 = 3,58,885.48; its interest at 11%: 39,477.40.
+ *   Profit before tax: 6,70,560 − 2,74,300 − 2,04,309 − 39,477 = 1,52,474; tax at 31.2%: 47,572.
+ *   Cash for repayment: 1,04,902 + 2,74,300 + 2,04,309 = 5,83,511; ÷ 5,21,818 = 1.12, the lowest year.
+ *   Cost of the project: 20,00,000 + 1,10,000 + (5,52,131.51 − 3,58,885.48 = 1,93,246.03) = 23,03,246.03.
  * The later years go the same way in `byHand` below, apart from the engine: each year's use, fixed costs up 5%, the
  * written-down value, the interest month by month, the limit moving with the use as the gap it funds does (CONV3: × 70/60,
  * then × 80/60, its interest at the loan's rate) and the tax by borrower. Average DSCR, all cash over all debt service:
@@ -98,6 +109,8 @@ const CASES: [string, Case, string[], string[]][] = [
     ['1,58,40,000', '7,39,200', '1,45,000', '2,54,965', '92,696', '6,93,271', '4,32,176', '1,34,839', '5,35,034', '2.10'], ['₹20,58,647', '2.90', '2.10']],
   ['studio', { heads: [[500000, 10], [1500000, 15]], full: (6 * 120000 + 12 * 15000) * 12, variablePct: 35, fixedMonth: 280000, loan: 1500000, ratePct: 10.5, tax: company },
     ['64,80,000', '8,52,000', '2,85,828', '3,86,890', '1,46,132', '3,52,849', '3,82,991', '96,391', '7,18,560', '1.86'], ['₹22,58,503', '2.97', '1.86']],
+  ['cafe', { heads: [[1200000, 15], [800000, 10]], full: (2400 * 220 + 4500 * 90) * 12, variablePct: 40, fixedMonth: 280000, loan: 2000000, ratePct: 11, tax: firm },
+    ['67,17,600', '6,70,560', '2,74,300', '5,21,818', '2,04,309', '3,58,885', '1,52,474', '47,572', '5,83,511', '1.12'], ['₹23,03,246', '1.79', '1.12']],
 ];
 
 describe('the report’s worked-example library', () => {
@@ -105,10 +118,10 @@ describe('the report’s worked-example library', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('opens with Meera Foods, then one case in each other kind of business, every one fictional and named', () => {
-    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill']]);
+    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill'], ['cafe', 'One that falls short']]);
     const today = new Date('2026-10-15T12:00:00');
     expect(REPORT_EXAMPLES.slice(1).map((e) => { const s = e.make(today); return [s.mode, s.purpose, s.kind, s.borrower, s.doc.name === e.case.name]; }))
-      .toEqual([['simple', 'new', 'service', 'proprietor', true], ['simple', 'new', 'trading', 'firm', true], ['simple', 'new', 'profession', 'company', true]]);
+      .toEqual([['simple', 'new', 'service', 'proprietor', true], ['simple', 'new', 'trading', 'firm', true], ['simple', 'new', 'profession', 'company', true], ['simple', 'new', 'service', 'firm', true]]);
     for (const e of REPORT_EXAMPLES) expect(JSON.stringify([e, e.make(today)])).not.toMatch(/architect|\bPAN\b|GSTIN/);
   });
 
@@ -135,12 +148,26 @@ describe('the report’s worked-example library', () => {
   }
 
   it('each passes every check and needs nothing more, whichever month it is opened in', () => {
-    for (const e of REPORT_EXAMPLES.slice(1)) for (let m = 0; m < 24; m++) {
+    for (const e of REPORT_EXAMPLES.slice(1, -1)) for (let m = 0; m < 24; m++) {
       vi.setSystemTime(new Date(2026, 10 + m, 15, 12));
       const s = e.make(new Date()), p = preview(s);
       expect([e.case.id, m, p.misses, p.short, p.runsOut, p.blocked, allNeeds(s, p), p.checks?.every((c) => c.verdict === 'meets')]).toEqual([e.case.id, m, undefined, undefined, undefined, undefined, [], true]);
     }
     }, 30000); // 72 whole previews (3 cases × 24 months): ~2 s alone, past the 5 s default when CI runs every file at once (as capacity)
+
+  it('the café falls short whichever month it is opened in, its cash never out: the loan too large for its assets, and in most months its first year too thin', () => {
+    // WS1 (UX-53.2): the case that shows the verdict, why, how far short, and the ways to make it work. Opened from February
+    // to July the loan is drawn early enough that the first year pays only part of a year's instalments, so its lowest year
+    // is the second and passes; the fixed-asset cover misses in every month.
+    const seen: string[][] = [];
+    for (let m = 0; m < 24; m++) {
+      vi.setSystemTime(new Date(2026, 10 + m, 15, 12));
+      const s = example('cafe').make(new Date()), p = preview(s), miss = p.checks!.filter((c) => c.verdict !== 'meets').map((c) => c.label);
+      expect([m, p.short, p.runsOut, p.blocked, allNeeds(s, p), miss.includes('Fixed-asset cover')]).toEqual([m, undefined, undefined, undefined, [], true]);
+      seen.push(miss);
+    }
+    expect(seen.filter((x) => x.includes('DSCR in the lowest year')).length).toBe(12);
+  }, 30000);
 
   it('lists nothing as set apart from the simple way in: each kind’s own cost heads are the ones simple asks', () => {
     // A trader's simple heads are the building and furniture, a freelancer's furniture and other assets (simpleCostOf);

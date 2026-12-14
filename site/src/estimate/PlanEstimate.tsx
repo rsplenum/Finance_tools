@@ -18,7 +18,7 @@ import { ProSlot } from '../worked/Assumed';
 import { CraftBar, LevelMini } from './Craft';
 import { W } from './words';
 import { Headline, chars } from '../worked/answer/Headline';
-import { plain, SHARED, beyond } from '../words';
+import { plain, SHARED, beyond, fault, misread } from '../words';
 import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
@@ -72,7 +72,7 @@ const SHARE_COLOR: Record<string, string> = {
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
 /** The area as typed, when the engine cannot take it (D-UX-438): what is wrong and what to type; said under its box and on its line in the review. */
-export const areaProblem = (t: string, kind?: string): string | undefined => plainOf(t, mostFor(kind)) === null ? (tooBig(t, mostFor(kind)) ? areaBig(kind) : 'Not understood. Type a number, like 850.') : undefined;
+export const areaProblem = (t: string, kind?: string): string | undefined => plainOf(t, mostFor(kind)) === null ? (tooBig(t, mostFor(kind)) ? areaBig(kind) : misread.number('the area', '850')) : undefined;
 
 export function toTyped(e: Event) {
   const d = document.getElementById('typed-path') as HTMLDetailsElement | null;
@@ -694,7 +694,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
       {blk.plot && <p data-testid="pl-plot-bad" class="mt-1 text-sm text-bad">{blk.plot}</p>}
     </ProSlot></div>}
     {s.kind !== 'factory' && s.kind !== 'commercial' && <div class="mt-8 max-w-xs"><TextField id="fld-height" pro label="Ceiling height, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_HEIGHT)} keepBlank invalid={bad}
-      hint={why('Ceiling height')} said={bad ? `Not understood. Type a height from 2 to 6 metres, like 3. Until then the estimate uses ${RULE_HEIGHT} m.` : undefined} onCommit={(t) => update((x) => withHeight(x, t))} /></div>}
+      hint={why('Ceiling height')} said={bad ? fault(`Type the ceiling height in metres, from 2 to 6, for example 3. Until then the estimate uses ${RULE_HEIGHT} m.`) : undefined} onCommit={(t) => update((x) => withHeight(x, t))} /></div>}
     {s.kind === 'build' && plot && <div class="mt-8"><ProSlot id="pl-plot" mine={plot.own} reason={why('The plot')} onBack={() => update(withPlotReset)}>
       <h3 class="text-base font-semibold text-ink">The plot</h3>
       <div class="mt-2 flex flex-wrap items-end gap-x-3 gap-y-2">{plotSide('l')}{plotSide('b')}</div>
@@ -710,7 +710,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
       
     </ProSlot></div>}
     {s.kind === 'build' && rule && <div class="mt-8 max-w-xs"><TextField id="fld-steel" pro label="Steel, in kg a sq ft" inputMode="decimal" value={s.steel ?? ''} byDefault={rule.steel} keepBlank invalid={steelBad}
-      hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? `Not understood. Type a figure from 1 to 10 kg, like 4. Until then the estimate uses ${rule.steel} kg.` : undefined}
+      hint={`${why('Structure') ?? ''} ${rule.band} kg fits these floors.`.trim()} said={steelBad ? fault(`Type the steel in kg a sq ft, from 1 to 10, for example 4. Until then the estimate uses ${rule.steel} kg.`) : undefined}
       onCommit={(t) => update((x) => withSteel(x, t))} /></div>}
     {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
       <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">

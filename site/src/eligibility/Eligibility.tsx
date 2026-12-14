@@ -37,7 +37,7 @@ void SheetNav;
 void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
-import { Stop } from '../worked/Stop';
+import { Stop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
 type In = Omit<EligInput, 'today'> & { today?: string };
@@ -259,7 +259,7 @@ export function EligibilityTool() {
 
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
-  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK}
+  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK} contact={false}
     fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
@@ -405,7 +405,7 @@ export function EligibilityTool() {
         <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
         <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>
-            : !atOk ? <p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two computations disagree at this rate.</p>
+            : !atOk ? <><p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two ways of working this out do not agree at this rate.</p><TellUs class="mt-1 text-sm text-ink" /></>
             : <>
               {/* At the rate given the figure is the answer's, said once above (UX-32 §4, POL4): the card names it and
                   shows a figure of its own once the rate moves. */}
