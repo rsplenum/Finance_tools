@@ -17,6 +17,7 @@ import { THEME_BOOT } from './theme';
 import Policies from './Policies.astro';
 import { COUNTING, SITE_NAME, pageTitle } from './site';
 import { ADS_SRC, CLIENT } from './ads';
+import { homeData, toolData } from './seo';
 
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
 /** `title`: the search title when it says more than the page's name (SEO2a: the head terms people type); the name stays for the menu and the breadcrumb. */
@@ -29,8 +30,9 @@ const here = Astro.url.pathname;
 const heading = pageTitle(title ?? name);
 // One address per page for search (SEO2a): the page's own, on the site's domain; an unlisted page has none.
 const canonical = new URL(here, Astro.site).href;
-const webApp = app && JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: name ?? title, description, url: canonical,
-  applicationCategory: 'FinanceApplication', operatingSystem: 'Any', browserRequirements: 'A current web browser', inLanguage: 'en-IN', publisher: { '@type': 'Organization', name: SITE_NAME } });
+// Structured data (SEO6, seo.ts): home's Organization and WebSite; a tool's WebApplication with its offers and its breadcrumb.
+const data = here === '/' ? homeData(String(Astro.site)) : app ? toolData(String(Astro.site), here, name ?? title ?? '', description) : undefined;
+const ld = data && JSON.stringify(data);
 // The menu marks the page it is on (UX9, review finding 12).
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
 const counting = COUNTING;
@@ -66,8 +68,8 @@ const COUNTED = 'We count which steps are used (the page, which fields change by
     {fresh && <script is:inline set:html={MOTION_BOOT}></script>}
     {fresh && <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />}
     {fresh && <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin />}
-    {/* Structured data (SEO2a): a tool page's WebApplication, a guide's BreadcrumbList. */}
-    {webApp && <script type="application/ld+json" set:html={webApp} />}
+    {/* Structured data (SEO2a, SEO6): home's Organization and WebSite, a tool page's WebApplication and breadcrumb; a guide adds its own BreadcrumbList. */}
+    {ld && <script type="application/ld+json" set:html={ld} />}
     <slot name="head" />
   </head>
   <body class="min-h-dvh bg-canvas text-ink antialiased" data-look={look} data-guide={guide || undefined}>
