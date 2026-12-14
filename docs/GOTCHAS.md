@@ -373,6 +373,11 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **The journeys never saw a figure that waits.** `npm run edge` judges every box given the worst inputs: a figure (`data-answered`), a stop (`data-stop`) or a status (`data-result`), never "Working it out", NaN or Infinity. A list's words end in a colon over a list in its own block: judge the block after, not the line.
 - **A double cannot hold ₹10¹⁷ to the paisa**: two routes part by hundreds there; the report's paper checks threw and broke the page. Their slack scales with size (`slack`, engine/report-compose.ts), only where a double cannot hold it closer.
 
+## EDGE2 (14-12-2026): an absurd figure said as it is typed
+- **A live "wrong" holds a step once.** The estimate's area too small for its floors marks the box wrong as it is typed, so Continue says it first ("Carry on anyway") and the second tap carries on, as for blank boxes. A walk script that taps Continue once stops on the same step: tap again (`estimateCase`, scripts/edge.mjs).
+- **A box's own limit hides the sense.** The eligibility cell's "At most 30 years" (`readAnswer`) set the said line and the sense was dropped; the limit now names the slip itself and the line carries `data-sense`, which is what `npm run edge` looks for.
+- **A ₹ box opens the full keyboard** (`keypad`, fields.tsx: "1.5 L" needs letters), so `inputmode` cannot tell a money box from a name box; the edge walk names the word boxes by id.
+
 ## FIND6 (13-12-2026): a heading counted by its size
 - **Every tool's h1 is sr-only, 1 by 1 px** (the step's question is the visible h2): a probe that counts headings with a size filter (`width > 1`, the journeys' `vis`) sees none and reports "0 main headings" on every page. Count a heading by what a screen reader reads (not `display: none`, `visibility: hidden`, `[hidden]`, `aria-hidden` or `inert`), page-wide.
 
