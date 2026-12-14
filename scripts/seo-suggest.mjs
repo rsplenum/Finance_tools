@@ -5,6 +5,18 @@
 // Run: node scripts/seo-suggest.mjs [yyyy-mm-dd]   (host suggestqueries.google.com)
 import { readFileSync, writeFileSync } from 'node:fs';
 
+// No bank is named in this repo (tests/no-bank-name.test.ts, D-BIZ-01): a suggestion that names one keeps its place as "a bank".
+const NAMES = readFileSync('tests/no-bank-name.test.ts', 'utf8').match(/const NAMES = String\.raw`([^`]+)`/)[1];
+const BANK = new RegExp(`\\b(${NAMES})\\b`, 'gi');
+const redact = (text) => {
+  let out = text;
+  for (let last = ''; last !== out; ) { last = out; out = out.replace(BANK, 'a bank').replace(/\b(a )+a bank\b/gi, 'a bank'); }
+  return out;
+};
+if (process.argv[2] === '--redact') {
+  for (const file of process.argv.slice(3)) writeFileSync(file, redact(readFileSync(file, 'utf8')));
+  process.exit(0);
+}
 const date = process.argv[2] ?? new Date().toISOString().slice(0, 10);
 const seeds = readFileSync('docs/seo/SEEDS.md', 'utf8')
   .split('\n')
@@ -42,4 +54,4 @@ for (const seed of seeds) {
   process.stdout.write(`${seed}: ${parts.length}\n`);
 }
 const head = `# Google autocomplete, India (gl=in, hl=en), read ${date} by scripts/seo-suggest.mjs\n# Each seed of docs/seo/SEEDS.md alone and with a to z after it; "~" marks a suggestion that does not start with the seed.\n`;
-writeFileSync(`docs/seo/autocomplete-${date}.txt`, head + lines.join('\n') + '\n');
+writeFileSync(`docs/seo/autocomplete-${date}.txt`, redact(head + lines.join('\n') + '\n'));

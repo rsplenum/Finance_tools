@@ -31,6 +31,7 @@ for (const f of exportFiles) {
     const p = l.split('\t');
     const term = p[k]?.trim().toLowerCase();
     if (!term) continue;
+    if (p[v] === undefined || p[v].trim() === '') continue; // a blank is not measured, never under 10
     terms.set(term, { band: Number(p[v]) || 0, comp: p[c] === '' ? null : Number(p[c]), yoy: p[y], three: p[t] });
   }
 }
@@ -42,7 +43,7 @@ for (const f of suggestFiles) {
     const m = line.match(/^## (.*?) \(\d+\): (.*)$/);
     if (!m) continue;
     const seed = m[1].trim();
-    for (const part of m[2].split(' | ')) suggestions.add(part.startsWith('~') ? part.slice(1).trim() : `${seed} ${part}`.trim());
+    for (const part of m[2].split(' | ').filter((x) => x.trim())) suggestions.add(part.startsWith('~') ? part.slice(1).trim() : `${seed} ${part}`.trim());
   }
 }
 
@@ -83,7 +84,7 @@ const PAGES = [
   { page: '/eligibility/by-salary/', what: 'Home loan eligibility by salary', type: 'T8', row: 'SEO2b, SEO2b+', fit: 1, ready: 'now', match: /eligib.*(salary|income)|(salary|income).*(eligib|home loan)/ },
   { page: '/eligibility/foir/', what: 'FOIR', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /\bfoir\b/ },
   { page: '/eligibility/co-applicant/', what: 'Home loan eligibility with a co-applicant', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /co.?applicant|joint home loan/ },
-  { page: '/eligibility/after-retirement/', what: 'Home loan eligibility near retirement', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /retire|pension/ },
+  { page: '/eligibility/after-retirement/', what: 'Home loan eligibility near retirement', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /(loan|eligib).*(retire|pension)|(retire|pension).*(loan|eligib)/ },
   { page: '/eligibility/loan-against-property/', what: 'Loan against property eligibility', type: 'T8', row: 'new', fit: 1, ready: 'now', match: /loan against property/ },
   { page: '/repayment-schedule/emi-or-equal-principal/', what: 'EMI or equal principal', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /equal principal|reducing balance|flat (rate|interest)/ },
   { page: '/repayment-schedule/moratorium/', what: 'EMI with a moratorium', type: 'T8', row: 'SEO2b', fit: 1, ready: 'now', match: /moratorium/ },
