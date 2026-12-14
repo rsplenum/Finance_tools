@@ -412,6 +412,11 @@
           "file": "site/src/worked/Mend.tsx",
           "kind": "shared",
           "where": "project report and DSCR: the check's DSCR by year against the benchmark, failing years and their gaps marked, and each plan's small copy (MEND1, MEND1b); the report's Mend.tsx wraps it"
+        },
+        {
+          "file": "site/src/guide/dscr-guides.ts",
+          "kind": "copy",
+          "where": "DSCR question pages: each case’s statement as a table, the page’s form"
         }
       ]
     },
@@ -1125,6 +1130,16 @@
           "file": "site/src/LoanDraws.tsx",
           "kind": "shared",
           "where": "the DSCR and the project report: later draws inside the holiday (DSCR8f)"
+        },
+        {
+          "file": "site/src/guide/dscr-guides.ts",
+          "kind": "copy",
+          "where": "DSCR question pages: the words on a holiday"
+        },
+        {
+          "file": "site/src/guide/cases.ts",
+          "kind": "copy",
+          "where": "DSCR question pages: the cases’ holidays"
         }
       ],
       "skip": [
@@ -1768,6 +1783,24 @@
           "file": "site/src/pages/contact.astro",
           "kind": "copy",
           "where": "Contact: the heading, its lead and the cards",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "copy",
+          "where": "DSCR question pages: the guide template’s headings",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/guide/GuideCalc.tsx",
+          "kind": "copy",
+          "where": "DSCR question pages: the calculator’s heading",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/dscr.astro",
+          "kind": "copy",
+          "where": "DSCR page: the hub of its question pages",
           "at": "<h[23]\\b"
         }
       ],

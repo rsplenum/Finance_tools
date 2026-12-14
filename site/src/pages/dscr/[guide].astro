@@ -1,0 +1,184 @@
+---
+/**
+ * A DSCR question page (SEO2a, T2 of docs/SEO-PLAN.md): one question people search, answered by one fictional case run
+ * through the DSCR's engine at build time (site/src/guide/dscr-guides.ts), with the year worked as an equation, the case's
+ * statement, a calculator opened on the case's own year, and the way back to the DSCR statement and the other questions.
+ * The plan's five tests are marked for scripts/thin.mjs: `data-fig` on each figure of the answer, `data-calc` on the
+ * calculator, `data-source` on the source and date, the BreadcrumbList, and no paragraph shared with another guide.
+ * A guide is the only kind of page that may carry an ad (`<Base guide>`, AdSlot), below the worked case.
+ */
+import Base from '../../Base.astro';
+import AdSlot from '../../AdSlot.astro';
+import GuideCalc from '../../guide/GuideCalc';
+import { dscrGuides, BENCHMARKS, type Guide, type Table } from '../../guide/dscr-guides';
+import { GUIDE_MONTH } from '../../guide/cases';
+import { SITE_NAME } from '../../site';
+
+export function getStaticPaths() {
+  return dscrGuides().map((g) => ({ params: { guide: g.slug }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+const others = dscrGuides().filter((o) => o.slug !== g.slug);
+const at = (path: string) => new URL(path, Astro.site).href;
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+  { '@type': 'ListItem', position: 2, name: 'DSCR statement', item: at('/dscr/') },
+  { '@type': 'ListItem', position: 3, name: g.question, item: at(`/dscr/${g.slug}/`) },
+] };
+const [y, m] = GUIDE_MONTH.split('-').map(Number);
+const drawn = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const bold = (k?: string) => k === 'head' || k === 'total' || k === 'ratio';
+const rowClass = (k?: string) => `${k === 'total' || k === 'ratio' ? 'border-t border-line ' : ''}${bold(k) ? 'font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
+const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left ${bold(k) ? 'font-semibold' : 'font-normal'}`;
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
+  <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+    <nav aria-label="Breadcrumb">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <li><a href="/" class="text-link">Home</a></li>
+        <li aria-hidden="true">›</li>
+        <li><a href="/dscr/" class="text-link">DSCR statement</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">{g.question}</li>
+      </ol>
+    </nav>
+
+    <header class="mt-8 max-w-2xl">
+      <p class="kicker text-ink-muted">A worked case</p>
+      <h1 class="mt-3 text-section text-ink">{g.question}</h1>
+      <p data-answer class="mt-4 text-lead text-ink-muted">{g.lead}</p>
+    </header>
+
+    <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
+      <dl class="flex flex-wrap gap-px self-start overflow-hidden rounded-card border border-line bg-line">
+        {g.answer.map((f) => (
+          <div class="flex-1 basis-36 bg-canvas p-4 sm:p-5">
+            <dt class="text-sm text-ink-muted">{f.label}</dt>
+            <dd data-fig class="mt-1 text-2xl font-semibold text-ink tabular-nums">{f.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <section aria-labelledby="who" class="rounded-card border border-line p-5">
+        <h2 id="who" class="text-title font-semibold text-ink">{g.who.name}</h2>
+        <p class="mt-1 text-sm text-ink-muted">{g.who.line}</p>
+        <dl class="mt-4 space-y-2 text-sm">
+          {g.facts.map((f) => (
+            <div class="flex justify-between gap-4 border-t border-line pt-2">
+              <dt class="text-ink-muted">{f.label}</dt>
+              <dd data-fig class="text-right text-ink tabular-nums">{f.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+    </div>
+
+    <section aria-labelledby="eq" class="mt-14 max-w-3xl">
+      <h2 id="eq" class="text-title font-semibold text-ink">{g.equation.name}</h2>
+      <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-line p-5 sm:p-6" role="math" aria-label={`${g.equation.name}: ${g.equation.topSum} divided by ${g.equation.bottomSum} equals ${g.equation.result}`}>
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
+            {g.equation.top.map((f, i) => <span>{i ? '+ ' : ''}{f.label} <span class="text-ink tabular-nums">₹{f.value}</span></span>)}
+          </div>
+          <div class="mt-1 text-lg font-semibold text-ink tabular-nums">₹{g.equation.topSum}</div>
+          <div class="my-2 h-px bg-ink" aria-hidden="true"></div>
+          <div class="text-lg font-semibold text-ink tabular-nums">₹{g.equation.bottomSum}</div>
+          <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
+            {g.equation.bottom.map((f, i) => <span>{i ? '+ ' : ''}{f.label} <span class="text-ink tabular-nums">₹{f.value}</span></span>)}
+          </div>
+        </div>
+        <div class="text-3xl font-semibold text-ink tabular-nums"><span class="text-ink-muted" aria-hidden="true">= </span><span data-fig>{g.equation.result}</span></div>
+      </div>
+    </section>
+
+    {[{ t: g.statement, id: 'statement' }].map(({ t, id }) => (
+      <section aria-labelledby={id} class="mt-14">
+        <h2 id={id} class="text-title font-semibold text-ink">{t.caption}</h2>
+        <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={t.caption}>
+          <table class="w-full min-w-max text-sm">
+            <thead><tr class="border-b border-line text-ink-muted">{t.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+            <tbody>
+              {t.rows.map((r) => (
+                <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    ))}
+
+    {g.blocks.map((b, bi) => (
+      <section aria-labelledby={`b${bi}`} class="mt-14 max-w-3xl">
+        <h2 id={`b${bi}`} class="text-title font-semibold text-ink">{b.head}</h2>
+        {b.text.map((p) => <p class="mt-3 text-ink-muted">{p}</p>)}
+        {b.equation && (
+          <p class="mt-4 rounded-card border border-line p-4 text-ink tabular-nums">
+            {b.equation.name} = (<span>{b.equation.top.map((f) => f.label).join(' + ')}</span>) ÷ (<span>{b.equation.bottom.map((f) => f.label).join(' + ')}</span>) = ₹{b.equation.topSum} ÷ ₹{b.equation.bottomSum} = <strong>{b.equation.result}</strong>
+          </p>
+        )}
+        {b.table && (
+          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
+            <table class="w-full min-w-max text-sm">
+              <caption class="sr-only">{b.table.caption}</caption>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+              <tbody>
+                {b.table.rows.map((r) => (
+                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {b.cells && (
+          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
+            <table class="w-full min-w-max font-mono text-xs">
+              <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="w-10 px-2 py-1.5"><span class="sr-only">Row</span></th>{b.cells.cols.map((c) => <th scope="col" class="px-3 py-1.5 font-normal">{c}</th>)}</tr></thead>
+              <tbody>
+                {b.cells.rows.map((r) => (
+                  <tr class="border-b border-line last:border-0">
+                    <th scope="row" class="bg-line/40 px-2 py-1.5 text-center font-normal text-ink-muted">{r.n}</th>
+                    {r.cells.map((c, ci) => (
+                      <td class={`px-3 py-1.5 text-ink ${c.head ? 'font-semibold' : ''} ${ci === 0 || c.head ? 'text-left' : 'text-right'}`}>
+                        {c.value}{c.formula && <span class="block text-ink-muted">{c.formula}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    ))}
+
+    <section class="mt-14 max-w-3xl">
+      <GuideCalc client:idle fy={g.calc.fy} start={g.calc.start} show={g.calc.show} who={g.who.name} />
+    </section>
+
+    <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
+      <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
+      <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name} is an example case, {g.slug === 'excel' ? `its years ${g.facts.find((x) => x.label === 'Years')?.value} typed whole` : `its loan drawn in ${drawn}`}, worked by the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
+      {g.slug === 'benchmark' || g.slug === 'average-or-lowest' ? (
+        <ul class="mt-3 space-y-1 text-sm text-ink-muted">
+          {BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
+        </ul>
+      ) : null}
+    </section>
+
+    <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
+      <div>
+        <h2 id="own" class="text-title font-semibold text-ink">Work your own case</h2>
+        <p class="mt-1 text-sm text-ink-muted">Your own business in place of {g.who.name}: seven figures give the year-wise DSCR, the average, the lowest year and a statement for the lender.</p>
+      </div>
+      <a href="/dscr/" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Open the DSCR statement</a>
+    </section>
+
+    <nav aria-labelledby="more" class="mt-12">
+      <h2 id="more" class="text-title font-semibold text-ink">Other DSCR questions</h2>
+      <ul class="mt-4 grid gap-2 sm:grid-cols-2">
+        {others.map((o) => <li><a href={`/dscr/${o.slug}/`} class="flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{o.question}</a></li>)}
+      </ul>
+    </nav>
+  </article>
+  <AdSlot />
+</Base>
