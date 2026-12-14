@@ -30,15 +30,15 @@ export interface ReviewChapter {
 export const Total = ({ label, value, note, quiet, testid }: { label: string; value: string; note?: string; quiet?: boolean; testid?: string }) =>
   <div data-testid={testid} class={`review-total${quiet ? ' is-quiet' : ''}`}><span class="review-label">{label}</span><span class="review-val num">{value}</span>{note && <span class="review-fix is-note">{note}</span>}</div>;
 
-/** Parts of a whole as one bar of light washes, each to scale, what is left of `of` unfilled and named `rest`. */
+/** Parts of a whole, each with its figure, and what is left of `of` named `rest`. No bar (GFX2, Rahul 14-12-2026: a bar
+ * across the panel said no more than its two figures). */
 export function Stack({ title, parts, of, rest, testid }: { title: string; parts: { label: string; n: number; text: string }[]; of?: number; rest?: string; testid?: string }) {
   const sum = parts.reduce((t, x) => t + x.n, 0), whole = Math.max(of ?? 0, sum);
   if (!(whole > 0)) return null;
   return <div data-testid={testid} class="review-chart">
     <p class="review-note">{title}</p>
-    <div aria-hidden="true" class="review-bar">{parts.map((x, k) => <span key={x.label} class={`is-part-${k % 3}`} style={{ width: `${(x.n / whole) * 100}%` }} />)}</div>
-    <div role="list" class="review-legend">{parts.map((x, k) => <div key={x.label} role="listitem" class="inline-flex items-baseline gap-1"><i aria-hidden="true" class={`is-part-${k % 3}`} />{x.label} <b class="num">{x.text}</b></div>)}
-      {rest && of !== undefined && of > sum && <div role="listitem" class="inline-flex items-baseline gap-1"><i aria-hidden="true" />{rest}</div>}</div>
+    <div role="list" class="review-legend">{parts.map((x) => <div key={x.label} role="listitem" class="inline-flex items-baseline gap-1">{x.label} <b class="num">{x.text}</b></div>)}
+      {rest && of !== undefined && of > sum && <div role="listitem" class="inline-flex items-baseline gap-1">{rest}</div>}</div>
   </div>;
 }
 

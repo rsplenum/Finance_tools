@@ -168,7 +168,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           <span class="flex items-baseline justify-between gap-3">
             <span class="font-medium text-ink">{rowName(r)}{r.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
             <span class="font-semibold num text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
-          <span class="mt-2 block"><Shape w={r.way} months={months} top={top} h="h-8" on={r.main} /></span>
+          <span class="mt-2 block w-36"><Shape w={r.way} months={months} top={top} h="h-6" on={r.main} /></span>
           {/* What it repays in all is cut (EL-29): the cost line under it carries the trade-off against one EMI. */}
           <span class="mt-1.5 block text-sm num text-ink-muted">
             <span><span class="sr-only">, EMI </span>{emiWords(r.way)} · {i ? <Once t={span(r.way.instalments)} unit="years" /> : span(r.way.instalments)}</span>

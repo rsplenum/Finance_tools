@@ -1934,11 +1934,6 @@
           "where": "project report: the result"
         },
         {
-          "file": "site/src/worked/Example.tsx",
-          "kind": "shared",
-          "where": "the example beside each tool"
-        },
-        {
           "file": "site/src/worked/YearByYear.tsx",
           "kind": "copy",
           "where": "the year cards: the wheel's scroll, still under reduced motion"
@@ -2150,12 +2145,6 @@
           "file": "site/src/cma/Cma.tsx",
           "kind": "copy",
           "where": "CMA"
-        },
-        {
-          "file": "site/src/worked/Cases.tsx",
-          "kind": "shared",
-          "where": "every tool: If things go worse and the scenarios, a bar a case on the level scale",
-          "at": "Cases"
         },
         {
           "file": "site/src/worked/Mend.tsx",
