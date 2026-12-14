@@ -15,7 +15,7 @@ import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, TOOL_TITLE, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { BD, Drawn, ShedDrawnBlock } from './Drawn';
@@ -241,7 +241,7 @@ export function EstimateWorked() {
   </div>);
   // A step (the STEP1 demo): its question as the heading, one line of why, what Professional adds, then the boxes.
   const section = (h: HeadId) => h === LAST ? verdictPage() : pop.place(h, <section key={h} data-step={h} hidden={h !== head && pop.at !== h} aria-labelledby={`step-${h}-h`} class="@container">
-    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium'}>{askOf(h).q}</h2>
+    <h2 id={`step-${h}-h`} tabIndex={-1} class={pop.at === h ? 'sr-only' : STEP_HEAD}>{askOf(h).q}</h2>
     {pop.at !== h && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{askOf(h).why}</p>}
     <MoreLine pre={`est-${h}`} more={moreOf(h)} pro={pro} onTurn={() => toWay(!pro)} />
     {boxes(h)}

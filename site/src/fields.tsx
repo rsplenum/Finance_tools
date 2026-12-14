@@ -219,6 +219,25 @@ export interface Option<T extends string> { value: T; label: string; hint?: Comp
   /** A small picture on the label's line, at its right (the schedule's ways to repay: SCHED3), so the card stays short. */
   aside?: ComponentChildren }
 
+/** A step's question, as its heading: one size on every tool (UXR1 D19: the eligibility's was the page title's). */
+export const STEP_HEAD = 'text-lg font-semibold text-ink outline-none text-balance new:text-title new:font-medium';
+
+/** One answer of a choice, as a card with its radio mark (UXR1 D19): the one pattern every tool asks a choice with, the
+ * picked card ringed, never inverted. A tap on the picked card of a choice that may be left blank clears it (`onClear`). */
+export function RadioCard(p: { id: string; name: string; v: string; checked: boolean; onPick: () => void; onClear?: () => void;
+  label: ComponentChildren; hint?: ComponentChildren; aside?: ComponentChildren }) {
+  return <label for={p.id} data-v={p.v}
+    class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
+    <input type="radio" id={p.id} name={p.name} value={p.v} checked={p.checked}
+      onChange={p.onPick} onClick={p.onClear && p.checked ? p.onClear : undefined} class="mt-1 size-4 shrink-0 accent-ink" />
+    <span class="min-w-0 flex-1">
+      {p.aside ? <span class="flex items-center justify-between gap-3"><span class="text-ink">{typeof p.label === 'string' ? keepYears(p.label) : p.label}</span>{p.aside}</span>
+        : <span class="block text-ink">{typeof p.label === 'string' ? keepYears(p.label) : p.label}</span>}
+      {p.hint && <span class="mt-0.5 block text-sm text-ink-muted text-pretty">{p.hint}</span>}
+    </span>
+  </label>;
+}
+
 /** One choice from a few, as cards; `name` is the field id, each card fld-<name>-<value>. */
 /** Two across from 28rem of its own box, and an odd last card the width of both, never one alone beside a hole (BAL1). */
 export const ONE_LEFT_SPANS = '@md:grid-cols-2 @md:[&>:last-child:nth-child(odd)]:col-span-2';
@@ -230,16 +249,8 @@ export function Choice<T extends string>(p: { name: string; legend: string; opti
     <legend class={p.quiet ? 'sr-only' : LABEL}>{p.legend}</legend>
     {/* Two columns by its own width, not the window's, so it stacks in a narrow rail (UXR5). */}
     <div class="mt-2 @container"><div class={`grid gap-2 ${p.columns ? ONE_LEFT_SPANS : ''}`}>
-      {p.options.map((o) => <label key={o.value} for={`${p.name}-${o.value}`}
-        class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
-        <input type="radio" id={`${p.name}-${o.value}`} name={p.name} value={o.value} checked={p.value === o.value}
-          onChange={() => p.onChange(o.value)} class="mt-1 size-4 shrink-0 accent-ink" />
-        <span class="min-w-0 flex-1">
-          {o.aside ? <span class="flex items-center justify-between gap-3"><span class="text-ink">{keepYears(o.label)}</span>{o.aside}</span>
-            : <span class="block text-ink">{typeof o.label === 'string' ? keepYears(o.label) : o.label}</span>}
-          {o.hint && <span class="mt-0.5 block text-sm text-ink-muted">{o.hint}</span>}
-        </span>
-      </label>)}
+      {p.options.map((o) => <RadioCard key={o.value} id={`${p.name}-${o.value}`} name={p.name} v={o.value} checked={p.value === o.value}
+        onPick={() => p.onChange(o.value)} label={o.label} hint={o.hint} aside={o.aside} />)}
     </div></div>
   </fieldset>;
 }

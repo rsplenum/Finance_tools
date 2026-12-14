@@ -14,7 +14,7 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, TOOL_TITLE, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -501,7 +501,7 @@ export function RepaySchedule() {
 
   const section = (id: AskId, head: string, why: string | undefined, body: preact.ComponentChildren) => order.includes(id) || step === id
     ? <section key={id} data-step={id} hidden={step !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
-      <h2 id={`step-${id}-h`} tabIndex={-1} class="text-lg font-semibold text-ink outline-none new:text-title new:font-medium">{head}</h2>
+      <h2 id={`step-${id}-h`} tabIndex={-1} class={STEP_HEAD}>{head}</h2>
       {why && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{why}</p>}
       {more[id] && <MoreLine pre={`head-${id}`} more={more[id]!} pro={pro} onTurn={turn} />}
       {body}
