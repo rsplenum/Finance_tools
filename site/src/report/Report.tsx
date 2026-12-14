@@ -613,12 +613,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     );
   };
 
-  // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself.
-  const sheetPages = figures && pages.length ? <>
-    <ol class="ls-page-list">{pages.map(([name, n]) => <li key={name}><span>{name}</span><span class="num">{n}</span></li>)}</ol>
-    <button type="button" class="ls-pages-open" data-testid="rep-sheet-pages-open" onClick={openPaper}>See the report{pageTotal ? `: ${pageTotal} pages` : ''}</button>
-  </> : undefined;
-  const reportSheet = { pages: sheetPages, ...buildReportSheet({
+  // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself (shared, WS2).
+  const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", only: SAMPLE, onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
+  const reportSheet = { paper: sheetPaper, ...buildReportSheet({
     s, p, pro, steps, at, left, total: leftAll, end: step === 'check', rows, toRow, onGo: (i) => go(steps[i].id), limits: lims, bands,
     inlineFor,
     inlineAssumedFor,

@@ -504,6 +504,8 @@ export function EligibilityTool() {
     { id: 'years', label: 'Tenure', value: input.years !== undefined ? `${input.years} yrs` : undefined },
     { id: 'wanted', label: 'Wanted', value: input.wanted !== undefined ? rs(input.wanted) : undefined },
   ];
+  // WS2: the rail ends with the eligibility's pages, the download's own.
+  const eligPaper = ready && eligDocument ? { doc: eligDocument, what: 'the eligibility', head: "The eligibility's pages", tid: 'elig-sheet-pages' } : undefined;
   const eligFindings: SheetFindings | undefined = ready && e ? {
     kpis: input.loan === 'nce' && e.noCost ? [
       { id: 'emi', label: 'EMI a month', value: rs(e.noCost.emi), tone: 'good' },
@@ -533,7 +535,7 @@ export function EligibilityTool() {
       sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
-      findings={eligFindings}
+      findings={eligFindings} paper={eligPaper}
       title={<h1 class={TOOL_TITLE}>{W.title}</h1>}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
@@ -566,6 +568,7 @@ export function EligibilityTool() {
         all: ready,
         kpis: eligKpis,
         findings: eligFindings,
+        paper: eligPaper,
       }}
       head={<header>
         <h1 class={TOOL_TITLE}>{W.title}</h1>

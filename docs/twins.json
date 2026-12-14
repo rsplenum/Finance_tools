@@ -684,6 +684,14 @@
         {
           "file": "site/src/cases/Cases.tsx",
           "why": "the team’s own page for ChatGPT’s cases (API1), unlisted, no customer meets it"
+        },
+        {
+          "file": "site/src/cma/Front.tsx",
+          "why": "reads only isoDate, to date the CMA the rail's pages are laid out from (WS2); the download itself is Cma.tsx's"
+        },
+        {
+          "file": "site/src/estimate/Worked.tsx",
+          "why": "reads only isoDate, to date the plan the rail's pages are laid out from (WS2); the download itself is PlanEstimate.tsx's"
         }
       ]
     },
@@ -952,6 +960,11 @@
           "file": "site/src/worked/Stack.tsx",
           "kind": "shared",
           "where": "the stack of pages under each download: Read this page opens the paper in the one Peek (TWIN-AG)"
+        },
+        {
+          "file": "site/src/worked/PaperPages.tsx",
+          "kind": "shared",
+          "where": "the live sheet's last block on all seven shell tools (WS1, WS2): the paper's chapters with the page each starts on; See it opens the paper as it downloads in the shared Peek"
         }
       ],
       "skip": [

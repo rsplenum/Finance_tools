@@ -127,5 +127,9 @@ export const P = {
   lender: 'The lender (if you know)',
   preparedBy: 'Prepared by (if you like)',
   docWait: 'The files are ready once the projections show.',
-  example: 'A sample business: ₹2.5 crore of sales last year, growing 10% a year.',
+  /** WS2: the example library, one that works and one that falls short (cases P and Q). */
+  examples: {
+    works: { group: 'Projections that work', name: 'a steel trader', line: 'A sample business: ₹2 crore of sales last year, growing 10% a year' },
+    short: { group: 'One that falls short', name: 'a fabrication firm', line: 'A sample firm with two years of unaudited books, growing 10% a year: its ratios fall short' },
+  },
 } as const;

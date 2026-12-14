@@ -5,6 +5,7 @@ import type { HeadId } from '../engine/cma';
 import { setOffLosses } from '../engine/tax';
 import { lossesCheck } from '../engine/dscr-check';
 import { CASE_P, CASE_Q, P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
+import { inputOf, shortState } from '../site/src/projections/model';
 
 /*
  * PROJ1's fictional cases, worked outside the engine by a separate Python script written apart from it (scratch, not
@@ -284,6 +285,12 @@ describe('projections: the term loans by their schedule (More options)', () => {
 
 describe('projections: case Q, a firm with two unaudited years, levels missed', () => {
   const p = ok(CASE_Q);
+
+  it('is the page’s example that falls short (WS2), typed as here', () => {
+    const x = inputOf(shortState());
+    expect(x).toEqual({ ...CASE_Q, past: { before: Q_BEFORE, last: Q_LAST } });
+    expect(project(x)).toEqual(p);
+  });
 
   it('shows both past years and works every year as the script does', () => {
     expect(p.years.map((y) => `${y.fy} ${y.kind}`)).toEqual(['2024-25 unaudited', '2025-26 unaudited', '2026-27 estimate', '2027-28 projection', '2028-29 projection', '2029-30 projection']);

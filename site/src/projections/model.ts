@@ -59,6 +59,27 @@ export const emptyState = (startYear: number): ProjState => ({
   borrower: '', tlRate: '', tlEmi: '', wcRate: '', intangibles: { before: '', last: '' }, existingLimit: '', quasi: false, collateral: '', limitCase: '', levers: blankLevers(), doc: { name: '', lender: '', preparedBy: '' },
 });
 
+/** The example that falls short (WS2): fictional case Q, a firm with two unaudited years whose projections miss their
+ *  benchmarks, worked by hand in tests/projections.test.ts (which holds this state to tests/proj-cases.ts). Its own years. */
+const Q_BEFORE: Record<HeadId, number> = {
+  sales: 18500000, otherIncome: 45000, materials: 12025000, otherDirect: 1850000, employees: 1300000, sga: 950000,
+  depreciation: 700000, wcInterest: 540000, tlInterest: 280000, tax: 225000, drawings: 472500,
+  capital: 500000, reserves: 23250, promoterLoans: 200000, termLoans: 2800000, tlDue12: 400000, bankWc: 5400000,
+  creditors: 2000000, otherCl: 380000, netBlock: 4000000, nonCurrent: 100000, stock: 3100000, debtors: 3300000, cash: 53250, otherCa: 750000,
+};
+const Q_LAST: Record<HeadId, number> = {
+  sales: 20000000, otherIncome: 50000, materials: 13000000, otherDirect: 2000000, employees: 1400000, sga: 1000000,
+  depreciation: 600000, wcInterest: 580000, tlInterest: 240000, tax: 307500, drawings: 645750,
+  capital: 500000, reserves: 300000, promoterLoans: 200000, termLoans: 2400000, tlDue12: 400000, bankWc: 5800000,
+  creditors: 2200000, otherCl: 400000, netBlock: 3400000, nonCurrent: 100000, stock: 3400000, debtors: 3600000, cash: 500000, otherCa: 800000,
+};
+const typed = (r: Record<HeadId, number>) => Object.fromEntries(HEADS.map((h) => [h.id, inr(r[h.id])])) as Books;
+export function shortState(): ProjState {
+  const b = emptyState(2026);
+  return { ...b, audited: 'no', borrower: 'firm', books: { before: typed(Q_BEFORE), last: typed(Q_LAST) }, growth: '10',
+    doc: { name: 'Kaveri Fabricators', lender: 'Any bank', preparedBy: '' } };
+}
+
 /** A worked example (fictional case P, ₹2 crore last year, ₹2.16 crore this year, 10% growth). */
 export function exampleState(startYear: number): ProjState {
   const b = emptyState(startYear);

@@ -79,7 +79,7 @@ function Key({ v, testid }: { v: DrawnView; testid: string }) {
 function CityBars({ c }: { c: NonNullable<DrawnView['city']> }) {
   const most = Math.max(...c.cities.map((x) => Math.abs(x.factor - 1)), 0.01), w = (f: number) => (Math.abs(f - 1) / most) * 50;
   return <div>
-    <div aria-hidden="true" class="mb-1 grid grid-cols-[5.5rem_1fr_3rem] gap-2 text-[11px] text-ink-muted"><span /><span class="flex justify-between"><span>{D.cheaper}</span><span>{D.dearer}</span></span><span /></div>
+    <div aria-hidden="true" class="mb-1 grid grid-cols-[5.5rem_1fr_3rem] gap-2 text-xs text-ink-muted"><span /><span class="flex justify-between"><span>{D.cheaper}</span><span>{D.dearer}</span></span><span /></div>
     <ul class="space-y-1 text-xs">
       {[...c.cities].sort((a, b) => a.factor - b.factor).map((x) => <li key={x.name} class="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2">
         <span class={`truncate ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>{x.name}</span>
@@ -90,7 +90,7 @@ function CityBars({ c }: { c: NonNullable<DrawnView['city']> }) {
         <span class={`text-right num ${x.on ? 'font-semibold text-ink' : 'text-ink-muted'}`}>× {x.factor.toFixed(3)}</span>
       </li>)}
     </ul>
-    <p class="mt-1 text-[11px] text-ink-muted">{D.average}</p>
+    <p class="mt-1 text-xs text-ink-muted">{D.average}</p>
   </div>;
 }
 

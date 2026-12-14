@@ -14,7 +14,9 @@ export const F = {
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
-  example: { name: 'a steel furniture maker', line: 'A sample company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
+  example: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'A sample company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
+  /** Case W (WS2), the home's: a trader whose current ratio falls short of a fresh limit's. */
+  short: { group: 'One that falls short', name: 'an electrical goods trader', line: 'A sample trader of electrical goods asking for a larger cash credit: its current ratio falls short' },
   undo: 'Undo', over: 'Start over', overDone: 'Started over.',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
