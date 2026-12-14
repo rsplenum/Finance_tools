@@ -22,12 +22,12 @@ const SEGS: Seg[] = which === 'hero' ? [
   { w: 'project report', tool: 'report', obj: 'report' },
   { w: 'your bank reads', tail: ',' },
   { w: 'show a new loan can be repaid', tool: 'dscr', obj: 'dscr', tail: ',' },
-  { w: 'get your credit facility renewed', tool: 'cma', obj: 'cma', tail: ',' },
+  { w: 'prepare CMA data for credit facility renewal', tool: 'cma', obj: 'cma', tail: ',' },
   { w: 'find out the home loan you can get', tool: 'eligibility', obj: 'eligibility' },
   { w: 'and work out the estimate for upgrading' },
   { w: 'your home', tool: 'estimate', obj: 'renovation', groupStart: true },
   { w: 'or' },
-  { w: 'building a new', tool: 'estimate', obj: 'newhome', tail: '.', nowrap: true, groupEnd: true },
+  { w: 'building a new one', tool: 'estimate', obj: 'newhome', tail: '.', nowrap: true, groupEnd: true },
 ] : [
   { w: 'Read your business’s figures', tool: 'cma', obj: 'cma', tail: ',' },
   { w: 'know your loan', tool: 'schedule', obj: 'schedule', tail: ',' },
@@ -50,7 +50,7 @@ const parts = SEGS.map((g) => {
   return { ...g, words, end: n - 1 };
 });
 
-// Group contiguous spans inside a single `sm:whitespace-nowrap` line-lock when requested (`your home ... or building a new.`)
+// Group contiguous spans inside a single `sm:whitespace-nowrap` line-lock when requested (`your home ... or building a new one.`)
 type Block = { grouped: boolean; items: typeof parts };
 const blocks: Block[] = [];
 let cur: typeof parts | null = null;

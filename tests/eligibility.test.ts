@@ -1403,3 +1403,23 @@ describe('ELIG15b: the loan asked repaid each way, judged on its first EMI and i
     expect(checkEligibility(P1, far).notes).toContain('the loan wanted, step: offered where it cannot be');
   });
 });
+
+describe('COPY2 (P0-05): the limit named is the one that holds the loan', async () => {
+  const { eligibilityDoc } = await import('../site/src/eligibility/document');
+  const { docText } = await import('../site/src/doc/doc');
+  const { working } = await import('../site/src/eligibility/words');
+  it('a loan held by the property says the property allows it; one held by the income says the income supports it', () => {
+    // R1's income carries ₹1.69 crore (above); a ₹1 crore home at a 20% margin holds it to ₹75 lakh, and ₹50 lakh wanted fits.
+    const held: EligInput = { ...R1, asset: { value: 10000000, marginPct: 20 }, wanted: 5000000 }, free: EligInput = { ...R1, wanted: 5000000 };
+    const e = checkedEligibility(held), f = checkedEligibility(free);
+    expect([e.limit, e.wanted?.fits, f.limit, f.wanted?.fits]).toEqual(['property', true, 'income', true]);
+    const said = (i: EligInput, x: typeof e) => `${docText(eligibilityDoc(i, x, '2026-12-14')!)} ${working(i, x, 'home loan').join(' ')}`;
+    const capped = said(held, e), open = said(free, f);
+    expect(capped).toMatch(/fits inside the ₹75,00,000 the property allows/);
+    expect(capped).toMatch(/₹75,00,000, the most the property allows/);
+    expect(capped).not.toMatch(/₹75,00,000 the income supports|₹75,00,000, the most the income supports/);
+    expect(open).toMatch(/fits inside the ₹[\d,]+ the income supports/);
+    expect(open).toMatch(/₹[\d,]+, the most the income supports/);
+    expect(open).not.toMatch(/the ₹[\d,]+ the property allows|the most the property allows/);
+  });
+});

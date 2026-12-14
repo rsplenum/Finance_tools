@@ -82,3 +82,9 @@ These are the most serious items, because a lender or a borrower is misled:
 4. **AI reads on a team plan** are per person once seats are built.
 5. **The refund cases** stand; only the words change, each case said once.
 6. **Holiday or moratorium:** "repayment holiday (moratorium)" at first use on screens, then "holiday"; "moratorium" in lender documents. **Benchmark or target:** "benchmark" everywhere.
+
+## COPY2, done (14-12-2026)
+
+- **Merged:** the home headline says "prepare CMA data for credit facility renewal" and "building a new one" (words only, D-UX-442); About drops "It is never sent to us" and says "The same figures always give the same document, with every step shown"; the Privacy lead no longer says "never sent to us" and names the statement sent for an AI read; Prices' plans line has its verb and the "Most asked for" badge is gone; where the property holds the loan, the eligibility answer, its working and its PDF say "the property allows" with the income's own figure beside it on the page (P0-05, tested on R1 with a ₹1 crore home); projections' fix lead says "covers the shortfall in funds"; the schedule's empty amount box says "The loan amount", and a misread one "Type the loan amount as a figure, for example 25 L or 1.2 Cr."; the CMA's first line says "…and the rest is the bank's part".
+- **Carried:** every other "Not understood" (COPY4); the rest of the CMA's first-screen lines in section 2 and the DSCR sub-headings (COPY5); `privacy.ts` names only the CMA page for an AI read while the projections also reads a statement (audit P1-18, COPY6).
+- **For Rahul:** nothing to decide; read the headline at 390 px, it now runs one line longer.

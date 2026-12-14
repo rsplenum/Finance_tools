@@ -279,9 +279,10 @@ const OWN_ASKS: Partial<Record<Kind, string>> = {
 /** The step each linked field is asked on (D-UX-435): the tenure with the holiday, the kind's own fact on its step, the
  * lump sums and rate changes with the instalments. */
 const MISFIT_STEP: Record<ScheduleMisfit['field'], AskId> = { tenure: 'long', shares: 'own', tiers: 'own', runs: 'own', balloon: 'own', prepay: 'instalments', rates: 'instalments' };
-/** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words. */
+/** What to type where a box holds what the schedule cannot take (REVIEW3); a need not here says its own words, as does an
+ * empty amount box (COPY2, P0-07: empty is not misread). */
 const TYPED_FIX: Partial<Record<Need, string>> = {
-  amount: 'Not understood. Type like 25 L or 1.2 Cr.', rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
+  amount: 'Type the loan amount as a figure, for example 25 L or 1.2 Cr.', rate: `A rate up to ${MOST.ratePct}% a year: type 9.5 for 9.5%.`,
   tenure: `Up to ${MOST.tenureMonths} months: type the months, or like 7 years.`, holiday: 'The months before the first instalment: type 6, or 0 for none.',
 };
 /** The step a box is asked on, by its id. */
@@ -401,7 +402,7 @@ export function RepaySchedule() {
   // What is left, said once: a figure that no longer fits is a misfit with its fix, never also a chip (D-UX-435).
   const covered = new Set(misfits.map((m) => MISFIT_NEED[m.field]));
   const rest = 'needs' in a ? a.needs.filter((n) => !covered.has(n)) : [];
-  const said = 'needs' in a ? rest.map((n) => [TYPED_FIX[n] ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
+  const said = 'needs' in a ? rest.map((n) => [(n === 'amount' && !f.amount.trim() ? undefined : TYPED_FIX[n]) ?? needWords(n, a.plan)[0], needWords(n, a.plan)[1]] as [string, string]) : [];
   const leftsOf = (id: StepId) => (id === 'answer' ? [] : said.filter(([, to]) => headOf(to) === id).map(([what, to]) => ({ what, to })));
   const misfitsOn = (id: StepId) => misfits.filter((m) => MISFIT_STEP[m.field] === id);
 
