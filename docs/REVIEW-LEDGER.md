@@ -31,6 +31,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 | UX-52.1 | The space under the walk should explain "the things being asked" | **Open, misread once**: PR #578 (not merged) listed what each step asks; Rahul: "No no no, you misunderstood". Row HUB1 asks him first | brief-first, show-dont-tell |
 | UX-52.2 | The guide links clutter the page; reach Google another way | Open with HUB1 | show-dont-tell |
 | UX-52.3 | "Stop using AI slop language. Use human language", on the page and in chat | Open with HUB1 | no-slop |
+| UX-52.4 | "There can be FAQs below but full cases report running 20 pages. You have messed up the SEO. You have messed up the UI/UX of my website." Short FAQs under the steps; the guide pages as 20-page worked cases are wrong | Open: row HUB1 | brief-first, show-dont-tell |
 
 **UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
 
