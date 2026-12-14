@@ -42,6 +42,8 @@ const ALL: Step[] = [
   { id: 'loan', name: 'The new loan', short: 'New loan', q: 'How much do you want to borrow, and on what terms?', why: 'As the bank’s letter has them.', facts: ['amount', 'rate', 'years'], slots: [] },
   { id: 'repay', name: 'How it is repaid', short: 'Repaid', q: 'When is it drawn, and how repaid?', why: 'From the bank’s letter.', facts: ['repayment'], slots: ['drawn', 'target', 'method', 'promoters'] },
 ];
+/** Every step id, in order: what the hub's explainer below the walk must cover (`site/src/guide/asks.ts`). */
+export const STEP_IDS = ALL.map((x) => x.id);
 
 /** The steps this case is asked, in order: those whose questions its walk holds (the profit-and-tax step with the books). */
 export function stepsOf(s: Pick<State, 'latestFy' | 'newBusiness'>): Step[] {

@@ -417,6 +417,11 @@
           "file": "site/src/guide/dscr-guides.ts",
           "kind": "copy",
           "where": "DSCR question pages: each case’s statement as a table, the page’s form"
+        },
+        {
+          "file": "site/src/guide/asks.ts",
+          "kind": "copy",
+          "where": "the explainer under the DSCR, project report and schedule walks: what each step asks, in words (no figure)"
         }
       ],
       "skip": [
@@ -1156,6 +1161,11 @@
           "file": "site/src/guide/report-guides.ts",
           "kind": "copy",
           "where": "the scheme guides (SEO2b+): the case’s holiday and instalments said in its facts, never asked"
+        },
+        {
+          "file": "site/src/guide/asks.ts",
+          "kind": "copy",
+          "where": "the explainer under the DSCR, project report and schedule walks: what each step asks, in words (no figure)"
         }
       ],
       "skip": [
@@ -1374,6 +1384,11 @@
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
+        },
+        {
+          "file": "site/src/guide/asks.ts",
+          "kind": "copy",
+          "where": "the explainer under the DSCR, project report and schedule walks: what each step asks, in words (no figure)"
         }
       ],
       "skip": [
@@ -1818,12 +1833,6 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/pages/dscr.astro",
-          "kind": "copy",
-          "where": "DSCR page: the hub of its question pages",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/guide/SchemePage.astro",
           "kind": "copy",
           "where": "the scheme guides’ page (SEO2b+): raw h2 and h3, on the DSCR guide’s sizes"
@@ -1834,14 +1843,10 @@
           "where": "the scheme guides’ small calculator head"
         },
         {
-          "file": "site/src/pages/project-report.astro",
+          "file": "site/src/guide/Asks.astro",
           "kind": "copy",
-          "where": "the project report page: the list of scheme guides under the tool"
-        },
-        {
-          "file": "site/src/pages/repayment-schedule.astro",
-          "kind": "copy",
-          "where": "the repayment schedule page: the list of loan guides under the tool"
+          "where": "the explainer under a tool walk: What each step asks for, with its lead line",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [

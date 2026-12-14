@@ -1,19 +1,14 @@
 ---
 import Base from '../Base.astro';
 import { RepaySchedule } from '../schedule/RepaySchedule';
-import { guidesUnder, pathOf } from '../guide/report-guides';
+import Asks from '../guide/Asks.astro';
+import { SCHEDULE_ASKS } from '../guide/asks';
 
-// The hub of the schedule's question pages (SEO2b+, the plan's test 4), linked from here and the site map.
-const guides = guidesUnder('schedule');
+// The hub of the schedule's question pages (SEO2b+, the plan's test 4): each guide is linked inside the explainer under the walk, and from the site map.
 ---
 <Base name="Repayment schedule" title="Loan repayment schedule and EMI calculator" description="Any loan, any way of repaying it: EMI, equal principal, stepped, balloon or as agreed, month by month, with a holiday, prepayments and rate changes." app look="new">
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
     <RepaySchedule client:load />
   </div>
-  <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
-    <h2 id="guides" class="text-title font-semibold text-ink">Loan questions, each worked on a case</h2>
-    <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {guides.map((g) => <li><a href={pathOf(g)} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.question}</a></li>)}
-    </ul>
-  </nav>
+  <Asks asks={SCHEDULE_ASKS} />
 </Base>

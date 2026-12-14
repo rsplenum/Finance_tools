@@ -260,6 +260,8 @@ function TierAnswer({ a }: { a: Answer }) {
  * since it decides what else is asked; the instalments' step is Professional's, shown in Simple only when it holds
  * something of the reader's or still needs something; the kind's own step only for a kind with a fact of its own. */
 const ALL = ['kind', 'loan', 'long', 'instalments', 'own', 'answer'] as const;
+/** Every step id, in order: what the hub's explainer below the walk must cover (`site/src/guide/asks.ts`). */
+export const SCHED_STEPS = ALL;
 type StepId = (typeof ALL)[number];
 type AskId = Exclude<StepId, 'answer'>;
 const OWN_KINDS: Kind[] = ['step', 'balloon', 'staggered', 'tiered', 'negotiated'];

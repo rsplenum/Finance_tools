@@ -24,6 +24,13 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-52 (14-12-2026), Rahul in chat, on the guide links under the DSCR, project report and schedule walks: "I think Instead the space below the step by step journey should explain the things being asked. The links are cluttering the page. Find some other way to feed the links on the pages to google."**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-52.1 | The space under the walk explains what each step asks | **Done 14-12-2026 (HUB1)**: one shared block, `site/src/guide/Asks.astro` over `site/src/guide/asks.ts`, under the DSCR, the project report and the repayment schedule; `tests/asks.test.ts` fails a step with no words | show-dont-tell, walk-and-space. The other tools have no block under their walk yet: row ASKS2 |
+| UX-52.2 | The card grid of guide links clutters the page; feed Google another way | **Done 14-12-2026 (HUB1)**: the grids are gone; each guide is linked inside the sentence it belongs to (the hub still links all, so `npm run thin` test 4 holds), and Google also reads `sitemap.xml` (every page, named in `robots.txt`), the footer's site map and the guides' links to each other | show-dont-tell |
+
 **UX-51 (13-12-2026), Rahul in chat: "Do a No-AI-Slop analysis … of the entire UI/UX and /web-design-guidelines critically analyse the current UI/UX of the website … do give the rationale behind every recognised fault and every given solution." And: "Replace AI-SLOP words and phrases like paper." Then: "save this analysis and make exactly two rows that fix all these." Rows UXR1 (layout and flow) and UXR2 (words); each point with its reason and fix in `docs/rows/UXR1.md`.** **Again** in kind: UX-50 (slop), UX-35 (space that looks squeezed), the say-it-once repeats (EL-7, D-10 point 3).
 
 | # | Point | Status | Reaches |
