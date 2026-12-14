@@ -50,7 +50,7 @@ Every row below was written before Rahul's last word on the two ways (D-UX-435, 
 
 ## Paused: SEO (Rahul, 14-12-2026: "Pause all seo rows")
 
-None of these starts until Rahul lifts the pause. HUB1 comes first when he does; it may change what the others build.
+None of these starts until Rahul lifts the pause. HUB1 comes first when he does; it may change what the others build. The outside SEO blueprint of 14-12-2026, read against the live site, adds SEO5 to SEO14 and three questions for Rahul in `docs/SEO-TODO.md`, also paused.
 
 | Row | What Rahul gets | Size, effort, model | Plan file; skills |
 |---|---|---|---|
