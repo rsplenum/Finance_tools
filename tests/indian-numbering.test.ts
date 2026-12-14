@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { lakhCrore } from '../engine/util';
+import { lakhCrore, saidApart } from '../engine/util';
 import { parseAmount } from '../engine/parse';
 
 // NUM1 (D-UX-115): lakh and crore in headings, verdicts and home's intros. Every expected text worked by hand:
@@ -45,5 +45,23 @@ describe('lakh and crore (NUM1)', () => {
     expect((2n * 12345675n * 100000n * 100n + 10n ** 8n) / (2n * 10n ** 8n)).toBe(1234568n);
     expect(parseAmount('1.234565 k')).toBe(1234.57); // 1234.56 before: 1.234565 × 1000 is 1234.5649… in binary
     expect(parseAmount('-0.12345675 L')).toBe(-12345.68); // −12345.67 before: Math.round takes a minus half up
+  });
+});
+
+// UXR2b (ledger UX-51 C13): two amounts set against each other in a sentence read in lakh or crore, never as twins.
+// Each worked by hand: the figure over the unit, places added from two until the two texts differ.
+describe('two amounts said apart (UXR2b)', () => {
+  it('keeps two places when they already differ', () => {
+    expect(saidApart(15_00_000, 10_00_000)).toEqual(['₹15 lakh', '₹10 lakh']); // 15 and 10
+    expect(saidApart(10_02_00_000, 10_00_00_000)).toEqual(['₹10.02 crore', '₹10 crore']); // 10.02 and 10
+    expect(saidApart(10_00_000, 10_00_000)).toEqual(['₹10 lakh', '₹10 lakh']); // equal figures read alike
+  });
+  it('adds places until twins read apart', () => {
+    expect(saidApart(10_00_400, 10_00_000)).toEqual(['₹10.004 lakh', '₹10 lakh']); // 10.00 twice; 10.004 at three
+    expect(saidApart(10_00_001, 10_00_000)).toEqual(['₹10.00001 lakh', '₹10 lakh']); // five places
+    expect(saidApart(12_34_567, 12_34_500)).toEqual(['about ₹12.346 lakh', '₹12.345 lakh']); // 12.35 twice; 12.34567 → 12.346
+  });
+  it('falls back to every rupee when no places part them', () => {
+    expect(saidApart(1_00_00_001, 1_00_00_000)).toEqual(['₹1,00,00,001', '₹1,00,00,000']); // a crore keeps two places
   });
 });

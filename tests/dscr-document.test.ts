@@ -148,7 +148,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (part year, 2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
       // DSCR8 B1: how far from the benchmark in the lowest year. By hand: 1.25 × 5,02,000 − 4,22,624 = 2,04,876 short; the
       // PBDIT to find before tax at 31.2%, 2,04,876 ÷ 0.688 = 2,97,785, 54.1% of 2027-28's 5,50,000.
-      'Short in 2027-28: ₹2,04,876 below the cash 1.25 needs', 'PBDIT must rise by: ₹2,97,785 54.1% more, in 2027-28',
+      'Short in 2027-28: about ₹2.05 lakh below the cash 1.25 needs', 'PBDIT must rise by: about ₹2.98 lakh 54.1% more, in 2027-28',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
       'How much debt it can service', 'Largest loan, ₹', 'The years ahead: ₹7,61,539', 'You apply for ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.',
@@ -279,8 +279,8 @@ describe('the PDF, read back by pdf.js', () => {
       '1.17 0.84 0.98 2.26', '2026-27 2027-28 2028-29 2029-30', '4.00 / 3.41 4.23 / 5.02 4.45 / 4.54 4.73 / 2.09',
       'below the benchmark, below the benchmark below the benchmark part year, 2 of 4', 'part year, 2 of 4 instalments', 'instalments']);
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit, and the amount asked marked against it.
-    expect(first.slice(pic + 8, pic + 11)).toEqual(['Short in 2027-28 PBDIT must rise by', '₹2,04,876 ₹2,97,785', 'below the cash 1.25 needs 54.1% more, in 2027-28']);
-    expect(first.slice(pic + 11, pic + 17)).toEqual(['How much debt it can service Largest loan, ₹ lakh', 'The years ahead', '7.6', // ₹7,61,539 in lakh to one place (UX-43.10)
+    expect(first.slice(pic + 8, pic + 12)).toEqual(['Short in 2027-28 PBDIT must rise by', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash 1.25 needs 54.1% more, in 2027-28']);
+    expect(first.slice(pic + 12, pic + 18)).toEqual(['How much debt it can service Largest loan, ₹ lakh', 'The years ahead', '7.6', // ₹7,61,539 in lakh to one place (UX-43.10)
       'You apply for ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those', 'is made. Each test is against the benchmarks set on the page.']);
     // Two columns, read down then across (INK1): split each line at its page numbers.
@@ -426,7 +426,7 @@ describe('the Word copy, read back by mammoth', () => {
       'The benchmarks tested', 'Tested | DSCR | Benchmark | Answer',
       'Any one year, lowest year, 2027-28 | 0.84 | ≥ 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | ≥ 1.50 | Falls short',
       'In red: 2026-27, 2027-28 and 2028-29, below the benchmark.',
-      'Short in 2027-28 ₹2,04,876 below the cash 1.25 needs | PBDIT must rise by ₹2,97,785 54.1% more, in 2027-28',
+      'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
       'How much debt it can service', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'You apply for ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmarks set on the page.',
       'The questions this statement answers', '1. Can the business repay the loan? 2', '2. If things go worse 3', '3. Where the figures come from 4', '4. How the loan is repaid 7',
@@ -730,7 +730,7 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
       // 17,76,250 ÷ 11,65,000 = 1.525; without both, 11,86,500 ÷ 9,56,000 = 1.241) off the paper. Short in 2027-28: 1.25 × 5,02,000 − 5,83,000 = 44,500, PBDIT 44,500 ÷ 0.75 = 59,333,
       // 7.9% of 7,50,000. Tax: 2026-27's profit before tax 1,59,000 needs 16,000 less tax, (39,750 − 16,000) ÷ 1,59,000 = 14.9%,
       // below 2027-28's (1,17,000 − 44,500) ÷ 4,68,000 = 15.5%, so 2026-27 binds.
-      'Short in 2027-28: ₹44,500 below the cash 1.25 needs', 'PBDIT must rise by: ₹59,333 7.9% more, in 2027-28', 'Tax rate must fall to: 14.9% 2026-27 reaches 1.25 first',
+      'Short in 2027-28: ₹44,500 below the cash 1.25 needs', 'PBDIT must rise by: about ₹59,333 7.9% more, in 2027-28', 'Tax rate must fall to: 14.9% 2026-27 reaches 1.25 first',
       'The years ahead: ₹9,76,352']) {
       expect(lines.indexOf(l)).toBeGreaterThan(0);
       expect(lines.indexOf(l)).toBeLessThan(contents);
@@ -778,7 +778,7 @@ const TRIPADI: State = {
 describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads the headroom, the break points and the averages (DSCR8 B1, B6, B7)', () => {
   const { p, doc, text, lines } = build(TRIPADI);
   const said = ['To repay: ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
-    'Headroom in 2028-29: ₹7,14,196 above the cash 1.25 needs', 'Profit can fall by: ₹9,54,399 7.9%, in 2028-29',
+    'Headroom in 2028-29: about ₹7.14 lakh above the cash 1.25 needs', 'Profit can fall by: about ₹9.54 lakh 7.9%, in 2028-29',
     'Interest rate can rise by: 2.37 points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
     'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
@@ -885,12 +885,12 @@ describe('Tripadi Enterprises, a holiday with its interest added: page 1 reads t
   it('fits page 1 of the PDF, and the Word and Excel copies say the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages[0];
     for (const t of ['To repay ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added in the holiday',
-      // At 10 pt (INK1) five names to a line wrap: each name's first line, then the rest.
-      'Headroom in Profit can fall by Interest rate can Tax rate can rise to Depreciation can', '2028-29 rise by fall to', '₹7,14,196 ₹9,54,399 2.37 points 35.0% nil', '2029-30 reaches 2028-29 still 1.31',
+      // At 10 pt (INK1) five names to a line wrap: each name's first line, then the rest; a rounded figure's "about" over it (UXR2b).
+      'Headroom in Profit can fall by Interest rate can Tax rate can rise to Depreciation can', '2028-29 rise by fall to', 'about about', '₹7.14 lakh ₹9.54 lakh 2.37 points 35.0% nil', '2029-30 reaches 2028-29 still 1.31',
       'The questions this statement answers']) expect(first).toContain(t);
     expect(pages[4]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['₹7,14,196', '₹9,54,399', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
+    for (const t of ['about ₹7.14 lakh', 'about ₹9.54 lakh', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
     const rate = rowOf(sheetOf(book, 'Sensitivity'), 'Rate 1 point higher')!;

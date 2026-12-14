@@ -101,6 +101,18 @@ export function lakhCrore(n: number, { places = 2, about = true }: { places?: nu
   if (back === undefined || Math.abs(back - n) > step / 2 + 1e-6) throw new Error(`lakhCrore: ${text} does not read back as ${n}.`);
   return `${about && !exact ? 'about ' : ''}${sign ? '-' : ''}₹${text.replace(/^-/, '')}`;
 }
+/** Money in a sentence or a headline is `lakhCrore` (UXR2b, ledger UX-51 C13); full rupees (`rs`) only in tables and
+ * equations, whose figures must add up by hand. Two amounts set against each other in a sentence ("₹10.004 lakh, more than ₹10 lakh"): lakh or crore, with places
+ * added until the two read apart (EQN1: never twins either side of a word or a sign), else every rupee. Rounding keeps
+ * the order, so figures that read apart stand on the same side as the exact ones. */
+export function saidApart(a: number, b: number): [string, string] {
+  const bare = (t: string) => t.replace(/^about /, '');
+  for (let places = 2; places <= 5; places++) {
+    const x = lakhCrore(a, { places }), y = lakhCrore(b, { places });
+    if (a === b || bare(x) !== bare(y)) return [x, y];
+  }
+  return [rs(a), rs(b)];
+}
 /** Ratio as a percentage without float noise: 0.55 → '55%', 0.125 → '12.5%'. */
 export const pctOf = (ratio: number) => `${+(ratio * 100).toFixed(2)}%`;
 export const pct = (n?: number, d = 2) => (n === undefined ? '—' : `${n.toFixed(d)}%`);

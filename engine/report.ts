@@ -17,7 +17,7 @@ import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
 import { odopOf } from './odop';
 import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
-import { apart as readApart, castToTotal, inr } from './util';
+import { apart as readApart, castToTotal, inr, lakhCrore, saidApart } from './util';
 import RATIOS from './data/ratios.json';
 import { oddLimit, type Odd } from './odd';
 import { workYear, type Books } from './ratio-set';
@@ -335,7 +335,7 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
   const rate = `${+ratePct.toFixed(2)}%`;
   const text = times !== undefined
     ? `Limit asked ₹${inr(limit)} ÷ ₹${inr(top.gap)}, the gap it funds in a full year at ${top.fy}'s rate (stock and debtors less creditors) = ${times.toFixed(dp)} times. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least ₹${inr(limit)} − ₹${inr(top.gap)} = ₹${inr(unused)} in every year; it sits as cash and costs at least ₹${inr(unused)} × ${rate} = ₹${inr(interest)} a year in interest. The limit asked stands, and no figure here changes.`
-    : `No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹${inr(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ₹${inr(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
+    : `No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ${lakhCrore(limit)}. Drawn in full, as this report takes it, all of it sits as cash and costs ${lakhCrore(interest)} a year in interest at ${rate}. The limit asked stands, and no figure here changes.`;
   return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
 }
 
@@ -393,7 +393,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
     const total = l.amount + x.wcLimit, most = MUDRA.mostInAll, tarun = (MUDRA.levels.find((v) => v.id === 'tarun') as MudraLevel).upTo;
     if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the most Mudra lends in all, = ₹${inr(total - most)} over. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
-    else if (total > tarun && !x.scheme.tarunRepaid) needs.push(`Mudra: the loans come to ₹${inr(total)}, more than ₹${inr(tarun)}, Tarun's most. Tarun Plus, up to ₹${inr(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ₹${inr(tarun)}`);
+    else if (total > tarun && !x.scheme.tarunRepaid) { const [loans, cap] = saidApart(total, tarun); needs.push(`Mudra: the loans come to ${loans}, more than ${cap}, Tarun's most. Tarun Plus, up to ${lakhCrore(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ${cap}`); }
   }
   if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
   const g = x.guarantee;
@@ -401,11 +401,11 @@ export function reportNeeds(x: ReportInput): string[] {
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
-    needs.push(`CGTMSE: the loans come to ₹${inr(l.amount + x.wcLimit)}, more than ₹${inr(most)}, the most it guarantees in all; untick it`);
+    { const [loans, cap] = saidApart(l.amount + x.wcLimit, most); needs.push(`CGTMSE: the loans come to ${loans}, more than ${cap}, the most it guarantees in all; untick it`); }
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
-    needs.push(`CGTMSE: the collateral's market value ₹${inr(x.collateral)} ≥ the loans' ₹${inr(l.amount + x.wcLimit)}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`);
+    { const [value, loans] = saidApart(x.collateral, l.amount + x.wcLimit); needs.push(`CGTMSE: the collateral's market value ${value} ≥ the loans' ${loans}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`); }
   if (x.scheme?.id === 'pmegp') {
     const sc = x.scheme;
     if (!sc.category || !(sc.category in PMEGP.ownPct)) needs.push('PMEGP: the borrower\'s category');
@@ -531,7 +531,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const sc = x.scheme as Required<PmegpInput>, ratePct = PMEGP.subsidyPct[sc.category][sc.area], ceiling = PMEGP.ceiling[sc.activity];
     const pc = fixedAssets - cost.land + prelim + marginMoney + limit, base = pc > ceiling ? ceiling : pc, subsidy = (ratePct / 100) * base;
     if (!money(subsidy, pmegpCheck(pc, ratePct, ceiling))) return blocked('the PMEGP margin money');
-    if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMEGP's margin money of ₹${inr(subsidy)}, which is set off against it`] };
+    if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMEGP's margin money of ${lakhCrore(subsidy)}, which is set off against it`] };
     scheme = { id: 'pmegp', label: PMEGP.label, cost: pc, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMEGP.ownPct[sc.category],
       workingCapitalPct: pc > 0 ? ((marginMoney + limit) / pc) * 100 : 0, workingCapitalMaxPct: PMEGP.workingCapitalMaxPct[sc.activity], ceiling, flags: [], lockInYears: PMEGP.lockInYears };
   }
@@ -544,7 +544,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     const m = cost.machinery, c = cost.building, cap = PMFME.civilMaxPct / 100, allowed = Math.min(c, (cap * m) / (1 - cap));
     const base = m + allowed, ratePct = PMFME.subsidyPct, ceiling = PMFME.ceiling, worked = (ratePct / 100) * base, subsidy = worked > ceiling ? ceiling : worked;
     if (!money(subsidy, pmfmeCheck(m, c, ratePct, PMFME.civilMaxPct, ceiling))) return blocked('the PMFME grant');
-    if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMFME's grant of ₹${inr(subsidy)}, which is set off against it`] };
+    if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMFME's grant of ${lakhCrore(subsidy)}, which is set off against it`] };
     scheme = { id: 'pmfme', label: PMFME.label, cost: fixedAssets - cost.land + prelim + marginMoney, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMFME.ownPct,
       workingCapitalPct: 0, workingCapitalMaxPct: 100, ceiling, flags: [], capped: worked > ceiling, civil: { building: c, allowed, machinery: m }, lockInYears: PMFME.lockInYears };
   }
@@ -679,8 +679,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     if (!p.district?.trim() || !(odopOf(p.state, p.district)?.product ?? p.odopProduct?.trim())) sc.flags.push(`The district and its One District One Product are not yet said: ${PMFME.odop.list}`);
     if (!p.odop && !expansion) sc.flags.push(`A new unit not making its district's One District One Product: ${PMFME.odop.newUnits}`);
     const civ = sc.civil as NonNullable<SchemeResult['civil']>;
-    if (civ.building > civ.allowed + 0.005) sc.flags.push(`The building ₹${inr(civ.building)} is more than the civil work PMFME counts, under ${PMFME.civilMaxPct}% of the eligible cost: ₹${inr(civ.allowed)} with machinery of ₹${inr(civ.machinery)}. The grant is worked on ₹${inr(sc.base)}.`);
-    if (sc.capped) sc.flags.push(`${sc.ratePct}% of the eligible cost ₹${inr(sc.base)} is more than ₹${inr(sc.ceiling)}, PMFME's most a unit: the grant is ₹${inr(sc.ceiling)}.`);
+    if (civ.building > civ.allowed + 0.005) { const [building, allowed] = saidApart(civ.building, civ.allowed); sc.flags.push(`The building ${building} is more than the civil work PMFME counts, under ${PMFME.civilMaxPct}% of the eligible cost: ${allowed} with machinery of ${lakhCrore(civ.machinery)}. The grant is worked on ${lakhCrore(sc.base)}.`); }
+    if (sc.capped) sc.flags.push(`${sc.ratePct}% of the eligible cost ${lakhCrore(sc.base)} is more than ${lakhCrore(sc.ceiling)}, PMFME's most a unit: the grant is ${lakhCrore(sc.ceiling)}.`);
     if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The owner brings ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMFME's project cost < `)}%, the least the scheme asks.`);
   } else if (scheme) {
     // The promoters' own share of PMEGP's project cost: what they bring, less the land and the interest before the first
@@ -689,7 +689,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
     sc.flags.push(PMEGP.notice);
     if (!(x.scheme as PmegpInput).confirmed) sc.flags.push('PMEGP\'s conditions are not yet confirmed: the scheme finances the project only if each holds.');
-    if (sc.cost > sc.ceiling) sc.flags.push(`The project cost ₹${inr(sc.cost)} is more than ₹${inr(sc.ceiling)}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ₹${inr(sc.ceiling)}, and the bank may lend the rest without it.`);
+    if (sc.cost > sc.ceiling) { const [cost, cap] = saidApart(sc.cost, sc.ceiling); sc.flags.push(`The project cost ${cost} is more than ${cap}, PMEGP's most for ${(x.scheme as PmegpInput).activity === 'service' ? 'a service' : 'manufacturing'}. The margin money is worked on ${cap}, and the bank may lend the rest without it.`); }
     if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The promoters bring ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMEGP's project cost < `)}%, the least the scheme asks.`);
     if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${readApart(sc.workingCapitalPct, sc.workingCapitalMaxPct).join(`% of PMEGP's project cost > `)}%, the most the scheme allows.`);
   }
