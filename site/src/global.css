@@ -1591,6 +1591,7 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-weigh-key .ans-sw-mark { height: 0.9rem; width: 0; border: 0; border-left: 3px solid var(--yours-edge); margin: 0 0.45rem; }
 .ans-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; margin: 1.5rem 0 0; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-card);
   background: var(--field); color: var(--ink); font-size: 0.875rem; line-height: 1.5; }
+.ans-tiles > .ans-tile + .ans-tile { margin-top: 0.5rem; }
 .ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-title); line-height: 1; letter-spacing: -0.02em; }
 
 /* Every year as a cell: the lowest ringed in marigold, the one weighed filled with ink, part and past years quieter. */

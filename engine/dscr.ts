@@ -911,8 +911,8 @@ export function shortfall(s: Statement, t: Target): Limit | undefined {
 
 export const limitText = (l: Limit) =>
   l.kind === 'cash' ? `cash available is nil or negative in ${l.fy}`
-    : l.kind === 'minimum' ? `the lowest year${l.fy ? `, ${l.fy},` : ''} is below the target`
-      : l.part ? `the average is below the target without ${l.part}, a part year it must not lean on` : 'the average is below the target';
+    : l.kind === 'minimum' ? `the lowest year${l.fy ? `, ${l.fy},` : ''} is below the benchmark`
+      : l.part ? `the average is below the benchmark without ${l.part}, a part year it must not lean on` : 'the average is below the benchmark';
 
 class Stop { constructor(readonly result: Needs | Blocked) {} }
 const must = (r: Plan | Needs | Blocked): Plan => {
@@ -942,7 +942,7 @@ export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Defi
     // average rise with the loan; then there is no single answer.
     for (const f of [0.75, 0.5, 0.25, 0.1]) {
       if (shortfall(at(Math.max(1, Math.floor(lo * f))).statement, target))
-        return { none: 'No single answer: some smaller amounts miss the target, because a weak year pulls the average around. Set a target for the lowest year instead.' };
+        return { none: 'No single answer: some smaller amounts miss the benchmark, because a weak year pulls the average around. Set a benchmark for the lowest year instead.' };
     }
     return { amount: lo, limitedBy: shortfall(at(lo + 1).statement, target) as Limit, plan: at(lo) };
   });
@@ -967,7 +967,7 @@ export function shortestRepayment(proj: ProjectionYear[], loan: LoanInput, def: 
       tried = n;
     }
     if (!tried) return { none: `The projections end in ${last}, before the first instalment falls due. Add later years.` };
-    return { none: `Even ${tried} instalments, the most the projections cover (to ${last}), miss the target: ${limitText(limit as Limit)}. Add later years to try a longer repayment.` };
+    return { none: `Even ${tried} instalments, the most the projections cover (to ${last}), miss the benchmark: ${limitText(limit as Limit)}. Add later years to try a longer repayment.` };
   });
 }
 

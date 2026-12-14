@@ -306,11 +306,11 @@ export const N = {
     // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
     head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'Each instalment', extra: 'Interest, against yours', caption: 'Ways that work, with what each changes' },
     title: 'Ways that work', lead: 'Each one meets the benchmarks. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`,
-    under: (loan: string, most: string, step: string) => `${loan}: the largest your figures carry is ${most}, taken down to a whole ${step}.`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
+    under: (loan: string, most: string, step: string) => `${loan}: the largest loan your figures support is ${most}, taken down to a whole ${step}.`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
   chart: { names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
-    band: 'Cash for the loan against repayments', title: 'Cash for the loan against repayments, by year', cash: 'Cash available', service: 'Repayments due', unit: '₹ lakh', tight: 'lowest' },
+    band: 'Cash available against loan payments due', title: 'Cash available against loan payments due, by year', cash: 'Cash available', service: 'Repayments due', unit: '₹ lakh', tight: 'lowest' },
   folds: { working: 'How it adds up', paper: 'The report' },
   /** The page opens here (Rahul, 12-11-2026): what DSCR is in a few words, then a choice of two ways in (NEW1c, Rahul,
    * 12-11-2026): Simple asks the questions and states what it filled in; Professional asks the same, then opens every field filled in. */
@@ -695,31 +695,31 @@ export const STORY = {
     weighed: (who: string, lead: string, figure: string, sign: '<' | '>', asked: string) => `${who} ${lead} ${figure} ${sign} ${asked} you asked for.`,
     cannot: 'As it stands, it cannot support this loan.',
     /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
-    open: 'There is no benchmark to hold it against yet.',
+    open: 'There is no benchmark to test it against yet.',
   },
   why: {
     q: (ok: boolean) => (ok ? 'Why?' : 'Why not?'),
     stand: 'How do the years stand?',
-    ratios: (average: string, lowest: string, fy?: string) => `On average the business has ₹${average} for every ₹1 the loan takes; ₹${lowest} in the lowest year${fy ? `, ${fy}` : ''}.`,
-    ratiosCaption: 'Cash for every ₹1 the loan takes',
+    ratios: (average: string, lowest: string, fy?: string) => `On average the business has ₹${average} for every ₹1 due on the loans; ₹${lowest} in the lowest year${fy ? `, ${fy}` : ''}.`,
+    ratiosCaption: 'Cash for every ₹1 due on the loans',
     // The loan's own two figures, the engine's (`loanLine`): what leaves each month, and what the loan costs in all.
     loan: { title: 'The loan', emi: 'EMI', instalment: 'Each instalment', interest: 'Interest over the loan' },
     above: (fy: string, by: string) => `Even in the lowest year, ${fy}, the cash is ${by} above the lender’s benchmark.`,
     below: (fy: string, by: string) => `In the lowest year, ${fy}, the cash is ${by} short of the lender’s benchmark.`,
     // No break point to read (a year with nothing due, or the figures still coming): the ratio itself, the engine's text.
-    aboveRatio: (fy: string, yours: string, bench: string) => `Even in the lowest year, ${fy}, each ₹1 the loan takes has ${yours} of cash; lenders look for ${bench}.`,
-    belowRatio: (fy: string, yours: string, bench: string) => `In the lowest year, ${fy}, each ₹1 the loan takes has ${yours} of cash; lenders look for ${bench}.`,
+    aboveRatio: (fy: string, yours: string, bench: string) => `Even in the lowest year, ${fy}, the business has ₹${yours} of cash for each ₹1 due on the loans. The benchmark is ₹${bench}.`,
+    belowRatio: (fy: string, yours: string, bench: string) => `In the lowest year, ${fy}, the business has ₹${yours} of cash for each ₹1 due on the loans. The benchmark is ₹${bench}.`,
     average: (yours: string, bench: string) => `Every year passes, but the average over the loan is ${yours}, and lenders look for ${bench}.`,
     limit: (by: string, most: string) => `The years ahead pass. ${by} set${/^The (years|last)/.test(by) ? '' : 's'} the loan at ${most}.`,
-    under: 'Under each year: its cash for every ₹1 the loan takes. Banks call it the DSCR.',
-    names: { cash: 'Cash for the loan', due: 'What the loan takes', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
+    under: 'Under each year: its DSCR (debt service coverage ratio), the cash it has for every ₹1 due on the loans.',
+    names: { cash: 'Cash available for the loan', due: 'Loan payments due', mark: (t: string) => `The benchmark, ${t}`, above: (t: string) => `Above the benchmark of ${t}`, short: (t: string) => `Short of the benchmark of ${t}` },
     key: (fy: string) => `The lowest year, ${fy}`,
     // One year weighed (Demo B): the year tapped in the strip, and the strip itself.
     one: (fy: string, past: boolean) => (past ? `${fy}, with the new loan added` : fy),
-    every: 'Every year', tap: 'Cash for every ₹1 the loan takes. Tap a year to see its numbers.',
-    picture: (n: number) => `The ${n} years, each year’s cash against what the loan takes`,
+    every: 'Every year', tap: 'Cash for every ₹1 due on the loans. Tap a year to see its numbers.',
+    picture: (n: number) => `The ${n} years, each year’s cash against what is due on the loans`,
     tests: {
-      caption: 'The lender’s tests', what: 'Cash for every ₹1 the loan takes', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
+      caption: 'The lender’s tests', what: 'Cash for every ₹1 due on the loans', bench: 'Lenders look for', yours: 'Yours', passes: 'Passes', yes: 'Yes', no: 'No',
       minimum: (fy?: string) => (fy ? `The lowest year, ${fy}` : 'The lowest year'),
       average: 'The average over the loan',
       without: (fy: string) => `The average without ${fy}, a part year`,
@@ -752,14 +752,16 @@ export const STORY = {
       return `The answer holds until profit falls ${pct} in every year; then ${gives} misses its benchmark${beyond ? `. It holds even with interest ${beyond} higher` : ''}.`;
     },
     // The room as one figure set large (Demo B): how far profit can fall in every year before the answer gives way.
-    tile: (gives: string, points?: string) => `Profit can fall this far in every year before ${gives} misses its benchmark${points ? `; or interest can rise ${points}` : ''}.`,
+    // P1-28: a ledger, never an equation in a sentence: the figure set large, what it is beside it, a row each.
+    tile: (gives: string) => `Profit can fall by this much in every year before ${gives} misses its benchmark.`,
+    rateTile: (gives: string) => `Percentage points the interest rate can rise by before ${gives} misses its benchmark.`,
     else: 'What else could you change?', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
     rows: 'Your figures, each changed where it stands',
     // A row's name reads with its figure to the right; the rest keep the question's own name.
     label: { growth: 'Sales grow each year by', amount: 'The loan', rate: 'Interest a year', years: 'Repaid over', repayment: 'Drawn and repaid', borrower: 'The borrower is' } as Partial<Record<string, string>>,
     profit: (fy: string, by: string, pct?: string) => `The lowest year, ${fy}, needs ${by} more profit${pct ? ` (${pct})` : ''} to reach the benchmark.`,
-    more: 'The bank’s harder tests, and this loan taken other ways',
+    more: 'Other checks a bank makes, and other ways to repay',
     // Under the loan's row: what leaves each time and what the loan costs in all, the engine's two texts.
     interest: 'interest in all.',
   },
@@ -768,7 +770,7 @@ export const STORY = {
     carries: 'This statement, as it stands.',
     short: 'This statement. It shows the shortfall as plainly as this page does.',
     wait: 'This statement, once the figures are in.',
-    open: 'This statement. It gives the ratios; no benchmark is set to hold them against.',
+    open: 'This statement. It gives the ratios; no benchmark is set to test them against.',
     notes: 'Filled in for you, each the usual way',
     // The paper's two folds (Demo B): the working and the assumptions, each closed, each saying what it holds.
     working: 'How it is worked out', workingSub: (n: number) => `${n} years, line by line`,
@@ -777,7 +779,7 @@ export const STORY = {
     sub: (who: string, amount: string, rate: string, term: string, how: string) => `${who}. A term loan of ${amount} at ${rate} a year, repaid over ${term}, ${how.replace(/\.$/, '')}.`,
     tall: {
       unit: (u: string) => `In ${u}`, all: 'Total',
-      cols: { pbdit: { head: 'Profit' }, tax: { head: 'Tax' }, available: { head: 'Cash', small: 'A' }, service: { head: 'Loan', small: 'takes, B' }, dscr: { head: 'DSCR', small: 'A ÷ B' } },
+      cols: { pbdit: { head: 'Profit' }, tax: { head: 'Tax' }, available: { head: 'Cash', small: 'A' }, service: { head: 'Due on', small: 'loans, B' }, dscr: { head: 'DSCR', small: 'A ÷ B' } },
       foot: 'The whole statement, line by line and to the rupee, is in the files below.',
     },
     wide: 'In rupees', part: '* A part year.',
@@ -804,12 +806,12 @@ export const MEND = {
    * the reason in words. */
   cause: {
     head: (fy: string) => `${fy}, the lowest year`,
-    cash: 'Cash for the loan', service: 'The loan’s payments', running: 'Of which, loans already running', average: 'A full year’s payments',
-    before: (fy: string) => `Cash for the loan in ${fy}`, times: 'Times its payments', level: 'The benchmark',
+    cash: 'Cash available for the loan', service: 'Loan payments due', running: 'Of which, loans already running', average: 'A full year’s payments',
+    before: (fy: string) => `Cash available in ${fy}`, times: 'Times the payments due', level: 'The benchmark',
     why: {
       running: 'The loans already running take the room: without them the year would meet the benchmark.',
-      heavy: 'It is the loan’s heaviest year.', falls: 'The cash for the loan falls that year.',
-      thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} for the loan than its payments take.`,
+      heavy: 'It is the loan’s heaviest year.', falls: 'The cash available for the loan falls that year.',
+      thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} cash than the payments due on its loans.`,
     },
   },
   profit: 'More profit needed that year', cash: 'More cash needed that year',
