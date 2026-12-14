@@ -6,8 +6,8 @@
  * lender-check.ts works every change a second way; nothing is returned unless both agree. Nothing here changes the verdict.
  */
 import DATA from './data/dscr.json';
-import { amortization, lowestOf, pastBase, pastInterest, planStatement, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
-import { planCheck } from './dscr-check';
+import { amortization, lowestOf, pastBase, pastInterest, planStatement, shortfall, type Limit, type Target, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
+import { planCheck, type CheckResult } from './dscr-check';
 import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import { fyOf, type LoanTerms } from './loan';
 import { least } from './util';
@@ -220,6 +220,68 @@ export function breakPoints(proj: ProjectionYear[], loan: LoanInput, def: Defini
       const fy = (minOf(c) as { fy: string }).fy, was = years.find((p) => p.fy === fy);
       out.depreciation = { pct: 100 * u, by: u * (was ? dep(was) : 0), fy, varies: years.some((p) => dep(p) !== dep(years[0])) };
     }
+  }
+  return out;
+}
+
+/**
+ * ANSWER2b (review of ANSWER2, 04-12-2026): the room in the whole answer, not the lowest year's alone. The answer carries
+ * while the statement meets every benchmark set (`shortfall`: no counted year dry, the lowest year, the average and the
+ * average without a last part year, D-POL-25), and the average can give way before the lowest year does. Only while it
+ * carries. `pbdit`: the share by which every year's profit before interest, depreciation and tax (each year used with one
+ * above nil) may fall together, its tax worked again, before the answer turns, and `limit`, the test that gives way first.
+ * `rate`: the rise in the new loans' rate, in points, at which the answer turns, and the test that gives way; `beyond` when
+ * it still carries at `lender.breaks.rateUpTo`. Each is found by halving a range on the engine's plan, then put back
+ * through dscr-check.ts's planCheck: its test that gave way must stand at its benchmark (a dry year's cash at nil), and
+ * `beyond` must meet every benchmark there too.
+ */
+export interface AnswerBreaks {
+  pbdit?: { pct: number; limit: Limit };
+  rate?: { points: number; limit: Limit } | { beyond: number };
+}
+
+/** The closed-form check read by the same test as the statement. */
+const checkMisses = (c: CheckResult, t: Target) => shortfall({ rows: c.rows as unknown as Row[], minimum: c.minimum, average: c.average, without: c.without as Without | undefined, notes: [] }, t);
+/** Whether the check's figure for the test that gave way stands at what it needs: a ratio to 1e-6, a dry year's cash to a paisa. */
+function atBench(c: CheckResult, l: Limit, t: Target): boolean {
+  if (l.kind === 'cash') { const v = c.rows.find((r) => r.fy === l.fy)?.available; return v !== undefined && Math.abs(v) <= 0.01; }
+  if (l.kind === 'minimum') return near(c.minimum?.dscr, t.minimum as number);
+  return near(l.part ? c.without?.average : c.average, t.average as number);
+}
+
+export function answerBreaks(proj: ProjectionYear[], loan: LoanInput, def: Definition, target: Target, start?: string): AnswerBreaks | Needs | Blocked | undefined {
+  if (target.minimum === undefined && target.average === undefined) return undefined;
+  const base = planStatement(proj, loan, def, start);
+  if ('needs' in base || 'blocked' in base) return base;
+  if (!base.statement.minimum || shortfall(base.statement, target)) return undefined;
+  const years = used(proj, start), terms = loan as LoanTerms, out: AnswerBreaks = {};
+  // A plan that stops (needs or blocked) counts as turned, so the search never passes a point it cannot read.
+  const misses = (p: Plan | Needs | Blocked): Limit | undefined => ('statement' in p ? shortfall(p.statement, target) : { kind: 'cash', fy: '' });
+
+  // Every year's profit cut by the same share u: 0 as entered, 1 none at all. Less profit only lowers each year's cash (the
+  // tax falls by less than the profit), so the answer turns once and stays turned.
+  const cut = (u: number) => proj.map((p) => (years.includes(p) && (p.pbdit as number) > 0 ? { ...p, pbdit: (p.pbdit as number) * (1 - u) } : p));
+  const plan = (u: number) => planStatement(cut(u), loan, def, start);
+  const u = least(0, 1, (x) => misses(plan(x)) !== undefined);
+  if (u !== undefined) {
+    // The search ends between two points 1e-12 apart: read the test that gave way just past them.
+    const limit = (misses(plan(u)) ?? misses(plan(Math.min(1, u + 1e-9)))) as Limit;
+    if (limit.kind === 'cash' && !limit.fy) return blocked('the fall in profit the answer can take');
+    if (!atBench(planCheck(used(cut(u), start), terms, def), limit, target)) return blocked('the fall in profit the answer can take');
+    out.pbdit = { pct: 100 * u, limit };
+  }
+
+  // The new loans' rate raised: more interest, a larger instalment, less tax; the answer turns once.
+  const up = LENDER.breaks.rateUpTo, raised = (d: number) => planStatement(proj, rateRaised(loan, d), def, start);
+  const points = least(0, up, (d) => misses(raised(d)) !== undefined);
+  if (points === undefined) {
+    // Worked a second way: the closed-form plan with the whole range added still meets every benchmark set.
+    if (checkMisses(planCheck(years, rateRaised(loan, up) as LoanTerms, def), target)) return blocked('the rate rise the answer can take');
+    out.rate = { beyond: up };
+  } else {
+    const limit = (misses(raised(points)) ?? misses(raised(Math.min(up, points + 1e-9)))) as Limit;
+    if ((limit.kind === 'cash' && !limit.fy) || !atBench(planCheck(years, rateRaised(loan, points) as LoanTerms, def), limit, target)) return blocked('the rate rise the answer can take');
+    out.rate = { points, limit };
   }
   return out;
 }

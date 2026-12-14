@@ -420,58 +420,88 @@ function levelChart(L: Layout, c: Chart) {
 }
 
 /**
- * The years in one picture, as the page draws them (YearChart.tsx; Rahul, 22-11-2026, point 5): a year's cash as a light
- * bar from nought, what is due drawn dark inside it, so the bar shows how many times the dues fit in the cash; the DSCR in
- * its own column at the right; a marigold mark where the cash must reach for the benchmark. A year below it is shaded and
- * named. Its amounts, cash / due, sit just past the cash bar's end.
+ * The years in one picture, as the page draws them (`Columns` in worked/answer/parts.tsx; ANSWER2b): a column a year on
+ * one rupee scale, the years left to right. The cash for the loan is the open box (dashed in a part year), what is due the
+ * solid one inside it, the benchmark a line across at benchmark × the due; a red hatch only where the cash stops short of
+ * that line. Under each column, the year's ratio, the year, its amounts (cash / due) and its note. Past twelve years the
+ * columns wrap into rows, the scale one for all.
  */
 function coverChart(L: Layout, c: Chart) {
-  // Many rows: a note sits after the year on its line, so the column holds both, never a note under the bars (F-1 point 1).
-  const many = c.rows.length > 8, label = Math.min(many ? 190 : 150, Math.max(64, ...c.rows.map((r) => (many
-    ? textWidth(r.label, 'B', 8.5) + (noteOf(c, r) ? 6 + textWidth(noteOf(c, r), 'B', 7) : 0)
-    : Math.max(textWidth(r.label, 'B', 8.5), textWidth(noteOf(c, r), 'B', 7)))))) + 10;
-  const amounts = Math.max(...c.rows.map((r) => textWidth(`${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5))) + 8, fig = 40;
-  const span = WIDTH - label - amounts - fig, x0 = LEFT + label, lv = c.level !== undefined && Number.isFinite(c.level) ? c.level : undefined;
-  const top = Math.max(1, ...c.rows.map((r) => Math.max(r.values[0], lv !== undefined ? lv * r.values[1] : 0)));
-  const at = (v: number) => x0 + (Math.max(0, v) / top) * span;
-  const bar = many ? 8 : 9, row = many ? 17 : 21, rowOf = (r: Chart['rows'][number]) => (!many && noteOf(c, r) ? 31 : row);
+  const n = c.rows.length, per = Math.ceil(n / Math.ceil(n / 12)), gap = per > 7 ? 6 : 12, col = (WIDTH - (per - 1) * gap) / per;
+  const lv = c.level !== undefined && Number.isFinite(c.level) ? c.level : undefined;
+  const top = Math.max(1, ...c.rows.map((r) => Math.max(r.values[0], r.values[1], lv !== undefined ? lv * r.values[1] : 0))) * 1.04;
+  const plot = n > 12 ? 64 : 84, hOf = (v: number) => (Math.min(top, Math.max(0, v)) / top) * plot, box = Math.min(col, 34);
+  // What goes under a column, each line its own: the amounts split at " / " where the column is too narrow for them.
+  const under = (r: Chart['rows'][number]) => {
+    const amt = `${r.texts[0]} / ${r.texts[1]}`, fit = textWidth(amt, 'R', 7) <= col;
+    return { amounts: fit ? [amt] : [`${r.texts[0]} /`, r.texts[1]], note: noteOf(c, r) ? wrap(noteOf(c, r), 'R', 6.5, col) : [] };
+  };
   L.y -= 10;
-  L.room(19 + 14 + Math.min(c.rows.length, 6) * row);
+  L.room(19 + 15 + plot + 40);
   chartHead(L, c.title, c.unit);
-  // The key: the cash, the due, and the marigold mark.
+  // The key: the cash's open box, the due's solid one, the benchmark's line, as the columns draw them.
   let x = LEFT;
   c.names.forEach((name, i) => {
-    L.ops.push(`${i ? BAR_A : COVER_CASH} ${num(x)} ${num(L.y - 7.5)} 12 5.5 re f`);
-    L.text(x + 16, L.y - 8, name, 'R', 8, MUTED);
-    x += 16 + textWidth(name, 'R', 8) + 16;
+    L.ops.push(i ? `${BAR_A} ${num(x)} ${num(L.y - 8)} 10 6 re f` : `q 0.1 G 0.8 w ${num(x + 0.4)} ${num(L.y - 7.6)} 9.2 5.2 re S Q`);
+    L.text(x + 14, L.y - 8, name, 'R', 8, MUTED);
+    x += 14 + textWidth(name, 'R', 8) + 16;
   });
   if (lv !== undefined && c.levelName) {
-    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(x + 1)} ${num(L.y - 2)} m ${num(x + 1)} ${num(L.y - 10)} l S Q`);
-    L.text(x + 7, L.y - 8, c.levelName, 'R', 8, MUTED);
+    L.ops.push(`q 0.1 G 1.6 w ${num(x)} ${num(L.y - 5)} m ${num(x + 12)} ${num(L.y - 5)} l S Q`);
+    L.text(x + 16, L.y - 8, c.levelName, 'R', 8, MUTED);
+    x += 16 + textWidth(c.levelName, 'R', 8) + 16;
   }
-  L.y -= 15;
-  c.rows.forEach((r, i) => {
-    // A kind of year named once, above its first row (FLOW1).
-    if (r.group && r.group !== c.rows[i - 1]?.group) { L.room(13 + row); L.text(LEFT, L.y - 10, r.group, 'R', LABEL, MUTED); L.y -= 15; }
-    // A note too long for the label's column runs to a second line, never cut (F-1 point 1: no word clipped, on paper too).
-    const note = noteOf(c, r), lines = note && !many ? wrap(note, 'B', 7, label - 8) : [], h = rowOf(r) + 12 * Math.max(0, lines.length - 1);
-    L.room(h);
-    const t = L.y, base = t - (many ? 2.5 : 3) - bar, end = at(r.values[0]);
-    L.text(LEFT, many ? base + 0.5 : t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
-    if (note && many) L.text(LEFT + textWidth(r.label, 'B', 8.5) + 6, base + 0.5, note, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
-    else lines.forEach((x, j) => L.text(LEFT, t - 22 - 12 * j, x, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED));
-    L.ops.push(`${r.tight ? WARN_CASH : COVER_CASH} ${num(x0)} ${num(base)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
-    L.ops.push(`${r.tight ? WARN : BAR_A} ${num(x0)} ${num(base)} ${num(Math.max(1.5, at(r.values[1]) - x0))} ${num(bar)} re f`);
-    if (lv !== undefined && r.values[1] > 0) {
-      const mx = at(lv * r.values[1]);
-      L.ops.push(`q 1 G 2.6 w ${num(mx)} ${num(base + bar + 2.5)} m ${num(mx)} ${num(base - 2.5)} l S Q`);
-      L.ops.push(`q ${MARIGOLD} 1.6 w ${num(mx)} ${num(base + bar + 2.5)} m ${num(mx)} ${num(base - 2.5)} l S Q`);
+  // Say it once (REP1): past three short years, the hatch is named here, not under each column.
+  if (tightInKey(c)) {
+    L.ops.push(`q ${num(x)} ${num(L.y - 9)} 10 7 re W n 0.72 0.17 0.12 RG 0.7 w ${[-7, -3, 1, 5, 9].map((d) => `${num(x + d)} ${num(L.y - 9)} m ${num(x + d + 7)} ${num(L.y - 2)} l`).join(' ')} S Q`);
+    L.text(x + 14, L.y - 8, c.tightName, 'B', 8, WARN);
+  }
+  L.y -= 16;
+  for (let s = 0; s < n; s += per) {
+    const band = c.rows.slice(s, s + per), notes = band.map(under);
+    const grouped = band.some((r) => r.group), foot = 24 + Math.max(...notes.map((u) => u.amounts.length * 9.5 + (u.note.length ? 1.5 + u.note.length * 9 : 0))) + 8;
+    L.room((grouped ? 13 : 0) + plot + foot);
+    // A kind of year named once, over its own years (FLOW1): the word, and a hairline over its columns.
+    if (grouped) {
+      band.forEach((r, i) => {
+        if (!r.group || r.group === band[i - 1]?.group) return;
+        let k = i; while (k + 1 < band.length && band[k + 1].group === r.group) k++;
+        const x0 = LEFT + i * (col + gap), x1 = LEFT + k * (col + gap) + col;
+        L.text(x0, L.y - 8, r.group.split(':')[0], 'R', LABEL, MUTED);
+        L.ops.push(`q 0.75 G 0.5 w ${num(x0)} ${num(L.y - 11)} m ${num(x1)} ${num(L.y - 11)} l S Q`);
+      });
+      L.y -= 13;
     }
-    L.text(Math.max(end, lv !== undefined ? at(lv * r.values[1]) : end) + 5, base + 1, `${r.texts[0]} / ${r.texts[1]}`, 'R', 7.5, MUTED);
-    if (r.ratio) L.right(LEFT + WIDTH, base + 1, r.ratio, r.part && !r.tight ? 'R' : 'B', r.part && !r.tight ? 8.5 : 10, r.tight ? WARN : r.part ? MUTED : INK);
-    L.y -= h;
-  });
-  L.y -= 6;
+    const base = L.y - plot;
+    band.forEach((r, i) => {
+      const cx = LEFT + i * (col + gap), bx = cx + (col - box) / 2, cash = hOf(r.values[0]), due = hOf(r.values[1]);
+      const need = lv !== undefined && r.values[1] > 0 ? hOf(lv * r.values[1]) : undefined;
+      // The cash: an open box from nought, dashed in a part year.
+      if (cash > 0) L.ops.push(`q 0.1 G 0.8 w ${r.part ? '[2 1.5] 0 d ' : ''}${num(bx + 0.4)} ${num(base)} m ${num(bx + 0.4)} ${num(base + cash - 0.4)} l ${num(bx + box - 0.4)} ${num(base + cash - 0.4)} l ${num(bx + box - 0.4)} ${num(base)} l S Q`);
+      if (due > 0) L.ops.push(`${BAR_A} ${num(bx)} ${num(base)} ${num(box)} ${num(due)} re f`);
+      // Short of the benchmark: the gap between the cash and the line, hatched red.
+      if (need !== undefined && r.tight && need > cash) {
+        const y0 = base + cash, h = need - cash, lines: string[] = [];
+        for (let d = -h; d < box; d += 4) lines.push(`${num(bx + d)} ${num(y0)} m ${num(bx + d + h)} ${num(y0 + h)} l`);
+        L.ops.push(`q ${num(bx)} ${num(y0)} ${num(box)} ${num(h)} re W n 0.72 0.17 0.12 RG 0.7 w ${lines.join(' ')} S Q`);
+        L.ops.push(`q 0.72 0.17 0.12 RG 0.6 w ${num(bx + 0.3)} ${num(y0)} m ${num(bx + 0.3)} ${num(y0 + h)} l ${num(bx + box - 0.3)} ${num(y0 + h)} m ${num(bx + box - 0.3)} ${num(y0)} l S Q`);
+      }
+      if (need !== undefined) L.ops.push(`q ${r.tight ? '0.72 0.17 0.12 RG' : '0.1 G'} 1.6 w ${num(bx - 3)} ${num(base + need)} m ${num(bx + box + 3)} ${num(base + need)} l S Q`);
+      // Under it: the ratio, the year, its amounts and its note, centred on the column.
+      const mid = cx + col / 2, u = notes[i], tone = r.tight ? WARN : MUTED;
+      let y = base - 12;
+      if (r.ratio) { const f: Font = r.part && !r.tight ? 'R' : 'B', sz = r.part && !r.tight ? 9 : 10; L.text(mid - textWidth(r.ratio, f, sz) / 2, y, r.ratio, f, sz, r.tight ? WARN : r.part ? MUTED : INK); }
+      y -= 11.5;
+      L.text(mid - textWidth(r.label, r.tight ? 'B' : 'R', 8) / 2, y, r.label, r.tight ? 'B' : 'R', 8);
+      for (const a of u.amounts) { y -= 9.5; L.text(mid - textWidth(a, 'R', 7) / 2, y, a, 'R', 7, MUTED); }
+      if (u.note.length) y -= 1.5;
+      for (const t of u.note) { y -= 9; L.text(mid - textWidth(t, 'R', 6.5) / 2, y, t, 'R', 6.5, tone); }
+    });
+    // The nought line under the columns.
+    L.ops.push(`q 0.75 G 0.5 w ${num(LEFT)} ${num(base)} m ${num(LEFT + WIDTH)} ${num(base)} l S Q`);
+    L.y = base - foot;
+  }
+  L.y -= 4;
 }
 
 /** Bold only on totals (INK1): a head row and a line are in the regular weight. */
