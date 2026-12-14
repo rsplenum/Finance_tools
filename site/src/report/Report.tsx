@@ -605,7 +605,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     );
   };
 
-  const reportSheet = buildReportSheet({
+  // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself.
+  const sheetPages = figures && pages.length ? <>
+    <ol class="ls-page-list">{pages.map(([name, n]) => <li key={name}><span>{name}</span><span class="num">{n}</span></li>)}</ol>
+    <button type="button" class="ls-pages-open" data-testid="rep-sheet-pages-open" onClick={openPaper}>See the report{pageTotal ? `: ${pageTotal} pages` : ''}</button>
+  </> : undefined;
+  const reportSheet = { pages: sheetPages, ...buildReportSheet({
     s, p, pro, steps, at, left, total: leftAll, end: step === 'check', rows, toRow, onGo: (i) => go(steps[i].id), limits: lims, bands,
     inlineFor,
     inlineAssumedFor,
@@ -613,7 +618,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     preparedText: today ? `Prepared ${dmy(today)}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
-  });
+  }) };
 
   return <><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell

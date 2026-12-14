@@ -1,8 +1,8 @@
 /**
  * The report's worked examples (UX-8.5, Rahul 04-12-2026: a worked-example library for each tool), in groups by the kind of
- * business: Meera Foods first, the page's own case (example.ts), then three more, all fictional, each a new business in
+ * business: Meera Foods first, the page's own case (example.ts), then four more, all fictional, each a new business in
  * simple mode with its sales start set from today as Meera's is (`exampleSellFrom`), so that each passes every check
- * whichever month it is opened in. tests/report-examples.test.ts works each new case's first year by hand.
+ * whichever month it is opened in, but the last, the café, made to fall short (WS1). tests/report-examples.test.ts works each new case's first year by hand.
  */
 import type { ExampleCase } from '../LoadExample';
 import { exampleSellFrom, reportExample } from './example';
@@ -136,6 +136,48 @@ export const REPORT_EXAMPLES: ReportExample[] = [
       variablePct: '35', fixedMonth: '2.8 L',
       loan: { ...EMPTY.loan, amount: '15 L', ratePct: '10.5' }, years: '5',
       doc: { name: 'Frameline Studios', activity: 'Photography and video', address: 'Example lane, Kochi', lender: '', preparedBy: '' },
+    }, today),
+  },
+  {
+    // WS1 (UX-53.2): one case that falls short, so the verdict, why, how far, and the ways to make it work can be seen. Its
+    // loan is too large for what it is built on (the fixed-asset cover), and in most months its first year carries too little.
+    case: {
+      id: 'cafe', group: 'One that falls short', name: 'Tulsi Café',
+      line: 'Tulsi Café, a sample café in Pune run by two partners, borrowing ₹20 lakh: the loan is too large for it',
+      hints: {
+        'fld-rep-name': 'From the Udyam registration or the partnership deed, in English letters.',
+        'fld-rep-activity': 'What it serves, as the Udyam registration puts it.',
+        'fld-rep-address': 'Where the café runs: from the rent agreement.',
+        'fld-purpose': 'A café that does not run yet: start a new business.',
+        'fld-kind': 'A café sells a service: meals and drinks served at its tables.',
+        'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
+        'fld-cost-machinery': 'The suppliers’ quotations for the kitchen, ovens, coffee machines and the cold room, added up: type 12 L.',
+        'fld-cost-building': 'The contractor’s quotation for the fit-out of the rented space, seating and wiring: type 8 L.',
+        'fld-tl-amount': 'The loan the partners ask for: 20 L, the whole cost of the kitchen and the fit-out, with none of their own money in them.',
+        'fld-tl-rate': 'From the bank’s offer or sanction letter: type 11 for 11%.',
+        'fld-years': 'From the sanction letter: the years to repay after the holiday, 5 here.',
+        'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
+        'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+        'fld-product-0-name': 'Each thing the café will bill, as its bills will name it.',
+        'fld-product-0-unit': 'How it is billed: by the plate.',
+        'fld-product-0-units': 'A month’s plates when every table turns over: 2,400.',
+        'fld-product-0-price': 'The average bill before GST, from the menu: 220.',
+        'fld-product-1-name': 'A second line: tap Add another product or service.',
+        'fld-product-1-unit': 'How it is billed: by the order.',
+        'fld-product-1-units': 'A month’s orders at the counter in full: 4,500.',
+        'fld-product-1-price': 'The average order before GST: 90.',
+        'fld-sellFrom': 'The month the café opens, once the fit-out is done.',
+        'fld-variablePct': 'Food, milk, gas and packing as a share of sales: type 40.',
+        'fld-fixedMonth': 'Salaries, rent and the other costs that come every month whatever is sold: 2.8 L.',
+      },
+    },
+    make: (today) => fresh('service', {
+      borrower: 'firm',
+      cost: { ...EMPTY.cost, machinery: '12 L', building: '8 L' },
+      products: [{ name: 'Meals', units: '2,400', price: '220', unit: 'plate' }, { name: 'Coffee and snacks', units: '4,500', price: '90', unit: 'order' }],
+      variablePct: '40', fixedMonth: '2.8 L',
+      loan: { ...EMPTY.loan, amount: '20 L', ratePct: '11' }, years: '5',
+      doc: { name: 'Tulsi Café', activity: 'Café and restaurant', address: 'Example street, Pune', lender: '', preparedBy: '' },
     }, today),
   },
 ];

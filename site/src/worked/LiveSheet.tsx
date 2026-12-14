@@ -96,6 +96,8 @@ export interface LiveSheetProps {
   all?: boolean;
   counted?: boolean;
   kpis?: SheetKpi[];
+  /** WS1: the paper's pages, shown last once the answer is in (a pile, or its parts with a way to open them). */
+  pages?: ComponentChildren;
   /** REV47: the returns and worth under the five figures (project and promoters' IRR, NPV). */
   returns?: { id: string; label: string; value: string; sub?: string }[];
   sideTables?: SheetFinPair;
@@ -514,6 +516,62 @@ export function LiveSheet(p: LiveSheetProps) {
 
   const renderDocument = (inSheet: boolean) => {
     const hasFindings = atEnd && !!p.findings;
+    // WS1 (UX-53.4): the key figures and the returns, one block; on top while the case is asked, after the collected
+    // sections once the answer is in (the spec: what was collected, then At a glance, then the pages).
+    const keyFigures = (
+      <>
+        {visibleKpis.length > 0 && (
+          <section class="ls-sec-block" aria-label="Key figures">
+            <dl class="ls-kpi-band" data-count={Math.min(5, visibleKpis.length)}>
+              {visibleKpis.map((k) => {
+                const kFresh = fresh.has(`kpi:${k.id}`);
+                const isEditing = editing === `kpi:${k.id}`;
+                return (
+                  <div key={k.id} class="ls-kpi-item">
+                    <dt class="ls-kpi-label">{k.label}</dt>
+                    <dd data-tone={k.tone} class={`ls-kpi-val num ${kFresh ? 'ls-fresh' : ''}`}>
+                      {k.inline ? (
+                        <button
+                          type="button"
+                          class={`ls-inline-trigger ${isEditing ? 'is-editing' : ''}`}
+                          aria-expanded={isEditing}
+                          onClick={() => setEditing(isEditing ? null : `kpi:${k.id}`)}
+                        >
+                          <WordWrite text={k.value ?? ''} active={kFresh} />
+                        </button>
+                      ) : (
+                        <WordWrite text={k.value ?? ''} active={kFresh} />
+                      )}
+                    </dd>
+                    {k.sub && <dd class="ls-kpi-sub num">{k.sub}</dd>}
+                  </div>
+                );
+              })}
+            </dl>
+            {activeKpiInline && (
+              <div class="ls-inline-edit" data-testid="inline-kpi" onClick={(e) => e.stopPropagation()}>
+                {activeKpiInline(() => setEditing(null))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* REV47: the returns and worth, right under the five figures, never down among the ratios. */}
+        {p.returns && p.returns.length > 0 && (
+          <section class="ls-sec-block ls-returns" aria-label="Returns and worth">
+            <dl class="ls-returns-band">
+              {p.returns.map((r) => (
+                <div key={r.id} class="ls-ret-item" data-id={r.id}>
+                  <dt class="ls-ret-label">{r.label}</dt>
+                  <dd class="ls-ret-val num">{once(r.value)}</dd>
+                  {r.sub && <dd class="ls-ret-sub">{r.sub}</dd>}
+                </div>
+              ))}
+            </dl>
+          </section>
+        )}
+      </>
+    );
     return (
       <div class="ls-doc">
         {/* Stage 1: Header */}
@@ -584,57 +642,8 @@ export function LiveSheet(p: LiveSheetProps) {
           <div class="ls-rule-strong" aria-hidden="true" />
         </header>
 
-        {/* Stage 2: Borderless Key Figures Strip */}
-        {visibleKpis.length > 0 && (
-          <section class="ls-sec-block" aria-label="Key figures">
-            <dl class="ls-kpi-band" data-count={Math.min(5, visibleKpis.length)}>
-              {visibleKpis.map((k) => {
-                const kFresh = fresh.has(`kpi:${k.id}`);
-                const isEditing = editing === `kpi:${k.id}`;
-                return (
-                  <div key={k.id} class="ls-kpi-item">
-                    <dt class="ls-kpi-label">{k.label}</dt>
-                    <dd data-tone={k.tone} class={`ls-kpi-val num ${kFresh ? 'ls-fresh' : ''}`}>
-                      {k.inline ? (
-                        <button
-                          type="button"
-                          class={`ls-inline-trigger ${isEditing ? 'is-editing' : ''}`}
-                          aria-expanded={isEditing}
-                          onClick={() => setEditing(isEditing ? null : `kpi:${k.id}`)}
-                        >
-                          <WordWrite text={k.value ?? ''} active={kFresh} />
-                        </button>
-                      ) : (
-                        <WordWrite text={k.value ?? ''} active={kFresh} />
-                      )}
-                    </dd>
-                    {k.sub && <dd class="ls-kpi-sub num">{k.sub}</dd>}
-                  </div>
-                );
-              })}
-            </dl>
-            {activeKpiInline && (
-              <div class="ls-inline-edit" data-testid="inline-kpi" onClick={(e) => e.stopPropagation()}>
-                {activeKpiInline(() => setEditing(null))}
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* REV47: the returns and worth, right under the five figures, never down among the ratios. */}
-        {p.returns && p.returns.length > 0 && (
-          <section class="ls-sec-block ls-returns" aria-label="Returns and worth">
-            <dl class="ls-returns-band">
-              {p.returns.map((r) => (
-                <div key={r.id} class="ls-ret-item" data-id={r.id}>
-                  <dt class="ls-ret-label">{r.label}</dt>
-                  <dd class="ls-ret-val num">{once(r.value)}</dd>
-                  {r.sub && <dd class="ls-ret-sub">{r.sub}</dd>}
-                </div>
-              ))}
-            </dl>
-          </section>
-        )}
+        {/* Stage 2: the key figures while the questions are asked; at the end they follow what was collected (WS1). */}
+        {!hasFindings && keyFigures}
 
         {/* Stage 3: Side-by-Side Cost of Project & Means of Finance */}
         {p.sideTables && (
@@ -659,6 +668,8 @@ export function LiveSheet(p: LiveSheetProps) {
               <div class="ls-glance-embed">{p.findings.glance}</div>
             )}
           </section>
+
+          {hasFindings && keyFigures}
 
           {/* REV47: the key ratios, a section of their own across the sheet: each one line, its figure, then its year and benchmark. */}
           {hasRightOpsCol && (
@@ -714,7 +725,7 @@ export function LiveSheet(p: LiveSheetProps) {
             </section>
           )}
           </>
-        ) : null}
+        ) : hasFindings ? keyFigures : null}
 
         {/* Stage 5: Assumptions (Numbered Notes at Foot, appear once questions are complete) */}
         {showAssumptions && (
@@ -762,6 +773,17 @@ export function LiveSheet(p: LiveSheetProps) {
               })}
             </ol>
           </footer>
+        )}
+
+        {/* WS1 (UX-53.4): last, the paper's pages, so the sheet ends where the report begins. */}
+        {hasFindings && p.pages && (
+          <section class="ls-sec-block ls-pages" aria-label="The report's pages" data-testid={`${p.leftTid}-pages`}>
+            <div class="ls-section-head-wrap">
+              <h3 class="ls-section-title">The report's pages</h3>
+              <div class="ls-rule-mid" />
+            </div>
+            {p.pages}
+          </section>
         )}
       </div>
     );

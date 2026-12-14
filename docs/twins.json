@@ -2059,6 +2059,11 @@
           "file": "site/src/menu.ts",
           "kind": "shared",
           "where": "every page on a phone: the menu’s bending line, still under reduced motion (still.ts)"
+        },
+        {
+          "file": "site/src/worked/reveal.ts",
+          "kind": "shared",
+          "where": "every shell tool: an opened fold scrolls into view, at once under reduced motion (WS1)"
         }
       ]
     },

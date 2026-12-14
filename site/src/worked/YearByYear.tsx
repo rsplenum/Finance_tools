@@ -172,8 +172,8 @@ function YearWheel<L extends SumLine>({ pre, items, shown, pick }: { pre: string
           class={`flex w-26 shrink-0 snap-center flex-col items-center rounded-card px-2 py-2 transition-[background-color,color] ${on ? 'bg-ink text-canvas' : 'bg-ink/6 text-ink'}`}>
           <span class={`text-xs num ${on ? 'font-semibold' : ''}`}>{t.name ?? k}</span>
           <span class={`figure mt-0.5 text-xl leading-none num ${on ? '' : 'text-ink-muted'}`}>{t.r || '·'}</span>
-          {t.kind && <span class={lead ? `mt-1 text-[0.6875rem] leading-tight ${on ? '' : 'text-ink-muted'}` : 'sr-only'}>{t.kind}</span>}
-          {t.sub && <span class={`text-[0.6875rem] leading-tight num ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
+          {t.kind && <span class={lead ? `mt-1 text-xs leading-tight ${on ? '' : 'text-ink-muted'}` : 'sr-only'}>{t.kind}</span>}
+          {t.sub && <span class={`text-xs leading-tight num ${on ? '' : 'text-ink-muted'}`}>{t.sub}</span>}
         </button>;
       })}
     </div>
