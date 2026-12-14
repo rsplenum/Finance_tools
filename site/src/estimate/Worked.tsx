@@ -17,7 +17,7 @@ import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { BD, Drawn, ShedDrawnBlock } from './Drawn';
@@ -392,7 +392,7 @@ export function EstimateWorked() {
         paper: estPaper && { doc: estPaper, what: 'the estimate', head: "The estimate's pages", tid: 'est-sheet-pages' },
       }}
       head={<>
-    <h1 id="est-title" tabIndex={-1} class={TOOL_TITLE}>{E.title}</h1>
+    <ToolTitle tool="estimate" id="est-title" focus title={E.title} />
     <ModeRow actions={<>
       {(ex.on || (!held.on && !past.length && !cleared && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN))) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}
