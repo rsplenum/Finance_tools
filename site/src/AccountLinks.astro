@@ -1,0 +1,31 @@
+---
+/**
+ * ACCT3 (Rahul, 14-12-2026: "Make the accounts live like signup and login etc. user dashboard etc"): the account in the
+ * header of every page. Signed out, Sign in (and Sign up from a tablet up, where there is room) lead to /account/; signed
+ * in, Account leads to the same page, the dashboard. On a phone both are the person alone, its words kept for a screen
+ * reader, so the logo, Tools and the theme keep their room at 360 px; from 1024 to 1280 px, where the seven tools sit in
+ * the bar, Account is the person alone and Sign up waits, so the bar's last tool never runs under them. Which shows is set before the first paint from the device's mark
+ * (account/flag.ts `ACCOUNT_BOOT`, <html data-account="in">) and hidden by global.css, so no page needs a script for it.
+ * None while accounts are switched off (engine/data/accounts.json `live`): a preview still opens /account/ itself.
+ */
+import ACCOUNTS from '../../engine/data/accounts.json';
+
+interface Props { here: string }
+const { here } = Astro.props;
+const on = here.startsWith('/account/');
+const PILL = 'inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full text-[16px] font-medium text-ink no-underline transition-colors';
+// A phone gets the person alone, a round 44 px target; from a tablet up the words show beside it.
+const ROUND = 'w-11 justify-center sm:w-auto sm:px-3 hover:bg-surface';
+const SNUG = 'lg:max-xl:w-11 lg:max-xl:px-0';
+---
+{ACCOUNTS.live && <div class="flex items-center gap-1" data-account-links>
+  <a href="/account/#in" data-account-out data-testid="header-signin" class:list={[PILL, ROUND]}>
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 text-ink-muted sm:hidden" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2" /><path d="M3.8 17c.9-3.1 3.3-4.8 6.2-4.8s5.3 1.7 6.2 4.8" stroke-linecap="round" /></svg>
+    <span class="max-sm:sr-only">Sign in</span>
+  </a>
+  <a href="/account/#new" data-account-out data-testid="header-signup" class:list={[PILL, 'border border-line px-4 hover:bg-surface max-sm:hidden lg:max-xl:hidden']}>Sign up</a>
+  <a href="/account/" data-account-in data-testid="header-account" aria-current={on ? 'page' : undefined} class:list={[PILL, ROUND, SNUG, on && 'bg-surface']}>
+    <svg aria-hidden="true" viewBox="0 0 20 20" class="size-5 text-ink-muted" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10" cy="7" r="3.2" /><path d="M3.8 17c.9-3.1 3.3-4.8 6.2-4.8s5.3 1.7 6.2 4.8" stroke-linecap="round" /></svg>
+    <span class="max-sm:sr-only lg:max-xl:sr-only">Account</span>
+  </a>
+</div>}

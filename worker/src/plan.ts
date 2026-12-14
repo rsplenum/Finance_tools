@@ -44,6 +44,16 @@ export async function usesOf(db: D1Database, account: string, now: number): Prom
   return { paper: n('paper'), read: n('read') };
 }
 
+/** One payment of a plan, as the dashboard lists it (ACCT3): when paid, which plan, the sum in paise as paid, the period it bought. */
+export interface Paid { payment: string; plan: PlanId; what: string; paise: number; paid: number; start: number; until: number }
+/** The account's plan payments, the newest first (at most 50); undefined without migration 0004. */
+export async function paymentsOf(db: D1Database, account: string): Promise<Paid[] | undefined> {
+  const rows = await db.prepare('SELECT payment, plan, paise, paid, start, until FROM plans WHERE account = ? ORDER BY paid DESC, start DESC LIMIT 50').bind(account)
+    .all<{ payment: string; plan: string; paise: number; paid: number; start: number; until: number }>().catch(() => undefined);
+  if (!rows) return undefined;
+  return rows.results.flatMap((r) => { const p = isPlan(r.plan) ? planPriceOf(r.plan) : undefined; return p ? [{ ...r, plan: p.plan, what: p.what }] : []; });
+}
+
 /**
  * One AI read counted against the plan's month, at most `cap`, in one statement (no two reads can both take the last
  * one); false when the month's reads are used. `giveBack` returns one when the read failed.

@@ -1,0 +1,31 @@
+# ACCT3: accounts anyone can find
+
+Rahul, 14-12-2026: "Make the accounts live like signup and login etc. user dashboard etc". Accounts were already live (passkey and recovery code, sealed on the device, D-BIZ-42), but only from the sheet on Your clients.
+
+## The contract
+
+- **Who:** anyone on any page: a borrower, a DSA, an accountant.
+- **In:** nothing new to type. Sign in is one touch of a passkey (or the recovery code); Sign up is one touch, then the code to keep.
+- **Out:** Sign in and Sign up in the header of every page; `/account/` with the doors when signed out, and when signed in one page that holds the plan and when it ends, the documents made this month, the clients and each one's latest document, the devices and passkeys, the payments, Download everything and Delete my account.
+- **Questions on the default path:** none added (CLAUDE.md 17).
+
+Kept as it was: passkey-only, no email (D-BIZ-41). Sign-in by an emailed code or by Google is Rahul's to decide (`docs/TODO.md`, "Rahul's to-dos"): it needs an email sender and changes the privacy page.
+
+## Built (14-12-2026)
+
+- **The header** (`site/src/AccountLinks.astro` in `site/src/Base.astro`): signed out, Sign in and Sign up; signed in, Account. Which shows is set before the first paint from the device's mark (`site/src/account/flag.ts` `ACCOUNT_BOOT`, `<html data-account="in">`, hidden by a rule in `global.css`), so no page runs a script for it. On a phone each is the person icon alone, its words kept for a screen reader; between 1024 and 1280 px, where the seven tools sit in the bar, Account is the icon alone and Sign up waits, so the bar's last tool never runs under them (measured at 360, 390, 640, 1024, 1279 and 1280).
+- **`/account/`** (`site/src/pages/account.astro`, `site/src/account/Dashboard.tsx`): signed out, one panel with Sign in (`#in`) and New here? Make an account (`#new`), what is kept and why before the Make button (`Kept`), and beside it what the page holds once in. Signed in, a 7/5 grid: the plan (until when, documents made this month, AI reads of the month's allowance with a bar; with no plan, the two plans and a Buy where payments are on), the clients (up to six, the busiest first, each with its latest document and date, `site/src/account/dashboard.ts`), the payments; then devices and passkeys (sign a device out, add or remove a passkey, each with a fresh touch), and your data (space used, Download everything, sign out, delete the account).
+- **Payments** (`worker/src/plan.ts` `paymentsOf`, read by `/account/me`): each plan bought, newest first, its sum as Razorpay took it, the day paid, and its first day where a renewal starts later. The plan's end is said once, on the plan. A preview calls main's Worker, so before this merges the list shows the plan held without its sum. Documents paid one by one on this device list under it.
+- **Your clients' sheet** (`site/src/account/Account.tsx`): signed in, it says where the account stands and links to `/account/`; the plan and devices moved to the account page. Its shared parts (stages, the fresh touch, the recovery code, the warnings) are exported and used by both.
+- **The site map** lists Your account under Your work.
+- Tests: `tests/account-page.test.ts` (the clients' order and latest documents, this month's count, the header links and the boot script, the page, the site map); `worker/test/plan.test.ts` (payments listed after a renewal, none before migration 0004).
+
+## Carried
+
+(filled at the review)
+
+## End
+
+- Merged: (filled at the merge)
+- Carried: see above.
+- For Rahul: sign in from the header of any page; Your account shows the plan, clients, devices and payments in one place. Two questions wait in `docs/TODO.md`, "Rahul's to-dos".
