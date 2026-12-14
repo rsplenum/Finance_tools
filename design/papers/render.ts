@@ -369,6 +369,8 @@ figcaption h3 { margin: 0 0 2mm; }
 .lt td.mark { color: var(--teal); font-weight: 600; padding-left: 5mm; }
 
 /* What to look at: a rule down its side, as tall as the list, never across. */
+/* The signature stays on the page of the words it signs. */
+.sign { break-before: avoid; break-inside: avoid; }
 .box { margin: 3mm 0 6mm; padding-left: 4mm; border-left: 2pt solid #b45309; max-width: 132mm; break-inside: avoid; }
 .box h3 { margin-top: 0; }
 .box ul { font-size: 10pt; margin-bottom: 0; }
@@ -402,6 +404,40 @@ nav.contents:not(.compact) h3 { margin: 0 0 2mm; }
 `;
 }
 
-export function html(d: Doc, face: { R: string; B: string }, pages: Record<string, number> = {}): string {
+/** Rahul, 14-12-2026 (D-DOC-36): no assumptions on a paper, and how it is worked out in brief: its equations only. */
+const ASSUMED = /^(Assumed until changed|Taken as given|What is assumed|How the years ahead were built)/;
+const HOW = /^How .*work/;
+/** Of a long method, the equations a lender checks; the rest is their own trade. */
+const KEEP = /^(DSCR|Average DSCR|Break-even|Margin for working capital|Promoters|Current ratio|Total outside liabilities)/;
+export function brief(d: Doc): Doc {
+  const parts = d.parts.filter((p) => p.name !== 'Assumptions').map((p) => {
+    const out: Block[] = [];
+    let skip = false, how = false, eq: Extract<Block, { kind: 'pairs' }> | undefined;
+    for (const b of p.blocks) {
+      if (b.kind === 'heading') {
+        skip = ASSUMED.test(b.text); const wasHow = how; how = HOW.test(b.text);
+        // A second method heading joins the first: one short list, one heading.
+        if (!skip && !(how && wasHow && eq)) out.push(b);
+        continue;
+      }
+      if (skip) continue;
+      // The long notes under a table (the ISCR's definition, the stresses spelled out) go: the table says it.
+      if (b.kind === 'list' && /^(Interest service cover \(ISCR\):|Rate 1 point higher)/.test(b.items[0] ?? '')) continue;
+      if (how && b.kind === 'list') { const items = b.items.filter((i) => / = |÷/.test(i)); if (items.length) out.push({ ...b, items }); continue; }
+      if (how && b.kind === 'text' && !/ = |÷/.test(b.text)) continue;
+      if (how && b.kind === 'pairs' && b.pairs.length > 6) {
+        const pairs = b.pairs.filter(([k]) => KEEP.test(k));
+        if (eq) eq.pairs.push(...pairs); else if (pairs.length) { eq = { ...b, pairs }; out.push(eq); }
+        continue;
+      }
+      if (how && b.kind === 'pairs' && eq) { eq.pairs.push(...b.pairs.filter(([k]) => KEEP.test(k))); continue; }
+      out.push(b);
+    }
+    return { ...p, blocks: out };
+  });
+  return { ...d, parts };
+}
+export function html(d0: Doc, face: { R: string; B: string }, pages: Record<string, number> = {}): string {
+  const d = brief(d0);
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${esc(d.title)}</title><style>${css(face, d)}</style></head><body>${d.parts.map((p, i) => part(p, i, d, pages)).join('')}</body></html>`;
 }
