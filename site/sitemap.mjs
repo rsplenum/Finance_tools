@@ -3,14 +3,18 @@
  * new page joins it by itself, and `robots.txt` points to it. Both name the address in `site` (astro.config.mjs), the
  * pages.dev address until LAUNCH moves the site to its own domain. Crawling stays allowed: the `noindex` header
  * (site/public/_headers) keeps the pages out of search results until LAUNCH, and a crawler blocked by robots.txt would
- * never read that header. The 404 page is left out; the site check fails a built page missing from the map.
+ * never read that header; robots.txt stays open to every crawler, AI crawlers included, and /llms.txt (SEO6, site/src/pages/llms.txt.ts)
+ * says the site plainly for them. The 404 page is left out; the site check fails a built page missing from the map.
  */
 import { writeFile } from 'node:fs/promises';
 
 /** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1). */
 export const UNLISTED = ['/cases/'];
 
-export const sitemapPaths = (pathnames) => [...new Set(pathnames.map((p) => `/${p}`.replace(/\/?$/, '/').replace(/^\/+/, '/')))]
+/** Files the build writes that are not pages (llms.txt, the sample PDFs and pictures): left out of the map, which lists pages. */
+const isFile = (p) => /\.[a-z0-9]+\/?$/i.test(p);
+
+export const sitemapPaths = (pathnames) => [...new Set(pathnames.filter((p) => !isFile(p)).map((p) => `/${p}`.replace(/\/?$/, '/').replace(/^\/+/, '/')))]
   .filter((p) => p !== '/404/' && !UNLISTED.includes(p))
   .sort();
 
