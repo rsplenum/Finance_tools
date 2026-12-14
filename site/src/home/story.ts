@@ -309,8 +309,8 @@ export const CMA_SCENE: ToolScene = (() => {
   const rows = yearRows(r.years, f.years, level.n, 'least'), audited = rows.filter((x) => !x.judged).length;
   const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'title');
   const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+\. /.test(h.text)).length;
-  const sure = blocksOf(doc, 'heading').some((h) => h.text === 'How sure the rules are');
-  if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !partOf(doc, 'Ratios') || !sure
+  const basis = blocksOf(doc, 'heading').some((h) => h.text === 'Assumed until changed');
+  if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !partOf(doc, 'Ratios') || !basis
     || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE)) throw new Error('The CMA scene\'s document lacks a part it shows.');
   const what = 'current assets ÷ current liabilities', first = rows[0].label, last = rows.at(-1)?.label;
   return {
@@ -328,7 +328,7 @@ export const CMA_SCENE: ToolScene = (() => {
       lines: [
         { head: 'Worked out twice', text: 'A second way agrees.' },
         { head: 'Forms I to VI', text: `The limit, the operating statement, the balance sheet, working capital and the funds flow, ${first} to ${last}.` },
-        { head: 'Its basis', text: 'The ratios a lender reads, each rule’s benchmark with how sure it is.' },
+        { head: 'Its basis', text: 'The ratios a lender reads, and each rule assumed, with its reason.' },
       ],
       files: ['PDF', 'Excel'], ready: 'Ready to take to your bank',
     },

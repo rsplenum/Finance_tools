@@ -62,7 +62,7 @@
         ],
         "rate": "Interest rate",
         "rate.value": "{rate} a year",
-        "rate.backs": "[one?The proprietor’s|The partners’] own figure; the sanction letter decides",
+        "rate.backs": "[one?The proprietor’s|The partners’] own figure",
         "assets": "Building and machines",
         "assets.value": "{building} and {machinery}",
         "assets.backs": [
@@ -73,7 +73,7 @@
         ],
         "cases": "How far the cases in Chapter 9 move from the plan",
         "cases.value": "{case.label}: {case.says}",
-        "cases.backs": "Assumed: sizes chosen for this kind of business, to be set from a dated source"
+        "cases.backs": "Assumed: sizes chosen for this kind of business"
       }
     },
     {

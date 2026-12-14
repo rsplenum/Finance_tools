@@ -1233,6 +1233,12 @@
           "kind": "copy",
           "where": "DSCR: the words"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/doc/doc.ts",
+          "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
+        }
       ]
     },
     {
@@ -1406,6 +1412,10 @@
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides build their worked cases in simple mode; no switch is shown"
+        },
+        {
+          "file": "site/src/doc/doc.ts",
+          "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
         }
       ]
     },

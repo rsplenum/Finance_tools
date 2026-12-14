@@ -50,7 +50,7 @@ describe('the DSCR page, a firm', () => {
     t1.slice(0, 4).forEach((t, i) => { if (t0[i] > 0) expect(t - t0[i]).toBeCloseTo(9360, 4); });
   });
   it('says the add-back in its stated assumption, and only for a firm’s partners given', () => {
-    expect(given.assumed.find((a) => a.id === 'taxedAsBooked')?.shown).toMatch(/as you gave them: ₹1,20,000 over the years above/);
+    expect(given.assumed.find((a) => a.id === 'taxedAsBooked')?.shown).toMatch(/as given: ₹1,20,000 over the years above/);
     expect(base.assumed.find((a) => a.id === 'taxedAsBooked')?.shown).toBe(TAXED_AS_BOOKED.shown);
     const co = preview({ ...withBorrower(firm, 'company'), partners: { interest: '1.5 L', rate: '15' } });
     expect(n(co, /partners’ pay/)).toBeUndefined();

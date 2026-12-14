@@ -100,7 +100,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
     ...a.notes.map((t): Block => ({ kind: 'text', text: t, small: true })),
   ];
   return {
-    title: 'Repayment schedule', header: `Repayment schedule · ${KIND_WORDS[a.kind].label}`, mark: 'Illustrative',
+    title: 'Repayment schedule', header: `Repayment schedule · ${KIND_WORDS[a.kind].label}`,
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
     creator: SITE_NAME,
     parts: [
@@ -112,7 +112,7 @@ export function scheduleDoc(a: Answer | undefined, today: string): Doc | undefin
         columns: [{ label: 'Month', wrap: 1 }, { label: 'Instalment' }, { label: 'Owed at the start' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Paid' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Owed at the end' }] } }] },
       { name: 'How', section: '4. How it is worked', flow: true, blocks: [{ kind: 'heading', text: 'How it is worked' },
         ...DATA.conventions.map((t): Block => ({ kind: 'text', text: t, small: true })),
-        { kind: 'text', small: true, text: `Conventions dated ${dmy(DATA.date)}: ${DATA.status}` }] },
+        { kind: 'text', small: true, text: `Conventions as at ${dmy(DATA.date)}.` }] },
     ],
   };
 }

@@ -45,7 +45,7 @@ export const W = {
     // DSCR7, point 5: a business with audited years is never asked where its figures start (Rahul, 25-11-2026).
     runLegend: 'The years of your DSCR',
     run: (first: string, drawn: string, repay: string, holiday: number) =>
-      `Your DSCR runs from FY ${first}, from your books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
+      `The DSCR runs from FY ${first}, from the books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
       + `${holiday > 0 ? ` after a ${holiday}-month holiday (moratorium)` : ''}.`,
     books: 'From your books', drawn: 'Loan drawn', repay: 'Repayment starts', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
     cost: 'Interest from the project cost',
@@ -170,7 +170,6 @@ export const W = {
     paper: 'Chapter 2 sets it out year by year.',
   },
   paper: {
-    stillAsked: 'A lender will still ask for the documents behind these figures.',
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
@@ -363,7 +362,7 @@ export const N = {
     limits: {
       title: 'What sets the loan',
       by: { ahead: () => 'The years ahead', books: () => 'The last three audited years', security: (ltv: string) => `The security, at ${ltv || 'its LTV'}` } as Record<'ahead' | 'books' | 'security', (ltv: string) => string>,
-      sets: 'Sets the loan', asked: (x: string) => `You apply for ${x}`,
+      sets: 'Sets the loan', asked: (x: string) => `Loan applied for: ${x}`,
       years: (x: string) => `The audited years, with this loan’s EMI on ${x}`,
       below: (fys: string[], min: string) => `${fys.join(' and ')} ${fys.length > 1 ? 'fall' : 'falls'} below ${min}.`,
       all: (min: string) => `Each stays at ${min} or more.`,
@@ -720,7 +719,7 @@ export const STORY = {
     // ISCR (Rahul, 14-12-2026): interest alone against the cash before it, a figure without a verdict.
     iscr: {
       caption: 'Interest cover (ISCR)', what: 'Cash for every ₹1 of interest',
-      level: 'Lenders set their own level for this one, so it has no pass or fail.',
+      level: 'No benchmark is tested for this one, so it has no pass or fail.',
       whole: 'An EMI you typed as one sum counts whole as interest here, as its interest is not known.',
     },
   },

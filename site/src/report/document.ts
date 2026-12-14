@@ -12,16 +12,15 @@ import { scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
-import { sureLower, sureText, type Marked } from '../../../engine/sure';
-import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, PMFME, REPORT_REVIEW_BY, WORKING_CAPITAL } from '../../../engine/report';
+import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, PMFME } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
 import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { WORTH } from '../../../engine/worth';
-import { overdueNote, todayIso } from '../../../engine/review';
+import { todayIso } from '../../../engine/review';
 import { BORROWERS } from '../../../engine/tax';
 import { soldBy } from '../../../engine/sold-by';
-import { bound, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
+import { bound, paperLine, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
 import { forDocument, inShort } from '../doc/doc';
@@ -29,7 +28,7 @@ import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
-import { breakFigures, forLender, iscrBlocks } from '../dscr/document';
+import { breakFigures, iscrBlocks, paperWhy } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
@@ -48,20 +47,6 @@ import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Compo
 import { fingerprint, isRead, storyFrom } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
-
-/** How sure each rule the report rests on is (D-DATA-25, TRUST1): the tax by who the borrower is, the working-capital
- *  method, and the scheme and guarantee chosen. A mark never changes a figure. The levels the ratios are read against are
- *  the page's, not the report's: the report shows no level (DOC1). */
-// FLOW1: each of these reads the case as its early choices leave it (`choices.ts`): nothing a choice rules out is printed.
-const sureRules = (s0: ReportState) => {
-  const s = fitted(s0), who = BORROWERS.find((b) => b.id === s.borrower), gid = guaranteeOf(s);
-  return [
-    ...(who ? [`The tax for a ${who.label.replace(/^\w/, (c) => c.toLowerCase())}: ${sureLower(who)}.`] : []),
-    ...(wcByOf(s) === 'none' ? [] : [`The working-capital method: ${sureLower(WORKING_CAPITAL as Marked)}.`]),
-    ...(s.scheme === 'pmegp' ? [`PMEGP's rules: ${sureLower(PMEGP as Marked)}.`] : s.scheme === 'pmfme' ? [`PMFME's rules: ${sureLower(PMFME as Marked)}.`] : s.scheme === 'mudra' ? [`Mudra's rules: ${sureLower(MUDRA as Marked)}.`] : []),
-    ...(gid ? [`The guarantee fee (${gid.toUpperCase()}): ${sureLower(GUARANTEES[gid] as Marked)}.`] : []),
-  ];
-};
 
 /** What the document still needs of the page's own fields, then of the report's words (words.ts). */
 export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
@@ -263,15 +248,15 @@ function readingBlocks(p: ReportPreview, no?: () => string, withIscr = true): Bl
  */
 function assumedBlocks(s: ReportState, p: ReportPreview): Block[] {
   const items = assumptionsOf(s, p.taxYears).map((a) => {
-    const why = forLender(a.why).split(/;\s*type /i)[0];
-    return `${a.what}: ${a.shown}.${/^type /i.test(why) ? '' : ` ${why}.`}`;
+    const why = paperWhy(a).split(/;\s*type /i)[0];
+    return `${a.what}: ${paperLine(a.shown)}.${!why || /^type /i.test(why) ? '' : ` ${why}.`}`;
   });
   return items.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` }, { kind: 'list', items }] : [];
 }
 
 /** The method as equations (UX-43.2, Rahul: "replace them with equations"): a name and its working, no sentences. */
 const equations = (worth: boolean): Block[] => [{ kind: 'pairs', pairs: [...EQUATIONS, ...(worth ? WORTH.equations as [string, string][] : [])] },
-  { kind: 'text', small: true, text: `Every figure is worked out twice, by two separate methods, and shown only when the two agree.${worth ? ` The net present value and the IRRs: ${WORTH.status[0].toLowerCase()}${WORTH.status.slice(1)}.` : ''}` }];
+  { kind: 'text', small: true, text: `Every figure is worked out twice, by two separate methods, and shown only when the two agree.${worth ? ` ${WORTH.basis}.` : ''}` }];
 
 /** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Paper.tsx), and each section's title. */
 export const PARTS = { cover: 'Cover', glance: '1 At a glance', business: '2 Business', cost: '3 Cost and finance', basis: '4 Basis', statements: '5 Statements', ratios: '6 DSCR and ratios', repayment: '7 Repayment' } as const;
@@ -556,15 +541,14 @@ export function pageDoc(s: ReportState, p: ReportPreview, today: string): Doc | 
         // the one the engine reads (engine/data/ratios.json), the security cover only where collateral is counted.
         ...(noRatios ? [] : [{ kind: 'heading', text: 'How each ratio is worked out' } as Block, { kind: 'pairs', pairs: RATIOS.filter((r) => !r.id.startsWith('dscr') && (r.id !== 'securityCover' || has('collateral'))).map((r) => [r.label, r.how.replace(/, at each year's end$/, '')] as [string, string]) } as Block]),
         ...assumedBlocks(s, p),
-        { kind: 'heading', text: 'The rules used, and how sure each is' }, { kind: 'list', items: sureRules(s) },
         ...(s.scheme === 'pmegp' ? [{ kind: 'heading', text: 'PMEGP: the rules used' } as Block, { kind: 'list', items: [...PMEGP.rules, PMEGP.ours,
-          `Source: ${PMEGP.source}. The guideline of 2023: ${sureLower(PMEGP as Marked)}. ${overdueNote(REPORT_REVIEW_BY, todayIso())}`.trim()] } as Block,
+          `Source: ${PMEGP.source}. The guideline of 2023.`] } as Block,
           { kind: 'heading', text: 'PMEGP: its conditions' } as Block, { kind: 'list', items: [...pmegpConditions(s, 'guideline'), `${s.pmegpConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMEGP.conditionsSource}`] } as Block] : []),
         ...(s.scheme === 'pmfme' ? [{ kind: 'heading', text: 'PMFME: the rules used' } as Block, { kind: 'list', items: [...PMFME.rules, PMFME.ours, PMFME.odop.newUnits,
-          `Source: ${PMFME.source}. ${sureText(PMFME as Marked)}.`] } as Block,
+          `Source: ${PMFME.source}.`] } as Block,
           { kind: 'heading', text: 'PMFME: its conditions' } as Block, { kind: 'list', items: [...pmfmeConditions('guideline'), `${s.pmfmeConfirmed ? 'Confirmed by the borrower' : 'Not yet confirmed by the borrower'}. Source: ${PMFME.conditionsSource}`] } as Block] : []),
-        ...(s.scheme === 'mudra' ? [{ kind: 'heading', text: 'Mudra: the rules used' } as Block, { kind: 'list', items: [...MUDRA.rules, `Apply on ${MUDRA.apply.label}: ${MUDRA.apply.url}.`, `Source: ${MUDRA.source} ${sureText(MUDRA as Marked)}.`] } as Block] : []),
-        ...(gid ? [{ kind: 'heading', text: `The guarantee fee: ${gid.toUpperCase()}` } as Block, { kind: 'list', items: [...(p.hybrid ? [p.hybrid] : []), `Source: ${GUARANTEES[gid].source} ${sureText(GUARANTEES[gid] as Marked)}.`] } as Block] : []),
+        ...(s.scheme === 'mudra' ? [{ kind: 'heading', text: 'Mudra: the rules used' } as Block, { kind: 'list', items: [...MUDRA.rules, `Apply on ${MUDRA.apply.label}: ${MUDRA.apply.url}.`, `Source: ${MUDRA.source}`] } as Block] : []),
+        ...(gid ? [{ kind: 'heading', text: `The guarantee fee: ${gid.toUpperCase()}` } as Block, { kind: 'list', items: [...(p.hybrid ? [p.hybrid] : []), `Source: ${GUARANTEES[gid].source}`] } as Block] : []),
       ] },
       { name: 'Declaration', section: 'Declaration', flow: true, blocks: [
         { kind: 'title', text: 'Declaration', small: true },

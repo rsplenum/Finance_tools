@@ -6,18 +6,14 @@
  * and preview only: the tables are the page's (model.ts), every figure the engine's; no formula in the workbook (D-DOC-21).
  */
 import { dmy } from '../dates';
-import type { Block, Doc, Table } from '../doc/doc';
+import { paperLine, type Block, type Doc, type Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
-import { sureLower, type Marked } from '../../../engine/sure';
-import CMA_FILE from '../../../engine/data/cma.json';
-import RATIOS_FILE from '../../../engine/data/ratios.json';
 import { fundingChart, tableOf } from '../cma/document';
 import { asksTermLoans, rulesFor, statusText, type ProjFacts, type ProjPreview, type ProjState } from './model';
 import type { ViewTable } from '../cma/model';
-import { PROJ_DATA } from '../../../engine/projections';
 
 export function docNeeds(f: ProjFacts): string[] {
   const needs: string[] = [];
@@ -88,7 +84,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
     header: `Projections${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure worked out on the page, in whole rupees; there are no formulas.',
+    workbookNote: 'Each cell holds the exact figure, in whole rupees; there are no formulas.',
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
     parts: [
@@ -96,11 +92,7 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
       { name: 'P&L and balance sheet', blocks: [{ kind: 'title', text: 'Profit and loss and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
       { name: 'Working capital', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
-        { kind: 'heading', text: 'How the years ahead were built' }, { kind: 'list', items: rulesFor(s, p.p).map((r) => `${r.what}: ${r.shown}.`) },
-        { kind: 'heading', text: 'How sure the rules are' }, { kind: 'list', items: [
-          `The rules for the years ahead: ${sureLower(PROJ_DATA as Marked)}.`,
-          `The turnover method's shares: ${sureLower(CMA_FILE.turnover as Marked)}.`,
-          `The levels the ratios are read against: ${sureLower(RATIOS_FILE as Marked)}.`] }] },
+        { kind: 'heading', text: 'How the years ahead were built' }, { kind: 'list', items: rulesFor(s, p.p).map((r) => `${r.what}: ${paperLine(r.shown)}.`) }] },
     ],
   };
 }

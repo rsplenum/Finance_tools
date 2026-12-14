@@ -83,7 +83,7 @@ export function estimateDoc(s: EstimateState, p: EstimatePreview, today: string)
     header: `Estimate of cost${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the quantities and rates entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
+    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
     parts: [

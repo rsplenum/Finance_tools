@@ -10,13 +10,12 @@
  */
 import { scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
-import { overdueNote, todayIso } from '../../../engine/review';
 import { LENDER } from '../../../engine/lender';
 import { COMPONENTS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
 import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
-import type { Block, Cell, Chart, Doc, Figure, KeyFigure, Limits, Part, Row, Table, Test } from '../doc/doc';
+import { paperLine, type Block, type Cell, type Chart, type Doc, type Figure, type KeyFigure, type Limits, type Part, type Row, type Table, type Test } from '../doc/doc';
 import { forDocument, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -277,7 +276,7 @@ function methodBlocks(s: State, p: Preview, def: Definition): Block[] {
       ...(p.statement?.lines.some((l) => l.id === 'lossCarried') ? [lossesMethod(p.statement.years)] : []),
     ] },
   ];
-  if (preset) out.push({ kind: 'text', text: `Source: ${sourceForLender(preset.source)}. Dated ${dmy(preset.date)}. ${overdueNote(DSCR.reviewBy, todayIso())}`.trim(), small: true });
+  if (preset) out.push({ kind: 'text', text: `Source: ${sourceForLender(preset.source)}. Dated ${dmy(preset.date)}.`, small: true });
   return out;
 }
 
@@ -542,9 +541,12 @@ function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): 
   };
 }
 
-/** A source or a reason for the lender: without where this site keeps its research or its codes (D-…), as on the page. */
-/** A reason as a lender reads it: no site file, no decision's number; shared with the project report's paper. */
-export const forLender = (t: string) => sourceForLender(t.split(/; docs\//)[0]).replace(/\s*\([^)]*(?:docs\/|\.json|\.md|D-[A-Z]+-\d)[^)]*\)/g, '').replace(/\.$/, '');
+/** A reason as a lender reads it: no site file, no row code, no decision's number; shared with the project report's paper.
+ *  A bracket that holds a site file, a row code or a decision's number goes whole, before anything is cut (audit P0-09: cut
+ *  first, "(Row CONV3, 13-12-2026; docs/…)" lost its closing bracket and printed half). */
+export const forLender = (t: string) => sourceForLender(t.replace(/\s*\([^()]*(?:docs\/|\.json|\.md|\b[Rr]ow [A-Z]|D-[A-Z]+-\d)[^()]*\)/g, '').split(/; docs\//)[0]).replace(/\.$/, '');
+/** An assumption's reason on paper: its own paper wording where the page's speaks to the user (COPY3), else the page's, made fit. */
+export const paperWhy = (a: { why: string; paper?: string }) => paperLine(a.paper ?? forLender(a.why));
 
 /**
  * DSCR8 B4 (D-12): every choice that moves a figure, printed whole with its reason and its source, so the CA and the lender
@@ -579,7 +581,7 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
   lines.push(def.average === 'mean' ? line(I.averageMean.what, I.averageMean.text) : line(I.average.what, I.average.text));
   if (!held.has('target') && (s.target.average.trim() || s.target.minimum.trim())) lines.push(line(I.levels.what, I.levels.text));
   if (plan) lines.push(line(I.leaves.what, I.leaves.text));
-  const assumed = p.assumed.map((a) => `${a.what}: ${a.shown}. ${forLender(a.why)}.`);
+  const assumed = p.assumed.map((a) => `${a.what}: ${paperLine(a.shown)}. ${paperWhy(a)}.`);
   return [
     ...(assumed.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` } as Block, { kind: 'list', items: assumed } as Block] : []),
     { kind: 'heading', text: B.title }, { kind: 'list', items: lines },
@@ -639,8 +641,8 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   if (by) facts.push([['Prepared by', by]]);
 
   const lender = p.lender && hasFigures(p.lender) ? p.lender : undefined;
-  // DSCR8 B6 (D-12 point 33): "every input given", never "complete", with what a lender will still ask for.
-  const status = needs.length ? `Provisional: ${needs.length} still needed` : `Every input given. ${W.paper.stillAsked}`;
+  // A status line only while something is still needed (audit P1-11, COPY3): a complete paper says nothing of itself.
+  const status = needs.length ? `Provisional: ${needs.length} still needed` : undefined;
   const reach = p.reach?.loan, drawn: [string, string][][] = reach ? [[[W.reach.loanLabel, W.reach.loan(reach.drawn, reach.repay, reach.added)]]] : [];
   const chart = coverOf(s, p), plan = s.source === 'plan';
   const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
@@ -652,7 +654,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   const asked = loanAsked(s);
   const glance: Block[] = [
     { kind: 'title', text: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
-    { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...drawn, ...facts.slice(1), [['Status', status]]] },
+    { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...drawn, ...facts.slice(1), ...(status ? [[['Status', status]] as [string, string][]] : [])] },
   ];
   if (needs.length) glance.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });
   if (tests) glance.push(tests);
@@ -661,7 +663,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   glance.push(...debtBlocks(p));
   // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the cash check named on page 1, in the closing line.
   const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''} ` : '';
-  if (repay || tests) { const close = `${cash}${tests ? 'Each test is against the benchmarks set on the page.' : ''}`.trim(); if (close) glance.push({ kind: 'text', text: close, small: true }); }
+  if (repay || tests) { const close = `${cash}${tests ? 'Each test is against the benchmark shown with it.' : ''}`.trim(); if (close) glance.push({ kind: 'text', text: close, small: true }); }
   else if (cash) glance.push({ kind: 'text', text: cash.trim(), small: true });
   else {
     if (key.length) glance.push({ kind: 'figures', items: key });
@@ -700,7 +702,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
     header: `DSCR statement${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure worked out on the page, shown in whole rupees; there are no formulas.',
+    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
     parts: [
