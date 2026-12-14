@@ -103,7 +103,10 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   const at = (k: number) => run(scaled(x, 1 + k / GRID));
   const target = missed.length ? reach(at((MAX_FACTOR - 1) * GRID)) : [...(run(x) as Run).known];
   const ok = meetsAll(target), okAt = (k: number) => ok(at(k));
-  if (missed.length && !missed.some((id) => target.includes(id))) out.salesNone = none('Higher sales');
+  // FIND3: a business that loses on every sale (or keeps nothing of it) is never offered higher sales: the balance-sheet
+  // ratios can still rise with them, carried by the margin money, while every sale adds to the loss.
+  if (base.losesOnSale) out.salesNone = base.losesOnSale.lossPer100 > 0.005 ? 'Higher sales only lose more: every sale loses money.' : 'Higher sales leave nothing more: every sale only pays its own costs.';
+  else if (missed.length && !missed.some((id) => target.includes(id))) out.salesNone = none('Higher sales');
   else {
     let lo: number, hi: number;
     if (missed.length) {

@@ -1674,7 +1674,7 @@ export function mendOf(s: ReportState): MendView | undefined {
       head: `${c.fy}, the lowest year`,
       rows: [
         ...(c.kind === 'sale' ? [{ label: 'Materials and other variable costs of each ₹100 of sales', value: `₹${figText(c.variablePct as number)}` },
-          { label: 'Lost on each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }] : []),
+          ...((c.lossPer100 as number) > 0.005 ? [{ label: 'Lost on each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }] : [{ label: 'Left of each ₹100 of sales', value: `₹${figText(c.lossPer100 as number)}`, bad: true }])] : []),
         ...(c.kind === 'part' ? [{ label: 'Months of sales', value: `${c.months}` }] : []),
         ...(c.kind === 'ramp' ? [{ label: 'Use of the capacity', value: `${c.use}%` }, { label: 'Use of the capacity later', value: `${c.useLater}%` }] : []),
         ...(c.kind === 'thin' ? [{ label: 'Kept for the loan of each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
@@ -1684,7 +1684,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
-      why: ({ sale: 'Every sale loses money: selling more only loses more.', part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
+      why: ({ sale: (c.lossPer100 ?? 0) > 0.005 ? 'Every sale loses money: selling more only loses more.' : 'Every sale only pays its own costs: selling more leaves nothing more.', part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
         thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
     };
     v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };

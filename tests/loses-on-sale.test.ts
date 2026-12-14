@@ -10,7 +10,8 @@ import { projectReport, reportNeeds, type Report } from '../engine/report';
 import { reportLimits } from '../engine/report-review';
 import { diagnose } from '../engine/ratios';
 import { causeOf } from '../engine/mend';
-import { losesWords, preview } from '../site/src/report/model';
+import { losesWords, mendOf, preview } from '../site/src/report/model';
+import { makeViable, type Viability } from '../engine/viable';
 import { reportExample } from '../site/src/report/example';
 import { CASE_R } from './report.test';
 
@@ -59,5 +60,25 @@ describe('a business that loses on every sale gets the verdict, not a refusal (F
     expect(p.blocked).toBeUndefined();
     expect(p.loses).toBe(losesWords({ lossPer100: 20, variablePct: 120 }));
     expect(preview(reportExample()).loses).toBeUndefined();
+  });
+
+  it('never offers higher sales to a business that loses on each sale or keeps nothing of it', () => {
+    // At 100% and 100.5% the balance-sheet ratios still rose with sales, carried by the margin money (+1,687.6% and
+    // +3,681.1% on case R), while each sale added nothing or a loss: no sales lever then, at any share from 100%.
+    for (const v of [100, 100.5, 120]) {
+      const m = makeViable({ ...CASE_R, variablePct: v }) as Viability;
+      expect(m.sales, String(v)).toBeUndefined();
+      expect(m.salesNone, String(v)).toBe(v === 100 ? 'Higher sales leave nothing more: every sale only pays its own costs.' : 'Higher sales only lose more: every sale loses money.');
+    }
+  });
+
+  it('the cause on the page: a loss at 120%, nothing left at 100%', () => {
+    const at = (v: string) => mendOf({ ...reportExample(), variablePct: v })!.cause!;
+    const lose = at('120'), none = at('100');
+    expect(lose.why).toBe('Every sale loses money: selling more only loses more.');
+    expect(lose.rows.find((r) => r.label === 'Lost on each ₹100 of sales')?.value).toBe('₹20');
+    expect(none.why).toBe('Every sale only pays its own costs: selling more leaves nothing more.');
+    expect(none.rows.map((r) => r.label)).not.toContain('Lost on each ₹100 of sales');
+    expect(none.rows.find((r) => r.label === 'Left of each ₹100 of sales')?.value).toBe('₹0');
   });
 });
