@@ -50,6 +50,15 @@ describe('Sign in and Sign up on every page', () => {
     expect(links).toMatch(/href="\/account\/"[^>]*data-account-in/);
     expect(links).toContain('ACCOUNTS.live');
   });
+  it('on a phone, sit in the Tools sheet, so the bar keeps the logo clear', () => {
+    // Review of 14-12-2026: a person icon in the phone bar ran over the logo beside "Project report" at 360 px.
+    const menu = read('site/src/ToolsMenu.astro');
+    expect(links).toMatch(/data-account-links/);
+    expect(links).toMatch(/max-sm:hidden" data-account-links/);
+    expect(menu).toMatch(/ACCOUNTS\.live && <div class="[^"]*sm:hidden"/);
+    expect(menu).toMatch(/href="\/account\/#in" data-account-out data-testid="menu-signin"/);
+    expect(menu).toMatch(/href="\/account\/" data-account-in data-testid="menu-account"/);
+  });
   it('show the right ones before the page paints, from one flag on the device', () => {
     expect(base).toContain('<script is:inline set:html={ACCOUNT_BOOT}></script>');
     expect(ACCOUNT_BOOT).toContain(JSON.stringify(FLAG));

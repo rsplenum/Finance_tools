@@ -13,7 +13,7 @@ Kept as it was: passkey-only, no email (D-BIZ-41). Sign-in by an emailed code or
 
 ## Built (14-12-2026)
 
-- **The header** (`site/src/AccountLinks.astro` in `site/src/Base.astro`): signed out, Sign in and Sign up; signed in, Account. Which shows is set before the first paint from the device's mark (`site/src/account/flag.ts` `ACCOUNT_BOOT`, `<html data-account="in">`, hidden by a rule in `global.css`), so no page runs a script for it. On a phone each is the person icon alone, its words kept for a screen reader; between 1024 and 1280 px, where the seven tools sit in the bar, Account is the icon alone and Sign up waits, so the bar's last tool never runs under them (measured at 360, 390, 640, 1024, 1279 and 1280).
+- **The header** (`site/src/AccountLinks.astro` in `site/src/Base.astro`): signed out, Sign in and Sign up; signed in, Account. Which shows is set before the first paint from the device's mark (`site/src/account/flag.ts` `ACCOUNT_BOOT`, `<html data-account="in">`, hidden by a rule in `global.css`), so no page runs a script for it. On a phone (below 640 px) they are the last row of the Tools sheet, Sign in or Your account, as the bar holds the logo, a name as long as "Project report" and the theme and no more (an icon in the bar covered the logo on four tools at 360 px, found at the review); between 1024 and 1280 px, where the seven tools sit in the bar, Account is the icon alone and Sign up waits, so the bar's last tool never runs under them (measured on 11 pages at 360, 390, 640, 768, 1024, 1279, 1280 and 1440, signed in and out: no overlap).
 - **`/account/`** (`site/src/pages/account.astro`, `site/src/account/Dashboard.tsx`): signed out, one panel with Sign in (`#in`) and New here? Make an account (`#new`), what is kept and why before the Make button (`Kept`), and beside it what the page holds once in. Signed in, a 7/5 grid: the plan (until when, documents made this month, AI reads of the month's allowance with a bar; with no plan, the two plans and a Buy where payments are on), the clients (up to six, the busiest first, each with its latest document and date, `site/src/account/dashboard.ts`), the payments; then devices and passkeys (sign a device out, add or remove a passkey, each with a fresh touch), and your data (space used, Download everything, sign out, delete the account).
 - **Payments** (`worker/src/plan.ts` `paymentsOf`, read by `/account/me`): each plan bought, newest first, its sum as Razorpay took it, the day paid, and its first day where a renewal starts later. The plan's end is said once, on the plan. A preview calls main's Worker, so before this merges the list shows the plan held without its sum. Documents paid one by one on this device list under it.
 - **Your clients' sheet** (`site/src/account/Account.tsx`): signed in, it says where the account stands and links to `/account/`; the plan and devices moved to the account page. Its shared parts (stages, the fresh touch, the recovery code, the warnings) are exported and used by both.
@@ -22,7 +22,20 @@ Kept as it was: passkey-only, no email (D-BIZ-41). Sign-in by an emailed code or
 
 ## Carried
 
-(filled at the review)
+One review (a fresh agent, the diff and the preview, 14-12-2026): no MUST. Fixed before merge, though SHOULDs: the phone header (above) and the recovery code, which a sync could swap for the dashboard after signing out and making a new account in one visit (the doors now hold their stage through a sync). Carried:
+
+- SHOULD: a plan that has ended reads "No plan yet" while Payments lists it; say "Your Pro plan ended on <date>" with Renew (the Worker's `planOf` returns live plans only).
+- SHOULD: with the Worker unreached or offline, Devices and Payments say "Reading…" for ever; say they wait for the connection, and offer a retry there.
+- SHOULD: deleting the account drops to the doors with no word and no focus; say it is deleted and move focus to that line.
+- SHOULD: the signed-out page at 1440 px leaves space under the left column beside the tall doors panel.
+- MINOR: before the Worker with `payments` is live, a payment row has no sum and no date (goes at merge).
+- MINOR: "Delete my account" renders in ink, not red (`LINK_BUTTON` holds `text-ink`; main too).
+- MINOR: Devices and Your data each keep their own confirm, so two `account-confirm-input` ids can show at once.
+- MINOR: `memoryMe().write` never sets the header's mark, so without IndexedDB the header stays on Sign in.
+- MINOR: `paidPapers` drops ended one-by-one passes from "Paid one by one".
+- MINOR: at 1440 px a long device label pushes its Sign out onto a second line.
+- MINOR: while the recovery code shows, the header already says Account; a tap there reloads and loses the code.
+- MINOR (older): signing out of this device fails offline (`signOut` rethrows network errors).
 
 ## End
 

@@ -6,7 +6,7 @@
  * payments, a copy of everything, signing out and deleting the account. No sum is worked out here: prices are
  * engine/price.ts's, and a sum paid is the Worker's record of what Razorpay took.
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { accountsOpen } from '../../../engine/account';
 import { PLAN_IDS, planPriceOf, priceLine, rupeesOf, type PlanId } from '../../../engine/price';
 import type { ToolId } from '../clients/books';
@@ -45,11 +45,14 @@ export function AccountPage() {
   const [me, setMe] = useState<Me | null>();
   const [sync, setSync] = useState<SyncState>(syncState());
   const read = async () => { const m = await (await meStore()).read(); setMe(m ?? null); return m; };
+  // While the doors hold a stage (the recovery code shown once, a question asked), a sync elsewhere never swaps them for
+  // the dashboard: the code would be gone for good. The stage's own end reads the account.
+  const held = useRef(false);
   useEffect(() => {
     const here = accountsOpen(location.hostname);
     setOpen(here);
     if (!here) return;
-    const told = (e: Event) => { setSync((e as CustomEvent<SyncState>).detail); void read(); };
+    const told = (e: Event) => { setSync((e as CustomEvent<SyncState>).detail); if (!held.current) void read(); };
     addEventListener('account:sync', told);
     void read().then((m) => { if (m) wake(); });
     return () => removeEventListener('account:sync', told);
@@ -59,14 +62,15 @@ export function AccountPage() {
     {open === false ? <p class={LEAD}>Accounts are not open here yet: your clients stay on this device.</p>
       : open === undefined || me === undefined ? <p class={LEAD} aria-busy="true">Reading…</p>
         : me ? <Dashboard me={me} sync={sync} gone={() => { forgetPlan(); void read(); }} />
-          : <Doors done={() => void read()} />}
+          : <Doors done={() => void read()} hold={(on) => { held.current = on; }} />}
   </div>;
 }
 
 /** Signed out: the two doors, side by side with what an account does; the header's Sign in and Sign up land on each. */
-function Doors({ done }: { done: () => void }) {
+function Doors({ done, hold }: { done: () => void; hold: (on: boolean) => void }) {
   const { busy, run, error } = useActs();
   const [stage, setStage] = useState<Stage>({ at: 'start' });
+  useEffect(() => { hold(stage.at !== 'start'); return () => hold(false); }, [stage.at]);
   const { make, enter, byCode } = useDoors(run, setStage, done);
   const here = passkeysHere();
   useEffect(() => {
