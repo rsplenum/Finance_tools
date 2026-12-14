@@ -4,37 +4,49 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { fractionOf, limitScale, limitsShort, noteOf, rowsKey, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, testsKey, tierScale, tightInKey } from './doc';
-import { levelShare } from '../worked/level-scale';
+import { shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
 import { coverPlan, type Cmd, type Ink, type Item } from './cover-art';
 
+
 // ---- Pages ----
 
-export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 42, WIDTH = PAGE_W - 2 * LEFT, TOP = PAGE_H - 60, BOTTOM = 60;
-/**
- * The papers' type and ink (INK1, after the A4 business sheet Rahul shared, 11-12-2026): four sizes, nothing under 10 pt;
- * one ink for figures, one grey for labels, one colour for what falls short. Bold only on totals; a dark hairline under
- * each head, a light one above each total, and no shaded band, strip or box.
- */
-export const TYPE = { label: 10, body: 10.5, key: 14, title: 18 } as const;
-export const SHORT = '0.72 0.17 0.12 rg';
-export const INK = '0.1 g', MUTED = '0.32 g', SHADE = '0.925 g', NAVY = '0.11 0.2 0.36 rg', NAVY_LINE = '0.11 0.2 0.36 RG';
 export const num = (x: number) => String(Math.round(x * 100) / 100);
+/** Millimetres in points: the pre-design's measures (design/papers/render.ts, PAPER3) are in millimetres. */
+const MM = 72 / 25.4;
+/** A4, its margins 18 mm at the sides (a measure of 174 mm), room above for the running header or the firm's band. */
+export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 18 * MM, WIDTH = PAGE_W - 2 * LEFT, TOP = PAGE_H - 58, BOTTOM = 50;
+/**
+ * The papers' type and ink (PAPER3, after the pre-design Rahul approved, 14-12-2026): one face in four sizes, 10, 11, 15
+ * and 24 pt, nothing under 10; ink for figures, one grey for labels, a hairline; teal only for section numbers and the
+ * benchmark, red only for what falls short. No band, bar or rule runs across the page: each block as wide as it holds.
+ */
+export const TYPE = { label: 10, body: 11, key: 15, title: 24 } as const;
+const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
+export const INK = `${rgb('#0f172a')} rg`, MUTED = `${rgb('#475569')} rg`, SHORT = `${rgb('#b91c1c')} rg`, TEAL = `${rgb('#0f766e')} rg`;
+const GREEN = `${rgb('#166534')} rg`, AMBER = rgb('#b45309'), RULE = rgb('#cbd5e1'), FAINT = rgb('#e8ecf1'), INK_RGB = rgb('#0f172a');
+export const SHADE = '0.925 g', NAVY = '0.11 0.2 0.36 rg', NAVY_LINE = '0.11 0.2 0.36 RG';
 /** Text as the face's glyph numbers, two bytes each (Identity-H). */
 const hex = (t: string) => glyphs(t).map((g) => g.toString(16).padStart(4, '0')).join('');
 
 export class Layout {
   pages: string[][] = [];
   y = TOP;
+  /** The column a block draws in: the measure, or its place in a row of narrow blocks. */
+  x = LEFT;
+  w = WIDTH;
+  /** Drawing inside a row of narrow blocks (key figures two to a line there). */
+  inRow = false;
+  /** The next title is the document's own (24 pt). */
+  lead = false;
   /** Pages without the running header and footer (a cover). */
   bare = new Set<number>();
-  /** Where the contents' lines go, drawn once every part's page is known, and their size. */
+  /** Where the contents' lines go, drawn once every part's page is known: their baselines, left edge and width. */
   contents?: { page: number; ys: number[]; size: number; xs?: number[]; w?: number };
   /** Each part's top: its page and the height its first line starts at (a bookmark's and a contents link's target). */
   tops = new Map<Part, { page: number; y: number }>();
-  /** A document of numbered sections: an annex's (small) title in navy over a rule, kept with what follows. */
+  /** A document of numbered sections. */
   sectioned = false;
   /** The cover's accent: navy, or the firm's own colour when its look is on the paper (SUBS6), as fill and as stroke. */
   accent = { fill: NAVY, line: NAVY_LINE };
@@ -45,7 +57,15 @@ export class Layout {
   /** A new page unless `h` more points fit on this one. */
   room(h: number) { if (this.y - h < BOTTOM && this.y < TOP) this.newPage(); }
   /** `spacing`: extra points between letters (a cover's kicker). */
+  /** A part not yet begun: its first word drawn sets the page and height it starts at, after any move to a new page. */
+  opening?: { part: Part; starts: Map<Part, number> };
   text(x: number, baseline: number, t: string, font: Font, size: number, color = INK, spacing = 0) {
+    if (this.opening) {
+      const { part, starts } = this.opening, page = this.pages.length - 1;
+      starts.set(part, page);
+      this.tops.set(part, { page, y: Math.min(PAGE_H - 20, baseline + size * 1.2) });
+      this.opening = undefined;
+    }
     this.ops.push(`BT ${color} /F${font === 'B' ? 2 : 1} ${num(pt(size))} Tf${spacing ? ` ${num(spacing)} Tc` : ''} ${num(x)} ${num(baseline)} Td <${hex(t)}> Tj${spacing ? ' 0 Tc' : ''} ET`);
   }
   right(x: number, baseline: number, t: string, font: Font, size: number, color = INK) {
@@ -61,24 +81,41 @@ export class Layout {
   rule(x1: number, x2: number, y: number, width = 0.5, gray = 0.6) {
     this.ops.push(`${gray} G ${width} w ${num(x1)} ${num(y)} m ${num(x2)} ${num(y)} l S`);
   }
+  /** A rule in one of the papers' colours (r g b). */
+  hair(x1: number, x2: number, y: number, width: number, color: string) {
+    this.ops.push(`${color} RG ${width} w ${num(x1)} ${num(y)} m ${num(x2)} ${num(y)} l S`);
+  }
   /** A filled band from the top `y` down `h` points. */
   shade(x: number, y: number, w: number, h: number, fill = SHADE) {
     this.ops.push(`${fill} ${num(x)} ${num(y - h)} ${num(w)} ${num(h)} re f`);
   }
   /** Lines of text from the cursor down, each on the page it fits. */
-  lines(lines: string[], x: number, size: number, font: Font = 'R', color = INK) {
-    const lh = size * 1.38;
+  lines(lines: string[], x: number, size: number, font: Font = 'R', color = INK, lh = size * 1.45) {
+    // A paragraph of up to four lines stays on one page; a longer one starts with two.
+    this.room((lines.length <= 4 ? lines.length : 2) * lh);
     for (const line of lines) {
       this.room(lh);
-      this.text(x, this.y - size, line, font, size, color);
+      this.text(x, this.y - size * 1.05, line, font, size, color);
       this.y -= lh;
     }
   }
 }
 
-const SIZE = TYPE.body, LH = SIZE * 1.38, LABEL = TYPE.label;
+const SIZE = TYPE.body, LH = SIZE * 1.45, LABEL = TYPE.label, LH10 = LABEL * 1.4;
+/** A paragraph's measure: 150 mm, never the page's whole width. */
+const MEASURE = 150 * MM;
 /** A table this short (its header and rows) is kept on one page, with its heading; a longer one runs on. */
 const KEEP = (TOP - BOTTOM) * 0.6;
+/** A table shorter than this keeps to one page (PAPER3: the pre-design lets a longer one run on). */
+const SHORT_TABLE = (TOP - BOTTOM) * 0.15;
+
+/** A section's number set apart from its words: "1. Can it repay?" → ["1", "Can it repay?"]; "Annex. How…" → ["A", …]. */
+export function numbered(t: string): [string, string] {
+  const m = /^(\d+|Annex)\.\s+(.*)$/.exec(t);
+  return m ? [m[1] === 'Annex' ? 'A' : m[1], m[2]] : ['', t];
+}
+/** Say it once: a benchmark "1.25 or more" as "≥ 1.25". */
+const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').replace(/^(.+?) or less$/, '≤ $1');
 
 /** The cover's drawing (COVER1) as PDF paths, y turned up; the tokens in the paper's own colours, the plain mark in the firm's. */
 function art(L: Layout, items: Item[]) {
@@ -93,31 +130,65 @@ function art(L: Layout, items: Item[]) {
   }
 }
 
-/** The cover: the kind of document, the name large, what it is for, and its facts at the foot; then a new page. With a
- * drawing (REV43b), every word is set in the box its composition keeps clear, and none rises into the drawing. */
+/** A box of what is still needed, or a sample's notice: a short amber rule at its left, its head, its lines. */
+function noticeBox(L: Layout, title: string, items: string[], bullets = true) {
+  const pad = 4 * MM, w = Math.min(L.w, 132 * MM) - pad, x = L.x + pad;
+  const lines = items.map((i) => wrap(i, 'R', LABEL, w - (bullets ? 12 : 0)));
+  const h = LH + 2 * MM + lines.reduce((a, l) => a + l.length * LH10 + 2, 0);
+  L.y -= 3 * MM;
+  L.room(h);
+  const top = L.y;
+  L.text(x, L.y - SIZE, title, 'B', SIZE);
+  L.y -= LH + 2 * MM;
+  for (const ls of lines) ls.forEach((line, i) => {
+    if (bullets && !i) L.text(x + 1, L.y - LABEL, '•', 'R', LABEL);
+    L.text(x + (bullets ? 12 : 0), L.y - LABEL, line, 'R', LABEL);
+    L.y -= LH10 + (i === ls.length - 1 ? 2 : 0);
+  });
+  L.ops.push(`${AMBER} RG 2 w ${num(L.x + 1)} ${num(top)} m ${num(L.x + 1)} ${num(L.y + 2)} l S`);
+  L.y -= 6 * MM - 2;
+}
+
+/**
+ * The cover. With a drawing (REV43b), a page of its own: every word in the box its composition keeps clear. Without one
+ * (PAPER3), it opens page 1: the kind of document, the name at 24 pt, what it is for, its lines and its facts as pairs,
+ * and the paper runs on under it.
+ */
 function cover(L: Layout, c: Cover) {
+  if (!c.art) {
+    L.text(L.x, L.y - LABEL, c.kicker, 'R', LABEL, MUTED);
+    L.y -= LH10 + 3 * MM;
+    for (const line of wrap(c.title, 'B', TYPE.title, L.w)) { L.text(L.x, L.y - TYPE.title * 0.95, line, 'B', TYPE.title); L.y -= TYPE.title * 1.15; }
+    if (c.sub) { L.y -= 1.5 * MM; L.lines(wrap(c.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
+    L.y -= 5 * MM;
+    for (const t of c.lines) { L.lines(wrap(t, 'R', SIZE, MEASURE), L.x, SIZE); L.y -= 1 * MM; }
+    L.y -= 9 * MM;
+    pairs(L, c.facts);
+    if (c.mark) noticeBox(L, c.mark.title, [c.mark.text], false);
+    L.y -= 4 * MM;
+    return;
+  }
   L.bare.add(L.pages.length - 1);
-  const plan = c.art && coverPlan(c.art.trade, c.art.style, c.title);
-  const box = plan ? plan.text : { x: LEFT, y: 160, w: WIDTH, h: PAGE_H - 160 - BOTTOM - 20 };
+  const plan = coverPlan(c.art.trade, c.art.style, c.title);
+  const box = plan.text;
   const left = box.x, width = box.w, bottom = PAGE_H - box.y - box.h;
-  if (!plan) L.shade(0, PAGE_H, PAGE_W, 10, L.accent.fill);
-  else { L.ops.push('1 J 1 j'); art(L, plan.items); L.ops.push('0 J 0 j'); }
+  L.ops.push('1 J 1 j'); art(L, plan.items); L.ops.push('0 J 0 j');
   // The facts at the foot, above any mark: measured first, so the words above never run into them.
   const key = Math.min(110, Math.round(width * 0.3)), rows = c.facts.map(([k, v]) => ({ k, v: wrap(v, 'R', 10, width - key) }));
-  const markH = c.mark ? 18 + 13 * (1 + wrap(c.mark.text, 'R', 9.5, width - 24).length) : 0;
+  const markH = c.mark ? 18 + 13 * (1 + wrap(c.mark.text, 'R', 10, width - 24).length) : 0;
   let f = bottom + (markH ? markH + 22 : 0) + rows.reduce((a, r) => a + r.v.length * 14 + 5, 0);
-  // The words: a long name steps its title down (40 to 18 pt); without a drawing, only past that do the words rise.
-  const sub = c.sub ? wrap(c.sub, 'R', 14, width) : [], lines = c.lines.flatMap((t) => wrap(t, 'R', 11, width));
+  // The words: a long name steps its title down (40 to 18 pt).
+  const sub = c.sub ? wrap(c.sub, 'R', 15, width) : [], lines = c.lines.flatMap((t) => wrap(t, 'R', 11, width));
   const floor = f + 12 + 24, start = PAGE_H - box.y - 10;
   const height = (size: number) => 38 + wrap(c.title, 'B', size, width).length * Math.round(size * 37 / 30) + sub.length * 20 + 18 + lines.length * 16;
   const size = [40, 34, 30, 26, 22, 18].find((s) => start - height(s) >= floor) ?? 18;
-  let y = plan ? start : Math.min(Math.max(start, floor + height(size)), PAGE_H - 170);
+  let y = start;
   L.text(left, y, c.kicker.toUpperCase(), 'B', 10, L.accent.fill, 2);
   y -= 16;
   L.ops.push(`${L.accent.line} 2 w ${num(left)} ${num(y)} m ${num(left + 46)} ${num(y)} l S`);
   y -= 22;
   for (const line of wrap(c.title, 'B', size, width)) { L.text(left, y - Math.round(size * 26 / 30), line, 'B', size); y -= Math.round(size * 37 / 30); }
-  for (const line of sub) { L.text(left, y - 16, line, 'R', 14, MUTED); y -= 20; }
+  for (const line of sub) { L.text(left, y - 16, line, 'R', 15, MUTED); y -= 20; }
   y -= 18;
   for (const line of lines) { L.text(left, y - 11, line, 'R', 11); y -= 16; }
   L.rule(left, left + width, f + 12, 0.6, 0.6);
@@ -127,170 +198,161 @@ function cover(L: Layout, c: Cover) {
     f -= r.v.length * 14 + 5;
   }
   if (c.mark) {
-    const top = bottom + markH, lines = wrap(c.mark.text, 'R', 9.5, width - 24);
+    const top = bottom + markH, ls = wrap(c.mark.text, 'R', 10, width - 24);
     L.ops.push(`1 0.96 0.86 rg 0.85 0.62 0.2 RG 0.8 w ${num(left)} ${num(top - markH)} ${num(width)} ${num(markH)} re B`);
-    L.text(left + 12, top - 9 - 10, c.mark.title, 'B', 10.5);
-    lines.forEach((t, i) => L.text(left + 12, top - 9 - 10 - 15 - i * 13, t, 'R', 9.5));
+    L.text(left + 12, top - 9 - 10, c.mark.title, 'B', 11);
+    ls.forEach((t, i) => L.text(left + 12, top - 9 - 10 - 15 - i * 13, t, 'R', 10));
   }
   L.newPage();
 }
 
-/** One block from the cursor down; `next` lets a heading stay with the table after it; `entries`, the contents' lines. */
+/** Pairs: each name in grey in a column of 40 mm, its value beside it. */
+function pairs(L: Layout, list: [string, string][]) {
+  const key = 40 * MM, lh = LABEL * 1.45, vw = Math.min(L.w - key, 134 * MM);
+  for (const [k, v] of list) {
+    const kl = wrap(k, 'R', LABEL, key - 3 * MM), vl = wrap(v, 'R', LABEL, vw), n = Math.max(kl.length, vl.length);
+    L.room(Math.min(n, 3) * lh);
+    for (let i = 0; i < n; i++) {
+      L.room(lh);
+      if (kl[i]) L.text(L.x, L.y - LABEL, kl[i], 'R', LABEL, MUTED);
+      if (vl[i]) L.text(L.x + key, L.y - LABEL, vl[i], 'R', LABEL);
+      L.y -= lh;
+    }
+    L.y -= 1.4 * MM;
+  }
+  L.y -= 4 * MM - 1.4 * MM;
+}
+
+/** One block from the cursor down; `next` lets a heading stay with what follows; `entries`, the contents' lines. */
 function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) {
   switch (b.kind) {
     case 'cover':
       cover(L, b);
       return;
     case 'contents': {
-      // Whole, a page of its own after a cover; compact, a short list on page 1. Each line links to its part.
-      // Compact, its lines close up as far as the body's line height before the list leaves page 1 for a page of its own.
-      const [head, size, wide] = b.compact ? [12, SIZE, 16] : [17, 11, 24];
-      if (b.compact) L.y -= 9;
-      // Compact, in two columns (INK1: the 10 pt type leaves page 1 no room for a line each), read down the first, then the second.
-      const cols = b.compact && entries.length > 1 ? 2 : 1, rows = Math.ceil(entries.length / cols), colGap = 24, w = (WIDTH - colGap * (cols - 1)) / cols;
-      const gap = b.compact ? Math.max(LH, Math.min(wide, (L.y - BOTTOM - head * 1.8 - size) / Math.max(1, rows - 1 || 1))) : wide;
-      // The room it takes as drawn: the title, the gaps between its lines and the last line itself, not a gap after it.
-      if (b.compact) L.room(head * 1.8 + (rows - 1) * gap + size + 2);
-      L.text(LEFT, L.y - head, b.title, 'B', head);
-      L.y -= head * (b.compact ? 1.8 : 2.35);
-      L.contents = { page: L.pages.length - 1, ys: entries.map((_, i) => L.y - size - (i % rows) * gap), size,
-        ...(cols > 1 ? { xs: entries.map((_, i) => LEFT + Math.floor(i / rows) * (w + colGap)), w } : {}) };
-      L.y -= rows * gap;
+      // Number, words and page in a column of 120 mm, a faint rule under each; each line links to its part (pdf.ts).
+      const size = b.compact ? LABEL : SIZE, w = Math.min(L.w, 120 * MM), head = LH + 2 * MM;
+      // Whole on one page, its title with it: a list split across pages reads as two lists. A long list closes its lines up
+      // as far as 1.2 mm apart before it leaves the cover's page for a page of its own.
+      const full = size * 1.45 + (b.compact ? 2.2 : 3.6) * MM, tight = size * 1.45 + 1.2 * MM;
+      L.room(head + entries.length * tight);
+      const row = Math.max(tight, Math.min(full, (L.y - BOTTOM - head) / Math.max(1, entries.length)));
+      L.text(L.x, L.y - SIZE, b.title, 'B', SIZE);
+      L.y -= LH + 2 * MM;
+      const ys: number[] = [];
+      entries.forEach(() => {
+        ys.push(L.y - row / 2 - size * 0.35);
+        L.y -= row;
+        L.hair(L.x, L.x + w, L.y, 0.5, FAINT);
+      });
+      L.contents = { page: L.pages.length - 1, ys, size, xs: entries.map(() => L.x), w };
+      L.y -= 6 * MM;
       return;
     }
     case 'title': {
-      const size = b.small ? TYPE.key : TYPE.title;
-      const navy = b.small && L.sectioned;
-      if (navy) L.room(size * 1.3 + 90);
-      for (const line of wrap(b.text, 'B', size, WIDTH)) { L.text(LEFT, L.y - size, line, 'B', size, navy ? NAVY : INK); L.y -= size * 1.3; }
-      if (navy) { L.y -= 1; L.ops.push(`${NAVY_LINE} 0.8 w ${num(LEFT)} ${num(L.y)} m ${num(LEFT + WIDTH)} ${num(L.y)} l S`); L.y -= 6; }
-      L.y -= 3;
-      if (b.sub) L.lines(wrap(b.sub, 'R', SIZE, WIDTH), LEFT, SIZE, 'R', MUTED);
-      L.y -= 8;
+      if (b.small) {
+        // A section: 15 pt, its number hanging in the margin in teal; kept with what follows.
+        const [n, words] = numbered(b.text), size = TYPE.key, lines = wrap(words, 'B', size, Math.min(L.w, 140 * MM));
+        L.room(lines.length * size * 1.25 + 90);
+        lines.forEach((line, i) => {
+          L.text(L.x, L.y - size, line, 'B', size);
+          if (!i && n) L.right(L.x - 4 * MM, L.y - size, n, 'B', size, TEAL);
+          L.y -= size * 1.25;
+        });
+        L.y -= 3 * MM;
+        if (b.sub) { L.y += 2 * MM; L.lines(wrap(b.sub, 'R', SIZE, MEASURE), L.x, SIZE, 'R', MUTED); L.y -= 4 * MM; }
+        return;
+      }
+      // The document's own title at 24 pt; a part's at 15.
+      const size = L.lead ? TYPE.title : TYPE.key, lh = size * (L.lead ? 1.15 : 1.25);
+      L.room(lh + 3 * LH);
+      for (const line of wrap(b.text, 'B', size, L.w)) { L.text(L.x, L.y - size * 0.95, line, 'B', size); L.y -= lh; }
+      if (b.sub) { L.y -= 1.5 * MM; L.lines(wrap(b.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
+      L.y -= L.lead ? 4 * MM : 1.5 * MM;
       return;
     }
     case 'heading': {
-      L.y -= 9;
+      L.y -= 5 * MM;
       // Never the last line of a page, and on the same page as a short table after it.
       const table = next?.kind === 'table' ? groupHeight(next.table) : 0;
-      L.room(22 + (table && table < KEEP ? table : 3 * LH));
-      for (const line of wrap(b.text, 'B', TYPE.key, WIDTH)) { L.text(LEFT, L.y - TYPE.key, line, 'B', TYPE.key); L.y -= TYPE.key * 1.3; }
-      L.y -= 4;
+      L.room(20 + (table && table < SHORT_TABLE ? table : table ? 6 * LH : 3 * LH));
+      for (const line of wrap(b.text, 'B', SIZE, L.w)) { L.text(L.x, L.y - SIZE, line, 'B', SIZE); L.y -= SIZE * 1.35; }
+      L.y -= 2 * MM;
       return;
     }
     case 'text': {
       const size = b.small ? LABEL : SIZE;
-      L.lines(wrap(b.text, 'R', size, WIDTH), LEFT, size, 'R', b.small ? MUTED : INK);
-      L.y -= 3;
+      L.lines(wrap(b.text, 'R', size, Math.min(L.w, MEASURE)), L.x, size, 'R', b.small ? MUTED : INK);
+      L.y -= 2.5 * MM;
       return;
     }
     case 'list': {
-      const size = b.small ? LABEL : SIZE, lh = size * 1.38;
+      const ink = b.small ? MUTED : INK, indent = 6 * MM;
       for (const item of b.items) {
-        const lines = wrap(item, 'R', size, WIDTH - 11);
+        const lines = wrap(item, 'R', LABEL, Math.min(L.w, MEASURE) - indent);
         lines.forEach((line, i) => {
-          L.room(lh);
-          if (!i) L.text(LEFT + 1, L.y - size, '•', 'R', size, b.small ? MUTED : INK);
-          L.text(LEFT + 11, L.y - size, line, 'R', size, b.small ? MUTED : INK);
-          L.y -= lh;
+          L.room(LH10);
+          if (!i) L.text(L.x + 2 * MM, L.y - LABEL, '•', 'R', LABEL, ink);
+          L.text(L.x + indent, L.y - LABEL, line, 'R', LABEL, ink);
+          L.y -= LH10;
         });
-        L.y -= 1.5;
+        L.y -= 1 * MM;
       }
-      L.y -= 3;
+      L.y -= 1.5 * MM;
       return;
     }
-    case 'pairs': {
-      const key = 132;
-      for (const [k, v] of b.pairs) {
-        const kl = wrap(k, 'R', LABEL, key - 10), vl = wrap(v, 'R', SIZE, WIDTH - key), n = Math.max(kl.length, vl.length);
-        L.room(Math.min(n, 3) * LH);
-        for (let i = 0; i < n; i++) {
-          L.room(LH);
-          if (kl[i]) L.text(LEFT, L.y - SIZE, kl[i], 'R', LABEL, MUTED);
-          if (vl[i]) L.text(LEFT + key, L.y - SIZE, vl[i], 'R', SIZE);
-          L.y -= LH;
-        }
-        L.y -= 2;
-      }
-      L.y -= 3;
+    case 'pairs':
+      pairs(L, b.pairs);
       return;
-    }
     case 'facts': {
-      // Two to a line: each fact's name in a column of its own, its value beside it; one fact alone runs across.
-      // The names' column as wide as the longest name, within 78 to 100 pt, so a name of two words keeps to one line (INK1).
-      const key = Math.min(100, Math.max(78, ...b.lines.flat().map(([k]) => textWidth(k, 'R', LABEL) + 8))), half = WIDTH / 2;
+      // Two to a line on a fixed grid (30, 57, 30, 57 mm): each name in grey, its value beside it; one alone takes the line.
+      const key = 30 * MM, half = 87 * MM, lh = LABEL * 1.45;
       for (const line of b.lines) {
         // More than two to a line would run off the page, its figures lost (FILM6 found the schedule's paper cut so).
         if (line.length > 2) throw new Error(`A line of facts holds ${line.length}: two at most (${line.map(([k]) => k).join(', ')}).`);
-        const cols = line.map(([k, v], i) => {
-          const x = LEFT + i * half, w = line.length > 1 ? half - key - 8 : WIDTH - key;
-          return { x, k: wrap(k, 'R', LABEL, key - 6), v: wrap(v, 'R', SIZE, w) };
-        });
+        const cols = line.map(([k, v], i) => ({ x: L.x + i * half, k: wrap(k, 'R', LABEL, key - 2 * MM), v: wrap(v, 'R', LABEL, line.length > 1 ? half - key - 2 * MM : L.w - key) }));
         const n = Math.max(...cols.map((c) => Math.max(c.k.length, c.v.length)));
-        L.room(n * LH);
+        L.room(n * lh);
         for (const c of cols) {
-          c.k.forEach((t, i) => L.text(c.x, L.y - SIZE - i * LH, t, 'R', LABEL, MUTED));
-          c.v.forEach((t, i) => L.text(c.x + key, L.y - SIZE - i * LH, t, 'R', SIZE));
+          c.k.forEach((t, i) => L.text(c.x, L.y - LABEL - i * lh, t, 'R', LABEL, MUTED));
+          c.v.forEach((t, i) => L.text(c.x + key, L.y - LABEL - i * lh, t, 'R', LABEL));
         }
-        L.y -= n * LH + 1.5;
+        L.y -= n * lh + 1.2 * MM;
       }
-      L.y -= 4;
+      L.y -= 4 * MM - 1.2 * MM;
       return;
     }
     case 'figures': {
-      // A strip on the paper itself (INK1: no shade): each figure's name, the figure in large bold, the lender's level and its note. A strip whose
-      // figures cannot all stand side by side in 14 pt (a Mudra case's seven) breaks into even rows, so no figure runs
-      // into the next (GLANCE1 review).
-      // A rounded figure's "about" (lakhCrore, UXR2b) sits small over the figure, so the figure keeps its width: a
-      // line under the names at their spacing, 9 pt more (Tripadi's page 1 has no room for a whole line).
+      // Each figure in a cell of 40 mm, four to a line (two inside a row of blocks): its name in grey, the figure at 15 pt,
+      // the lender's level in bold and its note. A figure never wraps: a wide one widens every cell. A rounded figure's
+      // "about" (lakhCrore, UXR2b) sits small over the figure, so the figure keeps its width.
       const said = b.items.map((f) => (f.value.startsWith('about ') ? { about: true, value: f.value.slice(6) } : { about: false, value: f.value }));
-      const pad = 8, n = b.items.length, widest = Math.max(0, ...said.map((f) => textWidth(f.value, 'B', TYPE.key)));
-      let cols = Math.max(1, n);
-      while (cols > 1 && widest > WIDTH / cols - 2 * pad) cols--;
-      const rows = Math.ceil(n / cols), per = Math.ceil(n / rows);
-      for (let r = 0; r < rows; r++) {
-        const items = b.items.slice(r * per, (r + 1) * per), shown = said.slice(r * per, (r + 1) * per), w = WIDTH / per;
-        const notes = items.map((f) => [...(f.level ? wrap(f.level, 'R', LABEL, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', LABEL, w - 2 * pad) : [])]);
-        // A name too long for its share of the strip wraps, and every figure moves down with the longest (GLANCE1: five
-        // figures to a line ran "The promoters’ return (IRR)" past the strip's edge).
-        const labels = items.map((f) => wrap(f.label, 'R', LABEL, w - 2 * pad)), named = Math.max(1, ...labels.map((l) => l.length));
-        const more = 12.5 * (named - 1) + (shown.some((f) => f.about) ? 9 : 0);
-        // No box around it, so no padding above its names: the strip starts where its first line does.
-        const h = pad + 13 + 17 + more + 12.5 * Math.max(0, ...notes.map((x) => x.length));
-        L.y -= r ? 0 : 4;
-        L.room(h + 6);
-        items.forEach((f, i) => {
-          const x = LEFT + i * w;
-          labels[i].forEach((t, k) => L.text(x, L.y - 10 - k * 12.5, t, 'R', LABEL, MUTED));
-          if (shown[i].about) L.text(x, L.y - 13.5 - more, 'about', 'R', LABEL, MUTED);
-          L.text(x, L.y - 13 - 14 - more, shown[i].value, 'B', TYPE.key);
-          const level = f.level ? wrap(f.level, 'R', LABEL, w - 2 * pad).length : 0;
-          notes[i].forEach((t, k) => L.text(x, L.y - 30 - more - 10 - k * 12.5, t, 'R', LABEL, k < level ? INK : MUTED));
+      const gap = 4 * MM, cell = Math.max(40 * MM, ...said.map((f) => textWidth(f.value, 'B', TYPE.key) + 4));
+      const per = Math.max(1, Math.min(L.inRow ? 2 : 4, Math.floor((L.w + gap) / (cell + gap)), b.items.length));
+      L.y -= 1 * MM;
+      for (let s = 0; s < b.items.length; s += per) {
+        const items = b.items.slice(s, s + per), shown = said.slice(s, s + per);
+        const labels = items.map((f) => wrap(f.label, 'R', LABEL, cell - 2));
+        const notes = items.map((f) => [...(f.level ? wrap(f.level, 'B', LABEL, cell - 2).map((t) => ({ t, b: true })) : []), ...(f.note ? wrap(f.note, 'R', LABEL, cell - 2).map((t) => ({ t, b: false })) : [])]);
+        const named = Math.max(1, ...labels.map((l) => l.length)) * 13, about = shown.some((f) => f.about) ? 13 : 0, fig = 1.5 + 19;
+        const h = named + about + fig + 13 * Math.max(0, ...notes.map((n) => n.length));
+        L.room(h);
+        items.forEach((_, i) => {
+          const x = L.x + i * (cell + gap);
+          labels[i].forEach((t, k) => L.text(x, L.y - LABEL - k * 13, t, 'R', LABEL, MUTED));
+          if (shown[i].about) L.text(x, L.y - named - LABEL, 'about', 'R', LABEL, MUTED);
+          L.text(x, L.y - named - about - 1.5 - TYPE.key, shown[i].value, 'B', TYPE.key);
+          notes[i].forEach((n, k) => L.text(x, L.y - named - about - fig - LABEL - k * 13, n.t, n.b ? 'B' : 'R', LABEL, n.b ? INK : MUTED));
         });
-        L.y -= h + (r < rows - 1 ? 2 : 4);
+        L.y -= h + 3 * MM;
       }
+      L.y -= 1 * MM;
       return;
     }
-    case 'box': {
-      // What is still needed (INK1): no fill and no border; its head in the colour for what falls short, a dark hairline under.
-      const pad = 4, items = b.items.map((i) => wrap(i, 'R', SIZE, WIDTH - 11));
-      const h = pad + LH + 4 + LH * items.reduce((a, l) => a + l.length, 0) + pad;
-      L.room(h + 6);
-      let y = L.y - pad;
-      L.text(LEFT, y - SIZE, b.title, 'R', SIZE, SHORT);
-      y -= LH;
-      L.rule(LEFT, LEFT + WIDTH, y + 1, 0.6, 0.25);
-      y -= 4;
-      for (const lines of items) lines.forEach((line, i) => {
-        if (!i) L.text(LEFT + 1, y - SIZE, '•', 'R', SIZE);
-        L.text(LEFT + 11, y - SIZE, line, 'R', SIZE);
-        y -= LH;
-      });
-      L.y -= h + 8;
+    case 'box':
+      noticeBox(L, b.title, b.items);
       return;
-    }
     case 'table':
-      L.y -= 4;
       table(L, signed(b.table));
       return;
     case 'tests':
@@ -309,326 +371,398 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       glance(L, b, entries);
       return;
     case 'chart':
-      if (b.chart.kind === 'level') levelChart(L, b.chart);
-      else if (b.chart.kind === 'cover') coverChart(L, b.chart);
-      else chart(L, b.chart);
+      chart(L, b.chart);
       return;
     case 'signature': {
-      // As a CA's statement is signed (INK1): the lines before "For …" across the page; "For …" and the signatory at the
-      // right, with room to sign between; the date and place at the left, level with the signatory's last lines.
-      const step = 1.5 * LH, fr = b.lines.findIndex((l) => /^For /.test(l)), sg = b.lines.indexOf('Authorised signatory');
-      const split = fr >= 0 && sg > fr, before = split ? b.lines.slice(0, fr) : b.lines, right = split ? b.lines.slice(fr, sg + 1) : [], left = split ? b.lines.slice(sg + 1) : [];
-      L.y -= 14;
-      L.room((before.length + Math.max(right.length, left.length)) * step);
-      for (const line of before) { if (line) L.text(LEFT, L.y - SIZE, line, 'R', SIZE); L.y -= step; }
-      const rows = Math.max(right.length, left.length), rx = LEFT + WIDTH * 0.58;
-      right.forEach((line, i) => { if (line) L.text(rx, L.y - SIZE - (rows - right.length + i) * step, line, 'R', SIZE); });
-      left.forEach((line, i) => { if (line) L.text(LEFT, L.y - SIZE - (rows - left.length + i) * step, line, 'R', SIZE); });
-      L.y -= rows * step;
-    }
-  }
-}
-
-// ---- A chart: two bars a year, like the page's (Bars.tsx) ----
-
-/** A chart's title, its unit at the right on the same line, or under it where both do not fit (INK1's larger title). */
-function chartHead(L: Layout, title: string, unit: string) {
-  const beside = textWidth(title, 'B', TYPE.key) + 16 + textWidth(unit, 'R', LABEL) <= WIDTH;
-  L.text(LEFT, L.y - TYPE.key, title, 'B', TYPE.key);
-  if (beside) L.right(LEFT + WIDTH, L.y - TYPE.key, unit, 'R', LABEL, MUTED);
-  else { L.y -= TYPE.key + 4; L.text(LEFT, L.y - LABEL, unit, 'R', LABEL, MUTED); L.y += TYPE.key + 4 - LABEL - 4; }
-  L.y -= TYPE.key + 9;
-}
-
-// What falls short in the one colour (INK1): its figures and words in SHORT, its bar a light step of it; no tinted band behind a row.
-const BAR_A = '0.1 g', BAR_B = '0.62 0.65 0.7 rg', COVER_CASH = '0.8 0.82 0.86 rg', WARN_CASH = '0.93 0.74 0.71 rg', WARN_TINT = '1 0.95 0.94 rg', WARN = SHORT;
-
-/** Each year's two amounts as bars from a common start, the figure at each bar's end, the tightest year shaded and named. */
-function chart(L: Layout, c: Chart) {
-  // The label column fits the longest label (a stage's name) and the note under it (a break-even share: cut, it lost its
-  // figure, PAPER2a review), never under a year's 76 pt.
-  const label = Math.min(150, Math.max(76, ...c.rows.map((r) => Math.max(textWidth(r.label, 'B', 8.5), noteOf(c, r) ? textWidth(noteOf(c, r), 'B', 7) : 0) + 8))), room = 64, most = Math.max(1, ...c.rows.flatMap((r) => r.values)), span = WIDTH - label - room;
-  const bar = c.rows.length > 10 ? 6 : 7, gap = 3, row = Math.max(2 * bar + gap + (c.rows.length > 10 ? 8 : 11), c.rows.some((r) => noteOf(c, r)) ? 28 : 0);
-  L.y -= 10;
-  L.room(16 + 16 + Math.min(c.rows.length, 6) * row);
-  chartHead(L, c.title, c.unit);
-  // The key: a swatch and a name for each bar.
-  let x = LEFT;
-  c.names.forEach((name, i) => {
-    L.ops.push(`${i ? BAR_B : BAR_A} ${num(x)} ${num(L.y - 7.5)} 10 5 re f`);
-    L.text(x + 14, L.y - 8, name, 'R', 8, MUTED);
-    x += 14 + textWidth(name, 'R', 8) + 16;
-  });
-  if (tightInKey(c)) { L.ops.push(`${WARN_CASH} ${num(x)} ${num(L.y - 7.5)} 10 5 re f`); L.text(x + 16, L.y - 8, c.tightName, 'B', 8, WARN); }
-  L.y -= 16;
-  for (const r of c.rows) {
-    L.room(row);
-    const top = L.y, note = noteOf(c, r);
-    L.text(LEFT, top - 9, r.label, r.tight ? 'B' : 'R', 8.5);
-    if (note) L.text(LEFT, top - 21, wrap(note, 'B', 7, label - 6)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
-    r.values.forEach((v, i) => {
-      const y = top - 2 - i * (bar + gap), w = Math.max(1.5, (Math.max(0, v) / most) * span);
-      L.ops.push(`${i ? BAR_B : BAR_A} ${num(LEFT + label)} ${num(y - bar)} ${num(w)} ${num(bar)} re f`);
-      L.text(LEFT + label + w + 4, y - bar + 0.5, r.texts[i], i ? 'R' : 'B', 7.5, i ? MUTED : INK);
-    });
-    L.y -= row;
-  }
-  L.y -= 6;
-}
-
-/**
- * A ratio a row against its benchmark (DSCR-D, after SPEC4's "Can it repay?"), on the page's scale (level-scale.ts, PAPER1f):
- * one bar from nought, the benchmark a
- * dashed rule across it (white where the bar runs past it), the figure in a column of its own so no rule crosses it.
- * The first row's level runs as one rule through every row that shares it, named once above; a row with a level of its
- * own (the average, below the years) stands apart, under a hairline, with its own rule and its level named at its end.
- */
-function levelChart(L: Layout, c: Chart) {
-  const first = c.rows[0], same = (r: Chart['rows'][number]) => r.texts[1] === first.texts[1] && r.values[1] === first.values[1];
-  // Many rows (a long loan) close up: each note beside its year rather than under it, so page 1 keeps its other answers.
-  const many = c.rows.length > 8, noteW = many ? Math.max(0, ...c.rows.map((r) => (noteOf(c, r) ? textWidth(noteOf(c, r), 'B', 7) + 6 : 0))) : 0;
-  const label = Math.min(many ? 190 : 150, Math.max(70, ...c.rows.map((r) => (many ? textWidth(r.label, 'B', 8.5) + noteW : Math.max(textWidth(r.label, 'B', 8.5), textWidth(noteOf(c, r), 'B', 7)))))) + 10, fig = 34;
-  const own = c.rows.filter((r) => !same(r)), lvl = own.length ? Math.max(...own.map((r) => textWidth(r.texts[1], 'R', 7.5))) + 12 : 0;
-  // The page's scale (level-scale.ts): the first row's level at a fixed place, a square root above it, a cut past the cap.
-  const scale = levelShare(first.values[1], c.rows.map((r) => r.values[0])), span = WIDTH - label - fig - lvl - 10, x0 = LEFT + label;
-  const at = (v: number) => x0 + scale.share(Number.isFinite(v) ? v : 0) * span;
-  const bar = many ? 8 : 9, row = many ? 17 : 21, rowOf = (r: Chart['rows'][number]) => (!many && noteOf(c, r) ? 31 : row);
-  L.y -= 10;
-  L.room(19 + 13 + Math.min(c.rows.length, 6) * row);
-  chartHead(L, c.title, c.unit);
-  const name = first.texts[1], w = textWidth(name, 'B', 7.5), nx = Math.min(Math.max(at(first.values[1]) - w / 2, x0), LEFT + WIDTH - fig - lvl - w);
-  L.text(nx, L.y - 8, name, 'B', 7.5);
-  L.y -= 13;
-  c.rows.forEach((r, i) => {
-    const shared = same(r);
-    // A case named once, above its first year (REP1: never "Much worse" on six rows).
-    if (r.group && r.group !== c.rows[i - 1]?.group) { L.room(13 + row); L.text(LEFT, L.y - 10, r.group, 'R', LABEL, INK); L.y -= 15; }
-    if (!shared && i) { L.y -= 5; L.ops.push(`q 0.8 G 0.5 w ${num(LEFT)} ${num(L.y + 2)} m ${num(LEFT + WIDTH)} ${num(L.y + 2)} l S Q`); L.y -= 3; }
-    const h = rowOf(r);
-    L.room(h);
-    const t = L.y, note = noteOf(c, r), end = at(r.values[0]), lx = at(r.values[1]), base = t - (many ? 2.5 : 3) - bar;
-    L.text(LEFT, many ? base + 0.5 : t - 9.5, r.label, r.tight ? 'B' : 'R', 8.5);
-    if (note && many) L.text(LEFT + textWidth(r.label, 'B', 8.5) + 6, base + 0.5, note, r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
-    else if (note) L.text(LEFT, t - 22, wrap(note, 'B', 7, label - 8)[0], r.tight ? 'B' : 'R', 7, r.tight ? WARN : MUTED);
-    // Nought, the bar, then the level: ink above and below the bar, white across it where the bar runs past.
-    L.ops.push(`q 0.6 G 0.6 w ${num(x0)} ${num(t)} m ${num(x0)} ${num(t - h)} l S Q`);
-    L.ops.push(`${BAR_A} ${num(x0)} ${num(base)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
-    L.ops.push(`q 0.1 G 1 w [2.2 1.6] 0 d ${num(lx)} ${num(shared ? t : base + bar + 3)} m ${num(lx)} ${num(shared ? t - h : base - 3)} l S Q`);
-    if (end > lx + 0.5) L.ops.push(`q 1 G 1 w [2.2 1.6] 0 d ${num(lx)} ${num(base + bar)} m ${num(lx)} ${num(base)} l S Q`);
-    // Past the cap, the bar is cut near its end: a white slant, as on the page.
-    if (scale.broken(r.values[0])) L.ops.push(`q 1 g ${num(end - 12)} ${num(base - 1)} m ${num(end - 8.5)} ${num(base - 1)} l ${num(end - 5.5)} ${num(base + bar + 1)} l ${num(end - 9)} ${num(base + bar + 1)} l f Q`);
-    L.right(x0 + span + 10 + fig, base + 1.5, r.texts[0], 'B', 9.5);
-    if (!shared) L.text(x0 + span + 10 + fig + 12, base + 1.5, r.texts[1], 'R', 7.5, MUTED);
-    L.y -= h;
-  });
-  L.y -= 6;
-}
-
-/**
- * The years in one picture, as the page draws them (`Columns` in worked/answer/parts.tsx; ANSWER2b): a column a year on
- * one rupee scale, the years left to right. The cash for the loan is the open box (dashed in a part year), what is due the
- * solid one inside it, the benchmark a line across at benchmark × the due; a red hatch only where the cash stops short of
- * that line. Under each column, the year's ratio, the year, its amounts (cash / due) and its note. Past twelve years the
- * columns wrap into rows, the scale one for all.
- */
-function coverChart(L: Layout, c: Chart) {
-  const n = c.rows.length, per = Math.ceil(n / Math.ceil(n / 12)), gap = per > 7 ? 6 : 12, col = (WIDTH - (per - 1) * gap) / per;
-  const lv = c.level !== undefined && Number.isFinite(c.level) ? c.level : undefined;
-  const top = Math.max(1, ...c.rows.map((r) => Math.max(r.values[0], r.values[1], lv !== undefined ? lv * r.values[1] : 0))) * 1.04;
-  const plot = n > 12 ? 64 : 84, hOf = (v: number) => (Math.min(top, Math.max(0, v)) / top) * plot, box = Math.min(col, 34);
-  // What goes under a column, each line its own: the amounts split at " / " where the column is too narrow for them.
-  const under = (r: Chart['rows'][number]) => {
-    const amt = `${r.texts[0]} / ${r.texts[1]}`, fit = textWidth(amt, 'R', 7) <= col;
-    return { amounts: fit ? [amt] : [`${r.texts[0]} /`, r.texts[1]], note: noteOf(c, r) ? wrap(noteOf(c, r), 'R', 6.5, col) : [] };
-  };
-  L.y -= 10;
-  L.room(19 + 15 + plot + 40);
-  chartHead(L, c.title, c.unit);
-  // The key: the cash's open box, the due's solid one, the benchmark's line, as the columns draw them.
-  let x = LEFT;
-  c.names.forEach((name, i) => {
-    L.ops.push(i ? `${BAR_A} ${num(x)} ${num(L.y - 8)} 10 6 re f` : `q 0.1 G 0.8 w ${num(x + 0.4)} ${num(L.y - 7.6)} 9.2 5.2 re S Q`);
-    L.text(x + 14, L.y - 8, name, 'R', 8, MUTED);
-    x += 14 + textWidth(name, 'R', 8) + 16;
-  });
-  if (lv !== undefined && c.levelName) {
-    L.ops.push(`q 0.1 G 1.6 w ${num(x)} ${num(L.y - 5)} m ${num(x + 12)} ${num(L.y - 5)} l S Q`);
-    L.text(x + 16, L.y - 8, c.levelName, 'R', 8, MUTED);
-    x += 16 + textWidth(c.levelName, 'R', 8) + 16;
-  }
-  // Say it once (REP1): past three short years, the hatch is named here, not under each column.
-  if (tightInKey(c)) {
-    L.ops.push(`q ${num(x)} ${num(L.y - 9)} 10 7 re W n 0.72 0.17 0.12 RG 0.7 w ${[-7, -3, 1, 5, 9].map((d) => `${num(x + d)} ${num(L.y - 9)} m ${num(x + d + 7)} ${num(L.y - 2)} l`).join(' ')} S Q`);
-    L.text(x + 14, L.y - 8, c.tightName, 'B', 8, WARN);
-  }
-  L.y -= 16;
-  for (let s = 0; s < n; s += per) {
-    const band = c.rows.slice(s, s + per), notes = band.map(under);
-    const grouped = band.some((r) => r.group), foot = 24 + Math.max(...notes.map((u) => u.amounts.length * 9.5 + (u.note.length ? 1.5 + u.note.length * 9 : 0))) + 8;
-    L.room((grouped ? 13 : 0) + plot + foot);
-    // A kind of year named once, over its own years (FLOW1): the word, and a hairline over its columns.
-    if (grouped) {
-      band.forEach((r, i) => {
-        if (!r.group || r.group === band[i - 1]?.group) return;
-        let k = i; while (k + 1 < band.length && band[k + 1].group === r.group) k++;
-        const x0 = LEFT + i * (col + gap), x1 = LEFT + k * (col + gap) + col;
-        L.text(x0, L.y - 8, r.group.split(':')[0], 'R', LABEL, MUTED);
-        L.ops.push(`q 0.75 G 0.5 w ${num(x0)} ${num(L.y - 11)} m ${num(x1)} ${num(L.y - 11)} l S Q`);
+      // Date and place at the left with a line to write on; at the right "For …", a line to sign on and who signs.
+      const said = b.lines[0] && !/^For /.test(b.lines[0]) && !/^(Date|Place):/.test(b.lines[0]) ? b.lines[0] : '';
+      const rest = b.lines.slice(said ? 1 : 0), forLine = rest.find((l) => /^For /.test(l)) ?? '';
+      const role = rest.find((l) => /signatory|seal|Signature/i.test(l)) ?? 'Authorised signatory';
+      const extra = rest.filter((l) => l.trim() && l !== forLine && l !== role && !/^Date:/.test(l) && !/^Place:/.test(l));
+      const rx = L.x + 104 * MM, rw = 70 * MM, h = (forLine ? 14.5 : 0) + 13 * MM + 1.5 * MM + 14.5 * (1 + extra.length);
+      L.y -= 6 * MM;
+      if (said) { L.lines(wrap(said, 'R', LABEL, Math.min(L.w, MEASURE)), L.x, LABEL, 'R', MUTED); L.y -= 2 * MM; }
+      L.room(h + 2 * MM);
+      L.y -= 2 * MM;
+      const top = L.y, base = top - h;
+      let y = top;
+      if (forLine) { L.text(rx, y - LABEL, forLine, 'R', LABEL); y -= 14.5; }
+      y -= 13 * MM;
+      L.hair(rx, rx + rw, y, 0.5, INK_RGB);
+      y -= 1.5 * MM;
+      for (const l of [role, ...extra]) { L.text(rx, y - LABEL, l, 'R', LABEL, MUTED); y -= 14.5; }
+      // The date and place, level with the foot of who signs.
+      [['Date:', base + 14.5 + 5 * MM], ['Place:', base + 2]].forEach(([k, at]) => {
+        const yy = at as number;
+        L.text(L.x, yy, k as string, 'R', LABEL, MUTED);
+        L.hair(L.x + 15 * MM, L.x + 64 * MM, yy - 1, 0.5, INK_RGB);
       });
-      L.y -= 13;
+      L.y = base;
     }
-    const base = L.y - plot;
-    band.forEach((r, i) => {
-      const cx = LEFT + i * (col + gap), bx = cx + (col - box) / 2, cash = hOf(r.values[0]), due = hOf(r.values[1]);
-      const need = lv !== undefined && r.values[1] > 0 ? hOf(lv * r.values[1]) : undefined;
-      // The cash: an open box from nought, dashed in a part year.
-      if (cash > 0) L.ops.push(`q 0.1 G 0.8 w ${r.part ? '[2 1.5] 0 d ' : ''}${num(bx + 0.4)} ${num(base)} m ${num(bx + 0.4)} ${num(base + cash - 0.4)} l ${num(bx + box - 0.4)} ${num(base + cash - 0.4)} l ${num(bx + box - 0.4)} ${num(base)} l S Q`);
-      if (due > 0) L.ops.push(`${BAR_A} ${num(bx)} ${num(base)} ${num(box)} ${num(due)} re f`);
-      // Short of the benchmark: the gap between the cash and the line, hatched red.
-      if (need !== undefined && r.tight && need > cash) {
-        const y0 = base + cash, h = need - cash, lines: string[] = [];
-        for (let d = -h; d < box; d += 4) lines.push(`${num(bx + d)} ${num(y0)} m ${num(bx + d + h)} ${num(y0 + h)} l`);
-        L.ops.push(`q ${num(bx)} ${num(y0)} ${num(box)} ${num(h)} re W n 0.72 0.17 0.12 RG 0.7 w ${lines.join(' ')} S Q`);
-        L.ops.push(`q 0.72 0.17 0.12 RG 0.6 w ${num(bx + 0.3)} ${num(y0)} m ${num(bx + 0.3)} ${num(y0 + h)} l ${num(bx + box - 0.3)} ${num(y0 + h)} m ${num(bx + box - 0.3)} ${num(y0)} l S Q`);
-      }
-      if (need !== undefined) L.ops.push(`q ${r.tight ? '0.72 0.17 0.12 RG' : '0.1 G'} 1.6 w ${num(bx - 3)} ${num(base + need)} m ${num(bx + box + 3)} ${num(base + need)} l S Q`);
-      // Under it: the ratio, the year, its amounts and its note, centred on the column.
-      const mid = cx + col / 2, u = notes[i], tone = r.tight ? WARN : MUTED;
-      let y = base - 12;
-      if (r.ratio) { const f: Font = r.part && !r.tight ? 'R' : 'B', sz = r.part && !r.tight ? 9 : 10; L.text(mid - textWidth(r.ratio, f, sz) / 2, y, r.ratio, f, sz, r.tight ? WARN : r.part ? MUTED : INK); }
-      y -= 11.5;
-      L.text(mid - textWidth(r.label, r.tight ? 'B' : 'R', 8) / 2, y, r.label, r.tight ? 'B' : 'R', 8);
-      for (const a of u.amounts) { y -= 9.5; L.text(mid - textWidth(a, 'R', 7) / 2, y, a, 'R', 7, MUTED); }
-      if (u.note.length) y -= 1.5;
-      for (const t of u.note) { y -= 9; L.text(mid - textWidth(t, 'R', 6.5) / 2, y, t, 'R', 6.5, tone); }
-    });
-    // The nought line under the columns.
-    L.ops.push(`q 0.75 G 0.5 w ${num(LEFT)} ${num(base)} m ${num(LEFT + WIDTH)} ${num(base)} l S Q`);
-    L.y = base - foot;
   }
-  L.y -= 4;
 }
 
-/** Bold only on totals (INK1): a head row and a line are in the regular weight. */
-const bold = (r: Row): Font => (r.kind === 'total' || r.kind === 'ratio' ? 'B' : 'R');
+// ---- Tables: each as wide as its columns (PAPER3) ----
 
-const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0), shares = (t: Table) => t.columns.slice(1).reduce((a, c) => a + (c.wrap ?? 0), 0);
-/** A table's measures: the first column's width, the others', and the groups of columns that fit the width (the Word copy splits the same way). */
-export function measure(t: Table) {
-  // Every table in the label size, small or not: nothing on a paper under 10 pt (INK1); more columns split into more tables.
-  const size = LABEL, lh = size * 1.3, pad = 5;
-  const body = t.rows.filter((r) => r.kind !== 'head');
-  // A column as wide as its figures and its head; where that would split the table, its head wraps to its longest word.
+/** Bold on totals and ratios; a head row too, as the group's name. */
+const bold = (r: Row): Font => (r.kind === 'total' || r.kind === 'ratio' || r.kind === 'head' ? 'B' : 'R');
+const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
+/** The gutter before a column of figures, and before a column of words. */
+const GUTTER = 3 * MM, WORDS = 5 * MM, NOTE_W = 26 * MM;
+
+/**
+ * A table's measures: the first column's width, the others', and the groups of columns that fit the measure (the Word
+ * copy splits the same way). As wide as its columns, never stretched; a column of words takes what the others leave. A
+ * table of many years splits into tables of even size (nine years and a total in two of five, not eight and two).
+ */
+export function measure(t: Table, width = WIDTH) {
+  const size = LABEL, long = t.rows.length > 24, lh = size * (long ? 1.25 : 1.35), pad = (long ? 0.3 : 0.75) * MM;
+  const body = t.rows.filter((r) => r.kind !== 'head' || r.cells.length > 1);
   const words = (x: string) => Math.max(0, ...x.split(' ').map((w) => textWidth(w, 'R', size)));
-  const widths = (head: (x: string) => number) => t.columns.slice(1).map((c, j) => (c.wrap ? 0 : Math.max(40, head(c.label), c.sub ? textWidth(c.sub, 'R', size) : 0,
-    ...body.map((r) => textWidth(r.cells[j + 1]?.text ?? '', bold(r), size))) + 2 * pad));
-  let colW = widths((x) => textWidth(x, 'R', size));
-  if (sum(colW) + 120 + (t.columns.some((c) => c.wrap) ? 100 : 0) > WIDTH) colW = widths(words);
-  // The first column as wide as its longest name, within limits (a longer one wraps); a head row runs across the table.
-  // Where the figures leave room on one line (a few years), the names take up to 260 pt of it, so fewer of them wrap.
-  const room = WIDTH - colW.reduce((a, w) => a + w, 0) - pad, most = colW.some((w) => !w) ? 190 : Math.max(190, Math.min(260, room));
-  const want = t.key ? Math.floor(WIDTH * t.key) : Math.min(most, Math.max(52, textWidth(t.columns[0].label, 'R', size), ...body.map((r) => textWidth(r.cells[0]?.text ?? '', bold(r), size)))) + pad;
-  // Rather than split off a column or two (a lone Total), the names wrap narrower, down to 100 pt (INK1b: the estimate's
-  // detailed estimate, four units headed and the rest, split its Rate and Amount off at 120).
-  let keyW = !t.key && !shares(t) && want + sum(colW) > WIDTH && sum(colW) + 100 <= WIDTH ? Math.floor(WIDTH - sum(colW)) : want;
-  // Columns of words share what the others leave, so the table fits the width; never narrower than their longest word or
-  // figure, for a figure never wraps (INK1). Where that still runs past the width, the names wrap narrower first.
-  const shared = shares(t);
-  if (shared) {
-    const longest = (texts: string[]) => Math.max(0, ...texts.flatMap((x) => x.split(' ').map((w) => textWidth(w, 'R', size))));
-    // The first column never wider than its longest entry on one line (a bill's "3.2" gave its 85 pt to nothing).
-    keyW = Math.min(keyW, Math.max(40, textWidth(t.columns[0].label, 'R', size), ...body.map((r) => textWidth(r.cells[0]?.text ?? '', bold(r), size))) + 2 * pad);
-    const least = t.columns.slice(1).map((c, j) => (c.wrap ? Math.max(40, longest(body.map((r) => r.cells[j + 1]?.text ?? '')) + 2 * pad) : 0));
-    const left = WIDTH - keyW - colW.reduce((a, w) => a + w, 0);
-    t.columns.slice(1).forEach((c, j) => { if (c.wrap) colW[j] = Math.max(least[j], Math.floor((left * c.wrap) / shared)); });
-    if (keyW + sum(colW) > WIDTH) keyW = Math.max(Math.min(keyW, longest(body.map((r) => r.cells[0]?.text ?? '')) + pad), Math.floor(WIDTH - sum(colW)));
+  // A figure column is as wide as its figures; a note of words in it ("not given") wraps to that width, never widens it.
+  const cellW = (j: number) => {
+    const ws = body.map((r) => [r.cells[j]?.text ?? '', textWidth(r.cells[j]?.text ?? '', bold(r), size)] as const);
+    const plain = ws.filter(([x, w]) => j === 0 || !/\s/.test(x.trim()) || w <= NOTE_W).map(([, w]) => w);
+    return Math.max(0, ...plain, ...ws.filter(([x, w]) => j && /\s/.test(x.trim()) && w > NOTE_W).map(([x]) => words(x)));
+  };
+  const wraps = t.columns.some((c) => c.wrap);
+  // Figures at their widest; a head on one line where the table fits, else broken at its words.
+  const figure = (head: (x: string) => number) => t.columns.slice(1).map((c, k) => (c.wrap ? 0 : GUTTER + Math.max(head(c.label), c.sub ? textWidth(c.sub, 'R', size) : 0, cellW(k + 1))));
+  const labelMost = Math.max(textWidth(t.columns[0].label, 'R', size), cellW(0)) + 2;
+  let colW = figure((x) => textWidth(x, 'R', size));
+  let keyW = Math.min(72 * MM, Math.max(30 * MM, labelMost));
+  if (keyW + sum(colW) > width) colW = figure(words);
+  if (wraps) {
+    // Columns of words share what the others leave, never narrower than their longest word; the last at least 50 mm.
+    const least = t.columns.slice(1).map((c, k) => (c.wrap ? WORDS + 2 + Math.max(40, ...body.map((r) => words(r.cells[k + 1]?.text ?? ''))) : 0));
+    const shares = sum(t.columns.slice(1).map((c) => c.wrap ?? 0));
+    keyW = Math.min(keyW, Math.max(30 * MM, width - sum(colW) - sum(least)));
+    const left = width - keyW - sum(colW);
+    t.columns.slice(1).forEach((c, k) => { if (c.wrap) colW[k] = Math.max(least[k], (left * c.wrap) / shares); });
+    if (keyW + sum(colW) > width) keyW = Math.max(60, width - sum(colW));
   }
-  // Columns in groups that fit the width, each group a table of its own with the first column repeated.
-  const groups: number[][] = [];
-  let used = WIDTH;
-  colW.forEach((w, j) => {
-    if (used + w > WIDTH) { groups.push([]); used = keyW; }
-    groups[groups.length - 1].push(j);
-    used += w;
-  });
-  const heads = t.columns.slice(1).map((c, j) => wrap(c.label, 'R', size, colW[j] - 2 * pad));
-  const hasSub = t.columns.some((c) => c.sub), headerH = lh * (Math.max(1, ...heads.map((h) => h.length)) + (hasSub ? 1 : 0)) + 4;
-  return { size, lh, pad, keyW, colW, groups, hasSub, headerH, heads };
+  // Columns in groups that fit the measure, each group a table of its own with the first column repeated; even groups.
+  let groups: number[][] = [colW.map((_, k) => k)];
+  if (!wraps && keyW + sum(colW) > width) {
+    keyW = Math.min(58 * MM, Math.max(34 * MM, labelMost));
+    let count = 1, used = keyW;
+    colW.forEach((w) => { if (used + w > width) { count++; used = keyW; } used += w; });
+    const per = Math.ceil(colW.length / count);
+    groups = [];
+    colW.forEach((_, k) => (groups[Math.floor(k / per)] ??= []).push(k));
+    // Even groups that still run past the measure fall back to filling each as far as it goes.
+    if (groups.some((g) => keyW + sum(g.map((k) => colW[k])) > width)) {
+      groups = [];
+      used = width;
+      colW.forEach((w, k) => { if (used + w > width) { groups.push([]); used = keyW; } groups[groups.length - 1].push(k); used += w; });
+    }
+  }
+  const heads = t.columns.slice(1).map((c, k) => wrap(c.label, 'R', size, Math.max(10, colW[k] - (c.wrap ? WORDS : GUTTER))));
+  const hasSub = t.columns.some((c) => c.sub), headerH = lh * (Math.max(1, ...heads.map((h) => h.length)) + (hasSub ? 1 : 0)) + 1.2 * MM + 1;
+  return { size, lh, pad, keyW, colW, groups, hasSub, headerH, heads, long };
 }
 
 /** A row's lines: its first cell's, and each column of words'. */
-const rowLines = (t: Table, r: Row, m: ReturnType<typeof measure>) => Math.max(wrap(r.cells[0]?.text ?? '', bold(r), m.size, m.keyW - m.pad).length,
-  ...t.columns.slice(1).map((c, j) => (c.wrap ? wrap(r.cells[j + 1]?.text ?? '', bold(r), m.size, m.colW[j] - 2 * m.pad).length : 1)));
-/** Rows as tall as their lines; a head row a line more. */
-const rowHeight = (t: Table, r: Row, m: ReturnType<typeof measure>, width: number) => r.kind === 'head'
-  ? wrap(r.cells[0]?.text ?? '', 'R', m.size, width).length * m.lh + 5
-  : rowLines(t, r, m) * m.lh + (r.kind ? 3 : 0);
+const rowLines = (t: Table, r: Row, m: ReturnType<typeof measure>) => Math.max(wrap(r.cells[0]?.text ?? '', bold(r), m.size, m.keyW - 2).length,
+  ...t.columns.slice(1).map((c, j) => wrap(r.cells[j + 1]?.text ?? '', bold(r), m.size, m.colW[j] - (c.wrap ? WORDS : GUTTER)).length));
+const isHead = (r: Row) => r.kind === 'head' && r.cells.length <= 1;
+/** Rows as tall as their lines; a group's name with room above it. */
+const rowHeight = (t: Table, r: Row, m: ReturnType<typeof measure>, width: number, first = false) => isHead(r)
+  ? wrap(r.cells[0]?.text ?? '', 'B', m.size, width).length * m.lh + m.pad + (first ? 1.5 : m.long ? 1.4 : 2.6) * MM
+  : rowLines(t, r, m) * m.lh + 2 * m.pad;
 
-/** The height of one group of columns: the header and every row. */
-function groupHeight(t: Table): number {
-  const m = measure(t);
-  return m.headerH + 8 + (t.unit ? 11 : 0) + t.rows.reduce((a, r) => a + rowHeight(t, r, m, WIDTH), 0);
+/** The height of one group of columns: the unit, the header and every row. */
+function groupHeight(t: Table, width = WIDTH): number {
+  const m = measure(t, width), w = m.keyW + sum(m.colW);
+  return m.headerH + 4 * MM + (t.unit ? 13 : 0) + t.rows.reduce((a, r, i) => a + rowHeight(t, r, m, w, !i), 0);
+}
+/** A table's width as drawn: its widest group of columns. */
+function tableWidth(t: Table, width = WIDTH) {
+  const m = measure(t, width);
+  return Math.min(width, m.keyW + Math.max(...m.groups.map((g) => sum(g.map((k) => m.colW[k])))));
 }
 
 function table(L: Layout, t: Table) {
-  const m = measure(t), { size, lh, pad, keyW, colW, groups, hasSub } = m, whole = groupHeight(t);
+  const m = measure(t, L.w), { size, lh, pad, keyW, colW, groups, hasSub } = m;
   groups.forEach((g, gi) => {
-    if (gi) L.y -= 12;
-    if (whole < KEEP) L.room(whole);
-    const spare = WIDTH - keyW - g.reduce((a, j) => a + colW[j], 0), extra = Math.max(0, Math.min(22, spare / g.length));
+    const end = L.x + keyW + sum(g.map((k) => colW[k])), whole = groupHeight({ ...t, unit: gi ? undefined : t.unit }, L.w);
+    if (gi) L.y -= 3 * MM;
+    // A short table stays whole; a long one starts where its header and first rows fit, and runs on under its header.
+    if (whole < SHORT_TABLE) L.room(whole);
+    else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, 4).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
     const rights: number[] = [];
-    g.reduce((x, j) => { rights.push(x + colW[j] + extra); return x + colW[j] + extra; }, LEFT + keyW);
-    const end = rights[rights.length - 1];
-    if (t.unit) { L.room(m.headerH + 3 * lh + 13); L.right(end, L.y - size, t.unit, 'R', size, MUTED); L.y -= 13; }
+    g.reduce((x, k) => { rights.push(x + colW[k]); return x + colW[k]; }, L.x + keyW);
+    if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.right(end, L.y - size, t.unit, 'R', size, MUTED); L.y -= 13; }
     const header = () => {
-      const h = m.headerH - 2;
-      L.room(h + 2 * lh);
-      // The heads in grey, a dark hairline under them (INK1).
-      L.text(LEFT, L.y - size, t.columns[0].label, 'R', size, MUTED);
-      g.forEach((j, k) => {
-        const c = t.columns[j + 1];
-        m.heads[j].forEach((line, i) => {
-          if (c.wrap) L.text(rights[k] - colW[j] - extra + pad, L.y - size - i * lh, line, 'R', size, MUTED);
-          else L.right(rights[k] - pad, L.y - size - i * lh, line, 'R', size, MUTED);
+      L.room(m.headerH + 2 * lh);
+      // The heads in grey, at the foot of their cell, an ink hairline under them.
+      const lines = Math.max(1, ...g.map((k) => m.heads[k].length)) + (hasSub ? 1 : 0), base = L.y - lines * lh;
+      L.text(L.x, base + lh - size, t.columns[0].label, 'R', size, MUTED);
+      g.forEach((k, i) => {
+        const c = t.columns[k + 1], hs = [...m.heads[k], ...(c.sub ? [c.sub] : [])];
+        hs.forEach((line, n) => {
+          const y = base + lh - size + (hs.length - 1 - n) * lh;
+          if (c.wrap) L.text(rights[i] - colW[k] + WORDS - MM, y, line, 'R', size, MUTED);
+          else L.right(rights[i], y, line, 'R', size, MUTED);
         });
-        if (c.sub) L.right(rights[k] - pad, L.y - size - m.heads[j].length * lh, c.sub, 'R', size, MUTED);
       });
-      L.y -= h;
-      L.rule(LEFT, end, L.y, 0.6, 0.25);
-      L.y -= 2;
+      L.y = base - 1.2 * MM;
+      L.hair(L.x, end, L.y, 0.75, INK_RGB);
     };
     header();
-    for (const r of t.rows) {
-      if (r.kind === 'head') {
-        // A group's name across the table, a dark hairline under it (INK1: no shaded band, no bold).
-        const lines = wrap(r.cells[0]?.text ?? '', 'R', size, end - LEFT), h = rowHeight(t, r, m, end - LEFT);
-        if (L.y - h - lh < BOTTOM) { L.newPage(); header(); }
-        L.y -= 3;
-        lines.forEach((line) => { L.text(LEFT, L.y - size, line, 'R', size); L.y -= lh; });
-        L.rule(LEFT, end, L.y + 1, 0.6, 0.25);
-        L.y -= 2;
-        continue;
+    t.rows.forEach((r, ri) => {
+      const h = rowHeight(t, r, m, end - L.x, !ri), last = ri === t.rows.length - 1;
+      // A group's name never ends a page: it goes over with the row under it.
+      const keep = isHead(r) && t.rows[ri + 1] ? rowHeight(t, t.rows[ri + 1], m, end - L.x) : 0;
+      if (L.y - h - keep < BOTTOM) { L.newPage(); header(); }
+      if (isHead(r)) {
+        // A group's name in bold across the table, room above it, no rule under.
+        L.y -= h - wrap(r.cells[0]?.text ?? '', 'B', size, end - L.x).length * lh - pad;
+        wrap(r.cells[0]?.text ?? '', 'B', size, end - L.x).forEach((line) => { L.text(L.x, L.y - size, line, 'B', size); L.y -= lh; });
+        L.y -= pad;
+        return;
       }
-      const f = bold(r), lines = wrap(r.cells[0]?.text ?? '', f, size, keyW - pad);
-      if (L.y - rowHeight(t, r, m, end - LEFT) < BOTTOM) { L.newPage(); header(); }
-      // A total in bold under a light hairline across its figures; a ratio is a total too (INK1).
-      if (r.kind) { L.rule(LEFT + keyW, end, L.y, 0.5, 0.7); L.y -= 3; }
-      const ink = r.note ? MUTED : INK;
-      lines.forEach((line, i) => L.text(LEFT, L.y - size - i * lh, line, f, size, ink));
-      g.forEach((j, k) => {
-        const text = r.cells[j + 1]?.text ?? '';
-        if (!t.columns[j + 1].wrap) return L.right(rights[k] - pad, L.y - size, text, f, size, ink);
-        wrap(text, f, size, colW[j] - 2 * pad).forEach((line, i) => L.text(rights[k] - colW[j] - extra + pad, L.y - size - i * lh, line, f, size));
+      const f = bold(r), ink = r.note ? MUTED : INK, top = L.y - pad;
+      // A total in bold over an ink hairline.
+      if (r.kind === 'total') L.hair(L.x, end, L.y, 0.75, INK_RGB);
+      wrap(r.cells[0]?.text ?? '', f, size, keyW - 2).forEach((line, i) => L.text(L.x, top - size - i * lh + 1.5, line, f, size, ink));
+      g.forEach((k, i) => {
+        const text = r.cells[k + 1]?.text ?? '';
+        if (!t.columns[k + 1].wrap) return wrap(text, f, size, colW[k] - GUTTER).forEach((line, n) => L.right(rights[i], top - size - n * lh + 1.5, line, f, size, ink));
+        wrap(text, f, size, colW[k] - WORDS).forEach((line, n) => L.text(rights[i] - colW[k] + WORDS, top - size - n * lh + 1.5, line, f, size, ink));
       });
-      L.y -= rowLines(t, r, m) * lh;
-    }
-    L.y -= 8;
+      L.y -= h;
+      // A faint rule under each row, but the last and one before a group's name.
+      const after = t.rows[ri + 1];
+      if (!last && !(after && isHead(after))) L.hair(L.x, end, L.y, 0.5, FAINT);
+    });
+    L.y -= 4 * MM;
   });
 }
 
+// ---- Charts: the table of their own figures with one narrow drawn column (PAPER3) ----
+
+const BAR_A = INK, BAR_B = `${rgb('#94a3b8')} rg`, MARIGOLD = '0.85 0.62 0.2 RG', WARN = SHORT, WARN_TINT = '1 0.95 0.94 rg';
+/** The drawn column: 40 mm, after a gutter of 6 mm. */
+const DRAW = 40 * MM, DRAW_GAP = 6 * MM;
+const scaleTop = (vals: number[], level: number) => Math.ceil(Math.max(level * 1.6, ...vals.filter(Number.isFinite)) * 2) / 2;
+
+type Col = { head: string; right: boolean; w: number; swatch?: string };
+type Line = { t: string; f: Font; c: string };
+type GridRow = { cells: Line[][]; group?: string; draw?: (x: number, mid: number) => void };
+
+/** The columns' widths: each as wide as its head and cells, a gutter before all but the first. */
+function widths(cols: Omit<Col, 'w'>[], rows: GridRow[]): Col[] {
+  return cols.map((c, i) => ({ ...c, w: (i ? GUTTER : 0) + (c.swatch ? 6 + 1.5 * MM : 0) + Math.max(textWidth(c.head, 'R', LABEL), ...rows.flatMap((r) => (r.cells[i] ?? []).map((l) => textWidth(l.t, l.f, LABEL)))) + (i ? 0 : 2) }));
+}
+
+/** A table of lines with an optional drawn column at its right; its header repeated on a new page. */
+function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow[], scale?: (x: number, base: number) => void, after = 0) {
+  const long = rows.length > 24, lh = LABEL * (long ? 1.25 : 1.35), pad = (long ? 0.3 : 0.75) * MM, drawn = rows.some((r) => r.draw);
+  const width = sum(cols.map((c) => c.w)) + (drawn ? DRAW_GAP + DRAW : 0) + after, end = L.x + width;
+  const xs: number[] = [];
+  cols.reduce((x, c) => { xs.push(x); return x + c.w; }, L.x);
+  const dx = L.x + sum(cols.map((c) => c.w)) + DRAW_GAP;
+  const hOf = (r: GridRow) => (r.group ? lh + 3 * MM : Math.max(1, ...r.cells.map((c) => c.length)) * lh + 2 * pad);
+  const headH = lh + 1.2 * MM + (scale ? 2 : 0);
+  const whole = LH + 2 * MM + 13 + headH + sum(rows.map(hOf));
+  L.y -= 1 * MM;
+  L.room(whole < KEEP ? whole : LH + 2 * MM + 13 + headH + 3 * lh);
+  L.text(L.x, L.y - SIZE, title, 'B', SIZE);
+  L.y -= LH + 2 * MM;
+  if (unit) { L.right(end, L.y - LABEL, unit, 'R', LABEL, MUTED); L.y -= 13; }
+  const header = () => {
+    const base = L.y - lh + 3;
+    cols.forEach((c, i) => {
+      const w = textWidth(c.head, 'R', LABEL), sw = c.swatch ? 6 + 1.5 * MM : 0;
+      const x = c.right ? xs[i] + c.w - w - sw : xs[i] + (i ? GUTTER : 0);
+      if (c.swatch) L.ops.push(`${c.swatch} ${num(x)} ${num(base + 0.5)} 6 6 re f`);
+      L.text(x + sw, base, c.head, 'R', LABEL, MUTED);
+    });
+    if (scale) scale(dx, base);
+    L.y -= headH;
+    L.hair(L.x, end, L.y, 0.75, INK_RGB);
+  };
+  header();
+  rows.forEach((r, i) => {
+    const h = hOf(r);
+    if (L.y - h < BOTTOM) { L.newPage(); header(); }
+    if (r.group) { L.text(L.x, L.y - 3 * MM - LABEL, r.group, 'B', LABEL); L.y -= h; return; }
+    const top = L.y - pad;
+    r.cells.forEach((lines, k) => lines.forEach((l, n) => {
+      const y = top - LABEL - n * lh + 1.5;
+      if (cols[k].right) L.right(xs[k] + cols[k].w, y, l.t, l.f, LABEL, l.c); else L.text(xs[k] + (k ? GUTTER : 0), y, l.t, l.f, LABEL, l.c);
+    }));
+    r.draw?.(dx, top - lh / 2 + 1);
+    L.y -= h;
+    if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
+  });
+  L.y -= 4 * MM;
+}
+
+/** The chart's width as drawn, for a row of narrow blocks. */
+function chartWidth(c: Chart): number {
+  const { cols, rows } = chartGrid(c);
+  const { notes } = chartGrid(c);
+  return sum(cols.map((x) => x.w)) + (rows.some((r) => r.draw) ? DRAW_GAP + DRAW : 0) + (notes ? notes + DRAW_GAP : 0);
+}
+
+/** A chart as columns and rows: 'cover' and 'level' a dot a row against the benchmark; two amounts a row as two thin bars. */
+function chartGrid(c: Chart, L?: Layout): { cols: Col[]; rows: GridRow[]; scale?: (x: number, base: number) => void; notes?: number } {
+  const push = (op: string) => L?.ops.push(op);
+  const labelCell = (r: Chart['rows'][number], tone: string): Line[] => [
+    { t: r.label, f: r.tight && c.kind !== 'cover' && c.kind !== 'level' ? 'B' : 'R', c: tone },
+    ...(r.note ? [{ t: r.note, f: 'R' as Font, c: MUTED }] : []),
+    ...(r.tight && c.tightName && !tightInKey(c) ? [{ t: c.tightName, f: 'R' as Font, c: c.kind === 'cover' || c.kind === 'level' ? SHORT : INK }] : []),
+  ];
+  const group = (r: Chart['rows'][number], i: number) => (r.group && r.group !== c.rows[i - 1]?.group ? [{ cells: [], group: r.group }] : []);
+  if (c.kind === 'cover' || c.kind === 'level') {
+    const level = c.level ?? c.rows[0]?.values[1] ?? 0, ratios = c.rows.map((r) => (c.kind === 'level' ? r.values[0] : Number(r.ratio)));
+    const top = scaleTop(ratios, level), at = (v: number) => Math.min(1, Math.max(0, v / top)) * DRAW;
+    const years = c.rows.every((r) => /^\d{4}/.test(r.label)) ? 'Year' : '';
+    const heads = c.kind === 'level' ? [years, c.names[0]] : [years, c.names[0], c.names[1], 'DSCR'];
+    const rows: GridRow[] = c.rows.flatMap((r, i) => {
+      const tone = r.part ? MUTED : INK, ratio = { f: 'B' as Font, c: r.tight ? SHORT : tone };
+      const figs: Line[][] = c.kind === 'level' ? [[{ t: r.texts[0], ...ratio }]] : [[{ t: r.texts[0], f: 'R', c: tone }], [{ t: r.texts[1], f: 'R', c: tone }], [{ t: r.ratio ?? '', ...ratio }]];
+      const v = ratios[i];
+      return [...group(r, i), { cells: [labelCell(r, tone), ...figs], draw: (x: number, mid: number) => {
+        push(`${RULE} RG 0.5 w ${num(x)} ${num(mid)} m ${num(x + DRAW)} ${num(mid)} l S`);
+        push(`${asStroke(TEAL)} 1 w ${num(x + at(level))} ${num(mid - 5)} m ${num(x + at(level))} ${num(mid + 5)} l S`);
+        if (Number.isFinite(v)) push(r.part && !r.tight ? `1 g ${asStroke(MUTED)} 1 w ${circle(x + at(v), mid, 2.5)} B` : `${r.tight ? SHORT : INK} ${circle(x + at(v), mid, 3)} f`);
+      } }];
+    });
+    const scale = (x: number, base: number) => {
+      const lv = level.toFixed(2), tp = top.toFixed(1), lx = x + at(level);
+      L?.text(x, base, '0', 'R', LABEL, MUTED);
+      L?.text(lx - textWidth(lv, 'R', LABEL) / 2, base, lv, 'R', LABEL, TEAL);
+      L?.right(x + DRAW, base, tp, 'R', LABEL, MUTED);
+    };
+    return { cols: widths(heads.map((h, i) => ({ head: h, right: i > 0 })), rows), rows, scale };
+  }
+  const most = Math.max(1, ...c.rows.flatMap((r) => r.values)), notes = c.rows.some((r) => r.note);
+  const rows: GridRow[] = c.rows.flatMap((r, i) => {
+    const f: Font = r.tight ? 'B' : 'R';
+    const cells: Line[][] = [[{ t: r.label, f, c: INK }, ...(r.tight && c.tightName && !tightInKey(c) ? [{ t: c.tightName, f: 'R' as Font, c: MUTED }] : [])],
+      [{ t: r.texts[0], f, c: INK }], [{ t: r.texts[1], f, c: MUTED }]];
+    return [...group(r, i), { cells, draw: (x: number, mid: number) => r.values.forEach((v, k) => {
+      push(`${k ? BAR_B : BAR_A} ${num(x)} ${num(mid + (k ? -4.5 : 1))} ${num(Math.max(1, (Math.max(0, v) / most) * DRAW))} 3.5 re f`);
+    }) }];
+  });
+  // A row's note (a balance) in a column of its own after the bars.
+  const cols = widths([{ head: '', right: false }, { head: c.names[0], right: true, swatch: BAR_A }, { head: c.names[1], right: true, swatch: BAR_B }], rows);
+  if (notes) {
+    const nw = Math.max(textWidth(/balance/.test(c.unit) ? 'Balance' : '', 'R', LABEL), ...c.rows.map((r) => textWidth(r.note ?? '', 'R', LABEL)));
+    return { cols, rows, notes: nw, scale: (x, base) => { if (/balance/.test(c.unit)) L?.right(x + DRAW + DRAW_GAP + nw, base, 'Balance', 'R', LABEL, MUTED); } };
+  }
+  return { cols, rows };
+}
+
+function chart(L: Layout, c: Chart) {
+  const g = chartGrid(c, L);
+  let rows = g.rows;
+  if (g.notes) {
+    // The note beside the bars, right-aligned after the drawn column.
+    const nw = g.notes;
+    let k = 0;
+    rows = rows.map((r) => {
+      if (r.group) return r;
+      const row = c.rows[k++], draw = r.draw;
+      return { ...r, draw: (x: number, mid: number) => { draw?.(x, mid); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
+    });
+  }
+  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0);
+}
+
+const asStroke = (fill: string) => fill.replace(/ rg$/, ' RG').replace(/ g$/, ' G');
+
 // ---- The file ----
 
-/** UTF-16 text for the document's properties (any letters). */
+/** Narrow blocks share a row, tops aligned, a gutter of 10 mm between; past the measure, they wrap (PAPER3). */
+const ROW_GAP = 10 * MM;
+/** A block's own width where it is narrow enough to stand beside another; undefined where it takes the measure. */
+function narrowWidth(b: Block): number | undefined {
+  switch (b.kind) {
+    case 'chart': return chartWidth(b.chart);
+    case 'figures': return Math.min(b.items.length, 2) * 40 * MM + (b.items.length > 1 ? 4 * MM : 0);
+    case 'limits': return limitsWidth(b.limits);
+    case 'contents': return b.compact ? 120 * MM : undefined;
+    case 'box': return Math.min(132 * MM, 4 * MM + Math.max(textWidth(b.title, 'B', SIZE), ...b.items.map((i) => 12 + textWidth(i, 'R', LABEL))));
+    case 'tests': return b.items.length > 3 ? undefined : b.items.length * 52 * MM + (b.items.length - 1) * 6 * MM;
+    case 'pairs': return b.pairs.length <= 6 && b.pairs.every(([, v]) => v.length < 60) ? 40 * MM + Math.max(...b.pairs.map(([, v]) => textWidth(v, 'R', LABEL))) : undefined;
+    case 'table': return !b.table.columns.some((c) => c.wrap) && b.table.columns.length <= 4 ? tableWidth(signed(b.table)) : undefined;
+    default: return undefined;
+  }
+}
+
+type Unit = { blocks: Block[]; w?: number };
+/** A part's blocks in units: a heading kept with the block it heads; a heading that repeats the title above it said once. */
+function unitsOf(blocks0: Block[]): Unit[] {
+  // The glance prints as its plain blocks, the dot chart and the short tables (PAPER3, as the pre-design).
+  const blocks = blocks0.flatMap((b) => (b.kind === 'glance' ? b.plain : [b]));
+  const said = new Set(blocks.filter((b) => b.kind === 'title').map((b) => (b as { text: string }).text.replace(/^\S+\.\s+/, '')));
+  const out: Unit[] = [];
+  let lead: Block[] = [];
+  for (const b of blocks) {
+    if (b.kind === 'heading' && said.has(b.text)) continue;
+    if (b.kind === 'heading') { lead.push(b); continue; }
+    const w = narrowWidth(b), head = lead.length ? Math.max(...lead.map((h) => textWidth((h as { text: string }).text, 'B', SIZE))) : 0;
+    out.push({ blocks: [...lead, b], w: w === undefined || w > WIDTH ? undefined : Math.max(w, head) });
+    lead = [];
+  }
+  if (lead.length) out.push({ blocks: lead });
+  return out;
+}
+
+/** Draw a unit's blocks in the column at `x`, `w` wide. */
+function drawUnit(L: Layout, u: Unit, x: number, w: number, entries: string[], inRow: boolean) {
+  const [x0, w0, r0] = [L.x, L.w, L.inRow];
+  L.x = x; L.w = w; L.inRow = inRow;
+  u.blocks.forEach((b, k) => block(L, b, u.blocks[k + 1], entries));
+  L.x = x0; L.w = w0; L.inRow = r0;
+}
+
+/** How tall a row of units stands, laid out on a page of its own. */
+function rowHeightOf(L: Layout, row: Unit[], entries: string[]) {
+  return Math.max(...row.map((u) => {
+    const s = new Layout();
+    s.sectioned = L.sectioned;
+    drawUnit(s, u, LEFT, u.w ?? WIDTH, entries, true);
+    return s.pages.length > 1 ? Infinity : TOP - s.y;
+  }));
+}
+
+function units(L: Layout, blocks: Block[], entries: string[]) {
+  const all = unitsOf(blocks);
+  for (let i = 0; i < all.length;) {
+    const u = all[i];
+    // Narrow neighbours that fit the measure side by side.
+    const row: Unit[] = [];
+    let used = 0;
+    while (i + row.length < all.length && all[i + row.length].w !== undefined && used + (row.length ? ROW_GAP : 0) + (all[i + row.length].w as number) <= WIDTH) {
+      used += (row.length ? ROW_GAP : 0) + (all[i + row.length].w as number);
+      row.push(all[i + row.length]);
+    }
+    const h = row.length > 1 ? rowHeightOf(L, row, entries) : Infinity;
+    if (row.length > 1 && h < TOP - BOTTOM) {
+      L.room(h);
+      const top = L.y;
+      let x = LEFT, low = top;
+      for (const r of row) {
+        L.y = top;
+        const page = L.pages.length;
+        drawUnit(L, r, x, r.w as number, entries, true);
+        if (L.pages.length !== page) throw new Error('A row of blocks ran past its page.');
+        low = Math.min(low, L.y);
+        x += (r.w as number) + ROW_GAP;
+      }
+      L.y = low;
+      i += row.length;
+      continue;
+    }
+    drawUnit(L, u, LEFT, WIDTH, entries, false);
+    i++;
+  }
+}
 
 /** The document laid out: its pages, and the page each part starts on. */
 export function lay(doc: Doc) {
@@ -637,12 +771,17 @@ export function lay(doc: Doc) {
   // The firm's colour, #rrggbb as firm.ts checks it (not imported: firm.ts reads this file's sizes).
   const hex = doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1];
   if (hex) { const c = [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' '); L.accent = { fill: `${c} rg`, line: `${c} RG` }; }
+  const entries = sections.map((x) => x.section as string);
   parts.forEach((part, i) => {
-    if (i && part.flow) { L.y -= 22; L.room(160); }
-    else if (i && L.y < TOP) L.newPage();
+    // Sections run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover).
+    if (i && L.y < TOP) { L.y -= 8 * MM; L.room(3 * LH); }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
-    part.blocks.forEach((b, k) => block(L, b, part.blocks[k + 1], sections.map((x) => x.section as string)));
+    L.opening = { part, starts };
+    const [first, ...rest] = part.blocks;
+    if (first) { L.lead = i === 0; block(L, first, rest[0], entries); L.lead = false; }
+    units(L, rest, entries);
+    L.opening = undefined;
   });
   return { L, sections, starts };
 }
@@ -653,10 +792,9 @@ export function sectionPages(doc: Doc): [string, number][] {
   return sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]);
 }
 
+// ---- Tests against benchmarks, and limits ----
 
-// ---- Tests against benchmarks, and limits on one scale (PAPER1f) ----
-
-const GOOD = '0.08 0.45 0.27 rg', BAD = SHORT, MARIGOLD = '0.85 0.62 0.2 RG', TAG = '0.55 0.34 0 rg';
+const GOOD = GREEN, TAG = TEAL;
 
 /** A circle as four Bézier curves, for a mark. */
 function circle(cx: number, cy: number, r: number): string {
@@ -665,134 +803,110 @@ function circle(cx: number, cy: number, r: number): string {
     + `${p(cx - r, cy - k)} ${p(cx - k, cy - r)} ${p(cx, cy - r)} c ${p(cx + k, cy - r)} ${p(cx + r, cy - k)} ${p(cx + r, cy)} c`;
 }
 
-/** The page's mark (Pictures.tsx `Mark`): a filled disc with a tick, or a cross, in white; never colour alone, a word beside it. */
-function mark(L: Layout, cx: number, cy: number, r: number, ok: boolean) {
-  const at = (x: number, y: number) => `${num(cx + ((x - 10) * r) / 7.5)} ${num(cy - ((y - 10) * r) / 7.5)}`;
-  const path = ok ? `${at(6, 10.5)} m ${at(8.6, 13.1)} l ${at(14, 7.6)} l` : `${at(7, 7)} m ${at(13, 13)} l ${at(13, 7)} m ${at(7, 13)} l`;
-  L.ops.push(`q ${ok ? GOOD : BAD} ${circle(cx, cy, r)} f 1 G ${num(r * 0.24)} w 1 J 1 j ${path} S Q`);
+/** A tick or a cross drawn in a line of text, in the colour of what it says (the face has neither sign). */
+function sign(L: Layout, x: number, baseline: number, ok: boolean) {
+  const s = (a: number, b: number) => `${num(x + a)} ${num(baseline + b)}`;
+  L.ops.push(`q ${asStroke(ok ? GREEN : SHORT)} 1.1 w 1 J 1 j ${ok ? `${s(0, 3.6)} m ${s(2.4, 1)} l ${s(7, 7)} l` : `${s(0.5, 0.5)} m ${s(6.5, 6.5)} l ${s(6.5, 0.5)} m ${s(0.5, 6.5)} l`} S Q`);
+}
+
+/** The key beside the tests' title: whether each meets the benchmark, or how many fall short. */
+function testsSaid(b: { items: Test[]; targetName: string }) {
+  const n = b.items.length, short = b.items.filter((t) => !t.ok).length, name = b.targetName.toLowerCase();
+  return short ? `${short} of ${n} fall short of the ${name}` : `${n === 1 ? 'Meets' : n === 2 ? 'Both meet' : `All ${n} meet`} the ${name}`;
 }
 
 /**
- * Each test a tile side by side, as SPEC4's summary sets its figures out: what is tested, the figure large, then its
- * benchmark as a sign ("≥ 1.25"), named once in the line under the title (`testsKey`). Say it once (REP1): only a tile
- * that falls short says so, with its mark, on the warning tint under an amber edge; the tiles that meet stand quiet.
+ * Each test a tile (PAPER3): a short teal tick over it (red when short), what is tested in bold, its year in grey, the
+ * figure large, then its benchmark beside a tick. Only a tile that falls short says its word, in red.
  */
 function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; rows?: boolean }) {
-  if (b.rows) return testRows(L, b);
-  const { title, items, said } = b, key = testsKey(b) ?? '';
-  // Four tiles to a row at most (the project report tests eight ratios, O2c), all rows on the same columns.
-  const gap = 8, cols = Math.min(4, Math.max(1, items.length)), w = (WIDTH - gap * (cols - 1)) / cols, pad = 9;
-  const saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
-  L.y -= 10;
+  const { title, items, said } = b, key = testsSaid(b), many = items.length > 3;
+  const cols = many ? 4 : items.length, w = many ? 40 * MM : 52 * MM, gap = many ? Math.min(6 * MM, (L.w - 4 * w) / 3) : 6 * MM, vs = many ? TYPE.key : TYPE.title;
+  const saidLines = said ? wrap(said, 'R', SIZE, Math.min(L.w, MEASURE)) : [];
+  L.y -= 1 * MM;
+  const beside = textWidth(title, 'B', SIZE) + 4 * MM + textWidth(key, 'R', LABEL) <= L.w, head = beside ? LH + 2 * MM : LH + 14 + 2 * MM;
   for (let r = 0; r * cols < items.length; r++) {
     const row = items.slice(r * cols, (r + 1) * cols);
-    const labels = row.map((t) => wrap(t.label, 'R', LABEL, w - pad).slice(0, 2)), labH = 12.5 * Math.max(1, ...labels.map((x) => x.length));
-    const subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', LABEL, w - pad) : [])), subH = 12.5 * Math.max(0, ...subs.map((x) => x.length));
-    // A miss's benchmark beside its answer where it fits, else on a line of its own under it, the row alike.
-    const wd = (t: Test) => (shortOnTiles(b) ? t.word : ''), gapW = (t: Test) => (wd(t) ? textWidth(wd(t), 'R', LABEL) + 8 : 0);
-    const beside = (t: Test) => t.ok || 15 + gapW(t) + textWidth(t.target, 'R', LABEL) <= w - pad, under = !row.every(beside);
-    const h = labH + subH + 22 + 15 + (under ? 13 : 0), last = (r + 1) * cols >= items.length;
-    // The key on the title's line, at its right, as a chart's unit sits (a line of its own only where both do not fit).
-    const keyBeside = textWidth(title, 'B', TYPE.key) + 16 + textWidth(key, 'R', LABEL) <= WIDTH, top = keyBeside || !key ? 24 : 37;
-    L.room((r ? 0 : top) + h + (last ? saidLines.length * LH : 0) + 6);
-    if (!r) { L.text(LEFT, L.y - TYPE.key, title, 'B', TYPE.key); if (keyBeside) L.right(LEFT + WIDTH, L.y - TYPE.key, key, 'R', LABEL, MUTED); else L.text(LEFT, L.y - 30, key, 'R', LABEL, MUTED); L.rule(LEFT, LEFT + WIDTH, L.y - top + 4, 0.6, 0.25); L.y -= top; }
+    const labels = row.map((t) => wrap(t.label, 'B', LABEL, w - 4)), subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', LABEL, w - 4) : []));
+    const targets = row.map((t) => wrap(bound(t.target) + (t.ok || !shortOnTiles(b) ? '' : ` ${t.word}`), 'R', LABEL, w - 12));
+    const top = 3 * MM, labH = 14 * Math.max(1, ...labels.map((x) => x.length)), subH = 13.5 * Math.max(0, ...subs.map((x) => x.length));
+    const fig = 2 * MM + vs * 1.1 + 1 * MM, h = top + labH + subH + fig + 14 * Math.max(1, ...targets.map((x) => x.length));
+    L.room((r ? 4 * MM : head) + h + (r * cols + cols >= items.length ? saidLines.length * LH : 0));
+    if (!r) {
+      L.text(L.x, L.y - SIZE, title, 'B', SIZE);
+      if (beside) L.text(L.x + textWidth(title, 'B', SIZE) + 4 * MM, L.y - SIZE, key, 'R', LABEL, MUTED);
+      else L.text(L.x, L.y - LH - LABEL, key, 'R', LABEL, MUTED);
+      L.y -= head;
+    } else L.y -= 4 * MM;
     row.forEach((t, i) => {
-      const x = LEFT + i * (w + gap), top = L.y;
-      // INK1: no tile, no fill; the figure in the key size, its benchmark in grey, a miss marked in the colour for what falls short.
-      let y = top - 10;
-      labels[i].forEach((line, k) => L.text(x, y - k * 12.5, line, 'R', LABEL, MUTED));
-      subs[i].forEach((line, k) => L.text(x, y - 12.5 * labels[i].length - k * 12.5, line, 'R', LABEL, MUTED));
-      y -= labH + subH + 16;
-      L.text(x, y, t.value, 'B', TYPE.key, t.ok ? INK : SHORT);
-      y -= 15;
-      if (t.ok) { L.text(x, y, t.target, 'R', LABEL, MUTED); return; }
-      mark(L, x + 5.5, y + 3.5, 5.5, false);
-      if (wd(t)) L.text(x + 15, y, wd(t), 'R', LABEL, SHORT);
-      if (!under) L.text(x + 15 + gapW(t), y, t.target, 'R', LABEL, MUTED);
-      else L.text(x, y - 13, wrap(t.target, 'R', LABEL, w - pad)[0], 'R', LABEL, MUTED);
+      const x = L.x + i * (w + gap), tone = t.ok ? INK : SHORT;
+      L.ops.push(`${t.ok ? TEAL : SHORT} ${num(x)} ${num(L.y - 2)} ${num(10 * MM)} 2 re f`);
+      let y = L.y - top;
+      labels[i].forEach((line) => { L.text(x, y - LABEL, line, 'B', LABEL); y -= 14; });
+      y -= labH - 14 * labels[i].length;
+      subs[i].forEach((line) => { L.text(x, y - LABEL, line, 'R', LABEL, MUTED); y -= 13.5; });
+      y -= subH - 13.5 * subs[i].length + 2 * MM;
+      L.text(x, y - vs * 0.9, t.value, 'B', vs, tone);
+      y -= vs * 1.1 + 1 * MM;
+      sign(L, x, y - LABEL + 0.5, t.ok);
+      targets[i].forEach((line, k) => {
+        const word = !t.ok && k === targets[i].length - 1 && shortOnTiles(b) && line.endsWith(` ${t.word}`);
+        const plain = word ? line.slice(0, -t.word.length - 1) : line;
+        L.text(x + 11, y - LABEL, plain, 'R', LABEL, t.ok ? MUTED : SHORT);
+        if (word) L.text(x + 11 + textWidth(`${plain} `, 'R', LABEL), y - LABEL, t.word, 'B', LABEL, SHORT);
+        y -= 14;
+      });
     });
-    L.y -= h + 6;
-  }
-  if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
-  L.y -= 2;
-}
-
-/**
- * Tests a line each, as the live sheet sets its Key ratios (UX-47.5): the name (a "÷" name as a stacked fraction, its
- * qualifier beside it), the figure, then its year and benchmark in grey; a miss in the colour for what falls short, marked.
- */
-function testRows(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string }) {
-  const { title, items, said } = b, key = rowsKey(b) ?? '', small = LABEL, fig = LEFT + WIDTH * 0.5, meta = fig + 12;
-  const saidLines = said ? wrap(said, 'R', SIZE, WIDTH) : [];
-  // The year beside the figure, wrapped where a long one would run past the benchmark ("2027-28 on the project’s own assets").
-  const lead = (t: Test) => (t.ok ? 0 : 12 + (shortOnTiles(b) ? textWidth(t.word, 'R', LABEL) + 8 : 0));
-  const subLines = (t: Test) => (t.sub ? wrap(t.sub, 'R', LABEL, LEFT + WIDTH - meta - lead(t) - textWidth(t.target, 'R', LABEL) - 10) : []);
-  const height = (t: Test) => Math.max(fractionOf(t.label) ? 2 * small + 13 : 21, subLines(t).length * 12.5 + 8);
-  L.y -= 10;
-  const keyBeside = textWidth(title, 'B', TYPE.key) + 16 + textWidth(key, 'R', LABEL) <= WIDTH, top = keyBeside || !key ? 24 : 37;
-  L.room(top + height(items[0]) * Math.min(3, items.length));
-  L.text(LEFT, L.y - TYPE.key, title, 'B', TYPE.key);
-  if (keyBeside) L.right(LEFT + WIDTH, L.y - TYPE.key, key, 'R', LABEL, MUTED); else L.text(LEFT, L.y - 30, key, 'R', LABEL, MUTED);
-  L.rule(LEFT, LEFT + WIDTH, L.y - top + 4, 0.6, 0.25);
-  L.y -= top - 2;
-  items.forEach((t, i) => {
-    const h = height(t), mid = L.y - h / 2, f = fractionOf(t.label);
-    L.room(h + (i === items.length - 1 ? saidLines.length * LH : 0));
-    if (f) {
-      // The top over the bottom, a hairline between, each centred on the wider; the qualifier after, in grey.
-      const den = f.den.charAt(0).toUpperCase() + f.den.slice(1), w = Math.max(textWidth(f.top, 'R', small), textWidth(den, 'R', small)) + 6;
-      L.text(LEFT + (w - textWidth(f.top, 'R', small)) / 2, mid + 3, f.top, 'R', small);
-      L.rule(LEFT, LEFT + w, mid, 0.5, 0.35);
-      L.text(LEFT + (w - textWidth(den, 'R', small)) / 2, mid - 3 - small * 0.78, den, 'R', small);
-      if (f.note) L.text(LEFT + w + 6, mid - 3.5, f.note, 'R', small, MUTED);
-    } else L.text(LEFT, mid - 3.5, t.label, 'R', LABEL);
-    L.right(fig, mid - 3.5, t.value, 'B', 11, t.ok ? INK : SHORT);
-    let x = meta;
-    if (!t.ok) { mark(L, x + 4.5, mid, 4.5, false); x += 12; if (shortOnTiles(b)) { L.text(x, mid - 3.5, t.word, 'R', LABEL, SHORT); x += textWidth(t.word, 'R', LABEL) + 8; } }
-    const sl = subLines(t), y0 = mid - 3.5 + ((sl.length - 1) * 12.5) / 2;
-    sl.forEach((line, k) => L.text(x, y0 - k * 12.5, line, 'R', LABEL, MUTED));
-    if (sl.length) x += Math.max(...sl.map((line) => textWidth(line, 'R', LABEL))) + 10;
-    L.text(x, mid - 3.5, t.target, 'R', LABEL, MUTED);
     L.y -= h;
-    if (i < items.length - 1) L.rule(LEFT, LEFT + WIDTH, L.y, 0.4, 0.85);
-  });
-  L.y -= 8;
-  if (saidLines.length) L.lines(saidLines, LEFT, SIZE, 'R', INK);
-  L.y -= 2;
-}
+  }
+  L.y -= 4 * MM;
+  if (saidLines.length) { L.lines(saidLines, L.x, SIZE, 'R', INK); L.y -= 2.5 * MM; }
 
-/**
- * Amounts on one straight scale from nought (Pictures.tsx `Limits`): each limit a bar, the one that sets the loan in ink
- * and named, the others grey; the amount applied for a marigold line across them all, named under them.
- */
+}
+/** The limits as the short table they are (PAPER3): the one that sets the answer in bold, named beside it in teal; the
+ * amount asked under them. One limit and the amount asked: two figures side by side. */
+function limitsGrid(l: Limits): { cols: Col[]; rows: GridRow[] } {
+  const many = l.rows.length > 1;
+  const rows: GridRow[] = l.rows.map((r) => ({ cells: [[{ t: r.label, f: r.sets ? 'B' : 'R', c: r.sets ? INK : MUTED }], [{ t: r.text, f: r.sets ? 'B' : 'R', c: r.sets ? INK : MUTED }],
+    ...(many ? [[{ t: r.sets ? l.setsName : '', f: 'B' as Font, c: TAG }]] : [])] }));
+  return { cols: widths([{ head: '', right: false }, { head: '', right: true }, ...(many ? [{ head: '', right: false }] : [])], rows), rows };
+}
+function limitsWidth(l: Limits): number {
+  if (l.rows.length === 1 && l.marker) return 84 * MM;
+  return Math.max(textWidth(l.title, 'B', SIZE), sum(limitsGrid(l).cols.map((c) => c.w)));
+}
 function limits(L: Layout, l: Limits) {
-  const label = 150, fig = 78, span = WIDTH - label - fig - 8, x0 = LEFT + label, bar = 8, tag = l.rows.length > 1, row = tag ? 26 : 18;
-  // One limit far past the rest would squash them to slivers: it is cut near its end, its figure beside it (limitScale).
-  const { share, broken } = limitScale(l), at = (v: number) => x0 + share(v) * span, short = limitsShort(l);
-  L.y -= 12.5;
-  L.room(19 + l.rows.length * row + 22);
-  chartHead(L, l.title, short.unit);
-  const first = L.y;
-  for (const r of l.rows) {
-    const t = L.y, mid = t - 8;
-    // Bold only on totals (INK1): the limit that sets the loan in the ink, the rest in the grey.
-    L.text(LEFT, t - 9, wrap(r.label, 'R', 9, label - 10)[0], 'R', 9, r.sets ? INK : MUTED);
-    if (r.sets && tag) L.text(LEFT, t - 21, l.setsName, 'B', 7.5, TAG);
-    const end = at(r.value), b0 = mid - bar / 2;
-    L.ops.push(`0.93 g ${num(x0)} ${num(b0)} ${num(span)} ${num(bar)} re f`);
-    L.ops.push(`${r.sets ? INK : '0.66 g'} ${num(x0)} ${num(b0)} ${num(Math.max(1.5, end - x0))} ${num(bar)} re f`);
-    if (broken(r.value)) L.ops.push(`q 1 g ${num(end - 12)} ${num(b0 - 1)} m ${num(end - 8.5)} ${num(b0 - 1)} l ${num(end - 5.5)} ${num(b0 + bar + 1)} l ${num(end - 9)} ${num(b0 + bar + 1)} l f Q`);
-    L.right(LEFT + WIDTH, mid - 3.3, short.text(r.value), 'R', 9.5, r.sets ? INK : MUTED);
-    L.y -= row;
+  if (l.rows.length === 1 && l.marker) {
+    const r = l.rows[0], [k, ...v] = l.marker.text.split(':');
+    L.y -= 1 * MM;
+    L.room(LH + 2 * MM + 60);
+    L.text(L.x, L.y - SIZE, l.title, 'B', SIZE);
+    L.y -= LH + 2 * MM;
+    const inRow = L.inRow;
+    L.inRow = true;
+    block(L, { kind: 'figures', items: [{ label: r.label, value: r.text }, { label: k, value: v.join(':').trim() || l.marker.text }] }, undefined, []);
+    L.inRow = inRow;
+    return;
   }
-  if (l.marker) {
-    const mx = at(l.marker.value);
-    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(mx)} ${num(first + 2)} m ${num(mx)} ${num(L.y + 4)} l S Q`);
-    L.ops.push(`q ${MARIGOLD} 1.6 w ${num(LEFT + 1)} ${num(L.y - 2)} m ${num(LEFT + 1)} ${num(L.y - 10)} l S Q`);
-    L.text(LEFT + 8, L.y - 9.5, l.marker.text, 'R', 8.5, MUTED);
-    L.y -= 14;
-  }
-  L.y -= 4;
+  const g = limitsGrid(l);
+  L.y -= 1 * MM;
+  L.room(LH + 2 * MM + l.rows.length * 18 + (l.marker ? 20 : 0));
+  L.text(L.x, L.y - SIZE, l.title, 'B', SIZE);
+  L.y -= LH + 2 * MM;
+  const xs: number[] = [];
+  g.cols.reduce((x, c) => { xs.push(x); return x + c.w; }, L.x);
+  const end = xs[xs.length - 1] + g.cols[g.cols.length - 1].w;
+  g.rows.forEach((r, i) => {
+    const top = L.y - 0.75 * MM;
+    r.cells.forEach((lines, k) => lines.forEach((ln) => {
+      if (g.cols[k].right) L.right(xs[k] + g.cols[k].w, top - LABEL + 1.5, ln.t, ln.f, LABEL, ln.c);
+      else L.text(xs[k] + (k ? GUTTER : 0), top - LABEL + 1.5, ln.t, ln.f, LABEL, ln.c);
+    }));
+    L.y -= LABEL * 1.35 + 1.5 * MM;
+    if (i < g.rows.length - 1) L.hair(L.x, end, L.y, 0.5, FAINT);
+  });
+  if (l.marker) { L.y -= 1 * MM; L.lines(wrap(l.marker.text, 'R', LABEL, Math.min(L.w, MEASURE)), L.x, LABEL, 'R', MUTED); }
+  L.y -= 6 * MM;
 }
 
 // ---- A tiered repayment drawn (UX-19.7) ----

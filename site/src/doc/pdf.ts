@@ -7,7 +7,7 @@ import type { Doc } from './doc';
 import { CHARS, GLYPHS, METRICS, ADVANCES, type Font } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { textWidth, wrap } from './face';
-import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TOP, WIDTH, num } from './layout';
+import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TEAL, TOP, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -34,29 +34,28 @@ function toUnicode(): string {
 /** The document as a PDF file. */
 export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const { L, sections, starts } = lay(doc);
-  // The contents' lines: each section, a leader of dots, and the page it starts on; each line a link to its part.
+  // The contents' lines: each section's number in teal, its words and the page it starts on; each line a link to its part.
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();
   if (L.contents) {
     const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size, xs } = L.contents, w = L.contents.w ?? WIDTH;
     sections.forEach((x, i) => {
-      const page = String((starts.get(x) ?? 0) + 1), t = x.section as string, top = /^\d/.test(t);
-      const x0 = xs?.[i] ?? LEFT;
-      at.text(x0, ys[i], t, top ? 'B' : 'R', size);
-      const from = x0 + textWidth(t, top ? 'B' : 'R', size) + 8, to = x0 + w - textWidth(page, 'R', size) - 8, dot = textWidth('.', 'R', size) + 2.2;
-      if (to > from) at.text(from, ys[i], '.'.repeat(Math.floor((to - from) / dot)), 'R', size, MUTED, 2.2);
-      at.right(x0 + w, ys[i], page, 'R', size);
+      const page = String((starts.get(x) ?? 0) + 1), [no, words] = numbered(x.section as string);
+      const x0 = xs?.[i] ?? LEFT, gap = 9 * 72 / 25.4;
+      if (no) at.text(x0, ys[i], no, 'R', size, TEAL);
+      at.text(x0 + gap, ys[i], wrap(words, 'R', size, w - gap - 30)[0] ?? '', 'R', size);
+      at.right(x0 + w, ys[i], page, 'R', size, MUTED);
       const target = L.tops.get(x);
       if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
     });
   }
   // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
   // cover carries the mark alone, so a sample or a provisional paper says so on its first page too (HOME2).
-  const n = L.pages.length, foot = wrap(doc.footer, 'R', 7.5, WIDTH - 70).slice(0, 2);
+  const n = L.pages.length, foot = wrap(doc.footer, 'R', 10, WIDTH - textWidth(`Page ${L.pages.length} of ${L.pages.length}`, 'R', 10) - 4 * 72 / 25.4).slice(0, 2);
   const firm = doc.firm, rgb = firm && rgbOf(firm.colour), logo = firm?.logo && logoBox(firm.logo);
   // With the firm's look (SUBS6, firm.ts), its band heads every page, the cover too: the logo, the name in its colour and
   // the address line under it, over a rule in its colour; the paper's own header and mark sit at the right of the band.
   const textX = LEFT + (logo ? logo.w + LOGO_GAP : 0), addrW = firm ? Math.max(textWidth(firm.address.trim(), 'R', ADDRESS_SIZE), 0) : 0;
-  const head = wrap(doc.header, 'R', 8, firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 8) + 20 : 0))[0] ?? '';
+  const hs = firm ? 8 : 10, head = wrap(doc.header, 'R', hs, firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 10) + 20 : 0))[0] ?? '';
   const band = (at: Layout, bare: boolean) => {
     if (!firm || !rgb) return;
     const colour = `${rgb.map((x) => num(x)).join(' ')}`;
@@ -72,16 +71,15 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   L.pages.forEach((ops, i) => {
     const at = new Layout([ops]);
     if (doc.watermark) at.watermark(doc.watermark);
-    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8); return; }
+    // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
+    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 38, doc.mark, 'B', 10); return; }
     if (firm) band(at, false);
     else {
-      at.text(LEFT, PAGE_H - 36, head, 'R', 8, MUTED);
-      if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 36, doc.mark, 'B', 8);
-      at.rule(LEFT, LEFT + WIDTH, PAGE_H - 42, 0.5, 0.7);
+      at.text(LEFT, PAGE_H - 38, head, 'R', 10, MUTED);
+      if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 38, doc.mark, 'B', 10);
     }
-    at.rule(LEFT, LEFT + WIDTH, 44, 0.5, 0.7);
-    foot.forEach((line, k) => at.text(LEFT, 34 - k * 11.5, line, 'R', 7.5, MUTED));
-    at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 7.5, MUTED);
+    foot.forEach((line, k) => at.text(LEFT, 34 - k * 13, line, 'R', 10, MUTED));
+    at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 10, MUTED);
   });
 
   // Objects by number; a number is taken before its object is written, so objects can point at each other.

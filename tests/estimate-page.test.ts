@@ -79,7 +79,8 @@ describe('the estimate to download', () => {
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain('Total estimated cost 20,84,875');
-    expect(pages[1]).toContain('Annex 1. Detailed estimate');
+    // The annex runs on after the estimate (PAPER3), its title on a line of its own.
+    expect(pages.join('\n')).toContain('\nAnnex 1. Detailed estimate\n');
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate']);

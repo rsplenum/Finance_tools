@@ -4,7 +4,7 @@
  * `PAPER_PRINT=<folder> npx vitest run design/papers/print.design.test.ts`.
  */
 import { test } from 'vitest';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { createCanvas } from '@napi-rs/canvas';
 import type { Doc } from '../../site/src/doc/doc';
@@ -17,6 +17,7 @@ const TODAY = '2026-12-14', OUT = process.env.PAPER_PRINT ?? '';
 
 test.skipIf(!OUT)('print the papers as made today', async () => {
   mkdirSync(OUT, { recursive: true });
+  for (const f of readdirSync(OUT)) if (/\.(jpg|pdf|docx)$/.test(f)) rmSync(`${OUT}/${f}`);
   const docs: [string, Doc][] = Object.values(samples(TODAY)).map((s) => [s.id, s.doc]);
   const p = papers().find(([n]) => n === 'projections P');
   if (p) docs.push(['projections', { ...p[1], mark: 'Sample' }]);

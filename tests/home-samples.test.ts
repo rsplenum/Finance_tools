@@ -64,36 +64,38 @@ describe('the sample papers', () => {
     expect(first).toContain('Loan asked ₹12,00,000 at 12% a year, 96 instalments, EMI every month');
     expect(first).toContain(`lowest year, ${h.lowest.fy}`);
     expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
-    // Both meet: said once beside the title (REP1), each tile its benchmark.
-    expect(first).toContain('The benchmarks tested Both meet the benchmark under each');
+    // Both meet: said once beside the title (REP1), each tile its benchmark under it (PAPER3).
+    expect(first).toContain('The benchmarks tested Both meet the benchmark\n');
     expect(first).toContain('≥ 1.25 ≥ 1.50');
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
     // REV46: At a glance is the case first (the cost at its head), then the findings (the DSCRs), running onto the next page.
-    const pages = await read('report'), at = pages.findIndex((p) => p.includes('1. The project at a glance\n')), glance = pages.slice(at, at + 2).join('\n');
+    // PAPER3: the section's number hangs in the margin, read back before its words; the glance runs over three pages.
+    const pages = await read('report'), at = pages.findIndex((p) => p.includes('1 The project at a glance\n')), glance = pages.slice(at, at + 3).join('\n');
     // The project costs 34,74,876.71 at the sales before CONV2 (17.3% above 70 lakh) plus 30 days of the 9,10,000 more sales in its working
     // capital, 74,794.52: 35,49,671.23.
     expect((34_74_876.71 + (9_10_000 * 30) / 365).toFixed(2)).toBe('3549671.23');
     expect(glance).toMatch(/\n₹35,49,671 ₹25,00,000 /);
-    // The DSCRs once, among the Key ratios a line each (UX-47.5): the average 2.25, the lowest year 1.55, 2026-27. The
+    // The DSCRs once, among the Key ratios, four tiles to a row (PAPER3, as the pre-design; UX-47.5 had a line each): the average 2.25, the lowest year 1.55, 2026-27. The
     // average by hand: each year's cash available at the sales before CONV2, 9,09,098.80, 10,07,731.68, 11,25,142.65, 12,62,762.93 and
     // 14,22,261.09 (the limit growing 10% a year with sales, CONV3), each plus 9,10,000 × 35% × 1.1^k × 68.8% = 2,19,128 ×
     // 1.1^k: 11,28,226.80, 12,48,772.48, 13,90,287.53, 15,54,422.30 and 17,43,086.39, 70,64,795.50 over the service
     // 31,35,416.67: 2.2532 (1.8265 before CONV2).
-    expect(glance).toMatch(/\nAverage DSCR 2\.25 over the loan ≥ 1\.50\n/);
-    expect(glance).toMatch(/\nDSCR in the lowest year 1\.55 2026-27 ≥ 1\.25\n/);
+    // Each row of tiles reads back as its names, its years, its figures and its benchmarks, a line each.
+    expect(glance).toMatch(/\nCurrent ratio Total outside liabilities Term debt ÷ tangible Average DSCR\n[^]*?\n2026-27 2026-27 2026-27 over the loan\n1\.10 2\.09 1\.05 2\.25\n≥ 1\.10 ≤ 5\.00 ≤ 4\.00 ≥ 1\.50\n/);
+    expect(glance).toMatch(/\nDSCR in the lowest Interest cover Fixed-asset cover Security cover\n[^]*?\n1\.55 3\.38 1\.39 1\.61\n≥ 1\.25 ≥ 1\.50 ≥ 1\.20 ≥ 1\.20\n/);
     // Interest cover (D-POL-57, after depreciation): PBIT 6,70,266.67 + 2,27,083.33 + 55,000 = 9,52,350 over the interest
     // 2,82,083.33 = 3.3761 (2.25 before CONV2).
     expect(((6_70_266.67 + 2_27_083.33 + 55_000) / 2_82_083.33).toFixed(2)).toBe('3.38');
-    expect(glance).toMatch(/\nInterest cover 3\.38 2026-27 ≥ 1\.50\n/);
     expect((11_28_226.80 / 7_27_083.33).toFixed(2)).toBe('1.55');
   });
 
   it('CMA data: the limit by the turnover method, as worked by hand', async () => {
     const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
     expect(lakh).toBeCloseTo(62, 9);
-    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}`);
+    // The limit's name wraps in its column of 72 mm (PAPER3), its year read back after the figure.
+    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for ${Math.round(lakh * 1e5).toLocaleString('en-IN')}\n2027-28\n`);
   });
 
   it('the eligibility: case R1\'s largest loan in tiers, as worked by hand', async () => {

@@ -198,14 +198,16 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
     // REV46: the findings take two pages after At a glance, the benchmarks and the verdict in words on the first, the bars
-    // and the returns on the second; the chapters open the page after.
+    // and the returns on the second; the chapters run on after them (PAPER3, as the pre-design prints them).
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance: the findings\n')), page = pages[first] + pages[first + 1];
     expect(pages[first]).toMatch(/Key ratios/);
     expect(pages[first]).toMatch(/In its favour/);
-    expect(pages[first + 2]).toMatch(/^.*\n1\. Who will run the business/);
-    expect(page).toMatch(/Cash available \(A\) 10\.60 /);
-    expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
-    expect(page).toMatch(/Profit after tax 5\.21 /);
+    expect(pages[first + 2]).toMatch(/\n1 Who will run the business\n/);
+    // PAPER3: the PDF prints the glance as the pre-design does, the DSCR a row a year with its drawn column (cash and what is
+    // due in lakh, as the chart reads them) and the profit and loss in brief in rupees, the Word copy's figures.
+    expect(page).toMatch(/\n2027-28 10\.60 \d+\.\d\d 2\.31\n/);
+    expect(page).toMatch(/\nSales 79,20,000 92,40,000 1,05,60,000 /);
+    expect(page).toMatch(/\nProfit after tax 5,21,041 /);
     expect(page).toMatch(/Return on capital employed \(ROCE\) /);
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
