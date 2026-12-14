@@ -882,7 +882,7 @@ interface RunningTerms {
 
 interface ProductInput { name?: string; unitsMonth?: number; price?: number; unit?: string }
 
-type SchemeInput = PmegpInput | MudraInput;
+type SchemeInput = PmegpInput | PmfmeInput | MudraInput;
 
 interface PmegpInput { id: 'pmegp'; category?: Category; area?: Area; activity?: Activity; confirmed?: boolean }
 
@@ -891,6 +891,8 @@ type Category = 'general' | 'special';
 type Area = 'urban' | 'rural';
 
 type Activity = 'manufacturing' | 'service';
+
+interface PmfmeInput { id: 'pmfme'; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
 
 interface MudraInput { id: 'mudra'; tarunRepaid?: boolean }
 

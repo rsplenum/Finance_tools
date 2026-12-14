@@ -19,6 +19,9 @@ export interface ReportCheckIn {
   /** CONV1: the cost the subsidy was worked on, when a scheme says (PMEGP's project cost); else it is shared here over the
    * heads that wear out. Each head's share comes off its cost for the tax alone (s.39(1)(d), s.39(3)). */
   subsidyOver?: number;
+  /** ODOP1: the heads a scheme's grant was worked on (PMFME's: plant and machinery and the building); the others keep their
+   * whole cost for the tax. The share is each listed head's cost over the cost the grant was worked on. */
+  subsidyHeads?: string[];
   /** A full year's sales at each year's rate (typed), or the drivers to work it out afresh; the months of sales a year. */
   run: number[]; months: number[];
   /** The month of the first sales ('YYYY-MM'): the books depreciate a first year for its months; the tax takes half under 180 days. */
@@ -49,7 +52,8 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
   const costOf = (id: string) => (x.cost[id] ?? 0) + (id !== 'land' && base > 0 ? ((x.beforeStart ?? 0) / base) * (x.cost[id] ?? 0) : 0);
   // The tax's cost: the head's cost less its share of the subsidy, the share as its cost to the whole the subsidy was on.
   const over = x.subsidyOver ?? base;
-  const taxCostOf = (id: string) => { const c = costOf(id), share = id === 'land' || !(over > 0) ? 0 : (x.cost[id] ?? 0) / over * x.subsidy; return c - (share > c ? c : share); };
+  const takes = (id: string) => id !== 'land' && (!x.subsidyHeads || x.subsidyHeads.indexOf(id) >= 0);
+  const taxCostOf = (id: string) => { const c = costOf(id), share = !takes(id) || !(over > 0) ? 0 : (x.cost[id] ?? 0) / over * x.subsidy; return c - (share > c ? c : share); };
   // A full year's sales at each year's rate: by the drivers, each product's units a year at the year's use times its price
   // that year, summed, else as typed; an expansion adds today's sales, compounded afresh, for the whole year.
   const d = x.drivers, priced = (k: number, units: number, price: number) => units * (d as NonNullable<typeof d>).utilisationPct[k] / 100 * price * (1 + (d as NonNullable<typeof d>).priceGrowthPct / 100) ** Math.max(0, k - (d?.fullAt ?? 0));
@@ -86,6 +90,11 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
 
 /** PMEGP's margin money by another route: the rate on the lower of the project cost and the ceiling. */
 export const pmegpCheck = (projectCost: number, ratePct: number, ceiling: number) => Math.min(projectCost * ratePct, ceiling * ratePct) / 100;
+
+/** PMFME's grant by another route (ODOP1): the eligible cost the lower of machinery plus the whole building and the cost at
+ * which the machinery is the rest of the civil work's cap (machinery ÷ (1 − cap)); the rate on it, at most the ceiling. */
+export const pmfmeCheck = (machinery: number, building: number, ratePct: number, civilMaxPct: number, ceiling: number) =>
+  Math.min(ceiling, (Math.min(machinery + building, machinery / (1 - civilMaxPct / 100)) * ratePct) / 100);
 
 export interface FeeCheckIn {
   id: 'cgfmu' | 'cgtmse'; ratePct: number; loan: LoanTerms; guaranteed: number; netted: number; held: number; heldMonths: number; limit: number; start: string; fys: string[];

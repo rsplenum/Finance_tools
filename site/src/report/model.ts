@@ -12,7 +12,7 @@ import { duesIn, duesYears, type DuesText } from '../dues-in';
 import { fyRange } from '../../../engine/dscr';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
-import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
+import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { LEVELS, collateralNeeded, diagnose, levelFor, partCure, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
@@ -51,7 +51,7 @@ import {
 } from '../board-model';
 
 export type Repayment = 'emi' | 'monthly' | 'stepped' | 'quarterly';
-export type Scheme = '' | 'pmegp' | 'mudra';
+export type Scheme = '' | 'pmegp' | 'pmfme' | 'mudra';
 /** Simple mode (where the page opens, D-UX-112) asks plain questions and assumes the rest, listed; expert mode
  * asks every field. A state without a mode is expert's. */
 export type Mode = 'simple' | 'expert';
@@ -87,6 +87,9 @@ export interface ReportState {
   confirmed?: string[];
   /** PMEGP's conditions confirmed; on Mudra, a Tarun loan repaid (only then Tarun Plus, above ₹10 lakh). */
   pmegpConfirmed?: boolean; tarunRepaid?: boolean;
+  /** ODOP1, under PMFME: the district and its One District One Product as the borrower types them (the ODOP list is not yet
+   * a data file), whether the unit makes that product, and PMFME's conditions confirmed. */
+  district?: string; odopProduct?: string; odop?: boolean; pmfmeConfirmed?: boolean;
   /** CGTMSE's guarantee ticked, on a loan not under Mudra, and its concessions ticked (CGTMSE.groups, in order); a fee
    * rate typed from the sanction letter (% a year), over the scheme's, in expert mode. */
   cgtmse?: boolean; concessions?: boolean[]; feeRate: string;
@@ -186,7 +189,7 @@ export const REPAYMENT_CHOICES: { value: Repayment; label: string }[] = [
 /** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, added to the loan, or paid in one
  *  sum when the holiday ends (DSCR8f, A8), the DSCR's own words. */
 export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }, { value: 'lump', label: 'Paid in one sum at its end' }];
-export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'mudra', label: 'Mudra' }];
+export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'pmfme', label: 'PMFME' }, { value: 'mudra', label: 'Mudra' }];
 export const CGTMSE = GUARANTEES.cgtmse, CGFMU = GUARANTEES.cgfmu;
 /** On Mudra, its level by the term loan and the limit typed; until both are typed, what it waits for. */
 export function mudraLine(s: ReportState): string {
@@ -224,6 +227,10 @@ export const pmegpConditions = (s: { activity?: string; kind?: Kind }, words: 't
   const a = s.activity ?? (s.kind === 'trading' ? 'trading' : activityOf({ kind: s.kind }));
   return (PMEGP.conditions as Condition[]).filter((c) => !c.when || c.when === a).map((c) => c[words]);
 };
+/** PMFME's conditions (ODOP1), in plain words or the guideline's. */
+export const pmfmeConditions = (words: 'text' | 'guideline' = 'text') => (PMFME.conditions as Condition[]).map((c) => c[words]);
+/** PMFME's line on the building, under its box: civil work counts only under 30% of the eligible cost. */
+export const PMFME_CIVIL = (PMFME.conditions as Condition[]).find((c) => /civil work/.test(c.text))?.text ?? '';
 export const PMEGP_SHED = (PMEGP.conditions as Condition[]).find((c) => c.when === 'shed')?.text ?? '';
 export type { HeadId };
 export type Purpose = 'new' | 'grow' | 'other';
@@ -284,15 +291,15 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   const days = (['stock', 'debtors', 'creditors'] as const).filter((k) => s.days[k] === EMPTY.days[k]);
   const g = guaranteeOf(s), own = !s.feeRate.trim(), limit = (limitOf(s) ?? 0) > 0;
   const shows: Record<string, boolean> = {
-    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || !s.subsidy.trim()),
+    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || s.scheme === 'pmfme' || !s.subsidy.trim()),
     simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
     wcUsed: wcByOf(s) !== 'none',
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
-    cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
+    cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmsePmfme: g === 'cgtmse' && s.scheme === 'pmfme', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
-    subsidyTax: s.scheme !== 'pmegp' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp',
+    subsidyTax: s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp', pmfmeTax: s.scheme === 'pmfme',
     // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Professional: none until typed.
     lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false && !lossesTyped(s.losses),
     losses: years?.loss !== false,
@@ -308,7 +315,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     .map((a) => (a.id === 'taxedAsBooked' && ((s.borrower === 'firm' && partnersIn(s.partners)) || duesIn(s.dues))
       ? { ...a, ...taxedAsBooked(s.borrower === 'firm' && partnersIn(s.partners) ? years?.partners ?? 0 : undefined, duesIn(s.dues)) }
       : a.id === 'days' && days.length < 3 ? { ...a, brief: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', '), shown: days.map((k) => `${k} ${EMPTY.days[k]} days`).join(', ') }
-      : a.id === 'simpleFunds' && s.scheme === 'pmegp' ? { ...a, shown: 'No unsecured loans' }
+      : a.id === 'simpleFunds' && (s.scheme === 'pmegp' || s.scheme === 'pmfme') ? { ...a, shown: 'No unsecured loans' }
       : s.salesBy === 'expansion' && 'expansion' in a && a.expansion ? { ...a, ...(a.expansion as unknown as Partial<typeof a>) } : a));
 }
 /** The years the dues may be for (T6): from the year before the loan is drawn, through the loan's period. */
@@ -440,7 +447,7 @@ export function changedOf(s0: ReportState): string[] {
   const out: string[] = [], x = inputOf(s);
   const others = HEADS.filter((h) => !simpleCostOf(s).includes(h.id) && s.cost[h.id].trim());
   if (others.length) out.push(`The cost of the project: ${others.map((h) => `${h.label.toLowerCase()} ₹${s.cost[h.id]}`).join(', ')}`);
-  if (s.scheme !== 'pmegp' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
+  if (s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
   if (s.unsecured.trim()) out.push(`Unsecured loans of ₹${s.unsecured}`);
   if (s.cashAtStart?.trim()) out.push(`₹${s.cashAtStart} of your own money kept in the business`);
   if (s.loan.disbursed.trim()) out.push(`The loan first drawn in ${s.loan.disbursed}`);
@@ -510,7 +517,11 @@ export const ASSUMED_IN = {
 };
 /** Why an assumption is made, in its one short sentence (the same the assumptions list shows). */
 export const reasonOf = (id: string): string | undefined => { const a = ASSUMPTIONS.find((x) => x.id === id); return a && 'reason' in a ? (a.reason as string) : undefined; };
-export { ASSUMED_SET, ASSUMPTIONS, HEADS, PMEGP, REPORT_REVIEW_BY };
+export { ASSUMED_SET, ASSUMPTIONS, HEADS, PMEGP, PMFME, REPORT_REVIEW_BY };
+/** A scheme's grant in its own words (ODOP1): PMEGP's margin money or PMFME's grant, each held, then set off against the loan. */
+export const grantOf = (sc: { id: 'pmegp' | 'pmfme'; lockInYears: number }) => sc.id === 'pmfme'
+  ? { name: 'PMFME grant', less: 'grant', held: `held in the bank's account for ${sc.lockInYears} years, then set off against the loan` }
+  : { name: 'PMEGP margin money', less: 'margin money', held: `a deposit for ${sc.lockInYears} years, then set off against the loan` };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const plainOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
@@ -554,7 +565,7 @@ function fieldsOf(s: ReportState): ReportInput {
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
       ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
     },
-    subsidy: s.scheme === 'pmegp' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
+    subsidy: s.scheme === 'pmegp' || s.scheme === 'pmfme' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
     ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
     ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),
@@ -567,6 +578,7 @@ function fieldsOf(s: ReportState): ReportInput {
       utilisationPct: s.utilisation.split(/[,\s]+/).filter(Boolean).map((t) => plainOf(t) ?? NaN),
     }),
     ...(s.scheme === 'pmegp' ? { scheme: { id: 'pmegp' as const, category: s.category, area: s.area, activity: activityOf(s), confirmed: !!s.pmegpConfirmed } }
+      : s.scheme === 'pmfme' ? { scheme: { id: 'pmfme' as const, ...(s.district?.trim() ? { district: s.district.trim() } : {}), ...(s.odopProduct?.trim() ? { odopProduct: s.odopProduct.trim() } : {}), odop: !!s.odop, confirmed: !!s.pmfmeConfirmed } }
       : s.scheme === 'mudra' ? { scheme: { id: 'mudra' as const, tarunRepaid: !!s.tarunRepaid } } : {}),
     ...(guaranteeOf(s) ? { guarantee: { ...(guaranteeOf(s) === 'cgtmse' ? { cgtmse: true, concessions: (s.concessions ?? []).filter(Boolean).length } : {}),
       ...(s.feeRate.trim() ? { ratePct: plainOf(s.feeRate) ?? NaN } : {}) } } : {}), variablePct: plainOf(s.variablePct), fixedCosts: amountOf(s.fixed), fixedGrowthPct: plainOf(s.fixedGrowth),
@@ -691,15 +703,15 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     rows: [...r.cost.map((c) => ({ label: c.label, values: [rupees(c.amount)], n: [c.amount] })),
       { label: 'Total cost of the project', values: [rupees(r.projectCost)], n: [r.projectCost], kind: 'total' }],
   };
-  const f = r.finance, sc = r.scheme, g = r.guarantee, subsidyLabel = sc ? 'PMEGP margin money' : 'Capital subsidy';
+  const f = r.finance, sc = r.scheme, g = r.guarantee, subsidyLabel = sc ? grantOf(sc).name : 'Capital subsidy';
   const finance: ViewTable = {
     id: 'finance', title: 'Means of finance', first: 'Source', columns: ['Rupees'],
     rows: [
       { label: `Promoters’ contribution (${f.promoterPct.toFixed(2)}%)`, values: [rupees(f.promoter)], n: [f.promoter] },
-      ...(sc ? [{ label: `PMEGP margin money, ${sc.ratePct}% of ₹${rupees(sc.base)}: a deposit for ${PMEGP.lockInYears} years, then set off against the loan`, values: [rupees(f.subsidy)], n: [f.subsidy] }]
+      ...(sc ? [{ label: `${grantOf(sc).name}, ${sc.ratePct}% of ₹${rupees(sc.base)}${sc.capped ? ` up to ₹${rupees(sc.ceiling as number)}` : ''}: ${grantOf(sc).held}`, values: [rupees(f.subsidy)], n: [f.subsidy] }]
         : f.subsidy ? [{ label: 'Capital subsidy', values: [rupees(f.subsidy)], n: [f.subsidy] }] : []),
       ...(f.unsecured ? [{ label: 'Unsecured loans', values: [rupees(f.unsecured)], n: [f.unsecured] }] : []),
-      { label: sc ? `Term loan: ₹${rupees(sc.sanctioned)} applied for, less the margin money` : r.mudra ? `Term loan under Mudra (${r.mudra.level.label}), with no collateral` : 'Term loan', values: [rupees(f.termLoan)], n: [f.termLoan] },
+      { label: sc ? `Term loan: ₹${rupees(sc.sanctioned)} applied for, less the ${grantOf(sc).less}` : r.mudra ? `Term loan under Mudra (${r.mudra.level.label}), with no collateral` : 'Term loan', values: [rupees(f.termLoan)], n: [f.termLoan] },
       // Who pays the interest before the first sale (the cost's line, D-POL-13): the loan when it is added, an
       // expansion's own earnings when paid; a new unit's promoters pay it within their contribution.
       ...(f.interestAdded > 0.005 ? [{ label: 'Interest before the first sale, added to the term loan', values: [rupees(f.interestAdded)], n: [f.interestAdded] }] : []),
@@ -864,7 +876,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
     tables: [cost, finance, ...(collateral ? [collateral] : []), ...(sales ? [sales] : []), pl, bs, cf, dscr, bep, keyRatios, ...(worth ? [worthTable(worth)] : []), wc, schedule],
     key: [
       { label: 'Cost of the project', value: `₹${rupees(r.projectCost)}` },
-      ...(sc ? [{ label: 'PMEGP margin money', value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}, set off after ${PMEGP.lockInYears} years` }] : []),
+      ...(sc ? [{ label: grantOf(sc).name, value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}${sc.capped ? `, held to ₹${rupees(sc.ceiling as number)}` : ''}, set off after ${sc.lockInYears} years` }] : []),
       ...(r.mudra ? [{ label: 'Mudra', value: r.mudra.level.label, note: `₹${rupees(r.mudra.total)} in all, the term loan and the limit; no collateral up to ₹${rupees(r.mudra.collateralFreeUpTo)}` }] : []),
       ...(g ? [{ label: `Guarantee fee (${g.id.toUpperCase()})`, value: `${g.ratePct}% a year`, note: `₹${rupees(g.total)} over the loan${g.beforeStart > 0.005 ? `, ₹${rupees(g.beforeStart)} of it before sales start` : ''}` }] : []),
       ...(r.average !== undefined ? [{ label: 'Average DSCR', value: ratio(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),

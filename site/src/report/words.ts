@@ -5,7 +5,7 @@
  */
 import { NOTES, SECTIONS, blanksOf, checkDraft, type NarrativeInput, type NoteId } from '../../../engine/narrative';
 import { BORROWERS } from '../../../engine/tax';
-import { PMEGP } from '../../../engine/report';
+import { PMEGP, PMFME } from '../../../engine/report';
 import { printable } from '../doc/face';
 import { idIn, withoutId, withoutIds } from '../ids';
 import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, factsOf, guaranteeOf, type ReportState, type ReportWords } from './model';
@@ -18,6 +18,7 @@ export function narrativeOf(s: ReportState): NarrativeInput {
   const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
   const scheme = s.scheme === 'pmegp'
     ? [PMEGP.label, s.category && `${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category`, s.area && `in ${label(AREA_CHOICES, s.area).toLowerCase()}`].filter(Boolean).join(', ')
+    : s.scheme === 'pmfme' ? [PMFME.label, s.district?.trim() && `${s.district.trim()} district`, s.odopProduct?.trim() && `its ODOP product ${s.odopProduct.trim()}`].filter(Boolean).join(', ')
     : s.scheme === 'mudra' ? 'Mudra, the Pradhan Mantri Mudra Yojana' : '';
   const g = guaranteeOf(s);
   const finance = [

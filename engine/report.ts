@@ -12,7 +12,7 @@ import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms,
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } from './guarantee';
-import { guaranteeFeeCheck, pmegpCheck, reportCheck, workedLimitCheck } from './report-check';
+import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
 import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
@@ -41,16 +41,21 @@ export interface CostHeadsInput { variable?: Partial<Record<VariableHeadId, numb
 export interface HeadAmount { id: VariableHeadId | FixedHeadId; label: string; amount: number }
 export const PMEGP = DATA.schemes.pmegp;
 export const MUDRA = DATA.schemes.mudra;
+export const PMFME = DATA.schemes.pmfme;
 export type MudraLevel = (typeof MUDRA.levels)[number];
 /** The day the report's rules and the schemes are next due for a review (Q2, D-DATA-19). */
 export const REPORT_REVIEW_BY = DATA.reviewBy;
 export type Category = keyof typeof PMEGP.ownPct;
 export type Area = keyof typeof PMEGP.subsidyPct.general;
 export type Activity = keyof typeof PMEGP.ceiling;
-/** A government scheme the project is financed under, one at a time (D-UX-49, SCH1): PMEGP or Mudra. */
-export type SchemeInput = PmegpInput | MudraInput;
+/** A government scheme the project is financed under, one at a time (D-UX-49, SCH1): PMEGP, PMFME or Mudra. */
+export type SchemeInput = PmegpInput | PmfmeInput | MudraInput;
 /** `confirmed`: the borrower confirms PMEGP's conditions (engine/data/report.json); unconfirmed, the report flags them. */
 export interface PmegpInput { id: 'pmegp'; category?: Category; area?: Area; activity?: Activity; confirmed?: boolean }
+/** PMFME's grant for a micro food-processing unit (ODOP1): `district` and `odopProduct`, the district's One District One
+ * Product as typed (the list is the PMFME portal's); `odop`, the unit makes that product; `confirmed`, PMFME's conditions
+ * (engine/data/report.json). None of them moves a figure: unsaid, the report flags them. */
+export interface PmfmeInput { id: 'pmfme'; district?: string; odopProduct?: string; odop?: boolean; confirmed?: boolean }
 /** `tarunRepaid`: the borrower has repaid a Tarun loan, which alone opens Tarun Plus, above ₹10 lakh. */
 export interface MudraInput { id: 'mudra'; tarunRepaid?: boolean }
 /** The guarantee on the loans: CGFMU's on a Mudra loan, always; on another loan CGTMSE's when ticked, with the number of
@@ -177,10 +182,14 @@ export interface ReportYear {
   security: number; secured: number; securityCover?: number;
   currentAssets: number; gap: number; mpbf: number; turnoverNeed: number; turnoverBank: number;
 }
-/** PMEGP's margin money on this project, and what the engine flags against the scheme's rules (never a decision). */
+/** PMEGP's margin money or PMFME's grant on this project, and what the engine flags against the scheme's rules (never a
+ * decision). PMEGP: `base` its project cost up to `ceiling`. PMFME (ODOP1): `cost` the project cost without land (the
+ * fixed assets, preliminary expenses and margin money), `base` the eligible cost (plant and machinery and the civil work
+ * up to `civil.allowed`), `ceiling` the most of the grant itself, `capped` when it binds. */
 export interface SchemeResult {
-  id: 'pmegp'; label: string; cost: number; base: number; ratePct: number; subsidy: number; sanctioned: number;
+  id: 'pmegp' | 'pmfme'; label: string; cost: number; base: number; ratePct: number; subsidy: number; sanctioned: number;
   ownPct: number; ownMinPct: number; workingCapitalPct: number; workingCapitalMaxPct: number; ceiling: number; flags: string[];
+  capped?: boolean; civil?: { building: number; allowed: number; machinery: number }; lockInYears: number;
 }
 /** A Mudra loan's level by the term loan and the limit in all, and where to apply. */
 export interface MudraResult { level: MudraLevel; total: number; collateralFreeUpTo: number; apply: { label: string; url: string } }
@@ -220,7 +229,7 @@ export interface Report {
     years: { fy: string; before: number; after: number; /** The two to the rupee, adding to the year's interest to the rupee (`castToTotal`). */ shown: [number, number] }[] };
   /** CONV1: the subsidy's part of the assets that wear out, taken off their cost for the tax's depreciation alone (s.39(1)(d)):
    * `off` in all, shared by cost over `over`, PMEGP's project cost (`by` 'project') or the assets that wear out ('assets'). */
-  subsidyTax?: { off: number; over: number; by: 'project' | 'assets' };
+  subsidyTax?: { off: number; over: number; by: 'project' | 'assets' | 'heads' };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
   collateral?: { market: number; rsv: number; dsv: number };
   /** `lowest`: the lowest year's DSCR among the years that set a suggestion (D-POL-58): a new unit's part first year of
@@ -401,6 +410,8 @@ export function reportNeeds(x: ReportInput): string[] {
     if (!sc.area || !(sc.area in PMEGP.subsidyPct.general)) needs.push('PMEGP: a town or a village');
     if (!sc.activity || !(sc.activity in PMEGP.ceiling)) needs.push('PMEGP: manufacturing or a service');
   }
+  // PMFME (ODOP1): its grant is on the plant and machinery and the civil work for it, so it needs the machinery's cost.
+  if (x.scheme?.id === 'pmfme' && !((x.cost.machinery ?? 0) > 0)) needs.push('PMFME: the plant and machinery\'s cost, which its grant is worked on');
   for (const side of ['variable', 'fixed'] as const) for (const h of COST_HEADS[side]) {
     const v = (x.costHeads?.[side] as Record<string, number | undefined> | undefined)?.[h.id];
     if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`Costs by head: ${h.label.toLowerCase()}, a figure of 0 or more`);
@@ -520,7 +531,20 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     if (!money(subsidy, pmegpCheck(pc, ratePct, ceiling))) return blocked('the PMEGP margin money');
     if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMEGP's margin money of ₹${inr(subsidy)}, which is set off against it`] };
     scheme = { id: 'pmegp', label: PMEGP.label, cost: pc, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMEGP.ownPct[sc.category],
-      workingCapitalPct: pc > 0 ? ((marginMoney + limit) / pc) * 100 : 0, workingCapitalMaxPct: PMEGP.workingCapitalMaxPct[sc.activity], ceiling, flags: [] };
+      workingCapitalPct: pc > 0 ? ((marginMoney + limit) / pc) * 100 : 0, workingCapitalMaxPct: PMEGP.workingCapitalMaxPct[sc.activity], ceiling, flags: [], lockInYears: PMEGP.lockInYears };
+  }
+  // PMFME (ODOP1): 35% of the eligible project cost, the plant and machinery and the technical civil work, the civil work
+  // under 30% of that cost (so at most 3/7 of the machinery), the grant at most ₹10 lakh; land, working capital and the
+  // other assets left out. It sits in the bank's account for the loan for three years and is then set off, as PMEGP's
+  // margin money is, so the loan is repaid on what is left (engine/data/report.json `schemes.pmfme`). Worked twice.
+  if (x.scheme?.id === 'pmfme') {
+    if (x.subsidy) return { needs: ['A capital subsidy beside PMFME: PMFME\'s grant is worked out, so leave the capital subsidy empty'] };
+    const m = cost.machinery, c = cost.building, cap = PMFME.civilMaxPct / 100, allowed = Math.min(c, (cap * m) / (1 - cap));
+    const base = m + allowed, ratePct = PMFME.subsidyPct, ceiling = PMFME.ceiling, worked = (ratePct / 100) * base, subsidy = worked > ceiling ? ceiling : worked;
+    if (!money(subsidy, pmfmeCheck(m, c, ratePct, PMFME.civilMaxPct, ceiling))) return blocked('the PMFME grant');
+    if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMFME's grant of ₹${inr(subsidy)}, which is set off against it`] };
+    scheme = { id: 'pmfme', label: PMFME.label, cost: fixedAssets - cost.land + prelim + marginMoney, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMFME.ownPct,
+      workingCapitalPct: 0, workingCapitalMaxPct: 100, ceiling, flags: [], capped: worked > ceiling, civil: { building: c, allowed, machinery: m }, lockInYears: PMFME.lockInYears };
   }
   const asked: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
   // DSCR8f: a holiday's interest paid in one sum at its end (`lump`) is owed month by month and never bears interest. Paid
@@ -560,7 +584,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     // collateral does not back, the collateral at its market value set against the term loan first (report.json's
     // assumption cgtmseHybrid); the slab stays that of the loans in all (para 8, note 5).
     const c = gid === 'cgtmse' && isNum(x.collateral) ? x.collateral : 0, onLoan = Math.min(c, sanctioned), onLimit = Math.min(limit, c - onLoan);
-    const fee = { id: gid, ratePct, guaranteed: sanctioned - onLoan, netted: onLoan, held: scheme ? scheme.subsidy : 0, heldMonths: PMEGP.lockInYears * 12, limit: limit - onLimit, start, fys: when.years };
+    const fee = { id: gid, ratePct, guaranteed: sanctioned - onLoan, netted: onLoan, held: scheme ? scheme.subsidy : 0, heldMonths: (scheme?.lockInYears ?? 0) * 12, limit: limit - onLimit, start, fys: when.years };
     const byYear = guaranteeFee({ ...fee, months: debt.months }), again = guaranteeFeeCheck({ ...fee, loan: loan as LoanTerms });
     if (byYear.some((y, k) => !money(y.termLoan, again[k].termLoan) || !money(y.workingCapital, again[k].workingCapital))) return blocked('the guarantee fee');
     guarantee = { id: gid, label: GUARANTEES[gid].label, ratePct, typed, cover, guaranteed: fee.guaranteed + fee.limit, collateral: onLoan + onLimit, concessions, beforeStart: byYear.filter((y) => y.fy < first).reduce((t, y) => t + y.total, 0), total: byYear.reduce((t, y) => t + y.total, 0), years: byYear };
@@ -578,8 +602,11 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // the assets the subsidy was worked on (s.39(3), A × B/C): PMEGP's margin money on its project cost (fixed assets but land,
   // the preliminary expenses, working capital); a typed capital subsidy on the assets that wear out alone, the careful side
   // (report.json `subsidyTax`, `pmegpTax`). From the first day, never below nil. The books keep the whole cost (AS 12).
-  const subsidyAll = scheme ? scheme.subsidy : x.subsidy ?? 0, subsidyOver = scheme ? scheme.cost : built;
-  const offTax = (id: string) => (id === 'land' || !(subsidyAll > 0) || !(subsidyOver > 0) ? 0 : Math.min(basis(id), (subsidyAll * cost[id]) / subsidyOver));
+  // PMFME's grant is on the plant and machinery and the building alone (report.json `pmfmeTax`), shared between them by cost.
+  const subsidyHeads: string[] | undefined = scheme?.id === 'pmfme' ? PMFME.heads : undefined;
+  const subsidyAll = scheme ? scheme.subsidy : x.subsidy ?? 0;
+  const subsidyOver = subsidyHeads ? subsidyHeads.reduce((t, id) => t + cost[id as HeadId], 0) : scheme ? scheme.cost : built;
+  const offTax = (id: string) => (id === 'land' || (subsidyHeads && !subsidyHeads.includes(id)) || !(subsidyAll > 0) || !(subsidyOver > 0) ? 0 : Math.min(basis(id), (subsidyAll * cost[id as HeadId]) / subsidyOver));
   const subsidyOffTax = HEADS.reduce((t, h) => t + (h.id === 'preliminary' ? 0 : offTax(h.id)), 0);
 
   // Profit before interest, depreciation and tax; depreciation on the written-down value, head by head: the books' and the
@@ -640,7 +667,20 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // The capital: the promoters' share of the project, an expansion's own earnings put into it, and the money the promoters
   // keep in the business as cash (OR11d).
   const kept = x.cashAtStart ?? 0, capital = promoter + earnings + kept;
-  if (scheme) {
+  if (scheme?.id === 'pmfme') {
+    // The owner's own share of PMFME's project cost (the fixed assets but land, the preliminary expenses and the margin
+    // money): what they bring, less the land and the interest and fee before the first sales, which that cost leaves out.
+    const own = promoter - cost.land - (interestBeforeStart - interestAdded - earnings) - feeBeforeStart, sc = scheme, p = x.scheme as PmfmeInput;
+    sc.ownPct = sc.cost > 0 ? (own / sc.cost) * 100 : 0;
+    sc.flags.push(PMFME.notice);
+    if (!p.confirmed) sc.flags.push('PMFME\'s conditions are not yet confirmed: the grant comes only if each holds.');
+    if (!p.district?.trim() || !p.odopProduct?.trim()) sc.flags.push(`The district and its One District One Product are not yet said: ${PMFME.odop.list}`);
+    if (!p.odop && !expansion) sc.flags.push(`A new unit not making its district's One District One Product: ${PMFME.odop.newUnits}`);
+    const civ = sc.civil as NonNullable<SchemeResult['civil']>;
+    if (civ.building > civ.allowed + 0.005) sc.flags.push(`The building ₹${inr(civ.building)} is more than the civil work PMFME counts, under ${PMFME.civilMaxPct}% of the eligible cost: ₹${inr(civ.allowed)} with machinery of ₹${inr(civ.machinery)}. The grant is worked on ₹${inr(sc.base)}.`);
+    if (sc.capped) sc.flags.push(`${sc.ratePct}% of the eligible cost ₹${inr(sc.base)} is more than ₹${inr(sc.ceiling)}, PMFME's most a unit: the grant is ₹${inr(sc.ceiling)}.`);
+    if (sc.ownPct < sc.ownMinPct - 1e-9) sc.flags.push(`The owner brings ${readApart(sc.ownPct, sc.ownMinPct).join(`% of PMFME's project cost < `)}%, the least the scheme asks.`);
+  } else if (scheme) {
     // The promoters' own share of PMEGP's project cost: what they bring, less the land and the interest before the first
     // sales, which that cost leaves out.
     const own = promoter - cost.land - (interestBeforeStart - interestAdded - earnings) - feeBeforeStart, sc = scheme;
@@ -739,7 +779,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
-    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver: scheme.cost } : {}), unsecured, limit, wcRatePct: wcRate, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
+    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver } : {}), ...(subsidyHeads ? { subsidyHeads } : {}), unsecured, limit, wcRatePct: wcRate, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
     ...(drivers ? { drivers: { ...(x.products ? { products: x.products.map((p) => ({ unitsMonth: p.unitsMonth as number, price: p.price as number })) } : { capacity: x.capacity as number, price: x.price as number }),
       utilisationPct: util, priceGrowthPct: x.priceGrowthPct as number, fullAt } } : {}),
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
@@ -791,7 +831,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       ...(marginMoney > 0 ? [{ id: 'margin' as const, label: 'Margin for working capital', amount: marginMoney }] : [])],
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
     finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
-    idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme ? 'project' as const : 'assets' as const } } : {}),
+    idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme?.id === 'pmfme' ? 'heads' as const : scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
     ...(judgedLow ? { lowest: judgedLow } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,
     ...(plan.statement.withoutFirst ? { withoutFirst: plan.statement.withoutFirst } : {}), ...(plan.statement.withoutBoth ? { withoutBoth: plan.statement.withoutBoth } : {}),

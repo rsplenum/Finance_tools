@@ -45,6 +45,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       row('Scheme', s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
       ...(s.scheme === 'pmegp' ? [row('Category', picked(CATEGORY_CHOICES, s.category), `fld-category-${s.category}`), row('Where', picked(AREA_CHOICES, s.area), `fld-area-${s.area}`),
         row('What it does', picked(ACTIVITY_CHOICES, activityOf(s)), `fld-activity-${activityOf(s)}`)] : []),
+      ...(s.scheme === 'pmfme' ? [row('District', s.district?.trim() || undefined, 'fld-district'), row('Its ODOP product', s.odopProduct?.trim() || undefined, 'fld-odop-product')] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
       row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),

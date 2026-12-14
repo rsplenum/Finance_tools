@@ -131,7 +131,7 @@ describe('the project report: what each early choice rules out', () => {
   it('covers every rule in the map', () => {
     const all: ReportState = { ...EX(), mode: 'expert', scheme: 'mudra', wcBy: 'none', loan: { ...EX().loan, moratoriumMonths: '0' } };
     const hit = new Set<string>();
-    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...EX(), wcBy: 'worked' as const }, { ...EX(), kind: 'trading' as const }])
+    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, scheme: 'pmfme' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...EX(), wcBy: 'worked' as const }, { ...EX(), kind: 'trading' as const }])
       for (const r of REPORT_CHOICES) if (r.holds(s)) hit.add(`${r.choice}:${r.when}`);
     expect(hit.size).toBe(REPORT_CHOICES.length);
   });
