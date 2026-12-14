@@ -7,7 +7,7 @@
  */
 import DATA from './data/report.json';
 import { diagnose, levelFor, type Case as Kind, type Levels, type RatioId } from './ratios';
-import { allBorrowings, breakPoints, type BreakPoints, type Summary } from './lender';
+import { allBorrowings, breakPoints, iscr, type BreakPoints, type Iscr, type Summary } from './lender';
 import type { Blocked, Needs } from './dscr';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import { scaled } from './viable';
@@ -109,9 +109,12 @@ export function worse(x: ReportInput, c: WorseCase): ReportInput {
  * headroom in rupees, the fall in its profit, the rate rise; the tax rate is n/a, the report taxing by who the borrower
  * is), and the DSCR over all borrowings, the working-capital interest added back and counted in the service. Both run on
  * the very plan the report's DSCR is (`planInput`), through engine/lender.ts; the guarantee fee stays a cost before
- * interest there, so only the working-capital interest is counted as borrowing. Never changes the verdict.
+ * interest there, so only the working-capital interest is counted as borrowing. Never changes the verdict. ISCR2 (D-POL-75):
+ * the interest service cover on the same plan, the guarantee fee a cost before interest as above, every interest charged
+ * (the term loans' and the working capital's) against the cash before it; its lowest year from the first full year of
+ * sales, as the report's lowest DSCR (FIND2, D-POL-58), the part year shown and in the average.
  */
-export interface LenderReadings { breaks?: BreakPoints | Needs | Blocked; allBorrowings?: Summary | Needs | Blocked }
+export interface LenderReadings { breaks?: BreakPoints | Needs | Blocked; allBorrowings?: Summary | Needs | Blocked; iscr?: Iscr | Needs | Blocked }
 export function lenderReadings(r: Report, c: Kind = 'fresh', lv?: Levels): LenderReadings {
   const { proj, loan, def, start } = r.planInput;
   const by = new Map(r.years.map((y) => [y.fy, y]));
@@ -120,5 +123,6 @@ export function lenderReadings(r: Report, c: Kind = 'fresh', lv?: Levels): Lende
     return y ? { ...p, pbdit: (p.pbdit as number) - y.guaranteeFee, interestOther: y.wcInterest } : p;
   });
   const breaks = breakPoints(proj, loan, def, levelFor('dscrLowest', c, lv), start, r.partFirst ? { skip: r.partFirst.fy } : {}), all = allBorrowings(wcOnly, loan, def, start);
-  return { ...(breaks ? { breaks } : {}), ...(all ? { allBorrowings: all } : {}) };
+  const ic = iscr(wcOnly, loan, def, start, r.partFirst ? { skip: r.partFirst.fy } : {});
+  return { ...(breaks ? { breaks } : {}), ...(all ? { allBorrowings: all } : {}), ...(ic ? { iscr: ic } : {}) };
 }

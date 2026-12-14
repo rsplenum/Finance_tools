@@ -47,9 +47,9 @@ export function allBorrowingsCheck(p: Plan, def: Definition): CheckResult {
  * depreciation + non-cash` folded into one); the interest, what profit before interest, depreciation and tax less
  * depreciation and non-cash charges loses to reach planCheck's profit before tax, and any EMI typed as one sum, whole. The
  * years, those in which the new loans' own closed-form schedules charge interest (less any gone into the project's cost)
- * or repay principal.
+ * or repay principal. `skip`: a year counted in the average that sets no lowest (the report's part first year).
  */
-export function iscrCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition): { years: { fy: string; cash: number; interest: number; iscr: number }[]; average?: number; minimum?: { iscr: number; fy: string } } {
+export function iscrCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, skip?: string): { years: { fy: string; cash: number; interest: number; iscr: number }[]; average?: number; minimum?: { iscr: number; fy: string } } {
   const c = planCheck(proj, loan, def), rows = new Map(c.rows.map((r) => [r.fy, r]));
   const life = new Map<string, { interest: number; principal: number }>();
   for (const t of [{ ...loan, alongside: undefined }, ...(loan.alongside?.loans ?? [])]) for (const d of scheduleCheck(t)) {
@@ -66,8 +66,8 @@ export function iscrCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definiti
   });
   if (!years.length) return { years };
   const average = def.average === 'mean' ? years.reduce((t, y) => t + y.iscr, 0) / years.length : years.reduce((t, y) => t + y.cash, 0) / years.reduce((t, y) => t + y.interest, 0);
-  const iscr = Math.min(...years.map((y) => y.iscr));
-  return { years, average, minimum: { iscr, fy: (years.find((y) => y.iscr === iscr) as { fy: string }).fy } };
+  const judged = years.some((y) => y.fy !== skip) ? years.filter((y) => y.fy !== skip) : years, iscr = Math.min(...judged.map((y) => y.iscr));
+  return { years, average, minimum: { iscr, fy: (judged.find((y) => y.iscr === iscr) as { fy: string }).fy } };
 }
 
 export function promotersCheck(proj: ProjectionYear[], loan: LoanTerms, def: Definition, repaid: Map<string, number>): CheckResult {

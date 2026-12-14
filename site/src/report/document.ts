@@ -29,7 +29,7 @@ import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { monthText } from '../dscr/model';
-import { breakFigures, forLender } from '../dscr/document';
+import { breakFigures, forLender, iscrBlocks } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
 import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
@@ -236,15 +236,18 @@ function basis(s0: ReportState): [string, string][] {
 /**
  * How far from the benchmark (DSCR8d, D-12 points 3 and 9), beside the DSCR: the lowest year's headroom, how far PBDIT
  * may fall and the rate rise, as the DSCR's paper draws them (`breakFigures`); then the DSCR over all borrowings. Every
- * figure is the engine's (`lenderReadings`), already in words. `no` numbers the heading in section 6.
+ * figure is the engine's (`lenderReadings`), already in words. `no` numbers the heading in section 6. ISCR2: the interest
+ * service cover year by year after them; `withIscr` false in the download, which prints it in Annex A, continued.
  */
-function readingBlocks(p: ReportPreview, no?: () => string): Block[] {
-  const r = p.readings, a = r?.all;
-  if (!r) return [];
+function readingBlocks(p: ReportPreview, no?: () => string, withIscr = true): Block[] {
+  const r = p.readings, a = r?.all, ic = withIscr ? r?.iscr : undefined;
+  if (!r || (!r.breaks && !a && !ic)) return [];
   return [
     { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
     ...(r.breaks ? [breakFigures(r.breaks)] : []),
     ...(a ? [{ kind: 'text', text: `${a.label}: ${a.average} on average, ${a.lowest} in the lowest year, ${a.lowestYear}. ${LENDER.all.how.split(';')[0]}; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the level the DSCR above is held to; the verdict rests on the DSCR above, and a lender who counts every borrowing will look at that year.` : ''}` } as Block] : []),
+    // ISCR2 (D-POL-75): the interest service cover beside the DSCR, year by year, as the DSCR's paper prints it.
+    ...(ic ? iscrBlocks(ic) : []),
   ];
 }
 
@@ -460,6 +463,8 @@ function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
 const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+/** The ISCR as one figure (ISCR2): the lowest year's, as the DSCR's tiles lead, the average beside it. */
+const iscrFigure = (ic: NonNullable<NonNullable<ReportPreview['readings']>['iscr']>) => ({ label: ic.label, value: ic.lowest, note: `lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail` });
 export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[] } {
   const v = p.view;
   if (!v || p.blocked) return { glance: [], findings: [] };
@@ -489,10 +494,12 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
       ...(p.flags.length ? [{ kind: 'box', title: 'PMEGP: to look at', items: p.flags } as Block] : []),
       ...(tests ? [tests] : []),
       ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
+      // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading; a figure without a pass or fail.
+      ...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []),
       ...glanceBlocks(s, p),
       ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p)),
       // The page's paper prints the readings beside the DSCR in section 6; the download's findings carry them here.
-      ...(download ? readingBlocks(p) : []),
+      ...(download ? readingBlocks(p, undefined, false) : []),
       ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
       // The download prints them whole in Chapter 11; only the page's paper lists them here.
       ...(assumed.length && !download ? [{ kind: 'heading', text: 'What is assumed' } as Block, { kind: 'list', items: assumed, small: true } as Block] : []),
@@ -665,9 +672,11 @@ export function reportDoc(s: ReportState, p: ReportPreview, today: string, previ
   const hasWorth = c.chapters.some((ch) => ch.blocks.some((b) => (b.kind === 'table' || b.kind === 'picture') && b.no === 'A.7'));
   const annex = old.parts.find((x) => x.name === 'Annex');
   const more: Part[] = [{
-    name: 'Annex A, more', section: 'Annex A, continued. The loan month by month, and the rules used', blocks: [
-      { kind: 'title', text: 'Annex A, continued. The loan month by month, and the rules used', small: true },
+    name: 'Annex A, more', section: 'Annex A, continued. The interest cover, the loan month by month, and the rules used', blocks: [
+      { kind: 'title', text: 'Annex A, continued. The interest cover, the loan month by month, and the rules used', small: true },
       ...tail('collateral', 'A.9'), ...(hasWorth ? [] : tail('worth', 'A.10')),
+      // ISCR2 (D-POL-75): the interest service cover year by year; At a glance gives its lowest and average, so not again here.
+      ...(p.readings?.iscr ? iscrBlocks(p.readings.iscr, false) : []),
       // The tree prints the loan year by year (its A.8); here it is month by month, as the title says (PAPER2a review).
       ...(p.schedule ? monthsOf(p.schedule, 'A.11') : []),
       ...(annex?.blocks.slice(1) ?? []),

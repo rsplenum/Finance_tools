@@ -29,7 +29,7 @@ import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '.
 import { PERIOD_MONTHS, STEPPED, ScheduleRefused, fyAfter, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
-import { breaksView, lenderLine, runningOf, targetText, type LenderLine, type ReachView } from '../dscr/model';
+import { breaksView, iscrView, lenderLine, runningOf, targetText, type IscrView, type LenderLine, type ReachView } from '../dscr/model';
 import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
@@ -903,7 +903,9 @@ export interface ReportPreview {
   ratios?: RatioRow[];
   /** How far from the benchmark (DSCR8d, D-12 points 3 and 9): the lowest year's break points and the DSCR over all
    *  borrowings, from `lenderReadings` (engine/what-if.ts), in the DSCR's own words (`breaksView`, `lenderLine`). */
-  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string };
+  readings?: { breaks?: NonNullable<ReachView['breaks']>; all?: LenderLine; /** The level the lowest year over all borrowings falls below (D-POL-51). */ allBelow?: string;
+    /** ISCR2 (D-POL-75): the interest service cover beside the DSCR, the engine's `iscr` on the report's plan; no pass or fail. */
+    iscr?: IscrView };
   /** A limit asked far above the gap it funds in a full first year (D-POL-50): the engine's figures, each worked twice there, and its
    *  sentence for the paper. Said once; the limit stands and no figure changes. */
   aboveGap?: AboveGap;
@@ -956,7 +958,8 @@ function readingsOf(r: Report, lv: Levels): Pick<ReportPreview, 'readings'> {
   // to, and a lowest year below it is said beside it; the verdict stays the term-loan DSCR's (D-POL-01).
   const level = levelFor('dscrLowest', 'fresh', lv);
   const a = x.allBorrowings && 'rows' in x.allBorrowings ? lenderLine(LENDER.all.label, x.allBorrowings, { minimum: level }) : undefined;
-  const readings = { ...(b ? { breaks: breaksView(b, level) } : {}), ...(a ? { all: a } : {}), ...(a?.lowMeets === false ? { allBelow: level.toFixed(2) } : {}) };
+  const ic = x.iscr && 'years' in x.iscr ? iscrView(x.iscr) : undefined;
+  const readings = { ...(b ? { breaks: breaksView(b, level) } : {}), ...(a ? { all: a } : {}), ...(a?.lowMeets === false ? { allBelow: level.toFixed(2) } : {}), ...(ic ? { iscr: ic } : {}) };
   return Object.keys(readings).length ? { readings } : {};
 }
 

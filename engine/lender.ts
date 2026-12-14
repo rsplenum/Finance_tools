@@ -317,9 +317,10 @@ export interface Iscr { years: IscrYear[]; average: number; minimum: { iscr: num
  * charged (the holiday's years too), its lowest year and its average (total cash ÷ total interest, or the mean of the
  * years under the definition's `average`). From the plan's profit; worked a second way from dscr-check.ts's closed forms by
  * `iscrCheck`, and withheld when the two disagree. Lenders set their own level, so it has no verdict and never changes the
- * DSCR's.
+ * DSCR's. `skip` (ISCR2, the project report's part first year, FIND2, D-POL-58): a year shown and counted in the average
+ * that sets no lowest, as the report's lowest DSCR; the lowest of all years when it is the only one.
  */
-export function iscr(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string): Iscr | Needs | Blocked | undefined {
+export function iscr(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string, o: { skip?: string } = {}): Iscr | Needs | Blocked | undefined {
   const p = planStatement(proj, loan, def, start);
   if ('needs' in p || 'blocked' in p) return p;
   const split = new Map(p.split.map((s) => [s.fy, s])), fig = new Map(p.years.map((y) => [y.fy, y]));
@@ -332,8 +333,8 @@ export function iscr(proj: ProjectionYear[], loan: LoanInput, def: Definition, s
   });
   if (!years.length) return undefined;
   const average = def.average === 'mean' ? years.reduce((t, y) => t + y.iscr, 0) / years.length : years.reduce((t, y) => t + y.cash, 0) / years.reduce((t, y) => t + y.interest, 0);
-  const low = years.reduce((a, b) => (b.iscr < a.iscr ? b : a));
-  const check = iscrCheck(used(proj, start), loan as LoanTerms, def);
+  const judged = years.filter((y) => y.fy !== o.skip), low = (judged.length ? judged : years).reduce((a, b) => (b.iscr < a.iscr ? b : a));
+  const check = iscrCheck(used(proj, start), loan as LoanTerms, def, o.skip);
   const agree = check.years.length === years.length && years.every((y, i) => y.fy === check.years[i].fy && money(y.cash, check.years[i].cash) && money(y.interest, check.years[i].interest))
     && same(average, check.average) && same(low.iscr, check.minimum?.iscr) && low.fy === check.minimum?.fy;
   if (!agree) return blocked('the interest service cover');
