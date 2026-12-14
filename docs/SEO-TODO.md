@@ -1,6 +1,6 @@
 # SEO to-do, from the outside blueprint (14-12-2026)
 
-The source: "Arthaganit: Upgraded SEO Strategy & Implementation Blueprint" (outside review, 14-12-2026), read against the live site and this repo on the same day. SEO is paused (D-BIZ-61): nothing here starts until Rahul lifts the pause, and HUB1 still comes first. Every SEO row lives here, open and done; `docs/TODO.md` holds none (moved 14-12-2026, Rahul: "Move all seo rows from todo list to seo-todo list"). The plan behind them is `docs/SEO-PLAN.md`.
+The source: "Arthaganit: Upgraded SEO Strategy & Implementation Blueprint" (outside review, 14-12-2026), read against the live site and this repo on the same day. SEO was paused (D-BIZ-61); Rahul lifted the pause on 14-12-2026 (D-BIZ-64): the open rows run one at a time, HUB1 first. Every SEO row lives here, open and done; `docs/TODO.md` holds none (moved 14-12-2026, Rahul: "Move all seo rows from todo list to seo-todo list"). The plan behind them is `docs/SEO-PLAN.md`.
 
 ## What the blueprint gets right, and what it gets wrong
 
