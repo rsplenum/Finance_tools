@@ -11,9 +11,7 @@ export const LIVE = PRICE.live, DAYS = PRICE.days, GST_PCT = PRICE.gst.pct, GST_
 export const gstSaid = (on: boolean) => (on
   ? `Each price is shown before GST, which is added at ${GST_PCT}%.`
   : 'Each price is all you pay: no GST is charged, as we are not registered for GST yet.');
-/** The bill each payment brings (GST1): a GST invoice once registered, an invoice with no GST on it until then. */
-export const invoiceSaid = (on: boolean) => (on ? 'We email you a GST invoice for each payment.' : 'We email you an invoice for each payment, with no GST on it.');
-export const GST_SAID = gstSaid(GST_ON), INVOICE_SAID = invoiceSaid(GST_ON);
+export const GST_SAID = gstSaid(GST_ON);
 /** The project report once for each level (PRICE2), lowest first; every other paper once; GST as the file has it, or `tax`. */
 export const papersAt = (tax?: Gst) => Object.keys(PRICE.papers).flatMap((t) => (levelsOf(t).length ? levelsOf(t).map((l) => priceOf(t, l, tax)) : [priceOf(t, undefined, tax)]))
   .filter((p): p is PaperPrice => !!p);
@@ -38,7 +36,7 @@ export const PRICE_LIST = priceList(PAPERS);
 /** The plans (SUBS8; Monthly, SUBS11), cheapest first; GST as the file has it, or `tax`. */
 export const plansAt = (tax?: Gst) => PLAN_IDS.map((p) => planPriceOf(p, tax)).filter((p): p is PlanPrice => !!p);
 export const PLANS = plansAt();
-/** "Monthly, for one person, ₹999 a month; Pro, for one person, ₹4,999 a year; …", with the sum in all once GST is charged. */
+/** "Monthly, for one person, ₹999 for 30 days; Pro, for one person, ₹4,999 a year; …", with the sum in all once GST is charged. */
 export const planList = (plans: PlanPrice[]) => plans
   .map((p) => `${p.what}, for ${lower(p.for)}, ${priceLine(p)} ${periodOf(p)}${p.charged ? ` (₹${rupeesOf(p.total)} in all)` : ''}`).join('; ');
 export const PLAN_LIST = planList(PLANS);
@@ -50,3 +48,12 @@ export const planDays = (plans: PlanPrice[]) => {
   return [...by].map(([d, ws], i) => `${d}${i ? '' : ' days'} for ${and(ws)}`).reduce((a, b, i, all) => (i === all.length - 1 && i ? `${a}, and ${b}` : `${a}, ${b}`));
 };
 export const PLAN_DAYS = planDays(PLANS);
+/**
+ * The AI statement reads each plan holds, as the Worker counts them (SUBS1, SUBS11, D-BIZ-60): "Monthly, 30 in its 30
+ * days; Pro, 30 a calendar month; Enterprise, 90 a calendar month, shared by its one account". Until the firm seats
+ * are built (SUBS10), a plan for more than one person is one account holding every person's reads.
+ */
+export const readsSaid = (plans: PlanPrice[]) => plans
+  .map((p) => `${p.what}, ${p.monthReads} ${p.readsBy === 'pass' ? `in its ${p.days} days` : 'a calendar month'}${p.people > 1 ? ', shared by its one account' : ''}`)
+  .join('; ');
+export const READS_SAID = readsSaid(PLANS);

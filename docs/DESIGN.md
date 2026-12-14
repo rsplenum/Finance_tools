@@ -138,7 +138,7 @@ Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish a
 - The footer stays below the screen while asking.
 
 **3. The answer: the figure, what changes it, how it is worked out, the report.** Four `h2` blocks, in this order in every tool; nothing in them at another level.
-1. *The answer*: the heading is the verdict as a sentence with the one figure large (the DSCR's "Your business can carry up to about ₹12.36 lakh"), its picture against what was asked or the benchmark, the verdict in words (Meets, Falls short), and the one action, Get the report, which goes to block 4. On 1440 the facts given sit beside it as cards, each a tap to change it.
+1. *The answer*: the heading is the verdict as a sentence with the one figure large (the DSCR's "Your business can repay up to about ₹12.36 lakh"), its picture against what was asked or the benchmark, the verdict in words (Meets, Falls short), and the one action, Get the report, which goes to block 4. On 1440 the facts given sit beside it as cards, each a tap to change it.
 2. *What changes it*: every fix and every "if things go worse" in one list (Make it work, scenarios, stresses, the ways to repay, the levels), each with its effect beside it.
 3. *How it is worked out*: the year by year or where the money goes, then what we assumed (drawn where it has a shape), then the forms and tables, the last ones closed.
 4. *Your report*: the download row, the only one; provisional until its facts are in, and it says so.
@@ -224,7 +224,7 @@ Since D-TECH-142 (Rahul, 13-12-2026), in `npm run smoke`: axe-core (WCAG 2.2 A a
 
 ## Acceptable and unacceptable
 - Acceptable: the DSCR's verdict in a sentence with the average and the lowest year beside it, the years marked against the target. Unacceptable: the verdict only as a colour, or below the table.
-- Acceptable: "Short by Rs. 4,19,502 of cash to pay the loan" on the bar it explains. Unacceptable: a legend under the chart naming the bar's colours.
+- Acceptable: "Short by ₹4,19,502 of cash to pay the loan" on the bar it explains. Unacceptable: a legend under the chart naming the bar's colours.
 - Acceptable: one filled "Make it viable", the rest outlined or links. Unacceptable: three filled buttons in a row.
 - Unacceptable anywhere: `text-[11px]`, a `#hex` class, `outline-none` without a ring, a raw palette class.
 

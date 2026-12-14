@@ -28,7 +28,7 @@
       "times": 1.5,
       "date": "2026-12-05",
       "why": "A limit more than half as much again as the gap it funds in a full first year (stock and debtors less creditors; the limit moves with that gap each year, CONV3) funds more than the business holds: drawn in full, as this report takes it, the rest sits as cash and pays interest. Said once, with the gap and that interest beside the limit; the limit asked stands and no figure changes.",
-      "source": "Ours: Rahul's rule, 05-12-2026 (D-POL-50), on the examiner's question 10 (SIM22b (b)); the level as the examiner set it from its made-up papers (2.4 times raises it, 1.2 times does not). A flag, never a lender's norm.",
+      "source": "Ours: Rahul's rule, 05-12-2026 (D-POL-50), on the examiner's question 10 (SIM22b (b)); the level as the examiner set it from its made-up documents (2.4 times raises it, 1.2 times does not). A flag, never a lender's norm.",
       "sure": "illustrative"
     },
     "aboveSales": {
@@ -60,7 +60,7 @@
   "worth": {
     "date": "2026-11-15",
     "source": "Rahul's yes to NPV1 (15-11-2026). The method is the one Indian banks' project appraisal uses for a project's internal rate of return: the cost of the project against its cash accruals before interest on the term loan (profit after tax, depreciation, write-off and the term loan's interest), the fixed assets and the working capital at their book value at the end; the discount rate is the term loan's own rate, the cost of the money that pays for the project",
-    "status": "Our own reading, not a lender's norm: a lender may discount at its own cost of capital or a hurdle rate, and may count a longer life or another value at the end. Shown beside the largest loan and in the paper's ratios; it never changes the verdict",
+    "status": "Our own reading, not a lender's norm: a lender may discount at its own cost of capital or a hurdle rate, and may count a longer life or another value at the end. Shown beside the largest loan and in the document's ratios; it never changes the verdict",
     "sure": "illustrative",
     "rate": "The term loan's rate, as typed",
     "basis": "The net present value and the IRRs discount at the term loan's own rate",
@@ -122,15 +122,15 @@
       "workingCapitalMaxPct": { "manufacturing": 40, "service": 60 },
       "lockInYears": 3,
       "repayment": { "leastYears": 3, "mostYears": 7, "source": "PMEGP guidelines as revised on 07-12-2023, para 8-4 (docs/inbox/pmegp-guidelines-2023-12-07.pdf, read 26-10-2026): 'Repayment schedule may range between 3 to 7 years after an initial moratorium as may be prescribed by the concerned Bank/financial institution.' The moratorium's own length is the bank's: the guideline sets none", "sure": "verified", "read": "2026-10-26" },
-    "notice": "Fresh PMEGP applications are paused until the scheme is continued with revised guidelines (the PMEGP portal, October 2026); the figures here are the 2021-22 to 2025-26 guideline's and may change. The Rajya Sabha committee on industry recommended raising the Rs. 50 lakh manufacturing ceiling (report of 11-03-2026, pib.gov.in PRID 2238242).",
+    "notice": "Fresh PMEGP applications are paused until the scheme is continued with revised guidelines (the PMEGP portal, October 2026); the figures here are the 2021-22 to 2025-26 guideline's and may change. The Rajya Sabha committee on industry recommended raising the ₹50 lakh manufacturing ceiling (report of 11-03-2026, pib.gov.in PRID 2238242).",
       "source": "PMEGP guidelines as revised by the Ministry of MSME's O.M. PMEGP/UdhyamReg./01/2023 of 07-12-2023 (docs/inbox/pmegp-guidelines-2023-12-07.pdf, read 20-10-2026), which supersedes the certified 2022 text (KVIC, https://www.kvic.gov.in/kvicres/update/pmegp/PMEGP_Guidelines_Certified_2022.pdf) with the same figures and adds Udyam registration before the margin money is adjusted: para 3.1 and its notes (shares and ceilings), 4.1 (land, education, existing units), 8.1 and 8.3 (the bank's share, working capital), 11.20 (the deposit). The guideline covers 2021-22 to 2025-26; no notice continuing it into 2026-27 was found on kvic.gov.in, and kviconline.gov.in does not answer this cloud",
       "date": "2026-10-20",
       "sure": "verified", "read": "2026-10-20",
       "rules": [
         "The margin money (subsidy) is a share of the project cost: 15% in a town and 25% in a village for the general category; 25% and 35% for the special categories.",
-        "The project cost leaves out the land and includes the working capital; the subsidy is worked on at most Rs. 50 lakh for manufacturing and Rs. 20 lakh for a service, and the bank may lend above that without subsidy.",
+        "The project cost leaves out the land and includes the working capital; the subsidy is worked on at most ₹50 lakh for manufacturing and ₹20 lakh for a service, and the bank may lend above that without subsidy.",
         "The borrower brings at least 10% of the project cost (5% for the special categories); the working capital is at most 40% of the project cost for manufacturing and 60% for a service.",
-        "Above Rs. 10 lakh in manufacturing or Rs. 5 lakh in a service, the borrower must have passed class VIII. Only new units can apply: not an existing unit, nor one that has had a government subsidy under another scheme.",
+        "Above ₹10 lakh in manufacturing or ₹5 lakh in a service, the borrower must have passed class VIII. Only new units can apply: not an existing unit, nor one that has had a government subsidy under another scheme.",
         "The margin money is kept as a deposit for 3 years: no interest is paid on it and none is charged on the same amount of the loan; after 3 years it is set off against the loan, once the unit is verified."
       ],
       "ours": "The instalments are worked on the loan less the margin money, so the deposit clears that part of the loan when it is set off; ask the bank how it fixes them.",
@@ -161,11 +161,11 @@
       "period": { "from": "2020-21", "to": "2027-03-31", "orEarlier": "the date the scheme for the 16th Finance Commission period is approved", "source": "Ministry of Food Processing Industries' O.M. FM-11/46/2021-FME-Part(1) of 30-09-2026, citing the Department of Expenditure's O.M. No. 66(12)/PFC-I/2026-IK-Part(1) of 29-09-2026 (docs/inbox/pmfme-extension-om-2026-09-30.pdf, read 14-12-2026): 'further extension of the PMFME Scheme up to 31.03.2027 or the date of approval of the Scheme for the 16th Finance Commission (FC) period by the Competent Authority, whichever is earlier', 'with the same scope, structure, nature, coverage, cost norms and other terms & conditions as applicable during the 15th FC period'; before it, PMFME guidelines para 1.4.1 (2020-21 to 2024-25) and MoFPI's PMFME FAQ of 09-09-2025 ('extended till 2025-26')", "sure": "verified", "read": "2026-12-14" },
       "notice": "PMFME is open to 31-03-2027, or until the scheme for the 16th Finance Commission period is approved if that comes first, on the same cost norms and terms (the Ministry of Food Processing Industries' O.M. of 30-09-2026). Its spending stays within this year's budget, so ask the bank or the district's resource person whether it takes this application before counting the grant. A grant sanctioned under the next scheme may follow its new terms.",
       "intake": { "fy": "2026-27", "proposals": 92715, "sanctioned": 29328, "odop": 7388, "nonOdop": 85319, "asOf": "2026-12-14", "source": "PMFME portal's open dashboard (pmfme.mofpi.gov.in, its counts of proposals submitted and sanctioned, and of ODOP and other bank applications, read 14-12-2026)", "sure": "verified", "read": "2026-12-14" },
-      "source": "PMFME scheme guidelines of the Ministry of Food Processing Industries (pmfme.mofpi.gov.in, Downloads: the guidelines, read 14-12-2026), para 4.1: 'credit-linked capital subsidy @35% of the eligible project cost with a maximum ceiling of Rs.10.0 lakh per unit. Beneficiary contribution should be minimum of 10% of the project cost with balance being loan from Bank'; and the ministry's PMFME FAQ of 09-09-2025 (the same Downloads, read 14-12-2026): the eligible project cost is 'Plant & Machinery and Technical Civil Work (<30% of eligible project cost)'; land and a rented or leased shed are not covered; no subsidy on working capital",
+      "source": "PMFME scheme guidelines of the Ministry of Food Processing Industries (pmfme.mofpi.gov.in, Downloads: the guidelines, read 14-12-2026), para 4.1: a credit-linked capital subsidy of 35% of the eligible project cost, at most ₹10.0 lakh a unit, the beneficiary bringing at least 10% of the project cost and the balance a bank loan; and the ministry's PMFME FAQ of 09-09-2025 (the same Downloads, read 14-12-2026): the eligible project cost is 'Plant & Machinery and Technical Civil Work (<30% of eligible project cost)'; land and a rented or leased shed are not covered; no subsidy on working capital",
       "date": "2026-12-14",
       "sure": "verified", "read": "2026-12-14",
       "rules": [
-        "PMFME is a grant on the loan, not a loan: 35% of the eligible project cost, at most Rs. 10 lakh a unit.",
+        "PMFME is a grant on the loan, not a loan: 35% of the eligible project cost, at most ₹10 lakh a unit.",
         "The eligible project cost is the plant and machinery and the technical civil work, the civil work under 30% of it; land, a rented or leased shed and working capital are left out.",
         "The owner brings at least 10% of the project cost; the rest, the grant's part included, is a bank loan.",
         "The grant sits in the bank's account for the loan for 3 years and is then set off against the loan; if the loan turns bad before that, it is set off against what is owed.",
@@ -199,12 +199,12 @@
       ],
       "collateralFreeUpTo": 2000000,
       "apply": { "label": "JanSamarth", "url": "https://www.jansamarth.in/business-loan-pradhan-mantri-mudra-yojana-scheme" },
-      "source": "MUDRA's Offerings page (mudra.org.in, saved 20-10-2026: docs/inbox/mudra-offerings-2026-10-20.pdf): Shishu up to Rs. 50,000, Kishor above 50,000 and up to 5 lakh, Tarun above 5 lakh and up to 10 lakh, Tarun Plus above 10 lakh and up to 20 lakh; a term loan and working capital up to 20 lakh a unit; loans up to 20 lakh collateral free, guaranteed by CGFMU, run by NCGTC. Tarun Plus only for those who have availed and repaid a Tarun loan: S.O. 4658(E) of 24-10-2024 (docs/inbox/cgfmu-tarun-plus-so4658-2024-10-24.pdf). JanSamarth as the portal for Mudra loans, with this address: PIB's explainer of 08-04-2026 (docs/inbox/mudra-pib-explainer-2026-04-08.pdf).",
+      "source": "MUDRA's Offerings page (mudra.org.in, saved 20-10-2026: docs/inbox/mudra-offerings-2026-10-20.pdf): Shishu up to ₹50,000, Kishor above 50,000 and up to 5 lakh, Tarun above 5 lakh and up to 10 lakh, Tarun Plus above 10 lakh and up to 20 lakh; a term loan and working capital up to 20 lakh a unit; loans up to 20 lakh collateral free, guaranteed by CGFMU, run by NCGTC. Tarun Plus only for those who have availed and repaid a Tarun loan: S.O. 4658(E) of 24-10-2024 (docs/inbox/cgfmu-tarun-plus-so4658-2024-10-24.pdf). JanSamarth as the portal for Mudra loans, with this address: PIB's explainer of 08-04-2026 (docs/inbox/mudra-pib-explainer-2026-04-08.pdf).",
       "date": "2026-10-21",
       "sure": "verified", "read": "2026-10-21",
       "rules": [
-        "Mudra is a loan, not a subsidy: up to Rs. 20 lakh in all, the term loan and the working-capital limit together, at the bank's own rate of interest.",
-        "Its level is by the amount: Shishu up to Rs. 50,000, Kishor up to Rs. 5 lakh, Tarun up to Rs. 10 lakh, and Tarun Plus up to Rs. 20 lakh, only for a borrower who has repaid a Tarun loan.",
+        "Mudra is a loan, not a subsidy: up to ₹20 lakh in all, the term loan and the working-capital limit together, at the bank's own rate of interest.",
+        "Its level is by the amount: Shishu up to ₹50,000, Kishor up to ₹5 lakh, Tarun up to ₹10 lakh, and Tarun Plus up to ₹20 lakh, only for a borrower who has repaid a Tarun loan.",
         "No collateral is needed: the loan is guaranteed by CGFMU (the Credit Guarantee Fund for Micro Units), run by NCGTC."
       ]
     }
@@ -226,12 +226,12 @@
       "concessionPct": 10, "rateDecimals": 2,
       "groups": [
         "A woman, SC or ST promoter, a person with a disability, an Agniveer or a transgender person",
-        "In the North-East, Jammu and Kashmir or Ladakh (loans up to Rs. 50 lakh), or an aspirational or credit-deficient district",
+        "In the North-East, Jammu and Kashmir or Ladakh (loans up to ₹50 lakh), or an aspirational or credit-deficient district",
         "ZED-certified"
       ],
       "bankLessPct": 10,
       "bankMorePct": 70,
-      "source": "CGTMSE's Fee Structure page and CGS-I as updated on 01-04-2026, para 8 and 8.1 and Annexure II (docs/inbox/cgtmse-fee-structure.pdf, docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf): a standard rate a year by slab of the unit's whole cover, on the amount guaranteed for the first year, then on a term loan's outstanding at 31 December and a working-capital limit's present or expected outstanding; 10% off for each group, the concession taken first and rounded to two decimals; each bank pays 10% less or up to 70% more by its claims record, and may pass the fee on. CGTMSE's FAQ on the fee, Q6 (docs/inbox/cgtmse-faq-agf.pdf): the first fee for a year, the next pro rata to 31 March. Hybrid security, CGS-I para 2(iv), 8.1 and Annexure IV, and CGTMSE's FAQs on the fee, Q10 and Q11, and on cover and claims, Q16 (docs/inbox/cgtmse-faq-cover-claims.pdf): beside collateral, the guarantee covers only the part of the loan the collateral does not back, up to Rs. 10 crore; its fee is on the amount guaranteed for the first year, then on the outstanding at 31 December less the collateral's value as given at cover (on the amount guaranteed while not drawn), up to the amount guaranteed; at nil no fee is billed and the guarantee closes. The slab is set by the unit's whole exposure (para 8, note 5).",
+      "source": "CGTMSE's Fee Structure page and CGS-I as updated on 01-04-2026, para 8 and 8.1 and Annexure II (docs/inbox/cgtmse-fee-structure.pdf, docs/inbox/cgtmse-scheme-cgs1-2026-04-01.pdf): a standard rate a year by slab of the unit's whole cover, on the amount guaranteed for the first year, then on a term loan's outstanding at 31 December and a working-capital limit's present or expected outstanding; 10% off for each group, the concession taken first and rounded to two decimals; each bank pays 10% less or up to 70% more by its claims record, and may pass the fee on. CGTMSE's FAQ on the fee, Q6 (docs/inbox/cgtmse-faq-agf.pdf): the first fee for a year, the next pro rata to 31 March. Hybrid security, CGS-I para 2(iv), 8.1 and Annexure IV, and CGTMSE's FAQs on the fee, Q10 and Q11, and on cover and claims, Q16 (docs/inbox/cgtmse-faq-cover-claims.pdf): beside collateral, the guarantee covers only the part of the loan the collateral does not back, up to ₹10 crore; its fee is on the amount guaranteed for the first year, then on the outstanding at 31 December less the collateral's value as given at cover (on the amount guaranteed while not drawn), up to the amount guaranteed; at nil no fee is billed and the guarantee closes. The slab is set by the unit's whole exposure (para 8, note 5).",
       "date": "2026-10-26",
       "sure": "verified", "read": "2026-10-26"
     }

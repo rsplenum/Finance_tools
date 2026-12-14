@@ -25,7 +25,7 @@
     { "id": "summary", "says": "Every report: one page, no verdict on the loan (D-DOC-03)." },
     { "id": "summary.favour", "says": "Findings that hold on the figures, or confirmed facts; three to five, never padded." },
     { "id": "summary.watch", "says": "Findings that miss a usual level or fall short in a case, then the first risk; three to five." },
-    { "id": "summary.todo", "says": "Papers still to come and items still open." },
+    { "id": "summary.todo", "says": "Documents still to come and items still open." },
     { "id": "ch.people", "says": "Every report." },
     { "id": "ch.what", "says": "Every report; “make” for goods, “do” for a service." },
     { "id": "ch.why", "says": "A new unit or an expansion: why this, why here, why now, in the borrower's words." },
@@ -49,7 +49,7 @@
     { "id": "annex.a", "says": "Every report: the full statements, less those a chapter already gives." },
     { "id": "annex.a.ratios", "says": "Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements." },
     { "id": "annex.b", "when": ["machines"], "says": "A unit with machines." },
-    { "id": "pack", "when": ["pack"], "says": "The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the papers it needs and the risks it usually watches; general to the trade, said so on the page (LIB2)." }
+    { "id": "pack", "when": ["pack"], "says": "The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the documents it needs and the risks it usually watches; general to the trade, said so on the page (LIB2)." }
   ],
   "accept": [
     { "q": "What is being set up?", "chapters": ["2"] },

@@ -11,7 +11,7 @@ import { SITE_NAME } from '../site';
 import { lakhCrore, rs } from '../../../engine/util';
 import { ELIG_DATA, WAYS, WAY_RULES, askedPlans, loanRule, questions, wayRows, type EligInput, type Eligibility, type Way } from '../../../engine/eligibility';
 import { D, applicantsOf, shown, stepName } from './ask';
-import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, NOTHING_LINE, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
+import { PLAN_NAME, planLine, growsShort, growsWords, vsEmiWords, bulletNotes, repayPlan, MISSING, NO_INCOME_LINE, nothingLine, PER, WAY_HOW, booksYear, interestWords, WAY_NAME, lineWhy, noRoomLine, noTenureLine, pct, span, whose, working, endsLine, tierWhere, costColumns, emiWords, mapLine, rowName } from './words';
 
 /** The fact each way asks, from the data. */
 const ASKS = Object.fromEntries(WAY_RULES.map((w) => [w.id, w.asks ?? undefined])) as Partial<Record<string, keyof EligInput>>;
@@ -100,7 +100,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
       ...(e.room !== undefined ? [{ label: 'Room for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
     ] },
-    ...(e.nothingCounts ? [{ kind: 'text' as const, text: NOTHING_LINE }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
+    ...(e.nothingCounts ? [{ kind: 'text' as const, text: nothingLine(e) }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
     ...(main ? [{ kind: 'heading' as const, text: 'What is paid, and when' }, tierTable(main, e, many)] : []),
     ...(main?.grows ? [{ kind: 'text' as const, text: `${growsWords(main.grows)}.` }] : []),
@@ -130,7 +130,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} ${e.limit === 'property' ? 'the property allows' : 'the income supports'}${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
-      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the least to spare = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the least to spare`}.` }] : []),
+      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the least to spare = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the least to spare`}.${e.wanted.overCap && e.cap ? ` It is also over the ${rs(e.cap.amount)} the property allows.` : ""}` }] : []),
     ...askedPlansBlocks(i, e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
@@ -148,7 +148,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     { kind: 'heading', text: 'How the loan is worked out' },
     { kind: 'list', items: working(i, e, name) },
     ...(i.ratePct !== undefined ? [{ kind: 'text' as const, small: true, text: `Interest at ${i.ratePct}% a year on the reducing balance, worked each month and rounded to the rupee; each EMI rounded up to the rupee, the last one closing the loan.` }] : []),
-    { kind: 'text', small: true, text: `The norms are common Indian banking practice as of ${dmy(ELIG_DATA.date)}. Every figure is worked out twice.` },
+    { kind: 'text', small: true, text: `The norms are as of ${dmy(ELIG_DATA.date)}. Every figure is worked out twice.` },
   ] };
   const answered = asked(i, i.today ?? today);
   const answers: Part | undefined = answered.length ? { name: 'Asked', flow: true, blocks: [

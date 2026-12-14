@@ -22,7 +22,7 @@ export const W = {
   drawings: {
     label: 'What you take from the business a month to live on',
     hint: '0 if none. It comes out of the business’s cash before the loan is paid.',
-    need: 'What you take from the business a month to live on (0 if none): not understood',
+    need: 'What you take from the business a month to live on: type it in rupees, for example 25,000, or 0 if none',
   },
   losses: {
     title: 'Losses from earlier years, still to set off',
@@ -623,7 +623,7 @@ export const N = {
       /** FLOW1, point 2 (Rahul, 28-11-2026: "There is no button to undo"): every check a way back to its stated default. */
       clear: 'Clear this check', clearAll: 'Clear them all', change: 'Change these checks', cleared: 'Cleared: back as set at first.',
     },
-    stops: { how: 'Method', loan: 'Loan', years: 'Years', business: 'Business', figures: 'Figures', target: 'Target', lender: 'Checks' },
+    stops: { how: 'Method', loan: 'Loan', years: 'Years', business: 'Business', figures: 'Figures', target: 'Benchmark', lender: 'Checks' },
     how: 'How it is worked out',
     /** The first step: the methods as fractions, and this case's DSCR under each (Rahul, 21-11-2026). */
     method: {
@@ -798,7 +798,7 @@ export const STORY = {
 /** The check's head (MEND1b, the project report's MEND1 words where they say the same): the count of the lender's tests
  * missed, the cause of the weakest year, what reaches the benchmark, and the locks. */
 export const MEND = {
-  count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks miss.` : 'Every benchmark is met.'),
+  count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks missed.` : 'Every benchmark is met.'),
   part: 'A part year of instalments.',
   /** The loan's own two figures over the plans, which say theirs against them. */
   asked: 'The loan as asked',

@@ -11,7 +11,7 @@ web
 ## Users
 
 - **First: borrowers preparing one file.** Small businesses and self-employed people in India asking for an MSME, Mudra or PMEGP loan, or a loan to build or renovate. They arrive through search, get the answer free and pay only for the document. Often on a phone.
-- **Recurring: DSAs, consultants and accountants**, who prepare many files and come back, on a plan for many files once the borrower's path has paid reports behind it.
+- **Recurring: DSAs, consultants and accountants**, who prepare many files and come back, on a plan. They are our users: no page or document compares Arthaganit with them or runs them down (D-BIZ-56).
 - **Not users:** bank staff. Nothing is aimed at them, and nothing at the customers of the owner's employer bank (legal condition, D-BIZ-01).
 - **The reader at the other end:** the lender's officer, who reads the PDF the borrower hands over.
 
@@ -20,11 +20,13 @@ web
 The documents a lender asks a borrower for, right on the first submission. Success: a file accepted without being sent back, with every figure in it either the borrower's own or an assumption stated on the page.
 
 The documents:
-1. **DSCR statement**: year by year, the average and the lowest, and the loan or tenure that meets the lender's target, beside the DSCR as lenders test it.
+1. **DSCR statement**: year by year, the average and the lowest, and the loan or tenure that meets the lender's benchmark, beside the DSCR as lenders test it.
 2. **CMA data**, from the borrower's figures or a statement read and confirmed by them.
 3. **Project report** for a term loan and working capital: sales by product, the projected P&L, balance sheet and cash flow, DSCR, break-even and the scheme's checks (PMEGP now, Mudra next).
 4. **Construction or renovation estimate**, item by item with each rate's source.
-5. **Make it viable**: what to change (loan, tenure, own money) when the numbers fall short.
+5. **Loan eligibility**: the largest loan an income supports, each income counted the way a lender counts it, for up to four applicants.
+6. **Projections** and a **repayment schedule**, each with its own document.
+7. **Make it viable**: what to change (loan, tenure, own money) when the numbers fall short.
 
 Each comes as the PDF a lender reads, an Excel copy for an accountant and a Word copy to edit.
 
@@ -45,18 +47,18 @@ Each comes as the PDF a lender reads, an Excel copy for an accountant and a Word
 
 ## Capabilities and Constraints
 
-- **Pages now:** home, DSCR (`/dscr`), CMA, project report, estimate, contact, site map, and the policy pages (terms, privacy, refunds, not advice).
+- **Pages now** (14-12-2026, `site/src/pages/`): the home; seven tools, the DSCR (`/dscr/`, with its guides), the project report (`/project-report/`, with its guides and a specimen), the CMA (`/cma/`), the estimate (`/estimate/`), eligibility (`/eligibility/`), projections (`/projections/`) and the repayment schedule (`/repayment-schedule/`, with its guides); sample documents (`/samples/`); the account (`/account/`, its clients at `/clients/`); Prices (`/pricing/`), About, Contact, the site map; the policy pages (terms, privacy, refunds, delivery, not advice). `/cases/` is the team's unlisted page for testing the engine.
 - **Stack:** Astro, Preact and Tailwind 4 on Cloudflare Pages; the engine in the browser in pure TypeScript (`engine/`); one Worker with D1 and KV. Every branch gets a preview deploy.
 - **Rules and rates** live only in dated data files under `engine/data/`, each value with its source and date; lender-specific values are marked unverified until confirmed.
 - **Never default a missing fact:** show what is needed and keep the result provisional. The only exceptions are the listed assumptions in `engine/data/defaults.json` and `engine/data/architect.json`, each shown on the page with its reason.
 - **A page asks only the inputs the owner listed for it**; that list is a ceiling. The DSCR page asks seven inputs (with depreciation as an optional eighth); everything else is a stated assumption or under one closed "More options". A check counts the fields.
 - **Words:** the estimate works "as an architect would" but never calls the tool, a page or a document an architect (Architects Act 1972, s. 37).
-- **Money:** free answers on screen; paid lender-ready documents, per document for a borrower and a plan for professionals, priced at or below Finline's (Rs. 999 a report; Rs. 6,500 a year). Ads only on content pages, never inside a tool or a document. Payment starts after the entity, GST and Razorpay are in place.
+- **Money:** the answer on screen costs nothing today; the lender-ready documents are paid, one document at a time for a borrower, or a plan. The prices live only in `engine/data/price.json` and reach the pages through `engine/price.ts` and `site/src/prices.ts`; at 14-12-2026 they are the DSCR statement ₹199, the project report ₹299, ₹399 or ₹499 by its level, the CMA data ₹499 (D-BIZ-54), and three plans: Monthly ₹999 for 30 days (D-BIZ-58, D-BIZ-62), Pro ₹4,999 a year for one person and Enterprise ₹17,999 a year for a firm of three. No GST is charged until the GST registration is done (D-BIZ-54), and no page promises that anything stays free (D-BIZ-63). Payment opens once `live` is set in the price file. Ads only on content pages, never inside a tool or a document.
 - **Later:** more Indian languages, then the US, Europe and South America, each with its own dated rules; no rule carried across countries.
 
 ## Brand Commitments
 
-- **Name:** Project FinSight (the owner, 13-11-2026; FinSight from 13-10-2026).
+- **Name:** Arthaganit, on arthaganit.com (अर्थगणित, the arithmetic of money; D-BIZ-31, 23-11-2026), in `SITE_NAME` in `site/src/site.ts`. It replaced Project FinSight; "FinSight" survives only as the name of the look in `docs/DESIGN.md`.
 - **Voice:** plain words on screen, the owner's words; a chartered accountant's terms in the documents. Every quoted figure has its source.
 - **Brands of others** are named only as `docs/TRADEMARKS.md` allows.
 

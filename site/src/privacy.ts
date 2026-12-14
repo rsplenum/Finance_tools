@@ -16,7 +16,11 @@ export const CAP_DAYS = 2;
 /** The day these words last changed. */
 export const PRIVACY_DATE = '14-12-2026';
 
-/** What a draft of the report's words sends (engine/narrative.ts, NarrativeInput), in words. */
+/**
+ * What a draft of the report's words would send (engine/narrative.ts, NarrativeInput), in words. No page offers the
+ * draft yet (site/src/report/Words.tsx is imported nowhere), so the page does not say it; tests/privacy.test.ts fails
+ * once a page imports it and these words are not on the page (COPY6).
+ */
 export const DRAFT_SENDS = 'the business’s name, address, activity, constitution, scheme and products, whether it is a new unit or a new line, the loan’s uses and sources, and your notes';
 
 export interface PolicySection extends Section { src: string[] }
@@ -27,7 +31,7 @@ export const ANSWER_DAYS = 30;
 /** `ads`: whether the guide pages carry Google's ads (ADS_ON in ads.ts, Rahul's publisher ID set); `accounts`: whether accounts are open on this site (engine/data/accounts.json, SUBS7). */
 export const privacySections = (counting: boolean, ads = false, accounts = ACCOUNTS.live): PolicySection[] => [
   { h: 'What you type', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx', 'site/src/ids.ts'], p: [
-    'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them. Only if you make an account do Your clients leave your device, and then sealed so that we still cannot read them (below).',
+    'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them. Only if you make an account do your clients leave your device, and then sealed so that we still cannot read them (below).',
     'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. Every tool saves them in your browser, so you can come back to them, until you press Clear all or Start over.',
     'No tool asks for a PAN, GSTIN, Udyam or Aadhaar number. A box refuses one, no document prints one, and one kept from before is removed when your answers are opened.',
   ] },
@@ -38,10 +42,9 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
     'To stop floods, your internet address is counted for one minute, then forgotten; it is never stored with the counts.',
     counting ? 'This counting is on.' : 'This counting is not switched on yet; this page will say when it is.',
   ] },
-  { h: 'AI reading and drafting', src: ['site/src/cma/Read.tsx', 'site/src/doc/xlsx-read.ts', 'engine/read-sheet.ts', 'worker/src/ai.ts', 'worker/src/read.ts', 'site/src/report/Words.tsx', 'worker/src/draft.ts', 'engine/narrative.ts', 'worker/src/caps.ts'], p: [
-    'On the CMA page you may choose to have an AI find the figures in an audited statement’s PDF instead of typing them. Only then does the statement’s text leave your device: it goes to our server and on to the US company whose AI reads it, Google (Gemini) or Anthropic (Claude), so it is handled outside India. The AI says where each figure is printed; your browser copies the figures, and none counts until you tick it. A statement read from an Excel or CSV file is read in your browser alone, with no AI: nothing of it leaves your device.',
-    `On the project report you may choose to have the same AI draft the report’s words. Only then does this go, by the same road. It sends ${DRAFT_SENDS}, but no figure.`,
-    `We do not keep or log what is sent. That company handles it under its own terms; we use Google only on its paid terms, under which it does not use what is sent to improve its products. To limit how many reads and drafts a day, your internet address is counted for ${CAP_DAYS} days, then forgotten. With a plan, a read also carries your device’s session, so it counts against the plan’s reads for the month: a number, never what was read. If you would rather nothing left your device, type the figures and write the words yourself.`,
+  { h: 'AI reading', src: ['site/src/cma/Read.tsx', 'site/src/projections/Projections.tsx', 'site/src/doc/xlsx-read.ts', 'engine/read-sheet.ts', 'worker/src/ai.ts', 'worker/src/read.ts', 'site/src/account/plan.ts', 'worker/src/caps.ts'], p: [
+    'On the CMA and projections pages you may choose to have an AI find the figures in an audited statement’s PDF instead of typing them. Only then does the statement’s text leave your device: it goes to our server and on to the US company whose AI reads it, Google (Gemini) or Anthropic (Claude), so it is handled outside India. The AI says where each figure is printed; your browser copies the figures, and none counts until you tick it. A statement read from an Excel or CSV file is read in your browser alone, with no AI: nothing of it leaves your device.',
+    `We do not keep or log what is sent. That company handles it under its own terms; we use Google only on its paid terms, under which it does not use what is sent to improve its products. To limit how many reads a day, your internet address is counted for ${CAP_DAYS} days, then forgotten. Signed in to an account, a read also carries your device’s session, so a plan counts it against its reads: a number, never what was read. If you would rather nothing left your device, type the figures yourself.`,
   ] },
   { h: 'Hosting and your browser', src: ['worker/wrangler.jsonc', 'site/src/theme.ts', 'site/src/report/Report.tsx', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/clients/store.ts', 'site/src/clients/ForClient.tsx', 'site/src/record.ts', 'site/src/worked/Stack.tsx'], p: [
     'Cloudflare hosts this site and our server, and can hold the counts outside India. Like any host, it receives your internet address and browser details when a page loads. Its own privacy policy covers them. Our server’s error notes say only what kind of failure it was. We do not use Cloudflare Web Analytics; if we switch it on (it counts page views without cookies), this page will say so.',
@@ -76,8 +79,8 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
   ] },
   { h: 'India’s data law', src: ['site/src/privacy.ts'], p: [
     'The Digital Personal Data Protection Act, 2023 and its 2025 Rules cover personal data: anything that names you or could. What we may hold of it, and why:',
-    ['your internet address, for one minute to stop floods, and as a fingerprint that cannot be turned back into it for two days, to cap the AI’s reads and drafts and new accounts; and, if you make an account, sealed beside each line of its log for a year, to trace misuse', 'what an AI read or draft sends, only while it is worked, to give you the figures’ places or the draft', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you', 'if you make an account: your passkeys’ public keys and your devices’ kinds, to sign you in; and your clients’ details, sealed so we cannot read them, to keep them in step on your devices', 'if you buy a plan: which plan, what was paid, Razorpay’s numbers for it, its days and each month’s counts of documents and AI reads, to open it for your account'],
-    'We ask nothing else, and the counts above name no one. Choosing an AI read or draft is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
+    ['your internet address, for one minute to stop floods, and as a fingerprint that cannot be turned back into it for two days, to cap the AI’s reads and new accounts; and, if you make an account, sealed beside each line of its log for a year, to trace misuse', 'what an AI read sends, only while it is worked, to give you the figures’ places', 'what Razorpay tells us of a payment (its amount, its number and the contact details you gave Razorpay), to open your files and keep our accounts as the tax law asks', 'what you write to us, to answer you', 'if you make an account: your passkeys’ public keys and your devices’ kinds, to sign you in; and your clients’ details, sealed so we cannot read them, to keep them in step on your devices', 'if you buy a plan: which plan, what was paid, Razorpay’s numbers for it, its days and each month’s counts of documents and AI reads, to open it for your account'],
+    'We ask nothing else, and the counts above name no one. Choosing an AI read is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
   { h: 'Payments', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json', 'site/src/account/plan.ts', 'worker/src/plan.ts', 'worker/migrations-accounts/0004_plans.sql'], p: [
     'You do not sign up, and the answer on every page is free, as is a marked preview of every document. The final copy’s files (PDF, Excel, Word and Print) are paid on the DSCR, the project report and the CMA. When you pay, our server tells Razorpay only which tool’s document it is (for the project report, its level) and its price; nothing you typed into the tool goes with it, not even the borrower’s name. To move a project report up a level, your browser sends the pass for the level paid too, so our server charges only the difference.',
@@ -87,8 +90,8 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
     'On each device signed in, your browser keeps which plan the account holds and its last day, read again from our server at most once an hour, so a page knows at once that a document opens and shows no ad; signing out forgets it. Until our server has checked a plan’s payment, it also keeps Razorpay’s numbers for it, so the check is tried again without a second payment.',
   ] },
   { h: 'Your rights', src: ['site/src/site.ts', 'site/src/pages/contact.astro'], p: [
-    `Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain. Our grievance officer is named there: the person who answers questions about your data. They will answer within ${ANSWER_DAYS} days.`,
-    'If you are not satisfied with the answer, you may complain to the Data Protection Board of India. As we keep nothing that names you, most answers will be short.',
+    `Write to us through the [Contact](/contact/) page to ask what we hold about you, or to have it corrected or deleted. You may also name someone to act for you if you die or cannot act, or complain to us. Our grievance officer is named there: the person who answers questions about your data. They will answer within ${ANSWER_DAYS} days.`,
+    'If you are not satisfied with the answer, you may complain to the Data Protection Board of India. We keep little that names you (the list above), so most answers will be short.',
     'This site is meant for adults, 18 or over. When this page changes, the date at the top changes too.',
   ] },
 ];

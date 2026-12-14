@@ -86,7 +86,7 @@ export const misread = {
   number: (what: string, example: string) => fault(`Type ${what} as a number, for example ${example}.`),
   /** A number in a unit the box shows: months, metres, kg a square foot. */
   in: (what: string, unit: string, example: string) => fault(`Type ${what} in ${unit}, for example ${example}.`),
-  month: (what: string, example = '2026-04 or Apr 2026') => fault(`Type ${what} as a month, for example ${example}.`),
+  month: (what: string, example = '2026-04 or Apr 2026') => fault(`Type ${what}, for example ${example}.`),
   /** A cell of a grid, named by its row and year: the name first, as the cell has no label above it. */
   cell: (name: string, month?: boolean) => fault(`${name.replace(/, in rupees$/, '')}: type ${month ? 'a month, for example 2028-03 or Mar 2028' : 'a figure in rupees, for example 1,50,000 or 1.5 L'}.`),
 };

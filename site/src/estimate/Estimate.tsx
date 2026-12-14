@@ -40,7 +40,7 @@ export function EstimateCalculator() {
   // Only once the case exists (UX-39.4): before that there is nothing to check a quotation against.
   if (!ready || !s.kind) return null;
   return <details id="typed-path" class="mt-12">
-    <summary class={`${MORE} lg:max-w-[40rem]`}>Check a contractor’s quotation against this estimate</summary>
+    <summary class={`${MORE} w-fit max-w-full`}>Check a contractor’s quotation against this estimate</summary>
     <div class="mt-2">
     <p data-testid="quote-from-walk" class="mt-2 text-sm text-ink">From your answers: {KINDS[s.kind].label.toLowerCase()}
       {s.area && <>, built-up area <span class="num">{s.area}</span> sq ft</>}.{' '}

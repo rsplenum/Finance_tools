@@ -331,7 +331,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(lines).toContain('Average DSCR: 1.45 total cash available ÷ total debt service');
     expect(lines).toContain('Lowest year: 1.16 in 2027-28');
     // The page still asks for a target (for its verdict); the document is complete without one.
-    expect(preview(CASE_A).needs).toEqual(['A target DSCR for the average, the lowest year, or both']);
+    expect(preview(CASE_A).needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
     expect(docStatus(CASE_A, preview(CASE_A))).toBe('2 details for the cover page');
     expect(docStatus({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }))).toBe('All questions answered');
     expect(fileName({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }), 'docx')).toBe('DSCR statement - Asha Traders.docx');

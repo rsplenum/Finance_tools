@@ -132,10 +132,24 @@ export function loadCheckout(): Promise<Rzp> {
   }));
 }
 
+/** A payment's failure as the reader is told it (COPY6): our own sentences pass; the server's bare codes never show. */
+export function payProblem(e: unknown): string {
+  const status = (e as { status?: unknown } | undefined)?.status, m = e instanceof Error ? e.message : '';
+  if (status === 0 || (e instanceof TypeError && /fetch|network|load/i.test(m))) return 'You seem to be offline. Check the connection and try again.';
+  if (/^[A-Z]/.test(m)) return m;
+  if (status === 401) return 'Sign in again on your account, then buy it here.';
+  if (status === 429) return 'Too many tries at once. Wait a minute and try again.';
+  if (status === 503) return 'Payments are not open just now. Try again later.';
+  return 'The payment could not start. Try again; nothing has been charged.';
+}
+
 async function post<T>(path: string, body: unknown): Promise<T> {
-  const r = await fetch(`${API}/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  let r: Response;
+  try {
+    r = await fetch(`${API}/api${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  } catch { throw Object.assign(new Error('offline'), { status: 0 }); }
   const j = await r.json().catch(() => ({})) as T & { error?: string };
-  if (!r.ok) throw new Error(j.error ? `${j.error.charAt(0).toUpperCase()}${j.error.slice(1)}.` : 'The payment could not start. Try again.');
+  if (!r.ok) throw Object.assign(new Error(j.error ?? 'refused'), { status: r.status });
   return j;
 }
 

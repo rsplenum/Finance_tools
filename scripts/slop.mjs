@@ -11,14 +11,19 @@
  *  6. a paragraph over 120 words;
  *  7. "Rs." in a page's text, where the tools say ₹;
  *  8. the legal template's marks ("Last changed", "· Policies") on a page that is not a legal one;
- *  9. a stock phrase in the words the tools draw in the browser (the built scripts' strings of two words or more), which
- *     the pages' HTML does not hold: the tools' steps, answers and the PDF, Word and Excel copies made from them (UXR2).
+ *  9. a stock phrase, a dig at accountants, "Rs." or "Not understood" in the words the tools draw in the browser (every
+ *     string and template literal of two words or more in the built scripts, read by a real JavaScript parser), which the
+ *     pages' HTML does not hold: the tools' steps, answers and the PDF, Word and Excel copies made from them (UXR2, COPY7);
+ * 10. "Not understood", the error that names neither the box nor what to type (COPY4 replaced it with `misread`).
+ * Rules 1, 2, 7 and 10 read, besides the text of <main>: the title and description, the Open Graph fields, the words
+ * held in attributes (aria-label, title, alt, placeholder) and the header and footer, once a build (COPY7).
  * `slopViolations` and `bundleViolations` are pure, for tests/slop.test.ts; run on its own (`npm run slop`) it reads site/dist. The skill
  * `no-slop` says what each rule guards and how to fix a finding: rewrite the words, never loosen the rule to pass.
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parse } from '@babel/parser';
 
 /** The legal pages: the only ones that carry "Last changed" and "· Policies" (UX-50.1). */
 export const LEGAL = ['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/delivery/'];
@@ -38,12 +43,15 @@ export const STOCK = [
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
 ];
-const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}-])`, 'giu');
+const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}-])`, 'giu');
 /** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */
 const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board)\b/i;
-/** The first stock phrase in a text, or none. */
+/** A seamless joint is the builder's word for one that does not show (a solid-surface counter), never the salesman's. */
+const TRADE = /^seamless\s+joints?\b/i;
+/** The first stock phrase in a text, or none. A row's name ("PAPER1d") is not words: a letter or digit after a phrase means it is part of a longer name. */
 export const stockHit = (s) => {
   for (const m of s.matchAll(STOCK_RE)) {
+    if (TRADE.test(s.slice(m.index))) continue;
     if (/^papers?$/i.test(m[1]) && PAPER_STUFF.test(s.slice(Math.max(0, m.index - 16), m.index + m[1].length + 9))) continue;
     return m[1];
   }
@@ -53,6 +61,24 @@ export const stockHit = (s) => {
 /** A comparison with, or a dig at, accountants and consultants: our users (D-BIZ-56, UX-50.8). */
 const DIG = /\bpay(?:ing)? someone\b|\bwait(?:ing)? (?:for )?days\b|\binstead of (?:a |an |your )?(?:CA|chartered accountant|accountant|consultant)s?\b|\bno need (?:for|of) (?:a |an )?(?:CA|chartered accountant|accountant|consultant)\b|\bwithout (?:a |an )?(?:CA|chartered accountant|accountant|consultant)\b|\bcheaper than\b|\bfraction of the (?:cost|price|fee)\b|\b(?:CA|accountant|consultant)['’]?s? fees?\b|\bsave (?:on|the) (?:CA|accountant|consultant)/i;
 const CA = /\bCA\b|chartered accountant/i;
+
+const RS = /\bRs\.\s?\d/;
+const NOT_UNDERSTOOD = /\bnot understood\b/i;
+/**
+ * The rules that hold for any words a reader meets, wherever they sit (1, 2, 7 and 10): a stock phrase, a dig at
+ * accountants, "Rs." before a figure, "Not understood". Each finding is said "<what> in <where>".
+ * @param {string} s @param {string} where @param {RegExp} [rs] @returns {string[]}
+ */
+export const wordHits = (s, where, rs = RS) => {
+  const v = [];
+  const m = stockHit(s);
+  if (m) v.push(`"${m}" in ${where}: a stock phrase of machine copy; say the plain thing (UX-50.4, skill no-slop)`);
+  const dig = s.match(DIG);
+  if (dig) v.push(`"${dig[0]}" in ${where}: never compare with or run down accountants and consultants, they are our users (D-BIZ-56, UX-50.8)`);
+  if (rs.test(s)) v.push(`"Rs." in ${where}: write ₹, as the tools do (UX-50.7)`);
+  if (NOT_UNDERSTOOD.test(s)) v.push(`"Not understood" in ${where}: say which figure, its unit and an example (\`misread\` in site/src/words.ts, COPY4)`);
+  return v;
+};
 
 const FORMULA_START = /^(?:What|Why|How|Who|Where|When)\b/;
 const CONTRAST = /,\s*never\b|,\s*not (?:what|a|an|the|just|only)\b/i;
@@ -74,10 +100,21 @@ const cut = (s, n = 70) => (s.length > n ? `${s.slice(0, n)}…` : s);
 /** The page's own part: <main>, with what is drawn or hidden from readers left out. */
 export const mainOf = (html) => (html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? '').replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, ' ');
 
+/** The words held in attributes a reader hears or sees: a screen reader's label, a tooltip, an image's text, a box's hint. */
+export const attrsOf = (html) => [...html.matchAll(/\s(?:aria-label|title|alt|placeholder)="([^"]*)"/gi)].map((m) => decode(m[1]).trim()).filter(Boolean).join(' · ');
+/** The Open Graph fields: what a link shows when shared. */
+const ogOf = (html) => [...html.matchAll(/<meta\b[^>]*>/gi)].map((m) => m[0]).filter((t) => /\bproperty="og:(?:title|description|image:alt|site_name)"/i.test(t)).map((t) => decode(t.match(/\bcontent="([^"]*)"/i)?.[1] ?? '')).join(' · ');
+/** The header and footer every page shares: what sits outside <main> in <header>, <nav> and <footer>. */
+export const chromeOf = (html) => {
+  const out = html.replace(/<main\b[^>]*>[\s\S]*<\/main>/i, ' ').replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, ' ');
+  return ['header', 'nav', 'footer'].flatMap((t) => all(out, t)).join(' ');
+};
+
 /** @param {{ path: string, html: string }[]} pages @returns {string[]} */
 export function slopViolations(pages) {
   const v = [];
   const found = new Set();
+  const chromeSeen = new Set();
   const flag = (path, rule, msg) => { const k = `${path} ${rule}`; found.add(k); if (!KNOWN.has(k)) v.push(msg); };
   for (const { path, html } of pages) {
     const main = mainOf(html), body = text(main);
@@ -85,15 +122,20 @@ export function slopViolations(pages) {
     if (!body || /<meta name="robots" content="noindex/i.test(html)) continue;
     const prose = !PAPER.test(path) && !/<(?:input|select|textarea)\b/i.test(main);
     const head = text((html.match(/<title>([\s\S]*?)<\/title>/i)?.[1] ?? '') + ' ' + (html.match(/<meta name="description" content="([^"]*)"/i)?.[1] ?? ''));
-    // 1. Stock phrases.
-    for (const [where, s] of [['text', body], ['title or description', head]]) {
-      const m = stockHit(s);
-      if (m) v.push(`${path}: "${m}" in its ${where}: a stock phrase of machine copy; say the plain thing (UX-50.4, skill no-slop)`);
+    // 1, 2, 7 and 10: stock phrases, a dig at accountants (our users, never the competition), "Rs.", "Not understood",
+    // in the text, the title and description, the Open Graph fields and the attributes' words.
+    const labels = attrsOf(main);
+    for (const [where, s] of [['its text', body], ['its title or description', head], ['its Open Graph fields', ogOf(html)], ['its labels (aria-label, title, alt, placeholder)', labels]]) {
+      for (const h of wordHits(s, where)) v.push(`${path}: ${h}`);
     }
-    // 2. Accountants and consultants are users, never the competition.
-    const dig = body.match(DIG);
-    if (dig) v.push(`${path}: "${dig[0]}": never compare with or run down accountants and consultants, they are our users (D-BIZ-56, UX-50.8)`);
-    if (path === '/pricing/' && CA.test(body)) v.push(`${path}: names a chartered accountant: Prices never compares with what a CA charges (D-BIZ-56, UX-50.8)`);
+    if (path === '/pricing/' && CA.test(body + ' ' + labels)) v.push(`${path}: names a chartered accountant: Prices never compares with what a CA charges (D-BIZ-56, UX-50.8)`);
+    // The header, menu and footer, read once a build: the same on every page, so said once, on the first page that has it.
+    const chrome = chromeOf(html);
+    const chromeWords = `${text(chrome)} · ${attrsOf(chrome)}`;
+    if (chrome && !chromeSeen.has(chromeWords)) {
+      chromeSeen.add(chromeWords);
+      for (const h of wordHits(chromeWords, 'the header or footer')) if (!v.includes(`${path}: ${h}`)) v.push(`${path}: ${h}`);
+    }
     // 3. Formula headings.
     const heads = ['h1', 'h2', 'h3'].flatMap((t) => all(main, t)).map(text).filter(Boolean);
     // A question is a step of the conversation (D-UX-429); a statement opening What/How… is the formula.
@@ -121,8 +163,6 @@ export function slopViolations(pages) {
       const n = wordsOf(p).length;
       if (n > 120) flag(path, 'wall', `${path}: a paragraph of ${n} words ("${cut(p, 50)}"): 120 at most; split it, or make it a list (UX-50.11)`);
     }
-    // 7. The rupee sign.
-    if (/\bRs\.\s?\d/.test(body)) v.push(`${path}: "Rs." in its text: write ₹, as the tools do (UX-50.7)`);
     // 8. The legal template's marks on a page that is not legal.
     if (!LEGAL.includes(path)) {
       if (/\bLast changed\b/.test(body)) v.push(`${path}: "Last changed" on a page that is not a legal one (UX-50.1)`);
@@ -133,29 +173,82 @@ export function slopViolations(pages) {
   return v;
 }
 
-/** A string of the built scripts that is a list of style classes, not words ("paper bg-white p-4"): half its parts or more look like a class. */
-const classList = (parts) => parts.filter((p) => /[:[\]]|^-?[a-z0-9]+-[a-z0-9-/.[\]]*$|^[a-z]+$/.test(p) && !/^(?:a|the|of|to|in|on|and|or|is|it)$/.test(p)).length * 2 >= parts.length && parts.some((p) => /[-:[]/.test(p));
 /**
- * 9. The words the tools draw in the browser: every string literal of two words or more in the built scripts, read for a
- * stock phrase. The lookarounds of STOCK_RE leave "client-papers-none" and paperNo alone; a list of style classes is skipped.
+ * A string of the built scripts that is a list of style classes, not words ("paper bg-white p-4 sm:p-6"): no capital, no
+ * comma, full stop or quote outside a class's brackets, and half its parts or more built like a class (a hyphen, a colon,
+ * a slash or a bracket). Before COPY7 any run of lower-case words with one hyphen passed as classes, so "Solid-surface
+ * (Corian) counter with seamless joints" was never read.
+ */
+const classList = (parts) => {
+  const bare = parts.map((p) => p.replace(/\[[^\]]*\]/g, ''));
+  if (bare.some((p) => /[A-Z,;!?'"’()]|\.$/.test(p))) return false;
+  return parts.filter((p) => /[-:[\]/]/.test(p)).length * 2 >= parts.length;
+};
+/**
+ * Every string a script holds, as its reader would get it: each string literal, and each template literal with its
+ * `${…}` slots read as " x ". A JavaScript parser finds them (COPY7): a regex over quotes lost its place at the first
+ * apostrophe inside a template literal and read about a third of the strings (audit 14-12-2026, section 7).
+ * Comments, names and regular expressions are not strings, so they are never read.
+ * @param {string} js @returns {string[]}
+ */
+/** Every string value in a parsed JSON value, keys left out. */
+const jsonStrings = (v, out) => {
+  if (typeof v === 'string') out.push(v);
+  else if (Array.isArray(v)) for (const x of v) jsonStrings(x, out);
+  else if (v && typeof v === 'object') for (const x of Object.values(v)) jsonStrings(x, out);
+};
+export const scriptStrings = (js) => {
+  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: ['jsx'] });
+  const out = [];
+  const stack = [ast.program];
+  while (stack.length) {
+    const n = stack.pop();
+    if (Array.isArray(n)) { for (const c of n) if (c && typeof c === 'object') stack.push(c); continue; }
+    // A style class's value (`class: "paper shadow-paper"`) is not words, nor is anything inside it.
+    if (n.type === 'ObjectProperty' && /^(?:class|className)$/.test(n.key?.name ?? n.key?.value ?? '')) continue;
+    // A data file the build inlines as JSON.parse('…') or JSON.parse(`…`): its string values, each one read as words.
+    if (n.type === 'CallExpression' && n.callee?.type === 'MemberExpression' && n.callee.object?.name === 'JSON' && n.callee.property?.name === 'parse') {
+      const a = n.arguments[0];
+      const raw = a?.type === 'StringLiteral' ? a.value : a?.type === 'TemplateLiteral' && a.expressions.length === 0 ? a.quasis[0].value.cooked : undefined;
+      if (raw !== undefined) {
+        try { jsonStrings(JSON.parse(raw), out); continue; } catch { /* not JSON: read as it is */ }
+      }
+    }
+    if (n.type === 'StringLiteral') out.push(n.value);
+    else if (n.type === 'TemplateLiteral') out.push(n.quasis.map((q) => q.value.cooked ?? q.value.raw).join(' x '));
+    for (const k in n) {
+      if (k === 'loc' || k === 'extra' || k === 'leadingComments' || k === 'trailingComments' || k === 'innerComments') continue;
+      const c = n[k];
+      if (c && typeof c === 'object') stack.push(c);
+    }
+  }
+  return out;
+};
+/** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
+const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
+/**
+ * 9. The words the tools draw in the browser: every string of two words or more in the built scripts, read for a stock
+ * phrase, a dig at accountants, "Rs." and "Not understood". The lookarounds of STOCK_RE leave "client-papers-none" and
+ * paperNo alone; a list of style classes is skipped.
  * @param {{ file: string, js: string }[]} chunks @returns {string[]}
  */
 export function bundleViolations(chunks) {
   const v = [];
   const seen = new Set();
   for (const { file, js } of chunks) {
-    for (const m of js.matchAll(/"((?:[^"\\\n]|\\.){3,})"|'((?:[^'\\\n]|\\.){3,})'|`((?:[^`\\]|\\.){3,})`/g)) {
-      const s = (m[1] ?? m[2] ?? m[3]).replace(/\\u2019/g, '’').replace(/\\(.)/g, '$1').replace(/\$\{[^}]*\}/g, ' x ');
-      // A piece of code caught between two quotes is not words.
-      if (/[;{}]|&&|\|\||==|=>/.test(s)) continue;
+    let strings;
+    try { strings = scriptStrings(js); } catch (e) { v.push(`${file}: could not be read as JavaScript (${e.message}): the check reads every script, so fix the build or the reader`); continue; }
+    for (const s of strings) {
+      // A piece of code held in a string (a function's source, a style sheet) is not words.
+      if (/[{}]|&&|\|\||==|=>/.test(s)) continue;
       const parts = s.trim().split(/\s+/);
       if (parts.length < 2 || classList(parts)) continue;
-      const hit = stockHit(s);
-      if (!hit) continue;
-      const k = `${file} ${hit.toLowerCase()} ${cut(s, 60)}`;
-      if (seen.has(k)) continue;
-      seen.add(k);
-      v.push(`${file}: "${hit}" in "${cut(s)}": a stock phrase in a tool's words; say the plain thing (UX-51 C, skill no-slop)`);
+      for (const h of wordHits(s, `"${cut(s)}"`, RS_SCRIPT)) {
+        const k = `${file} ${h}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        v.push(`${file}: ${h.replace('(UX-50.4, skill no-slop)', '(UX-51 C, skill no-slop)')}`);
+      }
     }
   }
   return v;

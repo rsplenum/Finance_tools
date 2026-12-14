@@ -123,7 +123,7 @@ describe('the project report to download', () => {
     // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's. What the business does under its name (REV43b).
     expect(lines.slice(3, 10)).toEqual([
       'Project report', 'Asha Packaging', 'Manufacture of corrugated boxes',
-      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit',
+      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit.',
     ]);
     // UX-46.4: what it makes, who buys and what could go wrong have nothing from case R's answers, so they are not printed
     // and the rest are numbered without a gap.

@@ -10,8 +10,8 @@ import type { Doc } from './doc/doc';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { planPriceOf, priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
-import { BUTTON, FILLED } from './fields';
-import { buy, DAYS, dueFor, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
+import { BUTTON, FILLED, LINK } from './fields';
+import { buy, DAYS, dueFor, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, payProblem, priceFor, toolOf } from './pay';
 import { countPaper, planHeld, refreshPlan } from './account/plan';
 import PRICE from '../../engine/data/price.json';
 import { exampleFile, markExample, useExampleOn } from './LoadExample';
@@ -91,7 +91,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     if (!paper) return setErr(NO_NAME);
     setPaying(true); setErr('');
     buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
-      .catch((e: Error) => setErr(e.message || 'The payment could not start. Try again.')).finally(() => setPaying(false));
+      .catch((e: unknown) => setErr(payProblem(e))).finally(() => setPaying(false));
   };
   // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.
   const preview = () => {
@@ -109,10 +109,10 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const top = <>
     {shut && price && <Gate id={id('pay')} price={owes?.price ?? price} up={owes?.from} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
     {!shut && !mine && plan && <p data-testid={id('plan')} class="mt-3 text-sm text-ink">
-      Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < Math.min(SOON, (planPriceOf(plan.plan)?.remind ?? 15) * 86_400_000) ? ' Renew it under Your account on Your clients.' : ''}</p>}
+      Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < Math.min(SOON, (planPriceOf(plan.plan)?.remind ?? 15) * 86_400_000) ? <> <a class={LINK} href="/account/">Renew it on your account</a>.</> : ''}</p>}
     {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
-      Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}
+      Paid in this browser for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}
   </>;
   if (cards) return <>{top}<div ref={files} data-flow-report><ul class="dl-cards mt-3">
     {([...KINDS.map(([k]) => k), 'print'] as const).map((kind) => {
@@ -148,11 +148,11 @@ function Gate({ id, price, up, paying, err, named, due, onPay, onPreview }: { id
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
     {up ? <p data-testid={`${id}-up`} class="mt-1 text-sm text-ink">You paid for the {LEVEL_WHAT[up.level]?.what.split(', ').pop() ?? 'lower'} level of this report: this level costs only the difference, and opens until {day(up.until)}, when that payment ends.</p>
-      : <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>}
+      : <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print in this browser for {DAYS} days: change a figure and download again, free.</p>}
     {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
-      <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
-      <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
-      <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>Rs. {rupeesOf(price.total)}</dd></div>
+      <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>₹{rupeesOf(price.price)}</dd></div>
+      <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>₹{rupeesOf(price.gst)}</dd></div>
+      <div class={`${row} mt-1 border-t border-line pt-1 font-semibold text-ink`}><dt>To pay</dt><dd>₹{rupeesOf(price.total)}</dd></div>
     </dl>}
     {!named && <p class="mt-3 text-sm text-ink">{NO_NAME}</p>}
     <div class="mt-3 flex flex-wrap items-center gap-2">

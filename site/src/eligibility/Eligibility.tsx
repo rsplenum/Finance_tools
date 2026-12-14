@@ -36,7 +36,7 @@ import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
 void SheetNav;
 void leftIn;
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, MISSING, NO_INCOME_LINE, NOTHING_LINE, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, MISSING, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 import { Stop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
@@ -250,7 +250,6 @@ export function EligibilityTool() {
         return <li key={k} class="border-b border-line py-2.5">
           <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
             <span class={`num ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
-          <div aria-hidden="true" class="relative mt-1.5 h-2 rounded-full bg-ink/6">{on && <span class="absolute inset-y-0 rounded-full bg-ink/70" style={{ left: `${((from - 1) / N) * 100}%`, width: `${Math.max(1, ((to - from + 1) / N) * 100)}%` }} />}</div>
           <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined && l.to < N ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && futureNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
         </li>;
       })}</ul>
@@ -279,7 +278,7 @@ export function EligibilityTool() {
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
-        {e.noRoom ? noRoomLine(e) : e.noTenure ? noTenureLine(e) : e.nothingCounts ? NOTHING_LINE : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
+        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
       {e.lines.length > 0 && <><h3 class={`mt-8 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
@@ -347,7 +346,7 @@ export function EligibilityTool() {
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-8"><AmountBars short unit="Each bar is one limit on the loan. The shortest bar sets the most you can borrow." rows={limits} /></div>
+      <div class="mt-8"><AmountBars short unit="Each is one limit on the loan. The lowest sets the most you can borrow." rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
         {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)
@@ -377,7 +376,7 @@ export function EligibilityTool() {
         <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'How the largest loan is repaid' : 'How you repay it'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
         {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
         {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
-        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many)} />}</div>
+        <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many, 'page')} />}</div>
       </section>
       {(rows.length > 1 || needs.length > 0) && <section class={SEC} aria-labelledby="elig-ways-h">
         <h3 id="elig-ways-h" class={H3}>Each way to repay</h3>
@@ -446,12 +445,10 @@ export function EligibilityTool() {
       <p class="text-sm text-ink-muted">No-cost EMI</p>
       <p data-testid="elig-nce-emi" class="mt-1 text-figure leading-none text-ink num">{rs(n.emi)}<span class="text-base text-ink-muted"> a month</span></p>
       <p class="mt-3 text-ink-muted">For {n.months} months · it costs you <b class="font-medium text-ink">{rs(n.cost)}</b> more than the price</p>
-      <div aria-hidden="true" class="mt-6 flex h-4 overflow-hidden rounded-full bg-ink/6">
-        <span class="bg-ink/30" style={{ width: `${(n.price / tot) * 100}%` }} /><span class="bg-warn" style={{ width: `${((n.gst ?? 0) / tot) * 100}%` }} /><span class="bg-ink" style={{ width: `${((n.fee ?? 0) / tot) * 100}%` }} /></div>
-      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
-        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink/30" />Price {rs(n.price)}</span>
-        {n.card && <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-warn" />GST on the interest {rs(n.gst)}</span>}
-        <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-2.5 rounded-full bg-ink" />Fee {rs(n.fee)}</span></p>
+      <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm text-ink-muted">
+        <span>Price {rs(n.price)}</span>
+        {n.card && <span>GST on the interest {rs(n.gst)}</span>}
+        <span>Fee {rs(n.fee)}</span></p>
       <p class="mt-4 text-ink text-pretty">Loan = price {rs(n.price)} − {rs(n.discount)} the seller takes off to pay the lender’s interest = {rs(n.loan)}. {n.card ? `On a credit card, GST of ${n.gstPct}% falls on each month’s interest.` : 'Not on a card: no GST on the interest.'} With the fee, it costs {pct(n.ratePct!, 2)} a year.</p>
       {n.rows && <><h3 class={`mt-8 ${H3}`}>Each month</h3>
         {(() => {

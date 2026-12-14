@@ -69,7 +69,6 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
   const reading = m.instalment
     ? `${m.month}, ${W.life.instalment(m.instalment, sch.count)}: ${W.life.paid} ${m.paid}, ${m.principal} ${W.life.loanPart} ${W.life.and} ${m.interest} ${W.life.interestPart}; ${W.life.owed.toLowerCase()} ${m.closing}`
     : `${m.month}, ${off}: ${m.n.paid > 0 ? `${W.life.interestPaid} ${m.paid}` : `${(sch.lump ? W.life.interestOwed : W.life.interestAdded)} ${m.interest}`}; ${W.life.owed.toLowerCase()} ${m.closing}`;
-  const whole = sch.n.loan + sch.n.interest, share = (v: number) => `${(Math.max(0, v) / Math.max(1, whole)) * 100}%`;
   const pct = (k: number) => `${(k / N) * 100}%`;
   const step = Math.max(1, Math.ceil(sch.years.length / 6));
 
@@ -84,10 +83,6 @@ export function Schedule({ sch }: { sch: ScheduleView }) {
           <span>{W.life.borrow} <span data-life="loan" class="figure text-xl text-ink num">₹{sch.loan}</span></span>
           <span>{W.life.interestAll} <span data-life="interest" class="figure text-xl text-ink num">₹{sch.interest}</span></span>
         </p>
-        <span aria-hidden="true" class="mt-2 flex h-3 overflow-hidden rounded-full bg-ink/6">
-          <span data-bar class="h-full bg-ink" style={{ width: share(sch.n.loan), '--i': 0 }} />
-          <span data-bar class="h-full bg-marigold" style={{ width: share(sch.n.interest), '--i': 2 }} />
-        </span>
         <p class={`mt-1.5 text-sm ${MUTED}`}>{W.life.count(sch.count)}</p>
       </div>
       {/* The month the line rests on. */}

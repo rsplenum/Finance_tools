@@ -3,7 +3,7 @@
   "date": "2026-10-11",
   "sure": "illustrative",
   "reviewBy": "2027-10-11",
-  "status": "Set by Claude at the owner's request (C1, D-UX-46): the borrower's own figures, typed, for three audited years, this year's estimate and next year's projection; the limit by the turnover method for limits up to Rs. 5 crore. The turnover method's shares were read through search results only, from two banks' published MSME policies; their pages were refused here, so they are as reported, not checked against the page. Lenders apply their own norms.",
+  "status": "Set by Claude at the owner's request (C1, D-UX-46): the borrower's own figures, typed, for three audited years, this year's estimate and next year's projection; the limit by the turnover method for limits up to ₹5 crore. The turnover method's shares were read through search results only, from two banks' published MSME policies; their pages were refused here, so they are as reported, not checked against the page. Lenders apply their own norms.",
   "years": [
     { "id": "a1", "kind": "audited" },
     { "id": "a2", "kind": "audited" },
@@ -43,7 +43,7 @@
     "needPct": 25,
     "marginPct": 5,
     "maxLimit": 50000000,
-    "source": "The turnover method for small enterprises, of the Nayak Committee set up by RBI: working capital of 25% of the projected annual turnover, of which at least 5% comes from the borrower's own long-term funds and the bank finances the rest, at least 20%, for fund-based limits up to Rs. 5 crore; above that, the working-capital gap (second) method of the Tandon Committee, also set up by RBI. RBI adopted the Nayak Committee's method by its circular RPCD.PLNFS.BC.No.61/06.02.62/2000-01 of 2 March 2001, which RBI's Master Direction on lending to MSMEs cites (para 6.1); the two committees as the sources are Rahul's word, 29-11-2026. RBI's own text was not read here (rbi.org.in refused), so the figures stay marked illustrative until checked against it. CMA3 (27-11-2026): the Rs. 5 crore line is tested on the need (25% of the turnover), not on the limit: the method is for fund-based limits up to Rs. 5 crore, and a business that needs more working capital than that is assessed by the gap whatever part its own funds cover",
+    "source": "The turnover method for small enterprises, of the Nayak Committee set up by RBI: working capital of 25% of the projected annual turnover, of which at least 5% comes from the borrower's own long-term funds and the bank finances the rest, at least 20%, for fund-based limits up to ₹5 crore; above that, the working-capital gap (second) method of the Tandon Committee, also set up by RBI. RBI adopted the Nayak Committee's method by its circular RPCD.PLNFS.BC.No.61/06.02.62/2000-01 of 2 March 2001, which RBI's Master Direction on lending to MSMEs cites (para 6.1); the two committees as the sources are Rahul's word, 29-11-2026. RBI's own text was not read here (rbi.org.in refused), so the figures stay marked illustrative until checked against it. CMA3 (27-11-2026): the ₹5 crore line is tested on the need (25% of the turnover), not on the limit: the method is for fund-based limits up to ₹5 crore, and a business that needs more working capital than that is assessed by the gap whatever part its own funds cover",
     "sure": "illustrative"
   },
   "assumptions": [

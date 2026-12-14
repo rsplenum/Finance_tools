@@ -876,7 +876,7 @@ class Composer {
     const id = 'table.trade-papers', p = this.piece(id), pack = this.trade.pack;
     if (!p || !pack || !pack.papers.length) return undefined;
     const s = (k: string) => this.say(id, k) ?? [], t = (v: string): Cell => [{ t: 'text', s: v }];
-    for (const x of pack.papers) if (digitIn(x.what) || digitIn(x.why)) throw new Error(`report-compose: the trade pack ${pack.id}'s paper "${x.what}" has a figure in its words.`);
+    for (const x of pack.papers) if (digitIn(x.what) || digitIn(x.why)) throw new Error(`report-compose: the trade pack ${pack.id}'s document "${x.what}" has a figure in its words.`);
     return { ...this.mark(p), kind: 'table', title: s('title'), note: s('note'), head: [s('head.what'), s('head.why')], rows: pack.papers.map((x) => ({ cells: [t(x.what), t(x.why)] })) };
   }
   /** The trade's usual risks the borrower has not named, with their first sign. */

@@ -1368,7 +1368,7 @@ export function planOf(s: ReportState, held: Partial<Levers> = {}): PlanView | u
   return {
     ...(short !== undefined ? { mudraShort: `On Mudra, ₹${rupees(short)} of the project is left unfunded. The promoters bring at most ₹${rupees(most as number)}; Mudra lends at most ₹${rupees(MUDRA.mostInAll)} in all. A loan to a small enterprise outside Mudra, which CGTMSE can guarantee, can be larger: choose None for the scheme, then a CGTMSE guarantee.` } : {}),
     x, lv, levers: q.levers, cards: LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'moratorium' || id === 'instalments' ? 'lender' : 'borrower', head: head(id) })),
-    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ₹${rupees(most)} in all` : 'no more of the promoters’ money, since the most they can bring is not typed'}; ${L.sales === undefined
+    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ₹${rupees(most)} in all` : 'no more of the promoters’ money, since their limit is not typed'}; ${L.sales === undefined
       ? 'sales with no limit known, so a lender will test them against the market' : `the use of the capacity at most ${LEVELS.capacity.mostUsePct}% in any year`}; the whole loan within ${LEVELS.term.longestMonths} months; unsecured loans and fixed costs only as you set them.`,
     ...(limited.length ? { atLimit: `At the limit: ${listed(limited)}.` } : {}),
     ...(most !== undefined ? { most } : {}), promotersNow: q.promoters.now, leastLoan: L.leastLoan, termRoom: L.termRoom, monthsEach: L.monthsEach, fewest: L.fewest,
@@ -1654,7 +1654,7 @@ export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { ch
 
 // ---- The check that makes it work (MEND1, D-UX-438): the count, the cause on the DSCR chart; engine/mend.ts ----
 
-/** The head of Make it work: how many benchmarks miss and when cash runs out, the DSCR by year against the lowest year's
+/** The head of Make it work: how many benchmarks are missed and when cash runs out, the DSCR by year against the lowest year's
  * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
 export interface MendView { count: string; bars: Bar[]; level: number; cause?: CauseView }
 let mended: { on: string; v: MendView | undefined } | undefined;
@@ -1668,7 +1668,7 @@ export function mendOf(s: ReportState): MendView | undefined {
   if (!('needs' in r) && !('blocked' in r)) {
     const d = diagnose(r, x, 'fresh', lv), n = benchCount(r, d), level = lowestLevel(lv), c = causeOf(r, d);
     const miss = n.read - n.met, cash = n.cashShort ? `cash runs out in ${n.cashShort}` : '';
-    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks miss` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
+    const count = n.works ? 'Every benchmark is met.' : `${miss ? `${miss} of ${n.read} benchmarks missed` : ''}${miss && cash ? ', and ' : ''}${cash}.`;
     // UX-41.1: the cause as a ledger, a figure a row, never an equation in a sentence.
     const cause: CauseView | undefined = c && {
       head: `${c.fy}, the lowest year`,

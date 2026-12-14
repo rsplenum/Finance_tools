@@ -166,7 +166,7 @@ function runDscr(x: DscrCase): Run {
   if (x.target) {
     const m = maxLoanAmount(x.proj, x.loan, def, x.target, x.start), b = asked(m);
     if (b) said.push(...b.said.map((t) => `the largest loan: ${t}`));
-    else if ('amount' in m) rd(out, 'largestLoan', 'The largest loan that meets the target (₹)', m.amount);
+    else if ('amount' in m) rd(out, 'largestLoan', 'The largest loan that meets the benchmark (₹)', m.amount);
   }
   return { outcome: 'answer', said: [...said, ...s.notes], problems, readings: out, full: { statement: s, profit: plan.profit, split: plan.split } };
 }

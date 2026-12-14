@@ -16,7 +16,7 @@ import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Stop as EngineStop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
-import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearStrip } from '../worked/answer/parts';
+import { Asked, Facts, Paper, Pin, Plans, Tests, Tile, toBlock, Using, Weigh, YearBars } from '../worked/answer/parts';
 import { mendViewOf, storyOf } from './answer';
 import { dscrMendOf } from './rounds';
 import { Locks, MendHead } from '../worked/Mend';
@@ -373,7 +373,7 @@ export function DscrWorked() {
       <div class="min-w-0">
         <h3 class="ans-h3">{S.why.every}</h3>
         <p class="ans-note mt-1">{S.why.tap}</p>
-        {w.years.length > 0 && atYear && <YearStrip rows={w.years} low={w.low} at={atYear.key} label={S.why.picture(w.years.length)} onPick={setYr} />}
+        {w.years.length > 0 && atYear && <YearBars rows={w.years} low={w.low} at={atYear.key} level={w.level} levelText={w.levelText} label={S.why.picture(w.years.length)} onPick={setYr} />}
         <div class="ans-note space-y-1">
           {yearNote && <p data-testid="part-line">{keepYears(yearNote)}</p>}
           {pastYear && <p>{W.kindLead}</p>}

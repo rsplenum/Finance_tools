@@ -35,7 +35,7 @@ The standard project report: its chapters in story order, and when each part app
 | `summary` | always | Every report: one page, no verdict on the loan (D-DOC-03). |
 | `summary.favour` | always | Findings that hold on the figures, or confirmed facts; three to five, never padded. |
 | `summary.watch` | always | Findings that miss a usual level or fall short in a case, then the first risk; three to five. |
-| `summary.todo` | always | Papers still to come and items still open. |
+| `summary.todo` | always | Documents still to come and items still open. |
 | `ch.people` | always | Every report. |
 | `ch.what` | always | Every report; “make” for goods, “do” for a service. |
 | `ch.why` | always | A new unit or an expansion: why this, why here, why now, in the borrower's words. |
@@ -59,7 +59,7 @@ The standard project report: its chapters in story order, and when each part app
 | `annex.a` | always | Every report: the full statements, less those a chapter already gives. |
 | `annex.a.ratios` | always | Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements. |
 | `annex.b` | `machines` | A unit with machines. |
-| `pack` | `pack` | The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the papers it needs and the risks it usually watches; general to the trade, said so on the page (LIB2). |
+| `pack` | `pack` | The trade's own words from its pack (engine/data/report/trades/): the trade, how such units usually run, how buyers buy and pay, the documents it needs and the risks it usually watches; general to the trade, said so on the page (LIB2). |
 
 ### What a lender asks, and where the report answers
 
@@ -107,7 +107,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 ### Corrugated boxes and cartons
 
-`corrugated-boxes.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+`corrugated-boxes.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each document rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
 
 | Part | Words |
 |---|---|
@@ -132,7 +132,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 ### Ready-made garments
 
-`garments.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+`garments.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each document rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
 
 | Part | Words |
 |---|---|
@@ -156,7 +156,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 ### Commercial laundry
 
-`laundry.json`, a service, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+`laundry.json`, a service, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each document rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
 
 | Part | Words |
 |---|---|
@@ -179,7 +179,7 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 ### Roasted snacks and small food processing
 
-`roasted-snacks.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each paper rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
+`roasted-snacks.json`, makes goods, dated 26-11-2026, review by 26-11-2027, drafted. Drafted at build time (D-DOC-25) from how such units usually run, read and fixed by hand; the rules each document rests on are named in `sources`. General to the trade, never this borrower's fact: the report says so beside each.
 
 | Part | Words |
 |---|---|
@@ -629,7 +629,7 @@ Rule `cover`.
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
 | `specimen` | Specimen · a sample business |
-| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit |
+| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit. |
 
 #### `contents` version 3
 
@@ -649,7 +649,7 @@ Rule `summary`.
 |---|---|
 | `kick` | Summary |
 | `title` | {oneLine}, at {address} |
-| `text` | {name} asks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings\|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}. |
+| `text` | {name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings\|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}. |
 
 #### `summary.size` version 3
 

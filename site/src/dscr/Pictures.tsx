@@ -102,7 +102,6 @@ function Repay({ f, at, onUse }: { f: { fewest: number; now: number; per: number
 export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => void }) {
   const o = p.one, v = p.sizing;
   if (!o || o.limits.length < 2 || p.blocked) return null;
-  const top = Math.max(...o.limits.map((l) => l.amount), o.asked ?? 0) * 1.08 || 1, x = (n: number) => `${(n / top) * 100}%`;
   const fails = (v?.atAsked ?? []).filter((y) => !y.meets);
   // The bars in lakh or crore, the unit said once in the head (UX-43.10); a screen reader hears the full rupees.
   const s = chartScale(o.limits.map((l) => l.amount));
@@ -114,14 +113,10 @@ export function Limits({ p, onAmount }: { p: Preview; onAmount: (n: number) => v
           <span class={l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}>{P.limits.by[l.by](v?.ltv ?? '')}</span>
           <span class={`shrink-0 num ${l.by === o.by ? 'font-semibold text-ink' : 'text-ink-muted'}`}><span aria-hidden="true">{chartFigure(l.amount, s)}</span><span class="sr-only">{l.text}</span></span>
         </div>
-        <div aria-hidden="true" class="relative mt-1 h-2.5 rounded-full bg-ink/6">
-          <span class={`absolute inset-y-0 left-0 rounded-full ${l.by === o.by ? 'bg-ink' : 'bg-ink/25'}`} style={{ width: x(l.amount) }} />
-          {o.asked !== undefined && <span class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: x(o.asked) }} />}
-        </div>
         {l.by === o.by && <span class="mt-1 inline-block rounded-full bg-marigold/30 px-2 py-0.5 text-sm text-ink">{P.limits.sets}</span>}
       </li>)}
     </ul>
-    {o.asked !== undefined && <p class="mt-3 flex items-center gap-2 text-sm text-ink-muted"><span aria-hidden="true" class="inline-block h-3 w-0.5 bg-marigold" />{P.limits.asked(rs(o.asked))}</p>}
+    {o.asked !== undefined && <p class="mt-3 text-sm text-ink-muted">{P.limits.asked(rs(o.asked))}</p>}
     {o.asked !== undefined && o.amount > 0 && o.amount !== o.asked && <button type="button" data-testid="use-amount" class={`${QUIET}`} onClick={() => onAmount(o.amount)}>{P.useAmount(rs(o.amount))}</button>}
     {v?.atAsked && o.asked !== undefined && <div data-testid="at-asked" class="mt-6">
       <h3 class="text-base text-ink-muted">{P.limits.years(rs(o.asked))}</h3>
