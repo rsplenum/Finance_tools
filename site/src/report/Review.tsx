@@ -26,7 +26,7 @@ const SAY = {
   soFar: 'Total so far', costLeaves: 'Before the margin for working capital and the interest before sales, which the report adds.',
   projectCost: 'Total cost of the project', finance: 'Means of finance', rest: 'You bring in the rest',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
-  per100: 'Of each ₹100 of sales', moves: 'costs that move with sales', left: 'left for fixed costs, the loan and profit',
+  per100: 'Of each ₹100 of sales', left: 'left for fixed costs, the loan and profit',
   fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'The gap the days leave', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
@@ -330,9 +330,8 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
   if (id === 'costs' && sums.costs) {
     const c = sums.costs;
     return <>{c.variablePct !== undefined && c.leftPer100 !== undefined && <div class="review-chart">
-      <p class="review-note">{SAY.per100}</p>
-      <div aria-hidden="true" class="review-bar"><span class="is-wash" style={{ width: `${c.variablePct}%` }} /><span style={{ width: `${c.leftPer100}%` }} /></div>
-      <p class="review-legend"><span><b class="num">₹{c.variablePct}</b> {SAY.moves}</span><span><b class="num">₹{c.leftPer100}</b> {SAY.left}</span></p>
+      {/* GFX1: a bar of 68 and 32 under "68% of sales" said the same twice; the one new fact, what is left, stays in words. */}
+      <p class="review-note">{SAY.per100}: <b class="num">₹{c.leftPer100}</b> {SAY.left}</p>
     </div>}
     {c.fixedYear !== undefined && c.fixedMonth !== undefined && <Total label={SAY.fixed} value={`${rs(c.fixedYear)} ${SAY.aYear}`} quiet />}</>;
   }

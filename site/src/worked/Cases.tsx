@@ -10,7 +10,6 @@
 import type { ComponentChildren } from 'preact';
 import { Mark } from '../dscr/Pictures';
 import { verdictWords } from '../verdict';
-import { levelScale } from './Levels';
 
 export interface CaseLine {
   /** The row's test id, kept from each tool's own (`lender-price`, `rep-whatif-sales`). */
@@ -40,16 +39,6 @@ export interface CaseLine {
   pending?: boolean;
 }
 
-/** One bar scale for every row: the level scale when a benchmark is set, else straight from 0 to a little past the highest. */
-function scaleOf(level: number | undefined, ns: number[]) {
-  if (level !== undefined && Number.isFinite(level) && level > 0) {
-    const s = levelScale(level, ns);
-    return { at: s.at, mark: s.line };
-  }
-  const top = Math.max(1, ...ns.filter(Number.isFinite)) * 1.12;
-  return { at: (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`, mark: undefined };
-}
-
 export function Cases({ lines, level, keyText, large = false, testid }: {
   lines: CaseLine[];
   /** The benchmark the bars stand against, when set. */
@@ -61,7 +50,6 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
   testid?: string;
 }) {
   if (!lines.length) return null;
-  const { at, mark } = scaleOf(level, lines.filter((x) => !x.pending && Number.isFinite(x.n)).map((x) => x.n));
   return <>
     {/* One figure column for every row (O20's review of d7c1cd9: each row sized its own, so the track and the benchmark's
         line moved from row to row, x=257, 265, 253 at 1440): the rows share the list's columns (subgrid), the widest figure
@@ -73,10 +61,6 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
               name took three lines at 390); the line under it wraps. */}
           <p class={`text-base leading-tight [overflow-wrap:anywhere] ${x.own ? 'font-semibold text-ink' : 'text-ink'}`}><span data-case-label class="block truncate" title={x.label}>{x.label}</span><span class="sr-only">: </span>
             <span class={`mt-0.5 block text-sm num ${x.short || x.saidShort || x.pending ? 'text-bad' : 'text-ink-muted'}`}>{x.said}</span></p>
-          <div aria-hidden="true" class="relative mt-2 h-2.5 rounded-full bg-ink/6">
-            {!x.pending && <span data-bar class={`absolute inset-y-0 left-0 rounded-full ${x.short ? 'bg-bad' : x.own ? 'bg-ink' : 'bg-ink/45'}`} style={{ width: at(x.n), '--i': i }} />}
-            {level !== undefined && Number.isFinite(level) && <span data-mark class="absolute -inset-y-1.5 w-[3px] -translate-x-1/2 rounded-full bg-marigold shadow-[0_0_0_2px_var(--canvas)]" style={{ left: mark ?? at(level), '--i': lines.length + 2 }} />}
-          </div>
           {x.more}
         </div>
         <span class="flex flex-col items-end leading-none">
