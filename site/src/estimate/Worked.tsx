@@ -11,6 +11,8 @@
  * (engine/architect.ts, through plan-model.ts); never "architect" on a screen (rule 21).
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { isoDate } from '../download';
+import { planDoc } from './plan-document';
 import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
@@ -365,6 +367,9 @@ export function EstimateWorked() {
     { id: 'area', label: 'Area', value: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined },
     { id: 'level', label: 'Finish', value: s.level !== undefined ? LEVEL_CHOICES.find((l) => l.value === String(s.level))?.label : undefined },
   ];
+  // WS2: the rail ends with the estimate's pages, the download's own.
+  const estAtEnd = head === LAST && !!v;
+  const estPaper = useMemo(() => (estAtEnd ? planDoc(s, p, isoDate(new Date())) : undefined), [estAtEnd, s, p]);
   const estFindings: SheetFindings | undefined = head === LAST && v ? {
     kpis: [
       { id: 'total', label: 'Estimated cost', value: v.total, tone: 'good' },
@@ -403,6 +408,7 @@ export function EstimateWorked() {
         all: head === LAST,
         kpis: estKpis,
         findings: estFindings,
+        paper: estPaper && { doc: estPaper, what: 'the estimate', head: "The estimate's pages", tid: 'est-sheet-pages' },
       }}
       head={<>
     <h1 id="est-title" tabIndex={-1} class={TOOL_TITLE}>{E.title}</h1>

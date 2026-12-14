@@ -20,7 +20,12 @@
  * - llp, Tarang Consulting LLP (taxed as a firm, 31.2%): base 25,20,000 growing 10%; new ₹20 lakh at 11% over 60 months,
  *   the first 6 a holiday with interest paid (₹18,333.33 a month), then 54 EMIs of 47,122.97 from May 2027. 2026-27 has
  *   no instalment, so it is not counted. Average 5.14, lowest 4.10 in 2027-28.
- * None is tight: each clears the common 1.50 average and 1.25 lowest. The lowest year is where the most is repaid.
+ * - press, Meher Print House (a firm, 31.2%), made to fall short (WS2): base 13,50,000 growing 5%; no loans running; new
+ *   ₹40 lakh at 11%/60 (EMI 86,969.69, 10,43,636 a full year). 2027-28 by hand: before interest, depreciation and tax
+ *   13,50,000 × 1.05² = 14,88,375; interest 3,78,974; profit 14,88,375 − 1,50,000 − 3,78,974 = 9,59,401; tax 2,99,333;
+ *   cash 6,60,068 + 1,50,000 + 3,78,974 = 11,89,042; 11,89,042 ÷ 10,43,636 = 1.14. Average 1.40, lowest 1.14 in 2027-28;
+ *   1.14, 1.17, 1.19 and 1.22 in its four full years, each under the common 1.25.
+ * The first four clear the common 1.50 average and 1.25 lowest; Meher misses both. The lowest year is where the most is repaid.
  */
 import { describe, expect, it } from 'vitest';
 import { DSCR_EXAMPLES } from '../site/src/dscr/examples';
@@ -40,9 +45,12 @@ const HAND: Record<string, Hand> = {
     running: [schedule(800000, 9, 2024, 10, 60)], loan: schedule(3000000, 10.5, 2026, 11, 84) },
   llp: { pbt: 2400000, depreciation: 120000, interestTL: 0, other: 0, g: 0.10, tax: FIRM,
     running: [], loan: schedule(2000000, 11, 2026, 11, 60, 6) },
+  press: { pbt: 1200000, depreciation: 150000, interestTL: 0, other: 0, g: 0.05, tax: FIRM,
+    running: [], loan: schedule(4000000, 11, 2026, 11, 60) },
 };
 const HEADLINE: Record<string, [string, string, string]> = {
   machine: ['4.44', '2.54', '2027-28'], office: ['3.30', '2.44', '2027-28'], firm: ['2.96', '2.07', '2027-28'], llp: ['5.14', '4.10', '2027-28'],
+  press: ['1.40', '1.14', '2027-28'],
 };
 
 describe('the hand route itself', () => {
@@ -53,6 +61,7 @@ describe('the hand route itself', () => {
     expect(HAND.firm.running[0].emi).toBeCloseTo(16606.68, 2);
     expect(HAND.firm.loan.emi).toBeCloseTo(50582.02, 2);
     expect(HAND.llp.loan.emi).toBeCloseTo(47122.97, 2);
+    expect(HAND.press.loan.emi).toBeCloseTo(86969.69, 2);
     for (const h of Object.values(HAND)) for (const l of [h.loan, ...h.running]) expect(Math.abs(l.bal)).toBeLessThan(0.01);
   });
   it('the books of FY 2025-26 hold the running loans as their own schedules do', () => {
@@ -63,12 +72,13 @@ describe('the hand route itself', () => {
     expect(FIRM(1800000)).toBeCloseTo(561600, 6);
     expect(COMPANY(4200000)).toBeCloseTo(1057056, 6);
     expect(FIRM(2400000)).toBeCloseTo(748800, 6);
+    expect(FIRM(1200000)).toBeCloseTo(374400, 6);
   });
 });
 
 describe('the library', () => {
-  it('opens with Asha Traders, then the four running cases, each in a group', () => {
-    expect(DSCR_EXAMPLES.map((e) => e.case.id)).toEqual(['asha', 'machine', 'office', 'firm', 'llp']);
+  it('opens with Asha Traders, then the running cases, the last one that falls short, each in a group', () => {
+    expect(DSCR_EXAMPLES.map((e) => e.case.id)).toEqual(['asha', 'machine', 'office', 'firm', 'llp', 'press']);
     for (const e of DSCR_EXAMPLES) expect(e.case.group, e.case.id).toBeTruthy();
     expect(new Set(DSCR_EXAMPLES.map((e) => e.case.id)).size).toBe(DSCR_EXAMPLES.length);
   });

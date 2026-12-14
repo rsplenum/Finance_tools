@@ -59,6 +59,14 @@ export const FIRM: Running = {
   loans: [{ amount: '8 L', rate: '9', taken: '2024-10', tenure: '60', holiday: '0', repayment: 'emi' }],
   amount: '30 L', rate: '10.5', years: '7', names: { borrower: 'Sharma Brothers' },
 };
+/** Meher Print House (WS2): a partnership firm, no loans running, buying a printing press with a loan too large for its
+ * profit, so the statement falls short in every full year it repays (tests/dscr-examples.test.ts works it by hand). */
+export const PRESS: Running = {
+  who: 'firm', fy: '2025-26',
+  books: { pbt: '12,00,000', tax: '3,74,400', depreciation: '1,50,000', interestTL: '0', interestOther: '0', principalTL: '0' },
+  growth: '5', loans: [],
+  amount: '40 L', rate: '11', years: '5', names: { borrower: 'Meher Print House' },
+};
 /** Tarang Consulting LLP: a services LLP, no loans, fitting out a new office with a holiday of six months, interest paid. */
 export const LLP: Running = {
   who: 'firm', fy: '2025-26',
@@ -145,5 +153,22 @@ export const DSCR_EXAMPLES: DscrExample[] = [
       },
     },
     make: (m) => running(LLP, m),
+  },
+  {
+    case: {
+      id: 'press', group: 'One that falls short', name: 'Meher Print House',
+      line: 'A partnership firm borrowing ₹40 lakh over 5 years for a printing press: the loan is too large for its profit',
+      hints: {
+        ...RUN_HINTS,
+        borrower: 'A partnership firm: it pays 30% and the cess on its profit.',
+        books: 'From the audited accounts of 2025-26: no loans yet, so no finance cost.',
+        ahead: 'From the firm’s plan: 5% a year. Type 5.',
+        emis: 'No loans running: None.',
+        amount: 'The loan asked for the press, from the bank’s quote. Type 40 L.',
+        rate: 'The yearly rate on the bank’s quote. Type 11 for 11%.',
+        years: 'Five years on the quote, no holiday.',
+      },
+    },
+    make: (m) => running(PRESS, m),
   },
 ];

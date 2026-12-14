@@ -158,7 +158,8 @@ export function Peek({ dialogRef, tid, title, paper, tools, close = 'Close', clo
       <button type="button" data-testid={`${tid}-close`} class={closeClass} onClick={() => dialogRef.current?.close()}>{close}</button>
     </div>
     {paper
-      ? <div data-paper-scroll class="peek-body"><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{paper}</div></div>
+      // The paper scrolls: a keyboard reaches it to scroll it (WCAG 2.1.1; WS2).
+      ? <div data-paper-scroll class="peek-body" tabIndex={0} role="region" aria-labelledby={`${tid}-h`}><div class={`peek-paper${large ? ' peek-large' : ''}`} onClick={zoom}>{paper}</div></div>
       : <div class="peek-body">{children}</div>}
   </dialog>;
 }

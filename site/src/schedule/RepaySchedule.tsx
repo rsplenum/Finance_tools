@@ -482,6 +482,9 @@ export function RepaySchedule() {
     { id: 'tenure', label: 'Tenure', value: f.tenure.trim() ? (monthsOf(f.tenure) !== undefined ? termWords(monthsOf(f.tenure)!) : undefined) : undefined },
     { id: 'every', label: 'Frequency', value: EVERY_OPTIONS.find((o) => o.value === (f.every || String(ASSUMED.every.value)))?.label.replace(/^Every /, '') },
   ];
+  // WS2: the rail ends with the schedule's pages, the download's own.
+  const schedAtEnd = step === 'answer' && ok && !('needs' in a);
+  const schedPaper = useMemo(() => (schedAtEnd && !('needs' in a) ? scheduleDoc(a, isoDate(new Date())) : undefined), [schedAtEnd, a]);
   const schedFindings: SheetFindings | undefined = step === 'answer' && ok ? {
     kpis: [
       { id: 'inst', label: a.hero.label, value: a.hero.figure, tone: 'good' },
@@ -538,6 +541,7 @@ export function RepaySchedule() {
         all: step === 'answer',
         kpis: schedKpis,
         findings: schedFindings,
+        paper: schedPaper && { doc: schedPaper, what: 'the schedule', head: "The schedule's pages", tid: 'sched-sheet-pages' },
       }}
       head={<>
     <h1 class={TOOL_TITLE}>Repayment schedule</h1>
