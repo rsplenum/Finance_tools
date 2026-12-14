@@ -59,16 +59,6 @@ const SEG = 'flex min-h-11 cursor-pointer items-center justify-center rounded-co
 const LINK = 'text-link underline underline-offset-4';
 /** A closed line's summary, standing alone: no line until hovered (F8); 24 px tall from global.css. */
 const SUMMARY = 'cursor-pointer text-sm text-link underline-offset-4 hover:underline';
-/**
- * The bar of shares' colours by kind: the four kinds of room in the reference palette's first four slots, in that order,
- * checked for colour-blind separation in light and dark; the passage and the inside walls in greys. Every part is also named
- * with its share in the list under the bar, so no colour is read alone. The colours are tokens (`--share-*`, global.css).
- */
-const SHARE_COLOR: Record<string, string> = {
-  living: 'bg-share-living', bedroom: 'bg-share-bedroom', kitchen: 'bg-share-kitchen', bath: 'bg-share-bath',
-  pooja: 'bg-share-pooja', study: 'bg-share-study', utility: 'bg-share-utility', store: 'bg-share-store',
-  passage: 'bg-share-passage', walls: 'bg-share-walls',
-};
 
 /** The typed quotation, the estimate's More options at the foot of the page (its own island): opened, and its first box in focus (UXR1's P12). */
 /** The area as typed, when the engine cannot take it (D-UX-438): what is wrong and what to type; said under its box and on its line in the review. */
@@ -190,7 +180,7 @@ export function LevelColumns({ strip, pick }: { strip: PlanView['strip']; pick: 
  * takes in, what it adds to the tier before in ink (Rahul, 09-12-2026: the solid blocks became pictures), its name and total;
  * each box is the button that takes the tier. None for one part of a renovation, which is its own extent.
  */
-export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void; top?: number }) {
+export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick: (id: string) => void }) {
   return <div role="group" aria-label="The total for each extent of work; choose one to take it" class="-mx-1 mt-2 grid gap-0.5 sm:mx-0 sm:gap-1" style={{ gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))` }}>
     {tiers.map((x) => <button key={x.id} type="button" data-testid={`pl-extent-${x.id}`} aria-pressed={x.current} title={x.means} onClick={() => pick(x.id)}
       class={`min-h-11 min-w-0 overflow-hidden rounded-control px-1 pb-1 text-center ${x.current ? 'border-2 border-ink pt-1' : 'border border-edge pt-1.25'}`}>
@@ -202,11 +192,11 @@ export function ExtentColumns({ tiers, pick }: { tiers: PlanView['extent']; pick
 }
 
 /**
- * The parts of the work people ask for alone (ledger UX-27): a row each, its name and what it takes in, a bar of its total
- * on the four tiers' scale and the total, the part taken in ink; each row is the button that takes it. Closed under its
- * line until asked, open while a part is the one taken.
+ * The parts of the work people ask for alone (ledger UX-27): a row each, its name and what it takes in, and its total, the
+ * part taken in ink; each row is the button that takes it. No bar under the row (GFX1, GFX2: a bar the row's width only
+ * said the total beside it again). Closed under its line until asked, open while a part is the one taken.
  */
-export function ExtentParts({ tiers, pick, top, title }: { tiers: PlanView['extent']; pick: (id: string) => void; top: number; title: string }) {
+export function ExtentParts({ tiers, pick, title }: { tiers: PlanView['extent']; pick: (id: string) => void; title: string }) {
   const taken = tiers.some((x) => x.current);
   return <details data-testid="est-extent-just" class="group mt-3" open={taken || undefined}>
     <summary class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">{CHEVRON}{title}
@@ -216,8 +206,6 @@ export function ExtentParts({ tiers, pick, top, title }: { tiers: PlanView['exte
         class={`grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-control px-2.5 py-2 text-left ${x.current ? 'border-2 border-ink' : 'border border-edge'}`}>
         <span class={`min-w-0 text-sm leading-tight ${INK} ${x.current ? 'font-semibold' : ''}`}>{x.name}<span class={`mt-0.5 block text-xs font-normal ${MUTED}`}>{x.means}</span></span>
         <span class={`text-sm num ${x.current ? `font-semibold ${INK}` : MUTED}`}>{x.total}<span class="sr-only"> (₹{x.full})</span></span>
-        <span aria-hidden="true" class="col-span-2 block h-1.5 rounded-full bg-ink/8">
-          <span class={`block h-full rounded-full ${x.current ? 'bg-ink' : 'bg-ink/30'}`} style={{ width: `${Math.max(1, (x.n / Math.max(1, top)) * 100).toFixed(1)}%` }} /></span>
       </button>)}
     </div>
   </details>;
@@ -497,55 +485,27 @@ export function Compare({ v }: { v: PlanView }) {
 const lakhOf = (cells: CompareCell[], n: number) => cells.find((c) => c.n === n)?.text ?? '';
 
 /**
- * A new house's stages for a construction loan (E5), or an extension's (E5b), as the money goes out (O2): a bar a stage on
- * one scale of the whole, the stages before it pale and its own in ink, so the bars climb to the total; its amount, its
- * share and the share by its end beside it, and what it covers.
+ * A new house's stages for a construction loan (E5), or an extension's (E5b), as the money goes out (O2): a row a stage,
+ * its amount, its share and the share by its end, and what it covers. No bar a stage (GFX1, GFX2: the bars climbing to the
+ * total said the two shares beside them again, each the row's width).
  */
 export function Stages({ v }: { v: PlanView }) {
   const st = v.stages ?? [];
-  let before = 0;
   return <details data-testid="pl-stages" class="mt-2">
     <summary class={SUMMARY}>Stages for {v.loan === 'extension' ? 'an extension' : 'a construction'} loan</summary>
-    <div class="@container mt-2">
+    <div class="mt-2 max-w-[40rem]">
       <p class={`text-sm ${MUTED}`}>The structure split by published shares; the rest from the estimate's own items.</p>
       <ol class="mt-2 divide-y divide-line border-y border-line">
-        {st.map((x) => {
-          const from = before; before += x.part;
-          return <li key={x.id} data-testid={`pl-stage-${x.id}`} class="grid gap-x-6 gap-y-1 py-2.5 @min-[40rem]:grid-cols-[16rem_1fr]">
-            <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span data-cell class="font-medium">{x.name}</span>
-              <span class="shrink-0 num @min-[40rem]:hidden">₹{x.amount}</span></p>
-            <div class="@min-[40rem]:col-start-2 @min-[40rem]:row-span-2 @min-[40rem]:row-start-1 @min-[40rem]:self-center">
-              <p class={`hidden items-baseline justify-between gap-3 text-sm num @min-[40rem]:flex ${INK}`}><span>₹<span data-cell>{x.amount}</span></span>
-                <span class={MUTED}><span data-cell>{x.share}</span>, <span data-cell>{x.upTo}</span> by its end</span></p>
-              <span aria-hidden="true" class="relative mt-1 block h-2 overflow-hidden rounded-full bg-line/60">
-                <span class="absolute inset-y-0 left-0 bg-ink/20" style={{ width: `${(from * 100).toFixed(2)}%` }} />
-                <span class="absolute inset-y-0 bg-ink" style={{ left: `${(from * 100).toFixed(2)}%`, width: `${(x.part * 100).toFixed(2)}%` }} />
-              </span>
-              <p class={`mt-1 text-xs num @min-[40rem]:hidden ${MUTED}`}>{x.share} of the total, {x.upTo} by its end</p>
-            </div>
-            <p class={`text-sm ${MUTED}`}>{x.what}</p>
-          </li>;
-        })}
+        {st.map((x) => <li key={x.id} data-testid={`pl-stage-${x.id}`} class="py-2.5">
+          <p class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span data-cell class="font-medium">{x.name}</span>
+            <span class="shrink-0 num">₹<span data-cell>{x.amount}</span></span></p>
+          <p class={`mt-0.5 text-xs num ${MUTED}`}><span data-cell>{x.share}</span> of the total, <span data-cell>{x.upTo}</span> by its end</p>
+          <p class={`mt-0.5 text-sm ${MUTED}`}>{x.what}</p>
+        </li>)}
       </ol>
       <p data-testid="pl-stages-total" class={`mt-2 flex justify-between text-sm font-semibold num ${INK}`}><span>Total</span><span>₹{v.total}</span></p>
     </div>
   </details>;
-}
-
-/** How the carpet area is shared (R1): a bar of the rooms, the passage and the inside walls, and the same as a list. */
-function Shares({ v }: { v: PlanView }) {
-  return <figure data-testid="pl-shares" class="mt-3">
-    <figcaption class={`text-sm font-medium ${INK}`}>How your carpet area is shared</figcaption>
-    <div aria-hidden="true" class="mt-1.5 flex h-4 w-full gap-0.5 overflow-hidden rounded bg-surface">
-      {v.shares.map((x) => <span key={x.id} class={`h-full shrink-0 ${SHARE_COLOR[x.kind]}`} style={{ width: `calc(${x.width.toFixed(3)}% - 2px)` }} />)}
-    </div>
-    <ul class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
-      {v.shares.map((x) => <li key={x.id} data-testid={`pl-share-${x.id}`} class={`flex items-baseline gap-1.5 ${INK}`}>
-        <span aria-hidden="true" class={`inline-block size-2.5 shrink-0 rounded-sm ${SHARE_COLOR[x.kind]}`} />
-        <span class="min-w-0">{x.name}</span><span class="ml-auto num">{x.share}</span>
-      </li>)}
-    </ul>
-  </figure>;
 }
 
 /**
@@ -593,7 +553,7 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
   </div>;
   return <div id="pl-rooms" data-testid="pl-rooms">
       {!simple && <p class={`text-sm ${MUTED}`}>{roomsLead(s)}</p>}
-      {!simple && v.shares.length > 0 && <Shares v={v} />}
+      {/* GFX1: no bar of shares here; the plan above draws each room to scale and each row says its size. */}
       {v.roomsNote && <p data-testid="pl-rooms-note" class="mt-3 text-sm text-warn">{v.roomsNote}</p>}
       <ul class="mt-2 divide-y divide-line">
         {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="py-3">

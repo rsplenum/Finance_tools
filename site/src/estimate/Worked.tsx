@@ -24,7 +24,6 @@ import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Rev
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Empties, GO } from '../worked/go';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
@@ -222,9 +221,9 @@ export function EstimateWorked() {
   };
 
   // Professional's box for how much work (UX-26.2): the kind's own tier (the engine's, before any switch) until another is taken.
-  // The four tiers, each taking in the one before, then the parts people ask for alone (UX-27), on one scale.
+  // The four tiers, each taking in the one before, then the parts people ask for alone (UX-27).
   const tiers = v?.extent ?? [], four = tiers.filter((x) => !x.just), alone = tiers.filter((x) => x.just), usual = four.find((x) => x.usual) ?? four[2], tier = tiers.find((x) => x.current);
-  const topOf = Math.max(1, ...tiers.map((x) => x.n)), partTaken = alone.find((x) => x.current);
+  const partTaken = alone.find((x) => x.current);
   // What the reading names: the part taken alone, or the kind of work at its level.
   const said = (level: string) => (partTaken ? E.partAt(partTaken.name, level) : what(s, level));
   const extentBox = v && usual && <div class="mt-8"><ProSlot id="pl-extent" mine={tier?.id !== usual.id} reason={E.extentWhy} onBack={() => change(withExtent(s, usual.id))}>
@@ -300,7 +299,8 @@ export function EstimateWorked() {
     return undefined;
   };
   const chapters: ReviewChapter[] = heads.map((h) => ({ id: h, name: shortName(h), left: leftIn(h), done: h === 'rooms' || h === LAST ? !!v : !leftIn(h),
-    lines: linesIn(h), sums: sumsIn(h), stop: h === LAST, ...(h === LAST && v ? { key: `₹${v.total}` } : {}),
+    // GFX1: no total beside "Your estimate" in the phone's bar; the answer's figure stands right under it.
+    lines: linesIn(h), sums: sumsIn(h), stop: h === LAST,
     assumed: rowsOf(h).map((r) => ({ id: `${h}-${r.id}`, what: r.what, shown: r.value })) }));
   const at = heads.indexOf(head), prev = heads[at - 1], ahead = heads[at + 1];
   // The verdict page (UX-30.1): the verdict first, the papers under it; no head before it shows either.
@@ -313,8 +313,8 @@ export function EstimateWorked() {
     {/* The reader's figures outside the usual rules, said once at the end in both ways, never enforced (Rahul, 09-12-2026). */}
     {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
     {v.extent.length > 0 && <div data-testid="est-extent" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.extent}<Unit v={v.unit} /></h3>
-      <ExtentColumns tiers={four} top={topOf} pick={(id) => change(withExtent(s, id))} />
-      {alone.length > 0 && <ExtentParts tiers={alone} top={topOf} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
+      <ExtentColumns tiers={four} pick={(id) => change(withExtent(s, id))} />
+      {alone.length > 0 && <ExtentParts tiers={alone} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
     <div data-testid="est-levels" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <SectionLedger v={v} />
     <Flags v={v} />
@@ -359,26 +359,9 @@ export function EstimateWorked() {
   }, [push]);
   const toEmpty = (to: string) => { const el = document.querySelector<HTMLElement>(`#${CSS.escape(to)}:is(input, select, textarea), #${CSS.escape(to)} input`); if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el); } };
 
-  const estKpis: SheetKpi[] = [
-    { id: 'work', label: 'Work', value: s.kind ? WORK_CHOICES.find((w) => w.value === s.kind)?.label : undefined },
-    { id: 'city', label: 'City', value: s.city ? CITY_CHOICES.find((c) => c.value === s.city)?.label : undefined },
-    { id: 'area', label: 'Area', value: s.area.trim() ? `${s.area.trim()} ${s.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined },
-    { id: 'level', label: 'Finish', value: s.level !== undefined ? LEVEL_CHOICES.find((l) => l.value === String(s.level))?.label : undefined },
-  ];
-  const estFindings: SheetFindings | undefined = head === LAST && v ? {
-    kpis: [
-      { id: 'total', label: 'Estimated cost', value: v.total, tone: 'good' },
-      { id: 'rate', label: 'Per sq unit', value: v.perSqft },
-      { id: 'level', label: 'Finish', value: s.level !== undefined ? LEVEL_CHOICES.find((l) => l.value === String(s.level))?.label : undefined },
-    ],
-    // UXR1 A4: these are rupee cost heads, so the rail calls them what they are, never "Key ratios".
-    ratiosTitle: 'Biggest costs',
-    ratios: v.bar.slice(0, 6).map((b) => ({
-      id: b.id,
-      label: b.name,
-      value: `₹${b.amount}`,
-    })),
-  } : undefined;
+  // GFX1 (Rahul, 14-12-2026: nothing said twice on a screen): the rail carries the case as answered, a line a fact, and no
+  // key figures over it. Work, city, area and finish stood in large type over the same four lines; at the answer, the
+  // estimated cost, the rate a sq ft and "Biggest costs" repeated the headline and What it is made of beside them.
 
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6">
     <FlowMark f={flow} />
@@ -401,8 +384,6 @@ export function EstimateWorked() {
         sheet: E.form.sheet,
         endWord: E.form.end,
         all: head === LAST,
-        kpis: estKpis,
-        findings: estFindings,
       }}
       head={<>
     <h1 id="est-title" tabIndex={-1} class={TOOL_TITLE}>{E.title}</h1>
