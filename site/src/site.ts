@@ -24,7 +24,7 @@ export interface Tool { name: string; short?: string; what: string; gives?: stri
 export const TOOLS: Tool[] = [
   { name: 'DSCR statement', short: 'DSCR', status: 'Ready', href: '/dscr/',
     what: 'How many times a business’s yearly earnings cover its loan repayments.',
-    gives: 'Each year’s cover, the weakest year and the largest loan that passes, as PDF, Excel or Word.' },
+    gives: 'The DSCR for each year, the lowest year and the largest loan that meets the benchmark, as PDF, Excel or Word.' },
   { name: 'Construction estimate', short: 'Estimate', status: 'Ready', href: '/estimate/',
     what: 'What your building, renovation or interior work should cost, before you collect contractors’ quotes.',
     gives: 'Room by room at five quality levels, a check of each quote against reported prices, and a bill of quantities.' },

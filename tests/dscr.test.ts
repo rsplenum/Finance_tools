@@ -95,7 +95,7 @@ describe('the loan that meets a target (fictional case A)', () => {
   });
   it('says why when no repayment within the projections is enough', () => {
     const r = shortestRepayment(CASE_A, { ...LOAN, instalments: undefined }, COMMON, { minimum: 1.5 });
-    expect((r as { none: string }).none).toMatch(/^Even 14 instalments, the most the projections cover \(to 2029-30\), miss the target.*Add later years/);
+    expect((r as { none: string }).none).toMatch(/^Even 14 instalments, the most the projections cover \(to 2029-30\), miss the benchmark.*Add later years/);
   });
 });
 

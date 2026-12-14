@@ -1365,7 +1365,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
       {missed && <div data-testid="rep-doc-miss" class={answerRule(true)}>
         <p class={`${STATE} text-bad`}>{verdict.work}</p>
         <p class="mt-1 text-sm text-ink">{W.docMiss}</p>
-        <a href={mend ? '#make-it-work' : '#report'} data-testid="rep-doc-work" class={`mt-2 inline-flex items-center ${FILLED}`} onClick={mend ? toWork : undefined}>{mend ? W.work : 'Go to Check'}</a>
+        <a href={mend ? '#make-it-work' : '#report'} data-testid="rep-doc-work" class={`mt-2 inline-flex items-center ${FILLED}`} onClick={mend ? toWork : undefined}>{mend ? W.work : 'Back to your report'}</a>
       </div>}
       {/* No tick while the file is marked provisional, as when cash runs out (D-UX-49); a quiet line says why (D-UX-247). */}
       {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{leftText(s, p)}</p>}
