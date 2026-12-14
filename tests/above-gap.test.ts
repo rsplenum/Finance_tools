@@ -64,7 +64,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(a?.times).toBeUndefined();
     expect(a?.unused).toBe(50_00_000);
     expect(a?.interest).toBeCloseTo(4_50_000, 2);
-    expect(a?.text).toMatch(/^No year holds a gap to fund .* costs ₹4,50,000 a year in interest at 9%/);
+    expect(a?.text).toMatch(/^No year holds a gap to fund .* costs ₹4.5 lakh a year in interest at 9%/);
   });
 
   it('a limit the engine works out is never above the gap, so never flagged', () => {

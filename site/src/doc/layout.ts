@@ -241,16 +241,20 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // A strip on the paper itself (INK1: no shade): each figure's name, the figure in large bold, the lender's level and its note. A strip whose
       // figures cannot all stand side by side in 14 pt (a Mudra case's seven) breaks into even rows, so no figure runs
       // into the next (GLANCE1 review).
-      const pad = 8, n = b.items.length, widest = Math.max(0, ...b.items.map((f) => textWidth(f.value, 'B', TYPE.key)));
+      // A rounded figure's "about" (lakhCrore, UXR2b) sits small over the figure, so the figure keeps its width: a
+      // line under the names at their spacing, 9 pt more (Tripadi's page 1 has no room for a whole line).
+      const said = b.items.map((f) => (f.value.startsWith('about ') ? { about: true, value: f.value.slice(6) } : { about: false, value: f.value }));
+      const pad = 8, n = b.items.length, widest = Math.max(0, ...said.map((f) => textWidth(f.value, 'B', TYPE.key)));
       let cols = Math.max(1, n);
       while (cols > 1 && widest > WIDTH / cols - 2 * pad) cols--;
       const rows = Math.ceil(n / cols), per = Math.ceil(n / rows);
       for (let r = 0; r < rows; r++) {
-        const items = b.items.slice(r * per, (r + 1) * per), w = WIDTH / per;
+        const items = b.items.slice(r * per, (r + 1) * per), shown = said.slice(r * per, (r + 1) * per), w = WIDTH / per;
         const notes = items.map((f) => [...(f.level ? wrap(f.level, 'R', LABEL, w - 2 * pad) : []), ...(f.note ? wrap(f.note, 'R', LABEL, w - 2 * pad) : [])]);
         // A name too long for its share of the strip wraps, and every figure moves down with the longest (GLANCE1: five
         // figures to a line ran "The promoters’ return (IRR)" past the strip's edge).
-        const labels = items.map((f) => wrap(f.label, 'R', LABEL, w - 2 * pad)), more = 12.5 * (Math.max(1, ...labels.map((l) => l.length)) - 1);
+        const labels = items.map((f) => wrap(f.label, 'R', LABEL, w - 2 * pad)), named = Math.max(1, ...labels.map((l) => l.length));
+        const more = 12.5 * (named - 1) + (shown.some((f) => f.about) ? 9 : 0);
         // No box around it, so no padding above its names: the strip starts where its first line does.
         const h = pad + 13 + 17 + more + 12.5 * Math.max(0, ...notes.map((x) => x.length));
         L.y -= r ? 0 : 4;
@@ -258,7 +262,8 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
         items.forEach((f, i) => {
           const x = LEFT + i * w;
           labels[i].forEach((t, k) => L.text(x, L.y - 10 - k * 12.5, t, 'R', LABEL, MUTED));
-          L.text(x, L.y - 13 - 14 - more, f.value, 'B', TYPE.key);
+          if (shown[i].about) L.text(x, L.y - 13.5 - more, 'about', 'R', LABEL, MUTED);
+          L.text(x, L.y - 13 - 14 - more, shown[i].value, 'B', TYPE.key);
           const level = f.level ? wrap(f.level, 'R', LABEL, w - 2 * pad).length : 0;
           notes[i].forEach((t, k) => L.text(x, L.y - 30 - more - 10 - k * 12.5, t, 'R', LABEL, k < level ? INK : MUTED));
         });

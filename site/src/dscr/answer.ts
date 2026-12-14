@@ -121,7 +121,7 @@ function whyOf(p: Preview, r: Reading, bench: string): Story['why'] {
     ...(p.loanLine ? { loan: [
       { id: 'instalment' as const, label: /^EMI /.test(p.loanLine.instalment) ? S.why.loan.emi : S.why.loan.instalment, value: p.loanLine.instalment.replace(/^EMI /, '') },
       { id: 'total-interest' as const, label: S.why.loan.interest, value: p.loanLine.totalInterest }] } : {}),
-    ...(at >= 0 && cash && due ? { key: { fy, cash, due, ...(b && b.fy === fy ? { gap: { text: b.headroom, short: b.short } } : {}) } } : {}),
+    ...(at >= 0 && cash && due ? { key: { fy, cash, due, ...(b && b.fy === fy ? { gap: { text: rupees(Math.abs(b.n.headroom)), short: b.short } } : {}) } } : {}),
   };
 }
 
@@ -176,7 +176,7 @@ export function mendViewOf(m: DscrMend, tests: TestRow[], b: NonNullable<Preview
       ...(c.kind === 'heavy' ? [{ label: C.average, value: rupees(c.serviceAverage) }] : []),
       ...(c.kind === 'falls' && c.before ? [{ label: C.before(c.before.fy), value: rupees(c.before.available) }] : []),
       { label: C.times, value: ratio(c.dscr), bad: true }, { label: C.level, value: `${level} or more` }],
-    short: rise ? { label: M.profit, value: rise.by } : { label: M.cash, value: rupees(c.short) },
+    short: rise ? { label: M.profit, value: rupees(b?.n.pbdit) } : { label: M.cash, value: rupees(c.short) },
     ...(rise?.pct ? { note: M.profitPct(rise.pct) } : {}),
     why: c.kind === 'thin' ? C.why.thin(c.available < c.service) : C.why[c.kind],
   };

@@ -49,8 +49,8 @@ describe('PMFME: the grant, worked by its rules', () => {
     const sc = report(BIG).scheme;
     expect(two([sc?.civil?.allowed, sc?.base, sc?.subsidy])).toEqual(['1028571.43', '3428571.43', '1000000.00']);
     expect(sc?.capped).toBe(true);
-    expect(sc?.flags).toContain('35% of the eligible cost ₹34,28,571 is more than ₹10,00,000, PMFME\'s most a unit: the grant is ₹10,00,000.');
-    expect(sc?.flags.some((f) => f.startsWith('The building ₹12,00,000 is more than the civil work PMFME counts'))).toBe(true);
+    expect(sc?.flags).toContain('35% of the eligible cost about ₹34.29 lakh is more than ₹10 lakh, PMFME\'s most a unit: the grant is ₹10 lakh.');
+    expect(sc?.flags.some((f) => f.startsWith('The building ₹12 lakh is more than the civil work PMFME counts'))).toBe(true);
   });
   it('the means of finance: the loan less the grant, the owner the rest; 25.27% of PMFME\'s cost', () => {
     const r = report(CASE_F), f = r.finance;

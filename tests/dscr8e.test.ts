@@ -50,7 +50,7 @@ describe('point 18: how far the depreciation may fall', () => {
     // Put back by hand through the second computation: the depreciation less by that much gives the benchmark.
     expect(planCheck(tripadiYears(1e6 - d.by), TRIPADI_LOAN as LoanTerms, COMMON).minimum?.dscr).toBeCloseTo(1.33, 8);
     // The same rupees every year, so the tile gives them.
-    expect(reachItems(breaksView(b, 1.33)).find((x) => x.id === 'depreciation')).toMatchObject({ value: '₹4,51,572', note: '45.2% of it, every year' });
+    expect(reachItems(breaksView(b, 1.33)).find((x) => x.id === 'depreciation')).toMatchObject({ value: 'about ₹4.52 lakh', note: '45.2% of it, every year' });
   });
   it('depreciation that differs by year: the share of each year’s and the year that binds, never one year’s rupees as every year’s', () => {
     const years = (cut = 0) => tripadiYears().map((p, k) => ({ ...p, depreciation: (k < 3 ? 6e6 : 1e6) * (1 - cut) }));

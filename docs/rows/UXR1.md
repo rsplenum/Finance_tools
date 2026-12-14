@@ -100,3 +100,10 @@ Words in the documents a lender reads are checked against the skill `lender-docu
 - Kept, on purpose: "pro forma" in the DSCR's PDF year heads and table columns, which a lender reads (the page's lead and year label are plain); "Printing and paper", an industry's name on the cover pictures.
 - Carried to UXR2b: C13, money in lakh or crore in sentences (the DSCR's answer sentences in full rupees beside the lakh hero; about 18 tests and the documents' figure match move with it).
 
+
+### UXR2b, at its end (14-12-2026)
+
+- Merged: C13 on the DSCR, the project report and the engine's needs and flags. A headline or a sentence writes money with `lakhCrore` (₹7.14 lakh, ₹10.02 crore; "about" when it rounds). Two amounts set against each other in one sentence use the new `saidApart` (`engine/util.ts`), which adds places until the two read apart ("₹10.004 lakh, more than ₹10 lakh") and writes every rupee when no places part them. Covered: the DSCR's headroom, "Profit can fall by", the depreciation fall and the largest loan; the report's carry lines, bar, reach and interest lines; Mudra, CGTMSE, PMEGP, PMFME and the odd limit (`engine/report.ts`, `engine/odd.ts`).
+- Kept in full rupees, on purpose: equations (EQN1's `=` and `−` lines), tables and ledger rows, the limits chart and its table, the Weigh and cause rows, the from-to closer labels, and the amount the user typed ("You apply for ₹4,22,30,000"). Their figures must add up by hand.
+- The PDF's key-figures strip: a rounded figure's "about" sits small on its own line over the figure, so the figure keeps its width and the strip keeps one row (`site/src/doc/layout.ts`; Tripadi's page 1 still holds its contents list). This applies to every tool's strip.
+- The tests' quoted strings moved with the words. No figure moved. `saidApart` is tested in `tests/indian-numbering.test.ts`.

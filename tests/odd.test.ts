@@ -21,7 +21,7 @@ describe('the edges', () => {
 
   it('a limit is odd only above a full year of sales', () => {
     expect(oddLimit(1000000, 1000000, '2027-28')).toBeUndefined();
-    expect(oddLimit(1000001, 1000000, '2027-28')?.text).toMatch(/^Working-capital limit of ₹10,00,001 is more than ₹10,00,000, a full first year’s sales \(2027-28\)\./);
+    expect(oddLimit(1000001, 1000000, '2027-28')?.text).toMatch(/^Working-capital limit of ₹10\.00001 lakh is more than ₹10 lakh, a full first year’s sales \(2027-28\)\./);
     expect(oddLimit(5, undefined, '2027-28')).toBeUndefined();
   });
 });

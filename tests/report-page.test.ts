@@ -247,7 +247,7 @@ describe('the Mudra report (SCH1)', () => {
   it('says when the promoters\' most and Mudra\'s 20 lakh cannot fund the project, and stops above Tarun unticked', () => {
     expect(planOf({ ...M, promotersMost: '5 L' })?.mudraShort).toContain('On Mudra, ₹17,86,301 of the project is left unfunded.');
     expect(planOf({ ...M, promotersMost: '30 L' })?.mudraShort).toBeUndefined();
-    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans come to ₹15,00,000, more than ₹10,00,000, Tarun's most/);
+    expect(preview({ ...M, tarunRepaid: false }).needs[0]).toMatch(/^Mudra: the loans come to ₹15 lakh, more than ₹10 lakh, Tarun's most/);
   });
 });
 

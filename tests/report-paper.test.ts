@@ -110,7 +110,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(b.fy).toBe('2027-28');
     expect(Math.abs(b.n.headroom - (1060357.64 - 1.25 * 458936.17))).toBeLessThan(0.02);
     expect(Math.abs(b.n.pbdit! - (1060357.64 - 1.25 * 458936.17) / (1 - 0.312))).toBeLessThan(0.02);
-    expect([b.headroom, b.pbdit, b.rate]).toEqual(['₹4,86,687', { by: '₹7,07,395', way: 'fall', pct: '53.0%' }, { beyond: '20.00 percentage points' }]);
+    expect([b.headroom, b.pbdit, b.rate]).toEqual(['about ₹4.87 lakh', { by: 'about ₹7.07 lakh', way: 'fall', pct: '53.0%' }, { beyond: '20.00 percentage points' }]);
     expect(b.tax).toBeUndefined(); // the report taxes by who runs it, never a flat rate (taxBy)
     // "Beyond 20 points" worked a second way (rule 15, review of #327): at 10% + 20 = 30% the EMI by its closed form,
     // L × q ÷ (1 − (1 + q)^−60) with q = 0.30 ÷ 12 = 0.025, is 58,236, so a year's 12 instalments are 6,98,834. A higher
@@ -132,8 +132,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.71', '2.21', '2027-28']);
     const lines = docText(doc).split('\n'), old = docText(pageDoc(s, p, TODAY)!).split('\n');
     for (const t of [lines, old]) {
-      expect(t).toContain('Headroom in 2027-28: ₹4,86,687 above the cash 1.25 needs');
-      expect(t).toContain('Profit can fall by: ₹7,07,395 53.0%, in 2027-28');
+      expect(t).toContain('Headroom in 2027-28: about ₹4.87 lakh above the cash 1.25 needs');
+      expect(t).toContain('Profit can fall by: about ₹7.07 lakh 53.0%, in 2027-28');
       expect(t).toContain('Interest rate can rise by: more than 20.00 percentage points before a year falls to 1.25');
       expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.71 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
     }

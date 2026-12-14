@@ -28,7 +28,7 @@ import { PAST_SIZING, SIZING_AUDITED, SIZING_LABELS, oneLargest, pastSizing, pro
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { lossesOfText, nonBusinessOf, type LossesText } from '../losses-in';
 import { BORROWERS, LOSS_LINES, borrowerOf, taxByWho, taxedAsBooked, taxSummary, type LossesBefore, type SetOffYear } from '../../../engine/tax';
-import { inr, rs } from '../../../engine/util';
+import { inr, lakhCrore, rs, saidApart } from '../../../engine/util';
 import { partnersIn, type PartnersText } from '../partners-in';
 import { duesIn, type DuesText } from '../dues-in';
 import { SURE, leastSure, type Marked } from '../../../engine/sure';
@@ -874,7 +874,7 @@ export interface Preview {
   sizing?: SizingView;
   /** The one largest loan the page shows (the owner, 22-11-2026): the lowest of the years ahead and, while sizing on the
    * audited years is asked for, the books and the security; each limit for the picture, the amount asked beside it. */
-  one?: { amount: number; by: LimitBy; limits: { by: LimitBy; amount: number }[]; asked?: number };
+  one?: { amount: number; by: LimitBy; limits: { by: LimitBy; amount: number; text: string }[]; asked?: number };
 }
 
 /** The largest loan on the last audited years, in words: each year's cash, debt service and the loan it carries, the three
@@ -1402,9 +1402,11 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
 
   const { amount, ...terms } = loan;
   const most = maxLoanAmount(proj, terms, def, target, y.start);
+  // Money in a sentence in lakh or crore (UXR2b), the two read apart when close.
+  const [mostSaid, askedSaid] = 'amount' in most ? (amount !== undefined ? saidApart(most.amount, amount) : [lakhCrore(most.amount), '']) : ['', ''];
   if ('amount' in most) p.largest = {
     // What the business can carry, beside the loan asked (CAP1): the same sentence as the report's, no new box.
-    text: `The largest loan your business can repay is ${rs(most.amount)}.${amount !== undefined ? ` You asked ${rs(amount)}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
+    text: `The largest loan your business can repay is ${mostSaid}.${amount !== undefined ? ` You asked ${askedSaid}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
     ...(most.amount !== amount ? { amount: most.amount } : {}), most: most.amount, asked: amount, limit: limitedBy(most.limitedBy),
   };
   else if ('none' in most) p.largest = { text: most.none };
@@ -1414,7 +1416,8 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     const n = p.sizing?.n, ahead = p.largest?.most ?? ('none' in most ? 0 : undefined);
     const one = oneLargest([...(ahead !== undefined ? [{ by: 'ahead' as const, amount: ahead }] : []),
       ...(n ? [{ by: 'books' as const, amount: n.books }, { by: 'security' as const, amount: n.security }] : [])]);
-    if (one && (n || ahead !== undefined)) p.one = { ...one, ...(amount !== undefined ? { asked: amount } : {}) };
+    // Each limit in full rupees as its chart reads it, beside the figure (UXR2b: the sentences say lakh).
+    if (one && (n || ahead !== undefined)) p.one = { ...one, limits: one.limits.map((l) => ({ ...l, text: rs(l.amount) })), ...(amount !== undefined ? { asked: amount } : {}) };
   }
 
   if (amount !== undefined) {
@@ -1486,11 +1489,11 @@ export function answerView(a: AnswerBreaks): NonNullable<ReachView['answer']> {
 export function breaksView(b: BreakPoints, bench: number): NonNullable<ReachView['breaks']> {
   const d = b.depreciation, pts = (x: number) => `${x.toFixed(2)} point${x.toFixed(2) === '1.00' ? '' : 's'}`;
   return {
-    fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: rs(Math.abs(b.headroom)), short: b.headroom < 0,
-    ...(b.pbdit ? { pbdit: { by: rs(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
+    fy: b.fy, dscr: ratioText(b.dscr, bench), bench: ratioText(bench), headroom: lakhCrore(Math.abs(b.headroom)), short: b.headroom < 0,
+    ...(b.pbdit ? { pbdit: { by: lakhCrore(b.pbdit.by), way: b.pbdit.way, ...(b.pbdit.pct !== undefined ? { pct: `${b.pbdit.pct.toFixed(1)}%` } : {}) } } : {}),
     ...(b.rate ? { rate: 'points' in b.rate ? { points: pts(b.rate.points) } : { beyond: pts(b.rate.beyond).replace('point', 'percentage point') } } : {}),
     ...(b.tax ? { tax: { pct: `${b.tax.pct.toFixed(1)}%`, fy: b.tax.fy } } : {}),
-    ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: rs(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
+    ...(d ? { depreciation: 'nil' in d ? { nil: ratioText(d.nil, bench), fy: d.fy } : { by: lakhCrore(d.by), pct: `${d.pct.toFixed(1)}%`, fy: d.fy, varies: d.varies } } : {}),
     n: { dscr: b.dscr, bench, headroom: b.headroom, ...(b.pbdit ? { pbdit: b.pbdit.by, ...(b.pbdit.pct !== undefined ? { pbditPct: b.pbdit.pct } : {}) } : {}),
       ...(b.rate && 'points' in b.rate ? { rate: b.rate.points } : {}), ...(b.tax ? { tax: b.tax.pct } : {}),
       ...(d ? ('nil' in d ? { depreciationNil: d.nil } : { depreciation: d.by, depreciationPct: d.pct }) : {}) },
