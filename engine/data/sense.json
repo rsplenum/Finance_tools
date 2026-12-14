@@ -1,0 +1,17 @@
+{
+  "title": "When a typed figure is said at its box (EDGE2, ledger UX-49.2): impossible is said as wrong, absurd is asked to be checked, neither is ever changed or filled in",
+  "date": "2026-12-14",
+  "reviewBy": "2027-06-30",
+  "sure": "illustrative",
+  "status": "Our own judgement, not a lender's norm or a law: each line is where a figure stops being a likely case and starts being a likely slip of the keys, with its reason. A 'check' never blocks; only a figure that cannot be (a tenure of nil, a fraction of a floor) is wrong.",
+  "most": { "value": 1e13, "why": "₹10 lakh crore is past the size of any one Indian business's loan or sales; a figure past it is almost always a key held down or a paste with extra zeros." },
+  "smallBig": { "value": 1000, "why": "Sales, a project's cost or a loan under ₹1,000 is not a case a bank sizes; it is usually lakh left off (25 for 25 L)." },
+  "rate": { "usual": [1, 30], "why": "Indian business and home loans run from about 7% to 24% a year; under 1% is usually a fraction typed (0.12 for 12%), and 30% or more a decimal point dropped (125 for 12.5%)." },
+  "monthRate": { "below": 3, "why": "A rate from 0.5% to 3% is how a lender often quotes a month's rate; the year's is twelve times it." },
+  "growth": { "most": 100, "why": "More than doubling every year is rare past a first year; it is often a figure typed in place of its percentage." },
+  "tenureMonths": { "most": 360, "few": 12, "why": "Loans run up to 30 years (360 months); a tenure under 12 months typed in months is usually years typed in the wrong box." },
+  "tenureYears": { "most": 30, "why": "Business loans run up to 15 years and home loans up to 30; a figure past 30 years is usually months typed in a years box." },
+  "holiday": { "most": 36, "why": "A repayment holiday is usually 6 to 24 months; past 3 years the loan is more a deferral than a holiday." },
+  "areaSqft": { "least": 100, "most": 100000, "why": "A home of under 100 sq ft cannot hold a room and a bath; it is usually sq m typed with sq ft chosen (1 sq m is 10.764 sq ft, a foot being 0.3048 m exactly). Past 1,00,000 sq ft is a large commercial building, not a home." },
+  "share": { "most": 100, "why": "A share, a margin or a part of something cannot pass 100%." }
+}

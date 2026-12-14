@@ -202,10 +202,10 @@ export function ProjectionsPage() {
       const pid = key.slice('books-'.length) as PastId;
       return (done) => <InlineText label={`${P.salesShort} (${pid})`} unit="₹" inputMode="decimal" value={s.books[pid].sales} onCommit={(t) => setCell(pid, 'sales', t)} done={done} />;
     }
-    if (key === 'est') return (done) => <InlineText label={P.estShort} unit="₹" inputMode="decimal" value={s.estSales} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} done={done} />;
-    if (key === 'growth') return (done) => <InlineText label={P.growthQ} unit="%" inputMode="decimal" value={s.growth} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} done={done} />;
-    if (key === 'tlRate') return (done) => <InlineText label={P.tlRate} unit="%" inputMode="decimal" value={s.tlRate} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} done={done} />;
-    if (key === 'wcRate') return (done) => <InlineText label={P.wcRate} unit="%" inputMode="decimal" value={s.wcRate} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} done={done} />;
+    if (key === 'est') return (done) => <InlineText box="fld-proj-est" label={P.estShort} unit="₹" inputMode="decimal" value={s.estSales} onCommit={(estSales) => update((x) => ({ ...x, estSales }))} done={done} />;
+    if (key === 'growth') return (done) => <InlineText box="fld-proj-growth" label={P.growthQ} unit="%" inputMode="decimal" value={s.growth} onCommit={(growth) => update((x) => ({ ...x, growth: growth.replace(/%/g, '').trim() }))} done={done} />;
+    if (key === 'tlRate') return (done) => <InlineText box="fld-proj-tlRate" label={P.tlRate} unit="%" inputMode="decimal" value={s.tlRate} onCommit={(tlRate) => update((x) => ({ ...x, tlRate: tlRate.replace(/%/g, '').trim() }))} done={done} />;
+    if (key === 'wcRate') return (done) => <InlineText box="fld-proj-wcRate" label={P.wcRate} unit="%" inputMode="decimal" value={s.wcRate} onCommit={(wcRate) => update((x) => ({ ...x, wcRate: wcRate.replace(/%/g, '').trim() }))} done={done} />;
     if (key === 'tlEmi') return (done) => <InlineText label={P.tlEmiShort} unit="₹" inputMode="decimal" value={s.tlEmi} onCommit={(tlEmi) => update((x) => ({ ...x, tlEmi }))} done={done} />;
     if (key.startsWith('intangibles-')) {
       const pid = key.slice('intangibles-'.length) as PastId;

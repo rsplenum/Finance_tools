@@ -14,6 +14,7 @@ import { fyLabel, lastFyEnd } from '../../../engine/eligibility-facts';
 import { rs } from '../../../engine/util';
 import { dateMask, keypad, ONE_LEFT_SPANS, RadioCard } from '../fields';
 import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, stepName, type Def } from './ask';
+import { senseAt } from '../sense';
 import { picked } from './Streams';
 import { lineWhy } from './words';
 
@@ -86,9 +87,12 @@ export const yearAt = (q: Question, kind?: IncomeKind): [YearRow, number] | unde
 function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
   const [t, setT] = useState<string>();
   const [bad, setBad] = useState<string>();
-  const v = d.get();
+  const v = d.get(), value = t ?? boxText(d, v);
+  // EDGE2 (UX-49.2): an impossible or absurd figure said as it is typed, with the likely slip (`site/src/sense.ts`).
+  const live = d.type === 'money' || d.type === 'num' ? senseAt(cellId(key(q)), value) : undefined;
+  const said = bad ?? (live?.level === 'wrong' ? live.text : undefined);
   return {
-    v, bad, value: t ?? boxText(d, v),
+    v, bad: said, sense: live && (bad ? undefined : live.level), check: !said && live?.level === 'check' ? live.text : undefined, value,
     onInput: (ev: Event) => {
       const el = ev.target as HTMLInputElement, raw = el.value;
       // A date or a month takes its dashes as the digits come (EL-10 point 1, EL-28 point 5; held by tests/date-mask.test.ts).
@@ -151,7 +155,8 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
           aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
       </div>
     </div>
-    {b.bad && <p data-testid="cell-said" role="alert" class="mt-1 text-right text-sm font-medium text-bad">{b.bad}</p>}
+    {b.bad && <p data-testid="cell-said" data-sense={b.sense} role="alert" class="mt-1 text-right text-sm font-medium text-bad">{b.bad}</p>}
+    {b.check && <p data-testid="cell-check" data-sense="check" aria-live="polite" class="mt-1 text-right text-sm text-warn text-pretty">{b.check}</p>}
     {!b.bad && long && <p data-testid="cell-hint" class="mt-1 text-sm text-ink-muted text-pretty">{long}</p>}
     {!b.bad && d.said && <p data-testid="cell-note" class="mt-1 text-sm text-ink-muted text-pretty">{d.said}</p>}
     {!b.bad && v === undefined && d.blank && <p data-testid="cell-blank" class="mt-1 text-sm text-ink-muted text-pretty">{d.blank}</p>}
@@ -165,7 +170,8 @@ function YearCell({ q, d, today, put }: { q: Question; d: Def; today: string; pu
     <span data-testid="cell-per" class="sr-only">{d.per}</span>
     <input id={cellId(k)} type="text" autoComplete="off" inputMode={keypad(undefined, 'decimal')} aria-label={d.label} class={`${BOX} !px-2 text-right font-medium num ${b.bad ? 'border-bad' : ''}`}
       placeholder={q.optional ? 'optional' : ''} aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
-    {b.bad && <p data-testid="cell-said" role="alert" class="mt-0.5 text-xs font-medium text-bad">{b.bad}</p>}
+    {b.bad && <p data-testid="cell-said" data-sense={b.sense} role="alert" class="mt-0.5 text-xs font-medium text-bad">{b.bad}</p>}
+    {b.check && <p data-testid="cell-check" data-sense="check" aria-live="polite" class="mt-0.5 text-xs text-warn text-pretty">{b.check}</p>}
   </div>;
 }
 

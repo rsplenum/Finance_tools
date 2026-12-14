@@ -16,7 +16,7 @@
  * both agree.
  */
 import {
-  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
+  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, leastBuiltSqm, architectNeeds, wordName, levelName,
   LEVEL_NAMES, WORD_AT, isNum, steelFor, liftOn, basementsOf, OWN_WALK, extentsOf, extentSections, blockOwn, type ExtentRule,
 } from './architect-rules';
 import { CFT_PER_CUM, choices, ENTRIES, FAMILIES, FT_PER_M, LIBRARY_DATE, LIBRARY_STATUS, ladder, per, price, SQFT_PER_SQM, type Entry, type Family, type ItemKind, type Unit } from './library';
@@ -29,7 +29,7 @@ import type { Blocked, Needs } from './dscr';
 // The rules the questions need, apart so the page can ask before the library loads (UXR7).
 export { extentsOf, extentSections, HOLDS, blockBasics, blockOwn, BLOCK_OWN, type BlockOwn, type ExtentRule } from './architect-rules';
 export {
-  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, architectNeeds, wordName, levelName,
+  R, LEVELS, SECTIONS, WORK_KINDS, PARTS, partOf, CITIES, SIZE_WORDS, BHKS, FLOORS, FLOORS_ADDED, builds, ROOM_SIDE, EXTRAS, BATHS, PLOT_SIDE, cityFactor, wordOf, sizeAt, bedroomsOf, bathsOf, houseOf, leastBuiltSqm, architectNeeds, wordName, levelName,
 } from './architect-rules';
 
 export type WorkKind = 'build' | 'extend' | 'renovate' | 'interiors' | 'factory' | 'commercial';

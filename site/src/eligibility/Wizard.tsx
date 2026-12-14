@@ -131,6 +131,7 @@ function inlineForElig(q: Question, p: SheetProps): ((done: () => void) => Compo
     const inputMode = d.type === 'money' || d.type === 'num' ? 'decimal' : 'text';
     return (done) => (
       <InlineText
+        box={`cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`}
         label={d.label}
         unit={unit}
         inputMode={inputMode}

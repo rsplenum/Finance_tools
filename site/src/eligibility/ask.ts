@@ -383,7 +383,9 @@ export function readAnswer(d: Def, t: string, today: string): { v?: unknown; pro
     const months = d.unit === 'years' && v % 12 === 0 && v / 12 <= d.most ? `. If you meant ${v} months, type ${v / 12}` : '';
     return { problem: `At most ${d.most} ${d.unit ?? ''}`.trim() + months, now: true };
   }
-  if (d.unit === 'years' || d.unit === 'months') return { v: Math.round(v) };
+  // A count is never rounded without a word (EDGE2, UX-49.3): 2.5 years is said, with the whole numbers either side.
+  if ((d.unit === 'years' || d.unit === 'months') && !Number.isInteger(v)) return { problem: `Whole ${d.unit}: type ${Math.floor(v)} or ${Math.ceil(v)}`, now: true };
+  if (d.unit === 'years' || d.unit === 'months') return { v };
   return { v };
 }
 

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { keypad } from '../fields';
+import { senseAt } from '../sense';
 
 export interface InlineTextProps {
   label: string;
@@ -16,6 +17,8 @@ export interface InlineTextProps {
   onReset?: () => void;
   onCommit: (next: string) => void;
   done: () => void;
+  /** The id of the box this edits (EDGE2): its kind's check said as the figure is typed (`site/src/sense.ts`). */
+  box?: string;
 }
 
 export function InlineText({
@@ -29,6 +32,7 @@ export function InlineText({
   onReset,
   onCommit,
   done,
+  box,
 }: InlineTextProps) {
   const [draft, setDraft] = useState(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -45,6 +49,7 @@ export function InlineText({
     el.select();
   }, []);
 
+  const live = senseAt(box ?? '', draft, undefined, unit);
   const submit = () => {
     onCommit(draft);
     done();
@@ -71,6 +76,7 @@ export function InlineText({
             value={draft}
             placeholder={placeholder}
             aria-label={label}
+            aria-invalid={live?.level === 'wrong' || undefined}
             class="ls-inline-input"
             onInput={(e) => setDraft((e.currentTarget as HTMLInputElement).value)}
             onKeyDown={(e) => {
@@ -83,6 +89,7 @@ export function InlineText({
           {unit && unit !== '₹' && <span class="ls-inline-unit" aria-hidden="true">{unit}</span>}
         </span>
       </label>
+      {live && <p data-sense={live.level} aria-live="polite" class={`ls-inline-hint ${live.level === 'wrong' ? 'text-bad' : 'text-warn'}`}>{live.text}</p>}
       {hint && <p class="ls-inline-hint">{hint}</p>}
       <div class="ls-inline-actions">
         <button type="button" class="ls-inline-save" onClick={submit}>

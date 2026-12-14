@@ -517,10 +517,10 @@ export function DscrWorked() {
       return (done) => <InlineChoice label={q.question} value={q.value || undefined} options={q.choices!} onPick={(v) => setFact(id, v)} done={done} />;
     }
     if (!CUSTOM.has(id)) {
-      return (done) => <InlineText label={SHORT[id] ?? q.question} unit={q.unit} inputMode="decimal" value={bad[id]?.t ?? q.value} onCommit={(t) => setFact(id, t)} done={done} />;
+      return (done) => <InlineText box={`fld-fd-${id}`} label={SHORT[id] ?? q.question} unit={q.unit} inputMode="decimal" value={bad[id]?.t ?? q.value} onCommit={(t) => setFact(id, t)} done={done} />;
     }
     if (id === 'years') {
-      return (done) => <InlineText label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
+      return (done) => <InlineText box="years-in" label={q.question} unit="years" inputMode="decimal" value={c.s.loan.instalments ? String(Math.round(Number(c.s.loan.instalments) / 12)) : ''}
         onCommit={(t) => { const n = Number(t); if (Number.isFinite(n) && n > 0) write((x) => ({ ...x, s: writeYears(x.s, { years: String(n), holiday: x.s.loan.moratoriumMonths || '0', ...(x.s.loan.holidayInterest ? { holidayInterest: x.s.loan.holidayInterest } : {}) }), mine: withMine(x.mine, ['years']) })); }} done={done} />;
     }
     if (id === 'repayment') {

@@ -432,10 +432,10 @@ export function RepaySchedule() {
   }, []);
 
   const schedInline = (key: string): ((done: () => void) => preact.ComponentChildren) | undefined => {
-    if (key === 'amount') return (done) => <InlineText label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
-    if (key === 'rate') return (done) => <InlineText label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
-    if (key === 'tenure') return (done) => <InlineText label="Whole tenure" value={f.tenure} hint="In months, or like 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
-    if (key === 'holiday') return (done) => <InlineText label="Holiday before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
+    if (key === 'amount') return (done) => <InlineText box="fld-amount" label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
+    if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
+    if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label="Whole tenure" value={f.tenure} hint="In months, or like 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
+    if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Holiday before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
     if (key === 'holidayInterest') return (done) => <InlineChoice label="The holiday’s interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
     if (key === 'every') return (done) => <InlineChoice label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onPick={(v) => put({ every: v as Facts['every'] })} done={done} />;
     if (key === 'start') return (done) => <InlineText label="Month drawn (YYYY-MM)" value={f.start} onCommit={(start) => put({ start })} done={done} />;
