@@ -1,0 +1,12 @@
+---
+/** The project report's question pages (SEO2b+): PMEGP, its list, Mudra, the MSME loan, PMFME and ODOP, each on the
+ * guides' shell (site/src/guide/SchemePage.astro). The specimen keeps its own page; a static route wins over this one. */
+import SchemePage from '../../guide/SchemePage.astro';
+import { guidesUnder, type Guide } from '../../guide/report-guides';
+
+export function getStaticPaths() {
+  return guidesUnder('report').map((g) => ({ params: { guide: g.slug }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+---
+<SchemePage g={g} />
