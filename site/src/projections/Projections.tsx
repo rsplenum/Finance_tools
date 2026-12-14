@@ -58,7 +58,7 @@ import { Empties, GO } from '../worked/go';
 import { BookLedger } from '../cma/BookLedger';
 import { BOOK_IDS, BOOK_STEPS, bookOf, isBook, type BookStop } from '../cma/heads';
 import { F } from '../cma/front-words';
-import { FILLED, STEP_HEAD, TOOL_TITLE } from '../fields';
+import { FILLED, STEP_HEAD, ToolTitle } from '../fields';
 import { Stop as EngineStop } from '../worked/Stop';
 
 type Update = (f: (s: ProjState) => ProjState) => void;
@@ -312,7 +312,7 @@ export function ProjectionsPage() {
         paper: projPaper && { doc: projPaper, what: 'the projections', head: "The projections' pages", tid: 'proj-sheet-pages' },
       }}
       head={<>
-      <h1 class={TOOL_TITLE}>{P.title}</h1>
+      <ToolTitle tool="projections" />
       <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
