@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { KINDS, WIDTHS } from '../worker/src/event-shape';
-import { ANSWER_DAYS, CAP_DAYS, KEEP_DAYS, privacySections } from '../site/src/privacy';
+import { ANSWER_DAYS, CAP_DAYS, DRAFT_SENDS, KEEP_DAYS, privacySections } from '../site/src/privacy';
 import { LOG_DAYS } from '../engine/account';
 
 // Each fact the privacy page states, held against the code that makes it true (PRIV1, D-BIZ-07).
@@ -99,6 +99,17 @@ describe('the privacy page against the code', () => {
     expect(read('site/src/cma/Read.tsx')).toMatch(/JSON\.stringify\(\{ lines \}\)/);
     const keys = read('engine/narrative.ts').match(/export interface NarrativeInput \{([^}]+)\}/)?.[1].match(/\w+(?=:)/g);
     expect(keys).toEqual(['name', 'activity', 'address', 'constitution', 'scheme', 'stage', 'products', 'covers', 'finance', 'notes']);
+  });
+  it('says what an AI draft sends once a page offers it, and not before (COPY6, audit P1-18)', () => {
+    // The draft (report/Words.tsx) sends the business's name, address and notes; no page imports it today, so the page
+    // says only the AI read. The day a page imports it, the page must name what it sends.
+    const offered = site.some((f) => /from '[./]*report\/Words'/.test(read(f)) || (f.startsWith('site/src/report/') && /from '\.\/Words'/.test(read(f))));
+    if (offered) expect(text).toContain(DRAFT_SENDS);
+    else expect(text).not.toMatch(/\bdraft/i);
+    // Every page that can read a statement by AI is named: the CMA and the projections.
+    const readers = site.filter((f) => /<ReadStatement\b/.test(read(f))).sort();
+    expect(readers).toEqual(['site/src/cma/Front.tsx', 'site/src/projections/Projections.tsx']);
+    expect(text).toMatch(/On the CMA and projections pages you may choose to have an AI find the figures/);
   });
   it('logs only the kind of an AI failure, and no request', () => {
     // Every AI call goes through ai.ts (READ1): the route's name, the provider, and a status or an error's kind.

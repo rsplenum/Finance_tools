@@ -4,13 +4,14 @@
  * (free today, or what a paper costs), then each paid paper as a card with its real first page (the sample the home
  * shows, home/pictures.ts), its price, its sample PDF and a way to start; the project report's three levels told apart by
  * levels.json's own words. Then the plans (SUBS8, D-BIZ-39; SUBS11, D-BIZ-58): Monthly, Pro and Enterprise side by side, what a plan gives
- * said once beside them, and a Buy while payments are on (PlanBuy). What one payment gives, what stays free and how to pay
- * follow, each said once. Razorpay's
+ * said once beside them, and a Buy while payments are on (PlanBuy). What one payment gives and how to pay follow, each
+ * said once; nothing here promises that anything stays free (D-BIZ-63). Razorpay's
  * website review looks for the products and their prices in rupees. Every price comes from the engine (engine/price.ts,
  * worked twice there) through prices.ts, never a price of this page's own (rule 12).
  */
 import Base from '../Base.astro';
-import { DAYS, GST_ON, GST_PCT, GST_SAID, INVOICE_SAID, LIVE, PAPERS, PLANS, PLAN_DAYS } from '../prices';
+import { DAYS, GST_ON, GST_PCT, GST_SAID, LIVE, PAPERS, PLANS, PLAN_DAYS, READS_SAID } from '../prices';
+import { ADS_ON } from '../ads';
 import { PlanBuy } from '../PlanBuy';
 import { READY } from '../site';
 import { periodOf, rupeesOf, type PaperPrice } from '../../../engine/price';
@@ -29,29 +30,28 @@ const cards = [...new Set(PAPERS.map((p) => p.tool))].map((tool) => {
   return { tool, ...TOOL[tool], name: t.name, what: t.what, gives: t.gives, ps };
 });
 const levelSays = (p: PaperPrice) => LEVELS.levels.find((l) => l.id === p.level);
-const free = READY.filter((t) => !cards.some((c) => c.href === t.href));
 const headline = LIVE ? 'One payment, one final copy' : 'Every tool and every download is free today';
 const sub = LIVE
-  ? `The answer on every page is free. You pay only for the final copy of the three below. ${GST_SAID}`
-  : `Once paid downloads start, the final copy of the three below will cost what is shown. The answer on every page stays free. ${GST_SAID}`;
+  ? `You pay only for the final copy of the three below. ${GST_SAID}`
+  : `Once paid downloads start, the final copy of the three below will cost what is shown. ${GST_SAID}`;
 const GIVES = [
-  { k: 'One borrower', v: 'A payment opens one borrower’s document, on the device you paid on.' },
+  { k: 'One borrower', v: 'A payment opens one borrower’s document, in the browser you paid in.' },
   { k: 'Every format', v: 'Its PDF, Excel, Word and Print, without the “Preview” mark.' },
   { k: `${DAYS} days`, v: 'Change its figures and download it again as often as you need, at no further cost.' },
-  { k: 'Nothing renews', v: 'A payment is for one document, and a plan for its month or year: nothing renews by itself.' },
+  { k: 'Nothing renews', v: 'A payment is for one document, and a plan for its days: nothing renews by itself.' },
 ];
 /** What a plan gives, said once under the plans (price.json `plansWhy`; D-BIZ-39, D-BIZ-40). */
 const PLAN_GIVES = [
   { k: 'Every document', v: 'The DSCR statement, the project report at every level and CMA data, for any borrower, in PDF, Excel, Word and Print.' },
   { k: 'Your documents', v: 'No “Made with Arthaganit” line at their foot.' },
-  { k: 'No adverts', v: 'On every page, on each device you sign in on.' },
-  { k: 'AI reads', v: 'Figures read from a borrower’s statements, counted by the month: from the 1st on Pro and Enterprise, from the day you pay on Monthly. Typing them stays free.' },
-  { k: 'Its days', v: `From the day you pay: ${PLAN_DAYS}. Renewed before it ends, the next month or year starts when this one ends.` },
+  ...(ADS_ON ? [{ k: 'No adverts', v: 'On every page, in each browser you sign in on.' }] : []),
+  { k: 'AI reads', v: `Figures read from a borrower’s statements: ${READS_SAID}` },
+  { k: 'Its days', v: `From the day you pay: ${PLAN_DAYS}. Renewed before it ends, the next 30 days or year start when this one ends.` },
 ];
-const plansSub = `${LIVE ? 'A plan gives' : 'Once paid downloads start, a plan gives'} anyone who makes documents for many borrowers every document, at every level, for a month or a year.`;
+const plansSub = `${LIVE ? 'A plan gives' : 'Once paid downloads start, a plan gives'} anyone who makes documents for many borrowers every document, at every level, for 30 days or a year.`;
 const W = 480;
 ---
-<Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay, and what stays free.' : 'What each document and each plan costs on Arthaganit, with no GST added, and what stays free.'} look="new">
+<Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay.' : 'What each document and each plan costs on Arthaganit, with no GST added.'} look="new">
   <div class="mx-auto max-w-[72rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
     <header class="max-w-2xl">
       <p class="kicker text-ink-muted">Prices</p>
@@ -93,7 +93,7 @@ const W = 480;
     </ul>
 
     <section class="mt-16" data-plans aria-labelledby="plans">
-      <h2 id="plans" class="text-title font-semibold text-ink">Or a plan for a month or a year</h2>
+      <h2 id="plans" class="text-title font-semibold text-ink">Or a plan for 30 days or a year</h2>
       <p class="mt-2 max-w-2xl text-ink-muted">{plansSub}</p>
       <div class="mt-6 grid gap-6 md:grid-cols-3">
         {PLANS.map((p) => (
@@ -101,7 +101,7 @@ const W = 480;
             <h3 class="text-title font-semibold text-ink">{p.what}</h3>
             <p class="mt-1 text-sm text-ink-muted">{p.for}</p>
             <p class="mt-5 flex flex-wrap items-baseline gap-x-2"><span class="text-3xl font-semibold tabular-nums text-ink">{rupees(p.total)}</span><span class="text-sm text-ink-muted">{periodOf(p)}{GST_ON && `, ${rupees(p.price)} + GST ${GST_PCT}%`}</span></p>
-            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads a month{p.people > 1 && ', shared'}</p>
+            <p class="mt-2 text-sm text-ink">{p.monthReads} AI reads {p.readsBy === 'pass' ? 'in its 30 days' : 'a month'}{p.people > 1 && ', shared'}</p>
             <div class="mt-auto pt-6"><PlanBuy client:idle plan={p.plan} /></div>
           </article>
         ))}
@@ -119,13 +119,8 @@ const W = 480;
         </dl>
       </section>
       <section>
-        <h2 class="text-title font-semibold text-ink">Free, always</h2>
-        <p class="mt-4 text-ink-muted">The answer on every tool, with every step shown, and a preview of every document marked “Preview”. No sign-up. These tools’ documents are free too:</p>
-        <ul class="mt-4 flex flex-wrap gap-2">
-          {free.map((t) => <li><a href={t.href} class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-ink">{t.name}</a></li>)}
-        </ul>
-        <h2 class="mt-10 text-title font-semibold text-ink">Paying</h2>
-        <p class="mt-4 text-ink-muted">By UPI, card or net banking, in Razorpay’s own window on this site. Razorpay sends you a receipt. {INVOICE_SAID}</p>
+        <h2 class="text-title font-semibold text-ink">Paying</h2>
+        <p class="mt-4 text-ink-muted">By UPI, card or net banking, in Razorpay’s own window on this site. Razorpay sends you a receipt.</p>
         <p class="mt-3 text-ink-muted"><a href="/refunds/" class="text-link underline underline-offset-4">Refunds and cancellation</a> · <a href="/delivery/" class="text-link underline underline-offset-4">Delivery</a></p>
       </section>
     </div>

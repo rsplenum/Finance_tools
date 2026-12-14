@@ -298,7 +298,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
     case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,
       (v) => { const l = lineOf(I, q); l.amount = v as number; l.pensionBy = 'pension'; }, 'a month', 'The guaranteed pension credited; no other income counts');
-    case 'exitAge': return num('The age the loan must end by', 'Loan ends by age', () => a!.exitAge, (v) => { a!.exitAge = v as number; }, 'years', 'As the lender says: most often 75');
+    case 'exitAge': return num('The age the loan must end by', 'Loan ends by age', () => a!.exitAge, (v) => { a!.exitAge = v as number; }, 'years', 'As the lender sets it');
     case 'takeHome': {
       // EL-28 point 3: every loan an income repays may give the lender's own figure; blank, the rule.
       if (I.loan !== 'pension') return { ...money('What the lender leaves you each month, after every EMI', 'Take-home the lender leaves', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month',
