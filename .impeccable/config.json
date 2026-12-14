@@ -47,6 +47,15 @@
         ],
         "createdAt": "2026-12-14T18:17:32.912Z",
         "reason": "Comparison page whose subject is Inter, per the outside analysis Rahul pasted (TYPE1, D-UX-444)"
+      },
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "site/src/home/home.css"
+        ],
+        "createdAt": "2026-12-14T23:52:56.702Z",
+        "reason": "Claude, HOME8b: the gradient on 'Cash flow' is the current that runs through the words once as they are read (literal motion for 'flow'); at rest the text is one solid colour, and under reduced motion it never moves"
       }
     ]
   }
