@@ -15,7 +15,7 @@ import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
 import { ProSlot } from '../worked/Assumed';
-import { CraftBar, LevelMini } from './Craft';
+import { LevelMini } from './Craft';
 import { W } from './words';
 import { Headline, chars } from '../worked/answer/Headline';
 import { plain, SHARED, beyond, fault, misread } from '../words';
@@ -241,7 +241,6 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
   const setGroup = (k: string, o: boolean) => setGroups((m) => (m[k] === o ? m : { ...m, [k]: o }));
   const w = useWork() as Work;
   const d = useMemo(() => (open ? w.drawerView(s, v, open) : undefined), [open, s, v]);
-  const width = new Map(v.bar.map((b) => [b.id, b.width]));
   const list = [...v.sections.filter((x) => x.on).sort((a, b) => b.pkg - a.pkg), ...v.sections.filter((x) => !x.on)];
   return <Section id="pl-sections" title="By section">
     {/* A table's figures in full rupees, the unit in the column's head (UX8, review finding 4); over the amounts, clear of the chevron. */}
@@ -262,7 +261,6 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
                   <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 num ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
                 </span>
-                {x.on && x.n > 0 && <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />}
               </span>
               {CHEVRON}
             </summary>
@@ -303,14 +301,12 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
  * figures only; to change a section, Professional's finish has the switches and sliders (`Sections`).
  */
 export function SectionLedger({ v }: { v: PlanView }) {
-  const width = new Map(v.bar.map((b) => [b.id, b.width]));
   const on = v.sections.filter((x) => x.on && x.n > 0).sort((a, b) => b.pkg - a.pkg), off = v.sections.filter((x) => !x.on);
   return <div data-testid="est-ledger" class="mt-6">
     <h3 class={`flex justify-between gap-3 text-sm font-semibold ${INK}`}>What it is made of<span class={`font-normal ${MUTED}`}>{IN_RUPEES}</span></h3>
     <ul class="mt-1 divide-y divide-line">
       {on.map((x) => <li key={x.id} data-testid={`est-ledger-${x.id}`} class="py-1.5">
         <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}><span class="min-w-0">{x.name}</span><span class="shrink-0 num">{x.amount}</span></span>
-        <CraftBar id={x.id} width={width.get(x.id) ?? 1} class="mt-1 h-1.5" />
       </li>)}
     </ul>
     <p data-testid="est-ledger-total" class={`flex justify-between gap-3 border-t-2 border-ink pt-1.5 text-sm font-semibold num ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>

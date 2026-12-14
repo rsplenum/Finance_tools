@@ -1096,11 +1096,6 @@ function Carries({ c, add, ready = true, said = false }: { c: CarryView; add: ()
   said?: boolean }) {
   return <div data-testid="rep-carry" class={said ? 'mt-3 mb-4' : 'mb-4'}>
     {!said && <p data-testid="rep-carry-line" class="text-title text-ink">{c.line}</p>}
-    <div aria-hidden="true" class="relative mt-2 h-3 rounded-full bg-surface">
-      <div class="h-3 rounded-full bg-ink-muted" style={{ width: `${c.share}%` }} />
-      {c.gap && <div class="absolute inset-y-0 rounded-full border-2 border-dashed border-ink-muted" style={{ left: `${c.share}%`, width: `${c.asked - c.share}%` }} />}
-      <div class="absolute -inset-y-1 w-0.5 bg-ink" style={{ left: `calc(${c.asked}% - 2px)` }} />
-    </div>
     {c.how.rows.length ? <div data-testid="rep-carry-how"><Cause c={c.how} id="rep-carry" plain /></div>
       : <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how.head}</p>}
     {c.passes && <p data-testid="rep-carry-passes" class="mt-1 text-sm font-medium text-ink">{c.passes}</p>}
@@ -1392,7 +1387,6 @@ function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: 
   return <div data-testid="rep-level"><Choice name="rep-level" legend="Which report do you need?" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
-      <span aria-hidden="true" class="mt-1 flex flex-wrap gap-0.5">{l.chapters.map((ch) => <span key={ch.id} class={`h-1.5 w-3 rounded-sm ${l.added.includes(ch.id) ? 'bg-marigold' : 'bg-ink/30'}`} />)}</span>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>
       {gateOn() && levelPrice(l.id) && <span data-testid={`rep-level-price-${l.id}`} class="mt-1 block font-medium num text-ink">{priceLine(levelPrice(l.id)!)}</span>}
     </>,
