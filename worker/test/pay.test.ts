@@ -3,6 +3,8 @@
  * checks. GST1 (Rahul, 13-12-2026): no GST until the firm is registered, so the sum is the price alone, as the page shows:
  * the report at Professional Rs. 499, 49900 paise, at Basic Rs. 299, 29900 paise (PRICE2); the DSCR Rs. 199, 19900 paise.
  * With GST on (18%) they were 49900, 29900 and 19900 (tests/price.test.ts holds those).
+ * D-BIZ-45: moving up from Basic (Rs. 299) to Advanced (Rs. 399) costs Rs. 100, 10000 paise; to Professional Rs. 200,
+ * 20000 paise (by hand: 399 - 299, 499 - 299).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
@@ -65,5 +67,35 @@ describe('pay', () => {
     const ok = await call('/pay/done', { tool: 'report', level: 'basic', order: 'order_2', payment: 'pay_2', signature: s });
     expect(ok.status).toBe(200);
     expect(JSON.parse(atob(((await ok.json()) as { pass: string }).pass.split('.')[0]))).toMatchObject({ tool: 'report', level: 'basic' });
+  });
+  it('moves a report up a level for the difference, until the first pass ends, never longer (D-BIZ-45)', async () => {
+    // The Basic pass held: paid 10 days ago, 20 days left.
+    const until = Date.now() + 20 * 86_400_000, claim = btoa(JSON.stringify({ tool: 'report', level: 'basic', until, order: 'order_b' }));
+    const from = `${claim}.${await hmac(claim)}`;
+    const f = vi.fn(async () => Response.json({ id: 'order_u', amount: 10000, currency: 'INR' }));
+    vi.stubGlobal('fetch', f);
+    expect((await call('/pay/order', { tool: 'report', level: 'advanced', from })).status).toBe(200);
+    const sent = JSON.parse((f.mock.calls[0] as unknown as [string, RequestInit])[1].body as string);
+    expect(sent.amount).toBe(10000);
+    expect(sent.notes).toEqual({ tool: 'report', level: 'advanced', from: 'basic', of: 'order_b' });
+    await call('/pay/order', { tool: 'report', level: 'professional', from });
+    expect(JSON.parse((f.mock.calls[1] as unknown as [string, RequestInit])[1].body as string).amount).toBe(20000);
+    // Never down, never sideways, never another paper, never a forged or ended pass.
+    expect((await call('/pay/order', { tool: 'report', level: 'basic', from })).status).toBe(400);
+    expect((await call('/pay/order', { tool: 'cma', from })).status).toBe(400);
+    expect((await call('/pay/order', { tool: 'report', level: 'advanced', from: `${claim}.${'f'.repeat(64)}` })).status).toBe(400);
+    const old = btoa(JSON.stringify({ tool: 'report', level: 'basic', until: Date.now() - 1, order: 'order_b' }));
+    expect((await call('/pay/order', { tool: 'report', level: 'advanced', from: `${old}.${await hmac(old)}` })).status).toBe(400);
+
+    // Paid: the pass opens Advanced until the Basic pass ends.
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 10000, notes: { tool: 'report', level: 'advanced', from: 'basic', of: 'order_b' } })));
+    const s2 = await sign('order_u', 'pay_u');
+    const ok = await call('/pay/done', { tool: 'report', level: 'advanced', from, order: 'order_u', payment: 'pay_u', signature: s2 });
+    expect(ok.status).toBe(200);
+    const got = await ok.json() as { pass: string; until: number };
+    expect(got.until).toBe(until);
+    expect(JSON.parse(atob(got.pass.split('.')[0]))).toMatchObject({ tool: 'report', level: 'advanced', until });
+    // The difference's order never opens a full pass on its own.
+    expect((await call('/pay/done', { tool: 'report', level: 'advanced', order: 'order_u', payment: 'pay_u', signature: s2 })).status).toBe(400);
   });
 });

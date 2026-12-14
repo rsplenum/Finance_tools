@@ -25,6 +25,7 @@ import { HEADS, tidyAmount, type CmaState } from './model';
 import { SAID_BESIDE } from './said';
 import { linesOfFile } from './pdf-lines';
 import { FULL, SHORT, and, typedNote, unchecked, unitWord, whyOf, type Why } from './gaps';
+import { bearer } from '../account/plan';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 type ReadSheets = typeof import('../../../engine/read-sheet').readSheets;
@@ -111,7 +112,8 @@ const order = (sheets: string[], u: Unplaced) => { const m = /^([A-Z]+)(\d+)$/.e
 
 async function ask(lines: Line[]): Promise<Answer | string> {
   try {
-    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ lines }) });
+    // Signed in, the session goes with it: a plan's reads are counted against its account (SUBS8), past the free caps.
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'application/json', ...(await bearer()) }, body: JSON.stringify({ lines }) });
     const body = await r.json().catch(() => ({})) as { answer?: Answer; error?: string };
     if (r.ok && body.answer) return body.answer;
     // No reader behind the site yet (the Worker not deployed): the page itself answers 404 or 405.

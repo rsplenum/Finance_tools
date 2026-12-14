@@ -23,6 +23,8 @@ import { boxSaid } from '../ids';
 import { BRAND_NOTICE } from '../site';
 import { isoDate, save, type FileKind } from '../download';
 import { Downloads, useFirm } from '../Downloads';
+import { planHeld } from '../account/plan';
+import { unmarked } from '../doc/firm';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { useExampleOn } from '../LoadExample';
 import { sharePlan } from './shared';
@@ -772,7 +774,8 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
-    const now = new Date(), d = billDoc(s, p, isoDate(now));
+    // A plan held here: no "Made with Arthaganit" on the bill either (D-BIZ-40).
+    const now = new Date(), b = billDoc(s, p, isoDate(now)), d = b && planHeld() ? unmarked(b) : b;
     save(firm && d ? { ...d, firm } : d, kind, billFileName(s, kind), now);
   };
   const field = (id: keyof PlanFacts, label: string, hint?: string) =>

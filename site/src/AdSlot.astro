@@ -4,6 +4,8 @@
  * tool, a button or a download row. Labelled "Advertisement", the only label AdSense allows besides "Sponsored links",
  * and set apart by a rule above it so it never reads as the page's own content. Built only once the setting holds both
  * IDs (ads.ts); the page must be a guide (`<Base guide>`), or scripts/ads-check.mjs fails the build's pages.
+ * SUBS8 (D-BIZ-39): a device signed in to an account with a Pro or Enterprise plan (account/plan.ts keeps it in
+ * localStorage) takes the slot away before Google fills it: no adverts for those who pay.
  */
 import { AD_UNIT, CLIENT } from './ads';
 ---
@@ -11,6 +13,6 @@ import { AD_UNIT, CLIENT } from './ads';
   <aside data-ad aria-label="Advertisement" class="mx-auto mt-16 max-w-3xl border-t border-line px-4 pt-4 sm:px-8">
     <p class="text-sm text-ink-muted">Advertisement</p>
     <ins class="adsbygoogle mt-2 block min-h-[90px]" data-ad-client={CLIENT} data-ad-slot={AD_UNIT} data-ad-format="auto" data-full-width-responsive="true"></ins>
-    <script is:inline>(window.adsbygoogle = window.adsbygoogle || []).push({});</script>
+    <script is:inline>(function(){var a=document.currentScript.closest('[data-ad]');try{var p=JSON.parse(localStorage.getItem('arthaganit:plan')||'null');if(p&&p.until>Date.now()&&localStorage.getItem('arthaganit-account')==='1'){a.remove();return}}catch(e){}(window.adsbygoogle=window.adsbygoogle||[]).push({})})();</script>
   </aside>
 )}

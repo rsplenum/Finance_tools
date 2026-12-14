@@ -21,7 +21,7 @@ export default {
     const cors = corsOf(req, env);
     const ai = pathname === '/read' ? read : pathname === '/draft' ? draft : undefined;
     if (ai) {
-      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
       return ai(req, env, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }));
     }

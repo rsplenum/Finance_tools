@@ -27,14 +27,15 @@ import { ACCOUNT_BYTES, FRESH_MS, LOG_CAPS, LOG_DAYS, NEW_CAPS, NOTICE, PASSKEYS
 import { capped } from './body';
 import { withinCaps } from './caps';
 import { sealAddress } from './log-seal';
+import { PLAN_PATHS, plan, planOf, planRowsGone, usesOf } from './plan';
 import { ALGS, b64u, bytesOf, checkAuthData, checkClientData, importable, verifySignature } from './passkey';
 
-export type AccountEnv = Env & { ACCOUNTS?: D1Database; LOG_SEAL?: string };
+export type AccountEnv = Env & { ACCOUNTS?: D1Database; LOG_SEAL?: string; RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: string };
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
 type Body = Record<string, unknown>;
 
 export const ACCOUNT_PATHS = ['/account/challenge', '/account/new', '/account/in', '/account/recover', '/account/passkey',
-  '/account/passkey-remove', '/account/me', '/account/out', '/account/export', '/account/sync', '/account/delete'] as const;
+  '/account/passkey-remove', '/account/me', '/account/out', '/account/export', '/account/sync', '/account/delete', ...PLAN_PATHS] as const;
 /** A sync's request (a push of up to 50 sealed records, as text) and its answer's records, in bytes. */
 const SYNC_BYTES = 8_000_000, PULL_BYTES = 6_000_000, PUSH_MAX = 50;
 const DAY = 86_400_000;
@@ -205,7 +206,10 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     ]);
     const acct = a.results[0] as { created: number; bytes: number } | undefined;
     if (!acct) return json({ error: 'signed out' }, 401);
+    // The plan held and this month's counts (SUBS8); none, and no counts, while the database has no migration 0004.
+    const held = await planOf(db, me.account, now), uses = held ? await usesOf(db, me.account, now) : undefined;
     return json({
+      plan: held ?? null, ...(uses ? { uses } : {}),
       account: me.account, created: acct.created, bytes: acct.bytes, cap: ACCOUNT_BYTES, record: RECORD_BYTES,
       records: (n.results[0] as { n: number }).n,
       devices: (devices.results as { id: string; label: string; created: number; seen: number }[]).map((d) => ({ ...d, me: d.id === me.device })),
@@ -235,6 +239,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
     await db.batch([
       db.prepare('UPDATE totals SET bytes = MAX(0, bytes - COALESCE((SELECT bytes FROM accounts WHERE id = ?), 0)) WHERE one = 1').bind(me.account),
       ...['records', 'sessions', 'passkeys'].map((t) => db.prepare(`DELETE FROM ${t} WHERE account = ?`).bind(me.account)),
+      ...(await planRowsGone(db, me.account)),
       db.prepare('DELETE FROM accounts WHERE id = ?').bind(me.account),
       logOf(db, me.account, 'deleted', me.label, now, addr),
     ]);
@@ -242,6 +247,7 @@ export async function account(req: Request, env: AccountEnv, json: Reply, path: 
   }
 
   if (path === '/account/sync') return sync(db, me.account, body, json, env);
+  if ((PLAN_PATHS as readonly string[]).includes(path)) return plan(path as typeof PLAN_PATHS[number], db, me.account, body, env, json, now, () => paused(env));
   return json({ error: 'not found' }, 404);
 }
 
@@ -416,7 +422,7 @@ async function newSession(account: string, device: unknown, now: number, passkey
   ] };
 }
 /** The device a request comes from, by its session's token; a session not used for SESSION_DAYS is gone. */
-async function sessionOf(req: Request, db: D1Database, now: number) {
+export async function sessionOf(req: Request, db: D1Database, now: number) {
   const m = /^Bearer ([\w-]{43})$/.exec(req.headers.get('authorization') ?? '');
   if (!m) return undefined;
   const hash = await hashOf(m[1]);

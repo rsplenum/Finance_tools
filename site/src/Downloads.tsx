@@ -11,11 +11,13 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
 import { BUTTON, FILLED } from './fields';
-import { buy, DAYS, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
+import { buy, DAYS, dueFor, gateOn, LIVE, locked, nameOf, owed, paidPapers, paperKey, priceFor, toolOf } from './pay';
+import { countPaper, planHeld, refreshPlan } from './account/plan';
+import PRICE from '../../engine/data/price.json';
 import { exampleFile, markExample, useExampleOn } from './LoadExample';
 import { stamped, TOOL_OF, provisional } from './record';
 import { activeFor } from './clients/active';
-import { firmReady, type Firm } from './doc/firm';
+import { firmReady, unmarked, type Firm } from './doc/firm';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -55,7 +57,9 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const firm = useFirm();
   const doc = (today: string, preview?: boolean) => {
     const d = made(today, preview), x = !d ? d : example ? markExample(d) : preview || pre === 'rep' ? d : stamped(pre, d, named('pdf'), today);
-    return x && firm ? { ...x, firm } : x;
+    // A Pro or Enterprise plan held here: its papers carry no "Made with Arthaganit" (D-BIZ-40); the preview keeps it.
+    const y = x && !preview && !example && planHeld() ? unmarked(x) : x;
+    return y && firm ? { ...y, firm } : y;
   };
   /** A final paper for a client's project: its PDF kept as the project's latest, for the client's papers in one zip. */
   const filed = (x: Doc | undefined) => {
@@ -65,13 +69,15 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     if (x && !example && !provisional(x)) a.filed?.(x, s);
   };
   const name = (kind: FileKind) => (example ? exampleFile(named(kind)) : named(kind));
-  useEffect(() => void warm(), []);
+  useEffect(() => { void warm(); void refreshPlan(); }, []);
   // The gate reads the address and this browser's passes, so only once mounted: until then it stands as the file says
   // (shut when live), and the server's page and the first paint agree (GOTCHAS: hydration). A payment re-reads it.
   const [mounted, setMounted] = useState(false), [, seen] = useState(0), [paying, setPaying] = useState(false), [err, setErr] = useState('');
   useEffect(() => { setMounted(true); const f = () => seen((n) => n + 1); addEventListener('paid', f); return () => removeEventListener('paid', f); }, []);
   const files = useRef<HTMLDivElement>(null);
   const file = name('pdf'), tool = toolOf(pre), price = priceFor(pre, level), paper = paperKey(nameOf(file));
+  // What this paper costs now: the difference, when a lower level of the same report is paid and open (D-BIZ-45).
+  const owes = mounted && !example ? dueFor(pre, file, level) : undefined, plan = mounted && !example && price && gateOn() ? planHeld() : undefined;
   const shut = example ? false : mounted ? locked(pre, file, level) : LIVE && !!price;
   const held = mounted && !example && tool && price && gateOn() ? paidPapers(tool) : [], mine = held.find((h) => h.paper === paper);
   const others = held.filter((h) => h.paper !== paper);
@@ -98,9 +104,12 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     const x = doc(isoDate(d));
     if (kind === 'print') openPdf(x, d); else save(x, kind, name(kind), d);
     filed(x);
+    if (!example) void countPaper();
   };
   const top = <>
-    {shut && price && <Gate id={id('pay')} price={price} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
+    {shut && price && <Gate id={id('pay')} price={owes?.price ?? price} up={owes?.from} paying={paying} err={err} named={!!paper} due={due} onPay={pay} onPreview={preview} />}
+    {!shut && !mine && plan && <p data-testid={id('plan')} class="mt-3 text-sm text-ink">
+      Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < SOON ? ' Renew it under Your account on Your clients.' : ''}</p>}
     {!shut && mine && <p data-testid={id('paid')} class="mt-3 text-sm text-ink">Paid for {mine.name}. Change a figure and download again, free, until {day(mine.until)}.</p>}
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
       Paid on this device for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}
@@ -127,7 +136,10 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
  * The gate (PAY1): the price as Rahul has it shown, plus GST; the sum it comes to, as a small bill, before anyone pays
  * (show-dont-tell); while no GST is charged (GST1), the price alone, the sum, with no bill and "No GST added" said; what one payment opens; the one button to pay, and the free preview beside it.
  */
-function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; paying: boolean; err: string; named: boolean; due: boolean;
+/** D-BIZ-39: a plan says it ends this many days before its end. */
+const SOON = 15 * 86_400_000;
+const LEVEL_WHAT = (PRICE.papers.report as { levels?: Record<string, { what: string }> }).levels ?? {};
+function Gate({ id, price, up, paying, err, named, due, onPay, onPreview }: { id: string; price: PaperPrice; up?: { level: string; until: number }; paying: boolean; err: string; named: boolean; due: boolean;
   onPay: () => void; onPreview: () => void }) {
   const row = 'flex justify-between gap-6';
   return <section data-testid={id} aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
@@ -135,7 +147,8 @@ function Gate({ id, price, paying, err, named, due, onPay, onPreview }: { id: st
       <p id={`${id}-h`} class="text-base font-semibold text-ink">The final copy, for the lender</p>
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
-    <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>
+    {up ? <p data-testid={`${id}-up`} class="mt-1 text-sm text-ink">You paid for the {LEVEL_WHAT[up.level]?.what.split(', ').pop() ?? 'lower'} level of this report: this level costs only the difference, and opens until {day(up.until)}, when that payment ends.</p>
+      : <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print on this device for {DAYS} days: change a figure and download again, free.</p>}
     {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
       <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>Rs. {rupeesOf(price.price)}</dd></div>
       <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>Rs. {rupeesOf(price.gst)}</dd></div>
