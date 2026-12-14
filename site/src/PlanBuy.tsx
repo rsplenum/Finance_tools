@@ -7,7 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { planPriceOf, priceLine, type PlanId } from '../../engine/price';
 import { buyPlan, planHeld, refreshPlan, type PlanHeld } from './account/plan';
 import { flagged } from './account/local';
-import { gateOn, loadCheckout } from './pay';
+import { gateOn, loadCheckout, payProblem } from './pay';
 import { FILLED, HINT, LINK } from './fields';
 
 const day = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -26,12 +26,12 @@ export function PlanBuy({ plan }: { plan: PlanId }) {
   const price = planPriceOf(plan);
   if (!on || !price) return null;
   if (held) return <p data-testid={`plan-held-${plan}`} class="text-sm text-ink">{done ? 'Paid: ' : ''}Your {held.what} plan runs until {day(held.until)}.</p>;
-  if (!inside) return <p data-testid={`plan-signin-${plan}`} class={HINT}>A plan belongs to an account: <a class={LINK} href="/clients/">make one or sign in on Your clients</a>, then buy it here.</p>;
+  if (!inside) return <p data-testid={`plan-signin-${plan}`} class={HINT}>A plan belongs to an account: <a class={LINK} href="/account/">sign in or make one</a>, then buy it here.</p>;
   const go = () => {
     if (busy) return;
     setBusy(true); setErr('');
     buyPlan(plan, loadCheckout).then((ok) => { if (ok) { setDone(true); setHeld(planHeld()); } })
-      .catch((e: Error) => setErr(e.message || 'The payment could not start. Try again.')).finally(() => setBusy(false));
+      .catch((e: unknown) => setErr(payProblem(e))).finally(() => setBusy(false));
   };
   return <div>
     <button type="button" data-testid={`plan-buy-${plan}`} class={FILLED} disabled={busy} aria-busy={busy || undefined} onClick={go}>

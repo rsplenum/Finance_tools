@@ -11,7 +11,7 @@
  * the parts a signed-out device needs (what is kept, the doors in, the recovery code) are shared with that page from here.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accountsOpen } from '../../../engine/account';
+import { LOG_DAYS, accountsOpen } from '../../../engine/account';
 import { quietBackend, type RecordKind } from '../clients/store';
 import { download } from '../download';
 import { BUTTON, FILLED, HINT, INPUT, LABEL, LINK, LINK_BUTTON } from '../fields';
@@ -43,7 +43,8 @@ export function said(e: unknown): string {
     if (e.status === 409 && /last passkey/.test(e.message)) return 'Your last passkey stays: add another first.';
     if (e.status === 503) return /^[A-Z]/.test(e.message) ? e.message : 'Accounts are not set up here yet.';
   }
-  return e instanceof Error && e.message ? e.message : 'That did not work. Try again.';
+  // Our own sentences start with a capital; the server's bare codes ("refused (400)") never show (COPY6).
+  return e instanceof Error && /^[A-Z]/.test(e.message) ? e.message : 'That did not work. Try again.';
 }
 
 type Mixed = Awaited<ReturnType<Mixing>>;
@@ -192,7 +193,7 @@ const KEPT: [string, string][] = [
     ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
     ['Never asked', 'Your email, your name or your phone.'],
     ['Why', 'Only to keep your clients in step across your devices.'],
-    ['Delete it any time', 'Everything we hold goes at once, and the sealed backups within 30 days; each device keeps its own copy.'],
+    ['Delete it any time', `Everything we hold goes at once, save a bare log line for each thing done, kept ${LOG_DAYS} days from its own event; the sealed backups lapse within 30 days. Each device keeps its own copy.`],
 ];
 export function Kept({ class: cls = '' }: { class?: string }) {
   // The link sits after the list: a <dl> holds only its terms and their lines (axe, definition-list).

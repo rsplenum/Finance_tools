@@ -115,8 +115,8 @@ export function planPriceOf(plan: string, tax: Gst = GST): PlanPrice | undefined
     ? { plan, what: p.what, for: p.for, people: p.people, days: p.days, reads: p.reads, monthReads: p.reads * p.people, readsBy: by, remind: p.remind, ...sum } : undefined;
 }
 
-/** How long a plan runs, said as its price is (`₹999 a month`, `₹4,999 a year`): a year at 365 days, a month at 30, else the days. */
-export const periodOf = (p: { days: number }) => (p.days === 365 ? 'a year' : p.days === 30 ? 'a month' : `for ${p.days} days`);
+/** How long a plan runs, said as its price is (`₹999 for 30 days`, `₹4,999 a year`): a year at 365 days, else the days (P2-15: 30 days is not a calendar month). */
+export const periodOf = (p: { days: number }) => (p.days === 365 ? 'a year' : `for ${p.days} days`);
 
 /** Whether a pass for `paid` opens `want`: the same level or one below it (price.json `up`); a paper with one price, always. */
 export function opens(tool: string, paid: string | undefined, want: string | undefined): boolean {

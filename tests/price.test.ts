@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import PRICE from '../engine/data/price.json';
 import { GST_CHARGED, isPaid, levelsOf, opens, priceLine, priceOf, rupeesOf, sumLine } from '../engine/price';
 import LEVELS from '../engine/data/report/rules/levels.json';
-import { GST_SAID, INVOICE_SAID, PRICE_LIST, gstSaid, invoiceSaid, papersAt, priceList } from '../site/src/prices';
+import { GST_SAID, PRICE_LIST, READS_SAID, gstSaid, papersAt, priceList } from '../site/src/prices';
 import { locked, nameOf, paperKey, toolOf } from '../site/src/pay';
 
 // With GST charged, as once the registration is done (the file's rate, 18%).
@@ -40,7 +40,6 @@ describe('no GST until the registration is done (GST1, Rahul, 13-12-2026)', () =
     expect(PRICE_LIST).toContain('by its level: Basic, ₹299, Advanced, ₹399, Professional, ₹499');
     expect(PRICE_LIST).not.toMatch(/GST|in all/);
     expect(GST_SAID).toBe('Each price is all you pay: no GST is charged, as we are not registered for GST yet.');
-    expect(INVOICE_SAID).not.toMatch(/GST invoice/);
   });
   it('brings "+ GST" back when the flag is turned on, and only the flag moves it', () => {
     expect(priceLine(priceOf('dscr', undefined, ON)!)).toBe('₹199 + GST');
@@ -82,7 +81,7 @@ describe('the price of a paper with GST charged (PAY1)', () => {
     expect(list).toContain('the project report, with the DSCR and a CMA summary inside it, by its level: Basic, ₹299 + GST (₹352.82 in all), Advanced, ₹399 + GST (₹470.82 in all), Professional, ₹499 + GST (₹588.82 in all)');
     expect(list).toContain('the DSCR statement, ₹199 + GST (₹234.82 in all)');
     expect(gstSaid(true)).toBe('Each price is shown before GST, which is added at 18%.');
-    expect(invoiceSaid(true)).toBe('We email you a GST invoice for each payment.');
+    expect(READS_SAID).toBe('Monthly, 30 in its 30 days; Pro, 30 a calendar month; Enterprise, 90 a calendar month, shared by its one account');
   });
   it('opens with a pass the level paid and those below it, never one above', () => {
     expect(opens('report', 'advanced', 'basic')).toBe(true);

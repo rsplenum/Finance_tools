@@ -7,7 +7,7 @@
  * engine/price.ts's, and a sum paid is the Worker's record of what Razorpay took.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accountsOpen } from '../../../engine/account';
+import { LOG_DAYS, accountsOpen } from '../../../engine/account';
 import { PLAN_IDS, periodOf, planPriceOf, priceLine, rupeesOf, type PlanId } from '../../../engine/price';
 import type { ToolId } from '../clients/books';
 import { toolName } from '../clients/ForClient';
@@ -15,7 +15,8 @@ import { quietBackend, type ClientRecord, type PaperRecord } from '../clients/st
 import { download } from '../download';
 import { BUTTON, FILLED, HINT, LINK, LINK_BUTTON } from '../fields';
 import { gateOn, loadCheckout, paidPapers } from '../pay';
-import { INVOICE_SAID } from '../prices';
+import { ADS_ON } from '../ads';
+import { LIVE, READS_SAID } from '../prices';
 import { addPasskey, deleteAccount, noteExport, removePasskey, shown, signOut, type Fresh, type MeShown } from './account';
 import {
   ByCode, Confirm, InStep, KINDS, Kept, Mark, NO_PASSKEYS, PASSKEY_SAID, Staged, StepWarnings, dayOf, deps, leaving, mb, stageTitle, stepLine,
@@ -186,25 +187,25 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
   return <section aria-labelledby="account-plan-h" data-testid="account-plan" class={PANEL}>
     <h2 id="account-plan-h" class={H2}>{held ? `Your ${held.what} plan` : read ? 'No plan yet' : 'Your plan'}</h2>
     {held ? <p data-testid="account-plan-until" class="mt-1 text-ink">Until {dayOf(held.until)}</p>
-      : read && <p class="mt-1 text-ink-muted text-pretty">Each document’s final copy is paid on its own; a plan opens them all for a month or a year.</p>}
+      : read && <p class="mt-1 text-ink-muted text-pretty">{LIVE ? 'Each document’s final copy is paid on its own; a plan opens them all for 30 days or a year.' : 'Every download is free today. Once paid downloads start, a plan opens every document for 30 days or a year.'}</p>}
     <dl class={`mt-6 grid gap-x-8 gap-y-4 ${held && uses ? 'grid-cols-2' : ''}`}>
       <div>
-        <dt class="text-sm text-ink-muted">{held ? 'Documents made this month' : 'Documents kept for your clients this month'}</dt>
+        <dt class="text-sm text-ink-muted">{held ? `Documents made ${byPass ? 'in these 30 days' : 'this month'}` : 'Documents kept for your clients this month'}</dt>
         <dd data-testid="account-plan-papers" class="mt-1 text-title font-semibold tabular-nums text-ink">{papers ?? '…'}</dd>
       </div>
       {held && uses && <div>
-        <dt class="text-sm text-ink-muted">AI reads this month{held.people > 1 ? `, shared by ${held.people} people` : ''}</dt>
+        <dt class="text-sm text-ink-muted">AI reads {byPass ? 'in these 30 days' : 'this month'}{held.people > 1 ? ', shared by the one account' : ''}</dt>
         <dd data-testid="account-plan-reads" class="mt-1 text-title font-semibold tabular-nums text-ink">{reads} <span class="text-base font-normal text-ink-muted">of {held.reads}</span></dd>
         <dd class="mt-2 h-2 overflow-hidden rounded-full bg-ink/10" aria-hidden="true">
           <div class={`h-full rounded-full ${share >= 1 ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${Math.max(share * 100, reads ? 1.5 : 0)}%` }} /></dd>
       </div>}
     </dl>
     {held ? <>
-      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”, and no adverts.{uses ? (byPass ? ' AI reads start again with the next month paid for.' : ' AI reads start again on the 1st.') : ''}</p>
+      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”{ADS_ON ? ', and no adverts' : ''}.{uses ? (byPass ? ' AI reads start again with the next 30 days paid for.' : ' AI reads start again on the 1st.') : ''}</p>
       {can && renew && held.until - now < renew.remind * DAY && <div class="mt-4"><button type="button" data-testid="account-plan-renew" class={FILLED} disabled={!!busy} onClick={buy(renew.plan)}>
-        {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew for ${periodOf(renew)}, ${priceLine(renew)}`}</button></div>}
+        {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew, ${priceLine(renew)} ${periodOf(renew)}`}</button></div>}
     </> : read && <div class={PART}>
-      <h3 class={H3}>A plan for a month or a year</h3>
+      <h3 class={H3}>A plan for 30 days or a year</h3>
       <ul data-testid="account-plans" class="mt-2 divide-y divide-line border-y border-line">
         {PLAN_IDS.map((id) => { const p = planPriceOf(id); return p && <li key={id} class="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2">
           <span class="min-w-0"><span class="text-ink">{p.what}</span> <span class="text-sm text-ink-muted">· {p.for} · {priceLine(p)} {periodOf(p)}</span></span>
@@ -212,7 +213,7 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
             {busy === `plan-${id}` ? 'Opening…' : <>Buy<span class="sr-only"> {p.what}</span></>}</button>}
         </li>; })}
       </ul>
-      <p class={`${HINT} text-pretty`}>Every document’s final copy without a payment each, {planPriceOf(PLAN_IDS[0])?.reads} AI reads a month for each person, no “Made with Arthaganit” and no adverts. Paid once for its month or year; nothing renews by itself.</p>
+      <p class={`${HINT} text-pretty`}>Every document’s final copy without a payment each, and no “Made with Arthaganit”{ADS_ON ? ' and no adverts' : ''}. AI reads: {READS_SAID}. Paid once for its days; nothing renews by itself.</p>
       {!can && <a class={LINK} href="/pricing/">See the prices</a>}
     </div>}
     {bought && <p role="status" class={HINT}>Paid: your {bought} plan is on. Razorpay emails you the receipt.</p>}
@@ -319,7 +320,7 @@ function Payments({ info }: { info?: MeShown }) {
         </ul>
       </div>}
     </>}
-    <p class={`${HINT} mt-4 text-pretty`}>{INVOICE_SAID} Razorpay emails the receipt as you pay.</p>
+    <p class={`${HINT} mt-4 text-pretty`}>Razorpay emails the receipt as you pay.</p>
   </section>;
 }
 
@@ -352,7 +353,7 @@ function YourData({ me, info, busy, run, gone }: { me: Me; info?: MeShown; busy?
       </div>
       <p class={HINT}>Signing out keeps your clients on this device.</p>
       {sure && <div data-testid="account-delete-sure" class="mt-4 rounded-card border border-bad/40 px-4 py-3">
-        <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? Each device keeps its own copy, but stops keeping in step. This cannot be undone.</p>
+        <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? A plan ends with the account and is not refunded. We keep only the bare log lines, each for {LOG_DAYS} days from its own event, and Cloudflare’s sealed backups lapse within 30 days. Each device keeps its own copy, but stops keeping in step. This cannot be undone.</p>
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="account-delete-go" class="inline-flex min-h-11 items-center justify-center rounded-full bg-bad px-5 text-sm font-medium text-canvas hover:bg-bad/85" disabled={!!busy}
             onClick={() => setAsk({ key: 'delete', what: 'to delete the account for good', act: async (f) => { await deleteAccount(await deps(), f); gone(); } })}>{busy === 'delete' ? 'Deleting…' : 'Delete for good'}</button>

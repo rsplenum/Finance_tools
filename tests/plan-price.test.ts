@@ -34,7 +34,7 @@ describe('a plan (SUBS8, D-BIZ-39; SUBS11, D-BIZ-58)', () => {
     expect(planPriceOf('month')).toMatchObject({ what: 'Monthly', days: 30, monthReads: 30, readsBy: 'pass', price: 99900, total: 99900 });
     expect(planPriceOf('month')!.total).toBe(999 * 100);
     expect(priceLine(planPriceOf('month')!)).toBe('₹999');
-    expect([periodOf(planPriceOf('month')!), periodOf(planPriceOf('pro')!), periodOf({ days: 45 })]).toEqual(['a month', 'a year', 'for 45 days']);
+    expect([periodOf(planPriceOf('month')!), periodOf(planPriceOf('pro')!), periodOf({ days: 45 })]).toEqual(['for 30 days', 'a year', 'for 45 days']);
     // Enterprise's reads are pooled: 30 a person for 3 people is 90 a month (by hand, 3 × 30).
     expect(planPriceOf('enterprise')!.monthReads).toBe(90);
     // Second route: rupees times 100, by hand.

@@ -10,7 +10,7 @@ import { dscrGuides } from '../guide/dscr-guides';
 import { guidesUnder, pathOf } from '../guide/report-guides';
 
 const groups = [
-  { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data in the format lenders expect.' }] },
+  { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data, laid out as a lender reads them.' }] },
   // Every tool is Ready at launch, the schedule and the projections with them (D-UX-399): each linked once, from site.ts.
   { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
   { h: 'DSCR questions', links: dscrGuides().map((g) => ({ href: `/dscr/${g.slug}/`, name: g.question, line: undefined })) },
