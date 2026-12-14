@@ -1586,23 +1586,32 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-tiles > .ans-tile + .ans-tile { margin-top: 0.5rem; }
 .ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-title); line-height: 1; letter-spacing: -0.01em; }
 
-/* Every year as a cell: the lowest ringed in marigold, the one weighed filled with ink, part and past years quieter. */
-.ans-strip { --gap: 4px; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--gap); list-style: none; margin: 0.9rem 0 0; padding: 0; }
-.ans-strip > li { position: relative; display: flex; flex-direction: column; justify-content: flex-end; }
-.ans-strip:has(.ans-group) > li { padding-top: 1.6rem; }
-.ans-strip:has(.ans-group[data-one]) > li { padding-top: 2.3rem; }
-.ans-strip button { width: 100%; min-height: 3.5rem; padding: 0.5rem 0.1rem; border: 0; border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; text-align: center;
-  font: inherit; line-height: 1.2; transition: background-color 0.15s ease; }
-.ans-strip .ans-n { display: block; font-family: var(--font-heading); font-weight: 600; font-size: 1.0625rem; font-variant-numeric: var(--num); }
-.ans-strip .ans-fy { display: block; font-size: 0.75rem; color: var(--ink-muted); }
-.ans-strip [data-low] > button { outline: 2px solid var(--yours-edge); outline-offset: -2px; background: color-mix(in oklch, var(--yours) 20%, var(--surface)); }
-.ans-strip [data-bad] .ans-n { color: var(--bad); }
-.ans-strip [data-part] .ans-n, .ans-strip [data-past] .ans-n { color: var(--ink-muted); font-weight: 500; }
-.ans-strip button[aria-pressed='true'] { background: var(--ink); color: var(--canvas); }
-.ans-strip button[aria-pressed='true'] .ans-n, .ans-strip button[aria-pressed='true'] .ans-fy { color: var(--canvas); }
-.ans-strip button:hover:not([aria-pressed='true']) { background: color-mix(in oklch, var(--ink) 10%, var(--surface)); }
-/* TYPE1: at ten years the chip is 32px and a year in Inter's figures at 12px (the least, WS1) is wider; a year label is a name, not a figure to compare, so it takes proportional figures, the chip gives up its side padding, and '25-26' may break after its hyphen rather than run into the next. */
-@container (max-width: 30rem) { .ans-strip .ans-n { font-size: 0.875rem; } .ans-strip .ans-fy { font-size: 0.75rem; letter-spacing: -0.01em; font-variant-numeric: proportional-nums lining-nums; white-space: normal; } .ans-strip button { padding-inline: 0; } .ans-strip { --gap: 3px; } }
+/* Every year as a thin bar (YRS1): the benchmark one dashed line across the years, named once at its left; a bar below
+   it red, pro forma years lighter; a figure over the lowest year and the year tapped only; the year under each bar. */
+.ans-ybars { --h: 7rem; --nh: 1.375rem; --fh: 1.5rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; margin: 1rem 0 0; }
+.ans-ybars:not([data-level]) { grid-template-columns: minmax(0, 1fr); }
+.ans-ybars-lv { margin-top: calc(var(--nh) + var(--h) * (1 - var(--lv)) - 0.6rem); font-size: 0.75rem; line-height: 1.2rem; color: var(--ink-muted); font-variant-numeric: var(--num); }
+.ans-ybars ol { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(2.5rem, 3.5rem)); list-style: none; margin: 0; padding: 0 0 0.25rem; overflow-x: auto; }
+.ans-ybars ol[data-more='right'] { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+.ans-ybars ol[data-more='left'] { mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
+.ans-ybars ol[data-more='both'] { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
+.ans-ybars button { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: inherit; }
+.ans-ybars button:focus-visible { outline-offset: -2px; border-radius: 6px; }
+.ans-ybars-n { height: var(--nh); font-size: 0.8125rem; font-weight: 600; line-height: var(--nh); white-space: nowrap; font-variant-numeric: var(--num); }
+.ans-ybars-track { position: relative; width: 100%; height: var(--h); border-bottom: 1px solid var(--line); }
+[data-level] .ans-ybars-track::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--lv) * 100%); border-top: 1.5px dashed var(--ink-muted); }
+.ans-ybars-track i { position: absolute; bottom: 0; left: 50%; width: 6px; min-height: 2px; translate: -50% 0; border-radius: 3px 3px 0 0; background: var(--accent); transition: width 0.15s ease; }
+.ans-ybars-track i[data-cut]::after { content: ''; position: absolute; top: 0.75rem; left: -2px; right: -2px; height: 3px; background: var(--canvas); transform: skewY(-20deg); }
+.ans-ybars-fy { height: var(--fh); font-size: 0.75rem; line-height: var(--fh); color: var(--ink-muted); white-space: nowrap; font-variant-numeric: proportional-nums lining-nums; letter-spacing: -0.01em; }
+.ans-ybars [data-bad] i { background: var(--bad); }
+.ans-ybars [data-bad] .ans-ybars-n { color: var(--bad); }
+.ans-ybars [data-past] i { opacity: 0.4; }
+.ans-ybars [data-part] .ans-ybars-n { color: var(--ink-muted); font-weight: 500; }
+.ans-ybars button[aria-pressed='true'] i, .ans-ybars button:hover i { width: 10px; }
+.ans-ybars button[aria-pressed='true'] .ans-ybars-fy { color: var(--ink); font-weight: 600; text-decoration: underline 2px; text-underline-offset: 4px; }
+.ans-ybars button:hover .ans-ybars-fy { color: var(--ink); }
+@container (max-width: 30rem) { .ans-ybars { --h: 6rem; gap: 0.375rem; } }
+@media (prefers-reduced-motion: reduce) { .ans-ybars-track i { transition: none; } }
 
 /* The statement and the filled-in figures, each one closed fold with what it holds beside its name. */
 .ans-fold2 { border-top: 1px solid var(--line); }

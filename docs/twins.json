@@ -2107,6 +2107,11 @@
           "where": "project report and CMA: every ratio, year by year, a small bar a year on the level scale"
         },
         {
+          "file": "site/src/worked/answer/parts.tsx",
+          "kind": "shared",
+          "where": "DSCR answer: Every year, a thin bar a year on the level scale, the year tapped weighed above (YRS1)"
+        },
+        {
           "file": "site/src/Paper.tsx",
           "kind": "shared",
           "where": "the paper on screen"
