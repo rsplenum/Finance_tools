@@ -316,7 +316,6 @@ function pmfmeGuide(): Guide {
     lead: `A mango pulp unit spends ${rs(civil.machinery)} on machines and ${rs(civil.building)} on its building. PMFME counts ${rs(sc.base)} of it, and its grant stops at the ${rs(sc.ceiling)} cap.`,
     notes: [
       PMFME.notice,
-      'Until the scheme’s run into 2026-27 is confirmed, every figure on this page is provisional.',
     ],
     who: { name: 'Asha Fruit Products', line: 'A proprietor’s new unit pulping mangoes for juice makers; its building is more than PMFME counts.' },
     facts: [
@@ -361,7 +360,7 @@ function odopGuide(): Guide {
     description: 'A One District One Product project report worked on a small raisin unit: the PMFME grant for its district’s product, the loan repaid and the DSCR year by year.',
     lead: `A new raisin unit makes its district’s ODOP product. PMFME’s grant of ${rs(sc.subsidy)} is ${pct(sc.ratePct)} of its ${rs(sc.base)} of machinery and building, so it repays ${rs(f.termLoan)}.`,
     notes: [
-      'PMFME, the scheme that funds ODOP units, ran to 2025-26 by the ministry’s FAQ of 09-09-2025; no notice taking it into 2026-27 had been found by 14-12-2026, though its portal still counts this year’s proposals.',
+      'PMFME, the scheme that funds ODOP units, is open to 31-03-2027, or until its next scheme is approved if that comes first (the Ministry of Food Processing Industries’ O.M. of 30-09-2026).',
       'Each district’s ODOP product is on the PMFME portal and is not yet in this site: the case names no real district, and its figures stay provisional.',
     ],
     who: { name: 'Gita Raisins', line: 'A proprietor’s new unit drying grapes into raisins, the ODOP product of the district she typed.' },
