@@ -26,7 +26,7 @@ const vars = (t: Tile, k: number) => `${lookVars(t.look)}--r2:${R2[k]};--r4:${R4
       </span>
       <span data-reel class:list={['tile-film grid flex-1 items-center rounded-[12px] px-2 pt-2 pb-1 lg:rounded-xl lg:px-3.5 lg:pt-3 lg:pb-2', wide && 'lg:col-start-2 lg:row-start-2']} set:html={filmSvg(t.film, '').replace(' role="img" aria-label=""', ' aria-hidden="true"')} />
       <span class:list={['flex flex-col gap-1 lg:gap-1.5', wide && 'lg:col-start-1 lg:row-start-2 lg:self-end lg:pb-1']}>
-        <span class:list={['tile-fig shrink-0 font-heading text-[32px] leading-[0.88] tracking-[-0.03em] whitespace-nowrap', wide ? 'lg:text-[42px]' : 'lg:text-[34px]']} data-fig={t.id}>
+        <span class:list={['tile-fig shrink-0 font-heading text-[28px] leading-[0.9] tracking-[-0.015em] whitespace-nowrap', wide ? 'lg:text-[36px]' : 'lg:text-[30px]']} data-fig={t.id}>
           {t.fig.about && <><small class="text-[0.42em] tracking-normal">about</small>{' '}</>}{t.fig.big}{t.fig.unit && (t.fig.unit === '×' ? <small class="ml-1 text-[0.45em] tracking-normal">×</small> : <>{' '}<small class="text-[0.45em] tracking-normal">{t.fig.unit}</small></>)}
         </span>
         <span class:list={['text-[12.5px] leading-snug font-medium text-pretty lg:text-[13px]', !wide && 'lg:min-h-[2lh]']}>{t.fig.label}</span>
