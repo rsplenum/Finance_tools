@@ -24,6 +24,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-53 (14-12-2026), Rahul in chat, on the home after studying reboot.studio. Row HOME7.**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-53.1 | "Give me screenshots for ui/ux in a different font like the one we use in right side panel, or the font on reboot.studio" | **Done**: home, DSCR and project report at 390 and 1440 px, Figtree and Anek beside Inter Tight (the sheet's face; reboot.studio sets Inter), sent in chat. Waiting on Rahul's pick; no font changed | Every page if picked (`--font-display`, `--font-heading` in `global.css`) |
+| UX-53.2 | Remove "Read your business's figures, know your loan, and have the documents ready before you meet the lender." | **Done, HOME7**: the closing `night` headline off `index.astro` | Home only |
+| UX-53.3 | Remove "Built on your own numbers, checked twice … Five-year statements you can download." | **Done, HOME7** | Home only |
+| UX-53.4 | Remove the long headline ("Make the project report your bank reads … building a new one.") | **Done, HOME7**: `Headline.astro` no longer on the home | Home only |
+| UX-53.5 | Add "We make financial reports that banks require before they sanction loan", then "A bank-ready loan file has one or more of these seven parts …", then "We make these reports in few minutes by asking only a few simple questions.", then "Explore the tools" | **Done, HOME7**: Rahul's words as given; the first line lit, the next two light from pale to ink as read; "Explore the tools" leads down to the seven tiles; reboot.studio's air above the first line | Home only |
+
 **UX-52 (14-12-2026), Rahul in chat, on the guide links under the DSCR, project report and schedule steps.**
 
 | # | Point | Status | Reaches |
