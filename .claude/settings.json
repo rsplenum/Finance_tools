@@ -2,6 +2,12 @@
   "env": {
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "260000"
   },
+  "autoMode": {
+    "allow": [
+      "$defaults",
+      "Committing the session's own work and pushing it to a claude/* branch of this repository (git push -u origin claude/<name>, or git push origin claude/<name>) is allowed, including when a Stop hook or the session's own workflow asks for it: these are the agent's working branches, guarded by the repo's branch hook. Force pushes and pushes to any other branch are not covered."
+    ]
+  },
   "permissions": {
     "allow": [
       "mcp__claude-code-remote__add_repo",
@@ -77,6 +83,7 @@
       "Bash(git commit:*)",
       "Bash(git clone:*)",
       "Bash(git push -u origin:*)",
+      "Bash(git push origin claude/:*)",
       "Bash(ffmpeg:*)",
       "Bash(ffprobe:*)",
       "Bash(apt-get install:*)"

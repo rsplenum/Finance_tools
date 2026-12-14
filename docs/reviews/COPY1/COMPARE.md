@@ -1,0 +1,84 @@
+# Three copy audits of 14-12-2026, compared
+
+The three reports:
+
+- **Ours:** `COPY-UX-AUDIT-14-12-2026.md` in the repo root. It counts 11 P0, 30 P1, 16 P2 and 6 P3, read from the source and the built site.
+- **A:** `outside-A.md`, "AI-Slop, Language and UI/UX Communication Audit".
+- **B:** `outside-B.md`, "Improved Copy, Clarity & UI/UX Audit", which rewrites A as text ready to paste.
+
+A and B read a ZIP of the repo without a build. Some of their line numbers and quotes are older than the code: the pricing "AI reads" line has changed, and "seven parts" and "papers behind these figures" are no longer in `site/src`. So find each string again before changing it.
+
+This file is the one list the COPY rows work from (`docs/TODO.md`). Each row fixes its items as a class, across every tool, following skill `take-a-review`.
+
+## 1. All three agree: fix
+
+| Item | Where | Row |
+|---|---|---|
+| "never sent to us", although the AI read sends a statement | `site/src/pages/about.astro:14` | COPY2, after Rahul's privacy answer |
+| "get your credit facility renewed" promises the bank's decision; "building a new" breaks off | `site/src/home/Headline.astro:25,30` | COPY2 (words only, D-UX-442) |
+| "Most asked for" shows on the default level; nobody counted what people ask for | `site/src/pages/pricing.astro:81` | COPY2: remove the badge |
+| "Not understood. Type …", about twenty places | `fields.tsx:120`, `AmountField.tsx:13`, `Partners.tsx`, `Dues.tsx`, `board-model.ts`, `RepaySchedule.tsx:284`, `cma/front-words.ts` | COPY4: one helper that names the field and its unit, with an example |
+| Home tile labels are metaphors ("the weakest year's cover") | `site/src/home/tiles.ts` | COPY5: name the measure; each label matches its sample's figure |
+| CMA first-screen lines are compressed (see 2 below) | `site/src/cma/front-words.ts` | COPY5 |
+| Eligibility: the lead, `NO_INCOME_LINE`, `NOTHING_LINE`, `ELIG_STUCK` and the four ways to repay | `site/src/eligibility/words.ts` | COPY5 |
+| Projections: "Cash for the loan", "Times its payments", "as a CA lays them out" | `site/src/projections/words.ts` | COPY5 |
+| `PRODUCT.md` still says "Project FinSight" | `PRODUCT.md:59` | COPY8 |
+| The slop check does not read attributes (`aria-label`, `title`, `alt`, `placeholder`) | `scripts/slop.mjs` | COPY7 |
+
+## 2. Found by A or B, missed by ours or ranked lower: adopt
+
+| Now | Where | Write instead (keep every `${…}` slot) |
+|---|---|---|
+| "The same figures in give the same document out, every step shown, in the format lenders expect." | `about.astro:17` | "The same figures always give the same document, with every step shown." (This drops "the format lenders expect", our P1-09.) |
+| "…you bring 5%, ${margin}; the bank the rest." | `cma/front-words.ts:85` | "By the turnover method, a quarter of your sales is needed, ${need}. You bring 5% of sales, ${margin}, and the bank lends the rest." (Check the 25% and 5% against `engine/data` first.) |
+| "It shows once these are given." | `cma/front-words.ts:20` | "The limit shows once these are filled in." |
+| "…the limit is worked whole" | `cma/front-words.ts:65` | "With last year's audited books, the limit takes in the working capital you already have" |
+| "In pencil: your books' growth carried on." | `cma/front-words.ts:80` | "Filled in from your books' growth so far. Type your own figure to change it." |
+| "…which can only lower it. Give us the audited statement to see it whole." (three forms) | `cma/front-words.ts:86-89` | "This leaves out the working capital already in your books, which can only lower the limit. Add last year's audited figures to include it." For the dynamic forms, name what is missing: "…To include it, add ${what} for ${fy}." |
+| "Your own share is taken at the least a lender asks, 5% of sales…" | `cma/front-words.ts:94` | "Your own share is taken at 5% of sales, the least a lender asks. Each rupee more of your own lowers the bank's part by a rupee." |
+| The possession, EMI-start and interest questions are run into one line | `eligibility/words.ts:17` | Now: "When the home will be ready, whether the EMIs start only then, and if so, whether the interest until then is paid or added to the loan". Splitting it into three steps changes behaviour, so it belongs to row WIZ1. |
+| "…so a longer tenure or another way cannot carry it." | `eligibility/Mend.tsx:49` | "The loan is above what the property's value allows, so a longer tenure or another way to repay will not raise it." (EL-22) |
+| "not possible for this loan; the surpluses cannot repay it." | `schedule/RepaySchedule.tsx:143` | "${label}: the cash the business has left each year does not cover these payments." |
+| "Leave out names, account numbers and anything else that says who you are: we do not need them." | `contact.astro:47` | "Please leave out names, account numbers and anything that identifies you. We do not need them to check a figure." |
+| "answers complaints about your data, a payment or our policies" | `contact.astro:51` | "handles complaints about your data, payments or our policies" |
+| "…to show what the document looks like: it is not a document to hand to a lender." | `LoadExample.tsx:21` | "${EXAMPLE_MARK}. Every figure is from a made-up case, to show what the document looks like." The second clause says what the document is not, which D-UX-439 forbids; "made-up" already says it. |
+| The DSCR answer's sub-headings: "The bank's harder tests, and this loan taken other ways", "How much debt it can service", "Cash for the loan", "What the loan takes" | Find them in `site/src/dscr/` (seen in A's screenshot) | "Other checks a bank makes, and other ways to repay"; "The largest loan the business can repay"; "Cash available for the loan"; "Loan payments due" |
+
+## 3. Found by ours, missed by A and B: keep
+
+These are the most serious items, because a lender or a borrower is misled:
+
+- **P0-05:** "Your income supports up to {largest}" prints the income figure even where the property caps the loan (`Eligibility.tsx:290,336` against `engine/eligibility.ts:1848`).
+- **P0-08:** `engine/data/schedule.json` `status` ("Set by Claude … unverified until Rahul …") is printed in the lender's repayment schedule (`schedule/document.ts:115`).
+- **P0-09 and P0-10:** `engine/data/report.json` prints an internal row reference with an unclosed bracket, and a "not a lender's norm" note, in the report.
+- **P0-04:** the pricing line "Once paid downloads start, for anyone who…" has no main verb.
+- **P0-06:** "finds the funds short" on the projections page.
+- **P0-07:** the repayment schedule calls an empty box "Not understood".
+- **Account and refunds:** "Everything we hold goes at once" on the account page; the refunds page contradicts itself ("but for one reason").
+- **Privacy:** `privacy.ts` describes AI drafting, but no page offers it. `report/Words.tsx` is imported nowhere, so A and B's "The report's words" item has no surface.
+- **The check itself:** the slop tokenizer reads only 31% of the built scripts' word strings, because it loses its place at an apostrophe inside a template string. The `no-disclaimers` test also skips the `status`, `source` and `note` fields, which are printed.
+
+## 4. Rejected from A or B, and why
+
+| Suggestion | Source | Why not |
+|---|---|---|
+| Replace the long headline with a short H1 and a subhead; delete the "seven parts" beat; tone down the tile colours and the moving marks | A and B | The home's structure is approved (D-UX-442, HOME6). Only its words change. |
+| "For CAs, tax practitioners, and DSAs … with your firm's letterhead" on Prices | B | No CA on Prices (skill `no-slop` rule 8, D-BIZ-56). No letterhead feature exists, so the line invents a capability. |
+| "Recommended", "Standard bank format", "using standard lender income rules", "bank-ready", "lender-ready" | B | Each is a claim nobody has checked (rule 13; our P1-09). Remove the badge; say what the level holds (`levels.json` `says`). |
+| "Your lender will still require supporting financial records…", "do not submit it to a lender" | A and B | No line on a tool or its document may say what the paper is not, or what the lender does (D-UX-439). |
+| `ELIG_STUCK`: "…or verify that existing EMIs do not exceed eligible income" | B | It guesses at a cause. Name the field the engine found; otherwise give a neutral line. |
+| "Arthaganit's deterministic calculation engine…" | B | It is jargon to a borrower. Say "Every amount is worked out by fixed rules, never by an AI." |
+| "maximum LTV" on the property cap; "MPBF / working-capital gap method" | B | Both are correct terms but unexplained on a borrower's screen. Use them in Professional and in the documents. On Simple, explain them on first use. |
+| "Max loan eligibility (up to 4 applicants)" on the eligibility tile | B | The tile shows a sample with two incomes, so the label must match its figure. |
+| "moratorium" in place of "holiday" everywhere | A and B | This is Rahul's choice (glossary, our section 8). |
+| Title Case ("Profit & Loss", "Liabilities & Owners' Funds") and "&" | B | Screens use sentence case and "and". |
+| Split the project report into five stages; run the wizard test on every tool | A and B | These are layout changes, not words. They belong to row WIZ1, which is already on the list. |
+
+## 5. Rahul's answers (14-12-2026, D-UX-443 and D-BIZ-63)
+
+1. **The headline's renewal clause** becomes "prepare CMA data for credit facility renewal".
+2. **The About privacy line** goes; the Privacy page says what leaves the device, the AI read's statement included.
+3. **"Free, always"** goes from Prices, and no line promises that anything stays free.
+4. **AI reads on a team plan** are per person once seats are built.
+5. **The refund cases** stand; only the words change, each case said once.
+6. **Holiday or moratorium:** "repayment holiday (moratorium)" at first use on screens, then "holiday"; "moratorium" in lender documents. **Benchmark or target:** "benchmark" everywhere.
