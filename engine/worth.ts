@@ -77,14 +77,14 @@ export function internalRate(flows: WorthFlow[]): { rate: number } | { why: stri
     if (fx * fd > 0) { d = x; fd = fx; if (side === -1) fc /= 2; side = -1; }
     else { c = x; fc = fx; if (side === 1) fd /= 2; side = 1; }
   }
-  if (Math.abs(halved - x) > 1e-7) return { why: 'the two computations disagree on the rate' };
+  if (Math.abs(halved - x) > 1e-7) return { why: 'the two ways of working this out do not agree on the rate' };
   return { rate: halved };
 }
 
 function viewOf(flows: WorthFlow[], r: number, why?: string): WorthView {
   if (why) return { flows, why };
   const npv = presentValue(flows, r), back = presentValueBack(flows, r);
-  if (!money(npv, back)) return { flows, why: 'the two computations disagree on the present value' };
+  if (!money(npv, back)) return { flows, why: 'the two ways of working this out do not agree on the present value' };
   const irr = internalRate(flows);
   return { flows, npv, ...('rate' in irr ? { irrPct: irr.rate * 100 } : { why: irr.why }) };
 }
