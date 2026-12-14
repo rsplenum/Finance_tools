@@ -378,3 +378,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 ## HOME6 (14-12-2026): the home's tiles back
 - **A rule in `site/src/home/home.css` outside its `@layer components` beats every layered rule, whatever its specificity** (`site/src/home/home.css`, `site/src/global.css`): the tiles' `.tile { color: var(--fg) }`, first appended after the layer's closing brace, overrode `.dark body[data-look='new'] [data-look-t='ink']` in `global.css`'s layer, and the DSCR, CMA and Projections tiles showed dark words on a dark tile at night. Put home rules inside the layer; look at the page dark before handing it over.
+
+## SEO2a (14-12-2026): the DSCR guide pages
+- **An island on a guide page must be `client:idle` (or `load`), never `client:visible`** (`site/src/pages/dscr/[guide].astro`): `npm run smoke` waits for every `astro-island[ssr]` without scrolling, and an island below the fold never starts: "an interactive part did not start" on all 8 guides.
+- **"fictional" is a slop word** (`STOCK` in `scripts/slop.mjs`): say "example case". The slop check skips its repeated-sentence rule on a page with inputs, so a guide's repeats across pages are caught by `npm run thin` instead: give each repeated template line the case's own name.
+- **A new kind of guide page needs a `HUBS` entry in `scripts/thin.mjs`** (the hub that links it), a group in `site/src/pages/site-map.astro` and a hub list on its tool's page; the thin check fails a guide its hub does not link.
+- **A guide's figures come from `engine/guide.ts`** (`yearCover`, `typedStatement`; `dscrStatement` needs `nonCash`, `previewOf` comes from `site/src/dscr/worked`), each worked again by hand in `tests/hand-dscr.ts`: never type a figure into `dscr-guides.ts`.

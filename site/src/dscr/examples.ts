@@ -15,11 +15,11 @@ import type { State } from './model';
 
 /** A running business's case, typed on the books' walk: who, the latest audited year, no sizing, its books, the years ahead,
  * the loans running, then the new loan. */
-interface Running {
+export interface Running {
   who: string; fy: string; books: Record<SizingKey, string>; growth: string; loans: LoanCard[];
   amount: string; rate: string; years: string; holiday?: string; names: { borrower: string };
 }
-function running(x: Running, month: string): Case {
+export function running(x: Running, month: string): Case {
   let s: State = blankCase(month).s;
   s = writeFact(s, 'borrower', x.who);
   s = writeFact(s, 'fy', x.fy);

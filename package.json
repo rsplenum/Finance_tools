@@ -14,6 +14,7 @@
     "smoke": "node scripts/smoke.mjs",
     "walk": "node scripts/walk.mjs",
     "slop": "node scripts/slop.mjs",
+    "thin": "node scripts/thin.mjs",
     "edge": "node scripts/edge.mjs",
     "sim": "vitest run tests/dscr.sim.test.ts --silent=false",
     "prove": "node scripts/prove.mjs",
