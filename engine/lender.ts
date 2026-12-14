@@ -8,7 +8,7 @@
 import DATA from './data/dscr.json';
 import { amortization, lowestOf, pastBase, pastInterest, planStatement, shortfall, type Limit, type Target, type PastYear, type Definition, type Needs, type Blocked, type Plan, type ProjectionYear, type LoanInput, type Row, type Without } from './dscr';
 import { planCheck, type CheckResult } from './dscr-check';
-import { allBorrowingsCheck, auditedCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
+import { allBorrowingsCheck, auditedCheck, iscrCheck, cashCheckTotal, promotersCheck, rateCheck, stressCheck, wcBooksCheck } from './lender-check';
 import { fyOf, type LoanTerms } from './loan';
 import { least } from './util';
 
@@ -301,6 +301,43 @@ export function allBorrowings(proj: ProjectionYear[], loan: LoanInput, def: Defi
   if ('needs' in r || 'blocked' in r) return r;
   const check = allBorrowingsCheck(base, def), s = summary(r);
   return same(s.average, check.average) && same(s.minimum?.dscr, check.minimum?.dscr) ? s : blocked('the DSCR over all borrowings');
+}
+
+/** ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): a year's interest service cover, the cash before interest for
+ * every rupee of interest charged. `cash`: profit after tax with depreciation, other non-cash charges and every interest
+ * charged added back, less a proprietor's drawings; `interest`: every interest charged, the term loans' (new and running,
+ * any added to a loan too) and working capital's, and an EMI typed as one sum counted whole, its interest not known (errs
+ * low). */
+export interface IscrYear { fy: string; cash: number; interest: number; iscr: number }
+/** `whole`: some year counts an EMI typed as one sum whole as interest. */
+export interface Iscr { years: IscrYear[]; average: number; minimum: { iscr: number; fy: string }; whole: boolean }
+
+/**
+ * ISCR (engine/data/dscr.json `lender.iscr`): the interest service cover in each year of the new loans' life with interest
+ * charged (the holiday's years too), its lowest year and its average (total cash ÷ total interest, or the mean of the
+ * years under the definition's `average`). From the plan's profit; worked a second way from dscr-check.ts's closed forms by
+ * `iscrCheck`, and withheld when the two disagree. Lenders set their own level, so it has no verdict and never changes the
+ * DSCR's.
+ */
+export function iscr(proj: ProjectionYear[], loan: LoanInput, def: Definition, start?: string): Iscr | Needs | Blocked | undefined {
+  const p = planStatement(proj, loan, def, start);
+  if ('needs' in p || 'blocked' in p) return p;
+  const split = new Map(p.split.map((s) => [s.fy, s])), fig = new Map(p.years.map((y) => [y.fy, y]));
+  const years = p.profit.flatMap((x) => {
+    const y = fig.get(x.fy), emis = y?.existingEmis ?? 0, mine = x.interestNew > 0 || (split.get(x.fy)?.principalNew ?? 0) > 0;
+    const interest = x.interestTL + x.interestOther + emis;
+    if (!mine || !(interest > 0)) return [];
+    const cash = x.pat + x.depreciation + x.nonCash + x.interestTL + x.interestOther + (y?.drawings ?? 0);
+    return [{ fy: x.fy, cash, interest, iscr: cash / interest, emis }];
+  });
+  if (!years.length) return undefined;
+  const average = def.average === 'mean' ? years.reduce((t, y) => t + y.iscr, 0) / years.length : years.reduce((t, y) => t + y.cash, 0) / years.reduce((t, y) => t + y.interest, 0);
+  const low = years.reduce((a, b) => (b.iscr < a.iscr ? b : a));
+  const check = iscrCheck(used(proj, start), loan as LoanTerms, def);
+  const agree = check.years.length === years.length && years.every((y, i) => y.fy === check.years[i].fy && money(y.cash, check.years[i].cash) && money(y.interest, check.years[i].interest))
+    && same(average, check.average) && same(low.iscr, check.minimum?.iscr) && low.fy === check.minimum?.fy;
+  if (!agree) return blocked('the interest service cover');
+  return { years: years.map(({ fy, cash, interest, iscr: r }) => ({ fy, cash, interest, iscr: r })), average, minimum: { iscr: low.iscr, fy: low.fy }, whole: years.some((y) => y.emis > 0) };
 }
 
 /**

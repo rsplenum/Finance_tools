@@ -441,7 +441,7 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
   : { text, figure: { value, kind: 'ratio', decimals: (text.split('.')[1] ?? '').length } });
 
 /** Whether the lenders' tests have a figure to show: a stress line, promoters' loans repaid, the cash check or the audited year. */
-const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
+const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || !!v.iscr || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
 
 /** The page after page 1: each test as the page shows it, by line; our own tests, never the verdict (D-UX-47). */
 function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis: number): Part {
@@ -509,6 +509,16 @@ function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis:
     if (said.length) blocks.push({ kind: 'list', items: said, small: true });
   }
   else if (a) blocks.push({ kind: 'box', title: 'The last audited year still needs', items: a.needs });
+  // ISCR (Rahul, 14-12-2026): interest alone against the cash before it, year by year; a figure without a verdict.
+  const ic = v.iscr;
+  if (ic) blocks.push({ kind: 'heading', text: `${ic.label}, year by year` },
+    { kind: 'text', text: `Average ${ic.average}; lowest ${ic.lowest}, in ${ic.lowestYear}. ${LENDER.iscr.level}.` },
+    { kind: 'table', table: { columns: [{ label: 'Rupees' }, ...ic.years.map((r) => ({ label: r.fy }))], rows: [
+      { cells: [{ text: 'Cash before interest (A)' }, ...ic.years.map((r, i) => money(r.cash, ic.n.years[i].cash))] },
+      { cells: [{ text: 'Interest charged (B)' }, ...ic.years.map((r, i) => money(r.interest, ic.n.years[i].interest))] },
+      { kind: 'ratio', cells: [{ text: 'ISCR (A ÷ B)' }, ...ic.years.map((r, i) => ratio(r.iscr, ic.n.years[i].iscr))] },
+    ] } },
+    { kind: 'list', items: [`${ic.label}: ${LENDER.iscr.how}.`], small: true });
   return { name: SENSITIVITY, section: SENSITIVITY_TITLE, blocks };
 }
 
