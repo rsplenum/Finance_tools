@@ -15,7 +15,7 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -544,7 +544,7 @@ export function RepaySchedule() {
         paper: schedPaper && { doc: schedPaper, what: 'the schedule', head: "The schedule's pages", tid: 'sched-sheet-pages' },
       }}
       head={<>
-    <h1 class={TOOL_TITLE}>Repayment schedule</h1>
+    <ToolTitle tool="schedule" />
     <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
       </>}

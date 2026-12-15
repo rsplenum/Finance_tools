@@ -11,16 +11,17 @@ export interface Look { bg: string; fg: string; fig: string; ring?: boolean }
 
 /** `tile`: the ground of the tool's small app-style tile in the headline (UX-6.4): its look's own colour, deepened where the
  *  look is pale (paper, mist, butter), so the white mark on it reads. */
-export interface Card { id: TileId; name: string; short: string; href: string; q: string; look: Look; tile: string }
+/** `search`: the tool named in the words people type into a search (SEO7, from the keyword data in `docs/seo/`), the small line over its heading. */
+export interface Card { id: TileId; name: string; short: string; href: string; q: string; search: string; look: Look; tile: string }
 
 export const CARDS: Card[] = [
-  { id: 'report', name: 'Project report', short: 'Project report', href: '/project-report/', q: 'Will your project pay for itself?', look: { bg: 'green', fg: 'white', fig: 'mint' }, tile: 'green' },
-  { id: 'dscr', name: 'DSCR statement', short: 'DSCR', href: '/dscr/', q: 'Can your business repay this loan?', look: { bg: 'ink', fg: 'paper', fig: 'marigold' }, tile: 'ink' },
-  { id: 'cma', name: 'CMA data', short: 'CMA data', href: '/cma/', q: 'Your bank has asked for CMA data', look: { bg: 'paper', fg: 'ink', fig: 'red', ring: true }, tile: 'red' },
-  { id: 'estimate', name: 'Construction estimate', short: 'Estimate', href: '/estimate/', q: 'What should your building work cost?', look: { bg: 'red', fg: 'white', fig: 'white' }, tile: 'red' },
-  { id: 'projections', name: 'Projections', short: 'Projections', href: '/projections/', q: 'How will your next three years look?', look: { bg: 'mist', fg: 'ink', fig: 'link' }, tile: 'sky' },
-  { id: 'eligibility', name: 'Loan eligibility', short: 'Eligibility', href: '/eligibility/', q: 'How much can I borrow?', look: { bg: 'indigo', fg: 'white', fig: 'marigold' }, tile: 'indigo' },
-  { id: 'schedule', name: 'Repayment schedule', short: 'Schedule', href: '/repayment-schedule/', q: 'What will each EMI be?', look: { bg: 'butter', fg: 'ink', fig: 'red' }, tile: 'amber' },
+  { id: 'report', name: 'Project report', short: 'Project report', href: '/project-report/', q: 'Project viability and repayment', search: 'Project report for a bank loan', look: { bg: 'green', fg: 'white', fig: 'mint' }, tile: 'green' },
+  { id: 'dscr', name: 'DSCR statement', short: 'DSCR', href: '/dscr/', q: 'Repayment capacity of your business', search: 'DSCR calculator', look: { bg: 'ink', fg: 'paper', fig: 'marigold' }, tile: 'ink' },
+  { id: 'cma', name: 'CMA data', short: 'CMA data', href: '/cma/', q: 'Your bank has asked for CMA data', search: 'CMA data format for a bank loan', look: { bg: 'paper', fg: 'ink', fig: 'red', ring: true }, tile: 'red' },
+  { id: 'estimate', name: 'Construction estimate', short: 'Estimate', href: '/estimate/', q: 'Cost of your building work', search: 'House construction cost calculator', look: { bg: 'red', fg: 'white', fig: 'white' }, tile: 'red' },
+  { id: 'projections', name: 'Projections', short: 'Projections', href: '/projections/', q: 'Your next three years, projected', search: 'Projected balance sheet for a bank loan', look: { bg: 'mist', fg: 'ink', fig: 'link' }, tile: 'sky' },
+  { id: 'eligibility', name: 'Loan eligibility', short: 'Eligibility', href: '/eligibility/', q: 'The loan your income supports', search: 'Loan eligibility calculator', look: { bg: 'indigo', fg: 'white', fig: 'marigold' }, tile: 'indigo' },
+  { id: 'schedule', name: 'Repayment schedule', short: 'Schedule', href: '/repayment-schedule/', q: 'Your EMI and every instalment', search: 'EMI calculator and repayment schedule', look: { bg: 'butter', fg: 'ink', fig: 'red' }, tile: 'amber' },
 ];
 
 export const card = (id: TileId): Card => CARDS.find((c) => c.id === id)!;

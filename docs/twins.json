@@ -4346,6 +4346,11 @@
           "file": "site/src/home/objects.ts",
           "kind": "shared",
           "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "shared",
+          "where": "each tool: ToolTitle, the search words over the h1 (SEO7)"
         }
       ]
     },
