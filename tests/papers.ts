@@ -16,6 +16,11 @@ import { projDoc } from '../site/src/projections/document';
 import { emptyState, preview as projPreview, type ProjState } from '../site/src/projections/model';
 import { HEADS, type HeadId } from '../engine/cma';
 import { P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
+import { ESTIMATE_EXAMPLES } from '../site/src/estimate/examples';
+import { planPreview } from '../site/src/estimate/plan-model';
+import { planDoc } from '../site/src/estimate/plan-document';
+import { planSheetOf } from '../site/src/estimate/plan-paper';
+import { layoutOf } from '../engine/layout';
 
 const TODAY = '2026-12-14';
 const text = (b: Record<HeadId, number>) => Object.fromEntries(HEADS.map((h) => [h.id, String(b[h.id])])) as Record<HeadId, string>;
@@ -40,5 +45,8 @@ export const papers = (): [string, Doc][] => {
   }
   for (const level of LEVEL_DEFS.map((l) => l.id)) { const s = { ...reportExample(), level }; out.push([`report ${level}`, reportDoc(s, reportPreview(s), TODAY)]); }
   for (const [id, s] of [['P', P], ['Q', Q]] as const) out.push([`projections ${id}`, projDoc(s, projPreview(s), TODAY)]);
+  // The estimate with its plan's annex (PLAN1), on the Pune flat.
+  const flat = ESTIMATE_EXAMPLES[0].make(), fp = planPreview(flat), drawn = fp.view?.drawn;
+  if (drawn) out.push(['estimate pune-flat with its plan', planDoc(flat, fp, TODAY, planSheetOf(layoutOf(drawn.plan.home), drawn.plan))]);
   return out.filter((x): x is [string, Doc] => !!x[1]);
 };
