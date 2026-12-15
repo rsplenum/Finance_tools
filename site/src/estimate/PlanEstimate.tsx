@@ -272,7 +272,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
                 </label>
               </div>
               {x.on && <>
-                {x.slider ? <Slider s={s} x={x} update={update} /> : <p class={`mt-1 text-sm ${MUTED}`}>The same at every level</p>}
+                {x.slider && <Slider s={s} x={x} update={update} />}
                 {x.over && <p data-testid={`pl-over-${x.id}`} class={`mt-2 text-sm num ${MUTED}`}>{x.over.text}</p>}
                 {x.lines.length === 0 && <p data-testid={`pl-spec-${x.id}`} class={`mt-2 text-sm ${INK}`}>Nothing at this level</p>}
               </>}
