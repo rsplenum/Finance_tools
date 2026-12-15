@@ -22,16 +22,21 @@ const MUTED = 'text-ink-muted';
 const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
 const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
 
-export function Levels({ s, update, use }: { s: CmaState; update: Update; use: (l: CmaLevers) => void }) {
+export function Levels({ s, update, use, rows = true }: { s: CmaState; update: Update; use: (l: CmaLevers) => void;
+  /** The ratio rows; off once they are in At a glance under the line (GLANCE2), leaving the benchmarks to change and Make it viable. */
+  rows?: boolean }) {
   const lv = useMemo(() => levelsOf(s), [s]);
   if (!lv) return null;
   // Under the answer's sheet in its panel, on the page itself: a second sheet arriving with its shadow read as a sudden
   // dark smudge (UX8, D-UX-106).
-  return <div data-testid="cma-levels" class="mt-4">
+  return <div data-testid="cma-levels" class={rows ? 'mt-4' : ''}>
+    {!rows && lv.checks && <>
+      <h3 data-testid="cma-work-h" class="text-sub text-ink">Make it work</h3>
+    </>}
     {lv.ask && <p data-testid="cma-levels-ask" class="text-sm text-warn">{lv.ask}</p>}
     {lv.checks && <div data-testid="cma-checks">
       {lv.benchmarks && <p data-testid="cma-benchmarks-note" class="mt-1 text-sm text-warn">{lv.benchmarks}</p>}
-      <Checks checks={lv.checks} pre="cma" />
+      {rows && <Checks checks={lv.checks} pre="cma" />}
       <Benchmarks pre="cma" fields={benchmarkFields(s.loanCase || undefined, s.benchmarks)} reset={() => update((t) => ({ ...t, benchmarks: undefined }))}
         set={(id, t) => update((u) => ({ ...u, benchmarks: withBenchmark(u.benchmarks, id, t) }))} />
     </div>}

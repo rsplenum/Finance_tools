@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { StepBar, type BarStep } from './StepBar';
-import { LiveSheet, PhoneCaseBar, type LiveSheetProps, type SheetSection } from './LiveSheet';
+import { CASE_DONE, LiveSheet, PhoneCaseBar, type LiveSheetProps, type SheetSection } from './LiveSheet';
 import { Sheet } from './Sheet';
 import { KEPT_LINE } from '../fields';
 import { landOpened } from './reveal';
@@ -89,6 +89,7 @@ export function ModuleShell(p: ModuleShellProps) {
           left={totalLeft}
           leftTid={sh.leftTid}
           endWord={sh.endWord}
+          verdict={sh.all ? sh.findings?.verdict : undefined}
           onOpen={() => setPhoneOpen(true)}
         />
       )}
@@ -105,7 +106,7 @@ export function ModuleShell(p: ModuleShellProps) {
 
       {/* Mobile sheet drawer triggered from PhoneCaseBar */}
       {phoneOpen && (
-        <Sheet title={sh.sheet} testid={`${sh.leftTid}-sheet`} onClose={() => setPhoneOpen(false)}>
+        <Sheet title={sh.all && sh.findings?.verdict ? CASE_DONE : sh.sheet} testid={`${sh.leftTid}-sheet`} onClose={() => setPhoneOpen(false)}>
           <p class="mb-3 text-sm text-ink-muted">{countText}</p>
           <LiveSheetSheetBody
             {...sh}

@@ -67,7 +67,28 @@ export interface SheetSection extends ReviewChapter {
   stopId?: string;
 }
 
+/** GLANCE2 (ledger UX-61.2): the verdict, written under the line in At a glance once the case is complete; the centre then
+ *  holds only the ways to change it. Every figure is the engine's, worded by the tool. */
+export interface SheetVerdict {
+  /** What is judged, said small over the verdict ("Repayment capacity"). */
+  ask: string;
+  /** The verdict in a few words ("Does not work yet", "Works"). */
+  word: string;
+  /** Left out where nothing is judged pass or fail (the estimate's cost): the word stands in ink, with no mark. */
+  tone?: 'good' | 'warn' | 'bad';
+  /** The answer's figure: the most it can borrow, or the tool's own answer. */
+  most?: { label: string; value: string };
+  /** What was asked, under the figure ("You asked ₹20 lakh"). */
+  asked?: string;
+  /** What to keep ready, said once under the figure ("Keep ₹73,333 ready for interest before your first sale"). */
+  note?: string;
+  /** What stops it, each in a few words: the levels it misses. */
+  stops?: string[];
+  testid?: string;
+}
+
 export interface SheetFindings {
+  verdict?: SheetVerdict;
   kpis?: SheetKpi[];
   /** Optional engine visual part (kept compact for non-table tools). */
   glance?: ComponentChildren;
@@ -356,6 +377,7 @@ export function PhoneCaseBar({
   leftTid,
   endWord,
   onOpen,
+  verdict,
 }: {
   chapters: SheetSection[];
   at: number;
@@ -363,6 +385,8 @@ export function PhoneCaseBar({
   leftTid: string;
   endWord: string;
   onOpen: () => void;
+  /** GLANCE2: at the end the bar carries the verdict; the sheet it opens says why. */
+  verdict?: SheetVerdict;
 }) {
   const n = chapters.length;
   const cur = chapters[at] ?? chapters[0];
@@ -379,19 +403,27 @@ export function PhoneCaseBar({
         onClick={onOpen}
         class="flex min-h-11 w-full items-center justify-between gap-3 text-left text-sm"
       >
-        <span class="min-w-0 leading-snug">
+        {verdict && !left ? (
+          <span class="min-w-0 leading-snug">
+            <span class="ls-bar-verdict font-semibold" data-tone={verdict.tone} data-verdict-head="">{verdict.word}</span>
+            {verdict.most && <span class="text-ink-muted num"> · {verdict.most.value}</span>}
+          </span>
+        ) : <span class="min-w-0 leading-snug">
           {/* UX-44.2: one count in the bar, the sheet's questions left; the step goes by its name. */}
           <span class="sr-only">{SAY.of(at + 1, n)}: </span>
           <span class="font-semibold text-ink">{stepName}</span>
           {activeKey && <span class="text-ink-muted"> · {activeKey}</span>}
-        </span>
+        </span>}
         <span data-case-left={!left ? undefined : ''} class="shrink-0 rounded-full bg-ink/6 px-3 py-1.5 font-medium text-ink">
-          {left ? `${count} · View sheet` : endWord === stepName ? 'At a glance' : `${endWord} · At a glance`}
+          {left ? `${count} · View sheet` : verdict || endWord === stepName ? 'At a glance' : `${endWord} · At a glance`}
         </span>
       </button>
     </div>
   );
 }
+
+/** The sheet's title once the findings are in: the case, no longer "so far" (walk-and-space, Rahul's repeat 7). */
+export const CASE_DONE = 'Your case';
 
 export function LiveSheet(p: LiveSheetProps) {
   const [open, setOpen] = useState(false);
@@ -583,6 +615,39 @@ export function LiveSheet(p: LiveSheetProps) {
         )}
       </>
     );
+    // GLANCE2 (ledger UX-61.2, again UX-46.1, UX-53.4): once the case is complete a line is drawn under what was collected
+    // and our findings are written below it: the verdict, the most it can borrow, what stops it, then the figures and the
+    // ratios against their levels. The centre then holds only the ways to change it.
+    const v = hasFindings ? p.findings?.verdict : undefined;
+    const verdictBlock = v && (
+      <section class="ls-verdict" data-tone={v.tone} aria-label={v.ask} data-testid={v.testid ?? `${p.leftTid}-verdict`}>
+        <p class="ls-verdict-ask">{v.ask}</p>
+        <p class="ls-verdict-word" data-verdict-head="">
+          {v.tone && <span class="ls-verdict-mark" aria-hidden="true">{v.tone === 'good' ? '✓' : v.tone === 'bad' ? '×' : '•'}</span>}
+          {v.word}
+        </p>
+        {v.most && (
+          <p class="ls-verdict-most">
+            <span class="ls-verdict-label">{v.most.label}</span>
+            <span class="ls-verdict-fig num">{once(v.most.value)}</span>
+            {v.asked && <span class="ls-verdict-asked num">{once(v.asked)}</span>}
+          </p>
+        )}
+        {!v.most && v.asked && <p class="ls-verdict-asked num">{once(v.asked)}</p>}
+        {v.note && <p class="ls-verdict-note">{yearsIn(v.note)}</p>}
+        {v.stops && v.stops.length > 0 && (
+          <div class="ls-verdict-stops">
+            <h4 class="ls-verdict-stops-head">What stops it</h4>
+            <ul>{v.stops.map((t, i) => <li key={i}>{yearsIn(t)}</li>)}</ul>
+          </div>
+        )}
+      </section>
+    );
+    const findingsLine = hasFindings && (
+      <div class="ls-findings-line" data-testid={`${p.leftTid}-line`}>
+        <h3 class="ls-findings-head">Our findings</h3>
+      </div>
+    );
     return (
       <div class="ls-doc">
         {/* Stage 1: Header */}
@@ -675,11 +740,13 @@ export function LiveSheet(p: LiveSheetProps) {
             </div>}
 
             {activeChapters.length > 0 && renderOpsChapters(inSheet)}
-            {hasFindings && p.findings?.glance && (
-              <div class="ls-glance-embed">{p.findings.glance}</div>
-            )}
           </section>
 
+          {findingsLine}
+          {verdictBlock}
+          {hasFindings && p.findings?.glance && (
+            <div class="ls-glance-embed">{p.findings.glance}</div>
+          )}
           {hasFindings && keyFigures}
 
           {/* REV47: the key ratios, a section of their own across the sheet: each one line, its figure, then its year and benchmark. */}
@@ -736,7 +803,7 @@ export function LiveSheet(p: LiveSheetProps) {
             </section>
           )}
           </>
-        ) : hasFindings ? keyFigures : null}
+        ) : hasFindings ? <>{findingsLine}{verdictBlock}{keyFigures}</> : null}
 
         {/* Stage 5: Assumptions (Numbered Notes at Foot, appear once questions are complete) */}
         {showAssumptions && (
@@ -813,12 +880,13 @@ export function LiveSheet(p: LiveSheetProps) {
           left={totalLeft}
           leftTid={p.leftTid}
           endWord={p.endWord}
+          verdict={atEnd ? p.findings?.verdict : undefined}
           onOpen={() => setOpen(true)}
         />
       )}
 
       {open && (
-        <Sheet title={p.sheet} testid={`${p.leftTid}-sheet`} onClose={() => setOpen(false)}>
+        <Sheet title={atEnd && p.findings?.verdict ? CASE_DONE : p.sheet} testid={`${p.leftTid}-sheet`} onClose={() => setOpen(false)}>
           <p class="mb-3 text-sm text-ink-muted">{countText}</p>
           {renderDocument(true)}
         </Sheet>

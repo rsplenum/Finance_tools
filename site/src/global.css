@@ -3014,6 +3014,39 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 .ls-doc .ls-section-title { font-family: inherit; font-weight: 500; font-size: calc(0.75rem * var(--ls-k, 1)); letter-spacing: 0.05em; color: var(--ls-head); }
 .ls-chapters-clean[data-final] .ls-ops-item-label { font-size: var(--ls-fs); color: var(--ls-ink-2); }
 .ls-chapters-clean[data-final] .ls-ops-item-val { font-size: var(--ls-fs); }
+/* GLANCE2 (ledger UX-61.2): a line drawn under what was collected, then our findings under it, the verdict first.
+   The line is ink and drawn in once; the verdict's word takes its tone, its figure stays ink (one tone a meaning). */
+.ls-findings-line { display: flex; flex-direction: column; gap: 0.625rem; margin-top: 0.5rem; align-self: stretch; width: 100%; }
+.ls-findings-line::before {
+  content: ''; display: block; height: 2px; width: 100%; background: var(--ink);
+  transform-origin: left center; animation: ls-rule-draw 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ls-findings-head { font-size: calc(1rem * var(--ls-k, 1)); line-height: 1.375; font-weight: 600; color: var(--ink); letter-spacing: -0.005em; }
+.ls-verdict { display: flex; flex-direction: column; gap: 0.25rem; }
+.ls-verdict-ask { font-size: calc(0.8125rem * var(--ls-k, 1)); color: var(--ink-muted); }
+.ls-verdict-word { display: flex; align-items: center; gap: 0.5rem; font-size: calc(1.25rem * var(--ls-k, 1)); line-height: 1.3; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); }
+.ls-verdict[data-tone='good'] .ls-verdict-word { color: var(--good); }
+.ls-verdict[data-tone='bad'] .ls-verdict-word { color: var(--bad); }
+.ls-verdict[data-tone='warn'] .ls-verdict-word { color: var(--warn); }
+.ls-verdict-mark {
+  display: inline-grid; place-items: center; flex: none; width: 1.375rem; height: 1.375rem; border-radius: 999px;
+  font-size: 0.875rem; line-height: 1; background: color-mix(in oklch, currentColor 14%, transparent);
+}
+.ls-verdict-most { display: flex; flex-direction: column; gap: 0.125rem; margin-top: 0.5rem; }
+.ls-verdict-label { font-size: calc(0.8125rem * var(--ls-k, 1)); color: var(--ls-ink-2, var(--ink-muted)); }
+.ls-verdict-fig { font-size: calc(1.75rem * var(--ls-k, 1)); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+.ls-verdict-asked { font-size: calc(0.8125rem * var(--ls-k, 1)); color: var(--ink-muted); }
+.ls-verdict-note { margin-top: 0.5rem; font-size: var(--ls-fs); line-height: 1.45; font-weight: 500; color: var(--warn); text-wrap: pretty; }
+.ls-verdict-stops { margin-top: 0.75rem; padding-left: 0.75rem; border-left: 2px solid var(--bad); }
+.ls-verdict[data-tone='warn'] .ls-verdict-stops { border-left-color: var(--warn); }
+.ls-verdict-stops-head { font-size: calc(0.8125rem * var(--ls-k, 1)); font-weight: 600; color: var(--ink); }
+.ls-verdict-stops ul { margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.ls-verdict-stops li { font-size: var(--ls-fs); line-height: 1.45; color: var(--ls-ink-2, var(--ink)); text-wrap: pretty; }
+.ls-bar-verdict { color: var(--ink); }
+.ls-bar-verdict[data-tone='good'] { color: var(--good); }
+.ls-bar-verdict[data-tone='bad'] { color: var(--bad); }
+.ls-bar-verdict[data-tone='warn'] { color: var(--warn); }
+@media (prefers-reduced-motion: reduce) { .ls-findings-line::before { animation: none; } }
 .ls-chapters-clean[data-final] .ls-ops-item-label .ls-ops-item-sub { margin-left: 6px; font-size: calc(0.78125rem * var(--ls-k, 1)); color: var(--ink-muted); white-space: nowrap; }
 .ls-sums .review-total .review-label,
 .ls-sums .review-total .review-val { font-size: var(--ls-fs); }

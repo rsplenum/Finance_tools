@@ -177,7 +177,7 @@ function screen() {
     const m = text.match(re);
     if (m) out.push(`"${what}" on the screen: …${text.slice(Math.max(0, m.index - 50), m.index + 30).replace(/\s+/g, ' ')}…`);
   }
-  for (const id of ['rep-carry-line', 'elig-largest']) {
+  for (const id of ['rep-glance-verdict', 'elig-verdict', 'elig-largest']) {
     const t = document.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
     if (/[−-]\s?₹?\s?\d|₹\s?[−-]/.test(t)) out.push(`a negative largest loan: "${t.trim().slice(0, 90)}"`);
   }
@@ -199,7 +199,7 @@ async function toAnswer(page, tool, t) {
       await next.click();
     }
   } else if (tool === 'eligibility') {
-    for (let k = 0; k < 40 && !(await page.getByTestId('elig-largest').count()); k++) {
+    for (let k = 0; k < 40 && !(await page.locator('[data-testid="elig-largest"], [data-testid="elig-verdict"]').count()); k++) {
       const next = page.getByTestId('walk-next');
       if (!(await next.count()) || !(await next.first().isVisible())) break;
       await next.first().click();

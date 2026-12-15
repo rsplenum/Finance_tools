@@ -56,7 +56,7 @@ import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
 import { Stack, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import type { SheetFindings, SheetKpi, SheetVerdict } from '../worked/LiveSheet';
 import { Empties, GO } from '../worked/go';
 import { MEASURE } from '../worked/Desk';
 void MEASURE;
@@ -326,6 +326,14 @@ export function DscrWorked() {
     {pro && story.state === 'carries' && whole && roomOf('amount')}
   </Asked>;
 
+  // GLANCE2: the same verdict, for At a glance: the word, the figure the business supports, what was asked, what stops it.
+  const hero = r.hero;
+  const sheetVerdict: SheetVerdict | undefined = !stuck && !needs && whole && r.state !== 'wait' ? {
+    ask: story.can.q, word: story.can.word.replace(/\.$/, ''), tone: r.state === 'carries' ? 'good' : 'bad',
+    ...(hero && hero.most !== undefined ? { most: { label: `${hero.who.charAt(0).toUpperCase()}${hero.who.slice(1)} ${hero.lead}`, value: hero.figure }, asked: `You asked ₹${money(hero.asked)}` } : {}),
+    testid: 'dscr-verdict',
+  } : undefined;
+
   // 2. Why, or why not (Demo B, UX-19.5): one year weighed, the lowest until another is tapped; how far it holds as one
   // figure; every year as a strip of cells; the tests; the loan's instalment and interest. The same in both views.
   const w = story.why, k = w?.key;
@@ -359,6 +367,8 @@ export function DscrWorked() {
   // once, taking the tests, the years' notes and the loan's own figures with it.
   const b = p.reach?.breaks;
   const mv = whole && mend && story.why ? mendViewOf(mend, story.why.tests, b, w?.years) : undefined;
+  // GLANCE2: what stops it, in the page's own words (the weakest year's cause), under the verdict in At a glance.
+  if (sheetVerdict && sheetVerdict.tone === 'bad' && mv?.cause?.why) sheetVerdict.stops = [mv.cause.why];
   const why = w && whole && !(mv && story.fix) && <Asked id="why" testid="years-band" q={w.q} a={w.a}>
     <div class="ans-why">
       <div class="min-w-0">
@@ -579,7 +589,13 @@ export function DscrWorked() {
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
     <div class={MEASURE}>
-      <div class="max-w-3xl">{can}</div>
+      {/* GLANCE2 (ledger UX-61.2): once the case is whole the verdict is written in At a glance, under the line; here only
+          what a way just used changed and the lender's limits stay, then the ways to change it. */}
+      <div class="max-w-3xl">{sheetVerdict ? <div data-testid="reading-moved">
+        {used && <Using text={used.was ? S.fix.using(used.title, used.was.amount, used.was.term) : N.options.used(used.title)} back={S.fix.back} onBack={takeBack} />}
+        {!waiting && <Limits p={p} onAmount={amountTo} />}
+        {pro && story.state === 'carries' && whole && roomOf('amount')}
+      </div> : can}</div>
       {fix}<Misfits ms={misfits} update={change} />{why}{tune}{more}{step}
       {head === LAST && paper}
     </div>
@@ -653,10 +669,11 @@ export function DscrWorked() {
   const dscrAtEnd = head === LAST && !p.blocked && !!p.statement;
   const dscrDoc = useMemo(() => (dscrAtEnd ? statementDoc(c.s, p, isoDate(new Date()), view) : undefined), [dscrAtEnd, c.s, p, view]);
   const dscrFindings: SheetFindings | undefined = head === LAST && !p.blocked && p.statement ? {
+    ...(sheetVerdict ? { verdict: sheetVerdict } : {}),
     kpis: [
       { id: 'avg', label: 'Avg DSCR', value: p.average, tone: p.verdict?.rows?.find((x) => x.id === 'average')?.ok === false ? 'bad' : 'good' },
       { id: 'low', label: 'Lowest DSCR', value: p.lowest, sub: p.lowestYear, tone: p.verdict?.rows?.find((x) => x.id === 'minimum')?.ok === false ? 'bad' : 'good' },
-      { id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined },
+      ...(sheetVerdict?.most ? [] : [{ id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined }]),
       { id: 'target', label: 'Benchmark', value: `≥ ${target.minimum}` },
     ],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
