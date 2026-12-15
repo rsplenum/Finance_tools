@@ -255,10 +255,10 @@ describe('fictional case A′, complete: the statement for the lender', () => {
 });
 
 describe('the PDF, read back by pdf.js', () => {
-  it('fictional case A′: page 1 at a glance; the statement and the signature on page 2; the annexes after; bookmarks and links', async () => {
+  it('fictional case A′: page 1 at a glance with the contents; the statement on page 2, its DSCR and signature with it; the annexes after; bookmarks and links', async () => {
     const { p, doc } = build(A2), bytes = pdfOf(doc, MADE), pages = await pdfPages(bytes);
     // PAPER3: the chapters run on, as the pre-design prints them; D-DOC-36: chapter 3 is the method's equations alone.
-    expect(pages).toHaveLength(6);
+    expect(pages).toHaveLength(5);
     const first = pages[0].split('\n');
     expect(first.slice(0, 5)).toEqual([
       'DSCR statement · Asha Traders', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender Example Bank, Pune branch Prepared on 30-09-2026',
@@ -269,35 +269,37 @@ describe('the PDF, read back by pdf.js', () => {
     expect(first.slice(tests, tests + 7)).toEqual(['The benchmarks tested 2 of 2 fall short of the benchmark', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt',
       'service; 0.98 without 2029-30,', 'the last part year', '0.84 1.16', '≥ 1.25 Falls short ≥ 1.50 Falls short']);
     // A row a year, as the pre-design draws them (PAPER3): the year, its cash and what is due in lakh, the DSCR, then the
-    // dot on its scale; a note wraps under its year, never cut (F-1 point 1).
-    const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR');
-    expect(first.slice(pic, pic + 13)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Year Cash available Due DSCR 0 1.25 2.5',
+    // dot on its scale; a note wraps under its year, never cut (F-1 point 1). The unit sits beside the title where it fits.
+    const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due') - 1;
+    expect(first.slice(pic + 1, pic + 13)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Year Cash available Due DSCR 0 1.25 2.5',
       '2026-27 4.00 3.41 1.17', 'part year, 2 of 4 instalments', 'below the benchmark', '2027-28 4.23 5.02 0.84', 'below the benchmark',
       '2028-29 4.45 4.54 0.98', 'below the benchmark', '2029-30 4.73 2.09 2.26', 'part year, 2 of 4 instalments', 'Short in 2027-28 PBDIT must rise by']);
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit beside the amount asked.
     expect(first.slice(pic + 12, pic + 17)).toEqual(['Short in 2027-28 PBDIT must rise by', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash 1.25 54.1% more, in', 'needs 2027-28']);
     expect(first.slice(pic + 17, pic + 22)).toEqual(['The largest loan the business can repay', 'The years ahead Loan applied for', '₹7,61,539 ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no', 'cash check of those is made. Each test is against the benchmark shown with it.']);
-    // The contents open page 2: each chapter's number hanging, its words and its page.
+    // The contents close page 1 (PAPER3, the pre-design's two-page glance kept to one): each chapter's number hanging, its words and its page.
+    const contents = first.indexOf('The questions this statement answers');
+    expect(first.slice(contents, contents + 5)).toEqual(['The questions this statement answers', '1 Can the business repay the loan? 2', '2 If things go worse 3', '3 Where the figures come from 3', '4 How the loan is repaid 4']);
+    // The statement whole on page 2, the DSCR its last line.
     const second = pages[1].split('\n');
-    expect(second.slice(1, 6)).toEqual(['The questions this statement answers', '1 Can the business repay the loan? 2', '2 If things go worse 3', '3 Where the figures come from 4', '4 How the loan is repaid 4']);
-    expect(second[6]).toBe('1 Can the business repay the loan?');
+    expect(second[1]).toBe('1 Can the business repay the loan?');
     expect(second).toContain('Amount ₹12,00,000 Interest rate 12% a year');
     expect(second).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
-    // The statement runs on to page 3 under its header row again, the DSCR and the signature with it.
-    const third = pages[2].split('\n');
-    expect(third.slice(1, 4)).toEqual(['Rupees 2026-27 2027-28 2028-29 2029-30 Total', 'Debt service (B) 3,41,000 5,02,000 4,54,000 2,09,000 15,06,000', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16']);
+    expect(second.slice(-3, -1)).toEqual(['Debt service (B) 3,41,000 5,02,000 4,54,000 2,09,000 15,06,000', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16']);
     // Every figure of the statement, in the order the page shows it, with its total.
-    const statement = [...second, ...third];
+    const statement = second, third = pages[2].split('\n');
     for (const l of p.statement!.lines) if (l.values.length) expect(statement.some((x) => x.endsWith([...l.values, l.total?.text].join(' ')))).toBe(true);
+    // The average strip, its note and the signature go together to page 3, never the signature alone.
     const under = third.indexOf('Average DSCR Lowest year');
+    expect(under).toBe(1);
     expect(third.slice(under, under + 4)).toEqual(['Average DSCR Lowest year', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service']);
     // DSCR8 B6: the borrower signs the figures; INK1: as a CA signs, the date and place at the left, the signatory at the right.
     const sign = third.indexOf('The figures above are the borrower’s, for the borrower to sign; the working is from them.');
     expect(third.slice(sign, sign + 5)).toEqual(['The figures above are the borrower’s, for the borrower to sign; the working is from them.', 'For Asha Traders', 'Date:', 'Authorised signatory', 'Place:']);
     expect(third[sign + 5]).toBe('2 If things go worse');
-    expect(pages[3].split('\n')[1]).toBe('3 Where the figures come from');
-    expect(pages[3]).not.toContain('Taken as given'); // D-DOC-36: no paper prints the assumptions
+    expect(third).toContain('3 Where the figures come from');
+    expect(pages.join('\n')).not.toContain('Taken as given'); // D-DOC-36: no paper prints the assumptions
     expect(pages[3]).toContain('\n4 How the loan is repaid\n');
     pages.forEach((page, i) => expect(page).toMatch(new RegExp(`Page ${i + 1} of ${pages.length}$`)));
     const all = pages.join('\n');
@@ -426,7 +428,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
       'The largest loan the business can repay', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'Loan applied for: ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmark shown with it.',
-      'The questions this statement answers', '1. Can the business repay the loan? 2', '2. If things go worse 3', '3. Where the figures come from 4', '4. How the loan is repaid 4', // the PDF's pages (PAPER3: the chapters run on)
+      'The questions this statement answers', '1. Can the business repay the loan? 2', '2. If things go worse 3', '3. Where the figures come from 3', '4. How the loan is repaid 4', // the PDF's pages (PAPER3: the chapters run on)
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
@@ -745,9 +747,9 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   });
   it('at the head of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), word = (await docxLines(docxOf(doc, MADE))).lines;
-    // Three past years fill page 1 (PAPER3: the pre-design's rows a year); the largest loan opens page 2, the two figures as tiles.
+    // Three past years and the largest loan, its two figures as tiles, fit page 1 (PAPER3: the pre-design's rows a year and its 17 mm top).
     for (const t of ['The benchmarks tested', '1.16 1.45', '≥ 1.25 Falls short ≥ 1.50 Falls short']) expect(pages[0]).toContain(t);
-    for (const t of ['The largest loan the business can repay', 'The years ahead Loan applied for\n₹9,76,352 ₹12,00,000']) expect(pages[1]).toContain(t);
+    for (const t of ['The largest loan the business can repay', 'The years ahead Loan applied for\n₹9,76,352 ₹12,00,000']) expect(pages[0]).toContain(t);
     for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | ≥ 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), glance = sheetOf(await workbook(bytes), 'At a glance');
     expect(await formulaParts(bytes)).toEqual([]);

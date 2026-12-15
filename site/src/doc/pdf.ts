@@ -72,11 +72,11 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const at = new Layout([ops]);
     if (doc.watermark) at.watermark(doc.watermark);
     // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
-    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 38, doc.mark, 'B', 10); return; }
+    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
     if (firm) band(at, false);
     else {
-      at.text(LEFT, PAGE_H - 38, head, 'R', 10, MUTED);
-      if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 38, doc.mark, 'B', 10);
+      at.text(LEFT, PAGE_H - 32, head, 'R', 10, MUTED);
+      if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
     }
     foot.forEach((line, k) => at.text(LEFT, 34 - k * 13, line, 'R', 10, MUTED));
     at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 10, MUTED);

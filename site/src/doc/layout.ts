@@ -17,6 +17,8 @@ export const num = (x: number) => String(Math.round(x * 100) / 100);
 const MM = 72 / 25.4;
 /** A4, its margins 18 mm at the sides (a measure of 174 mm), room above for the running header or the firm's band. */
 export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 18 * MM, WIDTH = PAGE_W - 2 * LEFT, TOP = PAGE_H - 58, BOTTOM = 50;
+/** Where a page without a firm's band starts: 17 mm down, as the pre-design's pages (PAPER3). */
+export const TOP_BARE = PAGE_H - 17 * MM;
 /**
  * The papers' type and ink (PAPER3, after the pre-design Rahul approved, 14-12-2026): one face in four sizes, 10, 11, 15
  * and 24 pt, nothing under 10; ink for figures, one grey for labels, a hairline; teal only for section numbers and the
@@ -32,7 +34,11 @@ const hex = (t: string) => glyphs(t).map((g) => g.toString(16).padStart(4, '0'))
 
 export class Layout {
   pages: string[][] = [];
+  /** Where this paper's pages start: under the firm's band, or higher without one. */
+  top = TOP;
   y = TOP;
+  /** The lowest ink drawn on this page (a descender, a rule): a heading keeps its 5 mm from it, the gaps before it overlapping as the pre-design's margins do (PAPER3). */
+  low = TOP;
   /** The column a block draws in: the measure, or its place in a row of narrow blocks. */
   x = LEFT;
   w = WIDTH;
@@ -52,14 +58,15 @@ export class Layout {
   accent = { fill: NAVY, line: NAVY_LINE };
   /** A new layout, or one that draws on pages already laid out. */
   constructor(pages?: string[][]) { if (pages) this.pages = pages; else this.newPage(); }
-  newPage() { this.pages.push([]); this.y = TOP; }
+  newPage() { this.pages.push([]); this.y = this.top; this.low = this.top; }
   get ops() { return this.pages[this.pages.length - 1]; }
   /** A new page unless `h` more points fit on this one. */
-  room(h: number) { if (this.y - h < BOTTOM && this.y < TOP) this.newPage(); }
+  room(h: number) { if (this.y - h < BOTTOM && this.y < this.top) this.newPage(); }
   /** `spacing`: extra points between letters (a cover's kicker). */
   /** A part not yet begun: its first word drawn sets the page and height it starts at, after any move to a new page. */
   opening?: { part: Part; starts: Map<Part, number> };
   text(x: number, baseline: number, t: string, font: Font, size: number, color = INK, spacing = 0) {
+    this.low = Math.min(this.low, baseline - size * 0.25);
     if (this.opening) {
       const { part, starts } = this.opening, page = this.pages.length - 1;
       starts.set(part, page);
@@ -79,10 +86,12 @@ export class Layout {
     this.ops.push(`q /WM gs BT 0.11 0.2 0.36 rg /F2 ${size} Tf ${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(x)} ${num(y)} Tm <${hex(t)}> Tj ET Q`);
   }
   rule(x1: number, x2: number, y: number, width = 0.5, gray = 0.6) {
+    this.low = Math.min(this.low, y);
     this.ops.push(`${gray} G ${width} w ${num(x1)} ${num(y)} m ${num(x2)} ${num(y)} l S`);
   }
   /** A rule in one of the papers' colours (r g b). */
   hair(x1: number, x2: number, y: number, width: number, color: string) {
+    this.low = Math.min(this.low, y);
     this.ops.push(`${color} RG ${width} w ${num(x1)} ${num(y)} m ${num(x2)} ${num(y)} l S`);
   }
   /** A filled band from the top `y` down `h` points. */
@@ -272,7 +281,8 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     }
     case 'heading': {
-      L.y -= 5 * MM;
+      // 5 mm under the last ink, the block's own gap above counted in, not added to (margins that overlap).
+      L.y = Math.min(L.y, L.low - 5 * MM);
       // Never the last line of a page, and on the same page as a short table after it.
       const table = next?.kind === 'table' ? groupHeight(next.table) : 0;
       L.room(20 + (table && table < SHORT_TABLE ? table : table ? 6 * LH : 3 * LH));
@@ -334,12 +344,15 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
         const items = b.items.slice(s, s + per), shown = said.slice(s, s + per);
         const labels = items.map((f) => wrap(f.label, 'R', LABEL, cell - 2));
         const notes = items.map((f) => [...(f.level ? wrap(f.level, 'B', LABEL, cell - 2).map((t) => ({ t, b: true })) : []), ...(f.note ? wrap(f.note, 'R', LABEL, cell - 2).map((t) => ({ t, b: false })) : [])]);
-        const named = Math.max(1, ...labels.map((l) => l.length)) * 13, about = shown.some((f) => f.about) ? 13 : 0, fig = 1.5 + 19;
-        const h = named + about + fig + 13 * Math.max(0, ...notes.map((n) => n.length));
+        // Each figure straight under its own name, its note under it, as the pre-design's cells stack (PAPER3): the line is as tall as its
+        // tallest cell. An "about" over one figure keeps a line over each in the row, so names of one line keep their figures level.
+        const nameH = labels.map((l) => Math.max(1, l.length) * 13), aboutH = shown.map(() => (shown.some((f) => f.about) ? 13 : 0)), fig = 1.5 + 19;
+        const h = Math.max(...items.map((_, i) => nameH[i] + aboutH[i] + fig + 13 * notes[i].length));
         L.room(h);
         items.forEach((_, i) => {
           const x = L.x + i * (cell + gap);
           labels[i].forEach((t, k) => L.text(x, L.y - LABEL - k * 13, t, 'R', LABEL, MUTED));
+          const named = nameH[i], about = aboutH[i];
           if (shown[i].about) L.text(x, L.y - named - LABEL, 'about', 'R', LABEL, MUTED);
           L.text(x, L.y - named - about - 1.5 - TYPE.key, shown[i].value, 'B', TYPE.key);
           notes[i].forEach((n, k) => L.text(x, L.y - named - about - fig - LABEL - k * 13, n.t, n.b ? 'B' : 'R', LABEL, n.b ? INK : MUTED));
@@ -381,7 +394,10 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       const extra = rest.filter((l) => l.trim() && l !== forLine && l !== role && !/^Date:/.test(l) && !/^Place:/.test(l));
       const rx = L.x + 104 * MM, rw = 70 * MM, h = (forLine ? 14.5 : 0) + 13 * MM + 1.5 * MM + 14.5 * (1 + extra.length);
       L.y -= 6 * MM;
-      if (said) { L.lines(wrap(said, 'R', LABEL, Math.min(L.w, MEASURE)), L.x, LABEL, 'R', MUTED); L.y -= 2 * MM; }
+      // The sentence over the signature goes with it, never alone at a page's foot.
+      const saidLines = said ? wrap(said, 'R', LABEL, Math.min(L.w, MEASURE)) : [];
+      L.room((saidLines.length ? saidLines.length * LABEL * 1.45 + 2 * MM : 0) + h + 2 * MM);
+      if (said) { L.lines(saidLines, L.x, LABEL, 'R', MUTED); L.y -= 2 * MM; }
       L.room(h + 2 * MM);
       L.y -= 2 * MM;
       const top = L.y, base = top - h;
@@ -415,7 +431,15 @@ const GUTTER = 3 * MM, WORDS = 5 * MM, NOTE_W = 26 * MM;
  * copy splits the same way). As wide as its columns, never stretched; a column of words takes what the others leave. A
  * table of many years splits into tables of even size (nine years and a total in two of five, not eight and two).
  */
-export function measure(t: Table, width = WIDTH) {
+export function measure(t: Table, width = WIDTH): ReturnType<typeof measureWith> {
+  // Where words wrap, the figures' heads break at their words only where that makes the table shorter, as the pre-design's do.
+  const whole = measureWith(t, width, false);
+  if (!t.columns.some((c) => c.wrap)) return whole;
+  const broken = measureWith(t, width, true), tall = (m: typeof whole) => m.headerH + sum(t.rows.map((r) => rowLines(t, r, m) * m.lh));
+  return tall(broken) < tall(whole) ? broken : whole;
+}
+
+function measureWith(t: Table, width: number, brk: boolean) {
   const size = LABEL, long = t.rows.length > 24, lh = size * (long ? 1.25 : 1.35), pad = (long ? 0.3 : 0.75) * MM;
   const body = t.rows.filter((r) => r.kind !== 'head' || r.cells.length > 1);
   const words = (x: string) => Math.max(0, ...x.split(' ').map((w) => textWidth(w, 'R', size)));
@@ -432,14 +456,24 @@ export function measure(t: Table, width = WIDTH) {
   let colW = figure((x) => textWidth(x, 'R', size));
   let keyW = Math.min(72 * MM, Math.max(30 * MM, labelMost));
   if (keyW + sum(colW) > width) colW = figure(words);
+  if (brk) colW = figure(words);
   if (wraps) {
     // Columns of words share what the others leave, never narrower than their longest word; the last at least 50 mm.
     const least = t.columns.slice(1).map((c, k) => (c.wrap ? WORDS + 2 + Math.max(40, ...body.map((r) => words(r.cells[k + 1]?.text ?? ''))) : 0));
     const shares = sum(t.columns.slice(1).map((c) => c.wrap ?? 0));
     keyW = Math.min(keyW, Math.max(30 * MM, width - sum(colW) - sum(least)));
+    // A first column that never wraps ("1", "Tier 1") keeps only its own width; the words take the rest (PAPER3, set aside the 30 mm floor here).
+    if (!t.columns[0].wrap) keyW = Math.min(keyW, labelMost + GUTTER);
+    // Names that wrap take their share, never more than they need nor less than their longest word: where room is short
+    // the 30 mm floor yields to the share (the ways' names, 30 to the EMI's 44, so an EMI's range keeps to two lines).
+    const keyShare = t.columns[0].wrap ?? 0, pool = width - sum(colW), share = (pool * keyShare) / (shares + keyShare);
+    const keyWord = 2 + Math.max(words(t.columns[0].label), ...body.map((r) => words(r.cells[0]?.text ?? '')));
+    if (keyShare && shares) keyW = Math.max(keyWord, Math.min(Math.max(keyW, Math.min(labelMost, share)), pool - sum(least), share));
     const left = width - keyW - sum(colW);
     t.columns.slice(1).forEach((c, k) => { if (c.wrap) colW[k] = Math.max(least[k], (left * c.wrap) / shares); });
     if (keyW + sum(colW) > width) keyW = Math.max(60, width - sum(colW));
+    // Only the names wrap (the limits): they take the room they need, up to the measure, as the pre-design's full-width table gives them.
+    if (!t.columns.slice(1).some((c) => c.wrap)) keyW = Math.max(keyW, Math.min(labelMost, width - sum(colW)));
   }
   // Columns in groups that fit the measure, each group a table of its own with the first column repeated; even groups.
   let groups: number[][] = [colW.map((_, k) => k)];
@@ -487,9 +521,9 @@ function table(L: Layout, t: Table) {
   groups.forEach((g, gi) => {
     const end = L.x + keyW + sum(g.map((k) => colW[k])), whole = groupHeight({ ...t, unit: gi ? undefined : t.unit }, L.w);
     if (gi) L.y -= 3 * MM;
-    // A short table stays whole; a long one starts where its header and first rows fit, and runs on under its header.
+    // A short table stays whole; a long one starts where its header and first two rows fit (PAPER3: the pre-design keeps only a row whole), and runs on under its header.
     if (whole < SHORT_TABLE) L.room(whole);
-    else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, 4).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
+    else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, 2).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
     const rights: number[] = [];
     g.reduce((x, k) => { rights.push(x + colW[k]); return x + colW[k]; }, L.x + keyW);
     if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.right(end, L.y - size, t.unit, 'R', size, MUTED); L.y -= 13; }
@@ -569,8 +603,11 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
   L.y -= 1 * MM;
   L.room(whole < KEEP ? whole : LH + 2 * MM + 13 + headH + 3 * lh);
   L.text(L.x, L.y - SIZE, title, 'B', SIZE);
+  // The unit on the title's line where both fit, as the pre-design sets it; else on a line of its own.
+  const beside = unit && textWidth(title, 'B', SIZE) + 6 * MM + textWidth(unit, 'R', LABEL) <= width;
+  if (beside) L.right(end, L.y - SIZE, unit, 'R', LABEL, MUTED);
   L.y -= LH + 2 * MM;
-  if (unit) { L.right(end, L.y - LABEL, unit, 'R', LABEL, MUTED); L.y -= 13; }
+  if (unit && !beside) { L.right(end, L.y - LABEL, unit, 'R', LABEL, MUTED); L.y -= 13; }
   const header = () => {
     const base = L.y - lh + 3;
     cols.forEach((c, i) => {
@@ -759,6 +796,12 @@ function units(L: Layout, blocks: Block[], entries: string[]) {
       i += row.length;
       continue;
     }
+    // The last two blocks before a signature go with it (the average and the note under the statement), so it never stands alone atop a page.
+    const sig = [1, 2].find((k) => all[i + k]?.blocks.some((b) => b.kind === 'signature'));
+    if (sig) {
+      const h = all.slice(i, i + sig + 1).reduce((a, x) => a + rowHeightOf(L, [{ ...x, w: undefined }], entries), 0);
+      if (h < (TOP - BOTTOM) / 3) L.room(h);
+    }
     drawUnit(L, u, LEFT, WIDTH, entries, false);
     i++;
   }
@@ -768,13 +811,23 @@ function units(L: Layout, blocks: Block[], entries: string[]) {
 export function lay(doc: Doc) {
   const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>();
   L.sectioned = sections.length > 0;
+  if (!doc.firm) L.y = L.low = L.top = TOP_BARE;
   // The firm's colour, #rrggbb as firm.ts checks it (not imported: firm.ts reads this file's sizes).
   const hex = doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1];
   if (hex) { const c = [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' '); L.accent = { fill: `${c} rg`, line: `${c} RG` }; }
   const entries = sections.map((x) => x.section as string);
   parts.forEach((part, i) => {
-    // Sections run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover).
-    if (i && L.y < TOP) { L.y -= 8 * MM; L.room(3 * LH); }
+    // Sections run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover); 8 mm under the last ink.
+    // Its heading and opening words go only where the first table's head and two rows follow them, never alone at a page's foot.
+    if (i && L.y < L.top) {
+      L.y = Math.min(L.y, L.low - 8 * MM);
+      const s = new Layout(), [open, next] = part.blocks;
+      s.sectioned = L.sectioned;
+      if (open) block(s, open, next, entries);
+      const words = part.blocks.slice(1).findIndex((b) => b.kind !== 'text');
+      units(s, part.blocks.slice(1, words < 0 ? undefined : 1 + words), entries);
+      L.room((s.pages.length > 1 ? 3 * LH : TOP - s.y) + (words < 0 ? 0 : 6 * LH));
+    }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
     L.opening = { part, starts };

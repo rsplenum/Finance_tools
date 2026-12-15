@@ -202,7 +202,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance: the findings\n')), page = pages[first] + pages[first + 1];
     expect(pages[first]).toMatch(/Key ratios/);
     expect(pages[first]).toMatch(/In its favour/);
-    expect(pages[first + 2]).toMatch(/\n1 Who will run the business\n/);
+    // Chapter 1 runs on after the glance, on its second page or the next, as the pre-design's run on (PAPER3).
+    expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n1 Who will run the business\n/);
     // PAPER3: the PDF prints the glance as the pre-design does, the DSCR a row a year with its drawn column (cash and what is
     // due in lakh, as the chart reads them) and the profit and loss in brief in rupees, the Word copy's figures.
     expect(page).toMatch(/\n2027-28 10\.60 \d+\.\d\d 2\.31\n/);
