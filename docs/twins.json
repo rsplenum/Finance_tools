@@ -967,16 +967,7 @@
           "where": "the live sheet's last block on all seven shell tools (WS1, WS2): the paper's chapters with the page each starts on; See it opens the paper as it downloads in the shared Peek"
         }
       ],
-      "skip": [
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "why": "the eligibility’s page of boxes in sections (ELIG13, Rahul’s “one sheet”), not a pop-up"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "why": "draws the eligibility’s page of boxes (eligibility/Sheet.tsx, ELIG13), which is no pop-up; its pop-ups are Wizard.tsx’s"
-        }
-      ]
+      "skip": []
     },
     {
       "id": "tenure-holiday",
@@ -1401,7 +1392,12 @@
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
+          "where": "the eligibility (ELIG18, D-UX-429): one walk in both ways (ELIG20, D-UX-440): the steps with the case so far in view (eligibility/Wizard.tsx); Professional adds, in their step, the boxes that hold a rule or an assumption (`proAsk`, ask.ts), each in the shared ProSlot marked Assumed, Yours and Put it back; one case under both, the shared switch on every screen"
+        },
+        {
+          "file": "site/src/eligibility/Sheet.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s step boxes: a box Professional adds (`proAsk`) drawn in the shared ProSlot, its assumption in the tag, said once (ELIG20)"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1623,7 +1619,7 @@
         {
           "file": "site/src/eligibility/Sheet.tsx",
           "kind": "copy",
-          "where": "the eligibility’s sheet: a section’s name as an h2, each income, running loan and lump sum an h3 under it",
+          "where": "the eligibility’s step boxes: each income, running loan and lump sum an h3 in its step",
           "at": "<h[23]\\b"
         },
         {
@@ -2216,7 +2212,7 @@
         {
           "file": "site/src/eligibility/Sheet.tsx",
           "kind": "copy",
-          "where": "the eligibility’s sheet: the count of boxes left beside each section’s link (`leftIn`, from the engine’s unanswered questions), “to fill” said once"
+          "where": "the eligibility’s count of boxes left (`leftIn`, from the engine’s unanswered questions), said once"
         },
         {
           "file": "site/src/fields.tsx",
@@ -2862,7 +2858,7 @@
         {
           "file": "site/src/eligibility/Sheet.tsx",
           "kind": "shared",
-          "where": "the eligibility’s sheet: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
+          "where": "the eligibility’s step boxes: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -4411,11 +4407,6 @@
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: useFitsScreen"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "eligibility: the answer beside the questions"
         },
         {
           "file": "site/src/worked/Desk.tsx",
