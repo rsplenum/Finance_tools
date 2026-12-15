@@ -42,15 +42,15 @@ export interface Stop {
 // The home loan's purpose is a step of its own (UXR1b): one question a step, never two lists of cards under one heading.
 const TOPIC: Partial<Record<Step['id'], string>> = { letting: 'property', property: 'property' };
 const ASK: Record<string, [title: string, ask: string, why?: string]> = {
-  loan: ['The loan', 'What do you need the loan for?'],
-  purpose: ['The home', 'What is the home loan for?'],
-  price: ['The purchase', 'Tell me about the purchase'],
-  lease: ['The lease', 'Tell me about the lease'],
-  who: ['Who repays', 'Who will repay the loan?'],
-  running: ['Running loans', 'Are any loans running now?'],
-  property: ['The property', 'Tell me about the property'],
+  loan: ['The loan', 'Purpose of the loan'],
+  purpose: ['The home', 'Purpose of the home loan'],
+  price: ['The purchase', 'Purchase details'],
+  lease: ['The lease', 'Lease details'],
+  who: ['Who repays', 'Applicants'],
+  running: ['Running loans', 'Existing loans'],
+  property: ['The property', 'Property details'],
   newLoan: ['The new loan', 'The loan you have in mind', 'Leave the years or the amount blank and the answer takes the longest term and the largest loan.'],
-  ways: ['Ways to repay', 'How would you like to repay it?', 'Leave any of these blank: the answer still shows each way to repay.'],
+  ways: ['Ways to repay', 'Repayment options', 'Leave any of these blank: the answer still shows each way to repay.'],
 };
 
 /** The stops of this case, in the user's order: the engine's steps by topic, an applicant's incomes one stop each, the

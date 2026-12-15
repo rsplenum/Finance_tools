@@ -8,6 +8,7 @@ import { plainOf, signed, tierScale, type Block, type Chart, type Cover, type Do
 import { WIDTH, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
+import { planShapes, type PlanFloor } from './plan-sheet';
 import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -149,6 +150,23 @@ function chart(c: Chart, k: number): string {
     + '</wp:inline></w:drawing></w:r></w:p>' + (tight ? para(run(tight, { size: LABEL, color: MUTED }), { after: 120 }) : spacer(120));
 }
 
+const WPG = 'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup', WPS = 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape';
+/** A floor of the plan (PLAN1) inline as one group of shapes, drawn as the PDF draws it: each mark a shape in the paper's
+ * greys, each label a text box without edge; at the PDF's scale, so the scale bar under it holds. */
+function planFloor(f: PlanFloor, id: number): string {
+  const g = planShapes(f), xfrm = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
+  let k = 1;
+  const shapes = g.shapes.map((s) => `<wps:wsp><wps:cNvPr id="${++k}" name="${s.name}"/><wps:cNvSpPr/><wps:spPr>${s.spPr}</wps:spPr><wps:bodyPr/></wps:wsp>`).join('');
+  const texts = g.texts.map((x) => `<wps:wsp><wps:cNvPr id="${++k}" name="${x.name}"/><wps:cNvSpPr txBox="1"/><wps:spPr>${xfrm(x.x, x.y, x.w, x.h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>`
+    + `<wps:txbx><w:txbxContent><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.round(x.size * 24)}" w:lineRule="exact"/><w:jc w:val="${x.align === 'ctr' ? 'center' : x.align === 'r' ? 'right' : 'left'}"/></w:pPr>`
+    + `<w:r><w:rPr>${x.bold ? '<w:b/>' : ''}<w:color w:val="${x.color}"/><w:sz w:val="${Math.round(x.size * 2)}"/><w:szCs w:val="${Math.round(x.size * 2)}"/></w:rPr><w:t xml:space="preserve">${xml(x.text)}</w:t></w:r></w:p></w:txbxContent></wps:txbx>`
+    + '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" anchorCtr="0"><a:noAutofit/></wps:bodyPr></wps:wsp>').join('');
+  return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="60" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
+    + `<wp:extent cx="${g.w}" cy="${g.h}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Plan ${id - 999}" descr="${xml(f.label)}"/><wp:cNvGraphicFramePr/>`
+    + `<a:graphic xmlns:a="${DML}"><a:graphicData uri="${WPG}"><wpg:wgp xmlns:wpg="${WPG}" xmlns:wps="${WPS}"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${g.w}" cy="${g.h}"/><a:chOff x="0" y="0"/><a:chExt cx="${g.w}" cy="${g.h}"/></a:xfrm></wpg:grpSpPr>`
+    + shapes + texts + '</wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
+}
+
 /**
  * The tiers drawn to scale in Word (UX-19.7), as the PDF draws them: a table whose columns are as wide as each tier's
  * instalments (a thin empty column between) and whose rows are the bands between the EMIs and surpluses, each exactly as
@@ -246,6 +264,8 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       return chart(b.chart, charts.push(b.chart) - 1);
     case 'tiers':
       return tierTable(b.tiers);
+    case 'plan':
+      return b.plan.floors.map((f, i) => (f.name ? para(run(f.name), { style: 'Heading2', keepNext: true }) : '') + planFloor(f, 1000 + i)).join('');
     case 'signature':
       // Kept together on one page, with room to sign above "Authorised signatory".
       return b.lines.map((l, i) => para(run(l), { keepNext: i < b.lines.length - 1, before: i === 0 ? 480 : i === 2 ? 480 : 120, after: 0 })).join('');
@@ -301,9 +321,9 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
   const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!b.art));
   const charts: Chart[] = [];
-  // PAPER3: every part runs on, as in the PDF; a drawn cover keeps its page of its own (it ends with a page break).
+  // PAPER3: every part runs on, as in the PDF; a drawn cover keeps its page of its own (it ends with a page break), and so does a plan to scale.
   const body = doc.parts.map((part, i) => (i ? spacer(360) : '')
-    + part.blocks.flatMap(plainOf).map((b) => block(b, false, entries, charts)).join('')).join('');
+    + part.blocks.flatMap(plainOf).map((b, k) => block(b, !!i && !k && part.blocks.some((x) => x.kind === 'plan'), entries, charts)).join('')).join('');
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>${covered ? '<w:headerReference w:type="first" r:id="rId4"/>' : ''}`
     + `<w:footerReference w:type="default" r:id="rId3"/>${covered ? '<w:footerReference w:type="first" r:id="rId5"/>' : ''}`
     + `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="840" w:bottom="850" w:left="840" w:header="480" w:footer="420" w:gutter="0"/>${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;

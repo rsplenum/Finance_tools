@@ -31,7 +31,7 @@ export function eligCause(c: EligCause): CauseView {
 }
 
 export const MEND_E = {
-  title: 'What would make it work?',
+  title: 'Ways to meet the benchmark',
   count: (missed: number, read: number, names: string) => `${missed} of ${read} ${read === 1 ? 'limit' : 'limits'} missed: ${names}.`,
   limit: { income: 'what your income supports', property: 'what the property allows' },
   chart: 'Room for the EMI, month by month',

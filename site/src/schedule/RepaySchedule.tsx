@@ -15,7 +15,7 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, TOOL_TITLE, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -273,9 +273,9 @@ const OWN_KINDS: Kind[] = ['step', 'balloon', 'staggered', 'tiered', 'negotiated
 const NAMES: Record<AskId, string> = { kind: 'Repaying', loan: 'The loan', long: 'Tenure', instalments: 'Instalments', own: 'Its own terms' };
 const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'The last payment', staggered: 'Each year’s share', tiered: 'The tiers', negotiated: 'The agreed runs' };
 const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
-  kind: ['How is the loan repaid?', 'It decides what else is asked.'],
-  loan: ['How much, and at what rate?', 'The loan as drawn, and its rate of interest a year.'],
-  long: ['How long does it run?', 'The whole tenure, with any holiday inside it.'],
+  kind: ['Repayment method', 'It decides what else is asked.'],
+  loan: ['Amount and rate', 'The loan as drawn, and its rate of interest a year.'],
+  long: ['Tenure', 'The whole tenure, with any holiday inside it.'],
   instalments: ['When are the instalments paid?', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
 const OWN_ASKS: Partial<Record<Kind, string>> = {
@@ -544,7 +544,7 @@ export function RepaySchedule() {
         paper: schedPaper && { doc: schedPaper, what: 'the schedule', head: "The schedule's pages", tid: 'sched-sheet-pages' },
       }}
       head={<>
-    <h1 class={TOOL_TITLE}>Repayment schedule</h1>
+    <ToolTitle tool="schedule" />
     <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
       </>}

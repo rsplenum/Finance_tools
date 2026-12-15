@@ -88,7 +88,7 @@ function formula(): Guide {
   const runP = byLabel(v, /^Instalments on loans already running/)[0], last = runP ? v.years.filter((_, i) => (runP.n?.[i] ?? 0) > 0).pop() : undefined;
   const ic = p.lender?.iscr;
   return {
-    slug: 'formula', question: 'How is DSCR calculated?',
+    slug: 'formula', question: 'The DSCR formula',
     title: 'DSCR formula with a worked example', description: `The DSCR formula worked year by year for an example ₹24 lakh machine loan: average ${p.average}, lowest ${p.lowest} in ${p.lowestYear}. Change any figure and see it again.`,
     lead: `DSCR is the cash a business has to repay its term loans, divided by what it must repay that year. Kiran Precision Works, a proprietor’s engineering unit, covers its loans ${p.average} times on average and ${p.lowest} times in ${p.lowestYear}, its tightest year.`,
     who: { name: 'Kiran Precision Works', line: 'A proprietor’s engineering unit buying a CNC machine, with a machine loan of 2024 still running' },
@@ -117,7 +117,7 @@ function benchmark(): Guide {
   const fewYears = fewest ? `${Math.floor(fewest / 12)} years${fewest % 12 ? ` ${fewest % 12} months` : ''}` : undefined;
   const missed = p.verdict?.missed ?? 0;
   return {
-    slug: 'benchmark', question: 'What DSCR do banks look for?',
+    slug: 'benchmark', question: 'DSCR benchmarks banks use',
     title: 'Ideal DSCR for a bank loan, with an example', description: `Lenders commonly look for an average DSCR of ${BENCH.average.value.toFixed(2)} and ${BENCH.minimum.value.toFixed(2)} in the lowest year. An example bakery at ${p.average} and ${p.lowest}, and the loan that would meet both.`,
     lead: `Many lenders look for an average DSCR of at least ${BENCH.average.value.toFixed(2)} and no year below ${BENCH.minimum.value.toFixed(2)}; each lender sets its own. Pooja Bakers, asking ₹35 lakh for an oven line, reaches ${p.average} on average and ${p.lowest} in ${p.lowestYear}${missed ? `, so it misses ${missed === 2 ? 'both' : 'one'}` : ''}.`,
     who: { name: 'Pooja Bakers', line: 'A partnership firm’s bakery with a cash credit, asking for an oven line' },
@@ -145,7 +145,7 @@ function averageOrLowest(): Guide {
   const A = line(v, 'available')?.total?.text, B = line(v, 'service')?.total?.text, r = ratioRow(p);
   const yearRows = v.years.map((fy, i) => ({ cells: [fy, at(line(v, 'available'), i), at(line(v, 'service'), i), r.values[i] || '—'], kind: v.counted[i] ? undefined : 'muted' as const }));
   return {
-    slug: 'average-or-lowest', question: 'Average DSCR or lowest year: which do lenders use?',
+    slug: 'average-or-lowest', question: 'Average DSCR or lowest year: what lenders use',
     title: 'Average DSCR and minimum DSCR, worked out', description: `Average DSCR by totals, by the mean of the yearly ratios, and the lowest year, on one example LLP: ${p.average}, ${mean.average} and ${p.lowest}.`,
     lead: `Both. The average says the loan is paid over its life; the lowest year says no single year runs short. Tarang Consulting LLP averages ${p.average} and its lowest year, ${p.lowestYear}, is ${p.lowest}.`,
     who: { name: 'Tarang Consulting LLP', line: 'A services LLP fitting out a new office, with six months of interest only first' },
@@ -170,7 +170,7 @@ function grossAndNet(): Guide {
   const net = preview(withDef(c.s, { interest: 'none', leases: 'no', years: 'repayment', average: 'totals' }));
   const g = ratioRow(p), n = ratioRow(net), nv = net.statement;
   return {
-    slug: 'gross-and-net', question: 'Gross DSCR and net DSCR: what is the difference?',
+    slug: 'gross-and-net', question: 'Gross DSCR and net DSCR compared',
     title: 'Gross DSCR and net DSCR, side by side', description: `Gross DSCR counts interest and principal; net DSCR principal alone. An example clinic: gross ${p.average}, net ${net.average}, the lowest year ${p.lowestYear} one way, ${net.lowestYear} the other.`,
     lead: `Gross DSCR sets cash against interest and principal; net DSCR leaves interest out of both sides and sets the rest against principal alone. For Nirmala Clinics the gross average is ${p.average} and the net one ${net.average}.`,
     who: { name: 'Nirmala Clinics Private Limited', line: 'A company buying the floor its clinic now rents, ₹1.2 crore over 10 years' },
@@ -193,7 +193,7 @@ function termLoan(): Guide {
   const rbi = preview({ ...c.s, method: 'rbi-2020' } as State);
   const wc = byLabel(v, /working capital/i)[0], wcNow = wc ? at(wc, v.years.indexOf(p.lowestYear)) : '';
   return {
-    slug: 'term-loan', question: 'DSCR for a term loan: which interest counts?',
+    slug: 'term-loan', question: 'DSCR for a term loan: the interest that counts',
     title: 'DSCR formula for a term loan, and the RBI 2020 reading', description: `For a term loan, only term-loan interest is usually added back; the RBI’s 2020 reading counts all interest. An example hardware firm: ${p.average} one way, ${rbi.average} the other.`,
     lead: `The common term-loan DSCR adds back and counts only the interest on term loans. The RBI’s 2020 reading counts interest on every borrowing, cash credit too, on both sides. Sharma Brothers averages ${p.average} the first way and ${rbi.average} the second.`,
     who: { name: 'Sharma Brothers', line: 'A partnership firm trading in hardware, with a cash credit and a van loan running, adding a godown' },
@@ -214,7 +214,7 @@ function iscr(): Guide {
   if (!ic) throw new Error('the ISCR guide needs the interest cover');
   const extra = ic.years.filter((y) => !v.counted[v.years.indexOf(y.fy)]);
   return {
-    slug: 'iscr', question: 'What is ISCR, and how is it different from DSCR?',
+    slug: 'iscr', question: 'ISCR, and how it differs from DSCR',
     title: 'ISCR (interest service coverage ratio) with an example', description: `ISCR is cash before interest over the interest charged. An example cold storage: ISCR ${ic.average} on average and ${ic.lowest} at its lowest, beside a DSCR of ${p.average}.`,
     lead: `The interest service coverage ratio (ISCR) asks only whether the business earns its interest: cash before interest over all interest charged that year. Lakshmi Cold Storage’s ISCR averages ${ic.average}, lowest ${ic.lowest} in ${ic.lowestYear}; its DSCR averages ${p.average}.`,
     who: { name: 'Lakshmi Cold Storage Private Limited', line: 'A company adding a chamber, ₹80 lakh over 8 years, the first 12 months interest only' },

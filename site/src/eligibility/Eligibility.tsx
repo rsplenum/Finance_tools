@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -258,7 +258,7 @@ export function EligibilityTool() {
 
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
-  const stuck = (testid: string) => <Stop testid={testid} q="How much can you borrow?" blocked={ELIG_STUCK} contact={false}
+  const stuck = (testid: string) => <Stop testid={testid} q="Loan eligibility" blocked={ELIG_STUCK} contact={false}
     fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
@@ -533,7 +533,7 @@ export function EligibilityTool() {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
-      title={<h1 class={TOOL_TITLE}>{W.title}</h1>}
+      title={<ToolTitle tool="eligibility" title={W.title} />}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />}
@@ -568,7 +568,7 @@ export function EligibilityTool() {
         paper: eligPaper,
       }}
       head={<header>
-        <h1 class={TOOL_TITLE}>{W.title}</h1>
+        <ToolTitle tool="eligibility" title={W.title} />
         <ModeRow actions={<>{(x.on || (untouched && !held.on)) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}>{mode}</ModeRow>
         {!x.on && <Resume held={held} />}
       </header>}

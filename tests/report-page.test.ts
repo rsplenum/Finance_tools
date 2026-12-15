@@ -130,7 +130,7 @@ describe('the project report to download', () => {
     expect(lines.slice(10, 24)).toEqual([
       'Contents', 'At a glance', 'At a glance: the findings', '1. Who will run the business',
       '2. How the unit will work', '3. From the loan to the first sale', '4. What it costs and how it is paid for', '5. Sales and profit',
-      '6. Can the business repay the loan?', '7. If things go worse', '8. What the figures assume',
+      '6. Repayment capacity', '7. If things go worse', '8. What the figures assume',
       '9. What is still to be done, and the declaration', 'Annex A. Financial statements', 'Annex A, continued. The interest cover, the loan month by month, and the rules used',
     ]);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);

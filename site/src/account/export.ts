@@ -28,7 +28,7 @@ export function workspaceZip(records: WorkRecord[], when: Date): Uint8Array<Arra
     'project), and each project\'s latest PDF as it was downloaded.',
     'firm.json: your firm\'s look on every document. workspace.json: the whole workspace in one file, every record as kept.',
     '',
-    'Nothing here is sealed: this copy is yours. Keep it where you keep your clients\' documents.',
+    'Nothing here is encrypted: this copy is yours. Keep it where you keep your clients\' documents.',
     '',
   ].join('\n')) });
   out.push({ name: 'workspace.json', data: json({ kept: when.toISOString(), records: records.map((r) => (r.kind === 'file' ? { ...r, body: { ...(r as FileRecord).body, pdf: `${(r as FileRecord).body.pdf.length} bytes, in its client's folder` } } : r)) }) });

@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { overdueNote, todayIso } from '../../engine/review';
 import { inAppBrowser, intentUrl } from './in-app';
 import { Headline, WordTick, head, rest } from './worked/answer/Headline';
+import { card, type TileId } from './tool-cards';
 
 // The shared parts' classes, in the tokens of docs/DESIGN.md. A field is 44 px tall and its edge 3:1 (WCAG 1.4.11); the
 // focus ring comes from global.css.
@@ -822,6 +823,18 @@ export type Start = ReturnType<typeof useStart>;
 /** The tool's title, shown above the Simple and Professional switch on every tool (UXR1 D17): where you are, in a line,
  * smaller than the step's question under it. */
 export const TOOL_TITLE = 'mb-3 font-heading text-2xl font-semibold leading-tight text-ink outline-none lg:text-[1.75rem]';
+/**
+ * A tool's h1 (SEO7): the tool in the words people search for ("DSCR calculator"), a small line, over the
+ * tool's own heading, a name, never a question (D-UX-445; the card's line where a tool has none of its own). One heading, so a search engine and a screen reader read both, in that order.
+ */
+export function ToolTitle({ tool, title = card(tool).q, id, focus }: { tool: TileId; title?: string; id?: string; focus?: boolean }) {
+  return (
+    <h1 id={id} tabIndex={focus ? -1 : undefined} class={TOOL_TITLE}>
+      <span data-testid="tool-search" class="mb-1 block text-sm font-medium leading-snug text-ink-muted lg:text-base">{card(tool).search}</span>{' '}
+      <span class="block">{title}</span>
+    </h1>
+  );
+}
 export const LINK_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 /** Only a link that goes to another page, or a button inside a sentence, is underlined (F8). */
 export const LINK = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';

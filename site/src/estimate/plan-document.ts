@@ -14,6 +14,7 @@ import { onPaper, textNeed } from '../ids';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site';
 import { statusText, type PlanFacts, type PlanState } from './plan-state';
 import type { PlanPreview } from './plan-model';
+import type { PlanSheet } from '../doc/plan-sheet';
 
 /** What the document needs that the page does not ask: the owner's name and the property, in letters the PDF prints. */
 export function planDocNeeds(f: PlanFacts): string[] {
@@ -72,7 +73,9 @@ const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cel
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
 
 /** The document, or undefined while the page shows no estimate. `today` as 2026-10-03. */
-function planDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefined {
+/** `plan`: a home's rooms as drawn (plan-paper.ts), for the plan's annex on a page of its own (PLAN1); none for a shed, a
+ * commercial building or a plan not yet laid out, and no annex then. */
+function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSheet): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const f = s.doc, needs = planAllNeeds(s, p), owner = ok(f.owner), by = ok(f.preparedBy);
@@ -163,6 +166,8 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefi
         { kind: 'title', text: `Annex ${assumedNo}. What the estimate assumes`, small: true },
         { kind: 'pairs', pairs: v.assumed.filter((a) => !ON_PAGE_1.includes(a.what)).map((a): [string, string] => [a.what, a.what === 'Rooms' ? `${a.brief}. ${a.shown}` : a.shown]) },
       ] },
+      // The assumptions annex never prints (D-DOC-36), so the plan takes its number.
+      ...(plan ? [planPart(plan, assumedNo)] : []),
     ],
   };
 }
@@ -250,3 +255,21 @@ export const planDoc = briefed(planDocWhole);
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
 export const billDoc = briefed(billDocWhole);
+
+/**
+ * The plan's annex, from a new page (PLAN1): each floor drawn to one scale, the road or the lobby at the foot with the way
+ * in, and a scale bar; then any rule the rooms could not keep, in plain words. Each room's sides are in the assumptions.
+ */
+function planPart(plan: PlanSheet, no: number): Doc['parts'][number] {
+  // Floors added on a house are reached by its stair, with no way in from the road to draw.
+  const many = plan.floors.length > 1, n = plan.rules.length, way = plan.floors.some((f) => f.marks.some((m) => m.t === 'text' && m.text === 'Entrance'));
+  return { name: 'Plan', blocks: [
+    { kind: 'title', text: `Annex ${no}. Plan of the rooms`, small: true },
+    { kind: 'text', text: `Drawn to a scale of 1:${plan.scale} on A4${many ? ', floor by floor' : ''}${way ? ', the way in at the foot' : ''}. The scale bar under each plan holds at any print size.${plan.part ? ` ${plan.part} shaded, the rest of the home faint.` : ''}` },
+    { kind: 'plan', plan },
+    ...(n ? [
+      { kind: 'text' as const, text: n === 1 ? 'One rule could not be kept with these rooms; the room it is about is tinted:' : `${n} rules could not be kept with these rooms; the rooms they are about are tinted:` },
+      { kind: 'list' as const, items: plan.rules },
+    ] : []),
+  ] };
+}

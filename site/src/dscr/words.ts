@@ -54,7 +54,7 @@ export const W = {
   kind: 'A statement for your lender',
   title: 'DSCR statement',
   lead: 'Does your business earn enough to repay the loan? Seven questions, then a statement to sign.',
-  borrower: 'Who is the borrower?',
+  borrower: 'Borrower',
   profit: 'This year’s profit before interest, depreciation and tax',
   growth: 'Growth in sales a year (%)',
   growthHint: 'Like 10.',
@@ -212,7 +212,7 @@ export const W = {
  * the one next step. Sixty words or fewer on the first phone screen (§2); figures come from the engine, in model.ts.
  */
 export const N = {
-  title: 'Can your business repay the loan?',
+  title: 'Debt service coverage ratio (DSCR)',
   provisional: 'Provisional',
   paperLink: 'The report',
   reading: {
@@ -258,7 +258,7 @@ export const N = {
   label: {
     fy: 'Latest audited year', sizing: 'Size on the last three audited years',
     profit: 'Profit before interest, depreciation and tax, latest audited year', amount: 'Loan amount', years: 'Repay over (years)', rate: 'Interest rate (% a year)',
-    borrower: 'Who is the borrower?', growth: 'Growth in sales a year (%)', emis: 'Loans already running', depreciation: 'Depreciation a year',
+    borrower: 'Borrower', growth: 'Growth in sales a year (%)', emis: 'Loans already running', depreciation: 'Depreciation a year',
     interest: 'Interest on working capital a year', repayment: 'When the loan is drawn and repaid',
     books: 'Latest audited accounts', ahead: 'The year ahead',
   },
@@ -394,7 +394,7 @@ export const N = {
       target: ['The benchmark tested'], tax: ['Tax rate'],
       loanStart: ['When the loan starts', 'Paid out this month, repaid by EMI every month, with no break'],
       start: ['The first year counted', 'The year the loan is paid out'],
-      margin: ['Profit as sales grow', 'Grows in step with sales'],
+      margin: ['Profit as sales grow', 'Grows with sales'],
       asset: ['Extra income from what the loan buys', 'None, beyond the growth'],
       depreciation: ['Depreciation', 'The same as this year, every year'],
       nonCash: ['Other non-cash costs and lease rent', 'None'],
@@ -425,13 +425,13 @@ export const N = {
     /** The answer panel beside the questions on a desktop (UX1b). */
     taking: "Your DSCR",
     q: {
-      borrower: 'Who is borrowing?', fy: 'Your latest audited figures are for which year?',
-      profit: 'Profit before interest, depreciation and tax?', growth: 'How much will sales grow each year?',
-      amount: 'How much do you want to borrow?', rate: 'At what interest rate?', years: 'Over how many years, in all?',
-      emis: 'Term loans you already repay?', depreciation: 'Depreciation a year?',
-      interest: 'Interest on working capital this year?', repayment: 'When is it drawn, and how repaid?',
-      sizing: 'Which years should size the loan?',
-      books: 'What do your audited accounts say?', ahead: 'And the year ahead?',
+      borrower: 'Borrower', fy: 'Latest audited year',
+      profit: 'Profit before interest, depreciation and tax', growth: 'Sales growth each year',
+      amount: 'Loan amount', rate: 'Interest rate', years: 'Tenure in years',
+      emis: 'Existing term loans', depreciation: 'Depreciation a year',
+      interest: 'Interest on working capital this year', repayment: 'Drawdown and repayment',
+      sizing: 'Years used to size the loan',
+      books: 'Audited profit and loss', ahead: 'Year-ahead estimate',
     },
     /** The fy question's last choice (REV7): no audited accounts yet, so the figures are this year's, from the plan. */
     fyNew: 'A new business: no audited accounts yet',
@@ -627,7 +627,7 @@ export const N = {
     how: 'How it is worked out',
     /** The first step: the methods as fractions, and this case's DSCR under each (Rahul, 21-11-2026). */
     method: {
-      legend: 'How does your lender work out DSCR?',
+      legend: 'Lender’s DSCR method',
       lead: 'Most term loans use the first. Not sure? Keep it, and ask your lender. You can change it at any time; your figures stay.',
       pick: 'Most term loans', choose: 'Your lender’s own way: choose each part',
       above: 'Cash', below: 'Due',
@@ -686,7 +686,7 @@ export const EXAMPLE = {
  */
 export const STORY = {
   can: {
-    q: 'Can your business support this loan?',
+    q: 'Repayment capacity',
     word: { carries: 'Yes.', short: 'Not as asked.', cannot: 'No.', wait: 'Not yet.' },
     carries: (who: string, asked: string) => `${who} can support the ${asked} you asked for.`,
     // The reading's own parts, as one sentence: who, what it can carry, the figure, and how that sits with what was asked.
@@ -698,8 +698,8 @@ export const STORY = {
     open: 'There is no benchmark to test it against yet.',
   },
   why: {
-    q: (ok: boolean) => (ok ? 'Why?' : 'Why not?'),
-    stand: 'How do the years stand?',
+    q: (ok: boolean) => (ok ? 'Reasons' : 'Where it falls short'),
+    stand: 'Year by year',
     ratios: (average: string, lowest: string, fy?: string) => `On average the business has ₹${average} for every ₹1 due on the loans; ₹${lowest} in the lowest year${fy ? `, ${fy}` : ''}.`,
     ratiosCaption: 'Cash for every ₹1 due on the loans',
     // The loan's own two figures, the engine's (`loanLine`): what leaves each month, and what the loan costs in all.
@@ -732,16 +732,16 @@ export const STORY = {
     },
   },
   fix: {
-    q: 'What would make it work?',
+    q: 'Ways to meet the benchmark',
     one: 'This.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n}.`,
-    takes: 'What would it take?',
+    takes: 'Changes needed',
     profit: (fy: string, by: string, pct?: string) => `More profit. In ${fy}, the lowest year, ${by} more${pct ? ` (${pct})` : ''} brings that year alone to the benchmark.`,
     none: 'No change to the loan alone makes it work. Change a figure below; the answer follows.',
     back: 'Go back to that',
     using: (title: string, amount: string, term: string) => `Now using “${title}”. You asked for ${amount} over ${term}.`,
   },
   room: {
-    q: 'How much room is there?',
+    q: 'Margin of safety',
     // The room of the whole answer (ANSWER2b): every test it is held to, profit cut by the same share in every year, the
     // new loan dearer by points; each says which test gives way first (engine/lender.ts answerBreaks).
     holds: (pct: string | undefined, gives: string | undefined, rate?: { points: string; gives: string } | { beyond: string }) => {
@@ -755,7 +755,7 @@ export const STORY = {
     // P1-28: a ledger, never an equation in a sentence: the figure set large, what it is beside it, a row each.
     tile: (gives: string) => `Profit can fall by this much in every year before ${gives} misses its benchmark.`,
     rateTile: (gives: string) => `Percentage points the interest rate can rise by before ${gives} misses its benchmark.`,
-    else: 'What else could you change?', any: 'Any figure here; the answer follows.',
+    else: 'Other changes', any: 'Any figure here; the answer follows.',
     yours: 'Your figures so far',
     rows: 'Your figures, each changed where it stands',
     // A row's name reads with its figure to the right; the rest keep the question's own name.
@@ -766,7 +766,7 @@ export const STORY = {
     interest: 'interest in all.',
   },
   paper: {
-    q: 'What do you hand the lender?',
+    q: 'Documents for the lender',
     carries: 'This statement, as it stands.',
     short: 'This statement. It shows the shortfall as plainly as this page does.',
     wait: 'This statement, once the figures are in.',

@@ -29,13 +29,13 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
   // The project report is priced by its level (PRICE2): the level comes from the browser, its price only from the file.
   const level = body && typeof body.level === 'string' ? body.level : undefined;
   const price = body && typeof body.tool === 'string' ? priceOf(body.tool, level) : undefined;
-  if (!body || !price) return json({ error: 'not a paid paper' }, 400);
+  if (!body || !price) return json({ error: 'not a paid document' }, 400);
   let from: Claim | undefined, charge = price;
   if (body.from !== undefined) {
     from = await passOf(secret, body.from);
     const up = from && from.tool === body.tool && from.level && (from.until > Date.now() || path === '/pay/done') && level ? upPriceOf(body.tool as string, from.level, level) : undefined;
     // Opened only while the first pass runs; a payment taken on that order is checked even if the pass ended meanwhile.
-    if (!from || !up) return json({ error: 'that paper cannot move up' }, 400);
+    if (!from || !up) return json({ error: 'that document cannot move up a level' }, 400);
     charge = up;
   }
   const moved = from ? { from: from.level!, of: from.order } : {};
@@ -58,7 +58,7 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
   if (!r.ok) return json({ error: 'the payment could not be checked' }, 502);
   const o = await r.json() as { amount: number; notes?: { tool?: string; level?: string; from?: string; of?: string } };
   if (o.notes?.tool !== body.tool || o.notes?.level !== price.level || o.notes?.from !== from?.level || o.notes?.of !== from?.order || o.amount !== charge.total)
-    return json({ error: 'the payment was for another paper' }, 400);
+    return json({ error: 'the payment was for another document' }, 400);
   // A level moved up opens until the first payment's end, never longer (D-BIZ-45).
   const until = from ? from.until : Date.now() + PRICE.days * 86_400_000;
   const claim = btoa(JSON.stringify({ tool: body.tool, ...(price.level ? { level: price.level } : {}), until, order }));

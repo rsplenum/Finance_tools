@@ -75,7 +75,7 @@ export function dscrViableOf(s: State): ViableView | undefined {
   const lines = [
     said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the largest on these terms, meets the benchmark: you bring the rest, or buy less.`),
     said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'Shown only: a plan never writes the profit, which is what the business earns.' },
-      (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in step, meets the benchmark.`),
+      (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in proportion, meets the benchmark.`),
     said(v.more, { id: 'more', by: 'lender', head: 'A longer repayment' },
       (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in all, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
   ].map((l) => ({ ...l, ...moveOf(c, l.id as DscrLeverId, v) }));
@@ -134,7 +134,7 @@ export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   const steps = [
     l.cut && `Loan = ${rs(a)} − ${rs(l.cut)} = ${rs(a - l.cut)}: you bring the rest, or buy less.`,
     l.more && `${n + l.more} ${freq(c)} instalments, if the lender agrees: in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
-    l.profit && `This year’s profit before interest, depreciation and tax, ${upPct((l.profit / p) * 100)}% higher: ${rs(p)} → ${rs(p + l.profit)}, every later year in step: shown only, never written.`,
+    l.profit && `This year’s profit before interest, depreciation and tax, ${upPct((l.profit / p) * 100)}% higher: ${rs(p)} → ${rs(p + l.profit)}, every later year in proportion: shown only, never written.`,
   ].filter((x): x is string => !!x);
   const r = runDscr(c, l), over = q.most !== undefined && l.cut > q.most + 1e-6;
   const own = l.cut ? `You bring in place of the loan: ${rs(l.cut)}${q.most === undefined ? '' : over

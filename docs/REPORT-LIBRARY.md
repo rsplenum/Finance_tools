@@ -19,7 +19,7 @@ The standard project report: its chapters in story order, and when each part app
 | 5 | From the loan to the first sale | always |
 | 6 | What it costs and how it is paid for | always |
 | 7 | Sales and profit | always |
-| 8 | Can the business repay the loan? | always |
+| 8 | Repayment capacity | always |
 | 9 | If things go [better?better or worse\|worse] | always |
 | 10 | What could go wrong, and what is done about it | always |
 | 11 | What the figures assume | always |
@@ -65,15 +65,15 @@ The standard project report: its chapters in story order, and when each part app
 
 | Question | Chapters |
 |---|---|
-| What is being set up? | 2 |
-| Who will run it? | 1 |
-| Who will buy? | 3 |
-| How much can be made and sold? | 4, 7 |
-| What backs the sales plan? | 3, 11 |
-| How much money, and where does it go? | 6 |
-| What cash pays the instalments? | 8 |
-| What can go wrong? | 9, 10 |
-| What is still unverified? | 11, 12 |
+| The project | 2 |
+| Management | 1 |
+| Market | 3 |
+| Capacity and sales | 4, 7 |
+| Basis of the sales plan | 3, 11 |
+| Cost of project and means of finance | 6 |
+| Cash for repayment | 8 |
+| Risks | 9, 10 |
+| Items to verify | 11, 12 |
 
 Words kept off the clean copy (the compiler's own terms): `\b(exhibits?\|pencil\|the register\|rule thirteen\|trade pack\|LIB\d\|provenance\|evidence class\|tightest\|slots?\|the engine\|piece\|architect)\b`.
 
@@ -266,7 +266,7 @@ Rule `ch.why`.
 
 | Part | Words |
 |---|---|
-| `head` | Why this? |
+| `head` | Choice of project |
 | `text` | {why.this} |
 
 #### `why.here` version 2
@@ -275,7 +275,7 @@ Rule `ch.why`.
 
 | Part | Words |
 |---|---|
-| `head` | Why here? |
+| `head` | Choice of location |
 | `text` | {why.here} |
 
 #### `why.now` version 2
@@ -284,7 +284,7 @@ Rule `ch.why`.
 
 | Part | Words |
 |---|---|
-| `head` | Why now? |
+| `head` | Timing |
 | `text` | {why.now} |
 
 #### `lede.buyers` version 2
@@ -693,7 +693,7 @@ Rule `summary`.
 
 | Part | Words |
 |---|---|
-| `kick` | Can it repay? |
+| `kick` | Repayment capacity |
 | `low` | Lowest year, {dscr.low.fy} |
 | `avg` | Over the loan |
 | `part` | Over the loan without {dscr.part.fy}, the last part year |

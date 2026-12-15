@@ -4,7 +4,7 @@ export const W = {
   kind: 'A cost estimate',
   title: 'Construction estimate',
   // The answer's question, above its figure in the DSCR's headline type (UX-19.4).
-  asked: 'What will it cost?',
+  asked: 'Estimated cost',
   lead: 'What a new house, a renovation or interiors will cost. Six questions.',
   wait: 'Answer the six to see the estimate.',
   mark: 'A planning estimate.',
