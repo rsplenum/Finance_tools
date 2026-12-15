@@ -14,7 +14,7 @@ import { cmaDoc } from './document';
 import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
-import { BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept } from '../fields';
+import { BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept, useStart, type Start } from '../fields';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -44,7 +44,8 @@ import { BOOK_IDS, BOOK_STEPS, cellInto, doneOf, headsOf, isBook, keptWay, leftO
 import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { CMA_HOME } from './home-case';
 import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
-import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { ClientBand, useClientFor, type ClientFor } from '../clients/ForClient';
+import { StartRow } from '../worked/StartRow';
 import { booksOfCma, lowerFirst } from '../clients/books';
 import { F } from './front-words';
 import { MEASURE } from '../worked/Desk';
@@ -84,13 +85,19 @@ const exampleOf = (id: string, b: CmaState): CmaState => (id === 'w' ? { ...b, .
  * typed is ever set aside for it.
  */
 export function CmaPage() {
-  const [ex, setEx] = useState({ on: false, n: 0, id: 'k' });
+  // `back`: the example Reset took off (UX-60), which Undo loads again, until the reader types on the blank page.
+  // `then`: a client picked while the example was on, filled into the reader's page once it opens.
+  const [ex, setEx] = useState<{ on: boolean; n: number; id: string; back?: string; then?: Then }>({ on: false, n: 0, id: 'k' });
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
-    <CmaOne key={ex.n} example={ex.on ? ex.id : undefined} onLoad={(id) => setEx((x) => ({ on: true, n: x.n + 1, id: id ?? 'k' }))} onClear={() => setEx((x) => ({ on: false, n: x.n + 1, id: x.id }))} />
+    <CmaOne key={ex.n} example={ex.on ? ex.id : undefined} back={ex.back} then={ex.then}
+      onLoad={(id) => setEx((x) => ({ on: true, n: x.n + 1, id: id ?? x.id }))}
+      onReset={(then) => setEx((x) => ({ on: false, n: x.n + 1, id: x.id, back: then ? undefined : x.id, then }))}
+      onTyped={() => setEx((x) => (x.back || x.then ? { ...x, back: undefined, then: undefined } : x))} />
   </ExampleScope>;
 }
 
-function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: (id?: string) => void; onClear: () => void }) {
+type Then = Parameters<ClientFor['pick']>;
+function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { example?: string; back?: string; then?: Then; onLoad: (id?: string) => void; onReset: (then?: Then) => void; onTyped: () => void }) {
   const example = !!exId;
   const blank = () => emptyState(startYearOf(new Date()));
   // The books and the pencil the page wrote in them are one state, so the pencil is always worked from the latest books.
@@ -98,7 +105,6 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
   const { s, pencil } = both;
   const [way, setWay] = useState<Way | ''>(() => (exId ? keptWay('', exampleOf(exId, blank())) : ''));
   const [past, setPast] = useState<Both[]>([]);
-  const [cleared, setCleared] = useState<Both & { way: Way | '' }>();
   const [gstParts, setGstParts] = useState<string[]>();
   const [head, setHead] = useState<Stop>(example ? LAST : 'figures');
   // KIT1 (UX-20.7): from the answer, a head opens in the one sheet over it; the reader never leaves the answer.
@@ -121,7 +127,6 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
     if (n === prev.s) return;
     latest.current = { ...prev, s: n };
     setPast((x) => [...x.slice(-19), prev]);
-    setCleared(undefined); // UX-38.3: after Start over, one Undo, never two
     setBoth((b) => (n === b.s ? b : { ...b, s: n }));
   };
   const setKept = (n: CmaState) => setBoth((b) => (n === b.s ? b : { ...b, s: n }));
@@ -222,11 +227,15 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
   // boxes are checked, read back on the rail and counted, never left unchecked.
   useEffect(() => { if (!way && woke.current) { const w = keptWay('', s); if (w) setWay(w); } }, [s, way]);
 
-  const startOver = () => {
-    setCleared({ ...latest.current, way }); setPast([]); setBoth({ s: blank(), pencil: {} }); setWay(''); setGstParts(undefined);
-    setUsed([]); setSalesBad(undefined); flip('figures');
-  };
-  const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setBoth(last); setSalesBad(undefined); };
+  // Reset and its Undo (UX-60): the books, the pencil and the way go together. The example is a page of its own, so
+  // Reset on it hands back to the reader's blank page, and Undo there loads the example again.
+  const own = useStart<Both & { way: Way | '' }>('pl', { ...both, way }, (v) => { setBoth({ s: v.s, pencil: v.pencil }); setWay(v.way); },
+    () => ({ s: blank(), pencil: {}, way: '' }),
+    () => { setPast([]); setGstParts(undefined); setUsed([]); setSalesBad(undefined); flip('figures'); }, { typed: !isBlank(s, way) });
+  useEffect(() => { if (back && !own.empty) onTyped(); }, [back, own.empty]);
+  useEffect(() => { if (then) { cf.pick(...then); onTyped(); } }, []);
+  const start: Start = example ? { ...own, empty: false, undoable: false, clear: () => onReset() }
+    : back && own.empty ? { ...own, undoable: true, undo: () => onLoad(back) } : own;
   const pickWay = (w: Way) => { setWay(w); if ((w === 'none' && (isBook(head) || head === 'limit')) || (w !== 'read' && head === 'statement')) flip('figures'); };
 
   // Where the reader stands, for the rules every tool shares (worked/Flow.tsx).
@@ -458,12 +467,8 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
       head={<>
     <ToolTitle tool="cma" id="cma-title" focus title={F.question} />
     <ModeRow actions={<>
-      {(example || (!held.on && !cf.client && isBlank(s, way))) && <ExampleLink lib={LIB} onLoad={onLoad} onClear={onClear} row />}
-      {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
-      {!example && !isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
-      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.overDone}
-        <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setBoth({ s: cleared.s, pencil: cleared.pencil }); setWay(cleared.way); setCleared(undefined); }}>{F.undo}</button></p>}
-      {!cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
+      <StartRow c={start} client={example ? { ...cf, pick: (...p) => onReset(p) } : cf}
+        example={<ExampleLink lib={LIB} onLoad={onLoad} row off={held.on || !!cf.client || !isBlank(s, way)} />} />
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} extraCount={countMore(more(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     {!example && (
       <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />

@@ -2,7 +2,7 @@
  * The project report's record on this device (REC1, D-DOC-26): for each report, its number and each version's date,
  * answers fingerprint and edition. Only those: never the answers themselves, which stay in the draft. Kept under a
  * fingerprint of the business's name, never the name itself, so a new name is a new report and the record, which outlives
- * Clear all, holds no word of the borrower's (the name stayed in plain words until the REC1 review). Storage blocked or
+ * Reset, holds no word of the borrower's (the name stayed in plain words until the REC1 review). Storage blocked or
  * absent (a test, a private window): the paper is still stamped, as version 1 of a number made from its own answers, and
  * nothing is kept. For a client's project (SUBS3) the record is the project's (`site/src/record.ts`).
  */

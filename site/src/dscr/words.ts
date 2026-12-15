@@ -583,7 +583,7 @@ export const N = {
   },
   /** The report: what can be undone and started over sits on top, where it is looked for. */
   report: {
-    change: 'Change answers', undo: 'Undo', over: 'Start over', overDone: 'Started over.',
+    change: 'Change answers', undo: 'Undo',
     yours: 'Answer the questions',
     paper: 'Get the statement',
   },

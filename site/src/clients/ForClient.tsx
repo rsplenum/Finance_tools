@@ -19,7 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ReportRecord } from '../../../engine/report-record';
-import { BAND_BUTTON, Band } from '../LoadExample';
+import { BAND_BUTTON, Band, ROW_PILL } from '../LoadExample';
 import { BUTTON, INPUT, LINK, LINK_BUTTON, keepYears, type Held } from '../fields';
 import { READY } from '../site';
 import { over } from '../worked/kept';
@@ -276,12 +276,19 @@ export function useClientFor<S>(tool: ToolId, s: S, set: (f: (p: S) => S) => voi
 }
 
 /** Beside the tool's other ways in: "For a client", once there is one. */
-export function ClientLink({ f }: { f: ClientFor }) {
-  if (!f.clients?.length || f.client) return f.sheet ? <ClientSheet f={f} /> : null;
+/**
+ * "Client" in a tool's first row (UX-60, RESET1): shown once the reader is signed in and has clients kept, whether or not
+ * the tool is for one now, so the row never changes shape. A tap opens the clients; while the tool is for a client, the
+ * band's sheet is the one that opens. `before` runs ahead of a pick (the row takes a sample off), so a client never fills
+ * the reader's case behind a sample still on screen.
+ */
+export function ClientButton({ f, before }: { f: ClientFor; before?: () => void }) {
+  if (!f.clients?.length) return null;
+  const g: ClientFor = before ? { ...f, pick: (r, who) => { before(); f.pick(r, who); } } : f;
   return <>
-    {f.failed && <Failed />}
-    <button type="button" data-testid="client-pick" class={LINK_BUTTON} onClick={() => f.setSheet(true)}>For a client</button>
-    {f.sheet && <ClientSheet f={f} />}
+    {f.failed && !f.client && <Failed />}
+    <button type="button" data-testid="client-pick" class={ROW_PILL} onClick={() => f.setSheet(true)}>Client</button>
+    {f.sheet && !f.client && <ClientSheet f={g} />}
   </>;
 }
 

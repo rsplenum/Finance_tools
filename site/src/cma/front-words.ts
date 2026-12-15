@@ -22,7 +22,7 @@ export const F = {
   example: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'A sample company making steel furniture: three audited years and the years ahead typed in, its limit worked out' },
   /** Case W (WS2), the home's: a trader whose current ratio falls short of a fresh limit's. */
   short: { group: 'One that falls short', name: 'an electrical goods trader', line: 'A sample trader of electrical goods asking for a larger cash credit: its current ratio falls short' },
-  undo: 'Undo', over: 'Start over', overDone: 'Started over.',
+  undo: 'Undo',
   modes: 'How to see it', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
   named: { way: 'Your figures', books: 'The audited year', sales: 'Sales next year', today: 'Limit today' } as Record<string, string>,

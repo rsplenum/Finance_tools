@@ -14,15 +14,16 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, StartLine, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
-import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { ClientBand, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { Headline, chars } from '../worked/answer/Headline';
 import { Outline } from '../worked/Outline';
 import { ModeSwitch } from '../worked/ModeSwitch';
+import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { Wizard, stopAt, stopsOf } from './Wizard';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
@@ -162,7 +163,7 @@ export function EligibilityTool() {
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
   const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === BLANK, home: view });
   const s = x.s, set = x.set;
-  const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); });
+  const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); }, { ex: x });
   useEffect(() => setExWas({}), [x.on]);
   // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
   // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
@@ -531,7 +532,7 @@ export function EligibilityTool() {
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
       title={<ToolTitle tool="eligibility" title={W.title} />}
-      top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
+      top={<>{mode}<StartRow c={c} example={<ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />
   </ExampleScope>;

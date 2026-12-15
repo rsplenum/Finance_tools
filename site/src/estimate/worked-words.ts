@@ -57,7 +57,7 @@ export const E = {
   // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.
   changeIt: 'Change',
   downloadTitle: 'Your estimate as PDF, Excel or Word',
-  undo: 'Undo', over: 'Start over', overDone: 'Started over.',
+  undo: 'Undo',
   /** Each question by a short name, for what is still needed. */
   named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'What it holds', basements: 'Basements' } as Record<string, string>,
   wait: 'Working it out',

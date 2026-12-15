@@ -11,7 +11,7 @@ import { isoDate } from '../download';
 import { statementDoc } from './document';
 import { readBack as amountRead } from '../amount';
 import { SHARED, beyond, plain } from '../words';
-import { afterDraw, BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
+import { afterDraw, useStart, BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, Choice, FILLED, focusBox, goTo, HINT, keepYears, LABEL, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Stop as EngineStop, TellUs } from '../worked/Stop';
@@ -47,9 +47,10 @@ import { Limits, Room } from './Pictures';
 import { MEND, N, STORY, W } from './words';
 import { ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
-import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { ClientBand, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, may, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
@@ -148,7 +149,6 @@ export function DscrWorked() {
   const [locks, setLocks] = useState<DscrLockId[]>([]);
   const [past, setPast] = useState<Case[]>([]), last = useRef(0);
   const [used, setUsed] = useState<Fix>();
-  const [cleared, setCleared] = useState<Case>();
   // The year weighed (Demo B): the lowest until another is tapped in the strip.
   const [yr, setYr] = useState<string>();
   const [head, setHead] = useState<Stop>('who');
@@ -167,16 +167,19 @@ export function DscrWorked() {
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was.
   const heldBefore = useRef(false);
-  const ex = useExample<Case, { past: Case[]; used?: Fix; cleared?: Case; head: Stop; held?: Held }>(ownCase, setOwnCase, {
+  const ex = useExample<Case, { past: Case[]; used?: Fix; head: Stop; held?: Held }>(ownCase, setOwnCase, {
     make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
-    snap: () => { heldBefore.current = !!held; return { past, used, cleared, head, held }; },
-    restore: (v) => { setPast(v.past); setUsed(v.used); setCleared(v.cleared); setHead(v.head); setHeld(v.held); bump(); },
+    snap: () => { heldBefore.current = !!held; return { past, used, head, held }; },
+    restore: (v) => { setPast(v.past); setUsed(v.used); setHead(v.head); setHeld(v.held); bump(); },
     // Loaded, every answer is in: it opens on the answer's page, the verdict first and the statement under it (UX-29.2, UX-30.1).
-    enter: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
+    enter: () => { setPast([]); setUsed(undefined); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
     // A kept draft waiting on its card is answers to return to: Clear puts its card back, never the empty start.
     blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
-    home: () => { setPast([]); setUsed(undefined); setCleared(undefined); setHead('who'); bump(); },
+    home: () => { setPast([]); setUsed(undefined); setHead('who'); bump(); },
   });
+  // Reset (UX-60): the borrower's case and any sample emptied, back to the first question, with Undo until the next change.
+  const fresh = () => { setPast([]); setUsed(undefined); setHeld(undefined); bump(); flip('who'); };
+  const start = useStart('dscr', ownCase, setOwnCase, () => blankCase(thisMonth()), fresh, { ex, typed: ownCase.mine.length > 0, undone: bump });
   const c = ex.s, setC = ex.set;
   const steps = stepsOf(c.s), STOPS = stopsOf(c.s);
   // Continue (FLOW3; walk-and-space, repeat 2): it saves the step's boxes, then names any still empty, one tap to each; a
@@ -206,8 +209,6 @@ export function DscrWorked() {
     if (typing && t - last.current < 1500) { last.current = t; return; }
     last.current = typing ? t : 0;
     setPast((h) => [...h.slice(-19), x]);
-    // A new answer after Start over: its Undo is the bar’s now, so the line’s own goes (UX-38.3, say it once).
-    setCleared(undefined);
   };
   const write = (f: (x: Case) => Case, typing = false) => { remember(c, typing); setC(f); setUsed(undefined); release(); };
   const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed(undefined); last.current = 0; bump(); };
@@ -247,7 +248,6 @@ export function DscrWorked() {
     setUsed({ title: least && o.least ? `${o.title}, ${o.least.term}` : o.title, was: { amount: said('amount'), term: said('years') } });
     setC(applyOption(c, least && o.least ? o.least : o)); release(); bump();
   };
-  const startOver = () => { setCleared(c); setPast([]); setUsed(undefined); setHeld(undefined); setC(blankCase(thisMonth())); bump(); flip('who'); };
   const scView = useCallback((l: ScenarioText[]) => scenariosOf({ ...c.s, scenarios: l }), [c.s]);
 
   // The heads: one open at a time, the others drawn and hidden, so a link or a missing answer can open its head.
@@ -690,14 +690,7 @@ export function DscrWorked() {
       }}
       head={<>
     <ToolTitle tool="dscr" id="dscr-title" focus title={N.title} />
-    <ModeRow actions={<>
-      {(ex.on || !c.mine.length) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
-      {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
-      {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={LINK_BUTTON} onClick={startOver}>{N.report.over}</button>}
-      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{N.report.overDone}
-        <button type="button" data-testid="clear-undo" class={LINK_BUTTON} onClick={() => { setC(cleared); setCleared(undefined); bump(); }}>{N.report.undo}</button></p>}
-      {!ex.on && !cf.client && cf.clients?.length ? <div class="text-sm"><ClientLink f={cf} /></div> : null}
-    </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<StartRow c={start} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} client={cf} offExample={() => ex.clear()} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;
@@ -706,7 +699,7 @@ export function DscrWorked() {
         // Carry on comes back to the next question: the step that asks it, or the answer once all are in.
         flip(stepsOf(h.c.s).find((x) => stepLeft(h.c, x) > 0)?.id ?? LAST);
       }}
-      onFresh={() => { setHeld(undefined); startOver(); setCleared(undefined); keepMarks('dscr', undefined); }} />}
+      onFresh={() => { setOwnCase(blankCase(thisMonth())); fresh(); keepMarks('dscr', undefined); }} />}
     {/* MODE4: what a figure leaves out, once one shows; before that the rail's counts and the answer's chips say it. */}
     {mark && !waiting && head === LAST && <p data-testid="mark" class="mt-2 text-base text-ink-muted"><span class="mr-1.5 inline-flex items-center rounded-full bg-warn-tint px-2 py-0.5 text-sm font-semibold text-warn">{N.provisional}</span>{' '}{mark}</p>}
     {head === LAST && !waiting && <Pin watch="answer-h" state={r.state} word={story.can.word} a={needs ? r.text : story.can.a} />}

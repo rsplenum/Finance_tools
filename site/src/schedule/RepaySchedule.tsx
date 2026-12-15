@@ -15,7 +15,7 @@ import { Downloads } from '../Downloads';
 import { ExampleLink, ExampleScope, useExample, type ExampleCase } from '../LoadExample';
 import { isoDate } from '../download';
 import { Stack as PreviewStack, previewStackDoc } from '../worked/Stack';
-import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, StartLine, TextField, useHeld, useKept, useStart } from '../fields';
+import { afterDraw, AnswerBar, BUTTON, Choice, FILLED, goTo, HINT, How, LABEL, Ledger, LINK_BUTTON, STEP_HEAD, ToolTitle, SelectField, TextField, useHeld, useKept, useStart } from '../fields';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
@@ -24,6 +24,7 @@ import { Empties, GO } from '../worked/go';
 import { fault, misread, SHARED } from '../words';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { Resume } from '../worked/Resume';
 import { parseAmount } from '../../../engine/parse';
@@ -358,7 +359,6 @@ export function RepaySchedule() {
   // Kept answers wait on their card, Carry on or Start fresh (MODE2, smooth-flow 1).
   const held = useHeld(), kept = held.value<Facts>('schedule');
   useKept('schedule', own, setOwn, blank(), undefined, held);
-  const c = useStart('schedule', own, setOwn, blank);
   const [step, setStep] = useState<StepId>('kind');
   const ex = useExample<Facts, StepId>(own, setOwn, {
     make: example,
@@ -368,6 +368,8 @@ export function RepaySchedule() {
     blank: (x) => JSON.stringify(x) === JSON.stringify(blank()),
     home: () => setStep('kind'),
   });
+  // Reset (UX-60): the form and any sample emptied, back to the first step, with Undo until the next change.
+  const c = useStart('schedule', own, setOwn, blank, () => setStep('kind'), { ex });
   const f = ex.s, setF = ex.set;
   const put = (p: Partial<Facts>) => setF((x) => ({ ...x, ...p }));
   const a = useMemo(() => answerOf(f), [f]);
@@ -545,7 +547,7 @@ export function RepaySchedule() {
       }}
       head={<>
     <ToolTitle tool="schedule" />
-    <ModeRow actions={<>{(ex.on || (!held.on && !c.typed)) && <ExampleLink c={SCHED_CASE} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare />}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<StartRow c={c} example={<ExampleLink c={SCHED_CASE} onLoad={ex.load} row />} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={countMore(more[step])} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     <Resume held={held} lines={kept && resumeLines(kept)} done={kept && !('needs' in answerOf(kept))} />
       </>}
     >

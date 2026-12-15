@@ -67,20 +67,20 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/for each document you download for it, a version: the answers it was made from and what the document said.*Nothing of a client is sent to us\./);
     // SUBS6: each project's latest PDF and the firm's look stay on the device too; the page says so.
     expect(text).toMatch(/the latest clean PDF of each of its projects, so all its documents go out in one zip\. Your firm’s branding, its name, address line, colour and logo, is kept on your device too/);
-    // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
-    expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
+    // The record outlives Reset, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
+    expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Reset/);
     // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
     // docs/WORKED-PAGE.md §4, under `worked:dscr`): the pages and the privacy page say so.
     // MODE1 (ledger UX-20.4b): every tool's answers stay on the device, in one store; a tool's way, Simple or
     // Professional, beside them (`way:<tool>`; the report's older `report-mode` is read once and removed, MODE3). The pages and the privacy page say so.
     expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => localStorage;/);
     expect(read('site/src/fields.tsx')).toMatch(/export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them\.';/);
-    expect(text).toMatch(/Every tool saves them in your browser, so you can come back to them, until you press Clear all or Start over\./);
+    expect(text).toMatch(/Every tool saves them in your browser, so you can come back to them, until you press Reset\./);
     expect(text).toMatch(/a tool’s Simple or Professional view/);
     expect(read('site/src/worked/ProFields.tsx')).toMatch(/key = `way:\$\{tool\}`/);
     expect(read('site/src/worked/kept.ts')).toMatch(/const key = `worked:\$\{spec\.tool\}`/);
     expect(read('site/src/dscr/Worked.tsx')).toMatch(/tool: 'dscr'/);
-    expect(text).toMatch(/until you press Clear all or Start over/);
+    expect(text).toMatch(/until you press Reset/);
   });
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
     const calls = site.filter((f) => /\bfetch\)?\(|sendBeacon/.test(read(f)));

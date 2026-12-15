@@ -1840,7 +1840,7 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
 .pro-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
 .pro-tag[data-mine] { color: var(--ink); }
 
-/* UX-40: on a phone the mode row's toggle and its start actions (the worked example, Undo, Clear all) share one line:
+/* UX-40: on a phone the mode row's toggle and its start actions (Example, Reset or its Undo, Client) share one line:
    the pills a little narrower and closer there, as wide as their words. */
 @media (max-width: 639.98px) {
   [data-mode-row] { column-gap: 0.5rem; }
@@ -3109,95 +3109,34 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 [data-testid="mode-expert"][aria-pressed="true"] .pro-pill-badge {
   background: color-mix(in oklch, var(--ink) 14%, transparent);
 }
-.ex-pill {
-  display: inline-flex;
-  align-items: center;
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-  max-width: 100%;
-  border-radius: 9999px;
-  background: color-mix(in oklch, var(--ink) 6%, transparent);
-  padding: 3px;
-  white-space: nowrap;
-  transition: background-color 220ms ease, padding 280ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ex-pill-label {
+/* A tool's first row (UX-60, RESET1): Example, Reset and Client beside Simple and Professional, one soft pill each, the
+   mode switch's height and type; Example yellow while a sample is on; Reset greyed while there is nothing to empty. */
+.row-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
   min-height: 2.75rem; /* 44px, as the mode switch beside it */
   padding: 0 0.875rem;
   border-radius: 9999px;
   border: 0;
   font-family: inherit;
-  font-size: 1rem; /* 16px, as the mode switch beside it (UX-45.6: the phone had cut it to 13) */
+  font-size: 1rem; /* 16px, as the mode switch beside it (UX-45.6) */
   line-height: 1.25;
   font-weight: 500;
   color: var(--ink);
-  background: transparent;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 240ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms ease;
-}
-.ex-pill-label:hover {
   background: color-mix(in oklch, var(--ink) 6%, transparent);
-}
-.ex-pill-label.is-yellow {
-  background: var(--marigold);
-  color: var(--on-marigold);
-  font-weight: 600;
-}
-.ex-pill-label.is-yellow:hover {
-  background: color-mix(in oklch, var(--marigold) 90%, var(--ink));
-}
-.ex-pill-clear-slot {
-  display: grid;
-  grid-template-columns: 0fr;
-  opacity: 0;
-  transition: grid-template-columns 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, margin-left 280ms cubic-bezier(0.22, 1, 0.36, 1);
-  margin-left: 0;
-}
-.ex-pill.is-on .ex-pill-clear-slot {
-  grid-template-columns: 1fr;
-  opacity: 1;
-  margin-left: 0.125rem;
-}
-.ex-pill-clear-inner {
-  overflow: hidden;
-  display: inline-flex;
-}
-.ex-pill-clear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 0.625rem;
-  border-radius: 9999px;
-  border: 0;
-  font-family: inherit;
-  font-size: 1rem;
-  line-height: 1.25;
-  font-weight: 500;
-  color: var(--ink);
-  background: transparent;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease;
+  transition: background-color 200ms ease, color 200ms ease;
 }
-.ex-pill-clear:hover {
-  background: color-mix(in oklch, var(--ink) 8%, transparent);
-}
-@media (width >= 40rem) {
-  .ex-pill { padding: 0.25rem; }
-  .ex-pill.is-on .ex-pill-clear-slot {
-    margin-left: 0.25rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ex-pill, .ex-pill-label, .ex-pill-clear-slot, .ex-pill-clear {
-    transition: none;
-  }
-}
+.row-pill:hover { background: color-mix(in oklch, var(--ink) 12%, transparent); }
+.row-pill:disabled { cursor: default; opacity: 0.45; }
+.row-pill:disabled:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); }
+.row-pill.is-yellow { background: var(--marigold); color: var(--on-marigold); font-weight: 600; }
+.row-pill.is-yellow:hover { background: color-mix(in oklch, var(--marigold) 90%, var(--ink)); }
+@media (width >= 40rem) { .row-pill { padding: 0 1rem; } }
+@media (prefers-reduced-motion: reduce) { .row-pill { transition: none; } }
 
 /* UXR1 B7: one step list. From 1200 px, where the step list stands on the left of the step, the rail drops the heads not yet
    answered (no dashed copy of the list) and starts as "Your answers will show here", growing with each answer. Narrower,

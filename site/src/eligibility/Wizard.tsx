@@ -244,7 +244,7 @@ export interface WizardProps {
   figure?: Figure;
   /** The tool's name, said on the first screen in place of a step count. */
   kind: string;
-  /** The first row of the step's column, level with the rail's top (EL-28 points 7 and 9): the way to ask, and Clear all at its right. */
+  /** The first row of the step's column, level with the rail's top (EL-28 points 7 and 9): the way to ask, then Example, Reset and Client (UX-60). */
   top?: ComponentChildren;
   /** The tool's title, above the ways in (UXR1 D17). */
   title?: ComponentChildren;
