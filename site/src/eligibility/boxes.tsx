@@ -35,8 +35,11 @@ export interface Sec { id: string; title: string; steps: Step[] }
  * leave a way out; they are asked in both ways. */
 const ASSUMES: ReadonlySet<Question['id']> = new Set<Question['id']>(['years', 'takeHome', 'leaseShare', 'pensionTaxPct', 'loanEnds', 'profitYear', 'letRent', 'retirePct', 'taxes', 'upkeep', 'taxIn', 'repay']);
 export const assumes = (q: Question) => !!q.optional && ASSUMES.has(q.id);
-/** The rule a blank takes, in the words the box says it. */
-export const ruleOf = (d: Def) => (d.blank ? d.blank.replace(/^Left blank:\s*/, '') : d.skip ?? '');
+/** The rule a blank takes, in the words the box says it, less the lead-in the Assumed tag already says. */
+export const ruleOf = (d: Def) => {
+  const r = (d.blank ?? d.skip ?? '').replace(/^(Left blank(:|, taken as)|We assume)\s*/, '');
+  return r.charAt(0).toUpperCase() + r.slice(1);
+};
 /** A box's words on the sheet where the head above it has said the rest. */
 const SAY: Partial<Record<Question['id'], string>> = { does: 'Occupation', anyRunning: 'Any running now', gross: 'Before deductions', taxes: 'Municipal taxes', upkeep: 'Maintenance', taxIn: 'Income tax in the deductions' };
 
