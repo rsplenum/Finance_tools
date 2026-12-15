@@ -1,0 +1,9 @@
+---
+import Layout from '../../demo/concepts/shared/Layout.astro';
+import Letter from '../../demo/concepts/a/Letter';
+import '../../demo/concepts/a/letter.css';
+---
+<Layout concept="a" title="The Letter: can the business repay this loan" description="Write your figures into a short letter; the engine writes the closing answer."
+  fonts={['/demo/fonts/literata-latin-wght-normal.woff2', '/demo/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2']}>
+  <Letter client:load />
+</Layout>

@@ -38,7 +38,7 @@ function stepsOf(t: Typed, nones: Set<string>): StepView[] {
     { id: 'growth', title: 'Sales growth', stated: at('growth'), fields: [f('growth', { label: 'By how much will sales grow each year?', kind: 'pct', unit: '% a year', none: 'No growth', hint: 'Profit grows at the same rate as sales.' })] },
     { id: 'monthly', title: 'Paid out each month', stated: at('monthly'), fields: [
       f('emi', { label: 'How much goes in EMIs each month?', kind: 'amount', none: 'None', hint: emiAsk(a.borrower) }),
-      ...(a.borrower === 'proprietor' ? [f('drawings', { label: 'How much do you take home each month to live on?', kind: 'amount', none: 'None' })] : []),
+      ...(a.borrower === 'proprietor' ? [f('drawings', { label: 'How much do you take home each month?', kind: 'amount', none: 'None' })] : []),
     ] },
     { id: 'loan', title: 'The new loan', stated: at('loan'), fields: [
       f('amount', { label: 'How much do you want to borrow?', kind: 'amount' }),

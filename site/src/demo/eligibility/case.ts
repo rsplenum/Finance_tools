@@ -51,7 +51,7 @@ export function inputOf(a: Answers, today = todayOf()): EligInput {
 const FIELDS: Record<string, Omit<Field, 'value' | 'id'>> = {
   dob: { label: 'When were you born?', kind: 'date' },
   kind: { label: 'How do you earn?', kind: 'choice', choices: [{ id: 'salary', label: 'A salary' }, { id: 'business', label: 'A business of my own' }] },
-  verifiable: { label: 'Can you show it on paper?', kind: 'choice', choices: YES_NO, hint: 'Salary slips and Form 16, or tax returns and accounts' },
+  verifiable: { label: 'Can you prove it with salary slips or returns?', kind: 'choice', choices: YES_NO, hint: 'Salary slips and Form 16, or tax returns and accounts' },
   continuous: { label: 'Has it come in each of the last three years, and does it go on?', kind: 'choice', choices: YES_NO },
   retireAge: { label: 'At what age does your employer retire you?', kind: 'age', unit: 'years' },
   gross: { label: 'What is your gross salary a month?', kind: 'amount' },
@@ -178,7 +178,7 @@ export { type EligPlan, type EligLockId };
 /** What a missing fact is called on the screen. */
 export const MISSING_WORDS: Record<string, string> = {
   income: 'your income', age: 'your date of birth', retire: 'your retirement age', running: 'the EMIs you pay now', rate: 'the interest rate',
-  value: "the home's cost", margin: 'the share you pay yourself', ticks: 'whether your income is on paper and steady', let: 'whether you will let the home', taxes: 'the tax on your return',
+  value: "the home's cost", margin: 'the share you pay yourself', ticks: 'whether your income is proved and steady', let: 'whether you will let the home', taxes: 'the tax on your return',
 };
 
 /** The figure map: every figure the eligibility demo shows, and the engine function and field it comes from. */

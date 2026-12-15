@@ -364,12 +364,36 @@ export const scriptQuestions = (js, { ts = false } = {}) => {
 export function sourceQuestions(files) {
   const v = [];
   for (const { file, text } of files) {
-    if (!SOURCE.test(file) || /\.(?:mdx?|astro)$/.test(file)) continue;
+    if (!SOURCE.test(file) || /\.(?:mdx?|astro)$/.test(file) || DEMO_SOURCE.test(file)) continue;
     let heads = [];
     try { heads = scriptQuestions(file.endsWith('.json') ? `(${text})` : text, { ts: true }); } catch { continue; }
     for (const h of new Set(heads)) v.push(`${file}: label or heading "${cut(h)}" is a question: name the thing ("Annual bonus", "Number of past years", "Ownership of a home") (D-UX-446, skill no-slop)`);
   }
   return v;
+}
+/**
+ * The demo is free of the question rule alone: Rahul released the demo from the site's UI rules on 15-12-2026, so its
+ * labels may be questions. Its sources (site/src/demo/) and the built scripts only its pages load (`demo: true` on a
+ * chunk, worked out in `demoOnly`) skip rule 11; every other rule still reads them.
+ */
+export const DEMO_SOURCE = /^site\/src\/demo\//;
+/**
+ * The built scripts that only the demo's pages reach: those a page under /demo/ names, and all they import, less any a
+ * page outside /demo/ reaches too.
+ * @param {{ path: string, html: string }[]} pages @param {{ file: string, js: string }[]} chunks @returns {Set<string>}
+ */
+export function demoOnly(pages, chunks) {
+  const js = new Map(chunks.map((c) => [c.file.replace(/^_astro\//, ''), c.js]));
+  const named = (text) => [...text.matchAll(/(?:_astro\/|["'`]\.\/)([\w.-]+\.js)/g)].map((m) => m[1]).filter((f) => js.has(f));
+  const reach = (start) => {
+    const seen = new Set(), todo = [...start];
+    while (todo.length) { const f = todo.pop(); if (seen.has(f)) continue; seen.add(f); todo.push(...named(js.get(f) ?? '')); }
+    return seen;
+  };
+  const isDemo = (p) => p.path === '/demo/' || p.path.startsWith('/demo/');
+  const demo = reach(pages.filter(isDemo).flatMap((p) => named(p.html)));
+  const rest = reach(pages.filter((p) => !isDemo(p)).flatMap((p) => named(p.html)));
+  return new Set([...demo].filter((f) => !rest.has(f)).map((f) => `_astro/${f}`));
 }
 /** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
 const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
@@ -377,16 +401,16 @@ const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
  * 9. The words the tools draw in the browser: every string of two words or more in the built scripts, read for a stock
  * phrase, a dig at accountants, "Rs." and "Not understood". The lookarounds of STOCK_RE leave "client-papers-none" and
  * paperNo alone; a list of style classes is skipped.
- * @param {{ file: string, js: string }[]} chunks @returns {string[]}
+ * @param {{ file: string, js: string, demo?: boolean }[]} chunks @returns {string[]}
  */
 export function bundleViolations(chunks) {
   const v = [];
   const seen = new Set();
-  for (const { file, js } of chunks) {
+  for (const { file, js, demo } of chunks) {
     let strings;
     try { strings = scriptStrings(js); } catch (e) { v.push(`${file}: could not be read as JavaScript (${e.message}): the check reads every script, so fix the build or the reader`); continue; }
     let heads = [];
-    try { heads = scriptQuestions(js); } catch { /* read above */ }
+    try { heads = demo ? [] : scriptQuestions(js); } catch { /* read above */ }
     for (const h of heads) {
       const k = `${file} q ${h}`;
       if (seen.has(k)) continue;
@@ -611,7 +635,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
   const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
   const asked = sourceQuestions(await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') }))));
-  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked];
+  const demo = demoOnly(pages, chunks);
+  const v = [...slopViolations(pages), ...bundleViolations(chunks.map((c) => (demo.has(c.file) ? { ...c, demo: true } : c))), ...worker.v, ...asked];
   const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files`;
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
   console.log(`slop: read ${read}; none reads as machine copy.`);

@@ -1,0 +1,9 @@
+---
+import Layout from '../../demo/concepts/shared/Layout.astro';
+import Lifeline from '../../demo/concepts/c/Lifeline';
+import '../../demo/concepts/c/lifeline.css';
+---
+<Layout concept="c" title="The lifeline: can the business repay this loan" description="Three cards of facts and one line for each year of the loan, against the mark lenders look for."
+  fonts={['/demo/fonts/lexend-latin-wght-normal.woff2']}>
+  <Lifeline client:load />
+</Layout>

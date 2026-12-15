@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, isWords, newWords, scriptQuestions, scriptStrings, sourceQuestions, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, demoOnly, isWords, newWords, scriptQuestions, scriptStrings, sourceQuestions, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -181,6 +181,19 @@ describe('question headings (SLOP3, O19)', () => {
     expect(scriptQuestions("const d = choice('Annual bonus', 'Annual bonus', [{ v: true, label: 'Yes' }]);", { ts: true })).toEqual([]);
     expect(scriptQuestions('const x = <TextField label="Number of past years" hint="Like 2. Not sure? Leave it empty." />;')).toEqual([]);
     expect(sourceQuestions([{ file: 'site/src/x/a.tsx', text: "if (!window.confirm('Replace the items typed so far?')) return;" }])).toEqual([]);
+  });
+  // Rahul released the demo from the site's UI rules on 15-12-2026: its labels may be questions, and only that rule bends.
+  it('lets the demo ask in its labels, and only there', () => {
+    const ask = "const a = { label: 'How much to borrow?' };";
+    expect(sourceQuestions([{ file: 'site/src/demo/concepts/c/Lifeline.tsx', text: ask }])).toEqual([]);
+    expect(sourceQuestions([{ file: 'site/src/dscr/Lifeline.tsx', text: ask }])).toHaveLength(1);
+    const pages = [{ path: '/demo/c/', html: '<astro-island component-url="/_astro/Life.A1.js"></astro-island>' }, { path: '/dscr/', html: '<script type="module" src="/_astro/Dscr.B2.js"></script>' }];
+    const chunks = [{ file: '_astro/Life.A1.js', js: 'import"./shared.C3.js";import("./report.D4.js");' + ask }, { file: '_astro/Dscr.B2.js', js: 'import"./shared.C3.js";' }, { file: '_astro/shared.C3.js', js: '' }, { file: '_astro/report.D4.js', js: '' }];
+    const demo = demoOnly(pages, chunks);
+    expect([...demo].sort()).toEqual(['_astro/Life.A1.js', '_astro/report.D4.js']);
+    expect(bundleViolations(chunks.map((c) => ({ ...c, demo: demo.has(c.file) })))).toEqual([]);
+    expect(bundleViolations([{ ...chunks[0], demo: false }]).join()).toMatch(/is a question/);
+    expect(bundleViolations([{ file: 'x.js', js: 'const a = { label: "A seamless way to repay" };', demo: true }]).join()).not.toEqual([]);
   });
 });
 

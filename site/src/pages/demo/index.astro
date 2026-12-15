@@ -1,20 +1,26 @@
 ---
-import DemoLayout from '../../demo/kit/DemoLayout.astro';
-import { Shell } from '../../demo/kit/Shell';
+import Layout from '../../demo/concepts/shared/Layout.astro';
 ---
-<DemoLayout title="Arthaganit demo" description="Two loan questions, answered from your own figures: can the business repay a loan, and how much can you borrow.">
-  <Shell client:load>
-    <div class="column home">
-      <h1 class="t36">Two loan questions</h1>
-      <p class="lead">Answer a few steps in your own figures. Each ends with a report to take to your lender.</p>
-      <a class="tool" href="/demo/dscr/">
-        <span class="t20">Can the business repay this loan?</span>
-        <span class="note">The DSCR, year by year, for a business loan</span>
-      </a>
-      <a class="tool" href="/demo/eligibility/">
-        <span class="t20">How much can you borrow?</span>
-        <span class="note">The largest home loan your income carries</span>
-      </a>
-    </div>
-  </Shell>
-</DemoLayout>
+<Layout concept="pick" title="DSCR demos: three ways to ask" description="Three working demos of one question: can the business repay this loan."
+  fonts={['/demo/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2']}>
+  <main class="pick">
+    <h1>Can the business repay this loan? Three ways to ask.</h1>
+    <ul>
+      <li><a href="/demo/a/">The Letter</a>: write the figures into a short letter, and the engine writes the closing answer.</li>
+      <li><a href="/demo/b/">Fill the Picture</a>: fill the dotted parts of one year’s profit and the loan, and the picture turns solid.</li>
+      <li><a href="/demo/c/">The Lifeline</a>: fill three cards, and each year of the loan gets one line against the mark lenders look for.</li>
+    </ul>
+  </main>
+</Layout>
+<style is:global>
+  @font-face { font-family: 'Atkinson Next'; src: url('/demo/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800; font-display: swap; }
+  .concept-pick { margin: 0; min-height: 100vh; background: #fff; color: #000; font-family: 'Atkinson Next', system-ui, sans-serif; }
+  [data-theme='dark'] .concept-pick { background: #000; color: #f3f5f8; }
+  .pick { max-width: 44rem; margin: 0 auto; padding: 56px 20px; }
+  .pick h1 { font-size: clamp(1.6rem, 5vw, 2.3rem); line-height: 1.15; margin: 0 0 28px; letter-spacing: -0.015em; }
+  .pick ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+  .pick li { font-size: 1.12rem; line-height: 1.55; }
+  .pick a { color: #1f45d8; font-weight: 700; text-underline-offset: 3px; }
+  [data-theme='dark'] .pick a { color: #9db2ff; }
+  .pick a:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+</style>
