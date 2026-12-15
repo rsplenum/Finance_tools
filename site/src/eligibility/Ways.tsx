@@ -130,7 +130,7 @@ const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'The large
  * Every figure and each mark (least, lowest, most) is the engine's (`askedPlans`). */
 export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }: { amount: number; plans: AskedPlan[]; pick: AskedPlan; matters?: Matters; onMatters: (m: Matters) => void; h3: string }) {
   return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
-    <h3 id="elig-wanted-tiers-h" class={h3}>The {rs(amount)} you want: what matters most?</h3>
+    <h3 id="elig-wanted-tiers-h" class={h3}>Plans for the {rs(amount)} you want, by what matters most</h3>
     <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 flex flex-wrap gap-2">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
       class={`min-h-11 rounded-full border px-4 text-base lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
     <table data-testid="elig-plans" class="mt-4 w-full text-sm">

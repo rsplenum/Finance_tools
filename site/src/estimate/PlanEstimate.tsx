@@ -108,7 +108,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
     </div>;
     case 'floors': if (s.kind === 'commercial') {
       const bad = blockSaid(s).floors;
-      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-floors" label="How many floors above the ground?" inputMode="numeric" value={s.storeys ?? ''} placeholder="like 4"
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-floors" label="Floors above the ground" inputMode="numeric" value={s.storeys ?? ''} placeholder="like 4"
         hint="The ground floor counts as one; basements come next." invalid={!!bad} said={bad} onCommit={(t) => update((x) => withStoreys(x, t))} /></div>;
     }
     return <div data-question><Choice name="fld-floors" legend={floorsQuestion(s.kind).legend} options={floorsQuestion(s.kind).options} value={s.floors ? String(s.floors) : undefined} columns onChange={(f) => update((x) => withFloors(x, Number(f)))} /></div>;
@@ -136,12 +136,12 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
     }
     case 'workers': {
       const bad = shedSaid(s).workers;
-      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-workers" label="How many people will work in the shed?" inputMode="numeric" value={s.workers ?? ''} placeholder="like 60"
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-workers" label="People working in the shed" inputMode="numeric" value={s.workers ?? ''} placeholder="like 60"
         invalid={!!bad} said={bad} onCommit={(t) => update((x) => withWorkers(x, t))} /></div>;
     }
     case 'basements': {
       const bad = blockSaid(s).basements;
-      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-basements" label="How many basements?" inputMode="numeric" value={s.basements ?? ''} placeholder="like 0"
+      return <div data-question class="mt-6 max-w-xs"><TextField id="fld-basements" label="Basements" inputMode="numeric" value={s.basements ?? ''} placeholder="like 0"
         hint={basementsHint(s)} invalid={!!bad} said={bad} onCommit={(t) => update((x) => withBasements(x, t))} /></div>;
     }
     case 'holds': return <div data-question class="mt-6"><Choice name="fld-holds" legend="Use of the building" options={HOLDS_CHOICES} value={s.holds} columns onChange={(h) => update((x) => withHolds(x, h))} /></div>;

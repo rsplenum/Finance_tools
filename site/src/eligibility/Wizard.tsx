@@ -206,7 +206,7 @@ function Pick({ p, s, stops, onGo }: { p: SheetProps; s: Stop; stops: Stop[]; on
   }); };
   const undo = () => { const g = gone; if (!g) return; setGone(undefined); p.edit((I) => { while (I.applicants.length < w) I.applicants.push({ incomes: [] }); I.applicants[w - 1].incomes.splice(g.at, 0, g.line); }); };
   return <div data-testid="walk-incomes" class="mt-8">
-    <h2 class="text-sub font-semibold text-ink">Where does {you ? 'your' : 'their'} income come from?{mine.length === 0 && <span class="text-warn" aria-hidden="true"> *</span>}</h2>
+    <h2 class="text-sub font-semibold text-ink">{you ? 'Your' : 'Their'} incomes{mine.length === 0 && <span class="text-warn" aria-hidden="true"> *</span>}</h2>
     <p class="mt-0.5 text-sm text-ink-muted text-pretty">Tap each one {you ? 'you have' : 'they have'}. Each gets a step of its own, next.</p>
     {mine.length > 0 && <ul data-testid="walk-picked" class="mt-3 divide-y divide-line border-y border-line">{mine.map((x) => <li key={x.id} class="flex items-center gap-2">
       <button type="button" class="flex min-h-12 min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3 py-1 text-left hover:bg-ink/6" onClick={() => onGo(x.id)}>

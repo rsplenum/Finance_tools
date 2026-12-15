@@ -1028,7 +1028,7 @@ describe('ELIG6c: an income added by mistake can be removed (Rahul, 01-12-2026)'
     expect(skipped).toEqual([]);
     expect(all().find((q) => q.id === 'streams')).toMatchObject({ answered: false });
   });
-  it('a running loan added by mistake goes the same way; with none left, "Any loans running now?" is asked again', async () => {
+  it('a running loan added by mistake goes the same way; with none left, "Loans running now" is asked again', async () => {
     const { removeLoan } = await import('../site/src/eligibility/ask');
     const I = { anyRunning: true, loans: [{ emi: 10000 }, { emi: 5000 }, {}] } as EligInput;
     let skipped = removeLoan(I, ['loanPart|0||2', 'loanPart|0||1', 'loanPart|0||0'], 1);

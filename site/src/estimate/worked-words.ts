@@ -62,7 +62,7 @@ export const E = {
   named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'What it holds', basements: 'Basements' } as Record<string, string>,
   wait: 'Working it out',
   still: 'Still to answer',
-  typed: 'Have a contractor’s quotation?',
+  typed: 'Check a contractor’s quotation',
   budgetSheet: 'Fit my budget',
   budgetAsk: 'Your budget for the work',
   budgetHint: 'In rupees, like 12 lakh or 12,00,000.',

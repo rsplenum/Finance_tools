@@ -577,7 +577,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         );
       }
     }
-    if (box === 'fld-sellFrom') return (done) => <InlineText label="When will you start selling? (YYYY-MM)" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
+    if (box === 'fld-sellFrom') return (done) => <InlineText label="Selling starts in (YYYY-MM)" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
     if (box === 'fld-utilisation') return (done) => <InlineText label="Use of capacity by year (%)" unit="%" value={s.utilisation} placeholder={EMPTY.utilisation || undefined} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} done={done} />;
     if (box === 'fld-priceGrowth') return (done) => <InlineText label="Price growth a year (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
     if (box === 'fld-variablePct') return (done) => <InlineText box={box} label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
@@ -827,7 +827,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
           </>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
-            {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="When will you start selling?" type="month" value={s.sellFrom ?? ''}
+            {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="Selling starts in" type="month" value={s.sellFrom ?? ''}
                 hint={pro ? W.holiday : W.holidayTill}
                 said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : misread.month('the month you start selling', '2027-03 or Mar 2027')) : undefined}
                 onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
