@@ -35,6 +35,8 @@ export type FilmData =
 export interface Tile extends Card {
   /** The words of the one link that opens the tool. */
   go: string;
+  /** What the tool works out, in one plain line under its name (HOME9): the term explained at first use, never sold. */
+  does: string;
   fig: Figure; film: FilmData;
 }
 
@@ -102,39 +104,46 @@ export function tiles(): Tile[] {
   const s = answerOf(SAMPLE_SCHEDULE_CASE);
   if ('needs' in s || !s.view) return fail('schedule');
 
-  const eligFig = amount(way.largest, 'The largest home loan two incomes support');
+  const eligFig = amount(way.largest, 'Largest home loan on two incomes');
   const schedFig = /^(₹[\d,]+)$/.exec(s.hero.figure);
   if (!schedFig) return fail('schedule');
 
   return [
     { ...card('report'),
       go: 'Open the project report',
+      does: 'A project’s cost, its means of finance and the loan’s repayment',
       fig: { big: irr.value, unit: irr.unit, label: 'Return on the project (IRR)', full: `${irr.value} ${irr.unit}` },
       film: { id: 'report', cost: cost.value, loan: row('Term loan'), own: row('Promoters'), years: ry, values: (rd.n as number[]).slice(0, ry.length), level: LEVEL } },
     { ...card('dscr'),
       go: 'Open the DSCR statement',
+      does: 'How many times each year’s cash covers its loan instalments',
       fig: { big: d.lowest, unit: '×', label: `Lowest DSCR, in ${d.lowestYear}`, full: `${d.lowest} in ${d.lowestYear}` },
       film: { id: 'dscr', years: d.statement.years, values: dn, part: d.statement.years.map((_, i) => i === 0 || i === dn.length - 1), level: LEVEL, lowest } },
     { ...card('cma'),
       go: 'Open CMA data',
-      fig: amount(cl.n, `The limit the CMA data supports, ${cl.label.slice(-7)}`),
+      does: 'Forms I to VI, which a bank asks for to set a working-capital limit',
+      fig: amount(cl.n, `Working-capital limit for ${cl.label.slice(-7)}`),
       film: { id: 'cma', bars: c.limits.map((l) => ({ label: l.key === 'limit' ? 'The limit, turnover method' : l.key === 'today' ? 'The limit today' : 'Bank borrowing planned', n: l.n, text: l.text, ...(l.main ? { main: true } : {}) })) } },
     { ...card('estimate'),
       go: 'Open the estimate',
+      does: 'What building or renovating a home will cost, part by part',
       fig: { ...amount(Number(e.total.replace(/[^\d]/g, '')), `${work(e.title)} of ${e.area.replace(/ \(.*\)$/, '')}, ${e.level.toLowerCase()} level`, 1), full: `₹${e.total}` },
       film: { id: 'estimate', parts: e.bar.filter((b) => b.n > 0.5).map((b) => ({ name: b.name, n: b.n, text: `₹${b.amount}` })), total: `₹${e.total}` } },
     { ...card('projections'),
       go: 'Open projections',
-      fig: amount(p.view.limit.n, `The limit one year’s books support, for ${p.view.limit.fy}`, 1),
+      does: 'Profit and loss and balance sheet for the next three years',
+      fig: amount(p.view.limit.n, `Working-capital limit for ${p.view.limit.fy}, from last year’s books`, 1),
       film: { id: 'projections', years: py.map((y) => y.fy), sales: py.map((y) => y.books.sales), past: 1 } },
     { ...card('eligibility'),
       go: 'Open loan eligibility',
+      does: 'How much you can borrow on your income',
       fig: eligFig,
       film: { id: 'eligibility', incomes: g.lines.map((l) => ({ label: l.kind === 'business' ? 'Business' : l.kind === 'profession' ? 'Fees' : l.label, text: `${lakhCrore(l.amount)} a ${l.period}` })),
         tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) } },
     { ...card('schedule'),
       go: 'Open the schedule',
-      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^a (\w+) for /, 'each $1 for ')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month moratorium`, full: `${s.hero.figure} ${s.hero.per}` },
+      does: 'Your EMI, and how much of each goes to interest and principal',
+      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^a \w+ /, '')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month moratorium`, full: `${s.hero.figure} ${s.hero.per}` },
       film: { id: 'schedule', years: s.view.years.map((y) => y.fy), interest: s.view.years.map((y) => y.n.interest), principal: s.view.years.map((y) => y.n.principal) } },
   ];
 }
