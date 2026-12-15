@@ -32,7 +32,7 @@ export const ANSWER_DAYS = 30;
 export const privacySections = (counting: boolean, ads = false, accounts = ACCOUNTS.live): PolicySection[] => [
   { h: 'What you type', src: ['site/src/events.ts', 'site/src/download.ts', 'site/src/fields.tsx', 'site/src/ids.ts'], p: [
     'The figures, names and other details you type into a tool are worked out in your browser. They are not sent to us, and we cannot see them. Only if you create an account do your clients leave your device, and then encrypted so that we still cannot read them (below).',
-    'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. Every tool saves them in your browser, so you can come back to them, until you press Clear all or Start over.',
+    'Downloads (PDF, Excel and Word) are made in your browser too. Your answers stay on your device. Every tool saves them in your browser, so you can come back to them, until you press Reset.',
     'No tool asks for a PAN, GSTIN, Udyam or Aadhaar number. A box refuses one, no document prints one, and one kept from before is removed when your answers are opened.',
   ] },
   { h: 'What we count', src: ['worker/src/event-shape.ts', 'worker/src/events.ts', 'worker/migrations/0001_events.sql', 'worker/wrangler.jsonc'], p: [
@@ -51,8 +51,8 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
     'Kept in your browser, on your device:',
     [
       'Three choices: light or dark, a tool’s Simple or Professional view, and the estimate’s plan in colour or plain. It notes too that you have seen the project report’s pages gather into a pile, so they do not do it again.',
-      'Your answers: every tool’s, on your device until you press Clear all or Start over, and on the project report the step you were on.',
-      'For each document you download, from any tool, it also keeps the document’s number and, for each version, its date and a short fingerprint of the answers it was made from: never the answers themselves, and the business’s name only as a fingerprint. The same document again gives the same version, and a changed answer makes a new one. These stay after Clear all, so the next document keeps its number.',
+      'Your answers: every tool’s, on your device until you press Reset, and on the project report the step you were on.',
+      'For each document you download, from any tool, it also keeps the document’s number and, for each version, its date and a short fingerprint of the answers it was made from: never the answers themselves, and the business’s name only as a fingerprint. The same document again gives the same version, and a changed answer makes a new one. These stay after Reset, so the next document keeps its number.',
       'The clients you keep under Your clients stay on your device too, each with its name, who runs it, its trade, its place and its books; with each, what you type for it in each tool, and for each document you download for it, a version: the answers it was made from and what the document said, so you can open it again or compare two; and the latest clean PDF of each of its projects, so all its documents go out in one zip.',
       'Your firm’s branding, its name, address line, colour and logo, is kept on your device too, for the top of every document. They stay until you delete them; which client and which of its work a tool is on is kept for this tab only. Nothing of a client is sent to us.',
       'Once you pay for a document, it also keeps the pass that opens its files, and with a plan, which plan your account holds and its last day (below). Uploaded documents and results are never kept.',

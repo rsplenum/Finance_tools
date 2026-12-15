@@ -17,7 +17,7 @@ import { useStepPop } from '../worked/Sheet';
 import { MAIN, QUIET, Reading } from '../worked/parts';
 import { chars } from '../worked/answer/Headline';
 import { Sheet } from '../worked/Sheet';
-import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept } from '../fields';
+import { afterDraw, AssumedList, BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, Choice, FILLED, focusBox, goTo, LINK, useHeld, useKept, useStart } from '../fields';
 import { Resume } from '../worked/Resume';
 import { land } from '../land';
 import { BD, Drawn, PlanShown, ShedDrawnBlock, type Laid } from './Drawn';
@@ -37,6 +37,7 @@ import { sharePlan } from './shared';
 import type { BudgetView } from './budget-view';
 import type { PlanView } from './plan-model';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
 import { headInView } from '../worked/Rail';
@@ -137,21 +138,22 @@ export function EstimateWorked() {
   // KIT1 (UX-20.7): from the plan drawn or the verdict, a head opens in the one sheet over it; the reader stays.
   const pop = useStepPop(E.heads as Record<string, string>);
   const [past, setPast] = useState<PlanState[]>([]);
-  const [cleared, setCleared] = useState<{ s: PlanState }>();
   const [budget, setBudget] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // owner's own answers and their kept draft wait untouched, and Clear puts the page back as it was, undo alike.
   // Loaded, every answer is in: it opens on the last head with the cost in view (UX-29.2, as the DSCR goes to its answer);
   // Clear puts back the head the reader was on.
-  const ex = useExample<PlanState, { past: PlanState[]; cleared?: { s: PlanState }; head: HeadId }>(own, setOwn, {
+  const ex = useExample<PlanState, { past: PlanState[]; head: HeadId }>(own, setOwn, {
     make: (id) => entryOf(ESTIMATE_EXAMPLES, id).make(),
-    snap: () => ({ past, cleared, head }),
-    restore: (x) => { setPast(x.past); setCleared(x.cleared); setHead(x.head); },
-    enter: () => { setPast([]); setCleared(undefined); setHead(LAST); toVerdict(); },
+    snap: () => ({ past, head }),
+    restore: (x) => { setPast(x.past); setHead(x.head); },
+    enter: () => { setPast([]); setHead(LAST); toVerdict(); },
     blank: (x) => JSON.stringify(x) === JSON.stringify(EMPTY_PLAN),
-    home: () => { setPast([]); setCleared(undefined); setHead('work'); },
+    home: () => { setPast([]); setHead('work'); },
   });
+  // Reset (UX-60): the plan and any sample emptied, back to the first head, with Undo until the next change.
+  const start = useStart('pl', own, setOwn, () => EMPTY_PLAN, () => { setPast([]); setHead('work'); }, { ex });
   const s = ex.s, setS = ex.set;
   // Kept answers wait on the Carry on card (MODE2): the page opens blank until the reader picks them up.
   const held = useHeld(), keptPlan = held.value<PlanState>('plan');
@@ -172,12 +174,10 @@ export function EstimateWorked() {
   const record = (f: (x: PlanState) => PlanState) => {
     const prev = latest.current, next = f(prev);
     if (next === prev || JSON.stringify({ ...next, change: null }) === JSON.stringify({ ...prev, change: null })) return;
-    // A new answer after Start over: its Undo is the bar’s now, so the line’s own goes (UX-38.3, say it once).
-    latest.current = next; setPast((x) => [...x.slice(-19), prev]); setCleared(undefined); setS(next);
+    latest.current = next; setPast((x) => [...x.slice(-19), prev]); setS(next);
   };
   const change = (next: PlanState) => record(() => next);
   const undo = () => { const last = past[past.length - 1]; if (!last) return; setPast(past.slice(0, -1)); setS(last); };
-  const startOver = () => { setCleared({ s }); setPast([]); setS(EMPTY_PLAN); setHead('work'); };
 
   // The heads: one open at a time; the rail, Back and Next, and a missing answer's chip open a head.
   const goHead = (id: HeadId) => {
@@ -401,13 +401,7 @@ export function EstimateWorked() {
       }}
       head={<>
     <ToolTitle tool="estimate" id="est-title" focus title={E.title} />
-    <ModeRow actions={<>
-      {(ex.on || (!held.on && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN))) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
-      {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}
-      {!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{E.over}</button>}
-      {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{E.overDone}
-        <button type="button" data-testid="pl-clear-undo" class={LINK_BUTTON} onClick={() => { setS(cleared.s); setCleared(undefined); }}>{E.undo}</button></p>}
-    </>}><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} extraCount={head === LAST ? 0 : countMore(moreOf(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    <ModeRow actions={<StartRow c={start} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} />}><ModeSwitch ways={[['simple', E.simple], ['pro', E.pro]]} at={pro ? 'pro' : 'simple'} label={E.modes} extraCount={head === LAST ? 0 : countMore(moreOf(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     {!ex.on && <Resume held={held} lines={keptPlan && [keptPlan.city, keptPlan.area.trim() ? `${keptPlan.area} ${keptPlan.unit === 'sqm' ? 'sq m' : 'sq ft'}` : undefined]} class="mt-4" />}
     </>}>
         <div id="six-questions" class="mt-6 lg:mt-8">{heads.filter((h) => h !== LAST).map(section)}</div>{pop.sheet}

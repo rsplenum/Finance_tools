@@ -103,7 +103,6 @@ async function act(page, s, roll, kind, way) {
     if (r < 0.08 && s.at === 'ask') return turn();
     if (r < 0.16) return tap(id('ask-back'), 'Back');
     if (r < 0.2) return tap(ask.locator('[data-row], [data-testid^="ask-answer"] button, [data-testid$="-row"]').first(), 'an answer given');
-    if (r < 0.22) return tap(id('ask-over'), 'Start over');
     if (r < 0.27) return (await tap(id('ask-none'), 'None')) ?? (await tap(id('ask-later'), 'Later'));
     // MODE1: in Professional the questions carry their extra fields, and a way to every field on one page.
     if (r < 0.33 && s.way === 'pro') return (await tap(id('ask-form'), 'All fields on one page')) ?? (await tap(ask.locator('[data-pro-fields] button').first(), 'a Professional field'));

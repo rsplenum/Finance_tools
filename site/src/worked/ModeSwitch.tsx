@@ -9,7 +9,7 @@ import type { ComponentChildren } from 'preact';
  * The pill's one place (MODE1, ledger UX-20.6): the first row under the top bar, at the left, on every screen of every tool.
  * The tool's start actions ride in the same row, just after the pill (UX-40, Rahul 10-12-2026: "they should be placed in the
  * same row as simple/professional toggle"; again after EL-28 point 9, fixed then on the eligibility alone): Load a worked
- * example, Clear all or its Undo, the step's Undo, a client's link. Never stacked under it, never pinned to the far edge.
+ * Example, Reset or its Undo, and Client (UX-60, `StartRow`). Never stacked under it, never pinned to the far edge.
  */
 export const ModeRow = ({ children, actions, class: cls = 'mb-2 sm:mt-1 sm:mb-4' }: { children: ComponentChildren; actions?: ComponentChildren; class?: string }) =>
   <div data-mode-row class={`${cls} flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-3`}>{children}{actions}</div>;

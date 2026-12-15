@@ -68,26 +68,34 @@ export function useExample<S, V>(own: S, setOwn: Set<S>, spec: {
     if (!before.current) before.current = { v: spec.snap() };
     setEx({ id, s: spec.make(id) }); spec.enter?.(); focus.current = 'band'; setTurn((n) => n + 1);
   };
-  const clear = () => {
+  // `home`: Reset (RESET1) empties the reader's own case too, so the page goes to its first screen; `quiet`: Reset puts the
+  // focus on its own Undo, not on the Example button.
+  const clear = (o: { home?: boolean; quiet?: boolean } = {}) => {
     const b = before.current;
     before.current = undefined;
     setEx(undefined);
-    if (spec.home && spec.blank?.(own)) spec.home();
+    if (spec.home && (o.home || spec.blank?.(own))) spec.home();
     else if (b) spec.restore(b.v);
-    focus.current = 'link'; setTurn((n) => n + 1);
+    if (!o.quiet) { focus.current = 'link'; setTurn((n) => n + 1); }
   };
+  // What Reset takes while a sample is on, and how its Undo puts it back as it was: the case with the reader's changes to
+  // it, the view, and the view to return to after it (RESET1).
+  const peek = (): Peek<S, V> | undefined => ex && { id: ex.id, s: ex.s, v: spec.snap(), before: before.current };
+  const back = (p: Peek<S, V>) => { before.current = p.before; setEx({ id: p.id, s: p.s }); spec.restore(p.v); };
   // After the page's own focus on a new screen (its heading, at commit), so the band or the link is where focus lands.
   useEffect(() => {
     const f = focus.current;
     if (!f) return;
     focus.current = undefined;
     requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(f === 'band' ? '[data-example-band][tabindex="-1"], [data-example-band] [tabindex="-1"]' : '[data-testid="example-load"]');
+      const el = document.querySelector<HTMLElement>(f === 'band' ? '[data-testid="example-active"], [data-example-band][tabindex="-1"], [data-example-band] [tabindex="-1"]' : '[data-testid="example-load"]');
       el?.focus({ preventScroll: f === 'band' });
     });
   }, [turn]);
-  return { on, id: ex?.id, s: on ? ex!.s : own, set, load, clear, before: before.current?.v };
+  return { on, id: ex?.id, s: on ? ex!.s : own, set, load, clear, peek, back, before: before.current?.v };
 }
+/** A sample on screen as Reset keeps it for its Undo (RESET1). */
+export interface Peek<S, V> { id: string; s: S; v: V; before?: { v: V } }
 
 /** A tool's library as the picker shows it: each case's id, and the group it sits under, in order (UX-8.5). */
 export type ExampleLibrary = (ExampleCase & { id: string })[];
@@ -140,9 +148,11 @@ export function ExampleList({ lib, at, onPick, id }: { lib: ExampleLibrary; at?:
  * with a library it opens the cases to pick from in the one pop-up (KIT1, UX-20.8: the list opened below the screen and
  * pushed the side panel down), in view on every screen, with nothing behind it moving.
  */
-export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row }: {
-  c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; onClear?: () => void; class?: string;
-  /** In the mode row beside the pill (UX-40): morphs in place between "Example" and the active pill: its name (a tap picks another, with a library) and Clear. */
+export function ExampleLink({ c, lib, onLoad, class: cls = 'mt-8', row, off }: {
+  c?: ExampleCase; lib?: ExampleLibrary; onLoad: (id?: string) => void; class?: string;
+  /** Greyed, as Reset is on an empty form: where a sample would set the reader's own figures aside (the CMA's, a page of its own). */
+  off?: boolean;
+  /** In the mode row beside the pill (UX-40): "Example", yellow while a sample is on (a tap picks another, with a library); Reset beside it takes the sample off (UX-60). */
   row?: boolean;
 }) {
   const active = useExampleOn();
@@ -152,61 +162,27 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
   const line = many ? `${lib!.length} sample cases, each worked out in full: pick one to see its inputs and results` : one?.line;
 
   if (row) {
-    return (
-      <div
-        data-testid={active ? 'example-band' : 'example-link'}
+    return <>
+      <button
+        type="button"
+        data-testid={active ? 'example-active' : 'example-load'}
         data-example-band={active ? '' : undefined}
-        tabIndex={active ? -1 : undefined}
-        role={active ? 'region' : undefined}
-        aria-label={active ? `Example: ${active.name} (sample)` : undefined}
-        class={`ex-pill outline-none ${active ? 'is-on' : ''}`}
-      >
-        <button
-          type="button"
-          data-testid={active ? 'example-active' : 'example-load'}
-          title={active ? (many ? `${active.name} (sample) — tap to switch example` : `${active.name} (sample)`) : undefined}
-          aria-label={active ? `Example: ${active.name} (sample)` : 'Example'}
-          aria-expanded={many ? open : undefined}
-          aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
-          aria-describedby={active ? undefined : 'example-line'}
-          class={`ex-pill-label ${active ? 'is-yellow' : ''}`}
-          onClick={() => {
-            if (active) {
-              if (many) setOpen(!open);
-            } else {
-              if (many) setOpen(!open);
-              else onLoad(one?.id);
-            }
-          }}
-        >
-          Example
-        </button>
-        <span class="ex-pill-clear-slot" aria-hidden={!active}>
-          <span class="ex-pill-clear-inner">
-            <button
-              type="button"
-              data-testid="example-clear"
-              tabIndex={active ? 0 : -1}
-              class="ex-pill-clear"
-              onClick={() => onClear?.()}
-            >
-              Clear
-            </button>
-          </span>
-        </span>
-        {!active && <p id="example-line" class="sr-only">{line}</p>}
-        {many && open && (
-          <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
-            <ExampleList
-              id={active ? 'example-others' : 'example-cases'}
-              lib={lib!}
-              at={active?.id}
-              onPick={(id) => { setOpen(false); onLoad(id); }}
-            />
-          </Sheet>
-        )}
-      </div>
-    );
+        aria-label={active ? `Example: ${active.name}${many ? '. Press to pick another.' : ''}` : 'Example'}
+        aria-expanded={many ? open : undefined}
+        aria-controls={many ? (active ? 'example-others' : 'example-cases') : undefined}
+        aria-describedby={active ? undefined : 'example-line'}
+        disabled={off && !active}
+        title={active ? `${active.name} (sample)` : undefined}
+        class={`${ROW_PILL} ${active ? 'is-yellow' : ''}`}
+        onClick={() => { if (many) setOpen(!open); else if (!active) onLoad(one?.id); }}
+      >Example</button>
+      {!active && <span id="example-line" class="sr-only">{off ? 'Example is off while the form has answers. Press Reset first.' : line}</span>}
+      {many && open && (
+        <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
+          <ExampleList id={active ? 'example-others' : 'example-cases'} lib={lib!} at={active?.id} onPick={(id) => { setOpen(false); onLoad(id); }} />
+        </Sheet>
+      )}
+    </>;
   }
 
   return <div data-testid="example-link" class={cls}>
@@ -233,26 +209,9 @@ export function Band({ testid, label, tone = 'warn', children }: { testid: strin
   </div>;
 }
 
-export function ExampleBand({ onClear, lib, onLoad }: { onClear: () => void; lib?: ExampleLibrary; onLoad?: (id: string) => void }) {
-  const c = useExampleOn();
-  const [open, setOpen] = useState(false);
-  // A new case closes the list it was picked from.
-  useEffect(() => setOpen(false), [c?.id]);
-  if (!c) return null;
-  const many = !!lib && lib.length > 1 && !!onLoad;
-  return <div data-testid="example-top">
-    <Band testid="example-band" label="Example">
-      <p tabIndex={-1} class="text-base font-semibold outline-none focus-visible:underline">Example: {c.name} (sample)</p>
-      <span class="flex flex-wrap items-center gap-x-4">
-        {many && <button type="button" data-testid="example-another" class={BAND_BUTTON} aria-expanded={open} aria-controls="example-others"
-          onClick={() => setOpen(!open)}>Load another</button>}
-        <button type="button" data-testid="example-clear" class={BAND_BUTTON} onClick={onClear}>Clear and start your own</button>
-      </span>
-    </Band>
-    {many && open && <Sheet title="Examples" testid="example-sheet" onClose={() => setOpen(false)}>
-      <ExampleList id="example-others" lib={lib!} at={c.id} onPick={(id) => { setOpen(false); onLoad!(id); }} /></Sheet>}
-  </div>;
-}
+/** A button in a tool's first row, beside Simple and Professional (UX-60): Example, Reset, Client, one size and one look, the
+ * mode switch's height. `.row-pill` in global.css: the same soft pill, yellow for the sample on screen. */
+export const ROW_PILL = 'row-pill';
 /** A band's one button: the soft pill every action wears (Rahul's repeat 4, KIT1), never an underlined link. */
 export const BAND_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12';
 

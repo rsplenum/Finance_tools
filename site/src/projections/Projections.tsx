@@ -13,12 +13,13 @@ import { duesYears } from '../dues-in';
 import { CompanyRegime } from '../CompanyRegime';
 import { MoreLine, ProSlot, countMore, keepPlace, moreOf, type More } from '../worked/Assumed';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { Resume } from '../worked/Resume';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import {
-  AnswerBar, autofill, BUTTON, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, StartLine, TextField, Tick,
+  AnswerBar, autofill, BUTTON, Choice, Counter, Folded, HINT, How, Ledger, LINK, LINK_BUTTON, Section, STATE, TextField, Tick,
   Verdict, afterDraw, answerRule, focusBox, goTo, keptDraft, keepDraft, reach, useHeld, useKept, useKeptMarks, useStart,
 } from '../fields';
 import { Downloads } from '../Downloads';
@@ -47,7 +48,7 @@ import {
   type ProjFacts, type ProjMendView, type ProjPlanView, type ProjPreview, type ProjState,
 } from './model';
 import { P } from './words';
-import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
+import { ClientBand, useClientFor } from '../clients/ForClient';
 import { booksOfProjections } from '../clients/books';
 import { ruledOut } from './choices';
 import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
@@ -119,7 +120,7 @@ export function ProjectionsPage() {
   });
   const s = ex.s, setS = ex.set;
   // The levers' values before a plan was used ("Changed at the check" on the rail), kept across a reload (MEND1d); a mark
-  // goes with its lever, whichever way the lever is cleared (Undo, Undo all, Clear all).
+  // goes with its lever, whichever way the lever is cleared (Undo, Undo all, Reset).
   const [marks, setMarks] = useKeptMarks<Partial<Record<LeverId, string>>>('projections', {}, held);
   useEffect(() => { const gone = (Object.keys(marks) as LeverId[]).filter((id) => !s.levers[id]?.trim());
     if (gone.length) setMarks((m) => Object.fromEntries(Object.entries(m).filter(([id]) => !gone.includes(id as LeverId)))); }, [s.levers, marks]);
@@ -131,7 +132,7 @@ export function ProjectionsPage() {
   toPro = () => setPro(true);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
-  const c = useStart('proj', own, setOwn, blank);
+  const c = useStart('proj', own, setOwn, blank, undefined, { ex });
   // For a client (SUBS2): its name, who runs it and its last two years' books from the card; the books typed here go back on a tap.
   const cf = useClientFor<ProjState>('projections', own, setOwn, () => import('../clients/map-projections').then((m) => m.toProjections), blank, booksOfProjections, held);
   // The CMA typed in this tab: its latest audited years come over when the reader picks them at "How will you give the
@@ -313,7 +314,7 @@ export function ProjectionsPage() {
       }}
       head={<>
       <ToolTitle tool="projections" />
-      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+      <ModeRow actions={<StartRow c={c} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} client={cf} offExample={() => ex.clear()} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} extraCount={step === 'books' ? countMore(more.books) : step === 'proj-loans' ? countMore(more.loans) : step === 'proj-business' ? countMore(more.business) : 0} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
       <Resume held={held} lines={kept && [kept.doc?.name, kept.estSales.trim() ? `${P.estSales(projYears(kept.startYear).est)}: ₹${kept.estSales}` : undefined]} />
       <ClientBand f={cf} />
       </>}

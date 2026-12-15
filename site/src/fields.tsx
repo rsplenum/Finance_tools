@@ -702,8 +702,8 @@ const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
   : x && typeof x === 'object' ? `{${Object.keys(x).sort().map((k) => `${k}:${shapeOf((x as Record<string, unknown>)[k])}`).join(',')}}` : '';
 /**
  * A tool's answers kept on the device (every tool since MODE1, ledger UX-20.4b; first the project report, D-UX-341): what
- * was typed comes back after a reload, Back, a closed tab or another day, until Clear all. The state holds inputs only, never results or documents
- * (D-UX-158, D-UX-160); a blank state, as after Clear all, empties the draft. Put back after the page wakes, so the page served stays the blank one.
+ * was typed comes back after a reload, Back, a closed tab or another day, until Reset. The state holds inputs only, never results or documents
+ * (D-UX-158, D-UX-160); a blank state, as after Reset, empties the draft. Put back after the page wakes, so the page served stays the blank one.
  */
 export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, bring: (s: T) => T = (x) => x, held?: Held, off = false) {
   const key = `draft:${tool}:v${DRAFT_VERSION}`, shape = shapeOf(blank), empty = JSON.stringify(blank);
@@ -801,25 +801,44 @@ export function keepDraft<T>(tool: string, s: T, blank: T = s) {
   try { localStorage.setItem(`draft:${tool}:v${DRAFT_VERSION}`, JSON.stringify({ shape: shapeOf(blank), s: withoutIds(s) })); } catch { /* no storage: the other tool opens blank */ }
 }
 /**
- * The start of every tool, the same on all four (UXR5b; UXR1's S16): Clear all, one tap, with an Undo until the next
- * answer. Every tool opens empty, never with an example (EMPTY1, Rahul, 26-11-2026). `also` runs on both, for what the
- * tool keeps beside its answers (a plan's marks, a check).
+ * Reset, the same on every tool (UX-60, Rahul 15-12-2026: "No start over and no undo. Only example and reset … The person
+ * presses the reset button and the form resets to empty and then reset button becomes Undo then if a person presses undo the
+ * last reset is undone"). One tap empties the screen: the reader's own answers and, if one is on, the sample. The button
+ * then reads Undo, which puts back exactly what that Reset took, the sample included, until the next change to the form.
+ * Every tool opens empty, never with an example (EMPTY1). `also` runs on Reset, for what the tool keeps beside its answers
+ * (a plan's marks, a check, the step). `ex` is the tool's `useExample`, called before this hook; `typed` overrides the
+ * blank test where a tool knows better (the DSCR's own facts).
  */
-export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () => T, also?: () => void) {
-  const [cleared, setCleared] = useState<{ s: T }>();
-  const typed = JSON.stringify(s) !== JSON.stringify(blank());
-  // A figure typed after Clear all drops its Undo, decided as the page draws, never in an effect (S16).
-  const wasTyped = useRef(typed);
-  if (wasTyped.current !== typed) { wasTyped.current = typed; if (typed && cleared) setCleared(undefined); }
-  const focus = (id: string) => afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${pre}-${id}"]`)?.focus());
+export interface StartEx { on: boolean; peek: () => unknown; back: (p: never) => void; clear: (o?: { home?: boolean; quiet?: boolean }) => void }
+export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () => T, also?: () => void, opt: { ex?: StartEx; typed?: boolean; undone?: () => void } = {}) {
+  const [cleared, setCleared] = useState<{ s: T; ex?: unknown }>();
+  const typed = opt.typed ?? JSON.stringify(s) !== JSON.stringify(blank());
+  const empty = !typed && !opt.ex?.on;
+  // The next change after a Reset drops its Undo, decided as the page draws, never in an effect (S16).
+  const wasEmpty = useRef(empty);
+  if (wasEmpty.current !== empty) { wasEmpty.current = empty; if (!empty && cleared) setCleared(undefined); }
+  const focus = (id: string) => afterDraw(() => document.querySelector<HTMLElement>(`[data-testid="${id}"]`)?.focus());
   return {
-    pre, typed, undoable: !!cleared && !typed,
-    clear: () => { setCleared({ s }); set(blank()); also?.(); focus('clear-undo'); },
-    undo: () => { if (cleared) set(cleared.s); setCleared(undefined); focus('clear'); },
+    pre, typed, empty, undoable: !!cleared && empty,
+    clear: () => {
+      const x = opt.ex;
+      setCleared({ s, ex: x?.on ? x.peek() : undefined });
+      if (x?.on) x.clear({ home: true, quiet: true });
+      set(blank()); also?.(); focus(`${pre}-clear-undo`);
+    },
+    undo: () => {
+      const c = cleared;
+      setCleared(undefined);
+      if (!c) return;
+      set(c.s);
+      if (c.ex) opt.ex?.back(c.ex as never);
+      opt.undone?.();
+      focus(c.ex ? 'example-active' : `${pre}-clear`);
+    },
   };
 }
 export type Start = ReturnType<typeof useStart>;
-/** A second action (Back, Clear all, Undo, Remove, Cancel): a soft pill 44 px tall, never an underlined link (Rahul, EL-28 point 8; UX-20.8). One filled button a screen stays. */
+/** A second action (Back, Undo, Remove, Cancel): a soft pill 44 px tall, never an underlined link (Rahul, EL-28 point 8; UX-20.8). One filled button a screen stays. */
 /** The tool's title, shown above the Simple and Professional switch on every tool (UXR1 D17): where you are, in a line,
  * smaller than the step's question under it. */
 export const TOOL_TITLE = 'mb-3 font-heading text-2xl font-semibold leading-tight text-ink outline-none lg:text-[1.75rem]';
@@ -838,18 +857,6 @@ export function ToolTitle({ tool, title = card(tool).q, id, focus }: { tool: Til
 export const LINK_BUTTON = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 /** Only a link that goes to another page, or a button inside a sentence, is underlined (F8). */
 export const LINK = 'inline-flex min-h-11 items-center font-medium text-link underline underline-offset-4';
-
-/** Under the tool's lead (S16): the tool's other way in (`children`), and Clear all or its Undo. */
-export function StartLine({ c, children, bare }: { c: Start; children?: ComponentChildren; /** In a row of its own (the mode's, EL-28 point 9): no space above. */ bare?: boolean }) {
-  return <div data-testid={`${c.pre}-start`}>
-    <div class={`${bare ? '' : 'mt-2 '}flex flex-wrap items-center gap-x-5 text-sm`}>
-      {children}
-      {c.typed ? <button type="button" data-testid={`${c.pre}-clear`} class={LINK_BUTTON} onClick={c.clear}>Clear all</button>
-        : c.undoable && <p role="status" class="flex items-center gap-3 text-ink">Cleared.
-          <button type="button" data-testid={`${c.pre}-clear-undo`} class={BUTTON} onClick={c.undo}>Undo</button></p>}
-    </div>
-  </div>;
-}
 
 /**
  * The one closed "More options", under the last question of the default path on every tool (UXR5b; UXR1's S19, D-UX-12):

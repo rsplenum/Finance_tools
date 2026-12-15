@@ -108,7 +108,7 @@ Each: the friction it removes; its evidence.
 5. **Labels on the chart or table**, at the end of the bar or line, never in a distant legend; one colour per thing across a page. Friction: the same split attention. Evidence: Chandler and Sweller (1992); Our World in Data's practice.
 6. **One accent colour, kept for the main action and the chosen option**; one filled button a screen. Friction: searching for what to do. Evidence: GOV.UK Design System, Button (avoid more than one primary button on a page).
 7. **Lines of 45 to 75 characters** for running text (`max-w-prose` or the page's `max-w-3xl` column). Friction: losing the line on the return sweep. Evidence: Bringhurst, *The Elements of Typographic Style*; WCAG 1.4.8 (AAA) caps at 80.
-8. **A reset always in reach**: Clear all, Undo after "Use this plan", every change reversible. Friction: fear of trying. Evidence: Nielsen's heuristic 3, "User control and freedom" (NN/g).
+8. **A reset always in reach**: Reset and its Undo in every tool's first row (UX-60), Undo after "Use this plan", every change reversible. Friction: fear of trying. Evidence: Nielsen's heuristic 3, "User control and freedom" (NN/g).
 9. **An answer within 100 ms** of leaving a field: the engine runs in the page, no spinner. Friction: waiting breaks the flow of thought. Evidence: Nielsen, "Response times: the 3 important limits" (NN/g, 1993).
 10. **Every element says something, or goes** (the owner, 18-10-2026): no shadow, gradient, blur, icon, box or space that tells nothing; each size, gap and colour from the maths in `docs/archive/DESIGN-MATHS.md`; each section or line says what no other does (lesson 11, HOME1b; TRUST1). Evidence: Tufte's data-ink principle (1983).
 11. **No pure black behind white text in dark mode** (the canvas is a dark grey). Evidence: Material Design, "Dark theme" (a guideline).
@@ -127,11 +127,11 @@ Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish a
 **1. The first screen: the question, the picture of its answer, one way in.**
 - 1440: two columns sharing one top edge. Left (5 of 12): the tool's question as `h1`, one line on what it gives, one filled action (Start: the questions one at a time), then two text links: "Every figure on one form" (Professional) and "Load a worked example" with its case in a few words. Right (7 of 12): the picture of the answer from that worked case (`Example`), as tall as the left column. Nothing else in the screen but the bar.
 - 390: the question, the line, the picture (about a third of the screen), the action, the two links: all in the first 844 px.
-- Said once: where the figures stay (the footer); "Start over" and "Clear all" are not on this screen (nothing to clear).
+- Said once: where the figures stay (the footer); Reset is greyed on this screen (nothing to clear).
 - Not: two big cards for Simple and Professional (two actions); a form or a stepper as the first screen (the report today); a half left empty (the DSCR today on a desktop); a list of words standing in for the picture.
 
 **2. The journey: where I am, this one question, what I have said.**
-- Top line, both widths: Back, a bar of the steps left and "Now: X, then N more" (ELIG8's line; it shrinks as answers rule steps out), Start over at its end. One shape in every tool, replacing "3 of 11", "Question 2 of 4" and the numbered stepper.
+- Top line, both widths: Back, a bar of the steps left and "Now: X, then N more" (ELIG8's line; it shrinks as answers rule steps out). Example, Reset and Client sit in the mode row above it (UX-60). One shape in every tool, replacing "3 of 11", "Question 2 of 4" and the numbered stepper.
 - The card, still: the question (`h2`), what it is for in one line (as the DSCR), the box, a one-line read-back, Next. It holds its place at the top of the flow; the tool's title and intro are gone while asking.
 - Under the card: where to find the figure (the borrower's own paper, `AskHelp`), then the answers so far, newest first, each a tap to change it in place (`AnswersRail`).
 - 1440: the flow on the left (7 of 12); on the right (5 of 12) the answer taking shape, sticky: a figure as soon as one fact allows, marked with what it leaves out (D-UX-358), else the count and chips of what is needed.
@@ -142,7 +142,7 @@ Rahul, 01-12-2026 (UX-1): "pockets of great UI/UX but not from start to finish a
 2. *What changes it*: every fix and every "if things go worse" in one list (Make it work, scenarios, stresses, the ways to repay, the levels), each with its effect beside it.
 3. *How it is worked out*: the year by year or where the money goes, then what we assumed (drawn where it has a shape), then the forms and tables, the last ones closed.
 4. *Your report*: the download row, the only one; provisional until its facts are in, and it says so.
-- Said once: the verdict (in block 1, never again before the download); each figure the user gave (the fact cards); Start over (the top line).
+- Said once: the verdict (in block 1, never again before the download); each figure the user gave (the fact cards); Reset (the mode row).
 
 ## The flow's rules, one for every tool (FLOW2)
 Rahul, 04-12-2026 (UX-9): "why can't we come up with a general design of workflow and then tailor or adapt it to each module". Every tool collects answers, works them out and hands a report, so every tool's page stands at one of five places, in one of two ways, with a count of the answers its figures still wait on. The contract is `site/src/worked/Flow.tsx`: a page says where it stands (`FlowMark`), asks `may` what it may show, and never decides either by itself. The parts were shared before; where and when each one showed was each page's own choice, which is why a fix in one tool never reached the next.

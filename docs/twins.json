@@ -705,7 +705,6 @@
       ],
       "signatures": [
         "<ExampleLink\\b",
-        "<ExampleBand\\b",
         "<ExampleHint\\b",
         "\\buseExample\\(",
         "\\bmarkExample\\(",
@@ -795,11 +794,11 @@
         "SUBS2 (Rahul: client information entered once, available for every module)",
         "SUBS2b (Rahul: take it over to the eligibility as well, so that the same work is not done again)"
       ],
-      "merge": "One part: `useClientFor`, `ClientLink` and `ClientBand` (site/src/clients/ForClient.tsx) over the store (site/src/clients/store.ts) and a map a tool (site/src/clients/map-<tool>.ts); what each brings over in `brought` (site/src/clients/books.ts).",
+      "merge": "One part: `useClientFor`, `ClientButton` and `ClientBand` (site/src/clients/ForClient.tsx) over the store (site/src/clients/store.ts) and a map a tool (site/src/clients/map-<tool>.ts); what each brings over in `brought` (site/src/clients/books.ts).",
       "signatures": [
         "\\buseClientFor\\(",
         "<ClientBand\\b",
-        "<ClientLink\\b",
+        "<ClientButton\\b",
         "function useClientFor\\b",
         "\\bforClient\\(",
         "\\bactiveFor\\(",
@@ -815,7 +814,12 @@
         {
           "file": "site/src/clients/ForClient.tsx",
           "kind": "part",
-          "where": "the part: the link, the sheet of clients, the band, Undo, keep the books"
+          "where": "the part: the Client button, the sheet of clients, the band, Undo, keep the books"
+        },
+        {
+          "file": "site/src/worked/StartRow.tsx",
+          "kind": "shared",
+          "where": "the Client button in every tool's start row, after Example and Reset (UX-60)"
         },
         {
           "file": "site/src/clients/Book.tsx",
@@ -2461,7 +2465,7 @@
       "merge": "The DSCR keeps its answers its own way (`useWorkedKept`): move it onto `useStart`.",
       "signatures": [
         "\\buseStart\\b",
-        "\\bStartLine\\b",
+        "\\bStartRow\\b",
         "\\buseKept\\b",
         "\\buseWorkedKept\\b",
         "\\bKEPT_LINE\\b",
@@ -2489,7 +2493,13 @@
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part",
-          "at": "useStart, StartLine, useKept, useKeptMarks"
+          "at": "useStart, useKept, useKeptMarks; the row in worked/StartRow.tsx"
+        },
+        {
+          "file": "site/src/worked/StartRow.tsx",
+          "kind": "part",
+          "where": "the start row: Example, Reset or its Undo, Client (UX-60, RESET1)",
+          "at": "StartRow"
         },
         {
           "file": "site/src/ToolHead.astro",
