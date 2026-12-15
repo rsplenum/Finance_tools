@@ -13,7 +13,7 @@
  * Nothing is worked out here: the tool hands in what it assumed, whether the reader changed it, and the counts.
  */
 import type { ComponentChildren } from 'preact';
-import { afterDraw, PRO_TAG, Tick } from '../fields';
+import { afterDraw, LINK_BUTTON, PRO_TAG, Tick } from '../fields';
 
 export function ProSlot({ id, mine, reason, onBack, children }: {
   id: string; mine: boolean;
@@ -24,7 +24,7 @@ export function ProSlot({ id, mine, reason, onBack, children }: {
     {children}
     <p data-testid={`${id}-pro`} class="pro-note">
       <span class="pro-tag" data-mine={mine || undefined} data-repeat-ok>{mine ? <><Tick />{PRO_TAG.mine}</> : PRO_TAG.assumed}</span>
-      {mine ? onBack && <button type="button" data-testid={`${id}-reset`} class="inline-flex min-h-6 items-center text-link underline underline-offset-4" onClick={onBack}>{PRO_TAG.back}</button>
+      {mine ? onBack && <button type="button" data-testid={`${id}-reset`} class={LINK_BUTTON} onClick={onBack}>{PRO_TAG.back}</button>
         : reason && <span>{reason}</span>}
     </p>
   </div>;
