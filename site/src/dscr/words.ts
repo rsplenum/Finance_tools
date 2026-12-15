@@ -347,7 +347,7 @@ export const N = {
     estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} a year`,
     books: (n: number) => `${n} audited ${n === 1 ? 'year' : 'years'}`,
     next: 'See the answer', toCase: 'Your case',
-    paper: { title: 'Your case', lead: 'The facts this statement rests on, as given on the page; where a fact was assumed, the reason stands beside it.', what: 'Fact', value: 'As taken', whose: 'Assumed, because', needed: 'Still needed' },
+    paper: { title: 'Your case', lead: 'The facts this statement rests on, as given.', what: 'Fact', value: 'As taken', whose: 'Assumed, because', needed: 'Still needed' },
   },
   /** Room to move, beside the ways that work: its few words; every figure in them is the engine's. */
   pic: {

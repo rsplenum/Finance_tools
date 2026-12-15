@@ -2125,11 +2125,6 @@
           "where": "the paper on screen"
         },
         {
-          "file": "site/src/doc/layout.ts",
-          "kind": "shared",
-          "where": "every paper"
-        },
-        {
           "file": "site/src/worked/Bars.tsx",
           "kind": "copy",
           "where": "a second drawing: project report, paper",

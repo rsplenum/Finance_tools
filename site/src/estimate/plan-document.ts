@@ -6,6 +6,7 @@
  * one line each. Annexes are numbered in order with no gap (D-DOC-09). Built from the page's state and preview only: every figure
  * is the engine's, and none is computed here. The flags, the five-level strip, the change from the package and the sources stay on the page.
  */
+import { briefed } from '../doc/brief';
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -74,7 +75,7 @@ const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cel
 /** The document, or undefined while the page shows no estimate. `today` as 2026-10-03. */
 /** `plan`: a home's rooms as drawn (plan-paper.ts), for the plan's annex on a page of its own (PLAN1); none for a shed, a
  * commercial building or a plan not yet laid out, and no annex then. */
-export function planDoc(s: PlanState, p: PlanPreview, today: string, plan?: PlanSheet): Doc | undefined {
+function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSheet): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const f = s.doc, needs = planAllNeeds(s, p), owner = ok(f.owner), by = ok(f.preparedBy);
@@ -165,7 +166,8 @@ export function planDoc(s: PlanState, p: PlanPreview, today: string, plan?: Plan
         { kind: 'title', text: `Annex ${assumedNo}. What the estimate assumes`, small: true },
         { kind: 'pairs', pairs: v.assumed.filter((a) => !ON_PAGE_1.includes(a.what)).map((a): [string, string] => [a.what, a.what === 'Rooms' ? `${a.brief}. ${a.shown}` : a.shown]) },
       ] },
-      ...(plan ? [planPart(plan, assumedNo + 1)] : []),
+      // The assumptions annex never prints (D-DOC-36), so the plan takes its number.
+      ...(plan ? [planPart(plan, assumedNo)] : []),
     ],
   };
 }
@@ -180,7 +182,7 @@ export function billFileName(s: PlanState, ext: string): string {
  * its rooms and its quantity from the engine; the rate, the amount, the make offered and every total left blank. None of
  * our levels, rates or totals, so a contractor is not anchored to them. Undefined while the page shows no estimate.
  */
-export function billDoc(s: PlanState, p: PlanPreview, today: string): Doc | undefined {
+function billDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const owner = ok(s.doc.owner), property = ok(s.doc.property);
@@ -247,6 +249,12 @@ export function billDoc(s: PlanState, p: PlanPreview, today: string): Doc | unde
     ] }],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const planDoc = briefed(planDocWhole);
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const billDoc = briefed(billDocWhole);
 
 /**
  * The plan's annex, from a new page (PLAN1): each floor drawn to one scale, the road or the lobby at the foot with the way

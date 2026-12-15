@@ -19,6 +19,7 @@ import { ESTIMATE_HOME } from '../estimate/home-case';
 import { columnsOf, inputOf, preview as cmaPreview, type CmaState } from '../cma/model';
 import { cmaDoc } from '../cma/document';
 import { pageDoc } from '../report/document';
+import { docText } from '../doc/doc';
 import { planDoc } from '../estimate/plan-document';
 import { inputOf as planInputOf } from '../estimate/plan-model';
 import { architectCheck } from '../../../engine/architect-check';
@@ -309,8 +310,9 @@ export const CMA_SCENE: ToolScene = (() => {
   const rows = yearRows(r.years, f.years, level.n, 'least'), audited = rows.filter((x) => !x.judged).length;
   const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'title');
   const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+\. /.test(h.text)).length;
-  const basis = blocksOf(doc, 'heading').some((h) => h.text === 'Assumed until changed');
-  if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !partOf(doc, 'Ratios') || !basis
+  // No assumption on the paper (D-DOC-36): its basis is the ratios and how each is worked out.
+  const basis = partOf(doc, 'Ratios');
+  if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !basis
     || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE)) throw new Error('The CMA scene\'s document lacks a part it shows.');
   const what = 'current assets ÷ current liabilities', first = rows[0].label, last = rows.at(-1)?.label;
   return {
@@ -328,7 +330,7 @@ export const CMA_SCENE: ToolScene = (() => {
       lines: [
         { head: 'Worked out twice', text: 'A second way agrees.' },
         { head: 'Forms I to VI', text: `The limit, the operating statement, the balance sheet, working capital and the funds flow, ${first} to ${last}.` },
-        { head: 'Its basis', text: 'The ratios a lender reads, and each rule assumed, with its reason.' },
+        { head: 'Its basis', text: 'The ratios a lender reads, each with how it is worked out.' },
       ],
       files: ['PDF', 'Excel'], ready: 'Ready to take to your bank',
     },
@@ -353,10 +355,10 @@ export const REPORT_SCENE: ToolScene = (() => {
   const doc = pageDoc(REPORT_FIXED, p, todayIso()), cover = blocksOf(doc, 'cover')[0], period = cover?.lines.find((x) => x.startsWith('Projections for '));
   // Its sections and their headings, without their numbers (DOC1: 5.1 Projected profit and loss).
   const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '')), has = (h: string) => heads.includes(h);
-  const twice = blocksOf(doc, 'text').some((b) => /^Every figure is worked out twice/.test(b.text));
+  const twice = !!doc && /worked out twice/i.test(docText(doc));
   if (!doc || !cover?.sub || !period || !partOf(doc, 'Annex') || !blocksOf(doc, 'signature').length || !twice
     || !['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].every(has))
-    throw new Error('The report scene\'s document lacks a part it shows.');
+    throw new Error(`The report scene's document lacks a part it shows: ${[!cover?.sub && 'cover', !period && 'period', !partOf(doc, 'Annex') && 'annex', !blocksOf(doc, 'signature').length && 'signature', !twice && 'twice', ...['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].filter((h) => !has(h))].filter(Boolean).join(', ')}.`);
   const what = 'cash available ÷ debt service', c = REPORT_CASE.cost, typedCost = ['building', 'machinery', 'furniture', 'preliminary'] as const;
   const assets = typedCost.reduce((a, k) => a + (parseAmount(c[k]) ?? NaN), 0);
   return {
@@ -407,9 +409,9 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
   if (rows[total].typed?.meets || !rows[total].fixed.meets) throw new Error('The estimate scene needs a total over the budget and a change within it.');
   // The document and the second computation (engine/architect-check.ts), as the estimate page shows them.
   const doc = planDoc(ESTIMATE_FIXED, planPreview(ESTIMATE_FIXED), todayIso()), title = doc?.parts[0].blocks.find((x) => x.kind === 'title');
-  const diff = Math.abs(architectCheck(planInputOf(ESTIMATE_FIXED)).total - b.n.total), annex = partOf(doc, 'Detailed estimate'), assumed = partOf(doc, 'Assumptions');
+  const diff = Math.abs(architectCheck(planInputOf(ESTIMATE_FIXED)).total - b.n.total), annex = partOf(doc, 'Detailed estimate');
   const words = blocksOf(doc, 'text').some((x) => x.text.startsWith('In words: Rupees'));
-  if (!doc || title?.kind !== 'title' || !annex || !assumed || !words || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE) || !(diff < 0.5) || !b.range)
+  if (!doc || title?.kind !== 'title' || !annex || !words || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE) || !(diff < 0.5) || !b.range)
     throw new Error('The estimate scene\'s document lacks a part it shows.');
   const items = b.range.of, where = b.summary.split(' · ').slice(1, 5).join(' · ');
   return {
@@ -425,7 +427,6 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
       lines: [
         { head: 'Worked out twice', text: `A second way agrees: difference ₹${Math.round(diff)}.` },
         { head: 'Every item', text: `Annex 1: the detailed estimate, each of the ${items} items with its quantity and rate.` },
-        { head: 'What it assumes', text: 'Annex 2: every assumption, stated until you change it.' },
       ],
       files: ['PDF', 'Excel', 'Word'], ready: 'Ready for quotes and your lender',
     },

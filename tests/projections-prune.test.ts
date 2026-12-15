@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Doc } from '../site/src/doc/doc';
+import { docText, type Doc } from '../site/src/doc/doc';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
@@ -88,9 +88,12 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     for (const out of [...OUT.audited[a], ...OUT.borrower[w], ...OUT.termLoans[t], ...OUT.bank[b]])
       if (WORKING.includes(out)) expect(outside, out).not.toContain(out);
       else expect([pdf.includes(out), word.includes(out), cells.includes(out)], out).toEqual([false, false, false]);
-    // What the choice does say is there, so the absence above is not an empty paper.
-    const said = w === 'proprietor' ? 'slab rates' : w === 'firm' ? 'firm or LLP' : '115BAA';
-    expect([pdf.includes(said), word.includes(said), cells.includes(said)], said).toEqual([true, true, true]);
+    // The tax rule the choice sets is a stated assumption, kept on the page (D-DOC-36); the tax it works out is on the paper,
+    // so the absence above is not an empty paper.
+    // ("firm or LLP" is the answer read back, so only the two rules' own words are looked for.)
+    const rule = w === 'proprietor' ? 'slab rates' : w === 'company' ? '115BAA' : '';
+    if (rule) expect([pdf.includes(rule), word.includes(rule), cells.includes(rule)], rule).toEqual([false, false, false]);
+    expect(docText(d)).toMatch(/^Tax \| [\d,]+/m);
   });
 
   it('two unaudited years, the loans cleared by last year\'s end: no rate asked for loans no longer owed', () => {
@@ -103,7 +106,7 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
 
   // The review of 05:58 (comment 7234996423): all other income is taken as not the business's, so a business loss is never
   // set off against it, and that errs high on tax: a stated assumption with its reason. Books with none drop it.
-  it.each(['yes', 'no'] as Kind[])('other income: said as an assumption with its reason, and left out when the books show none (audited %s)', async (a) => {
+  it.each(['yes', 'no'] as Kind[])('other income: said as an assumption with its reason on the page, left out when the books show none, and never on a paper (audited %s; D-DOC-36)', async (a) => {
     const s = caseOf(a, 'firm', 'some', 'some');
     const said = rulesFor(s).find((r) => r.id === 'otherIncome');
     expect(said?.brief).toBe('None of it the business\'s');
@@ -120,7 +123,7 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
       const cells = JSON.stringify(await workbook(xlsxOf(d, MADE)));
       return [pdf.includes(out), word.includes(out), cells.includes(out)];
     };
-    expect(await papers(s)).toEqual([true, true, true]);
+    expect(await papers(s)).toEqual([false, false, false]);
     expect(await papers(none)).toEqual([false, false, false]);
     // A year typed with it, the other year without, still keeps it apart.
     if (a === 'no') expect(choicesOf({ ...none, books: { ...none.books, before: s.books.before } }).other).toBe('some');

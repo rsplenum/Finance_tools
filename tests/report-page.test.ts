@@ -180,7 +180,7 @@ describe('the project report to download', () => {
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain('Asha Packaging');
-    expect(pages.slice(0, 2).join('\n')).toMatch(/1\. Who will run the business[ .]*\d/);
+    expect(pages.slice(0, 2).join('\n')).toMatch(/\n1 Who will run the business \d+\n/); // PAPER3: the number hangs, the page at the right
     expect(pages.join('\n')).toContain('Total assets 55,81,804');
     // CONV3: the 5 L limit grows with sales 10% a year, each later year's cash lower by 0.688 × 55,000 × (1.1^k − 1), 0.0056,
     // 0.0127, 0.0217 and 0.0333 of its DSCR, the average 41,817 ÷ 31,35,416.67 = 0.0133 (2.98 3.57 4.31 5.27 3.62 before).

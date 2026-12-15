@@ -54,7 +54,7 @@ describe('the Pune flat: one floor', () => {
     const last = doc.parts[doc.parts.length - 1];
     expect(last.name).toBe('Plan');
     expect(last.flow).toBeUndefined();
-    expect(lines).toContain('Annex 3. Plan of the rooms');
+    expect(lines).toContain('Annex 2. Plan of the rooms');
     expect(lines).toContain('Drawn to a scale of 1:100 on A4, the way in at the foot. The scale bar under each plan holds at any print size.');
     for (const x of ['Entrance', 'Lobby', 'Living and dining', 'Kitchen', '10 ft']) expect(lines).toContain(x);
   });
@@ -66,19 +66,19 @@ describe('the Pune flat: one floor', () => {
     expect(lines.filter((l) => !printable(l))).toEqual([]);
   });
   it('without a plan the papers are as before', () => {
-    expect(planDoc(s, p, TODAY)!.parts.map((x) => x.name)).toEqual(['Estimate', 'Detailed estimate', 'Assumptions']);
+    expect(planDoc(s, p, TODAY)!.parts.map((x) => x.name)).toEqual(['Estimate', 'Detailed estimate']); // no paper prints the assumptions (D-DOC-36); the plan takes their annex's number
   });
   it('the PDF, the Excel copy and the Word copy read back with the plan', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), last = pages[pages.length - 1];
-    for (const x of ['Annex 3. Plan of the rooms', 'Entrance', 'Living and dining', '10 ft']) expect(last).toContain(x);
+    for (const x of ['Annex 2. Plan of the rooms', 'Entrance', 'Living and dining', '10 ft']) expect(last).toContain(x);
     expect(pages.slice(0, -1).some((x) => x.includes('Entrance'))).toBe(false);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
-    expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate', 'Assumptions', 'Plan']);
-    expect(book[3].data.flat()).toContain('Annex 3. Plan of the rooms');
+    expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate', 'Plan']);
+    expect(book[2].data.flat()).toContain('Annex 2. Plan of the rooms');
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
-    expect(word).toContain('Annex 3. Plan of the rooms');
+    expect(word).toContain('Annex 2. Plan of the rooms');
   });
 });
 
@@ -90,7 +90,7 @@ describe('the Chennai house on four floors', () => {
     expect(sheet.floors.map((f) => f.name)).toEqual(['Ground floor', 'First floor', 'Second floor', 'Third floor']);
     const entrance = sheet.floors.map((f) => f.marks.some((m) => m.t === 'text' && m.text === 'Entrance'));
     expect(entrance).toEqual([true, false, false, false]);
-    expect(lines).toContain('Annex 4. Plan of the rooms');
+    expect(lines).toContain('Annex 3. Plan of the rooms');
     expect(lines).toContain('Drawn to a scale of 1:100 on A4, floor by floor, the way in at the foot. The scale bar under each plan holds at any print size.');
   });
   it('a rule the rooms could not keep is said under the plan, never only tinted', () => {

@@ -106,10 +106,8 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
     expect(pageOf('Firmer')).toMatch(/Firmer Looser/);
     expect(pageOf('Roasting').replace(/\n/g, ' ')).toContain('Slowest step: sets'); // the flag wraps in its box at 10 pt (INK1)
     const { lines } = await docxLines(docxOf(doc, MADE));
-    // The buyers' table is wide, so Word splits it in two, the first column kept on both (as before the drawing).
-    expect(lines).toContain('Written order · A dated order, with a quantity | A wholesaler in Nashik city');
-    expect(lines).toContain('Written order · A dated order, with a quantity | Trial order of 300 kg a month for three months from the first sale'); // in three at 10 pt (INK1)
-    expect(lines).toContain('Written order · A dated order, with a quantity | 02-11-2026');
+    // The buyers' table, its words wrapping in their column, fits the width whole (PAPER3: a table as wide as its columns).
+    expect(lines).toContain('Written order · A dated order, with a quantity | A wholesaler in Nashik city | Trial order of 300 kg a month for three months from the first sale | 02-11-2026');
     expect(lines).toContain('October 2026 | Loan first drawn');
     expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: sets the day’s output');
     expect(lines).toContain('• The plot at Example village · To be added by the borrower');
@@ -170,12 +168,12 @@ describe('a borrower’s own paper: drawn only where the owners confirmed, and n
     expect(drawings(confirmed).map((b) => b.drawing.kind)).toEqual(['timeline']);
   });
 
-  it('every page but the cover carries the report number and version, the drawn pages too', async () => {
+  // PAPER3: a cover without a drawing opens page 1 under the header and footer, as the pre-design prints it; a drawn cover keeps its page bare.
+  it('every page carries the report number and version, the drawn pages too', async () => {
     for (const doc of [made(readAll(OWN, preview(OWN))), made(reportExample())]) {
       const pages = await pdfPages(pdfOf(doc, MADE));
       expect(pages.length).toBeGreaterThan(10);
-      expect(pages[0]).not.toMatch(/Report no\./);
-      pages.slice(1).forEach((p, i) => expect(p, `page ${i + 2}`).toMatch(/Report no\. \S+, version \d+/));
+      pages.forEach((p, i) => expect(p, `page ${i + 1}`).toMatch(/Report no\. \S+, version \d+/));
     }
   });
 });

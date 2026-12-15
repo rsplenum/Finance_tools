@@ -8,6 +8,7 @@
  * the statement and schedule views of model.ts: every figure is the engine's, none computed here.
  * While anything is missing the document says provisional and lists it; its own facts are asked beside the download, once.
  */
+import { briefed } from '../doc/brief';
 import { scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
 import { LENDER } from '../../../engine/lender';
@@ -443,7 +444,7 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
 const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || !!v.iscr || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
 
 /** The page after page 1: each test as the page shows it, by line; our own tests, never the verdict (D-UX-47). */
-function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis: number): Part {
+function sensitivityPart(v: LenderView, years: string[]): Part {
   // DSCR8 B7: the rate raised and the DSCR over all borrowings in the same table as the lender's stresses.
   const lines = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
   const blocks: Block[] = [
@@ -464,8 +465,7 @@ function sensitivityPart(v: LenderView, years: string[], listed: boolean, basis:
     ...(v.rate.length ? [`${v.rate.map((x) => x.label).join(', ')}: ${LENDER.rate.how}.`] : []),
     ...(v.all ? [`${v.all.label}: ${LENDER.all.how}.`] : []),
     ...(v.ask ? [`The DSCR with the ${LENDER.stress.map((c) => c.label.toLowerCase()).join(' and with ')} needs this year's sales.`] : []),
-    // Rahul, 29-11-2026: an assumption is listed once, whole with its reason, in the basis chapter; here it only points there.
-    ...('assumed' in v.promoters ? [listed ? `Promoters' loans: as assumed in chapter ${basis}, with its reason.` : `${v.promoters.assumed}.`] : []),
+    // An assumption is never on a paper (Rahul, 14-12-2026, D-DOC-36), so the promoters' loans as assumed are not said here.
     ...(v.notStressed ? [`${v.notStressed}.`] : []),
     ...(lines.length ? [`${LENDER.floor.why}.`] : []),
   ];
@@ -599,26 +599,25 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
 /**
  * Your case on paper (FLOW2, UX-33): the facts the statement rests on, a table a head, each fact as taken and whose it is,
  * from the same rows the page's stop draws (`caseOf`, one source for both). The audited years a column a year and the
- * loans running a row a loan, as typed. No figure is worked out here: each is typed or the engine's stated assumption.
+ * loans running a row a loan, as typed. No figure is worked out here: each is typed. An assumed fact stays on the page,
+ * never on the paper (Rahul, 14-12-2026, D-DOC-36), so its rows and its reasons are left out.
  */
 export function casePart(v: CaseView): Part {
-  // Whose a fact is, said once (UX-34.2, Rahul on this part: a word on every row is the Change on every row again): the
-  // column's head says Assumed, an assumed row its reason alone; a fact given leaves it blank; one still needed says so
-  // where its value would be.
-  const Y = N.yourCase, basis = (r: CaseRow) => r.whose === 'assumed' ? r.reason ?? '' : '';
-  const value = (r: CaseRow) => r.whose === 'needed' ? Y.paper.needed : r.value;
+  // A fact still needed says so where its value would be.
+  const Y = N.yourCase, value = (r: CaseRow) => r.whose === 'needed' ? Y.paper.needed : r.value;
   const blocks: Block[] = [
     { kind: 'title', text: Y.paper.title, small: true },
-    { kind: 'text', text: `${Y.paper.lead} ${v.count.all} in all: ${v.count.yours} ${Y.whoseLong.yours}, ${v.count.assumed} ${Y.whoseLong.assumed}, ${v.count.needed} ${Y.whoseLong.needed}.` },
+    { kind: 'text', text: `${Y.paper.lead}${v.count.needed ? ` ${v.count.needed} ${Y.whoseLong.needed}.` : ''}` },
   ];
-  // The tables line up (one key share), so their heads are said once (REP1): each section's name heads its first column,
-  // As taken heads the first table's values and Assumed, because the first table with an assumed row.
-  const firstAssumed = v.sections.findIndex((x) => x.rows.some((r) => r.whose === 'assumed'));
+  // The tables line up, so their heads are said once (REP1): each section's name heads its first column, As taken the
+  // first table's values.
   for (const [k, sec] of v.sections.entries()) {
+    const rows = sec.rows.filter((r) => r.whose !== 'assumed');
+    if (!rows.length) continue;
     blocks.push({ kind: 'table', table: { size: 'small', key: 0.28,
-      columns: [{ label: sec.title, wrap: 28 }, { label: k ? '' : Y.paper.value, wrap: 28 }, { label: k === firstAssumed ? Y.paper.whose : '', wrap: 44 }],
-      rows: sec.rows.map((r) => ({ cells: [{ text: r.label }, { text: value(r) }, { text: basis(r) }] })) } });
-    for (const r of sec.rows) if (r.grid) blocks.push({ kind: 'table', table: { size: 'small',
+      columns: [{ label: sec.title, wrap: 28 }, { label: k ? '' : Y.paper.value, wrap: 44 }],
+      rows: rows.map((r) => ({ cells: [{ text: r.label }, { text: value(r) }] })) } });
+    for (const r of rows) if (r.grid) blocks.push({ kind: 'table', table: { size: 'small',
       columns: [{ label: r.grid.by === 'year' ? Y.yearHead : r.grid.head }, ...r.grid.cols.map((label) => ({ label }))],
       rows: r.grid.rows.map((x) => ({ cells: [{ text: x.label }, ...x.cells.map((text) => ({ text }))] })) } });
   }
@@ -626,7 +625,7 @@ export function casePart(v: CaseView): Part {
 }
 
 /** `cased`: the case as the page's Your case lists it; when given, the paper opens with it (FLOW2), then the findings. */
-export function statementDoc(s: State, p: Preview, today: string, cased?: CaseView): Doc | undefined {
+function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView): Doc | undefined {
   const st = p.statement, def = definitionOf(s) as Definition | undefined;
   if (!st || p.blocked || !def) return undefined;
   const f = s.doc, needs = allNeeds(s, p), y = yearsOf(s), years = st.years;
@@ -709,7 +708,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
       { name: 'At a glance', blocks: glance },
       ...(cased ? [casePart(cased)] : []),
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
-      ...(lender ? [sensitivityPart(lender, years, p.assumed.some((a) => a.id === 'promoters'), 3)] : []),
+      ...(lender ? [sensitivityPart(lender, years)] : []),
       basisPart(s, p, def, y, lender ? 3 : 2),
       ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, p.added)] : []),
     ],
@@ -724,3 +723,6 @@ function loanAsked(s: State): string | undefined {
   return [`₹${tidyAmount(l.amount)}`, rate === undefined ? '' : ` at ${rate}% a year`,
     k === undefined || !l.repayment ? '' : `, ${k} instalments, ${lower(REPAID[l.repayment])}`].join('');
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const statementDoc = briefed(statementDocWhole);

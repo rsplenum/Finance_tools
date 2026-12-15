@@ -4,6 +4,7 @@
  * tier's months, EMI and whose income pays it (one head row), the loan's ways side by side, what we asked, each income and
  * what counts of it, the room month by month, and every working line, the page's own (`working` in words.ts).
  */
+import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
 import type { Block, Cell, Doc, Part } from '../doc/doc';
 import { inShort } from '../doc/doc';
@@ -33,7 +34,7 @@ function tierTable(w: Way, e: Eligibility, applicants: number): Block {
     { text: p.from === p.to ? `${p.from}` : `${p.from} to ${p.to}` },
     p.amount === undefined ? { text: p.pay } : { text: p.pay, figure: { value: p.amount, kind: 'amount' as const, decimals: 0 } },
     { text: p.note }] as Cell[] }));
-  return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'Pays', wrap: 26 }, { label: 'What it is', wrap: 48 }], rows } };
+  return { kind: 'table', table: { columns: [{ label: '' }, { label: 'Months' }, { label: 'Pays', wrap: 10 }, { label: 'What it is', wrap: 48 }], rows } };
 }
 
 /** The loan asked and its plans (UX-22.10, EL-21; ELIG15): one EMI and the tiers held for the least interest or the
@@ -82,7 +83,7 @@ function asked(i: EligInput, today: string): string[][] {
   }));
 }
 
-export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc | undefined {
+function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc | undefined {
   if (e.counted === undefined) return undefined;
   const loan = i.loan ? loanRule(i.loan).label : 'Loan', name = loan.toLowerCase(), many = i.applicants.length;
   // ELIG15: a plan picked under "what matters most" leads page 1, as it leads the page; the largest loan stays beside it.
@@ -119,10 +120,10 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     ...(rows.length > 1 ? [{ kind: 'heading' as const, text: 'Each way to repay: what it gives, and what it costs' },
       { kind: 'chart' as const, chart: inShort({ title: 'The largest loan and the interest in all, each way', unit: '', names: ['Largest loan', 'Interest in all'] as [string, string], tightName: 'The answer',
         rows: rows.map((r) => ({ label: rowName(r), values: [r.way.largest, r.way.interest] as [number, number], texts: [rs(r.way.largest), rs(r.way.interest)] as [string, string], tight: r.main })) }) },
-      // The ways' names wrap in a fifth of the width, so the eight columns fit one page across even with the answer marked;
+      // The ways' names and EMIs share the words' room 30 to 44, so the eight columns fit one page across even with the answer marked;
       // what each gives and costs against one EMI in two signed columns, the scale said once in their heads (INK1b).
       { kind: 'table' as const, table: { key: 0.2,
-        columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 24 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, ...cost.heads],
+        columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 44 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, ...cost.heads],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
           ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? `${FACT[id] ?? 'Its figure'}: not given` : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
@@ -138,7 +139,7 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
     ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
     { kind: 'text', small: true, text: 'Each income was ticked verifiable (a document proves it) and continuous (it came in each of the last three years and goes on), or not; only one ticked both counts.' },
-    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 26 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
+    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 12 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The room for the new EMI, month by month' }, { kind: 'table' as const, table: {
@@ -161,3 +162,6 @@ export function eligibilityDoc(i: EligInput, e: Eligibility, today: string): Doc
     creator: SITE_NAME, parts: answers ? [head, answers, income] : [head, income],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const eligibilityDoc = briefed(eligibilityDocWhole);

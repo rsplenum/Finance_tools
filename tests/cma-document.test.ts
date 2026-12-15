@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Doc, Row } from '../site/src/doc/doc';
+import { docText, type Doc, type Row } from '../site/src/doc/doc';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
@@ -25,38 +25,27 @@ describe('CMA document, case K', () => {
     expect(docStatus(t, preview(t))).toBe('1 detail for the cover page');
   });
   it('has the four parts, and no Check sheet', () => expect(d.parts.map((p) => p.name)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']));
-  it('says its accounting framework under the ratios, from the DSCR paper\'s words, and carries no DSCR (DSCR8e point 16; MV4)', async () => {
-    const ratios = d.parts.find((p) => p.name === 'Ratios')!.blocks, last = ratios.slice(-2);
-    expect(last[0]).toEqual({ kind: 'heading', text: 'Taken as given' });
-    expect(last[1]).toEqual({ kind: 'list', items: ['Accounting framework: That of the borrower’s books, Ind AS or the Accounting Standards as its CA applies them.'] });
+  // D-DOC-36 (Rahul, 14-12-2026): what the paper takes as given and assumes stays on the page; the ratios end the paper.
+  it('ends on the ratios: no assumptions, nothing taken as given, and no DSCR (D-DOC-36; MV4)', async () => {
+    const heads = d.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'heading').map((b) => (b as { text: string }).text);
+    expect(heads).not.toContain('Taken as given');
+    expect(heads).not.toContain('Assumed until changed');
     const text = (await pdfPages(pdfOf(d, new Date('2026-10-11T10:00:00Z')))).join('\n');
-    expect(text).toContain('Accounting framework: That of the borrower’s books');
+    expect(text).not.toContain('Accounting framework');
     expect(text).not.toMatch(/DSCR|benchmark|viable/i);
   });
   it('gives the limit by the turnover method for the estimate and the projection (Form V)', () => {
     const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'The limit: the lower of the two')!;
     expect(limit.cells.slice(1).map((c) => c.figure?.value)).toEqual([8900000, 10400000]);
   });
-  // NEW3 review (27-11-2026): while a figure of the years ahead is still the page's pencil, the paper says how they were carried.
-  it('states how the years ahead were carried only while some are still in pencil', () => {
+  // NEW3 review (27-11-2026) said how the years ahead were carried while some were in pencil; D-DOC-36 keeps that on the page.
+  it('never states how the years ahead were carried, in pencil or not (D-DOC-36)', () => {
     const heads = (x: Doc) => x.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'heading').map((b) => (b as { text: string }).text);
     expect(heads(d)).not.toContain('The years ahead, carried from the latest audited year until changed');
-    const a = cmaDoc(s, preview(s), '2026-10-11', true) as Doc, i = heads(a).indexOf('The years ahead, carried from the latest audited year until changed');
-    expect(i).toBeGreaterThan(-1);
-    const list = a.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
-    // FLOW1: case K makes no loss ahead, so neither the rule on a year's loss nor the other income against one is said; the profit the
-    // tax sees follows the tax (LAW1, T6, T13): 9 of 11.
-    expect(list.items.length).toBe(9);
-    expect(list.items[6]).toMatch(/^Tax and drawings: Tax the same share/);
-    expect(list.items.some((x) => /^A year's loss|^Other income, against a loss/.test(x))).toBe(false);
-    // TAX1 (D-POL-28): when the engine finds a year ahead's loss, it is set off against the next years' profit, with its law.
-    const lost = cmaDoc(s, preview(s), '2026-10-11', { losses: [] as never[] }) as Doc;
-    const all = lost.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'list')[1] as { items: string[] };
-    expect(all.items.length).toBe(11);
-    expect(all.items[7]).toMatch(/^The profit the tax sees: The profit as the books give it/);
-    expect(all.items[8]).toMatch(/^A year's loss: Set off against the next year's profit/);
-    // TAX1b (review of #298, rule 14): the other income taken as none of the business's, stated with the rest.
-    expect(all.items[9]).toMatch(/^Other income, against a loss: None of it the business's/);
+    for (const x of [cmaDoc(s, preview(s), '2026-10-11', true) as Doc, cmaDoc(s, preview(s), '2026-10-11', { losses: [] as never[] }) as Doc]) {
+      expect(heads(x)).not.toContain('The years ahead, carried from the latest audited year until changed');
+      expect(docText(x)).not.toMatch(/Tax and drawings: Tax the same share|A year's loss: Set off/);
+    }
   });
   it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));

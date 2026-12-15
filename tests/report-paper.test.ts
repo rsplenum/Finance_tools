@@ -70,7 +70,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text).not.toMatch(/undefined|NaN|\{|\}|Still to be written/);
   });
 
-  it('chapter 11 keeps the owners’ own figures; the assumptions are listed once, in Annex A, continued (Rahul, 29-11-2026)', () => {
+  // Rahul, 29-11-2026, listed the assumptions once, in Annex A, continued; D-DOC-36 (14-12-2026) keeps them on the page.
+  it('chapter 11 keeps the owners’ own figures and marks what is assumed; no paper lists the assumptions (D-DOC-36)', () => {
     const base = reportExample();
     // The example's days and use of the capacity cleared: both are then assumed.
     const s = { ...base, days: EMPTY.days, utilisation: EMPTY.utilisation }, p = preview(s), doc = reportDoc(s, p, TODAY)!;
@@ -78,12 +79,11 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(ids).toEqual(expect.arrayContaining(['days', 'utilisation', 'wcUsed', 'drawings', 'tax']));
     const part = (start: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.section?.startsWith(start)) });
     const ch11 = part('11. '), annex = part('Annex A, continued');
-    expect(ch11).toContain('What the report assumes until the partners change it is listed in one place, in full and each with its reason: Annex A, continued.');
-    expect(ch11).not.toMatch(/Assumed \(|Assumed: none given|Fully used|None: the profits stay|Paid in the year it falls due|A common level|rarely runs full/);
-    expect(ch11.match(/Assumed: see Annex A, continued/g)).toHaveLength(2);
-    // Each of them, whole with its reason, once in the annex.
-    for (const a of assumptionsOf(s, p.taxYears)) expect(annex).toContain(`${a.what}: ${a.shown}.`);
-    expect(annex.match(/Fully used from the first sales, and its interest paid, in every year/g)).toHaveLength(1);
+    expect(ch11).toContain('Every figure in this report follows from these.');
+    expect(ch11).not.toMatch(/listed in one place|Annex A, continued|Assumed \(|Assumed: none given|Fully used|None: the profits stay|Paid in the year it falls due|A common level|rarely runs full/);
+    expect(ch11.match(/\| Assumed$/gm)).toHaveLength(2);
+    for (const a of assumptionsOf(s, p.taxYears)) expect(docText(doc)).not.toContain(`${a.what}: ${a.shown}.`);
+    expect(annex).not.toContain('Assumed until changed');
   });
 
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
@@ -142,16 +142,13 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(old[old.indexOf('6.2 How far from the benchmark') - 1]).toMatch(/^DSCR \(A ÷ B\) \| 2\.31 \| /);
   });
 
-  it('every stated assumption printed whole with its reason, never a site instruction or a file (DSCR8d)', () => {
+  // DSCR8d printed every stated assumption whole; D-DOC-36 (Rahul, 14-12-2026) keeps them on the page, in either paper.
+  it('no stated assumption on either paper, and never a site instruction or a file (D-DOC-36)', () => {
     const { s, p, doc } = made();
-    for (const t of [docText(doc).split('\n'), docText(pageDoc(s, p, TODAY)!).split('\n')]) {
-      const i = t.indexOf(`Assumed until changed, as set on ${ASSUMED_SET}`), held = assumptionsOf(s, p.taxYears);
-      expect(i).toBeGreaterThan(0);
-      const listed = t.slice(i + 1, i + 1 + held.length);
-      expect(listed.map((l) => l.split(': ')[0])).toEqual(held.map((x) => x.what.split(': ')[0]));
-      expect(listed).toContain('Interest in the holiday: Paid each month: before the first sale, by the promoters. The usual; a lender may add it to the loan instead.');
-      expect(listed).toContain('Drawings and dividends: None: the profits stay in the business.');
-      expect(listed.filter((l) => /\btype\b|expert mode|D-[A-Z]+-\d|\.json|docs\//i.test(l))).toEqual([]);
+    for (const t of [docText(doc), docText(pageDoc(s, p, TODAY)!)]) {
+      expect(t).not.toContain(`Assumed until changed, as set on ${ASSUMED_SET}`);
+      expect(t).not.toContain('Drawings and dividends: None: the profits stay in the business.');
+      expect(t.split('\n').filter((l) => /\btype\b|expert mode|D-[A-Z]+-\d|\.json|docs\//i.test(l))).toEqual([]);
     }
   });
 
@@ -201,14 +198,17 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
     // The PDF draws it, the bars' figures under them; the Word and Excel copies keep the DSCR chart and the profit in brief.
     // REV46: the findings take two pages after At a glance, the benchmarks and the verdict in words on the first, the bars
-    // and the returns on the second; the chapters open the page after.
+    // and the returns on the second; the chapters run on after them (PAPER3, as the pre-design prints them).
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages.findIndex((x) => x.includes('At a glance: the findings\n')), page = pages[first] + pages[first + 1];
     expect(pages[first]).toMatch(/Key ratios/);
     expect(pages[first]).toMatch(/In its favour/);
-    expect(pages[first + 2]).toMatch(/^.*\n1\. Who will run the business/);
-    expect(page).toMatch(/Cash available \(A\) 10\.60 /);
-    expect(page).toMatch(/Sales 79\.20 92\.40 105\.60 /);
-    expect(page).toMatch(/Profit after tax 5\.21 /);
+    // Chapter 1 runs on after the glance, on its second page or the next, as the pre-design's run on (PAPER3).
+    expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n1 Who will run the business\n/);
+    // PAPER3: the PDF prints the glance as the pre-design does, the DSCR a row a year with its drawn column (cash and what is
+    // due in lakh, as the chart reads them) and the profit and loss in brief in rupees, the Word copy's figures.
+    expect(page).toMatch(/\n2027-28 10\.60 \d+\.\d\d 2\.31\n/);
+    expect(page).toMatch(/\nSales 79,20,000 92,40,000 1,05,60,000 /);
+    expect(page).toMatch(/\nProfit after tax 5,21,041 /);
     expect(page).toMatch(/Return on capital employed \(ROCE\) /);
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();

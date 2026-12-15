@@ -5,6 +5,7 @@
  * the limit and the funds flow; and the ratios with the rules the years ahead were built on. Built from the page's state
  * and preview only: the tables are the page's (model.ts), every figure the engine's; no formula in the workbook (D-DOC-21).
  */
+import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
 import { paperLine, type Block, type Doc, type Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
@@ -43,7 +44,7 @@ const limitsTitle = (rows: { key: string }[]) => {
   return others.length ? `The limit, against ${others.join(' and ')}` : 'The limit by the turnover method';
 };
 
-export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | undefined {
+function projDocWhole(s: ProjState, p: ProjPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;
   const needs = allNeeds(s, p), name = ok(s.doc.name), by = ok(s.doc.preparedBy), lender = ok(s.doc.lender);
@@ -97,3 +98,6 @@ export function projDoc(s: ProjState, p: ProjPreview, today: string): Doc | unde
     ],
   };
 }
+
+/** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
+export const projDoc = briefed(projDocWhole);

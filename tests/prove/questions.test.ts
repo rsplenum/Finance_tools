@@ -149,10 +149,10 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     const slid: PaperFact = { id: 'use', label: 'Use of the capacity', typed: '85', forms: ['85%'], maker: 'slider' };
     expect(raised(made({ facts: [HOLIDAY, slid] }), 'maker')[0]?.what).toMatch(/a slider on the page/);
     expect(raised(made({ facts: [HOLIDAY, { ...slid, said: true }] }), 'maker')).toEqual([]);
-    // An assumption is said when the paper prints its own words (SIM22b (c)): a proprietor's profit taxed as the only
-    // income, which the report's paper never printed before SIM22b.
+    // A stated assumption is never asked for (Rahul, 14-12-2026, D-DOC-36: no paper prints the assumptions; they stay on
+    // the page): a proprietor's profit taxed as the only income, printed or not, raises nothing.
     const only: PaperFact = { id: 'otherIncome', label: 'A proprietor\'s tax', typed: 'The new regime\'s slabs', forms: ['on the business\'s profit as the only income'], maker: 'assumption' };
-    expect(raised(made({ facts: [HOLIDAY, only] }), 'maker')[0]?.what).toMatch(/a stated assumption; the paper does not say so/);
+    expect(raised(made({ facts: [HOLIDAY, only] }), 'maker')).toEqual([]);
     expect(raised(made({ facts: [HOLIDAY, only], text: 'A proprietor\'s tax: the new regime\'s slab rates, on the business\'s profit as the only income.' }), 'maker')).toEqual([]);
   });
 
@@ -229,11 +229,11 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(made({ proprietor: {}, text: 'The owner’s drawings: None: the profits stay in the business' }), 'drawings')).toEqual([]);
     expect(raised(made(), 'drawings')).toEqual([]);
     // Typed, the figure is a typed fact (question 4 asks that it is printed as typed) and kept flat a stated assumption
-    // (question 8 asks that the paper says so).
+    // (question 8 no longer asks that the paper says so: D-DOC-36).
     const typed = assumedOf({ ...inputOf(moradabadState()), drawingsMonth: 25000 });
     expect(typed.filter((f) => f.id.startsWith('drawings')).map((f) => [f.id, f.maker, f.forms[0].slice(0, 32)])).toEqual([['drawings', 'typed', '₹25,000 a month, as typed'], ['drawingsFlat', 'assumption', 'The month’s figure given, the sa']]);
     expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'typed').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: typed ₹25,000 a month, as typed; the paper never prints it/)]);
-    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker').map((q) => q.what)).toEqual([expect.stringMatching(/^The owner’s drawings: The month’s figure given, the same in every year.*made by a stated assumption; the paper does not say so/)]);
+    expect(raised(made({ facts: [HOLIDAY, ...typed.filter((f) => f.id.startsWith('drawings'))] }), 'maker')).toEqual([]);
   });
 });
 
@@ -250,9 +250,9 @@ describe('the proof: the Moradabad paper before SIM1p, and today', () => {
     expect(asked.find((q) => q.n === 5)?.what).toMatch(/₹1,91,751 falls due in December 2027/);
   });
 
-  it('the kept paper never printed the proprietor\'s only income: question 8 finds it, given the engine\'s own choices', () => {
+  it('the kept paper never printed the proprietor\'s only income: a stated assumption, which no paper prints (D-DOC-36), so question 8 stays quiet', () => {
     const facts = [...kept.facts, ...assumedOf(inputOf(moradabadState()))];
-    expect(ask({ ...kept, facts }).filter((q) => q.n === 8).map((q) => q.what)).toEqual([expect.stringMatching(/^A proprietor's tax: .*a stated assumption/)]);
+    expect(ask({ ...kept, facts }).filter((q) => q.n === 8)).toEqual([]);
   });
 
   it('the kept paper holds no hint of the fault: no suggestion says what set it, and no line names the part year\'s rule', () => {

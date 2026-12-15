@@ -61,8 +61,11 @@ describe('projections document, case P', () => {
   it('the same words in the PDF, the Word copy and the workbook', async () => {
     const pdf = (await pdfPages(pdfOf(d, MADE))).join('\n'), word = (await docxLines(docxOf(d, MADE))).lines.join('\n');
     const cells = JSON.stringify(await workbook(xlsxOf(d, MADE)));
-    for (const t of ['Sample Metals', 'The benchmarks, in the worst year ahead', 'Assessed by the turnover method for 2027-28', 'Authorised signatory'])
+    for (const t of ['Sample Metals', 'The benchmarks, in the worst year ahead', 'Assessed by the turnover method for', 'Authorised signatory'])
       expect([pdf.includes(t), cells.includes(t), word.includes(t)]).toEqual([true, true, true]);
+    // The PDF wraps the limit's name in its column of 72 mm (PAPER3): its year read back after the figure.
+    expect(pdf).toMatch(/\nAssessed by the turnover method for [\d,]+\n2027-28\n/);
+    expect([cells, word].map((x) => x.includes('Assessed by the turnover method for 2027-28'))).toEqual([true, true]);
   });
 });
 

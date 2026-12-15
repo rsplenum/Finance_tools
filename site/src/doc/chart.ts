@@ -68,5 +68,8 @@ export const tightLine = (c: Chart) => {
   const t = c.rows.filter((r) => r.tight).map((r) => r.label), list = t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : t[0];
   if (!t.length) return '';
   const tone = c.kind === 'cover' ? 'In red' : 'In amber';
-  return /^below /.test(c.tightName) ? `${tone}: ${list}, ${c.tightName}.` : `${tone}: ${list}, the ${c.tightName}${/year$/.test(c.tightName) ? '' : ' year'}.`;
+  // A row that is not a year ("Two tiers by exit age") reads "the answer", never "the The answer year".
+  const name = c.tightName.replace(/^The /, 'the '), yearly = c.rows.every((r) => /^\d{4}/.test(r.label));
+  if (/^below /.test(name) || /^the /.test(name)) return `${tone}: ${list}, ${name}.`;
+  return `${tone}: ${list}, the ${name}${!yearly || /year$/.test(name) ? '' : ' year'}.`;
 };

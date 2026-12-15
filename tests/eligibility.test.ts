@@ -664,9 +664,11 @@ describe('ELIG1 paper', async () => {
   it('the paper reads the moratorium back: when the EMIs start, and the interest till then only with a wait (EL-27)', () => {
     const none = { ...B1('paid'), build: { months: 24, moratorium: false } }, wait = B1('added');
     const paper = docText(eligibilityDoc(none, checkedEligibility(none), '2026-12-08')!), waits = docText(eligibilityDoc(wait, checkedEligibility(wait), '2026-12-08')!);
-    for (const t of ['EMIs start | Right away', 'No moratorium: the EMIs start the month after the loan']) expect(paper).toContain(t);
+    // The answers are read back; the sentence of how it was worked out stays on the page (D-DOC-36).
+    expect(paper).toContain('EMIs start | Right away');
+    expect(paper).not.toContain('No moratorium: the EMIs start');
     expect(paper).not.toContain('Interest till then');
-    for (const t of ['EMIs start | After possession', 'Interest till then | Added to the loan', 'A moratorium: no instalment for the 24 months to possession']) expect(waits).toContain(t);
+    for (const t of ['EMIs start | After possession', 'Interest till then | Added to the loan']) expect(waits).toContain(t);
   });
 
   it('B1, F4 and a case with a loan that ends hold only engine figures too', () => {
@@ -1155,12 +1157,13 @@ describe('ELIG9: the pension loan, on the guaranteed pension only (Rahul, D-POL-
     // Longer than the 12 years asked, so it carries more.
     expect(e.ways[e.main!]!.largest).toBeGreaterThan(largest({ ...PL, years: 12 }));
   });
-  it('the paper says what is kept and why', async () => {
+  it('the paper says what is kept, not the rule behind it (D-DOC-36)', async () => {
     const { eligibilityDoc } = await import('../site/src/eligibility/document');
     const { docText } = await import('../site/src/doc/doc');
     const t = docText(eligibilityDoc(PL, checkedEligibility(PL), '2026-12-06')!);
-    expect(t).toContain('a month: 40% of the pension before tax');
-    expect(t).toContain('₹24,000 a month');
+    // What is kept prints as the engine's figure; the rule behind it is a stated assumption and stays on the page (D-DOC-36).
+    expect(t).toContain('24,000');
+    expect(t).not.toContain('40% of the pension before tax');
   });
 });
 

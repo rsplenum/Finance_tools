@@ -10,6 +10,7 @@ import { blankCase, previewOf, unanswered, type Case } from '../site/src/dscr/wo
 import { caseOf } from '../site/src/dscr/case-view';
 import { factsUnder, HEADS } from '../site/src/dscr/heads';
 import { statementDoc } from '../site/src/dscr/document';
+import { docText } from '../site/src/doc/doc';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxOf } from '../site/src/doc/docx';
@@ -78,11 +79,14 @@ describe('the audited years and the loans running come as typed', () => {
 describe('the paper opens with the case in the same tables', () => {
   const e = DSCR_EXAMPLES.find((x) => x.case.id === 'machine')!, c = e.make(MONTH), p = previewOf(c.s), v = caseOf(c, p);
   const doc = statementDoc({ ...c.s, doc: { ...c.s.doc, borrower: 'Kiran Precision Works', lender: 'Any bank' } }, p, '2026-11-15', v)!;
-  it('Your case is the part after the cover, a table a head, a row a fact', () => {
+  // A row a fact given or still needed; an assumed fact stays on the page, with its reason (Rahul, 14-12-2026, D-DOC-36).
+  it('Your case is the part after the cover, a table a head, a row a fact given or still needed', () => {
     expect(doc.parts[1].name).toBe('Your case');
-    const tables = doc.parts[1].blocks.filter((b) => b.kind === 'table' && b.table.columns.length === 3);
-    expect(tables.length).toBe(v.sections.length);
-    expect(tables.reduce((n, b) => n + (b.kind === 'table' ? b.table.rows.length : 0), 0)).toBe(v.count.all);
+    const tables = doc.parts[1].blocks.filter((b) => b.kind === 'table' && b.table.key === 0.28); // a head's table; a grid under a row has none
+    expect(tables.length).toBe(v.sections.filter((x) => x.rows.some((r) => r.whose !== 'assumed')).length);
+    expect(tables.reduce((n, b) => n + (b.kind === 'table' ? b.table.rows.length : 0), 0)).toBe(v.count.yours + v.count.needed);
+    expect(v.count.assumed).toBeGreaterThan(0);
+    for (const r of v.sections.flatMap((x) => x.rows).filter((r) => r.whose === 'assumed' && r.reason)) expect(docText(doc)).not.toContain(r.reason!);
     // Without the page's case (the old calculator), the paper is as before.
     expect(statementDoc(c.s, p, '2026-11-15')!.parts[1].name).not.toBe('Your case');
   });

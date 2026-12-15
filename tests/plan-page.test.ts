@@ -199,14 +199,13 @@ describe('a new house on the page (D-UX-23)', () => {
     expect([v.sections.length, v.sections.filter((x) => x.on).length]).toEqual([22, 14]);
     expect(view(FLAT).sections.length).toBe(18);
   });
-  it('the document: titled for construction, the floors in the work, the built-up area, the cost a sq ft of it, the cement by hand, and the house in Annex 2', () => {
+  it('the document: titled for construction, the floors in the work, the built-up area, the cost a sq ft of it and the cement by hand; the house\'s assumptions stay on the page (D-DOC-36)', () => {
     const p = planPreview(HOUSE), lines = docText(planDoc(HOUSE, p, TODAY)!).split('\n');
     for (const want of ['Estimate of cost of construction', 'Work: Build a new house, G+1, 3 BHK', 'Built-up area: 2,000 sq ft (185.81 sq m)', `Cost per sq ft: ₹${p.view!.perSqft} of built-up area`])
       expect(lines, want).toContain(want);
     // 0.4 bags a sq ft × 2,121.0940 sq ft (the built-up area and the stair cabin) = 848.44 bags × ₹372.60 = 3,16,128.74 (architect.test.ts).
     expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \|[ |]* 848\.44 bag \| 372\.60 \| 3,16,129$/);
-    const at = lines.indexOf('Annex 3. What the estimate assumes');
-    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['The house', 'Floor to floor', 'The plot', 'Structure', 'Outside works', 'Water', 'Stages', 'Rooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
+    expect(lines.some((l) => /What the estimate assumes|^Floor to floor:|^Ceiling height:/.test(l))).toBe(false);
   });
   it('E5: the stages on the page, each with its share and the share by its end, adding up to the total; in the document as Annex 2, pointed to from page 1', () => {
     const v = view(HOUSE), st = v.stages!;
@@ -313,13 +312,10 @@ describe('the planning estimate to download', () => {
     expect(lines.filter((l) => /^\d+\.\d+ /.test(l)).length).toBe(items.length);
     expect(items.length).toBeLessThan(p.view!.sections.reduce((t, x) => t + x.lines.length, 0));
   });
-  it('Annex 2: what the estimate assumes, one line each, with no reasons and no sources (owner, 03-10-2026)', () => {
-    const at = lines.indexOf('Annex 2. What the estimate assumes');
-    expect(at).toBeGreaterThan(0);
-    expect(lines.slice(at + 1).map((l) => l.split(':')[0])).toEqual(['Rooms', 'Ceiling height', 'Doors and windows', 'Electrical points']);
-    expect(lines).toContain('Ceiling height: 2.90 m');
-    // NEW4 point 4: the rooms as a buyer counts them, then each room's size; never one number of "rooms".
-    expect(lines.find((l) => l.startsWith('Rooms:'))).toMatch(/^Rooms: \d bedrooms?, living and dining, kitchen, \d bathrooms?(, balcony)?\. \S/);
+  // The owner's Annex 2 of 03-10-2026 listed the assumptions; D-DOC-36 (Rahul, 14-12-2026) keeps them on the page.
+  it('no annex of what the estimate assumes, no reasons and no sources (D-DOC-36)', () => {
+    expect(lines.some((l) => /What the estimate assumes|^Ceiling height:|^Rooms:/.test(l))).toBe(false);
+    expect(doc.parts.map((x) => x.name)).not.toContain('Assumptions');
     const text = docText(doc);
     for (const x of ['Annex 3', 'Class 2', 'http', '[1]', 'sources', 'the middle of each room']) expect(text).not.toContain(x);
   });
@@ -337,10 +333,10 @@ describe('the planning estimate to download', () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain(`Total estimated cost ${p.view!.total}`);
     expect(pages.some((x) => x.includes('Annex 1. Detailed estimate'))).toBe(true);
-    expect(pages.some((x) => x.includes('Annex 2. What the estimate assumes'))).toBe(true);
+    expect(pages.some((x) => x.includes('What the estimate assumes'))).toBe(false);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
-    expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate', 'Assumptions']);
+    expect(book.map((x) => x.sheet)).toEqual(['Estimate', 'Detailed estimate']);
     expect(book[0].data.find((r) => r[0] === 'Total estimated cost')?.filter((c) => c !== null)).toEqual(['Total estimated cost', p.view!.n.total]);
     const row = book[1].data.find((r) => typeof r[0] === 'string' && r[0].includes('Double-charge vitrified tiles'))?.filter((c) => c !== null);
     expect(row?.slice(1, 3)).toEqual([tileSum, 111.65]);

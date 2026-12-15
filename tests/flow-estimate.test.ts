@@ -66,7 +66,8 @@ describe('the kitchen on its own, chosen after the whole home was answered (FLOW
     const t = paper(k);
     expect(t).not.toMatch(/Bedroom|Living|Pooja|Study|Passage|How your carpet area is shared|Main door/);
     expect(t).not.toMatch(/^Bathrooms\b/m);
-    expect(t).toContain("The kitchen's opening 900 mm wide");
+    // The kitchen's own assumptions stay on the page with the rest (D-DOC-36).
+    expect(t).not.toContain("The kitchen's opening 900 mm wide");
   });
   it('the budget speaks of the kitchen, never the whole home', () => {
     expect(budgetView(k, '1,000')!.line).toBe(E.partNone.kitchen);
