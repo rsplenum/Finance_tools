@@ -447,13 +447,20 @@ export function LiveSheet(p: LiveSheetProps) {
 
   // UX-44.1: before the end the sheet is its own outline, every head from the first paint with empty lines under the
   // heads not yet answered, filling in as the walk goes; at the end only the heads that hold something stay.
-  const activeChapters = atEnd
+  // UX-59.1 (say it once, UX-46): the sheet's title names the case, so no figure or line says it again under it; a head
+  // whose only line repeats it is not drawn once answered (the steps above still lead back to it).
+  const norm = (v?: string) => (v ?? '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const said = norm(p.title);
+  const sansTitle = (ch: SheetSection): SheetSection => (said && ch.lines.some((l) => norm(l.value ?? l.text) === said)
+    ? { ...ch, lines: ch.lines.filter((l) => norm(l.value ?? l.text) !== said) } : ch);
+  const told = (ch: SheetSection) => said !== '' && ch.lines.length > 0 && !ch.sums && ch.lines.every((l) => norm(l.value ?? l.text) === said) && leftOf(ch) === 0;
+  const activeChapters = (atEnd
     ? p.chapters.filter((ch) => !ch.stop && (ch.lines.length > 0 || Boolean(ch.sums)))
-    : p.chapters;
+    : p.chapters).filter((ch) => !told(ch)).map(sansTitle);
 
   const visibleKpis = activeKpis.filter((k) => {
     const val = k.value?.trim();
-    return Boolean(val) && val !== '—' && val !== '₹—';
+    return Boolean(val) && val !== '—' && val !== '₹—' && norm(val) !== said;
   });
   const title = p.title?.trim();
   const activeKpiInline = visibleKpis.find((k) => editing === `kpi:${k.id}`)?.inline;
@@ -474,10 +481,12 @@ export function LiveSheet(p: LiveSheetProps) {
       )}
       <ol class="ls-chapters-clean ls-guides" data-repeat-ok data-final={atEnd ? 'true' : undefined}>
         {activeChapters.map((ch) => {
-          const i = p.chapters.indexOf(ch);
+          const i = p.chapters.findIndex((c) => c.id === ch.id);
+          // UX-59.1: a head whose one line is named as the head ("Who repays", "Who repays") says its answer on the head.
+          const sole = ch.lines.length === 1 && !ch.sums && norm(ch.lines[0].label) === norm(ch.name) ? (ch.lines[0].value ?? ch.lines[0].text) : undefined;
           const isHere = i === p.at;
           const chLeft = leftOf(ch);
-          const showKey = ch.key && !ch.lines.some((l) => (l.value ?? l.text) === ch.key);
+          const showKey = ch.key && (sole !== undefined || !ch.lines.some((l) => (l.value ?? l.text) === ch.key));
           return (
             <li
               key={ch.id}
@@ -496,10 +505,10 @@ export function LiveSheet(p: LiveSheetProps) {
               >
                 <span class="ls-ops-subhead">{ch.name}</span>
                 <span data-testid={`${p.tid(ch.id)}-left`} class="ls-ch-state">
-                  {chLeft > 0 ? `${chLeft} left` : showKey ? ch.key : ''}
+                  {chLeft > 0 ? `${chLeft} left` : sole ?? (showKey ? ch.key : '')}
                 </span>
               </button>
-              {ch.lines.length === 0 && !ch.sums ? (
+              {sole !== undefined ? null : ch.lines.length === 0 && !ch.sums ? (
                 <span class="review-ruled" aria-hidden="true"><span /><span /></span>
               ) : <SheetRows
                 ch={ch}

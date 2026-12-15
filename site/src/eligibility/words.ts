@@ -10,6 +10,8 @@ export const W = {
   lead: 'The largest loan your income supports, with each income counted the way a lender counts it, for up to four applicants, and for each way the loan can be repaid. As PDF, Excel or Word.',
 };
 
+/** UX-59.3: what is still to give, said for this loan: a vehicle's price is never "the property's value". */
+export const missingWord = (m: Missing, loan?: string) => m === 'value' && loan === 'vehicle' ? 'The vehicle’s price' : m === 'value' && loan === 'consumer' ? 'The price' : MISSING[m];
 export const MISSING: Record<Missing, string> = {
   loan: 'Which loan',
   purpose: 'What the home loan is for',
