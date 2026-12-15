@@ -1,19 +1,23 @@
 /**
- * The eligibility as one sheet (ELIG13; Rahul, EL-17 to EL-21): every box the engine asks for stays on the page, a
- * section a step, so nothing needs a Back. Every box is a row, what is asked on the left and its box on the right, never a
- * grid of boxes to read across (Rahul, EL-23). An applicant's incomes sit one under the other: what each counts, its two
- * ticks, its figures; a year's figures under their year. The income tax is asked once a year for the applicant, after the
- * incomes (D-POL-63). Add and Remove sit on every list at any time. A money box says its period, and the other period
- * beside it. Nothing here works out a figure (rule 12): the boxes write the engine's input, the figures shown are
- * the engine's (`CountedLine.counted`, `otherPeriod`).
+ * The boxes of a step of the eligibility walk (ELIG13 to ELIG20; Rahul, EL-17 to EL-23, D-UX-435, D-UX-440). Every box is a
+ * row, what is asked on the left and its box on the right, never a grid of boxes to read across (EL-23). An income shows what
+ * it counts, its two ticks, its figures; a year's figures sit under their year; the income tax is asked once a year for the
+ * applicant, after the incomes (D-POL-63). A money box says its period, and the other period beside it.
+ *
+ * A box whose blank stands for a stated rule (`assumes`: the tenure, the take-home, a rent's taxes…) is the two ways'
+ * one difference (D-UX-435): Professional shows it in its slot, marked Assumed with the rule, or Yours with Put it back;
+ * Simple says the rule in one line with Change, which opens the same slot in place. Nothing here works out a figure
+ * (rule 12): the boxes write the engine's input, the figures shown are the engine's. The one-page sheet these boxes were
+ * first drawn on (ELIG17) is gone: both ways walk the steps (ELIG20, D-UX-440).
  */
 import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
-import { EXIT, STREAMS, incomeRule, otherPeriod, ticksFor, yearsAsked, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
+import { EXIT, incomeRule, otherPeriod, ticksFor, yearsAsked, type CountedLine, type EligInput, type Eligibility, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { fyLabel, lastFyEnd } from '../../../engine/eligibility-facts';
 import { rs } from '../../../engine/util';
-import { dateMask, keypad, ONE_LEFT_SPANS, RadioCard } from '../fields';
-import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, stepName, type Def } from './ask';
+import { afterDraw, dateMask, keypad, ONE_LEFT_SPANS, PRO_TAG, RadioCard } from '../fields';
+import { ProSlot } from '../worked/Assumed';
+import { boxText, key, readAnswer, removeBullet, removeLine, removeLoan, type Def } from './ask';
 import { senseAt } from '../sense';
 import { picked } from './Streams';
 import { lineWhy } from './words';
@@ -24,23 +28,15 @@ const SEG = (on: boolean) => `min-h-11 flex-1 whitespace-nowrap rounded-control 
 export const QUIET_LINK = 'inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12 disabled:opacity-50';
 export const ADD = 'inline-flex min-h-11 items-center gap-1.5 rounded-control border border-dashed border-edge px-4 text-base font-medium text-ink hover:bg-ink/6 lg:min-h-10';
 const cellId = (k: string) => `cell-${k.replace(/[^a-z0-9]+/gi, '-')}`;
-/** The sheet's sections: the engine's steps in its order, those of a box or two taken together under one head (the loan
- * with what it is for and who repays; the property with the new loan), so a head is never one box saying its own name. */
-const HEAD: Partial<Record<Step['id'], 'loan' | 'home'>> = { loan: 'loan', purpose: 'loan', lease: 'loan', price: 'loan', who: 'loan', letting: 'home', property: 'home', newLoan: 'home' };
-export const secId = (st: { id: Step['id']; who?: number }) => `sec-${HEAD[st.id] ?? st.id}${st.who ?? ''}`;
+export const secId = (st: { id: Step['id']; who?: number }) => `sec-${st.id}${st.who ?? ''}`;
 export interface Sec { id: string; title: string; steps: Step[] }
-export function sections(steps: Step[], many: number): Sec[] {
-  const out: Sec[] = [];
-  for (const st of steps) {
-    const id = secId(st), last = out[out.length - 1];
-    if (last?.id === id) last.steps.push(st); else out.push({ id, title: stepName(st, many), steps: [st] });
-  }
-  for (const s of out) {
-    if (s.id === 'sec-loan') s.title = 'The loan';
-    if (s.id === 'sec-home') s.title = s.steps.some((st) => st.id === 'property') ? 'The property and the new loan' : 'The new loan';
-  }
-  return out;
-}
+/** The questions whose blank stands for a stated rule, said with the box (D-UX-435): the engine asks each as optional and
+ * takes its rule when left blank (`engine/data/eligibility.json`, each rule dated). The others left blank count less or
+ * leave a way out; they are asked in both ways. */
+const ASSUMES: ReadonlySet<Question['id']> = new Set<Question['id']>(['years', 'takeHome', 'leaseShare', 'pensionTaxPct', 'loanEnds', 'profitYear', 'letRent', 'retirePct', 'taxes', 'upkeep', 'taxIn', 'repay']);
+export const assumes = (q: Question) => !!q.optional && ASSUMES.has(q.id);
+/** The rule a blank takes, in the words the box says it. */
+export const ruleOf = (d: Def) => (d.blank ? d.blank.replace(/^Left blank:\s*/, '') : d.skip ?? '');
 /** A box's words on the sheet where the head above it has said the rest. */
 const SAY: Partial<Record<Question['id'], string>> = { does: 'Occupation', anyRunning: 'Any running now', gross: 'Before deductions', taxes: 'Municipal taxes', upkeep: 'Maintenance', taxIn: 'Income tax in the deductions' };
 
@@ -57,7 +53,14 @@ export interface SheetProps {
   tiles?: boolean;
   /** In the steps: the key of the question the step's own head asks, so its box does not say it again. */
   said?: string;
+  /** Professional (D-UX-435): every assumption shown in its slot. */
+  pro?: boolean;
+  /** Simple: the assumptions the reader opened with Change, by key; and how one is opened. */
+  opened?: ReadonlySet<string>; onOpen?: (k: string) => void;
 }
+/** What a box needs to draw its assumption: the way, whether it was opened, and how. */
+export const slotOf = (p: SheetProps, q: Question) => ({ pro: p.pro, open: p.opened?.has(key(q)), onOpen: p.onOpen && (() => p.onOpen!(key(q))) });
+interface Slot { pro?: boolean; open?: boolean; onOpen?: () => void }
 
 export const lower = (s: string) => (/^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 export const need = (q: Question) => !q.optional && !q.answered;
@@ -110,17 +113,36 @@ function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
 }
 
 /** One box as a row: a figure, a date, a few words or a pick. */
-export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string; tiles?: boolean; /** The head above has asked it: its words stay for a screen reader only. */ quiet?: boolean }) {
-  const k = key(q), id = cellId(k), b = useBox(q, d, today, put), v = b.v;
-  // Under an income's own head the box does not say the income again: "Dividend, FY 2025-26" is "FY 2025-26" there.
+export function Cell(props: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string; tiles?: boolean; /** The head above has asked it: its words stay for a screen reader only. */ quiet?: boolean; slot?: Slot }) {
+  const { q, d, put, slot } = props, k = key(q);
+  if (!assumes(q)) return <Box {...props} />;
+  const words = wordsOf(q, d, props.under), mine = q.answered;
+  // Simple (D-UX-435): the rule taken, said in one line where the box would be; Change opens the box here, in its slot.
+  if (!slot?.pro && !mine && !slot?.open) return <div data-cell={k} data-box="assumed" data-optional class={`py-2.5 ${ROW}`}>
+    <p class="min-w-0"><span class="block text-base text-ink text-pretty">{words}</span>
+      <span data-testid="cell-assumed" class="block text-sm text-ink-muted text-pretty"><span class="pro-tag">{PRO_TAG.assumed}</span> {ruleOf(d)}</span></p>
+    <button type="button" data-testid="cell-change" class={QUIET_LINK} aria-label={`Change: ${words}`}
+      onClick={() => { slot?.onOpen?.(); afterDraw(() => document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"] input, [data-cell="${CSS.escape(k)}"] select, [data-cell="${CSS.escape(k)}"] [type="radio"]`)?.focus()); }}>Change</button>
+  </div>;
+  // Professional, an opened one, or one the reader typed: the box in its slot, Assumed with the rule or Yours with Put it back.
+  return <ProSlot id={`slot-${cellId(k)}`} tight mine={mine} reason={mine ? undefined : ruleOf(d)} onBack={() => put(q, undefined)}><Box {...props} slotted /></ProSlot>;
+}
+
+/** A box's words: under an income's own head it does not say the income again ("Dividend, FY 2025-26" is "FY 2025-26"). */
+function wordsOf(q: Question, d: Def, under?: string) {
   const cut = under && d.short.startsWith(under) ? d.short.slice(under.length).replace(/^[,:]\s*/, '') : '';
-  const words = SAY[q.id] ?? (cut ? cut.charAt(0).toUpperCase() + cut.slice(1) : d.short);
+  return SAY[q.id] ?? (cut ? cut.charAt(0).toUpperCase() + cut.slice(1) : d.short);
+}
+
+function Box({ q, d, today, put, under, tiles, quiet, slotted }: { q: Question; d: Def; today: string; put: SheetProps['put']; under?: string; tiles?: boolean; quiet?: boolean; /** In its slot, which says the rule: the box does not say it again. */ slotted?: boolean }) {
+  const k = key(q), id = cellId(k), b = useBox(q, d, today, put), v = b.v;
+  const words = wordsOf(q, d, under);
   const name = <span id={`${id}-l`} class={quiet ? 'sr-only' : 'block text-base text-ink text-pretty'} title={d.label}>{words}{need(q) && STAR}</span>;
   if (d.type === 'choice') {
     // In the steps (`tiles`) every choice is the one pattern of every tool, radio cards (UXR1 D19); the sheet keeps its
     // short segments and its list, sized for a line.
     const os = d.options ?? [], side = !tiles && !quiet && os.length <= 2 && os.every((o) => o.label.length <= 5), segs = !tiles && os.length <= 3 && os.reduce((n, o) => n + o.label.length, 0) <= 30;
-    const said = v === undefined && q.optional && d.skip ? `Left blank: ${lower(d.skip)}` : '';
+    const said = v === undefined && q.optional && d.skip && !slotted ? `Left blank: ${lower(d.skip)}` : '';
     return <div data-cell={k} data-box="choice" data-optional={q.optional || undefined} class="py-2.5">
       <div class={side ? ROW : ''}>
         <div class="min-w-0">{name}{said && <span data-testid="cell-said" class="block text-sm text-ink-muted">{said}</span>}</div>
@@ -160,7 +182,7 @@ export function Cell({ q, d, today, put, under, tiles, quiet }: { q: Question; d
     {b.check && <p data-testid="cell-check" data-sense="check" aria-live="polite" class="mt-1 text-right text-sm text-warn text-pretty">{b.check}</p>}
     {!b.bad && long && <p data-testid="cell-hint" class="mt-1 text-sm text-ink-muted text-pretty">{long}</p>}
     {!b.bad && d.said && <p data-testid="cell-note" class="mt-1 text-sm text-ink-muted text-pretty">{d.said}</p>}
-    {!b.bad && v === undefined && d.blank && <p data-testid="cell-blank" class="mt-1 text-sm text-ink-muted text-pretty">{d.blank}</p>}
+    {!b.bad && v === undefined && d.blank && !slotted && <p data-testid="cell-blank" class="mt-1 text-sm text-ink-muted text-pretty">{d.blank}</p>}
   </div>;
 }
 
@@ -235,7 +257,7 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
   const needAge = retires(l.kind) && !(a.retireAge && a.retireAge > 0);
   const first = qs.findIndex((q) => yearAt(q, l.kind)), plain = (q: Question) => !yearAt(q, l.kind) && q.id !== 'basis';
   const above = (first < 0 ? qs : qs.slice(0, first)).filter(plain), below = first < 0 ? [] : qs.slice(first).filter(plain);
-  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} under={r.label} tiles={p.tiles} />;
+  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} under={r.label} tiles={p.tiles} slot={slotOf(p, q)} />;
   return <li data-testid="sheet-income" data-kind={l.kind} class={bare ? 'pb-1' : 'border-t border-edge pt-4 pb-1'}>
     <div class="flex flex-wrap items-baseline justify-between gap-x-4">
       {!bare && <h3 class="text-sub font-semibold text-ink">{r.label}</h3>}
@@ -265,27 +287,6 @@ export function Income({ p, w, k, l, qs, line, names, bare }: { p: SheetProps; w
   </li>;
 }
 
-/** An applicant's incomes, one under the other, and the kinds to add from. */
-function Incomes({ p, st, rows, names }: { p: SheetProps; st: Step; rows: Placed['rows']; names: string[] }) {
-  const w = st.who!;
-  const [adding, setAdding] = useState(false);
-  const add = (kind: IncomeKind) => {
-    // Both ticks start off: a tick is the borrower's word (rule 14). A salary's variable pay and bonus are incomes of their own.
-    p.edit((I) => { while (I.applicants.length < w) I.applicants.push({ incomes: [] }); I.applicants[w - 1].incomes.push({ kind, ...(ticksFor(kind) ? { verifiable: false, continuous: false } : {}), ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) }); });
-    setAdding(false);
-  };
-  return <div data-testid="sheet-incomes" class="mt-4">
-    <ul>{rows.map(({ l, k, qs }) => <Income key={`${k}-${l.kind}`} p={p} w={w} k={k} l={l} qs={qs} names={names} line={p.e?.lines.find((x) => x.who === w && x.line === k)} />)}</ul>
-    <div class={rows.length ? 'border-t border-edge pt-4' : ''}>
-      <button type="button" data-testid="sheet-add-income" aria-expanded={adding} class={ADD} onClick={() => setAdding(!adding)}><span aria-hidden="true">+</span> Add an income{p.many > 1 ? ` for applicant ${w}` : ''}</button>
-      {adding && <div data-testid="sheet-kinds" class="mt-3 grid gap-3 rounded-card border border-line bg-field p-4">{STREAMS.groups.map((g) => <fieldset key={g.id}>
-        <legend class="text-sm text-ink-muted">{g.label}</legend>
-        <div class="mt-1.5 flex flex-wrap gap-2">{g.kinds.map((kind) => <button key={kind} type="button" data-testid={`stream-${kind}`} class="min-h-11 rounded-full border border-edge bg-field px-4 text-base text-ink hover:bg-ink/6 lg:min-h-10" onClick={() => add(kind)}>{incomeRule(kind).label}</button>)}</div>
-      </fieldset>)}</div>}
-    </div>
-  </div>;
-}
-
 /** A step's boxes, a row each; those of one running loan or one lump sum sit together under its name, with its Remove. */
 export function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
   const groups: { id?: string; n?: number; qs: Question[] }[] = [];
@@ -293,7 +294,7 @@ export function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
     const id = q.bullet !== undefined ? 'bullet' : q.loan !== undefined ? 'loan' : undefined, n = q.bullet ?? q.loan, last = groups[groups.length - 1];
     if (last && last.id === id && last.n === n) last.qs.push(q); else groups.push({ id, n, qs: [q] });
   }
-  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} tiles={p.tiles} quiet={p.said === key(q)} />;
+  const cell = (q: Question) => <Cell key={key(q)} q={q} d={p.def(q)} today={p.today} put={p.put} tiles={p.tiles} quiet={p.said === key(q)} slot={slotOf(p, q)} />;
   return <>{groups.map((g, j) => (g.id === undefined
     ? <div key={j} class={`mt-1 ${ROWS}`}>{g.qs.map(cell)}</div>
     : <div key={`${g.id}${g.n}`} data-testid={`sheet-${g.id}`} class="mt-3 border-t border-edge pt-3">
@@ -307,7 +308,7 @@ export function Boxes({ p, qs }: { p: SheetProps; qs: Question[] }) {
 /** What is still needed in a section: its boxes asked and not yet answered. */
 export interface Placed { before: Question[]; rows: { l: IncomeLine; k: number; qs: Question[] }[]; after: Question[]; listed: boolean }
 /** Where a section's questions are drawn: its plain boxes, the boxes on each income's row, and the applicant's tax under
- * the incomes. Every question the engine asks lands in exactly one place (tests/eligibility-sheet.test.ts); the list of
+ * the incomes. Every question the engine asks lands in exactly one place (tests/eligibility-steps.test.ts); the list of
  * incomes itself is the engine's "which incomes" question. The pension loan asks no list: its pension is a plain box. */
 export function placed(sec: Sec, input: EligInput): Placed {
   const st = sec.steps[0], qs = sec.steps.flatMap((x) => x.questions), at = st.id === 'applicant' ? qs.findIndex((q) => q.id === 'streams') : -1;
@@ -318,49 +319,3 @@ export function placed(sec: Sec, input: EligInput): Placed {
 }
 
 export const leftIn = (s: { steps: Step[] }) => s.steps.reduce((n, st) => n + st.questions.filter((q) => !q.answered && !q.optional).length, 0);
-
-export function Sheet(p: SheetProps) {
-  const { steps, input, many } = p;
-  // "to fill" is said once, on the first section with a box left; the others carry the count (REP1, say it once).
-  const secs = sections(steps, many), firstLeft = secs.find((x) => leftIn(x) > 0)?.id, names = yearNames(input, p.today);
-  return <div data-testid="elig-sheet" class="max-w-[44rem]">
-    {secs.map((sec) => {
-      const st = sec.steps[0], has = (id: Step['id']) => sec.steps.some((x) => x.id === id);
-      const lines = st.id === 'applicant', { before, rows, after, listed } = placed(sec, input);
-      const n = leftIn(sec);
-      // The returns sit under the same years as the incomes above them, when any income there is given by the year.
-      const byYear = rows.some(({ l, qs }) => qs.some((q) => yearAt(q, l.kind)));
-      return <section key={sec.id} id={sec.id} data-section={st.id} aria-labelledby={`${sec.id}-h`} class="scroll-mt-32 border-t border-line pt-5 pb-8 first:border-0 first:pt-0 lg:scroll-mt-24">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h2 id={`${sec.id}-h`} class="text-sub text-ink">{sec.title}</h2>
-          <p class="flex items-baseline gap-4">
-            {n > 0 && <span data-testid="sheet-left" class="text-sm text-warn">{n}{sec.id === firstLeft ? ' to fill' : <span class="sr-only"> to fill</span>}</span>}
-            {lines && many > 1 && <button type="button" data-testid="sheet-remove-applicant" class={QUIET_LINK} aria-label={`Remove applicant ${st.who}`}
-              onClick={() => p.edit((I) => { I.applicants.splice(st.who! - 1, 1); if (I.applicants.length < 2) { I.joint = false; if (!I.applicants.length) I.applicants.push({ incomes: [] }); } })}>Remove</button>}
-          </p>
-        </div>
-        <Boxes p={p} qs={before} />
-        {listed && <Incomes p={p} st={st} rows={rows} names={names} />}
-        {/* D-POL-63 (Rahul, EL-23): the income tax is asked once a year for the applicant, after the incomes, never on an income. */}
-        {after.length > 0 && <div data-testid="sheet-tax" class="mt-6 border-t border-edge pt-4">
-          <h3 class="text-sub font-semibold text-ink">Income tax, as in {many > 1 ? 'the' : 'your'} ITR</h3>
-          <p class="mt-0.5 text-sm text-ink-muted text-pretty">Asked once for each year, never on each income: every income above bears its share of it.</p>
-          {byYear ? <><Years p={p} names={names} qs={after} /><Boxes p={p} qs={after.filter((q) => !yearAt(q))} /></> : <Boxes p={p} qs={after} />}
-        </div>}
-        {has('who') && input.joint !== undefined && many < 4 && <button type="button" data-testid="elig-add-applicant" class={`mt-3 ${ADD}`}
-          onClick={() => p.edit((I) => { const k = I.joint ? Math.max(2, I.applicants.length) : 1; I.joint = true; while (I.applicants.length < k) I.applicants.push({ incomes: [] }); I.applicants = I.applicants.slice(0, k); I.applicants.push({ incomes: [] }); })}><span aria-hidden="true">+</span> Add an applicant</button>}
-        {st.id === 'running' && input.anyRunning && <button type="button" data-testid="elig-add-loan" class={`mt-3 ${ADD}`} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}><span aria-hidden="true">+</span> Add a running loan</button>}
-        {st.id === 'ways' && input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-3 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
-      </section>;
-    })}
-  </div>;
-}
-
-/** The sections as a list to jump by: a rail beside the sheet on a desktop, one line of chips that scrolls on a phone. */
-export function SheetNav({ steps, many }: { steps: Step[]; many: number }) {
-  return <nav data-testid="sheet-nav" aria-label="Sections of the sheet">
-    <ul class="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:gap-0.5 xl:overflow-visible xl:pb-0">{sections(steps, many).map((sec) => { const n = leftIn(sec); return <li key={sec.id} class="shrink-0">
-      <a href={`#${sec.id}`} class="flex min-h-11 items-center justify-between gap-2 whitespace-nowrap rounded-full border border-edge bg-field px-4 text-sm text-ink hover:bg-ink/6 lg:min-h-9 xl:whitespace-normal xl:rounded-control xl:border-0 xl:bg-transparent xl:px-2">
-        <span>{sec.title}</span>{n > 0 && <span class="rounded-full bg-warn-tint px-1.5 text-xs font-medium num text-warn" aria-label={`${n} to fill`}>{n}</span>}</a></li>; })}</ul>
-  </nav>;
-}

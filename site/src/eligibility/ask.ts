@@ -292,8 +292,9 @@ export function D(q: Question, I: EligInput, today: string): Def {
       const most = m ? `${Math.floor(m / 12)} years${m % 12 ? ` ${m % 12} month${m % 12 === 1 ? '' : 's'}` : ''}` : undefined;
       const by = I.loan === 'pension' ? ', to the age the loan must end by' : '';
       return { ...num('The tenure you want', 'Tenure', () => I.years, (v) => { I.years = v as number; }, 'years',
-        most ? `The longest: ${most}${by}. Leave it blank to take it` : I.loan === 'pension' ? 'Never past the age the loan must end by' : undefined),
-        skip: most ? `The longest, ${most}` : 'The longest allowed', most: LOANS.find((l) => l.id === I.loan)?.maxYears ?? 40 };
+        // The rule is said once, by the assumption (ELIG20): Simple's line and Professional's Assumed note.
+        most ? undefined : I.loan === 'pension' ? 'Never past the age the loan must end by' : undefined),
+        skip: most ? `The longest, ${most}${by}` : 'The longest allowed', most: LOANS.find((l) => l.id === I.loan)?.maxYears ?? 40 };
     }
     // The pension loan (D-POL-55): the guaranteed pension only, the age the loan must end by, and the take-home.
     case 'pension': return money('Your pension before tax', 'Pension', () => lineOf(I, q).amount,

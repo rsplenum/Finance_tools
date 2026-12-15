@@ -966,16 +966,6 @@
           "kind": "shared",
           "where": "the live sheet's last block on all seven shell tools (WS1, WS2): the paper's chapters with the page each starts on; See it opens the paper as it downloads in the shared Peek"
         }
-      ],
-      "skip": [
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "why": "the eligibility’s page of boxes in sections (ELIG13, Rahul’s “one sheet”), not a pop-up"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "why": "draws the eligibility’s page of boxes (eligibility/Sheet.tsx, ELIG13), which is no pop-up; its pop-ups are Wizard.tsx’s"
-        }
       ]
     },
     {
@@ -1401,7 +1391,12 @@
         {
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
-          "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the one sheet of ELIG17 (eligibility/Sheet.tsx), kept whole; one case under both, the shared switch on every screen"
+          "where": "the eligibility (ELIG18, D-UX-429): Simple is the steps with the case so far in view (eligibility/Wizard.tsx), Professional the same steps with every assumption on its step, Assumed or Yours (ELIG20, D-UX-435, D-UX-440; eligibility/boxes.tsx); one case under both, the shared switch on every screen"
+        },
+        {
+          "file": "site/src/eligibility/boxes.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s steps (ELIG20): Simple says each assumption in a line with Change; Professional shows its box in the shared ProSlot, Assumed with its rule, or Yours with Put it back"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1621,9 +1616,9 @@
           "where": "the eligibility: its own head (no drawing for it yet in home/Drawing.astro), h2s for the downloads"
         },
         {
-          "file": "site/src/eligibility/Sheet.tsx",
+          "file": "site/src/eligibility/boxes.tsx",
           "kind": "copy",
-          "where": "the eligibility’s sheet: a section’s name as an h2, each income, running loan and lump sum an h3 under it",
+          "where": "the eligibility’s steps: each income, running loan and lump sum an h3 under the step’s heading",
           "at": "<h[23]\\b"
         },
         {
@@ -2208,9 +2203,9 @@
           "where": "the eligibility: what the answer leaves out as chips under it, and “N boxes still to fill”, a tap to the first empty box (ELIG13)"
         },
         {
-          "file": "site/src/eligibility/Sheet.tsx",
+          "file": "site/src/eligibility/boxes.tsx",
           "kind": "copy",
-          "where": "the eligibility’s sheet: the count of boxes left beside each section’s link (`leftIn`, from the engine’s unanswered questions), “to fill” said once"
+          "where": "the eligibility’s steps: the count of boxes left (`leftIn`, from the engine’s unanswered questions)"
         },
         {
           "file": "site/src/fields.tsx",
@@ -2693,6 +2688,11 @@
           "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
         },
         {
+          "file": "site/src/eligibility/boxes.tsx",
+          "kind": "copy",
+          "where": "the eligibility’s steps: Change on an assumption opens its box in place and gives it the focus; a new income’s first box takes it"
+        },
+        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
@@ -2854,9 +2854,9 @@
           "where": "the eligibility's streams card (ELIG10): the age a stream lasts to and the retirement age, whole years on the number pad, through keypad"
         },
         {
-          "file": "site/src/eligibility/Sheet.tsx",
+          "file": "site/src/eligibility/boxes.tsx",
           "kind": "shared",
-          "where": "the eligibility’s sheet: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
+          "where": "the eligibility’s steps: every box through keypad (a figure decimal; a date, an age or a count on the number pad)"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -3254,6 +3254,11 @@
           "where": "the eligibility: the EMI’s share of a lease rent and the year of the profit, each value opening its question"
         },
         {
+          "file": "site/src/eligibility/boxes.tsx",
+          "kind": "shared",
+          "where": "the eligibility’s steps (ELIG20): each assumption on its own step, its rule said in Simple’s line and in Professional’s Assumed note"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "the repayment schedule: what still stands assumed (no holiday, monthly, interest with each instalment, rounding as a lender) on the answer page, each opening its box; the same lines on the rail under their step"
@@ -3321,12 +3326,7 @@
           "where": "projections: the rules for the years ahead, under How"
         }
       ],
-      "skip": [
-        {
-          "file": "site/src/eligibility/Sheet.tsx",
-          "why": "its `placed` puts the engine’s questions into a section’s boxes and income rows; it draws no assumption"
-        }
-      ]
+      "skip": []
     },
     {
       "id": "loan-factor",
@@ -4405,11 +4405,6 @@
           "file": "site/src/fields.tsx",
           "kind": "part",
           "where": "the part: useFitsScreen"
-        },
-        {
-          "file": "site/src/eligibility/Eligibility.tsx",
-          "kind": "shared",
-          "where": "eligibility: the answer beside the questions"
         },
         {
           "file": "site/src/worked/Desk.tsx",

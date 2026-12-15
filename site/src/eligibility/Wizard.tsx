@@ -4,8 +4,11 @@
  * in a person's words; it shows only the boxes the answers so far call for (the engine's `questions(input)` stays the one
  * map). The case so far stays in view: a rail beside the step from 1024 px, a bar on a phone that opens the same list. The
  * rail says the step, what is left and every entry; a tap on a step or an entry opens it, with nothing after it lost; every
- * list keeps its Add and Remove at any time. Nothing here works out a figure (rule 12): the boxes are the sheet's own
- * (`Sheet.tsx`), the figures the engine's.
+ * list keeps its Add and Remove at any time. Nothing here works out a figure (rule 12): the boxes are `boxes.tsx`, the
+ * figures the engine's.
+ *
+ * Both ways walk these steps (ELIG20, D-UX-435, D-UX-440): they differ only in the assumptions on each step. Simple says
+ * each one's rule in a line with Change; Professional shows each box in its slot, Assumed or Yours with Put it back.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -20,7 +23,7 @@ import type { LiveSheetProps, SheetFindings, SheetKpi, SheetSection } from '../w
 void Changed;
 import { key, shown, boxText, readAnswer } from './ask';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
-import { ADD, Boxes, Income, QUIET_LINK, Years, lower, placed, retires, secId, yearAt, yearNames, type SheetProps } from './Sheet';
+import { ADD, Boxes, Income, QUIET_LINK, Years, lower, placed, retires, secId, yearAt, yearNames, type SheetProps } from './boxes';
 
 export interface Stop {
   id: string; kind: 'boxes' | 'applicant' | 'income' | 'tax' | 'answer';

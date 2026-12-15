@@ -145,43 +145,50 @@ for (const path of tools) {
   const v = (m) => found.push(`${path}: ${m}`);
   page.on('pageerror', (e) => v(`script error: ${e.message}`));
   await page.goto(BASE + path, { waitUntil: 'networkidle' });
-  // The Professional way shows every box at once where a tool has one (the Simple way asks the same, a step at a time).
+  // The Professional way shows every assumption's box on its step (D-UX-435), so the worst figures reach those too.
   const pro = page.getByTestId('mode-pro').first();
   if (await pro.isVisible().catch(() => false)) { await pro.click(); await page.waitForTimeout(300); }
   if (!(await loadExample(page))) { v('no worked example to start from'); await ctx.close(); continue; }
   for (const f of await judge(page)) v(`example in: ${f}`);
-  const boxes = await page.$$eval('main input[id]:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]):not([type=hidden])',
-    (els) => els.map((e) => ({ id: e.id, value: e.value })));
-  let tried = 0;
-  for (const { id, value } of boxes) {
-    for (const worst of WORST) {
-      await put(page, id, worst); tried++;
-      for (const f of await judge(page)) v(`${id} = "${worst}": ${f}`);
-    }
-    await put(page, id, value);
-  }
-  // EDGE2: the absurd figure is said at its box as it is typed.
-  let said = 0, words = false;
-  for (const { id, value } of boxes) {
-    const absurd = absurdOf(id);
-    if (absurd !== undefined) {
-      await typeOnly(page, id, absurd);
-      const t = await senseNear(page, id);
-      if (t) said++; else v(`${id} typed "${absurd}": nothing said at the box`);
-      await put(page, id, value);
-    }
-    if (!words && /^(fld-cost-|fld-cma-[a-z0-9]+-sales$|fld-proj-last-sales$|fld-tl-amount$|fld-amount$|loan-0-amount$|fld-fd-amount$|cell-value-)/.test(id)) {
-      words = true;
-      for (const w of WORDS) {
-        await put(page, id, w);
-        await page.evaluate((id) => document.getElementById(id)?.blur(), id);
-        await page.waitForTimeout(80);
-        if (await faultNear(page, id)) v(`${id} = "${w}": not read`);
+  // A tool that walks in steps (the eligibility, ELIG20) shows one step's boxes at a time: the walk goes back a step at a
+  // time from the answer and tries each step's boxes, so every box the engine asks for still meets the worst figures.
+  let tried = 0, said = 0, words = false, count = 0;
+  for (let view = 0; view < 60; view++) {
+    const boxes = await page.$$eval('main input[id]:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=file]):not([type=hidden])',
+      (els) => els.map((e) => ({ id: e.id, value: e.value })));
+    for (const { id, value } of boxes) {
+      for (const worst of WORST) {
+        await put(page, id, worst); tried++;
+        for (const f of await judge(page)) v(`${id} = "${worst}": ${f}`);
       }
       await put(page, id, value);
     }
+    // EDGE2: the absurd figure is said at its box as it is typed.
+    for (const { id, value } of boxes) {
+      const absurd = absurdOf(id);
+      if (absurd !== undefined) {
+        await typeOnly(page, id, absurd);
+        const t = await senseNear(page, id);
+        if (t) said++; else v(`${id} typed "${absurd}": nothing said at the box`);
+        await put(page, id, value);
+      }
+      if (!words && /^(fld-cost-|fld-cma-[a-z0-9]+-sales$|fld-proj-last-sales$|fld-tl-amount$|fld-amount$|loan-0-amount$|fld-fd-amount$|cell-value-)/.test(id)) {
+        words = true;
+        for (const w of WORDS) {
+          await put(page, id, w);
+          await page.evaluate((id) => document.getElementById(id)?.blur(), id);
+          await page.waitForTimeout(80);
+          if (await faultNear(page, id)) v(`${id} = "${w}": not read`);
+        }
+        await put(page, id, value);
+      }
+    }
+    count += boxes.length;
+    const back = page.getByTestId('walk-back').first();
+    if (!(await back.isVisible().catch(() => false))) break;
+    await back.click(); await page.waitForTimeout(150);
   }
-  console.log(`${path}: ${boxes.length} boxes, ${tried} inputs tried, ${said} absurd figures said at their box${words ? ', lakh and crore words read' : ''}`);
+  console.log(`${path}: ${count} boxes, ${tried} inputs tried, ${said} absurd figures said at their box${words ? ', lakh and crore words read' : ''}`);
   if (path === '/estimate/') {
     const small = await estimateCase(page, BASE, '500');
     if (!/larger built-up area/.test(small)) v(`G+1 on 500 sq ft: the engine's reason is not said where the figure goes ("${small.slice(0, 120)}")`);
