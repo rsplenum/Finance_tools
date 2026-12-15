@@ -4361,6 +4361,11 @@
           "file": "site/src/home/ToolsPill.astro",
           "kind": "shared",
           "where": "home: the floating pill’s list of the seven, each with its glazed icon, name and question (HOME8b)"
+        },
+        {
+          "file": "site/src/fields.tsx",
+          "kind": "shared",
+          "where": "each tool: ToolTitle, the search words over the h1 (SEO7)"
         }
       ]
     },
