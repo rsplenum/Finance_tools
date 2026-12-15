@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow demo: enter, findings, report, cover, download</title>
+<style>
+  :root { --ink:#1c1b19; --muted:#6b675f; --line:#e4dfd5; --paper:#faf8f4; --card:#fff; --accent:#c8841a; --good:#2f6b4f; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--paper); }
+  .bar { display:flex; justify-content:space-between; align-items:center; padding:14px 24px; border-bottom:1px solid var(--line); font-size:14px; color:var(--muted); }
+  .bar b { color:var(--ink); }
+  .wrap { display:grid; grid-template-columns: minmax(0,1fr); gap:24px; max-width:1200px; margin:0 auto; padding:24px 20px 80px; }
+  @media (min-width:960px) { .wrap { grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap:56px; padding:88px 48px 40px; } }
+
+  /* centre: the conversation */
+  .ask { min-height:420px; }
+  .progress { font-size:14px; color:var(--muted); margin-bottom:12px; }
+  .ask h2 { font-size:26px; line-height:1.2; margin:0 0 20px; letter-spacing:-0.01em; }
+  .field { display:flex; flex-direction:column; gap:6px; margin-bottom:16px; }
+  .field label { font-size:15px; font-weight:600; }
+  input[type=text] { font:inherit; padding:12px 14px; border:1px solid var(--line); border-radius:10px; background:var(--card); }
+  input[type=text]:focus { outline:2px solid var(--ink); outline-offset:1px; }
+  .btn { font:inherit; font-weight:600; padding:12px 22px; border-radius:999px; border:0; background:var(--ink); color:#fff; cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; }
+  .step { animation: rise .35s ease both; }
+  @keyframes rise { from { opacity:0; transform:translateY(8px); } }
+
+  details.tune { border:1px solid var(--line); border-radius:12px; background:var(--card); margin-bottom:24px; }
+  details.tune summary { padding:14px 16px; cursor:pointer; font-weight:600; }
+  details.tune div { padding:0 16px 16px; color:var(--muted); font-size:15px; }
+  .covers { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:8px 0 20px; max-width:340px; }
+  .cover { aspect-ratio: 1 / 1.414; border-radius:8px; border:2px solid transparent; cursor:pointer; padding:10px; display:flex; flex-direction:column; justify-content:flex-end; font-size:12px; font-weight:600; box-shadow:0 1px 3px rgb(0 0 0 / .12); background:var(--card); position:relative; overflow:hidden; }
+  .cover:focus-visible, .cover[aria-pressed=true] { border-color:var(--ink); }
+  .cover.c1 { background:linear-gradient(160deg,#1f3a33 0 55%,#f4efe4 55%); color:#1f3a33; }
+  .cover.c2 { background:linear-gradient(#fff 0 70%, var(--accent) 70%); color:#fff; }
+  .cover.c3 { background:#1c1b19; color:#f4efe4; }
+  .cover.c3::before { content:""; position:absolute; inset:12px 12px auto; height:2px; background:var(--accent); }
+
+  /* right: the case so far */
+  .case { position:relative; }
+  .sheet { position:relative; z-index:3; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; min-height:300px; box-shadow:0 1px 2px rgb(0 0 0 / .04); }
+  @media (min-width:960px) { .case { position:sticky; top:24px; align-self:start; } }
+  .entries { list-style:none; margin:0; padding:0; }
+  .entries li { padding:5px 0; font-size:17px; }
+  .entries li .caret { display:inline-block; width:1px; height:1.05em; background:var(--ink); vertical-align:-0.15em; margin-left:1px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .rule { display:block; width:100%; height:2px; margin:16px 0 14px; overflow:visible; }
+  .rule line { stroke:var(--ink); stroke-width:2; stroke-dasharray:1000; stroke-dashoffset:1000; }
+  .rule.draw line { transition: stroke-dashoffset .9s cubic-bezier(.6,0,.2,1); stroke-dashoffset:0; }
+  .finds { list-style:none; margin:0; padding:0; }
+  .finds li { padding:4px 0; font-size:16px; }
+  .finds li b { font-variant-numeric: tabular-nums; }
+  .verdict { color:var(--good); font-weight:700; }
+
+  /* the report stacking up behind the panel */
+  .stack { position:absolute; inset:0; z-index:1; pointer-events:none; }
+  .page { position:absolute; inset:0; background:var(--card); border:1px solid var(--line); border-radius:16px; opacity:0; transform:translate(0,0) rotate(0); transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .4s; box-shadow:0 2px 10px rgb(0 0 0 / .06); }
+  .stack.up .page { opacity:1; }
+  .stack.up .page:nth-child(1) { transform:translate(14px,-14px) rotate(1.2deg); transition-delay:.0s; }
+  .stack.up .page:nth-child(2) { transform:translate(26px,-26px) rotate(2.2deg); transition-delay:.12s; }
+  .stack.up .page:nth-child(3) { transform:translate(36px,-36px) rotate(3deg); transition-delay:.24s; }
+
+  .glance h3 { margin:0 0 4px; font-size:13px; font-weight:600; color:var(--muted); letter-spacing:.04em; }
+  .glance .big { font-size:44px; font-weight:700; line-height:1.1; letter-spacing:-0.02em; }
+  .glance .grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 20px; margin-top:18px; }
+  .glance .grid span { display:block; font-size:13px; color:var(--muted); }
+  .glance .grid b { font-size:18px; font-variant-numeric: tabular-nums; }
+  .bars { display:flex; gap:6px; align-items:flex-end; height:70px; margin-top:20px; border-bottom:1px dashed var(--muted); position:relative; }
+  .bars i { flex:1; background:var(--good); border-radius:3px 3px 0 0; transform-origin:bottom; animation: grow .6s cubic-bezier(.2,.8,.2,1) both; }
+  @keyframes grow { from { transform:scaleY(0); } }
+  .fade-in { animation: rise .45s ease both; }
+
+  .front { position:absolute; z-index:4; top:-58px; right:-30px; width:84px; aspect-ratio:1/1.414; border-radius:8px; box-shadow:0 8px 24px rgb(0 0 0 / .18); }
+  @media (max-width:959px) { .front { right:-4px; top:-50px; width:64px; } }
+  .flyer { position:fixed; z-index:50; border-radius:8px; pointer-events:none; }
+  .dl { margin-top:20px; }
+
+  .note { font-size:13px; color:var(--muted); margin-top:28px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="bar"><b>DSCR statement: flow demo</b><button class="btn ghost" id="auto" type="button">Play it for me</button></div>
+
+<div class="wrap">
+  <section class="ask" aria-live="polite">
+    <div id="centre"></div>
+  </section>
+
+  <aside class="case" aria-label="Your case so far">
+    <div class="stack" id="stack"><div class="page"></div><div class="page"></div><div class="page"></div></div>
+    <div class="sheet" id="sheet">
+      <ul class="entries" id="entries"></ul>
+      <div id="after"></div>
+    </div>
+  </aside>
+</div>
+<p class="note" style="max-width:1200px;margin:0 auto;padding:0 32px 40px">Sample figures for a fictional bakery, for the look only. In the real tool every figure comes from the engine.</p>
+
+<script>
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+
+// What the borrower is asked, and how the right side writes down each answer (no headings, just what they entered).
+const STEPS = [
+  { q: 'What is the business?', f: [{ k: 'biz', l: 'Business and town', v: 'Asha Bakes, a bakery in Pune' }], say: (a) => a.biz },
+  { q: 'How much do you want to borrow?', f: [{ k: 'amt', l: 'Loan amount', v: '₹25,00,000' }, { k: 'rate', l: 'Interest a year', v: '10.5%' }, { k: 'yrs', l: 'Repaid over', v: '7 years' }], say: (a) => `${a.amt} at ${a.rate} over ${a.yrs}` },
+  { q: 'What did the business earn last year?', f: [{ k: 'pat', l: 'Profit after tax', v: '₹6,20,000' }, { k: 'dep', l: 'Depreciation', v: '₹80,000' }], say: (a) => `${a.pat} profit after tax, ${a.dep} depreciation` },
+  { q: 'Any other loans running?', f: [{ k: 'other', l: 'Other EMIs a month', v: '₹8,500' }], say: (a) => `${a.other} a month on other loans` },
+];
+const FINDS = [
+  ['EMI on this loan', '₹42,152 a month'],
+  ['Average DSCR', '1.62, above the 1.25 banks ask'],
+  ['Weakest year', 'year 1, at 1.41'],
+];
+
+const centre = document.getElementById('centre'), entries = document.getElementById('entries'), after = document.getElementById('after');
+const ans = {}; let i = 0, auto = false;
+
+async function type(el, text, speed = 22) {
+  const caret = document.createElement('span'); caret.className = 'caret'; caret.setAttribute('aria-hidden', 'true');
+  const t = document.createTextNode(''); el.append(t, caret);
+  if (reduce) { t.data = text; caret.remove(); return; }
+  for (const ch of text) { t.data += ch; await wait(speed); }
+  caret.remove();
+}
+
+function ask() {
+  const s = STEPS[i];
+  centre.innerHTML = `<div class="step"><p class="progress">Step ${i + 1} of ${STEPS.length}</p><h2>${s.q}</h2>
+    <form id="f">${s.f.map((f) => `<div class="field"><label for="${f.k}">${f.l}</label><input type="text" id="${f.k}" value="${ans[f.k] ?? ''}" placeholder="${f.v}"></div>`).join('')}
+    <div class="row"><button class="btn" type="submit">Next</button></div></form></div>`;
+  const form = document.getElementById('f');
+  form.querySelector('input').focus({ preventScroll: true });
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    for (const f of s.f) ans[f.k] = document.getElementById(f.k).value.trim() || f.v;
+    form.querySelector('button').disabled = true;
+    const li = document.createElement('li'); entries.append(li);
+    await type(li, s.say(ans));
+    i++; i < STEPS.length ? ask() : findings();
+  };
+  if (auto) autofill(form, s);
+}
+
+async function autofill(form, s) {
+  for (const f of s.f) { const el = document.getElementById(f.k); el.value = ''; for (const ch of f.v) { el.value += ch; await wait(28); } await wait(150); }
+  await wait(300); form.requestSubmit();
+}
+
+async function findings() {
+  centre.innerHTML = `<div class="step"><p class="progress">All ${STEPS.length} steps done</p><h2>Reading your case…</h2></div>`;
+  after.innerHTML = `<svg class="rule" viewBox="0 0 100 2" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="1" x2="100" y2="1" vector-effect="non-scaling-stroke"/></svg><ul class="finds" id="finds"></ul>`;
+  await wait(60); after.querySelector('.rule').classList.add('draw'); await wait(950);
+  const ul = document.getElementById('finds');
+  for (const [k, v] of FINDS) { const li = document.createElement('li'); ul.append(li); await type(li, `${k}: `, 14); const b = document.createElement('b'); li.append(b); await type(b, v, 18); }
+  const v = document.createElement('li'); v.className = 'verdict'; ul.append(v); await type(v, 'A bank should find this easy to lend to.', 18);
+  await wait(900); report();
+}
+
+async function report() {
+  // The report's pages stack up behind the panel, then the panel turns into the at-a-glance page.
+  document.getElementById('stack').classList.add('up');
+  await wait(800);
+  const sheet = document.getElementById('sheet');
+  sheet.innerHTML = `<div class="glance fade-in"><h3>AT A GLANCE</h3><div class="big">1.62 <small style="font-size:18px;font-weight:600">average DSCR</small></div>
+    <p style="margin:6px 0 0" class="verdict">Above the 1.25 banks ask, every year</p>
+    <div class="bars" aria-label="DSCR each year: 1.41 to 1.86">${[1.41, 1.5, 1.58, 1.64, 1.7, 1.78, 1.86].map((d, n) => `<i style="height:${(d - 1) * 100}%;animation-delay:${n * 70}ms"></i>`).join('')}</div>
+    <div class="grid"><div><span>Loan</span><b>${ans.amt}</b></div><div><span>EMI</span><b>₹42,152 a month</b></div>
+    <div><span>Weakest year</span><b>Year 1, 1.41</b></div><div><span>Repaid over</span><b>${ans.yrs}</b></div></div></div>`;
+  cover();
+}
+
+function cover() {
+  centre.innerHTML = `<div class="step"><p class="progress">Last step</p><h2>Make it yours</h2>
+    <details class="tune"><summary>Fine tuning</summary><div>Growth each year, the moratorium, the repayment start and the other choices, all set to what we assumed. Open to change them.</div></details>
+    <form id="who">
+      <div class="field"><label for="nm">Name on the report</label><input type="text" id="nm" placeholder="Asha Kulkarni"></div>
+      <div class="field"><label for="ad">Address</label><input type="text" id="ad" placeholder="12 Market Road, Pune"></div>
+      <div class="field"><label for="bk">Bank it goes to</label><input type="text" id="bk" placeholder="Your bank's name"></div>
+      <p style="font-weight:600;margin:4px 0 0">Pick a cover</p>
+      <div class="covers" role="group" aria-label="Cover">
+        <button type="button" class="cover c1" aria-pressed="false">Forest</button>
+        <button type="button" class="cover c2" aria-pressed="false">Marigold</button>
+        <button type="button" class="cover c3" aria-pressed="false">Night</button>
+      </div>
+      <div id="dlslot"></div>
+    </form></div>`;
+  centre.querySelectorAll('.cover').forEach((c) => (c.onclick = () => fly(c)));
+  if (auto) (async () => {
+    for (const [id, v] of [['nm', 'Asha Kulkarni'], ['ad', '12 Market Road, Pune'], ['bk', 'Sample Bank']]) { const el = document.getElementById(id); for (const ch of v) { el.value += ch; await wait(26); } await wait(120); }
+    await wait(400); fly(centre.querySelector('.c1'));
+  })();
+}
+
+async function fly(c) {
+  centre.querySelectorAll('.cover').forEach((x) => x.setAttribute('aria-pressed', String(x === c)));
+  document.querySelector('.front')?.remove();
+  const sheet = document.getElementById('sheet').getBoundingClientRect(), from = c.getBoundingClientRect();
+  const narrow = innerWidth < 960, w = narrow ? 64 : 84, tx = sheet.right + (narrow ? 4 : 30) - w, ty = sheet.top - (narrow ? 50 : 58);
+  const fl = c.cloneNode(true); fl.className = c.className + ' flyer'; fl.removeAttribute('aria-pressed'); fl.setAttribute('aria-hidden', 'true');
+  Object.assign(fl.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px', margin: 0 });
+  document.body.append(fl);
+  // The cover arcs over to the panel, softening as it travels and sharpening as it lands.
+  const anim = fl.animate([
+    { transform: 'translate(0,0) scale(1)', filter: 'blur(0) saturate(1)', opacity: 1 },
+    { transform: `translate(${(tx - from.left) * 0.5}px, ${(ty - from.top) * 0.5 - 40}px) scale(${(w / from.width + 1) / 2}) rotate(-4deg)`, filter: 'blur(1.5px) saturate(1.3)', opacity: .92, offset: .5 },
+    { transform: `translate(${tx - from.left}px, ${ty - from.top}px) scale(${w / from.width}) rotate(2deg)`, filter: 'blur(0) saturate(1)', opacity: 1 },
+  ], { duration: reduce ? 1 : 1100, easing: 'cubic-bezier(.65,0,.25,1)', fill: 'forwards' });
+  await anim.finished;
+  fl.remove();
+  const front = c.cloneNode(true); front.className = c.className + ' front'; front.removeAttribute('aria-pressed'); front.setAttribute('aria-hidden', 'true'); front.tabIndex = -1;
+  document.querySelector('.case').append(front);
+  const slot = document.getElementById('dlslot');
+  if (!slot.firstChild) { slot.innerHTML = `<button type="button" class="btn dl fade-in">Download the report</button>`; slot.firstChild.focus({ preventScroll: true }); }
+}
+
+document.getElementById('auto').onclick = (e) => { auto = true; e.target.disabled = true; const f = document.getElementById('f'); if (f) autofill(f, STEPS[i]); };
+ask();
+</script>
+</body>
+</html>
