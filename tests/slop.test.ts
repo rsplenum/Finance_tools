@@ -4,7 +4,11 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, bundleViolations, scriptQuestions, scriptStrings, slopViolations, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, isWords, newWords, scriptQuestions, scriptStrings, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 const page = (path: string, main: string, head = '<title>Prices</title>') => ({ path, html: `<html><head>${head}</head><body><main id="main">${main}</main></body></html>` });
 const run = (path: string, main: string, head?: string): string[] => slopViolations([page(path, main, head)]);
@@ -185,5 +189,81 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     const r = workerViolations([{ file: 'w.ts', ts: "const a: string = 'not a sealed address'; json({ error: 'not a paid paper' }); json({ message: 'Kept in step' });" }]);
     expect(r.read).toBe(2);
     expect(r.v).toHaveLength(2);
+  });
+});
+
+// SLOP6 (O23): the words new work adds, listed against main for the slop-reader, and ship stopped while one is unread.
+describe('the words a branch adds', () => {
+  const words = (file: string, text: string): string[] => sourceStrings(file, text).map((s: string) => s.replace(/\s+/g, ' ').trim()).filter(isWords);
+
+  it('reads a script as its reader meets it: strings, templates and JSX text, never imports, types, keys or classes', () => {
+    const tsx = [
+      "import { x } from './some thing';",
+      "type T = 'a type here';",
+      "const o = { 'Key words here': 1, class: 'p-2 text-sm', label: 'Loan amount' };",
+      'export const A = () => <p className="mt-2 grid">Your EMI and every instalment</p>;',
+      'const t = `${n} of ${m} used, all encrypted`;',
+    ].join('\n');
+    const got = words('site/src/a.tsx', tsx);
+    expect(got).toEqual(expect.arrayContaining(['Loan amount', 'Your EMI and every instalment', 'x of x used, all encrypted']));
+    expect(got.join('|')).not.toMatch(/some thing|a type here|Key words|p-2/);
+    // A generic in a .ts file is not JSX.
+    expect(words('engine/a.ts', "const f = <T,>(x: T) => x; export const s = 'Margin of safety';")).toEqual(['Margin of safety']);
+  });
+
+  it('reads JSON values, an Astro page and Markdown prose; in the Worker only its replies', () => {
+    expect(words('engine/data/a.json', JSON.stringify({ title: 'Cost of project', source: 'https://x.in/a' }))).toEqual(['Cost of project']);
+    const astro = [
+      '---', "const t = 'Loan guides';", '---',
+      '<h2 class="a b">Report a wrong figure</h2>',
+      "<p>{n > 1 ? 'Kept on this device' : ''} and more words</p>",
+      '<a aria-label="Open the guide">x</a><style>.a { color: red }</style>',
+    ].join('\n');
+    expect(words('site/src/pages/a.astro', astro).sort()).toEqual(['Kept on this device', 'Loan guides', 'Open the guide', 'Report a wrong figure', 'and more words'].sort());
+    expect(words('site/src/a.md', '---\ntitle: The DSCR formula\n---\n# Two words\n\nA plain **line** here.')).toEqual(['The DSCR formula', 'Two words', 'A plain line here.']);
+    expect(words('worker/src/a.ts', "db.prepare('SELECT a FROM b'); json({ error: 'not a paid document' });")).toEqual(['not a paid document']);
+  });
+
+  it('leaves out what is not words: markup, a PDF drawing operator, one word, a slot alone, a path', () => {
+    for (const s of ['<w:style w:type="x"/>', 'x RG 0.5 w x x m x x l S', 'Total', 'x the x', 'site/src/a.ts', 'https://a.in/b c']) expect(isWords(s)).toBe(false);
+    for (const s of ['Both meet', 'Page x of x', 'A row of blocks ran past its page.']) expect(isWords(s)).toBe(true);
+  });
+
+  it('counts a line as a multiset: a line said once more is new', () => {
+    expect(addedStrings(['a b', 'c d'], ['a b', 'a b', 'e f', 'c d'])).toEqual(['a b', 'e f']);
+  });
+
+  it('takes only the sources a reader meets', () => {
+    for (const f of ['site/src/a.tsx', 'engine/data/x.json', 'worker/src/pay.ts', 'site/src/pages/a.astro']) expect(SOURCE.test(f)).toBe(true);
+    for (const f of ['tests/a.ts', 'scripts/slop.mjs', 'docs/TODO.md', 'site/src/a.test.ts']) expect(SOURCE.test(f)).toBe(false);
+  });
+
+  it('lists what a branch adds against main, the working tree included, and stops until the reader marks it read', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'slop-new-'));
+    const git = (...a: string[]) => spawnSync('git', a, { cwd: dir, encoding: 'utf8' });
+    const put = (f: string, t: string) => { mkdirSync(join(dir, f, '..'), { recursive: true }); writeFileSync(join(dir, f), t); };
+    git('init', '-q', '-b', 'main');
+    for (const [k, v] of [['commit.gpgsign', 'false'], ['user.name', 't'], ['user.email', 't@t']]) git('config', k, v);
+    put('site/src/a.ts', "export const A = 'Loan amount';");
+    git('add', '.'); git('commit', '-qm', 'start'); git('checkout', '-qb', 'row');
+    put('site/src/a.ts', "export const A = 'Loan amount'; export const B = 'Money to arrange at the start';");
+    put('site/src/new.json', JSON.stringify({ head: 'Cost of project' }));
+    put('tests/a.test.ts', "it('a planted test name', () => {});");
+    try {
+      expect(branchStrings(dir).items).toEqual([{ file: 'site/src/a.ts', s: 'Money to arrange at the start' }, { file: 'site/src/new.json', s: 'Cost of project' }]);
+      const first = newWords(dir);
+      expect(first.code).toBe(1);
+      expect(first.out).toMatch(/2 new strings unread/);
+      expect(newWords(dir, { mark: true }).code).toBe(0);
+      expect(newWords(dir)).toEqual({ code: 0, out: 'slop --new: 2 new strings on this branch, all read; none the rules mark' });
+      // A string rewritten after the reader's findings comes back unread; the rest stay read.
+      put('site/src/new.json', JSON.stringify({ head: 'Project cost' }));
+      expect(newWords(dir).out).toMatch(/\(1 of 2\)[^]*"Project cost"/);
+      // A mark the rules find stops it even once read.
+      put('site/src/new.json', JSON.stringify({ head: 'Seamless project cost' }));
+      newWords(dir, { mark: true });
+      const marked = newWords(dir);
+      expect([marked.code, /stock phrase/.test(marked.out)]).toEqual([1, true]);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });

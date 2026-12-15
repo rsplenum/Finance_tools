@@ -25,8 +25,11 @@
  * `slopViolations` and `bundleViolations` are pure, for tests/slop.test.ts; run on its own (`npm run slop`) it reads site/dist. The skill
  * `no-slop` says what each rule guards and how to fix a finding: rewrite the words, never loosen the rule to pass.
  */
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { readFile, readdir } from 'node:fs/promises';
-import { join, sep } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from '@babel/parser';
 
@@ -396,6 +399,149 @@ export function workerViolations(files) {
   return { v, read };
 }
 
+/**
+ * 13. The words new work adds (SLOP6, O23; Rahul, 15-12-2026: "must include a check with the skill so that new work does
+ * not include AI slop language and phrases"). A ban list catches only what it lists, so `npm run slop -- --new` lists
+ * every user-facing string a branch adds or changes against main, read from the sources by the same parser, for a
+ * reader agent (`slop-reader`, skill no-slop) to read against the marks. `npm run ship` stops while a new string is
+ * unread; the agent marks what it has read (`--new --read`), and a string rewritten after its findings comes back unread.
+ */
+/** The sources whose strings a reader meets: the site, the engine and its data, the Worker's replies. Tests are not. */
+export const SOURCE = /^(?:site\/src|engine|worker\/src)\/(?!.*\.test\.)[^]+\.(?:tsx?|jsx?|mjs|astro|mdx?|json)$/;
+const WALK_SKIP = new Set(['loc', 'extra', 'leadingComments', 'trailingComments', 'innerComments']);
+/** Strings that are code, not words: an import, a type, a key, a style class, a directive. */
+const notWords = (n, k) => n.type === 'ImportDeclaration' || n.type === 'ExportAllDeclaration' || n.type === 'ExportNamedDeclaration' && k === 'source'
+  || /^TS/.test(n.type) && n.type !== 'TSAsExpression' && n.type !== 'TSSatisfiesExpression' && n.type !== 'TSNonNullExpression'
+  || n.type === 'Directive';
+/**
+ * Every string a source file holds as its reader would meet it: string and template literals and JSX text in a script
+ * (a template's slots read " x ", as `scriptStrings` reads the build), the values of a JSON file, an Astro page's text,
+ * its words in attributes and its scripts, and the prose of a Markdown file. In the Worker, only the replies.
+ * @param {string} file @param {string} text @returns {string[]}
+ */
+export function sourceStrings(file, text) {
+  const out = [];
+  if (file.endsWith('.json')) { try { jsonStrings(JSON.parse(text), out); } catch { /* not JSON */ } return out; }
+  if (/\.mdx?$/.test(file)) {
+    const [, front = '', body = text] = text.match(/^---\n([^]*?)\n---\n?([^]*)$/) ?? [];
+    for (const l of front.split('\n')) { const m = l.match(/^\s*[\w-]+:\s*["']?(.+?)["']?\s*$/); if (m) out.push(m[1]); }
+    for (const p of body.replace(/^(?:import|export)\s.*$/gm, '').split(/\n\s*\n/)) out.push(p.replace(/^#+\s*|^\s*[-*]\s+|[*_`]|\[([^\]]*)\]\([^)]*\)/gm, '$1'));
+    return out;
+  }
+  if (file.endsWith('.astro')) {
+    const [, front = '', page = text] = text.match(/^---\n([^]*?)\n---\n?([^]*)$/) ?? [];
+    out.push(...sourceStrings('x.ts', front));
+    const scripts = [...page.matchAll(/<script\b[^>]*>([^]*?)<\/script>/gi)].map((m) => m[1]);
+    for (const s of scripts) out.push(...sourceStrings('x.ts', s));
+    let html = page.replace(/<(script|style)\b[^>]*>[^]*?<\/\1>/gi, ' ').replace(/<!--[^]*?-->/g, ' ');
+    // Each {…} slot is an expression: its strings are read, and it stands as a break in the text around it.
+    let flat = '';
+    for (let i = 0, depth = 0, start = 0; i < html.length; i++) {
+      const c = html[i];
+      if (c === '{') { if (depth++ === 0) start = i; }
+      else if (c === '}' && depth > 0 && --depth === 0) { try { out.push(...sourceStrings('x.tsx', `(${html.slice(start + 1, i)})`)); } catch { /* a slot that is not an expression alone */ } flat += ' <x> '; continue; }
+      if (depth === 0 && c !== '}') flat += c;
+    }
+    for (const m of flat.matchAll(/\s(?:aria-label|title|alt|placeholder|label|content|description)="([^"]*)"/gi)) out.push(decode(m[1]));
+    for (const t of flat.split(/<[^>]*>/)) out.push(decode(t));
+    return out;
+  }
+  const ast = parse(text, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: /\.(?:tsx|jsx|mjs)$/.test(file) ? ['jsx', 'typescript'] : ['typescript'] });
+  const worker = file.startsWith('worker/');
+  const stack = [ast.program];
+  while (stack.length) {
+    const n = stack.pop();
+    if (Array.isArray(n)) { for (const c of n) if (c && typeof c === 'object') stack.push(c); continue; }
+    if (notWords(n)) continue;
+    const key = n.type === 'ObjectProperty' || n.type === 'JSXAttribute' ? (n.key?.name ?? n.key?.value ?? n.name?.name ?? '') : null;
+    if (key !== null && /^(?:class|className|style|id|key|href|src|type|for|htmlFor|role|name)$/.test(key)) continue;
+    if (worker) {
+      if (n.type === 'ObjectProperty' && /^(?:error|message)$/.test(key)) {
+        const x = n.value;
+        if (x?.type === 'StringLiteral') out.push(x.value);
+        else if (x?.type === 'TemplateLiteral') out.push(x.quasis.map((q) => q.value.cooked ?? q.value.raw).join(' x '));
+        continue;
+      }
+    } else if (n.type === 'StringLiteral') out.push(n.value);
+    else if (n.type === 'TemplateLiteral') out.push(n.quasis.map((q) => q.value.cooked ?? q.value.raw).join(' x '));
+    else if (n.type === 'JSXText') out.push(n.value);
+    for (const k in n) {
+      if (WALK_SKIP.has(k) || (n.type === 'ObjectProperty' && k === 'key' && !n.computed)) continue;
+      const c = n[k];
+      if (c && typeof c === 'object' && !(c.type && notWords(c, k))) stack.push(c);
+    }
+  }
+  return out;
+}
+/** A string a reader would read as words: two words or more, not code, a style class, a path or a query. */
+export const isWords = (s) => {
+  const t = s.replace(/\s+/g, ' ').trim();
+  if (/[{};]|&&|\|\||==|=>|^\s*(?:SELECT|INSERT|UPDATE|DELETE|CREATE|ALTER)\b|^[\w.-]+\/[\w./-]*$|^https?:/.test(t)) return false;
+  // Markup held in a string (a Word file's XML) is not words; nor a PDF's drawing operators, whose words are one letter.
+  if (/<\/|\/>|<[a-z]+:[a-z]/i.test(t)) return false;
+  const parts = t.split(' ').filter((w) => w !== 'x' && /^[(“‘"']?\p{L}[\p{L}’'-]*\p{L}/u.test(w));
+  return parts.length >= 2 && !classList(t.split(' '));
+};
+/** The strings in `head` that `base` does not hold, counted as a multiset: a line said once more is new too. */
+export function addedStrings(base, head) {
+  const left = new Map();
+  for (const s of base) left.set(s, (left.get(s) ?? 0) + 1);
+  const out = [];
+  for (const s of head) { const n = left.get(s) ?? 0; if (n) left.set(s, n - 1); else out.push(s); }
+  return out;
+}
+const tidy = (s) => s.replace(/\s+/g, ' ').trim();
+/**
+ * The strings a branch adds against main: for each source file changed since the merge base (the working tree included,
+ * so it runs before the commit), the words in the file now that it did not hold at the base.
+ * @returns {{ base: string, items: { file: string, s: string }[] }}
+ */
+export function branchStrings(cwd, { git = (...a) => spawnSync('git', a, { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }) } = {}) {
+  const ref = ['origin/main', 'main'].find((r) => git('rev-parse', '--verify', '-q', r).status === 0);
+  if (!ref) throw new Error('no main or origin/main to compare with: git fetch origin main');
+  const base = git('merge-base', 'HEAD', ref).stdout.trim();
+  const ls = (r) => r.stdout.split('\n').filter(Boolean);
+  const files = [...new Set([...ls(git('diff', '--name-only', '--diff-filter=AMR', base)), ...ls(git('ls-files', '--others', '--exclude-standard'))])].filter((f) => SOURCE.test(f)).sort();
+  const items = [];
+  for (const file of files) {
+    let now;
+    try { now = readFileSync(join(cwd, file), 'utf8'); } catch { continue; }
+    const was = git('show', `${base}:${file}`);
+    const words = (t) => sourceStrings(file, t).map(tidy).filter(isWords);
+    for (const s of new Set(addedStrings(was.status === 0 ? words(was.stdout) : [], words(now)))) items.push({ file, s });
+  }
+  return { base, items };
+}
+const digest = (s) => createHash('sha256').update(s).digest('hex').slice(0, 20);
+/** Where the strings read are kept: in the clone's git folder, never committed. */
+const readPath = (cwd) => resolve(cwd, spawnSync('git', ['rev-parse', '--git-path', 'slop-read.json'], { cwd, encoding: 'utf8' }).stdout.trim());
+const readSet = (cwd) => { try { return new Set(JSON.parse(readFileSync(readPath(cwd), 'utf8'))); } catch { return new Set(); } };
+/**
+ * `--new`: prints the marks the rules find in the new strings, then each new string not yet read; exits 1 while any is
+ * unread or marked. `--new --read`: the reader agent marks every new string as read, once it has returned its findings.
+ */
+export function newWords(cwd, { mark = false } = {}) {
+  const { items } = branchStrings(cwd);
+  const seen = readSet(cwd);
+  if (mark) {
+    for (const { s } of items) seen.add(digest(s));
+    writeFileSync(readPath(cwd), JSON.stringify([...seen]));
+    return { code: 0, out: `slop --new: ${items.length} new string${items.length === 1 ? '' : 's'} marked as read by the slop-reader` };
+  }
+  const hits = items.flatMap(({ file, s }) => [...wordHits(s, `"${cut(s)}"`, RS_SCRIPT)].map((h) => `${file}: ${h}`));
+  const unread = items.filter(({ s }) => !seen.has(digest(s)));
+  const lines = [];
+  if (hits.length) lines.push(`marks the rules find in the new strings (rewrite each):`, ...hits.map((h) => `- ${h}`));
+  if (unread.length) {
+    lines.push(`new strings not yet read (${unread.length} of ${items.length}):`);
+    let at = '';
+    for (const { file, s } of unread) { if (file !== at) lines.push(`${file}:`); at = file; lines.push(`  "${s}"`); }
+    lines.push(`slop --new: ${unread.length} new string${unread.length === 1 ? '' : 's'} unread: hand them to the slop-reader agent (skill no-slop), fix its findings and put their phrases in IDIOM; it marks them read`);
+  }
+  if (!lines.length) return { code: 0, out: `slop --new: ${items.length} new string${items.length === 1 ? '' : 's'} on this branch, all read; none the rules mark` };
+  return { code: unread.length ? 1 : hits.length ? 1 : 0, out: lines.join('\n') };
+}
+
 async function htmlFiles(dir) {
   const out = [];
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -406,6 +552,11 @@ async function htmlFiles(dir) {
   return out;
 }
 
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--new')) {
+  const { code, out } = newWords(fileURLToPath(new URL('..', import.meta.url)), { mark: process.argv.includes('--read') });
+  console.log(out);
+  process.exit(code);
+}
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = join(fileURLToPath(new URL('..', import.meta.url)), 'site', 'dist');
   const files = await htmlFiles(dist).catch(() => { console.error('slop: no site/dist; run `npm run build` first.'); process.exit(1); });

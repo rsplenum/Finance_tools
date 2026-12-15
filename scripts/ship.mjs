@@ -2,6 +2,8 @@
  * `npm run ship -- "<message>"` (SHIP1): the end of every change in one command, never left to memory (CLAUDE.md 18).
  *   0. Writes the maps afresh (`npm run twins`, `npm run rules-doc`), so a map CI checks is never stale: CI-1 (Rahul,
  *      06-12-2026, "wasting time"): two red runs in a week were maps the change had moved and nobody rewrote.
+ *   0b. `npm run slop -- --new` (SLOP6, O23): every user-facing string the branch adds against main must have been read
+ *      by the slop-reader agent (skill no-slop) and be free of the marks the rules find; it stops while one is unread.
  *   1. `npm run verify`: no Python, the typecheck and every test (CHK5, D-TECH-141: money, privacy and law, never the
  *      look); on a failure it stops and prints only the failing lines. `--site` adds the build and the smoke check.
  *   2. Commits only the files the change touched: tracked changes, and new files under a folder the repo already
@@ -74,7 +76,12 @@ const REGEN = (cwd) => {
   }
   return null;
 };
-export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', ...(site ? ['--', '--smoke'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
+// The words new work adds, read by the slop-reader before they ship (SLOP6): its output when it stops, else null.
+const SLOP_NEW = (cwd) => {
+  const r = spawnSync('node', ['scripts/slop.mjs', '--new'], { cwd, encoding: 'utf8', maxBuffer: 64 << 20 });
+  return r.status === 0 ? null : `${r.stdout}${r.stderr}`.trim();
+};
+export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, slopNew = cwd === ROOT ? SLOP_NEW : () => null, message, failed = false, site = false, verify = () => spawnSync('npm', ['run', '-s', 'verify', ...(site ? ['--', '--smoke'] : [])], { cwd, encoding: 'utf8', maxBuffer: 1 << 28 }), push, wait } = {}) {
   if (!message?.trim()) return { code: 2, out: 'ship: give the commit message whole: npm run ship -- "<message>"' };
   const git = gitIn(cwd);
   const branch = git('rev-parse', '--abbrev-ref', 'HEAD').stdout.trim();
@@ -83,6 +90,9 @@ export function ship({ cwd = ROOT, regen = cwd === ROOT ? REGEN : () => {}, mess
 
   const stale = regen(cwd);
   if (stale) return { code: 1, out: stale };
+  const unread = slopNew(cwd);
+  if (unread) return { code: 1, out: `${unread}
+ship: stopped on the new words above; nothing committed` };
   const v = verify();
   const said = lines(`${v.stdout}${v.stderr}`.replace(/\x1b\[[0-9;]*m/g, ''));
   if (v.status !== 0) {
@@ -143,6 +153,9 @@ function selfTest() {
   const planted = () => ({ status: 1, stdout: 'ok   tests (exit 0, 1 s)\nFAIL site check (exit 1, 9 s): 1 violations\n  - /dscr/ (light): planted\n', stderr: '' });
   const stop = ship({ cwd: work, message: 'R1: a change', verify: planted, wait });
   check('a planted violation stops it, printing only the failing lines', [stop.code, stop.out.includes('planted'), stop.out.includes('ok   tests'), lines(run(work, 'log', '--format=%s').stdout)], [1, true, false, ['start']]);
+
+  const unreadWords = ship({ cwd: work, message: 'R1: a change', slopNew: () => 'slop --new: 2 new strings unread: hand them to the slop-reader agent', verify: pass, wait });
+  check('new words the slop-reader has not read stop it before the checks and the commit', [unreadWords.code, unreadWords.out.includes('slop-reader'), lines(run(work, 'log', '--format=%s').stdout)], [1, true, ['start']]);
 
   const logged = lines(run(work, 'log', '--format=%s').stdout);
   const stale = ship({ cwd: work, message: 'R1: a change', regen: () => 'ship: npm run rules-doc failed: Error: planted', verify: pass, wait });
