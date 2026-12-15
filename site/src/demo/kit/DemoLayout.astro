@@ -2,6 +2,7 @@
 /** The demo's own page: its fonts, its two themes, nothing from the site's shell. The boot script sets the theme before
  * the first paint: the one remembered, else the system's. Inline, so the build hashes it into the policy. */
 import './demo.css';
+import { CLIENT } from '../../ads';
 interface Props { title: string; description: string }
 const { title, description } = Astro.props;
 ---
@@ -14,6 +15,7 @@ const { title, description } = Astro.props;
     <meta name="robots" content="noindex, nofollow" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    {CLIENT && <meta name="google-adsense-account" content={CLIENT} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preload" href="/demo/fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>try{var t=localStorage.getItem('app-theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
