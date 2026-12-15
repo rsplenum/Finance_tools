@@ -54,8 +54,14 @@ const ASK: Record<string, [title: string, ask: string, why?: string]> = {
 };
 
 /** The stops of this case, in the user's order: the engine's steps by topic, an applicant's incomes one stop each, the
- * income tax after them, and the answer last. Every question the engine asks sits in exactly one stop. */
-export function stopsOf(steps: Step[], input: EligInput, many: number): Stop[] {
+ * income tax after them, and the answer last. Every question the engine asks sits in exactly one stop; `shows` keeps
+ * Simple's (ELIG20: Professional's added boxes wait in Professional), and a stop of boxes it leaves empty goes. */
+export function stopsOf(steps: Step[], input: EligInput, many: number, shows?: (q: Question) => boolean): Stop[] {
+  const all = allStops(steps, input, many);
+  if (!shows) return all;
+  return all.map((s) => ({ ...s, qs: s.qs.filter(shows), ...(s.also ? { also: s.also.filter(shows) } : {}) })).filter((s) => s.kind !== 'boxes' || s.qs.length > 0);
+}
+function allStops(steps: Step[], input: EligInput, many: number): Stop[] {
   const out: Stop[] = [];
   for (const st of steps) {
     if (st.id !== 'applicant') {

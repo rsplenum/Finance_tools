@@ -53,6 +53,14 @@ export const stepName = (s: { id: Step['id']; who?: number }, many: number) =>
 /** A question's place: its id, the applicant, the income line (or its kind while the line is not made yet) and the loan. */
 export const key = (q: Question) => [q.id, q.who ?? 0, q.line ?? q.kind ?? '', q.loan ?? '', ...(q.bullet !== undefined ? [q.bullet] : [])].join('|');
 
+/** ELIG20 (D-UX-440, D-UX-435; Rahul, 15-12-2026: "simple and professional are one view with professional having more
+ * questions"): the boxes that hold a lender's rule or our own assumption, which a borrower need not know. Simple leaves
+ * them to the assumption, said in "What we assumed"; Professional asks them on their own step, marked Assumed until typed
+ * over. The engine asks the same either way and reads a blank as the assumption, so no figure moves with the way. A pension
+ * loan's household expenses are the borrower's own fact and stay in Simple. */
+const PRO_ASKS = new Set<Question['id']>(['takeHome', 'leaseShare', 'retirePct', 'pensionTaxPct', 'profitYear', 'taxIn']);
+export const proAsk = (q: Question, I: EligInput) => !!q.optional && PRO_ASKS.has(q.id) && !(q.id === 'takeHome' && I.loan === 'pension');
+
 const app = (I: EligInput, w: number): Applicant => {
   while (I.applicants.length < w) I.applicants.push({ incomes: [] });
   return I.applicants[w - 1];

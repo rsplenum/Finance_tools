@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AnswerBar, AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, StartLine, afterDraw, useFitsScreen, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, StartLine, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -22,19 +22,16 @@ import { ClientBand, ClientLink, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
 import { Headline, chars } from '../worked/answer/Headline';
 import { Outline } from '../worked/Outline';
-import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
+import { ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
-import { Wizard, buildEligChapters, leftAt, stopAt, stopsOf } from './Wizard';
-import { ModuleShell } from '../worked/ModuleShell';
+import { Wizard, stopAt, stopsOf } from './Wizard';
 import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
-import { D, applicantsOf,  flowOf, key,  pctWords, shown } from './ask';
+import { D, applicantsOf,  flowOf, key,  pctWords, proAsk, shown } from './ask';
 import { eligibilityDoc } from './document';
-import { Sheet, SheetNav, leftIn, secId, sections } from './Sheet';
-void SheetNav;
-void leftIn;
+import { leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { PLAN_NAME, MISSING, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 import { Stop, TellUs } from '../worked/Stop';
@@ -145,11 +142,14 @@ export function EligibilityTool() {
   const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
   // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
   const held = useHeld();
-  // Two ways to ask (ELIG18; Rahul, 08-12-2026): Simple is the steps with the case in view; Professional is the one sheet
-  // of ELIG17, kept whole. Both write the same case, so a switch loses nothing.
+  // Two ways to ask, one walk (ELIG20, D-UX-440, D-UX-435; Rahul, 15-12-2026: "simple and professional are one view with
+  // professional having more questions"): the same steps, the same rail, the same answer; Professional adds on each step
+  // the boxes that hold a lender's rule or our assumption (`proAsk`), marked Assumed. Both write the same case, so a
+  // switch loses nothing and moves no figure.
   const [pro, setPro] = useProWay('eligibility');
-  // The answer beside the questions pins only while it fits one screen (UX-32 B1).
-  const [side, pinned] = useFitsScreen<HTMLDivElement>(pro);
+  // In Simple, a box Professional adds still shows once it holds the borrower's figure, or once opened from the answer
+  // ("What we assumed", the lender's take-home): the reader asked for it there.
+  const [reveal, setReveal] = useState<string[]>([]);
   useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
   // "Changed at the check" on the rail: what a box read before a plan was used, kept across a reload with the borrower's
   // own case (MEND1d); the example's marks are its own, gone as it opens or closes.
@@ -183,7 +183,11 @@ export function EligibilityTool() {
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
   const untouched = JSON.stringify(own) === BLANK;
-  const stops = useMemo(() => stopsOf(steps, input, many), [steps, input, many]);
+  const shows = (q: Question) => pro || !proAsk(q, input) || q.answered || reveal.includes(key(q));
+  const assumed = (q: Question) => proAsk(q, input);
+  const stops = useMemo(() => stopsOf(steps, input, many, shows), [steps, input, many, pro, reveal]);
+  /** The stop that asks a box, in either way; opening one Simple leaves out reveals it there. */
+  const stopOf = (q: Question) => { if (!shows(q)) setReveal((r) => [...r, key(q)]); return stopsOf(steps, input, many).find((z) => z.qs.includes(q) || z.also?.includes(q)); };
   const cur = stopAt(stops, stop, untouched && !x.on), back = ret ? stops.find((z) => z.id === ret) : undefined;
   /** A step opened: from the rail or the answer, the step left is kept to come back to; Continue, Back and Done drop it. */
   const goTo = (id: string, k?: string, keep = false) => {
@@ -194,7 +198,7 @@ export function EligibilityTool() {
     if (k) afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); });
   };
   // What is typed keeps the reader on the step it was typed in, whatever it opens or closes after it.
-  const stay = () => { if (!pro && stop === undefined) setStop(cur.id); };
+  const stay = () => { if (stop === undefined) setStop(cur.id); };
 
   /** One box's answer, kept as it is typed; undefined clears it. */
   const put = (q: Question, v: unknown) => { stay(); set((p) => { const I = structuredClone(p.I) as EligInput; D(q, I, input.today!).set(v); return { I, skipped: [] }; }); };
@@ -204,7 +208,7 @@ export function EligibilityTool() {
   /** KIT1 (UX-20.7): from the answer a step opens in the one pop-up over it, its box in focus; the reader never leaves the answer. */
   // Not afterDraw: the pop's own open takes the focus to its close button first, which afterDraw would give way to.
   const popTo = (id: string, k?: string) => { setPop({ id }); if (k) requestAnimationFrame(() => { const c = document.querySelector<HTMLElement>(`[data-testid="walk-pop"] [data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
-  const openRow = (k: string) => { const st = !pro && stops.find((z) => z.qs.some((q) => key(q) === k)); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  const openRow = (k: string) => { const q = F.all.find((z) => key(z) === k), st = q && stopOf(q); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
   /** A plan from the check, used: its box changes in place and the rail marks it with what it read before. */
@@ -229,7 +233,7 @@ export function EligibilityTool() {
   // stands so far, marked, with the way to that box (CLAUDE.md 14, D-UX-358).
   const open = leftIn({ steps }), prov = !!e && (e.provisional || open > 0);
   const firstOpen = steps.flatMap((st) => st.questions.filter((q) => !q.answered && !q.optional).map((q) => ({ st, q })))[0];
-  const goOpen = () => { if (!firstOpen) return; const st = !pro && stops.find((z) => z.qs.includes(firstOpen.q)); if (st) return cur.kind === 'answer' ? popTo(st.id, key(firstOpen.q)) : goTo(st.id, key(firstOpen.q), true); afterDraw(() => {
+  const goOpen = () => { if (!firstOpen) return; const st = stopOf(firstOpen.q); if (st) return cur.kind === 'answer' ? popTo(st.id, key(firstOpen.q)) : goTo(st.id, key(firstOpen.q), true); afterDraw(() => {
     const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(key(firstOpen.q))}"]`) ?? document.getElementById(secId(firstOpen.st));
     c?.scrollIntoView({ block: c.dataset.cell ? 'center' : 'start' });
     (c?.querySelector<HTMLElement>(c.dataset.cell ? 'input, select, button' : '[data-testid="sheet-add-income"], input, select') ?? c)?.focus({ preventScroll: true });
@@ -516,18 +520,11 @@ export function EligibilityTool() {
     ] : [],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
-  const proStops = sections(steps, many);
-  const proBarSteps = [...proStops.map((sec) => ({ id: sec.id, name: sec.title })), { id: 'elig-answer', name: 'The answer' }];
-  const proProps = { steps, input, e, many, today: input.today!, def, put, edit, was };
-  const proChapters = buildEligChapters(stops, proProps, stops.length - 1, (id, k) => openRow(k ?? id));
-
   const mode = <ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} onPick={(m) => setPro(m === 'pro')} />;
-  void side;
-  void pinned;
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {!x.on && <ClientBand f={cf} />}
-    {/* Simple (ELIG18, D-UX-428): steps of one topic each, the case so far in view, the answer the last step. */}
-    {!pro && <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
+    {/* One walk in both ways (ELIG18, D-UX-428; ELIG20): steps of one topic each, the case so far in view, the answer the last step. */}
+    <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was, assumed }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
       sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
       sheetSub={many > 1 ? `${many} applicants` : undefined}
@@ -536,50 +533,7 @@ export function EligibilityTool() {
       title={<ToolTitle tool="eligibility" title={W.title} />}
       top={<>{mode}{(x.on || (untouched && !held.on && cur === stops[0])) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}
       above={!x.on && <Resume held={held} />}
-      answer={answerPane} />}
-    {/* Pro mode shares the exact same 3-column ModuleShell (Left StepBar | Middle Sheet & Answer | Right LiveSheet -> At a glance). */}
-    {pro && <ModuleShell
-      wide
-      steps={proBarSteps}
-      at={0}
-      onGo={(i) => {
-        const target = proBarSteps[i];
-        if (!target) return;
-        const el = document.getElementById(target.id);
-        if (el) { el.scrollIntoView({ block: 'start', behavior: 'instant' }); el.focus?.({ preventScroll: true }); }
-      }}
-      barLabel="Sections of the loan eligibility"
-      barTid={(id) => `elig-bar-${id}`}
-      sheet={{
-        chapters: proChapters,
-        title: input.loan ? loanRule(input.loan).label : undefined,
-        untitled: 'Loan eligibility, not started yet',
-        subtitle: many > 1 ? `${many} applicants` : undefined,
-        label: 'Sections of the eligibility',
-        tid: (id) => `elig-head-${id}`,
-        counted: true,
-        left: stops.reduce((m, s) => m + leftAt(s), 0),
-        leftTid: 'elig-left',
-        sheet: 'Your case so far',
-        endWord: 'Your answer',
-        all: ready,
-        kpis: eligKpis,
-        findings: eligFindings,
-        paper: eligPaper,
-      }}
-      head={<header>
-        <ToolTitle tool="eligibility" title={W.title} />
-        <ModeRow actions={<>{(x.on || (untouched && !held.on)) && <ExampleLink lib={CASES} onLoad={x.load} onClear={x.clear} row />}{!x.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}>{mode}</ModeRow>
-        {!x.on && <Resume held={held} />}
-      </header>}
-    >
-      <div id="elig-flow" data-testid="elig-flow" class="mt-4 min-w-0 scroll-mt-24">
-        <div class="mb-4 xl:sr-only"><SheetNav steps={steps} many={many} /></div>
-        <Sheet steps={steps} input={input} e={e} many={many} today={input.today!} def={def} put={put} edit={edit} />
-        {bar && <AnswerBar desk to="elig-answer" testid="elig-bar" text={bar} />}
-        <div class="mt-8">{answerPane}</div>
-      </div>
-    </ModuleShell>}
+      answer={answerPane} />
   </ExampleScope>;
 }
 
