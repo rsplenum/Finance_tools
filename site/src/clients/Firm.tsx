@@ -129,7 +129,7 @@ function FirmForm({ form, set, fail, keep, off, close }: { form: { f: Firm; trie
           </div>
           <p data-testid="firm-logo-said" aria-live="polite" class={`mt-1 text-sm ${form.err ? 'text-bad' : 'text-ink-muted'}`}>{form.err ?? 'Optional: a PNG or JPEG. It sits on white, as tall as the name and address together.'}</p>
         </div>
-        <p class={HINT}>{flagged() ? 'Kept with your clients, sealed, on all your devices.' : 'Kept in this browser on this device only, like your clients.'}</p>
+        <p class={HINT}>{flagged() ? 'Kept with your clients, encrypted, on all your devices.' : 'Kept in this browser on this device only, like your clients.'}</p>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="firm-keep" class={FILLED} onClick={keep}>Keep it</button>
           {off && <button type="button" data-testid="firm-off" class={LINK_BUTTON} onClick={off}>Take it off the documents</button>}

@@ -167,7 +167,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(at('7,71,539').some((r) => !r.ok)).toBe(true);
     // The chapters, each a credit question (SPEC4).
     const contents = lines.indexOf('The questions this statement answers');
-    expect(lines.slice(contents + 1, contents + 5)).toEqual(['1. Can the business repay the loan?', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
+    expect(lines.slice(contents + 1, contents + 5)).toEqual(['1. Repayment capacity', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
     expect(doc.header).toBe('DSCR statement · Asha Traders');
     expect(doc.mark).toBeUndefined();
     expect(text).not.toMatch(/provisional|still needed/i);
@@ -177,7 +177,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(lines).toContain('Average DSCR: 1.16 total cash available ÷ total debt service');
     expect(lines).toContain('Lowest year: 0.84 in 2027-28');
     expect(at('Average DSCR: 1.16 total cash available ÷ total debt service')).toBeGreaterThan(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16'));
-    expect(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16')).toBeGreaterThan(at('1. Can the business repay the loan?'));
+    expect(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16')).toBeGreaterThan(at('1. Repayment capacity'));
     expect(at('For Asha Traders')).toBeGreaterThan(at('Lowest year: 0.84 in 2027-28'));
     for (const t of [p.verdict?.text, p.largest?.text, p.fewest?.text]) {
       expect(t).toBeTruthy();
@@ -242,7 +242,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
   it('reads alike in all three files: page 1, the statement and two annexes, each a page and a sheet (D-DOC-21)', () => {
     // DSCR8 B7: the rate stress and the DSCR over all borrowings make chapter 2 for every new loan.
     expect(doc.parts.map((x) => x.name)).toEqual(['At a glance', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
-    expect(doc.parts.map((x) => x.blocks[0].kind === 'title' && x.blocks[0].text)).toEqual(['Asha Traders', '1. Can the business repay the loan?', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
+    expect(doc.parts.map((x) => x.blocks[0].kind === 'title' && x.blocks[0].text)).toEqual(['Asha Traders', '1. Repayment capacity', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
     expect(text).toContain('2026-27 | 1,41,000 | 2,00,000 | 10,00,000');
     // December 2026, by hand: interest 1% of 12,00,000 = 12,000; the first quarterly instalment of 1,00,000.
     expect(text).toContain('Dec 2026 | 1 | 12,00,000 | 12,000 | 1,00,000 | 1,12,000 | 11,00,000');
@@ -285,9 +285,9 @@ describe('the PDF, read back by pdf.js', () => {
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those', 'is made. Each test is against the benchmark shown with it.']);
     // Two columns, read down then across (INK1): split each line at its page numbers.
     const entries = first.filter((l) => /^\d\. /.test(l)).flatMap((l) => l.match(/\d\. .+? [ .]*\d+(?= |$)/g) ?? []).map((e) => e.replace(/[ .]+(\d+)$/, ' … $1'));
-    expect(entries.sort()).toEqual(['1. Can the business repay the loan? … 2', '2. If things go worse … 3', '3. Where the figures come from … 4', '4. How the loan is repaid … 6']);
+    expect(entries.sort()).toEqual(['1. Repayment capacity … 2', '2. If things go worse … 3', '3. Where the figures come from … 4', '4. How the loan is repaid … 6']);
     const second = pages[1].split('\n');
-    expect(second[1]).toBe('1. Can the business repay the loan?');
+    expect(second[1]).toBe('1. Repayment capacity');
     expect(second).toContain('Amount ₹12,00,000 Interest rate 12% a year');
     expect(second).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
     expect(second).toContain('DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16');
@@ -429,7 +429,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
       'The largest loan the business can repay', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'Loan applied for: ₹12,00,000',
       'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made. Each test is against the benchmark shown with it.',
-      'The questions this statement answers', '1. Can the business repay the loan? 2', '2. If things go worse 3', '3. Where the figures come from 4', '4. How the loan is repaid 6',
+      'The questions this statement answers', '1. Repayment capacity 2', '2. If things go worse 3', '3. Where the figures come from 4', '4. How the loan is repaid 6',
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
@@ -546,7 +546,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(doc.parts.map((x) => x.name)).toEqual(['At a glance', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
     expect(lines).toContain('Chapter 2, if things go worse, tests this DSCR as a lender may; it does not change it.');
     expect(lines.filter((l) => l === '2. If things go worse')).toHaveLength(2);
-    expect(lines.filter((l) => /^\d\. /.test(l)).slice(0, 4)).toEqual(['1. Can the business repay the loan?', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
+    expect(lines.filter((l) => /^\d\. /.test(l)).slice(0, 4)).toEqual(['1. Repayment capacity', '2. If things go worse', '3. Where the figures come from', '4. How the loan is repaid']);
     // Without a lender's test or a new loan (own yearly figures, nothing to stress), no section and no pointer; a new
     // loan always has its rate stress (DSCR8 B7).
     const own = build(OWN);

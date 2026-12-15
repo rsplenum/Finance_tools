@@ -58,7 +58,7 @@ function report(f: Extract<FilmData, { id: 'report' }>): string {
   out.push(rect(20, 96, wl, 26, C.blue, { a: 'gx', d: 0.3 }, ' rx="4"'), rect(24 + wl, 96, 476 - wl, 26, C.mari, { a: 'gx', d: 0.55 }, ' rx="4"'));
   out.push(text(30, 114, `Term loan ${f.loan.text}`, { fill: '#fff', size: 13, weight: 600 }, { a: 'up', d: 0.7 }));
   out.push(text(34 + wl, 114, `Yours ${f.own.text}`, { fill: C.ink, size: 13, weight: 600 }, { a: 'up', d: 0.9 }));
-  out.push(text(20, 156, 'Can it repay, year after year?', { fill: C.ink, weight: 600 }));
+  out.push(text(20, 156, 'Repayment capacity, year by year', { fill: C.ink, weight: 600 }));
   const base = 282, s = 108 / Math.max(...f.values);
   f.values.forEach((v, i) => {
     const x = 20 + i * 76, h = v * s;

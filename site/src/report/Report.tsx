@@ -528,9 +528,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const more = (id: ExtraHead) => <MoreLine pre={`rep-${id}`} more={moreOf(extras, id)} pro={pro} onTurn={turnWay} />;
 
   const inlineFor = (box: string): ((done: () => void) => ComponentChildren) | undefined => {
-    if (box.startsWith('fld-borrower-')) return (done) => <InlineChoice label="Who is the borrower?" value={s.borrower} options={BORROWER_CHOICES} onPick={(borrower) => update((x) => ({ ...x, borrower }))} done={done} />;
-    if (box.startsWith('fld-purpose-')) return (done) => <InlineChoice label="What is the report for?" value={s.purpose} options={PURPOSE_CHOICES} onPick={(pu) => update((x) => withPurpose(x, pu as typeof PURPOSE_CHOICES[number]['value']))} done={done} />;
-    if (box.startsWith('fld-kind-')) return (done) => <InlineChoice label="What kind of business is it?" value={s.kind} options={KIND_CHOICES} onPick={(kind) => update((x) => ({ ...x, kind: kind as typeof KIND_CHOICES[number]['value'] }))} done={done} />;
+    if (box.startsWith('fld-borrower-')) return (done) => <InlineChoice label="Borrower" value={s.borrower} options={BORROWER_CHOICES} onPick={(borrower) => update((x) => ({ ...x, borrower }))} done={done} />;
+    if (box.startsWith('fld-purpose-')) return (done) => <InlineChoice label="Purpose of the report" value={s.purpose} options={PURPOSE_CHOICES} onPick={(pu) => update((x) => withPurpose(x, pu as typeof PURPOSE_CHOICES[number]['value']))} done={done} />;
+    if (box.startsWith('fld-kind-')) return (done) => <InlineChoice label="Type of business" value={s.kind} options={KIND_CHOICES} onPick={(kind) => update((x) => ({ ...x, kind: kind as typeof KIND_CHOICES[number]['value'] }))} done={done} />;
     if (box.startsWith('fld-scheme-')) return (done) => <InlineChoice label="Scheme" value={fs.scheme} options={schemes} onPick={(scheme) => update((x) => ({ ...x, scheme: scheme as Scheme }))} done={done} />;
     if (box.startsWith('fld-category-')) return (done) => <InlineChoice label="Category" value={s.category} options={CATEGORY_CHOICES} onPick={(category) => update((x) => ({ ...x, category: category as typeof CATEGORY_CHOICES[number]['value'] }))} done={done} />;
     if (box.startsWith('fld-area-')) return (done) => <InlineChoice label="Area" value={s.area} options={AREA_CHOICES} onPick={(area) => update((x) => ({ ...x, area: area as typeof AREA_CHOICES[number]['value'] }))} done={done} />;
@@ -647,12 +647,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   >
       <div class="builder-steps">
       <div class="mt-4">
-        {stepOf('project', <Choice name="fld-purpose" legend="What is the report for?" quiet options={PURPOSE_CHOICES} value={s.purpose}
+        {stepOf('project', <Choice name="fld-purpose" legend="Purpose of the report" quiet options={PURPOSE_CHOICES} value={s.purpose}
           onChange={(p) => update((x) => withPurpose(x, p))} />)}
-        {stepOf('kind', <Choice name="fld-kind" legend="What kind of business is it?" quiet options={KIND_CHOICES} value={s.kind} columns
+        {stepOf('kind', <Choice name="fld-kind" legend="Type of business" quiet options={KIND_CHOICES} value={s.kind} columns
           onChange={(kind) => update((x) => ({ ...x, kind }))} />)}
         {stepOf('who', <>
-          <Choice name="fld-borrower" legend="Who is the borrower?" quiet options={BORROWER_CHOICES} value={s.borrower} columns
+          <Choice name="fld-borrower" legend="Borrower" quiet options={BORROWER_CHOICES} value={s.borrower} columns
             onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
           <ExampleHint id="fld-borrower" class="mt-1" />
           {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
@@ -749,7 +749,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </Group>
         </>)}
         {stepOf('security', <>
-          <Choice name="fld-security" legend="What backs the loan besides the project's own assets?" quiet options={SECURITY_CHOICES} value={s.security}
+          <Choice name="fld-security" legend="Collateral security" quiet options={SECURITY_CHOICES} value={s.security}
             onChange={(security) => update((x) => ({ ...x, security }))} />
           <ExampleHint id="fld-security" class="mt-1" />
           {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
@@ -1381,7 +1381,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
 /** Each level's price (PRICE2, engine/data/price.json), shown on its choice while the gate is on: Rahul's go live, or a preview with `?pay=on`. */
 const levelPrice = (l: LevelId) => priceOf('report', l);
 function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: LevelId; onChange: (l: LevelId) => void }) {
-  return <div data-testid="rep-level"><Choice name="rep-level" legend="Which report do you need?" value={value} onChange={onChange} options={levels.map((l) => ({
+  return <div data-testid="rep-level"><Choice name="rep-level" legend="Report type" value={value} onChange={onChange} options={levels.map((l) => ({
     value: l.id, label: l.label,
     hint: <>
       <span class="mt-1 block">{l.chapters.length} chapters. {l.says}</span>

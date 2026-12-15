@@ -381,7 +381,7 @@ function chart(L: Layout, c: Chart) {
 }
 
 /**
- * A ratio a row against its benchmark (DSCR-D, after SPEC4's "Can it repay?"), on the page's scale (level-scale.ts, PAPER1f):
+ * A ratio a row against its benchmark (DSCR-D, after SPEC4's "Repayment capacity"), on the page's scale (level-scale.ts, PAPER1f):
  * one bar from nought, the benchmark a
  * dashed rule across it (white where the bar runs past it), the figure in a column of its own so no rule crosses it.
  * The first row's level runs as one rule through every row that shares it, named once above; a row with a level of its

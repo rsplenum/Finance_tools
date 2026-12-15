@@ -31,15 +31,15 @@
     },
     {
       "id": "why.this", "v": 2, "rule": "ch.why",
-      "parts": { "head": "Why this?", "text": "{why.this}" }
+      "parts": { "head": "Choice of project", "text": "{why.this}" }
     },
     {
       "id": "why.here", "v": 2, "rule": "ch.why",
-      "parts": { "head": "Why here?", "text": "{why.here}" }
+      "parts": { "head": "Choice of location", "text": "{why.here}" }
     },
     {
       "id": "why.now", "v": 2, "rule": "ch.why",
-      "parts": { "head": "Why now?", "text": "{why.now}" }
+      "parts": { "head": "Timing", "text": "{why.now}" }
     },
     {
       "id": "lede.buyers", "v": 2, "rule": "ch.buyers",

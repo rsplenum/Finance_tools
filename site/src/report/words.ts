@@ -77,7 +77,7 @@ export const W = {
   kind: 'A report for a new term loan',
   title: 'Project report',
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
-  asked: 'Does this project work for the bank?',
+  asked: 'Viability',
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
   cost: 'Leave a head empty if there is none. The working-capital margin is added for you.',
   promoters: 'The promoters bring in the rest.',
@@ -118,7 +118,7 @@ export const W = {
   years: 'Year by year, against',
   tune: 'Fine-tune it yourself',
   ways: 'Ways to repay',
-  room: 'How far can sales fall, costs rise or the rate climb?',
+  room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
   docMiss: 'A lender reads the same on its pages.',
   docAs: 'Or download it as it stands',

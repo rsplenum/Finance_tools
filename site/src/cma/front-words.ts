@@ -8,9 +8,9 @@ import { lakhCrore } from '../../../engine/util';
 const NEED = `${TURNOVER.needPct}%`, MARGIN = `${TURNOVER.marginPct}%`, LINE = lakhCrore(TURNOVER.maxLimit);
 
 export const F = {
-  question: 'How much working-capital limit can your business get?',
+  question: 'Working-capital limit',
   // The reading's question, above it in the DSCR's headline type (UX-19.4).
-  asked: 'How much can a bank lend?',
+  asked: 'Assessed limit',
   // CMA2 (Rahul's review C-1, point 2): two ways in, as the DSCR and the estimate (D-UX-360).
   lead: 'A few questions give the working-capital limit your business can get from banks. The CMA data a lender asks for, Forms I to VI, follows from the same answers.',
   simple: 'Simple',
@@ -30,7 +30,7 @@ export const F = {
   takingFirst: 'A first figure, from your sales alone',
   ask: { next: 'Next', done: 'Done', last: 'See the limit', back: 'Back', none: 'None', step: (i: number, n: number) => `Question ${i} of ${n}`, reads: (t: string) => `Reads as ${t}` },
   // The first question: where the figures come from (C-1, point 3: the way without a statement is one of three, not hidden).
-  wayQ: 'Where are your figures?',
+  wayQ: 'Source of figures',
   wayHint: 'The limit is worked from last year’s audited books. Without them, from your sales alone.',
   ways: [
     { value: 'read', title: 'Read the audited statement', line: 'Your CA’s PDF, or the statements or their CMA in Excel. Each figure shown where it was found, yours to tick.' },
@@ -124,11 +124,11 @@ export const F = {
   sampleNote: 'The limits, in rupees.',
   /** MODE4c (ledger UX-24): one form in heads, as the DSCR's; each head's name, its short name on the rail, and the moves. */
   // FLOW3 (D-UX-433): each step asks one thing, as a person would (the step demo's words); its short name on the rail.
-  heads: { figures: 'Where are your figures?', statement: 'Add your audited statement.',
-    'b-in': 'Last year’s sales and other income?', 'b-cost': 'And what it cost to run?', 'b-int': 'Interest, depreciation and tax?',
-    'b-own': 'The owners’ money in it?', 'b-loans': 'What it has borrowed?', 'b-trade': 'What it owes to others?',
-    'b-fixed': 'Its fixed assets?', 'b-current': 'Stock, debtors and cash?',
-    sales: 'Sales you expect next year?', limit: 'And the limit you have today?', check: 'Your CMA' } as Record<string, string>,
+  heads: { figures: 'Source of figures', statement: 'Add your audited statement.',
+    'b-in': 'Sales and other income, last year', 'b-cost': 'Running costs', 'b-int': 'Interest, depreciation and tax',
+    'b-own': 'Owners’ capital', 'b-loans': 'Borrowings', 'b-trade': 'Creditors and other liabilities',
+    'b-fixed': 'Fixed assets', 'b-current': 'Current assets',
+    sales: 'Expected sales next year', limit: 'Existing limit', check: 'Your CMA' } as Record<string, string>,
   shorts: { figures: 'Your figures', statement: 'The statement', 'b-in': 'Sales', 'b-cost': 'Running costs', 'b-int': 'Interest, depreciation and tax',
     'b-own': 'The owners’ money', 'b-loans': 'Borrowings', 'b-trade': 'Owed to others', 'b-fixed': 'Fixed assets', 'b-current': 'Stock, debtors and cash',
     sales: 'Sales next year', limit: 'Limit today', check: 'Your CMA' } as Record<string, string>,

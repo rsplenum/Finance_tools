@@ -86,7 +86,7 @@ function Doors({ done, hold }: { done: () => void; hold: (on: boolean) => void }
   }, []);
   const back = stage.at === 'needs' ? leaving(stage, () => { setStage({ at: 'start' }); done(); }) : undefined;
   return <>
-    <p class={LEAD}>Your clients, their projects and documents, on every device you use, sealed on each one. No password and no email: your phone’s or computer’s own lock signs you in.</p>
+    <p class={LEAD}>Your clients, their projects and documents, on every device you use, encrypted on each one. No password and no email: your phone’s or computer’s own lock signs you in.</p>
     <div class="mt-8 grid gap-8 lg:grid-cols-12 lg:items-start lg:gap-x-12">
       <div data-testid="account-doors" class={`${PANEL} lg:col-span-5 lg:col-start-8 lg:row-start-1`}>
         {stage.at === 'start' ? <>
@@ -150,7 +150,7 @@ function Dashboard({ me, sync, gone }: { me: Me; sync: SyncState; gone: () => vo
   return <>
     <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
       <p data-testid="account-line" role="status" class="flex min-w-0 items-center gap-2 text-lg text-ink-muted text-pretty"><Mark on />{stepLine(sync)}</p>
-      <button type="button" data-testid="account-sync" class={LINK_BUTTON} onClick={() => wake()}>Keep in step now</button>
+      <button type="button" data-testid="account-sync" class={LINK_BUTTON} onClick={() => wake()}>Sync now</button>
     </div>
     <div class="mt-3 grid max-w-2xl gap-2"><StepWarnings sync={sync} /></div>
     {failed && !info && <p role="status" class="mt-3 text-sm text-ink-muted">Not reached just now: what this device holds is below, the rest once back online.</p>}
@@ -230,7 +230,7 @@ function ClientsPanel({ work }: { work?: { clients: ClientRecord[]; papers: Pape
     </div>
     {!lines ? <p class={HINT}>Reading…</p>
       : !lines.length ? <>
-        <p class="mt-1 text-ink-muted text-pretty">None yet. A client keeps its books and every document made for it, in step on all your devices.</p>
+        <p class="mt-1 text-ink-muted text-pretty">None yet. A client keeps its books and every document made for it, synced on all your devices.</p>
         <div class="mt-4"><a href="/clients/" class={`${FILLED} no-underline`}>Add your first client</a></div>
       </> : <ul data-testid="account-client-list" class="mt-4 divide-y divide-line border-y border-line">
         {lines.slice(0, CLIENTS_SHOWN).map((c) => <li key={c.id} class="grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-baseline">
@@ -339,11 +339,11 @@ function YourData({ me, info, busy, run, gone }: { me: Me; info?: MeShown; busy?
     <h3 class={`${H3} mt-6`}>Space used</h3>
     <div class="mt-2 h-2.5 overflow-hidden rounded-full bg-ink/10" role="img" aria-label={cap ? `${mb(bytes)} of ${mb(cap)} used` : 'Not known yet'}>
       <div class={`h-full rounded-full ${share > 0.9 ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${Math.max(share * 100, bytes ? 1.5 : 0)}%` }} /></div>
-    <p data-testid="account-space" class={HINT}>{cap ? `${mb(bytes)} of ${mb(cap)} used, all sealed.` : 'Shown after the first time in step.'}</p>
+    <p data-testid="account-space" class={HINT}>{cap ? `${mb(bytes)} of ${mb(cap)} used, all encrypted.` : 'Shown after the first sync.'}</p>
     <div class={PART}>
       <h3 class={H3}>A copy of everything</h3>
       <div class="mt-2"><button type="button" data-testid="account-everything" class={BUTTON} disabled={!!busy} onClick={everything}>Download everything</button></div>
-      <p class={`${HINT} text-pretty`}>One zip: a folder for each client, each project with its versions and its latest PDF. Yours, not sealed.</p>
+      <p class={`${HINT} text-pretty`}>One zip: a folder for each client, each project with its versions and its latest PDF. Not encrypted: this copy is yours.</p>
     </div>
     <div class={PART}>
       <h3 class="sr-only">Sign out or delete</h3>
@@ -353,7 +353,7 @@ function YourData({ me, info, busy, run, gone }: { me: Me; info?: MeShown; busy?
       </div>
       <p class={HINT}>Signing out keeps your clients on this device.</p>
       {sure && <div data-testid="account-delete-sure" class="mt-4 rounded-card border border-bad/40 px-4 py-3">
-        <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? A plan ends with the account and is not refunded. We keep only the bare log lines, each for {LOG_DAYS} days from its own event, and Cloudflare’s sealed backups lapse within 30 days. Each device keeps its own copy, but stops keeping in step. This cannot be undone.</p>
+        <p class="text-sm text-ink text-pretty">Delete everything we hold, at once? A plan ends with the account and is not refunded. We keep only the bare log lines, each for {LOG_DAYS} days from its own event, and Cloudflare’s encrypted backups lapse within 30 days. Each device keeps its own copy, but stops syncing. This cannot be undone.</p>
         <div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <button type="button" data-testid="account-delete-go" class="inline-flex min-h-11 items-center justify-center rounded-full bg-bad px-5 text-sm font-medium text-canvas hover:bg-bad/85" disabled={!!busy}
             onClick={() => setAsk({ key: 'delete', what: 'to delete the account for good', act: async (f) => { await deleteAccount(await deps(), f); gone(); } })}>{busy === 'delete' ? 'Deleting…' : 'Delete for good'}</button>
