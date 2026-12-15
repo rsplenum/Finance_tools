@@ -10,8 +10,11 @@
 import { lakhCrore } from '../../../engine/util';
 import type { FilmData } from './tiles';
 
-/** The paper's colours: the film always sits on white, in both themes (7a's C3). */
-export const FILM_C = { ink: 'oklch(0.255 0.065 270)', mari: 'oklch(0.82 0.15 76)', red: 'oklch(0.56 0.2 27)', muted: 'oklch(0.46 0.045 268)', line: 'oklch(0.9 0.018 268)', blue: 'oklch(0.45 0.17 268)', green: 'oklch(0.55 0.14 150)' };
+/** The film's colours (HOME9): drawn straight on the tile in its own colours, so it turns with the theme. The tile's text
+ *  colour for the marks; its accent (`--fig`, the big figure's colour) for the mark that matters; faint mixes of the text
+ *  colour for the rest; the tile's ground (`--bg`) for words set on a mark. */
+const mix = (pc: number) => `color-mix(in oklch, currentColor ${pc}%, transparent)`;
+export const FILM_C = { ink: 'currentColor', mari: 'var(--fig)', red: 'currentColor', muted: mix(72), line: mix(22), blue: mix(50), ground: 'var(--bg)' };
 const C = FILM_C;
 const W = 520, H = 290;
 
@@ -53,11 +56,11 @@ function dscr(f: Extract<FilmData, { id: 'dscr' }>): string {
 function report(f: Extract<FilmData, { id: 'report' }>): string {
   const out: string[] = [], whole = f.loan.n + f.own.n, wl = (480 - 4) * (f.loan.n / whole);
   out.push(text(20, 20, `What it costs, ${f.cost}`, { fill: C.ink, weight: 600 }));
-  out.push(rect(20, 30, 480, 26, C.ink, { a: 'gx', d: 0 }, ' rx="4"'));
-  out.push(text(20, 86, 'How it is paid for', { fill: C.ink, weight: 600 }));
-  out.push(rect(20, 96, wl, 26, C.blue, { a: 'gx', d: 0.3 }, ' rx="4"'), rect(24 + wl, 96, 476 - wl, 26, C.mari, { a: 'gx', d: 0.55 }, ' rx="4"'));
-  out.push(text(30, 114, `Term loan ${f.loan.text}`, { fill: '#fff', size: 13, weight: 600 }, { a: 'up', d: 0.7 }));
-  out.push(text(34 + wl, 114, `Yours ${f.own.text}`, { fill: C.ink, size: 13, weight: 600 }, { a: 'up', d: 0.9 }));
+  out.push(rect(20, 30, 480, 26, C.blue, { a: 'gx', d: 0 }, ' rx="4"'));
+  out.push(text(20, 86, 'Means of finance', { fill: C.ink, weight: 600 }));
+  out.push(rect(20, 96, wl, 26, C.ink, { a: 'gx', d: 0.3 }, ' rx="4"'), rect(24 + wl, 96, 476 - wl, 26, C.mari, { a: 'gx', d: 0.55 }, ' rx="4"'));
+  out.push(text(30, 114, `Term loan ${f.loan.text}`, { fill: C.ground, size: 13, weight: 600 }, { a: 'up', d: 0.7 }));
+  out.push(text(34 + wl, 114, `Own funds ${f.own.text}`, { fill: C.ground, size: 13, weight: 600 }, { a: 'up', d: 0.9 }));
   out.push(text(20, 156, 'Repayment capacity, year by year', { fill: C.ink, weight: 600 }));
   const base = 282, s = 108 / Math.max(...f.values);
   f.values.forEach((v, i) => {
@@ -67,7 +70,7 @@ function report(f: Extract<FilmData, { id: 'report' }>): string {
   });
   out.push(level(14, 396, base - f.level * s, ['Benchmark'], 0.8));
   out.push(`<circle cx="478" cy="196" r="18" fill="${C.mari}"${mo({ a: 'pop', d: 1.5 })}/>`);
-  out.push(`<path d="M469 196l6 6 12-12" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"${mo({ a: 'draw', d: 1.8 })}/>`);
+  out.push(`<path d="M469 196l6 6 12-12" fill="none" stroke="${C.ground}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"${mo({ a: 'draw', d: 1.8 })}/>`);
   return out.join('');
 }
 
@@ -75,7 +78,7 @@ function cma(f: Extract<FilmData, { id: 'cma' }>): string {
   const out: string[] = [];
   ['I', 'II', 'III', 'IV', 'V', 'VI'].forEach((r, i) => {
     const x = 14 + i * 84;
-    out.push(`<g${mo({ a: 'deal', d: i * 0.09 })}>${rect(x, 8, 68, 80, '#fff', {}, ` rx="3" stroke="${C.ink}" stroke-width="1.3"`)}` +
+    out.push(`<g${mo({ a: 'deal', d: i * 0.09 })}>${rect(x, 8, 68, 80, C.ground, {}, ` rx="3" stroke="${C.ink}" stroke-width="1.3"`)}` +
       `<text x="${x + 34}" y="40" font-size="20" fill="${C.ink}" font-family="Inter, sans-serif" text-anchor="middle">${r}</text>` +
       [50, 60, 70].map((y, j) => rect(x + 12, y, 44 - j * 8, 3, C.line)).join('') + '</g>');
   });
@@ -99,7 +102,7 @@ function estimate(f: Extract<FilmData, { id: 'estimate' }>): string {
   rows.forEach((p, i) => {
     const h = colH * (p.n / total), d = 0.2 + i * 0.3;
     y -= h;
-    out.push(rect(x, y, 96, h, i === 0 ? C.mari : i % 2 ? C.ink : C.blue, { a: 'gy', d }, ' stroke="#fff" stroke-width="1.5"'));
+    out.push(rect(x, y, 96, h, i === 0 ? C.mari : i % 2 ? C.ink : C.blue, { a: 'gy', d }, ` stroke="${C.ground}" stroke-width="2"`));
     const ty = 50 + i * 36;
     out.push(rect(20, ty - 13, 14, 14, i === 0 ? C.mari : i % 2 ? C.ink : C.blue, { a: 'pop', d }, ' rx="3"'));
     out.push(text(42, ty, p.name, { fill: C.ink, size: 15, weight: 600 }, { a: 'up', d }));
@@ -121,7 +124,7 @@ function projections(f: Extract<FilmData, { id: 'projections' }>): string {
   out.push(`<polygon points="${ahead.map(([a, b]) => `${n2(a)},${n2(b)}`).join(' ')} ${n2(ahead[ahead.length - 1][0])},${base} ${n2(ahead[0][0])},${base}" fill="${C.mari}" fill-opacity="0.22"${mo({ a: 'up', d: 0.9 })}/>`);
   out.push(`<path d="M${pts.slice(0, f.past + 1).map(([a, b]) => `${n2(a)} ${n2(b)}`).join(' L')}" fill="none" stroke="${C.ink}" stroke-width="3" stroke-linecap="round" pathLength="1" stroke-dasharray="1"${mo({ a: 'draw', d: 0 })}/>`);
   out.push(`<path d="M${ahead.map(([a, b]) => `${n2(a)} ${n2(b)}`).join(' L')}" fill="none" stroke="${C.mari}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1"${mo({ a: 'draw', d: 0.45 })}/>`);
-  pts.forEach(([a, b], i) => out.push(`<circle cx="${n2(a)}" cy="${n2(b)}" r="6" fill="#fff" stroke="${i < firstAhead ? C.ink : C.mari}" stroke-width="3"${mo({ a: 'pop', d: 0.2 + i * 0.25 })}/>`));
+  pts.forEach(([a, b], i) => out.push(`<circle cx="${n2(a)}" cy="${n2(b)}" r="6" fill="${C.ground}" stroke="${i < firstAhead ? C.ink : C.mari}" stroke-width="3"${mo({ a: 'pop', d: 0.2 + i * 0.25 })}/>`));
   f.years.forEach((fy, i) => out.push(text(x(i), base + 22, short(fy), { anchor: 'middle', fill: C.ink, weight: 600, size: 14 })));
   out.push(text(x(0), base + 40, 'the books', { anchor: 'middle', size: 12 }), text(x(1), base + 40, 'estimate', { anchor: 'middle', size: 12 }));
   const last = f.sales.length - 1;
@@ -134,7 +137,7 @@ function eligibility(f: Extract<FilmData, { id: 'eligibility' }>): string {
   const out: string[] = [], node = [214, 150] as const, n = f.incomes.length;
   f.incomes.forEach((inc, i) => {
     const y = 150 + (i - (n - 1) / 2) * 76;
-    out.push(text(16, y - 4, inc.label, { fill: C.ink, size: 15, weight: 700, word: false }, { a: 'up', d: i * 0.1 }));
+    out.push(text(16, y - 4, inc.label, { fill: C.ink, size: 24, weight: 700, word: false }, { a: 'up', d: i * 0.1 }));
     out.push(text(16, y + 14, inc.text, { size: 13 }, { a: 'up', d: 0.05 + i * 0.1 }));
     out.push(`<path d="M120 ${y} C 170 ${y}, 160 ${node[1]}, ${node[0]} ${node[1]}" fill="none" stroke="${C.ink}" stroke-width="2.5" stroke-dasharray="6 7"${mo({ a: 'up', d: i * 0.1 })}/>`);
   });
@@ -145,11 +148,11 @@ function eligibility(f: Extract<FilmData, { id: 'eligibility' }>): string {
   f.tiers.forEach((t, i) => {
     const xa = x0 + (t.from - 1) * sx, w = (t.to - t.from + 1) * sx, h = t.room * sy, d = 0.7 + i * 0.35;
     out.push(rect(xa, base - h, w - 2, h, i ? C.blue : C.mari, { a: 'gy', d }, ' rx="3"'));
-    out.push(text(xa + 8, base - h + 20, t.text, { fill: i ? '#fff' : C.ink, size: 13, weight: 600 }, { a: 'up', d: d + 0.2 }));
+    out.push(text(xa + 8, base - h + 20, t.text, { fill: C.ground, size: 13, weight: 600 }, { a: 'up', d: d + 0.2 }));
     out.push(text(xa + 8, base + 18, `months ${t.from}–${t.to}`, { size: 12 }));
   });
   out.push(text(x0, 54, 'Largest loan', { fill: C.ink, size: 15, weight: 700 }, { a: 'up', d: 1.4 }));
-  out.push(text(x0, 82, f.largest, { fill: C.ink, size: 24, num: true, word: false }, { a: 'up', d: 1.5 }));
+  out.push(text(x0, 82, f.largest, { fill: C.ink, size: 34, num: true, word: false }, { a: 'up', d: 1.5 }));
   return out.join('');
 }
 

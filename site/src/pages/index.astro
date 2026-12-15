@@ -22,8 +22,11 @@ const WIDE = 'mx-auto max-w-[64rem]';
     <Read tiles={T} />
   </div>
 
-  {/* The seven tools as tiles, each its own sample's figure and picture; a tap opens the tool (HOME6). */}
-  <section aria-label="The seven tools" class={`${WIDE} ${SIDE} scroll-mt-24 pt-16 pb-24 sm:pt-24 lg:pt-36`}>
+  {/* The seven tools as tiles, each its own sample's figure and picture; a tap opens the tool (HOME6). The line above them
+      says once that the figures are a sample's, so no tile has to (HOME9). */}
+  <section aria-labelledby="tools-h" class={`${WIDE} ${SIDE} scroll-mt-24 pt-16 pb-24 sm:pt-24 lg:pt-36`}>
+    <h2 id="tools-h" class="text-[24px] leading-[1.2] font-semibold tracking-[-0.01em] text-ink lg:text-[28px]">The seven tools</h2>
+    <p class="mt-2 mb-6 max-w-[34rem] text-[15px] leading-relaxed text-muted lg:mb-8 lg:text-[16px]">The figures below are from sample cases. Open a tool to work out your own.</p>
     <Tiles tiles={T} />
   </section>
 

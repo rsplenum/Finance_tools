@@ -30,6 +30,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-57 (15-12-2026), Rahul in chat: "Next redesign the homepage tiles to be more intuitive and remove ai slop from them". Row HOME9.**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-57.1 | A tile's figure did not say it was a sample's, and a tool's name did not say what it does | **Done, HOME9**: one line over the tiles, under the heading "The seven tools", says each figure is a sample case's answer; each tile carries one line saying what the tool does | `home/Tiles.astro`, `home/tiles.ts` (`does`), `pages/index.astro` |
+| UX-57.2 | A white card inside each coloured tile, the same circled arrow seven times, a tool icon on each: decoration, not meaning | **Done, HOME9**: the picture sits on the tile's own ground in the tile's colours (`--fig` for the mark that matters); no arrow, no icon | `home/tile-films.ts`, `home/home.css` |
+| UX-57.3 | Names, lines, pictures and figures at a different height in each tile of a row | **Done, HOME9**: from 40rem each tile's five parts sit on shared rows (subgrid), so a row of tiles reads across; on a phone, one column with the figure beside its picture | `home/home.css` |
+| UX-57.4 | Labels in shorthand ("EMI a month, 6-month holiday") | **Done, HOME9**: each label says what the figure is, in full ("EMI for 77 months, after a 6-month moratorium"; "Largest home loan on two incomes") | `home/tiles.ts` |
+| UX-57.5 | Rahul, 15-12-2026, on the first redraw: "have you also removed the text on the homepage ? That was not to be removed." | **Done, HOME9**: no page text was removed (the long headline and its seven parts stand as they were); the words in the eligibility picture (the two incomes, the largest loan), which the first redraw had hidden on small tiles, are back and larger, so they read at a tile's size | `home/tile-films.ts` (words in the pictures), `pages/index.astro` |
+| UX-57.6 | Rahul, same message: "why does the project report tile has so much empty space." | **Done, HOME9**: the band beside the picture now holds the picture's key: the cost, the term loan and own funds, and the DSCR each year against the benchmark, each with the mark it names, from the engine's sample; the picture is too small for its own words, so the key says them once. On a phone the key sits under the figure | `home/home.css`, `home/tile-films.ts` |
+
 **UX-56 (14-12-2026), Rahul in chat, on HOME8's preview: "You've done nothing. Just added one icon at the end of each line. That's it. Are you a common minimum denominator? Do you think I am a common minimum denominator?" Row HOME8b.** **Again**: the timid class, UX-6.4, UX-10.1, UX-16 and 03-11-2026's "like what we have is so sacred". Why it came back: HOME8 refined the old column instead of starting from reboot.studio's world, took HOME7's marks off the seven parts, and drew flat icons where reboot.studio's objects are glossy and its words act out what they mean.
 
 | # | Point | Status | Reaches |

@@ -1879,6 +1879,12 @@
           "file": "site/src/pages/repayment-schedule.astro",
           "kind": "copy",
           "where": "the repayment schedule page: the list of loan guides under the tool"
+        },
+        {
+          "file": "site/src/pages/index.astro",
+          "kind": "copy",
+          "where": "home: the seven tools’ heading over the tiles, and the line saying the figures are a sample’s (HOME9)",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
