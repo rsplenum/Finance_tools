@@ -97,6 +97,14 @@ export function StepBar({ steps, at, onGo, label = LABEL, tid }: {
   };
 
   useLayoutEffect(measure, [at, steps.map((x) => x.full ?? x.name).join('|')]);
+  // A row that scrolls sideways (a phone): the step on screen kept in view, never moving the page itself.
+  useEffect(() => {
+    const ol = list.current, b = ol?.querySelectorAll<HTMLElement>(':scope > li > button')[at];
+    if (!ol || !b || ol.scrollWidth <= ol.clientWidth) return;
+    const l = b.offsetLeft - ol.offsetLeft, r = l + b.offsetWidth;
+    if (l < ol.scrollLeft) ol.scrollLeft = Math.max(0, l - 16);
+    else if (r > ol.scrollLeft + ol.clientWidth) ol.scrollLeft = r - ol.clientWidth + 16;
+  }, [at]);
   useEffect(() => {
     const ol = list.current;
     if (!ol) return;

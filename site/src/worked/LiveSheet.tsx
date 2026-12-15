@@ -385,7 +385,7 @@ export function PhoneCaseBar({
           <span class="font-semibold text-ink">{stepName}</span>
           {activeKey && <span class="text-ink-muted"> · {activeKey}</span>}
         </span>
-        <span data-case-left={!left ? undefined : ''} class="shrink-0 font-medium text-link">
+        <span data-case-left={!left ? undefined : ''} class="shrink-0 rounded-full bg-ink/6 px-3 py-1.5 font-medium text-ink">
           {left ? `${count} · View sheet` : endWord === stepName ? 'At a glance' : `${endWord} · At a glance`}
         </span>
       </button>

@@ -458,7 +458,7 @@ function CmaOne({ example: exId, onLoad, onClear }: { example?: string; onLoad: 
       head={<>
     <ToolTitle tool="cma" id="cma-title" focus title={F.question} />
     <ModeRow actions={<>
-      {(example || (!held.on && !cf.client && isBlank(s, way) && !past.length && !cleared)) && <ExampleLink lib={LIB} onLoad={onLoad} onClear={onClear} row />}
+      {(example || (!held.on && !cf.client && isBlank(s, way))) && <ExampleLink lib={LIB} onLoad={onLoad} onClear={onClear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{F.undo}</button>}
       {!example && !isBlank(s, way) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{F.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{F.overDone}

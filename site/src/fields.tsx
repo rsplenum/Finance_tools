@@ -452,7 +452,7 @@ function AssumedItem({ r, testid, tapValue, extra, act, ownSaid }: { r: AssumedR
   const change = r.to ? (e: Event) => (r.go ?? goTo(r.to as string))(e) : undefined;
   // One cue a list, never a Change on every row (EL-7 point 2, FLOW2's Your case): the value is the link to its box.
   const value = r.to
-    ? <a href={`#${r.to}`} onClick={change} aria-label={`${r.value}: ${r.what}. Change it`} data-testid={tapValue ? undefined : `${testid}-change`} class="text-right font-medium text-ink underline decoration-dotted underline-offset-4 hover:text-link">{r.value}</a>
+    ? <a href={`#${r.to}`} onClick={change} aria-label={`${r.value}: ${r.what}. Change it`} data-testid={tapValue ? undefined : `${testid}-change`} class="text-right font-medium text-ink underline decoration-dotted underline-offset-4 hover:text-ink">{r.value}</a>
     : <span class="text-right text-ink">{r.value}</span>;
   return <li data-testid={testid} class="assumed-row break-inside-avoid border-b border-line py-2.5 text-sm">
     {/* The two sides share the line, each wrapping in its own column, so a long name never leaves its value alone below. */}
@@ -862,7 +862,7 @@ export function MoreOptions(p: { what: string; open?: boolean; onToggle?: (open:
   </details>;
 }
 /** The summary's look: a row between two hairlines, so it sits one frame deep inside a panel too (Craft, CRAFT2); shared with the estimate's page, whose More options is its own island (pages/estimate.astro). */
-export const MORE = 'flex min-h-11 cursor-pointer items-center border-y border-line py-3 font-medium text-link hover:border-ink/40';
+export const MORE = 'more-row flex min-h-11 cursor-pointer items-center border-y border-line py-3 font-medium text-ink hover:border-ink/40';
 /** The summary's words as one run of text, so the name stays on one line and its colon beside it on a phone (OR11). */
 export const MoreName = ({ what }: { what: string }) =>
   <span><span class="whitespace-nowrap">More options</span><span class="font-normal text-ink-muted">: {what}</span></span>;
