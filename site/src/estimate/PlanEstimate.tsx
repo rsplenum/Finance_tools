@@ -231,15 +231,20 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
   const w = useWork() as Work;
   const d = useMemo(() => (open ? w.drawerView(s, v, open) : undefined), [open, s, v]);
   const list = [...v.sections.filter((x) => x.on).sort((a, b) => b.pkg - a.pkg), ...v.sections.filter((x) => !x.on)];
+  // Each section at the five levels on its own line (Rahul, 15-12-2026: "Fuse … By section and compare the five levels …
+  // in one panel"): the range under the name, the five bars beside the amount, yours in ink; a tap opens its items and levels.
+  const levels = new Map(v.compare.rows.map((r) => [r.id, r]));
   return <Section id="pl-sections" title="By section">
     {/* A table's figures in full rupees, the unit in the column's head (UX8, review finding 4); over the amounts, clear of the chevron. */}
-    <p class={`mt-4 pr-7 text-right text-sm ${MUTED}`}>{IN_RUPEES}</p>
+    <p class={`mt-4 flex items-baseline justify-between gap-3 pr-7 text-sm ${MUTED}`}><span data-testid="pl-levels-head">{LEVELS_HEAD}</span><span class="shrink-0">{IN_RUPEES}</span></p>
     <ul data-testid="pl-bar" class="divide-y divide-line">
       {list.map((x, i) => {
         // The section's own level, named on its line only when it differs from the package.
         const own = x.on && x.slider && (x.mixed > 0 || (x.level !== null && x.level !== s.level));
         // The sections turned off follow under one head, said once (REP1: "Off" stood on five rows of fifteen).
         const head = !x.on && (i === 0 || list[i - 1].on);
+        const r = x.on ? levels.get(x.id) : undefined, ns = r?.cells.map((c) => c.n) ?? [];
+        const lo = Math.min(...ns), hi = Math.max(...ns), moves = !!r && hi - lo >= 1;
         return <Fragment key={x.id}>{head && <li data-testid="pl-off-head" class={`list-none pt-3 pb-1 text-sm font-medium ${MUTED}`}>Off, not in this estimate</li>}<li>
           <details id={`pl-card-${x.id}`} data-testid={`pl-card-${x.id}`} class="group"
             onToggle={(ev) => { const o = (ev.currentTarget as HTMLDetailsElement).open; setOpened((m) => (m[x.id] === o ? m : { ...m, [x.id]: o })); }}>
@@ -248,8 +253,12 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
                 <span class={`flex items-baseline justify-between gap-3 text-sm ${INK}`}>
                   <span class="min-w-0">{x.name}{x.on && x.lines.length > 0 && <> <span class={`ml-1 text-sm ${MUTED}`}>{list.findIndex((y) => y.on && y.lines.length > 0) === i ? `${x.lines.length} item${x.lines.length === 1 ? '' : 's'}` : <>{x.lines.length}<span class="sr-only"> item{x.lines.length === 1 ? '' : 's'}</span></>}</span></>}
                     {own && <> <span data-testid={`pl-own-${x.id}`} class={`ml-1 text-sm ${MUTED}`}>{x.mixed ? x.mixedText : x.levelName}</span></>}</span>
-                  <span data-testid={`pl-amount-${x.id}`} class={`shrink-0 num ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
+                  <span class="flex shrink-0 items-end gap-3">
+                    {moves && <LevelMini cells={r!.cells} class="h-6" />}
+                    <span data-testid={`pl-amount-${x.id}`} class={`num ${x.on && x.n !== 0 ? '' : MUTED}`}>{!x.on ? <span class="sr-only">Off</span> : x.n === 0 ? 'Nothing at this level' : x.amount}</span>
+                  </span>
                 </span>
+                {r && <span data-testid={`pl-range-${x.id}`} class={`mt-0.5 block text-sm num ${MUTED}`}>{moves ? <>₹{lakhOf(r.cells, lo)} to {lakhOf(r.cells, hi)} lakh<span class="sr-only">, Basic to Bespoke; yours {r.cells.find((c) => c.mine)?.text} lakh</span></> : 'The same at every level'}{r.yours && <> · {r.yours}</>}</span>}
               </span>
               {CHEVRON}
             </summary>
@@ -280,6 +289,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
     </ul>
     {/* The ruled total (POL3): the sections on, adding to it, and it the headline's figure in whole rupees. */}
     <p data-testid="pl-sections-total" class={`flex justify-between gap-3 border-t-2 border-ink px-1 pr-8 pt-2 font-semibold num ${INK}`}><span>Total</span><span>{v.sectionsTotal}</span></p>
+    <CompareTable v={v} />
     {v.split && <p data-testid="pl-split" class={`mt-3 text-sm ${INK}`}>{v.split.map((x, i) => <Fragment key={x.label}>{i ? ' · ' : ''}{x.label} <span class="whitespace-nowrap">₹{x.amount}</span></Fragment>)}</p>}
   </Section>;
 }
@@ -422,34 +432,8 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
  * from the widest span, so where the level matters most reads first; the sections the same at every level share one
  * line. Every figure is in the table one tap below.
  */
-type CompareRow = PlanView['compare']['rows'][number];
-export function CompareBody({ v }: { v: PlanView }) {
-  const moves = (r: CompareRow) => { const ns = r.cells.map((c) => c.n); return Math.max(...ns) - Math.min(...ns); };
-  const rows = v.compare.rows.filter((r) => moves(r) >= 1).sort((a, b) => moves(b) - moves(a));
-  const same = v.compare.rows.filter((r) => moves(r) < 1);
-  return <div class="@container mt-2">
-      <p class={`text-sm ${MUTED}`}>{COMPARE_HEAD}</p>
-      {/* A picture of the table below, so hidden from screen readers, which read the table. */}
-      <ul aria-hidden="true" data-testid="pl-compare-picture" data-settle data-grow class="mt-2 grid gap-x-10 @min-[44rem]:grid-cols-2">
-        {rows.map((r) => {
-          const ns = r.cells.map((c) => c.n), lo = Math.min(...ns), hi = Math.max(...ns), mine = r.cells.find((c) => c.mine);
-          return <li key={r.id} class="flex items-end justify-between gap-3 border-b border-line py-2">
-            <span class={`min-w-0 text-sm ${INK}`}>{r.name}{r.yours && <span class={`ml-1.5 ${MUTED}`}>{r.yours}</span>}
-              <span class={`block text-xs num ${MUTED}`}>{lakhOf(r.cells, lo)} to {lakhOf(r.cells, hi)}</span></span>
-            <span class="flex shrink-0 items-end gap-3">
-              <LevelMini cells={r.cells} />
-              <span class={`w-12 text-right text-sm font-semibold num ${INK}`}>{mine?.text}</span>
-            </span>
-          </li>;
-        })}
-      </ul>
-      {same.length > 0 && <p data-testid="pl-compare-same" class={`mt-2 text-sm ${INK}`}><span class={MUTED}>The same at every level:</span> {same.map((r, i) => <Fragment key={r.id}>{i ? ' · ' : ''}{r.name} <span class="whitespace-nowrap num">{r.cells[0].text}</span></Fragment>)}</p>}
-      <CompareTable v={v} />
-    </div>;
-}
-
-/** The head over a row of five columns: what they are, in a line. */
-export const COMPARE_HEAD = 'Each part at the five levels, Basic to Bespoke, in ₹ lakh; yours in ink';
+/** The head over the sections' bars: what the five bars are, in a line. */
+export const LEVELS_HEAD = 'Bars: Basic to Bespoke, yours dark';
 
 /** Every figure at every level, as a table: the one "More" under the five levels (E-3 point 3). */
 export function CompareTable({ v, id, summary = 'Every figure at every level, as a table' }: { v: PlanView; id?: string; summary?: string }) {
@@ -476,12 +460,6 @@ export function CompareTable({ v, id, summary = 'Every figure at every level, as
       </details>;
 }
 
-export function Compare({ v }: { v: PlanView }) {
-  return <details data-testid="pl-compare" class="mt-3">
-    <summary class={SUMMARY}>{W.compare}</summary>
-    <CompareBody v={v} />
-  </details>;
-}
 /** The text of the cell holding n (the engine's own lakh figure, never one worked here). */
 const lakhOf = (cells: CompareCell[], n: number) => cells.find((c) => c.n === n)?.text ?? '';
 
@@ -709,19 +687,22 @@ export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?:
   </div>;
 }
 
-/** What can change the decision (V1), largest first: the verdict's one list to check; the rest are Professional's. */
-export function Flags({ v }: { v: PlanView }) {
-  return v.flags.length > 0 ? <ul data-testid="pl-flags" class="mt-4 list-disc space-y-1 border-l-2 border-ink-muted py-1 pl-8 text-sm text-ink">
-    {v.flags.map((f) => <li key={f}>{f}</li>)}
-  </ul> : null;
+/**
+ * Important information (Rahul, 15-12-2026: "All other things like under 'other things to check' should be noted as points
+ * under 'Important information'"): one open list, what can change the decision first (V1, largest first), then the other
+ * things to check; never folded behind a link. On "Your estimate" and under Professional's finish.
+ */
+export function Important({ v, testid = 'pl-important' }: { v: PlanView; testid?: string }) {
+  if (!v.flags.length && !v.notes.length) return null;
+  return <section data-testid={testid} aria-labelledby={`${testid}-h`} class="mt-6 max-w-prose">
+    <h3 id={`${testid}-h`} class="text-base font-semibold text-ink">{IMPORTANT}</h3>
+    <ul class="mt-2 list-disc space-y-1.5 pl-5 text-sm text-ink marker:text-ink-muted">
+      {v.flags.map((f) => <li key={f} data-testid="pl-flag">{f}</li>)}
+      {v.notes.map((f) => <li key={f} data-testid="pl-note">{f}</li>)}
+    </ul>
+  </section>;
 }
-/** The other things to check, Professional's, under The finish. */
-export function Notes({ v }: { v: PlanView }) {
-  return v.notes.length > 0 ? <details data-testid="pl-notes" class="mt-6">
-    <summary class={SUMMARY}>Other things to check ({v.notes.length})</summary>
-    <ul class={`mt-2 list-disc space-y-1 pl-5 text-sm ${INK}`}>{v.notes.map((f) => <li key={f}>{f}</li>)}</ul>
-  </details> : null;
-}
+export const IMPORTANT = 'Important information';
 
 /** The document's own facts, asked once, then the planning estimate as a PDF, an Excel copy and a Word copy. */
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */

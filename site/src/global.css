@@ -218,7 +218,7 @@ body[data-look='new'] {
   --canvas: oklch(1 0 0);
   --surface: oklch(0.972 0.008 268);
   --ink: oklch(0.255 0.06 268);           /* indigo ink: 15:1 on canvas */
-  --ink-muted: oklch(0.46 0.045 268);
+  --ink-muted: oklch(0.42 0.045 268);
   --line: oklch(0.9 0.018 268);
   --link: oklch(0.45 0.17 268);
   --focus: oklch(0.5 0.19 268);
@@ -301,7 +301,10 @@ body[data-look='new'] .paper { background-color: var(--paper); color: var(--on-p
 }
 
 /* The new look (AG1, AG2; TYPE1): every word and figure in Inter. */
-body[data-look='new'] { font-family: var(--font-display); }
+body[data-look='new'] { font-family: var(--font-display); font-weight: var(--font-weight-book); }
+/* Body text at Inter's book weight, 450, not the regular 400 (Rahul, 15-12-2026, UX-57: "Why is the font so thin and light in
+   small sizes"): 400 reads hairline at 12 to 14 px on a phone, above all in the muted grey. Bold stays bold. */
+body[data-look='new'] .font-normal { font-weight: var(--font-weight-book); }
 /* A field or button the browser scrolls to stops clear of the sticky top bar and of a tool page's answer bar at the foot
    (WCAG 2.4.11; UX3). */
 html:has(body[data-look='new']) { scroll-padding-top: 5rem; }
@@ -2103,6 +2106,50 @@ html:has([data-module-shell]) {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.25rem;
+}
+
+/* No blue, underlined link anywhere (Rahul, 15-12-2026: "I don't want the blue underline link anywhere on the page of
+   website, it should be a proper button or invent some other appearance"). Outside any layer, so it outranks the utilities
+   on every one of the site's links at once:
+   - a link inside a sentence, or to another page: the words in ink, a marigold highlighter stroke under them, as under the
+     top bar's tool name; stronger on hover;
+   - a toggle or an action on its own line (a summary, Show and Hide, a fold): a soft pill, the site's second button;
+   - the "More options" row between hairlines: ink, with a chevron that turns as it opens. */
+.text-link { color: var(--ink); }
+:is(a, button).text-link, .text-link.underline, .sum-edit {
+  color: var(--ink); font-weight: 500; text-decoration-line: underline; text-decoration-skip-ink: none;
+  text-decoration-color: color-mix(in oklch, var(--marigold, var(--color-warn)) 70%, transparent); text-decoration-thickness: 0.3em; text-underline-offset: -0.1em;
+}
+:is(a, button).text-link:hover, .text-link.underline:hover, .sum-edit:hover { text-decoration-color: var(--marigold, var(--color-warn)); }
+summary.text-link, summary .text-link, .ans-fold > summary {
+  display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.25rem 0.875rem; border-radius: 999px;
+  background: color-mix(in oklch, var(--ink) 6%, transparent); color: var(--ink); font-weight: 500; text-decoration: none; list-style: none;
+}
+summary.text-link { width: fit-content; max-width: 100%; }
+summary.text-link::-webkit-details-marker { display: none; }
+summary.text-link:hover, summary:hover .text-link, .ans-fold > summary:hover { background: color-mix(in oklch, var(--ink) 12%, transparent); text-decoration: none; }
+.ans-fold[open] > summary { font-weight: 600; }
+.more-row { color: var(--ink); list-style: none; justify-content: space-between; gap: 1rem; }
+.more-row::-webkit-details-marker { display: none; }
+.more-row::after { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-0.15rem) rotate(45deg); transition: transform 0.15s; }
+details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg); }
+
+/* The steps on a phone too (Rahul, 15-12-2026: "There is no way to go back to the interim steps of a loaded example"):
+   under 1024 px the steps were not drawn, and Back at the page's foot was the only way back. Now one row of pills under
+   the title, scrolled sideways, the step on screen in view (StepBar keeps it so); every tool, through the one shell. */
+@media (width < 64rem) {
+  [data-tool-desk][data-module-shell][data-barred] { display: flex; flex-direction: column; }
+  [data-tool-desk][data-module-shell][data-barred] > * { order: 3; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-desk-head] { order: 1; }
+  [data-tool-desk][data-module-shell][data-barred] > [data-bar-col] { display: block; order: 2; min-width: 0; margin-top: 1rem; }
+  [data-module-shell] > [data-bar-col] .step-bar { position: static; display: block; padding: 0; }
+  [data-module-shell] > [data-bar-col] .step-bar-line { display: none; }
+  [data-module-shell] > [data-bar-col] .step-bar ol { display: flex; flex-wrap: nowrap; gap: 0.5rem; padding: 0 0 0.25rem; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  [data-module-shell] > [data-bar-col] .step-bar ol::-webkit-scrollbar { display: none; }
+  [data-module-shell] > [data-bar-col] .step-bar li { flex: none; }
+  [data-module-shell] > [data-bar-col] .step-bar button { width: auto; min-height: 2.75rem; padding: 0.375rem 0.875rem; transform: none; font-size: 0.9375rem; align-items: center;
+    border: 1px solid color-mix(in oklch, var(--ink) 18%, transparent); border-radius: 999px; text-wrap: nowrap; color: var(--ink); }
+  [data-module-shell] > [data-bar-col] .step-bar button[aria-current='step'] { border-color: var(--ink); background: var(--ink); color: var(--canvas); }
 }
 
 /* ---- Self-Writing A4 Persistent Sheet (right panel -> At a glance Findings, matches HTML prototype) ---- */

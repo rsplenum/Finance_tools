@@ -691,7 +691,7 @@ export function DscrWorked() {
       head={<>
     <ToolTitle tool="dscr" id="dscr-title" focus title={N.title} />
     <ModeRow actions={<>
-      {(ex.on || (!c.mine.length && !past.length)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
+      {(ex.on || !c.mine.length) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="report-undo" class={LINK_BUTTON} onClick={undo}>{N.report.undo}</button>}
       {!ex.on && c.mine.length > 0 && <button type="button" data-testid="clear" class={LINK_BUTTON} onClick={startOver}>{N.report.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{N.report.overDone}

@@ -10,6 +10,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { LINK_BUTTON, type AssumedRow } from '../fields';
 import { inr } from '../../../engine/util';
+import { keepLayout, knownLayout } from './example-plans';
 import { LAYOUT, check, layoutOf, moved, stepped, swapped, turned, type Home, type Layout, type Rect } from '../../../engine/layout';
 import { Sketch, mark, paint } from './sketch';
 import type { ShedDrawn } from './shed-drawing';
@@ -142,20 +143,23 @@ function startWorker(): Worker | null {
  */
 function useLaid(home: Home): { laid: Laid | null; key: string } {
   const key = useMemo(() => JSON.stringify(home), [home]);
-  const [laid, setLaid] = useState<Laid | null>(null);
+  // A home laid out before (a worked example's, kept ahead, or one met earlier this visit) shows at once.
+  const [laid, setLaid] = useState<Laid | null>(() => { const l = knownLayout(key); return l ? { key, home, l } : null; });
   const lane = useRef<{ w: Worker | null; busy: boolean }>({ w: null, busy: false });
   useEffect(() => () => lane.current.w?.terminate(), []);
   useEffect(() => {
     if (laid?.key === key) return;
+    const known = knownLayout(key);
+    if (known) { setLaid({ key, home, l: known }); return; }
     let live = true;
-    const here = () => { if (live) setLaid({ key, home, l: layoutOf(home) }); };
+    const here = () => { const l = layoutOf(home); keepLayout(key, l); if (live) setLaid({ key, home, l }); };
     const t = setTimeout(() => {
       const x = lane.current;
       if (x.busy) { x.w?.terminate(); x.w = null; }
       x.w ??= startWorker();
       if (!x.w) { here(); return; }
       x.busy = true;
-      x.w.onmessage = (e: MessageEvent<{ key: string; l: Layout }>) => { x.busy = false; if (live && e.data.key === key) setLaid({ key, home, l: e.data.l }); };
+      x.w.onmessage = (e: MessageEvent<{ key: string; l: Layout }>) => { x.busy = false; keepLayout(e.data.key, e.data.l); if (live && e.data.key === key) setLaid({ key, home, l: e.data.l }); };
       x.w.onerror = (e) => { e.preventDefault(); x.busy = false; x.w?.terminate(); x.w = null; noWorker = true; here(); };
       x.w.postMessage({ key, home });
     }, laid ? 150 : 0);
@@ -505,8 +509,12 @@ export function ShedDrawnBlock({ v, testid: t, words: SD_ = SD }: { v: ShedDrawn
  * step, moves and all, in the same marks, to look at only; "Change the rooms" goes back to that step. A floor at a time,
  * picked as on the rooms step, each to the same scale.
  */
-export function PlanShown({ v, laid, testid: t, change }: { v: DrawnView; laid: Laid | null; testid: string; change: () => void }) {
+export function PlanShown({ v, laid: given, testid: t, change }: { v: DrawnView; laid: Laid | null; testid: string; change: () => void }) {
   const [floor, setFloor] = useState(0);
+  // Until the rooms step's board says how it stands, the layout already known for these rooms (an example's, at once).
+  const key = useMemo(() => JSON.stringify(v.plan.home), [v.plan.home]);
+  const known = given ? undefined : knownLayout(key);
+  const laid = given ?? (known ? { key, home: v.plan.home, l: known } : null);
   const act = <button type="button" data-testid={`${t}-change`} onClick={change} class={LINK_BUTTON}>{D.changeRooms}</button>;
   if (!laid) return <Panel testid={t} title={D.rooms} act={act} class="rounded-card border border-line">
     <p data-testid={`${t}-laying`} aria-busy="true" class="flex min-h-32 items-center justify-center text-sm text-ink-muted">{B.laying}</p>
