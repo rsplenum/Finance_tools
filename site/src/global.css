@@ -657,7 +657,6 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @media (pointer: coarse) { .sum-edit::after { content: ''; position: absolute; inset: -0.5rem -0.25rem; } }
 .sum-pencil { color: var(--color-warn); }
 .sum-pencil-tag { border: 1px dashed var(--color-warn); border-radius: 999px; padding: 0 0.5rem; font-size: 0.75rem; color: var(--color-warn); }
-.sum-line[data-pencil] > .sum-edit { text-decoration-color: var(--color-warn); }
 /* Editing in place: the line opens into its boxes, under a soft tint, the words above them. */
 .sum-line[data-open] { display: block; margin: 0.25rem -0.75rem; border-radius: var(--radius-control, 0.5rem); background: var(--color-surface); padding: 0.625rem 0.75rem 0.75rem; }
 .sum-line[data-open] > .sum-value { display: none; }
@@ -2111,16 +2110,16 @@ html:has([data-module-shell]) {
 /* No blue, underlined link anywhere (Rahul, 15-12-2026: "I don't want the blue underline link anywhere on the page of
    website, it should be a proper button or invent some other appearance"). Outside any layer, so it outranks the utilities
    on every one of the site's links at once:
-   - a link inside a sentence, or to another page: the words in ink, a marigold highlighter stroke under them, as under the
-     top bar's tool name; stronger on hover;
+   - a link inside a sentence, or to another page: the words in ink and a weight heavier than the sentence, no line under
+     them (Rahul, 16-12-2026: "remove the yellow underline ... from everywhere"); a soft ink tint behind them on hover. The
+     weight is what tells a link from its sentence, for the eye and for axe's link-in-text-block;
    - a toggle or an action on its own line (a summary, Show and Hide, a fold): a soft pill, the site's second button;
    - the "More options" row between hairlines: ink, with a chevron that turns as it opens. */
 .text-link { color: var(--ink); }
-:is(a, button).text-link, .text-link.underline, .sum-edit {
-  color: var(--ink); font-weight: 500; text-decoration-line: underline; text-decoration-skip-ink: none;
-  text-decoration-color: color-mix(in oklch, var(--marigold, var(--color-warn)) 70%, transparent); text-decoration-thickness: 0.3em; text-underline-offset: -0.1em;
+:is(a, button).text-link, .text-link.underline, .sum-edit { color: var(--ink); font-weight: 600; text-decoration: none; border-radius: 0.25rem; }
+:is(a, button).text-link:hover, .text-link.underline:hover, .sum-edit:hover {
+  --tint: color-mix(in oklch, var(--ink) 8%, transparent); background: var(--tint); box-shadow: 0 0 0 0.15em var(--tint); text-decoration: none;
 }
-:is(a, button).text-link:hover, .text-link.underline:hover, .sum-edit:hover { text-decoration-color: var(--marigold, var(--color-warn)); }
 summary.text-link, summary .text-link, .ans-fold > summary {
   display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0.25rem 0.875rem; border-radius: 999px;
   background: color-mix(in oklch, var(--ink) 6%, transparent); color: var(--ink); font-weight: 500; text-decoration: none; list-style: none;
