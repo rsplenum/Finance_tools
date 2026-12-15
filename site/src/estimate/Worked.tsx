@@ -27,6 +27,7 @@ import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Rev
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Empties, GO } from '../worked/go';
 import { ModuleShell } from '../worked/ModuleShell';
+import type { SheetVerdict } from '../worked/LiveSheet';
 import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
@@ -315,9 +316,15 @@ export function EstimateWorked() {
 
   // The verdict (UX-26.1): the cost and its rate; how much work and how good, each a column to take; what can change the
   // decision; the papers and Fit my budget. Before the six answers, what is still needed, each a chip to its box.
+  // GLANCE2 (ledger UX-61.2): at the end the cost is written under the line in At a glance, with its rate a sq ft; the centre
+  // keeps only the ways to change it (the rooms, how much work, how good) and the items. Nothing here is pass or fail: no tone.
+  const estVerdict: SheetVerdict | undefined = v && head === LAST ? {
+    ask: E.asked, word: said(v.level), most: { label: E.about, value: v.headline },
+    asked: E.perSqft(v.perSqft, v.perName.toLowerCase()), testid: "est-cost",
+  } : undefined;
   const side = v ? <div data-testid="est-verdict">
-    <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
-      banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />
+    {!estVerdict && <Reading q={E.asked} state="carries" pencil={false} text={<>{E.reading(said(v.level), '')[0]}<b data-fig data-testid="reading-total" style={chars(v.headline)}>{v.headline}</b></>}
+      banker={E.perSqft(v.perSqft, v.perName.toLowerCase())} />}
     {/* The reader's figures outside the usual rules, said once at the end in both ways, never enforced (Rahul, 09-12-2026). */}
     {head === LAST && <Misfits v={v} update={record} testid="est-misfits" all />}
     {/* The plan under the cost (PLAN1): the rooms as they stand on the rooms step, a tap back to change them. */}
@@ -397,6 +404,7 @@ export function EstimateWorked() {
         sheet: E.form.sheet,
         endWord: E.form.end,
         all: head === LAST,
+        findings: estVerdict && { verdict: estVerdict },
         paper: estPaper && { doc: estPaper, what: 'the estimate', head: "The estimate's pages", tid: 'est-sheet-pages' },
       }}
       head={<>

@@ -308,7 +308,9 @@ const toViable = () => {
   }, 2);
 };
 
-export function Result({ s, p, update, use, used, undo, keep, left, go, said = [], stopped }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
+export function Result({ s, p, update, use, used, undo, keep, left, go, said = [], stopped, inSheet = false }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
+  /** GLANCE2 (ledger UX-61.2): the verdict, the limit and the ratios are in At a glance under the line; here only what fine-tunes it. */
+  inSheet?: boolean;
   /** What is still to answer, every head's (MODE4c): the counter's count and its chips, each opening its box. */
   left: Left[]; go: (to?: string) => void;
   /** The reading above says the engine's reason (EDGE1): the count and the block are not said again. */
@@ -327,7 +329,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
   const lim = v?.limits.find((l) => l.key === 'limit'), plan = v?.limits.find((l) => l.key === 'proposed'), gap = lim && plan ? v?.over : undefined;
   return <section id="result" aria-labelledby="result-h" class="max-w-3xl">
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
-    <div class="paper shadow-paper rounded-card p-4 sm:p-6">
+    {!inSheet && <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict second q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
         text={lv.misses ? `${gap ? `The bank borrowing planned is ${gap} more than the limit. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
@@ -352,7 +354,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
         </div>)}
       </dl>
       {v && !p.blocked && <p class="mt-3"><a href="#download" data-testid="cma-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>}
-    </div>
+    </div>}
     {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
       <p class="font-medium text-ink">The plan is used: these figures above changed.</p>
       <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
@@ -361,7 +363,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
         <button type="button" data-testid="cma-keep" class={BUTTON} onClick={keep}>Keep these</button>
       </div>
     </div>}
-    {v && !p.blocked && <Levels s={s} update={update} use={use} />}
+    {v && !p.blocked && <Levels s={s} update={update} use={use} rows={!inSheet} />}
   </section>;
 }
 

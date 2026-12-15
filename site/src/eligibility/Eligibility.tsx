@@ -26,7 +26,7 @@ import { ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
 import { Wizard, stopAt, stopsOf } from './Wizard';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import type { SheetFindings, SheetKpi, SheetVerdict } from '../worked/LiveSheet';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
@@ -137,6 +137,9 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
   </section>;
 }
 
+/** Under the limits' bars, wherever they stand. */
+const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you can borrow.';
+
 export function EligibilityTool() {
   const [own, setOwn] = useState<S>(blank);
   // Kept as one string: the input's shape grows with each answer, so the kept draft is the whole state written out.
@@ -224,6 +227,9 @@ export function EligibilityTool() {
 
   // The answer.
   const main = e?.main ? e.ways[e.main] : undefined;
+  // GLANCE2 (ledger UX-61.2): once the case is whole, the largest loan, what limits it and what stops the loan wanted are
+  // written under the line in At a glance; the centre keeps the ways to change it.
+  const inSheet = !!(e?.check.ok && main && !e.dscr && input.loan !== 'nce' && !e.provisional);
   const r0 = input.ratePct, r = rate !== undefined && r0 !== undefined && Math.abs(rate - r0) <= 3.0001 ? rate : r0;
   const at = e && main && r !== undefined ? atRate(input, e, r) : undefined;
   const atOk = !!(at && e && checkAtRate(input, e, at).ok);
@@ -291,9 +297,9 @@ export function EligibilityTool() {
     const cap = e.cap, N = Math.max(main.months, 1);
     const rows = wayRows(e), mainRow = rows.find((x) => x.main);
     const limits = [
-      { key: 'income', label: 'What your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
-      ...(cap ? [{ key: 'cap', label: `What the property allows: ${cap.sets === 'rbi' ? `RBI’s ${cap.rbi!.pct}% of ${rs(cap.cost)}` : `${100 - cap.marginPct}% of ${rs(cap.cost)}`}`, n: cap.amount, main: e.limit === 'property', testid: 'elig-limit-cap' }] : []),
-      ...(e.wanted ? [{ key: 'wanted', label: 'What you want', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
+      { key: 'income', label: 'Loan your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
+      ...(cap ? [{ key: 'cap', label: `Limit from the property: ${cap.sets === 'rbi' ? `RBI’s ${cap.rbi!.pct}% of ${rs(cap.cost)}` : `${100 - cap.marginPct}% of ${rs(cap.cost)}`}`, n: cap.amount, main: e.limit === 'property', testid: 'elig-limit-cap' }] : []),
+      ...(e.wanted ? [{ key: 'wanted', label: 'Loan wanted', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
     ].map((b) => ({ ...b, text: rs(b.n) }));
     const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
     const asks = (id: string) => F.all.some((q) => q.id === id);
@@ -341,22 +347,22 @@ export function EligibilityTool() {
         <p class="mt-3 text-sm text-ink-muted">{e.limit === 'property'
           ? <>The property allows up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>; your income supports up to <span class="num">{rs(e.carries ?? main.largest)}</span>.</>
           : <>Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</>}</p>
-      </> : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
+      </> : inSheet ? null : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
         <b data-fig data-testid="elig-largest" class="num" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
       {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}
-      {!pick && <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">
+      {!pick && !inSheet && <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">
         {(() => { const at = `at ${input.ratePct}% interest`, hold = e.hold ? `, repaid after ${span(e.hold)} to possession` : '';
           return stepped ? `First EMI ${rs(main.tiers[0].first)} a month ${at}, over ${span(main.instalments)}${hold}; ${main.retire ? 'it changes at retirement, once part of the loan is repaid' : tierTurn(main)}.`
             : main.first === main.last ? `An EMI of ${rs(main.first)} a month ${at}, for ${span(main.instalments)}${hold}.` : `An EMI of ${rs(main.first)} a month at first and ${rs(main.last)} at the end, ${at}, over ${span(main.instalments)}${hold}.`; })()}</p>}
       {e.provisional && <><p class="mt-3 text-sm text-ink-muted">It leaves out:</p>{chips}</>}
       {open > 0 && <p class="mt-3 text-sm text-ink-muted">So far: <button type="button" data-testid="elig-open" class={LINK} onClick={goOpen}>{open === 1 ? '1 box' : `${open} boxes`} still to fill</button></p>}
 
-      <div class="mt-8"><AmountBars short unit="Each is one limit on the loan. The lowest sets the most you can borrow." rows={limits} /></div>
+      {!inSheet && <><div class="mt-8"><AmountBars short unit={LIMITS_UNIT} rows={limits} /></div>
       <p data-testid="elig-say" class="mt-4 text-ink text-pretty">
         {e.limit === 'property' ? 'The limit is the property: your income alone would support more.' : cap ? 'The limit is your income: the property would allow more.' : 'The limit is your income.'}
         {e.wanted && (e.wanted.fits ? (pick ? ` The ${rs(e.wanted.amount)} you want fits.` : ` The ${rs(e.wanted.amount)} you want fits, at an EMI of ${rs(e.wanted.emi)}.`)
           : ` The ${rs(e.wanted.amount)} you want needs an EMI of ${rs(e.wanted.emi)}: ${rs(e.wanted.incomeNeeded)} a month of income counted, ${rs(e.wanted.more)} more than now.${e.wanted.overCap ? ' It is over the property’s limit too.' : ''}`)}
-</p>
+</p></>}
       {/* Short of the loan wanted, the ways forward beside it (RC-2): another way that carries it, then the questions
           whose answers can close the gap, each opening its card. */}
       {(() => {
@@ -508,14 +514,35 @@ export function EligibilityTool() {
   ];
   // WS2: the rail ends with the eligibility's pages, the download's own.
   const eligPaper = ready && eligDocument ? { doc: eligDocument, what: 'the eligibility', head: "The eligibility's pages", tid: 'elig-sheet-pages' } : undefined;
+  const eligVerdict: SheetVerdict | undefined = ready && e && main && inSheet ? (() => {
+    const cap = e.cap, w = e.wanted, sets = e.limit === 'property' ? 'The property sets the limit' : 'Your income sets the limit';
+    const first = main.tiers.length > 1 ? `First EMI ${rs(main.tiers[0].first)} a month` : `An EMI of ${rs(main.first)} a month`;
+    return {
+      ask: `The largest ${loan}`, word: !w ? sets : w.fits ? 'The loan you want fits' : 'Less than you want',
+      tone: !w || w.fits ? 'good' : 'bad',
+      most: { label: `${first}, at ${input.ratePct}% over ${span(main.instalments)}`, value: rs(main.largest) },
+      ...(w ? { asked: `You want ${rs(w.amount)}` } : {}),
+      ...(w && !w.fits ? { stops: [
+        `The ${rs(w.amount)} you want needs an EMI of ${rs(w.emi)}: ${rs(w.incomeNeeded)} a month of income counted, ${rs(w.more)} more than now`,
+        ...(w.overCap ? ['It is over the property’s limit too'] : []),
+      ] } : w ? { note: `At an EMI of ${rs(w.emi)}. ${sets}${cap ? (e.limit === 'property' ? ': your income alone would support more' : ': the property would allow more') : ''}.` } : {}),
+      testid: 'elig-verdict',
+    };
+  })() : undefined;
+  const eligLimits = eligVerdict && e && main ? [
+    { key: 'income', label: 'Loan your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property' },
+    ...(e.cap ? [{ key: 'cap', label: `Limit from the property: ${e.cap.sets === 'rbi' ? `RBI’s ${e.cap.rbi!.pct}% of ${rs(e.cap.cost)}` : `${100 - e.cap.marginPct}% of ${rs(e.cap.cost)}`}`, n: e.cap.amount, main: e.limit === 'property' }] : []),
+    ...(e.wanted ? [{ key: 'wanted', label: 'Loan wanted', n: e.wanted.amount }] : []),
+  ].map((b) => ({ ...b, text: rs(b.n), testid: `elig-sheet-limit-${b.key}` })) : [];
   const eligFindings: SheetFindings | undefined = ready && e ? {
+    ...(eligVerdict ? { verdict: eligVerdict, glance: <AmountBars short unit={LIMITS_UNIT} rows={eligLimits} /> } : {}),
     kpis: input.loan === 'nce' && e.noCost ? [
       { id: 'emi', label: 'EMI a month', value: rs(e.noCost.emi), tone: 'good' },
       { id: 'total-int', label: 'Effective cost', value: rs(e.noCost.cost) },
       { id: 'months', label: 'Months', value: String(input.noCost?.months ?? '') },
     ] : main ? [
-      { id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' },
-      { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) },
+      ...(eligVerdict ? [] : [{ id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' as const },
+        { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) }]),
       { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
       { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],

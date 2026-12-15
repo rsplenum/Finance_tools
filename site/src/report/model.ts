@@ -1701,6 +1701,8 @@ export interface CarryCloser { id: CloserId; text: string; reach: string; closes
 /** `share` and `gapAt`: the bar's fill and the loan asked, as parts of its track (the larger of the two loans). */
 export interface CarryView {
   line: string; bar: string; how: CauseView; gap: boolean; share: number; asked: number;
+  /** GLANCE2: the line's parts for At a glance: the loan carried with its label, and the loan asked, in words. */
+  most?: { label: string; value: string }; askedSaid: string;
   closers: CarryCloser[]; after?: string; keepReady?: string;
   /** A smaller loan, at the typed repayment, that meets every benchmark ratio the largest loan does not (RC-3), in words. */
   passes?: string;
@@ -1796,7 +1798,9 @@ export function carryView(s: ReportState): CarryView | undefined {
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
     const passes = fx && fx.loan.needed < Math.min(c.carries, c.asked) ? `Repaying is not all a lender looks at: every benchmark ratio is met at a smaller loan, ${lakhCrore(fx.loan.needed)}, as in Make it work’s Borrow less.` : undefined;
-    return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
+    return { line, bar, how, askedSaid: `You asked ${c.carries > 0 ? askedSaid : lakhCrore(c.asked)}`,
+      ...(c.carries > 0 ? { most: { label: capped ? 'The most this project can borrow' : 'The largest loan it can repay', value: carriesSaid } } : {}),
+      ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
       ...(c.addInterest ? { addInterest: { text: `Add the moratorium interest to the loan: ${lakhCrore(c.addInterest.less)} less of your own money in all`,

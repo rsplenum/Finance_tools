@@ -54,7 +54,8 @@ import { ruledOut } from './choices';
 import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineBool, InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import type { SheetFindings, SheetKpi, SheetRatioRow, SheetVerdict } from '../worked/LiveSheet';
+import { head as wordHead } from '../worked/answer/Headline';
 import { Empties, GO } from '../worked/go';
 import { BookLedger } from '../cma/BookLedger';
 import { BOOK_IDS, BOOK_STEPS, bookOf, isBook, type BookStop } from '../cma/heads';
@@ -251,10 +252,24 @@ export function ProjectionsPage() {
   // WS2: the rail ends with the projections' pages, the download's own.
   const projAtEnd = step === 'result' && ready && !!v;
   const projPaper = useMemo(() => (projAtEnd ? projDoc(s, p, isoDate(new Date())) : undefined), [projAtEnd, s, p]);
+  // GLANCE2 (ledger UX-61.2): the verdict, the limit, what stops it and the ratios against their levels are written under
+  // the line in At a glance; the centre keeps Make it work and the ways to fine-tune.
+  const projVerdict: SheetVerdict | undefined = step === 'result' && ready && v ? (() => {
+    const waiting = v.checks.filter((k) => k.verdict === 'wait').length, work = workWords(v.misses, waiting, v.cashRunsOut);
+    const plan = v.limits.find((l) => l.key === 'proposed'), short = v.misses > 0 || v.gap.length > 0 || !!v.cashRunsOut;
+    const gap = v.gap.length ? [`${P.gapTitle}: ${v.gap.map((g) => `${g.text} in ${g.fy}`).join('; ')}`] : [];
+    return { ask: P.asked, word: wordHead(work), tone: work.startsWith('Does not') ? 'bad' : waiting || v.gap.length ? 'warn' : 'good',
+      most: { label: P.limitLabel(v.limit.fy), value: v.limit.text }, ...(plan ? { asked: `${plan.label}: ${plan.text}` } : {}),
+      ...(short ? { stops: [v.verdict, ...gap] } : { note: v.verdict }), ...(v.aboveNeed && !short ? { note: `${v.verdict} ${P.above(v.aboveNeed)}` } : {}),
+      testid: 'proj-verdict' } as SheetVerdict;
+  })() : undefined;
+  const benchOf = (level: string) => level.startsWith('≥') ? `(${level.slice(1).trim()}+)` : level.startsWith('≤') ? `(${level.slice(1).trim()} max)` : `(${level})`;
+  const projRatios: SheetRatioRow[] = projVerdict && v ? v.checks.map((k) => k.verdict === 'na'
+    ? { id: k.id, label: k.label, value: '—', figure: '—', meta: k.na ?? P.notCounted, bench: benchOf(k.level) }
+    : { id: k.id, label: k.label, value: `${k.worst} ${benchOf(k.level)}`, figure: k.worst, meta: k.fy ? `in ${k.fy}` : '', bench: benchOf(k.level), alert: k.verdict === 'misses' }) : [];
   const projFindings: SheetFindings | undefined = step === 'result' && ready && v ? {
+    ...(projVerdict ? { verdict: projVerdict, ratios: projRatios, ratiosTitle: 'Key ratios' } : {}),
     kpis: [
-      { id: 'cc-limit', label: `Limit ${v.limit.fy}`, value: v.limit.text, tone: 'good' },
-      { id: 'verdict', label: 'Benchmarks', value: v.misses ? `${v.misses} short` : 'All met', tone: v.misses ? 'bad' : 'good' },
       { id: 'est-sales', label: 'Growth ahead', value: v.growth.ahead },
       { id: 'fresh', label: 'Case type', value: s.limitCase === 'fresh' ? 'Fresh' : 'Renewal' },
     ],
@@ -401,7 +416,7 @@ export function ProjectionsPage() {
       </div>}
     </div>
     <div data-step="result" hidden={step !== 'result'}>
-    <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} first={books[0]?.to} />
+    <Result s={s} p={p} update={update} mark={(id, was) => setMarks((m) => ({ ...m, [id]: was }))} first={books[0]?.to} inSheet={!!projVerdict} />
     <div class="min-w-0 max-w-[56rem]">
       {v && <>
         <RatioYears rows={v.ratios} id="proj-ratio-years" testid="proj-ratio-years" title={P.ratiosTitle} lede={P.ratiosLede} />
@@ -523,15 +538,17 @@ function ProjCheck({ m, cannot, onUse }: { m: ProjMendView; cannot: string[]; on
 }
 
 /** The answer: the verdict, what is still needed, the limit against the borrowing and today's, and "Make it work". */
-function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; update: Update; mark: (id: LeverId, was: string) => void; first?: string }) {
+function Result({ s, p, update, mark, first, inSheet = false }: { s: ProjState; p: ProjPreview; update: Update; mark: (id: LeverId, was: string) => void; first?: string;
+  /** GLANCE2: the verdict, the limit and the ratios are in At a glance under the line; the centre keeps the fixes. */
+  inSheet?: boolean }) {
   const v = p.view;
   const setLever = (id: LeverId, value: string) => update((x) => ({ ...x, levers: { ...x.levers, [id]: value } }));
   const ready = !!v && !p.blocked;
   // Under the questions (REVIEW3), the data review beside it holding the case.
   return <div class="min-w-0 lg:col-start-1 lg:row-start-3"><section id="result" aria-labelledby="result-h" class="mt-16 scroll-mt-24">
     <h2 id="result-h" tabIndex={-1} class="sr-only">{P.result}</h2>
-    <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {ready && v && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
+    {(!inSheet || p.needs.length > 0) && <div class="paper shadow-paper rounded-card p-4 sm:p-6">
+      {ready && v && !inSheet && <Verdict q={P.asked} id={v.misses || v.gap.length ? 'proj-misses' : 'proj-verdict'} work={workWords(v.misses, v.checks.filter((k) => k.verdict === 'wait').length, v.cashRunsOut)}
         rule={answerRule(!p.needs.length)} text={v.verdict} second />}
       {/* FIND3 (D-UX-358): figures that leave something out show with it, still needed, under the verdict. */}
       {!p.blocked && (!ready || p.needs.length > 0) && <Counter id="proj-status" result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} text={p.needs.length ? 'Still needed' : statusText(p)} rule answer
@@ -540,7 +557,7 @@ function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; u
           {p.needs.slice(0, 8).map((n) => <li key={n} class={CHIP}>{n}</li>)}{p.needs.length > 8 && <li class={CHIP}>and {p.needs.length - 8} more</li>}</ul>}
       </Counter>}
       {p.blocked && <EngineStop testid="proj-stop" q={P.asked} blocked={p.blocked} fixes={[]} />}
-      {ready && v ? <div class="ans-fit mt-4">
+      {inSheet ? null : ready && v ? <div class="ans-fit mt-4">
         <p class="text-sm text-ink-muted">{P.limitLabel(v.limit.fy)}</p>
         {/* As large as the column lets it stand on one line (MEASURE1: the side is 20rem at 1024 px), as the answers' figures (Headline.tsx). */}
         <p data-testid="proj-limit" class="figure text-figure whitespace-nowrap text-ink" style={{ fontSize: `min(var(--text-figure), ${(100 / (v.limit.text.length * 0.6)).toFixed(2)}cqi)` }}>{v.limit.text}</p>
@@ -566,7 +583,7 @@ function Result({ s, p, update, mark, first }: { s: ProjState; p: ProjPreview; u
         </div>}
         <p class="mt-3"><a href="#download" onClick={goTo('download')} data-testid="proj-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>
       </div> : !p.blocked && <p data-testid="proj-wait" class={`${HINT} mt-4`}>{P.wait}</p>}
-    </div>
+    </div>}
     {ready && v && (v.mend || v.collateral) && <section data-testid="proj-fixes" id="proj-fix" aria-labelledby="proj-fix-h" class="mt-4 rounded-card border border-line bg-field p-4 sm:p-6">
       <h3 id="proj-fix-h" class="text-sub font-semibold text-ink">{P.mend.title}</h3>
       {v.mend && <ProjCheck m={v.mend} cannot={v.cannot} onUse={(o) => { mark(o.id, o.now); setLever(o.id, o.value); }} />}

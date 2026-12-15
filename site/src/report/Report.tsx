@@ -25,6 +25,7 @@ import { Stop } from '../worked/Stop';
 import { barHeight } from '../worked/barHeight';
 import { answerRows } from './answers';
 import { buildReportSheet } from './Review';
+import type { SheetVerdict } from '../worked/LiveSheet';
 import { bandsByBox, confirmBand, limitsByBox } from './limits';
 import { AskBand } from './AskBand';
 import { extrasOf, moreOf, proOnly, type ExtraHead } from './extras';
@@ -70,7 +71,6 @@ import { W as DSCR_WORDS } from '../dscr/words';
 import { salesFyOf } from '../../../engine/report';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
-import { Cause } from '../worked/Mend';
 import type { LockId } from '../../../engine/mend';
 import { Ratios, WhatIf } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
@@ -616,7 +616,19 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
 
   // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself (shared, WS2).
   const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", only: SAMPLE, onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
-  const reportSheet = { paper: sheetPaper, ...buildReportSheet({
+  // GLANCE2 (ledger UX-61.2): the verdict written under the line in At a glance, from the same run the bar reads.
+  const vd = figures && p.checks?.length ? verdictOf(p) : undefined;
+  const sheetVerdict: SheetVerdict | undefined = vd && {
+    ask: W.asked, word: wordHead(vd.work), tone: vd.work.startsWith('Does not') ? 'bad' : vd.tone === 'good' ? 'good' : 'warn',
+    ...(cv?.most ? { most: cv.most } : {}), ...(cv ? { asked: cv.askedSaid } : {}), ...(cv?.keepReady || p.ready ? { note: cv?.keepReady ?? p.ready } : {}),
+    // Said once (walk-and-space 6): each cause with what it falls short by; Make it work no longer repeats them.
+    stops: [...(p.loses ? [p.loses] : []), ...heldOf(p.checks ?? []).map((h) => {
+      const by = h.rows.filter((c) => c.short).map((c) => `${h.head.toLowerCase().includes(c.label.toLowerCase()) ? '' : `${c.label} `}${(c.short ?? '').charAt(0).toLowerCase()}${(c.short ?? '').slice(1)}`);
+      return `${h.head}: ${by.length ? by.join('; ') : `${h.text.charAt(0).toLowerCase()}${h.text.slice(1)}`}`;
+    })],
+    testid: 'rep-glance-verdict',
+  };
+  const builtSheet = buildReportSheet({
     s, p, pro, steps, at, left, total: leftAll, end: step === 'check', rows, toRow, onGo: (i) => go(steps[i].id), limits: lims, bands,
     inlineFor,
     inlineAssumedFor,
@@ -624,7 +636,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     preparedText: today ? `Prepared ${dmy(today)}` : undefined,
     done: (id) => left[id] === 0 && (id === 'check' ? ok : (rows[id]?.length ?? 0) > 0 || STEP_IDS.indexOf(id) < far),
     assumed: assumedRows, assumedBoxes: ASSUMED_BOXES, changed: new Map(atCheck.map((c) => [c.field, c.was])),
-  }) };
+  });
+  const reportSheet = { paper: sheetPaper, ...builtSheet, findings: builtSheet.findings && { ...builtSheet.findings, verdict: sheetVerdict } };
 
   return <><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell
@@ -1020,6 +1033,8 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = docNeeds(factsOf(s), s.words);
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
   const pending = s.pending ? pendingOf(s)[s.pending] : undefined;
+  // The verdict and its note are in the sheet under the line once these hold (GLANCE2); then the centre leaves them out.
+  const inSheet = !!(figures && p.checks?.length && verdict);
   return <>
       {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>
@@ -1035,27 +1050,9 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
         <TextField id="fld-pending" label={pending.label} hint={`${W.pending} ${pending.hint}`}
           unit="₹" inputMode="decimal" value="" tidy={tidyAmount} onCommit={answer} />
       </div>}
-      {/* The answer as paper (Rahul, 15-11-2026): the largest loan, then the verdict in a word with the why below, then
-          what to keep ready. One tone a meaning, never green under a miss. */}
-      <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-6">
-        {/* In the DSCR's headline type (UX-19.4): the question muted, the verdict its large word (the tick alone marks
-            "Works", Rahul, 16-11-2026), the largest loan the sentence; its bar under it. "Scroll to find out" only under a
-            miss: it leads to the reasons, then Make it work. The word alone is the verdict the answer bar looks for: the
-            whole headline, sentence and all, kept it "in view" too long and faded the bar's own verdict out under a reader. */}
-        {verdict && <Headline q={W.asked} level={3} testid={`${p.misses ? 'rep-misses' : 'rep-verdict'}-work`} state={verdict.work.startsWith('Does not') ? 'short' : 'carries'}
-          answered attrs={{ 'data-answer': true }}>
-          <b data-verdict-head class={verdict.work.startsWith('Does not') ? 'text-bad' : undefined}>{verdict.work === 'Works' && <WordTick />}{wordHead(verdict.work)}</b>
-          {wordRest(verdict.work) && <span class="ans-rest"><span class="sr-only">:</span>{wordRest(verdict.work)}</span>}
-          {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
-        </Headline>}
-        {p.loses && <p data-testid="rep-loses" class="mt-2 max-w-prose text-sm font-medium text-bad">{p.loses}</p>}
-        {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">See the benchmarks<span aria-hidden="true"> ↓</span></a>}
-        {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
-        {/* The project's worth beside the largest loan (NPV1): its value at the loan's rate and its return, then the
-            promoters' own return; the table is in the pages, 6.5. */}
-        {figures && pro && (p.worthTiles ? <WorthTiles w={p.worthTiles} /> : p.worth && <p data-testid="rep-worth" class={`-mt-2 mb-4 text-sm ${MUTED}`}>{p.worth}</p>)}
-        {cv?.keepReady && <p data-testid="rep-carry-ready" class="mt-2 font-medium text-warn">{cv.keepReady}</p>}
-        {ask && <a href="#make-it-work" data-testid="rep-to-work" class={`mt-3 inline-flex items-center ${FILLED}`} onClick={toWork}>{W.toWork}</a>}
+      {/* GLANCE2 (ledger UX-61.2): the verdict, the largest loan and what stops it are written in At a glance, under the
+          line; the centre keeps only what is left to answer and what a way just used left open. */}
+      {((!p.blocked && (!figures || p.needs.length > 0 || own.length > 0)) || p.blocked || (p.ready && !inSheet) || p.beforeSale || p.flags.length > 0 || !!cv?.addInterest) && <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-6">
         {!p.blocked && (!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>
           {/* One child, so the status stays one line when nothing is left (Counter reads any child as a list). */}
@@ -1066,42 +1063,14 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
           })}{own.map(docItem)}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
         </Counter>}
         {p.blocked && <Stop testid="rep-stop" q={W.asked} blocked={p.blocked} fixes={[]} />}
-        {p.ready && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
+        {p.ready && !inSheet && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
         {p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
+        {cv?.addInterest && <p data-testid="rep-carry-add-interest" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 first:mt-0">
+          <span class="text-sm text-ink">{cv.addInterest.text}</span><span class={`text-sm ${MUTED}`}>{cv.addInterest.reach}</span>
+          <button type="button" data-testid="rep-carry-use-interest" class={`ml-auto ${BUTTON}`} onClick={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))}>{W.use}</button></p>}
         {p.flags.length > 0 && <ul data-testid="rep-flags" class="mt-3 list-disc space-y-0.5 pl-5 text-sm text-warn">{p.flags.map((n) => <li key={n}>{n}</li>)}</ul>}
-      </div>
+      </div>}
   </>;
-}
-
-/** The project's worth under the largest loan (Rahul's review of the check, 16-11-2026, point 7; his second look the same
- * day: the tiles read as a first draft, boxed and indented, the third alone on a row): a ruled line each on a phone, the
- * name and its term left, the figure right; three across a wider panel, split by hairlines. A figure not given says why. */
-function WorthTiles({ w }: { w: NonNullable<ReportPreview['worthTiles']> }) {
-  return <div data-testid="rep-worth" class="worth-wrap -mt-1 mb-6">
-    <dl class="worth">{w.tiles.map((x) => <div key={x.id} data-testid={`rep-worth-${x.id}`} class="worth-item">
-      <dt class="worth-name"><span class="worth-label">{x.label}</span><span class="worth-note">{x.note}</span></dt>
-      <dd class={`worth-value ${x.tone === 'bad' ? 'text-bad' : 'text-ink'}`}>{x.value}{x.unit && <span class="worth-unit"> {x.unit}</span>}</dd>
-    </div>)}</dl>
-    {w.why.map((x) => <p key={x} class={HINT}>{x}</p>)}
-  </div>;
-}
-
-/** What the business can carry, first (CAP1, docs/CAPACITY-FIRST.md §4 rule 1): the figure beside the loan asked, one bar
- * (the loan carried in ink, the gap to the loan asked dashed, the asked a line, as the ratios' bars) and the tightest
- * year. What closes the gap is "Make it work", said once there (CHECK1). */
-function Carries({ c, add, ready = true, said = false }: { c: CarryView; add: () => void; ready?: boolean;
-  /** Its line is already the verdict's sentence, in the headline above (UX-19.4): the bar and the why alone here. */
-  said?: boolean }) {
-  return <div data-testid="rep-carry" class={said ? 'mt-3 mb-4' : 'mb-4'}>
-    {!said && <p data-testid="rep-carry-line" class="text-title text-ink">{c.line}</p>}
-    {c.how.rows.length ? <div data-testid="rep-carry-how"><Cause c={c.how} id="rep-carry" plain /></div>
-      : <p data-testid="rep-carry-how" class="mt-1 text-sm text-ink-muted">{c.how.head}</p>}
-    {c.passes && <p data-testid="rep-carry-passes" class="mt-1 text-sm font-medium text-ink">{c.passes}</p>}
-    {ready && c.keepReady && <p data-testid="rep-carry-ready" class="mt-1 text-sm font-medium text-warn">{c.keepReady}</p>}
-    {c.addInterest && <p data-testid="rep-carry-add-interest" class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="text-sm text-ink">{c.addInterest.text}</span><span class={`text-sm ${MUTED}`}>{c.addInterest.reach}</span>
-      <button type="button" data-testid="rep-carry-use-interest" class={`ml-auto ${BUTTON}`} onClick={add}>{W.use}</button></p>}
-  </div>;
 }
 
 /** The test ids of a way's card in Make it work, as the site check reads them. */
@@ -1119,7 +1088,6 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   // MEND1: the count and the cause on the DSCR chart first (one run of the report), then whole plans worked at once.
   const mend = useMemo(() => mendOf(s), [s]);
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
-  const failedGroups = useMemo(() => (p.checks?.some((c) => c.verdict === 'misses') ? heldOf(p.checks) : []), [p.checks]);
   // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
   const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
   const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
@@ -1127,21 +1095,6 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-sub text-ink">{W.work}</h3>
     {mend && <MendHead v={mend} />}
-    {failedGroups.length > 0 && (
-      <div data-testid="rep-why-failed" class="mt-4 space-y-2.5 rounded-card border border-bad/35 bg-bad-tint/20 p-4 text-sm">
-        <p class="font-semibold text-bad">Benchmarks missed</p>
-        {failedGroups.map((h) => (
-          <div key={h.cause} class="space-y-1">
-            <p class="font-medium text-ink">{h.head} <span class="font-normal text-ink-muted">— {keepYears(h.text)}</span></p>
-            <ul class="list-disc space-y-0.5 pl-5">
-              {h.rows.filter((c) => c.short).map((c) => (
-                <li key={c.id} class="text-bad"><span class="text-ink">{c.label}:</span> {keepYears(c.short ?? '')}</li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-    )}
     <Locks on={locks} set={setLocks} />
     <FixIt s={s} useFix={useFix} toField={toField} auto locks={locks} />
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>

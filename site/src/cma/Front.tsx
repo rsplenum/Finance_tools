@@ -30,7 +30,11 @@ import { headInView } from '../worked/Rail';
 import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ModuleShell } from '../worked/ModuleShell';
-import type { SheetFindings, SheetKpi } from '../worked/LiveSheet';
+import type { SheetFindings, SheetKpi, SheetVerdict } from '../worked/LiveSheet';
+import { ratioParts } from '../report/glance';
+import { verdictWords, workWords } from '../verdict';
+import { head as wordHead } from '../worked/answer/Headline';
+import { W as CW } from './words';
 import { MoreLine, countMore, keepPlace } from '../worked/Assumed';
 import { cellBad, existingProblem, CaseBox, CmaHow, CollateralBox, Download, ExistingBox, Grid, IntangiblesBox, Lead, QuasiBox, Result, TaxByBox, LossesBox, YearBox, type Was } from './Cma';
 import { ReadStatement } from './Read';
@@ -346,11 +350,38 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
     : stopped ? <EngineStop testid="cma-stop" q={F.asked} needs={p.needs} blocked={p.blocked}
       fixes={p.needs.flatMap((n) => CMA_FIX.filter(([r]) => r.test(n)).map(([, to, what]) => ({ label: STOP.change(what), go: (e: Event) => { e.preventDefault(); toBox(to); } })))} />
     : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
+  const cmaLv = useMemo(() => (head === LAST && pAll.view && !pAll.blocked ? levelsOf(fit) : undefined), [head, fit, pAll.view, pAll.blocked]);
+  const cmaMissesCount = cmaLv?.checks?.filter((c) => c.verdict === 'misses').length ?? 0;
+  const cmaKpis: SheetKpi[] = [
+    { id: 'proj-sales', label: 'Projected sales', value: salesNow.trim() && !salesBad ? `₹${salesNow.trim()}` : undefined },
+    { id: 'last-sales', label: 'Last year sales', value: s.figures[LATEST].sales.trim() ? `₹${s.figures[LATEST].sales.trim()}` : undefined },
+    { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${s.existingLimit.trim()}` : undefined },
+  ];
+  // WS2: the rail ends with the CMA's pages, the download's own (the same paper the Download below makes).
+  const cmaAtEnd = head === LAST && !!pAll.view && way !== 'none', cmaAhead = pencilShown && (shown.ahead ?? true);
+  const cmaPaper = useMemo(() => (cmaAtEnd ? cmaDoc(fit, pAll, isoDate(new Date()), cmaAhead, way) : undefined), [cmaAtEnd, fit, pAll, cmaAhead, way]);
+  // GLANCE2 (ledger UX-61.2): the verdict, the limit, what stops it and the ratios against their levels are written under
+  // the line in At a glance; the centre keeps only Make it viable and the benchmarks to change.
+  const cmaPlan = v?.limits.find((l) => l.key === 'proposed'), cmaGap = last && cmaPlan ? v?.over : undefined;
+  const cmaVerdict: SheetVerdict | undefined = v && last && books && cmaLv?.checks && !stopped ? {
+    ask: CW.asked, word: wordHead(workWords(cmaMissesCount, cmaLv.waiting ?? 0)),
+    tone: cmaMissesCount ? 'bad' : cmaLv.waiting ? 'warn' : 'good',
+    most: { label: `Assessed limit, ${lastFy}`, value: last.text },
+    ...(cmaPlan ? { asked: `Proposed bank borrowing ${cmaPlan.text}` } : {}),
+    ...(penN > 0 ? { note: F.pencil(penN) } : above ? { note: F.above } : {}),
+    stops: cmaLv.misses ? [`${cmaGap ? `Proposed bank borrowing is ${cmaGap} more than the assessed limit. ` : ''}${cmaLv.misses}`,
+      ...cmaLv.checks.filter((c) => c.verdict === 'misses' && c.short).map((c) => `${c.label}: ${c.short!.charAt(0).toLowerCase()}${c.short!.slice(1)}`)]
+      : [`${verdictWords('benchmark', cmaLv.counted ?? cmaLv.checks.length, 0, cmaLv.waiting ?? 0)}${cmaLv.benchmarks ? ', as you changed them' : ''}.`],
+    testid: 'cma-verdict',
+  } : undefined;
+  if (cmaVerdict && !cmaLv?.misses) { cmaVerdict.note = cmaVerdict.stops?.[0]; delete cmaVerdict.stops; }
+  const cmaRatios = cmaVerdict ? (cmaLv?.checks ?? []).map((c) => { const part = ratioParts(c);
+    return { id: c.id, label: c.label, value: `${c.worst} ${part.bench}`.trim(), figure: part.figure, meta: part.meta, bench: part.bench, alert: c.verdict === 'misses' }; }) : [];
   const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else { flip(to); afterDraw(() => headInView(root.current, to)); } };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
     <div class={MEASURE}>
-    <div class="max-w-3xl" aria-live="polite">{reading_}</div>
+    {!cmaVerdict && <div class="max-w-3xl" aria-live="polite">{reading_}</div>}
     {way === 'none' ? <div data-testid="cma-books-next" class="mt-8 max-w-3xl rounded-card border border-line bg-field p-6">
       <h3 class="text-sub font-semibold text-ink">{F.books}</h3>
       <p class="mt-1 text-base text-ink-muted text-pretty">{F.booksLine}</p>
@@ -359,7 +390,7 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      <div class="mt-10"><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox} stopped={stopped}
+      <div class={cmaVerdict ? '' : 'mt-10'}><Result s={fit} p={pAll} update={update} use={use} used={used} undo={undoPlan} keep={() => setUsed([])} left={all} go={toBox} stopped={stopped} inSheet={!!cmaVerdict}
         said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>
       {pAll.view && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
     </>}
@@ -419,20 +450,11 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
   const chapters: ReviewChapter[] = stops.map((id) => id === LAST
     ? { id, name: F.shorts[id], left: 0, done: whole, lines: [], stop: true, sums: sumsOf(id), ...(byBooks ? (above ? {} : { key: last.text }) : one && !one.aboveLine ? { key: rs(one.limit) } : {}) }
     : { id, name: F.shorts[id], left: lefts[id].length, done: doneOf(id, lefts, { fit, way, whole: books }), lines: linesOf(id), sums: sumsOf(id) });
-  const cmaLv = useMemo(() => (head === LAST && pAll.view && !pAll.blocked ? levelsOf(fit) : undefined), [head, fit, pAll.view, pAll.blocked]);
-  const cmaMissesCount = cmaLv?.checks?.filter((c) => c.verdict === 'misses').length ?? 0;
-  const cmaKpis: SheetKpi[] = [
-    { id: 'proj-sales', label: 'Projected sales', value: salesNow.trim() && !salesBad ? `₹${salesNow.trim()}` : undefined },
-    { id: 'last-sales', label: 'Last year sales', value: s.figures[LATEST].sales.trim() ? `₹${s.figures[LATEST].sales.trim()}` : undefined },
-    { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${s.existingLimit.trim()}` : undefined },
-  ];
-  // WS2: the rail ends with the CMA's pages, the download's own (the same paper the Download below makes).
-  const cmaAtEnd = head === LAST && !!pAll.view && way !== 'none', cmaAhead = pencilShown && (shown.ahead ?? true);
-  const cmaPaper = useMemo(() => (cmaAtEnd ? cmaDoc(fit, pAll, isoDate(new Date()), cmaAhead, way) : undefined), [cmaAtEnd, fit, pAll, cmaAhead, way]);
   const cmaFindings: SheetFindings | undefined = head === LAST && pAll.view ? {
+    ...(cmaVerdict ? { verdict: cmaVerdict, ratios: cmaRatios, ratiosTitle: 'Key ratios' } : {}),
     kpis: [
-      { id: 'cc-limit', label: 'Assessed limit', value: last?.text, tone: 'good' },
-      { id: 'verdict', label: 'Benchmarks', value: cmaMissesCount ? `${cmaMissesCount} short` : 'All met', tone: cmaMissesCount ? 'bad' : 'good' },
+      ...(cmaVerdict ? [] : [{ id: 'cc-limit', label: 'Assessed limit', value: last?.text, tone: 'good' as const },
+        { id: 'verdict', label: 'Benchmarks', value: cmaMissesCount ? `${cmaMissesCount} short` : 'All met', tone: (cmaMissesCount ? 'bad' : 'good') as 'bad' | 'good' }]),
       { id: 'growth', label: 'Way', value: way === 'none' ? 'Estimate' : 'Audited books' },
     ],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
