@@ -1,0 +1,20 @@
+---
+import DemoLayout from '../../demo/kit/DemoLayout.astro';
+import { Shell } from '../../demo/kit/Shell';
+---
+<DemoLayout title="Arthaganit demo" description="Two loan questions, answered from your own figures: can the business repay a loan, and how much can you borrow.">
+  <Shell client:load>
+    <div class="column home">
+      <h1 class="t36">Two loan questions</h1>
+      <p class="lead">Answer a few steps in your own figures. Each ends with a report to take to your lender.</p>
+      <a class="tool" href="/demo/dscr/">
+        <span class="t20">Can the business repay this loan?</span>
+        <span class="note">The DSCR, year by year, for a business loan</span>
+      </a>
+      <a class="tool" href="/demo/eligibility/">
+        <span class="t20">How much can you borrow?</span>
+        <span class="note">The largest home loan your income carries</span>
+      </a>
+    </div>
+  </Shell>
+</DemoLayout>
