@@ -1,8 +1,8 @@
 /**
  * Gliding Gaussian bending-line indicator for the top navigation row (`data-tools-bar`),
  * unifying the Arthaganit logo and the tool links on one track.
- * On the homepage, the header stays clean at the top and reveals all seven module links
- * alongside the logo as the reader scrolls down toward the bottom.
+ * On the home the header stays calm (logo, Tools menu), as reboot.studio's: the floating pill and the tiles lead to the
+ * tools (HOME8; the scroll-in row ran under the logo at 1440 px, the home's column being narrower).
  */
 import { leanFor, trackPaths } from './worked/track';
 import { still } from './still';
@@ -115,33 +115,6 @@ export function topToolsBar() {
       kick();
     };
 
-    const isHome = nav.hasAttribute('data-home-bar');
-    const syncHomeReveal = () => {
-      if (!isHome) return;
-      const doc = document.documentElement;
-      const vh = innerHeight || 800;
-      const maxScroll = Math.max(0, doc.scrollHeight - vh);
-      const enough = scrollY > Math.min(120, Math.max(24, maxScroll * 0.4));
-      const nearEnd = maxScroll > 0 && (scrollY + vh >= doc.scrollHeight - 280 || scrollY / maxScroll >= 0.52);
-      const was = nav.hasAttribute('data-show-tools');
-      // Hysteresis: reveal once scrolled down toward bottom, keep visible until back near top of hero.
-      const show = was ? scrollY >= 32 && maxScroll > 0 : enough && nearEnd;
-      if (show !== was) {
-        if (show && matchMedia('(min-width: 64rem)').matches) {
-          const menu = nav.closest('header')?.querySelector<HTMLDetailsElement>('details[data-menu][open]');
-          if (menu) menu.open = false;
-        }
-        nav.toggleAttribute('data-show-tools', show);
-        requestAnimationFrame(snap);
-      }
-    };
-
-    if (isHome) {
-      syncHomeReveal();
-      addEventListener('scroll', syncHomeReveal, { passive: true });
-      addEventListener('resize', syncHomeReveal, { passive: true });
-    }
-
     nav.addEventListener('pointermove', (e) => {
       pointAt(e.clientX - nav.getBoundingClientRect().left);
     });
@@ -162,6 +135,6 @@ export function topToolsBar() {
 
     snap();
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(snap).observe(nav);
-    document.fonts?.ready.then(() => { syncHomeReveal(); snap(); });
+    document.fonts?.ready.then(snap);
   }
 }

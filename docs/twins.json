@@ -1993,6 +1993,11 @@
           "where": "home"
         },
         {
+          "file": "site/src/home/read.ts",
+          "kind": "copy",
+          "where": "home: the words lit as read, each sentence's object popping in; still under reduced motion"
+        },
+        {
           "file": "site/src/home/scene.ts",
           "kind": "copy",
           "where": "home: the scene"
@@ -2026,7 +2031,7 @@
         {
           "file": "site/src/home/home.css",
           "kind": "copy",
-          "where": "home: the tiles' film keyframes, paused and scrubbed, each on its last frame by 2.6 s"
+          "where": "home: the seven parts acting themselves as read and the objects at the sentences’ ends (HOME8b); the tiles’ film keyframes, paused and scrubbed, each on its last frame by 2.6 s; all still under reduced motion"
         },
         {
           "file": "site/src/logo.ts",
@@ -2706,6 +2711,11 @@
           "file": "site/src/worked/InlineEdit.tsx",
           "kind": "copy",
           "where": "every tool’s live sheet (UX-44.5): the box opened by a tap on its row takes the focus at once, the tap having asked for it"
+        },
+        {
+          "file": "site/src/home/pill.ts",
+          "kind": "copy",
+          "where": "home: the tools pill opens its list, Escape closes it and returns focus, it leaves the tab order once the tiles are in view (HOME8b)"
         }
       ],
       "skip": [
@@ -4343,9 +4353,14 @@
           "where": "each tool's icon (the menu's fine line, ICON_PATHS)"
         },
         {
-          "file": "site/src/home/objects.ts",
+          "file": "site/src/home/Read.astro",
           "kind": "shared",
-          "where": "home: the object each headline phrase ends on, a different thing a tool, drawn from its tile's sample (UX-10)"
+          "where": "home: the loan file’s seven tabs, in the tiles’ colours and order, each taken as its part is read (HOME8b)"
+        },
+        {
+          "file": "site/src/home/ToolsPill.astro",
+          "kind": "shared",
+          "where": "home: the floating pill’s list of the seven, each with its glazed icon, name and question (HOME8b)"
         },
         {
           "file": "site/src/fields.tsx",

@@ -1,60 +1,32 @@
 ---
 /**
- * The home (`/`), HOME7 (UX-54, Rahul 14-12-2026): one short line on what we make, after reboot.studio; two lines that
- * light from pale to ink as they are read (what a loan file holds, how the reports are made); "Explore the tools"; and
- * the seven tool tiles (a tap opens the tool itself, never a film).
+ * The home (`/`), HOME8b (Rahul 14-12-2026, on HOME8: "You've done nothing. Just added one icon at the end of each line"),
+ * after reboot.studio as its principle: Rahul's four lines in one column (UX-54.5), read with the scroll, the loan file's
+ * seven parts each acting out what it is (home/Read.astro); then the seven tiles (HOME6); and the floating pill that opens
+ * the seven tools from anywhere on the reading (home/ToolsPill.astro), as reboot.studio's "See work".
  */
 import Base from '../Base.astro';
 import Tiles from '../home/Tiles.astro';
 import { tiles } from '../home/tiles';
+import Read from '../home/Read.astro';
+import ToolsPill from '../home/ToolsPill.astro';
 import '../home/home.css';
 
 const T = tiles();
 const SIDE = 'px-5 sm:px-8 lg:px-14';
 const WIDE = 'mx-auto max-w-[64rem]';
-const PROSE = 'max-w-[56rem]';
-const TYPE = 'text-[2rem] leading-[1.45] lg:text-[2.25rem] lg:leading-[1.6] tracking-[-0.01em] font-heading font-medium';
+
 ---
 <Base look="new" description="Financial reports a bank asks for before a loan: project reports, DSCR statements, CMA data, projections, loan eligibility, repayment schedules and construction estimates.">
-  {/* HOME7 (UX-54, Rahul 14-12-2026): one short line first, after reboot.studio; the rest pale until read, then the tools. */}
-  <section data-home="hero" class={`${WIDE} ${SIDE} pt-16 pb-10 sm:pt-24 sm:pb-12 lg:pt-32 lg:pb-14`}>
-    <h1 class={`m-0 ${PROSE} text-ink ${TYPE}`}>We make financial reports that banks require before they sanction loan</h1>
-  </section>
-
-  <section aria-label="What a loan file covers" class={`${WIDE} ${SIDE} pb-10 lg:pb-14`}>
-    <p data-beat-scroll data-lead="-1" data-nn="23" class={`beat-hl m-0 ${PROSE} text-ink ${TYPE}`}>
-      <span class="bw" style="--i:0">A</span> <span class="bw" style="--i:1">bank-ready</span> <span class="bw" style="--i:2">loan</span> <span class="bw" style="--i:3">file</span> <span class="bw" style="--i:4">has</span> <span class="bw" style="--i:5">one</span> <span class="bw" style="--i:6">or</span> <span class="bw" style="--i:7">more</span> <span class="bw" style="--i:8">of</span> <span class="bw" style="--i:9">these</span> <span class="bw" style="--i:10">seven</span> <span class="bw" style="--i:11">parts:</span>{' '}
-      <span data-disc-word style="--i:12" class="disc-word disc-cash">Cash flow,</span>{' '}
-      <span data-disc-word style="--i:14" class="disc-word disc-ratios">ratios,<span aria-hidden="true" class="disc-tag">1.36×</span></span>{' '}
-      <span data-disc-word style="--i:16" class="disc-word disc-proj">projections,</span>{' '}
-      <span data-disc-word style="--i:17" class="disc-word disc-cma">CMA forms,<span aria-hidden="true" class="disc-dot disc-dot-tl"></span><span aria-hidden="true" class="disc-dot disc-dot-tr"></span><span aria-hidden="true" class="disc-dot disc-dot-bl"></span><span aria-hidden="true" class="disc-dot disc-dot-br"></span></span>{' '}
-      <span data-disc-word style="--i:19" class="disc-word disc-sched">schedules,</span>{' '}
-      <span data-disc-word style="--i:20" class="disc-word disc-elig">eligibility</span>{' '}
-      <span data-disc-word style="--i:21" class="disc-word disc-est">and estimates.<svg aria-hidden="true" viewBox="0 0 18 18" class="disc-cursor"><path d="M3 2l11 6.5-5 1.7-2.2 4.8z" fill="currentColor" /></svg></span>
-    </p>
-  </section>
-
-  <section aria-label="How the reports are made" class={`${WIDE} ${SIDE} pb-10 lg:pb-14`}>
-    <p data-beat-scroll data-lead="-1" data-nn="15" class={`beat-hl m-0 ${PROSE} text-ink ${TYPE}`}>
-      <span class="bw" style="--i:0">We</span> <span class="bw" style="--i:1">make</span> <span class="bw" style="--i:2">these</span> <span class="bw" style="--i:3">reports</span> <span class="bw" style="--i:4">in</span> <span class="bw" style="--i:5">few</span> <span class="bw" style="--i:6">minutes</span> <span class="bw" style="--i:7">by</span> <span class="bw" style="--i:8">asking</span> <span class="bw" style="--i:9">only</span> <span class="bw" style="--i:10">a</span> <span class="bw" style="--i:11">few</span> <span class="bw" style="--i:12">simple</span> <span class="bw" style="--i:13">questions.</span>
-    </p>
-  </section>
-
-  <section class={`${WIDE} ${SIDE} pb-8 lg:pb-12`}>
-    {/* UXR1 D16: the arrow rides with the last word, never alone at a phone's edge; it points down to the tiles it leads to. */}
-    <a href="#tools" class={`close-cta inline-block min-h-11 text-ink ${TYPE}`}>
-      Explore the <span class="whitespace-nowrap">tools<span aria-hidden="true" class="close-cta-hand ml-2.5 align-[-0.08em]">
-        <svg viewBox="0 0 28 28" class="size-[0.95em] rotate-90">
-          <circle cx="14" cy="14" r="13" fill="var(--t-marigold)" />
-          <path d="M9.5 14h9M15 10l4 4-4 4" fill="none" stroke="oklch(0.22 0.05 270)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span></span>
-    </a>
-  </section>
+  <div data-home="read" class={`${WIDE} ${SIDE} pt-20 sm:pt-28 lg:pt-44`}>
+    <Read tiles={T} />
+  </div>
 
   {/* The seven tools as tiles, each its own sample's figure and picture; a tap opens the tool (HOME6). */}
-  <section id="tools" aria-label="The seven tools" class={`${WIDE} ${SIDE} scroll-mt-24 pb-24`}>
+  <section aria-label="The seven tools" class={`${WIDE} ${SIDE} scroll-mt-24 pt-16 pb-24 sm:pt-24 lg:pt-36`}>
     <Tiles tiles={T} />
   </section>
+
+  <ToolsPill />
 </Base>
-<script>import { homeClock } from '../home/clock'; import { field } from '../home/field'; import { tilePlay } from '../home/tile-play'; field(); homeClock(); tilePlay();</script>
+<script>import { readAlong } from '../home/read'; import { tilePlay } from '../home/tile-play'; import { pill } from '../home/pill'; readAlong(); tilePlay(); pill();</script>
