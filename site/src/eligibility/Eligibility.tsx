@@ -33,7 +33,7 @@ import { D, applicantsOf,  flowOf, key,  pctWords, proAsk, shown } from './ask';
 import { eligibilityDoc } from './document';
 import { leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, MISSING, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, missingWord, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 import { Stop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
@@ -242,7 +242,7 @@ export function EligibilityTool() {
     : pick && main ? `The ${rs(e.wanted!.amount)} you want: first EMI ${rs(pick.first)}`
     : main ? `${prov ? 'So far, the' : 'The'} largest ${loan} ${rs(main.largest)}` : '';
   const chips = (e?.missing.length ?? 0) > 0 && <ul data-testid="elig-missing" class="mt-3 flex flex-wrap gap-2">
-    {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{MISSING[m]}</li>)}</ul>;
+    {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{missingWord(m, input.loan)}</li>)}</ul>;
 
   const counts = (N: number) => {
     const lines = e!.lines.filter((l) => l.counted > 0 || l.out);

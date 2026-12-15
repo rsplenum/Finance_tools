@@ -53,6 +53,9 @@ const ASK: Record<string, [title: string, ask: string, why?: string]> = {
   ways: ['Ways to repay', 'Repayment options', 'Leave any of these blank: the answer still shows each way to repay.'],
 };
 
+/** The cost step's name for a loan that buys a thing, not a property. */
+const COST: Record<string, [title: string, ask: string]> = { vehicle: ['The vehicle', 'Vehicle details'], consumer: ['The purchase', 'Purchase details'] };
+
 /** The stops of this case, in the user's order: the engine's steps by topic, an applicant's incomes one stop each, the
  * income tax after them, and the answer last. Every question the engine asks sits in exactly one stop; `shows` keeps
  * Simple's (ELIG20: Professional's added boxes wait in Professional), and a stop of boxes it leaves empty goes. */
@@ -67,7 +70,8 @@ function allStops(steps: Step[], input: EligInput, many: number): Stop[] {
     if (st.id !== 'applicant') {
       const id = TOPIC[st.id] ?? st.id, last = out[out.length - 1];
       if (last?.id === id) { last.qs.push(...st.questions); last.steps.push(st.id); continue; }
-      const [title, ask, why] = ASK[id];
+      // UX-59.3: the step that asks the cost is named for what is bought: a vehicle loan never asks "Property details".
+      const [title, ask, why] = id === 'property' ? (COST[input.loan ?? ''] ?? ASK[id]) : ASK[id];
       out.push({ id, kind: 'boxes', title, ask, why, qs: [...st.questions], steps: [st.id] });
       continue;
     }
