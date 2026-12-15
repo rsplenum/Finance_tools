@@ -17,6 +17,7 @@ import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 import { coverArt, coverPlan, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
 import { PAGE } from './doc/cover-pen';
+import { inkOf, type PlanFloor } from './doc/plan-sheet';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -171,8 +172,28 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'tiers': return <TierBlocks d={b.tiers} />;
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
     case 'glance': return <Glance g={b.glance} />;
+    case 'plan': return <>{b.plan.floors.map((f, i) => <PlanFloorSheet key={i} f={f} />)}</>;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
   }
+}
+
+/** A floor of the plan as the PDF prints it (PLAN1): at the paper's scale, in its greys, its name over it. */
+function PlanFloorSheet({ f }: { f: PlanFloor }) {
+  const W = f.w * f.px, H = f.h * f.px, n = (x: number) => +x.toFixed(3);
+  return <figure class="sheet-plan" style={{ maxWidth: `${n(W)}pt` }}>
+    {f.name && <p class="sheet-heading">{f.name}</p>}
+    <svg viewBox={`0 0 ${n(f.w)} ${n(f.h)}`} role="img" aria-label={f.label} class="block h-auto w-full">
+      {f.marks.map((m, i) => {
+        const ink = inkOf(m.c), fill = ink.fill ? `#${ink.fill}` : 'none', stroke = ink.stroke ? `#${ink.stroke}` : undefined;
+        const line = stroke ? { stroke, 'stroke-width': (ink.width ?? 0.5) / f.px, ...(ink.dash ? { 'stroke-dasharray': ink.dash.map((d) => d / f.px).join(' ') } : {}), ...(ink.square ? { 'stroke-linecap': 'square' } : {}) } : {};
+        if (m.t === 'rect') return <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={fill} {...line} />;
+        if (m.t === 'path') return <path key={i} d={m.d} fill={fill} {...line} />;
+        if (m.t === 'circle') return <circle key={i} cx={m.x} cy={m.y} r={m.r} fill={fill} {...line} />;
+        return <text key={i} x={m.x} y={m.y} font-size={Math.max(m.s, 10 / f.px)} text-anchor={m.a ?? 'start'} font-weight={m.b ? 600 : 400} fill={fill}
+          stroke="#fff" stroke-width={2.4 / f.px} stroke-linejoin="round" paint-order="stroke">{m.text}</text>;
+      })}
+    </svg>
+  </figure>;
 }
 
 /** The sheets: a part starts one unless it runs on (`flow`), and a cover stands alone on its own. */

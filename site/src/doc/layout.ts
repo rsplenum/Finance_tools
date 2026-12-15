@@ -9,6 +9,7 @@ import { levelShare } from '../worked/level-scale';
 import { glyphs, pt, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
 import { coverPlan, type Cmd, type Ink, type Item } from './cover-art';
+import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
 
 // ---- Pages ----
 
@@ -307,6 +308,9 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       return;
     case 'glance':
       glance(L, b, entries);
+      return;
+    case 'plan':
+      for (const f of b.plan.floors) planFloor(L, f);
       return;
     case 'chart':
       if (b.chart.kind === 'level') levelChart(L, b.chart);
@@ -1052,3 +1056,30 @@ function frames(L: Layout, d: Kind<'frames'>): Plan {
 }
 
 const PLANS: { [K in Drawing['kind']]: (L: Layout, d: Kind<K>) => Plan } = { flow, firmness, timeline, bands, frames };
+
+// ---- A plan of rooms to scale (PLAN1) ----
+
+const rgb = (hex: string) => [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' ');
+
+/** One floor under its name, kept on one page, drawn at its scale from the text's left edge: the rooms, walls, doors and
+ * windows as the page draws them (drawing.ts), in the paper's greys (plan-sheet.ts), each label on a white halo. */
+function planFloor(L: Layout, f: PlanFloor) {
+  const head = f.name ? 22 : 0, h = f.h * f.px;
+  L.y -= 10;
+  L.room(head + h);
+  if (f.name) { L.text(LEFT, L.y - TYPE.key, f.name, 'B', TYPE.key); L.y -= head; }
+  const top = L.y, X = (x: number) => num(LEFT + x), Y = (y: number) => num(top - y);
+  const path = (segs: Seg[]) => segs.map((s) => (s.k === 'Z' ? 'h' : s.k === 'M' ? `${X(s.x)} ${Y(s.y)} m` : s.k === 'L' ? `${X(s.x)} ${Y(s.y)} l` : `${X(s.x1)} ${Y(s.y1)} ${X(s.x2)} ${Y(s.y2)} ${X(s.x)} ${Y(s.y)} c`)).join(' ');
+  for (const m of f.marks) {
+    if (m.t === 'text') {
+      const t = textAt(m, f.px), color = `${rgb(inkOf(m.c).fill ?? '1A1A1A')} rg`, at = `${X(t.x)} ${Y(t.y)} Td <${hex(m.text)}> Tj`;
+      L.ops.push(`q 1 G 2.4 w 1 j BT 1 Tr /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET Q`, `BT ${color} /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET`);
+      continue;
+    }
+    const ink = inkOf(m.c), segs = marksSegs(m, f.px);
+    if (!segs.length) continue;
+    const style = [ink.fill ? `${rgb(ink.fill)} rg` : '', ink.stroke ? `${rgb(ink.stroke)} RG ${num(ink.width ?? 0.5)} w` : '', ink.square ? '2 J' : '', ink.dash ? `[${ink.dash.map(num).join(' ')}] 0 d` : ''].filter(Boolean).join(' ');
+    L.ops.push(`q ${style} ${path(segs)} ${ink.fill && ink.stroke ? 'B' : ink.fill ? 'f' : 'S'} Q`);
+  }
+  L.y -= h + 6;
+}

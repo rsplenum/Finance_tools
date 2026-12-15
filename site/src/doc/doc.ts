@@ -1,6 +1,7 @@
 import type { CoverStyle, Trade } from './cover-art';
 import type { Firm } from './firm';
 import { glanceText, type Glance } from './glance';
+import type { PlanSheet } from './plan-sheet';
 import { chartFigure, chartHead, chartPer, chartScale } from '../money';
 /**
  * A document to download, as plain blocks: built once from the page's words and the engine's figures, then written as a
@@ -222,6 +223,8 @@ export type Block =
   | { kind: 'tiers'; tiers: TierDrawing }
   /** At a glance (GLANCE1, glance.ts): drawn in the PDF and on the page's paper; the Word and Excel copies print `plain`. */
   | { kind: 'glance'; glance: Glance; plain: Block[] }
+  /** A home's rooms drawn floor by floor to one scale (PLAN1): the PDF, the Word copy and the Excel copy draw them alike. */
+  | { kind: 'plan'; plan: PlanSheet }
   | { kind: 'signature'; lines: string[] };
 
 /** A part is a sheet in the Excel copy, and starts a new page in the PDF and the Word copy: the three files read alike. */
@@ -300,6 +303,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));
     else if (b.kind === 'glance') out.push(...glanceText(b.glance));
+    else if (b.kind === 'plan') out.push(...b.plan.floors.flatMap((f) => [f.name, ...f.marks.flatMap((m) => (m.t === 'text' ? [m.text] : []))]));
     else if (b.kind === 'tiers') out.push(b.tiers.title, ...b.tiers.rows.map((r) => `${r.label}: ${r.emiText}, ${r.countText}${r.surplusText ? `, surplus ${r.surplusText}` : ''}`), `${b.tiers.keys.set} | ${b.tiers.keys.worked} | ${b.tiers.keys.surplus}`);
     else if (b.kind === 'table') out.push(b.table.unit ?? '', b.table.columns.map((c) => c.label + (c.sub ? ` (${c.sub})` : '')).join(' | '), ...b.table.rows.map(cells));
     else out.push(...b.lines);
