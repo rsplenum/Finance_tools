@@ -125,7 +125,7 @@ export function TextField(p: TextProps) {
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
   const slot = said ? 'said' : changed || mine ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
   // Put it back: the reader's own figure gives way to what is assumed again.
-  const putBack = <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => p.onCommit(p.keepBlank || fixed === undefined ? '' : fixed)}>{PRO_TAG.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button>;
+  const putBack = <button type="button" data-testid={`${p.id}-reset`} class={`${LINK_BUTTON} mt-1`} onClick={() => p.onCommit(p.keepBlank || fixed === undefined ? '' : fixed)}>{PRO_TAG.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button>;
   return <div data-pro={p.pro ? (mine ? 'mine' : 'assumed') : undefined} class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.pro ? 'pro-slot' : ''} ${p.class ?? ''}`}>
     <label for={p.id} class={p.labelHidden ? 'sr-only' : `${LABEL} self-end`}>{p.label}</label>
     <div class={p.labelHidden ? 'relative' : 'relative mt-1'}>
