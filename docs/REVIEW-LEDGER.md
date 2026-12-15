@@ -939,6 +939,13 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Estimate
 
+**UX-55 (14-12-2026), Rahul in chat, row PLAN1; point 2 on a phone screenshot of the rail on a house on four floors.**
+
+| # | Point | Answered | Skill |
+|---|---|---|---|
+| UX-55.1 | "put it on Your estimate and in the PDF" (the plan, drawn only on step 5 since MODE4b) | Done, PLAN1: the plan under the cost on "Your estimate", floor buttons on a house of several floors and "Change the rooms"; a plan annex on its own page at 1:100 in the PDF, Word and Excel copies, floor by floor, with the entrance, the scale bar and any broken rule said | home-plan, lender-documents |
+| UX-55.2 | "What is this monstrosity of verbose text right in the middle? Presented in a table." Then: "Table can better display this information, right?" (the carpet area's shares, 18 tags in a row) | Done, PLAN1: the shared rail `Stack` (`worked/Review.tsx`) reads more than three parts as a table, the name and the share on the right, in every tool (DSCR, report, schedule, estimate); its twin on the Professional page (`PlanEstimate.tsx` `Shares`) left with GFX2 the same day. A repeat of "a wall of text" (estimate, 27-11-2026), now a list's form | show-dont-tell |
+
 **UX-48 (13-12-2026), Rahul in chat, seven phone screenshots of /estimate, a commercial building (Delhi NCR, 500 sq m, 2 floors, shops and offices, Professional), row EST10c:** "Something is seriously wrong here."
 
 | # | Point | Answered | Skill |

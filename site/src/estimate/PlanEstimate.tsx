@@ -11,6 +11,7 @@
  * last change did. Figures: engine/architect.ts only, via plan-model.ts.
  */
 import { questionsLeft } from '../verdict';
+import type { PlanSheet } from '../doc/plan-sheet';
 import { Fragment } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { autofill, afterDraw, answerRule, BAR_ARROW, BUTTON, Choice, Counter, docLink, FILLED, Folded, goTo, HINT, How, LABEL, Section, SelectField, SourceNote, STATE, TextField, Tick, SEE, seeOr, useAnswerPlace, InAppNote, useKept, KeptLine, useStart, StartLine, LINK_BUTTON, type AssumedRow } from '../fields';
@@ -726,7 +727,8 @@ export function Notes({ v }: { v: PlanView }) {
 /** The estimate's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
 const DOC_LINK = docLink([['The owner', 'fld-pl-owner'], ['The property', 'fld-pl-property'], ['The lender', 'fld-pl-lender'],
   ['Prepared by', 'fld-pl-preparedBy']]);
-export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean }) {
+/** `plan`: the rooms as drawn, for the papers' plan annex (PLAN1). */
+export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: PlanPreview; update: Update; bare?: boolean; plan?: PlanSheet }) {
   const f = s.doc, set = (patch: Partial<PlanFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   const own = planDocNeeds(f), firm = useFirm();
   const bill = (kind: FileKind) => {
@@ -748,7 +750,7 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
       <p data-testid="pl-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{planDocStatus(s, p)}</p>
       {own.length > 0 && <ul data-testid="pl-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink">{own.map(DOC_LINK)}</ul>}
       <Stack
-        doc={previewStackDoc(planDoc(s, p, isoDate(new Date())), {
+        doc={previewStackDoc(planDoc(s, p, isoDate(new Date()), plan), {
           kicker: 'Construction estimate',
           title: f.owner?.trim() || 'Cost Estimate',
           sub: f.property?.trim() || undefined,
@@ -762,7 +764,7 @@ export function PlanDownload({ s, p, update, bare }: { s: PlanState; p: PlanPrev
         only={3}
         tid="est-stack"
       >
-        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today)} name={(kind) => planFileName(s, p, kind)} />
+        <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today, plan)} name={(kind) => planFileName(s, p, kind)} />
         <InAppNote id="pl-in-app" />
       </Stack>
     </div>
