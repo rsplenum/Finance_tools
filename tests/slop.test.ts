@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, bundleViolations, scriptStrings, slopViolations } from '../scripts/slop.mjs';
+import { KNOWN, bundleViolations, scriptQuestions, scriptStrings, slopViolations, workerViolations } from '../scripts/slop.mjs';
 
 const page = (path: string, main: string, head = '<title>Prices</title>') => ({ path, html: `<html><head>${head}</head><body><main id="main">${main}</main></body></html>` });
 const run = (path: string, main: string, head?: string): string[] => slopViolations([page(path, main, head)]);
@@ -108,8 +108,8 @@ describe('the slop check', () => {
   it('finds formula headings', () => {
     expect(run('/x/', '<h2>What it is</h2><h2>How it works</h2><h2>Why it matters</h2>')[0]).toMatch(/3 headings open/);
     expect(run('/x/', '<h2>What it is</h2><h2>How it works</h2>')).toEqual([]);
-    // A question is a step of a conversation, not the formula.
-    expect(run('/x/', '<h2>What is the loan for?</h2><h2>How long is it?</h2><h2>Who borrows?</h2>')).toEqual([]);
+    // A question heading is its own finding since SLOP3 (O19), never the formula's.
+    expect(run('/x/', '<h2>What is the loan for?</h2><h2>How long is it?</h2><h2>Who borrows?</h2>').every((v) => /is a question/.test(v))).toBe(true);
     expect(run('/x/', '<h2>Figures, never guesses</h2>')[0]).toMatch(/built "X, never Y"/);
     expect(run('/x/', '<h2>A tool, not a consultant</h2>')[0]).toMatch(/built "X, never Y"/);
   });
@@ -143,5 +143,47 @@ describe('the slop check', () => {
     expect(KNOWN.size).toBe(0);
     expect(run('/projections/', `<p>${'word '.repeat(130)}</p>`)).toHaveLength(1);
     expect(run('/projections/', `<ul>${'<li>a b, until you change it</li>'.repeat(4)}</ul>`)).toHaveLength(1);
+  });
+});
+
+describe('question headings (SLOP3, O19)', () => {
+  it('finds one on a page: a heading, a summary, a legend', () => {
+    expect(run('/dscr/', '<h1>Can your business repay the loan?</h1>').join()).toMatch(/is a question/);
+    expect(run('/dscr/', '<details><summary>How much room is there?</summary></details>')).toHaveLength(1);
+    expect(run('/projections/', '<fieldset><legend>Who runs the business?</legend></fieldset>')).toHaveLength(1);
+  });
+  it('passes a named heading, and a question that is not a heading', () => {
+    expect(run('/dscr/', '<h1>Debt service coverage ratio (DSCR)</h1><h2>Repayment capacity</h2><p>Does the loan fit? It does.</p>')).toEqual([]);
+  });
+  it('finds one in a script: a title key, a heading element, a TITLE constant, a data file, through a ternary', () => {
+    expect(scriptQuestions('const a = { title: "Can it repay?" };')).toEqual(['Can it repay?']);
+    expect(scriptQuestions('h("h2", null, "How do the years stand?");')).toEqual(['How do the years stand?']);
+    expect(scriptQuestions('const x = <h3>What would it take?</h3>;')).toEqual(['What would it take?']);
+    expect(scriptQuestions('const REPAY_TITLE = "1. Can the business repay the loan?";')).toHaveLength(1);
+    expect(scriptQuestions(`const d = JSON.parse('{"q":["What is the project?"]}');`)).toHaveLength(1);
+    expect(scriptQuestions('const s = { head: ok ? "Year by year" : "Why not?" };')).toEqual(['Why not?']);
+    expect(bundleViolations([{ file: 'a.js', js: 'const a = { heading: "Why this place?" };' }]).join()).toMatch(/is a question/);
+  });
+  it('passes a field label and a yes-or-no choice, which may ask', () => {
+    expect(scriptQuestions('const a = { label: "Interest rate?", choice: "Do you own the place?" };')).toEqual([]);
+  });
+});
+
+describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
+  it('finds "in step" and "sealed", on a page and in a script', () => {
+    expect(run('/account/', '<p>Keeping your clients in step on all your devices.</p>').join()).toMatch(/house idiom/);
+    expect(run('/account/', '<p>Your clients, sealed.</p>').join()).toMatch(/encrypted/);
+    expect(bundleViolations([{ file: 'a.js', js: 'const a = "Keep in step now";' }]).join()).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: 'const a = "with costs, stock, debtors and creditors in step.";' }])).toHaveLength(1);
+  });
+  it('passes plain words, the trade’s own sealed, and someone’s quoted words', () => {
+    expect(run('/account/', '<p>Synced on all your devices, encrypted on each one. The plan in steps.</p>')).toEqual([]);
+    expect(bundleViolations([{ file: 'a.js', js: 'const a = ["Packed in sealed and coded bags", "An installed, sealed cement-tile floor", "edges sealed with silicone", "Signature and seal"];' }])).toEqual([]);
+    expect(bundleViolations([{ file: 'a.js', js: 'const a = "Rahul: “logs with the IP address, sealed” for a year";' }])).toEqual([]);
+  });
+  it('reads the Worker’s replies, and only those', () => {
+    const r = workerViolations([{ file: 'w.ts', ts: "const a: string = 'not a sealed address'; json({ error: 'not a paid paper' }); json({ message: 'Kept in step' });" }]);
+    expect(r.read).toBe(2);
+    expect(r.v).toHaveLength(2);
   });
 });

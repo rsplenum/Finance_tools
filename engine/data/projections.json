@@ -52,7 +52,7 @@
       "id": "estimate",
       "what": "This year",
       "brief": "Your sales if given, else your rate",
-      "shown": "The year now running grows from last year as the expected sales given say, every line in step; without them, at the growth rate given. Half of it is over, so a change made for it (lower drawings) acts on the half still ahead",
+      "shown": "The year now running grows from last year in proportion to the expected sales given; without them, at the growth rate given. Half of it is over, so a change made for it (lower drawings) acts on the half still ahead",
       "reason": "Half the year is over: your own figure for it, when you have one, comes first."
     },
     {

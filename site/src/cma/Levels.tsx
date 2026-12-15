@@ -83,7 +83,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       if (open) { setV(undefined); setPlan(undefined); return; }
       setV({ on: base, v: cmaViableOf(s) }); if (misses) replan([], CMA_AS_TYPED);
     }}>
-      {open ? 'Close' : misses ? 'Make it viable' : 'How far can sales fall?'}</button>
+      {open ? 'Close' : misses ? 'Make it viable' : 'Sensitivity to sales'}</button>
     {v && !plan && <div data-testid="cma-viable-box" tabIndex={-1} class="mt-2">
       <p class="font-medium text-ink">{v.title}</p>
       {group('borrower', v.meets ? 'The room' : 'Your changes')}

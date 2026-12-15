@@ -6,7 +6,7 @@ import type { Cell, Column } from '../doc/doc';
 
 export const W = {
   kind: 'Loan eligibility',
-  title: 'How much loan can your income support?',
+  title: 'Loan eligibility',
   lead: 'The largest loan your income supports, with each income counted the way a lender counts it, for up to four applicants, and for each way the loan can be repaid. As PDF, Excel or Word.',
 };
 

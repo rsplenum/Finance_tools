@@ -824,8 +824,8 @@ export type Start = ReturnType<typeof useStart>;
  * smaller than the step's question under it. */
 export const TOOL_TITLE = 'mb-3 font-heading text-2xl font-semibold leading-tight text-ink outline-none lg:text-[1.75rem]';
 /**
- * A tool's h1 (SEO7): the tool in the words people search for ("DSCR calculator"), a small line, over the human
- * question ("Can your business repay the loan?"; the tile's question on home where a tool has none of its own). One heading, so a search engine and a screen reader read both, in that order.
+ * A tool's h1 (SEO7): the tool in the words people search for ("DSCR calculator"), a small line, over the
+ * tool's own heading, a name, never a question (D-UX-445; the card's line where a tool has none of its own). One heading, so a search engine and a screen reader read both, in that order.
  */
 export function ToolTitle({ tool, title = card(tool).q, id, focus }: { tool: TileId; title?: string; id?: string; focus?: boolean }) {
   return (

@@ -318,7 +318,7 @@ const lower = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 function ClientSheet({ f }: { f: ClientFor }) {
   const [q, setQ] = useState(''), all = f.clients ?? [];
   const shown = q.trim() ? all.filter((r) => `${r.body.name} ${r.body.trade} ${r.body.place}`.toLowerCase().includes(q.trim().toLowerCase())) : all;
-  return <Sheet title="For which client?" testid="client-sheet" onClose={() => f.setSheet(false)}>
+  return <Sheet title="Choose a client" testid="client-sheet" onClose={() => f.setSheet(false)}>
     {all.length > 10 && <label class="mb-3 block"><span class="sr-only">Find a client</span>
       <input type="search" data-testid="client-find" class={INPUT} placeholder="Find a client" value={q} onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)} /></label>}
     <ul class="max-h-[50vh] divide-y divide-line overflow-y-auto" data-testid="client-list">

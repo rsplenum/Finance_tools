@@ -14,8 +14,13 @@
  *  9. a stock phrase, a dig at accountants, "Rs." or "Not understood" in the words the tools draw in the browser (every
  *     string and template literal of two words or more in the built scripts, read by a real JavaScript parser), which the
  *     pages' HTML does not hold: the tools' steps, answers and the PDF, Word and Excel copies made from them (UXR2, COPY7);
- * 10. "Not understood", the error that names neither the box nor what to type (COPY4 replaced it with `misread`).
- * Rules 1, 2, 7 and 10 read, besides the text of <main>: the title and description, the Open Graph fields, the words
+ * 10. "Not understood", the error that names neither the box nor what to type (COPY4 replaced it with `misread`);
+ * 11. a heading put as a question, on a page (h1 to h6, summary, caption, legend) or in a tool's script and its PDF, Word
+ *     and Excel copies (a heading's property, a heading element's child, a …TITLE constant, a data file's heading field):
+ *     a report names its parts, it does not ask (SLOP3, O19; Rahul, 14-12-2026: "Remove all question headings");
+ * 12. a house idiom (`IDIOM`: "in step" for synced, "sealed" for encrypted), anywhere rules 1, 2, 7 and 10 read, and in
+ *     the Worker's replies (O20, O21).
+ * Rules 1, 2, 7, 10 and 12 read, besides the text of <main>: the title and description, the Open Graph fields, the words
  * held in attributes (aria-label, title, alt, placeholder) and the header and footer, once a build (COPY7).
  * `slopViolations` and `bundleViolations` are pure, for tests/slop.test.ts; run on its own (`npm run slop`) it reads site/dist. The skill
  * `no-slop` says what each rule guards and how to fix a finding: rewrite the words, never loosen the rule to pass.
@@ -63,6 +68,20 @@ const DIG = /\bpay(?:ing)? someone\b|\bwait(?:ing)? (?:for )?days\b|\binstead of
 const CA = /\bCA\b|chartered accountant/i;
 
 const RS = /\bRs\.\s?\d/;
+/**
+ * House idioms (SLOP3, O20; Rahul, 14-12-2026: "you say keeping in step. This is again AI slop. I don't understand"):
+ * words the site made up for a plain thing. Each is listed only once every place it stood is rewritten; never listed to
+ * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
+ */
+export const IDIOM = [
+  [/\b(?:keep(?:s|ing)?|kept|stay(?:s|ing)?|travel(?:s|ling)?) in step\b|\bin step (?:on|across|at|now)\b|\bnot in step\b|\bevery (?:later )?(?:year|line) in step\b|\bin step with sales\b|, [^,]{0,40} in step\.?$/i, 'say synced, or the plain rule ("in proportion", "at the same days")'],
+  [/\bsealed\b/i, 'say encrypted'],
+];
+/** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
+const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;
+/** Someone's own words in curly quotes (Rahul's, a scheme's) are theirs, not ours: an idiom inside them passes. */
+const QUOTED = /“[^”]*”/g;
+
 const NOT_UNDERSTOOD = /\bnot understood\b/i;
 /**
  * The rules that hold for any words a reader meets, wherever they sit (1, 2, 7 and 10): a stock phrase, a dig at
@@ -76,10 +95,21 @@ export const wordHits = (s, where, rs = RS) => {
   const dig = s.match(DIG);
   if (dig) v.push(`"${dig[0]}" in ${where}: never compare with or run down accountants and consultants, they are our users (D-BIZ-56, UX-50.8)`);
   if (rs.test(s)) v.push(`"Rs." in ${where}: write ₹, as the tools do (UX-50.7)`);
+  const own = s.replace(QUOTED, ' ');
+  for (const [re, say] of IDIOM) { const m = own.match(re); if (m && !(/sealed/i.test(m[0]) && SEAL_TRADE.test(own))) v.push(`"${m[0].trim()}" in ${where}: a house idiom, not a plain word; ${say} (O20, skill no-slop)`); }
   if (NOT_UNDERSTOOD.test(s)) v.push(`"Not understood" in ${where}: say which figure, its unit and an example (\`misread\` in site/src/words.ts, COPY4)`);
   return v;
 };
 
+/** A heading that ends in a question mark (SLOP3): a report names its parts, it does not ask the reader. */
+export const QUESTION = /\?["'’”)]*\s*$/;
+/**
+ * Where a script keeps a heading: the property names the tools give a step's, a section's or an answer's heading, and
+ * the children of a heading element. A field's own label and a yes-or-no choice may ask; a heading never does (O19).
+ */
+export const HEAD_KEY = /^(?:title|titles|heading|headings|head|heads|h[1-6]|q|asked|kick|caption|summary|legend|chapter|section)$/;
+const HEAD_TAG = /^(?:h[1-6]|summary|caption|legend)$/;
+const HEAD_VAR = /(?:TITLE|HEADING|HEAD)S?$/;
 const FORMULA_START = /^(?:What|Why|How|Who|Where|When)\b/;
 const CONTRAST = /,\s*never\b|,\s*not (?:what|a|an|the|just|only)\b/i;
 /** Papers shown as pages (a lender document is held by the lender-documents checks, and repeats its contents by design). */
@@ -141,6 +171,8 @@ export function slopViolations(pages) {
     // A question is a step of the conversation (D-UX-429); a statement opening What/How… is the formula.
     const formula = heads.filter((h) => FORMULA_START.test(h) && !/\?/.test(h));
     if (formula.length > 2) v.push(`${path}: ${formula.length} headings open What/Why/How/Who/Where/When (${formula.map((h) => `"${cut(h, 40)}"`).join(', ')}): two at most; name the thing instead (UX-50.2)`);
+    // 11. A heading put as a question (SLOP3, ledger O19; Rahul, 14-12-2026: "Remove all question headings … everywhere").
+    for (const h of [...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'summary', 'caption', 'legend'].flatMap((t) => all(main, t)).map(text)]) if (QUESTION.test(h)) v.push(`${path}: heading "${cut(h)}" is a question: name the thing, as a report does ("Repayment capacity", "Borrower") (O19, skill no-slop)`);
     for (const h of heads) if (CONTRAST.test(h)) v.push(`${path}: heading "${cut(h)}" is built "X, never Y": say what it is (UX-50.2)`);
     // 4. A sentence said twice.
     const seen = new Map();
@@ -224,6 +256,79 @@ export const scriptStrings = (js) => {
   }
   return out;
 };
+/**
+ * The headings a script holds that are put as questions (SLOP3, O19): a string or template under a heading's property
+ * name (`title`, `head`, `q`…), the children of an h1 to h6, a summary or a caption, a constant named …TITLE or
+ * …HEAD, and a data file's heading fields; through a ternary, an `||`, an array or a function that returns one.
+ * @param {string} js @returns {string[]}
+ */
+export const scriptQuestions = (js) => {
+  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: ['jsx'] });
+  const out = [];
+  const keyOf = (k) => k?.name ?? k?.value ?? '';
+  const jsonWalk = (v, head) => {
+    if (typeof v === 'string') { if (head && QUESTION.test(v) && /\s/.test(v.trim())) out.push(v); }
+    else if (Array.isArray(v)) for (const x of v) jsonWalk(x, head);
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) jsonWalk(x, HEAD_KEY.test(k));
+  };
+  const visit = (n, head) => {
+    if (!n || typeof n !== 'object') return;
+    if (Array.isArray(n)) { for (const c of n) visit(c, head); return; }
+    switch (n.type) {
+      case 'StringLiteral': if (head && QUESTION.test(n.value) && /\s/.test(n.value.trim())) out.push(n.value); return;
+      case 'TemplateLiteral': {
+        const t = n.quasis.map((q) => q.value.cooked ?? q.value.raw).join('x');
+        if (head && QUESTION.test(t) && /\s/.test(t.trim())) out.push(t);
+        visit(n.expressions, false); return;
+      }
+      case 'ObjectProperty': visit(n.key, false); visit(n.value, HEAD_KEY.test(keyOf(n.key))); return;
+      case 'ObjectMethod': visit(n.body, HEAD_KEY.test(keyOf(n.key))); return;
+      case 'VariableDeclarator': visit(n.init, HEAD_VAR.test(n.id?.name ?? '')); return;
+      case 'ConditionalExpression': visit(n.test, false); visit([n.consequent, n.alternate], head); return;
+      case 'LogicalExpression': case 'SequenceExpression': case 'ArrayExpression': case 'ParenthesizedExpression':
+        for (const k of ['left', 'right', 'expressions', 'elements', 'expression']) if (n[k]) visit(n[k], head); return;
+      case 'ArrowFunctionExpression': case 'FunctionExpression': visit(n.body, head); return;
+      // Raw JSX, before a build compiles it: <h2>…</h2>, its text and its expressions.
+      case 'JSXElement': {
+        const h = HEAD_TAG.test(n.openingElement?.name?.name ?? '');
+        for (const c of n.children) {
+          if (c.type === 'JSXText') { const t = c.value.trim(); if (h && QUESTION.test(t) && /\s/.test(t)) out.push(t); }
+          else visit(c.type === 'JSXExpressionContainer' ? c.expression : c, h);
+        }
+        visit(n.openingElement?.attributes, false); return;
+      }
+      case 'BlockStatement': case 'ReturnStatement': case 'IfStatement':
+        for (const k in n) if (!['loc', 'extra', 'leadingComments', 'trailingComments', 'innerComments', 'test'].includes(k)) visit(n[k], head);
+        if (n.test) visit(n.test, false);
+        return;
+      case 'CallExpression': {
+        const c = n.callee;
+        if (c?.type === 'MemberExpression' && c.object?.name === 'JSON' && c.property?.name === 'parse') {
+          const a = n.arguments[0];
+          const raw = a?.type === 'StringLiteral' ? a.value : a?.type === 'TemplateLiteral' && a.expressions.length === 0 ? a.quasis[0].value.cooked : undefined;
+          if (raw !== undefined) { try { jsonWalk(JSON.parse(raw), false); return; } catch { /* read as code */ } }
+        }
+        // A heading element: jsx("h2", { children: … }), h("summary", props, …), createElement("caption", …).
+        const tag = n.arguments?.[0]?.type === 'StringLiteral' ? n.arguments[0].value : '';
+        if (HEAD_TAG.test(tag)) {
+          const [, props, ...kids] = n.arguments;
+          if (props?.type === 'ObjectExpression') for (const p of props.properties) visit(p.value ?? p.argument, p.key && keyOf(p.key) === 'children');
+          visit(kids, true);
+          return;
+        }
+        visit(c, false); visit(n.arguments, false); return;
+      }
+      default:
+        for (const k in n) {
+          if (k === 'loc' || k === 'extra' || k === 'leadingComments' || k === 'trailingComments' || k === 'innerComments') continue;
+          const c = n[k];
+          if (c && typeof c === 'object') visit(c, false);
+        }
+    }
+  };
+  visit(ast.program, false);
+  return out;
+};
 /** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
 const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
 /**
@@ -238,6 +343,14 @@ export function bundleViolations(chunks) {
   for (const { file, js } of chunks) {
     let strings;
     try { strings = scriptStrings(js); } catch (e) { v.push(`${file}: could not be read as JavaScript (${e.message}): the check reads every script, so fix the build or the reader`); continue; }
+    let heads = [];
+    try { heads = scriptQuestions(js); } catch { /* read above */ }
+    for (const h of heads) {
+      const k = `${file} q ${h}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      v.push(`${file}: heading "${cut(h)}" is a question: name the thing, as a report does (O19, skill no-slop)`);
+    }
     for (const s of strings) {
       // A piece of code held in a string (a function's source, a style sheet) is not words.
       if (/[{}]|&&|\|\||==|=>/.test(s)) continue;
@@ -252,6 +365,35 @@ export function bundleViolations(chunks) {
     }
   }
   return v;
+}
+
+/**
+ * 12. The words the Worker sends back to a reader (SLOP3, O21): the `error` and `message` of each reply in worker/src,
+ * which a tool shows as it is ("No new accounts can be made just now…"). Read for the same marks as the tools' words.
+ * @param {{ file: string, ts: string }[]} files @returns {{ v: string[], read: number }}
+ */
+export function workerViolations(files) {
+  const v = [];
+  let read = 0;
+  for (const { file, ts } of files) {
+    const ast = parse(ts, { sourceType: 'module', errorRecovery: true, plugins: ['typescript'] });
+    const stack = [ast.program];
+    while (stack.length) {
+      const n = stack.pop();
+      if (Array.isArray(n)) { for (const c of n) if (c && typeof c === 'object') stack.push(c); continue; }
+      if (n.type === 'ObjectProperty' && /^(?:error|message)$/.test(n.key?.name ?? n.key?.value ?? '')) {
+        const x = n.value;
+        const said = x?.type === 'StringLiteral' ? x.value : x?.type === 'TemplateLiteral' ? x.quasis.map((q) => q.value.cooked ?? q.value.raw).join(' x ') : undefined;
+        if (said !== undefined) { read++; v.push(...wordHits(said, `"${cut(said)}"`, RS_SCRIPT).map((h) => `${file}: ${h}`)); }
+      }
+      for (const k in n) {
+        if (k === 'loc' || k === 'extra' || k === 'leadingComments' || k === 'trailingComments' || k === 'innerComments') continue;
+        const c = n[k];
+        if (c && typeof c === 'object') stack.push(c);
+      }
+    }
+  }
+  return { v, read };
 }
 
 async function htmlFiles(dir) {
@@ -271,7 +413,14 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const astro = join(dist, '_astro');
   const scripts = (await readdir(astro).catch(() => [])).filter((f) => f.endsWith('.js'));
   const chunks = await Promise.all(scripts.map(async (f) => ({ file: `_astro/${f}`, js: await readFile(join(astro, f), 'utf8') })));
-  const v = [...slopViolations(pages), ...bundleViolations(chunks)];
-  if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} on ${pages.length} pages (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
-  console.log(`slop: ${pages.length} pages, none reads as machine copy.`);
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const wdir = join(root, 'worker', 'src');
+  const wfiles = await Promise.all((await readdir(wdir).catch(() => [])).filter((f) => f.endsWith('.ts')).map(async (f) => ({ file: `worker/src/${f}`, ts: await readFile(join(wdir, f), 'utf8') })));
+  const worker = workerViolations(wfiles);
+  let strings = 0;
+  for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
+  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v];
+  const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker`;
+  if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
+  console.log(`slop: read ${read}; none reads as machine copy.`);
 }

@@ -37,7 +37,7 @@ describe('case S on the front door', () => {
     const v = dscrViableOf(S)!;
     expect(v.lines.map((l) => [l.id, l.move, l.text])).toEqual([
       ['cut', '₹2,88,771 less', 'A loan of ₹9,11,229, the largest on these terms, meets the benchmark: you bring the rest, or buy less.'],
-      ['profit', '+31.7%', 'This year’s profit before interest, depreciation and tax of ₹5,92,606, every later year in step, meets the benchmark.'],
+      ['profit', '+31.7%', 'This year’s profit before interest, depreciation and tax of ₹5,92,606, every later year in proportion, meets the benchmark.'],
       ['more', '+34 instalments', '94 monthly instalments, 7 years 10 months in all, meet the benchmark, if the lender agrees (at most 180 months).'],
     ]);
   });

@@ -228,7 +228,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   });
 
   it('chapter 8 reads the whole loan against the average’s level, as the summary’s dial does', () => {
-    const part = made().doc.parts.find((x) => x.section === '8. Can the business repay the loan?')!;
+    const part = made().doc.parts.find((x) => x.section === '8. Repayment capacity')!;
     const chart = part.blocks.find((b) => b.kind === 'chart');
     const rows = chart?.kind === 'chart' ? chart.chart.rows.map((r) => `${r.label}: ${r.texts.join(' | ')}`) : [];
     expect(rows[0]).toBe('2027-28: 2.31 | Benchmark 1.25');
@@ -302,7 +302,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('Professional: the first year month by month after chapter 8, each loan and limit, the dates that matter, a better case', () => {
     const { s, p, doc } = at('professional'), sections = sectionsOf(doc), lines = docText(doc).split('\n');
-    expect(sections.slice(sections.indexOf('8. Can the business repay the loan?'), sections.indexOf('8. Can the business repay the loan?') + 3)).toEqual(['8. Can the business repay the loan?', '9. The first year, month by month', '10. If things go better or worse']);
+    expect(sections.slice(sections.indexOf('8. Repayment capacity'), sections.indexOf('8. Repayment capacity') + 3)).toEqual(['8. Repayment capacity', '9. The first year, month by month', '10. If things go better or worse']);
     expect(sections).toContain('13. What is still to be done, and the declaration');
     // ₹18,00,000 at 10% over 60 months after six months' holiday: EMI 38,244.68 (tests/report-example.test.ts) and the
     // limit's 3,77,556 at 10%, 3,146.30 a month, in each month's due and cash; the year's sales 79,20,000.
@@ -329,7 +329,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
     const professionalOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
     const notBasic = ['How the unit will work', 'From the loan to the first sale', 'If things go worse', 'The ratios a lender reads, year by year'];
-    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Can the business repay the loan?'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...professionalOnly] } } as const;
+    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Repayment capacity'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...professionalOnly] } } as const;
     const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;
     // Not the worked example, whose chapters are ours and need no confirming.
     const own = (level: keyof typeof walk) => ({ ...ex, level, doc: { ...ex.doc, name: 'Asha Packaging' } });

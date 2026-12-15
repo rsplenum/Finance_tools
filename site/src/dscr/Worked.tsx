@@ -353,7 +353,7 @@ export function DscrWorked() {
       <p class="ans-note mt-2">{S.why.iscr.level}{ic.whole ? ` ${S.why.iscr.whole}` : ''}</p>
     </div>}
   </>;
-  // 3. What would make it work? The check's head (MEND1b): the count, the loan as asked drawn year by year, why its
+  // 3. Ways to meet the benchmark The check's head (MEND1b): the count, the loan as asked drawn year by year, why its
   // weakest year misses and what reaches the benchmark; then the locks and the plans left, least change first. When it
   // shows, "Why not?" does not (MEND1c): its year weighed and its strip drew the check's years again, so the check says it
   // once, taking the tests, the years' notes and the loan's own figures with it.
@@ -753,7 +753,7 @@ const KEPT = 'Your answers stay on this device, in this browser only.';
 function Kept() {
   const [on, setOn] = useState(false);
   useEffect(() => setOn(flagged()), []);
-  return <>{on ? 'Your answers stay in this browser; a client’s projects are kept in step on your devices, sealed.' : KEPT}</>;
+  return <>{on ? 'Your answers stay in this browser; a client’s projects are synced across your devices, encrypted.' : KEPT}</>;
 }
 
 /** What a figure typed reads as, in the engine's words (₹6 lakh), or nothing when it is said as typed. */

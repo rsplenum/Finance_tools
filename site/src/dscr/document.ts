@@ -180,7 +180,7 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
 }
 
 /**
- * Page 1's picture, "Can it repay?" (DSCR-D, SPEC4): each year's DSCR against the level for any one year, the lowest
+ * Page 1's picture, "Repayment capacity" (DSCR-D, SPEC4): each year's DSCR against the level for any one year, the lowest
  * year marked, then the average against its own level; and the same in words. Each figure is the engine's, as the page
  * shows it; a bar's length is the engine's exact ratio where the statement holds it.
  */
@@ -433,7 +433,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
 
 const STATEMENT_PART = 'DSCR statement', SENSITIVITY = 'Sensitivity';
 /** The chapters, each named as the question a lender asks of it (DSCR-D, SPEC4); the numbers follow the parts present. */
-const REPAY_TITLE = '1. Can the business repay the loan?', SENSITIVITY_TITLE = '2. If things go worse';
+const REPAY_TITLE = '1. Repayment capacity', SENSITIVITY_TITLE = '2. If things go worse';
 /** An amount as the view words it, without its "₹" (the table says rupees), a minus kept before it, and the engine's figure. */
 const money = (text: string, value: number): Cell => ({ text: text.replace(/^(−?)₹ ?/, '$1'), figure: { value, kind: 'amount', decimals: 0 } });
 const ratio = (text: string, value: number | undefined): Cell => (value === undefined || !Number.isFinite(value) ? { text }
@@ -647,7 +647,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   const chart = coverOf(s, p), plan = s.source === 'plan';
   const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
 
-  // Page 1, the summary (WORKED-PAGE §5, SPEC4): who asks and for what; what is still needed; "Can it repay?", each
+  // Page 1, the summary (WORKED-PAGE §5, SPEC4): who asks and for what; what is still needed; "Repayment capacity", each
   // year's DSCR and the average against their levels in one picture and in words (no verdict: the lender decides,
   // D-DOC-03); and the chapters, each a question and a link to its page. The cash against the repayments, page 1's
   // chart until DSCR-D, says the same in amounts; the working in chapter 1 holds them, and the page keeps the chart.
@@ -671,7 +671,7 @@ export function statementDoc(s: State, p: Preview, today: string, cased?: CaseVi
   }
   glance.push({ kind: 'contents', title: 'The questions this statement answers', compact: true });
 
-  // 1. Can the business repay the loan? The whole working as the page shows it, every line, and the answer under it;
+  // 1. Repayment capacity The whole working as the page shows it, every line, and the answer under it;
   // signed on the same page as the working.
   const blocks: Block[] = [
     { kind: 'title', text: REPAY_TITLE, small: true },

@@ -116,7 +116,7 @@ function loanFields(s: State, update: Update, was: Was) {
       onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, misread.percent('the interest rate', '10.5'))} />,
     drawn: <TextField id="fld-disbursed" type="month" label="Month the loan is first drawn" hint="Like 2026-04." value={l.disbursed}
       onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, misread.month('the month the loan is first drawn'))} />,
-    repaid: <Choice name="fld-repayment" legend="How is it repaid?" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
+    repaid: <Choice name="fld-repayment" legend="Repayment method" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
       { value: 'emi', label: 'EMI every month', hint: 'The same amount each month, interest included.' },
       { value: 'monthly', label: 'Equal principal every month', hint: 'Interest on the balance on top, so the payment falls.' },
       { value: 'stepped', label: 'Stepped every month', hint: `Less at first, rising ${STEPPED.stepPct}% each year; level within the year.` },
