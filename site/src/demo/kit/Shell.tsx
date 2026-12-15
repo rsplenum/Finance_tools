@@ -2,8 +2,8 @@
  * is remembered (the boot script in DemoLayout.astro sets it before the first paint). */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { setThemePref } from '../../theme';
 
-export const THEME_KEY = 'demo-theme';
 const isDark = () => typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
 
 export function ThemeButton() {
@@ -12,7 +12,7 @@ export function ThemeButton() {
   const flip = () => {
     const next = !dark;
     document.documentElement.dataset.theme = next ? 'dark' : 'light';
-    try { localStorage.setItem(THEME_KEY, next ? 'dark' : 'light'); } catch { /* private mode: this visit only */ }
+    setThemePref(next ? 'dark' : 'light'); // the site's own theme choice, the one the privacy page names
     setDark(next);
   };
   return <button type="button" class="ghost" aria-pressed={dark} onClick={flip}>Dark</button>;
