@@ -280,7 +280,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
                 onChange={(e) => tick([f], (e.currentTarget as HTMLInputElement).checked)} />
               <span class="min-w-0"><span class="font-medium text-ink">{LABEL[f.head]}: {rupees(f.value)}</span>
                 {failing.has(f.head) && <span class="ml-1 text-warn">(in a check that does not tie)</span>}
-                {f.nil ? <span class="block text-ink-muted">Nil, as you said</span>
+                {f.nil ? <span class="block text-ink-muted">Nil, as entered</span>
                   : f.at.map((a) => <span key={`${a.sheet ?? a.page}:${a.cell ?? a.line}:${a.n}`} class="block break-words text-ink-muted">{where(a)}</span>)}</span>
             </label>
             {/* Undo beside its own nil, outside the tick's label, so it is one tap and never inside a line of text. */}
@@ -298,7 +298,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
       })}
       {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line px-3 open:pb-3" open={fold ?? (!r.figures.length || lines.some((u) => u.waits && !(u.key in placed)))}
         onToggle={(e) => setFold((e.currentTarget as HTMLDetailsElement).open)}>
-        <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} waiting for you` : ''}</summary>
+        <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} pending` : ''}</summary>
         <p class={HINT}>Each counts nowhere until you say where it goes.</p>
         <ul class="mt-2 divide-y divide-line">{lines.map((u, i) => <li key={u.key} data-testid={`read-line-${i}`} class="py-2 text-sm">
           <span class="font-medium text-ink">{u.label}</span>

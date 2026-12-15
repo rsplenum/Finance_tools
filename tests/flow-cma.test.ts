@@ -85,7 +85,7 @@ describe('CMA rule: no audited books yet (books, the years ahead from them, the 
     expect(f.margin).toBe(2600000);
   });
 
-  it('the years ahead the books wrote in pencil are taken away, and their rules are not shown', () => {
+  it('the years ahead the books wrote as estimates are taken away, and their rules are not shown', () => {
     // The books typed first (a1-a3 only), the years ahead filled in pencil from them, then "none".
     const books: CmaState = { ...K, figures: { ...K.figures, est: emptyState(2026).figures.est, proj: emptyState(2026).figures.proj } };
     const placed = withAhead(books, {});

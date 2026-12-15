@@ -46,9 +46,9 @@ describe('the schedule as printed, worked by hand', () => {
 type Variant = (s: any) => boolean; // eslint-disable-line @typescript-eslint/no-explicit-any
 const VARIANTS: Record<string, Variant> = {
   as: () => true,
-  'a year\'s holiday, interest added': (s) => { s.loan.moratoriumMonths = '12'; s.loan.holidayInterest = 'added'; return true; },
+  'a year\'s moratorium, interest added': (s) => { s.loan.moratoriumMonths = '12'; s.loan.holidayInterest = 'added'; return true; },
   // CAST3: each balance in the holiday holds the interest owed until the one sum pays it; its own table says how much.
-  'a holiday paid in one sum at its end': (s) => { if (!Number(s.loan.moratoriumMonths)) s.loan.moratoriumMonths = '6'; s.loan.holidayInterest = 'lump'; return true; },
+  'a moratorium paid in one sum at its end': (s) => { if (!Number(s.loan.moratoriumMonths)) s.loan.moratoriumMonths = '6'; s.loan.holidayInterest = 'lump'; return true; },
   'losses carried in': (s) => { s.losses = { business: '30 L', fy: '2024-25', depreciation: '5 L' }; return true; },
   'a proprietor\'s drawings': (s) => { if (s.source !== 'plan') return false; s.borrower = 'proprietor'; s.drawings = '40,000'; return true; },
 };
@@ -72,8 +72,8 @@ describe('the DSCR papers add up as printed', () => {
   // November 2026. Paid in one sum at the sixth month's end (April 2027): 5 months owed by March, 91,666.67, so the
   // balance 20,91,667; April's 18,333 owed, then the one sum 6 × 18,333.33 = 1,10,000 paid, inside 2027-28's principal
   // of 4,41,607: 20,91,667 + 18,333 − 4,41,607 = 16,68,393, which the pencil once could not reach.
-  it('the LLP, a holiday paid in one sum: 16,68,393 reached from the interest owed, and a rupee moved there caught', () => {
-    const t = dscrPaper(DSCR_EXAMPLES.find((e) => e.case.id === 'llp')!, VARIANTS['a holiday paid in one sum at its end'])!;
+  it('the LLP, a moratorium paid in one sum: 16,68,393 reached from the interest owed, and a rupee moved there caught', () => {
+    const t = dscrPaper(DSCR_EXAMPLES.find((e) => e.case.id === 'llp')!, VARIANTS['a moratorium paid in one sum at its end'])!;
     for (const l of ['2026-27 | 91,667 | 0 | 20,91,667', '2027-28 | 2,05,078 | 4,41,607 | 16,68,393',
       'Year | Owed in the year | Paid in one sum | Still owed at year end', '2026-27 | 91,667 | 0 | 91,667', '2027-28 | 18,333 | 1,10,000 | 0']) expect(t.split('\n')).toContain(l);
     expect(footings(t)).toEqual([]);

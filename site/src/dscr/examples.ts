@@ -84,7 +84,7 @@ const RUN_HINTS = {
   emis: 'Each loan already running, one card each, from its sanction letter: the amount, the rate, the month taken and the months.',
   amount: 'The loan asked, from the bank’s quote. Type 24 L or 24,00,000.',
   rate: 'The yearly rate on the bank’s quote. Type 9.5 for 9.5%.',
-  years: 'The term on the quote, counting any holiday.',
+  years: 'The term on the quote, counting any moratorium.',
   repayment: 'From the bank’s letter: the month it is drawn and how it is repaid. Here, EMIs from this month.',
 };
 
@@ -149,7 +149,7 @@ export const DSCR_EXAMPLES: DscrExample[] = [
         emis: 'No loans running: None.',
         amount: 'The loan asked for the fit-out, from the bank’s quote. Type 20 L.',
         rate: 'The yearly rate on the bank’s quote. Type 11 for 11%.',
-        years: 'Five years on the quote, the six months’ holiday inside them; its interest is paid each month.',
+        years: 'Five years on the quote, the six months’ moratorium inside them; its interest is paid each month.',
       },
     },
     make: (m) => running(LLP, m),
@@ -166,7 +166,7 @@ export const DSCR_EXAMPLES: DscrExample[] = [
         emis: 'No loans running: None.',
         amount: 'The loan asked for the press, from the bank’s quote. Type 40 L.',
         rate: 'The yearly rate on the bank’s quote. Type 11 for 11%.',
-        years: 'Five years on the quote, no holiday.',
+        years: 'Five years on the quote, no moratorium.',
       },
     },
     make: (m) => running(PRESS, m),

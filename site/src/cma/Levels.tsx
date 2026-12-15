@@ -106,7 +106,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       {!b.checks && <p class={HINT}>{b.verdict}</p>}
       {b.steps.length
         ? <ol data-testid="cma-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{keepYears(t)}</li>)}</ol>
-        : <p data-testid="cma-plan-steps" class="mt-3 text-sm text-ink">No lever moves: nothing within its limit helps.</p>}
+        : <p data-testid="cma-plan-steps" class="mt-3 text-sm text-ink">No single change within its limit meets the benchmarks.</p>}
       {b.promoters && <p data-testid="cma-plan-promoters" class={`mt-1 text-sm ${b.over ? 'font-medium text-bad' : 'text-ink'}`}>{b.promoters}</p>}
       {b.still.length > 0 && <ul data-testid="cma-plan-still" class="mt-0.5 list-disc space-y-0.5 pl-5 text-sm text-bad">{b.still.map((t) => <li key={t}>{t}</li>)}</ul>}
       <p data-testid="cma-plan-limits" class={HINT}>{plan.limits}{plan.atLimit ? ` ${plan.atLimit}` : ''}</p>

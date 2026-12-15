@@ -46,7 +46,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
       <p class="mb-1 text-sm font-medium text-ink">Cash available against loan payments due</p>
       <Bars title="Cash available against loan payments due, each year" aName="Cash available for the loan" bName="Loan payments due" unit={chartUnit(rows)} tightName={`below ${level}`} rows={rows} level={level} levelName={`Cash needed for ${level}`} />
     </div>}
-    <h3 class="mt-4 text-sm font-semibold text-ink">What the report holds</h3>
+    <h3 class="mt-4 text-sm font-semibold text-ink">Contents</h3>
     {/* Words more than three sections share said once, over the list, by their mark (REP1); a ready section's tick says it alone. */}
     {togetherOf(items) && <p data-testid="rep-outline-together" class="mt-1 text-xs text-warn"><span aria-hidden="true">◐ </span>{togetherOf(items)}</p>}
     <ol data-testid="rep-outline" class="mt-1 border-t border-line">{items.map((x) => <li key={x.part} class="border-b border-line">

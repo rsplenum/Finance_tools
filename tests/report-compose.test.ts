@@ -270,7 +270,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
   });
 });
 
-describe('the cases of things going worse, worked again by hand', () => {
+describe('the stress cases, worked again by hand', () => {
   const cases = SERVICE.cases as { id: string; volumePct?: number; variablePts?: number; ratePts?: number; lateMonths?: number }[];
   const [down, severe, best] = ['down', 'severe', 'best'].map((id) => cases.find((k) => k.id === id)!);
   it('worse() moves only what each case names', () => {
@@ -474,7 +474,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     expect(names(at(c, 'advanced'))).not.toMatch(/Better/);
     expect(names(at(c, 'professional'))).toMatch(/Better/);
     expect(cases(at(c, 'professional')).rows.length).toBe(cases(at(c, 'advanced')).rows.length + 1);
-    expect(text(chapter(at(c, 'professional'), 'cases').title)).toMatch(/better or worse/);
+    expect(text(chapter(at(c, 'professional'), 'cases').title)).toMatch(/better and worse cases/);
     expect(text(chapter(at(c, 'advanced'), 'cases').title)).not.toMatch(/better/);
   });
 

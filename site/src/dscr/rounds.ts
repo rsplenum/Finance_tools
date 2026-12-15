@@ -55,7 +55,7 @@ export function optionsOf(u: Setup, most: number): OptionView[] {
         ['Repay over', termOf(u.c, o.terms.instalments)], ['The loan', rs(o.terms.amount)], ['Your own money', o.own ? rs(o.own) : 'None'],
         ['Each instalment', i?.text.replace(/^EMI /, '') ?? '–'], ['Interest over the loan', rs(o.interest)], ['Total you pay out', rs(o.paidOut)],
       ],
-      more: u.typedInterest === undefined ? '' : `${rs(Math.abs(d))} ${d >= 0 ? 'more' : 'less'} interest than the loan as you typed it.`,
+      more: u.typedInterest === undefined ? '' : `${rs(Math.abs(d))} ${d >= 0 ? 'more' : 'less'} interest than the loan as entered.`,
       // The same in a few words, for the plans' table (POL3): its column head says against what.
       extra: u.typedInterest === undefined ? '' : Math.round(d) === 0 ? 'the same' : `${rs(Math.abs(d))} ${d > 0 ? 'more' : 'less'}`,
       ...(o.least ? { least: leastOf(u, o, o.least) } : {}),

@@ -67,7 +67,7 @@ export function oneLargest(limits: Limit[]): Largest | undefined {
 
 const UNIT = 100000;
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` });
 
 /** The largest sum of any twelve months in a row (all of them when the loan is shorter). */
 function fullestYear(paid: number[]): number {

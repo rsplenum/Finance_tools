@@ -136,7 +136,7 @@ describe('the second computation guards every figure', () => {
     const broken = structuredClone(DATA);
     broken.options.interest.choices['term-loans'].adds = [];
     const y: YearFigures[] = [{ fy: '2026-27', pat: 100, depreciation: 10, nonCash: 0, interestTL: 20, principalTL: 50 }];
-    expect(dscrStatement(y, COMMON, broken)).toEqual({ blocked: 'The two ways of working this out do not agree on 2026-27, so no figures are shown.' });
+    expect(dscrStatement(y, COMMON, broken)).toEqual({ blocked: 'The two independent calculations do not agree on 2026-27, so no figures are shown.' });
     expect('rows' in dscrStatement(y, COMMON)).toBe(true);
   });
 });
@@ -149,7 +149,7 @@ describe('when the loan runs', () => {
   it('one monthly instalment falls in the month drawn; the amount, rate and type do not matter', () => {
     expect(loanTimeline({ disbursed: '2027-03', moratoriumMonths: 0, instalments: 1, frequency: 'monthly' }))
       .toEqual({ years: ['2026-27'], firstInstalment: '2027-03', lastInstalment: '2027-03' });
-    expect(loanTimeline({ ...LOAN, moratoriumMonths: undefined })).toEqual({ needs: ['Holiday before the first instalment, in months (0 if none)'] });
+    expect(loanTimeline({ ...LOAN, moratoriumMonths: undefined })).toEqual({ needs: ['Moratorium before the first instalment, in months (0 if none)'] });
   });
   it('years run on across a century', () => {
     expect(fyRange('2098-99', 3)).toEqual(['2098-99', '2099-00', '2100-01']);
@@ -257,7 +257,7 @@ describe('fictional case P: a proprietor with existing EMIs and a new asset', ()
     const firm = planStatement(P.map((y) => ({ ...y, taxBy: 'firm' })), LOAN, COMMON) as Plan;
     expect(Math.round(firm.profit[0].tax)).toBe(386568);
   });
-  it('existing EMIs are debt service under every method, and a year of the holiday is not counted for them (A10)', () => {
+  it('existing EMIs are debt service under every method, and a year of the moratorium is not counted for them (A10)', () => {
     // Cash accruals against instalments only, 2026-27: profit after tax 11,98,440 + depreciation 2,00,000 = 13,98,440
     // against instalments 2,00,000 + EMIs 4,80,000 = 6,80,000: 2.0565.
     expect(rows(planned({ ...COMMON, interest: 'none' }, P))[0]).toEqual(['2026-27', 1398440, 680000, '2.0565']);

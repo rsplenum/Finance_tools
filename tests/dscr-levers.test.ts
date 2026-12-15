@@ -51,7 +51,7 @@ describe('case S on the front door', () => {
   });
   it('with ₹1,00,000 of the borrower’s own: all of it, then 21 more', () => {
     const q = dscrPlanOf({ ...S, ownMost: '1 L' })!, b = dscrBoardOf(q, q.levers);
-    expect([q.levers, q.atLimit, b.own]).toEqual([{ cut: 100000, more: 21, profit: 0 }, 'At the limit: your money.', 'You bring in place of the loan: ₹1,00,000 ≤ ₹1,00,000, the most you can.']);
+    expect([q.levers, q.atLimit, b.own]).toEqual([{ cut: 100000, more: 21, profit: 0 }, 'At the limit: your money.', 'You bring in place of the loan: ₹1,00,000 ≤ ₹1,00,000, your maximum.']);
     expect(applyDscrPlan(S, q.levers).s.loan).toMatchObject({ amount: '11,00,000', instalments: '81' });
   });
   it('the profit is shown, never written', () => {

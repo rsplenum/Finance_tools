@@ -80,6 +80,21 @@ const RS = /\bRs\.\s?\d/;
 export const IDIOM = [
   [/\b(?:keep(?:s|ing)?|kept|stay(?:s|ing)?|travel(?:s|ling)?) in step\b|\bin step (?:on|across|at|now)\b|\bnot in step\b|\bevery (?:later )?(?:year|line) in step\b|\bin step with sales\b|, [^,]{0,40} in step\.?$/i, 'say synced, or the plain rule ("in proportion", "at the same days")'],
   [/\bsealed\b/i, 'say encrypted'],
+  // SLOP4 (O20, O24; the readers' list in docs/reviews/SLOP3/): each phrase rewritten everywhere it stood, then listed.
+  [/\b(?<!(?:bank|public|national|school|festival) )holidays?\b/i, 'say moratorium'],
+  [/\berrs? (?:low|high|on the side)\b|\bon the careful side\b/i, 'say conservative, understated or overstated'],
+  [/\bfunds (?:still )?to find\b/i, 'say funding gap'],
+  [/\bin pencil\b|\bbooks['’] own shape\b/i, 'say estimated or assumed'],
+  [/\bat full running\b|\brunning full\b|\bstill running up\b/i, 'say at full capacity, or building up'],
+  [/^(?:Holds until|Hits:)|\bNot said\b|\bas you said\b|, as typed\b|\bthe books typed\b/, 'name the measure; say entered, or not entered'],
+  [/\btwo ways of working (?:this )?out\b/i, 'say the two independent calculations'],
+  [/\bthings go(?:ing)? (?:much )?worse\b|\bwhy here and now\b|\bwhat could go wrong\b/i, 'say sensitivity, a downturn, risks and mitigants'],
+  [/\b(?:lender|bank)s? reads?\b|\bas the lender works it\b|\bthe one to read\b/i, 'say checks, expects, asks for or calculates'],
+  [/\bone purse\b|\bwear and tax\b|\bworn machines\b|\bthe profit the tax sees\b|\bno buyer would pay\b|\bowners lent the business\b|\bowes and owns\b|\bmoney turns\b|\bprofit kept\b|\btop divided by\b/i, 'use the trade’s own term: depreciation, taxable profit, intangible assets, unsecured loans from promoters, liabilities, retained profit'],
+  [/\bleast to spare\b|\btightest stretch\b|\bheaviest year\b|\bthin against\b|\bshort-term cushion\b|\bthe cushion\b|^Earns (?:enough|too little)\b|\bHold what you cannot\b|\bthe answer holds\b|\bhow the report holds\b|\bpulls the \w+ around\b|\brate climbs\b/i, 'name the measure: lowest surplus, current ratio, interest cover, DSCR'],
+  [/\broom for (?:the |an |a )?(?:new )?EMI\b|\bRoom to spare\b|\b(?:over|fit|within) its room\b|\bleast room\b|\bwith room in every\b|\bNo room:/i, 'say surplus or headroom'],
+  [/\bthin year\b|\bas much as a heavy one\b|\bset the pencil\b|\b(?:year|books)['’]s? own shape\b|\bhow it is paid for\b|\bas entered (?:it|them)\.|\bconservative by\b|\ba cost of its years\b|\bwhat it owns\b|\bowes against\b|^What (?:you|the owners) would do\b/i, 'say weak year, the estimate, means of finance, balance sheet, assets, mitigation'],
+  [/\bmake an account\b|\bmaking your account\b|\bshow it is you\b|\ba little about you\b|\bTell me about\b|\bdraws itself\b|\bpeels off\b|\bNo lever\b|\bthe cover (?:falls|stays|is \d)|\bgoes up once\b|\bwaiting for you\b|\ba tap away\b|\bScroll to find out\b|\bdo the rest\b|\bwhat goes in and what comes out\b|\bif you like\b|\btold us of\b|\bMend it\b|\bor a slip\b|\bnot judged\b|\(our rule\)|\bto live on\b|\bthe most you can(?=\s*[:,.]|$)|\bfirm['’]s look\b|\bwhat backs it\b|\b(?:Units|Services) of this kind\b|, save (?:those|these|a bare|the bare)\b/i, 'say the plain thing: create an account, confirm, pending, optional, drawings, household expenses, your maximum, branding, evidence'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;

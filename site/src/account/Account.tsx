@@ -94,8 +94,8 @@ export function StepWarnings({ sync }: { sync: SyncState }) {
       {sync.round?.full.length ? 'Your account is full: what you add now stays on this device only, until you make room.'
         : `${left === 1 ? 'One document is' : `${left} documents are`} too large to send: ${left === 1 ? 'it stays' : 'they stay'} on this device; ${left === 1 ? 'its answers travel' : 'their answers travel'}, so another device makes the document again.`}</p>}
     {held > 0 && <p data-testid='account-held' class="w-full rounded-card border border-warn/40 bg-warn-tint px-3 py-2 text-sm text-ink">
-      {sync.round?.paused ? 'Accounts are paused: your work is safe on this device, and goes up once they are back.'
-        : 'Our storage is full just now: what you add stays on this device, and goes up once there is room.'}</p>}
+      {sync.round?.paused ? 'Accounts are paused: your work is safe on this device, and is synced once they are back.'
+        : 'Our storage is full just now: what you add stays on this device, and is synced once there is space.'}</p>}
   </>;
 }
 
@@ -189,11 +189,11 @@ export function useDoors(run: Run, go: (s: Stage) => void, done: () => void) {
 
 /** What an account keeps and why, item by item (DPDP Rules 2025, rule 3): shown before an account is made. */
 const KEPT: [string, string][] = [
-    ['Encrypted on your device before it leaves', 'Your clients, their projects and documents, and your firm’s look. We hold them, but cannot read them: the key stays on your devices.'],
+    ['Encrypted on your device before it leaves', 'Your clients, their projects and documents, and your firm’s branding. We hold them, but cannot read them: the key stays on your devices.'],
     ['Kept to sign you in', 'Your passkey’s public key, and each device’s kind (“Safari on Mac”) with when it was last used.'],
     ['Never asked', 'Your email, your name or your phone.'],
     ['Why', 'Only to sync your clients across your devices.'],
-    ['Delete it any time', `Everything we hold goes at once, save a bare log line for each thing done, kept ${LOG_DAYS} days from its own event; the encrypted backups lapse within 30 days. Each device keeps its own copy.`],
+    ['Delete it any time', `Everything we hold goes at once, except a short log line for each thing done, kept ${LOG_DAYS} days from its own event; the encrypted backups lapse within 30 days. Each device keeps its own copy.`],
 ];
 export function Kept({ class: cls = '' }: { class?: string }) {
   // The link sits after the list: a <dl> holds only its terms and their lines (axe, definition-list).
@@ -214,7 +214,7 @@ function SignedOut({ busy, run, go, close }: { busy?: string; run: Run; go: (s: 
     <p class="text-ink text-pretty">With an account, your clients, projects and documents stay synced on your phone, your laptop and any device you sign in on.</p>
     <Kept class="border-y border-line py-4" />
     {here ? <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
-      <button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Making your account…' : 'Make an account with a passkey'}</button>
+      <button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Creating your account…' : 'Create an account with a passkey'}</button>
       <button type="button" data-testid="account-signin" class={BUTTON} disabled={!!busy} onClick={enter}>{busy === 'in' ? 'Signing in…' : 'Sign in'}</button>
     </div> : <p data-testid="account-no-passkeys" class="text-sm text-ink">{NO_PASSKEYS}</p>}
     <p class={HINT}>{PASSKEY_SAID}</p>
@@ -290,7 +290,7 @@ export function Confirm({ what, passkeys, busy, act, cancel }: { what: string; p
   const [code, setCode] = useState<string>();
   const typed = code === undefined ? undefined : readRecoveryCode(code), here = passkeysHere();
   return <div data-testid="account-confirm" class="mt-3 grid gap-3 rounded-card border border-line px-3 py-3">
-    <p class="text-sm text-ink text-pretty">First, show it is you: {what}.</p>
+    <p class="text-sm text-ink text-pretty">First, confirm it is you: {what}.</p>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       {here && <button type="button" data-testid="account-confirm-passkey" class={FILLED} disabled={!!busy} onClick={act({ passkeys })}>{busy ? 'Checking…' : 'Use your passkey'}</button>}
       {code === undefined && <button type="button" data-testid="account-confirm-code" class={LINK_BUTTON} onClick={() => setCode('')}>{here ? 'Use your recovery code instead' : 'Use your recovery code'}</button>}

@@ -24,7 +24,7 @@ import { specimenInput, SPECIMEN_STATES } from '../site/src/report/specimen';
 
 type PartCheck = RatioCheck & { partFirst?: { fy: string; months: number; value?: number } };
 
-describe('only the part year short: sales seven months after the draw, no holiday (the usual business otherwise)', () => {
+describe('only the part year short: sales seven months after the draw, no moratorium (the usual business otherwise)', () => {
   const w = usualWorld(1);
   Object.assign(w.facts, { monthsToStart: 7, holiday: 0 });
   const x = inputsOf(w).report, r = projectReport(x) as Report, d = diagnose(r, x);
@@ -77,7 +77,7 @@ describe('only the part year short: sales seven months after the draw, no holida
     expect(b && 'fy' in b ? b.fy : undefined).toBe('2027-28');
   });
 
-  test('the cure: a holiday of 9 months, not none, puts the first instalment in April 2027; the engine ran it again', () => {
+  test('the cure: a moratorium of 9 months, not none, puts the first instalment in April 2027; the engine ran it again', () => {
     const c = partCure(r, x);
     // By the calendar: the first instalment falls in July 2026; April 2027, the first full year's opening, is 9 months on.
     const months = (2027 * 12 + 4) - (2026 * 12 + 7);
@@ -93,7 +93,7 @@ describe('only the part year short: sales seven months after the draw, no holida
   test('the page says it once, under the ratios, with the cure', () => {
     const c = partCure(r, x);
     const note = partNote([{ partFirst: '2026-27, 2 months of sales', cure: cureText(c as NonNullable<typeof c>) }]);
-    expect(note).toBe(`2026-27, 2 months of sales, is shown, not judged: a year counts in full from 12 months of sales. Its DSCR, ${(part.dscr as number).toFixed(2)}, is under 1.25: a holiday of 9 months, not 0, puts the first instalment in 2027-28; or sales start sooner.`);
+    expect(note).toBe(`2026-27, 2 months of sales, is shown, not tested against the benchmarks: a year counts in full from 12 months of sales. Its DSCR, ${(part.dscr as number).toFixed(2)}, is under 1.25: a moratorium of 9 months, not 0, puts the first instalment in 2027-28; or sales start sooner.`);
     expect(cureText({ fy: '2026-27', months: 2, dscr: 0.9, level: 1.25, next: '2027-28' })).toBe('Its DSCR, 0.90, is under 1.25: sales starting sooner give it more months of sales to pay its instalments.');
   });
 
@@ -144,7 +144,7 @@ describe('the check that makes it work reads the same years as the lowest (revie
     expect(c.short).toBeCloseTo((level - y.available / y.service) * y.service, 0);
   });
 
-  test('the part year\'s bar is drawn, with nothing short: shown, not judged', () => {
+  test('the part year\'s bar is drawn, with nothing short: shown, not tested against the benchmarks', () => {
     const bars = barsOf(r, level);
     expect(bars.find((b) => b.fy === '2026-27')?.short).toBe(0);
     expect(bars.find((b) => b.fy === low.fy)!.short).toBeGreaterThan(0);
@@ -161,8 +161,8 @@ describe('the paper never says "every year" when the part year is under the leve
     expect(r.partFirst).toEqual({ fy: '2026-27', months: 3 });
     expect(part.dscr!).toBeLessThan(1.25);
     const text = plainText(composeReport(ci) as Composed);
-    expect(text).toContain(`2026-27 has 3 months of sales, so its ${part.dscr!.toFixed(2)} times what is due is shown, not judged`);
-    expect(text).toContain('with room in every full year of sales');
+    expect(text).toContain(`2026-27 has 3 months of sales, so its ${part.dscr!.toFixed(2)} times what is due is shown, not tested against the benchmarks`);
+    expect(text).toContain('with headroom in every full year of sales');
     expect(text).not.toMatch(/with room in every year|In every year the business earns/);
   });
 
@@ -171,7 +171,7 @@ describe('the paper never says "every year" when the part year is under the leve
     expect(r.partFirst?.fy).toBe('2026-27');
     expect(r.years[0].dscr!).toBeGreaterThan(1.25);
     const text = plainText(composeReport(ci) as Composed);
-    expect(text).toContain('with room in every year');
-    expect(text).not.toContain('shown, not judged');
+    expect(text).toContain('with headroom in every year');
+    expect(text).not.toContain('shown, not tested against the benchmarks');
   });
 });

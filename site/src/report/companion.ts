@@ -47,7 +47,7 @@ export const chartUnit = (rows: BarRow[]) => chartHead(chartScale(rows.flatMap((
 /** The reading at the side's head: the loan carried, then the lowest and the average DSCR beside the usual level. */
 export interface Reading { line?: string; figures: { label: string; value: string; level: string; ok: boolean }[]; wait?: string }
 export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading {
-  if (p.blocked) return { figures: [], wait: 'No figures while the two ways of working this out do not agree.' };
+  if (p.blocked) return { figures: [], wait: 'No figures while the two independent calculations do not agree.' };
   if (!p.view) {
     // No count here: the rail over the steps holds the one count of what is left (UX-32 §4, POL4).
     return { figures: [], wait: p.needs.length ? 'The figures show once the questions are answered.' : 'The figures show as you answer.' };
@@ -90,7 +90,7 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
   // "You are here" once: at the first section the step in hand fills; on the report, its glance, where the page opens.
   const at = step === 'check' ? items.findIndex((x) => x.part === PARTS.glance) : items.findIndex((x) => x.step === step);
   const n = (t: string) => items.filter((x) => x.text === t).length;
-  return items.map((x, i) => ({ ...x, here: i === at, state: x.text === 'Ready' ? 'ready' : x.text.endsWith('if you like') ? 'optional' : 'open',
+  return items.map((x, i) => ({ ...x, here: i === at, state: x.text === 'Ready' ? 'ready' : x.text.endsWith('(optional)') ? 'optional' : 'open',
     ...(x.text && x.text !== 'Ready' && n(x.text) > 3 ? { together: true } : {}) }));
 }
 

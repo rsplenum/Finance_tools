@@ -92,7 +92,7 @@ describe('on the page and the paper', () => {
   it('the paper says what was typed: the examiner\'s questions 4, 8 and 14 are quiet on a download with drawings', () => {
     const s = { ...moradabadState(), drawings: '25,000' }, p = sitePaper(s, 'Moradabad', MORADABAD_FACTS);
     if ('refused' in p) throw new Error(p.refused);
-    expect(p.text).toMatch(/The owner’s drawings[^\n]*₹25,000 a month, as typed/);
+    expect(p.text).toMatch(/The owner’s drawings[^\n]*₹25,000 a month, as entered/);
     expect(ask(p).filter((q) => [4, 8, 14].includes(q.n))).toEqual([]);
   });
 });

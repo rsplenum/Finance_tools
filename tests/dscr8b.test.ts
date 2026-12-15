@@ -15,7 +15,7 @@ const ok = (a: ReturnType<typeof amortization>) => {
 const SMALL: LoanInput = { amount: 1000000, ratePct: 12, disbursed: '2026-01', moratoriumMonths: 3, instalments: 24, frequency: 'monthly', style: 'emi', holidayInterest: 'added' };
 const TRIPADI: LoanInput = { amount: 42230000, ratePct: 9, disbursed: '2026-12', moratoriumMonths: 12, instalments: 108, frequency: 'monthly', style: 'emi', holidayInterest: 'added' };
 
-describe('the holiday\'s added interest (DSCR8 B1)', () => {
+describe('the moratorium\'s added interest (DSCR8 B1)', () => {
   it('the small case', () => {
     const h = ok(amortization(SMALL)).holiday!;
     expect(h.added).toBeCloseTo(30301, 6);
@@ -28,7 +28,7 @@ describe('the holiday\'s added interest (DSCR8 B1)', () => {
     expect(Math.round(h.repay)).toBe(46191465);
     expect(h.effectivePct).toBeCloseTo(9.380690, 5);
   });
-  it('none when the holiday\'s interest is paid, or there is no holiday', () => {
+  it('none when the moratorium\'s interest is paid, or there is no moratorium', () => {
     expect(ok(amortization({ ...SMALL, holidayInterest: 'paid' })).holiday).toBeUndefined();
     expect(ok(amortization({ ...SMALL, moratoriumMonths: 0 })).holiday).toBeUndefined();
   });

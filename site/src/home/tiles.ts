@@ -134,7 +134,7 @@ export function tiles(): Tile[] {
         tiers: way.tiers.map((t) => ({ from: t.from, to: t.to, room: t.room, text: `${rs(t.room)} a month` })), largest: rs(way.largest) } },
     { ...card('schedule'),
       go: 'Open the schedule',
-      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^a (\w+) for /, 'each $1 for ')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month holiday`, full: `${s.hero.figure} ${s.hero.per}` },
+      fig: { big: schedFig[1], label: `EMI ${s.hero.per.replace(/^a (\w+) for /, 'each $1 for ')}, after a ${SAMPLE_SCHEDULE_CASE.holiday}-month moratorium`, full: `${s.hero.figure} ${s.hero.per}` },
       film: { id: 'schedule', years: s.view.years.map((y) => y.fy), interest: s.view.years.map((y) => y.n.interest), principal: s.view.years.map((y) => y.n.principal) } },
   ];
 }

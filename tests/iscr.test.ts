@@ -38,7 +38,7 @@ const ok = (r: ReturnType<typeof iscr>): Iscr => {
 };
 
 describe('ISCR: the interest service cover, worked twice', () => {
-  it('Tripadi: 11 years from the holiday\'s; lowest 2027-28 1.822076, average 3.476332', () => {
+  it('Tripadi: 11 years from the moratorium\'s; lowest 2027-28 1.822076, average 3.476332', () => {
     const r = ok(iscr(tripadiYears(), TRIPADI_LOAN, COMMON));
     expect(r.years.map((y) => y.fy)).toEqual(fyRange('2026-27', 11));
     expect(r.minimum).toEqual({ fy: '2027-28', iscr: expect.closeTo(1.822076, 6) });
@@ -72,7 +72,7 @@ describe('ISCR: the interest service cover, worked twice', () => {
     expect(b.average).toBeCloseTo(a.average, 9);
     expect(b.minimum).toEqual(a.minimum);
   });
-  it('an EMI typed as one sum counts whole as interest (errs low), and is said', () => {
+  it('an EMI typed as one sum counts whole as interest (is conservative), and is said', () => {
     const ys = smallYears().map((p) => ({ ...p, existingEmis: 120000 }));
     const r = ok(iscr(ys, SMALL_LOAN, COMMON));
     // The EMI's interest is not in the profit, so the cash is as before and the interest 1,20,000 more.

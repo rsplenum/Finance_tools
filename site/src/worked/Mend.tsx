@@ -101,7 +101,7 @@ export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: s
  * hairlines as the plans' table under them is; a tap holds that side (aria-pressed), and the plans are worked again. */
 export function Locks<L extends string>({ id, words, on, set }: { id: string; words: Record<L, string>; on: L[]; set: (l: L[]) => void }) {
   return <div data-testid={`${id}-locks`} class="mt-6">
-    <p id={`${id}-locks-h`} class="text-sm font-medium text-ink">Hold what you cannot change</p>
+    <p id={`${id}-locks-h`} class="text-sm font-medium text-ink">Keep these fixed</p>
     <div role="group" aria-labelledby={`${id}-locks-h`} class="mt-2 max-w-xl border-t border-line">
       {(Object.keys(words) as L[]).map((l) => {
         const pressed = on.includes(l);

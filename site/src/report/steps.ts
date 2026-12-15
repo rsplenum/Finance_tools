@@ -22,7 +22,7 @@ const ALL: Step[] = [
   { id: 'kind', name: 'What it does', short: 'Does', q: 'Line of business', why: 'It names the costs asked next.' },
   { id: 'who', name: 'Who borrows', short: 'Who', q: 'Borrower', why: 'We need this to work out the tax.' },
   { id: 'scheme', name: 'A scheme', short: 'Scheme', q: 'Government scheme', why: 'A scheme changes your own share and what backs the loan.' },
-  { id: 'pmegp', name: 'For PMEGP', short: 'PMEGP', q: 'For PMEGP, a little about you.', why: 'The scheme’s share and your own depend on these.' },
+  { id: 'pmegp', name: 'For PMEGP', short: 'PMEGP', q: 'Applicant details for PMEGP.', why: 'The scheme’s share and your own depend on these.' },
   { id: 'pmfme', name: 'For PMFME', short: 'PMFME', q: 'For PMFME, your district and its product.', why: 'PMFME backs each district’s One District One Product first.' },
   { id: 'cost', name: 'The cost', short: 'Cost', q: 'Cost of project', why: 'From the quotes you have. Leave a head empty if there is none; the working-capital margin is added for you.' },
   { id: 'loan', name: 'The loan', short: 'Loan', q: 'Loan amount and rate', why: 'You bring in the rest of the cost.' },

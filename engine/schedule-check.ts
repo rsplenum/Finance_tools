@@ -104,7 +104,7 @@ export function checkSchedule(p: Plan, s: Schedule): string[] {
     const c = closedForm(p);
     const exact = p.exact ? s : repaymentSchedule({ ...p, exact: true });
     if (!isSchedule(exact)) return [...out, 'the exact schedule cannot be worked'];
-    if (!near(exact.base, c.base, exactTol * 10)) out.push('the balance after the holiday differs from its closed form');
+    if (!near(exact.base, c.base, exactTol * 10)) out.push('the balance after the moratorium differs from its closed form');
     if (!near(exact.interest, c.interest, exactTol * 100 + 1e-4)) out.push(`the interest ${exact.interest} differs from its closed form ${c.interest}`);
     if (c.first !== undefined && p.kind !== 'tiered' && !p.interestMonthly) {
       const firstInst = exact.rows.find((r) => r.instalment);

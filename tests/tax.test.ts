@@ -164,7 +164,7 @@ describe('the partners’ limits (T13, LAW1)', () => {
     expect(actsLine(['2026-27', '2027-28'])).toBe('Taxed under the Income-tax Act, 2025');
     expect(actsLine(['2025-26', '2026-27', '2027-28'])).toBe('Taxed under the Income-tax Act, 1961 for 2025-26 and the Income-tax Act, 2025 from 2026-27');
   });
-  it('says the profit the tax sees right after a tool’s rule on tax, once', () => {
+  it('says the taxable profit right after a tool’s rule on tax, once', () => {
     const r = withTaxedAsBooked([{ id: 'a' }, { id: 'tax' }, { id: 'b' }]).map((x) => x.id);
     expect(r).toEqual(['a', 'tax', 'taxedAsBooked', 'b']);
     expect(withTaxedAsBooked([{ id: 'a' }]).map((x) => x.id)).toEqual(['a', 'taxedAsBooked']);

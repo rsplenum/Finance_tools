@@ -11,11 +11,11 @@ import { inputsOf, usualWorld } from '../engine/prove/world';
 import RATIOS from '../engine/data/ratios.json';
 
 describe('the edges', () => {
-  it('a holiday is odd only past the longest whole loan', () => {
+  it('a moratorium is odd only past the longest whole loan', () => {
     expect(RATIOS.term.longestMonths).toBe(180);
     expect(oddHoliday(180)).toBeUndefined();
-    expect(oddHoliday(181)?.text).toBe('Holiday of 181 months is more than 180 months, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is 181 months right?');
-    expect(oddHoliday(480, 'New term loan 2')?.text).toMatch(/^New term loan 2: holiday of 480 months is more than 180 months/);
+    expect(oddHoliday(181)?.text).toBe('Moratorium of 181 months is more than 180 months, the longest lenders commonly allow a whole loan, moratorium included. The figures are worked as typed: is 181 months right?');
+    expect(oddHoliday(480, 'New term loan 2')?.text).toMatch(/^New term loan 2: moratorium of 480 months is more than 180 months/);
     expect(oddHoliday(undefined)).toBeUndefined();
   });
 
@@ -29,14 +29,14 @@ describe('the edges', () => {
 const world = (f: Partial<ReturnType<typeof usualWorld>['facts']>) => { const w = usualWorld(0); Object.assign(w.facts, f); return inputsOf(w); };
 
 describe('on the answer, never refused', () => {
-  it('a 40-year holiday: the report and the DSCR answer and say it', () => {
+  it('a 40-year moratorium: the report and the DSCR answer and say it', () => {
     const x = world({ holiday: 480 });
     const rep = projectReport(x.report);
     expect('years' in rep).toBe(true);
     expect((rep as { odd?: { id: string }[] }).odd?.map((o) => o.id)).toEqual(['holiday']);
     const p = planStatement(x.dscr.proj, x.dscr.loan, x.dscr.def) as Plan;
     expect(p.odd?.map((o) => o.id)).toEqual(['holiday']);
-    expect(p.statement.notes?.some((n) => n.startsWith('Holiday of 480 months is more than 180 months'))).toBe(true);
+    expect(p.statement.notes?.some((n) => n.startsWith('Moratorium of 480 months is more than 180 months'))).toBe(true);
   });
 
   it('a limit twice the sales: the report answers and says it', () => {
@@ -49,13 +49,13 @@ describe('on the answer, never refused', () => {
   });
 });
 
-describe('a holiday that ends before the first sales', () => {
+describe('a moratorium that ends before the first sales', () => {
   it('is asked again in plain words, with both cures', () => {
     // Drawn July 2026, a 6-month holiday: the first instalment in January 2027 (2026-27); 11 months to the first sale puts it
     // in June 2027 (2027-28), so an instalment falls in a year with no sales.
     const rep = projectReport(world({ monthsToStart: 11 }).report);
     expect('needs' in rep).toBe(true);
     const n = (rep as { needs: string[] }).needs.find((s) => s.startsWith(HOLIDAY_BEFORE_SALES));
-    expect(n).toBe(`${HOLIDAY_BEFORE_SALES}, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday of 11 months, to the first sales in June 2027, or the first sales by January 2027, the first instalment.`);
+    expect(n).toBe(`${HOLIDAY_BEFORE_SALES}, so an instalment falls due in a year with no sales to set it against. Fix it with a moratorium of 11 months, to the first sales in June 2027, or start selling by January 2027, the month of the first instalment.`);
   });
 });

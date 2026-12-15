@@ -109,7 +109,7 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
   const ids = (['firstLow', 'leastInterest'] as const).filter((id) => aims[id]);
   return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
     <h3 id="elig-wanted-tiers-h" class={h3}>The {rs(amount)} you want, in tiers</h3>
-    <p class="mt-1 text-ink-muted text-pretty">Each tier’s EMI within the room your income leaves it, drawn against that room.</p>
+    <p class="mt-1 text-ink-muted text-pretty">Each tier’s EMI within the surplus your income leaves it, drawn against that surplus.</p>
     <ul class="mt-4 grid gap-4 sm:grid-cols-2">{ids.map((id) => { const x = aims[id]!; return <li key={id} data-aim={id} class="rounded-card border border-edge px-4 py-3">
       <p class="font-medium text-ink">{AIM_WORDS[id].label}</p>
       <p class="text-sm text-ink-muted text-pretty">{AIM_WORDS[id].hint}.</p>

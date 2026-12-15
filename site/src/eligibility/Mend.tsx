@@ -34,17 +34,17 @@ export const MEND_E = {
   title: 'Ways to meet the benchmark',
   count: (missed: number, read: number, names: string) => `${missed} of ${read} ${read === 1 ? 'limit' : 'limits'} missed: ${names}.`,
   limit: { income: 'what your income supports', property: 'what the property allows' },
-  chart: 'Room for the EMI, month by month',
+  chart: 'Surplus for the EMI, month by month',
   line: (emi: string) => `the EMI, ${emi}`,
   period: (from: number, to: number) => (from === to ? `month ${from}` : (from - 1) % 12 === 0 && to % 12 === 0
     ? (to - from === 11 ? `year ${to / 12}` : `years ${(from - 1) / 12 + 1} to ${to / 12}`) : `months ${from} to ${to}`),
   /** The cause as a ledger (UX-41.1: never an equation in a sentence): a figure a row, the short under a rule. */
   cause: {
-    head: (period: string) => `${period.replace(/^./, (x) => x.toUpperCase())}, the tightest stretch`,
+    head: (period: string) => `${period.replace(/^./, (x) => x.toUpperCase())}, the months with the lowest surplus`,
     income: 'Income counted, a month', before: 'Income counted before, a month', running: 'Your running EMIs, a month',
     emi: 'The new EMI', takes: 'The EMIs would take of it', allows: 'The lender allows', short: 'Short of the EMI, a month',
     none: 'No income is counted in these months.',
-    why: { running: 'Your running EMIs take that room: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },
+    why: { running: 'Your running EMIs take that surplus: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },
   },
   property: 'The loan is above what the property’s value allows, so a longer tenure or another repayment plan will not raise it.',
   locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' } satisfies Record<EligLockId, string>,

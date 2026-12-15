@@ -285,7 +285,7 @@ describe('simulation', () => {
   for (const seed of SEEDS) {
     it(`seed ${seed}`, () => {
       const { cases, violations, seen } = runSeed(seed);
-      console.log(`simulation seed ${seed}: ${cases} cases, ${violations.length} violations (largest loan found ${seen.amount}, none ${seen.noAmount}; shortest repayment found ${seen.instalments}, none ${seen.noInstalments}; interest-only first year left out ${seen.lateStart}; tax by borrower ${seen.taxBy}, years in marginal relief ${seen.relief}; holiday interest added ${seen.added})`);
+      console.log(`simulation seed ${seed}: ${cases} cases, ${violations.length} violations (largest loan found ${seen.amount}, none ${seen.noAmount}; shortest repayment found ${seen.instalments}, none ${seen.noInstalments}; interest-only first year left out ${seen.lateStart}; tax by borrower ${seen.taxBy}, years in marginal relief ${seen.relief}; moratorium interest added ${seen.added})`);
       expect(violations.slice(0, 10)).toEqual([]);
     }, 60000);
   }

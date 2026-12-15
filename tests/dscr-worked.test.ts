@@ -206,7 +206,7 @@ describe('a loan already running, at its minimum (Rahul, 22-11-2026, point 13)',
     expect(fy('2027-28').serviceText).toBe(yearOf(12).toFixed(2)); // ₹3.20 lakh on the new loan, ₹5.34 lakh on this one
     expect(fy('2029-30').serviceText).toBe(yearOf(0).toFixed(2)); // repaid in March 2029: the new loan's alone
   });
-  it('an extreme: a 6-month holiday with its interest added (₹5,00,000 at 10% over 36 months, taken May 2025)', () => {
+  it('an extreme: a 6-month moratorium with its interest added (₹5,00,000 at 10% over 36 months, taken May 2025)', () => {
     // By hand: 5,00,000 × (1 + 10/1200)^6 = 5,25,526.66 after the holiday; EMI = PMT(10/1200, 30, 5,25,526.66) = 19,870.90;
     // first EMI November 2025, last April 2028; 18 left in November 2026, worth 3,30,866.97 at the rate.
     const h: LoanCard = { amount: '5 L', rate: '10', taken: '2025-05', tenure: '36', holiday: '6', holidayInterest: 'added' };

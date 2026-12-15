@@ -18,6 +18,6 @@ export function withoutGst(withGst: number, ratePct: number): GstAnswer {
   const sales = Math.round(withGst / (1 + ratePct / 100));
   // The second route: the GST in the total, taken out; the two must meet to the rupee.
   const gst = Math.round((withGst * ratePct) / (100 + ratePct)), check = withGst - gst;
-  if (Math.abs(sales - check) > 1) return { blocked: 'The two ways of working this out do not agree on the sales without GST, so no figure is shown.' };
+  if (Math.abs(sales - check) > 1) return { blocked: 'The two independent calculations do not agree on the sales without GST, so no figure is shown.' };
   return { sales, gst: withGst - sales, ratePct };
 }

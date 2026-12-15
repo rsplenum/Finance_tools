@@ -56,7 +56,7 @@ function askedPlansBlocks(i: EligInput, e: Eligibility): Block[] {
     ...(pick.atRetire !== undefined ? [{ kind: 'text' as const, text: `${rs(pick.atRetire)} repaid at retirement from the benefits.` }] : []),
     ...(pick.key !== 'emi' ? [{ kind: 'text' as const, text: `${vsEmiWords(pick.vsEmi, plans[0].months)}.${pick.most ? ' This plan costs the most interest.' : ''}` }] : []),
     ...(pick.grows ? [{ kind: 'text' as const, text: `${growsWords(pick.grows)}.` }] : []),
-    ...(plans.some((x) => x.key === 'leastInterest' || x.key === 'firstLow') ? [{ kind: 'text' as const, small: true, text: 'Tiers, repaid early: the earlier tiers pay all their room, so it is repaid sooner. Tiers, lowest first EMI: the later tiers pay all the room the income leaves them. Each tier’s EMI within its room.' }] : []),
+    ...(plans.some((x) => x.key === 'leastInterest' || x.key === 'firstLow') ? [{ kind: 'text' as const, small: true, text: 'Tiers, repaid early: the earlier tiers pay all their surplus, so it is repaid sooner. Tiers, lowest first EMI: the later tiers pay all the surplus the income leaves them. Each tier’s EMI within its surplus.' }] : []),
     ...(plans.some((x) => !['emi', 'leastInterest', 'firstLow'].includes(x.key)) ? [{ kind: 'text' as const, small: true, text: 'Each other way repays the same loan by its own rule, as in the ways above.' }] : []),
   ];
 }
@@ -99,7 +99,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
       ...(main?.retire ? [{ label: 'Repaid at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the benefits` },
         { label: 'EMI a month from the pension', value: rs(main.tiers[1].first), note: `for ${span(main.tiers[1].to - main.tiers[1].from + 1)}` }] : []),
       { label: 'Income a lender counts, a month', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
-      ...(e.room !== undefined ? [{ label: 'Room for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
+      ...(e.room !== undefined ? [{ label: 'Surplus for the new EMI, a month', value: rs(e.room), note: `after ${rs(e.keep!)} kept${e.running ? ` and ${rs(e.running)} of running EMIs` : ''}` }] : []),
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: nothingLine(e) }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
     ...(main ? limits(i, e, main) : []),
@@ -110,7 +110,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
     ...bulletNotes(main, e).map((t) => ({ kind: 'text' as const, text: `${t}.` })),
     ...(main?.id === 'tiered' && one ? [{ kind: 'text' as const, text: `One EMI for the whole loan supports ${rs(one.largest)}. Tiers support ${rs(e.more!)} more, ${pct(e.morePct!)}, and cost ${interestWords(e.moreInterest!)} over the loan. Interest: ${rs(one.interest)} with one EMI → ${rs(main.interest)} in tiers.` }] : []),
     ...(main?.id === 'emi' && tiers && e.more && !e.chosen ? [{ kind: 'heading' as const, text: `With tiered repayment you could borrow ${rs(e.more)} more` },
-      { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)} in ${tiers.tiers.length} tiers, a new one where ${tierWhere(tiers)}. Each tier’s EMI is the least room in its months. The interest over the loan: ${rs(one!.interest)} with one EMI → ${rs(tiers.interest)} in tiers, ${interestWords(e.moreInterest!)}.` },
+      { kind: 'text' as const, text: `${rs(tiers.largest)} in all, ${pct(e.morePct!)} more than one EMI, over ${span(tiers.months)} in ${tiers.tiers.length} tiers, a new one where ${tierWhere(tiers)}. Each tier’s EMI is the lowest surplus in its months. The interest over the loan: ${rs(one!.interest)} with one EMI → ${rs(tiers.interest)} in tiers, ${interestWords(e.moreInterest!)}.` },
       tierTable(tiers, e, many)] : []),
     // The tiers at a running loan’s end go on the paper only when picked (EL-13, Rahul 01-12-2026: "The tiers with running
     // emi ending dates should go in to report if user chooses it in the options"); their table is then the answer's, above.
@@ -126,12 +126,12 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
         columns: [{ label: 'Way', wrap: 30 }, { label: 'Largest loan' }, { label: 'EMI', wrap: 44 }, { label: 'Instalments' }, { label: 'Interest in all' }, { label: 'Repaid in all' }, ...cost.heads],
         rows: [...rows.map((r) => ({ cells: [{ text: `${rowName(r)}${r.main ? ` (the answer${e.chosen ? ', as picked' : ''})` : ''}${r.way.grows && !r.main ? `. ${growsShort(r.way.grows)}` : ''}` }, money(r.way.largest),
           { text: emiWords(r.way) }, { text: String(r.way.instalments), figure: { value: r.way.instalments, kind: 'count', decimals: 0 } }, money(r.way.interest), money(r.repaid), ...cost.cells(r)] as Cell[] })),
-          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? `${FACT[id] ?? 'Its figure'}: not given` : id === 'step' || id === 'down' ? 'No room at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
+          ...missingWays(i, e).map((id) => ({ cells: [{ text: WAY_NAME[id] }, { text: ASKS[id] && i[ASKS[id]!] === undefined ? `${FACT[id] ?? 'Its figure'}: not given` : id === 'step' || id === 'down' ? 'No surplus at that change' : 'Adds nothing here' }, { text: WAY_HOW[id] }, ...Array.from({ length: 5 }, () => ({ text: '' }))] as Cell[] }))],
       } },
       ...(rows.length > 2 ? [{ kind: 'text' as const, text: mapLine(rows) }] : [])] : []),
     ...(e.wanted ? [{ kind: 'text' as const, text: e.wanted.fits
       ? `The loan wanted, ${rs(e.wanted.amount)}, fits inside the ${rs(main!.largest)} ${e.limit === 'property' ? 'the property allows' : 'the income supports'}${main!.id === 'tiered' ? ', repaid in tiers' : ''}.`
-      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the least to spare = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the least to spare`}.${e.wanted.overCap && e.cap ? ` It is also over the ${rs(e.cap.amount)} the property allows.` : ""}` }] : []),
+      : `The loan wanted, ${rs(e.wanted.amount)}, needs an EMI of ${rs(e.wanted.emi)} over ${span(e.wanted.months - e.hold)}. Income a lender would need to count: ${rs(e.wanted.incomeNeeded)} a month ${e.wanted.more > 0 ? `− ${rs(e.wanted.income)} counted in the month with the lowest surplus = ${rs(e.wanted.more)} more` : `≤ ${rs(e.wanted.income)} counted in the month with the lowest surplus`}.${e.wanted.overCap && e.cap ? ` It is also over the ${rs(e.cap.amount)} the property allows.` : ""}` }] : []),
     ...askedPlansBlocks(i, e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
@@ -139,10 +139,10 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
     // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
     ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
     { kind: 'text', small: true, text: 'Each income was ticked verifiable (a document proves it) and continuous (it came in each of the last three years and goes on), or not; only one ticked both counts.' },
-    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 12 }, { label: 'As given' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
+    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 12 }, { label: 'As entered' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
-    ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The room for the new EMI, month by month' }, { kind: 'table' as const, table: {
+    ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The surplus for the new EMI, month by month' }, { kind: 'table' as const, table: {
       columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),

@@ -10,7 +10,7 @@ import { dscrGuides } from '../guide/dscr-guides';
 import { guidesUnder, pathOf } from '../guide/report-guides';
 
 const groups = [
-  { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data, laid out as a lender reads them.' }] },
+  { h: 'Home', links: [{ href: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data, laid out as a lender expects them.' }] },
   // Every tool is Ready at launch, the schedule and the projections with them (D-UX-399): each linked once, from site.ts.
   { h: 'Tools', links: READY.map((t) => ({ href: t.href, name: t.name, line: t.what })) },
   { h: 'DSCR guides', links: dscrGuides().map((g) => ({ href: `/dscr/${g.slug}/`, name: g.question, line: undefined })) },
@@ -19,7 +19,7 @@ const groups = [
   { h: 'Your work', links: [{ href: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.' },
     { href: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.' }] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },
-  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses as a lender reads it.' }] },
+  { h: 'Specimens', links: [{ href: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses as a lender expects it.' }] },
 ];
 ---
 <Base name="Site map" description={`Every page on ${SITE_NAME}: home, the tools and the policies.`} look="new">

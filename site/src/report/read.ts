@@ -91,8 +91,8 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     case 'cases': return {
       here: [
         ...cases.map((k): Ask => ({ kind: 'text', path: `cases.${k.id}`, label: `What would make things go ${k.label.toLowerCase()}` })),
-        { kind: 'text', path: 'respond.down', label: 'What you would do if things go worse' },
-        { kind: 'text', path: 'respond.severe', label: 'What you would do if things go much worse' },
+        { kind: 'text', path: 'respond.down', label: 'Your plan in a downturn' },
+        { kind: 'text', path: 'respond.severe', label: 'Your plan in a severe downturn' },
       ],
       more: [],
     };

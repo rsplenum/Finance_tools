@@ -15,14 +15,14 @@ export const W = {
   draws: {
     title: 'What the loan buys, and how it is drawn',
     purpose: 'What the loan buys',
-    inUse: 'Something already in use', inUseHint: 'Or working capital: the holiday’s interest is a cost of its years.',
-    newAsset: 'An asset first used after the holiday', newAssetHint: 'Its holiday’s interest goes into the asset’s cost, claimed for tax only through depreciation.',
+    inUse: 'Something already in use', inUseHint: 'Or working capital: the moratorium interest is charged to profit in the years it falls in.',
+    newAsset: 'An asset first used after the moratorium', newAssetHint: 'Its moratorium interest goes into the asset’s cost, claimed for tax only through depreciation.',
   },
   /** DRAW2 (D-POL-54): a proprietor's drawings, under More options, the report's words (`fld-drawings`). */
   drawings: {
-    label: 'What you take from the business a month to live on',
+    label: 'Drawings: what you take from the business a month',
     hint: '0 if none. It comes out of the business’s cash before the loan is paid.',
-    need: 'What you take from the business a month to live on: type it in rupees, for example 25,000, or 0 if none',
+    need: 'Drawings: what you take from the business a month: type it in rupees, for example 25,000, or 0 if none',
   },
   losses: {
     title: 'Losses from earlier years, still to set off',
@@ -36,7 +36,7 @@ export const W = {
     // The set-off itself, changed in place (engine/data/defaults.json `losses`).
     count: 'Set-off of a loss against later profit',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
-    no: 'No, tax each year on its own profit', noHint: 'Errs low: as when a return is filed late.',
+    no: 'No, tax each year on its own profit', noHint: 'Conservative: no loss is carried forward, as when a return is filed late.',
     /** The choice of No, said on the paper among the figures as entered (FLOW1): never left unsaid. */
     paper: ['A year’s loss', 'Not set off, as chosen: each year taxed on its own profit'] as const,
   },
@@ -47,7 +47,7 @@ export const W = {
     runLegend: 'The years of your DSCR',
     run: (first: string, drawn: string, repay: string, holiday: number) =>
       `The DSCR runs from FY ${first}, from the books. The loan is drawn in FY ${drawn}; repayment starts in FY ${repay}`
-      + `${holiday > 0 ? ` after a ${holiday}-month holiday (moratorium)` : ''}.`,
+      + `${holiday > 0 ? ` after a ${holiday}-month moratorium` : ''}.`,
     books: 'From your books', drawn: 'Loan drawn', repay: 'Repayment starts', only: (amt?: string) => (amt ? `Interest only, ${amt}` : 'Interest only'), paid: 'Instalments start',
     cost: 'Interest from the project cost',
   },
@@ -67,8 +67,8 @@ export const W = {
   rateHint: 'Like 12.',
   years: 'Repayment period (years)',
   yearsHint: 'Like 5.',
-  drawn: (month: string) => `Taken as drawn in ${month} and repaid by monthly EMI, with no holiday.`,
-  more: 'Year-by-year figures, a holiday or a loan already drawn',
+  drawn: (month: string) => `Taken as drawn in ${month} and repaid by monthly EMI, with no moratorium.`,
+  more: 'Year-by-year figures, a moratorium or a loan already drawn',
   useMore: 'Use More options',
   moreHolds: 'the method, the loan in full, year-by-year figures',
   average: 'Average DSCR',
@@ -96,11 +96,11 @@ export const W = {
     actual: (a: string) => `Actual DSCR, from the books: ${a}`,
     line: (yearly: string, i: string, pr: string, avg: string, low: string, fy: string, act?: string) =>
       `Pro forma, with the new loan’s fullest twelve months (${yearly}: interest ${i}, principal ${pr}) added to each past year’s debt service: `
-      + `average ${avg}${act ? ` (actual ${act})` : ''}, lowest ${low} in ${fy}. The cash available stays as booked, with no tax saved on the new interest, so it errs low. `
+      + `average ${avg}${act ? ` (actual ${act})` : ''}, lowest ${low} in ${fy}. The cash available stays as booked, with no tax saved on the new interest, so the DSCR is conservative. `
       + 'Running loans count only as the books show them.',
   },
   otherChecks: 'The bank’s other checks',
-  worse: 'If things go worse',
+  worse: 'Sensitivity',
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',
   worseKey: (t: string, part?: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year${part ? `; each average leaves out ${part}, a part year` : ''}. A line marked ✕ falls short.`,
   asExpected: 'Your figures, as they stand',
@@ -136,15 +136,15 @@ export const W = {
    */
   owed: {
     added: { add: 'Add: interest added to the loan, not paid, not yet deducted for tax', less: 'Less: added interest repaid in the year, deducted then', part: 'Interest added to the loan, not paid' },
-    lump: { add: 'Add: holiday interest owed, paid in one sum at its end, not yet deducted for tax', less: 'Less: holiday interest paid in the year, deducted then', part: 'Holiday interest owed, not yet paid' },
-    both: { add: 'Add: holiday interest added to the loan or owed, not paid, not yet deducted for tax', less: 'Less: that interest paid in the year, deducted then', part: 'Holiday interest added to the loan or owed, not paid' },
+    lump: { add: 'Add: moratorium interest owed, paid in one sum at its end, not yet deducted for tax', less: 'Less: moratorium interest paid in the year, deducted then', part: 'Moratorium interest owed, not yet paid' },
+    both: { add: 'Add: moratorium interest added to the loan or owed, not paid, not yet deducted for tax', less: 'Less: that interest paid in the year, deducted then', part: 'Moratorium interest added to the loan or owed, not paid' },
   } as Record<'added' | 'lump' | 'both', { add: string; less: string; part: string }>,
   schedule: 'Repayment schedule',
   openMonths: 'Tap a year for its months.',
   life: {
     borrow: 'You borrow', interestAll: 'Interest over the loan', count: (n: number) => `${n} instalments`,
     owed: 'Still owed', each: 'Each month: loan repaid and interest', paid: 'Paid', loanPart: 'loan', interestPart: 'interest', and: 'and',
-    instalment: (k: number, n: number) => `instalment ${k} of ${n}`, holiday: 'holiday', between: 'interest only this month', interestPaid: 'Interest paid', interestAdded: 'Interest added to the loan', interestOwed: 'Interest owed, paid in one sum at the holiday’s end',
+    instalment: (k: number, n: number) => `instalment ${k} of ${n}`, holiday: 'moratorium', between: 'interest only this month', interestPaid: 'Interest paid', interestAdded: 'Interest added to the loan', interestOwed: 'Interest owed, paid in one sum at the moratorium’s end',
     label: 'The loan month by month', drag: 'Drag along the loan to read any month.', move: 'Move along the loan to read any month, or use the arrow keys.',
     marks: { first: 'First instalment', cross: 'Repays more than interest', half: 'Half repaid', last: 'Last instalment' } as Record<'first' | 'cross' | 'half' | 'last', string>,
     years: 'Year by year',
@@ -163,9 +163,9 @@ export const W = {
    * of the paper and under the answer. `open` while the check is not made, `page` the page's way to make it. */
   cashLine: {
     title: 'Cash after stock, debtors and machines',
-    open: 'Cash available is before the stock and debtors growth ties up and worn machines replaced: no cash check of those is made.',
+    open: 'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them.',
     /** Under the answer while no check is made: the same point in a phone's line, and the way to make it. */
-    pageOpen: 'This cash comes before stock and debtors grow and worn machines are replaced.',
+    pageOpen: 'This cash comes before stock and debtors grow and machinery is replaced.',
     page: 'Make the cash check',
     see: 'See the cash check',
     paper: 'Chapter 2 sets it out year by year.',
@@ -181,7 +181,7 @@ export const W = {
   /** DSCR8 B1, C1: how far from the benchmark, the same words on page 1 of the paper and on the page in both modes. */
   reach: {
     loanLabel: 'To repay',
-    loan: (drawn: string, repay: string, added: string) => `${repay}: the ${drawn} drawn and ${added} of interest added in the holiday`,
+    loan: (drawn: string, repay: string, added: string) => `${repay}: the ${drawn} drawn and ${added} of interest added during the moratorium`,
     title: 'How far from the benchmark, one figure moved at a time',
     headroom: (fy: string, short: boolean) => (short ? `Short in ${fy}` : `Headroom in ${fy}`),
     headroomNote: (bench: string, short: boolean) => `${short ? 'below' : 'above'} the cash ${bench} needs`,
@@ -230,13 +230,13 @@ export const N = {
   hero: {
     upTo: 'can support up to', carries: 'can support the', asked: 'asked', only: 'can support',
     more: (asked: string) => `More than the ${asked} you asked for.`, of: (asked: string) => `Of the ${asked} you asked for.`,
-    askedMark: 'Asked', room: 'Room to spare', beyond: 'Beyond reach', change: 'Change',
+    askedMark: 'Asked', room: 'Headroom', beyond: 'Beyond reach', change: 'Change',
   },
   /** The case as three cards (point 4): the business, what it already repays, the new loan, each figure a button. */
   card: {
     label: 'The case, each figure tappable', business: 'The business', running: 'Already repaying', loan: 'The new loan',
     profitLine: 'a year before interest, depreciation and tax', grows: 'Sales growth', wc: 'Working-capital interest', dep: 'Depreciation',
-    none: 'None', rate: 'Interest', drawn: 'Drawn', holiday: 'Holiday', repaid: 'Repaid', last: 'Last', sizing: 'Sizing',
+    none: 'None', rate: 'Interest', drawn: 'Drawn', holiday: 'Moratorium', repaid: 'Repaid', last: 'Last', sizing: 'Sizing',
     paid: 'interest paid', added: 'interest added', lump: 'interest in one sum', tap: 'Tap a figure to change it.',
   },
   /** Answers kept from a last visit, on the start (point 1). */
@@ -276,7 +276,7 @@ export const N = {
     ahead: 'This year’s estimate, or the growth you expect.',
     depreciation: 'As in your accounts. It lowers tax. Empty if none.',
     interest: 'On cash credit or overdraft, this year. Empty if none.',
-    repayment: 'The month it is drawn, a holiday if any, and how it is repaid.',
+    repayment: 'The month it is drawn, a moratorium if any, and how it is repaid.',
   },
   kindSpoken: { ink: 'yours', open: 'not yet given', assumed: 'assumed' },
   facts: {
@@ -284,7 +284,7 @@ export const N = {
     loans: (n: number) => (n === 1 ? 'one loan already running' : `${n} loans already running`),
     noDep: 'no depreciation', depreciation: ' depreciation', noWc: 'no working-capital interest', wc: ' working-capital interest',
     how: { emi: 'by EMI', monthly: 'equal principal monthly', quarterly: 'equal principal quarterly', stepped: 'by stepped EMI' },
-    from: (how: string, holiday: number, month: string) => (holiday ? `${how} after a ${holiday}-month holiday` : `${how} from ${month}`),
+    from: (how: string, holiday: number, month: string) => (holiday ? `${how} after a ${holiday}-month moratorium` : `${how} from ${month}`),
     sized: 'Sized on the last three audited years too', notSized: 'Not sized on the audited years',
   },
   sheet: {
@@ -351,7 +351,7 @@ export const N = {
   },
   /** Room to move, beside the ways that work: its few words; every figure in them is the engine's. */
   pic: {
-    room: 'Room to spare',
+    room: 'Headroom',
     less: 'Or borrow less',
     repay: 'How soon it can be repaid',
     most: (limit?: string) => `The most your figures support${limit ? `, set by ${limit}` : ''}:`,
@@ -362,7 +362,7 @@ export const N = {
     useFewest: (tenure: number) => `Repay in ${tenure} months`,
     useTurns: (n: number) => `Repay in ${n} instalments`,
     line: {
-      holiday: (m: number) => `Holiday ${m} m`, needed: 'Shortest', months: (m: number) => `${m} months`, drag: 'Drag to try another number of instalments',
+      holiday: (m: number) => `Moratorium ${m} m`, needed: 'Shortest', months: (m: number) => `${m} months`, drag: 'Drag to try another number of instalments',
       at: (n: number, per: number, months: number) => `${n} ${per === 4 ? 'quarterly' : 'monthly'} · ${months} months in all`,
       lowest: (d: string) => `lowest year ${d}`,
     },
@@ -401,14 +401,14 @@ export const N = {
       otherLoans: ['Loans you already repay', 'None'],
       interest: ['Working-capital interest', 'This year’s, growing with sales'],
       interestNone: ['Interest on a cash credit or overdraft', 'None: the profit you gave is before all interest'],
-      promoters: ['Money the owners lent the business', 'Stays in until this loan is repaid'],
+      promoters: ['Unsecured loans from promoters', 'Stays in until this loan is repaid'],
       proprietorTax: ['Tax for a proprietor', 'The new tax regime’s slab rates, the business the only income'],
       companyTax: ['Tax for a company', 'The concessional regime of section 200'],
       loanPurpose: ['What the loan buys', 'Something already in use'],
       oneDraw: ['How the loan is drawn', 'Whole, in the month first drawn'],
       method: ['How the bank works it out', 'The usual way for a term loan'],
-      drawings: ['What you take out to live on', 'Nothing: all the profit is there for the loan'],
-      drawingsFlat: ['What you take out to live on', 'The same every year, as you typed'],
+      drawings: ['Drawings', 'Nothing: all the profit is there for the loan'],
+      drawingsFlat: ['Drawings', 'The same every year, as entered'],
     } as Record<string, [string, string?]>,
     change1: 'Change', tap: 'Tap a line to see why, or to change it.',
     /** Changed in place, under its line (Rahul, 21-11-2026): done, or put back as it was set. */
@@ -442,7 +442,7 @@ export const N = {
     fyChoice: (fy: string) => `FY ${fy}`, fyOpen: (fy: string, next: string) => `FY ${fy}: the audit of ${next} is still open`,
     hint: {
       borrower: 'We need this to work out the tax.', fy: 'The year ahead and the years before count from it.', profit: 'From those audited accounts. Type 6 L or 6,00,000.', growth: 'Profit grows with sales. 0 if none.',
-      amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any holiday.',
+      amount: 'Type 12 L or 12,00,000.', rate: 'As the bank quotes it, like 12.', years: 'Like 5, or 7.5, counting any moratorium.',
       emis: 'One card for each loan, from its statement.', depreciation: 'As in your accounts. It lowers the tax.',
       interest: 'On cash credit or overdraft. Not on term loans.', repayment: 'From the bank’s letter.',
       sizing: 'Some lenders test the last three audited years too, often for a home loan to a company.',
@@ -464,10 +464,10 @@ export const N = {
   /** Each loan already running, on its own card (Rahul, 21-11-2026, points 9 and 14; 22-11-2026, point 13: only the minimum). */
   loans: {
     card: (i: number) => `Loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'None running',
-    amount: 'Loan amount when taken', rate: 'Interest rate (% a year)', taken: 'Taken in', tenure: 'Tenure', holiday: 'Holiday', months: 'months',
+    amount: 'Loan amount when taken', rate: 'Interest rate (% a year)', taken: 'Taken in', tenure: 'Tenure', holiday: 'Moratorium', months: 'months',
     repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way',
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,
-    holidayInterest: 'In the holiday, its interest was', paid: 'Paid each month', added: 'Added to the loan',
+    holidayInterest: 'During the moratorium, its interest was', paid: 'Paid each month', added: 'Added to the loan',
     today: 'Today', tl: ['Taken', 'First', 'Last'] as const,
     /** The engine's read-back, to check against the statement. */
     balance: (x: string) => `Balance today ${x}`,
@@ -479,23 +479,23 @@ export const N = {
       amount: 'Type the amount when the loan was taken.', amountZero: 'Type the amount taken, more than 0.',
       rate: 'Type the rate, like 10.5.', taken: 'Pick the month it was taken.',
       tenure: 'Type the tenure in months, like 60.', tenureWhole: 'Type the tenure in whole months, from 1 to 360.',
-      holiday: 'Type the holiday in whole months, 0 if none.', holidayLong: 'The holiday must be shorter than the tenure.',
+      holiday: 'Type the moratorium in whole months, 0 if none.', holidayLong: 'The moratorium must be shorter than the tenure.',
       takenLater: 'Taken after this month? Give it as the new loan instead.',
       repaidBy: 'Its last instalment has passed, so it is repaid: remove it.',
-      quarters: 'After the holiday, the tenure must be whole quarters.', holidayInterest: 'Pick what happened to the holiday’s interest.',
+      quarters: 'After the moratorium, the tenure must be whole quarters.', holidayInterest: 'Pick what happened to the moratorium interest.',
     },
   },
   /** The new loan's start and repayment (point 11). */
   repay: {
-    drawn: 'Drawn in', how: 'Repaid by', holiday: 'Holiday before the first instalment', months: 'months', less: 'One month less', more: 'One month more',
-    years: 'Repay over, in all (years)', yearsRead: (whole: string) => `In all ${whole}, counting the holiday`,
+    drawn: 'Drawn in', how: 'Repaid by', holiday: 'Moratorium before the first instalment', months: 'months', less: 'One month less', more: 'One month more',
+    years: 'Repay over, in all (years)', yearsRead: (whole: string) => `In all ${whole}, counting the moratorium`,
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly', stepped: 'Stepped EMI' } as Record<string, string>,
-    holidayInterest: 'In the holiday, the interest is', paid: 'Paid each month', added: 'Added to the loan', tl: ['Drawn', 'First EMI', 'Last EMI'] as const,
+    holidayInterest: 'During the moratorium, the interest is', paid: 'Paid each month', added: 'Added to the loan', tl: ['Drawn', 'First EMI', 'Last EMI'] as const,
     need: {
-      disbursed: 'Pick the month the loan is drawn.', repayment: 'Pick how it is repaid.', holiday: 'Type the holiday in whole months, 0 if none.',
-      tooLong: (whole: string) => `The holiday must be shorter than the whole loan, ${whole}.`,
-      holidayInterest: 'Pick what happens to the holiday’s interest.',
-      quarters: 'After the holiday, the months left must make whole quarters. Change the holiday by a month or two.',
+      disbursed: 'Pick the month the loan is drawn.', repayment: 'Pick how it is repaid.', holiday: 'Type the moratorium in whole months, 0 if none.',
+      tooLong: (whole: string) => `The moratorium must be shorter than the whole loan, ${whole}.`,
+      holidayInterest: 'Pick what happens to the moratorium interest.',
+      quarters: 'After the moratorium, the months left must make whole quarters. Change the moratorium by a month or two.',
     },
   },
   /** Sizing on the last three audited years (Rahul, 22-11-2026, point 8). */
@@ -541,16 +541,16 @@ export const N = {
     borrower: {
       title: 'What your answer changes', tax: 'Tax:', emis: 'EMIs that count:',
       counts: { proprietor: 'every EMI, business and personal', firm: 'the firm’s own loans', company: 'the company’s own loans' },
-      say: 'A proprietor and the business are one purse; a firm or a company has its own.',
+      say: 'A proprietor and the business are one in law; a firm or a company is separate.',
     },
     growth: { title: 'Look back before you look ahead', years: ['Two years ago', 'Last year', 'This year'], say: 'Your own sales tell you: how much did they grow each year lately? A bank asks about growth above that. Unsure? 0 is the careful answer.' },
     amount: { title: 'Only the loan', yours: 'Yours', loan: 'The loan', cost: 'What it all costs', say: 'The part the bank lends, not the whole cost. Banks look for a share of your own.' },
-    years: { title: 'Drawn to last EMI', first: 'Drawn', last: 'Last EMI', say: 'The whole loan, from the month it is drawn to the last EMI, with any holiday inside: 60 EMIs and no holiday is 5 years.' },
+    years: { title: 'Drawn to last EMI', first: 'Drawn', last: 'Last EMI', say: 'The whole loan, from the month it is drawn to the last EMI, with any moratorium inside: 60 EMIs and no moratorium is 5 years.' },
     holiday: {
-      title: 'The holiday, inside the years', drawn: 'Drawn', holiday: 'Holiday', first: 'First EMI', last: 'Last EMI',
-      paid: 'Interest paid: each holiday month you pay only the interest. The loan stays the same, and the EMIs repay it over the months left.',
-      added: 'Interest added: you pay nothing in the holiday. Its interest is added to the loan, so the EMIs after it are larger.',
-      say: 'A holiday is the months before the first EMI, when no principal is repaid. It sits inside the years: 5 years with a 6-month holiday is 54 EMIs.',
+      title: 'The moratorium, inside the years', drawn: 'Drawn', holiday: 'Moratorium', first: 'First EMI', last: 'Last EMI',
+      paid: 'Interest paid: each month of the moratorium you pay only the interest. The loan stays the same, and the EMIs repay it over the months left.',
+      added: 'Interest added: you pay nothing during the moratorium. Its interest is added to the loan, so the EMIs after it are larger.',
+      say: 'A moratorium is the months before the first EMI, when no principal is repaid. It sits inside the years: 5 years with a 6-month moratorium is 54 EMIs.',
     },
     fy: {
       title: 'Which year to pick', say: 'The year your last audited accounts close. Its audit not done yet? Pick the year before: the figures you give are that year’s, and the years ahead count on from it.',
@@ -569,13 +569,13 @@ export const N = {
       taken: 'Date of disbursement', tenure: 'Tenure (months)', holiday: 'Moratorium (months)',
     },
     repay: {
-      title: 'The new loan, month by month', drawn: 'Drawn', holiday: 'Holiday', first: 'First EMI', last: 'Last EMI',
+      title: 'The new loan, month by month', drawn: 'Drawn', holiday: 'Moratorium', first: 'First EMI', last: 'Last EMI',
       say: 'The loan counts from the month it is drawn. EMI keeps each instalment the same; equal principal repays the same principal each time, with the interest on top.',
     },
     emis: {
       say: {
         any: 'One card for each term loan being repaid.',
-        proprietor: 'One card for each loan you repay: business, home, car, personal. You and the business are one purse.',
+        proprietor: 'One card for each loan you repay: business, home, car, personal. Every loan counts, since a proprietor and the business are one in law.',
         firm: 'One card for each of the firm’s own loans. Partners’ personal loans stay out.',
         company: 'One card for each of the company’s own loans. Directors’ personal loans stay out.',
       },
@@ -611,13 +611,13 @@ export const N = {
       lead: 'Some banks look at four more things. Open one only if your bank asks for it: each adds a line beside your DSCR and none changes it.',
       added: 'Added', none: 'Not added', stays: 'Stays in',
       sales: { title: 'Sales', what: (tests: string) => `Your DSCR again with ${tests}.` },
-      promoters: { title: 'Owners’ loans', what: 'Whether money the owners lent the business is paid back before this loan.',
+      promoters: { title: 'Owners’ loans', what: 'Whether unsecured loans from promoters are repaid before this loan.',
         ask: 'Owners’ loans repaid before this loan ends', no: 'No, it stays in', yes: 'Yes, some', byYear: 'Type what is paid back each year; leave a year empty for none.' },
       audited: { title: 'The last audited year', what: 'Your last audited accounts, set beside your first year.',
         /** MODE2c: on the audited walk only its sales are asked; the rest is read back from the books. */
         fromBooks: (fy: string) => `Its profit, depreciation, interest and tax come from your ${fy} accounts. Only its sales are new here.`,
         when: 'The year before your first year of figures. Its sales also start the cash check.' },
-      cash: { title: 'The cash check', what: 'Whether the cash left after stock, unpaid bills and worn machines still pays the EMIs.',
+      cash: { title: 'The cash check', what: 'Whether the cash left after stock, debtors and machinery replacement still pays the EMIs.',
         /** FLOW1: a new business has no balance sheet, and nothing tied up before its first year. */
         fresh: 'A new business starts with nothing tied up: all of it is built up in its first year.' },
       /** FLOW1, point 2 (Rahul, 28-11-2026: "There is no button to undo"): every check a way back to its stated default. */
@@ -674,7 +674,7 @@ export const EXAMPLE = {
     emis: 'Loans already running, one card each, from each loan’s statement. None here.',
     amount: 'The loan asked, from the bank’s quote or sanction letter. Type 12 L or 12,00,000.',
     rate: 'The yearly rate on the bank’s quote. Type 12 for 12%.',
-    years: 'The term on the quote, counting any holiday. Type 5.',
+    years: 'The term on the quote, counting any moratorium. Type 5.',
     repayment: 'From the bank’s letter: the month it is drawn and how it is repaid. Here, EMIs from this month.',
   },
 };
@@ -746,10 +746,10 @@ export const STORY = {
     // new loan dearer by points; each says which test gives way first (engine/lender.ts answerBreaks).
     holds: (pct: string | undefined, gives: string | undefined, rate?: { points: string; gives: string } | { beyond: string }) => {
       const r = rate && 'points' in rate ? rate : undefined, beyond = rate && 'beyond' in rate ? rate.beyond : undefined;
-      if (!pct) return r ? `The answer holds until interest rises ${r.points}; then ${r.gives} misses its benchmark.` : `The answer holds even with interest ${beyond} higher.`;
-      if (r && r.gives === gives) return `The answer holds until profit falls ${pct} in every year, or interest rises ${r.points}; then ${gives} misses its benchmark.`;
-      if (r) return `The answer holds until profit falls ${pct} in every year, when ${gives} misses its benchmark; or until interest rises ${r.points}, when ${r.gives} does.`;
-      return `The answer holds until profit falls ${pct} in every year; then ${gives} misses its benchmark${beyond ? `. It holds even with interest ${beyond} higher` : ''}.`;
+      if (!pct) return r ? `Every benchmark is met until interest rises ${r.points}; then ${r.gives} misses its benchmark.` : `Every benchmark is still met with interest ${beyond} higher.`;
+      if (r && r.gives === gives) return `Every benchmark is met until profit falls ${pct} in every year, or interest rises ${r.points}; then ${gives} misses its benchmark.`;
+      if (r) return `Every benchmark is met until profit falls ${pct} in every year, when ${gives} misses its benchmark; or until interest rises ${r.points}, when ${r.gives} does.`;
+      return `Every benchmark is met until profit falls ${pct} in every year; then ${gives} misses its benchmark${beyond ? `. Every benchmark is still met with interest ${beyond} higher` : ''}.`;
     },
     // The room as one figure set large (Demo B): how far profit can fall in every year before the answer gives way.
     // P1-28: a ledger, never an equation in a sentence: the figure set large, what it is beside it, a row each.
@@ -810,7 +810,7 @@ export const MEND = {
     before: (fy: string) => `Cash available in ${fy}`, times: 'Times the payments due', level: 'The benchmark',
     why: {
       running: 'The loans already running take the room: without them the year would meet the benchmark.',
-      heavy: 'It is the loan’s heaviest year.', falls: 'The cash available for the loan falls that year.',
+      heavy: 'It is the year of the loan’s largest repayments.', falls: 'The cash available for the loan falls that year.',
       thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} cash than the payments due on its loans.`,
     },
   },

@@ -85,7 +85,7 @@ describe('the DSCR: what "a new business" rules out', () => {
   });
 });
 
-describe('the DSCR: if things go worse, a way back', () => {
+describe('the DSCR: in a downturn, a way back', () => {
   it('clears one check to its default, and all of them at once', () => {
     const l = RUNNING.lender!;
     expect(clearCheck(l, 'sales').sales).toEqual([]);

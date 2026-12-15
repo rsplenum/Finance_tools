@@ -7,9 +7,9 @@ import { needsOf, type Plan } from '../engine/schedule';
 const plan = (p: Partial<Plan>): Plan => ({ amount: 2500000, ratePct: 10.5, tenureMonths: 60, holidayMonths: 0, every: 1, kind: 'emi', ...p });
 const one = (p: Partial<Plan>) => scheduleMisfits(plan(p));
 
-describe('the tenure follows the holiday and how often', () => {
+describe('the tenure follows the moratorium and how often', () => {
   it('monthly never misfits', () => expect(one({ tenureMonths: 61, holidayMonths: 7 })).toEqual([]));
-  it('holiday 6, quarterly, 85 months: 79 months is 26 quarters and a month; 84 or 87 fit, 84 is nearer', () => {
+  it('moratorium 6, quarterly, 85 months: 79 months is 26 quarters and a month; 84 or 87 fit, 84 is nearer', () => {
     const [m] = one({ tenureMonths: 85, holidayMonths: 6, every: 3 });
     expect(m.field).toBe('tenure');
     expect(m.fits).toBe('84 months or 87 months');
@@ -22,10 +22,10 @@ describe('the tenure follows the holiday and how often', () => {
     expect(m.fits).toBe('12 months');
     expect(m.take).toEqual({ tenure: 12 });
   });
-  it('a tenure inside the holiday: no tap, what fits said', () => {
+  it('a tenure within the moratorium: no tap, what fits said', () => {
     const [m] = one({ tenureMonths: 6, holidayMonths: 6 });
     expect(m.take).toBeUndefined();
-    expect(m.fits).toBe('more than 6 months, or a shorter holiday');
+    expect(m.fits).toBe('more than 6 months, or a shorter moratorium');
   });
   it('the engine waits on the same plans (fit)', () => {
     expect(needsOf(plan({ tenureMonths: 85, holidayMonths: 6, holidayInterest: 'paid', every: 3 }))).toEqual(['fit']);

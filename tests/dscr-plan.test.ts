@@ -34,7 +34,7 @@ export const CASE_S: DscrCase = {
 };
 const at = (c: DscrCase, l: Partial<typeof DSCR_AS_TYPED>) => (runDscr(c, { ...DSCR_AS_TYPED, ...l }) as Plan).statement;
 
-describe('fictional case S, as typed', () => {
+describe('fictional case S, as entered', () => {
   const s = at(CASE_S, {});
   it('misses both levels, as worked by hand', () => {
     expect(s.average).toBeCloseTo(1.238074, 6);

@@ -34,7 +34,7 @@ export interface CheckRow {
 /** Each ratio in two or three words, for the score under every desk (the report, the CMA, the DSCR, the projections; REV43e). */
 export const RATIO_SHORT: Record<string, string> = {
   dscrAverage: 'Repays, on average', dscrLowest: 'Repays, every year', interestCover: 'Interest cover', tolTnw: 'All debts',
-  debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Short-term cushion', securityCover: 'Security',
+  debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Current ratio', securityCover: 'Security',
   average: 'Repays, on average', lowest: 'Repays, every year',
 };
 
@@ -52,7 +52,7 @@ export const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.sli
 /** What a ratio's shortfall is more of, in plain words (engine/ratios.ts's `short.of`). */
 export const SHORT_OF: Record<Shortfall, string> = {
   cash: 'cash to pay the loan', profit: 'profit before interest and tax', currentAssets: 'current assets (stock, debtors and cash)',
-  netWorth: 'net worth (the promoters’ money and the profit kept)', fixedAssets: 'net fixed assets', security: 'security',
+  netWorth: 'net worth (capital and retained profit)', fixedAssets: 'net fixed assets', security: 'security',
 };
 // D-POL-25: the cash an average short without its last part year needs comes in the years before it, which lift both.
 const shortText = (k: RatioCheck, over: string) => k.short && k.short.amount > 0
@@ -81,12 +81,12 @@ const partFirstText = (k: RatioCheck) => {
 /** Why a part first year stands on a row unjudged, said once under the table of ratios, never on each row (POL4b, UX-32 §4). */
 export const partNote = (rows: { partFirst?: string; cure?: string }[]) => {
   const fy = rows.find((r) => r.partFirst)?.partFirst, cure = rows.find((r) => r.cure)?.cure;
-  return fy ? `${fy}, is shown, not judged: a year counts in full from 12 months of sales.${cure ? ` ${cure}` : ''}` : undefined;
+  return fy ? `${fy}, is shown, not tested against the benchmarks: a year counts in full from 12 months of sales.${cure ? ` ${cure}` : ''}` : undefined;
 };
 /** The part first year's DSCR under its benchmark, and what lifts it (FIND2, D-POL-58): the holiday the engine found, worked
  * and run again, else the start alone. Words only; every figure is the engine's (`partCure`, engine/ratios.ts). */
 export const cureText = (k: PartCure) => `Its DSCR, ${k.dscr.toFixed(2)}, is under ${k.level.toFixed(2)}${k.holiday
-  ? `: a holiday of ${k.holiday.to} months, not ${k.holiday.from}, puts the first instalment in ${k.next}; or sales start sooner.`
+  ? `: a moratorium of ${k.holiday.to} months, not ${k.holiday.from}, puts the first instalment in ${k.next}; or sales start sooner.`
   : `: sales starting sooner give it more months of sales to pay its instalments.`}`;
 export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   id: k.id, label: k.label, level: levelText(k),

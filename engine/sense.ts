@@ -103,9 +103,9 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
       if (v > D.tenureYears.most) return check(`${n2(v)} years is longer than loans run. If you meant ${n2(v)} months, type ${n2(v / 12)}.`);
       return undefined;
     case 'holiday': {
-      const w = wholeOf(v, 'A holiday in months');
+      const w = wholeOf(v, 'A moratorium in months');
       if (w) return w;
-      if (v > D.holiday.most) return check(`A holiday of ${v} months is over ${Math.floor(v / 12)} years before the first instalment. Check it is months, not days.`);
+      if (v > D.holiday.most) return check(`A moratorium of ${v} months is over ${Math.floor(v / 12)} years before the first instalment. Check it is months, not days.`);
       return undefined;
     }
     case 'count':

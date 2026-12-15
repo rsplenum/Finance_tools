@@ -298,7 +298,7 @@ describe('Every plan, on every case', () => {
     }
   });
 
-  it('keeps the limits: use, the term, the loan, the price, the holiday', () => {
+  it('keeps the limits: use, the term, the loan, the price, the moratorium', () => {
     for (const { x, s } of all) for (const p of s.plans) {
       const y = p.input, tl = x.loan.amount as number;
       for (const u of y.utilisationPct as number[]) expect(u).toBeLessThanOrEqual(LEVELS.capacity.mostUsePct);
@@ -348,7 +348,7 @@ describe('Every plan, on every case', () => {
 describe('a plan that moves the repayment ends on whole years (D-POL-24)', () => {
   const x: ReportInput = { ...CASE_R, sales: 7500000 }, x72: ReportInput = { ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6 } };
   const s72 = solved(x72);
-  it('Earn more at 72 L: 91 instalments after a holiday of 5, 8 years; 84 beside it, ₹72,917 less interest', () => {
+  it('Earn more at 72 L: 91 instalments after a moratorium of 5, 8 years; 84 beside it, ₹72,917 less interest', () => {
     const p = by(s72, 'earnMore');
     expect(moves(p)).toEqual([['moratorium', 6, 5], ['instalments', 60, 91], ['sales', 7200000, 7740000]]);
     expect(p.least && moves({ ...p, moves: p.least.moves })).toEqual([['moratorium', 6, 5], ['instalments', 60, 84], ['sales', 7200000, 7740000]]);

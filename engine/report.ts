@@ -261,7 +261,7 @@ export interface Report {
 
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
-const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` });
 const DSCR_METHOD = (PRESETS.find((p) => p.id === DATA.dscrMethod) as { choice: Definition }).choice;
 
 /** Mudra's level for the term loan and the limit in all; none above the ₹20 lakh it lends in all. */
@@ -360,8 +360,8 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
   // DSCR8f: draws in stages under Professional, as the DSCR takes them (each inside the holiday, the shares under 100%).
   if (l.draws?.length) needs.push(...drawNeeds(l).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
-  if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest in the holiday, paid, added to the loan or paid in one sum at its end');
-  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the holiday`));
+  if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest during the moratorium, paid, added to the loan or paid in one sum at its end');
+  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the moratorium`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
   if (x.salesBy === 'typed') {
@@ -382,7 +382,7 @@ export function reportNeeds(x: ReportInput): string[] {
         if (!p.name?.trim()) needs.push(`${sold} ${k + 1}: what is sold`);
         // In the line's own unit (OR6) once it has one: "how many kg a month", "the price a kg".
         const u = p.unit ? soldBy(p.unit) : undefined;
-        if (!(isNum(p.unitsMonth) && p.unitsMonth > 0)) needs.push(`${sold} ${k + 1}: how many ${u ? `${u.many} ` : ''}a month at full running`);
+        if (!(isNum(p.unitsMonth) && p.unitsMonth > 0)) needs.push(`${sold} ${k + 1}: how many ${u ? `${u.many} ` : ''}a month at full capacity`);
         if (!(isNum(p.price) && p.price > 0)) needs.push(`${sold} ${k + 1}: the price ${u ? u.per : 'a unit'}`);
       });
     } else {
@@ -444,14 +444,14 @@ export function reportNeeds(x: ReportInput): string[] {
 }
 
 /** PROVE1: the start of the need when a holiday ends a year or more before the first sale; the page links it to the holiday. */
-export const HOLIDAY_BEFORE_SALES = 'The term loan: the holiday ends before the first sales';
+export const HOLIDAY_BEFORE_SALES = 'The term loan: the moratorium ends before the first sales';
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** A month written like 2027-01 in words: January 2027. */
 const monthWords = (ym: string) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 /** An expansion's question on its loans already running, unanswered (O3). */
 export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
-export const DRAWINGS_NEED = 'What you take from the business a month to live on (0 if none)';
+export const DRAWINGS_NEED = 'Drawings: what you take from the business a month (0 if none)';
 
 /** The financial year of the first sales, the report's first year (TAX1: a loss carried in arose before it), once the month
  * the loan is first drawn and the months to the first sales are typed; undefined before. */
@@ -476,7 +476,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // the report cannot set against anything. Said in plain words on the holiday's box, with its two cures: a holiday to the
   // first sale (as a holiday left blank takes), or the first sale by the first instalment. Never assumed away (CLAUDE.md 14).
   const due = when.firstInstalment, dueFy = fyOf(+due.slice(0, 4), +due.slice(5, 7));
-  if (dueFy < first) return { needs: [`${HOLIDAY_BEFORE_SALES}, so an instalment falls due in a year with no sales to set it against. Mend it with a holiday of ${x.monthsToStart} months, to the first sales in ${monthWords(start)}, or the first sales by ${monthWords(due)}, the first instalment.`] };
+  if (dueFy < first) return { needs: [`${HOLIDAY_BEFORE_SALES}, so an instalment falls due in a year with no sales to set it against. Fix it with a moratorium of ${x.monthsToStart} months, to the first sales in ${monthWords(start)}, or start selling by ${monthWords(due)}, the month of the first instalment.`] };
   const months = fys.map((fy) => monthsOf(fy).filter((ym) => ym >= start).length);
   // A full year's sales at each year's rate, from the drivers or as typed; a year's own figure is a twelfth of its rate for
   // each month of sales in it. In an expansion today's business sells every month of each year; only its new line starts

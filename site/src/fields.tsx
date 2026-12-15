@@ -209,7 +209,7 @@ export function CellInput(p: { id: string; name: string; value: string; onCommit
   return <>
     <input id={p.id} type={p.month ? 'month' : 'text'} inputMode={p.decimal ? 'decimal' : undefined} autocomplete="off" spellcheck={false} enterkeyhint="next"
       aria-label={p.name} aria-invalid={invalid || undefined} aria-describedby={invalid ? `${p.id}-error` : check ? `${p.id}-sense` : undefined} placeholder={p.month ? 'like 2028-03' : undefined}
-      title={invalid ? wrong : p.changed ?? (p.pencil ? 'In pencil, from your books’ own shape: type to change it.' : undefined)}
+      title={invalid ? wrong : p.changed ?? (p.pencil ? 'Estimated from the trend in your books: type to change it.' : undefined)}
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
       {...d} class={`${INPUT.replace('px-3', 'px-2')} ${invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
     {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} data-fault={isFault(wrong) || undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}

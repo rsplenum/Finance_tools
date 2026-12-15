@@ -29,7 +29,7 @@ describe('fictional case P, month by month', () => {
   it('runs twelve months from the first sale', () => {
     expect(m.months.map((q) => q.month)).toEqual(['2027-01', '2027-02', '2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08', '2027-09', '2027-10', '2027-11', '2027-12']);
   });
-  it('January 2027, in the holiday', () => {
+  it('January 2027, during the moratorium', () => {
     // Sales 50,000 × 200 × 60% ÷ 12 = 5,00,000; materials and the like 70% = 3,50,000; fixed 12,00,000 ÷ 12 = 1,00,000;
     // before interest 50,000; the limit's interest 3,00,000 × 11% ÷ 12 = 2,750; the loan's interest 16,14,212.33 × 10 ÷ 1200
     // = 13,451.77, no principal yet; left 50,000 − 2,750 − 13,451.77 = 33,798.23.
@@ -95,7 +95,7 @@ describe('the months hold together', () => {
   const cases: [string, ReportInput][] = [['P', CASE_P], ['E', LINE], ['R', CASE_R],
     ['quarterly', { ...CASE_P, scheme: undefined, loan: { ...CASE_P.loan, instalments: 16, frequency: 'quarterly' } }],
     ['a guarantee fee', { ...CASE_P, scheme: undefined, guarantee: { cgtmse: true } }],
-    ['the holiday\'s interest added', { ...CASE_P, scheme: undefined, monthsToStart: 6, loan: { ...CASE_P.loan, holidayInterest: 'added' } }]];
+    ['the moratorium\'s interest added', { ...CASE_P, scheme: undefined, monthsToStart: 6, loan: { ...CASE_P.loan, holidayInterest: 'added' } }]];
   it.each(cases)('%s: each month adds up, and the total is the running sum', (_, x) => {
     const { m } = monthly(x);
     let t = 0;
@@ -116,7 +116,7 @@ describe('the months hold together', () => {
     const paid = m.months.filter((q) => q.tlPrincipal > 0.5).map((q) => q.month);
     expect(paid).toEqual(['2027-06', '2027-09', '2027-12']);
   });
-  it('a holiday whose interest is added pays none of it', () => {
+  it('a moratorium whose interest is added pays none of it', () => {
     // Sales from April 2027, after the holiday: 24,00,000 grows at 10 ÷ 1200 a month for six months, 25,22,527.95 owed,
     // repaid at 52,552.67 a month; April's interest 21,021.07.
     const q = row(monthly(cases[5][1]).m, '2027-04');

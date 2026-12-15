@@ -40,7 +40,7 @@ export function firstLimit(sales: number): FirstLimit | Needs | Blocked {
   if (!(isNum(sales) && sales > 0)) return { needs: ['The sales you expect next year, as a figure above 0'] };
   const T = TURNOVER, need = (sales * T.needPct) / 100, margin = (sales * T.marginPct) / 100, limit = need - margin;
   const check = (sales * (T.needPct - T.marginPct)) / 100;
-  if (Math.abs(limit - check) > 0.01) return { blocked: 'The two ways of working this out do not agree on the first limit, so no figure is shown.' };
+  if (Math.abs(limit - check) > 0.01) return { blocked: 'The two independent calculations do not agree on the first limit, so no figure is shown.' };
   return { sales, need, margin, limit, check, aboveLine: need > T.maxLimit };
 }
 
@@ -168,17 +168,17 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
     // partners' book profit; worked again by `duesCheck`.
     const owed = duesAddBack(fy[id], x.dues), seen = pbt + owed;
     if (Math.abs(owed - duesCheck(fy[id], x.dues)) > 0.01)
-      return { blocked: 'The two ways of working this out do not agree on the unpaid dues the tax adds back, so the years ahead are not filled.' };
+      return { blocked: 'The two independent calculations do not agree on the unpaid dues the tax adds back, so the years ahead are not filled.' };
     dues[id] = owed;
     const added = partnersAddBack(fy[id], seen, x.partners, by?.id);
     if (Math.abs(added - partnersCheck(fy[id], seen, x.partners, by?.id)) > 0.01)
-      return { blocked: 'The two ways of working this out do not agree on the partners’ pay and interest the tax adds back, so the years ahead are not filled.' };
+      return { blocked: 'The two independent calculations do not agree on the partners’ pay and interest the tax adds back, so the years ahead are not filled.' };
     partners[id] = added;
     years.push({ fy: fy[id], pbt: seen + added, depreciation: f.depreciation, other: f.otherIncome });
     set = setOffLosses(years, before);
     const mine = set[set.length - 1], again = lossesCheck(years, before)[years.length - 1];
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01)
-      return { blocked: 'The two ways of working this out do not agree on the loss carried forward, so the years ahead are not filled.' };
+      return { blocked: 'The two independent calculations do not agree on the loss carried forward, so the years ahead are not filled.' };
     f.tax = mine.taxable > 0 ? r(by ? taxOn(mine.taxable, by) : mine.taxable * s.tax) : 0;
     const np = pbt - f.tax;
     f.drawings = drawShare === undefined ? b.drawings : Math.max(0, r(np * drawShare));
@@ -196,7 +196,7 @@ export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Block
       - (f.stock - b.stock) - (f.debtors - b.debtors) + (f.creditors - b.creditors)
       - (b.termLoans - f.termLoans) + (f.bankWc - b.bankWc);
     if (Math.abs(flow - f.cash) > 0.01 || Math.abs(liab(f) - asset(f)) > 0.01)
-      return { blocked: `The two ways of working this out do not agree on the ${id === 'est' ? 'estimate' : 'projection'}’s cash, so the years ahead are not filled.` };
+      return { blocked: `The two independent calculations do not agree on the ${id === 'est' ? 'estimate' : 'projection'}’s cash, so the years ahead are not filled.` };
     out[id] = f; b = f;
   }
   return { figures: out, from, growthPct: g * 100, raised, ...(anyLoss(set) ? { losses: set } : {}), ...(by ? { taxBy: by.id } : {}),

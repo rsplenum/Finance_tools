@@ -58,13 +58,13 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
   // The tenure: the months after the holiday split into whole instalments of `e` months. The nearest that fit are the
   // holiday and a whole count of instalments, below and above; the tap takes the nearer, the longer on a tie.
   if (base && T <= H) {
-    out.push({ field: 'tenure', what: 'Tenure', why: `A tenure of ${months(T)} ends ${T === H ? 'as' : 'before'} the holiday of ${months(H)} does, so no instalment falls in it.`, fits: `more than ${months(H)}, or a shorter holiday` });
+    out.push({ field: 'tenure', what: 'Tenure', why: `A tenure of ${months(T)} ends ${T === H ? 'as' : 'before'} the moratorium of ${months(H)} does, so no instalment falls in it.`, fits: `more than ${months(H)}, or a shorter moratorium` });
   } else if (base && (T - H) % e !== 0) {
     const k = Math.floor((T - H) / e), low = H + k * e, high = H + (k + 1) * e;
     const to = k >= 1 && T - low < high - T ? low : high;
     out.push({
       field: 'tenure', what: 'Tenure',
-      why: `After the holiday${H ? ` of ${months(H)}` : ''}, ${months(T - H)} do not split into instalments every ${EVERY_WORDS[e]}.`,
+      why: `After the moratorium${H ? ` of ${months(H)}` : ''}, ${months(T - H)} do not split into instalments every ${EVERY_WORDS[e]}.`,
       fits: k >= 1 ? `${months(low)} or ${months(high)}` : months(high),
       take: { tenure: to }, takeText: `Take ${months(to)}`,
     });

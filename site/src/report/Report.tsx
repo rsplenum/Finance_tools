@@ -115,10 +115,10 @@ const ASSUMED_BOXES = new Set(Object.values(ASSUMED_BOX));
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
-  ['When you will start selling', 'fld-sellFrom'], ['Repayment period after the holiday', 'fld-years'], ['Holiday before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['What backs the loan', 'fld-security'],
+  ['When you will start selling', 'fld-sellFrom'], ['Repayment period after the moratorium', 'fld-years'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['What backs the loan', 'fld-security'],
   ['The working-capital limit: worked', 'fld-wcBy'], ['The working-capital limit worked', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
   ['Who the borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
-  ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'], ['The term loan: the holiday', 'fld-tl-moratorium'],
+  ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
   ['The term loan: the number', 'fld-years'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
   ['Unsecured', 'fld-unsecured'], ['Sales in', 'fld-sales'], ['Sales: growth', 'fld-salesGrowth'], ['Use of the capacity', 'fld-utilisation'], ['The price: growth', 'fld-priceGrowth'],
   ['Today\'s sales in', 'fld-sales'], ['Today\'s sales: growth', 'fld-salesGrowth'], ['The new line: its use', 'fld-utilisation'], ['The new line: its price\'s growth', 'fld-priceGrowth'],
@@ -542,11 +542,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     }
     if (box === 'fld-tl-amount') return (done) => <InlineText box={box} label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
     if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
-    if (box === 'fld-years') return (done) => <InlineText box={box} label="Repayment period after holiday" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
-    if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Holiday before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
+    if (box === 'fld-years') return (done) => <InlineText box={box} label="Repayment period after moratorium" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
+    if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Moratorium before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
     if (box === 'fld-tl-disbursed') return (done) => <InlineText label="Month first drawn (YYYY-MM)" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
     if (box === 'fld-tl-repayment' || box.startsWith('fld-tl-repayment-')) return (done) => <InlineChoice label="How it is repaid" value={s.loan.repayment ?? ASSUMED_IN.repayment} options={REPAYMENT_CHOICES} onPick={(rep) => update((x) => ({ ...x, loan: { ...x.loan, repayment: rep === ASSUMED_IN.repayment ? undefined : (rep as Repayment) } }))} done={done} />;
-    if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest in the holiday" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
+    if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest during the moratorium" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
     if (box === 'fld-subsidy') return (done) => <InlineText label="Capital subsidy" unit="₹" inputMode="decimal" value={s.subsidy} onCommit={(subsidy) => update((x) => ({ ...x, subsidy }))} done={done} />;
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
     if (box === 'fld-cashAtStart') return (done) => <InlineText label="Your own money kept" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
@@ -705,7 +705,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {amount('fld-tl-amount', 'Term loan you will ask for', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
             {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%')}
             {/* The repayment after the holiday, in years, both ways (MODE3): its instalments follow from how it is repaid. */}
-            {percent('fld-years', 'Repayment period after the holiday (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
+            {percent('fld-years', 'Repayment period after the moratorium (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
             {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
             {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
             {pro && amount('fld-cashAtStart', 'Your own money kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
@@ -724,9 +724,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <TextField id="fld-tl-disbursed" label="Month the loan is first drawn" type="month" value={s.loan.disbursed} pro byDefault={ASSUMED_IN.drawn()} keepBlank hint={reasonOf('simpleDrawn')}
               said={s.loan.disbursed.trim() ? (parseMonth(s.loan.disbursed) ? monthText(parseMonth(s.loan.disbursed) as string) : misread.month('the month the loan is first drawn')) : undefined}
               onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} />
-            <TextField id="fld-tl-moratorium" label="Holiday before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
+            <TextField id="fld-tl-moratorium" label="Moratorium before the first instalment (months)" unit="months" pro byDefault={holidayAssumed(s)} keepBlank
               hint={mark('fld-tl-moratorium', holidayAssumed(s) ? reasonOf('simpleMoratorium') : W.holidayOpen)} inputMode="decimal" value={s.loan.moratoriumMonths} invalid={bad(s.loan.moratoriumMonths, plainOf)}
-              said={notUnderstood(s.loan.moratoriumMonths, plainOf, misread.in('the holiday', 'months', '6, or 0 if none'))} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
+              said={notUnderstood(s.loan.moratoriumMonths, plainOf, misread.in('the moratorium', 'months', '6, or 0 if none'))} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
           </div>}
           {/* A limit a misfit names is said once, in the misfit with its tap (MODE3c); the strip keeps the rest. */}
           {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'years' : 'term')))} />}
@@ -739,7 +739,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </ProSlot>}
           {pro && !out.has('holidayInterest') && <ProSlot id="fld-tl-holiday-interest" mine={!!s.loan.holidayInterest && s.loan.holidayInterest !== ASSUMED_IN.holidayInterest} reason={reasonOf('holidayInterest')}
             onBack={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: undefined } }))}>
-            <Choice name="fld-tl-holiday-interest" legend="Interest in the holiday" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
+            <Choice name="fld-tl-holiday-interest" legend="Interest during the moratorium" options={HOLIDAY_INTEREST_CHOICES} value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest}
               onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
           </ProSlot>}
           {/* DSCR8f (A8): drawn in stages inside the holiday, the DSCR's own part. */}
@@ -785,7 +785,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
             <p class="sr-only">{beside}</p>
             <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} />
-              <p class="mt-2 text-ink">Yours, as typed: ₹{tidyAmount(s.wcLimit)}.</p></div>
+              <p class="mt-2 text-ink">Yours, as entered: ₹{tidyAmount(s.wcLimit)}.</p></div>
           </div>}
           {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
             <AmountBars short unit={v.unit} rows={v.rows} />
@@ -816,7 +816,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                 <div class="mt-2 grid gap-4 @md:grid-cols-2">
                   {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
                   {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />)}
-                  {percent(`fld-product-${k}-units`, `How many ${u.many} a month at full running`, pr.units, set('units'))}
+                  {percent(`fld-product-${k}-units`, `${u.many.charAt(0).toUpperCase() + u.many.slice(1)} a month at full capacity`, pr.units, set('units'))}
                   {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
                 </div>
                 {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
@@ -845,7 +845,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
             {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
                 business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
-            {s.borrower === 'proprietor' && amount('fld-drawings', 'What you take from the business a month to live on', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
+            {s.borrower === 'proprietor' && amount('fld-drawings', 'Drawings: what you take from the business a month', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
               '0 if none. It comes out of the business’s cash before the loan is paid.')}
             {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
               { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
@@ -1048,7 +1048,7 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
           {cv && <><span class="sr-only">. </span><span data-testid="rep-carry-line"><Fig text={cv.line} /></span></>}
         </Headline>}
         {p.loses && <p data-testid="rep-loses" class="mt-2 max-w-prose text-sm font-medium text-bad">{p.loses}</p>}
-        {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">Scroll to find out<span aria-hidden="true"> ↓</span></a>}
+        {verdict && figures && p.checks && verdict.work.startsWith('Does not') && <a href="#benchmarks" data-testid="rep-to-ratios" class="mt-1 inline-block py-0.5 text-sm text-link underline underline-offset-4">See the benchmarks<span aria-hidden="true"> ↓</span></a>}
         {cv && <Carries c={cv} ready={false} said={!!verdict} add={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))} />}
         {/* The project's worth beside the largest loan (NPV1): its value at the loan's rate and its return, then the
             promoters' own return; the table is in the pages, 6.5. */}
@@ -1128,7 +1128,7 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
     {mend && <MendHead v={mend} />}
     {failedGroups.length > 0 && (
       <div data-testid="rep-why-failed" class="mt-4 space-y-2.5 rounded-card border border-bad/35 bg-bad-tint/20 p-4 text-sm">
-        <p class="font-semibold text-bad">Why this case didn’t meet the benchmarks</p>
+        <p class="font-semibold text-bad">Benchmarks missed</p>
         {failedGroups.map((h) => (
           <div key={h.cause} class="space-y-1">
             <p class="font-medium text-ink">{h.head} <span class="font-normal text-ink-muted">— {keepYears(h.text)}</span></p>
@@ -1252,7 +1252,7 @@ function Tune({ s, p, base, ways, update, use, bm, setBm, benchmarks, worse, own
     </details></li>}
     {/* If things go worse and cases of your own (POL7's Try it), folded in here (CHECK2): nothing changes the report until used. */}
     {worse && <li><details data-testid="rep-worse" class="tune-item">
-      <summary class="tune-row"><TuneHead title="If things go worse" sub="Sales lower, costs higher, the rate up: how the report holds." /></summary>
+      <summary class="tune-row"><TuneHead title="Sensitivity" sub="Sales lower, costs higher, the rate up: the stress test." /></summary>
       <div class="tune-body">{worse}</div>
     </details></li>}
     {own && <li><details data-testid="rep-own" class="tune-item">
@@ -1347,7 +1347,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
   const levels = useMemo(() => (ready ? reportLevels(s, p, todayIso()) : undefined), [ready, s, p]);
   // Before the report shows figures the section is one line (UX8, review finding 9).
   if (!p.view || p.blocked) return <Group id="download"><p data-testid="rep-doc-wait" class={`mt-6 ${HINT}`}>{p.blocked
-    ? 'No document while the two ways of working this out do not agree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
+    ? 'No document while the two independent calculations do not agree.' : 'The PDF, an Excel copy and a Word copy come here, once the report shows figures.'}</p></Group>;
   const verdict = verdictOf(p), missed = !!verdict && (!!p.misses || !!p.runsOut), mend = mendable(p);
   // The verdict and the level first, since the level picks the chapters; then the pages as a stack, the files beside.
   return <Group id="download">

@@ -99,10 +99,10 @@ function Doors({ done, hold }: { done: () => void; hold: (on: boolean) => void }
             </div>
           </section>
           <section id="new" aria-labelledby="account-new-h" class={`${PART} scroll-mt-24`}>
-            <h2 id="account-new-h" class={H2}>New here? Make an account</h2>
+            <h2 id="account-new-h" class={H2}>New here? Create an account</h2>
             <p class="mt-1 text-sm text-ink-muted text-pretty">One touch of your passkey, then a recovery code to keep, in case every passkey is lost.</p>
             <Kept class="mt-4" />
-            {here ? <div class="mt-6"><button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Making your account…' : 'Make an account with a passkey'}</button></div>
+            {here ? <div class="mt-6"><button type="button" data-testid="account-make" class={FILLED} disabled={!!busy} onClick={make}>{busy === 'make' ? 'Creating your account…' : 'Create an account with a passkey'}</button></div>
               : <p data-testid="account-no-passkeys" class="mt-6 text-sm text-ink text-pretty">{NO_PASSKEYS}</p>}
             <p class={HINT}>{PASSKEY_SAID}</p>
           </section>

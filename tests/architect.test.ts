@@ -276,7 +276,7 @@ describe('E5: a new house\'s plot, outside works, water, stairs and stages, by h
       expect(c.lines.get(k)?.qty, k).toBeCloseTo(line(e, k)?.qty as number, 2);
     for (const st of e.stages as Stage[]) expect(c.stages.get(st.id), st.id).toBeCloseTo(st.amount, 1);
     const wrong = (i: ArchitectInput) => { const x = architectCheck(i); x.stages.set('walls', (x.stages.get('walls') ?? 0) + 5); return x; };
-    expect(architect(input, wrong)).toEqual({ blocked: 'The two ways of working this out do not agree on the stage Walls and plaster, so no figures are shown.' });
+    expect(architect(input, wrong)).toEqual({ blocked: 'The two independent calculations do not agree on the stage Walls and plaster, so no figures are shown.' });
   });
   it('the flags: the compound wall and the water are no longer among what is left out; the rainwater pit and the margins to check; risers above 190 mm', () => {
     expect(e.flags.some((f) => f.text.startsWith('Not in this estimate yet: a borewell; the plan\'s approval fees'))).toBe(true);

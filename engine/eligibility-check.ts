@@ -420,7 +420,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
           const due = inWay.filter((b) => b.m === k && k < w.months).reduce((x, b) => x + b.B, 0);
           if (Math.abs(pre - due) > 0) { notes.push(`${id}: month ${k} prepays ${pre}, the bullets then ${due}`); break; }
         }
-        if (fromIncome > room + 1e-6) { notes.push(`${id}: month ${k} asks ${fromIncome}, over its room ${room.toFixed(2)}`); break; }
+        if (fromIncome > room + 1e-6) { notes.push(`${id}: month ${k} asks ${fromIncome}, over its surplus ${room.toFixed(2)}`); break; }
         if (id === 'bullet' && !last && Math.abs(paid - interest) > 0) { notes.push(`bullet: month ${k} repays principal`); break; }
       }
       if (w.rises !== rises) notes.push(`${id}: the balance rises from month ${w.rises}, walked again ${rises}`);
@@ -464,7 +464,7 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
         const rooms = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, j) => roomByYear(i, from + j).room);
         let carries = 0;
         const all = Math.min(...rooms(M + 1, w.months));
-        if (id === 'emi') near(w.room ?? NaN, all, 'emi: the least room', 0.01);
+        if (id === 'emi') near(w.room ?? NaN, all, 'emi: the lowest surplus', 0.01);
         const spans = id === 'emi' ? [{ from: M + 1, to: w.months, value: undefined }] : w.tiers;
         const parts = spans.map((t) => {
           const low = id === 'emi' ? all : Math.min(...rooms(t.from, t.to));
@@ -684,7 +684,7 @@ function retireAgain(i: EligInput, e: Eligibility, w: NonNullable<Eligibility['w
   const paidHold = M > 0 && i.build?.interest === 'paid', v = (k: number) => Math.pow(1 + r, -(paidHold ? k - M : k));
   const roomsOf = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, j) => roomByYear(i, from + j).room);
   const e1 = Math.min(...roomsOf(M + 1, R)), e2 = Math.min(...roomsOf(R + 1, w.months));
-  near(w.room ?? NaN, e1, 'retire: the least room to retirement', 0.01);
+  near(w.room ?? NaN, e1, 'retire: the lowest surplus to retirement', 0.01);
   if (asked) return;
   let before = 0, after = 0;
   for (let k = M + 1; k <= R; k++) before += e1 * v(k);
@@ -729,7 +729,7 @@ function shapeAgain(i: EligInput, id: WayId, w: Way, M: number, notes: string[])
     w.tiers.forEach((t) => {
       const own = rows.filter((row) => row.k >= t.from && row.k <= t.to && row !== last);
       if (own.some((row) => row.paid !== own[0].paid)) notes.push(`${id}: the EMI moves within the tier from month ${t.from}`);
-      if (own.length && own[0].paid > Math.floor(t.room)) notes.push(`${id}: the tier from month ${t.from} asks ${own[0].paid}, over its room ${Math.floor(t.room)}`);
+      if (own.length && own[0].paid > Math.floor(t.room)) notes.push(`${id}: the tier from month ${t.from} asks ${own[0].paid}, over its surplus ${Math.floor(t.room)}`);
       if (own.length && t.first !== own[0].paid) notes.push(`${id}: the tier from month ${t.from} shown at ${t.first}`);
     });
   }

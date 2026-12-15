@@ -126,9 +126,9 @@ describe('the page: case R typed, the running loan under More options by its ter
     expect(t('Interest on the new term loan') + t('Interest on loans already running')).toBeCloseTo(109000 + 85000 + 61000 + 37000 + 13000 + 37000 + 13000, 2);
   });
 
-  it('asks the holiday’s interest of a running loan with a holiday, and never assumes it', () => {
+  it('asks the moratorium interest of a running loan with a moratorium, and never assumes it', () => {
     const p = preview({ ...PAGE_R, runningTerms: [{ ...PAGE_R.runningTerms![0], tenure: '39', holiday: '3' }] });
-    expect(p.needs).toContain('Loan already running 1: interest in the holiday (paid each month, or added to the loan)');
+    expect(p.needs).toContain('Loan already running 1: interest during the moratorium (paid each month, or added to the loan)');
     expect(p.statement).toBeUndefined();
   });
 

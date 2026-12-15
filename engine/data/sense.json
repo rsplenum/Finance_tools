@@ -11,7 +11,7 @@
   "growth": { "most": 100, "why": "More than doubling every year is rare past a first year; it is often a figure typed in place of its percentage." },
   "tenureMonths": { "most": 360, "few": 12, "why": "Loans run up to 30 years (360 months); a tenure under 12 months typed in months is usually years typed in the wrong box." },
   "tenureYears": { "most": 30, "why": "Business loans run up to 15 years and home loans up to 30; a figure past 30 years is usually months typed in a years box." },
-  "holiday": { "most": 36, "why": "A repayment holiday is usually 6 to 24 months; past 3 years the loan is more a deferral than a holiday." },
+  "holiday": { "most": 36, "why": "A moratorium is usually 6 to 24 months; past 3 years the loan is more a deferral than a moratorium." },
   "areaSqft": { "least": 100, "most": 100000, "why": "A home of under 100 sq ft cannot hold a room and a bath; it is usually sq m typed with sq ft chosen (1 sq m is 10.764 sq ft, a foot being 0.3048 m exactly). Past 1,00,000 sq ft is a large commercial building, not a home." },
   "share": { "most": 100, "why": "A share, a margin or a part of something cannot pass 100%." }
 }

@@ -79,7 +79,7 @@ const M: Figures = {
 const inRupees = (f: Figures) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, Math.round(v * L)])) as Figures;
 const CASE_M: CmaInput = { startYear: 2026, existingLimit: 20 * L, figures: { a3: inRupees(M) } };
 
-describe('the years ahead in pencil (NEW3)', () => {
+describe('the years ahead as estimates (NEW3)', () => {
   const a = projectAhead(CASE_M, 121 * L) as Ahead;
   it('follows case M by hand', () => {
     expect(a.from).toBe('a3');

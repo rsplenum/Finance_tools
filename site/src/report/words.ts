@@ -84,8 +84,8 @@ export const W = {
   // FLOW1: PMEGP's own condition (engine/data/report.json): only new units can apply.
   noPmegp: 'PMEGP finances new units only, so an expansion is not offered it.',
   pmegpSetAside: 'PMEGP finances new units only: it is set aside for an expansion, and the report goes ahead with no scheme. Choosing a new unit again brings it back.',
-  holiday: 'The holiday runs until then, unless you type another.',
-  holidayTill: 'The loan’s holiday runs until then.',
+  holiday: 'The moratorium runs until then, unless you type another.',
+  holidayTill: 'The loan’s moratorium runs until then.',
   holidayOpen: 'Until the month you start selling, once that is given; or type the months.',
   noConcession: 'None ticked: the fee is taken whole.',
   salesByWhy: (grow: boolean) => (grow ? 'Today’s sales beside the new line, as the report is to grow a business.' : 'The usual for a new unit: what it sells, how many and at what price.'),
@@ -120,7 +120,7 @@ export const W = {
   ways: 'Ways to repay',
   room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
-  docMiss: 'A lender reads the same on its pages.',
+  docMiss: 'The lender’s copy shows the same figures.',
   docAs: 'Or download it as it stands',
   adjust: 'Try your own changes',
   bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',
@@ -130,7 +130,7 @@ export const W = {
 
 /** The benchmarks in plain words (docs/UX-OVERHAUL.md §4.1): said first, the banker's name after. */
 export const PLAIN: Record<string, string> = {
-  dscrAverage: 'Earns enough to repay, on average', dscrLowest: 'Earns enough to repay, every year', interestCover: 'Profit covers the interest',
+  dscrAverage: 'Average DSCR', dscrLowest: 'Lowest DSCR', interestCover: 'Interest cover',
   tolTnw: 'All debts against your own money', debtEquity: 'Long-term loans against your own money', facr: 'Machines and building against the loan left',
   currentRatio: 'Stock and dues against bills to pay', securityCover: 'Security against the loans',
 };
@@ -154,16 +154,16 @@ export const EXAMPLE = {
     'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',
     'fld-tl-amount': 'The project’s cost less the promoters’ own money, as the bank’s offer puts it: 18 L.',
     'fld-tl-rate': 'The rate the bank has quoted, or the one you expect: type 10 for 10%.',
-    'fld-years': 'The years to repay after the holiday, as the bank has quoted or you expect: 5 here.',
+    'fld-years': 'The years to repay after the moratorium, as the bank has quoted or you expect: 5 here.',
     'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
     'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
     'fld-product-0-name': 'Each thing the business will sell, as its bills will name it.',
     'fld-product-0-unit': 'How it is billed: by the kg here.',
-    'fld-product-0-units': 'A month’s output at full running, from the machine’s capacity in its quotation: 3,000 kg.',
+    'fld-product-0-units': 'A month’s output at full capacity, from the machine’s capacity in its quotation: 3,000 kg.',
     'fld-product-0-price': 'The price to the trade before GST, from buyers’ quotes or the price list: 220 a kg.',
     'fld-product-1-name': 'A second product: tap Add another product or service.',
     'fld-product-1-unit': 'How it is billed: by the kg here.',
-    'fld-product-1-units': 'A month’s output at full running: 2,000 kg.',
+    'fld-product-1-units': 'A month’s output at full capacity: 2,000 kg.',
     'fld-product-1-price': 'The price to the trade before GST: 220 a kg.',
     'fld-sellFrom': 'The month of the first bill, a few months after the machines are in.',
     'fld-variablePct': 'Raw material, packing and power as a share of sales, from the suppliers’ rates: type 68.',

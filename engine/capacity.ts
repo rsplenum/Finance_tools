@@ -60,7 +60,7 @@ export interface CarryInput { levels?: Levels; promotersMost?: number }
 const EPS = 1e-9, STEP = SOLVE.rounding.rupees;
 const isReport = (r: Report | Needs | Blocked): r is Report => !('needs' in r) && !('blocked' in r);
 const AXIS_OF: Partial<Record<MoveId, CloserId>> = { instalments: 'term', moratorium: 'holiday', use: 'use', price: 'price' };
-const NOT_MONOTONE = 'No single figure: a smaller loan misses again here, because a weak year pulls the ratios around. Try the changes in the report.';
+const NOT_MONOTONE = 'No single figure: a smaller loan can miss the benchmarks again here, because a weak year distorts the ratios. Try the changes in the report.';
 
 const withLoan = (y: ReportInput, a: number): ReportInput => ({ ...y, loan: { ...y.loan, amount: a } });
 

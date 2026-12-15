@@ -91,10 +91,10 @@ export const KIND_WORDS: Record<Kind, { label: string; hint: string }> = {
 
 /** What each missing or wrong fact asks, in plain words, and the field it points to. */
 export const NEED_WORDS: Record<Need, [string, string]> = {
-  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest, a year', 'fld-rate'], tenure: ['The whole tenure, the holiday inside it', 'fld-tenure'],
-  holiday: ['The holiday before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the holiday’s interest is paid or added to the loan', 'fld-holidayInterest'],
+  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest, a year', 'fld-rate'], tenure: ['The whole tenure, the moratorium inside it', 'fld-tenure'],
+  holiday: ['The moratorium before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the moratorium interest is paid or added to the loan', 'fld-holidayInterest'],
   every: ['How often an instalment falls', 'fld-every'], kind: ['How the loan is repaid', 'fld-kind'],
-  fit: ['A tenure that, after the holiday, is a whole number of instalment periods', 'fld-tenure'],
+  fit: ['A tenure that, after the moratorium, is a whole number of instalment periods', 'fld-tenure'],
   step: ['The yearly step, in %', 'fld-step'], tiers: ['Two tiers or more', 'fld-tier-0-count'],
   tierCount: ['Tiers whose instalments add up to all the instalments', 'fld-tier-0-count'], tierAmount: ['The EMI of each tier you set', 'fld-tier-0-amount'],
   tierSet: ['Which tiers’ EMI you set', 'fld-tierSet'], tierSurplus: ['The surplus of each tier worked out, more than nil', 'fld-tier-0-surplus'],
@@ -104,7 +104,7 @@ export const NEED_WORDS: Record<Need, [string, string]> = {
   balloon: ['The balloon, less than the loan', 'fld-balloon'], runs: ['The agreed principal', 'fld-run-0-count'],
   runCount: ['Runs whose instalments add up to all the instalments', 'fld-run-0-count'], runPrincipal: ['The principal of each run but the last', 'fld-run-0-amount'],
   runsOver: ['Agreed principal no more than the loan', 'fld-run-0-amount'],
-  draws: ['Each later draw’s month, inside the holiday, and its share, the shares under 100%', 'fld-holiday'],
+  draws: ['Each later draw’s month, within the moratorium, and its share, the shares under 100%', 'fld-holiday'],
   endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
   prepay: ['Each lump sum’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
 };
@@ -307,7 +307,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
   if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);
-  if (s.added) notes.push(`The holiday’s interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
+  if (s.added) notes.push(`The moratorium interest, ${shown(s.added, exact)}, is added to the loan: the instalments repay ${shown(s.base, exact)}.`);
   if (plan.interestMonthly && !isLevel(kind) && (plan.every as number) > 1) notes.push('Interest is paid every month; the principal falls with each instalment.');
   // Against an EMI and without the prepayments: the engine's differences (engine/schedule.ts `compared`), only said here.
   const c = compared(plan, s), e = c.emi, changes = plan.prepay?.length || plan.rates?.length ? ', with the same lump sums and rate changes' : '';

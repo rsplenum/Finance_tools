@@ -172,13 +172,13 @@ export const DRAWINGS: Component = 'drawings';
 export const drawingsOfYear = (month: number) => month * 12;
 /** How added interest is released for tax (engine/data/dscr.json `release`, D-POL-29). */
 export const RELEASE = DATA.release;
-export const HOLIDAY_INTEREST_LABEL = 'Interest in the holiday (paid each month, added to the loan, or paid in one sum at its end)';
+export const HOLIDAY_INTEREST_LABEL = 'Interest during the moratorium (paid each month, added to the loan, or paid in one sum at its end)';
 /** The loan's facts that must be typed; the holiday's interest is optional (absent: paid, the stated assumption). */
 export const LOAN_LABELS: Record<Exclude<keyof LoanTerms, 'holidayInterest' | 'alongside' | 'draws' | 'purpose'>, string> = {
   amount: 'Loan amount',
   ratePct: 'Interest rate (% a year)',
   disbursed: 'Month the loan is drawn (like 2026-04)',
-  moratoriumMonths: 'Holiday before the first instalment, in months (0 if none)',
+  moratoriumMonths: 'Moratorium before the first instalment, in months (0 if none)',
   instalments: 'Number of instalments',
   frequency: 'How often instalments fall due (monthly or quarterly)',
   style: 'Instalment type (equal instalments of principal, EMI, or stepped)',
@@ -268,7 +268,7 @@ export function loanNeeds(l: LoanInput): string[] {
   if (l.style !== 'equal-principal' && l.style !== 'emi' && l.style !== 'stepped') needs.push(L.style);
   else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is worked monthly only), or equal instalments of principal');
   else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is worked monthly only), or equal instalments of principal');
-  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% a year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the holiday`));
+  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% a year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the moratorium`));
   if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added' && l.holidayInterest !== 'lump') needs.push(HOLIDAY_INTEREST_LABEL);
   if (l.purpose !== undefined && l.purpose !== 'in-use' && l.purpose !== 'new-asset') needs.push(PURPOSE_LABEL);
   if (l.draws?.length) needs.push(...drawNeeds(l));
@@ -278,8 +278,8 @@ export function loanNeeds(l: LoanInput): string[] {
 }
 /** Draws in stages (DSCR8c, A8): each later draw's month after the first and inside the holiday, its share above zero,
  * the shares under 100% (the first draw is the rest); worked by the schedule engine, so monthly interest and repayment. */
-export const DRAWS_LABEL = 'Each later draw: its month, after the first draw and inside the holiday, and its share, the shares under 100%';
-export const PURPOSE_LABEL = 'What the loan buys: an asset already in use, or one first put to use when the holiday ends';
+export const DRAWS_LABEL = 'Each later draw: its month, after the first draw and within the moratorium, and its share, the shares under 100%';
+export const PURPOSE_LABEL = 'What the loan buys: an asset already in use, or one first put to use when the moratorium ends';
 export function drawNeeds(l: LoanInput): string[] {
   const d = l.draws as LoanDraw[], m = l.moratoriumMonths, start = l.disbursed;
   if (!isNum(m) || typeof start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start)) return [];
@@ -295,8 +295,8 @@ export const RUNNING_LABELS = {
   amount: 'The amount when taken, or the balance today',
   ratePct: 'Interest rate (% a year)',
   start: 'Month it was first drawn (like 2024-04)',
-  tenureMonths: 'Whole tenure in months, the holiday inside it',
-  holidayMonths: 'Holiday before its first instalment, in months (0 if none)',
+  tenureMonths: 'Whole tenure in months, the moratorium inside it',
+  holidayMonths: 'Moratorium before its first instalment, in months (0 if none)',
   style: 'How it is repaid (EMI, or equal principal every month or quarter)',
 };
 const isMonth = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(t);
@@ -317,7 +317,7 @@ export function runningNeeds(r: Partial<RunningTerms>): string[] {
   if (r.holidayInterest !== undefined && r.holidayInterest !== 'paid' && r.holidayInterest !== 'added') needs.push(HOLIDAY_INTEREST_LABEL);
   if (needs.length) return needs;
   const per = PERIOD_MONTHS[r.frequency as 'monthly' | 'quarterly'], after = (r.tenureMonths as number) - (r.holidayMonths as number);
-  if (after < per || after % per) return [`${L.tenureMonths}: the months after the holiday must make whole ${per === 3 ? 'quarters' : 'months'}, one or more`];
+  if (after < per || after % per) return [`${L.tenureMonths}: the months after the moratorium must make whole ${per === 3 ? 'quarters' : 'months'}, one or more`];
   if (!hasB) return [];
   // A balance today: the loan must have been drawn by this month and not yet repaid on its own schedule.
   if (!isMonth(r.asOf)) return ['This month, for the balance today'];
@@ -353,7 +353,7 @@ function coverageNeeds(debt: YearDebt[], proj: ProjectionYear[]): string[] {
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const ratio = (a?: number, b?: number) =>
   a === undefined || b === undefined ? a === b : Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` });
 /** A year's DSCRs agree to a billionth, or by the cash they part by against the profit it is worked from (PROVE2): with
  * no sales and a ₹1 loan (the largest loan's first try), the engine's cash, profit after tax with ₹23 lakh of interest
  * and depreciation added back, rounds to ₹0.0000000002 and the check's is nil; over 18 paise of service that crumb is a
@@ -873,7 +873,7 @@ export function amortization(input: LoanInput): Amortization | Needs | Blocked {
   const r = t.ratePct / 1200, closed = holidayCheck(t), repay = afterHoliday(t);
   const effectivePct = 100 * ((1 + r) ** 12 - 1);
   if (!money(added, closed.added) || !money(repay, closed.base) || Math.abs(effectivePct - 100 * Math.expm1(12 * Math.log1p(r))) > 1e-9)
-    return blocked('the interest added in the holiday');
+    return blocked('the interest added during the moratorium');
   return { months: rows, years, level, totalInterest, holiday: { added, repay, effectivePct } };
 }
 
@@ -942,7 +942,7 @@ export function maxLoanAmount(proj: ProjectionYear[], loan: LoanInput, def: Defi
     // average rise with the loan; then there is no single answer.
     for (const f of [0.75, 0.5, 0.25, 0.1]) {
       if (shortfall(at(Math.max(1, Math.floor(lo * f))).statement, target))
-        return { none: 'No single answer: some smaller amounts miss the benchmark, because a weak year pulls the average around. Set a benchmark for the lowest year instead.' };
+        return { none: 'No single answer: some smaller amounts miss the benchmark, because a weak year distorts the average. Set a benchmark for the lowest year instead.' };
     }
     return { amount: lo, limitedBy: shortfall(at(lo + 1).statement, target) as Limit, plan: at(lo) };
   });

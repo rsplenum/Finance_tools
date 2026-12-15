@@ -3,7 +3,7 @@
   "date": "2026-11-29",
   "sure": "illustrative",
   "reviewBy": "2027-10-02",
-  "status": "Set by Claude at the owner's request (30-09-2026: work everything out from this year's figures and sales growth, and assume the rest). Chosen to be reasonable and on the careful side for a lender; not checked against a published source. Every one is shown on the page and can be changed.",
+  "status": "Set by Claude at the owner's request (30-09-2026: work everything out from this year's figures and sales growth, and assume the rest). Chosen to be reasonable and conservative for a lender; not checked against a published source. Every one is shown on the page and can be changed.",
   "assumptions": [
     {
       "id": "method",
@@ -74,16 +74,16 @@
       "what": "Extra income from the new asset",
       "value": 0,
       "shown": "None beyond the growth",
-      "why": "Leaving it out errs low. Add it if the asset adds to profit, from the month it starts running",
-      "reason": "Leaving it out errs low, on the careful side."
+      "why": "Leaving it out is conservative. Add it if the asset adds to profit, from the month it starts running",
+      "reason": "Leaving it out is conservative."
     },
     {
       "id": "depreciation",
       "what": "Depreciation",
       "value": "this-year",
       "shown": "As this year, every year",
-      "why": "Depreciation on the asset the loan buys is left out; it lowers tax, so leaving it out errs low",
-      "reason": "The new asset's depreciation would lower tax, so leaving it out errs low."
+      "why": "Depreciation on the asset the loan buys is left out; it lowers tax, so leaving it out is conservative",
+      "reason": "The new asset's depreciation would lower tax, so leaving it out is conservative."
     },
     {
       "id": "interest",
@@ -163,8 +163,8 @@
       "why": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes. Type the term-loan part of each year to count it exactly",
       "paper": "Accounts often show one finance cost. Taken as term-loan interest, it is added back and also counted in the debt service: that lowers a DSCR above 1 and never turns a year that falls short into one that passes",
       "brief": "All as term-loan interest",
-      "reason": "Accounts often show one finance cost; read this way, the DSCR errs low.",
-      "decided": "Claude, for DSCR row B (21-11-2026): the reading that errs low, as the money rules ask; the owner may overrule"
+      "reason": "Accounts often show one finance cost; read this way, the DSCR is conservative.",
+      "decided": "Claude, for DSCR row B (21-11-2026): the reading that is conservative, as the money rules ask; the owner may overrule"
     },
     {
       "id": "aheadEstimate",
@@ -183,17 +183,17 @@
       "shown": "By EMI every month",
       "why": "Most term loans are repaid by monthly EMI. Pick another way on the loan's card if its statement says so",
       "reason": "Most term loans are repaid by monthly EMI.",
-      "decided": "Claude, for PAPER1d (22-11-2026), the owner's point 13: a running loan asks only its amount, rate, month taken, tenure and holiday"
+      "decided": "Claude, for PAPER1d (22-11-2026), the owner's point 13: a running loan asks only its amount, rate, month taken, tenure and moratorium"
     },
     {
       "id": "loanPurpose",
       "what": "What the loan buys",
       "value": "in-use",
-      "shown": "Something already in use: the holiday's interest is a cost of its years",
-      "why": "Not said, so the holiday's interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the holiday, the law adds that interest to the asset's cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the holiday's years: pick that under More options",
-      "paper": "Not said, so the holiday’s interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the holiday, the law adds that interest to the asset’s cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the holiday’s years",
+      "shown": "Something already in use: the moratorium interest is charged to profit in the years it falls in",
+      "why": "Not entered, so the moratorium interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the moratorium, the law adds that interest to the asset's cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax during the moratorium's years: pick that under More options",
+      "paper": "Not entered, so the moratorium interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the moratorium, the law adds that interest to the asset’s cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the years of the moratorium",
       "brief": "Something already in use",
-      "reason": "Not said, so the holiday's interest counts as a cost in the years it falls in.",
+      "reason": "Not entered, so the moratorium interest counts as a cost in the years it falls in.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q3): asked under More options, stated as an asset already in use when not answered"
     },
     {
@@ -201,10 +201,10 @@
       "what": "How the loan is drawn",
       "value": "once",
       "shown": "Whole, in the month first drawn",
-      "why": "Not said, so the whole loan is taken as drawn in its first month, with interest on all of it through the holiday. A loan drawn in stages bears less interest in the holiday: add its later draws under More options",
-      "paper": "Not said, so the whole loan is taken as drawn in its first month, with interest on all of it through the holiday",
+      "why": "Not entered, so the whole loan is taken as drawn in its first month, with interest on all of it through the moratorium. A loan drawn in stages bears less interest during the moratorium: add its later draws under More options",
+      "paper": "Not entered, so the whole loan is taken as drawn in its first month, with interest on all of it through the moratorium",
       "brief": "Whole, at once",
-      "reason": "Not said, so the whole loan is taken as drawn in its first month.",
+      "reason": "Not entered, so the whole loan is taken as drawn in its first month.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q5): draws in stages under More options, one draw the stated assumption"
     },
     {
@@ -238,7 +238,7 @@
       "why": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None is taken unless you type it under More options",
       "paper": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None was given",
       "brief": "None taken out",
-      "reason": "Most proprietors take some money home to live on, which lowers the cash for the loan; type it if you do.",
+      "reason": "Most proprietors take drawings from the business, which lowers the cash for the loan; type it if you do.",
       "decided": "Rahul, D-POL-52 (asked of the user) and D-POL-54 (out of cash, never the profit); DRAW2, 05-12-2026"
     },
     {
@@ -249,14 +249,14 @@
       "shown": "The month’s figure given, twelve months in every year, the first year’s too; out of the cash for the loan, never a cost or a saving of tax",
       "why": "No rise is assumed, as on the project report (report.json drawingsFlat, DRAW): what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years; type the figure you expect to need. The whole of a part first year counts, as its income does (D-POL-05)",
       "paper": "No rise is assumed: what an owner takes may grow with prices and the family, and more taken lowers the cash and the DSCR in the later years. The whole of a part first year counts, as its income does",
-      "brief": "Flat, as typed",
+      "brief": "Flat, as entered",
       "reason": "Kept flat: if you will take more later, those years’ DSCR is lower.",
       "decided": "Claude for DRAW2 (05-12-2026), the report’s drawingsFlat carried to the DSCR"
     },
     {
       "id": "taxedAsBooked",
       "page": "report, cma, projections, dscr",
-      "what": "The profit the tax sees",
+      "what": "Taxable profit",
       "value": "as-booked",
       "shown": "The profit as the books give it: taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date, and a firm’s partners’ interest and pay within the Act’s limits",
       "why": "A due still unpaid at the return’s date is deducted only in the year it is paid (Income-tax Act, 2025, section 37(2); the 1961 Act’s section 43B), and a firm deducts a partner’s interest only up to 12% simple and working partners’ pay only up to 90% of the first ₹6,00,000 of book profit (at least ₹3,00,000) and 60% of the rest (section 35(e); the 1961 Act’s section 40(b)). Either one unmet raises the tax, and lowers the cash left, from what is shown here",
@@ -314,7 +314,7 @@
       "shown": "runs through the new loan",
       "why": "A running loan whose end is not given is taken to run through the whole new loan: its EMI comes off the room every month. Tiers that rise when it ends are not available until its end is given",
       "brief": "runs through",
-      "reason": "Taking off its EMI every month errs low",
+      "reason": "Taking off its EMI every month is conservative",
       "basis": "Rahul, 03-12-2026 (verbatim): \"Make the running loan end date optional, ask it as we do now but user can skip it, mention below that tierd based on running loans end date will not be available\"",
       "decided": "Rahul, 03-12-2026"
     },
@@ -326,7 +326,7 @@
       "shown": "today's basic pay + DA, with no rise to retirement",
       "why": "Given as the basic pay + DA, the pension is 50% of the last basic pay + DA; pay and DA rises before retirement are left out. The pension a month can be given instead (Rahul, 03-12-2026). Whether part is commuted is asked (ELIG6)",
       "brief": "today's pay",
-      "reason": "Leaving out the rises errs low",
+      "reason": "Leaving out the rises is conservative",
       "basis": "ELIG5's reading of Rahul's rule of 01-12-2026; the commutation asked since ELIG6 (Rahul, D-POL-37)",
       "decided": "Rahul, 01-12-2026 (D-POL-37): \"we go with what information we have today\""
     },
@@ -382,11 +382,11 @@
     {
       "id": "scheduleHoliday",
       "page": "schedule",
-      "what": "The holiday before the first instalment",
+      "what": "The moratorium before the first instalment",
       "value": 0,
       "shown": "None",
       "brief": "none",
-      "why": "A term loan most often starts repaying the month after it is drawn; a holiday (moratorium) is the borrower’s and the lender’s to agree, so it is typed when there is one",
+      "why": "A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the lender’s to agree, so it is typed when there is one",
       "reason": "Most loans start repaying the month after they are drawn.",
       "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
     },

@@ -40,7 +40,7 @@ function caseOf(audited: Kind, borrower: Who, tl: Owed, bank: Owed): ProjState {
 
 /** What each choice rules out, as words that must not be said anywhere for it. */
 const OUT = {
-  audited: { yes: ['two years', 'two unaudited years'], no: ['one year’s books', 'one year\'s books', 'Audited books give one year', 'read on the year\'s end', 'at its end, so it errs high'] },
+  audited: { yes: ['two years', 'two unaudited years'], no: ['one year’s books', 'one year\'s books', 'Audited books give one year', 'read on the year\'s end', 'at its end, so it overstates'] },
   borrower: {
     proprietor: ['firm or LLP', 'a company', '115BAA', 'flat rate'],
     firm: ['proprietor', 'slab rates', 'a company', '115BAA'],
@@ -110,7 +110,7 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     const s = caseOf(a, 'firm', 'some', 'some');
     const said = rulesFor(s).find((r) => r.id === 'otherIncome');
     expect(said?.brief).toBe('None of it the business\'s');
-    expect(said?.reason).toContain('the tax errs high');
+    expect(said?.reason).toContain('the tax is overstated');
     // None in any year typed: the same profit, the other income moved into sales, so the years still join.
     const moved = (y: Record<HeadId, string>) => ({ ...y, sales: String(Number(y.sales) + Number(y.otherIncome)), otherIncome: '0' });
     const none = { ...s, books: { before: a === 'no' ? moved(s.books.before) : s.books.before, last: moved(s.books.last) } };

@@ -63,8 +63,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // What the paper was made from, once, under "What this report is" in chapter 12; never on the footer (REC1 review).
     const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
     expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
-    expect(sections.slice(0, 3)).toEqual(['At a glance', 'At a glance: the findings', '1. Who will run the business']);
-    expect(sections).toContain('12. What is still to be done, and the declaration');
+    expect(sections.slice(0, 3)).toEqual(['At a glance', 'At a glance: the findings', '1. Promoters and management']);
+    expect(sections).toContain('12. Pending approvals and declaration');
     expect(sections.indexOf('Annex A, continued. The interest cover, the loan month by month, and the rules used')).toBe(sections.indexOf('Annex A. Financial statements') + 1);
     const text = docText(doc);
     expect(text).not.toMatch(/undefined|NaN|\{|\}|Still to be written/);
@@ -138,7 +138,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
       expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.71 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
     }
     expect(lines.indexOf('How far from the benchmark')).toBeGreaterThan(lines.indexOf('The proposal, as asked'));
-    expect(lines.indexOf('How far from the benchmark')).toBeLessThan(lines.lastIndexOf('1. Who will run the business'));
+    expect(lines.indexOf('How far from the benchmark')).toBeLessThan(lines.lastIndexOf('1. Promoters and management'));
     expect(old[old.indexOf('6.2 How far from the benchmark') - 1]).toMatch(/^DSCR \(A ÷ B\) \| 2\.31 \| /);
   });
 
@@ -203,7 +203,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(pages[first]).toMatch(/Key ratios/);
     expect(pages[first]).toMatch(/In its favour/);
     // Chapter 1 runs on after the glance, on its second page or the next, as the pre-design's run on (PAPER3).
-    expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n1 Who will run the business\n/);
+    expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n1 Promoters and management\n/);
     // PAPER3: the PDF prints the glance as the pre-design does, the DSCR a row a year with its drawn column (cash and what is
     // due in lakh, as the chart reads them) and the profit and loss in brief in rupees, the Word copy's figures.
     expect(page).toMatch(/\n2027-28 10\.60 \d+\.\d\d 2\.31\n/);
@@ -292,8 +292,8 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('Basic: the short report, numbered from 1 without the unit, the timeline and the cases; the same first year', () => {
     const { s, p, doc } = at('basic'), sections = sectionsOf(doc), text = docText(doc);
     expect(sections.filter((x) => /^\d+\. /.test(x)).map((x) => x.split('. ')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
-    expect(sections).not.toContain('4. How the unit will work');
-    expect(text).not.toMatch(/If things go worse|How the unit will work|undefined|NaN|\{|\}/);
+    expect(sections).not.toContain('4. Operations');
+    expect(text).not.toMatch(/Sensitivity analysis|\bOperations\b|undefined|NaN|\{|\}/);
     for (const [, n] of text.matchAll(/Chapter (\d+)/g)) expect(Number(n)).toBeLessThanOrEqual(9);
     expect(text.split('\n').find((l) => l.startsWith('DSCR (A ÷ B) | 2.31 | '))).toBeDefined();
     expect(fileName(s, p, 'pdf')).toBe('Project report, Basic - Meera Foods.pdf');
@@ -302,13 +302,13 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('Professional: the first year month by month after chapter 8, each loan and limit, the dates that matter, a better case', () => {
     const { s, p, doc } = at('professional'), sections = sectionsOf(doc), lines = docText(doc).split('\n');
-    expect(sections.slice(sections.indexOf('8. Repayment capacity'), sections.indexOf('8. Repayment capacity') + 3)).toEqual(['8. Repayment capacity', '9. The first year, month by month', '10. If things go better or worse']);
-    expect(sections).toContain('13. What is still to be done, and the declaration');
+    expect(sections.slice(sections.indexOf('8. Repayment capacity'), sections.indexOf('8. Repayment capacity') + 3)).toEqual(['8. Repayment capacity', '9. The first year, month by month', '10. Sensitivity analysis, better and worse cases']);
+    expect(sections).toContain('13. Pending approvals and declaration');
     // ₹18,00,000 at 10% over 60 months after six months' holiday: EMI 38,244.68 (tests/report-example.test.ts) and the
     // limit's 3,77,556 at 10%, 3,146.30 a month, in each month's due and cash; the year's sales 79,20,000.
     expect(lines).toContain('Apr 2027: 1.08 | 0.38');
     expect(lines.find((l) => l.startsWith('The year | 79.20 | '))).toBeDefined();
-    expect(lines).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a holiday of six months');
+    expect(lines).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a moratorium of six months');
     expect(lines).toContain('October 2026 | The loan is first drawn');
     expect(lines).toContain('Every month’s cash meets what falls due, and each month leaves the same after the loans, ₹0.70 lakh.');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
@@ -327,9 +327,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   // Rahul, 28-11-2026: an early choice rules out everything after it that it makes irrelevant. Each level walked: what it
   // leaves out is in none of its three files, nor on the page's paper, nor among the chapters the page asks to confirm.
   it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
-    const professionalOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'If things go better'];
-    const notBasic = ['How the unit will work', 'From the loan to the first sale', 'If things go worse', 'The ratios a lender reads, year by year'];
-    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Repayment capacity'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'If things go worse'), 'If things go better or worse', ...professionalOnly] } } as const;
+    const professionalOnly = ['The first year, month by month', 'Each loan and limit', 'The dates that matter', 'better and worse cases'];
+    const notBasic = ['Operations', 'Implementation schedule', 'Sensitivity', 'The ratios a lender checks, year by year'];
+    const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Repayment capacity'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'Sensitivity'), 'Sensitivity analysis', ...professionalOnly] } } as const;
     const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;
     // Not the worked example, whose chapters are ours and need no confirming.
     const own = (level: keyof typeof walk) => ({ ...ex, level, doc: { ...ex.doc, name: 'Asha Packaging' } });

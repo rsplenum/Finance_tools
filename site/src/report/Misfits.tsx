@@ -26,7 +26,7 @@ export function Misfits({ ms, update }: { ms: ReportMisfit[]; update: Update }) 
   const n = ms.length, taking = ms.filter((m) => m.take);
   return <div data-testid="rep-misfits" class="mt-8 max-w-[44rem]">
     <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your loan terms no longer fits the rest' : `${n} of your loan terms no longer fit the rest`}</h3>
-    <p class="mt-1 text-sm text-ink-muted">The report uses them as you typed them. Take the fitting term if you wish.</p>
+    <p class="mt-1 text-sm text-ink-muted">The report uses them as entered. Take the fitting term if you wish.</p>
     {ms.map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
     {taking.length > 1 && <button type="button" data-testid="rep-misfits-all" class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((s) => taking.reduce(takeReportMisfit, s))}>Take all {taking.length}</button>}
   </div>;

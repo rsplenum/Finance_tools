@@ -126,7 +126,7 @@ function benchmark(): Guide {
     blocks: [
       { head: 'Two tests, not one', text: [
         `The average is total cash available over total debt service across the years counted. The lowest year is the single year with the least cover; here ${p.lowestYear}, the first full year of instalments, when the profit has grown least.`,
-        'A first or last year with only a few instalments shows a high DSCR and lifts the average, which is why lenders read the lowest year beside it.',
+        'A first or last year with only a few instalments shows a high DSCR and lifts the average, which is why lenders look at the lowest year beside it.',
       ] },
       ...(most && asked && fewYears ? [{ head: 'What would meet both', text: [
         `On the same profit, rate and term, the largest loan that meets both benchmarks is ₹${inr(most)}, against ₹${inr(asked)} asked.`,
@@ -152,7 +152,7 @@ function averageOrLowest(): Guide {
     facts: factsOf(LLP), answer: answerOf(p),
     statement: tableOf(v, `Tarang Consulting LLP.${notCounted(p)}`), equation: equationOf(p, p.lowestYear),
     blocks: [
-      { head: 'The average, by totals', text: [`Add the cash available over the years counted and divide by the debt service over the same years: ${A} ÷ ${B} = ${p.average}. This is how a lender works it from the table.`],
+      { head: 'The average, by totals', text: [`Add the cash available over the years counted and divide by the debt service over the same years: ${A} ÷ ${B} = ${p.average}. This is how a lender calculates it from the table.`],
         table: { caption: 'Each year’s cash available, debt service and DSCR', head: ['Year', 'Cash available (A)', 'Debt service (B)', 'DSCR'], rows: yearRows } },
       { head: 'Three averages from one case', text: [
         `By totals over the repayment years: ${p.average}.`,
@@ -257,7 +257,7 @@ function excel(): Guide {
   return {
     slug: 'excel', question: 'How to calculate DSCR in Excel',
     title: 'DSCR in Excel: the formulas, cell by cell', description: `Lay out DSCR in a spreadsheet with five formulas. An example auto spares shop’s three years: average ${r2(t.average)}, lowest ${r2(low.dscr)}, and why AVERAGE() would say ${r2(t.mean)}.`,
-    lead: `Put the years across, the figures down, and let five formulas do the rest. Ravi Auto Spares’ three years give an average DSCR of ${r2(t.average)} and a lowest year of ${r2(low.dscr)} in ${low.fy}.`,
+    lead: `Put the years in columns and the figures in rows; five formulas give the DSCR. Ravi Auto Spares’ three years give an average DSCR of ${r2(t.average)} and a lowest year of ${r2(low.dscr)} in ${low.fy}.`,
     who: { name: 'Ravi Auto Spares', line: 'A running shop repaying a term loan that ends in its third year, the years typed straight from its projections' },
     facts: [{ label: 'Years', value: `${RAVI[0].fy} to ${RAVI[RAVI.length - 1].fy}` }, { label: 'Definition', value: 'Term-loan interest added back' }],
     answer: [{ label: 'Average DSCR', value: r2(t.average) }, { label: `Lowest year, ${low.fy}`, value: r2(low.dscr) }],
@@ -265,7 +265,7 @@ function excel(): Guide {
     blocks: [
       { head: 'The sheet', text: ['Type rows 2, 3, 4 and 6 from the projections; rows 5 and 7 to 10 are formulas. Each cell below shows its value and, under it, the formula that makes it.'], cells: { cols, rows: sheetRows } },
       { head: 'One formula to avoid', text: [
-        `=AVERAGE(B8:${L}8) gives ${r2(t.mean)}, the mean of the yearly ratios. It weighs a thin year as much as a heavy one. Lenders work the average from the totals, as in row 9.`,
+        `=AVERAGE(B8:${L}8) gives ${r2(t.mean)}, the mean of the yearly ratios. It gives a weak year the same weight as a strong one. Lenders work the average from the totals, as in row 9.`,
         'Keep the ratio cells unrounded and format them to two decimals; a ratio rounded before it is averaged can cross a benchmark it does not meet.',
       ] },
     ],
@@ -291,7 +291,7 @@ function projectReport(): Guide {
       ] },
       ...(parts.length ? [{ head: 'Part years at both ends', text: [
         `${parts.map(([fy, t]) => `${fy}: ${t}`).join('; ')}.`,
-        `A part year sets a whole year’s cash against a few instalments, so its DSCR runs high (${r.values[firstI]} in ${firstFy}). The lowest full year, ${p.lowestYear}, is the one to read.`,
+        `A part year sets a whole year’s cash against a few instalments, so its DSCR runs high (${r.values[firstI]} in ${firstFy}). The lowest full year, ${p.lowestYear}, is the one to look at.`,
       ] }] : []),
     ],
     calc: calcOf(p, p.lowestYear, ['dscr']),

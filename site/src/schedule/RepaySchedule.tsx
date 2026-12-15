@@ -275,7 +275,7 @@ const OWN_NAMES: Partial<Record<Kind, string>> = { step: 'The step', balloon: 'T
 const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
   kind: ['Repayment method', 'It decides what else is asked.'],
   loan: ['Amount and rate', 'The loan as drawn, and its rate of interest a year.'],
-  long: ['Tenure', 'The whole tenure, with any holiday inside it.'],
+  long: ['Tenure', 'The whole tenure, with any moratorium inside it.'],
   instalments: ['Instalments', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
 const OWN_ASKS: Partial<Record<Kind, string>> = {
@@ -311,8 +311,8 @@ function caseOf(f: Facts, needs: [string, string][], box: (id: string) => () => 
     kind: f.kind ? e('kind', 'How it is repaid', KIND_WORDS[f.kind].label) : [],
     loan: [...e('amount', 'Loan amount', rs(f.amount)), ...e('rate', 'Rate of interest', pc(f.rate))],
     long: [...e('tenure', 'Whole tenure', f.tenure.trim() && (months(f.tenure) ?? f.tenure.trim())),
-      ...e('holiday', 'Holiday', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
-      ...e('holidayInterest', 'The holiday’s interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan'))],
+      ...e('holiday', 'Moratorium', f.holiday.trim() && (months(f.holiday) ?? f.holiday.trim())),
+      ...e('holidayInterest', 'The moratorium interest', f.holidayInterest && (f.holidayInterest === 'paid' ? 'Paid each month' : 'Added to the loan'))],
     instalments: [...e('every', 'An instalment every', f.every && EVERY_OPTIONS.find((o) => o.value === f.every)?.label), ...e('start', 'Month drawn', f.start.trim()),
       ...e('interestMonthly', 'Interest', f.interestMonthly && 'Paid every month'),
       ...f.prepay.flatMap((x, k) => e(`prepay-${k}`, `Lump sum ${k + 1}`, [rs(x.amount), x.at.trim() && `with instalment ${x.at.trim()}`].filter(Boolean).join(' '), `fld-prepay-${k}-at`)),
@@ -346,7 +346,7 @@ function Misfits({ ms, take, all }: { ms: ScheduleMisfit[]; take: (m: ScheduleMi
 
 const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
 const NEXT = FILLED.replace('sm:min-h-0', '');
-const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month holiday, EMI.', hints: {} };
+const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI.', hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */
 const resumeLines = (f: Facts) => [
   [say(f.amount) && `A loan of ${say(f.amount)}`, f.rate.trim() && `at ${f.rate.replace(/%/g, '').trim()}%`, months(f.tenure) && `over ${months(f.tenure)}`].filter(Boolean).join(' ') || undefined,
@@ -442,8 +442,8 @@ export function RepaySchedule() {
     if (key === 'amount') return (done) => <InlineText box="fld-amount" label="Loan amount" unit="₹" inputMode="decimal" value={f.amount} onCommit={(t) => put(amountTyped(f, t))} done={done} />;
     if (key === 'rate') return (done) => <InlineText box="fld-rate" label="Rate of interest (% a year)" unit="%" inputMode="decimal" value={f.rate} onCommit={(rate) => put({ rate })} done={done} />;
     if (key === 'tenure') return (done) => <InlineText box="fld-tenure" label="Whole tenure" value={f.tenure} hint="In months, or like 7 years" onCommit={(tenure) => put({ tenure })} done={done} />;
-    if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Holiday before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
-    if (key === 'holidayInterest') return (done) => <InlineChoice label="The holiday’s interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
+    if (key === 'holiday') return (done) => <InlineText box="fld-holiday" label="Moratorium before first instalment" unit="months" inputMode="numeric" value={f.holiday} onCommit={(holiday) => put({ holiday })} done={done} />;
+    if (key === 'holidayInterest') return (done) => <InlineChoice label="The moratorium interest" value={f.holidayInterest || undefined} options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} onPick={(v) => put({ holidayInterest: v as Facts['holidayInterest'] })} done={done} />;
     if (key === 'every') return (done) => <InlineChoice label="An instalment every" value={f.every || String(ASSUMED.every.value)} options={EVERY_OPTIONS} onPick={(v) => put({ every: v as Facts['every'] })} done={done} />;
     if (key === 'start') return (done) => <InlineText label="Month drawn (YYYY-MM)" value={f.start} onCommit={(start) => put({ start })} done={done} />;
     if (key === 'kind') return (done) => <InlineChoice label="How it is repaid" value={f.kind || undefined} options={KINDS.map((k) => ({ value: k, label: KIND_WORDS[k].label }))} onPick={(v) => put({ kind: v as Facts['kind'] })} done={done} />;
@@ -472,7 +472,7 @@ export function RepaySchedule() {
       ...(assumed.length ? { assumed } : {}),
       ...(id === 'long' && ok ? { sums: <Total label={a.hero.label} value={a.hero.figure} note={a.hero.per} testid="sched-review-emi" /> } : {}) }; }),
     { id: 'answer', name: 'Your schedule', left: 0, done: ok, lines: [], stop: true, key: ok ? `${a.view.count} instalments` : undefined,
-      sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: a.s.added ? 'Interest, with the holiday’s added' : 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
+      sums: ok && <Stack title={a.view.level} testid="sched-review-loan" parts={[{ label: 'Loan repaid', n: a.view.n.loan, text: `₹${a.view.loan}` }, { label: a.s.added ? 'Interest, including the moratorium interest' : 'Interest', n: a.view.n.interest, text: `₹${a.view.interest}` }]} /> }];
   const steps = [...railIds, 'answer'] as StepId[];
   const at = Math.max(0, steps.indexOf(step));
 
@@ -568,11 +568,11 @@ export function RepaySchedule() {
           </div></div>
         </>)}
         {section('long', ASKS.long[0], ASKS.long[1], <>
-          <div class="mt-4 max-w-[12rem]"><TextField id="fld-tenure" label={pro ? 'Tenure, with the holiday' : 'Whole tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or like 7 years." /></div>
-          {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Holiday before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
+          <div class="mt-4 max-w-[12rem]"><TextField id="fld-tenure" label={pro ? 'Tenure, with the moratorium' : 'Whole tenure'} value={f.tenure} onCommit={(t) => put({ tenure: t })} said={other(f.tenure)} hint="Months, or like 7 years." /></div>
+          {pro && <div class="mt-6"><TextField id="fld-holiday" pro byDefault={String(ASSUMED.holiday.value)} keepBlank label="Moratorium before the first instalment" value={f.holiday} onCommit={(t) => put({ holiday: t })}
             said={f.holiday.trim() ? months(f.holiday) : undefined} hint={ASSUMED.holiday.reason} inputMode="numeric" unit="months" /></div>}
           {/* A holiday raises its own question, in both ways: its interest paid as it falls or added to the loan. */}
-          {holiday > 0 && <Choice name="fld-holidayInterest" legend="The holiday’s interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
+          {holiday > 0 && <Choice name="fld-holidayInterest" legend="The moratorium interest" value={f.holidayInterest || undefined} onChange={(v) => put({ holidayInterest: v })}
             options={[{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }]} />}
         </>)}
         {section('instalments', ASKS.instalments[0], ASKS.instalments[1], <>
@@ -662,7 +662,7 @@ export function RepaySchedule() {
                 facts: [
                   ['Instalments', String(a.view.count)],
                   ['Loan repaid', `₹${a.view.loan}`],
-                  [a.s.added ? 'Interest, with the holiday’s added' : 'Interest', `₹${a.view.interest}`],
+                  [a.s.added ? 'Interest, including the moratorium interest' : 'Interest', `₹${a.view.interest}`],
                 ],
               })}
               pages={[]}
@@ -699,6 +699,6 @@ function Needs({ needs, plan, onGo }: { needs: Need[]; plan: Plan; onGo: (to: st
       {needs.map((n) => { const [t, to] = needWords(n, plan); return <li key={n}>
         <button type="button" onClick={() => onGo(to)} class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink hover:bg-ink/12">{t}</button></li>; })}
     </ul>
-    <Outline shape="years" says="A bar a year: what is left of the loan, what is repaid and the interest, with every instalment a tap away." />
+    <Outline shape="years" says="A bar a year: what is left of the loan, what is repaid and the interest. Tap a year for its instalments." />
   </div>;
 }

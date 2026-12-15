@@ -41,8 +41,8 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
     ['Loan', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the largest the tiers repay' : ''}`], ['Rate of interest', `${plan.ratePct}% a year`],
-    ['Whole tenure', `${plan.tenureMonths} months, the holiday inside it`],
-    ['Holiday', plan.holidayMonths ? `${plan.holidayMonths} months, its interest ${plan.holidayInterest === 'added' ? 'added to the loan' : 'paid each month'}` : 'None'],
+    ['Whole tenure', `${plan.tenureMonths} months, the moratorium inside it`],
+    ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, its interest ${plan.holidayInterest === 'added' ? 'added to the loan' : 'paid each month'}` : 'None'],
     ['How repaid', `${KIND_WORDS[a.kind].label}, an instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest paid every month' : ''}`],
     ...termsOf(plan),
     ...(plan.start ? [['First month of interest', monthLabel(s, 1)] as [string, string]] : []),
@@ -92,7 +92,7 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
       { label: 'Interest over the loan', value: money(s.interest) },
       { label: s.prepaid ? 'Paid in instalments' : 'Paid in all', value: money(s.paid), note: s.prepaid ? `and ${money(s.prepaid)} prepaid` : 'the loan and its interest' },
       plan.start ? { label: 'Last instalment', value: monthLabel(s, lastK), note: `${s.count} ${s.count === 1 ? every : every1} of repaying` }
-        : { label: 'Repaid over', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month holiday` } : {}) },
+        : { label: 'Repaid over', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month moratorium` } : {}) },
     ] },
     ...tierBlocks, ...(t && !moved ? [] : runsBlocks),
     { kind: 'limits', drawn: true, limits: { title: 'The loan against the interest it costs', unit: 'Rupees', setsName: '',

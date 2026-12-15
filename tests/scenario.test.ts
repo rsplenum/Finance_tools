@@ -316,7 +316,7 @@ describe('scenarios on the project report, its worked example', () => {
     }
   });
 
-  it('a scenario that breaks the benchmark says which, and a tenure inside the holiday is asked again', () => {
+  it('a scenario that breaks the benchmark says which, and a tenure within the moratorium is asked again', () => {
     const s = reportExample();
     const v = reportScenariosOf({ ...s, scenarios: [{ id: 'a', name: 'Sales down', salesPct: '-30' }, { id: 'b', name: 'Short', tenure: '6' }, { id: 'c', name: 'Bad', salesPct: '-100' }] })!;
     const [down, short, bad] = v.rows;
@@ -326,7 +326,7 @@ describe('scenarios on the project report, its worked example', () => {
     expect(down.misses).toBeTruthy();
     // Two named at most; the rest counted, so the ladder's line stays short on a phone.
     expect(down.misses).toMatch(/^[^,]+(, [^,]+)?( and \d+ more)?$/);
-    expect([short.bad, short.needs, short.lowest]).toEqual([[{ key: 'tenure', said: 'type more months than the holiday of 6' }], [], undefined]);
+    expect([short.bad, short.needs, short.lowest]).toEqual([[{ key: 'tenure', said: 'type more months than the moratorium of 6' }], [], undefined]);
     expect([bad.bad, bad.needs, bad.lowest]).toEqual([[{ key: 'salesPct', said: 'type a % above −100, as 10 or −10' }], [], undefined]);
     expect(down.bad).toBeUndefined();
     const abc = reportScenariosOf({ ...s, scenarios: [{ id: 'd', name: 'Abc', ratePct: 'abc' }] })!.rows[0];

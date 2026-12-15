@@ -24,7 +24,7 @@ describe('the check page summary', () => {
     expect(total.edit).toBeUndefined();
   });
 
-  it('moves the total by the change in the machinery, as typed in place', () => {
+  it('moves the total by the change in the machinery, as entered in place', () => {
     const before = cost.lines.find((l) => l.total)!, mach = cost.lines.find((l) => l.id === 'cost-machinery')!;
     const s2 = mach.edit!.boxes![0]!.set(s, '2500000');
     const after = summaryOf(s2, preview(s2)).find((g) => g.id === 'cost')!;

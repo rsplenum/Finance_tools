@@ -53,7 +53,7 @@ export const P = {
   netProfit: 'Net profit, after tax',
   sidesWait: (n: number) => `${n} figure${n === 1 ? '' : 's'} to go before the two sides can be compared.`,
   balances: (t: string) => `The two sides balance at ${t}.`,
-  differs: (t: string, more: boolean) => `The two sides differ by ${t}: what it owns is ${more ? 'more' : 'less'}. Look at the figures before going on.`,
+  differs: (t: string, more: boolean) => `The two sides differ by ${t}: the assets are ${more ? 'more' : 'less'} than the liabilities and capital. Look at the figures before going on.`,
   growth: 'Growth',
   estSales: (fy: string) => `Sales expected this year, ${fy} (if you know)`,
   estHint: 'Your own figure is used if you give one. Left blank, this year grows at your rate.',
@@ -73,7 +73,7 @@ export const P = {
   wcRate: 'Cash-credit rate',
   moreBusiness: 'The business',
   intangibles: (year: string) => `Intangible assets in the ${year} books (if any)`,
-  intangiblesHint: 'Goodwill, patents and the like: taken off the net worth the bank reads.',
+  intangiblesHint: 'Goodwill, patents and the like: taken off the net worth the bank uses.',
   existing: 'The limit you have today, from all banks',
   quasi: 'Count unsecured loans from promoters as the owners’ funds',
   quasiHint: 'Only when they stay in the business till the bank’s loan is repaid.',
@@ -88,7 +88,7 @@ export const P = {
   checksSay: { level: 'benchmark', fy: 'worst in' },
   notCounted: 'Not counted',
   above: (need: string) => `The need, ${need}, is over ${LINE}, the line above which lenders set the limit by the working-capital gap method instead.`,
-  gapTitle: 'Funds to find, beyond the bank’s limit',
+  gapTitle: 'Funding gap, beyond the bank’s limit',
   gapLede: 'Cash falls below nil in these years: the bank lends no more than its limit.',
   /** The check that makes it work (MEND1d; the DSCR's, the report's and the eligibility's carried). */
   mend: {
@@ -96,14 +96,14 @@ export const P = {
     /** How many missed, never their names: the answer above marks each once (UX-41.2). */
     count: (missed: number, read: number, funds: number) => {
       const years = funds === 1 ? 'one year ahead' : `${funds} years ahead`;
-      return missed ? `${missed} of ${read} benchmarks missed${funds ? `, and funds to find in ${years}` : ''}.` : `Every benchmark met, but funds to find in ${years}.`;
+      return missed ? `${missed} of ${read} benchmarks missed${funds ? `, and a funding gap in ${years}` : ''}.` : `Every benchmark met, but a funding gap in ${years}.`;
     },
     /** The cause as a ledger (UX-41.1): its head in words, each figure on its own row, the short under a rule. */
     head: (fy: string | undefined) => (fy ? `${fy}, the weakest year` : 'over the years ahead'),
     cash: 'Cash available for the loan', service: 'Loan payments due', times: 'Times the payments due', level: 'The benchmark', short: 'More cash needed',
     average: 'An average year’s payments', before: (fy: string) => `Cash available in ${fy}`,
     heavy: 'That year’s payments are well above the average year’s.', falls: 'The cash available for the loan falls that year.',
-    bank: 'The bank’s limit then', funds: 'Funds to find',
+    bank: 'The bank’s limit then', funds: 'Funding gap',
     fundsWhy: 'The bank lends no more than its limit; the rest comes from the business.',
     worst: (fy: string | undefined) => (fy ? 'That year' : 'Over the years ahead'), more: (noun: string) => `More ${noun} needed`,
     at: { least: 'at least', most: 'at most' },
@@ -122,15 +122,15 @@ export const P = {
   usedTitle: 'Changes in use',
   undo: 'Undo',
   ratiosTitle: 'Every ratio, year by year',
-  ratiosLede: 'How the business stands each year, past and ahead: what it owes against what it owns, what it earns and how fast its money turns.',
+  ratiosLede: 'The balance sheet, profit and turnover ratios each year, past and projected.',
   pro: 'See every statement',
-  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, in the order a lender reads them.',
+  proSub: 'The profit and loss, balance sheet, funds flow and the limit, year by year, in the order a lender expects them.',
   toCma: 'Make the CMA from these',
   toCmaLine: 'Your books and the years ahead, carried into the CMA’s forms to finish there.',
   download: 'Download the projections',
   name: 'The business’s name',
   lender: 'The lender (if you know)',
-  preparedBy: 'Prepared by (if you like)',
+  preparedBy: 'Prepared by (optional)',
   docWait: 'The files are ready once the projections show.',
   /** WS2: the example library, one that works and one that falls short (cases P and Q). */
   examples: {

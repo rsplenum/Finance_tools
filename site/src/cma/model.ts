@@ -153,7 +153,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       line('Operating profit before tax', (y) => y.opPbt, 'total'),
       line(label('otherIncome'), f('otherIncome')), line('Profit before tax', (y) => y.pbt, 'total'),
       line(label('tax'), f('tax')), line('Net profit', (y) => y.netProfit, 'total'),
-      line(label('drawings'), f('drawings')), line('Profit kept in the business', (y) => y.retained, 'total'),
+      line(label('drawings'), f('drawings')), line('Retained profit', (y) => y.retained, 'total'),
     ],
   };
   const formIII: ViewTable = {

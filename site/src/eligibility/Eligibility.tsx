@@ -262,8 +262,8 @@ export function EligibilityTool() {
     fixes={firstOpen ? [{ label: STOP.change('the next answer'), go: (ev) => { ev.preventDefault(); goOpen(); } }] : [{ label: STOP.change('the new loan'), go: (ev) => { ev.preventDefault(); setStop('newLoan'); } }]} />;
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
-      <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer draws itself here as you go.</p>
-      <Outline shape="limit" says="The largest loan and what limits it, the room for the EMI tier by tier, and each way to repay." /></div>;
+      <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer appears here as you type.</p>
+      <Outline shape="limit" says="The largest loan and what limits it, the surplus for the EMI tier by tier, and each way to repay." /></div>;
     if (!e) return firstOpen ? <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p> : stuck('elig-stop');
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
@@ -305,17 +305,17 @@ export function EligibilityTool() {
     const assumed: AssumedRow[] = e.assumed.map((id) => id === 'retireShare'
       ? { id, what: 'Repaid at retirement', value: `${e.ways.retire?.retire?.sharePct ?? RETIRE_SHARE.value}% of the balance`, reason: 'The share a lender asks from the retirement benefits; the EMI is then reset on the rest.', own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retirePct'); } }
       : id === 'lastPay'
-      ? { id, what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement, so it errs low.', why: LAST_PAY.why, own: 'Our rule: what is known today.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'amount' && z.kind === 'oldPension'); if (q) openRow(key(q)); } }
+      ? { id, what: 'The pension', value: `${OLD_PENSION.sharePct}% of today’s basic + DA`, reason: 'No pay or DA rise to retirement, so the loan figure is conservative.', why: LAST_PAY.why, own: 'Our rule: what is known today.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'amount' && z.kind === 'oldPension'); if (q) openRow(key(q)); } }
       : id === 'runningEnd'
-      ? { id, what: 'A running loan’s end, not given', value: RUNNING_END.brief, reason: 'Its EMI comes off the room every month, so it errs low; the tiers as it ends are not available.', why: RUNNING_END.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'loanEnds' && !z.answered); if (q) openRow(key(q)); } }
+      ? { id, what: 'A running loan’s end, not given', value: RUNNING_END.brief, reason: 'Its EMI comes off the surplus every month, so the loan figure is conservative; the tiers as it ends are not available.', why: RUNNING_END.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'loanEnds' && !z.answered); if (q) openRow(key(q)); } }
       : id === 'pensionTax'
       ? { id, what: 'The tax on the pension', value: taxWords(e) ?? 'taxed alone, new regime', reason: input.loan === 'pension' ? 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed.' : 'As salary, less the standard deduction, at an individual’s slabs, as the only income taxed: future rent counts at 60%, which allows for its own tax.', why: PENSION_TAX_WHY, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => z.id === 'pensionTaxPct') ?? F.all.find((z) => z.id === 'commute'); if (q) openRow(key(q)); } }
       : id === 'pensionKeep'
-      ? { id, what: 'What you keep to live on', value: `${rs(e.pension?.keep ?? 0)} a month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Rahul’s rule for the pension loan (D-POL-55).', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('takeHome'); } }
+      ? { id, what: 'Household expenses', value: `${rs(e.pension?.keep ?? 0)} a month`, reason: PENSION_KEEP.shown, why: PENSION_LOAN.keep, own: 'Rahul’s rule for the pension loan (D-POL-55).', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('takeHome'); } }
       : id === 'rentNil'
       ? { id, what: 'A rent’s taxes or maintenance, left blank', value: RENT_NIL.brief, reason: 'The rent then counts in full; type them if there are any.', why: RENT_NIL.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => (z.id === 'taxes' || z.id === 'upkeep') && !z.answered); if (q) openRow(key(q)); } }
       : id === 'lrdShare'
-      ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not said its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
+      ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not set its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     // A way in steps, each step one EMI (tiers, or part repaid at retirement: the ways `emiWords` reads step by step):
     // drawn as bars (EL-22); any other way says its first and last EMI.
@@ -404,7 +404,7 @@ export function EligibilityTool() {
         <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
         <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>
-            : !atOk ? <><p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two ways of working this out do not agree at this rate.</p><TellUs class="mt-1 text-sm text-ink" /></>
+            : !atOk ? <><p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two independent calculations do not agree at this rate.</p><TellUs class="mt-1 text-sm text-ink" /></>
             : <>
               {/* At the rate given the figure is the answer's, said once above (UX-32 §4, POL4): the card names it and
                   shows a figure of its own once the rate moves. */}

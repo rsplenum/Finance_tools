@@ -21,7 +21,7 @@ const H: ReportInput = { ...S, variablePct: 60, fixedCosts: 2400000, utilisation
 const G: ReportInput = { ...H, utilisationPct: [55, 42, 75], loan: { ...H.loan, instalments: 132 } };
 const CASES: [string, ReportInput][] = [
   ['R at 70 L', { ...CASE_R, sales: 7000000 }],
-  ['R at 72 L, a holiday of 6', { ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6 } }],
+  ['R at 72 L, a moratorium of 6', { ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6 } }],
   ['R at 75 L', { ...CASE_R, sales: 7500000 }],
   ['Sample Metals', S],
   ['Sample Metals G', G],
@@ -53,7 +53,7 @@ describe('every failing case has a plan, and every plan passes when run again (M
 });
 
 describe('the locks hold the moves they say', () => {
-  it('money holds the loan, the cash kept and the limit; sales the business side; terms the holiday and instalments', () => {
+  it('money holds the loan, the cash kept and the limit; sales the business side; terms the moratorium and instalments', () => {
     expect(LOCKS).toEqual({ money: ['loan', 'cash', 'wc'], sales: ['use', 'price', 'priceGrowth', 'sales'], terms: ['moratorium', 'instalments'] });
     expect(lockedMoves(['money', 'terms']).sort()).toEqual(['cash', 'instalments', 'loan', 'moratorium', 'wc']);
   });

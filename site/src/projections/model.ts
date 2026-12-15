@@ -251,7 +251,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   // Funds to find beyond what the bank lends (D-UX-46): never borrowed in, said with the benchmarks, and a reason to fix.
   const gap = AHEAD_IDS.filter((id) => p.gap[id] > 0).map((id) => { const y = p.years.find((t) => t.id === id) as Projection['years'][number]; return { fy: y.fy, n: p.gap[id], text: rs(p.gap[id]) }; });
   const verdict = `${verdictWords('benchmark', counted.length, misses, wait)}${missed.length ? `: ${missed.join(', ')}` : ''}.${gap.length
-    ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: funds to find.` : ''}`;
+    ? ` The business needs more than the bank lends in ${gap.length === 1 ? 'one year' : `${gap.length} years`} ahead: a funding gap.` : ''}`;
   // The check (MEND1d): one run of every plan, read for the plans, the levers not enough alone and the fixes the paper lists.
   const m = projMendOf(x, p), labels = new Map(checks.map((k) => [k.id, k.label]));
   const f: Pick<ProjFixes, 'fixes' | 'cannot'> | undefined = m && (m.plans.length || m.cannot.length)
@@ -283,7 +283,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     checks, misses, verdict, gap, ...(gap.length ? { cashRunsOut: gap[0].fy } : {}), fixes, cannot: (f?.cannot ?? []).map((id) => LEVER_NAMES[id]),
     ...(need ? { collateral: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${two(sc?.level ?? 0)}.` } : {}),
     used, ...(mend ? { mend } : {}),
-    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From the books' : 'As given'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books show none to read' : `${p.rates.wcFrom === 'books' ? 'From the books' : 'As given'}: ${share(p.rates.wc)}%` },
+    rates: { tl: `${p.rates.tlFrom === 'books' ? 'From the books' : 'As entered'}: ${share(p.rates.tl)}%`, wc: p.rates.wcFrom === 'unused' ? 'Not needed: no year ahead borrows from the bank' : p.rates.wcFrom === 'missing' ? 'Still needed: your books show none to read' : `${p.rates.wcFrom === 'books' ? 'From the books' : 'As entered'}: ${share(p.rates.wc)}%` },
     loans: p.loans.by === 'books' ? (p.loans.due > 0 ? `Blank: they repay ${rs(p.loans.due)} a year, as your books show due, until nothing is owed.` : 'Your books show no term loan owed.')
       : `They are repaid in ${p.loans.months} months at ${rs(p.loans.emi)} a month.`,
     taxBy: borrowerOf(p.borrower)?.label ?? '',

@@ -267,7 +267,7 @@ describe('the tax function itself (T1, T10 to T12)', () => {
 });
 
 // T6, T13 (LAW1): every tool that taxes a profit says the one assumption on the profit the tax sees.
-describe('the profit the tax sees is said by every tool (T6, T13)', () => {
+describe('the taxable profit is said by every tool (T6, T13)', () => {
   it('on the report and the CMA’s years ahead', () => {
     expect(REPORT_ASSUMPTIONS.some((a) => a.id === 'taxedAsBooked')).toBe(true);
     expect(aheadRules().some((a) => a.id === 'taxedAsBooked')).toBe(true);

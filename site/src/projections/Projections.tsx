@@ -587,7 +587,7 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
   const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof ProjFacts, label: string, hint?: string) =>
     <TextField id={`fld-proj-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} onCommit={(t) => set({ [id]: t })} />;
-  if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two ways of working this out do not agree.' : P.docWait}</span></Folded>;
+  if (!ready) return <Folded id="download" title={P.download}><span data-testid="proj-doc-wait">{p.blocked ? 'No document while the two independent calculations do not agree.' : P.docWait}</span></Folded>;
   return <Section id="download" title={P.download}>
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{field('name', P.name)}{field('lender', P.lender, SHARED.lender)}{field('preparedBy', P.preparedBy, SHARED.preparedBy)}</div>

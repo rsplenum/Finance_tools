@@ -82,8 +82,8 @@ export const REPORT_CHOICES: ReportRule[] = [
     rulesOut: [{ id: 'collateral', what: 'Collateral and the way to type its value' }],
   },
   {
-    choice: 'moratorium', when: 'No holiday before the first instalment', holds: (s) => months(s.loan.moratoriumMonths) === 0,
-    rulesOut: [{ id: 'holidayInterest', what: 'Interest in the holiday, paid or added to the loan, and its stated assumption' }],
+    choice: 'moratorium', when: 'No moratorium before the first instalment', holds: (s) => months(s.loan.moratoriumMonths) === 0,
+    rulesOut: [{ id: 'holidayInterest', what: 'Interest during the moratorium, paid or added to the loan, and its stated assumption' }],
   },
   {
     choice: 'wcBy', when: 'No working-capital limit', holds: (s) => wcBy(s) === 'none',

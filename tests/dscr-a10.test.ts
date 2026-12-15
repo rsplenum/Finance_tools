@@ -52,12 +52,12 @@ describe('the average over the new loan\'s tenure only (A10, D-POL-30)', () => {
     // The last year has existing EMIs in it, so it is no part year to leave out (D-POL-25).
     expect(p.statement.without).toBeUndefined();
   });
-  it('leaves out the holiday\'s year under the common method, though interest and EMIs are paid in it', () => {
+  it('leaves out the moratorium\'s year under the common method, though interest and EMIs are paid in it', () => {
     const p = plan({ ...LOAN, moratoriumMonths: 12 }, COMMON);
     expect(counted(p)).toEqual([['2027-28', 1412984, 1152000], ['2028-29', 1504040, 945000]]);
     expect(p.statement.average?.toFixed(4)).toBe('1.3910');
   });
-  it('keeps the holiday\'s year where the method counts every year of debt service (RBI, Schedule III), never a year after the tenure', () => {
+  it('keeps the moratorium\'s year where the method counts every year of debt service (RBI, Schedule III), never a year after the tenure', () => {
     const p = plan({ ...LOAN, moratoriumMonths: 12 }, { ...COMMON, years: 'debt-service' });
     expect(counted(p)).toEqual([['2026-27', 1194368, 624000], ['2027-28', 1412984, 1152000], ['2028-29', 1504040, 945000]]);
     expect(p.statement.average?.toFixed(4)).toBe('1.5110');

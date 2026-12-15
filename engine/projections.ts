@@ -301,13 +301,13 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
     dues[fy[id]] = duesAddBack(fy[id], x.dues);
     partners[fy[id]] = years[years.length - 1].pbt - pbtOf(f) - dues[fy[id]];
     if (Math.abs(dues[fy[id]] - duesCheck(fy[id], x.dues)) > 0.01)
-      return { blocked: 'The two ways of working this out do not agree on the unpaid dues the tax adds back, so no figures are shown.' };
+      return { blocked: 'The two independent calculations do not agree on the unpaid dues the tax adds back, so no figures are shown.' };
     set = setOffLosses(years);
     const mine = set[set.length - 1], again = lossesCheck(years)[years.length - 1];
     if (Math.abs(partners[fy[id]] - partnersCheck(fy[id], pbtOf(f) + dues[fy[id]], x.partners, B.id)) > 0.01)
-      return { blocked: 'The two ways of working this out do not agree on the partners’ pay and interest the tax adds back, so no figures are shown.' };
+      return { blocked: 'The two independent calculations do not agree on the partners’ pay and interest the tax adds back, so no figures are shown.' };
     if (Math.abs(mine.taxable - again.taxable) > 0.01 || Math.abs(mine.carried - again.carried) > 0.01 || f.tax !== r(taxOn(again.taxable, B)))
-      return { blocked: 'The two ways of working this out do not agree on the loss carried forward, so no figures are shown.' };
+      return { blocked: 'The two independent calculations do not agree on the loss carried forward, so no figures are shown.' };
     bankAt[id] = got.most; gap[id] = Math.max(0, -f.cash);
     // Second route: the cash from the year before through the funds flow, never from the balance sheet.
     const np = pbtOf(f) - f.tax;
@@ -315,7 +315,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
       - (f.stock - b.stock) - (f.debtors - b.debtors) - (f.otherCa - b.otherCa) + (f.creditors - b.creditors) + (f.otherCl - b.otherCl)
       - (b.termLoans - f.termLoans) + (f.bankWc - b.bankWc) - (f.netBlock + f.depreciation - b.netBlock);
     if (Math.abs(flow - f.cash) > 0.01 || Math.abs(liab(f) - asset(f)) > 0.01 || Math.abs(f.wcInterest - r((wcRate * (b.bankWc + f.bankWc)) / 2)) > 0.01)
-      return { blocked: `The two ways of working this out do not agree on ${id === 'est' ? 'this year' : 'a projected year'}’s cash, so no figures are shown.` };
+      return { blocked: `The two independent calculations do not agree on ${id === 'est' ? 'this year' : 'a projected year'}’s cash, so no figures are shown.` };
     figures[id] = f; b = f;
   }
   // FIND3: a cash-credit rate the books cannot give is needed only by a year ahead that borrows from the bank (its average
@@ -353,9 +353,9 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
   if (x.audited === false && whole(P) && whole(L)) {
     const fyL = past.find((y) => y.id === 'last')?.fy ?? '', np = pbtOf(L) - L.tax, worth = P.capital + P.reserves + np - L.drawings;
     if (Math.abs(L.capital + L.reserves - worth) > 0.5)
-      flags.push({ id: 'join-worth', text: `${fyL}: capital and reserves ${rs(L.capital + L.reserves)} ≠ the year before’s ${rs(P.capital + P.reserves)} + profit − drawings = ${rs(worth)}: capital brought in or taken out, or a slip` });
+      flags.push({ id: 'join-worth', text: `${fyL}: capital and reserves ${rs(L.capital + L.reserves)} ≠ the year before’s ${rs(P.capital + P.reserves)} + profit − drawings = ${rs(worth)}: capital brought in or taken out, or an entry error` });
     if (L.termLoans > P.termLoans - P.tlDue12 + 0.5 || L.termLoans < P.termLoans - P.tlDue12 - 0.5)
-      flags.push({ id: 'join-loans', text: `${fyL}: term loans ${rs(L.termLoans)} ≠ the year before’s ${rs(P.termLoans)} − ${rs(P.tlDue12)} then due = ${rs(P.termLoans - P.tlDue12)}: a new loan, a prepayment, or a slip` });
+      flags.push({ id: 'join-loans', text: `${fyL}: term loans ${rs(L.termLoans)} ≠ the year before’s ${rs(P.termLoans)} − ${rs(P.tlDue12)} then due = ${rs(P.termLoans - P.tlDue12)}: a new loan, a prepayment, or an entry error` });
   }
   if (p.loans.by === 'schedule' && whole(L) && L.tlDue12 > 0 && Math.abs(p.repaid.est - L.tlDue12) > 0.5) {
     const est = ahead[0];
@@ -366,8 +366,8 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
     flags.push({ id: 'tl-free', text: `Your books show no interest on the term loans of ${rs(L.termLoans)}: the years ahead charge none, as on an interest-free loan; give the rate under More options if one is charged` });
   flags.push(...marginFlags(p.turnover, rs));
   const short = ahead.filter((y) => p.gap[y.id as AheadId] > 0);
-  if (short.length <= 3) for (const y of short) flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: funds to find, shown as cash below nil` });
-  else flags.push({ id: 'gap', text: `The business needs more than the bank lends, funds to find shown as cash below nil: ${inYears(short.map((y) => [rs(p.gap[y.id as AheadId]), y.fy]))}` });
+  if (short.length <= 3) for (const y of short) flags.push({ id: `gap-${y.id}`, text: `${y.fy}: the business needs ${rs(p.gap[y.id as AheadId])} more than the bank lends: a funding gap, shown as cash below nil` });
+  else flags.push({ id: 'gap', text: `The business needs more than the bank lends, a funding gap shown as cash below nil: ${inYears(short.map((y) => [rs(p.gap[y.id as AheadId]), y.fy]))}` });
   // TAX1: where a loss lowers a later year's tax, and any still to set off after the last year.
   for (const y of p.losses ?? []) if (y.setOff > 0)
     flags.push({ id: `loss-${y.fy}`, text: `${y.fy}: ${rs(y.setOff)} of loss carried forward is set off against the profit before it is taxed` });

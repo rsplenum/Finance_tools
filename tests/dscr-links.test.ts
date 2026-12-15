@@ -57,7 +57,7 @@ describe('the DSCR misfits', () => {
     expect(dscrMisfits({ borrower: 'company', taxTyped: [25] })[0].fits).toEqual({ low: 25.17, high: 34.94, unit: '%' });
   });
 
-  it('flags a holiday that leaves less than a year of instalments, and offers the longest that fits', () => {
+  it('flags a moratorium that leaves less than a year of instalments, and offers the longest that fits', () => {
     // 36 months with a 30-month holiday leaves 6 to repay; 36 − 12 = 24 fits.
     const [m] = dscrMisfits({ tenureMonths: 36, holidayMonths: 30 });
     expect(m.field).toBe('holiday');
@@ -69,11 +69,11 @@ describe('the DSCR misfits', () => {
     // A tenure of a year or less fits no holiday at all.
     const [none] = dscrMisfits({ tenureMonths: 12, holidayMonths: 12 });
     expect(none.take).toEqual({ holiday: 0 });
-    expect(none.takeText).toBe('Take no holiday');
+    expect(none.takeText).toBe('No moratorium');
     expect(none.why).toMatch(/leaves no months to repay/);
   });
 
-  it('lists the tax before the holiday, the order the walk asks them', () => {
+  it('lists the tax before the moratorium, the order the walk asks them', () => {
     expect(dscrMisfits({ borrower: 'firm', taxTyped: [20], tenureMonths: 24, holidayMonths: 18 }).map((m) => m.field)).toEqual(['tax', 'holiday']);
   });
 });
@@ -98,7 +98,7 @@ describe('on the page: the links read from the case, and each tap', async () => 
     expect(misfitsOf(co)).toEqual([]);
   });
 
-  it('flags a holiday the tenure no longer holds, and the tap keeps the tenure', () => {
+  it('flags a moratorium the tenure no longer holds, and the tap keeps the tenure', () => {
     // 36 months with a 30-month holiday: 6 months to repay; the tap gives 24, the tenure stays 36.
     const s = { ...firm, loan: changeLoan({ ...firm.loan, repayment: 'emi' as const }, { tenure: '36', moratoriumMonths: '30' }) };
     const [m] = misfitsOf(s);

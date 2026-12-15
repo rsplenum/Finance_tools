@@ -54,7 +54,7 @@
       "id": "summary.size", "v": 3, "rule": "summary",
       "parts": {
         "title": "How big the business is in its first year",
-        "note": "Each cost peels off the year’s sales in turn; what is left is the profit kept. Figures in ₹ lakh.",
+        "note": "Each cost is taken off the year’s sales in turn; what is left is the retained profit. Figures in ₹ lakh.",
         "head.what": "In {fy.1}",
         "head.amount": "₹ lakh",
         "sales": "Sales",
@@ -102,7 +102,7 @@
       "parts": {
         "title": "In its favour",
         "low": [{ "when": ["lowAbove", "partLow"], "text": "From the first full year of sales, in every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}." }, { "when": "lowAbove", "text": "In every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}." }],
-        "severe": [{ "when": "severeSafe", "text": "Even if things go much worse, the business does not run out of cash in any year." }],
+        "severe": [{ "when": "severeSafe", "text": "Even in the severe stress case, the business does not run out of cash in any year." }],
         "written": [{ "when": "written", "text": "{written.lead} put it in writing: {written.names}." }],
         "trade": "[one?The proprietor knows|The partners know] the trade: {past}.",
         "bep": [{ "when": "bepFalls", "text": "Break-even falls from {bep.1} of sales in the first year to {bep.3} by the third." }],
@@ -116,10 +116,10 @@
         "title": "To watch",
         "low": [{ "when": "!lowAbove", "text": "In {dscr.low.fy} the cash available covers what is due to the bank {dscr.low} times, below the usual {level.low}." }],
         "bep": [{ "when": "bepOver", "text": "The first year’s sales stop short of break-even, which needs {bep.1} of them: a loss [one?{who}|the partners] must carry." }],
-        "down": [{ "when": "downShort", "text": "If things go worse, cash runs short by {down.short} in {down.short.first}. {respond.down}." }],
+        "down": [{ "when": "downShort", "text": "In a downturn, cash runs short by {down.short} in {down.short.first}. {respond.down}." }],
         "severe": [
-          { "when": "severeShort", "text": "If things go much worse, cash runs short by {severe.short} in {severe.short.first}. {respond.severe}." },
-          { "text": "If things go much worse, the cover falls to {severe.low} in {severe.low.fy}." }
+          { "when": "severeShort", "text": "In a severe downturn, cash runs short by {severe.short} in {severe.short.first}. {respond.severe}." },
+          { "text": "In a severe downturn, the lowest DSCR falls to {severe.low} in {severe.low.fy}." }
         ],
         "written": "The first year needs {use.1} of capacity sold; {written.few} put it in writing.",
         "risk": "{risk.1}."

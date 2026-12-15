@@ -59,7 +59,7 @@ describe('stepped (OR5)', () => {
     const a = amortization(t);
     expect('months' in a && r(a.totalInterest)).toBe(159576.62);
   });
-  it('with a 6-month holiday, interest only until the first instalment', () => {
+  it('with a 6-month moratorium, interest only until the first instalment', () => {
     expect(table({ amount: 1200000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 6, instalments: 24, frequency: 'monthly', style: 'stepped' })).toEqual([
       ['2026-27', 137622.75, 258085.97, 941914.03], ['2027-28', 81816.1, 597972.21, 343941.82], ['2028-29', 12137.78, 343941.82, 0],
     ]);
