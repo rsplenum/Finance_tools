@@ -30,6 +30,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 | O15 | "The fixes should be shared across all modules, we don't want to waste time fixing the same things again and again" (29-11-2026). **Again**: Rahul, 28-11-2026, ENGINE1 | **Rule of LAW1 and every row after**: one shared function, one cross-tool test (`tests/law-across.test.ts`) that fails when a fix lands in one tool only; the copies folded by ENGINE1 | `loan-cash-model` carry-across table |
 
 ## Every tool
+**UX-62 (16-12-2026), Rahul in chat with a desktop screenshot of the project report samples (the contents and "Read it"): "remove the yellow underline as shown in the screenshot from everywhere".** **Again**: UX-61.1 took the stroke off buttons; this takes it off links too. It came in the day before, in place of the blue underline.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-62.1 | No yellow underline under any link | **Done, LINE2**: the one link rule in `site/src/global.css` (`.text-link`, `.sum-edit`) draws no line now: the words in ink at weight 600 (what tells a link from its sentence, for axe too), a soft ink tint on hover. The phone's tool menu keeps its curved line, which marks a menu, not a link. Walked the samples page at 1440 light and 390 dark (show) | Every link and editable figure on every page and tool, through the one rule |
+
 **UX-61 (15-12-2026), Rahul in chat with a phone screenshot of the project report (Frameline Studios, dark, the answer): "Remove the yellow outline under back and see your report and other buttons if you have placed it." Then: "The at a glance page is blank with just a info that your data will appear here, once we have collected user data, we draw a line on that page and give our findings (at a glance findings) and the middle section turns for fine-tuning. I have said this many times now."** **Again** (61.1): #624 brought in the marigold stroke for links that day; (61.2): UX-46.1 (the information collected, then our findings below it), UX-53.4.
 
 | # | Point | Status | Reaches |
