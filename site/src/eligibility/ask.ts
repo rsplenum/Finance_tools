@@ -110,15 +110,15 @@ export function D(q: Question, I: EligInput, today: string): Def {
   let x: { get: () => unknown; set: (v: unknown) => void };
   switch (q.id) {
     // The longest term said once, in the hint, each loan's years under it (REP1: "Up to" stood under eight loans of nine).
-    case 'loan': return choice('Which loan?', 'Loan', LOANS.map((l, i) => ({ v: l.id, label: l.label, hint: l.maxYears ? (i ? `${l.maxYears}` : `${l.maxYears} years`) : l.say })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, 'Under each, the longest it runs, in years.', true);
-    case 'forWhom': return choice('For your own needs, or for a business?', 'For', [{ v: 'own', label: 'My own needs' }, { v: 'business', label: 'A business', hint: 'Sized by what it earns against what it repays' }],
+    case 'loan': return choice('Type of loan', 'Loan', LOANS.map((l, i) => ({ v: l.id, label: l.label, hint: l.maxYears ? (i ? `${l.maxYears}` : `${l.maxYears} years`) : l.say })), () => I.loan, (v) => { I.loan = v as EligInput['loan']; }, 'Under each, the longest it runs, in years.', true);
+    case 'forWhom': return choice('Loan for', 'For', [{ v: 'own', label: 'My own needs' }, { v: 'business', label: 'A business', hint: 'Sized by what it earns against what it repays' }],
       () => I.forWhom, (v) => { I.forWhom = v as EligInput['forWhom']; }, undefined, true);
-    case 'purpose': return choice('What is the home loan for?', 'For', PURPOSES.map((p) => ({ v: p.id, label: p.label })), () => I.purpose, (v) => { I.purpose = v as EligInput['purpose']; }, undefined, true);
-    case 'ready': return { label: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'When will the building be finished?' : 'When is possession?', short: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'Finished' : 'Possession',
+    case 'purpose': return choice('Purpose of the home loan', 'For', PURPOSES.map((p) => ({ v: p.id, label: p.label })), () => I.purpose, (v) => { I.purpose = v as EligInput['purpose']; }, undefined, true);
+    case 'ready': return { label: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'Building finished by' : 'Possession date', short: I.purpose && purposeRule(I.purpose).build === 'finish' ? 'Finished' : 'Possession',
       type: 'month', get: () => I.build?.ready, set: (v) => { I.build = { ...I.build, ready: v as string }; }, hint: 'The month, as the agreement or the estimate says' };
     // Asked, never assumed (Rahul, 08-12-2026): only a wait for possession calls for the interest till then.
     case 'moratorium': { const fin = I.purpose && purposeRule(I.purpose).build === 'finish';
-      return choice('When do the EMIs start?', 'EMIs start', [{ v: true, label: fin ? 'After it is finished' : 'After possession', hint: 'A moratorium till then' }, { v: false, label: 'Right away', hint: 'No moratorium' }],
+      return choice('Start of the EMIs', 'EMIs start', [{ v: true, label: fin ? 'After the building is finished' : 'After possession', hint: 'A moratorium till then' }, { v: false, label: 'Right away', hint: 'No moratorium' }],
         () => I.build?.moratorium, (v) => { I.build = { ...I.build, moratorium: v as boolean }; }); }
     case 'interest': return choice('The interest till then is', 'Interest till then', [{ v: 'paid', label: 'Paid each month' }, { v: 'added', label: 'Added to the loan' }],
       () => I.build?.interest, (v) => { I.build = { ...I.build, interest: v as 'paid' | 'added' }; });
@@ -127,11 +127,11 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'leaseLeft': return num('Months left on the lease', 'Months left on the lease', () => I.lease?.monthsLeft, (v) => { I.lease = { ...I.lease, monthsLeft: v as number }; }, 'months');
     case 'leaseShare': return { ...num('The share of the net rent the EMI may take', 'The EMI’s share of the rent', () => I.lease?.sharePct, (v) => { I.lease = { ...I.lease, sharePct: v as number }; }, '%', 'As the lender says'), skip: `${LRD_SHARE.value}%, the usual share` };
     case 'price': return money('The price', 'Price', () => I.noCost?.price, (v) => { I.noCost = { ...I.noCost, price: v as number }; });
-    case 'months': return num('How many EMIs?', 'EMIs', () => I.noCost?.months, (v) => { I.noCost = { ...I.noCost, months: v as number }; }, 'months');
-    case 'card': return choice('On a credit card?', 'On a credit card', yn, () => I.noCost?.card, (v) => { I.noCost = { ...I.noCost, card: v as boolean }; }, 'A card charges GST on each month’s interest');
+    case 'months': return num('Number of EMIs', 'EMIs', () => I.noCost?.months, (v) => { I.noCost = { ...I.noCost, months: v as number }; }, 'months');
+    case 'card': return choice('On a credit card', 'On a credit card', yn, () => I.noCost?.card, (v) => { I.noCost = { ...I.noCost, card: v as boolean }; }, 'A card charges GST on each month’s interest');
     case 'fee': return money('The processing fee', 'Processing fee', () => I.noCost?.fee, (v) => { I.noCost = { ...I.noCost, fee: v as number }; }, undefined, '0 if none; GST in it');
     case 'rate': return num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% a year');
-    case 'joint': return choice('Who repays?', 'Who repays', [1, 2, 3, 4].map((k) => ({ v: k, label: ['Just me', 'Two of us', 'Three of us', 'Four of us'][k - 1] })),
+    case 'joint': return choice('Applicants', 'Who repays', [1, 2, 3, 4].map((k) => ({ v: k, label: ['Just me', 'Two of us', 'Three of us', 'Four of us'][k - 1] })),
       () => (I.joint === undefined ? undefined : applicantsOf(I)),
       (v) => { const k = v as number; I.joint = k > 1; while (I.applicants.length < k) I.applicants.push({ incomes: [] }); I.applicants = I.applicants.slice(0, k); },
       'Each applicant’s income counts to their own exit age', true);
@@ -141,10 +141,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'retireAge': return num('Retirement age at work', 'Retires at', () => a!.retireAge, (v) => { a!.retireAge = v as number; }, 'years', 'A salary counts to it');
     case 'gross': x = line('amount'); return money('Salary before deductions', 'Salary before deductions', x.get, x.set, 'a month');
     case 'deductions': x = line('deductions'); return money('Deductions: tax, provident fund, professional tax', 'Deductions', x.get, x.set, 'a month', '0 if none');
-    case 'hasVariable': x = line('hasVariable'); return choice('Does the salary include variable pay?', 'Variable pay in it', yn, x.get, x.set, undefined, true);
+    case 'hasVariable': x = line('hasVariable'); return choice('Variable pay in the salary', 'Variable pay in it', yn, x.get, x.set, undefined, true);
     case 'variable': x = line('variable'); return money('Variable pay, on average', 'Variable pay', x.get, x.set, 'a month');
-    case 'hasBonus': x = line('hasBonus'); return choice('An annual bonus?', 'Annual bonus', yn, x.get, x.set, undefined, true);
-    case 'bonusAll3': return choice(`Did it come in each of ${three(last)}?`, last === undefined ? 'Bonus each of three years' : `Bonus in each of FY ${fyLabel(last - 2)} to ${fyLabel(last)}`, yn, () => lineOf(I, q).bonus?.all3,
+    case 'hasBonus': x = line('hasBonus'); return choice('Annual bonus', 'Annual bonus', yn, x.get, x.set, undefined, true);
+    case 'bonusAll3': return choice(`Bonus paid in each of ${three(last)}`, last === undefined ? 'Bonus each of three years' : `Bonus in each of FY ${fyLabel(last - 2)} to ${fyLabel(last)}`, yn, () => lineOf(I, q).bonus?.all3,
       (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, all3: v as boolean }; }, 'Only then does a lender count it', true);
     case 'bonus': return money(`The bonus for ${fy(last)}`, `Bonus, ${fy(last)}`, () => lineOf(I, q).bonus?.amount, (v) => { const l = lineOf(I, q); l.bonus = { ...l.bonus, amount: v as number }; }, 'a year', 'As credited, after its tax: no tax is taken off it again');
     // Beside a partner's or a director's own income (SUBS2b): a business of their own, never the firm's or the company's.
@@ -152,7 +152,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       return money(q.kind === 'profession' ? `Profit from the profession before tax, ${fy(books)}` : `Net profit before tax, ${fy(books)}`, `Net profit before tax, ${fy(books)}`, x.get, x.set, 'a year', 'From the profit and loss account');
     case 'depreciation': x = line('depreciation'); return money(`Depreciation, ${fy(books)}`, `Depreciation, ${fy(books)}`, x.get, x.set, 'a year', '0 if none');
     // ELIG6c (D-POL-40): each income from the last ITR, in each of the last three years; the ITR's tax and its total.
-    case 'all3': x = line('all3'); return choice(`${incomeRule(q.kind!).label}: in each of ${three(books)}?`, books === undefined ? 'In each of the last three years' : `In each of FY ${fyLabel(books - 2)} to ${fyLabel(books)}`, [{ v: true, label: 'Yes' }, { v: false, label: 'No', hint: 'Then it does not count' }], x.get, x.set, 'A lender counts an income from the ITR only when it came in each of the last three years');
+    case 'all3': x = line('all3'); return choice(`${incomeRule(q.kind!).label} in each of ${three(books)}`, books === undefined ? 'In each of the last three years' : `In each of FY ${fyLabel(books - 2)} to ${fyLabel(books)}`, [{ v: true, label: 'Yes' }, { v: false, label: 'No', hint: 'Then it does not count' }], x.get, x.set, 'A lender counts an income from the ITR only when it came in each of the last three years');
     // D-POL-63 (Rahul, 08-12-2026): each year's tax is asked once for the applicant, after the incomes, never on an income.
     case 'itrTax': return money(`Income tax in your ITR for ${fy(books)}`, `Income tax, ${fy(books)}`, () => a!.itr?.tax, (v) => { a!.itr = { ...a!.itr, tax: v as number }; }, 'a year', '0 if none');
     case 'itrTotal': return money(`Total income in your ITR for ${fy(books)}`, `Total income, ${fy(books)}`, () => a!.itr?.total, (v) => { a!.itr = { ...a!.itr, total: v as number }; }, 'a year', 'All of it, capital gains too');
@@ -179,12 +179,12 @@ export function D(q: Question, I: EligInput, today: string): Def {
       if (o.avg2 !== undefined || (profit && priorGiven(l))) opts.push({ v: 'avg2', label: 'Two years’ average', ...fig(o.avg2) });
       if (o.avg3 !== undefined || (profit && prior2Given(l))) opts.push({ v: 'avg3', label: 'Three years’ average', ...fig(o.avg3) });
       x = line('basis');
-      return { ...choice(`${incomeRule(q.kind!).label}: which to count?`, `${incomeRule(q.kind!).label}: counted`, opts, x.get, x.set, profit ? 'A lender often takes the latest year when the profit fell' : undefined), per: tail.trim(),
+      return { ...choice(`${incomeRule(q.kind!).label}: the figure counted`, `${incomeRule(q.kind!).label}: counted`, opts, x.get, x.set, profit ? 'A lender often takes the latest year when the profit fell' : undefined), per: tail.trim(),
         fold: (v) => opts.find((p) => p.v === v)?.label ?? '' };
     }
     case 'hasMore': {
       const more = MORE[a!.profile!] ?? [], has = (k: IncomeKind) => a!.incomes.some((l) => l.kind === k);
-      return choice('A salary or commission as well?', 'Salary or commission too', [{ v: 'none', label: 'No' }, { v: 'salary', label: 'A salary' }, { v: 'commission', label: 'Commission' }, { v: 'both', label: 'Both' }],
+      return choice('Salary or commission as well', 'Salary or commission too', [{ v: 'none', label: 'Neither' }, { v: 'salary', label: 'A salary' }, { v: 'commission', label: 'Commission' }, { v: 'both', label: 'Both' }],
         () => (a!.hasMore === undefined ? undefined : !a!.hasMore ? 'none' : has('salary') && has('commission') ? 'both' : has('salary') ? 'salary' : has('commission') ? 'commission' : 'none'),
         (v) => {
           const want: IncomeKind[] = v === 'both' ? ['salary', 'commission'] : v === 'none' ? [] : [v as IncomeKind];
@@ -196,7 +196,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'hasOther': {
       const kinds = otherKinds(a!.profile!), others = () => a!.incomes.filter((l) => kinds.includes(l.kind));
       return {
-        label: others().length ? 'Another income that can be proved?' : 'Any other income that can be proved?', short: 'Other income', type: 'choice', gate: true,
+        label: others().length ? 'Another income that can be proved' : 'Other income that can be proved', short: 'Other income', type: 'choice', gate: true,
         options: [{ v: 'none', label: others().length ? 'No more' : 'No' }, ...kinds.map((k) => ({ v: k, label: incomeRule(k).label }))],
         get: () => (a!.hasOther === undefined ? undefined : a!.hasOther ? 'more' : 'none'),
         fold: () => (a!.hasOther ? others().map((l) => incomeRule(l.kind).label).join(', ') || 'Yes' : 'None'),
@@ -220,15 +220,15 @@ export function D(q: Question, I: EligInput, today: string): Def {
     }
     // ELIG10 (UX-20.16 to 18): the name and what the applicant does, both for the paper and both optional; then the streams.
     case 'name': return { label: 'The applicant’s name', short: 'Name', type: 'text', get: () => a!.name, set: (v) => { a!.name = v as string | undefined; }, hint: 'For the statement only; never sent anywhere', skip: 'Leave it out' };
-    case 'does': return { label: 'What does the applicant do?', short: 'Does', type: 'text', get: () => a!.does, set: (v) => { a!.does = v as string | undefined; }, hint: 'In a few words: runs a hardware shop, a doctor in practice', skip: 'Leave it out' };
+    case 'does': return { label: 'Occupation', short: 'Does', type: 'text', get: () => a!.does, set: (v) => { a!.does = v as string | undefined; }, hint: 'In a few words: runs a hardware shop, a doctor in practice', skip: 'Leave it out' };
     case 'streams': return {
-      label: 'Which incomes does the applicant have?', short: 'Incomes', type: 'streams', hint: 'Pick every one: a salary, a business, commission, rent and the rest',
+      label: 'The applicant’s incomes', short: 'Incomes', type: 'streams', hint: 'Pick every one: a salary, a business, commission, rent and the rest',
       get: () => (a!.incomes.some(picked) ? { incomes: a!.incomes, retireAge: a!.retireAge } : undefined),
       set: (v) => { const x = v as StreamsValue | undefined; if (!x) return; a!.incomes = x.incomes; a!.retireAge = x.retireAge; },
       fold: (v) => streamsWords(v as StreamsValue),
     };
     case 'interestPaid': x = line('paid'); return money('Interest paid on money borrowed', 'Interest paid', x.get, x.set, 'a year', '0 if none');
-    case 'pensionBy': x = line('pensionBy'); return choice('The pension after retirement: what do you know?', 'Pension given as',
+    case 'pensionBy': x = line('pensionBy'); return choice('Pension after retirement, stated as', 'Pension given as',
       [{ v: 'pension', label: 'The pension a month' }, { v: 'pay', label: 'The basic pay + DA', hint: 'The pension is taken as half of it' }], x.get, x.set, 'A guaranteed pension, such as the old pension scheme', true);
     case 'pensionTaxPct': {
       x = line('pensionTaxPct');
@@ -236,14 +236,14 @@ export function D(q: Question, I: EligInput, today: string): Def {
       return { ...num('The tax rate on the pension', 'Tax on the pension', x.get, x.set, '%', said ? `Not known? We assume ${said}: the new regime’s slabs on the pension alone` : 'The new regime’s slabs on the pension alone, when not known'), skip: said ? `We assume ${said}` : 'The slabs’ rate' };
     }
     // Bullets (ELIG7; Rahul, 03-12-2026): for every applicant, one or more lump sums on top of the EMIs.
-    case 'anyBullets': return { ...choice('Will you repay part in lump sums, on top of the EMIs?', 'Bullet repayments', yn, () => I.anyBullets,
+    case 'anyBullets': return { ...choice('Lump sums on top of the EMIs', 'Bullet repayments', yn, () => I.anyBullets,
       (v) => { I.anyBullets = v as boolean; if (v && !I.bullets?.length) I.bullets = [{}]; if (!v) I.bullets = []; }, 'At retirement, in a month or with the last EMI, with any way of repaying; each lowers what the EMIs repay', true), skip: 'No lump sums' };
-    case 'bulletAmount': { const k = (q.bullet ?? 0) + 1; return money(`Lump sum ${k}: how much?`, `Lump sum ${k}`, () => bulletOf(I, q).amount, (v) => { bulletOf(I, q).amount = v as number; }, undefined, 'A sum you will have then: savings, retirement benefits, a sale'); }
+    case 'bulletAmount': { const k = (q.bullet ?? 0) + 1; return money(`Lump sum ${k}: amount`, `Lump sum ${k}`, () => bulletOf(I, q).amount, (v) => { bulletOf(I, q).amount = v as number; }, undefined, 'A sum you will have then: savings, retirement benefits, a sale'); }
     case 'bulletAt': {
       const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
       const salaried = I.applicants.some((a) => a.incomes.some((l) => ruleOf(l.kind).exit === 'retire'));
       const opts: Option[] = [...(salaried ? [{ v: 'retire', label: 'At retirement', hint: 'The month the first salary stops' }] : []), { v: 'end', label: 'With the last EMI' }, { v: 'month', label: 'In a month I choose' }];
-      return { ...choice(`Lump sum ${k}: when?`, `Lump sum ${k}: when`, opts, () => { const at = b().at; return at === 'retire' || at === 'end' || at === undefined ? at : 'month'; },
+      return { ...choice(`Lump sum ${k}: when paid`, `Lump sum ${k}: when`, opts, () => { const at = b().at; return at === 'retire' || at === 'end' || at === undefined ? at : 'month'; },
         (v) => { const x = b(); if (v === 'month') { if (x.at === 'retire' || x.at === 'end' || x.at === undefined) x.at = 'month'; } else x.at = v as 'retire' | 'end'; }), gate: true };
     }
     case 'bulletMonth': { const k = (q.bullet ?? 0) + 1, b = () => bulletOf(I, q);
@@ -252,17 +252,17 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'taxes': x = line('taxes'); return { ...money('Municipal taxes on that property', 'Its municipal taxes', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
     // EL-21 (Rahul, 08-12-2026): every income bears its expenses; its tax is its share of the year's (D-POL-63).
     case 'upkeep': x = line('upkeep'); return { ...money('Maintenance paid on that property', 'Its maintenance', x.get, x.set, 'a year'), skip: '₹0', blank: RENT_NIL.blank };
-    case 'taxIn': x = line('taxIn'); return { ...choice('Do the deductions include income tax?', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'They do' };
-    case 'anyRunning': return choice('Any loans running now?', 'Loans running', yn, () => I.anyRunning,
+    case 'taxIn': x = line('taxIn'); return { ...choice('Income tax in the deductions', 'Income tax in the deductions', yn, x.get, x.set, 'A salary slip shows it as TDS', true), skip: 'They do' };
+    case 'anyRunning': return choice('Loans running now', 'Loans running', yn, () => I.anyRunning,
       (v) => { I.anyRunning = v as boolean; if (v && !I.loans?.length) I.loans = [{}]; if (!v) I.loans = []; }, 'Home, vehicle, personal, gold: each EMI you pay', true);
     case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');
     // Rahul, 03-12-2026: the end may be skipped; said below the box that tiers at its end are then not available.
     case 'loanEnds': x = loan('ends'); return { label: `Loan ${n}: the month of its last EMI`, short: `Loan ${n}: last EMI`, type: 'month', get: x.get, set: x.set,
       ...(q.optional ? { hint: 'The room rises when it ends. Not known? Skip it: tiers at this loan’s end will not be available', skip: 'Not known: runs through the new loan' } : { hint: 'The room rises when it ends' }) };
-    case 'loanWho': x = loan('who'); return choice(`Loan ${n}: who pays it?`, `Loan ${n}: paid by`, I.applicants.map((_, k) => ({ v: k + 1, label: `Applicant ${k + 1}` })), x.get, x.set);
-    case 'loanPays': x = loan('pays'); return choice(`Loan ${n}: is all of its EMI paid by the applicants?`, `Loan ${n}: share paid`, [{ v: 'all', label: 'All of it' }, { v: 'part', label: 'A part', hint: 'Shared with someone not applying' }], x.get, x.set, undefined, true);
+    case 'loanWho': x = loan('who'); return choice(`Loan ${n}: paid by`, `Loan ${n}: paid by`, I.applicants.map((_, k) => ({ v: k + 1, label: `Applicant ${k + 1}` })), x.get, x.set);
+    case 'loanPays': x = loan('pays'); return choice(`Loan ${n}: share of its EMI the applicants pay`, `Loan ${n}: share paid`, [{ v: 'all', label: 'All of it' }, { v: 'part', label: 'A part', hint: 'Shared with someone not applying' }], x.get, x.set, undefined, true);
     case 'loanPart': x = loan('part'); return money(`Loan ${n}: the part the applicants pay`, `Loan ${n}: part paid`, x.get, x.set, 'a month');
-    case 'loanInBooks': x = loan('inBooks'); return choice(`Loan ${n}: is its interest charged in the business’s or profession’s books?`, `Loan ${n}: in the books`, yn, x.get, x.set, 'Its interest is then added back to the profit', true);
+    case 'loanInBooks': x = loan('inBooks'); return choice(`Loan ${n}: interest in the books of the business or profession`, `Loan ${n}: in the books`, yn, x.get, x.set, 'Its interest is then added back to the profit', true);
     case 'loanAmount': x = loan('amount'); return money(`Loan ${n}: the amount borrowed`, `Loan ${n}: borrowed`, x.get, x.set);
     case 'loanBalance': x = loan('balance'); return money(`Loan ${n}: the balance today`, `Loan ${n}: balance today`, x.get, x.set, undefined, 'After this month’s EMI');
     case 'loanOpened': x = loan('opened'); return { label: `Loan ${n}: the month it opened`, short: `Loan ${n}: opened`, type: 'month', get: x.get, set: x.set };
@@ -271,8 +271,8 @@ export function D(q: Question, I: EligInput, today: string): Def {
       return { label: 'The year of the profit figures', short: 'Year of the profit', type: 'choice', options: [f, f - 1].map((y) => ({ v: y, label: fyLabel(y) })),
         get: () => I.profitYear, set: (v) => { I.profitYear = v as number; }, skip: `${fyLabel(f)}, the last year ended` };
     }
-    case 'letting': return choice('Will you let the home you are buying?', 'Letting it', yn, () => I.letting, (v) => { I.letting = v as boolean; }, 'A lender counts part of its future rent', true);
-    case 'home': return choice('Do you own the home you live in?', 'Own home', [{ v: 'own-live', label: 'Yes, and we live in it' }, { v: 'own-away', label: 'Yes, but we live elsewhere' }, { v: 'none', label: 'No' }],
+    case 'letting': return choice('Home to be let out', 'Letting it', yn, () => I.letting, (v) => { I.letting = v as boolean; }, 'A lender counts part of its future rent', true);
+    case 'home': return choice('Ownership of a home', 'Own home', [{ v: 'own-live', label: 'We own the home we live in' }, { v: 'own-away', label: 'We own one, but live elsewhere' }, { v: 'none', label: 'We own none' }],
       () => I.home, (v) => { I.home = v as EligInput['home']; });
     // EL-28 point 2: the rent expected, or the value's 4%; the bank counts 60% of either.
     case 'letRent': return { ...money('The rent you expect a month, once it is let', 'Rent expected', () => I.letRent, (v) => { I.letRent = v as number; }, 'a month'),
@@ -315,10 +315,10 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'retirePct': return { ...num('At retirement: the share of the balance repaid from the retirement benefits', 'Repaid at retirement', () => I.retirePct, (v) => { I.retirePct = v as number; }, '%', 'The lender sets it'), skip: `${RETIRE_SHARE.value}%, the usual share` };
     case 'benefits': return { ...money('The retirement benefits expected: gratuity, provident fund, leave pay', 'Retirement benefits', () => I.benefits, (v) => { I.benefits = v as number; }, undefined, 'The sum repaid at retirement is held to it'), skip: 'Not known yet' };
     // The old scheme's pension (ELIG6, D-POL-37): a share commuted for a lump sum at retirement.
-    case 'commute': x = line('commute'); return choice('Will part of the pension be commuted for a lump sum?', 'Commuted', yn, x.get, x.set, 'The pension is lower till it is restored; the lump sum goes to the loan at retirement', true);
+    case 'commute': x = line('commute'); return choice('Part of the pension commuted for a lump sum', 'Commuted', yn, x.get, x.set, 'The pension is lower till it is restored; the lump sum goes to the loan at retirement', true);
     case 'commutePct': x = line('commutePct'); return num('The share commuted', 'Share commuted', x.get, x.set, '%', `${COMMUTATION.largestPct}% at most`);
     // One EMI or tiers, and how many (EL-13): each option with the engine's loan, what it adds and its interest.
-    case 'repay': return { ...choice('One EMI, tiers, or another way?', 'Repaid as', repayOptions(I), () => I.repay, (v) => { I.repay = v as EligInput['repay']; },
+    case 'repay': return { ...choice('Way of repaying', 'Repaid as', repayOptions(I), () => I.repay, (v) => { I.repay = v as EligInput['repay']; },
       'Each tier starts as an applicant’s income stops. The answer and the statement follow the one you pick'), skip: `Tiers when they add ${TIERS.mainFromPct}% or more` };
     case 'lump': return { ...money('Interest only: the sum you will have at the end', 'Sum at the end', () => I.lump, (v) => { I.lump = v as number; }), skip: 'Leave this way out' };
   }
@@ -412,7 +412,7 @@ export function removeLine(I: EligInput, skipped: string[], who: number, line: n
   });
 }
 
-/** Removes a lump sum (ELIG7): with none left, "repay part in lump sums?" is asked again. Returns the skips to keep. */
+/** Removes a lump sum (ELIG7): with none left, "Lump sums on top of the EMIs" is asked again. Returns the skips to keep. */
 export function removeBullet(I: EligInput, skipped: string[], k: number): string[] {
   if (!I.bullets?.[k]) return skipped;
   I.bullets.splice(k, 1);
@@ -422,7 +422,7 @@ export function removeBullet(I: EligInput, skipped: string[], k: number): string
 }
 
 /** Removes a running loan added by mistake, the same class as an income (Rahul, 01-12-2026): its answers and skips go,
- * the later loans' skips move up one, and with none left "Any loans running now?" is asked again. Returns the skips to keep. */
+ * the later loans' skips move up one, and with none left "Loans running now" is asked again. Returns the skips to keep. */
 export function removeLoan(I: EligInput, skipped: string[], k: number): string[] {
   if (!I.loans?.[k]) return skipped;
   I.loans.splice(k, 1);

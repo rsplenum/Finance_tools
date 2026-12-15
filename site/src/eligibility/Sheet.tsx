@@ -42,7 +42,7 @@ export function sections(steps: Step[], many: number): Sec[] {
   return out;
 }
 /** A box's words on the sheet where the head above it has said the rest. */
-const SAY: Partial<Record<Question['id'], string>> = { does: 'Occupation', anyRunning: 'Any running now', gross: 'Before deductions', taxes: 'Municipal taxes', upkeep: 'Maintenance', taxIn: 'Do they include income tax?' };
+const SAY: Partial<Record<Question['id'], string>> = { does: 'Occupation', anyRunning: 'Any running now', gross: 'Before deductions', taxes: 'Municipal taxes', upkeep: 'Maintenance', taxIn: 'Income tax in the deductions' };
 
 export interface SheetProps {
   steps: Step[]; input: EligInput; e?: Eligibility; many: number; today: string;

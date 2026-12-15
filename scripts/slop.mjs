@@ -15,7 +15,8 @@
  *     string and template literal of two words or more in the built scripts, read by a real JavaScript parser), which the
  *     pages' HTML does not hold: the tools' steps, answers and the PDF, Word and Excel copies made from them (UXR2, COPY7);
  * 10. "Not understood", the error that names neither the box nor what to type (COPY4 replaced it with `misread`);
- * 11. a heading put as a question, on a page (h1 to h6, summary, caption, legend) or in a tool's script and its PDF, Word
+ * 11. a heading or a field's label put as a question, on a page (h1 to h6, summary, caption, legend, label) or in a tool's
+ *     script and its source (a `label`, `legend` or `choice`, a `<label>`, the walk's `choice(…)`, SLOP5), its PDF, Word
  *     and Excel copies (a heading's property, a heading element's child, a …TITLE constant, a data file's heading field):
  *     a report names its parts, it does not ask (SLOP3, O19; Rahul, 14-12-2026: "Remove all question headings");
  * 12. a house idiom (`IDIOM`: "in step" for synced, "sealed" for encrypted), anywhere rules 1, 2, 7 and 10 read, and in
@@ -108,10 +109,13 @@ export const wordHits = (s, where, rs = RS) => {
 export const QUESTION = /\?["'’”)]*\s*$/;
 /**
  * Where a script keeps a heading: the property names the tools give a step's, a section's or an answer's heading, and
- * the children of a heading element. A field's own label and a yes-or-no choice may ask; a heading never does (O19).
+ * the children of a heading element. A field's label and a yes-or-no choice are read as headings too: they name the
+ * thing, never ask it (SLOP5, D-UX-446; Rahul, 15-12-2026: "yes, drop the question marks from field labels too").
  */
-export const HEAD_KEY = /^(?:title|titles|heading|headings|head|heads|h[1-6]|q|asked|kick|caption|summary|legend|chapter|section)$/;
-const HEAD_TAG = /^(?:h[1-6]|summary|caption|legend)$/;
+export const HEAD_KEY = /^(?:title|titles|heading|headings|head|heads|h[1-6]|q|asked|kick|caption|summary|legend|chapter|section|label|labels|choice|choices)$/;
+const HEAD_TAG = /^(?:h[1-6]|summary|caption|legend|label)$/;
+/** The builders a tool asks a field with, its label first: the eligibility walk's `choice('Annual bonus', …)`. */
+const LABEL_CALL = /^(?:choice|num|money)$/;
 const HEAD_VAR = /(?:TITLE|HEADING|HEAD)S?$/;
 const FORMULA_START = /^(?:What|Why|How|Who|Where|When)\b/;
 const CONTRAST = /,\s*never\b|,\s*not (?:what|a|an|the|just|only)\b/i;
@@ -175,7 +179,7 @@ export function slopViolations(pages) {
     const formula = heads.filter((h) => FORMULA_START.test(h) && !/\?/.test(h));
     if (formula.length > 2) v.push(`${path}: ${formula.length} headings open What/Why/How/Who/Where/When (${formula.map((h) => `"${cut(h, 40)}"`).join(', ')}): two at most; name the thing instead (UX-50.2)`);
     // 11. A heading put as a question (SLOP3, ledger O19; Rahul, 14-12-2026: "Remove all question headings … everywhere").
-    for (const h of [...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'summary', 'caption', 'legend'].flatMap((t) => all(main, t)).map(text)]) if (QUESTION.test(h)) v.push(`${path}: heading "${cut(h)}" is a question: name the thing, as a report does ("Repayment capacity", "Borrower") (O19, skill no-slop)`);
+    for (const h of [...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'summary', 'caption', 'legend', 'label'].flatMap((t) => all(main, t)).map(text)]) if (QUESTION.test(h)) v.push(`${path}: heading "${cut(h)}" is a question: name the thing, as a report does ("Repayment capacity", "Borrower") (O19, skill no-slop)`);
     for (const h of heads) if (CONTRAST.test(h)) v.push(`${path}: heading "${cut(h)}" is built "X, never Y": say what it is (UX-50.2)`);
     // 4. A sentence said twice.
     const seen = new Map();
@@ -265,8 +269,8 @@ export const scriptStrings = (js) => {
  * …HEAD, and a data file's heading fields; through a ternary, an `||`, an array or a function that returns one.
  * @param {string} js @returns {string[]}
  */
-export const scriptQuestions = (js) => {
-  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: ['jsx'] });
+export const scriptQuestions = (js, { ts = false } = {}) => {
+  const ast = parse(js, { sourceType: 'unambiguous', errorRecovery: true, allowReturnOutsideFunction: true, plugins: ts ? ['jsx', 'typescript'] : ['jsx'] });
   const out = [];
   const keyOf = (k) => k?.name ?? k?.value ?? '';
   const jsonWalk = (v, head) => {
@@ -298,7 +302,11 @@ export const scriptQuestions = (js) => {
           if (c.type === 'JSXText') { const t = c.value.trim(); if (h && QUESTION.test(t) && /\s/.test(t)) out.push(t); }
           else visit(c.type === 'JSXExpressionContainer' ? c.expression : c, h);
         }
-        visit(n.openingElement?.attributes, false); return;
+        for (const a of n.openingElement?.attributes ?? []) {
+          if (a.type !== 'JSXAttribute') { visit(a.argument, false); continue; }
+          visit(a.value?.type === 'JSXExpressionContainer' ? a.value.expression : a.value, HEAD_KEY.test(a.name?.name ?? ''));
+        }
+        return;
       }
       case 'BlockStatement': case 'ReturnStatement': case 'IfStatement':
         for (const k in n) if (!['loc', 'extra', 'leadingComments', 'trailingComments', 'innerComments', 'test'].includes(k)) visit(n[k], head);
@@ -319,6 +327,7 @@ export const scriptQuestions = (js) => {
           visit(kids, true);
           return;
         }
+        if (c?.type === 'Identifier' && LABEL_CALL.test(c.name)) { visit(n.arguments[0], true); visit(n.arguments.slice(1), false); return; }
         visit(c, false); visit(n.arguments, false); return;
       }
       default:
@@ -332,6 +341,21 @@ export const scriptQuestions = (js) => {
   visit(ast.program, false);
   return out;
 };
+/**
+ * 11 in the source (SLOP5): a label or heading the build hides behind a name (`choice(…)` minified, `label={d.label}`)
+ * is read where it is written: every script and data file under site/src, engine and worker/src.
+ * @param {{ file: string, text: string }[]} files @returns {string[]}
+ */
+export function sourceQuestions(files) {
+  const v = [];
+  for (const { file, text } of files) {
+    if (!SOURCE.test(file) || /\.(?:mdx?|astro)$/.test(file)) continue;
+    let heads = [];
+    try { heads = scriptQuestions(file.endsWith('.json') ? `(${text})` : text, { ts: true }); } catch { continue; }
+    for (const h of new Set(heads)) v.push(`${file}: label or heading "${cut(h)}" is a question: name the thing ("Annual bonus", "Number of past years", "Ownership of a home") (D-UX-446, skill no-slop)`);
+  }
+  return v;
+}
 /** "Rs." in a script's words: before a figure, or before a slot that holds one ("Rs. x"). */
 const RS_SCRIPT = /\bRs\.\s*(?:\d|x\b)/;
 /**
@@ -570,8 +594,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const worker = workerViolations(wfiles);
   let strings = 0;
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
-  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v];
-  const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker`;
+  const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
+  const asked = sourceQuestions(await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') }))));
+  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked];
+  const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files`;
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
   console.log(`slop: read ${read}; none reads as machine copy.`);
 }

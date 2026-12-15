@@ -292,7 +292,7 @@ export const DSCR_SCENE: ToolScene = (() => {
       files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your lender',
     },
     beats: [
-      { name: 'The bank\'s question', caption: `The bank asks: does the cash cover the instalments ${level.text} times in every year, and ${STORY_TARGET.average} on average?` },
+      { name: 'The bank\'s question', caption: `The bank asks that the cash cover the instalments ${level.text} times in every year, and ${STORY_TARGET.average} on average.` },
       { name: `${said(PLAN_WALK.length, true)} answers`, caption: `You answer ${said(PLAN_WALK.length)} plain questions. Nothing more is asked.` },
       { name: 'Every year worked out', caption: `The weakest year, ${T.lowestYear}, is ${T.lowest} against the benchmark ${level.text}.` },
       { name: 'The change that passes', caption: `Over ${f.instalments} instalments, every year clears ${level.text}; the weakest, ${L.lowestYear}, is ${L.lowest}.` },
@@ -381,7 +381,7 @@ export const REPORT_SCENE: ToolScene = (() => {
       files: ['PDF', 'Excel', 'Word'], ready: 'Ready to take to your lender',
     },
     beats: [
-      { name: 'The lender\'s question', caption: `For a term loan, the lender asks: does the project’s cash cover the instalments ${level.text} times in every year, and ${average} on average?` },
+      { name: 'The lender\'s question', caption: `For a term loan, the lender asks that the project’s cash cover the instalments ${level.text} times in every year, and ${average} on average.` },
       { name: 'What you type', caption: 'You type what the project costs, the loan, and a year’s sales and costs.' },
       { name: `${said(rows.length, true)} years projected`, caption: `The first year, ${weak.years[weakestOf(rows, 'typed', 'least')].label}, ${weak.dscr} < ${level.text}.` },
       { name: 'The change that passes', caption: `With sales of ${lc(REPORT_FIX.sales)}, ${REPORT_FIX.move.replace(/^\+/, '')} more, it is ${fixed.dscr}, and all ${said(tests.length)} tests pass.` },
@@ -431,7 +431,7 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
       files: ['PDF', 'Excel', 'Word'], ready: 'Ready for quotes and your lender',
     },
     beats: [
-      { name: 'The family\'s question', caption: `A family has ${level.text} to do up a ${s.bhk} BHK flat in Pune: what will the work cost?` },
+      { name: 'The family\'s question', caption: `A family has ${level.text} to do up a ${s.bhk} BHK flat in Pune and wants the cost of the work.` },
       { name: 'Six answers', caption: 'You answer six questions. Nothing more is asked.' },
       { name: 'Every trade priced', caption: `${items} items priced, trade by trade: at ${a.level} the total is ${lakhCrore(a.n.total)}, over the budget.` },
       { name: 'The change that fits', caption: `Basic in the two bedrooms: ${lakhCrore(b.n.total)}, within the budget.` },

@@ -10,7 +10,7 @@ import { misread } from './words';
 export interface DrawText { month: string; pct: string }
 
 export const DRAW_WORDS = {
-  draws: 'Drawn in stages?',
+  draws: 'Drawn in stages',
   once: 'Taken as drawn whole in the month first drawn. Add a later draw if it comes in stages.',
   rest: 'The first draw is what the later ones leave.',
   month: (n: number) => `Month of draw ${n}`, monthHint: 'Inside the holiday, like 2026-08.', pct: 'Share of the loan, %',

@@ -14,7 +14,7 @@ export const W = {
   /** DSCR8c (Q3, Q5): what the loan buys and how it is drawn, under the loan in More options. */
   draws: {
     title: 'What the loan buys, and how it is drawn',
-    purpose: 'What does the loan buy?',
+    purpose: 'What the loan buys',
     inUse: 'Something already in use', inUseHint: 'Or working capital: the holiday’s interest is a cost of its years.',
     newAsset: 'An asset first used after the holiday', newAssetHint: 'Its holiday’s interest goes into the asset’s cost, claimed for tax only through depreciation.',
   },
@@ -34,7 +34,7 @@ export const W = {
     // TAX1c: a business loss is set off only against the business's own profit, never rent or interest received.
     other: 'Of the profit, rent or interest a year', otherHint: 'A business loss is never set off against it. Left blank, all the profit is the business’s.',
     // The set-off itself, changed in place (engine/data/defaults.json `losses`).
-    count: 'Set a loss off against later profit?',
+    count: 'Set-off of a loss against later profit',
     yes: 'Yes, as the tax law allows', yesHint: 'Each return filed in time: a loss lowers the tax of later years.',
     no: 'No, tax each year on its own profit', noHint: 'Errs low: as when a return is filed late.',
     /** The choice of No, said on the paper among the figures as entered (FLOW1): never left unsaid. */
@@ -68,7 +68,7 @@ export const W = {
   years: 'Repayment period (years)',
   yearsHint: 'Like 5.',
   drawn: (month: string) => `Taken as drawn in ${month} and repaid by monthly EMI, with no holiday.`,
-  more: 'Year-by-year figures, a holiday or a loan already drawn?',
+  more: 'Year-by-year figures, a holiday or a loan already drawn',
   useMore: 'Use More options',
   moreHolds: 'the method, the loan in full, year-by-year figures',
   average: 'Average DSCR',
@@ -113,7 +113,7 @@ export const W = {
   addSales: 'Add this year’s sales to see them',
   closeSales: 'Close these questions',
   pastLead: 'Optional. Up to three years before your first projected year, from the audited or provisional accounts. They get a DSCR of their own; the answer above stays on the projected years.',
-  pastCount: 'How many past years?',
+  pastCount: 'Number of past years',
   pastPick: 'The past year to fill',
   pastFrom: 'From the audited or provisional accounts',
   pastFilled: (done: number, of: number) => `${done} of ${of} lines filled`,
@@ -465,7 +465,7 @@ export const N = {
   loans: {
     card: (i: number) => `Loan ${i}`, month: 'Month', year: 'Year', add: 'Add a loan', addAnother: 'Add another loan', remove: 'Remove', none: 'None running',
     amount: 'Loan amount when taken', rate: 'Interest rate (% a year)', taken: 'Taken in', tenure: 'Tenure', holiday: 'Holiday', months: 'months',
-    repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way?',
+    repayment: 'Repaid by', assumed: 'Repaid by EMI every month, as most are.', other: 'Repaid another way',
     ways: { emi: 'EMI', monthly: 'Equal principal, monthly', quarterly: 'Equal principal, quarterly' } as Record<'emi' | 'monthly' | 'quarterly', string>,
     holidayInterest: 'In the holiday, its interest was', paid: 'Paid each month', added: 'Added to the loan',
     today: 'Today', tl: ['Taken', 'First', 'Last'] as const,
@@ -612,7 +612,7 @@ export const N = {
       added: 'Added', none: 'Not added', stays: 'Stays in',
       sales: { title: 'Sales', what: (tests: string) => `Your DSCR again with ${tests}.` },
       promoters: { title: 'Owners’ loans', what: 'Whether money the owners lent the business is paid back before this loan.',
-        ask: 'Will any of it be paid back before this loan ends?', no: 'No, it stays in', yes: 'Yes, some', byYear: 'Type what is paid back each year; leave a year empty for none.' },
+        ask: 'Owners’ loans repaid before this loan ends', no: 'No, it stays in', yes: 'Yes, some', byYear: 'Type what is paid back each year; leave a year empty for none.' },
       audited: { title: 'The last audited year', what: 'Your last audited accounts, set beside your first year.',
         /** MODE2c: on the audited walk only its sales are asked; the rest is read back from the books. */
         fromBooks: (fy: string) => `Its profit, depreciation, interest and tax come from your ${fy} accounts. Only its sales are new here.`,

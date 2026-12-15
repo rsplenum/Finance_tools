@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, isWords, newWords, scriptQuestions, scriptStrings, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, isWords, newWords, scriptQuestions, scriptStrings, sourceQuestions, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -168,8 +168,19 @@ describe('question headings (SLOP3, O19)', () => {
     expect(scriptQuestions('const s = { head: ok ? "Year by year" : "Why not?" };')).toEqual(['Why not?']);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = { heading: "Why this place?" };' }]).join()).toMatch(/is a question/);
   });
-  it('passes a field label and a yes-or-no choice, which may ask', () => {
-    expect(scriptQuestions('const a = { label: "Interest rate?", choice: "Do you own the place?" };')).toEqual([]);
+  // SLOP5 (D-UX-446; Rahul, 15-12-2026: "yes, drop the question marks from field labels too").
+  it('finds a field label and a yes-or-no choice put as a question', () => {
+    expect(scriptQuestions('const a = { label: "Interest rate?", choice: "Do you own the place?" };')).toEqual(['Interest rate?', 'Do you own the place?']);
+    expect(scriptQuestions('const x = <TextField label="How many basements?" />;')).toEqual(['How many basements?']);
+    expect(scriptQuestions('const x = <label>Drawn in stages?<input /></label>;')).toEqual(['Drawn in stages?']);
+    expect(scriptQuestions("const d: Def = choice('An annual bonus?', 'Annual bonus', yn);", { ts: true })).toEqual(['An annual bonus?']);
+    expect(run('/x/', '<label for="a">Do you own the place?</label><input id="a">').join()).toMatch(/is a question/);
+    expect(sourceQuestions([{ file: 'site/src/x/ask.ts', text: "const q = (x: number) => choice(`Loan ${x}: who pays it?`, 'Paid by', []);" }]).join()).toMatch(/is a question/);
+  });
+  it('passes a label that names the thing, and a question that is not a label', () => {
+    expect(scriptQuestions("const d = choice('Annual bonus', 'Annual bonus', [{ v: true, label: 'Yes' }]);", { ts: true })).toEqual([]);
+    expect(scriptQuestions('const x = <TextField label="Number of past years" hint="Like 2. Not sure? Leave it empty." />;')).toEqual([]);
+    expect(sourceQuestions([{ file: 'site/src/x/a.tsx', text: "if (!window.confirm('Replace the items typed so far?')) return;" }])).toEqual([]);
   });
 });
 

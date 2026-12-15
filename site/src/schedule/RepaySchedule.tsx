@@ -276,11 +276,11 @@ const ASKS: Record<Exclude<AskId, 'own'>, [string, string]> = {
   kind: ['Repayment method', 'It decides what else is asked.'],
   loan: ['Amount and rate', 'The loan as drawn, and its rate of interest a year.'],
   long: ['Tenure', 'The whole tenure, with any holiday inside it.'],
-  instalments: ['When are the instalments paid?', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
+  instalments: ['Instalments', 'How often, how the figures are rounded, and anything paid or changed along the way.'],
 };
 const OWN_ASKS: Partial<Record<Kind, string>> = {
-  step: 'By how much does the instalment step each year?', balloon: 'How much is paid with the last instalment?', staggered: 'What share of the loan is repaid each year?',
-  tiered: 'What are the tiers?', negotiated: 'What principal was agreed?',
+  step: 'The step in the instalment each year', balloon: 'Paid with the last instalment', staggered: 'Share of the loan repaid each year',
+  tiered: 'The tiers', negotiated: 'The principal agreed',
 };
 /** The step each linked field is asked on (D-UX-435): the tenure with the holiday, the kind's own fact on its step, the
  * lump sums and rate changes with the instalments. */
