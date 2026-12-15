@@ -93,7 +93,7 @@ const SCREEN = /More options|\b(?:in|under) Professional\b|first screen|on this 
 export const paperLine = (t: string) => t.replace(/\.$/, '').split(/\.\s+(?=[A-Z])/)
   .map((s) => s.split(/;\s*/).filter((c) => !SCREEN.test(c)).join('; ')).filter(Boolean).map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join('. ');
 
-export const HOLIDAY_BAND = 'The holiday: no instalment', INSTALMENTS_BAND = 'Instalments';
+export const HOLIDAY_BAND = 'The moratorium: no instalment', INSTALMENTS_BAND = 'Instalments';
 /** A benchmark as a sign before its figure (REP1, say it once): "1.25 or more" reads "≥ 1.25", "5.00 or less" "≤ 5.00". */
 export const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').replace(/^(.+?) or less$/, '≤ $1');
 /**

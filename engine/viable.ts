@@ -148,7 +148,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     const r0 = x.loan.ratePct as number, w0 = (x.wcLimit ?? 0) > 0 ? x.wcRatePct : undefined;
     const rateAt = (k: number): ReportInput => ({ ...x, loan: { ...x.loan, ratePct: r0 + k / 10 }, ...(w0 !== undefined ? { wcRatePct: w0 + k / 10 } : {}) });
     const r = farthest((k) => okIn(rateAt(k)), RATE_CAP);
-    if (!r) out.rateNone = 'No single answer: the ratios do not fall steadily as the interest rate climbs here.';
+    if (!r) out.rateNone = 'No single answer: the ratios do not fall steadily as the interest rate rises here.';
     else out.rate = { ...r, term: { now: r0, most: r0 + r.tenths / 10 }, ...(w0 !== undefined ? { wc: { now: w0, most: w0 + r.tenths / 10 } } : {}) };
     return out;
   }
@@ -164,7 +164,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
       const m = Math.floor((a + b) / 2);
       if (okA(m)) a = m; else b = m;
     }
-    if ([0.75, 0.5, 0.25].some((p) => !okA(Math.max(floor, Math.floor(a * p))))) return 'No single answer: some smaller amounts miss again, because a weak year pulls the ratios around.';
+    if ([0.75, 0.5, 0.25].some((p) => !okA(Math.max(floor, Math.floor(a * p))))) return 'No single answer: some smaller amounts miss the benchmarks again, because a weak year distorts the ratios.';
     const u = run(set(a)) as Run;
     return { now, largest: a, more: u.r.finance.promoter - base.finance.promoter, ...outcome(missed, u, run(set(a + 1)), t) };
   };
@@ -202,8 +202,8 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
       const m = Math.floor((a + b) / 2);
       if (okO(m)) b = m; else a = m;
     }
-    if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss again, because a weak year pulls the ratios around.';
-    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two ways of working out the money needed do not agree, so no figure is shown.';
+    if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss the benchmarks again, because a weak year distorts the ratios.';
+    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two independent calculations of the money needed do not agree, so no figure is shown.';
     else out.own = { now: k0, needed: b, ...outcome(missed, run(ownAt(b)) as Run, run(ownAt(b - 1)), tOwn) };
   }
 
@@ -221,7 +221,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     }
     return `${what} within ${longest} months meets none of the levels missed.`;
   };
-  const mor = longer(m0, m0 + room, (v) => ({ ...x, loan: { ...x.loan, moratoriumMonths: v } }), 'A longer holiday');
+  const mor = longer(m0, m0 + room, (v) => ({ ...x, loan: { ...x.loan, moratoriumMonths: v } }), 'A longer moratorium');
   if (typeof mor === 'string') out.moratoriumNone = mor; else out.moratorium = mor;
   const ins = longer(n0, n0 + Math.floor(room / step), (v) => ({ ...x, loan: { ...x.loan, instalments: v } }), 'A longer repayment');
   if (typeof ins === 'string') out.instalmentsNone = ins; else out.instalments = { ...ins, perYear };

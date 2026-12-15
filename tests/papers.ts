@@ -31,8 +31,8 @@ const Q: ProjState = { ...base, audited: 'no', borrower: 'firm', books: { before
 type Variant = (s: any) => boolean; // eslint-disable-line @typescript-eslint/no-explicit-any
 const VARIANTS: Record<string, Variant> = {
   as: () => true,
-  'a holiday, interest added': (s) => { s.loan.moratoriumMonths = '12'; s.loan.holidayInterest = 'added'; return true; },
-  'a holiday paid in one sum': (s) => { if (!Number(s.loan.moratoriumMonths)) s.loan.moratoriumMonths = '6'; s.loan.holidayInterest = 'lump'; return true; },
+  'a moratorium, interest added': (s) => { s.loan.moratoriumMonths = '12'; s.loan.holidayInterest = 'added'; return true; },
+  'a moratorium paid in one sum': (s) => { if (!Number(s.loan.moratoriumMonths)) s.loan.moratoriumMonths = '6'; s.loan.holidayInterest = 'lump'; return true; },
   'losses carried in': (s) => { s.losses = { business: '30 L', fy: '2024-25', depreciation: '5 L' }; return true; },
   'drawings': (s) => { if (s.source !== 'plan') return false; s.borrower = 'proprietor'; s.drawings = '40,000'; return true; },
 };

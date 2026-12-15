@@ -76,12 +76,12 @@ describe('Tripadi Enterprises: the added interest deducted as the instalments re
     expect(sum(r.profit.map((x) => x.interestAdded))).toBeCloseTo(3961465.29, 2);
     expect(sum(r.profit.map((x) => x.tax))).toBeCloseTo(32831477.23, 1);
   });
-  it('the profit the tax sees is profit before tax + added − released, every year', () => {
+  it('the taxable profit is profit before tax + added − released, every year', () => {
     for (const y of r.profit) expect(y.taxProfit).toBeCloseTo(y.pbt + y.interestAdded - y.released, 6);
   });
 });
 
-describe('the small case: the whole holiday released in the first year of instalments', () => {
+describe('the small case: the whole moratorium released in the first year of instalments', () => {
   const r = run(smallYears(), SMALL_LOAN), profit = (fy: string) => r.profit.find((x) => x.fy === fy)!;
   it('taxes 2,25,000 in 2025-26: nothing deducted for the 30,301 added', () => {
     expect(profit('2025-26').interestAdded).toBeCloseTo(30301, 2);
@@ -118,11 +118,11 @@ describe('the release month by month (engine/loan.ts), earliest first', () => {
   });
 });
 
-describe("the holiday's ledger by year (addedInterest, shown on the paper): what was added, repaid and still owed", () => {
+describe("the moratorium's ledger by year (addedInterest, shown on the paper): what was added, repaid and still owed", () => {
   const t = TRIPADI_LOAN as LoanTerms, years = schedule(t), rows = addedInterest(years);
   // Hand figures, scripts/dscr8-hand.ts (exact decimals, no engine): added 12,81,224 and 26,80,241; released 11,29,147
   // and 28,32,318; owed 12,81,224, then 28,32,318, then nil.
-  it('runs from the first holiday year to the year the last of it is repaid', () => {
+  it('runs from the first moratorium year to the year the last of it is repaid', () => {
     expect(rows.map((r) => r.fy)).toEqual(['2026-27', '2027-28', '2028-29']);
     expect(rows.map((r) => Math.round(r.added))).toEqual([1281224, 2680241, 0]);
     expect(rows.map((r) => Math.round(r.released))).toEqual([0, 1129147, 2832318]);
@@ -136,7 +136,7 @@ describe("the holiday's ledger by year (addedInterest, shown on the paper): what
       if (r) expect(r.owed).toBeCloseTo(Math.max(0, y.closing - (t.amount - (principal - released))), 4);
     }
   });
-  it("is empty when the holiday's interest is paid, or there is no holiday", () => {
+  it("is empty when the moratorium interest is paid, or there is no moratorium", () => {
     expect(addedInterest(schedule({ ...t, holidayInterest: 'paid' }))).toEqual([]);
     expect(addedInterest(schedule({ ...t, moratoriumMonths: 0 }))).toEqual([]);
   });
@@ -187,7 +187,7 @@ describe('the project report: added interest before the first sale is never dedu
       expect([y.depreciation, y.taxDepreciation]).toEqual([expect.closeTo(b, 6), expect.closeTo(t, 6)]);
     });
   });
-  it("the profit the tax sees is book profit + added − released + the books' less the tax's depreciation (T2, s.32), every year", () => {
+  it("the taxable profit is book profit + added − released + the books' less the tax's depreciation (T2, s.32), every year", () => {
     // The law's term, not a fudge: the profit is charged the books' depreciation, the tax allows its own (SIM1p).
     for (const y of r.years) expect(y.taxProfit).toBeCloseTo(y.pbt + y.interestAdded - y.released + y.depreciation - y.taxDepreciation, 6);
     // 2026-27 by hand: nine months of sales 90,00,000, less 65% variable and 13,50,000 fixed, PBDIT 18,00,000; less the
@@ -207,10 +207,10 @@ describe('the same inputs give the same tax in the DSCR and in the project repor
   // preliminary expenses written off (a non-cash charge), its working-capital interest and guarantee fee, the same loan
   // and the same borrower. A sales start in the first month leaves nothing in the project's cost.
   const cases: [string, ReportInput][] = [
-    ['a six-month holiday added, all released in the first year', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 6, holidayInterest: 'added' } }],
-    ['a twelve-month holiday added, released over the next years', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'added' } }],
-    ['a twelve-month holiday paid', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'paid' } }],
-    ['an EMI loan, a nine-month holiday added', { ...CASE_R, loan: { ...CASE_R.loan, style: 'emi', moratoriumMonths: 9, instalments: 51, holidayInterest: 'added' } }],
+    ['a six-month moratorium added, all released in the first year', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 6, holidayInterest: 'added' } }],
+    ['a twelve-month moratorium added, released over the next years', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'added' } }],
+    ['a twelve-month moratorium paid', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'paid' } }],
+    ['an EMI loan, a nine-month moratorium added', { ...CASE_R, loan: { ...CASE_R.loan, style: 'emi', moratoriumMonths: 9, instalments: 51, holidayInterest: 'added' } }],
   ];
   for (const [name, x] of cases) it(name, () => {
     const r = projectReport(x) as Report;

@@ -173,7 +173,7 @@ const open = (name: string, text: string) => ({ href: tool(name).href as string,
 const INTRO: Record<Intro['id'], Intro> = {
   dscr: { id: 'dscr', name: 'DSCR statement', gives: 'Whether the business’s earnings cover the loan, year by year, and the largest loan that passes.',
     forWhom: 'For a shop owner, a firm or its CA, before the bank sees it.', go: open('DSCR statement', 'Open the DSCR statement') },
-  report: { id: 'report', name: 'Project report', gives: 'What the project costs, how it is paid for and whether it can repay.',
+  report: { id: 'report', name: 'Project report', gives: 'Cost of the project, means of finance and repayment capacity.',
     forWhom: 'For a business starting or growing a unit, and the CA who prepares its documents.', go: open('Project report', 'Open the project report') },
   cma: { id: 'cma', name: 'CMA data', gives: 'Forms I to VI, the ratios and the limit, from five years’ figures.',
     forWhom: 'For a business asking for cash credit or renewing it, and its CA.', go: open('CMA data', 'Open CMA data') },
@@ -330,12 +330,12 @@ export const CMA_SCENE: ToolScene = (() => {
       lines: [
         { head: 'Worked out twice', text: 'A second way agrees.' },
         { head: 'Forms I to VI', text: `The limit, the operating statement, the balance sheet, working capital and the funds flow, ${first} to ${last}.` },
-        { head: 'Its basis', text: 'The ratios a lender reads, each with how it is worked out.' },
+        { head: 'Its basis', text: 'The ratios a lender checks, each with how it is worked out.' },
       ],
       files: ['PDF', 'Excel'], ready: 'Ready to take to your bank',
     },
     beats: [
-      { name: 'The bank\'s question', caption: `For a larger limit, the bank reads the current ratio of each year ahead: ${level.text} at least.` },
+      { name: 'The bank\'s question', caption: `For a larger limit, the bank checks the current ratio of each year ahead: ${level.text} at least.` },
       { name: `${said(rows.length, true)} years’ figures`, caption: `You type ${said(rows.length)} years’ figures: ${said(audited)} from the audited accounts, ${said(rows.length - audited)} ahead.` },
       { name: 'Every form worked out', caption: `Forms I to VI worked out: the weakest year ahead, ${r.worst.fy}, ${r.worst.text} < ${level.text}.` },
       { name: 'The change that passes', caption: `With ${lakhCrore(CMA_FIX.n)} more capital from the promoters, ${f.worst.fy} is ${f.worst.text}.` },
@@ -372,7 +372,7 @@ export const REPORT_SCENE: ToolScene = (() => {
     chip: { typed: `Below benchmark ${level.text}`, fixed: `Meets ${level.text}` },
     statement: {
       title: 'Project report', sub: `${cover.sub}, ${period.replace(/^Projections for /, '')}`,
-      verdict: `Meets all ${said(tests.length)} tests a lender reads: the lowest DSCR ${fixed.dscr} ≥ ${level.text}; the project costs ${lc(fixed.cost)}.`,
+      verdict: `Meets all ${said(tests.length)} tests a lender checks: the lowest DSCR ${fixed.dscr} ≥ ${level.text}; the project costs ${lc(fixed.cost)}.`,
       lines: [
         { head: 'Worked out twice', text: 'Shown only when two workings agree.' },
         { head: `${said(rows.length, true)} years ahead`, text: 'Profit and loss, balance sheet and cash flow, with break-even and the key ratios.' },

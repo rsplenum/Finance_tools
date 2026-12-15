@@ -217,7 +217,7 @@ describe('projections: the inputs that failed before PROJ1b', () => {
     const p = ok(CASE_Q);
     expect(p.bankAt).toEqual({ est: 5800000, p1: 4840000, p2: 5324000, p3: 5856400 });
     expect(p.gap).toEqual({ est: 0, p1: 653683, p2: 313769, p3: 0 });
-    expect(p.flags.find((f) => f.id === 'gap-p1')!.text).toBe('2027-28: the business needs ₹6,53,683 more than the bank lends: funds to find, shown as cash below nil');
+    expect(p.flags.find((f) => f.id === 'gap-p1')!.text).toBe('2027-28: the business needs ₹6,53,683 more than the bank lends: a funding gap, shown as cash below nil');
     expect(projFixes(CASE_Q)!.missed).toContain('funds');
     // Asking for more bank borrowing than the limit lends nothing more.
     expect(yearOf(ok({ ...CASE_Q, bankWc: 9000000 }), 'p1').f.bankWc).toBe(4840000);
@@ -313,8 +313,8 @@ describe('projections: case Q, a firm with two unaudited years, levels missed', 
 
   it('says where two unaudited years do not join up', () => {
     const q = ok({ ...CASE_Q, past: { before: Q_BEFORE, last: { ...Q_LAST, capital: 700000, termLoans: 2600000, cash: 900000 } } });
-    expect(q.flags.find((f) => f.id === 'join-worth')!.text).toBe('2025-26: capital and reserves ₹10,00,000 ≠ the year before’s ₹5,23,250 + profit − drawings = ₹8,00,000: capital brought in or taken out, or a slip');
-    expect(q.flags.find((f) => f.id === 'join-loans')!.text).toBe('2025-26: term loans ₹26,00,000 ≠ the year before’s ₹28,00,000 − ₹4,00,000 then due = ₹24,00,000: a new loan, a prepayment, or a slip');
+    expect(q.flags.find((f) => f.id === 'join-worth')!.text).toBe('2025-26: capital and reserves ₹10,00,000 ≠ the year before’s ₹5,23,250 + profit − drawings = ₹8,00,000: capital brought in or taken out, or an entry error');
+    expect(q.flags.find((f) => f.id === 'join-loans')!.text).toBe('2025-26: term loans ₹26,00,000 ≠ the year before’s ₹28,00,000 − ₹4,00,000 then due = ₹24,00,000: a new loan, a prepayment, or an entry error');
   });
 
   it('names the levels missed and never bends to them', () => {

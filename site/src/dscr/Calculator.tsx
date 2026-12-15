@@ -122,16 +122,16 @@ function loanFields(s: State, update: Update, was: Was) {
       { value: 'stepped', label: 'Stepped every month', hint: `Less at first, rising ${STEPPED.stepPct}% each year; level within the year.` },
       { value: 'quarterly', label: 'Equal principal every quarter', hint: 'Interest on the balance is still paid every month.' },
     ]} />,
-    holiday: <TextField id="fld-moratoriumMonths" label="Holiday before the first instalment (months)" unit="months" inputMode="numeric" value={l.moratoriumMonths}
+    holiday: <TextField id="fld-moratoriumMonths" label="Moratorium before the first instalment (months)" unit="months" inputMode="numeric" value={l.moratoriumMonths}
       hint="Interest only, no instalments; 0 if none." onCommit={(t) => set({ moratoriumMonths: t })}
-      said={notUnderstood(l.moratoriumMonths, numberOf, misread.in('the holiday', 'months', '6, or 0 if none'))} />,
+      said={notUnderstood(l.moratoriumMonths, numberOf, misread.in('the moratorium', 'months', '6, or 0 if none'))} />,
     // The whole tenure, as the sanction letter gives it, the holiday inside it (DSCR row C, point 6); the engine works out the instalments.
-    tenure: <TextField id="fld-tenure" label="Whole tenure, months (holiday included)" unit="months" inputMode="numeric" value={tenureText(l)}
+    tenure: <TextField id="fld-tenure" label="Whole tenure, months (moratorium included)" unit="months" inputMode="numeric" value={tenureText(l)}
       hint={was('instalments') ?? (n !== undefined && l.repayment && l.tenure !== undefined
-        ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the holiday' : ''}.`
-        : 'Like 60 for five years. The holiday counts inside it.')}
+        ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the moratorium' : ''}.`
+        : 'Like 60 for five years. The moratorium counts inside it.')}
       onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, misread.in('the whole tenure', 'months', '60'))} />,
-    holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest in the holiday" value={l.holidayInterest}
+    holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest during the moratorium" value={l.holidayInterest}
       options={NEW_HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
       {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>,
   };
@@ -357,13 +357,13 @@ function RunningTermsFields({ s, update }: { s: State; update: Update }) {
             label={l.by === 'balance' ? `${n}Balance at the start of ${monthText(l.asOf ?? thisMonth())}` : `${n}Amount when taken`} />}
           <Cell id={id('rate')} kind="number" label={`${n}Interest rate, % a year`} value={l.ratePct} onCommit={(t) => set(i, { ratePct: t })} />
           <Cell id={id('start')} kind="month" label={`${n}Month first drawn`} value={l.start} onCommit={(t) => set(i, { start: t })} />
-          <Cell id={id('tenure')} kind="number" label={`${n}Whole tenure, months (holiday included)`} value={l.tenure} onCommit={(t) => set(i, { tenure: t })} />
-          <Cell id={id('holiday')} kind="number" label={`${n}Holiday before the first instalment, months (0 if none)`} value={l.holiday} onCommit={(t) => set(i, { holiday: t })} />
+          <Cell id={id('tenure')} kind="number" label={`${n}Whole tenure, months (moratorium included)`} value={l.tenure} onCommit={(t) => set(i, { tenure: t })} />
+          <Cell id={id('holiday')} kind="number" label={`${n}Moratorium before the first instalment, months (0 if none)`} value={l.holiday} onCommit={(t) => set(i, { holiday: t })} />
         </div>
         <div class="mt-2 space-y-2">
           <Pills id={id('repayment')} legend={`${n}How it is repaid`} value={l.repayment} onChange={(repayment) => set(i, { repayment })}
             options={[['emi', 'EMI every month'], ['monthly', 'Equal principal every month'], ['quarterly', 'Equal principal every quarter']]} />
-          {(numberOf(l.holiday) ?? 0) > 0 && <Pills id={id('holiday-interest')} legend={`${n}Interest in the holiday`} value={l.holidayInterest}
+          {(numberOf(l.holiday) ?? 0) > 0 && <Pills id={id('holiday-interest')} legend={`${n}Interest during the moratorium`} value={l.holidayInterest}
             options={HOLIDAY_PILLS} onChange={(holidayInterest) => set(i, { holidayInterest })} />}
         </div>
       </div>;
@@ -787,7 +787,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
         onCommit={(t) => set((x) => ({ ...x, wcPct: t }))} said={notUnderstood(l.wcPct, numberOf, misread.percent('the working capital needed', '20'))} /></div>}
     {byBooks && p?.lender?.wcWorked && <p data-testid="lender-wc-worked" class="mt-2 text-sm text-ink-muted">{p.lender.wcWorked}</p>}
     <div class="mt-3 grid gap-3 sm:grid-cols-2">
-      <TextField id={`${pre}fld-lender-capex`} label="Spent each year replacing worn machines" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
+      <TextField id={`${pre}fld-lender-capex`} label="Spent each year replacing machinery" unit="₹" hint="Replacement capex: the same every year; 0 if none." inputMode="decimal" value={l.capex} tidy={tidyAmount}
         onCommit={(t) => set((x) => ({ ...x, capex: t }))} />
     </div>
   </div>;
@@ -848,7 +848,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
     <TextField id={`fld-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} onCommit={(t) => set({ [id]: t })}
       said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} />;
   // Before the statement shows figures the section is one line (UX8, review finding 9).
-  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two ways of working this out do not agree.' : SHARED.wait}</span>;
+  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two independent calculations do not agree.' : SHARED.wait}</span>;
   if (!ready) return bare ? <div id="download"><p class={HINT}>{wait}</p></div> : <Folded id="download" title="Download the statement">{wait}</Folded>;
   // A plain element either way, never a component made here, so a field keeps its focus across a render.
   const body = <>
@@ -866,7 +866,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
             {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
             {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
-            {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the holiday: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
+            {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
           </div>
         </details>
         <div class="mt-6">

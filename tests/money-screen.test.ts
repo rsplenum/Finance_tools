@@ -36,7 +36,7 @@ describe('the one formatter', () => {
 describe('the schedule’s year table ends in a ruled total its years add to', () => {
   const a = amortization({ amount: 5000000, ratePct: 11, instalments: 60, moratoriumMonths: 6, holidayInterest: 'added', style: 'emi', frequency: 'monthly', disbursed: '2026-07' } as never) as Amortization;
   const v = scheduleView(a, 'emi', 0, 6);
-  it('repaid: the loan and the holiday’s added interest, ₹52,81,380', () => {
+  it('repaid: the loan and the moratorium’s added interest, ₹52,81,380', () => {
     expect(v.total.principal).toBe('52,81,380');
     expect(v.years.reduce((s, y) => s + amount(y.principal), 0)).toBe(amount(v.total.principal));
   });

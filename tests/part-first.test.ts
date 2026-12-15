@@ -97,7 +97,7 @@ describe('a part first year, done correctly (SIM1p): the Moradabad case at Rahul
     expect(h.years[1].cover).toBeCloseTo(1.1456, 4);
   });
 
-  test('interest cover is judged from 2028-29; 2027-28’s three months are shown, not judged', () => {
+  test('interest cover is judged from 2028-29; 2027-28’s three months are shown, not tested against the benchmarks', () => {
     const ic = diagnose(r, x).checks.find((c) => c.id === 'interestCover')!;
     expect(ic.fy).toBe('2028-29');
     expect(ic.worst).toBeCloseTo(h.years[1].cover, 6);
@@ -108,7 +108,7 @@ describe('a part first year, done correctly (SIM1p): the Moradabad case at Rahul
     const row = (preview(s).checks ?? []).find((c) => c.id === 'interestCover')!;
     expect(row.worst).toBe('1.15 in 2028-29; 2027-28: 1.16');
     // The part year's months said once, under the table, never on each row (Say it once).
-    expect(partNote(preview(s).checks ?? [])).toBe('2027-28, 3 months of sales, is shown, not judged: a year counts in full from 12 months of sales.');
+    expect(partNote(preview(s).checks ?? [])).toBe('2027-28, 3 months of sales, is shown, not tested against the benchmarks: a year counts in full from 12 months of sales.');
   });
 
   test('the price for 1.50 comes from 2028-29, and the suggestion says which test and year set it', () => {
@@ -128,7 +128,7 @@ describe('a part first year, done correctly (SIM1p): the Moradabad case at Rahul
   test('the first instalment before the first sale is said, with the cash that pays it', () => {
     // December 2026 plus 12 months' holiday puts the first instalment in December 2027; the first sale is January 2028.
     expect(h.emi).toBeCloseTo(191751, 0);
-    expect(preview(s).beforeSale).toBe('Your first instalment, ₹1,91,751 in December 2027, falls before your first sale in January 2028: the holiday ends before sales start. 2027-28’s cash pays it, and the cash check counts it; a holiday to the month of the first sale moves it after.'.replace('’s cash', '\'s cash'));
+    expect(preview(s).beforeSale).toBe('Your first instalment, ₹1,91,751 in December 2027, falls before your first sale in January 2028: the moratorium ends before sales start. 2027-28’s cash pays it, and the cash check counts it; a moratorium to the month of the first sale moves it after.'.replace('’s cash', '\'s cash'));
   });
 });
 

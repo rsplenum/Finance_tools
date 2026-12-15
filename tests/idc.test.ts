@@ -14,8 +14,8 @@ import { CASE_R } from './report.test';
 
 const T: LoanTerms = { amount: 1000000, ratePct: 12, disbursed: '2026-04', moratoriumMonths: 6, instalments: 12, frequency: 'monthly', style: 'emi', holidayInterest: 'added' };
 
-describe('the closed form: ₹10,00,000 at 12% (1% a month), six months’ holiday added to the loan', () => {
-  it('the balance at the holiday’s end is 10,00,000 × 1.01^6 = ₹10,61,520.15', () => {
+describe('the closed form: ₹10,00,000 at 12% (1% a month), six months’ moratorium added to the loan', () => {
+  it('the balance at the moratorium’s end is 10,00,000 × 1.01^6 = ₹10,61,520.15', () => {
     // By hand, a month at a time: 10,10,000; 10,20,100; 10,30,301; 10,40,604.01; 10,51,010.05; 10,61,520.15.
     expect(afterHoliday(T)).toBeCloseTo(1061520.150601, 4);
     expect(afterHoliday({ ...T, holidayInterest: 'paid' })).toBe(1000000);
@@ -25,7 +25,7 @@ describe('the closed form: ₹10,00,000 at 12% (1% a month), six months’ holid
     // 10,61,520.15 × 0.01 × 1.01^12 ÷ (1.01^12 − 1) = 94,314.7795; and 88,848.7887 × 1.0615201506 = 94,314.7796.
     expect(levelInstalment(T)).toBeCloseTo(94314.78, 2);
   });
-  it('by financial year: the holiday’s interest is added in 2026-27 and nothing paid; total interest 12 EMIs less the loan', () => {
+  it('by financial year: the moratorium interest is added in 2026-27 and nothing paid; total interest 12 EMIs less the loan', () => {
     const s = schedule(T);
     expect(s.map((y) => y.fy)).toEqual(['2026-27', '2027-28']);
     expect(s[0].added).toBeCloseTo(61520.15, 2);
@@ -98,7 +98,7 @@ describe('who pays the interest before the first sale', () => {
     expect(r.plan.schedule[0].added).toBeCloseTo(63022.28, 2);
     addsUp(r);
   });
-  it('the holiday longer than the months to sales: what is added after the first sale is that year’s cost, never paid in cash', () => {
+  it('the moratorium longer than the months to sales: what is added after the first sale is that year’s cost, never paid in cash', () => {
     // Six months' holiday, sales from July: April to June before the sale (₹63,022.28), July to September after it:
     // 25,00,000 × ((1 + r)^6 − (1 + r)^3) = ₹64,611.00.
     const x = { ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, holidayInterest: 'added' as const } }, r = report(x);
@@ -131,7 +131,7 @@ describe('the page', () => {
     const v = addsUp(report({ ...NEW, loan: { ...NEW.loan, holidayInterest: 'added' } }));
     expect(v.tables.find((t) => t.id === 'finance')!.rows.map((x) => x.label)).toContain('Interest before the first sale, added to the term loan');
   });
-  it('offers to add the holiday’s interest to the loan when cash runs short, only when it lowers all the promoters bring', () => {
+  it('offers to add the moratorium interest to the loan when cash runs short, only when it lowers all the promoters bring', () => {
     // A slow first year (10% of a ₹1.5 crore plant from July): cash runs short in 2026-27. Added, the promoters' share
     // falls ₹62,500 and the shortfall rises ₹13,864.90 (by hand: the larger principal, 25,63,022.28 ÷ 60 − 25,00,000 ÷ 60
     // = 1,050.37 for nine months, 9,453.32, and the interest on the ₹63,022.28 more, 525.19 × (9 − 36/60) = 4,411.58):

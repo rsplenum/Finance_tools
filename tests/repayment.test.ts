@@ -203,7 +203,7 @@ describe('the repayment compared (OR5)', () => {
 });
 
 describe('the loan period read back (D-UX-174)', () => {
-  it('adds the holiday to the repayment and checks the whole against 180 months', () => {
+  it('adds the moratorium to the repayment and checks the whole against 180 months', () => {
     expect(periodOf(G(0))).toEqual({ holiday: 6, repayment: 36, months: 42, inAll: { years: 3, months: 6 },
       limits: [{ on: 'whole', most: 180, months: 42, within: true, by: 'msme' }] });
     const long = periodOf(G(0, { moratoriumMonths: 12, instalments: 172 }))!;
@@ -211,7 +211,7 @@ describe('the loan period read back (D-UX-174)', () => {
     expect(periodOf(G(0, { moratoriumMonths: undefined }))).toBeUndefined();
   });
 
-  it('under PMEGP, checks the repayment after the holiday against 3 to 7 years (guideline 8-4)', () => {
+  it('under PMEGP, checks the repayment after the moratorium against 3 to 7 years (guideline 8-4)', () => {
     const pm = (loan: Partial<ReportInput['loan']>) => periodOf({ ...G(0, loan), scheme: { id: 'pmegp', category: 'general', area: 'urban', activity: 'manufacturing' } })!.limits[0];
     expect(pm({ instalments: 84 })).toEqual({ on: 'repayment', least: 36, most: 84, months: 84, within: true, by: 'pmegp' });
     expect(pm({ instalments: 24 }).within).toBe(false);

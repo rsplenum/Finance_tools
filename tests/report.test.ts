@@ -143,11 +143,11 @@ describe('a missing fact is never assumed', () => {
   // on the page and a "See the report" that did nothing. Terms past the schedule's bounds are asked again instead.
   it('asks again for terms past what the schedule works, never throws', () => {
     const ask = (loan: Partial<ReportInput['loan']>) => (projectReport({ ...CASE_R, loan: { ...CASE_R.loan, ...loan } }) as Needs).needs;
-    expect(ask({ instalments: 36000 })).toEqual(['The term loan: its repayment, 50 years at most with the holiday']);
+    expect(ask({ instalments: 36000 })).toEqual(['The term loan: its repayment, 50 years at most with the moratorium']);
     expect(ask({ ratePct: 100 })).toEqual(['The term loan: its interest rate, 60% a year at most']);
     // The edge: 600 months in all, the holiday inside, is worked; one more month is asked again.
     expect('years' in projectReport({ ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 588 } })).toBe(true);
-    expect(ask({ moratoriumMonths: 13, instalments: 588 })).toEqual(['The term loan: its repayment, 50 years at most with the holiday']);
+    expect(ask({ moratoriumMonths: 13, instalments: 588 })).toEqual(['The term loan: its repayment, 50 years at most with the moratorium']);
   });
 });
 
@@ -260,7 +260,7 @@ describe('fictional case P by products: the lines add up to sales', () => {
   });
   it('asks each line\'s three facts, by its number', () => {
     expect(reportNeeds({ ...CASE_P_LINES, products: [CASE_P_LINES.products![0], { name: ' ' }] }).filter((n) => n.startsWith('Sales')))
-      .toEqual(['Sales, line 2: what is sold', 'Sales, line 2: how many a month at full running', 'Sales, line 2: the price a unit']);
+      .toEqual(['Sales, line 2: what is sold', 'Sales, line 2: how many a month at full capacity', 'Sales, line 2: the price a unit']);
     expect(reportNeeds({ ...CASE_P_LINES, products: [] })).toContain('Sales: at least one product or service');
   });
 });

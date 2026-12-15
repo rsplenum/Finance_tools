@@ -39,7 +39,7 @@ describe('CMA document, case K', () => {
     expect(limit.cells.slice(1).map((c) => c.figure?.value)).toEqual([8900000, 10400000]);
   });
   // NEW3 review (27-11-2026) said how the years ahead were carried while some were in pencil; D-DOC-36 keeps that on the page.
-  it('never states how the years ahead were carried, in pencil or not (D-DOC-36)', () => {
+  it('never states how the years ahead were carried, as estimates or not (D-DOC-36)', () => {
     const heads = (x: Doc) => x.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'heading').map((b) => (b as { text: string }).text);
     expect(heads(d)).not.toContain('The years ahead, carried from the latest audited year until changed');
     for (const x of [cmaDoc(s, preview(s), '2026-10-11', true) as Doc, cmaDoc(s, preview(s), '2026-10-11', { losses: [] as never[] }) as Doc]) {

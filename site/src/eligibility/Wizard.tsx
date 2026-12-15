@@ -69,7 +69,7 @@ export function stopsOf(steps: Step[], input: EligInput, many: number): Stop[] {
     const whom = one ? 'you' : named || `applicant ${w}`, whose = one ? 'Your' : `${named || `Applicant ${w}`}’s`;
     const pl = placed({ id: secId(st), title: '', steps: [st] }, input), pick = st.questions.find((q) => q.id === 'streams');
     const holder = pick && !pick.answered && !(a?.retireAge && a.retireAge > 0) ? pl.rows.find((r) => retires(r.l.kind)) : undefined;
-    out.push({ id: `a${w}`, kind: 'applicant', who: w, title: one ? 'You' : named || `Applicant ${w}`, ask: `Tell me about ${whom}`, qs: [...pl.before, ...(pick && !holder ? [pick] : [])], listed: pl.listed, steps: ['applicant'] });
+    out.push({ id: `a${w}`, kind: 'applicant', who: w, title: one ? 'You' : named || `Applicant ${w}`, ask: `About ${whom}`, qs: [...pl.before, ...(pick && !holder ? [pick] : [])], listed: pl.listed, steps: ['applicant'] });
     for (const r of pl.rows) {
       const label = incomeRule(r.l.kind).label;
       out.push({ id: `a${w}-i${r.k}-${r.l.kind}`, kind: 'income', who: w, line: r.k, income: r.l, title: label, ask: `${whose} ${lower(label)}`, qs: r.qs, also: r === holder ? [pick!] : undefined, steps: ['applicant'] });

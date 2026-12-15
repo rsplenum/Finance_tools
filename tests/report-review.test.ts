@@ -15,7 +15,7 @@ describe('reviewSums', () => {
     expect(r.funds?.total).toBe(1600000);
     expect(r.funds?.loanSharePct).toBeCloseTo(75, 9);
   });
-  it('works each line’s sales a month and a year at full running', () => {
+  it('works each line’s sales a month and a year at full capacity', () => {
     // Boxes: 2,000 a month × ₹45 = 90,000 a month, 10,80,000 a year. Trays: 500 × ₹120 = 60,000, 7,20,000 a year.
     // Together 18,00,000 a year.
     const r = reviewSums({ ...base(), salesBy: 'drivers', products: [{ name: 'Boxes', unitsMonth: 2000, price: 45 }, { name: 'Trays', unitsMonth: 500, price: 120 }, { name: 'Lids' }] });
@@ -65,7 +65,7 @@ describe('reportLimits', () => {
 
 describe('reportNeeds refuses what the limits flag', () => {
   const needs = (x: Partial<ReportInput>) => reportNeeds({ ...base(), ...x });
-  it('a rate below 0, a holiday below 0, growth of −100% or less', () => {
+  it('a rate below 0, a moratorium below 0, growth of −100% or less', () => {
     expect(needs({ loan: { ratePct: -1 } })).toContain('The term loan: its interest rate, 0% or more');
     expect(needs({ loan: { moratoriumMonths: -3 } })).toContain('The term loan: the moratorium in months (0 if none)');
     expect(needs({ fixedGrowthPct: -100 })).toContain('Fixed costs: growth a year (%), above −100');

@@ -61,11 +61,11 @@ describe('The largest loan on the last audited years (case S1)', () => {
   });
 });
 
-describe('Extremes (case S2): a holiday whose interest is added, and a loss year', () => {
+describe('Extremes (case S2): a moratorium whose interest is added, and a loss year', () => {
   const S2: SizingTerms = { ratePct: 10, disbursed: '2026-11', moratoriumMonths: 6, instalments: 84, frequency: 'monthly', style: 'emi', holidayInterest: 'added' };
   const loss: PastYear = { fy: '2024-25', pbt: -600000, tax: 0, depreciation: 100000, financeCost: 300000, interestTL: 300000, principalTL: 0 };
 
-  it('works a year of EMIs on the balance grown over the holiday', () => {
+  it('works a year of EMIs on the balance grown over the moratorium', () => {
     const s = size({ terms: S2 });
     expect(s.perRupee).toBeCloseTo(0.2093847537179553, 10);
     expect(s.years[0].most).toBe(1490079);

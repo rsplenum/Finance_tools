@@ -981,7 +981,7 @@ class Composer {
       const value = (y: ReportYear) => (w.id === 'dscr' ? y.dscr : (y[w.id] as number | undefined));
       for (const y of ys) {
         const v = value(y), { top, bottom } = y.ratioParts[w.id];
-        if (v !== undefined && Math.abs(v - (top / bottom) * (w.pct ? 100 : 1)) > 1e-6 * Math.max(1, Math.abs(v))) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: ${v} is not its top divided by its bottom.`);
+        if (v !== undefined && Math.abs(v - (top / bottom) * (w.pct ? 100 : 1)) > 1e-6 * Math.max(1, Math.abs(v))) throw new Error(`report-compose: A.5 ${w.id} ${y.fy}: ${v} is not its numerator divided by its denominator.`);
       }
       const head = w.level ? checkHead(w.level, 'fresh') : undefined;
       blocks.push({

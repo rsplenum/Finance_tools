@@ -64,7 +64,7 @@ describe('the project report: what each early choice rules out', () => {
     expect(paper({ ...s, security: 'property' })).toMatch(/Collateral, beside the project's assets: market value/);
   });
 
-  it('no holiday: interest in the holiday is neither counted nor listed as assumed', () => {
+  it('no moratorium: interest during the moratorium is neither counted nor listed as assumed', () => {
     const s: ReportState = { ...EX(), mode: 'expert', loan: { ...EX().loan, moratoriumMonths: '0', holidayInterest: 'added' } };
     expect(ruledOut(s).has('holidayInterest')).toBe(true);
     expect(inputOf(s).loan.holidayInterest).toBeUndefined();
@@ -93,7 +93,7 @@ describe('the project report: what each early choice rules out', () => {
     expect(inputOf(s).wcLimit).not.toBe(5000000);
   });
 
-  it('an expansion is told its own case: the holiday paid from its earnings, the new line’s first sales', () => {
+  it('an expansion is told its own case: the moratorium paid from its earnings, the new line’s first sales', () => {
     const s: ReportState = { ...EX(), mode: 'expert', salesBy: 'expansion' };
     const a = assumptionsOf(s), hi = a.find((x) => x.id === 'holidayInterest');
     expect(hi?.shown).toBe(rule('holidayInterest').expansion?.shown);

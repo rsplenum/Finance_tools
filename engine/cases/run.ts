@@ -84,7 +84,7 @@ function runEligibility(x: EligInput): Run {
   rd(out, 'counted', 'Income counted a month, first month (₹)', e.counted);
   rd(out, 'keep', 'What the applicants keep a month (₹)', e.keep);
   rd(out, 'running', 'Running EMIs a month (₹)', e.running);
-  rd(out, 'room', 'Room for the new EMI a month (₹)', e.room);
+  rd(out, 'room', 'Surplus for the new EMI a month (₹)', e.room);
   rd(out, 'longest', 'The longest tenure possible (months)', e.longest);
   // ELIG21 (ChatGPT's batches 1 and 2): every assumption behind the answer on the sheet, so a reviewer can trace it: the
   // tenure asked, the one used and what set it; a pension loan's gross pension, its tax and the take-home; each income line
@@ -105,7 +105,7 @@ function runEligibility(x: EligInput): Run {
   const missing = e.missing.map(String);
   const nothing = e.noIncome || e.nothingCounts || e.noRoom || e.noTenure;
   const outcome: Outcome = missing.length ? 'needs' : !main || nothing ? 'refused' : 'answer';
-  const said = [...missing.map((m) => `needs: ${m}`), ...(e.noIncome ? ['no income to count'] : []), ...(e.nothingCounts ? ['no income a lender counts'] : []), ...(e.noRoom ? ['no room for an EMI'] : []), ...(e.noTenure ? ['no tenure left'] : []), ...e.assumed.map((a) => `assumed: ${a}`)];
+  const said = [...missing.map((m) => `needs: ${m}`), ...(e.noIncome ? ['no income to count'] : []), ...(e.nothingCounts ? ['no income a lender counts'] : []), ...(e.noRoom ? ['no surplus for an EMI'] : []), ...(e.noTenure ? ['no tenure left'] : []), ...e.assumed.map((a) => `assumed: ${a}`)];
   return { outcome, said, problems: c.ok ? [] : c.notes.map((n) => `the second computation: ${n}`), readings: out, full: { ...e, ways: Object.fromEntries(Object.entries(e.ways).map(([k, w]) => [k, w && { ...w, schedule: undefined }])), byCount: undefined } };
 }
 
@@ -128,8 +128,8 @@ function runSchedule(p: SchedulePlan): Run {
   rd(out, 'interest', 'All interest (₹)', sc.interest);
   rd(out, 'paid', 'All paid (₹)', sc.paid);
   rd(out, 'count', 'Instalments paid', sc.count);
-  rd(out, 'base', 'The balance when the holiday ends (₹)', sc.base);
-  rd(out, 'added', 'Interest added in the holiday (₹)', sc.added);
+  rd(out, 'base', 'The balance when the moratorium ends (₹)', sc.base);
+  rd(out, 'added', 'Interest added during the moratorium (₹)', sc.added);
   rd(out, 'prepaid', 'Lump sums paid (₹)', sc.prepaid);
   rd(out, 'interestOnEmi', 'All interest on one EMI instead (₹)', vs.emi?.interest);
   rd(out, 'prepaySaves', 'Interest the lump sums save (₹)', vs.prepaySaves);
@@ -237,7 +237,7 @@ function runProjections(x: ProjInput): Run {
     rd(out, `currentRatio.${y.id}`, `Current ratio, ${y.fy}`, y.currentRatio);
     rd(out, `dscr.${y.id}`, `DSCR, ${y.fy}`, y.dscr);
   }
-  for (const [k, v] of Object.entries(q.gap)) rd(out, `gap.${k}`, `Funds still to find, ${k} (₹)`, v);
+  for (const [k, v] of Object.entries(q.gap)) rd(out, `gap.${k}`, `Funding gap still open, ${k} (₹)`, v);
   return { outcome: 'answer', said: q.flags.map((f) => f.text), problems: [], readings: out, full: { ...q, case: undefined } };
 }
 

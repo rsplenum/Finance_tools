@@ -130,7 +130,7 @@
       "parts": {
         "title": "How much it can do",
         "head.what": "[do?Service|Product]",
-        "head.month": "At full running, a month",
+        "head.month": "At full capacity, a month",
         "note": [
           { "when": "years3", "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7)." },
           { "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7)." }

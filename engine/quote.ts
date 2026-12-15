@@ -161,7 +161,7 @@ export function quoteCheck(lines: QuoteLine[], ctx: QuoteContext, check: typeof 
     return { ...base, band, where, off, flagged };
   });
   const why = disagreement(out, check(lines, ctx));
-  return why ? { blocked: `The two ways of working this out do not agree on ${why}, so the quotation is not checked.` } : out;
+  return why ? { blocked: `The two independent calculations do not agree on ${why}, so the quotation is not checked.` } : out;
 }
 
 function disagreement(out: QuoteResult[], again: QuoteAgain[]): string {

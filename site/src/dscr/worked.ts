@@ -559,7 +559,7 @@ export function repaymentProblems(a: RepaymentAnswer): { at: keyof RepaymentAnsw
 
 // ---- Sizing on the last three audited years (point 8), and the books (REV7) ----
 
-/** The lines asked for each audited year (REV7): the six a lender reads off the accounts, the finance cost in its two parts. */
+/** The lines asked for each audited year (REV7): the six a lender takes from the accounts, the finance cost in its two parts. */
 export const SIZING_KEYS = ['pbt', 'tax', 'depreciation', 'interestTL', 'interestOther', 'principalTL'] as const;
 export type SizingKey = typeof SIZING_KEYS[number];
 /** The sizing answer: whether to size on the audited years, and with yes the security's value and the LTV. */

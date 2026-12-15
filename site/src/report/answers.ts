@@ -49,7 +49,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
       row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),
-      row('Holiday', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
+      row('Moratorium', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
       row('Repayment after it', plain(s.years, ' years'), 'fld-years'),
       row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
       row('Security', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),

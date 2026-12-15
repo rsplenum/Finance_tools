@@ -23,7 +23,7 @@ const monthsText = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)} month$
 export function oddHoliday(months: number | undefined, who?: string): Odd | undefined {
   const most = RATIOS.term.longestMonths;
   if (typeof months !== 'number' || !Number.isFinite(months) || months <= most) return undefined;
-  return { id: 'holiday', text: `${who ? `${who}: holiday` : 'Holiday'} of ${monthsText(months)} is more than ${monthsText(most)}, the longest lenders commonly allow a whole loan, holiday and all. The figures are worked as typed: is ${monthsText(months)} right?` };
+  return { id: 'holiday', text: `${who ? `${who}: moratorium` : 'Moratorium'} of ${monthsText(months)} is more than ${monthsText(most)}, the longest lenders commonly allow a whole loan, moratorium included. The figures are worked as typed: is ${monthsText(months)} right?` };
 }
 
 /** A working-capital limit above a full first year's sales (`fy`, the first year with twelve months of sales). */

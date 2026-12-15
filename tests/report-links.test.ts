@@ -22,12 +22,12 @@ describe('the report link map', () => {
     expect(REPORT_LINKS.years).toEqual(['years', 'term']);
   });
 
-  it('flags a typed holiday that ends before the first sale, with the fitting one', () => {
+  it('flags a typed moratorium that ends before the first sale, with the fitting one', () => {
     // Drawn January, first sale July (6 months on), a holiday of 3 months typed: instalments in April, May and June, three
     // before the first sale. The fitting holiday is 6, the months to the first sale.
     const [m] = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 6, monthsEach: 1, repaymentMonths: 60 });
     expect(m.field).toBe('holiday');
-    expect(m.why).toBe('A holiday of 3 months ends before your first sale, 6 months after the loan is drawn: 3 instalments fall before any sales.');
+    expect(m.why).toBe('A moratorium of 3 months ends before your first sale, 6 months after the loan is drawn: 3 instalments fall before any sales.');
     expect(m.take).toEqual({ holiday: 6 });
     expect(beforeSale(3, 6, 'monthly')).toBe(3);
     expect(beforeSale(6, 6, 'monthly')).toBe(0);
@@ -56,14 +56,14 @@ describe('the report link map', () => {
     expect(beforeSale(3, 5, 'quarterly')).toBe(0);
   });
 
-  it('never flags a holiday left to follow the first sale', () => {
+  it('never flags a moratorium left to follow the first sale', () => {
     expect(reportMisfits({ holidayMonths: 3, holidayTyped: false, toStartMonths: 6, repaymentMonths: 60 })).toEqual([]);
   });
 
-  it("holds PMEGP's repayment to 3 to 7 years after the holiday", () => {
+  it("holds PMEGP's repayment to 3 to 7 years after the moratorium", () => {
     // 10 years is past 7: take 7. 2 years is short of 3: take 3. 5 years fits.
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 120, pmegp: true })[0]).toMatchObject({ field: 'years', take: { years: 7 },
-      why: 'PMEGP repays over 3 to 7 years after the holiday; 10 years is longer.' });
+      why: 'PMEGP repays over 3 to 7 years after the moratorium; 10 years is longer.' });
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 24, pmegp: true })[0]).toMatchObject({ field: 'years', take: { years: 3 } });
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 60, pmegp: true })).toEqual([]);
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 120 })).toEqual([]);
@@ -86,7 +86,7 @@ describe('the report link map', () => {
     expect(reportMisfits({ holidayMonths: 0, holidayTyped: true, toStartMonths: 4, monthsEach: 1, repaymentMonths: 3 })[0].why).toMatch(/all 3 instalments fall/);
   });
 
-  it('works the years that fit from the holiday that fits, so Take all lands within 180 (the review)', () => {
+  it('works the years that fit from the moratorium that fits, so Take all lands within 180 (the review)', () => {
     // Holiday 3 typed, the first sale 13 months on, 15 years: 3 + 180 = 183. The holiday's take is 13, so the years that
     // fit are (180 − 13) ÷ 12 = 13.9, 13 whole: 13 + 156 = 169 ≤ 180 (14 would give 13 + 168 = 181, still past).
     const ms = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 13, monthsEach: 1, repaymentMonths: 180 });

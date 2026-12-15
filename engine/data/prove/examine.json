@@ -32,7 +32,7 @@
   },
   "bridge": {
     "nearRupees": 1,
-    "why": "The tax's depreciation more than a rupee from the books', past rounding: the profit the tax sees differs from the profit before tax, and the paper must print the difference (READ, 05-12-2026)."
+    "why": "The tax's depreciation more than a rupee from the books', past rounding: the taxable profit differs from the profit before tax, and the document must print the difference (READ, 05-12-2026)."
   },
   "decided": [
     { "q": "kinds", "test": "dscrAverage", "year": "first", "rule": "judged", "id": "D-POL-30", "why": "The average DSCR counts the first part year." },

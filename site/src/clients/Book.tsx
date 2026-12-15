@@ -294,7 +294,7 @@ function ClientForm({ f, set, keep, close }: { f: { id?: string; c: Client; trie
       <TextField id="cl-trade" label="What it does" value={f.c.trade} onCommit={(trade) => set({ ...f.c, trade })} said={bad.trade} invalid={!!bad.trade} hint="In a few words: makes steel furniture." />
       <TextField id="cl-place" label="Where it works" value={f.c.place} onCommit={(place) => set({ ...f.c, place })} said={bad.place} invalid={!!bad.place} hint="A town, or the address on its documents." />
       <div class="mt-2 flex flex-wrap items-center gap-x-5 gap-y-3">
-        <button type="submit" data-testid="client-keep" class={FILLED}>{f.id ? 'Keep the change' : 'Keep this client'}</button>
+        <button type="submit" data-testid="client-keep" class={FILLED}>{f.id ? 'Save the change' : 'Keep this client'}</button>
         <button type="button" class={LINK_BUTTON} onClick={close}>Cancel</button>
       </div>
     </form>

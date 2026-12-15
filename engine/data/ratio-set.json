@@ -1,5 +1,5 @@
 {
-  "title": "The ratios a lender reads, year by year",
+  "title": "The ratios a lender checks, year by year",
   "date": "2026-11-27",
   "sure": "illustrative",
   "reviewBy": "2027-11-27",
@@ -12,16 +12,16 @@
   "units": { "times": "", "pct": "%", "days": " days" },
   "groups": [
     { "id": "solvency", "label": "Solvency and liquidity", "what": "Can the business pay what it owes, this year and over the loan" },
-    { "id": "profit", "label": "Profitability and efficiency", "what": "What the business earns on its sales and its money, and how fast its money turns" },
+    { "id": "profit", "label": "Profitability and efficiency", "what": "Profitability and turnover" },
     { "id": "breakEven", "label": "Break-even", "what": "How much of each year's sales only covers the costs" }
   ],
   "ratios": [
     { "id": "currentRatio", "group": "solvency", "unit": "times", "benchmark": "currentRatio", "none": "nothing owed within the year",
       "what": "What the business owns that turns to cash within a year, against what it owes within a year." },
     { "id": "debtEquity", "group": "solvency", "unit": "times", "benchmark": "debtEquity", "none": "tangible net worth at or below nil", "noneFails": true,
-      "what": "What the business owes for longer than a year, for every rupee the owners have in it, leaving out what no buyer would pay for." },
+      "what": "Long-term debt, for every rupee of tangible net worth (net worth less intangible assets)." },
     { "id": "tolTnw", "group": "solvency", "unit": "times", "benchmark": "tolTnw", "none": "tangible net worth at or below nil", "noneFails": true,
-      "what": "All the business owes to others, for every rupee the owners have in it, leaving out what no buyer would pay for." },
+      "what": "Everything the business owes to others, for every rupee of tangible net worth (net worth less intangible assets)." },
     { "id": "interestCover", "group": "solvency", "unit": "times", "benchmark": "interestCover", "none": "no interest this year",
       "what": "How many times the year's profit, after depreciation, pays the year's interest." },
     { "id": "facr", "group": "solvency", "unit": "times", "benchmark": "facr", "none": "term loan repaid",
@@ -37,7 +37,7 @@
     { "id": "ebitdaMarginPct", "group": "profit", "unit": "pct", "none": "no sales",
       "how": "profit before interest, depreciation and tax ÷ sales × 100",
       "cmaHow": "profit before interest, depreciation and tax ÷ net sales × 100",
-      "what": "What the business earns from running it, before interest, wear and tax, on each rupee of sales." },
+      "what": "EBITDA margin: profit before interest, depreciation and tax, as a share of sales." },
     { "id": "netMarginPct", "group": "profit", "unit": "pct", "none": "no sales",
       "how": "profit after tax ÷ sales × 100",
       "cmaHow": "net profit ÷ net sales × 100",

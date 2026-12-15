@@ -78,7 +78,7 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     let lo = 0, hi = 20; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (held(m)) lo = m; else hi = m; }
     expect(lo.toFixed(2)).toBe('7.26');
     expect(p.reach!.answer!.n).toEqual({ pbditPct: expect.closeTo(100 * u, 6), rate: expect.closeTo(lo, 6) });
-    expect(s.room).toEqual({ q: 'Margin of safety', a: 'The answer holds until profit falls 12.4% in every year, or interest rises 7.26 points; then the average without 2031-32 misses its benchmark.',
+    expect(s.room).toEqual({ q: 'Margin of safety', a: 'Every benchmark is met until profit falls 12.4% in every year, or interest rises 7.26 points; then the average without 2031-32 misses its benchmark.',
       // Demo B's tile says the same figures, set large.
       tile: [{ big: '12.4%', line: 'Profit can fall by this much in every year before the average without 2031-32 misses its benchmark.' },
         { big: '7.26', line: 'Percentage points the interest rate can rise by before the average without 2031-32 misses its benchmark.' }] });

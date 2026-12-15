@@ -18,7 +18,7 @@ const ok = (f: Facts): Answer => { const a = answerOf(f); if ('needs' in a) thro
 const emis = (a: Answer) => a.s.tiers!.map((t) => t.instalment);
 
 describe('the loan left empty names what is wrong (UX-25.6, Rahul’s video of 07-12-2026)', () => {
-  it('tiers that miss the instalments after the holiday are told so, not asked the loan amount', () => {
+  it('tiers that miss the instalments after the moratorium are told so, not asked the loan amount', () => {
     // 360 months with a 36-month holiday leaves 324 monthly instalments; the tiers typed 120 + 240 = 360.
     const f: Facts = { ...S, tenure: '360', holiday: '36', holidayInterest: 'paid', tiers: [{ count: '120', amount: '', surplus: '1,00,000' }, { count: '240', amount: '', surplus: '50,000' }] };
     const a = answerOf(f);

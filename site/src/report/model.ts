@@ -362,7 +362,7 @@ export function simpleNeeds(s: ReportState): string[] {
   return out;
 }
 const SIMPLE_WORDS: [string, string | undefined][] = [
-  ['Months from the loan to the first sales', 'When you will start selling'], ['The term loan: the number of instalments', 'Repayment period after the holiday'],
+  ['Months from the loan to the first sales', 'When you will start selling'], ['The term loan: the number of instalments', 'Repayment period after the moratorium'],
   ['Fixed costs in a full first year', 'Fixed costs a month'], ['The working-capital limit: its interest rate', undefined],
 ];
 const LIMIT_NEED = 'The working-capital limit: worked out, your own figure, or none';
@@ -372,7 +372,7 @@ export function needsWords(s: ReportState, needs: string[]): string[] {
   const t = simpleTerms(s), by = wcByOf(s), words = needs.map((n) => (!n.startsWith('The working-capital limit you will ask for') || by === 'typed' ? n : by === 'worked' ? LIMIT_WAITS : LIMIT_NEED));
   if (!simple(s)) return words;
   // The holiday left empty is the months to the first sales, asked as the selling month; typed, it is its own box.
-  const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Holiday before the first instalment' : undefined];
+  const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Moratorium before the first instalment' : undefined];
   // The engine's reason after its colon stays with the simple words (EDGE1): "When you will start selling: sales would start after the loan is repaid".
   const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] && w[1] + n.slice(w[0].length).replace(/^[^:]*/, '') : n; })
     .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n.startsWith('When you will start selling')));
@@ -756,8 +756,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       // And the tax's own depreciation, written-down value at its rates, half a year for an asset first used under 180
       // days, where it differs from the books' (SIM1p): the bridge from the books' profit to the tax's (READ, 05-12-2026).
       ...(any((y) => y.interestAdded) || any((y) => y.released) || any((y) => y.partnersAdded) || any((y) => y.duesAdded) || apart ? [
-        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, r.idc.way === 'lump' ? 'Add: holiday interest owed on the loan, not yet paid nor deducted for tax' : 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
-          line(ys, r.idc.way === 'lump' ? 'Less: holiday interest paid in the year, deducted then' : 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
+        ...(any((y) => y.interestAdded) || any((y) => y.released) ? [line(ys, r.idc.way === 'lump' ? 'Add: moratorium interest owed on the loan, not yet paid nor deducted for tax' : 'Add: interest added to the loan, not paid, not yet deducted for tax', (y) => y.interestAdded),
+          line(ys, r.idc.way === 'lump' ? 'Less: moratorium interest paid in the year, deducted then' : 'Less: added interest repaid in the year, deducted then', (y) => y.released)] : []),
         ...(any((y) => y.duesAdded) ? [line(ys, `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, (y) => y.duesAdded)] : []),
         ...(any((y) => y.partnersAdded) ? [line(ys, `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, (y) => y.partnersAdded)] : []),
         ...(apart ? [line(ys, 'Add: depreciation in the books', (y) => y.depreciation), line(ys, 'Less: depreciation the tax allows', (y) => y.taxDepreciation)] : []),
@@ -932,7 +932,7 @@ export interface ReportPreview {
  * pays them; never mended silently, as the holiday is the lender's term. The proving ground's examiner reads it too (SIM22). */
 export const beforeSaleOf = (r: Report) => {
   const due = r.debt.months.filter((m) => m.instalment && m.month < r.start), first = due[0];
-  return first ? { beforeSale: `Your first instalment, ₹${rupees(first.paid)} in ${monthText(first.month)}, falls before your first sale in ${monthText(r.start)}: the holiday ends before sales start${due.length > 1 ? `, and ${due.length - 1} more ${due.length > 2 ? 'fall' : 'falls'} before it too` : ''}. ${first.fy}'s cash pays ${due.length > 1 ? 'them' : 'it'}, and the cash check counts ${due.length > 1 ? 'them' : 'it'}; a holiday to the month of the first sale moves ${due.length > 1 ? 'them' : 'it'} after.` } : {};
+  return first ? { beforeSale: `Your first instalment, ₹${rupees(first.paid)} in ${monthText(first.month)}, falls before your first sale in ${monthText(r.start)}: the moratorium ends before sales start${due.length > 1 ? `, and ${due.length - 1} more ${due.length > 2 ? 'fall' : 'falls'} before it too` : ''}. ${first.fy}'s cash pays ${due.length > 1 ? 'them' : 'it'}, and the cash check counts ${due.length > 1 ? 'them' : 'it'}; a moratorium to the month of the first sale moves ${due.length > 1 ? 'them' : 'it'} after.` } : {};
 };
 /** Cash running out in words (D-UX-247): the first year under nil, then the amount short at the lowest, and its year when later. */
 const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string) =>
@@ -1004,11 +1004,11 @@ export function periodLine(s: ReportState): { text: string; checks: { text: stri
   const p = periodOf(inputOf(s));
   if (!p) return undefined;
   const repaid = years(p.repayment, 12);
-  const text = `Loan period: ${years(p.months, 12)} in all: ${p.holiday ? `a holiday of ${p.holiday} month${p.holiday === 1 ? '' : 's'}, then` : 'no holiday,'} ${repaid} of instalments.`;
+  const text = `Loan period: ${years(p.months, 12)} in all: ${p.holiday ? `a moratorium of ${p.holiday} month${p.holiday === 1 ? '' : 's'}, then` : 'no moratorium,'} ${repaid} of instalments.`;
   const checks = p.limits.map((l) => ({ within: l.within, by: l.by, text: l.by === 'pmegp'
-    ? `PMEGP repays over ${(l.least as number) / 12} to ${l.most / 12} years after the holiday: ${repaid} is ${l.within ? 'within' : 'outside'}.`
+    ? `PMEGP repays over ${(l.least as number) / 12} to ${l.most / 12} years after the moratorium: ${repaid} is ${l.within ? 'within' : 'outside'}.`
     : l.within ? `Within the ${l.most} months lenders commonly allow a small business.`
-      : `Longer than the ${l.most} months lenders commonly allow a small business: a shorter holiday or repayment brings it within.` }));
+      : `Longer than the ${l.most} months lenders commonly allow a small business: a shorter moratorium or repayment brings it within.` }));
   // The scheme's own limit first.
   return { text, checks: [...checks.filter((_, k) => p.limits[k].by === 'pmegp'), ...checks.filter((_, k) => p.limits[k].by !== 'pmegp')] };
 }
@@ -1196,8 +1196,8 @@ export function viableOf(s: ReportState): ViableView | undefined {
   const longest = LEVELS.term.longestMonths;
   const longer = (id: string, head: string, l: Longer, unit: string, text: string) =>
     push({ id, head, text: `${text}${setByOf(l)}`, move: `+${l.needed - l.now} ${unit}${l.needed - l.now > 1 ? 's' : ''}`, bars: { now: l.now, to: l.needed, nowText: String(l.now), toText: String(l.needed) }, note: cashLeft(l), ...chips(l) }, 'lender');
-  if (v.moratorium) longer('moratorium', 'A longer holiday', v.moratorium, 'month', `Holiday before the first instalment: ${v.moratorium.now} → ${v.moratorium.needed} months, the whole loan within ${longest} months.`);
-  else if (v.moratoriumNone) push({ id: 'moratorium', head: 'A longer holiday', text: v.moratoriumNone, ...none }, 'lender');
+  if (v.moratorium) longer('moratorium', 'A longer moratorium', v.moratorium, 'month', `Moratorium before the first instalment: ${v.moratorium.now} → ${v.moratorium.needed} months, the whole loan within ${longest} months.`);
+  else if (v.moratoriumNone) push({ id: 'moratorium', head: 'A longer moratorium', text: v.moratoriumNone, ...none }, 'lender');
   if (v.instalments) {
     const i = v.instalments, every = i.perYear === 4 ? 'quarterly' : 'monthly';
     longer('repayment', 'A longer repayment', i, 'instalment', `${every.charAt(0).toUpperCase()}${every.slice(1)} instalments: ${i.now} → ${i.needed}, ${years(i.needed, i.perYear)}, the whole loan within ${longest} months.`);
@@ -1211,8 +1211,8 @@ export function viableOf(s: ReportState): ViableView | undefined {
 // ---- Make it work (OR11d, D-UX-249 to D-UX-252): what holds the loan back, then the ways that make it work alone ----
 
 const CAUSE_WORDS: Record<Cause, [string, string]> = {
-  earns: ['Earns too little for this loan', 'The cash and the profit fall short of the instalments and the interest.'],
-  cushion: ['A thin short-term cushion', 'Stock, debtors and cash are thin against the short-term debts.'],
+  earns: ['Repayment capacity too low', 'The cash and the profit fall short of the instalments and the interest.'],
+  cushion: ['Current ratio too low', 'Stock, debtors and cash are low against the debts due within a year.'],
   own: ['Too little of the promoters’ own money', 'The debts are large against what the promoters have put in.'],
   assets: ['The assets wear out faster than the loan is repaid', 'The fixed assets, written down each year, lose value faster than the term loan is repaid.'],
 };
@@ -1228,7 +1228,7 @@ export function heldOf(checks: CheckRow[]): { cause: Cause; head: string; text: 
     return { cause, head, text, rows };
   }).filter((h) => h.rows.length > 0);
 }
-const THIN_PROFIT: [string, string] = ['Profit thin against the interest', 'The cash pays the instalments, but the profit before interest and tax is too thin against all the interest.'];
+const THIN_PROFIT: [string, string] = ['Interest cover too low', 'The cash pays the instalments, but the profit before interest and tax is too low against all the interest.'];
 /** The ways that change the loan; the rest keep it as asked. */
 const LOAN_WAYS = new Set<WayId>(['fix', 'wc', 'moratorium', 'instalments', 'loan']);
 /** A question a way leaves open (D-UX-251 (b)): the plant's sales at full running, or the larger plant's cost. Its card
@@ -1268,11 +1268,11 @@ export function workView(s: ReportState): WorkView | undefined {
   // The term a bank writes: the holiday and the instalments together (D-POL-24).
   const hold = x.loan.moratoriumMonths ?? 0, termOf = (n: number) => years(hold + (n * 12) / perYear, 12);
   const unit = soldBy(s.products[0]?.unit), first = w.years[0], most = LEVELS.capacity.mostUsePct;
-  const at85 = (c: Change) => (c.utilisationPct ? `, with the use of the capacity in every year: ${usesOf(x.utilisationPct)} → ${most}%` : '');
+  const at85 = (c: Change) => (c.utilisationPct ? `, with capacity utilisation in every year: ${usesOf(x.utilisationPct)} → ${most}%` : '');
   const each = (c: Change, f: 'price' | 'unitsMonth') => (c.products ?? []).map((p, i) => {
     const name = prods[i]?.name?.trim() || (prods.length > 1 ? `Product ${i + 1}` : ''), u = soldBy(prods[i]?.unit);
     const now = prods[i]?.[f] as number, to = p[f];
-    return `${name ? `${name}: ` : ''}${f === 'price' ? `${priceText(now)} → ${priceText(to)} ${u.per}` : `${inr(now)} → ${inr(to)} ${u.many} a month at full running`}`;
+    return `${name ? `${name}: ` : ''}${f === 'price' ? `${priceText(now)} → ${priceText(to)} ${u.per}` : `${inr(now)} → ${inr(to)} ${u.many} a month at full capacity`}`;
   }).join('; ');
   const words: Record<WayId, (c: Change) => [string, string]> = {
     sales: (c) => ['Sell more', `${x.salesBy === 'expansion' ? 'Today’s sales' : 'Sales'} in a full first year: ${rs(x.sales)} → ${rs(c.sales)}.`],
@@ -1290,14 +1290,14 @@ export function workView(s: ReportState): WorkView | undefined {
       `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}${c.instalments !== undefined ? `; repaid in: ${years(n0, perYear)} → ${years(c.instalments, perYear)}` : ''}.`],
     loan: (c) => ['Borrow less', `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}.`],
     wc: (c) => ['A smaller working-capital limit', `Working-capital limit: ${rs(x.wcLimit)} → ${rs(c.wcLimit)}.`],
-    moratorium: (c) => ['A longer holiday', `Holiday before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, if the lender agrees.`],
-    instalments: (c) => ['A longer repayment', `Instalments: ${n0} → ${c.instalments}${hold ? ` after the ${hold}-month holiday` : ''}, a term of ${termOf(c.instalments as number)}, if the lender agrees.`],
+    moratorium: (c) => ['A longer moratorium', `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, if the lender agrees.`],
+    instalments: (c) => ['A longer repayment', `Instalments: ${n0} → ${c.instalments}${hold ? ` after the ${hold}-month moratorium` : ''}, a term of ${termOf(c.instalments as number)}, if the lender agrees.`],
   };
   const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
     id: a.id, label: pendingOf(s).plantSales.label, hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
-    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year running full. Use this, and you are asked what yours can sell.`
-      : a.within ? `Within the ${pw}: it needs ₹${upRupees(a.need)} a year running full.` : `Beyond the ${pw}: needed running full ₹${upRupees(a.need)} a year > ${rs(a.given)} it can sell.`,
+    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year at full capacity. Use this, and you are asked what yours can sell.`
+      : a.within ? `Within the ${pw}: it needs ₹${upRupees(a.need)} a year at full capacity.` : `Beyond the ${pw}: needed at full capacity ₹${upRupees(a.need)} a year > ${rs(a.given)} it can sell.`,
   } : {
     id: a.id, label: 'What would the larger plant cost? (₹)', hint: 'Its machinery and building in all.', value: s.plantCost ?? '',
     note: a.given === undefined ? 'Use this, and you are asked what the larger plant costs: until then the figures use today’s plant’s cost.' : 'The machinery takes what the larger plant adds; the promoters bring their share of it.',
@@ -1329,7 +1329,7 @@ export function workView(s: ReportState): WorkView | undefined {
 
 const HEAD: Record<LeverId, string> = {
   wc: 'A smaller working-capital limit', promoters: 'A smaller term loan', unsecured: 'More unsecured loans', fixed: 'Lower fixed costs',
-  sales: 'Higher sales', collateral: 'More collateral', moratorium: 'A longer holiday', instalments: 'A longer repayment',
+  sales: 'Higher sales', collateral: 'More collateral', moratorium: 'A longer moratorium', instalments: 'A longer repayment',
 };
 /** Each lever's card worked alone on MV2b's board (viableOf), by its id there. */
 export const ALONE: Partial<Record<LeverId, string>> = { wc: 'wc', promoters: 'loan', sales: 'sales', collateral: 'collateral', moratorium: 'moratorium', instalments: 'repayment' };
@@ -1400,7 +1400,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `The use of the capacity at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
       fig: typed ? lakh(y.sales) : { n: `${y.utilisationPct?.[0] ?? 0}%`, unit: 'year 1' } },
     collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
-    moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A holiday of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
+    moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A moratorium of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
     instalments: { move: l.instalments < 0 ? `${-l.instalments} fewer` : `+${l.instalments}`, to: `${y.loan.instalments} instalments`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest,
       fig: { n: `${y.loan.instalments}`, unit: 'in all' } },
@@ -1416,7 +1416,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     fixed: () => `Fixed costs in a full first year: ${rs(x.fixedCosts)} → ${rs(y.fixedCosts)}, ${pct(l.fixed)} lower.`,
     sales: () => (typed ? `Sales in a full first year: ${rs(x.sales)} → ${rs(y.sales)}, ${pct(l.sales)} higher.` : `The use of the capacity: ${uses(x.utilisationPct)} → ${uses(y.utilisationPct)}.`),
     collateral: () => `Collateral at market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
-    moratorium: () => `Holiday before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months, if the lender agrees.`,
+    moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months, if the lender agrees.`,
     instalments: () => `Instalments: ${x.loan.instalments} → ${y.loan.instalments}${l.instalments > 0 ? ', if the lender agrees' : ''}.`,
   };
   const steps = LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = projectReport(y);
@@ -1463,7 +1463,7 @@ const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
   { key: 'sales', field: 'fld-sales', label: 'Sales', by: ['sales'] },
   { key: 'utilisation', field: 'fld-utilisation', label: 'Use of the capacity', by: ['sales'] },
   { key: 'collateral', field: 'fld-collateral', label: 'Collateral', by: ['collateral'] },
-  { key: 'loan.moratoriumMonths', field: 'fld-tl-moratorium', label: 'Holiday', by: ['moratorium'] },
+  { key: 'loan.moratoriumMonths', field: 'fld-tl-moratorium', label: 'Moratorium', by: ['moratorium'] },
   { key: 'loan.instalments', field: 'fld-years', label: 'Instalments', by: ['instalments'] },
 ];
 // The limit, fixed costs and instalments as the report uses them: worked out, added up from the heads or from simple
@@ -1531,7 +1531,7 @@ const plantWord = (s: { kind?: Kind }) => (s.kind === 'trading' ? 'shop' : 'plan
 /** A question Make it work leaves open (D-UX-252 (1)): its words in the needs, its box's label and hint, in the words of the
  * kind of business. */
 export const pendingOf = (s: { kind?: Kind }): Record<NonNullable<ReportState['pending']>, { need: string; label: string; hint: string }> => ({
-  plantSales: { need: `The ${plantWord(s)}: what it can sell in a year, running full (₹)`, label: `What can the ${plantWord(s)} sell in a year, running full? (₹)`, hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
+  plantSales: { need: `The ${plantWord(s)}: what it can sell in a year, at full capacity (₹)`, label: `The ${plantWord(s)}: sales in a year at full capacity (₹)`, hint: `The way you used needs the busiest year at most ${LEVELS.capacity.mostUsePct}% of it.` },
   plantCost: { need: 'The larger plant: its cost of machinery and building (₹)', label: 'What would the larger plant cost? (₹)', hint: 'Its machinery and building in all: the machinery takes what it adds.' },
 });
 export const PENDING = pendingOf({});
@@ -1556,7 +1556,7 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('cost.machinery', 'fld-cost-machinery', 'Machinery', c.machinery === undefined ? undefined : figText(c.machinery));
   add('loan.amount', 'fld-tl-amount', 'Term loan', c.amount === undefined ? undefined : figText(c.amount));
   add('loan.instalments', 'fld-years', 'Instalments', c.instalments === undefined ? undefined : String(c.instalments));
-  add('loan.moratoriumMonths', 'fld-tl-moratorium', 'Holiday', c.moratoriumMonths === undefined ? undefined : String(c.moratoriumMonths));
+  add('loan.moratoriumMonths', 'fld-tl-moratorium', 'Moratorium', c.moratoriumMonths === undefined ? undefined : String(c.moratoriumMonths));
   add('wcLimit', 'fld-wcLimit', 'Working-capital limit', c.wcLimit === undefined ? undefined : figText(c.wcLimit));
   const changes: PlanChange[] = w.map(([key, field, label, now]) => ({ key, field, label, was: get(s, key), now: now as string })).filter((x) => !same(x.was, x.now, x.key));
   const a = card.ask;
@@ -1615,7 +1615,7 @@ export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView
           case 'loan': return [`Term loan: ${money(m.from)} → ${money(m.to)}`];
           case 'cash': return [`Your own money kept in the business: ${money(m.from)} → ${money(m.to)}`];
           case 'wc': return [`Working-capital limit: ${money(m.from)} → ${money(m.to)}`];
-          case 'moratorium': return [`Holiday before the first instalment: ${months(m.from)} → ${months(m.to)}`];
+          case 'moratorium': return [`Moratorium before the first instalment: ${months(m.from)} → ${months(m.to)}`];
           case 'instalments': return [`Instalments: ${m.from} → ${m.to}, a term of ${termOf(y)}`];
           case 'use': return [`Use of the capacity by year: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}`];
           case 'price': return (y.products ?? []).map((n, i) => `Price${names.length > 1 ? `, ${names[i]}` : ''}: ${priceText(x.products?.[i]?.price as number)} → ${priceText(n.price as number)}`);
@@ -1684,7 +1684,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },
-      why: ({ sale: (c.lossPer100 ?? 0) > 0.005 ? 'Every sale loses money: selling more only loses more.' : 'Every sale only pays its own costs: selling more leaves nothing more.', part: 'The year has only some months of sales.', ramp: 'The plant is still running up.', heavy: 'It is the loan’s heaviest year.',
+      why: ({ sale: (c.lossPer100 ?? 0) > 0.005 ? 'Every sale loses money: selling more only loses more.' : 'Every sale only pays its own costs: selling more leaves nothing more.', part: 'The year has only some months of sales.', ramp: 'Sales are still building up.', heavy: 'It is the year of the loan’s largest repayments.',
         thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
     };
     v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };
@@ -1708,7 +1708,7 @@ export interface CarryView {
   addInterest?: { text: string; reach: string };
 }
 const CLOSER_LABEL: Record<CloserId, string> = {
-  term: 'Instalments', holiday: 'Holiday before the first instalment', use: 'Use of the capacity by year', price: 'Price', own: 'Your own money in the project',
+  term: 'Instalments', holiday: 'Moratorium before the first instalment', use: 'Use of the capacity by year', price: 'Price', own: 'Your own money in the project',
 };
 let carried: { on: string; v: CarryView | undefined } | undefined;
 /** The figure on the page: none while the report has no figures. Worked once for the same answers. */
@@ -1741,7 +1741,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     // what that lets it pay stand a row each, the last under a rule, as the check's cause (`Cause` in worked/Mend.tsx).
     const short = h.available <= 0;
     const why = (l.why ?? '').replace(/\.$/, '');
-    const where = h.part ? `The years before ${h.part}, the last part year` : h.fy ? `${h.fy}, the year with the least to spare` : 'Over the whole loan';
+    const where = h.part ? `The years before ${h.part}, the last part year` : h.fy ? `${h.fy}, the year with the lowest surplus` : 'Over the whole loan';
     const ledger: CauseView = short
       ? { head: lead(where), rows: [{ label: 'Cash available for the loan', value: h.available < 0 ? `${rs(-h.available)} short` : 'Nothing', bad: true }] }
       : { head: lead(where), rows: [{ label: 'Cash available for the loan', value: rs(h.available) }, { label: `÷ the cover a bank keeps${h.part || !h.fy ? ', on average' : ''}`, value: String(h.level) }],
@@ -1785,7 +1785,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     const closers = [...c.closers].sort((a, b) => +b.closes - +a.closes || ORDER.indexOf(a.id) - ORDER.indexOf(b.id)).map((k): CarryCloser => {
       const change = k.closes ? changeOfCloser(k) : undefined;
       const reach = k.closes ? (k.id === 'own' ? `A smaller loan, the ${lakhCrore(c.gap)} short from you` : `Supports the ${lakhCrore(c.asked)} asked`)
-        : k.id === 'own' ? (k.reaches > 0 ? `Cuts the loan by more than ${SOLVE.loanCutMostPct}%, or past the most you can bring` : 'Even the smallest loan misses')
+        : k.id === 'own' ? (k.reaches > 0 ? `Cuts the loan by more than ${SOLVE.loanCutMostPct}%, or past your maximum contribution` : 'Even the smallest loan misses')
         : k.reaches > 0 ? `Supports ${lakhCrore(k.reaches)} at most: not enough alone` : 'Supports no loan alone';
       return { id: k.id, text: textOf(k), reach, closes: k.closes, ...(change && holds(change) ? { change } : {}) };
     });
@@ -1799,7 +1799,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     return { line, bar, how, ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
       ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own ready.` } : {}),
-      ...(c.addInterest ? { addInterest: { text: `Add the holiday’s interest to the loan: ${lakhCrore(c.addInterest.less)} less of your own money in all`,
+      ...(c.addInterest ? { addInterest: { text: `Add the moratorium interest to the loan: ${lakhCrore(c.addInterest.less)} less of your own money in all`,
         reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ${lakhCrore(Math.ceil(c.addInterest.keepReady))} short`}; the business then supports ${lakhCrore(c.addInterest.carries)}` } } : {}) };
   };
   carried = { on, v: view() };
@@ -1869,7 +1869,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     : [...(x.salesBy === 'expansion' ? [{ label: 'Today\'s sales in a full first year', value: rs(x.sales) }, { label: 'Today\'s sales: growth a year', value: num(x.salesGrowthPct, '%') }] : []),
       ...(x.products ?? []).map((r, i) => {
       const u = soldBy(r.unit);
-      return { label: r.name?.trim() || `Line ${i + 1}`, value: `${num(r.unitsMonth, ` ${u.many}`)} a month at full running, at ${rs(r.price)} ${u.per}` };
+      return { label: r.name?.trim() || `Line ${i + 1}`, value: `${num(r.unitsMonth, ` ${u.many}`)} a month at full capacity, at ${rs(r.price)} ${u.per}` };
     }), ...(use ? [{ label: 'Use of the capacity', value: byYear(use.values, v.years) }] : [])];
   const c = costsOf(x), fixedHeads = typedHeads(s.heads?.fixed).length > 0, month = simple(s) && !fixedHeads ? amountOf(s.fixedMonth ?? '') : undefined;
   const costs: CheckLine[] = [
@@ -1879,7 +1879,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
   ];
   const by = wcByOf(s);
   const wc: CheckLine[] = [
-    { label: 'The working-capital limit', value: by === 'none' ? 'None needed' : by === 'worked' ? `${rs(x.wcLimit)}, worked out` : `${rs(x.wcLimit)}, as typed` },
+    { label: 'The working-capital limit', value: by === 'none' ? 'None needed' : by === 'worked' ? `${rs(x.wcLimit)}, worked out` : `${rs(x.wcLimit)}, as entered` },
     ...(by === 'none' ? [] : [{ label: 'Its interest rate', value: num(x.wcRatePct, '% a year') }]),
   ];
   return [
@@ -1914,7 +1914,7 @@ export const checkKey = (s: ReportState) => JSON.stringify([inputOf(s), s.benchm
 export const REPORT_LEVERS: ScenariosView['levers'] = [
   { key: 'amount', label: 'Loan', hint: 'The term loan asked, as 40 L or 40,00,000', unit: '₹' },
   { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
-  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the holiday inside it', unit: 'months' },
+  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the moratorium inside it', unit: 'months' },
   { key: 'salesPct', label: 'Sales', hint: 'Every year: % higher, or a minus for lower', unit: '%' },
   { key: 'costsPct', label: 'Costs', hint: 'What it costs to run, every year: % higher, or a minus for lower', unit: '%' },
 ];
@@ -1989,7 +1989,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
       if (k === 'ratePct') { v.ratePct = leverText(sc, k); changes.push({ key: k, label: lever.label, was: was.ratePct !== undefined ? `${plainNumber(was.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }
       if (k === 'tenure') {
         const hold = x.loan.moratoriumMonths ?? 0, f = x.loan.frequency ?? 'monthly', each = instalmentsIn(n, hold, f);
-        if (!(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
+        if (!(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the moratorium of ${hold}${f === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
         v.tenure = n; changes.push({ key: k, label: lever.label, was: was.tenure !== undefined ? `${was.tenure} months` : '', now: `${plainNumber(n)} months` });
       }
       if (k === 'salesPct') { v.salesPct = n; changes.push({ key: k, label: lever.label, was: '', now: signedPct(n) }); }

@@ -50,7 +50,7 @@ export function projBoardOf(d: ProjDesk, l: ProjLevers): ProjBoard {
   const checks = projDiagnose(r, y).checks.filter((k) => !(k.na && k.meets === undefined)).map((k) => rowOf(k, 'over the years ahead'));
   const miss = checks.filter((k) => k.verdict === 'misses'), short = Object.values(r.gap).filter((g) => g > 0).length;
   const said = [...(miss.length ? [`misses ${miss.length}: ${listed(miss.map((k) => inSentence(k.label)))}`] : []),
-    ...(short ? [`funds to find in ${short === 1 ? 'one year' : `${short} years`}`] : [])];
+    ...(short ? [`a funding gap in ${short === 1 ? 'one year' : `${short} years`}`] : [])];
   const line = said.length ? said.join('; ').replace(/^./, (c) => c.toUpperCase()) : 'Meets every benchmark';
   return { checks, works: !said.length, line, steps, moves, limit: rs(r.limit) };
 }

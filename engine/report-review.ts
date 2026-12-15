@@ -36,14 +36,14 @@ export function reportLimits(x: ReportInput): Limit[] {
   if (isNum(l.amount) && l.amount <= 0) out.push({ field: 'loan.amount', text: 'The loan must be above 0. Type the amount you will ask the lender for.' });
   if (isNum(l.ratePct) && l.ratePct < 0) out.push({ field: 'loan.ratePct', text: 'A rate cannot be below 0. Type the rate a year, like 10.5.' });
   else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% a year at most. Type the rate a year, like 10.5; a rate a month is about a twelfth of it.` });
-  if (isNum(l.moratoriumMonths) && l.moratoriumMonths < 0) out.push({ field: 'loan.moratoriumMonths', text: 'A holiday cannot be below 0 months. Type 0 if repayment starts at once.' });
+  if (isNum(l.moratoriumMonths) && l.moratoriumMonths < 0) out.push({ field: 'loan.moratoriumMonths', text: 'A moratorium cannot be below 0 months. Type 0 if repayment starts at once.' });
   if (isNum(l.instalments) && l.instalments <= 0) out.push({ field: 'loan.instalments', text: 'The loan needs at least one instalment.' });
   const every = l.frequency ? PERIOD[l.frequency] : undefined;
   if (isNum(l.instalments) && l.instalments > 0 && every) {
     const months = l.instalments * every + (isNum(l.moratoriumMonths) ? Math.max(0, l.moratoriumMonths) : 0);
     // The usual slip: months typed as years ("120 years"); said with the years it most likely meant.
     const years = (l.instalments * every) / 12, meant = Math.round((years / 12) * 10) / 10;
-    if (months > MOST.tenureMonths) out.push({ field: 'loan.instalments', text: `${MOST.tenureMonths / 12} years at most, the holiday included.${meant > 0 && meant * 12 <= MOST.tenureMonths ? ` If you meant ${Math.round(years * 10) / 10} months, type ${meant} years.` : ''}` });
+    if (months > MOST.tenureMonths) out.push({ field: 'loan.instalments', text: `${MOST.tenureMonths / 12} years at most, the moratorium included.${meant > 0 && meant * 12 <= MOST.tenureMonths ? ` If you meant ${Math.round(years * 10) / 10} months, type ${meant} years.` : ''}` });
   }
   below0('subsidy', x.subsidy, 'A subsidy');
   below0('unsecured', x.unsecured, 'Unsecured loans');
@@ -54,7 +54,7 @@ export function reportLimits(x: ReportInput): Limit[] {
   if (isNum(x.wcRatePct) && x.wcRatePct < 0) out.push({ field: 'wcRatePct', text: 'A rate cannot be below 0. Type the rate a year, like 11.' });
   below0('sales', x.sales, 'Sales');
   (x.products ?? []).forEach((p, k) => {
-    if (isNum(p.unitsMonth) && p.unitsMonth <= 0) out.push({ field: `products.${k}.unitsMonth`, text: 'Type how many are sold in a month at full running, above 0.' });
+    if (isNum(p.unitsMonth) && p.unitsMonth <= 0) out.push({ field: `products.${k}.unitsMonth`, text: 'Type how many are sold in a month at full capacity, above 0.' });
     if (isNum(p.price) && p.price <= 0) out.push({ field: `products.${k}.price`, text: 'Type the price each is sold for, above 0.' });
   });
   const u = x.utilisationPct ?? [];

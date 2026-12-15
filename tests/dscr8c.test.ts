@@ -9,7 +9,7 @@ import type { LoanTerms } from '../engine/loan';
 
 const isA = (x: ReturnType<typeof amortization>): x is Extract<typeof x, { months: unknown }> => 'months' in x;
 
-describe('a holiday paid in one sum at its end', () => {
+describe('a moratorium paid in one sum at its end', () => {
   // ₹12,00,000 at 12% (1% a month), drawn April 2026, six months' holiday, then 12 equal monthly principals of ₹1,00,000.
   // By hand: the holiday's interest 12,00,000 × 1% × 6 = 72,000, never compounded, paid in September 2026; after it,
   // interest 1% of 12, 11, …, 1 lakh = 1% × 78,00,000 = 78,000; all interest 1,50,000.
@@ -43,7 +43,7 @@ describe('a loan drawn in stages', () => {
     expect(a.months.slice(0, 3).map((m) => m.paid)).toEqual([6000, 10000, 10000].map((x) => expect.closeTo(x, 6)));
     expect(a.months[1].opening).toBeCloseTo(1000000, 6);
   });
-  it('adds it: 6,00,000 × 1.01³ + 4,00,000 × 1.01² = 10,26,220.60 when the holiday ends', () => {
+  it('adds it: 6,00,000 × 1.01³ + 4,00,000 × 1.01² = 10,26,220.60 when the moratorium ends', () => {
     const a = amortization({ ...base, holidayInterest: 'added' });
     expect(isA(a)).toBe(true);
     if (!isA(a)) return;
@@ -52,7 +52,7 @@ describe('a loan drawn in stages', () => {
     // EMI on 10,26,220.60 over 12 months at 1%: P × r ÷ (1 − 1.01^−12) = 91,177.39 (by hand: 1.01^12 = 1.126825030).
     expect(a.level).toBeCloseTo((1026220.6 * 0.01) / (1 - 1 / 1.12682503013197), 4);
   });
-  it('owes it to the holiday’s end: 6,000 + 10,000 + 10,000 paid in June', () => {
+  it('owes it to the moratorium’s end: 6,000 + 10,000 + 10,000 paid in June', () => {
     const a = amortization({ ...base, holidayInterest: 'lump' });
     expect(isA(a)).toBe(true);
     if (!isA(a)) return;
@@ -60,10 +60,10 @@ describe('a loan drawn in stages', () => {
     expect(a.months[1].closing).toBeCloseTo(1016000, 6);
   });
   it('asks again for terms past what the schedule works (SIM0\'s walk), never passes them to it', () => {
-    expect(loanNeeds({ ...base, instalments: 36000 })).toEqual(['Number of instalments, 50 years at most with the holiday']);
+    expect(loanNeeds({ ...base, instalments: 36000 })).toEqual(['Number of instalments, 50 years at most with the moratorium']);
     expect(loanNeeds({ ...base, ratePct: 100 })).toEqual(['Interest rate (% a year), 60% a year at most']);
   });
-  it('asks again for a draw outside the holiday or shares of 100% or more', () => {
+  it('asks again for a draw outside the moratorium or shares of 100% or more', () => {
     expect(loanNeeds({ ...base, draws: [{ month: '2026-07', pct: 40 }] }).length).toBe(1);
     expect(loanNeeds({ ...base, draws: [{ month: '2026-05', pct: 100 }] }).length).toBe(1);
     expect(loanNeeds(base)).toEqual([]);
@@ -74,7 +74,7 @@ import { planStatement, type Definition, type Plan, type ProjectionYear } from '
 import { fyRange } from '../engine/dscr';
 import { borrowerOf, taxOn } from '../engine/tax';
 
-describe('a loan for an asset first put to use when the holiday ends (A7, T4)', () => {
+describe('a loan for an asset first put to use when the moratorium ends (A7, T4)', () => {
   // ₹12,00,000 at 12%, drawn April 2026, six months' holiday, 12 equal principals; PBDIT ₹10,00,000 a year, tax 25%.
   // By hand: the holiday's 72,000 is the asset's cost, put to use in October 2026 (182 days to March: a full year),
   // depreciated at 15% written down: 10,800, 9,180, 7,803. FY 2026-27: interest 72,000 + 57,000 = 1,29,000, profit
@@ -130,11 +130,11 @@ describe('the page: More options (C2)', () => {
     n(taxLine(r)).forEach((t, i) => expect(t).toBeGreaterThanOrEqual(n(taxLine(c))[i]));
     expect(n(taxLine(r)).reduce((a, b) => a + b, 0)).toBeGreaterThan(n(taxLine(c)).reduce((a, b) => a + b, 0));
   });
-  it('a new asset puts its holiday interest and its depreciation on the way to the profit for tax', () => {
+  it('a new asset puts its moratorium interest and its depreciation on the way to the profit for tax', () => {
     const p = preview({ ...base, loan: { ...base.loan, purpose: 'new-asset' } });
     expect(p.blocked).toBeUndefined();
     const labels = p.statement?.lines.map((l) => l.label) ?? [];
-    expect(labels).toContain('Add: holiday interest paid, part of the new asset’s cost');
+    expect(labels).toContain('Add: moratorium interest paid, part of the new asset’s cost');
     expect(labels).toContain('Less: tax depreciation on that interest');
     expect(ids(p)).not.toContain('loanPurpose');
   });

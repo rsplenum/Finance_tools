@@ -291,7 +291,7 @@ describe('the ledger: eight years for a business loss, no limit for depreciation
     }
   });
 
-  it('sets nothing off when the user chooses not to count losses: each year taxed on its own profit (errs low)', () => {
+  it('sets nothing off when the user chooses not to count losses: each year taxed on its own profit (is conservative)', () => {
     const n = setOffLosses(years, { notCounted: true });
     expect(n.map((y) => y.taxable)).toEqual(years.map((y) => Math.max(0, y.pbt)));
     expect(anyLoss(n)).toBe(false);

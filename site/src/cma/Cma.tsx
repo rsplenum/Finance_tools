@@ -429,7 +429,7 @@ export function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
   if (!v) return null;
   return <section id="cma-forms" aria-label="Forms I to VI">
     <RatioYears rows={v.ratios} id="cma-ratio-years" wait={v.ratiosWait} testid="cma-ratio-years" title="Every ratio, year by year"
-      lede="How the business stands each year, audited and ahead: what it owes against what it owns, what it earns and how fast its money turns." />
+      lede="The balance sheet, profit and turnover ratios each year, audited and projected." />
     {v.tables.map((t) => <FormTable key={t.id} t={t} wide={wide} />)}
     {v.dscr && <DscrYears t={v.dscr} />}
   </section>;
@@ -448,7 +448,7 @@ export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPrev
     <TextField id={`fld-cma-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} said={boxSaid(f[id] ?? '')} invalid={!!boxSaid(f[id] ?? '')} onCommit={(t) => set({ [id]: t })} />;
   // Before the forms show figures the section is one line (UX8, review finding 9).
   if (!ready) return <Folded id="download" title="Download the CMA data"><span data-testid="cma-doc-wait">{p.blocked
-    ? 'No document while the two ways of working this out do not agree.' : SHARED.wait}</span></Folded>;
+    ? 'No document while the two independent calculations do not agree.' : SHARED.wait}</span></Folded>;
   return <Section id="download" title="Download the CMA data">
     <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

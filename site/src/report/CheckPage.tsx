@@ -182,9 +182,9 @@ function averageOf(r: WhatIfRow, level: number, misses: boolean): { text: string
 /** How far each can go before a benchmark misses (D-UX-50), in What if (Rahul's review of the check, 16-11-2026, point 3:
  * the room and What if asked the same question twice on one screen): under each case that moves one thing, the engine's
  * break point, and a gauge of how much of that room the case's own test takes. */
-const ROOM: Record<string, string> = { sales: 'Holds until sales fall', costs: 'Holds until costs rise', rate: 'Holds until the rate climbs' };
+const ROOM: Record<string, string> = { sales: 'Largest fall in sales', costs: 'Largest rise in costs', rate: 'Largest rise in the rate' };
 function Room({ l, by }: { l: ViableLine; by?: number }) {
-  if (!l.move || l.at === undefined) return <span data-testid={`rep-room-${l.id}`} class={`room ${l.text.includes('cannot') ? 'text-bad' : MUTED}`}>{l.text.includes('cannot') ? 'No room: any change misses a benchmark' : l.text}</span>;
+  if (!l.move || l.at === undefined) return <span data-testid={`rep-room-${l.id}`} class={`room ${l.text.includes('cannot') ? 'text-bad' : MUTED}`}>{l.text.includes('cannot') ? 'No headroom: any change misses a benchmark' : l.text}</span>;
   const share = by === undefined || l.at <= 0 ? undefined : Math.min(1, by / l.at);
   return <span data-testid={`rep-room-${l.id}`} class="room">
     <span class="room-said">{ROOM[l.id]} <b data-testid={`rep-room-move-${l.id}`} class="num">{l.move.replace(/^\+/, '')}</b></span>
@@ -230,7 +230,7 @@ export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Reco
     };
   };
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class={folded ? '' : 'dim-able mt-6'}>
-    <h4 id="what-if-h" class={folded ? 'sr-only' : 'text-sub text-ink'}>If things go worse</h4>
+    <h4 id="what-if-h" class={folded ? 'sr-only' : 'text-sub text-ink'}>Sensitivity</h4>
     <p class={`max-w-prose ${folded ? 'text-sm text-ink' : HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
     <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses what its line names; the rest meet every benchmark.`} />
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
@@ -247,7 +247,7 @@ export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Reco
           </tr>)}</tbody>
         </table>
       </div>
-      <p class={`mt-2 max-w-prose ${HINT}`}>Each alone, the rest as you typed, against {own ? 'your benchmarks' : 'the default benchmarks (a fresh loan’s, not yet checked against an RBI publication)'}. Plan only for what the business can really reach: a lender tests sales against the market and the capacity.</p>
+      <p class={`mt-2 max-w-prose ${HINT}`}>Each alone, the rest as entered, against {own ? 'your benchmarks' : 'the default benchmarks (a fresh loan’s, not yet checked against an RBI publication)'}. Plan only for what the business can really reach: a lender tests sales against the market and the capacity.</p>
     </details>}
   </section>;
 }

@@ -216,7 +216,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       // ELIG11: an income a year is the latest year's, said by its FY, the earlier years asked after it.
       const lab = yearsAsked(q.kind!) && !q.optional ? `${r.label}, ${fy(books)}` : r.label;
       const m = money(lab, lab, x.get, x.set, PER[r.period], r.hint);
-      return q.optional ? { ...m, skip: 'Not said' } : m;
+      return q.optional ? { ...m, skip: 'Not entered' } : m;
     }
     // ELIG10 (UX-20.16 to 18): the name and what the applicant does, both for the paper and both optional; then the streams.
     case 'name': return { label: 'The applicant’s name', short: 'Name', type: 'text', get: () => a!.name, set: (v) => { a!.name = v as string | undefined; }, hint: 'For the statement only; never sent anywhere', skip: 'Leave it out' };
@@ -305,7 +305,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
         'If your lender has said its own take-home or FOIR (the share of monthly income that goes to EMIs), type the take-home here; the answer shows the FOIR it comes to'),
         skip: 'The usual rule', blank: `Left blank: ${TAKE_HOME.pct}% of the income counted, up to ${rs(TAKE_HOME.upToYear)} a year; ${rs(TAKE_HOME.aboveMonth)} a month above.` };
       const k = pensionKeep({ ...I, takeHome: undefined });
-      return { ...money('What you keep each month to live on', 'Kept to live on', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
+      return { ...money('Household expenses each month', 'Household expenses', () => I.takeHome, (v) => { I.takeHome = v as number; }, 'a month', `The EMIs take what is left. Not sure? We keep ${PENSION_KEEP.shown}`),
         skip: k.keep > 0 ? `Ours: ${rs(k.keep)} a month` : `Ours: ${PENSION_KEEP.shown}` };
     }
     case 'wanted': return { ...money('The loan you have in mind', 'Loan in mind', () => I.wanted, (v) => { I.wanted = v as number; }), skip: 'None in mind' };

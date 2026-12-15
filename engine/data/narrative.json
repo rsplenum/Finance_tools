@@ -140,15 +140,15 @@
   "guesses": [
     {
       "pattern": "\\bexperience[ds]?\\b|\\bexpert\\w*|\\bskilled\\b|\\bworked\\b|\\byears? (?:in|of|with|at)\\b|\\bknow-?how\\b|\\bveteran\\b",
-      "why": "experience you have not told us of"
+      "why": "experience not entered here"
     },
     {
       "pattern": "\\bdegrees?\\b|\\bgraduat\\w*|\\bdiploma\\w*|\\bqualifi\\w*|\\bcertifi\\w*|\\b[bm]\\.\\s?(?:com|sc|a|tech|e|ed)\\b|\\bmba\\b|\\biti\\b|\\bpolytechnic\\b|\\btrained\\b",
-      "why": "education you have not told us of"
+      "why": "education not entered here"
     },
     {
       "pattern": "\\borders\\b|\\b(?:an?|firm|purchase|confirmed|advance) order\\b|\\bin talks\\b|\\btalks with\\b|\\btie-?ups?\\b|\\btied up\\b|\\bagreements?\\b|\\bcontracts?\\b|\\bmou\\b|\\bletters? of intent\\b",
-      "why": "buyers or orders you have not told us of"
+      "why": "buyers or orders not entered here"
     }
   ],
   "maxBlanks": 3

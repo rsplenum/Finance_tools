@@ -191,7 +191,7 @@ export function subtotalsOf(f: Partial<Record<HeadId, number>>, quasi: boolean):
   const c = subtotalsCheck(f);
   for (const k of ['grossProfit', 'netProfit', 'assets', 'liabilities'] as const)
     if ((out[k] === undefined) !== (c[k] === undefined) || (out[k] !== undefined && !money(out[k] as number, c[k] as number)))
-      return { blocked: `The two ways of working this out do not agree on ${k}, so no subtotals are shown.` };
+      return { blocked: `The two independent calculations do not agree on ${k}, so no subtotals are shown.` };
   if (out.assets !== undefined && out.liabilities !== undefined) { const d = out.assets - out.liabilities; out.differs = Math.abs(d) < 0.005 ? 0 : d; }
   return out;
 }
@@ -359,4 +359,4 @@ export function analyse<I extends string, K extends string>(rows: YearIn<I, K>[]
   return { years, flow, turnover };
 }
 
-const blocked = (where: string): Blocked => ({ blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` });
+const blocked = (where: string): Blocked => ({ blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` });

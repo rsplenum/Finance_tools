@@ -107,9 +107,9 @@ export function dscrMisfits(c: LinkCase): DscrMisfit[] {
   if (t !== undefined && h !== undefined && h > 0 && t - h < least) {
     const most = Math.max(0, t - least);
     out.push({
-      field: 'holiday', what: 'Holiday',
-      why: `A holiday of ${monthsText(h)} in ${monthsText(t)} leaves ${t - h > 0 ? monthsText(t - h) : 'no months'} to repay; a DSCR tests whole years of instalments, so up to ${monthsText(most)} fits.`,
-      fits: { low: 0, high: most, unit: 'months' }, take: { holiday: most }, takeText: most ? `Take ${monthsText(most)}` : 'Take no holiday',
+      field: 'holiday', what: 'Moratorium',
+      why: `A moratorium of ${monthsText(h)} in ${monthsText(t)} leaves ${t - h > 0 ? monthsText(t - h) : 'no months'} to repay; a DSCR tests whole years of instalments, so up to ${monthsText(most)} fits.`,
+      fits: { low: 0, high: most, unit: 'months' }, take: { holiday: most }, takeText: most ? `Take ${monthsText(most)}` : 'No moratorium',
     });
   }
   return out;

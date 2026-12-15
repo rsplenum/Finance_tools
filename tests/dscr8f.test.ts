@@ -24,7 +24,7 @@ function addsUp(rep: Report) {
   }
 }
 
-describe('a holiday’s interest paid in one sum at its end (A8)', () => {
+describe('a moratorium interest paid in one sum at its end (A8)', () => {
   const paid = run(NEW);
   it('paid before the first sale, it is paid from the cost, as interest paid is: the same report as paid each month', () => {
     const lump = withLoan({ holidayInterest: 'lump' });
@@ -69,7 +69,7 @@ describe('a holiday’s interest paid in one sum at its end (A8)', () => {
     const lump = withLoan({ holidayInterest: 'lump', moratoriumMonths: 6 });
     const cost = viewOf(lump).tables.find((t) => t.id === 'pl');
     const labels = cost?.rows.map((x) => x.label).join(' | ') ?? '';
-    expect(labels).toContain('holiday interest owed on the loan');
+    expect(labels).toContain('moratorium interest owed on the loan');
     expect(labels).not.toContain('interest added to the loan');
   });
 });
@@ -89,13 +89,13 @@ describe('a loan drawn in stages (A8)', () => {
     addsUp(d);
   });
 
-  it('the page reads the draws typed, and only with a holiday', () => {
+  it('the page reads the draws typed, and only with a moratorium', () => {
     const s: ReportState = { ...EMPTY, loan: { ...EMPTY.loan, amount: '25,00,000', moratoriumMonths: '6', draws: [{ month: '2026-06', pct: '40' }] } };
     expect(inputOf(s).loan.draws).toEqual([{ month: '2026-06', pct: 40 }]);
     expect(inputOf({ ...s, loan: { ...s.loan, moratoriumMonths: '0' } }).loan.draws).toBeUndefined();
   });
 
-  it('a draw outside the holiday is asked again, never taken', () => {
+  it('a draw outside the moratorium is asked again, never taken', () => {
     const d = projectReport({ ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, draws: [{ month: '2027-06', pct: 40 }] } });
     expect('needs' in d && d.needs.some((n) => n.startsWith('The term loan: '))).toBe(true);
   });

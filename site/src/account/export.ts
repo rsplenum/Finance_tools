@@ -26,7 +26,7 @@ export function workspaceZip(records: WorkRecord[], when: Date): Uint8Array<Arra
     '',
     'A folder a client: its card (client.json), each project\'s answers with every version of its report (one JSON a',
     'project), and each project\'s latest PDF as it was downloaded.',
-    'firm.json: your firm\'s look on every document. workspace.json: the whole workspace in one file, every record as kept.',
+    'firm.json: your firm\'s branding on every document. workspace.json: the whole workspace in one file, every record as kept.',
     '',
     'Nothing here is encrypted: this copy is yours. Keep it where you keep your clients\' documents.',
     '',

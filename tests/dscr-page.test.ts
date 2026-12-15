@@ -90,12 +90,12 @@ describe('fictional case A from the loan terms', () => {
     expect(preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS }).verdict?.text)
       .toBe('Misses 1 of 2 benchmarks: the average 1.50 ≥ 1.50, but 1.27 without 2029-30, the last part year.');
     // The whole tenure, the holiday inside it (DSCR row C, point 6): 6 months + 12 quarters × 3 = 42 months.
-    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹9,76,352: a tenure of 42 months: 12 quarterly instalments after the 6-month holiday.', fewest: 12, now: 12, per: 4, tenure: 42 });
+    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹9,76,352: a tenure of 42 months: 12 quarterly instalments after the 6-month moratorium.', fewest: 12, now: 12, per: 4, tenure: 42 });
   });
   it('offers the fewest instalments for a lowest-year target alone: 13', () => {
     const p = preview({ ...CASE_A, target: { average: '', minimum: '1.2' } });
     // 6 months + 13 quarters × 3 = 45 months.
-    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹12,00,000: a tenure of 45 months: 13 quarterly instalments after the 6-month holiday.', instalments: 13, fewest: 13, now: 12, per: 4, tenure: 45 });
+    expect(p.fewest).toEqual({ text: 'The shortest repayment that works for ₹12,00,000: a tenure of 45 months: 13 quarterly instalments after the 6-month moratorium.', instalments: 13, fewest: 13, now: 12, per: 4, tenure: 45 });
     expect(p.verdict?.text).toBe('Misses the benchmark: the lowest year, 2027-28, 1.16 < 1.20.');
   });
   it('asks for a later year only once one is added, and the offers stay within the years given', () => {
@@ -117,15 +117,15 @@ describe('what is still needed', () => {
   it('lists the loan terms first, and no years until the loan says which', () => {
     const p = preview({ ...START, source: 'plan', method: 'common' });
     expect(p.needs).toEqual([
-      'Loan amount', 'Interest rate (% a year)', 'Month the loan is drawn (like 2026-04)', 'Holiday before the first instalment, in months (0 if none)',
-      'Whole tenure in months, the holiday inside it', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
+      'Loan amount', 'Interest rate (% a year)', 'Month the loan is drawn (like 2026-04)', 'Moratorium before the first instalment, in months (0 if none)',
+      'Whole tenure in months, the moratorium inside it', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
       'A benchmark DSCR for the average, the lowest year, or both',
     ]);
   });
   it('on the front door, lists every missing fact at once by the label it shows, in its order (design review 5, UX4)', () => {
     const s = frontDoor('2026-10'), p = withFrontNeeds(s, preview(s), yearsOf(s).years[0]);
     expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Growth in sales a year (%)', 'Loan amount', 'Interest rate (% a year)']);
-    expect(p.needs).toContain('Whole tenure in months, the holiday inside it');
+    expect(p.needs).toContain('Whole tenure in months, the moratorium inside it');
   });
   it('groups a figure missing in several years into one line', () => {
     const cells = { ...CASE_A.cells, depreciation: [], pbdit: ['5,00,000', '', '8,00,000', 'lots'] };
@@ -416,7 +416,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     const nought = preview({ ...s, drawings: '0' });
     expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
     // Misread: asked again, never taken as none (rule 14).
-    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('What you take from the business a month'))).toBe(true);
+    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Drawings: what you take from the business a month'))).toBe(true);
     // A firm or a company has no drawings here: what was typed is not counted (its partners' are asked apart).
     const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' });
     expect([line(firm, 'drawings'), firm.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual([undefined, false]);

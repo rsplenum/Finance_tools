@@ -526,7 +526,7 @@ export function takeMisfit(s: State, m: DscrMisfit): State {
 /** How often a loan's instalments fall, from the one answer for how it is repaid. */
 const frequencyOf = (r?: Repayment): Frequency | undefined => (r === 'quarterly' ? 'quarterly' : r ? 'monthly' : undefined);
 /** The tenure's own words (as a running loan's, `RUNNING_TENURE` in engine/dscr.ts). */
-export const TENURE_LABEL = 'Whole tenure in months, the holiday inside it';
+export const TENURE_LABEL = 'Whole tenure in months, the moratorium inside it';
 
 /**
  * The instalments a loan is repaid in: from the whole tenure typed, worked by the engine once the holiday and how often
@@ -550,7 +550,7 @@ function tenureNeed(l: LoanText): string | null | undefined {
   if (t === undefined) return TENURE_LABEL;
   if (!Number.isInteger(t) || t < 1) return `${TENURE_LABEL}, in whole months`;
   if (h === undefined || !Number.isInteger(h) || h < 0 || !f) return null;
-  return `${TENURE_LABEL}: the months after the holiday must make whole ${f === 'quarterly' ? 'quarters' : 'months'}, one or more`;
+  return `${TENURE_LABEL}: the months after the moratorium must make whole ${f === 'quarterly' ? 'quarters' : 'months'}, one or more`;
 }
 
 /** The engine's needs for the instalments, said as the tenure each loan's field asks (the first loan, then "New term loan 2: …"). */
@@ -639,7 +639,7 @@ export function loanInput(s: State): LoanInput {
 /** What the page asks of a loan already running beyond the engine: the holiday's interest, when it has a holiday. */
 export function runningPageNeeds(s: State): string[] {
   return runningTermsOf(s).flatMap((t, i) => ((numberOf(t.holiday) ?? 0) > 0 && !t.holidayInterest
-    ? [`Loan already running ${i + 1}: interest in the holiday (paid each month, or added to the loan)`] : []));
+    ? [`Loan already running ${i + 1}: interest during the moratorium (paid each month, or added to the loan)`] : []));
 }
 
 /** The one question for how the loan is repaid replaces the engine's two lines for it. */
@@ -1138,7 +1138,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
         ...(profit.some((y) => (y.duesAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.duesLine.charAt(0).toLowerCase()}${SHARED.duesLine.slice(1)}`, ...pc('duesAdded') }] : []),
         ...(profit.some((y) => (y.partnersAdded ?? 0) !== 0) ? [{ label: `Add: ${SHARED.partnersLine.charAt(0).toLowerCase()}${SHARED.partnersLine.slice(1)}`, ...pc('partnersAdded') }] : []),
         ...(profit.some((y) => y.beforeUse !== undefined) ? [
-          { label: 'Add: holiday interest paid, part of the new asset’s cost', ...pc('beforeUse') },
+          { label: 'Add: moratorium interest paid, part of the new asset’s cost', ...pc('beforeUse') },
           { label: 'Less: tax depreciation on that interest', ...pc('beforeUseDepreciation') }] : []),
         ...(profit.some((y) => y.taxDepreciation !== undefined) ? [
           { label: 'Add: depreciation in the books', ...pc('depreciation') },
@@ -1431,7 +1431,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     } else if ('instalments' in few) p.fewest = {
       // Said as the whole tenure the loan's field asks (DSCR row C, point 6), the holiday inside it.
       text: `The shortest repayment that works for ${rs(amount)}: a tenure of ${termMonths({ moratoriumMonths: loan.moratoriumMonths ?? 0, instalments: few.instalments, frequency: loan.frequency ?? 'monthly' })} months`
-        + `${(loan.moratoriumMonths ?? 0) > 0 || loan.frequency === 'quarterly' ? `: ${few.instalments} ${loan.frequency === 'quarterly' ? 'quarterly' : 'monthly'} instalments${(loan.moratoriumMonths ?? 0) > 0 ? ` after the ${loan.moratoriumMonths}-month holiday` : ''}` : ''}.`,
+        + `${(loan.moratoriumMonths ?? 0) > 0 || loan.frequency === 'quarterly' ? `: ${few.instalments} ${loan.frequency === 'quarterly' ? 'quarterly' : 'monthly'} instalments${(loan.moratoriumMonths ?? 0) > 0 ? ` after the ${loan.moratoriumMonths}-month moratorium` : ''}` : ''}.`,
       tenure: termMonths({ moratoriumMonths: loan.moratoriumMonths ?? 0, instalments: few.instalments, frequency: loan.frequency ?? 'monthly' }),
       ...(few.instalments !== loan.instalments ? { instalments: few.instalments } : {}),
       fewest: few.instalments, now: loan.instalments, per: 12 / PERIOD_MONTHS[loan.frequency ?? 'monthly'],
@@ -1580,7 +1580,7 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
 export const DSCR_LEVERS: ScenariosView['levers'] = [
   { key: 'amount', label: 'Loan', hint: 'The amount asked, as 40 L or 40,00,000', unit: '₹' },
   { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
-  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the holiday inside it', unit: 'months' },
+  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the moratorium inside it', unit: 'months' },
   { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower; lower makes a loss larger', unit: '%' },
 ];
 
@@ -1650,7 +1650,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
       if (k === 'ratePct') { patch.ratePct = leverText(sc, k); changes.push({ key: k, label: label(k), was: l.ratePct !== undefined ? `${plainNumber(l.ratePct)}%` : '', now: `${plainNumber(n)}%` }); }
       if (k === 'tenure') {
         const each = hold !== undefined && every ? instalmentsIn(n, hold, every) : undefined;
-        if (each !== undefined && !(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the holiday of ${hold}${every === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
+        if (each !== undefined && !(each >= 1 && Number.isInteger(each))) { bad.push({ key: k, said: `type more months than the moratorium of ${hold}${every === 'quarterly' ? ', the months after it whole quarters' : ''}` }); continue; }
         patch.tenure = leverText(sc, k); changes.push({ key: k, label: label(k), was: tenureText(s.loan) ? `${tenureText(s.loan)} months` : '', now: `${plainNumber(n)} months` });
       }
       if (k === 'profitPct') { profitPct = n; changes.push({ key: k, label: label(k), was: '', now: signedPct(n) }); }
@@ -1782,7 +1782,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
 
 /** The answer so far, in one line, for the bar that stays in view. */
 export function barText(p: Preview): string {
-  if (p.blocked) return 'No figures: the two ways of working this out do not agree.';
+  if (p.blocked) return 'No figures: the two independent calculations do not agree.';
   const parts: string[] = [];
   if (p.average) parts.push(`Average ${p.average}`, `lowest ${p.lowest} in ${p.lowestYear}`);
   if (p.verdict) parts.push(workWords(p.verdict.missed).toLowerCase());

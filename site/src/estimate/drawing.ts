@@ -517,16 +517,16 @@ export function misfitDrawn(field: 'height' | 'lift' | 'steel' | 'plot', e: Arch
   if (field === 'lift' || field === 'height') ft = false;
   if (field === 'lift') {
     const at = Math.min(houseSection(e, ft, false, { tall: true }).px, houseSection(u, ft, false, { tall: true }).px);
-    return { typed: houseSection(e, ft, false, { at, tall: true }), usual: houseSection(u, ft, false, { at, tall: true }), words: { typed: 'No lift, as typed', usual: 'With the lift' } };
+    return { typed: houseSection(e, ft, false, { at, tall: true }), usual: houseSection(u, ft, false, { at, tall: true }), words: { typed: 'No lift, as entered', usual: 'With the lift' } };
   }
   if (field === 'height') {
     if (e.heightM >= R.height.min) {
       const at = Math.min(stairFlight(h.floorToFloor, ft).px, stairFlight(hu.floorToFloor, ft).px);
-      return { typed: stairFlight(h.floorToFloor, ft, at), usual: stairFlight(hu.floorToFloor, ft, at), words: { typed: `At ${len(e.heightM, ft)}, as typed`, usual: `At ${len(u.heightM, ft)}` } };
+      return { typed: stairFlight(h.floorToFloor, ft, at), usual: stairFlight(hu.floorToFloor, ft, at), words: { typed: `At ${len(e.heightM, ft)}, as entered`, usual: `At ${len(u.heightM, ft)}` } };
     }
     const room = (x: ArchitectEstimate) => x.rooms.filter((r) => r.kind === 'living' || r.kind === 'bedroom').sort((a, b) => b.l - a.l)[0] ?? x.rooms[0];
     const at = Math.min(flatSection(e, room(e), ft).px, flatSection(u, room(u), ft).px);
-    return { typed: flatSection(e, room(e), ft, at), usual: flatSection(u, room(u), ft, at), words: { typed: `At ${len(e.heightM, ft)}, as typed`, usual: `At ${len(u.heightM, ft)}` } };
+    return { typed: flatSection(e, room(e), ft, at), usual: flatSection(u, room(u), ft, at), words: { typed: `At ${len(e.heightM, ft)}, as entered`, usual: `At ${len(u.heightM, ft)}` } };
   }
   return { typed: steelDrawing(typedSteel ?? h.steel, hu.steel, h.floors), words: { typed: 'Steel a sq ft' } };
 }

@@ -92,7 +92,7 @@
     "sure": "illustrative"
   },
   "tenure": {
-    "text": "The average and the lowest year take only the years of the new loans' tenure: under the common method, the years they repay principal in; under a method counting every year of debt service (the RBI's, Schedule III's), the years they repay in or are paid interest in. A year after the new loans' last instalment, which only a loan already running or existing EMIs pay in, is not counted; nor, under the common method, a year of the holiday, its interest paid and no principal.",
+    "text": "The average and the lowest year take only the years of the new loans' tenure: under the common method, the years they repay principal in; under a method counting every year of debt service (the RBI's, Schedule III's), the years they repay in or are paid interest in. A year after the new loans' last instalment, which only a loan already running or existing EMIs pay in, is not counted; nor, under the common method, a year of the moratorium, its interest paid and no principal.",
     "source": "The owner, 29-11-2026 (D-POL-30): \"The average dscr is CFADS divided by debt service but during only the tenure of the loan\"; RBI circular DOR.No.BP.BC/13/21.04.048/2020-21 of 7 September 2020: \"averaged over the period of the loan\"",
     "date": "2026-11-29",
     "sure": "illustrative"
@@ -107,14 +107,14 @@
   "beforeUse": {
     "depreciationPct": 15,
     "halfBelowDays": 180,
-    "text": "When the loan buys an asset not yet in use, its interest until the asset is first put to use, the holiday's end, is part of the asset's cost: tax never deducts it as interest, paid, added or owed, but through the asset's depreciation, at the written-down rate for plant and machinery, half in a first year of use shorter than 180 days. The books here still charge it as interest; under AS 16 they too would add it to the asset, which moves the profit shown but not the cash available, as the tax is the same.",
-    "source": "Income-tax Act 2025 s.32(b)(i) (interest for a period before the asset is first put to use is not allowed); Income-tax Act 1961 s.36(1)(iii) proviso and s.43(1) Explanation 8; docs/LAWS-DRAFT.md T4. The 15%: Income-tax Rules, 1962, Appendix I, plant and machinery (general rate), as report.json's depreciation; the half year: 1961 s.32(1), second proviso. The asset taken as first put to use when the holiday ends: a stated assumption (DSCR8c, A7)",
+    "text": "When the loan buys an asset not yet in use, its interest until the asset is first put to use, the moratorium's end, is part of the asset's cost: tax never deducts it as interest, paid, added or owed, but through the asset's depreciation, at the written-down rate for plant and machinery, half in a first year of use shorter than 180 days. The books here still charge it as interest; under AS 16 they too would add it to the asset, which moves the profit shown but not the cash available, as the tax is the same.",
+    "source": "Income-tax Act 2025 s.32(b)(i) (interest for a period before the asset is first put to use is not allowed); Income-tax Act 1961 s.36(1)(iii) proviso and s.43(1) Explanation 8; docs/LAWS-DRAFT.md T4. The 15%: Income-tax Rules, 1962, Appendix I, plant and machinery (general rate), as report.json's depreciation; the half year: 1961 s.32(1), second proviso. The asset taken as first put to use when the moratorium ends: a stated assumption (DSCR8c, A7)",
     "date": "2026-11-29",
     "sure": "review"
   },
   "release": {
     "rule": "earliest",
-    "text": "Interest added to a loan in its holiday is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",
+    "text": "Interest added to a loan in its moratorium is a cost in the books in the year it is added, but it is not paid, so tax does not deduct it then. Each instalment's principal repays first the added interest still unpaid, and that part is deducted in the year it is repaid, until all of it has been; over the loan it is deducted once, in full. Added interest that went into the project's cost before the first sale comes back as the preliminary expenses written off, never again here. In the cash available it is added back, as it was charged and never paid; it is no debt service.",
     "source": "Income-tax Act 2025 s.37(1) (\"only in the tax year in which such sums are actually paid\") and s.37(4) (interest \"converted into a loan or advance ... shall not be deemed to have been actually paid\"); Income-tax Act 1961 s.43B Explanation 3D; docs/LAWS-DRAFT.md T2, T3. Earliest first: the owner, a practising lender, 29-11-2026 (D-POL-29), on DSCR8's Q1",
     "date": "2026-11-29",
     "sure": "illustrative"
@@ -141,7 +141,7 @@
     "what": "Largest loan on the last audited years (D-POL-21): the DSCR each year with the new loan in it",
     "years": 3,
     "minimum": 1.25,
-    "rule": "Each audited year keeps its own cash available and debt service, as in the books; the new loan's instalments for its fullest twelve months are added to the debt service in full. No tax saving on the new loan's interest is counted, so the DSCR errs low. The largest loan is the lowest of three: the largest one that keeps every year at or above the minimum, the value offered as security times the loan-to-value, and the amount applied for.",
+    "rule": "Each audited year keeps its own cash available and debt service, as in the books; the new loan's instalments for its fullest twelve months are added to the debt service in full. No tax saving on the new loan's interest is counted, so the DSCR is conservative. The largest loan is the lowest of three: the largest one that keeps every year at or above the minimum, the value offered as security times the loan-to-value, and the amount applied for.",
     "source": "Banks' public documentation on their own websites, as the owner reports (22-11-2026); the bank and page are not yet recorded, so it stays to review. Each lender sets its own minimum and number of years",
     "date": "2026-11-22",
     "sure": "review"
@@ -156,12 +156,12 @@
       "Stepped instalments (OR5): the instalment, interest and principal together, is the same each month of a repayment year (the first 12 instalments, the next 12, and so on) and rises by the step at each new year; the first is the one that repays the loan exactly by the last instalment, as an EMI is. The step is `stepped.stepPct`, lowered where needed so the last year's instalment is at most `stepped.lastToFirstMost` times the first year's and the first instalment at least its month's interest (the balance never grows), then rounded down to a tenth of a percent. One year of instalments has no step: it is an EMI. Worked monthly only.",
       "Tax: set by who the borrower is (engine/data/tax.json), or a typed rate × profit before tax. Nil in a year with a loss. A year’s loss is set off against the next years’ profit: a business loss for eight years, then the depreciation not yet absorbed, without limit (engine/tax.ts, D-POL-28).",
       "Profit before interest, depreciation and tax is taken after lease rentals.",
-      "Extra income from the new asset is added to profit before interest, depreciation and tax from the month the asset starts running: in that year a twelfth of the yearly figure for each month left to 31 March, then the whole yearly figure. It does not grow. Leaving it out errs low.",
+      "Extra income from the new asset is added to profit before interest, depreciation and tax from the month the asset starts running: in that year a twelfth of the yearly figure for each month left to 31 March, then the whole yearly figure. It does not grow. Leaving it out is conservative.",
       "Years are Indian financial years, April to March.",
       "A line given as one figure and a percentage a year: each year is the year before × (1 + the percentage) when it grows, or × (1 − the percentage) when it falls (depreciation on the written-down value). One figure for every year is the same in each year. A figure for each year is taken as typed.",
       "When the figures start after the loan's first year (operations start later), no instalment may fall before they start; the interest before then is taken as paid from the project cost (capitalised, as Ind AS 23 does for an asset under construction), and those years are left out of the statement.",
-      "Existing EMIs (loans already running) count in full as debt service under every method: each EMI for every month of every year, or only up to the month of its last EMI when that is given. A year that pays them has instalments, so it counts. Their interest is not known apart from the principal, so none of it is set against tax: the DSCR errs low by the tax on that interest, no more (the interest was never taken out of profit before interest, depreciation and tax). To count it exactly, give each loan by its terms instead.",
-      "Loans already running by their terms (DSCR row A, 21-11-2026): the amount when taken, or the balance at the start of the month it is typed in; the rate; the month first drawn; the whole tenure in months with the holiday inside it; how it is repaid; and, with a holiday, whether its interest was paid or added to the loan. Each is scheduled from the month first drawn by the same rules as the new loan; given a balance, the amount is the one whose schedule leaves that balance then. In each year of the figures its interest is charged in the profit (so set against tax) and added back to cash available, and its interest paid and principal count as debt service. Years before the figures are past and left out; years after them are not asked for.",
+      "Existing EMIs (loans already running) count in full as debt service under every method: each EMI for every month of every year, or only up to the month of its last EMI when that is given. A year that pays them has instalments, so it counts. Their interest is not known apart from the principal, so none of it is set against tax: the DSCR is understated by the tax on that interest, no more (the interest was never taken out of profit before interest, depreciation and tax). To count it exactly, give each loan by its terms instead.",
+      "Loans already running by their terms (DSCR row A, 21-11-2026): the amount when taken, or the balance at the start of the month it is typed in; the rate; the month first drawn; the whole tenure in months with the moratorium inside it; how it is repaid; and, with a moratorium, whether its interest was paid or added to the loan. Each is scheduled from the month first drawn by the same rules as the new loan; given a balance, the amount is the one whose schedule leaves that balance then. In each year of the figures its interest is charged in the profit (so set against tax) and added back to cash available, and its interest paid and principal count as debt service. Years before the figures are past and left out; years after them are not asked for.",
       "More than one new term loan: each is scheduled on its own terms and the years added up; the statement shows the new term loans apart from the loans already running. The largest loan and the shortest repayment move the first new loan only; the others stay as typed."
     ]
   },
@@ -205,7 +205,7 @@
         "text": "The rate entered, for every year it is entered for"
       },
       "holiday": {
-        "what": "Interest in the holiday",
+        "what": "Interest during the moratorium",
         "text": "Charged at each month’s end and added to the loan, so it bears interest itself",
         "source": "The loan’s terms as entered; monthly rests, as a term loan’s interest is usually charged",
         "sure": "illustrative"
@@ -251,7 +251,7 @@
       },
       "leaves": {
         "what": "What a DSCR leaves out",
-        "text": "The money more sales tie up in stock and debtors, new capital spending, the loan’s fees and a forecast of cash month by month. The cash check in chapter 2 counts the first two when they are given; the rest a lender reads in the project report or a cash-flow forecast"
+        "text": "The money more sales tie up in stock and debtors, new capital spending, the loan’s fees and a forecast of cash month by month. The cash check in chapter 2 counts the first two when they are given; the rest a lender finds in the project report or a cash-flow forecast"
       }
     },
     "schedules": {
@@ -279,18 +279,18 @@
     "floor": { "value": 1, "why": "Below 1.00 the cash does not cover the debt service" },
     "notStressed": "The new asset's extra income is not stressed: its sales are not asked",
     "promoters": {
-      "assumed": "Money the owners lent the business (promoters' loans) stays in until this loan is repaid (subordinated)",
+      "assumed": "Unsecured loans from promoters stay in until this loan is repaid (subordinated)",
       "repaid": "With the owners' loans paid back as given, counted with the instalments as a lender would",
       "why": "Banks usually ask that the owners' own loans stay in the business until their loan is repaid: every rupee paid back to the owners first is one less for the instalments"
     },
     "cash": "Cash available less the growth in working capital (its % of the rise in sales) and replacement capex, against the debt service",
-    "cashWhy": "As sales grow, more money is tied up in stock and in bills customers have not yet paid, and worn machines need replacing. The bank checks that the cash left after both still pays the instalments",
+    "cashWhy": "As sales grow, more money is tied up in stock and in bills customers have not yet paid, and machinery needs replacing. The bank checks that the cash left after both still pays the instalments",
     "audited": "The last audited year, the year before the first year of figures, beside the projections; a projected margin above it is flagged, never blocked",
     "rate": {
       "points": [1, 2],
       "label": "Rate {n} point higher",
       "labelMany": "Rate {n} points higher",
-      "how": "The new term loans' rate raised by the points for the whole loan, the holiday too; the schedule, its instalment, the interest, the tax and the DSCR worked again. Loans already running keep their rate",
+      "how": "The new term loans' rate raised by the points for the whole loan, the moratorium too; the schedule, its instalment, the interest, the tax and the DSCR worked again. Loans already running keep their rate",
       "why": "A floating rate can rise over a long loan: one and two points over its life are the downside and severe downside a lender commonly reads beside the base case",
       "source": "DSCR8 A3, on the forensic audit's points 30 and 41 (D-12, 28-11-2026): \"a bank appraisal should include at least a rate sensitivity\"; the points are our own test, not a lender's norm",
       "date": "2026-11-29",
@@ -306,7 +306,7 @@
     "iscr": {
       "label": "Interest service cover (ISCR)",
       "short": "ISCR",
-      "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a holiday too, and working capital's. Worked for each year of the new loans' life with interest charged, the holiday's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover errs low",
+      "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a moratorium too, and working capital's. Worked for each year of the new loans' life with interest charged, the moratorium's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover is conservative",
       "level": "It is shown as a figure, with no pass or fail",
       "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a lender's norm",
       "date": "2026-12-14",

@@ -3084,6 +3084,7 @@
       "merge": "Done in SUBS4: the DSCR's \"If things go worse\" and the project report's \"What if\" draw through one ladder, worked/Cases.tsx, each case a bar of its lowest DSCR on the level scale; the scenarios use it too. The engine's cases stay with each tool's model (engine/lender.ts, engine/what-if.ts).",
       "signatures": [
         "If things go worse",
+        "worse: .Sensitivity.",
         "What if",
         "\\bwhatIf\\b",
         "\\bstress",

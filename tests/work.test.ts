@@ -347,7 +347,7 @@ describe('the longer repayment by whole years, the fewest beside it (D-POL-24)',
   // the year, twelve due in the next. By hand at 144: 25 L ÷ 144 = 17,361.11 a month; interest (12 × 25 L − 17,361.11 ×
   // 15) × 10% ÷ 12 = 2,47,829.86, a loss of 92,829.86 (all depreciation, carried, TAX1); cash 4,40,000 − 92,829.86 −
   // 1,04,166.67 = 2,43,003.47; (9,49,315.07 + 2,43,003.47) ÷ (8,73,972.60 + 2,08,333.33) = 1.10165. At 143, 1.09951.
-  it('with a holiday of 6 months: 150 instalments, 156 months in all, 13 years; 144 beside, ₹62,500 less', () => {
+  it('with a moratorium of 6 months: 150 instalments, 156 months in all, 13 years; 144 beside, ₹62,500 less', () => {
     const x: ReportInput = { ...R, loan: { ...R.loan, moratoriumMonths: 6 } }, v = way(all(work(x)), 'instalments');
     expect([v.change, v.least?.change]).toEqual([{ instalments: 150 }, { instalments: 144 }]);
     expect([crR(7000000, 144, 65, 6).toFixed(5), crR(7000000, 143, 65, 6).toFixed(5)]).toEqual(['1.10165', '1.09951']);

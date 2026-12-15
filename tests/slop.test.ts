@@ -15,7 +15,7 @@ const run = (path: string, main: string, head?: string): string[] => slopViolati
 
 describe('the slop check', () => {
   it('passes plain words', () => {
-    expect(run('/about/', '<h1>Loan reports you can check line by line</h1><p>It makes the documents a lender reads. It is used by borrowers, and by the accountants and consultants who prepare documents for them.</p>')).toEqual([]);
+    expect(run('/about/', '<h1>Loan reports you can check line by line</h1><p>It makes the documents a lender asks for. It is used by borrowers, and by the accountants and consultants who prepare documents for them.</p>')).toEqual([]);
   });
   it('finds a stock phrase in the text, and in the title or description', () => {
     expect(run('/x/', '<p>A seamless way to make your papers.</p>')[0]).toMatch(/"seamless" in its text/);
@@ -190,6 +190,25 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     expect(run('/account/', '<p>Your clients, sealed.</p>').join()).toMatch(/encrypted/);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "Keep in step now";' }]).join()).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "with costs, stock, debtors and creditors in step.";' }])).toHaveLength(1);
+  });
+  it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
+    for (const s of ['Repayment period after the holiday', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
+      'Each in pencil until you change it', 'How many a month at full running', 'The plant is still running up.', 'Holds until sales fall', 'Not said, so the whole loan is drawn',
+      'The two ways of working this out do not agree', '2. If things go worse', 'The ratios a lender reads', 'You and the business are one purse.', 'before interest, wear and tax',
+      'counted in the month with the least to spare', 'It is the loan’s heaviest year.', 'A thin short-term cushion', 'Earns too little for this loan', 'Hold what you cannot change',
+      'Room for the EMI, month by month', 'Make an account with a passkey', 'the answer draws itself here', 'Each cost peels off the sales', 'No lever moves: nothing helps.',
+      'the cover falls to 1.45', 'What you take out to live on', '≤ ₹1,00,000, the most you can', 'Your clients and your firm’s look', 'Nil, as you said', 'Each tier’s EMI within its room.', 'the average hides a thin year', 'the books, not a benchmark, set the pencil', 'what the project costs, how it is paid for', 'The report uses them as entered them.', 'the DSCR is conservative by the tax', 'what it owes against what it owns', 'What the owners would do in a downturn', 'Every line is kept, save those bare lines']) {
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    }
+    expect(run('/dscr-calculator/', '<p>Interest during the holiday is added to the loan.</p>').join()).toMatch(/moratorium/);
+  });
+  it('passes the plain words SLOP4 put in their place', () => {
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Repayment period after the moratorium', 'Leaving it out is conservative.', 'Every benchmark met, but a funding gap in 2028-29.',
+      'How many a month at full capacity', 'Sales are still building up.', 'Largest fall in sales', 'Not entered, so the whole loan is drawn', 'The two independent calculations do not agree',
+      '2. Sensitivity', 'The ratios a lender checks', 'before interest, depreciation and tax', 'counted in the month with the lowest surplus', 'Current ratio too low', 'Repayment capacity too low',
+      'Keep these fixed', 'Surplus for the EMI, month by month', 'Create an account with a passkey', 'Drawings', '≤ ₹1,00,000, your maximum', 'The most you can borrow is ₹12 lakh.',
+      'Your clients and your firm’s branding', 'Nil, as entered', 'Each tier’s EMI within its surplus.', 'the average hides a weak year', 'The report uses them as entered.', 'Mitigation in a downturn', 'The balance sheet, profit and turnover ratios', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.',
+      'No room is on the terrace: its area is priced as an open terrace.', 'Closed on a bank holiday', 'Unmerge them in Excel, save the file, and choose it again.'])};` }])).toEqual([]);
   });
   it('passes plain words, the trade’s own sealed, and someone’s quoted words', () => {
     expect(run('/account/', '<p>Synced on all your devices, encrypted on each one. The plan in steps.</p>')).toEqual([]);

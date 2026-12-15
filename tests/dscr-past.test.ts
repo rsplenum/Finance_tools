@@ -45,7 +45,7 @@ describe('Past years from the books (DSCR row B, case H)', () => {
     expect(p.profit[0]).toMatchObject({ pat: 740000, interestTL: 200000, interestOther: 400000, pbdit: 1800000 });
   });
 
-  it('the split, once given, lifts the year: the assumption errs low above 1', () => {
+  it('the split, once given, lifts the year: the assumption is conservative above 1', () => {
     const given = run(COMMON, H.map((y) => (y.fy === '2024-25' ? { ...y, interestTL: 300000 } : y)));
     expect(given.statement.rows[1].dscr).toBeCloseTo(1.8125, 9);
     expect(given.profit[1].splitAssumed).toBe(false);

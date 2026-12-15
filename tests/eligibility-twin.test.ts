@@ -111,7 +111,7 @@ const SHORT_HOLD: TwinInput = { loan: 'home', ...READY, purpose: 'under-construc
 const AT_LIMIT: TwinInput = { ...VEH, asset: { value: 2446667, marginPct: 10 }, balloonPct: undefined, stepPct: undefined, downPct: undefined };
 
 describe('ELIG2 twin: the engine against the twin, on the named cases and the hand-worked figures', () => {
-  it('R1, Rahul’s two applicants: one income lasts longer, so the one EMI holds to the least room of its tenure', () => {
+  it('R1, Rahul’s two applicants: one income lasts longer, so the one EMI holds to the lowest surplus of its tenure', () => {
     const { t, way } = figures(R1);
     expect(t.rooms.map((r) => [r.from, r.to, qToNumber(r.room)])).toEqual([[1, 180, 125000], [181, 300, 60000]]);
     expect(way('emi')).toMatchObject({ largest: 12693000, worth: 12693711.65, months: 180, first: 124993 });

@@ -107,10 +107,10 @@ function termsFacts(l: LoanText): [string, string][][] {
     [['First drawn', month ? monthText(month) : 'Still needed'], ['Moratorium', m === undefined ? 'Still needed' : m ? holidayWords(m, l.holidayInterest) : 'None']],
     [['Repaid', l.repayment ? REPAID[l.repayment] : 'Still needed'], ['Instalments', k === undefined ? 'Still needed' : `${k}${l.repayment ? ` ${l.repayment === 'quarterly' ? 'quarterly' : 'monthly'}` : ''}`]],
     // DSCR8c (A7, A8): what the loan buys and its later draws, only when given; else the stated assumptions say them.
-    ...(l.purpose === 'new-asset' ? [[['What it buys', 'An asset first used after the holiday']] as [string, string][]] : []),
+    ...(l.purpose === 'new-asset' ? [[['What it buys', 'An asset first used after the moratorium']] as [string, string][]] : []),
     ...(l.draws?.length ? [[['Drawn in stages', l.draws.map((x) => `${x.pct}% in ${parseMonth(x.month) ? monthText(parseMonth(x.month) as string) : 'a month still needed'}`).join(', ') + '; the rest when first drawn']] as [string, string][]] : []),
     // The whole tenure, as a sanction letter gives it, the holiday inside it (DSCR row C, point 6).
-    ...(t === undefined ? [] : [[['Whole tenure', `${t} months${m ? `, the ${m}-month holiday inside it` : ''}`]] as [string, string][]]),
+    ...(t === undefined ? [] : [[['Whole tenure', `${t} months${m ? `, the ${m}-month moratorium inside it` : ''}`]] as [string, string][]]),
   ];
 }
 
@@ -131,7 +131,7 @@ function runningTermsWords(t: RunningTermsText): string {
     : t.by === 'balance' ? `balance ₹${tidyAmount(t.figure)} at the start of ${t.asOf ? monthText(t.asOf) : 'this month'}` : `₹${tidyAmount(t.figure)} when taken`;
   const repaid = t.repayment ? { emi: 'EMI every month', monthly: 'equal principal every month', quarterly: 'equal principal every quarter' }[t.repayment] : 'how repaid still needed';
   return [what, rate === undefined ? 'rate still needed' : `${rate}% a year`, start ? `first drawn ${monthText(start)}` : 'month drawn still needed',
-    ten === undefined ? 'tenure still needed' : `${ten} months in all`, hol === undefined ? 'holiday still needed' : hol ? holidayWords(hol, t.holidayInterest) + ' in the holiday' : 'no holiday', repaid].join(', ');
+    ten === undefined ? 'tenure still needed' : `${ten} months in all`, hol === undefined ? 'moratorium still needed' : hol ? holidayWords(hol, t.holidayInterest) + ' during the moratorium' : 'no moratorium', repaid].join(', ');
 }
 
 /** The average and the lowest year, in a strip under the working. The verdict, the largest loan, the fewest instalments and the lender's target stay on the page. */
@@ -383,7 +383,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
       { kind: 'title', text: title, small: true },
       { kind: 'chart', chart: scheduleChart(sch) },
       { kind: 'text', text: added
-        ? `In whole rupees: each balance is last year’s, plus the holiday’s interest ${added.lump ? 'owed' : 'added'} in the year (the table under it), less the principal printed; ratios use the exact figures.`
+        ? `In whole rupees: each balance is last year’s, plus the moratorium interest ${added.lump ? 'owed' : 'added'} in the year (the table under it), less the principal printed; ratios use the exact figures.`
         : 'In whole rupees: each balance is last year’s less the principal printed; ratios use the exact figures.', small: true },
       { kind: 'heading', text: 'By year' },
       table({
@@ -394,14 +394,14 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
       // CAST3: a holiday paid in one sum at its end owes its interest until then, so each balance in the holiday holds it;
       // its own table, in its own words (owed and paid, never added to the loan), lets the balances be cast as printed.
       ...(added?.lump ? [
-        { kind: 'heading', text: 'Interest owed in the holiday' } as Block,
-        { kind: 'text', text: `${added.months}: each month's interest is owed and bears none. The holiday's last month pays it all in one sum, and tax deducts it then.`, small: true } as Block,
+        { kind: 'heading', text: 'Interest owed during the moratorium' } as Block,
+        { kind: 'text', text: `${added.months}: each month's interest is owed and bears none. It is all paid in one sum in the moratorium's last month, and deducted for tax then.`, small: true } as Block,
         table({
           columns: [{ label: 'Year' }, { label: 'Owed in the year' }, { label: 'Paid in one sum' }, { label: 'Still owed at year end' }],
           rows: added.rows.map((y) => ({ cells: [{ text: y.fy }, money(y.added, y.n.added), money(y.released, y.n.released), money(y.owed, y.n.owed)] })),
         }),
       ] : added ? [
-        { kind: 'heading', text: 'Interest added in the holiday' } as Block,
+        { kind: 'heading', text: 'Interest added during the moratorium' } as Block,
         { kind: 'text', text: `${added.months}: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.`, small: true } as Block,
         table({
           columns: [{ label: 'Year' }, { label: 'Added to the loan' }, { label: 'Repaid in the year' }, { label: 'Still owed at year end' }],
@@ -434,7 +434,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
 
 const STATEMENT_PART = 'DSCR statement', SENSITIVITY = 'Sensitivity';
 /** The chapters, each named as the question a lender asks of it (DSCR-D, SPEC4); the numbers follow the parts present. */
-const REPAY_TITLE = '1. Repayment capacity', SENSITIVITY_TITLE = '2. If things go worse';
+const REPAY_TITLE = '1. Repayment capacity', SENSITIVITY_TITLE = '2. Sensitivity';
 /** An amount as the view words it, without its "₹" (the table says rupees), a minus kept before it, and the engine's figure. */
 const money = (text: string, value: number): Cell => ({ text: text.replace(/^(−?)₹ ?/, '$1'), figure: { value, kind: 'amount', decimals: 0 } });
 const ratio = (text: string, value: number | undefined): Cell => (value === undefined || !Number.isFinite(value) ? { text }
@@ -692,7 +692,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
   const notes = [p.beforeStart, p.notCounted, ...p.notes].filter((x): x is string => !!x);
   if (notes.length) blocks.push({ kind: 'list', items: notes, small: true });
   if (key.length) blocks.push({ kind: 'figures', items: key.map(({ level: _, ...k }) => k) });
-  if (lender) blocks.push({ kind: 'text', text: 'Chapter 2, if things go worse, tests this DSCR as a lender may; it does not change it.', small: true });
+  if (lender) blocks.push({ kind: 'text', text: 'Chapter 2, Sensitivity, tests this DSCR as a lender may; it does not change it.', small: true });
   // For the borrower to sign (DSCR8 B6, D-12 point 37): the figures are the borrower's, the working this site's.
   blocks.push({ kind: 'signature', lines: [W.paper.sign, `For ${borrower || 'the borrower'}`, '', 'Authorised signatory', 'Date:                                        Place:'] });
 

@@ -38,7 +38,7 @@ export function profitOf(f: YearHeads): YearProfit {
   if (sub.blocked) return { blocked: sub.blocked };
   if (sub.netProfit === undefined) return { needs: HEADS.filter((h) => h.form === 'II' && h.id !== 'drawings' && !isNum(v[h.id as HeadId])).map((h) => h.id as HeadId) };
   const again = sub.netProfit + v.tax;
-  if (!same(pbt, again)) return { blocked: 'The two ways of working out the profit before tax do not agree, so it is not shown.' };
+  if (!same(pbt, again)) return { blocked: 'The two independent calculations of the profit before tax do not agree, so it is not shown.' };
   return { pbt };
 }
 

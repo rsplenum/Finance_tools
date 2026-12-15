@@ -61,8 +61,8 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
       case 'loan':
         if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', s.loan.ratePct, (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
         if (l.label === 'Loan period') return { ...base, id: 'period', edit: { boxes: simple(s)
-          ? [box('sellFrom', 'Sales start in', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the holiday', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
-          : [box('moratorium', 'Holiday before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
+          ? [box('sellFrom', 'Sales start in', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the moratorium', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
+          : [box('moratorium', 'Moratorium before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
             box('instalments', 'Number of instalments', 'number', s.loan.instalments, (x, t) => ({ ...x, loan: { ...x.loan, instalments: t } }))] } };
         if (l.label === 'How it is repaid') return { ...base, id: 'repayment', edit: { pick: { key: 'repayment', label: l.label, options: REPAYMENT_CHOICES, value: s.loan.repayment ?? (simple(s) ? 'emi' : ''),
           set: (x, v) => ({ ...x, loan: { ...x.loan, repayment: v as Repayment } }) } } };
@@ -75,7 +75,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         const k = i - (s.salesBy === 'expansion' ? 2 : 0), pr = s.products[k];
         if (!pr || s.salesBy === 'typed') return base;
         const u = soldBy(pr.unit), at = (f: 'units' | 'price') => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, j) => (j === k ? { ...q, [f]: t } : q)) });
-        return { ...base, id: `product-${k}`, edit: { boxes: [box(`product-${k}-units`, `${l.label}: ${u.many} a month at full running`, 'number', pr.units, at('units'), u.many),
+        return { ...base, id: `product-${k}`, edit: { boxes: [box(`product-${k}-units`, `${l.label}: ${u.many} a month at full capacity`, 'number', pr.units, at('units'), u.many),
           box(`product-${k}-price`, `${l.label}: price ${u.per}`, 'amount', pr.price, at('price'), u.per)] } };
       }
       case 'costs':

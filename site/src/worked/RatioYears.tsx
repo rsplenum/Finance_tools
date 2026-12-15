@@ -47,7 +47,7 @@ export function RatioYears({ rows, id, title, lede, wait, testid = 'ratio-years'
     {wait && !read && <p data-testid={`${testid}-wait`} class="mt-1 text-sm text-ink-muted">{wait}</p>}
     {read > 0 && <p data-testid={`${testid}-count`} class={`mt-1 text-sm font-medium ${allNear ? 'text-warn' : short ? 'text-bad' : 'text-ink-muted'}`}>
       {short ? `${missNames(lead.slice(0, short))} ${short === 1 ? 'misses its' : 'miss their'} benchmark${allNear ? ` by under ${NEAR_PCT}%` : ''} in a year or more` : 'Every ratio with a benchmark meets it in every year'}{fromYear}.
-      {from && ' The years before are shown for the trend, not judged.'}</p>}
+      {from && ' The years before are shown for the trend only, not tested against the benchmarks.'}</p>}
     {lead.length > 0 && <div data-testid={`${testid}-lead`} class="paper mt-3 rounded-card px-4 py-2 sm:px-5">
       <Groups rows={lead} fys={fys} judged={judged} testid={testid} />
     </div>}
@@ -80,7 +80,7 @@ function Groups({ rows, fys, judged, testid }: { rows: RatioRow[]; fys: string[]
         {of.map((w) => {
           const why = [...new Set(w.years.filter((y) => y.value === undefined).map((y) => y.none as string))];
           const arrow = w.at === 'most' ? '↑' : '↓', lv = usual(w), said = verdictWord(w.verdict);
-          const spoken = `${w.label}: ${said}${lv ? `, ${lv}` : ''}. ${w.years.map((y) => `${y.fy}, ${y.value === undefined ? `none, ${y.none}` : ratioFigure(w, y.value)}${y.near ? `, misses by under ${NEAR_PCT}%` : y.below ? ', misses' : ''}${y.value !== undefined && !judged.includes(y.fy) && w.level !== undefined ? ', not judged' : ''}`).join('; ')}.`;
+          const spoken = `${w.label}: ${said}${lv ? `, ${lv}` : ''}. ${w.years.map((y) => `${y.fy}, ${y.value === undefined ? `none, ${y.none}` : ratioFigure(w, y.value)}${y.near ? `, misses by under ${NEAR_PCT}%` : y.below ? ', misses' : ''}${y.value !== undefined && !judged.includes(y.fy) && w.level !== undefined ? ', not tested against the benchmarks' : ''}`).join('; ')}.`;
           return <li key={w.id} data-testid={`${testid}-${w.id}`} data-verdict={w.verdict} aria-label={spoken}
             class="grid gap-x-4 border-t border-line/60 py-2.5 first:border-t-0 sm:grid-cols-[15rem_minmax(0,1fr)]">
             <div aria-hidden="true">

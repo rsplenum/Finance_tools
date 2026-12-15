@@ -235,7 +235,7 @@ export function factsOf(x: ReportInput): PaperFact[] {
 const DRAWINGS = REPORT.assumptions.find((a) => a.id === 'drawings') as { what: string; brief: string; shown: string };
 const FLAT = REPORT.assumptions.find((a) => a.id === 'drawingsFlat') as { what: string; brief: string; shown: string; expansion: { shown: string } };
 /** A proprietor's drawings as the paper prints them in its basis (DRAW, D-POL-52): what was typed, said as typed. */
-export const drawingsWords = (d: number) => (d > 0 ? `₹${rupees(d)} a month, as typed` : 'None, as typed');
+export const drawingsWords = (d: number) => (d > 0 ? `₹${rupees(d)} a month, as entered` : 'None, as entered');
 /** The choices the engine makes for this business with nothing typed, each with the words a paper must print to say so
  * (question 8): drawings nil, and a proprietor's profit taxed as the only income (D-POL-08, SIM22b (c)). From the engine's
  * own rules, never from the page's list of what it shows. */

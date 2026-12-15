@@ -108,7 +108,7 @@ describe('the sample papers', () => {
     expect(first).toContain('₹13,59,000 more');
   });
 
-  it('the repayment schedule: the holiday\'s interest and the EMI, as worked by hand', async () => {
+  it('the repayment schedule: the moratorium\'s interest and the EMI, as worked by hand', async () => {
     const L = 25_00_000, r = 0.105 / 12, g = (1 + r) ** 78, emi = (L * r * g) / (g - 1);
     expect([(L * r).toFixed(2), emi.toFixed(4), Math.ceil(emi)]).toEqual(['21875.00', '44358.1022', 44359]);
     const all = (await read('schedule')).join('\n');
@@ -116,7 +116,7 @@ describe('the sample papers', () => {
     expect(all).toMatch(/^1 to 77 77 44,359$/m);
     expect(all).toMatch(/^78 1 44,255$/m);
     // The holiday named once over its months (REP1, say it once), then the instalments from month 7.
-    expect(all).toMatch(/^The holiday: no instalment\n1 25,00,000 21,875 0 21,875 25,00,000$/m);
+    expect(all).toMatch(/^The moratorium: no instalment\n1 25,00,000 21,875 0 21,875 25,00,000$/m);
     expect(all).toMatch(/^Instalments\n7 1 25,00,000 21,875 22,484 44,359 24,77,516$/m);
     // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
     const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;

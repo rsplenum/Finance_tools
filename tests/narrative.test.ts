@@ -106,12 +106,12 @@ describe('the check on the reply', () => {
   });
   it('fails experience, education or orders that nothing the user typed says; passes them when the user said so, or inside a blank', () => {
     const none = new Set<string>();
-    expect(faultOf('The partners have long experience in making boxes.', none)).toBe('experience you have not told us of');
+    expect(faultOf('The partners have long experience in making boxes.', none)).toBe('experience not entered here');
     expect(faultOf('Asha Rao has worked for eight years in a box plant.', none, 'Asha Rao: eight years in a box plant')).toBeUndefined();
-    expect(faultOf('She is a graduate.', none)).toBe('education you have not told us of');
+    expect(faultOf('She is a graduate.', none)).toBe('education not entered here');
     expect(faultOf('Mrs. Asha Rao holds a B.Com. degree.', none, 'Asha Rao, B.Com.')).toBeUndefined();
-    expect(faultOf('It has firm orders from two buyers.', none)).toBe('buyers or orders you have not told us of');
-    expect(faultOf('It has signed an agreement with a mill.', none)).toBe('buyers or orders you have not told us of');
+    expect(faultOf('It has firm orders from two buyers.', none)).toBe('buyers or orders not entered here');
+    expect(faultOf('It has signed an agreement with a mill.', none)).toBe('buyers or orders not entered here');
     expect(faultOf('In order to start, it will run one shift.', none)).toBeUndefined();
     expect(faultOf('They bring [your years of experience in this trade] to the firm.', none)).toBeUndefined();
   });
@@ -139,7 +139,7 @@ describe('the check on the reply', () => {
     expect(checkDraft(REPLY.draft, SENT).fromAnswers).toEqual([]);
     const x: NarrativeInput = { ...SENT, notes: { ...SENT.notes, promoter: '' } }, c = checkDraft(REPLY.draft, x);
     expect(c.draft.promoter).toBe('');
-    expect(c.dropped.filter((d) => d.section === 'promoter').map((d) => d.why)).toEqual(['education you have not told us of', 'experience you have not told us of']);
+    expect(c.dropped.filter((d) => d.section === 'promoter').map((d) => d.why)).toEqual(['education not entered here', 'experience not entered here']);
     expect(c.fromAnswers).toEqual([]);
     expect(Object.values(checkDraft('no', SENT).draft).every((t) => t === '')).toBe(true);
     expect(checkDraft('no', { ...SENT, notes: NO_NOTES }).fromAnswers).toEqual([]);
@@ -148,8 +148,8 @@ describe('the check on the reply', () => {
     const { draft, dropped, fromAnswers } = checkDraft(BLANKS.draft, { ...SENT, notes: NO_NOTES });
     expect(fromAnswers).toEqual(['process', 'market', 'promoter']);
     expect(dropped).toEqual([
-      { section: 'process', sentence: 'The partners have long experience in making boxes.', why: 'experience you have not told us of' },
-      { section: 'market', sentence: 'It has firm orders from two buyers.', why: 'buyers or orders you have not told us of' },
+      { section: 'process', sentence: 'The partners have long experience in making boxes.', why: 'experience not entered here' },
+      { section: 'market', sentence: 'It has firm orders from two buyers.', why: 'buyers or orders not entered here' },
       { section: 'promoter', sentence: 'Each partner has worked for [your 8 years in packaging].', why: 'a blank must name what to fill in, in words, without a figure' },
     ]);
     expect(draft.market).toBe('Asha Packaging plans to sell its boxes to units near Pune that pack their goods in boxes. As a new unit, it will look for its first buyers through [how you will find your first buyers].');
@@ -190,7 +190,7 @@ describe('the words in the document', () => {
     const s = { ...R, words };
     const d = reportDoc(s, p, TODAY)!;
     // Chapter 2 has nothing from the answers and no ticked words: not printed (UX-46.4).
-    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Who will run the business', '2 How the unit will work']);
+    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Promoters and management', '2 Operations']);
     expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
     expect(docStatus(s, p)).toBe('All questions answered');
@@ -198,10 +198,10 @@ describe('the words in the document', () => {
   });
   it('ticked: in section 2, each under its numbered heading, with no figure but the user’s own', () => {
     const s = { ...R, words: { ...words, confirmed: true } }, d = reportDoc(s, p, TODAY)!;
-    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Who will run the business', '2 What it will make, and why he']);
+    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'At a glance', 'Findings', '1 Promoters and management', '2 The project and its rationale']);
     expect(docStatus(s, p)).toBe('All questions answered');
     const part = docText({ ...d, parts: [ch2(d)] }).split('\n');
-    expect(part).toContain('2. What it will make, and why here and now');
+    expect(part).toContain('2. The project and its rationale');
     expect(part).toContain('In the owners’ own words');
     expect(part.some((l) => /^The market$/.test(l))).toBe(true);
     expect(part.some((l) => /^The process$/.test(l))).toBe(true);

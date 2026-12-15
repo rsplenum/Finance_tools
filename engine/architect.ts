@@ -456,7 +456,7 @@ export function architect(input: ArchitectInput, check: typeof architectCheck = 
   if (needs.length) return { needs };
   const e = work(input, banded);
   const where = disagreement(e, check(input, banded));
-  return where ? { blocked: `The two ways of working this out do not agree on ${where}, so no figures are shown.` } : e;
+  return where ? { blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` } : e;
 }
 
 /** The package at a level: every slider, room level and own item set aside; the sizes and the sections on stay. */
@@ -1287,7 +1287,7 @@ function blockAssumed(ctx: Ctx, b: Block, cityName: string, factor: number | nul
     { what: 'Frame', brief: `Columns ${f2(b.bay)} m apart, ${b.raft ? 'a raft' : 'footings'}`, reason: own(b.ownBay, 'Columns as far apart as you gave; the rest sized from the usual rules.', 'Sized from the usual rules; an engineer designs the real one.'),
       shown: `Columns ${f2(b.bay)} m apart, ${b.bx} × ${b.by} bays, ${b.columns} columns; slabs ${C.slab.m * 1000} mm, beams ${C.beam.b * 1000} × ${C.beam.d * 1000} mm on every column line, columns growing with the floors they carry, ${b.raft ? `a raft ${Math.round(b.footingT * 1000)} mm thick` : `footings ${Math.round(b.footingT * 1000)} mm thick`}${b.walls ? ', basement walls' : ''}: ${f2(b.concrete)} cu m of concrete`,
       why: `${C.bay.why} ${C.column.why} ${C.load.why} ${C.footing.why} ${C.steel.why}`, src: [...new Set([...C.bay.src, ...C.column.src, ...C.load.src, ...C.footing.src, ...C.steel.src])] },
-    { what: 'Lifts', brief: b.lifts ? n(b.lifts, 'lift') : 'None', reason: own(b.ownLift !== null, 'As you said.', b.tall ? `The Code asks for lifts from ${C.high.m} m high.` : `Under ${C.high.m} m high, the Code asks for none.`),
+    { what: 'Lifts', brief: b.lifts ? n(b.lifts, 'lift') : 'None', reason: own(b.ownLift !== null, 'As entered.', b.tall ? `The Code asks for lifts from ${C.high.m} m high.` : `Under ${C.high.m} m high, the Code asks for none.`),
       shown: b.lifts ? `${n(b.lifts, 'passenger lift')}, one for each ${inr(C.lifts.sqmPerLift)} sq m above the ground floor${b.tall ? ', one of them a fire lift' : ''}${on.some((x) => x.id === 'lift') ? '' : '; the Lift section is switched off'}` : 'No lift: stairs only', why: C.lifts.why, src: C.lifts.src },
     { what: 'Stairs', brief: n(b.stairs, 'stair'), reason: b.ownStairs ? 'As you gave it.' : b.stairs > 1 ? `Two ways out, as the Code asks of ${b.tall ? `a building ${C.high.m} m high or more` : b.plate > C.stairs.plateSqm ? `a floor over ${C.stairs.plateSqm} sq m` : 'two basements or more'}.` : 'One stair is enough for a low building with a small floor.',
       shown: `${n(b.stairs, 'stair')}, each ${C.stairs.width} m wide, from the lowest floor to the terrace`, why: C.stairs.why, src: C.stairs.src },
@@ -1464,7 +1464,7 @@ export function overPackage(input: ArchitectInput, check: typeof architectCheck 
   for (const s of now.sections) {
     const was = pkg.sections.find((x) => x.id === s.id) as SectionTotal;
     const over = r2(s.amount - was.amount), again = (c1.sections.get(s.id) ?? 0) - (c0.sections.get(s.id) ?? 0);
-    if (!money(over, again, 0.01 * (s.lines + was.lines + 2) + 1e-6 * (s.amount + was.amount))) return { blocked: `The two ways of working this out do not agree on the change in ${s.name}, so no figures are shown.` };
+    if (!money(over, again, 0.01 * (s.lines + was.lines + 2) + 1e-6 * (s.amount + was.amount))) return { blocked: `The two independent calculations do not agree on the change in ${s.name}, so no figures are shown.` };
     out[s.id] = over;
   }
   return out;
@@ -1491,7 +1491,7 @@ export function changeOf(before: ArchitectInput, after: ArchitectInput, check: t
   if (!('total' in now)) return now;
   const c0 = check(before), c1 = check(after);
   const by = r2(now.total - was.total), again = c1.total - c0.total;
-  if (!money(by, again, 0.01 * (was.lines.length + now.lines.length + 2) + 1e-6 * (was.total + now.total))) return { blocked: 'The two ways of working this out do not agree on what the change did, so no figures are shown.' };
+  if (!money(by, again, 0.01 * (was.lines.length + now.lines.length + 2) + 1e-6 * (was.total + now.total))) return { blocked: 'The two independent calculations do not agree on what the change did, so no figures are shown.' };
   const old = new Map(was.lines.map((l) => [l.key, l])), keys = new Set(now.lines.map((l) => l.key));
   const swaps: Swap[] = [];
   for (const l of now.lines) {
@@ -1502,7 +1502,7 @@ export function changeOf(before: ArchitectInput, after: ArchitectInput, check: t
   // The knock-on of a size word, worked again from the second computation's rooms before and after.
   const others = knockOn(was, now);
   if (others !== undefined && othersOf(was, now).some((id) => !(Math.abs((c1.rooms.get(id)?.sqm ?? NaN) / (c0.rooms.get(id)?.sqm ?? NaN) - 1 - others) <= 1e-9)))
-    return { blocked: 'The two ways of working this out do not agree on how the other rooms changed, so no figures are shown.' };
+    return { blocked: 'The two independent calculations do not agree on how the other rooms changed, so no figures are shown.' };
   const out = new Set(was.unpriced.map((u) => u.key)), unpriced = [...new Set(now.unpriced.filter((u) => !out.has(u.key)).map((u) => u.name))];
   return { by, swaps, ...(others !== undefined ? { others } : {}), ...(unpriced.length ? { unpriced } : {}) };
 }

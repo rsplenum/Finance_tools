@@ -163,7 +163,7 @@ describe('the project report scene', () => {
     expect((year1(9121000)[0] / year1(9121000)[1]).toFixed(6)).toBe('1.551716');
   });
   it('the report beat: every test met, read off the report built for the case', () => {
-    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender reads: the lowest DSCR 1\.55 ≥ 1\.25; the project costs about ₹35\.5 lakh\.$/);
+    expect(p.statement.verdict).toMatch(/^Meets all eight tests a lender checks: the lowest DSCR 1\.55 ≥ 1\.25; the project costs about ₹35\.5 lakh\.$/);
     expect(reportPreview(REPORT_FIXED).checks?.map((c) => c.verdict)).toEqual(Array(8).fill('meets'));
     expect(p.statement.files).toEqual(['PDF', 'Excel', 'Word']);
   });
@@ -209,7 +209,7 @@ describe('the CMA scene, case W', () => {
     const reserves = [10.75, 13.55, 16.75, 20.35, 23.35];
     sales.forEach((_, k) => expect(10 + reserves[k] + cl(k)).toBeCloseTo(22 + k + 2 + ca(k), 9));
   });
-  it('the current ratio by hand: the estimate below the fresh limit\'s 1.10, the audited years shown, not judged', () => {
+  it('the current ratio by hand: the estimate below the fresh limit\'s 1.10, the audited years shown, not tested against the benchmarks', () => {
     expect((ca(3) / cl(3)).toFixed(4)).toBe('1.0354');
     expect(c.level.text).toBe('1.10');
     expect(c.rows.map((b) => [b.label, b.typed?.text, b.judged, b.tag])).toEqual([

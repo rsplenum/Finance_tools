@@ -199,13 +199,13 @@ describe('every kind against its worked case, continued', () => {
     expect(r2(s.interest)).toBe(59000);
     expect(r2(s.rows[6].principal)).toBe(66666.67);
   });
-  it('a holiday with its interest added: 6 months on ₹10,00,000 makes ₹10,61,520.15, then ₹94,314.78 a month', () => {
+  it('a moratorium with its interest added: 6 months on ₹10,00,000 makes ₹10,61,520.15, then ₹94,314.78 a month', () => {
     const s = run({ ...L10, tenureMonths: 18, holidayMonths: 6, holidayInterest: 'added' });
     expect(r2(s.base)).toBe(1061520.15);
     expect(r2(s.first)).toBe(94314.78);
     expect(r2(s.added)).toBe(61520.15);
   });
-  it('a holiday with its interest paid: ₹10,000 a month for 6 months, then the EMI', () => {
+  it('a moratorium with its interest paid: ₹10,000 a month for 6 months, then the EMI', () => {
     const s = run({ ...L10, tenureMonths: 18, holidayMonths: 6, holidayInterest: 'paid' });
     expect(s.rows.slice(0, 6).map((x) => r2(x.paid))).toEqual(Array(6).fill(10000));
     expect(r2(s.first)).toBe(88848.79);

@@ -14,7 +14,7 @@
   "priceGrowthMostPct": 5,
   "priceGrowthMostWhy": "A placeholder: the most a plan lets prices rise a year, about the pace of costs (the page's fixed costs grow 5% a year by default)",
   "moratoriumMostMonths": 24,
-  "moratoriumMostWhy": "A placeholder: the longest holiday before the first instalment a plan asks for (a longer one typed is kept)",
+  "moratoriumMostWhy": "A placeholder: the longest moratorium before the first instalment a plan asks for (a longer one typed is kept)",
   "gridSteps": 20,
   "runsMost": 600,
   "searchWhy": "How finely and how long the search looks (docs/UX-OVERHAUL.md §3.2): each figure's range in 20 steps, then narrowed to the box's rounding; at most 600 runs of the whole report a plan, so the page never waits long",

@@ -149,7 +149,7 @@ export function ExampleLink({ c, lib, onLoad, onClear, class: cls = 'mt-8', row 
   const [open, setOpen] = useState(false);
   useEffect(() => { if (active) setOpen(false); }, [active?.id]);
   const many = !!lib && lib.length > 1, one = c ?? lib?.[0];
-  const line = many ? `${lib!.length} sample cases, each worked out in full: pick one to see what goes in and what comes out` : one?.line;
+  const line = many ? `${lib!.length} sample cases, each worked out in full: pick one to see its inputs and results` : one?.line;
 
   if (row) {
     return (

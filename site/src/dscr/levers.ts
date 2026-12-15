@@ -109,7 +109,7 @@ export function dscrPlanOf(s: State, held: Partial<DscrLevers> = {}): DscrPlanVi
   ];
   return {
     c, levers: q.levers, cards, room: q.room, alone, ...(most !== undefined ? { most } : {}),
-    limits: `The limits kept: ${most !== undefined ? `you bring at most ${rs(most)} in place of the loan` : 'no more of your own money, since the most you can bring is not typed'}; the whole repayment within ${LEVELS.term.longestMonths} months; the interest rate as typed; the profit as typed, a higher one only shown.`,
+    limits: `The limits kept: ${most !== undefined ? `you bring at most ${rs(most)} in place of the loan` : 'no more of your own money, since your maximum contribution is not entered'}; the whole repayment within ${LEVELS.term.longestMonths} months; the interest rate as typed; the profit as typed, a higher one only shown.`,
     ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'cut' ? 'your money' : 'the term')))}.` } : {}),
   };
 }
@@ -138,7 +138,7 @@ export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   ].filter((x): x is string => !!x);
   const r = runDscr(c, l), over = q.most !== undefined && l.cut > q.most + 1e-6;
   const own = l.cut ? `You bring in place of the loan: ${rs(l.cut)}${q.most === undefined ? '' : over
-    ? ` > ${rs(q.most)}, the most you can: ${rs(Math.round(l.cut) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, the most you can`}.` : undefined;
+    ? ` > ${rs(q.most)}, your maximum: ${rs(Math.round(l.cut) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, your maximum`}.` : undefined;
   if (!('statement' in r)) {
     const why = 'blocked' in r ? r.blocked : `No figures with these changes: ${r.needs.join('; ')}.`;
     return { checks: [], works: false, verdict: why, still: [], line: 'No figures', steps, moves, ...(own ? { own, over } : {}) };

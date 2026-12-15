@@ -71,7 +71,7 @@ export function profitLaw(years: ProfitLawYear[]): Breach[] {
     const pbt = y.pbdit + y.assetIncome - y.depreciation - y.nonCash - y.interestTL - y.interestOther;
     if (!near(y.pbt, pbt, 0.01)) out.push({ rule: 'T17', fy: y.fy, text: `profit before tax ${f2(y.pbt)}, but its parts give ${f2(pbt)}` });
     const partners = y.partnersAdded ?? 0, dues = y.duesAdded ?? 0, apart = y.depreciation - (y.taxDepreciation ?? y.depreciation);
-    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + dues + partners + apart, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the profit the tax sees is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + dues ${f2(dues)} + partners ${f2(partners)}${apart ? ` + books' less tax's depreciation ${f2(apart)}` : ''}` });
+    if (!near(y.taxProfit, y.pbt + y.interestAdded - y.released + dues + partners + apart, 0.01)) out.push({ rule: 'T2', fy: y.fy, text: `the taxable profit is ${f2(y.taxProfit)}, not profit before tax ${f2(y.pbt)} + added ${f2(y.interestAdded)} − repaid ${f2(y.released)} + dues ${f2(dues)} + partners ${f2(partners)}${apart ? ` + books' less tax's depreciation ${f2(apart)}` : ''}` });
   }
   return out;
 }

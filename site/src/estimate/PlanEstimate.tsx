@@ -703,7 +703,7 @@ export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?:
   const n = v.misfits.length;
   return <div data-testid={testid} class="mt-8 max-w-[44rem]">
     <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures is outside the usual rules' : `${n} of your figures are outside the usual rules`}</h3>
-    <p class="mt-1 text-sm text-ink-muted">The estimate uses them as you typed them. Your city’s bye-laws and whoever draws the plan decide; take the usual figure if you wish.</p>
+    <p class="mt-1 text-sm text-ink-muted">The estimate uses them as entered. Your city’s bye-laws and whoever draws the plan decide; take the usual figure if you wish.</p>
     {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}
     {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Take all {n} usual figures</button>}
   </div>;

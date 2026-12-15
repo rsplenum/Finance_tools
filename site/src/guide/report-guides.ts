@@ -120,7 +120,7 @@ const lowestFact = (r: Report): Fact => ({ label: `Lowest DSCR${r.lowest ? `, ${
 const termsFacts = (s: ReportState, exact: Report): Fact[] => [
   { label: 'Term loan asked', value: rs(exact.loanTerms.amount as number + (exact.scheme?.subsidy ?? 0)) },
   { label: 'Rate', value: `${s.loan.ratePct}% a year` },
-  { label: 'Repaid', value: `${exact.loanTerms.instalments} monthly instalments, after a ${exact.loanTerms.moratoriumMonths}-month holiday` },
+  { label: 'Repaid', value: `${exact.loanTerms.instalments} monthly instalments, after a ${exact.loanTerms.moratoriumMonths}-month moratorium` },
 ];
 const PLURAL: Record<string, string> = { piece: 'pieces', order: 'orders', box: 'boxes', kg: 'kg' };
 /** What the case sells, and its costs, as the borrower typed them, printed in full. */
@@ -176,8 +176,8 @@ function pmegpGuide(): Guide {
       { head: 'Cost and finance', table: { caption: 'The project’s cost and how it is met', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, 'PMEGP margin money')] } },
       { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: [
         exact.lowest?.fy === exact.years[0].fy
-          ? `The first year, ${exact.lowest.fy}, sells the least of its capacity and so is the tightest; the bank reads it beside the average.`
-          : `The tightest year is ${exact.lowest?.fy ?? 'not set'}; the bank reads it beside the average.`,
+          ? `The first year, ${exact.lowest.fy}, sells the least of its capacity and so is the tightest; the bank looks at it beside the average.`
+          : `The tightest year is ${exact.lowest?.fy ?? 'not set'}; the bank looks at it beside the average.`,
       ] },
       { head: 'The conditions the bank checks', list: PMEGP.conditions.filter((c) => !('when' in c)).map((c) => c.text) },
     ],
@@ -252,7 +252,7 @@ function mudraGuide(): Guide {
       ], text: [`Tarun Plus opens only to a borrower who has repaid a Tarun loan. A Mudra loan needs no collateral up to ${rs(m.collateralFreeUpTo)}: a government guarantee covers it, and its fee is a cost in the report.`] },
       { head: 'Cost and finance', table: { caption: 'The shop’s cost and how it is met', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] } },
       { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
-      { head: 'Applying', text: [`Mudra loans are made by banks, small finance banks, NBFCs and microfinance lenders; the application can start on ${m.apply.label}. The bank reads the same report: the cost, how it is met, and whether the shop’s cash covers its instalments.`] },
+      { head: 'Applying', text: [`Mudra loans are made by banks, small finance banks, NBFCs and microfinance lenders; the application can start on ${m.apply.label}. The bank sees the same report: the cost, how it is met, and whether the shop’s cash covers its instalments.`] },
     ],
     calc: { kind: 'mudra', termLoan: term, limit },
     source: `${reportSource('Sana Tailoring')} Mudra’s levels: MUDRA’s offerings page, read ${dmy(MUDRA.date)}.`,
@@ -290,8 +290,8 @@ function msmeGuide(): Guide {
       { head: 'Cost and finance', table: { caption: 'The plant’s cost and how it is met', head: ['', 'Amount'], rows: [...costTable(printed, '').rows, ...financeRows(printed, '')] }, equations: [
         { name: 'Partners’ share', op: '÷', terms: [rs(f.promoter), rs(f.total)], result: pct(f.promoterPct) },
       ], text: ['The cost holds the interest before sales begin and the margin the business keeps for its stock and debtors: a lender counts both, so the report does too.'] },
-      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['The lowest year is the one a lender reads first: the average hides a thin year behind the good ones.'] },
-      { head: 'The sections a bank reads', list: [
+      { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year'), text: ['The lowest year is the one a lender looks at first: the average hides a weak year behind the strong ones.'] },
+      { head: 'The sections a bank expects', list: [
         'The promoters and the business, in a few lines.',
         'The cost of the project by head, and the means of finance.',
         'Sales and costs year by year, from capacity and price.',
@@ -433,7 +433,7 @@ function emiGuide(): Guide {
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
     source: `Kaveri Engineering is an example case, its loan drawn in ${monthName(c.start)}, worked by the repayment schedule’s engine month by month and checked against the EMI formula; each figure is worked again by hand in the site’s tests.`,
-    own: { text: 'Your own loan in place of Kaveri Engineering’s: a holiday, a step-up, a rate change or a prepayment, month by month, with a schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
+    own: { text: 'Your own loan in place of Kaveri Engineering’s: a moratorium, a step-up, a rate change or a prepayment, month by month, with a schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
 

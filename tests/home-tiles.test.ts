@@ -113,7 +113,7 @@ describe('home\'s tiles, each figure worked a second way', () => {
     expect(emi.toFixed(2)).toBe('44358.10');
     const s = tile('schedule');
     expect(s.fig.big).toBe(inr(Math.ceil(emi)));
-    expect(s.fig.label).toContain('6-month holiday');
+    expect(s.fig.label).toContain('6-month moratorium');
   });
 
   it('every figure is the engine\'s own sample answer, never a count of pages or tools', () => {

@@ -79,7 +79,7 @@ describe('the variants beside a case, by hand', () => {
     expect([r2(totals(rows)), r2(low.a / low.b), low.fy]).toEqual(['4.50', '3.91', '2035-36']);
     expect([val('gross-and-net', /^Net average/), val('gross-and-net', /^Net lowest/)]).toEqual(['4.50', '3.91']);
   });
-  it('Tarang Consulting LLP: the mean of the ratios 5.49; the holiday counted, 5.70', () => {
+  it('Tarang Consulting LLP: the mean of the ratios 5.49; the moratorium counted, 5.70', () => {
     const h = byHand(LLP), rows = h.rows.map((r) => ({ fy: r.fy, a: r.cash, b: r.service, counted: r.counted }));
     const used = rows.filter((r) => r.counted);
     expect(r2(used.reduce((t, r) => t + r.a / r.b, 0) / used.length)).toBe('5.49');

@@ -76,8 +76,8 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
     // Never more than the loan has: a short loan can be repaid whole before the first sale (MODE3c review).
     const all = r !== undefined ? Math.ceil(r / e) : Infinity, before = Math.min(Math.ceil((t - (h + e - 1)) / e), all);
     out.push({
-      field: 'holiday', what: 'Holiday',
-      why: `A holiday of ${monthsText(h)} ends before your first sale, ${monthsText(t)} after the loan is drawn: ${before === 1 ? 'an instalment falls' : before === all ? `all ${before} instalments fall` : `${before} instalments fall`} before any sales.`,
+      field: 'holiday', what: 'Moratorium',
+      why: `A moratorium of ${monthsText(h)} ends before your first sale, ${monthsText(t)} after the loan is drawn: ${before === 1 ? 'an instalment falls' : before === all ? `all ${before} instalments fall` : `${before} instalments fall`} before any sales.`,
       fits: { low: Math.max(0, t - e + 1), unit: 'months' }, take: { holiday: t }, takeText: `Take ${monthsText(t)}, to your first sale`,
       // The other cure (PROVE1): the first sale by the month the first instalment falls in, the holiday kept as typed.
       alt: { take: { toStart: h + e - 1 }, takeText: c.drawn && /^\d{4}-(0[1-9]|1[0-2])$/.test(c.drawn) ? `Or start selling in ${monthAfterWords(c.drawn, h + e - 1)}, with the first instalment` : `Or start selling ${monthsText(h + e - 1)} after the loan is drawn` },
@@ -91,7 +91,7 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
       const to = r < least * 12 ? least : most;
       out.push({
         field: 'years', what: 'Repayment',
-        why: `PMEGP repays over ${least} to ${most} years after the holiday; ${yearsText(asYears(r))} is ${r < least * 12 ? 'shorter' : 'longer'}.`,
+        why: `PMEGP repays over ${least} to ${most} years after the moratorium; ${yearsText(asYears(r))} is ${r < least * 12 ? 'shorter' : 'longer'}.`,
         fits: { low: least, high: most, unit: 'years' }, take: { years: to }, takeText: `Take ${yearsText(to)}`,
       });
     }
@@ -105,7 +105,7 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
     const fits = c.pmegp ? band >= PMEGP_REPAYMENT.leastYears : band >= 1;
     out.push({
       field: 'term', what: 'Loan period',
-      why: `A holiday of ${monthsText(h)} and ${yearsText(asYears(r))} of instalments run ${monthsText(h + r)}, past the ${longest} lenders commonly allow a small business.`,
+      why: `A moratorium of ${monthsText(h)} and ${yearsText(asYears(r))} of instalments run ${monthsText(h + r)}, past the ${longest} lenders commonly allow a small business.`,
       fits: { low: c.pmegp ? PMEGP_REPAYMENT.leastYears : 1, high: Math.max(band, 0), unit: 'years' },
       ...(fits ? { take: { years: band }, takeText: `Repay over ${yearsText(band)}` } : {}),
     });

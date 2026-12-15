@@ -31,7 +31,7 @@ export function glanceKpis(s: ReportState, p: ReportPreview): GlanceKpi[] {
   const pl = view?.tables.find((t) => t.id === 'pl');
   const firstSales = pl?.rows.find((r) => r.label === 'Sales')?.n?.[0];
   const salesNum = firstSales ?? sums.sales?.year;
-  const salesSub = firstSales !== undefined ? (pl?.columns[0] ? `${pl.columns[0]}, the first year` : 'The first year') : sums.sales ? 'At full running' : undefined;
+  const salesSub = firstSales !== undefined ? (pl?.columns[0] ? `${pl.columns[0]}, the first year` : 'The first year') : sums.sales ? 'At full capacity' : undefined;
   const rate = s.loan.ratePct.trim() ? `${s.loan.ratePct.trim()}% p.a.` : undefined;
   return [
     { id: 'cost', label: 'Project cost', value: costNum !== undefined ? rs(costNum) : undefined, sub: costNum !== undefined ? 'Total outlay' : undefined },

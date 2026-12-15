@@ -29,7 +29,7 @@ export const TOOLS: Tool[] = [
     what: 'What your building, renovation or interior work should cost, before you collect contractors’ quotes.',
     gives: 'Room by room at five quality levels, a check of each quote against reported prices, and a bill of quantities.' },
   { name: 'Project report', short: 'Project report', status: 'Ready', href: '/project-report/',
-    what: 'The report a lender reads before a term loan: what the project costs, how it is paid for, whether it can repay.',
+    what: 'The report a lender asks for before a term loan: the cost of the project, the means of finance and the repayment capacity.',
     gives: 'Projected profit and loss, balance sheet and cash flow, every figure worked out twice, as PDF, Excel or Word.' },
   { name: 'CMA data', short: 'CMA data', status: 'Ready', href: '/cma/',
     what: 'The forms a bank uses to set a working-capital limit, such as cash credit, from a business’s figures.',
@@ -42,7 +42,7 @@ export const TOOLS: Tool[] = [
     gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, tiers as each retires among them, as PDF, Excel or Word.' },
   { name: 'Repayment schedule', short: 'Repayment schedule', status: 'Ready', href: '/repayment-schedule/',
     what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
-    gives: 'Month by month, with a holiday, prepayments and rate changes, as PDF, Excel or Word.' },
+    gives: 'Month by month, with a moratorium, prepayments and rate changes, as PDF, Excel or Word.' },
   { name: 'Home-loan project cost', status: 'Later', what: 'Free calculator for a home project’s total cost.' },
 ];
 

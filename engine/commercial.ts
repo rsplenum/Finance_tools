@@ -222,7 +222,7 @@ export function measureCommercial(rule: string, b: Block): { base: number; how: 
     case 'solid': return { base: b.solid, how: `${f2(b.facade)} sq m of outer wall less ${f2(b.glass)} sq m of glass: ${f2(b.solid)} sq m` };
     case 'roof': return { base: b.plate, how: `The terrace over the top floor: ${f2(b.plate)} sq m` };
     case 'lifts': {
-      if (!b.lifts) return { base: 0, how: b.ownLift === false ? 'No lift, as you said' : `Under ${B.high.m} m high: no lift asked` };
+      if (!b.lifts) return { base: 0, how: b.ownLift === false ? 'No lift, as entered' : `Under ${B.high.m} m high: no lift asked` };
       return { base: b.lifts, how: `One for each ${inr(B.lifts.sqmPerLift)} sq m of the ${f2(b.sqm - b.plate)} sq m above the ground floor, at least one${b.tall ? ', one of them a fire lift' : ''}: ${b.lifts}` };
     }
     case 'extinguishers': {

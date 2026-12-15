@@ -66,7 +66,7 @@ describe('the privacy page against the code', () => {
     // SUBS3: a client's work keeps its answers and each version's answers and document in short, on the device; the page says so.
     expect(text).toMatch(/for each document you download for it, a version: the answers it was made from and what the document said.*Nothing of a client is sent to us\./);
     // SUBS6: each project's latest PDF and the firm's look stay on the device too; the page says so.
-    expect(text).toMatch(/the latest clean PDF of each of its projects, so all its documents go out in one zip\. Your firm’s look, its name, address line, colour and logo, is kept on your device too/);
+    expect(text).toMatch(/the latest clean PDF of each of its projects, so all its documents go out in one zip\. Your firm’s branding, its name, address line, colour and logo, is kept on your device too/);
     // The record outlives Clear all, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Clear all/);
     // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
@@ -164,7 +164,7 @@ describe('the privacy page on accounts (SUBS7, D-BIZ-39)', () => {
     expect(words(true)).toContain(`Each line, its address with it, is kept ${LOG_DAYS} days from its own event, then removed`);
     expect(LOG_DAYS).toBe(366);
     expect(words(true)).toMatch(/Never your browser’s full name or anything you typed\./);
-    expect(words(true)).toMatch(/save those bare lines, which lapse on their own day/);
+    expect(words(true)).toMatch(/except those short log lines, which are deleted at the end of their retention period/);
     expect(read('worker/src/account.ts')).toMatch(/DELETE FROM account_log WHERE at < \?'\)\.bind\(now - LOG_DAYS \* DAY\)/);
     // Each kind the page names is one the worker logs, and no other.
     const kinds = read('worker/src/account.ts').match(/LOG_KINDS = \[([^\]]+)\]/)![1].match(/'([\w-]+)'/g)!.map((k) => k.slice(1, -1));

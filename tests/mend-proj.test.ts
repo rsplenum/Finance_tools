@@ -15,7 +15,7 @@ const year = (p: Projection, fy: string) => p.years.find((y) => y.fy === fy) as 
 describe('MEND1d: case Q, a ratio the cause', () => {
   const p = run(CASE_Q), m = projMendOf(CASE_Q, p)!;
 
-  it('counts the benchmarks met of those read, and the years with funds to find', () => {
+  it('counts the benchmarks met of those read, and the years with a funding gap', () => {
     expect(m.misses).toEqual(['currentRatio', 'tolTnw', 'funds']);
     expect([m.met, m.read]).toEqual([6, 8]);
     // Funds to find, worked again from the heads: every asset but cash less everything owed and owned.
