@@ -33,7 +33,7 @@ const groups = [
         <ul class="mt-4 max-w-lg space-y-3">
           {g.links.map((l) => (
             <li>
-              <a href={l.href} class="inline-flex min-h-6 items-center font-medium text-ink hover:text-link">{l.name}</a>
+              <a href={l.href} class="inline-flex min-h-6 items-center font-medium text-ink hover:text-ink">{l.name}</a>
               {l.line && <p class="text-sm text-ink-muted">{l.line}</p>}
             </li>
           ))}

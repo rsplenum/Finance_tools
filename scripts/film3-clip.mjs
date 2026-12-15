@@ -84,14 +84,11 @@ await hold(1200);
 await fly(bars, 1, 2600, { fy: 1, dy: -160 });
 await readOut();
 
-// 5. The five levels, section by section.
-const compare = p.locator('#est-compare > summary');
-await fly(compare, 1, 1100, { dy: -60 });
+// 5. The five levels, section by section: each section's row carries its range and bar since UX-57.2.
+const levels = p.locator('[data-testid="pl-levels-head"]');
+await fly(levels, 1, 1100, { dy: -60 });
 await say('Every section at each of the five levels.');
-await hold(400);
-await press(compare);
-await hold(120); // the section opens under the camera: leave at once, never resting across its new lines
-await fly(p.locator('#est-compare'), 1, 1500, { fy: 0.55 });
+await hold(1200);
 await readOut();
 
 // 6. What it assumed, drawn: the rooms to scale, with their doors and windows.

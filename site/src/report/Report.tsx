@@ -641,7 +641,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     head={<div class="builder-ask"><div class="builder-head">
       <ToolTitle tool="report" />
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
-      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed && !c.undoable)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
+      <ModeRow actions={<>{(ex.on || (!held.on && !c.typed)) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}{!ex.on && <StartLine c={c} bare><ClientLink f={cf} /></StartLine>}</>}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
       {!ex.on && <><ClientBand f={cf} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
     </div></div>}
   >

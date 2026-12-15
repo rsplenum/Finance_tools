@@ -30,7 +30,7 @@ import { ModuleShell } from '../worked/ModuleShell';
 import { SHARED } from '../words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { ESTIMATE_EXAMPLES } from './examples';
-import { Compare, ExtentColumns, ExtentParts, Flags, HomeBoxes, LevelColumns, Misfits, Notes, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
+import { ExtentColumns, ExtentParts, HomeBoxes, LevelColumns, Misfits, Important, PlanDownload, Question, Rooms, SectionLedger, Sections, Stages, areaProblem, askedIn, assumedRows, toTyped, type AskId } from './PlanEstimate';
 import { BHK_CHOICES, CITY_CHOICES, EMPTY_PLAN, HOLDS_CHOICES, HOME_CHOICES, LEVEL_CHOICES, PART_CHOICES, WORK_CHOICES, builds, levelChoices, floorsQuestion, plainOf, areaOf, withExtent, withLevel, withBasements, basementsOf, boxRules, type PlanState, type Home, type BlockOwnKey } from './plan-state';
 import { previewOf, useWork } from './plan-work';
 import { sharePlan } from './shared';
@@ -259,9 +259,8 @@ export function EstimateWorked() {
     {h === 'finish' && pro && v && <>
       {extentBox}
       <Sections s={s} v={v} update={record} />
-      <Compare v={v} />
       {v.stages && <Stages v={v} />}
-      <Notes v={v} />
+      <Important v={v} />
       <p data-testid="pl-rates" class="mt-6 text-sm text-ink-muted">{v.ratesLine}</p>
     </>}
     {h === 'rooms' && (v ? <>
@@ -328,7 +327,7 @@ export function EstimateWorked() {
       {alone.length > 0 && <ExtentParts tiers={alone} title={E.extentJust} pick={(id) => change(withExtent(s, id))} />}</div>}
     <div data-testid="est-levels" class="mt-6"><h3 class="flex justify-between gap-3 text-sm font-semibold text-ink">{E.levels}{v.extent.length ? null : <Unit v={v.unit} />}</h3><LevelColumns strip={v.strip} pick={(l) => change(withLevel(s, l))} /></div>
     <SectionLedger v={v} />
-    <Flags v={v} />
+    <Important v={v} testid="est-important" />
     <div class="mt-6 flex flex-wrap items-center gap-2">
       {/* UXR1 B9: no "Download the estimate" here; the files are in one place, at the end. */}
       <button type="button" data-testid="budget" class={QUIET} onClick={() => setBudget(true)}>{E.budget}</button>
@@ -403,7 +402,7 @@ export function EstimateWorked() {
       head={<>
     <ToolTitle tool="estimate" id="est-title" focus title={E.title} />
     <ModeRow actions={<>
-      {(ex.on || (!held.on && !past.length && !cleared && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN))) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
+      {(ex.on || (!held.on && JSON.stringify(s) === JSON.stringify(EMPTY_PLAN))) && <ExampleLink lib={LIB} onLoad={ex.load} onClear={ex.clear} row />}
       {past.length > 0 && <button type="button" data-testid="undo" class={LINK_BUTTON} onClick={undo}>{E.undo}</button>}
       {!ex.on && JSON.stringify(s) !== JSON.stringify(EMPTY_PLAN) && <button type="button" data-testid="pl-clear" class={LINK_BUTTON} onClick={startOver}>{E.over}</button>}
       {cleared && <p role="status" class="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">{E.overDone}
