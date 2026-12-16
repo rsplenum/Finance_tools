@@ -8,6 +8,10 @@ import { architect, levelRuns, type ArchitectInput } from '../engine/architect';
 import { blockQuantities } from '../engine/commercial-check';
 import { EMPTY_PLAN, basementsHint, blockSaid, boxRules, inputOf, planNeeds, withBlockOwn, withKind, type PlanState } from '../site/src/estimate/plan-state';
 import { planPreview } from '../site/src/estimate/plan-model';
+import { planDoc } from '../site/src/estimate/plan-document';
+import { measure } from '../site/src/doc/layout';
+import { pdfOf } from '../site/src/doc/pdf';
+import { pdfPages } from '../scripts/read-doc.mjs';
 
 const block = (area: number, floors: number, holds: 'shops' | 'offices' | 'both', more: Partial<ArchitectInput> = {}): ArchitectInput =>
   ({ kind: 'commercial', city: 'pune', area, areaUnit: 'sqft', floors, holds, level: 3, ...more }) as ArchitectInput;
@@ -356,5 +360,27 @@ describe("The building drawn: a plan of the ground floor and a cut through the b
       const d = drawnOf(x)!;
       for (const y of [d.plan, d.planWide, d.cut, d.cutWide]) { clean(y); inside(y); }
     }
+  });
+});
+
+describe('the paper (a commercial building of 500 sq m, 2 floors, shops and offices, premium, in Delhi NCR)', () => {
+  const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'delhi', area: '500', unit: 'sqm', storeys: '2', holds: 'both', basements: '1', level: 4, doc: { ...EMPTY_PLAN.doc, owner: 'Asha Verma' } };
+  const p = planPreview(s), v = p.view!, doc = planDoc(s, p, '2026-12-16')!;
+  const whole = (x: string) => Number(x.replace(/,/g, ''));
+  it('Annex 1 is one table across the page, so each item prints once (it split in two and printed every item twice)', async () => {
+    const detail = doc.parts.find((x) => x.name === 'Detailed estimate')!.blocks.find((b) => b.kind === 'table');
+    expect(detail?.kind === 'table' && measure(detail.table).groups).toHaveLength(1);
+    const text = (await pdfPages(pdfOf(doc, new Date('2026-12-16T10:00:00Z')))).join('\n');
+    const items = v.abstract.flatMap((x) => x.lines.map((l) => `${l.no} ${l.item.split(' ')[0]}`));
+    expect(items.length).toBeGreaterThan(30);
+    for (const i of items) expect(text.split(i).length - 1, i).toBe(1);
+  });
+  it("Annex 1's lines add to each section's total, and the totals are page 1's (fire safety read 6,24,590 under 6,24,589)", () => {
+    for (const x of v.abstract) {
+      expect(x.amount).toBe(v.sections.find((y) => y.no === x.no)?.amount);
+      expect(x.lines.reduce((t, l) => t + whole(l.amount), 0), x.name).toBe(whole(x.amount));
+      for (const l of x.lines) expect(Math.abs(whole(l.amount) - l.n.amount)).toBeLessThanOrEqual(1);
+    }
+    expect(v.abstract.reduce((t, x) => t + whole(x.amount), 0)).toBe(whole(v.total));
   });
 });

@@ -21,7 +21,7 @@ import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawin
 import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
 import { blockDrawnOf, type BlockDrawn } from './block-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
-import { castWithTotal } from '../../../engine/cast';
+import { castWithTotal, runCast, sum } from '../../../engine/cast';
 
 export * from './plan-state';
 import { BHK_CHOICES, HOLDS_CHOICES, boxRules, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
@@ -461,13 +461,21 @@ export function placeOf(names: string[], e: ArchitectEstimate): string {
 /** Annex 1 by item (REP4): the engine's abstract, numbered as the sections are on page 1. A line's own level is bound to
  * its item by a no-break space, so a narrow item column never wraps "(Luxury)" onto a row of its own (INK1b). */
 function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[]): AbstractView[] {
+  // Its totals are page 1's, cast (POL3): a section's lines as printed add to its total as printed, and the totals to the
+  // whole, each line run on from the sections before it (engine/cast.ts rule 1). Each rounded alone, fire safety's lines
+  // came to 6,24,590 under page 1's 6,24,589. Where the cast does not tie, each figure is rounded alone, as it was.
+  const before = new Map<string, number>();
+  let run = 0;
+  for (const t of sections.filter((x) => x.on)) { before.set(t.id, run); run += t.n; }
   return abstractOf(e, s.brands).map((x) => {
-    const no = sections.find((t) => t.id === x.id)?.no ?? 0;
+    const t = sections.find((y) => y.id === x.id), no = t?.no ?? 0;
+    const parts = runCast(x.lines.map((l) => l.amount), before.get(x.id) ?? 0);
+    const ties = !!t && inr(sum(parts)) === t.amount;
     return {
-      no, name: x.name, amount: rupees(x.amount), n: x.amount,
+      no, name: x.name, amount: ties ? t.amount : rupees(x.amount), n: x.amount,
       lines: x.lines.map((l, j) => ({
         no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level, e.kind)})` : ''}`,
-        qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
+        qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: ties ? rupees(parts[j]) : rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
       })),
     };
   });

@@ -9,6 +9,7 @@
 import { briefed } from '../doc/brief';
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
 import { forDocument } from '../doc/doc';
+import { measure } from '../doc/layout';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site';
@@ -50,13 +51,15 @@ const branded = (v: NonNullable<PlanPreview['view']>) => v.sections.some((x) => 
 /**
  * Each unit said once (REP4, docs/DESIGN.md "Say it once"): a quantity column headed by each unit on more than three
  * rows, most used first, however many there are (INK1b: a fourth, "set", once fell to the rest and was said on four
- * rows); the rest in one column with their unit beside the figure.
+ * rows); the rest in one column with their unit beside the figure. At most `most` such columns: past the page's width
+ * the table split in two and printed every item twice (a commercial building's sq ft, nos and cum), so the caller keeps
+ * only as many as fit and the rarer units join the rest.
  */
 type Qty = { qty: string; unit: string; n: { qty: number } };
-function unitColumns(lines: Qty[]) {
+function unitColumns(lines: Qty[], most = Infinity) {
   const count = new Map<string, number>();
   for (const l of lines) count.set(l.unit, (count.get(l.unit) ?? 0) + 1);
-  const heads = [...count].filter(([, n]) => n > 3).sort((a, b) => b[1] - a[1]).map(([u]) => u);
+  const heads = [...count].filter(([, n]) => n > 3).sort((a, b) => b[1] - a[1]).map(([u]) => u).slice(0, most);
   const other = lines.some((l) => !heads.includes(l.unit));
   return {
     columns: [...heads.map((u) => ({ label: 'Quantity', sub: u })), ...(other ? [{ label: 'Quantity', sub: heads.length ? 'other' : 'with unit' }] : [])],
@@ -110,19 +113,24 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
   if (v.stages) blocks.push({ kind: 'text', text: `The stages of construction, for ${v.loan === 'extension' ? 'an extension' : 'a construction'} loan's payments, are in Annex 2.` });
   blocks.push({ kind: 'signature', lines: [`For ${by || 'the engineer or architect who adopts this estimate'}`, '', 'Signature and seal', 'Name and registration number:', 'Date:', 'Place:'] });
 
-  const units = unitColumns(v.abstract.flatMap((x) => x.lines)), gap = Array.from({ length: units.blank + 1 }, () => ({ text: '' }));
-  const detail: Table = {
-    columns: [{ label: 'Item' }, ...units.columns, { label: 'Rate' }, { label: 'Amount' }],
-    rows: [
-      ...v.abstract.flatMap((x) => [
-        { kind: 'head' as const, cells: [{ text: `${x.no}. ${x.name}` }] },
-        ...x.lines.map((l) => ({ cells: [{ text: `${l.no} ${l.item}` }, ...units.cells(l), cell(l.rate, l.n.rate), cell(l.amount, l.n.amount)] })),
-        { kind: 'total' as const, cells: [{ text: `Total of ${x.name.toLowerCase()}` }, ...gap, cell(x.amount, x.n)] },
-      ]),
-      { kind: 'ratio' as const, cells: [{ text: 'Total estimated cost' }, ...gap, cell(v.total, v.n.total)] },
-    ],
-    size: 'small',
+  // Annex 1 as one table across the page: each item once (D-UX-36), never split into column groups that repeat it.
+  const detailWith = (most: number): Table => {
+    const units = unitColumns(v.abstract.flatMap((x) => x.lines), most), gap = Array.from({ length: units.blank + 1 }, () => ({ text: '' }));
+    return {
+      columns: [{ label: 'Item' }, ...units.columns, { label: 'Rate' }, { label: 'Amount' }],
+      rows: [
+        ...v.abstract.flatMap((x) => [
+          { kind: 'head' as const, cells: [{ text: `${x.no}. ${x.name}` }] },
+          ...x.lines.map((l) => ({ cells: [{ text: `${l.no} ${l.item}` }, ...units.cells(l), cell(l.rate, l.n.rate), cell(l.amount, l.n.amount)] })),
+          { kind: 'total' as const, cells: [{ text: `Total of ${x.name.toLowerCase()}` }, ...gap, cell(x.amount, x.n)] },
+        ]),
+        { kind: 'ratio' as const, cells: [{ text: 'Total estimated cost' }, ...gap, cell(v.total, v.n.total)] },
+      ],
+      size: 'small',
+    };
   };
+  let detail = detailWith(Infinity);
+  for (let most = detail.columns.length - 3; most >= 0 && measure(detail).groups.length > 1; most--) detail = detailWith(most);
 
   // A new house's stages (E5): what each covers, its amount, its share of the total and the share by its end.
   const stages: Table | undefined = v.stages && {
