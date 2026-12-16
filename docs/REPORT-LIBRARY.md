@@ -444,7 +444,7 @@ Rule `ch.inputs`.
 
 ### The report's words: the risks, the assumptions, the close and Annex B (Chapters 10 to 12)
 
-`close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the costs that move with sales are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
+`close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the variable costs are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
 
 #### `lede.risks` version 1
 
@@ -503,7 +503,7 @@ Rule `ch.assume`.
 | `prices` | Prices |
 | `prices.value` | {price} a {unit}, {product} |
 | `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against what buyers pay today (Chapter 3)\|]; [pricesFlat?held flat in every year\|rising by {price.growth} a year] |
-| `variable` | Materials and other costs that move with sales |
+| `variable` | Variable costs (materials and others) |
 | `variable.value` | {var} of sales |
 | `variable.backs` | [one?The proprietor’s\|The partners’] own estimate; not yet on quotations |
 | `fixed` | Fixed costs in a full first year |
@@ -837,7 +837,7 @@ Rule `ch.sales`.
 | `price` | {name}, ₹ a {unit} |
 | `product.sales` | {name} |
 | `sales` | Sales |
-| `variable` | Materials and other costs that move with sales |
+| `variable` | Variable costs (materials and others) |
 | `fixed` | Fixed costs: staff, rent, upkeep |
 | `pbdit` | Earnings before interest, depreciation and tax |
 | `tlInterest` | Interest on the term loan |
@@ -1044,8 +1044,8 @@ Rule `annex.a.ratios`.
 | `facr.what` | The building and machines, after wear, against the term loan still owed. |
 | `facr.none` | Loan repaid |
 | `grossMarginPct` | Gross margin |
-| `grossMarginPct.what` | What is left of each rupee of sales once the materials and other costs that move with sales are paid, as a per cent. |
-| `grossMarginPct.top` | Sales less the costs that move with sales |
+| `grossMarginPct.what` | Sales less variable costs, as a per cent of sales. |
+| `grossMarginPct.top` | Sales less the variable costs |
 | `ebitdaMarginPct` | Operating margin (EBITDA) |
 | `ebitdaMarginPct.what` | EBITDA margin: profit before interest, depreciation and tax, as a share of sales, in per cent. |
 | `roce` | Return on capital employed (ROCE) |

@@ -17,7 +17,7 @@
     { "id": "holiday", "label": "The moratorium, in months", "least": 0, "usual": 6, "most": 360, "beyond": 480, "common": [0, 24], "whole": true },
     { "id": "instalments", "label": "The number of monthly instalments", "least": 1, "usual": 72, "most": 360, "beyond": 0, "common": [24, 120], "whole": true },
     { "id": "salesTimes", "label": "A full year's sales as a multiple of the project's cost", "least": 0.05, "usual": 2.5, "most": 40, "beyond": 0, "common": [0.8, 6], "log": true },
-    { "id": "marginPct", "label": "What is left of each rupee of sales after the costs that move with sales, per cent", "least": -20, "usual": 30, "most": 95, "beyond": 120, "common": [8, 55] },
+    { "id": "marginPct", "label": "Sales less variable costs, as % of sales", "least": -20, "usual": 30, "most": 95, "beyond": 120, "common": [8, 55] },
     { "id": "fixedPct", "label": "The costs that do not move with sales, as a share of a full year's sales, per cent", "least": 0, "usual": 12, "most": 60, "beyond": 150, "common": [3, 25] },
     { "id": "growthPct", "label": "The growth of sales a year, per cent", "least": -30, "usual": 8, "most": 100, "beyond": -100, "common": [0, 20] },
     { "id": "monthsToStart", "label": "Months from the loan to the first sale", "least": 0, "usual": 3, "most": 11, "beyond": 24, "common": [0, 9], "whole": true },

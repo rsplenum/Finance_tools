@@ -24,7 +24,8 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   { '@type': 'ListItem', position: 3, name: g.question, item: at(pathOf(g)) },
 ] };
 const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
-const labelClass = (k?: string) => `sticky left-0 px-4 py-2 text-left ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
+/** A short row label (a year, a tenure) stays on one line; a long one wraps. */
+const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
 const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
@@ -43,7 +44,8 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     <header class="mt-8 max-w-2xl">
       <p class="kicker text-ink-muted">A worked case</p>
       <h1 class="mt-3 text-section text-ink">{g.question}</h1>
-      <p data-answer class="mt-4 text-lead text-ink-muted">{g.lead}</p>
+      {g.scheme && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
+      <p data-answer class={g.scheme ? 'mt-3 text-ink-muted' : 'mt-4 text-lead text-ink-muted'}>{g.lead}</p>
     </header>
 
     {g.notes.length > 0 && (
@@ -100,10 +102,10 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
           <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
             <table class="w-full text-sm">
               <caption class="sr-only">{b.table.caption}</caption>
-              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'whitespace-nowrap text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
+              <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-3 py-2.5 font-normal sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{c}</td> : <th scope="row" class={labelClass(r.kind)}>{c}</th>)}</tr>
+                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{c}</th>)}</tr>
                 ))}
               </tbody>
             </table>

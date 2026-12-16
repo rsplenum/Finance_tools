@@ -33,7 +33,7 @@
     { "id": "grossMarginPct", "group": "profit", "unit": "pct", "none": "no sales",
       "how": "(sales − materials and other variable costs) ÷ sales × 100",
       "cmaHow": "gross profit ÷ net sales × 100, the cost of sales holding depreciation as on the CMA's forms",
-      "what": "What is left of each rupee of sales once the materials and other costs that move with sales are paid." },
+      "what": "Sales less variable costs, as a per cent of sales." },
     { "id": "ebitdaMarginPct", "group": "profit", "unit": "pct", "none": "no sales",
       "how": "profit before interest, depreciation and tax ÷ sales × 100",
       "cmaHow": "profit before interest, depreciation and tax ÷ net sales × 100",

@@ -1,0 +1,9 @@
+---
+/** The break-even question page (SEO2b), at a path of its own though its hub is the project report: the guides' shell
+ * (site/src/guide/SchemePage.astro) on the project report's own sum (engine/break-even.ts). */
+import SchemePage from '../guide/SchemePage.astro';
+import { reportGuides } from '../guide/report-guides';
+
+const g = reportGuides().find((x) => x.at === '/break-even/')!;
+---
+<SchemePage g={g} />

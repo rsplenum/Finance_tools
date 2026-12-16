@@ -8,6 +8,9 @@ import LIST from './data/pmegp-list.json';
 import { pmegpCheck, pmfmeCheck } from './report-check';
 import { emi, outstandingAfter } from './util';
 import { repaymentSchedule, isSchedule, type Year } from './schedule';
+import { turnoverLimit, TURNOVER } from './cma';
+import { GUARANTEES, cgtmseRate } from './guarantee';
+export { breakEven, type BreakEven } from './break-even';
 
 const PMEGP = DATA.schemes.pmegp, PMFME = DATA.schemes.pmfme, MUDRA = DATA.schemes.mudra;
 export type Category = keyof typeof PMEGP.ownPct;
@@ -91,3 +94,45 @@ export function pmegpList(): { rows: ListRow[]; count: Record<ListFit, number>; 
   return { rows, count, perWorker: LIST.perWorker, source: LIST.source, date: LIST.date };
 }
 export const LIST_WORDS = { kinds: LIST.kinds, fits: LIST.fits };
+
+const WC = DATA.workingCapital;
+export interface WorkingCapital {
+  /** The CMA's turnover method (engine/cma.ts `turnoverLimit`): its need, margin, limit and the margin short. */
+  turnover: ReturnType<typeof turnoverLimit>;
+  /** Above the turnover method's ₹5 crore line, lenders work the limit by the gap instead (CMA3). */
+  aboveLine: boolean;
+  /** Stock and debtors, and the gap they leave once creditors are paid. */
+  currentAssets: number; gap: number;
+  /** The second method: 75% of stock and debtors, less creditors (the project report's own, engine/report.ts `mpbf`). */
+  mpbf: number; sharePct: number;
+  /** The lower of the two, never below nil: what the project report takes. */
+  lower: number;
+}
+/** What a bank lends for working capital (SEO2b): the CMA's turnover method on the year's sales and the borrower's own
+ * money in it, and the report's second method on its stock, debtors and creditors. Each worked again another way: the
+ * turnover limit as the need less the larger of margin and own money, the second method as 75% of the gap less a quarter
+ * of the creditors. Undefined when a figure is missing or below nil, or the two routes part. */
+export function workingCapital(sales: number, stock: number, debtors: number, creditors: number, own: number): WorkingCapital | undefined {
+  if (!(sales > 0) || ![stock, debtors, creditors, own].every((v) => v >= 0)) return undefined;
+  const t = turnoverLimit(sales, own), need = (sales * TURNOVER.needPct) / 100;
+  if (!same(t.limit, Math.max(0, need - Math.max((sales * TURNOVER.marginPct) / 100, own)))) return undefined;
+  const currentAssets = stock + debtors, gap = currentAssets - creditors, mpbf = (currentAssets * WC.mpbfSharePct) / 100 - creditors;
+  if (!same(mpbf, (gap * WC.mpbfSharePct) / 100 - (creditors * (100 - WC.mpbfSharePct)) / 100)) return undefined;
+  return { turnover: t, aboveLine: t.need > TURNOVER.maxLimit, currentAssets, gap, mpbf, sharePct: WC.mpbfSharePct, lower: Math.max(0, Math.min(t.limit, mpbf)) };
+}
+export const WC_RULES = { turnover: TURNOVER, mpbfSharePct: WC.mpbfSharePct };
+
+const CG = GUARANTEES.cgtmse;
+export interface CgtmseFee { slab: (typeof CG.slabs)[number]; standard: number; ratePct: number; concessions: number; fee: number }
+/** CGTMSE's rate on a cover (the loans in all) with `concessions` of its groups ticked, and the fee for a full first year
+ * on the amount guaranteed (the cover, without collateral beside it). The rate is engine/guarantee.ts `cgtmseRate`; worked
+ * again here from the slab's rate less 10% a group, rounded as Annexure II rounds. Undefined above the largest cover. */
+export function cgtmseFee(cover: number, concessions: number): CgtmseFee | undefined {
+  if (!(cover > 0) || !(concessions >= 0 && concessions <= CG.groups.length)) return undefined;
+  const slab = CG.slabs.find((s) => cover <= s.upTo), ratePct = cgtmseRate(cover, concessions);
+  if (!slab || ratePct === undefined) return undefined;
+  const again = Math.round((slab.ratePct - (slab.ratePct * CG.concessionPct * concessions) / 100) * 100 + 1e-9) / 100;
+  if (Math.abs(again - ratePct) > 1e-9) return undefined;
+  return { slab, standard: slab.ratePct, ratePct, concessions, fee: (cover * ratePct) / 100 };
+}
+export const CGTMSE_RULES = CG;
