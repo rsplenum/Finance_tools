@@ -21,7 +21,7 @@ import { drawnOf, misfitDrawn, type DrawnView, type MisfitDrawn } from './drawin
 import { shedDrawnOf, type ShedDrawn } from './shed-drawing';
 import { blockDrawnOf, type BlockDrawn } from './block-drawing';
 import { figureIn, scaleOf, unitHead } from '../money';
-import { castWithTotal } from '../../../engine/cast';
+import { rupee } from '../../../engine/cast';
 
 export * from './plan-state';
 import { BHK_CHOICES, HOLDS_CHOICES, boxRules, withTake, LEVEL_NAMES, dmy, groupKey, inputOf, planNeeds, qtyText, same, sideOf, sideRange, sideUnit, type Made, type PlanState } from './plan-state';
@@ -33,10 +33,14 @@ const UNIT_SHORT: Record<Unit, string> = { sqft: 'sq ft', sqm: 'sq m', rft: 'rft
 const UNIT_RATE = PER;
 export const unitText = (u: Unit) => UNIT_SHORT[u];
 /** Whole rupees, grouped the Indian way. */
-const rupees = (n: number) => inr(n);
+/** Whole rupees, half up, the paise settled first (Rahul, 16-12-2026: 0.5 and over up, under 0.5 down). */
+const rupees = (n: number) => inr(rupee(n));
 /** A rate to the paisa where it has paise. */
 const rateText = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
 /** A line's quantity as estimates show it: areas and lengths to two places, counts whole. */
+/** A paper's quantity (Annex 1, the bill) in whole units, half up, to save the columns' width (Rahul, 16-12-2026); one under
+ * half a unit keeps its two places, never 0. */
+const wholeQty = (n: number) => (n !== 0 && Math.abs(n) < 0.5 ? inr(n, 2) : inr(rupee(n)));
 const lineQty = (n: number, u: Unit) => (['nos', 'set', 'lot', 'bag', 'kg', 'litre', 'tr'].includes(u) && Number.isInteger(n) ? inr(n) : inr(n, 2));
 export const rateWords = (n: number, u: Unit) => `₹${rateText(n)} ${UNIT_RATE[u]}`;
 /** One rule for writing figures on screen (UX8, review finding 4): full rupees in tables, "₹" in the column head; a
@@ -266,9 +270,8 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
       brands: ls.some((l) => namesBrand(l.entryName, l.brands)),
     };
   });
-  // The sections on, cast (engine/cast.ts) so their printed amounts add to the ruled total under them (POL3), as the papers do.
-  const on = sections.filter((x) => x.on), cast = castWithTotal(on.map((x) => x.n));
-  on.forEach((x, k) => { x.amount = rupees(cast.parts[k]); });
+  // Each section's amount rounded alone, half up (Rahul, 16-12-2026, set aside POL3's cast here): the same figure on the
+  // page, page 1 and every annex; the total is the engine's, so a column may differ from it by a rupee.
   const shown = sections.filter((x) => x.on && x.n > 0), most = Math.max(1, ...shown.map((x) => x.n));
   const bar = shown.map((x) => ({ id: x.id, name: x.name, amount: x.amount, n: x.n, width: Math.max(1, (x.n / most) * 100) }));
   const split = e.split.movable || e.split.appliance
@@ -297,7 +300,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     // Each answer kept on one line (no-break spaces inside it), so a phone wraps only between answers.
     summary: [kind, ...(e.shed ? [] : [home]), city, s.unit === 'sqm' ? `${qtyText(sqm)} sq m` : `${qtyText(sqft)} sq ft`, e.shed ? home : bhk, pkg].map((x) => x.replace(/ /g, '\u00a0')).join(' · '),
     title: e.part ? PART_TITLE[e.part] : TITLE[e.kind], kind, home, city, area, bhk, level: pkg, areaName: e.shed ? 'Floor area' : e.house || e.block ? 'Built-up area' : 'Carpet area', perName: PER_NAME[e.per],
-    sectionsTotal: rupees(cast.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
+    sectionsTotal: rupees(e.total), total: rupees(e.total), perSqft: rupees(e.perSqft), words: rupeesWords(e.total), n: { total: e.total, perSqft: e.perSqft }, headline: roundRupees(e.total),
     // The cards under the headline follow it (POL3): its unit and places, so "₹77.8 lakh" never stands over 77.77.
     unit: unitHead(scale),
     extent: ext.tiers.map((t, i) => {
@@ -429,7 +432,7 @@ function billView(s: PlanState, e: ArchitectEstimate): BillView[] {
       // "Matt porcelain slabs, 800 × 1600 mm. Large matt porcelain slabs 800 × 1600 mm …": INK1b, say it once); the brands as
       // examples, which the paper's top line says any make of the same quality may replace (REP4: "or equivalent" once).
       no: `${i + 1}.${j + 1}`, item: [restates(l.spec, l.item) ? '' : l.item, l.spec, l.brand ? `Brand: ${l.brand}` : l.brands.length ? `Such as ${l.brands.join(', ').replace(/, ([^,]*)$/, ' or $1')}` : ''].filter(Boolean).join('. '),
-      where, qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, n: { qty: l.qty },
+      where, qty: wholeQty(l.qty), unit: unitText(l.unit), u: l.unit, n: { qty: l.qty },
     }));
     // Every line to the same rooms: said once, in the head (REP4); the whole home is the paper's blank.
     // Not where the section's name says it already ("Kitchen: Kitchen", "Bathrooms: The bathrooms").
@@ -461,13 +464,14 @@ export function placeOf(names: string[], e: ArchitectEstimate): string {
 /** Annex 1 by item (REP4): the engine's abstract, numbered as the sections are on page 1. A line's own level is bound to
  * its item by a no-break space, so a narrow item column never wraps "(Luxury)" onto a row of its own (INK1b). */
 function abstractView(s: PlanState, e: ArchitectEstimate, sections: SectionView[]): AbstractView[] {
+  // Every amount rounded alone, half up (Rahul, 16-12-2026), so a section reads the same on page 1 and in each annex.
   return abstractOf(e, s.brands).map((x) => {
-    const no = sections.find((t) => t.id === x.id)?.no ?? 0;
+    const no = sections.find((y) => y.id === x.id)?.no ?? 0;
     return {
       no, name: x.name, amount: rupees(x.amount), n: x.amount,
       lines: x.lines.map((l, j) => ({
         no: `${no}.${j + 1}`, item: `${l.item}${l.brand ? `, ${l.brand}` : ''}${l.level !== null && l.level !== e.level ? `\u00a0(${levelName(l.level, e.kind)})` : ''}`,
-        qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
+        qty: wholeQty(l.qty), unit: unitText(l.unit), u: l.unit, rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
       })),
     };
   });

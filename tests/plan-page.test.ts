@@ -204,7 +204,7 @@ describe('a new house on the page (D-UX-23)', () => {
     for (const want of ['Estimate of cost of construction', 'Work: Build a new house, G+1, 3 BHK', 'Built-up area: 2,000 sq ft (185.81 sq m)', `Cost per sq ft: ₹${p.view!.perSqft} of built-up area`])
       expect(lines, want).toContain(want);
     // 0.4 bags a sq ft × 2,121.0940 sq ft (the built-up area and the stair cabin) = 848.44 bags × ₹372.60 = 3,16,128.74 (architect.test.ts).
-    expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \|[ |]* 848\.44 bag \| 372\.60 \| 3,16,129$/);
+    expect(lines.find((l) => l.includes('OPC 53-grade cement'))).toMatch(/^1\.2 OPC 53-grade cement, 50 kg \|[ |]* 848 bag \| 372\.60 \| 3,16,129$/); // the quantity in whole units, half up (Rahul, 16-12-2026)
     expect(lines.some((l) => /What the estimate assumes|^Floor to floor:|^Ceiling height:/.test(l))).toBe(false);
   });
   it('E5: the stages on the page, each with its share and the share by its end, adding up to the total; in the document as Annex 2, pointed to from page 1', () => {
@@ -305,7 +305,7 @@ describe('the planning estimate to download', () => {
     // The living room's 303.03 sq ft (architect.test.ts) and the other rooms' added, by hand from the page's lines:
     // 934.45 sq ft × ₹111.65 = 93,445 + 10,886.34 = 1,04,331.34, shown as 1,04,331.
     expect([tiles[0].room, tiles[0].n.qty, tileSum]).toEqual(['Living and dining', 303.03, 934.45]);
-    expect(lines.filter((l) => l.includes('Double-charge vitrified tiles'))).toEqual([expect.stringMatching(/^\d+\.\d+ Double-charge vitrified tiles, 600 × 600 mm \|  \| 934\.45 \|  \|  \| 111\.65 \| 1,04,331$/)]);
+    expect(lines.filter((l) => l.includes('Double-charge vitrified tiles'))).toEqual([expect.stringMatching(/^\d+\.\d+ Double-charge vitrified tiles, 600 × 600 mm |  \| 934 \|  \|  \| 111\.65 \| 1,04,331$/)]); // 934.45 sq ft printed whole, half up
     // The specification, the brands and the rooms are the bill of quantities'; the level is page 1's, said again only where a line differs.
     for (const x of ['Kajaria', 'or equivalent', '| Basic |', 'Whole flat', 'Living and dining:']) expect(docText(doc)).not.toContain(x);
     const items = p.view!.abstract.flatMap((x) => x.lines);
@@ -350,7 +350,7 @@ describe('the planning estimate to download', () => {
     const line = p.view!.sections.flatMap((x) => x.lines).find((l) => l.item.startsWith('Double-charge vitrified tiles') && l.room === 'Living and dining')!;
     const t: PlanState = { ...s, brands: { [line.key]: 'Kajaria' } }, d = planDoc(t, planPreview(t), TODAY)!;
     // The branded room's tiles are an item of their own, the brand on it: 303.03 sq ft.
-    expect(docText(d).split('\n').find((l) => l.includes('Double-charge vitrified tiles') && l.includes('Kajaria'))).toMatch(/, Kajaria \|[ |]* 303\.03 \|/);
+    expect(docText(d).split('\n').find((l) => l.includes('Double-charge vitrified tiles') && l.includes('Kajaria'))).toMatch(/, Kajaria \|[ |]* 303 \|/); // 303.03 sq ft, printed whole
     expect(d.parts[1].blocks).toContainEqual({ kind: 'text', text: BRAND_NOTICE });
     expect(d.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === BRAND_NOTICE)).map((x) => x.name)).toEqual(['Detailed estimate']);
     expect((await pdfPages(pdfOf(d, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE);
@@ -384,7 +384,7 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
     const sum = tiles.reduce((t, l) => t + Math.round(l.n.qty * 100), 0) / 100;
     // Every room has them but the two bathrooms and the balcony: said so, not each room by name (REP4).
     expect(tiles.map((l) => l.room).filter((r) => /bath|balcony/i.test(r))).toEqual([]);
-    expect(floor).toContain(`| Every room but the bathrooms and balcony | ${inr(sum, 2)} |  |  | `);
+    expect(floor).toContain(`| Every room but the bathrooms and balcony | ${inr(Math.round(sum))} |  |  | `);
     expect(floor).toContain('Such as Kajaria, Somany, Johnson, Nitco or Orientbell');
     expect(lines.filter((l) => l.includes('| Double-charge vitrified tiles'))).toHaveLength(1);
   });
