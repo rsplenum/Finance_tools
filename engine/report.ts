@@ -15,6 +15,7 @@ import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } 
 import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
+import { breakEven, type BreakEven } from './break-even';
 import { odopOf } from './odop';
 import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr, lakhCrore, saidApart } from './util';
@@ -259,6 +260,8 @@ export interface Report {
   debt: Amortization; loanTerms: LoanInput;
 }
 
+/** A year's three break-even figures, from the one sum (engine/break-even.ts); none while there is no contribution. */
+const bepOf = (b?: BreakEven) => (b ? { bepPct: b.bepPct, bepSales: b.bepSales, cashBepPct: b.cashBepPct } : {});
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
 const blocked = (where: string): Blocked => ({ blocked: `The two independent calculations do not agree on ${where}, so no figures are shown.` });
@@ -768,7 +771,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       capital, subsidy, retained, drawnToDate: drawnSoFar, netWorth, unsecured, termLoan: tlLeft, due12, wcLoan, creditors: lv.creditors, liabilities,
       grossBlock: blockCost, accumulated, netBlock, preliminaryLeft, stock: lv.stock, debtors: lv.debtors, cash, assets, flow,
       available: st.available, service: st.service, principal, principalRunning: plan.split[k].principalRunning, servicePrincipal: plan.years[k].principalTL ?? 0, serviceInterest: plan.years[k].interestTL ?? 0, ...(st.dscr !== undefined ? { dscr: st.dscr } : {}), counted: st.counted, contribution, fixedAll,
-      ...(contribution > 0 ? { bepPct: (fixedAll / contribution) * 100, bepSales: (r.sales * fixedAll) / contribution, cashBepPct: ((fixedAll - r.depreciation - r.preliminary) / contribution) * 100 } : {}),
+      ...bepOf(breakEven({ sales: r.sales, contribution, fixed: fixedAll, cashFixed: fixedAll - r.depreciation - r.preliminary })),
       ...val('currentRatio'), ...val('debtEquity'), ...val('tolTnw'), ...val('interestCover'),
       netMarginPct: set.netMarginPct?.value ?? 0, ...val('facr'), ratioParts,
       ...val('grossMarginPct'), ...val('ebitdaMarginPct'), ...val('roce'), ...val('roe'), ...val('assetTurnover'), ...val('stockDays'), ...val('debtorDays'), ...val('creditorDays'), books,

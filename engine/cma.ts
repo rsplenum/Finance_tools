@@ -243,10 +243,17 @@ function yearOf<I extends string, K extends string>(id: I, fy: string, kind: K, 
   };
 }
 
+/** Form V's sum, the turnover method on a year's turnover and the borrower's own money in working capital (its net working
+ * capital): the need, 25% of the turnover; the borrower's margin, 5%; the bank's limit, the need less the larger of the
+ * margin and the money the borrower has in it; and how far that money falls short of the margin. The CMA reads it for
+ * each year, and the working-capital guide (SEO2b) for its case. */
+export function turnoverLimit(turnover: number, nwc: number): Omit<Turnover, 'fy'> {
+  const T = TURNOVER, need = (turnover * T.needPct) / 100, margin = (turnover * T.marginPct) / 100;
+  const onMargin = need - margin, onNwc = need - nwc;
+  return { turnover, need, margin, nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - nwc) };
+}
 function turnoverOf(y: CmaYear<string, string>): Turnover {
-  const T = TURNOVER, turnover = y.f.sales, need = (turnover * T.needPct) / 100, margin = (turnover * T.marginPct) / 100;
-  const onMargin = need - margin, onNwc = need - y.nwc;
-  return { fy: y.fy, turnover, need, margin, nwc: y.nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - y.nwc) };
+  return { fy: y.fy, ...turnoverLimit(y.f.sales, y.nwc) };
 }
 
 function flowOf(y: CmaYear<string, string>, b: CmaYear<string, string>): FlowYear {

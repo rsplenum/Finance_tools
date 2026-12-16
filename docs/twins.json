@@ -1885,6 +1885,12 @@
           "kind": "copy",
           "where": "home: the seven tools’ heading over the tiles, and the line saying the figures are a sample’s (HOME9)",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/cma.astro",
+          "kind": "copy",
+          "where": "the CMA page’s list of CMA questions (SEO2b): a raw h2, on the project report hub’s size",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -3997,6 +4003,10 @@
         {
           "file": "engine/architect-rules.ts",
           "why": "a shed's widest width cut down (never rounded) to the centimetre for its message; the page's first script reads this file, which may import only architect.json, units and types (UXR7), so it cannot reach util.ts"
+        },
+        {
+          "file": "engine/guide-schemes.ts",
+          "why": "CGTMSE’s rate worked again from the slab, rounded as Annexure II rounds: the independent second computation, on purpose (CLAUDE.md 15)"
         }
       ]
     },

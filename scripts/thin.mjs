@@ -20,6 +20,8 @@ export const HUBS = [
   { under: '/dscr/', hub: '/dscr/' },
   { under: '/project-report/', hub: '/project-report/' },
   { under: '/repayment-schedule/', hub: '/repayment-schedule/' },
+  { under: '/cma/', hub: '/cma/' },
+  { under: '/break-even/', hub: '/project-report/' },
 ];
 
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();

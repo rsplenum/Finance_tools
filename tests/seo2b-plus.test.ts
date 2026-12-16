@@ -11,6 +11,8 @@ import { CASES, EMI_CASE, caseReport, reportGuides, pathOf, type Guide } from '.
 const g = Object.fromEntries(reportGuides().map((x) => [x.slug, x])) as Record<string, Guide>;
 /** The last figure in a printed term: "machinery ₹9,00,000" → 900000; "₹10,28,571.43" → 1028571.43. */
 const amount = (t: string) => { const m = t.match(/(-?[\d,]+(?:\.\d+)?)(?!.*\d)/); return m ? Number(m[1].replace(/,/g, '')) : NaN; };
+/** A printed term's value: "75% × ₹54,00,000" is the share of the figure; any other term its last figure. */
+const value = (t: string) => { const m = t.match(/^([\d.]+)% × ₹([\d,]+)$/); return m ? (Number(m[1]) / 100) * Number(m[2].replace(/,/g, '')) : amount(t); };
 const fact = (x: Guide, label: RegExp) => [...x.answer, ...x.facts].find((a) => label.test(a.label))?.value;
 
 describe('the term-loan EMI, by the closed form', () => {
@@ -143,10 +145,15 @@ describe('every scheme page, read back from what it prints', () => {
   const all = reportGuides();
   it('each sum adds up and each product multiplies, within the rounding it prints', () => {
     for (const x of all) for (const b of x.blocks) for (const q of b.equations ?? []) {
-      const t = q.terms.map(amount), res = amount(q.result), tol = /\.\d\d$/.test(q.result) ? 0.01 : 1;
-      if (t.some(Number.isNaN)) continue; // a formula in letters (the EMI) or a "lower of" in words
+      const t = q.terms.map(value), res = amount(q.result), dp = q.result.match(/\.(\d+)%$/)?.[1].length ?? 0;
+      const tol = /%$/.test(q.result) ? 0.5 * 10 ** -dp + 1e-9 : /\.\d\d$/.test(q.result) ? 0.01 : 1;
+      if (t.some(Number.isNaN) || q.terms.every((s) => !/[₹%]/.test(s))) continue; // a formula in letters (the EMI) or a "lower of" in words
       if (q.op === '+') expect(Math.abs(t.reduce((a, v) => a + v, 0) - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
       if (q.op === '−' && t.length === 2) expect(Math.abs(t[0] - t[1] - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
+      if (q.op === '÷' && t.length === 2) {
+        const d = /%$/.test(q.terms[1]) ? t[1] / 100 : t[1], r = t[0] / d;
+        expect(Math.abs((/%$/.test(q.result) ? r * 100 : r) - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
+      }
       if (q.op === '×' && /%$/.test(q.terms[0])) expect(Math.abs((t[0] / 100) * t[1] - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
     }
   });
@@ -171,7 +178,7 @@ describe('every scheme page, read back from what it prints', () => {
   it('each page has its own path, hub and a calculator, and none names a PAN or GSTIN', () => {
     const paths = all.map(pathOf);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toEqual(['/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
+    expect(paths).toEqual(['/break-even/', '/repayment-schedule/business-loan-emi/', '/cma/working-capital/', '/project-report/cgtmse/', '/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
       '/project-report/msme-loan/', '/project-report/pmfme/', '/project-report/odop/']);
     for (const x of all) expect(JSON.stringify(x)).not.toMatch(/\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z]\dZ\w\b/);
   });

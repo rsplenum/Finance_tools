@@ -396,6 +396,11 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **A new kind of guide page needs a `HUBS` entry in `scripts/thin.mjs`** (the hub that links it), a group in `site/src/pages/site-map.astro` and a hub list on its tool's page; the thin check fails a guide its hub does not link.
 - **A guide's figures come from `engine/guide.ts`** (`yearCover`, `typedStatement`; `dscrStatement` needs `nonCash`, `previewOf` comes from `site/src/dscr/worked`), each worked again by hand in `tests/hand-dscr.ts`: never type a figure into `dscr-guides.ts`.
 
+## SEO2b (16-12-2026): guides off their hub's path, and printed sums
+- **A guide with `at` (its own path, like `/break-even/`) needs its own page file** (`site/src/pages/break-even.astro`), a filter in `project-report/[...guide].astro` so it is not built twice, and a `HUBS` entry in `scripts/thin.mjs` naming the hub that links it.
+- **A printed sum must hold as printed**: work a guide's equations on the parts cast to the rupee (`castWithTotal`), not the exact engine figures rounded one by one: 11,27,435.66 ÷ 30% printed beside "₹11,27,436" read a rupee out, and the cash break-even three. Check the exact figure against the engine within a rupee, then print the cast.
+- **A checkbox in a guide's calculator needs `value="on"`**: the thin check wants every `<input>` in `data-calc` to carry a non-empty value.
+
 ## ADS2 (14-12-2026): AdSense and the security policy
 - **AdSense needs scripts from hosts Google does not list** (help 16283098): Google supports only a strict policy with a fresh nonce on each load. Our static pages cannot carry one, so a guide page with ads gets its own looser policy (`site/csp.mjs`, `guideRules`); a nonce from a Pages Function is ADS3. Never add Google's hosts one by one: they change.
 - **Cloudflare joins a header two rules set** with a comma; two CSPs joined are both enforced, so Google's code would be blocked. A narrower rule must come after the broad one and start with `! Content-Security-Policy` (rules apply in file order). `scripts/serve-dist.mjs` does the same now. A `_headers` file holds at most 100 rules: one per guide page fits today (8), not past SEO4; ADS3's function removes them.
