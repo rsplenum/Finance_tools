@@ -59,14 +59,18 @@ describe('the cast', () => {
 describe('the estimate: the cards follow the headline, and By section ends in its total', () => {
   for (const x of ESTIMATE_EXAMPLES) {
     const v = planPreview(x.make()).view;
-    it(`${x.case.id}: the level card under the headline reads as it does, and the sections add to the total`, () => {
+    it(`${x.case.id}: the level card under the headline reads as it does, and each section is its own figure rounded half up`, () => {
       expect(v).toBeDefined();
       const mine = v!.strip.find((z) => z.current)!;
       // "₹77.8 lakh" over "77.8": the headline's own figure, and the unit in the head.
       expect(v!.headline.replace(/^₹/, '').replace(/ (lakh|crore)$/, '')).toBe(mine.total.replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''));
       expect(v!.unit).toBe(v!.headline.includes('crore') ? '₹ crore' : v!.headline.includes('lakh') ? '₹ lakh' : '₹');
       expect(v!.sectionsTotal).toBe(v!.total);
-      expect(v!.sections.filter((s) => s.on).reduce((s, z) => s + amount(z.amount), 0)).toBe(amount(v!.sectionsTotal));
+      // Each amount rounded alone, half up (Rahul, 16-12-2026): the same figure on the page and every paper; the column
+      // may then differ from the engine's total by half a rupee a section at most.
+      const on = v!.sections.filter((s) => s.on);
+      for (const z of on) expect(amount(z.amount)).toBe(Math.floor(z.n + 0.5));
+      expect(Math.abs(on.reduce((s, z) => s + amount(z.amount), 0) - v!.n.total)).toBeLessThanOrEqual(on.length / 2);
     });
   }
 });

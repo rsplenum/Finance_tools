@@ -375,12 +375,25 @@ describe('the paper (a commercial building of 500 sq m, 2 floors, shops and offi
     expect(items.length).toBeGreaterThan(30);
     for (const i of items) expect(text.split(i).length - 1, i).toBe(1);
   });
-  it("Annex 1's lines add to each section's total, and the totals are page 1's (fire safety read 6,24,590 under 6,24,589)", () => {
+  it('every amount rounded alone, half up, so a section reads the same on page 1, in Annex 1 and in Annex 2 (Rahul, 16-12-2026)', () => {
+    // Fire safety is 6,24,589.50 exactly: 0.5 and over goes up, to 6,24,590, everywhere (it read 6,24,589 on page 1).
+    const fire = v.sections.find((y) => y.name === 'Fire safety')!;
+    expect(fire.n).toBeCloseTo(624589.5, 2);
+    expect(fire.amount).toBe('6,24,590');
+    // Façade and roof is 38,97,024.68 exactly: up, to 38,97,025, on page 1 and in the stages alike.
+    const facade = v.sections.find((y) => y.name === 'Façade and roof')!;
+    expect(facade.amount).toBe('38,97,025');
+    expect(v.stages?.find((y) => y.name === 'Façade')?.amount).toBe('38,97,025');
     for (const x of v.abstract) {
       expect(x.amount).toBe(v.sections.find((y) => y.no === x.no)?.amount);
-      expect(x.lines.reduce((t, l) => t + whole(l.amount), 0), x.name).toBe(whole(x.amount));
-      for (const l of x.lines) expect(Math.abs(whole(l.amount) - l.n.amount)).toBeLessThanOrEqual(1);
+      expect(whole(x.amount)).toBe(Math.floor(x.n + 0.5));
+      for (const l of x.lines) expect(whole(l.amount)).toBe(Math.floor(l.n.amount + 0.5));
     }
-    expect(v.abstract.reduce((t, x) => t + whole(x.amount), 0)).toBe(whole(v.total));
+  });
+  it('quantities print in whole units, half up: 2,690.98 sq ft as 2,691, 182.65 cum as 183', async () => {
+    const text = (await pdfPages(pdfOf(doc, new Date('2026-12-16T10:00:00Z')))).join('\n');
+    expect(text).toContain('2,691');
+    expect(text).not.toContain('2,690.98');
+    expect(text).not.toContain('182.65');
   });
 });
