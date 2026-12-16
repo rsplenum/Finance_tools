@@ -28,7 +28,7 @@ const FULL = { fixed: 12 * L, variable: 72 * L, depreciation: 9 * L, tlInterest:
 const PART = { fixed: 4 * L, variable: 24 * L, depreciation: 3 * L, tlInterest: 2 * L, wcInterest: 1 * L };
 const DECIDED_TESTS: PaperTest[] = [
   { id: 'dscrAverage', label: 'Average DSCR', at: 'least', level: 1.5, value: 1.6, first: 'judged', last: 'both' },
-  { id: 'dscrLowest', label: 'DSCR in the lowest year', at: 'least', level: 1.25, value: 1.3, fy: '2031-32', first: 'shown', last: 'judged' },
+  { id: 'dscrLowest', label: 'Lowest DSCR', at: 'least', level: 1.25, value: 1.3, fy: '2031-32', first: 'shown', last: 'judged' },
   { id: 'interestCover', label: 'Interest cover', at: 'least', level: 1.5, value: 1.8, fy: '2031-32', first: 'shown' },
 ];
 const HOLIDAY: PaperFact = { id: 'holiday', label: 'The holiday, in months', typed: '9', forms: ['9 months'], maker: 'typed', kept: '9' };
@@ -103,7 +103,7 @@ describe('the examiner\'s questions, each on a made-up paper that must raise it 
     expect(raised(made(), 'kinds')).toEqual([]);
     // The lowest year's part first year shown since D-POL-58; judged again, no decision names it.
     const lowestJudged = DECIDED_TESTS.map((t) => (t.id === 'dscrLowest' ? { ...t, first: 'judged' as const } : t));
-    expect(raised(made({ tests: lowestJudged }), 'kinds')[0]?.what).toMatch(/no decision names DSCR in the lowest year/);
+    expect(raised(made({ tests: lowestJudged }), 'kinds')[0]?.what).toMatch(/no decision names Lowest DSCR/);
     // Alike with no decision is not this question: both read the last part year both ways.
     const bothBoth = DECIDED_TESTS.map((t) => (t.id === 'dscrLowest' ? { ...t, last: 'both' as const } : t));
     expect(raised(made({ tests: bothBoth }), 'kinds')).toEqual([]);

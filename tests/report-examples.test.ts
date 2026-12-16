@@ -166,7 +166,7 @@ describe('the report’s worked-example library', () => {
       expect([m, p.short, p.runsOut, p.blocked, allNeeds(s, p), miss.includes('Fixed-asset cover')]).toEqual([m, undefined, undefined, undefined, [], true]);
       seen.push(miss);
     }
-    expect(seen.filter((x) => x.includes('DSCR in the lowest year')).length).toBe(12);
+    expect(seen.filter((x) => x.includes('Lowest DSCR')).length).toBe(12);
   }, 30000);
 
   it('lists nothing as set apart from the simple way in: each kind’s own cost heads are the ones simple asks', () => {

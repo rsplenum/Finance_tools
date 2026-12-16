@@ -30,7 +30,7 @@ import { PERIOD_MONTHS, STEPPED, ScheduleRefused, fyAfter, instalmentsIn, stepOf
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, iscrView, lenderLine, runningOf, targetText, type IscrView, type LenderLine, type ReachView } from '../dscr/model';
-import { caseRow, lenderReadings, moved } from '../../../engine/what-if';
+import { WHAT_IF, caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
@@ -826,8 +826,8 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
   const keyRatios: ViewTable = {
     id: 'ratios', title: 'Key ratios', first: 'Ratio', columns: years,
     rows: [
-      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Term debt ÷ tangible net worth', (y) => y.debtEquity),
-      ratios(ys, 'Total outside liabilities ÷ tangible net worth', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
+      ratios(ys, 'Current ratio', (y) => y.currentRatio), ratios(ys, 'Debt-equity', (y) => y.debtEquity),
+      ratios(ys, 'TOL/TNW', (y) => y.tolTnw), ratios(ys, 'Interest cover', (y) => y.interestCover),
       ratios(ys, 'Net profit margin', (y) => y.netMarginPct, pct), ratios(ys, 'Net fixed assets ÷ term loan', (y) => y.facr), ratios(ys, 'DSCR', (y) => y.dscr),
       ...(r.collateral ? [ratios(ys, 'Security cover, with the collateral at its realisable value', (y) => y.securityCover)] : []),
     ],
@@ -1386,6 +1386,36 @@ export interface BoardView {
   own: BoardMove;
 }
 
+/** The sensitivity desk (UX-63.4): sales lower, costs higher and the rate up, each by its slider, all at once. */
+export interface Stress { sales: number; costs: number; rate: number }
+const ALL = WHAT_IF.cases.find((c) => c.id === 'all') as { salesPct: number; costsPct: number; ratePoints: number };
+export const STRESS_START: Stress = { sales: -ALL.salesPct, costs: ALL.costsPct, rate: ALL.ratePoints };
+export const STRESS_TOP = WHAT_IF.desk;
+export interface StressView {
+  checks?: CheckRow[]; ok: boolean; count: string;
+  /** Each slider's figure over it and its words for a screen reader (the shared desk's BoardMove). */
+  moves: Record<keyof Stress, BoardMove>;
+}
+/** The whole report worked again under the three sliders and read by the same benchmarks (engine/what-if.ts `moved`,
+ * as each What if case is): the score in a few words and every ratio. When the engine cannot work it, its reason. */
+export function stressOf(s: ReportState, t: Stress): StressView | undefined {
+  const x = inputOf(s), base = projectReport(x);
+  if ('needs' in base || 'blocked' in base) return undefined;
+  const pts = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ''));
+  const moves: Record<keyof Stress, BoardMove> = {
+    sales: { move: t.sales ? `Sales ${t.sales}% lower` : 'Sales as planned', to: 'than planned', max: STRESS_TOP.salesPct, min: 0, fig: { n: `${t.sales}%`, unit: 'lower' } },
+    costs: { move: t.costs ? `Costs ${t.costs}% higher` : 'Costs as planned', to: 'than planned', max: STRESS_TOP.costsPct, min: 0, fig: { n: `${t.costs}%`, unit: 'higher' } },
+    rate: { move: t.rate ? `Rate ${pts(t.rate)} ${t.rate === 1 ? 'point' : 'points'} higher` : 'Rate as planned', to: 'on the term loan and the working-capital limit', max: STRESS_TOP.ratePoints, min: 0, fig: { n: `+${pts(t.rate)}`, unit: t.rate === 1 ? 'point' : 'points' } },
+  };
+  const y = moved(x, { salesPct: -t.sales, costsPct: t.costs, ratePoints: t.rate }), r = projectReport(y);
+  if ('needs' in r || 'blocked' in r) return { ok: false, count: `Not worked out: ${'blocked' in r ? r.blocked : r.needs.join('; ')}`, moves };
+  const lv = levelsOf(s.benchmarks), checks = diagnose(r, y, 'fresh', lv).checks.map((k) => rowOf(k)), miss = checks.filter((c) => c.verdict === 'misses'), cash = r.cashShort;
+  return {
+    checks, moves, ok: !miss.length && !cash,
+    count: `${miss.length ? `Misses ${miss.length} of ${checks.length} benchmarks` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
+  };
+}
+
 export function boardOf(q: PlanView, l: Levers): BoardView {
   const x = q.x, y = withLevers(x, l), rs = (n?: number) => `₹${rupees(n ?? 0)}`, had = x.collateral ?? 0;
   const room = (x.loan.amount as number) - q.leastLoan, typed = x.salesBy === 'typed', pct = (t: number) => `${(t / 10).toFixed(1)}%`;
@@ -1438,7 +1468,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     verdict: miss.length ? `With these changes it still does not work as structured: it misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((c) => c.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((c) => inSentence(c.label)))}` : 'Meets every benchmark',
-    count: `${miss.length ? `Misses ${miss.length} of ${checks.length}` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
+    count: `${miss.length ? `Misses ${miss.length} of ${checks.length} benchmarks` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
     ...(cash ? { cash: cash.first } : {}),
     promoters: `The promoters bring in all: ${rs(q.promotersNow)} → ${rs(p)}${q.most === undefined ? '' : over
       ? `, more than the ${rs(q.most)} they can bring: ${rs(Math.round(p) - Math.round(q.most))} over` : `, within the ${rs(q.most)} they can bring`}.`,

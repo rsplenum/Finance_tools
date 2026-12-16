@@ -136,7 +136,9 @@ export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; updat
       {chapters.map((ch) => <ChapterRead key={ch.id} ch={ch} />)}
     </ol>
     {!example && asked.length > 0 && <details data-testid="rep-read-change">
-      <summary class={MORE}>Change the words</summary>
+      {/* Rahul, 16-12-2026 (UX-63.7): "I don't understand what change the words do": the fold names what it holds. */}
+      <summary class={MORE}>Add your own points to the chapters</summary>
+      <p class={`mt-2 max-w-prose ${HINT}`}>Each chapter is written from your answers. Add facts only you know, such as the owners' earlier businesses or buyers who have agreed to buy, and they go into the chapter.</p>
       {asked.map(({ ch, asks }) => <section key={ch.id} aria-labelledby={`rep-read-change-${ch.no}`} class="mt-4">
         <h4 id={`rep-read-change-${ch.no}`} class="text-sm font-semibold text-ink">{chapterTitle(ch)}</h4>
         <ul class="mt-1 divide-y divide-line border-y border-line">{asks.map((a) => <AskRow key={a.path} a={a} st={s.story} given={given} set={set} />)}</ul>
