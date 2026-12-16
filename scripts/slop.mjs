@@ -78,6 +78,10 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // UX-63.3: Rahul's word for the owners' loans is quasi capital.
+  [/\bself loans?\b/i, 'say quasi capital'],
+  [/\band the chapter says it\b/i, 'say where the words go'],
+  [/\bfor as planned\b/i, 'say what the move does'],
   [/\b(?:keep(?:s|ing)?|kept|stay(?:s|ing)?|travel(?:s|ling)?) in step\b|\bin step (?:on|across|at|now)\b|\bnot in step\b|\bevery (?:later )?(?:year|line) in step\b|\bin step with sales\b|, [^,]{0,40} in step\.?$/i, 'say synced, or the plain rule ("in proportion", "at the same days")'],
   [/\bsealed\b/i, 'say encrypted'],
   // SLOP4 (O20, O24; the readers' list in docs/reviews/SLOP3/): each phrase rewritten everywhere it stood, then listed.

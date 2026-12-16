@@ -5,13 +5,10 @@
  * Every figure is the engine's, via model.ts, check.ts and engine/what-if.ts; nothing is worked out here.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { levelFor, type RatioId } from '../../../engine/ratios';
-import { whatIfTable, type WhatIfRow } from '../../../engine/what-if';
-import { Cases, type CaseLine } from '../worked/Cases';
-import { minus } from '../worked/scenarios';
+import { Desk, Score, type DeskLever } from '../MakeItWork';
 import { benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow, type ViableLine, type ViableView } from '../board-model';
 import { BUTTON, HINT, TextField, keepYears } from '../fields';
-import { heldOf, inputOf, type ReportPreview, type ReportState, type WorkView } from './model';
+import { STRESS_START, STRESS_TOP, heldOf, stressOf, type Stress, type ReportPreview, type ReportState, type WorkView } from './model';
 import { PLAIN, SHORT, W } from './words';
 import { LENDER } from '../../../engine/lender';
 /** ISCR2 (D-POL-75): lenders set their own level for the interest service cover, so it is shown without a pass or fail. */
@@ -111,9 +108,9 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
           const [sign, said, ink] = mark(c), f = fields.find((x) => x.id === c.id), open = at === c.id;
           const def = Number(f?.byDefault), now = c.byDefault === undefined ? def : Number(c.level.split(' ')[0]);
           return [<tr key={c.id} data-testid={`rep-check-${c.id}`} data-moved={moved.includes(c.id) || undefined} data-verdict={c.verdict}>
-            <th scope="row" class="text-left font-normal"><span class="block text-ink">{PLAIN[c.id] ?? c.label}</span><span class={`block text-xs ${MUTED}`}>{c.label}</span></th>
+            <th scope="row" class="text-left font-normal text-ink">{PLAIN[c.id] ?? c.label}</th>
             <td class="text-right">
-              <button type="button" data-testid={`rep-bm-${c.id}`} aria-expanded={open} aria-label={`${short(c)}: the benchmark for ${c.label} (${c.level}). Change it`}
+              <button type="button" data-testid={`rep-bm-${c.id}`} aria-expanded={open} aria-label={`${short(c)}: the benchmark for ${PLAIN[c.id] ?? c.label} (${c.level}). Change it`}
                 class="bm-cell" data-own={c.byDefault !== undefined || undefined} onClick={() => { setAt(open ? undefined : c.id); setEmphasis(false); }}>{short(c)}</button>
               {c.byDefault !== undefined && <span class={`block text-xs ${c.looser ? 'text-warn' : MUTED}`}>yours; {c.byDefault}{c.looser ? ', looser' : ''}</span>}
             </td>
@@ -123,7 +120,7 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
           open && f && <tr key={`${c.id}-edit`} class="bm-edit"><td colSpan={4}>
             <div class="flex flex-wrap items-end gap-4">
               <div class="lg:hidden pointer-coarse:block"><Wheel id={`rep-wheel-${c.id}`} label={PLAIN[c.id] ?? c.label} values={wheelOf(def, now)} value={now} set={(v) => set(c.id, Math.abs(v - def) < 1e-9 ? '' : v.toFixed(2))} /></div>
-              <div class="min-w-40 flex-1"><TextField id={`fld-bm-${c.id}`} label={c.label} hint={f.hint} value={f.value} byDefault={f.byDefault} keepBlank
+              <div class="min-w-40 flex-1"><TextField id={`fld-bm-${c.id}`} label={PLAIN[c.id] ?? c.label} hint={f.hint} value={f.value} byDefault={f.byDefault} keepBlank
                 onCommit={(t) => set(c.id, t)} inputMode="decimal" said={f.error} invalid={!!f.error} /></div>
               <button type="button" data-testid={`rep-bm-done-${c.id}`} class={BUTTON} onClick={() => setAt(undefined)}>Done</button>
             </div>
@@ -158,30 +155,11 @@ export function Ratios({ s, p, update, head, w, emphasis, setEmphasis, collatera
 
 // ——— What if ———
 
-/** A DSCR to two places, or four when two would read as meeting a level it misses (board-model's ratioAt, for the DSCR);
- * a loss with a true minus, as the scenarios print it (O20's walk of 563ea9a). */
-const dscr = (x: number | undefined, level: number, misses: boolean) => {
-  if (x === undefined) return '—';
-  const two = x.toFixed(2);
-  return minus(misses && Number(two) >= level ? x.toFixed(4) : two);
-};
-/** The average DSCR, the figure its verdict is on (with a last part year, D-POL-25, the lower of the two), and the other
- * in words for the line under the case, as the ratio table reads (board-model's rowOf): "without 2032-33; 1.48 with it". */
-function averageOf(r: WhatIfRow, level: number, misses: boolean): { text: string; other?: preact.ComponentChildren } {
-  const w = r.without;
-  if (!w || r.average === undefined) return { text: dscr(r.average, level, misses) };
-  const own = (x: number) => dscr(x, level, x < level - 1e-9), lower = w.average < r.average;
-  return { text: dscr(lower ? w.average : r.average, level, misses), other: keepYears(lower ? `average without ${w.fy}; ${own(r.average)} with it` : `average ${own(w.average)} without ${w.fy}`) };
-}
-/** What if (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest): the report run
- * again with sales lower, costs higher and the rate higher, each alone and all three at once, against the same benchmarks.
- * Each case keeps what Rahul's second note asked (15-11-2026): the case and what it misses in a line under it, the two
- * DSCRs, ✓ or ✗, nothing wider than a phone; since SUBS4 drawn as the DSCR's "If things go worse" is (worked/Cases.tsx),
- * a bar of the lowest year's DSCR against its benchmark. */
-/** "Average DSCR" reads "average DSCR" inside a line; "DSCR in the lowest year" stays. */
-/** How far each can go before a benchmark misses (D-UX-50), in What if (Rahul's review of the check, 16-11-2026, point 3:
- * the room and What if asked the same question twice on one screen): under each case that moves one thing, the engine's
- * break point, and a gauge of how much of that room the case's own test takes. */
+/** The sensitivity analysis (Rahul, 15-11-2026: "Sensitivity Analysis — Sales / Cost / ROI", ROI the rate of interest;
+ * 16-12-2026, UX-63.4: "along the lines of vertical slider based fine tuner"): three upright sliders on the shared desk,
+ * sales lower, costs higher and the rate up, starting at the all-three case of engine/data/report.json, the whole report
+ * worked again as they move (`stressOf`), the shared score under them. Under it, how far each can go alone before a
+ * benchmark misses (D-UX-50), its gauge filled by the slider. Every figure is the engine's. */
 const ROOM: Record<string, string> = { sales: 'Largest fall in sales', costs: 'Largest rise in costs', rate: 'Largest rise in the rate' };
 function Room({ l, by }: { l: ViableLine; by?: number }) {
   if (!l.move || l.at === undefined) return <span data-testid={`rep-room-${l.id}`} class={`room ${l.text.includes('cannot') ? 'text-bad' : MUTED}`}>{l.text.includes('cannot') ? 'No headroom: any change misses a benchmark' : l.text}</span>;
@@ -191,52 +169,35 @@ function Room({ l, by }: { l: ViableLine; by?: number }) {
     {share !== undefined && <span class="room-gauge" aria-hidden="true"><span class="room-fill" data-over={by !== undefined && by > l.at ? '' : undefined} style={{ width: `${share * 100}%` }} /></span>}
   </span>;
 }
-export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Record<string, string>; room?: ViableView; folded?: boolean }) {
+const STRESS_NAME: Record<keyof Stress, string> = { sales: 'Sales', costs: 'Costs', rate: 'Rate' };
+const STRESS_HEAD: Record<keyof Stress, string> = { sales: 'Sales lower than planned', costs: 'Costs higher than planned', rate: 'Interest rate higher: term loan and working-capital limit' };
+export function WhatIf({ s, room, folded }: { s: ReportState; room?: ViableView; folded?: boolean }) {
   const on = JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: '', words: '', scenarios: '' });
-  const t = useMemo(() => whatIfTable(inputOf(s), levelsOf(s.benchmarks)), [on]);
-  if (!t) return null;
-  const lv = levelsOf(s.benchmarks), low = levelFor('dscrLowest', 'fresh', lv), avg = levelFor('dscrAverage', 'fresh', lv);
+  const [t, setT] = useState<Stress>(STRESS_START);
+  const v = useMemo(() => stressOf(s, t), [on, t.sales, t.costs, t.rate]);
+  if (!v) return null;
   const lineOf = (id: string) => room?.lines.find((l) => l.id === id && ROOM[id]);
   const spans = room?.lines.filter((l) => ROOM[l.id]).flatMap((l) => l.span ?? []) ?? [], own = benchmarkFields('fresh', s.benchmarks).some((f) => f.value.trim());
-  const line = (r: WhatIfRow): CaseLine => {
-    // A case the engine cannot work is not worked out, with its reason as the engine gives it: no bar, no figure, no mark,
-    // never "Meets every benchmark" (O21's review of 3765fd9: costs 10% higher on materials at 92% of sales put them at
-    // 101.2% and read ✓ beside "—"; rule 14).
-    if (r.lowest === undefined) return {
-      testid: `rep-whatif-${r.id}`, label: r.label, own: r.id === 'typed', short: false, pending: true, n: NaN, text: '',
-      said: r.unworked ? `Not worked out: ${r.unworked}` : 'Not worked out', more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
-    };
-    const bad = r.misses.length > 0 || !!r.cashShort;
-    const miss = (id: string) => r.misses.includes(id as RatioId);
-    // In a line: one benchmark by name, more by their count; the ratio table above names them. "Misses" is said once, in
-    // the key under the ladder, never on each row (docs/DESIGN.md, "Say it once": six rows of six read "Misses …").
-    const n = r.misses.length, said = bad ? [n === 1 ? (names[r.misses[0]] ?? SHORT[r.misses[0]] ?? r.misses[0]) : n ? `${n} benchmarks` : '', r.cashShort ? 'cash runs short' : '']
-      .filter(Boolean).join('; ').replace(/^c/, 'C') : '';
-    const av = averageOf(r, avg, miss('dscrAverage'));
-    // The large figure, its bar and its mark are the lowest year's, against its own line (O20's review of d7c1cd9: "Costs
-    // 10% higher — Misses interest cover" drew 1.32, above its 1.25, red with ✕): a case missing only something else keeps
-    // them in ink, with the ✕ and the line under its name in the warning colour naming what it misses (O22).
-    const lowMisses = miss('dscrLowest');
-    return {
-      testid: `rep-whatif-${r.id}`, verdict: bad ? 'misses' : 'meets', label: r.label, own: r.id === 'typed', short: lowMisses,
-      ...(!bad || lowMisses ? { meets: !bad } : { saidShort: true }),
-      n: r.lowest ?? 0, text: dscr(r.lowest, low, lowMisses),
-      // A case that holds says nothing under its name (POL4: "Meets every benchmark" on five rows of six); the key under
-      // the ladder says once what an unmarked row means, and which average a part year leaves out.
-      said,
-      // The word once, on your own case at the top (REP1: "average" stood on all six); the key names it too.
-      side: <span class={miss('dscrAverage') ? 'text-bad' : ''}>{r.id === 'typed' ? 'average ' : <span class="sr-only">average </span>}{av.text}</span>,
-      more: lineOf(r.id) && <Room l={lineOf(r.id) as ViableLine} by={r.by} />,
-    };
-  };
+  const ids = ['sales', 'costs', 'rate'] as const;
+  const levers: DeskLever[] = ids.map((id) => ({ id, head: STRESS_HEAD[id], short: STRESS_NAME[id], m: v.moves[id], value: t[id],
+    set: (n: number) => setT((x) => ({ ...x, [id]: n })), step: id === 'rate' ? STRESS_TOP.rateStep : 1 }));
+  const rooms = ids.map((id) => lineOf(id)).filter((l): l is ViableLine => !!l);
+  const atStart = ids.every((id) => t[id] === STRESS_START[id]);
   return <section id="what-if" data-testid="rep-whatif" aria-labelledby="what-if-h" class={folded ? '' : 'dim-able mt-6'}>
     <h4 id="what-if-h" class={folded ? 'sr-only' : 'text-sub text-ink'}>Sensitivity</h4>
-    <p class={`max-w-prose ${folded ? 'text-sm text-ink' : HINT}`}>{room ? 'Your report with one thing worse, then all three at once; under each, how far it can go before a benchmark misses.' : 'Your report with one thing worse, then all three at once.'}</p>
-    <Cases level={low} lines={[t.typed, ...t.rows].map(line)} keyText={`The line: ${low.toFixed(2)} for the lowest year. The large figure is each case's lowest year; its average under it${t.typed.without ? `, the lower of with and without ${t.typed.without.fy}, a part year,` : ''} against ${avg.toFixed(2)}. A case marked ✕ misses what its line names; the rest meet every benchmark.`} />
+    <p class={`max-w-prose ${HINT}`}>Sales lower, costs higher and the rate up, all at once. The sliders start at sales 10% lower, costs 10% higher and the rate 1 point up.</p>
+    <div class="mt-3"><Desk testid="rep-stress" pre="rep-st" head="Slide up to make each one worse."
+      groups={[{ id: 'worse', name: 'Worse than planned', levers }]} /></div>
+    <Score pre="rep-st" checks={v.checks} line={v.count} ok={v.ok} />
+    {!atStart && <div class="mt-3"><button type="button" data-testid="rep-stress-back" class={BUTTON} onClick={() => setT(STRESS_START)}>Reset</button></div>}
+    {rooms.length > 0 && <>
+      <p class="mt-4 text-sm font-medium text-ink">One change at a time</p>
+      <ul data-testid="rep-rooms" class="mt-1 space-y-2 text-sm">{rooms.map((l) => <li key={l.id}><Room l={l} by={l.id === 'rate' ? t.rate : l.id === 'sales' ? t.sales : t.costs} /></li>)}</ul>
+    </>}
     {/* The figures behind it (Rahul's second look, 16-11-2026: three sentences and a paragraph read as a load): one small
         table, each figure now and how far it holds, the same words once in a line under it. */}
     {room && spans.length > 0 && <details data-testid="rep-room-more" class="mt-2">
-      <summary class="cursor-pointer py-1 text-sm font-medium text-link underline underline-offset-4">The figures behind it</summary>
+      <summary class="cursor-pointer py-1 text-sm font-medium text-link">The figures behind it</summary>
       <div class="paper mt-2 overflow-x-auto rounded-card">
         <table class="ratio-table span-table w-full border-collapse text-sm">
           <thead><tr><th scope="col" class="text-left"><span class="sr-only">Figure</span></th><th scope="col" class="text-right">Now</th><th scope="col" class="text-right">Holds to</th></tr></thead>
@@ -247,7 +208,7 @@ export function WhatIf({ s, names, room, folded }: { s: ReportState; names: Reco
           </tr>)}</tbody>
         </table>
       </div>
-      <p class={`mt-2 max-w-prose ${HINT}`}>Each alone, the rest as entered, against {own ? 'your benchmarks' : 'the default benchmarks (a fresh loan’s, not yet checked against an RBI publication)'}. Plan only for what the business can really reach: a lender tests sales against the market and the capacity.</p>
+      <p class={`mt-2 max-w-prose ${HINT}`}>Each one alone, the rest as you entered them, against {own ? 'your benchmarks' : 'the default benchmarks (a fresh loan’s, not yet checked against an RBI publication)'}. Plan only for what the business can really reach: a lender tests sales against the market and the capacity.</p>
     </details>}
   </section>;
 }

@@ -290,6 +290,12 @@
           "kind": "shared",
           "where": "projections: the desk of the six levers and its score",
           "at": "ProjTune"
+        },
+        {
+          "file": "site/src/report/CheckPage.tsx",
+          "kind": "shared",
+          "where": "project report: the sensitivity draws through the desk's Desk and Score (UX-63.4), three stresses in place of the fixes",
+          "at": "WhatIf"
         }
       ],
       "skip": [
@@ -3140,8 +3146,8 @@
         },
         {
           "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report, both modes: in Fine-tune it yourself, What if drawn through the ladder, the room under each case (CHECK2)",
+          "kind": "copy",
+          "where": "project report, both modes: the sensitivity as the shared slider desk (sales lower, costs higher, rate up, all at once) with the shared score under it, and the room each stress alone has (UX-63.4); no longer the ladder",
           "at": "WhatIf"
         },
         {
@@ -3165,6 +3171,12 @@
           "kind": "shared",
           "where": "project report: the closed row \"If things go worse\" of Fine-tune it yourself, holding What if (CHECK2)",
           "at": "Tune"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "copy",
+          "where": "project report: stressOf, the desk's three stresses worked by the engine's moved, with the score's count",
+          "at": "stressOf"
         }
       ],
       "skip": [

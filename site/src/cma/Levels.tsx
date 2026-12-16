@@ -18,8 +18,8 @@ import { benchmarkFields, withBenchmark, type ViableView } from '../board-model'
 
 type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
-// The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Self loan" by Rahul's word.
-const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Self loan', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
+// The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Quasi capital" by Rahul's word (UX-63.3, in place of REV43d's "Self loan").
+const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Quasi capital', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
 const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
 
 export function Levels({ s, update, use, rows = true }: { s: CmaState; update: Update; use: (l: CmaLevers) => void;

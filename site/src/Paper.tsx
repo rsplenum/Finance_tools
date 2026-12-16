@@ -15,7 +15,7 @@ import { RatioLabel } from './worked/LiveSheet';
 import { keepYears } from './fields';
 import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
-import { coverArt, coverPlan, paintArt, type CoverStyle, type Trade } from './doc/cover-art';
+import { coverArt, coverPlan, paintArt, type CoverStyle, type CoverWords, type Trade, type WordInk } from './doc/cover-art';
 import { PAGE } from './doc/cover-pen';
 import { inkOf, type PlanFloor } from './doc/plan-sheet';
 
@@ -94,19 +94,20 @@ function TableOf({ t }: { t: Table }) {
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
     case 'cover': {
-      const words = <>
+      if (!b.art) return <div class="sheet-cover">
         <p class="sheet-kicker">{b.kicker}</p>
-        <p class="sheet-cover-title" style={b.art ? { fontSize: `${num(titleSize(b.title, coverPlan(b.art.trade, b.art.style, b.title).text) / 9.64)}em` } : undefined}><Fresh text={b.title} /></p>
+        <p class="sheet-cover-title"><Fresh text={b.title} /></p>
         {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
         <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
         <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
         {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
-      </>;
-      if (!b.art) return <div class="sheet-cover">{words}</div>;
-      const { text } = coverPlan(b.art.trade, b.art.style, b.title);
+      </div>;
+      // UX-63.6: each line where the PDF sets it, into the drawing; read in order, top to bottom.
+      const words = [...coverPlan(b.art.trade, b.art.style, b).words].sort((x, y) => x.y - y.y || x.x - y.x);
       return <div class={`sheet-cover-full sheet-cover-${b.art.style}`}>
-        <CoverArt art={b.art} name={b.title} />
-        <div class="sheet-cover-words" style={{ left: `${num(text.x / PT)}cqw`, top: `${num(text.y / PT)}cqw`, width: `${num(text.w / PT)}cqw`, height: `${num(text.h / PT)}cqw` }}>{words}</div>
+        <CoverArt art={b.art} cover={b} />
+        {words.map((w, i) => <span key={i} class="sheet-cover-word" style={{ left: `${num(w.x / PT)}cqw`, top: `${num(w.y / PT)}cqw`, fontSize: `${num(w.size / PT)}cqw`,
+          fontWeight: w.font === 'B' ? 600 : 400, color: wordInk(w.ink), ...(w.spacing ? { letterSpacing: `${num(w.spacing / PT)}cqw` } : {}) }}><Fresh text={w.t} /></span>)}
       </div>;
     }
     case 'contents': return <div>
@@ -213,17 +214,17 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
 /** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
 const PT = 5.9528, num = (x: number) => Math.round(x * 1000) / 1000;
 
-/** The title's size on the paper, near the PDF's (40 to 18 pt): stepped down as a long name would wrap past three lines. */
-const titleSize = (title: string, box: { w: number }) => [40, 34, 30, 26, 22, 18].find((s) => Math.ceil((title.length * 0.56 * s) / box.w) <= 2) ?? 18;
+/** A cover word's colour: the drawing's own, the paper's grey, or the sheet's ink (the plain cover's navy is the sheet's ink, as its drawing's is). */
+const wordInk = (i: WordInk) => (i === 'muted' ? 'var(--ink-muted)' : i === 'marigold' ? 'var(--marigold)' : i.startsWith('#') ? i : 'currentColor');
 
 /** The cover's drawing (COVER1, REV43b) on a canvas the size of the page, in the sheet's own ink and paper; redrawn as
  * the sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
-function CoverArt({ art, name }: { art: { style: CoverStyle; trade: Trade }; name: string }) {
+function CoverArt({ art, cover }: { art: { style: CoverStyle; trade: Trade }; cover: CoverWords }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const el = ref.current, sheet = el?.closest('.sheet');
     if (!el || !sheet) return;
-    const items = coverArt(art.trade, art.style, name);
+    const items = coverArt(art.trade, art.style, cover);
     const draw = () => {
       const w = el.clientWidth, dpr = window.devicePixelRatio || 1, ctx = el.getContext('2d');
       if (!w || !ctx) return;
@@ -239,7 +240,7 @@ function CoverArt({ art, name }: { art: { style: CoverStyle; trade: Trade }; nam
     const mo = new MutationObserver(draw);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     return () => { ro?.disconnect(); mo.disconnect(); };
-  }, [art.trade, art.style, name]);
+  }, [art.trade, art.style, cover]);
   return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`} />;
 }
 

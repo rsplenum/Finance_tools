@@ -270,7 +270,7 @@ describe('changed benchmarks on the page (BEN1)', () => {
       // CONV2 (D-POL-74): the next year's principal in current liabilities, 0.5948 (tests/viable.test.ts) misses even 0.90.
       'currentRatio 0.90 or more misses default 1.10 true', 'dscrLowest 0.80 or more meets default 1.25 true']);
     expect(p.misses).toBe('Misses 3 of 8 benchmarks: current ratio, average DSCR and interest cover.');
-    expect(p.benchmarks).toBe('Your benchmarks for current ratio and DSCR in the lowest year, in place of the defaults. Looser than the default for current ratio and DSCR in the lowest year: a pass here is one a bank may not give.');
+    expect(p.benchmarks).toBe('Your benchmarks for current ratio and lowest DSCR, in place of the defaults. Looser than the default for current ratio and lowest DSCR: a pass here is one a bank may not give.');
     expect(preview(weak).benchmarks).toBeUndefined();
   });
   it('every ratio, year by year (RATIOS): the page reads the user’s benchmarks, as the check does', () => {
@@ -302,12 +302,12 @@ describe('the lender\'s levels and make it viable, in words', () => {
     expect([(2873972.60 / 723259.14).toFixed(2), (1500000 / 723259.14).toFixed(2), (817231.74 / 1373972.60).toFixed(2)]).toEqual(['3.97', '2.07', '0.59']);
     expect([(0.5948 / 1.1 * 50).toFixed(1), (1500000 / 723259.14 / 4 * 50).toFixed(1), Math.ceil(1.1 * 1373972.60 - 817231.74)]).toEqual(['27.0', '25.9', 694139]);
     expect(p.checks?.map((c) => `${c.label} | ${c.level} | ${c.verdict} ${c.worst}`)).toEqual([
-      'Current ratio | 1.10 or more | misses 0.59 in 2026-27', 'Total outside liabilities ÷ tangible net worth | 5.00 or less | meets 3.97 in 2026-27',
-      'Term debt ÷ tangible net worth (debt-equity) | 4.00 or less | meets 2.07 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.26 over the loan',
-      'DSCR in the lowest year | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
+      'Current ratio | 1.10 or more | misses 0.59 in 2026-27', 'TOL/TNW | 5.00 or less | meets 3.97 in 2026-27',
+      'Debt-equity | 4.00 or less | meets 2.07 in 2026-27', 'Average DSCR | 1.50 or more | misses 1.26 over the loan',
+      'Lowest DSCR | 1.25 or more | misses 0.82 in 2026-27', 'Interest cover | 1.50 or more | misses 0.74 in 2026-27',
       'Fixed-asset cover | 1.20 or more | meets 1.39 in 2026-27', 'Security cover | 1.20 or more | meets 1.49 in 2026-27 on the project’s own assets',
     ]);
-    expect([p.misses, p.collateralNote]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', undefined]);
+    expect([p.misses, p.collateralNote]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, lowest DSCR and interest cover.', undefined]);
     // The bars (the level at the middle) and the rupees short, rounded up from tests/viable.test.ts's hand figures.
     expect(p.checks?.map((c) => [c.id, c.bar.toFixed(1), c.short])).toEqual([
       ['currentRatio', '27.0', 'Short by ₹6,94,139 of current assets (stock, debtors and cash) in 2026-27.'], ['tolTnw', '39.7', undefined], ['debtEquity', '25.9', undefined],
@@ -328,8 +328,8 @@ describe('the lender\'s levels and make it viable, in words', () => {
       ['borrower', 'A smaller working-capital limit alone meets none of the levels missed.'],
       // PROVE6: money kept in the business, 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12 in year 1 (tests/viable.test.ts).
       ['borrower', 'Your own money kept in the business: ₹0 → ₹6,94,139, as cash from the start. Set by current ratio in 2026-27.'],
-      ['lender', expect.stringMatching(/^Moratorium before the first instalment: 0 → \d+ months, the whole loan within 180 months\. Set by DSCR in the lowest year in 2028-29\.$/)],
-      ['lender', expect.stringMatching(/^Monthly instalments: 60 → \d+, .+, the whole loan within 180 months\. Set by DSCR in the lowest year in 2026-27\.$/)],
+      ['lender', expect.stringMatching(/^Moratorium before the first instalment: 0 → \d+ months, the whole loan within 180 months\. Set by lowest DSCR in 2028-29\.$/)],
+      ['lender', expect.stringMatching(/^Monthly instalments: 60 → \d+, .+, the whole loan within 180 months\. Set by lowest DSCR in 2026-27\.$/)],
     ]);
     // One step short, read from the report's own checks (never the levers' search): sales 30.2% higher, 91,14,000, below
     // the threshold 91,14,432.79, miss the current ratio in 2026-27; a term loan ₹1 larger, interest cover in 2026-27.
@@ -343,7 +343,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(9121000, 6), nowText: '₹70,00,000', toText: '₹91,21,000' });
     expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([undefined, [], []]);
     expect([v?.lines[3].fixes, v?.lines[3].bars?.to]).toEqual([['current ratio'], 694139]);
-    expect([v?.lines[4].fixes, v?.lines[4].still]).toEqual([['current ratio', 'average DSCR', 'DSCR in the lowest year'], ['interest cover', 'fixed-asset cover']]);
+    expect([v?.lines[4].fixes, v?.lines[4].still]).toEqual([['current ratio', 'average DSCR', 'lowest DSCR'], ['interest cover', 'fixed-asset cover']]);
   });
   it('as typed, it meets and says how far sales can fall, costs rise and the rate climb (tests/viable.test.ts by hand)', () => {
     expect(preview(R).misses).toBeUndefined();
@@ -401,9 +401,9 @@ describe('the plan on the board, in words, used and undone', () => {
   it('a slider moved back: still misses, named with its shortfall; the most passed is said', () => {
     const c = q && boardOf(q, { ...L, sales: 100 });
     expect(c?.works).toBe(false);
-    expect(c?.line).toBe('Misses 2: current ratio and DSCR in the lowest year');
+    expect(c?.line).toBe('Misses 2: current ratio and lowest DSCR');
     expect(c?.still[0]).toMatch(/^Current ratio: 0\.8\d in 2026-27, benchmark 1\.10 or more\. Short by ₹[\d,]+ of current assets \(stock, debtors and cash\) in 2026-27\.$/);
-    expect(c?.still[1]).toMatch(/^DSCR in the lowest year: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
+    expect(c?.still[1]).toMatch(/^Lowest DSCR: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
     // The plan's 11,99,999.22 (tests/plan.test.ts) less its 1,72,191 plus 2,00,000: 12,27,808.22, 27,808 over.
     expect(q && boardOf(q, { ...L, promoters: 200000 }).promoters).toMatch(/, more than the ₹12,00,000 they can bring: ₹27,808 over\.$/);
   });
@@ -665,7 +665,7 @@ describe('simple and expert modes', () => {
     const dscr1 = (132000 - (limit * 0.1 * 3) / 12) / (3 * emi);
     expect([emi.toFixed(2), dscr1.toFixed(4)]).toEqual(['50725.17', '0.8227']);
     expect((projectReport(inputOf(S)) as Report).years[0].dscr).toBeCloseTo(dscr1, 9);
-    expect(w.rows.map((r) => r.lines.map((l) => l.text))).toEqual([0, 1, 2].map(() => ['Misses current ratio, average DSCR and DSCR in the lowest year.']));
+    expect(w.rows.map((r) => r.lines.map((l) => l.text))).toEqual([0, 1, 2].map(() => ['Misses current ratio, average DSCR and lowest DSCR.']));
     const st = { ...S, loan: { ...S.loan, repayment: 'stepped' as const } };
     expect([inputOf(st).loan.style, repaymentView(st)!.rows.find((r) => r.now)?.value]).toEqual(['stepped', 'stepped']);
     expect(assumptionsOf(st).map((a) => a.id)).not.toContain('simpleRepaid');
@@ -847,7 +847,7 @@ describe('Fix it for me on the page (FIX1)', () => {
       [de2.toFixed(2), 'meets', `${de2.toFixed(2)} in 2027-28; 2026-27: ${(beyond / tnw).toFixed(2)}`],
       [((y2.liabilities - y2.netWorth) / tnw2).toFixed(2), 'meets', `${((y2.liabilities - y2.netWorth) / tnw2).toFixed(2)} in 2027-28; 2026-27: ${(outside / tnw).toFixed(2)}`]]);
     expect([(beyond / tnw).toFixed(2), (outside / tnw).toFixed(2)]).toEqual(['2.66', '4.52']);
-    expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, DSCR in the lowest year and interest cover.', '2026-27']);
+    expect([preview(SM).misses, preview(SM).runsOut]).toEqual(['Misses 4 of 8 benchmarks: current ratio, average DSCR, lowest DSCR and interest cover.', '2026-27']);
   });
   it('offers the three plans that pass, Borrow less among them, each move as was → becomes', () => {
     const v = solvedOf(SM)!;

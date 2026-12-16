@@ -58,7 +58,7 @@ describe('the ratios year by year (engine/ratio-set.ts)', () => {
 });
 
 describe('a benchmark check (engine/ratios.ts) and its row on every tool (board-model)', () => {
-  const head = { id: 'dscrLowest', label: 'DSCR in the lowest year', at: 'least', level: 1.25 } as const;
+  const head = { id: 'dscrLowest', label: 'Lowest DSCR', at: 'least', level: 1.25 } as const;
   const check = (o: Partial<RatioCheck>): RatioCheck => ({ ...head, fy: '2028-29', ...o }) as RatioCheck;
   it('the lowest DSCR 1.21 misses near; 1.10 misses; 1.30 meets', () => {
     expect([nearCheck(check({ worst: 1.21, meets: false })), nearCheck(check({ worst: 1.1, meets: false })), nearCheck(check({ worst: 1.3, meets: true }))]).toEqual([true, false, false]);

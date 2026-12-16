@@ -31,11 +31,13 @@ export interface CheckRow {
   cure?: string;
 }
 
-/** Each ratio in two or three words, for the score under every desk (the report, the CMA, the DSCR, the projections; REV43e). */
+/** Each ratio by its name as lenders say it, never its definition (Rahul, 16-12-2026, UX-63.1 and 63.2: "use ratio names only like
+ * current ratio … Use TOL/TNW instead of the full form"): the score under every desk (the report, the CMA, the DSCR, the
+ * projections; REV43e), the sensitivity's and the benchmarks table. */
 export const RATIO_SHORT: Record<string, string> = {
-  dscrAverage: 'Repays, on average', dscrLowest: 'Repays, every year', interestCover: 'Interest cover', tolTnw: 'All debts',
-  debtEquity: 'Long-term loans', facr: 'Assets to loan', currentRatio: 'Current ratio', securityCover: 'Security',
-  average: 'Repays, on average', lowest: 'Repays, every year',
+  dscrAverage: 'Average DSCR', dscrLowest: 'Lowest DSCR', interestCover: 'Interest cover', tolTnw: 'TOL/TNW',
+  debtEquity: 'Debt-equity', facr: 'Fixed-asset cover', currentRatio: 'Current ratio', securityCover: 'Security cover',
+  average: 'Average DSCR', lowest: 'Lowest DSCR',
 };
 
 export const levelText = (c: RatioCheck) => `${c.level.toFixed(2)} or ${c.at === 'least' ? 'more' : 'less'}`;
