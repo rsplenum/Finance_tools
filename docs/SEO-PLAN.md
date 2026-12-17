@@ -24,7 +24,7 @@ Read from three sources in one session: Rahul's Keyword Planner exports by compe
 | 2 | Business ground: project report for a bank loan, readable specimens, the DSCR formula with a worked case, CMA report, each in Excel | finline's best term ("project report for bank loan", position 1, KD 21) and the unowned DSCR; our papers are real and worked twice | 5,000 to 50,000; KD 10 to 21 | SEO9, SEO2d |
 | 3 | The other loans, one page each plus amounts: personal, car, gold, education, loan against property, business loan | Eligibility for every loan, where they have it for the home loan only | 50,000 to 500,000 each | SEO17 (education first needs EDU1) |
 | 4 | Pages by business: project report and DSCR for a dairy farm, poultry farm, restaurant and so on | finline's long tail, with sourced model cases | 50 to 500 each, many pages | SEO3, SEO4 |
-| 5 | Tax and salary: in-hand salary by LPA, income tax by financial year, old against new regime | Their biggest traffic; our tax engine (and finsightsindia's, ported) shows the working by the Act | "income tax calculator" 500,000; "6 lpa in hand salary" 12,100 | SEO19, if Rahul says yes |
+| 5 | Tax and salary: in-hand salary by LPA, income tax by financial year, old against new regime | Their biggest traffic; our tax engine (and finsightsindia's, ported) shows the working by the Act | "income tax calculator" 500,000; "6 lpa in hand salary" 12,100 | SEO19 (Rahul: yes, D-BIZ-68) |
 
 **The rules every answer page keeps** (CLAUDE.md 12 to 14; Google's scaled-content policy):
 - Every figure on the page, the title's included, is worked by the engine when the site is built, never typed and never by an AI; each such page has a test against an independent second working (CLAUDE.md 15).
@@ -32,7 +32,7 @@ Read from three sources in one session: Rahul's Keyword Planner exports by compe
 - A page with no answer of its own is not built, or carries `noindex`. No page under a bank's name.
 - Each page passes the wizard test and walk-and-space at 390 and 1440 px like any tool page (CLAUDE.md 25).
 
-**Hindi from wave 1** (recommended; tradeoff 2 below said "later", Rahul to confirm): each answer page and the top tool pages get a `/hi/` twin with `hreflang`; the words drafted from the English and read by Rahul or a Hindi reader before they go live; figures from the same engine.
+**Hindi from wave 1** (Rahul, 17-12-2026, D-BIZ-68; tradeoff 2 below said "later"): each answer page and the top tool pages get a `/hi/` twin with `hreflang`; the words drafted from the English and read by Rahul or a Hindi reader before they go live; figures from the same engine.
 
 **Links and trust:** the methodology page (SEO10); an embeddable DSCR and EMI widget that links back (SEO18); worked cases where accountants read (Rahul's to-dos). `robots.txt` already lets every crawler in, and `/llms.txt` is written at each build.
 
@@ -141,7 +141,7 @@ myloancare.in and nobroker.in gave no sitemap URLs to a script. **The gap:** no 
 
 ## Tradeoffs to decide
 1. **Where T3's model cases come from.** KVIC's model-project pages are gone from kvic.gov.in (404) and kviconline.gov.in and nabard.org do not answer this cloud; msme.gov.in and sidbi.in list none; myscheme's PMEGP page needs a browser. *Recommended:* you download KVIC's PMEGP model project PDFs and NABARD's model schemes for the first 30 businesses on your own connection and upload them; a session reads each into a dated file and you confirm. The other ways: build T3 without figures (thin by Google's rule, not recommended) or build only the other 23 pages until the PDFs come (SEO2 does that first in any case).
-2. **Hindi.** Autocomplete shows "kya hota hai", "kaise banaye" and "in hindi" for the DSCR, CMA and PMEGP. *Recommended:* English at launch; Hindi pages for the top 10 later, written from the same data, as a translation alone with little added is one of Google's examples of scaled abuse. *Revised 17-12-2026* ("The strategy, 17-12-2026"): Hindi from wave 1, because each Hindi page is a working tool with the engine's own figures, not a translation alone, and fincalculator ranks with 296 Hindi twins; Rahul to confirm (`docs/SEO-TODO.md` question 5).
+2. **Hindi.** Autocomplete shows "kya hota hai", "kaise banaye" and "in hindi" for the DSCR, CMA and PMEGP. *Recommended:* English at launch; Hindi pages for the top 10 later, written from the same data, as a translation alone with little added is one of Google's examples of scaled abuse. *Revised 17-12-2026* ("The strategy, 17-12-2026"): Hindi from wave 1, because each Hindi page is a working tool with the engine's own figures, not a translation alone, and fincalculator ranks with 296 Hindi twins; decided by Rahul 17-12-2026 (D-BIZ-68).
 3. **The home loan eligibility calculator**, the biggest band in the export: settled, the eligibility exists (D-BIZ-57); its page is retuned (T1) and its questions are T8.
 4. **Interest service coverage ratio** (50,000, rising): settled, ISCR is in the DSCR engine (D-POL-75) and `/dscr/iscr/` shows its figures.
 5. **Ads before search ranks.** The forecast's clicks are cheap, but payment is not live (P1d). *Recommended:* no ads until P1d is live; then a test on the T3 and T4 terms only, never on brand names (`docs/TRADEMARKS.md` rule 10).
