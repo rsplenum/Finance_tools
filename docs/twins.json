@@ -1445,6 +1445,14 @@
         {
           "file": "site/src/doc/doc.ts",
           "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
+        },
+        {
+          "file": "site/src/site.ts",
+          "why": "“Credit Management Professional” is the maker’s credential (MAKER, SEO15c), not the mode"
+        },
+        {
+          "file": "site/src/pages/about.astro",
+          "why": "About names the maker’s credential, Credit Management Professional (SEO15c); no switch"
         }
       ]
     },
