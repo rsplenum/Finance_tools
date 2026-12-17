@@ -100,7 +100,9 @@ export const TOWN = 'Moradabad, Uttar Pradesh';
  * my NIBM credit management course certification and 6 years work experience in credit management field, we can cross
  * the trust threshold"; D-BIZ-70). No employer named (D-BIZ-02); the name as Rahul gives it.
  */
-export const REVIEWER = { name: 'Rahul', credentials: ['Certified in credit management by NIBM', 'Six years in credit management'] } as const;
+/** Who makes the site, said on About alone (Rahul, 17-12-2026, SEO15c: "I created this website and I am the NIBM Credit
+ *  Management Professional (Certificate is available)"). No employer is named (D-BIZ-02); no PAN (rule 19). */
+export const MAKER = { name: 'Rahul Sharma', credential: 'Credit Management Professional, certified by NIBM, Pune', years: 'six years' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
  * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020
