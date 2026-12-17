@@ -99,7 +99,7 @@ myloancare.in and nobroker.in gave no sitemap URLs to a script. **The gap:** no 
 **First 30 businesses for T3**, each seen in the export or in India's autocomplete: dairy farm, poultry farm (layer), poultry farm (broiler), goat farming, flour mill (atta chakki), oil mill, dal mill, masala making, bakery, restaurant, cafe, small hotel, kirana shop, medical store, readymade garments, boutique, beauty parlour, gym, fly ash bricks, cement bricks, mineral water plant, mushroom farming, fabrication workshop, furniture making, photo studio, cyber cafe, xerox and printing, tent house, e-rickshaw, cloud kitchen. A business without a checked model case is skipped, not filled in.
 
 ## Not to build
-- **Per-bank CMA or project-report formats** ("<a bank's name> cma data format" and the like): D-BIZ-01 forbids pages aimed at the employer bank's customers, and `docs/TRADEMARKS.md` rule 7 keeps brands out of addresses and titles.
+- **Per-bank CMA or project-report formats** ("<a bank's name> cma data format" and the like): D-BIZ-01's limit is lifted (D-BIZ-49), but `docs/TRADEMARKS.md` rule 7 keeps brands out of addresses and titles.
 - **Students' searches** ("project report for mba", "on dmart pdf", "ignou"): not borrowers.
 - **US-only terms** in the export ("dscr mortgage", "fha", "va construction loan", "heloc"): no Indian demand.
 
