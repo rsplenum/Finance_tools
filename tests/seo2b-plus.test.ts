@@ -160,7 +160,9 @@ describe('every scheme page, read back from what it prints', () => {
   it('each year table’s DSCR is its cash over what is due, and the lowest year is marked', () => {
     for (const x of all) for (const b of x.blocks) {
       if (!b.table || b.table.head.at(-1) !== 'DSCR') continue;
-      const rows = b.table.rows.map((r) => ({ fy: r.cells[0], a: amount(r.cells[3]), s: amount(r.cells[4]), d: r.cells[5], mark: r.kind === 'mark' }));
+      const col = (h: string) => b.table!.head.indexOf(h), [ca, cs, cd] = [col('Cash for the loan'), col('Loan due'), col('DSCR')]; // a business page adds a column or two (SEO3)
+      expect([ca, cs].every((i) => i > 0), x.slug).toBe(true);
+      const rows = b.table.rows.map((r) => ({ fy: r.cells[0], a: amount(r.cells[ca]), s: amount(r.cells[cs]), d: r.cells[cd], mark: r.kind === 'mark' }));
       for (const r of rows) if (r.s > 0) expect(Math.abs(r.a / r.s - Number(r.d)), `${x.slug} ${r.fy}`).toBeLessThan(0.006);
       const counted = rows.filter((r) => r.s > 0), low = counted.reduce((p, q) => (q.a / q.s < p.a / p.s ? q : p));
       expect(rows.find((r) => r.mark)?.fy, x.slug).toBe(low.fy);
@@ -180,7 +182,7 @@ describe('every scheme page, read back from what it prints', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toEqual(['/break-even/', '/repayment-schedule/business-loan-emi/', '/cma/working-capital/', '/project-report/cgtmse/', '/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
       '/project-report/msme-loan/', '/project-report/pmfme/', '/project-report/odop/',
-      '/repayment-schedule/prepayment/', '/repayment-schedule/emi-or-equal-principal/', '/estimate/cost-per-sq-ft/', '/eligibility/loan-against-property/', '/eligibility/by-salary/', '/cma/what-it-holds/']);
+      '/repayment-schedule/prepayment/', '/repayment-schedule/emi-or-equal-principal/', '/estimate/cost-per-sq-ft/', '/eligibility/loan-against-property/', '/eligibility/by-salary/', '/cma/what-it-holds/', '/project-report/dairy-farm/']);
     for (const x of all) expect(JSON.stringify(x)).not.toMatch(/\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z]\dZ\w\b/);
   });
 });

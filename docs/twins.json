@@ -434,6 +434,10 @@
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
+        },
+        {
+          "file": "site/src/guide/business-guides.ts",
+          "why": "a business guide's own table of a public model's printed years and the engine's; it draws no year by year card"
         }
       ]
     },
@@ -1224,6 +1228,10 @@
         {
           "file": "site/src/sense.ts",
           "why": "maps a holiday box id to the sense kind that says an absurd holiday as it is typed; asks no holiday itself"
+        },
+        {
+          "file": "site/src/guide/business-guides.ts",
+          "why": "a business guide quotes a public model's moratorium in words; it asks nothing"
         }
       ]
     },
@@ -1445,6 +1453,10 @@
         {
           "file": "site/src/doc/doc.ts",
           "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
+        },
+        {
+          "file": "site/src/report/business.ts",
+          "why": "turns a public model into a project report case, loaded in the simple way in; no switch"
         }
       ]
     },
@@ -3947,6 +3959,11 @@
           "file": "engine/estimate-links.ts",
           "kind": "shared",
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
+        },
+        {
+          "file": "engine/businesses.ts",
+          "kind": "shared",
+          "where": "the business pages: the share of sales a model's costs that move with output take, to two places"
         },
         {
           "file": "engine/factory-check.ts",

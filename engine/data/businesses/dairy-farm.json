@@ -1,0 +1,70 @@
+{
+  "id": "dairy-farm",
+  "business": "Dairy farm",
+  "unit": "10 graded Murrah buffaloes in two batches of five",
+  "source": {
+    "by": "NABARD",
+    "title": "Dairy Farming, a model bank scheme",
+    "file": "0909165150Dairy_farming.pdf",
+    "posted": "2016-09-09",
+    "postedFrom": "the ten digits that open the file's name (ddmmyyhhmm), as NABARD names its files",
+    "pages": "4 to 7",
+    "prices": "2016",
+    "note": "NABARD calls the model indicative: actual input and output costs and parameters may replace its own (page 4)."
+  },
+  "capital": {
+    "page": "4 to 5",
+    "lines": [
+      { "line": "Cost of animals", "amount": 500000, "head": "otherAssets" },
+      { "line": "Transportation cost", "amount": 10000, "head": "otherAssets" },
+      { "line": "Construction of animal shed", "amount": 60000, "head": "building" },
+      { "line": "Construction of calf shed", "amount": 24000, "head": "building" },
+      { "line": "Cost of chaff cutter and equipment", "amount": 60000, "head": "machinery" }
+    ],
+    "printedTotal": 654000
+  },
+  "herd": {
+    "page": "5 to 6",
+    "batches": 2,
+    "perBatch": 5,
+    "animalCost": 50000,
+    "litresDay": 10,
+    "lactationLength": 270,
+    "dryLength": 150,
+    "milkPrice": 26,
+    "feedDay": { "lactation": 93, "dry": 54 },
+    "feedDayParts": { "lactation": [60, 25, 8], "dry": [24, 20, 10] },
+    "lactationDays": [[240, 90], [240, 210], [210, 240], [210, 270], [210, 270]],
+    "dryDays": [[30, 0], [120, 150], [150, 120], [150, 90], [150, 90]]
+  },
+  "fixed": {
+    "page": "5 to 6",
+    "vetPerAnimal": 1000,
+    "labourMonth": 4500,
+    "labourers": 1,
+    "powerPerAnimal": 150,
+    "insurancePct": 5
+  },
+  "printed": {
+    "page": "6",
+    "milk": [429000, 585000, 585000, 585000, 624000],
+    "bags": [1710, 2790, 2790, 2880, 2880],
+    "income": [430710, 587790, 587790, 587880, 626880],
+    "feedLactation": [153450, 209250, 209250, 223200, 223200],
+    "feedDry": [8100, 72900, 72900, 64800, 64800],
+    "vet": [10000, 10000, 10000, 10000, 10000],
+    "labour": [54000, 54000, 54000, 54000, 54000],
+    "power": [1500, 1500, 1500, 1500, 1500],
+    "insurance": [25000, 25000, 25000, 25000, 25000],
+    "costs": [252050, 372650, 372650, 378500, 378500],
+    "surplus": [178660, 215140, 215140, 209380, 248380]
+  },
+  "slips": [
+    { "line": "milk", "year": 4, "printed": 585000, "worked": 624000, "why": "The lactation chart gives 480 days in milk in year 4 (210 and 270), as its feed and concentrate figures for that year do; 480 days × 5 buffaloes × 10 litres × ₹26 is ₹6,24,000." }
+  ],
+  "loan": { "page": "7", "marginPct": 25, "ratePct": 12, "years": 5, "printedAmount": 490500, "printedPrincipal": 98100, "printedInterest": [58860, 47088, 35316, 23544, 11772], "printedService": [156960, 145188, 133416, 121644, 109872] },
+  "quoted": { "page": "7", "irrPct": 30, "bcr": 1.08, "npw": 133998.11, "discountPct": 15 },
+  "leftOut": [
+    { "line": "Sale of empty feed bags", "amounts": [1710, 2790, 2790, 2880, 2880], "why": "under half a percent of the income; left out, so the income here is a little lower than NABARD’s" }
+  ]
+}

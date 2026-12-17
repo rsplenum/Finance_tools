@@ -2,12 +2,15 @@
  * The report's worked examples (UX-8.5, Rahul 04-12-2026: a worked-example library for each tool), in groups by the kind of
  * business: Meera Foods first, the page's own case (example.ts), then four more, all fictional, each a new business in
  * simple mode with its sales start set from today as Meera's is (`exampleSellFrom`), so that each passes every check
- * whichever month it is opened in, but the last, the café, made to fall short (WS1). tests/report-examples.test.ts works each new case's first year by hand.
+ * whichever month it is opened in, but the café, made to fall short (WS1). Then the public models the business pages
+ * work (SEO3, engine/businesses.ts), each at its scheme's own prices, opened from its page by `?example=<id>`. tests/report-examples.test.ts works each new case's first year by hand.
  */
 import type { ExampleCase } from '../LoadExample';
 import { exampleSellFrom, reportExample } from './example';
 import { EMPTY, withPurpose, type ReportState } from './model';
 import { EXAMPLE } from './words';
+import { businessModels, type BusinessModel } from '../../../engine/businesses';
+import { businessState } from './business';
 
 export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
 
@@ -180,4 +183,24 @@ export const REPORT_EXAMPLES: ReportExample[] = [
       doc: { name: 'Tulsi Café', activity: 'Café and restaurant', address: 'Example street, Pune', lender: '', preparedBy: '' },
     }, today),
   },
+  ...businessModels().map(modelExample),
 ];
+
+/** SEO3: a public model as an example, the hints saying where each figure comes from in the scheme. */
+function modelExample(m: BusinessModel): ReportExample {
+  const at = `${m.source.by}’s model, ${m.source.prices} prices`;
+  return {
+    case: {
+      id: m.id, group: 'Public models', name: `${m.source.by}’s ${m.business.toLowerCase()}`,
+      line: `${m.business}: ${m.unit}, from ${m.source.by}’s model at ${m.source.prices} prices`,
+      hints: {
+        'fld-drawings': 'NABARD’s model leaves out the household’s drawings: type what the family needs each month.',
+        'fld-product-0-price': `${at}: type today’s price.`,
+        'fld-tl-amount': `The cost less ${m.walk.marginPct}% margin money, as ${m.source.by} works it.`,
+        'fld-tl-rate': `${at}: type the rate your bank offers.`,
+        'fld-years': `${m.source.by} repays in ${m.walk.years} years.`,
+      },
+    },
+    make: (today) => businessState(m, today),
+  };
+}

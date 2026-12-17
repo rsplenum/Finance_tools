@@ -51,6 +51,7 @@ export function extrasOf(s: ReportState): Extra[] {
     add('sales', 'fld-priceGrowth', s.priceGrowth !== EMPTY.priceGrowth);
   }
   add('costs', 'fld-fixedGrowth', has(s.fixedGrowth));
+  add('costs', 'fld-fixedYears', has(s.fixedYears), 'optional');
   // The costs by head are one offer, however many heads are typed.
   add('costs', 'rep-heads', [...Object.values(s.heads?.variable ?? {}), ...Object.values(s.heads?.fixed ?? {})].some(has), 'optional');
   return list;

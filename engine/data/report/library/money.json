@@ -79,7 +79,7 @@
           { "when": "profit2", "text": "A loss in the first year, {fy.1}; a profit from the second" },
           { "text": "Sales and profit, year by year" }
         ],
-        "note": "[pricesFlat?Prices are held where they are in every year|Prices rise by {price.growth} a year]; fixed costs grow by {fixed.growth} a year.",
+        "note": "[pricesFlat?Prices are held where they are in every year|Prices rise by {price.growth} a year]; [fixedByYear?fixed costs as set for each year|fixed costs grow by {fixed.growth} a year].",
         "head": "₹ lakh, unless stated",
         "use": "Share of capacity used",
         "head.sold": "Sold",

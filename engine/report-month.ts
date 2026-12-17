@@ -96,7 +96,7 @@ export function firstYearMonthly(x: ReportInput, r: Report): FirstYear | Blocked
     const line = drivers ? (lineFull * Math.pow(1 + (x.priceGrowthPct as number) / 100, Math.max(0, k - fullAt)) * u[Math.min(k, u.length - 1)]) / 100 : 0;
     return (today + line) / 12;
   };
-  const fixedAgain = (k: number) => (fixedFirst * Math.pow(1 + (x.fixedGrowthPct as number) / 100, k)) / 12;
+  const sh = x.fixedShape, fixedAgain = (k: number) => (fixedFirst * (sh ? sh[Math.min(k, sh.length - 1)] : Math.pow(1 + (x.fixedGrowthPct as number) / 100, k))) / 12;
   // CONV3: the year's own limit, which moves with the gap it funds.
   const wcAgain = (y: ReportYear) => (r.wcLimit > 0.5 ? (y.wcLoan * (x.wcRatePct as number)) / 100 / 12 : 0);
 

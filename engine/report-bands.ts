@@ -98,7 +98,7 @@ export function reportBands(x: ReportInput, kind: BandKind | undefined): BandFla
       const m = bestMargin(x);
       if (m && past(b, m.pct)) flag(`Margin in ${m.fy}`, Math.round(m.pct * 10) / 10, 'Are the costs right?');
     } else {
-      const v = b.id === 'price' ? x.priceGrowthPct : x.fixedGrowthPct;
+      const v = b.id === 'price' ? x.priceGrowthPct : x.fixedShape ? undefined : x.fixedGrowthPct;
       if (isNum(v) && v > -100 && past(b, v)) flag(b.id === 'price' ? 'The price: growth a year' : 'Fixed costs: growth a year', v, `Is ${pct(v)} right?`);
     }
   }

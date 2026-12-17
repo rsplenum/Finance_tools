@@ -136,6 +136,8 @@ describe('each condition the words name goes both ways', () => {
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
     holidayLonger: { ...L, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 3 } } },
     costsRise: { ...L, input: { ...L.input, fixedGrowthPct: 15 } },
+    // SEO3: fixed costs set for each year (a herd's dry feed), in place of their growth.
+    fixedByYear: { ...L, input: { ...L.input, fixedShape: [1, 1.2, 1.2, 1.1] } },
     twoYears: specimenInput('laundry', { ...st.laundry, years: '2' }),
     noReturn: { ...L, input: worse(L.input, { volumePct: -80 }) },
     // D-POL-25: a 73rd instalment falls alone in 2033-34, a last part year; with 10% less sold, the average meets 1.50

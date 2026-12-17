@@ -287,7 +287,7 @@ function linesOf(p: ReviewProps, id: StepId): ReviewLine[] {
 const noteOf = (b: BandAsk) => ({ text: b.confirmed ? SAY.sure(b) : `${b.text} ${SAY.source(b)}`, quiet: !!b.confirmed, testid: 'review-band' });
 const BOX_NAME: Record<string, string> = {
   'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days buyers take to pay', 'fld-days-creditors': 'Days you take to pay', 'fld-utilisation': 'Use of the capacity',
-  'fld-salesGrowth': 'Sales: growth a year', 'fld-priceGrowth': 'The price: growth a year', 'fld-fixedGrowth': 'Fixed costs: growth a year', 'fld-wcRate': 'Working capital’s rate', 'fld-variablePct': 'The margin the costs leave',
+  'fld-salesGrowth': 'Sales: growth a year', 'fld-priceGrowth': 'The price: growth a year', 'fld-fixedGrowth': 'Fixed costs: growth a year', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Working capital’s rate', 'fld-variablePct': 'The margin the costs leave',
   'fld-cashAtStart': 'Your own money kept', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-years': 'Repayment after it',
 };
 const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';

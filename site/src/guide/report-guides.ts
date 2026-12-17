@@ -14,6 +14,7 @@ import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
 import { moreGuides } from './more-guides';
+import { businessGuides } from './business-guides';
 
 export interface Fact { label: string; value: string }
 export interface Row { cells: string[]; kind?: 'total' | 'muted' | 'mark' }
@@ -683,5 +684,5 @@ function cgtmseGuide(): Guide {
 
 let memo: Guide[] | undefined;
 /** Every guide, in the cut's order: SEO2b's, then SEO2c's (more-guides.ts). */
-export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides()]);
+export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
 export const guidesUnder = (hub: Guide['hub']) => reportGuides().filter((g) => g.hub === hub);
