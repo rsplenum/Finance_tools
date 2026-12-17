@@ -3,7 +3,9 @@
 Rahul uploaded a zip, `nabard_project_reporte.zip`, on 17-12-2026. It held 27 files:
 - **24 NABARD model schemes**, kept here under their own names. Each NABARD name starts with ten digits that look like the date and time it was posted (ddmmyyhhmm): `2009161401…` would be 20-09-2016. Read the date from the document itself before quoting any figure (CLAUDE.md 13).
 - **One duplicate of a PMEGP portal file:** the biodegradable plastic pellets profile, the same bytes as the copy already in `docs/inbox/pmegp-models/kvic/`. Not copied again.
-- **Two Samadhan reports:** automobile silencer and tea blending unit. They are a private firm's reports, so they stay out of this public repo, as with the Samadhan reports from the PMEGP portal (`docs/inbox/pmegp-models/README.md`).
+- **Two Samadhan reports:** automobile silencer and tea blending unit. They are a private firm's reports, so they stay out of this public repo. They are in Rahul's private Google Drive folder with the others (`docs/inbox/pmegp-models/README.md`, "Samadhan reports").
+
+The same day Rahul sent 12 more: nine PDFs and `Model_banking.zip`, which held the pig farming scheme and its workbook. All 12 are NABARD's and none repeats a file already here; they are the second table below. The two pig files carry no date in their names, so they take the zip's prefix (`1004185632`).
 
 | File | What it is | Pages |
 |---|---|---|
@@ -32,6 +34,22 @@ Rahul uploaded a zip, `nabard_project_reporte.zip`, on 17-12-2026. It held 27 fi
 | `2808203214MBP_on_subabul__E1.pdf` | Subabul agroforestry | 10 |
 | `2608203222MBP_on_Shuttlecock_update__E.pdf` | Shuttlecock making | 7 |
 
-All the PDFs have text a session can read. A few carry little text on their first two pages (the milk collection, FPO vermicompost and solar pump files), so check those for pages that are pictures before reading them.
+### Added later on 17-12-2026
 
-**For SEO3** (`docs/SEO-PLAN.md` T3): this adds a current dairy case (indigenous cow farming, milk processing) and mushroom growing. Poultry (layer and broiler) and goat farming, both in SEO3's first 30, are still missing. NABARD publishes model schemes for both.
+| File | What it is | Pages |
+|---|---|---|
+| `2009161029Poultry_Layer.pdf` | Poultry, layer farm | 9 |
+| `0308212536Model-Indigenous_Poultry_Farming_English.pdf` | Indigenous (desi) poultry farming | 9 |
+| `1207170156Model_scheme_on_goat_Farming.pdf` | Goat farming | 13 |
+| `1207170208Model_Scheme_on_Sheep_Farming.pdf` | Sheep farming | 12 |
+| `2608203149MBP_on_Lamb_Fattening_update_E.pdf` | Lamb fattening | 12 |
+| `1004185632Model_Pig_Farming_English.pdf` | Pig farming | 17 |
+| `1004185632Economics_of_Piggery.xls` | Pig farming, the economics as a workbook | |
+| `0909165150Dairy_farming.pdf` | Dairy farming | 7 |
+| `1207170013Model_Scheme_on_AMCU.pdf` | Automatic milk collection units | 13 |
+| `1207170218Model_scheme_on_Bulk_Milk_Cooling_Centers.pdf` | Bulk milk cooling units | 20 |
+| `1205174211Revised_Moringa_Model_Bankable_Scheme.pdf` | Moringa grown as goat feed, March 2017 | 16 |
+
+All the PDFs have text a session can read. A few carry little text on their first two pages (the milk collection, FPO vermicompost, solar pump and bulk milk cooling files), so check those for pages that are pictures before reading them.
+
+**For SEO3** (`docs/SEO-PLAN.md` T3): this adds dairy (dairy farming, indigenous cows, milk processing, milk collection and cooling), mushroom growing, poultry (layer and desi), and goat and sheep farming. Of SEO3's first 30, only the broiler farm still has no NABARD scheme here.

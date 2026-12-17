@@ -20,4 +20,30 @@ Together that makes 320 files for 350 rows, because some rows share a file. Ever
 |---|---|
 | Government profile here | bakery (3 sizes), power atta chakki, masala (small, medium), fly ash bricks, natural mineral water, cyber cafe (2), tent house, furniture (steel, wooden, wrought iron, aluminium), aluminium fabrication, children's garments, cement products, dal and daliya, cattle and poultry feed |
 | Samadhan report only | dairy farm (cow, buffalo), flour mill, dal mill, beauty parlour, boutique, health and fitness centre, mushroom, readymade garments, clay and cement bricks |
-| None on the portal | poultry farm (layer, broiler), goat farming, restaurant, cafe, small hotel, kirana, medical store, photo studio, xerox, e-rickshaw, cloud kitchen. NABARD's model schemes cover dairy, poultry and goats; the shops and services need another public source |
+| None on the portal | poultry farm (layer, broiler), goat farming, restaurant, cafe, small hotel, kirana, medical store, photo studio, xerox, e-rickshaw, cloud kitchen. Rahul's NABARD schemes in `docs/inbox/nabard-models/` now cover dairy, layer and desi poultry, and goats; the broiler farm, the shops and the services need another public source |
+
+## Samadhan reports, in Rahul's Google Drive
+
+On 17-12-2026 Rahul agreed to keep the Samadhan reports in his private Google Drive, not here. The folder is "Arthaganit - PMEGP Samadhan model reports (private)". It holds 29 reports: 27 for SEO3's businesses, downloaded from the portal (ids from `catalogue.json`), and the two from Rahul's NABARD zip.
+
+| SEO3 business | Samadhan report (catalogue id) |
+|---|---|
+| Dairy farm | Dairy Farm Cow (295), Dairy Farm Unit (Buffalo) (296), Milk Processing Plant (1000 ltr) (575), Paneer (725) |
+| Flour mill | Flour Mill (365) |
+| Oil mill | Groundnut Oil (403), Mustard Oil (1021) |
+| Dal mill | Dal Mill (297) |
+| Masala making | Spice Grinding Unit (857) |
+| Bakery | Bread Making (164), Biscuit & Cookies (146) |
+| Readymade garments | Readymade Garments (789) |
+| Boutique | Boutique (159) |
+| Beauty parlour | Beauty Parlour (135) |
+| Gym | Health & Fitness Centre (429) |
+| Fly ash bricks | Fly Ash Bricks (367) |
+| Cement bricks | Hollow and Cement Concrete Bricks (434), Cement Block (224), Interlocking Bricks (445) |
+| Mushroom farming | Mushroom Processing (601), Canned Mushroom (208) |
+| Fabrication workshop | Aluminium Fabrication (43), Fabrication of Grills (358) |
+| Furniture making | Wooden Furniture (966), Wrought Iron Furniture (969) |
+| Cyber cafe, xerox and printing | Computer Business Center (265), Offset Printing Unit (624) |
+| Not in SEO3 (from Rahul's zip) | Automobile Silencer, Tea Blending Unit |
+
+The other 644 Samadhan reports stay on the portal; `catalogue.json` gives each one's link. A session reads a report for a case's shape and checks every figure against a dated public source before it goes into `engine/data/` (CLAUDE.md 13). Nothing from a report is copied onto the site.
