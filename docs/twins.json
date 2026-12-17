@@ -428,6 +428,11 @@
           "file": "site/src/guide/more-guides.ts",
           "kind": "copy",
           "where": "the SEO2c guides: the EMI against equal principal a year each, and the CMA guide’s years, as a table from the engine"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the income grid, a column a year, and the ledger's Income a year table, from yearFigure and yearTotals"
         }
       ],
       "skip": [
@@ -558,6 +563,11 @@
           "file": "site/src/guide/more-guides.ts",
           "kind": "copy",
           "where": "the prepayment and EMI-or-equal-principal guides (SEO2c): the schedule’s figures as equations and tables; link to the schedule"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the Ways to repay step (its words only)"
         }
       ],
       "skip": [
@@ -965,6 +975,11 @@
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "shared",
           "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk: the pop for an extra box, and on a phone Your answers opens the ledger as a sheet"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1423,6 +1438,11 @@
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: Simple and Professional ask through one walk; the third year, the ticks and the return total are Professional only (D-UX-449)"
         }
       ],
       "skip": [
@@ -1836,6 +1856,11 @@
           "kind": "copy",
           "where": "the eligibility’s steps: the step’s question as the page’s h1, the incomes picker and “Your case so far” as h2s",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: each step's title and the line under it (TITLES, the grid's line)"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -2758,6 +2783,11 @@
           "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
         },
         {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the left steps, Continue and Back, the grid's cells"
+        },
+        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
@@ -3390,6 +3420,11 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the rules for the years ahead, under How"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
         }
       ],
       "skip": [

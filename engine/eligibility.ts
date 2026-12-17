@@ -676,9 +676,18 @@ export const SIMPLE = DATA.simple as typeof DATA.simple & { latestOnly: IncomeKi
 /** The incomes the Simple way counts by its own rule: every income counted in full, and rent. */
 export const simpleCounts = (k: IncomeKind) => { const c = incomeRule(k).counts; return (c === 'full' || c === 'rent') && k !== 'addback'; };
 /** A line's figure a year as typed for year y (0 the latest, 1 the year before): a profit's profit, another's amount. */
-export function simpleFigure(l: IncomeLine, y: 0 | 1): number | undefined {
-  const n = y === 0 ? l.amount : PROFIT.kinds.includes(l.kind) ? l.prior?.profit : l.prior?.amount;
+export const simpleFigure = (l: IncomeLine, y: 0 | 1): number | undefined => yearFigure(l, y);
+/** ELIG22 (the canvas's sheet): a line's figure a year for year y (0 the latest, 1 and 2 the years before), as typed, a
+ * month's figure twelve times; read after `typedPeriods`. Undefined while not typed. */
+export function yearFigure(l: IncomeLine, y: 0 | 1 | 2): number | undefined {
+  const p = y === 1 ? l.prior : l.prior2, n = y === 0 ? l.amount : PROFIT.kinds.includes(l.kind) ? p?.profit : p?.amount;
   return ok(n) ? (incomeRule(l.kind).period === 'month' ? n * 12 : n) : undefined;
+}
+/** The canvas's sheet: an applicant's incomes a year, each year's total of the figures typed (a gift and cash never
+ * counted, so not added), and whether any figure of that year is typed. Read after `typedPeriods`. */
+export function yearTotals(a: Applicant): (number | undefined)[] {
+  return ([0, 1, 2] as const).map((y) => { const ns = a.incomes.filter((l) => l.kind !== 'cash' && incomeRule(l.kind).period !== 'value').map((l) => yearFigure(l, y)).filter(ok);
+    return ns.length ? ns.reduce((t, n) => t + n, 0) : undefined; });
 }
 /** A profit's depreciation a year for year y, as typed; undefined when not (none is added). */
 export function simpleDepreciation(l: IncomeLine, y: 0 | 1): number | undefined {
@@ -2043,7 +2052,7 @@ export type QuestionId = 'loan' | 'forWhom' | 'purpose' | 'ready' | 'moratorium'
   | 'anyRunning' | 'loanEmi' | 'loanEnds' | 'loanWho' | 'loanPays' | 'loanPart' | 'loanInBooks' | 'loanAmount' | 'loanBalance' | 'loanOpened' | 'profitYear'
   | 'letting' | 'home' | 'letValue' | 'value' | 'plot' | 'margin' | 'years' | 'wanted' | 'stepPct' | 'downPct' | 'balloonPct' | 'lump' | 'retirePct' | 'benefits' | 'commute' | 'commutePct' | 'repay'
   | 'pensionBy' | 'pensionTaxPct' | 'anyBullets' | 'bulletAmount' | 'bulletAt' | 'bulletMonth' | 'pension' | 'exitAge' | 'takeHome' | 'letRent'
-  | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep';
+  | 'name' | 'does' | 'streams' | 'interestPaid' | 'taxIn' | 'upkeep' | 'afford';
 export interface Question {
   id: QuestionId; step: StepId;
   /** The applicant (1 is the first), the income line (its place in their incomes) and its kind, or the running loan. */
@@ -2280,8 +2289,10 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   ask(s, 'dob', knowsAge(a, i.today));
   ask(s, 'name', Boolean(a.name?.trim()), { optional: true });
   ask(s, 'does', Boolean(a.does?.trim()), { optional: true });
-  ask(s, 'streams', streamsAnswered(a));
-  if (!streamsAnswered(a)) return;
+  const picked = streamsAnswered(a, i.simple);
+  ask(s, 'streams', picked);
+  if (!picked) return;
+  if (i.simple) { simpleAsks(a, s, ask); return; }
   // Every stream ticked both has ended (each through the month the applicant turns the age it lasts to): nothing to count.
   const live = a.incomes.filter((l) => ticksFor(l.kind) && tickedOf(l) === true);
   const left = (l: IncomeLine) => { const e = exitOf(a, l); return !ok(e) || !knowsAge(a, i.today) ? undefined : a.dob ? monthsToExit(a.dob, e, i.today) : Math.max(0, (e - (a.age as number)) * 12); };
@@ -2354,11 +2365,51 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
   if (priorCounted(a, 2) > 0) itrOf('itrTaxPrior2', 'itrTotalPrior2', a.itrPrior2);
 }
 
+/** The Simple way's questions for an applicant (ELIG22, D-UX-449): each income's figure for the latest year, the year
+ * before's optional (it makes the two-year average for every income but salary, bonus and rent); a profit's depreciation
+ * each year it is typed; one income tax a year, the latest year's and, once a year before is typed for an income it
+ * averages, that year's. No ticks, no choice of years, no total income, no interest paid, no rent's taxes or upkeep, no
+ * salary deductions or variable pay: Professional asks those. A guaranteed pension is asked as in Professional. */
+function simpleAsks(a: Applicant, s: Step, ask: (s: Step, id: QuestionId, answered: boolean, more?: Partial<Question>) => void) {
+  const amt = (n?: number) => ok(n) && n >= 0, pos = (n?: number) => ok(n) && n > 0;
+  let prior = false;
+  a.incomes.forEach((l, k) => {
+    const q = { line: k, kind: l.kind };
+    if (l.kind === 'addback' || l.kind === 'future' || l.kind === 'lease') return;
+    if (l.kind === 'cash') { ask(s, 'amount', pos(l.amount), { ...q, optional: true }); return; }
+    if (l.kind === 'oldPension') {
+      ask(s, 'pensionBy', Boolean(l.pensionBy), q);
+      ask(s, 'amount', pos(l.amount), q);
+      if (pos(l.amount)) {
+        ask(s, 'commute', l.commute !== undefined, q);
+        if (l.commute) ask(s, 'commutePct', commuteOf(l) !== undefined, q);
+        ask(s, 'pensionTaxPct', taxPctOf(l) !== undefined, { ...q, optional: true });
+      }
+      return;
+    }
+    if (!simpleCounts(l.kind)) { ask(s, 'amount', pos(l.amount), q); return; }
+    const profit = PROFIT.kinds.includes(l.kind), latest = SIMPLE.latestOnly.includes(l.kind);
+    if (profit) {
+      if (ok(l.amount) && l.amount <= 0) { ask(s, 'profit', true, q); return; }
+      ask(s, 'profit', pos(l.amount), q);
+      if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'depreciation', amt(l.depreciation), q);
+      ask(s, 'priorProfit', priorGiven(l), { ...q, optional: true });
+      if (priorGiven(l)) { prior = true; if (!PRESUMPTIVE.includes(l.kind)) ask(s, 'priorDepreciation', amt(l.prior?.depreciation), q); }
+      return;
+    }
+    ask(s, l.kind === 'salary' ? 'gross' : 'amount', pos(l.amount), q);
+    if (!latest && pos(l.amount)) { ask(s, 'priorAmount', amt(l.prior?.amount), { ...q, optional: true }); if (amt(l.prior?.amount)) prior = true; }
+  });
+  const [t0, t1] = simpleTotals(a);
+  if (t0 > 0) ask(s, 'itrTax', amt(a.itr?.tax));
+  if (prior && t1 > 0) ask(s, 'itrTaxPrior', amt(a.itrPrior?.tax));
+}
+
 /** The streams question is answered (ELIG10): at least one stream picked, each with its two ticks, and the retirement age when
  * a salary (its variable pay, its bonus) or a guaranteed pension after retirement is among them. */
-export function streamsAnswered(a: Applicant): boolean {
+export function streamsAnswered(a: Applicant, simple = false): boolean {
   const picked = a.incomes.filter((l) => l.kind !== 'addback' && l.kind !== 'future' && l.kind !== 'lease');
-  if (!picked.length || picked.some((l) => tickedOf(l) === undefined)) return false;
+  if (!picked.length || (!simple && picked.some((l) => tickedOf(l) === undefined))) return false;
   const retires = picked.some((l) => incomeRule(l.kind).exit === 'retire' || l.kind === 'oldPension');
   return !retires || (ok(a.retireAge) && a.retireAge > 0) || (Boolean(a.noRetire) && !picked.some((l) => l.kind === 'oldPension'));
 }

@@ -89,12 +89,17 @@
   src: url('/fonts/anek-latin.woff2') format('woff2');
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
 }
+/* The paper sheet's face (ELIG22, Rahul's canvas): Adobe's Source Serif 4 (OFL), Latin, its italic and the rupee sign. */
+@font-face { font-family: 'AG Serif'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-latin.woff2') format('woff2'); }
+@font-face { font-family: 'AG Serif'; font-style: italic; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-italic-latin.woff2') format('woff2'); }
+@font-face { font-family: 'AG Serif'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-rupee.woff2') format('woff2'); unicode-range: U+20B9; }
 @theme {
   /* TYPE1: one family, three roles kept as names so a role can part again with one line. */
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-sheet: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-brand: 'Anek', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-paper: 'AG Serif', Georgia, serif;
   /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --shadow-paper: 0 1px 2px oklch(0.16 0.05 270 / 0.28), 0 22px 44px -14px oklch(0.1 0.05 270 / 0.6);

@@ -11,7 +11,7 @@ import { inScale, scaleOf } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 import { IN_RUPEES, whole } from '../money';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, NO_RETIRE, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
 import { AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
@@ -25,7 +25,8 @@ import { Outline } from '../worked/Outline';
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
-import { Wizard, stopAt, stopsOf } from './Wizard';
+import { stopAt } from './Wizard';
+import { Walk, canvasStops as stopsOf } from './Walk';
 import type { SheetFindings, SheetKpi, SheetVerdict } from '../worked/LiveSheet';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
@@ -183,7 +184,9 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), start, undefined, held);
   const today = useMemo(() => todayIso(), []);
 
-  const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);
+  // ELIG22 (D-UX-449): Simple asks by its own rules (`input.simple`); a retirement age left blank counts income to 75, the
+  // stated assumption `noRetire`, unless the case says otherwise.
+  const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today, simple: !pro, applicants: s.I.applicants.map((a) => (a.noRetire === undefined ? { ...a, noRetire: true } : a)) }) as EligInput, [s.I, today, pro]);
   const steps = useMemo(() => questions(input), [input]);
   const e = useMemo(() => { try { return checkedEligibility(input); } catch { return undefined; } }, [input]);
   // The answers read from a copy: a question's reading may lay out the place its answer goes.
@@ -342,6 +345,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       ? { id, what: 'A rent’s taxes or maintenance, left blank', value: RENT_NIL.brief, reason: 'The rent then counts in full; type them if there are any.', why: RENT_NIL.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => (z.id === 'taxes' || z.id === 'upkeep') && !z.answered); if (q) openRow(key(q)); } }
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not set its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
+      : id === 'noRetire'
+      ? { id, what: 'Retirement age, left blank', value: NO_RETIRE.shown, reason: 'A salary then counts as long as any other income.', why: NO_RETIRE.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retireAge'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     // A way in steps, each step one EMI (tiers, or part repaid at retirement: the ways `emiWords` reads step by step):
     // drawn as bars (EL-22); any other way says its first and last EMI.
@@ -567,7 +572,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {!x.on && <ClientBand f={cf} />}
     {/* One walk in both ways (ELIG18, D-UX-428; ELIG20): steps of one topic each, the case so far in view, the answer the last step. */}
-    <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was, assumed }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
+    <Walk p={{ steps, input, e, many, today: input.today!, def, put, edit, was, assumed }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
       sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
       sheetSub={many > 1 ? `${many} applicants` : undefined}
