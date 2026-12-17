@@ -56,9 +56,9 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
     if (st.id === 'applicant') {
       const w = st.who!, a = input.applicants[w - 1], one = many <= 1, name = a?.name?.trim();
       const whose = one ? 'Your' : `${name || `Applicant ${w}`}’s`;
-      if (input.loan === 'pension') { out.push({ id: `p${w}`, kind: 'person', who: w, title: name || (one ? 'You' : `Applicant ${w}`), ask: w > 1 ? 'Who else is applying?' : 'Who is applying?', qs: see(st.questions), steps: ['applicant'] }); continue; }
+      if (input.loan === 'pension') { out.push({ id: `p${w}`, kind: 'person', who: w, title: name || (one ? 'You' : `Applicant ${w}`), ask: w > 1 ? 'The co-applicant' : 'The applicant', qs: see(st.questions), steps: ['applicant'] }); continue; }
       const retire: Question = { id: 'retireAge', step: 'applicant', who: w, answered: Boolean(a && ((a.retireAge ?? 0) > 0 || a.noRetire)), optional: true };
-      out.push({ id: `p${w}`, kind: 'person', who: w, title: name || (one ? 'You' : `Applicant ${w}`), ask: w > 1 ? 'Who else is applying?' : 'Who is applying?',
+      out.push({ id: `p${w}`, kind: 'person', who: w, title: name || (one ? 'You' : `Applicant ${w}`), ask: w > 1 ? 'The co-applicant' : 'The applicant',
         qs: [...see(st.questions.filter((q) => PERSON.includes(q.id))), retire], steps: ['applicant'] });
       out.push({ id: `g${w}`, kind: 'grid', who: w, title: 'Income', ask: `${whose} income, year by year`, why: 'Figures before tax. Set each one to monthly or yearly.',
         qs: see(st.questions.filter((q) => !PERSON.includes(q.id))), steps: ['applicant'] });
@@ -78,9 +78,9 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
   return out;
 }
 const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
-  loan: () => ['Loan', 'What is the loan for?'],
-  purpose: () => ['The home', 'What kind of home?'],
-  who: () => ['Who applies', 'Who is applying?', 'Applying with someone lets their income count too.'],
+  loan: () => ['Loan', 'The loan and its use'],
+  purpose: () => ['The home', 'The kind of home'],
+  who: () => ['Who applies', 'Applicants', 'Applying with someone lets their income count too.'],
   running: () => ['EMIs now', 'EMIs paid now', 'Each loan running today, with the month it ends.'],
   price: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : ['The purchase', 'The purchase']),
   lease: () => ['The lease', 'The lease'],
