@@ -10,6 +10,8 @@ import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine }
 import { zip } from './zip';
 import { planShapes, type PlanFloor } from './plan-sheet';
 import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
+import { coverPlan } from './cover-art';
+import { coverWord } from './cover-word';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
@@ -106,11 +108,10 @@ const tableWidth = (t: Table) => { const m = measure(t); return widthsOf(m, m.gr
 
 // ---- Blocks ----
 
-/** A page break of its own. */
-const pageBreak = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
-
-/** The cover: the kind of document, the name large, what it is for, its facts, any mark; then a new page. */
-function cover(c: Cover): string {
+/** The cover. Without a drawing (PAPER3), the kind of document, the name large, what it is for, its facts and any mark open
+ * page 1 and the paper runs on. With one (UX-63), the PDF's full page from the same plan, every word set into the drawing
+ * where the plan puts it (cover-word.ts), then a new page; `navy` is the accent, the firm's colour when its look is on. */
+function cover(c: Cover, navy = NAVY): string {
   const key = tw(110);
   // PAPER3: without a drawing, the cover opens page 1 and the paper runs on under it, as the PDF prints it.
   if (!c.art) return para(run(c.kicker, { size: LABEL, color: MUTED }), { after: 80 }) + para(run(c.title, { bold: true, size: 48 }), { after: 60 })
@@ -118,15 +119,7 @@ function cover(c: Cover): string {
     + table([key, TEXT_W - key], c.facts.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
       + cell(para(run(v), { after: 40 }), { width: TEXT_W - key }))), 0)
     + (c.mark ? spacer(160) + block({ kind: 'box', title: c.mark.title, items: [c.mark.text] }, false, [], []) : '') + spacer(240);
-  return spacer(2400) + para(run(c.kicker.toUpperCase(), { bold: true, size: 20, color: NAVY, spacing: 40 }), { after: 240 })
-    + para(run(c.title, { bold: true, size: 60 }), { after: 120 })
-    + (c.sub ? para(run(c.sub, { size: 28, color: MUTED }), { after: 360 }) : '')
-    + c.lines.map((l) => para(run(l, { size: 22 }), { after: 80 })).join('')
-    + spacer(1600)
-    + table([key, TEXT_W - key], c.facts.map(([k, v], i) => row(cell(para(run(k, { size: 20, color: MUTED }), { before: 40, after: 60, gap: LABEL_GAP }), { width: key, ...(i ? {} : { top: LIGHT }) })
-      + cell(para(run(v, { size: 20 }), { before: 40, after: 60 }), { width: TEXT_W - key, ...(i ? {} : { top: LIGHT }) }))), 0)
-    + (c.mark ? spacer(240) + block({ kind: 'box', title: c.mark.title, items: [c.mark.text] }, false, [], []) : '')
-    + pageBreak;
+  return coverWord(coverPlan(c.art.trade, c.art.style, c), navy, `The cover: ${c.kicker}, ${c.title}`, 9000);
 }
 
 /** A section's words, its number in teal (PAPER3: teal only for section numbers), the point kept for Word's readers. */
@@ -214,10 +207,10 @@ function tierTable(d: TierDrawing): string {
 }
 
 /** One block; `newPage` for the first block of every part after the first; `entries`, the contents' lines; `charts`, the charts so far. */
-function block(b: Block, newPage: boolean, entries: [string, number][], charts: Chart[]): string {
+function block(b: Block, newPage: boolean, entries: [string, number][], charts: Chart[], navy = NAVY): string {
   switch (b.kind) {
     case 'cover':
-      return cover(b);
+      return cover(b, navy);
     case 'contents':
       return contents(b.title, entries);
     case 'title':
@@ -321,9 +314,11 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
   const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!b.art));
   const charts: Chart[] = [];
+  // The cover's accent as the PDF's (layout.ts `lay`): the firm's colour when its look is on the paper, else navy.
+  const accent = (doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1]?.toUpperCase()) || NAVY;
   // PAPER3: every part runs on, as in the PDF; a drawn cover keeps its page of its own (it ends with a page break), and so does a plan to scale.
   const body = doc.parts.map((part, i) => (i ? spacer(360) : '')
-    + part.blocks.flatMap(plainOf).map((b, k) => block(b, !!i && !k && part.blocks.some((x) => x.kind === 'plan'), entries, charts)).join('')).join('');
+    + part.blocks.flatMap(plainOf).map((b, k) => block(b, !!i && !k && part.blocks.some((x) => x.kind === 'plan'), entries, charts, accent)).join('')).join('');
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>${covered ? '<w:headerReference w:type="first" r:id="rId4"/>' : ''}`
     + `<w:footerReference w:type="default" r:id="rId3"/>${covered ? '<w:footerReference w:type="first" r:id="rId5"/>' : ''}`
     + `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="840" w:bottom="850" w:left="840" w:header="480" w:footer="420" w:gutter="0"/>${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;
