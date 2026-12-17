@@ -306,7 +306,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
 
   return <div data-testid="elig-walk" data-step-now={cur.id} class="mx-auto grid max-w-[88rem] gap-x-10 gap-y-6 px-4 pb-16 sm:px-6 lg:grid-cols-[11rem_minmax(0,1fr)_minmax(18rem,22rem)] lg:px-8">
     {/* The walk's parts (the canvas's left rail): each part, its screens, the one in hand marked; a tap opens any. */}
-    <nav aria-label="Steps of the loan eligibility" class="hidden lg:block">
+    <nav data-slide="left" aria-label="Steps of the loan eligibility" class="hidden lg:block">
       <ol class="sticky top-24 grid gap-4 pt-2">{groups.map((x) => <li key={x.id}>
         <p class={`text-sm font-semibold ${x.id === g ? 'text-ink' : 'text-ink-muted'}`}>{x.name}</p>
         <ol class="mt-1 grid gap-0.5 border-l border-line">{x.stops.map((s) => { const i = stops.indexOf(s), left = s.kind === 'answer' ? 0 : leftAt(s);
@@ -318,7 +318,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
       </li>)}</ol>
     </nav>
 
-    <div id="walk-top" class="min-w-0 scroll-mt-24">
+    <div id="walk-top" data-slide="below" class="min-w-0 scroll-mt-24">
       {title}
       {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
       {above}
@@ -356,7 +356,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     </div>
 
     {/* The case on paper: beside the screen from 1024 px; on a phone it opens as a sheet from the bar under the title. */}
-    <aside aria-label="Your answers" class="hidden min-w-0 lg:block">
+    <aside data-slide="right" aria-label="Your answers" class="hidden min-w-0 lg:block">
       <div class="lg:sticky lg:top-24">
         <div class="rounded-[6px] bg-paper px-5 py-5 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_8px_24px_-12px_rgb(0_0_0/0.25)] lg:mt-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [scrollbar-gutter:stable]">
           <Ledger p={p} stops={stops} at={cur} onGo={seen} head={sheetHead} />

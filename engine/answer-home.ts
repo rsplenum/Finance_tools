@@ -10,7 +10,7 @@ import DATA from './data/eligibility.json';
 import { checkedEligibility } from './eligibility-check';
 import { RBI_LTV, ROUND_TO, loanRule, rbiCeiling, type EligInput } from './eligibility';
 import { STANDARD_DEDUCTION, borrowerOf, taxOn, taxSteps } from './tax';
-import { emi, principalFromEmi } from './util';
+import { emi, leastWhole, principalFromEmi } from './util';
 
 interface Assumed { id: string; what: string; value: unknown; shown: string; brief: string; why: string; reason: string; source?: string; date?: string }
 const assumed = (id: string) => DEFAULTS.assumptions.find((a) => a.id === id) as Assumed;
@@ -84,4 +84,56 @@ export function homeOnSalary(monthly: number, ages: number[], today: string): Sa
   const tax = taxOn(taxable, b);
   if (Math.abs(tax - taxSteps(taxable, b).tax) > 0.5) return undefined;
   return { monthly, ratePct: RATE, retireAge: RETIRE, yearly, taxable, tax, counted, keep, room, rows };
+}
+
+export interface NeedRow {
+  age: number; months: number;
+  /** The loan's EMI over the term to retirement (the shared closed form), and the least whole-rupee salary a month that
+   * repays it with no other EMI: the room the take-home rule leaves is at least the EMI. */
+  emi: number; monthly: number;
+}
+export interface LoanAnswer {
+  loan: number; ratePct: number; retireAge: number;
+  /** RBI's share of the value lent at this loan's size, the least home that lends it all, and the rest paid down. */
+  ltvPct: number; price: number; down: number;
+  rows: NeedRow[];
+}
+
+/** The engine's largest home loan for a salary of `monthly` at `age`, with no other EMI and nothing off the slip. */
+function largestOn(monthly: number, age: number, today: string): number | undefined {
+  const facts = salaryFacts(monthly), line = facts.applicants[0].incomes[0];
+  const e = checkedEligibility({
+    ...facts, today, anyRunning: false,
+    applicants: [{ ...facts.applicants[0], age, incomes: [{ ...line, deductions: 0, hasVariable: false, hasBonus: false, taxIn: true }] }],
+  } as EligInput);
+  return e.check.ok ? e.ways.emi?.largest : undefined;
+}
+
+/**
+ * The answer page for a loan amount (SEO15, the amount pages): at each age, the salary a month that a home loan of `loan`
+ * needs, with no other EMI and nothing off the slip, its EMI and term, and the home it buys within RBI's limits.
+ * Route one: the least whole rupee of salary for which the engine's largest loan reaches `loan`, found by halving.
+ * Route two: the closed form, the EMI over the term to retirement and the take-home rule solved for the salary.
+ * Undefined when they disagree.
+ */
+export function salaryForLoan(loan: number, ages: number[], today: string): LoanAnswer | undefined {
+  if (!(loan > 0) || !ages.length || ages.some((a) => !(a > 0 && a < RETIRE))) return undefined;
+  const room = (m: number) => m - kept(m), rows: NeedRow[] = [];
+  for (const age of ages) {
+    const n = Math.min((RETIRE - age) * 12, (loanRule('home').maxYears ?? 0) * 12), E = emi(loan, RATE, n);
+    // Route two: the least salary whose room covers the EMI, on either side of the take-home rule's step.
+    const below = Math.ceil(E / (1 - DATA.takeHome.pct / 100) - 1e-9), above = Math.ceil(E + DATA.takeHome.aboveMonth - 1e-9);
+    const two = [below, above].filter((m) => room(m) >= E - 1e-9).sort((a, b) => a - b)[0];
+    if (two === undefined) return undefined;
+    // Route one: halving on the engine itself, between nothing and twice route two's figure.
+    const meets = (m: number) => (largestOn(m, age, today) ?? 0) >= loan;
+    if (!meets(two * 2)) return undefined;
+    const hi = leastWhole(0, two * 2, meets);
+    // The engine rounds its loan down to a thousand, so its least salary may sit a few rupees under the exact EMI's.
+    if (hi > two || two - hi > Math.ceil(ROUND_TO * RATE / 1200) + 1) return undefined;
+    rows.push({ age, months: n, emi: E, monthly: hi });
+  }
+  const ltvPct = bandOf(loan), price = Math.ceil((loan * 100) / ltvPct - 1e-6);
+  if (rbiCeiling(price).amount < loan || rbiCeiling(price - ROUND_TO).amount >= loan) return undefined;
+  return { loan, ratePct: RATE, retireAge: RETIRE, ltvPct, price, down: price - loan, rows };
 }
