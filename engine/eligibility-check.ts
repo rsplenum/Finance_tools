@@ -14,7 +14,7 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, SIMPLE, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -145,12 +145,62 @@ function itrTaxAgain(a: EligInput['applicants'][number], part: number, year: 0 |
 }
 const slabTaxAgain = (year: number) => taxSteps(Math.max(0, year - STANDARD_DEDUCTION.amount), borrowerOf(PENSION_TAX.borrower) as Borrower).tax;
 const memo = new WeakMap<EligInput, Again>();
+const periodsMemo = new WeakMap<EligInput, EligInput>();
+/** ELIG22: each figure typed a month or a year (`per`), read again in its income's own period: a month's figure twelve
+ * times for an income a year, a year's a twelfth for an income a month. */
+function periodsAgain(i: EligInput): EligInput {
+  if (!i.applicants?.some((a) => a.incomes.some((l) => l.per))) return i;
+  const hit = periodsMemo.get(i);
+  if (hit) return hit;
+  const out: EligInput = { ...i, applicants: i.applicants.map((a) => ({ ...a, incomes: a.incomes.map((l) => {
+    const own = incomeRule(l.kind).period, x = { ...l, per: undefined };
+    if (!l.per || own === 'value' || own === l.per) return x;
+    const by = l.per === 'month' ? 12 : 1 / 12;
+    const m = (n: number | undefined) => (ok(n) ? n * by : n);
+    if (ok(l.amount)) x.amount = m(l.amount);
+    if (ok(l.depreciation)) x.depreciation = m(l.depreciation);
+    for (const k of ['prior', 'prior2'] as const) {
+      const q = l[k];
+      if (q) x[k] = { profit: m(q.profit), depreciation: m(q.depreciation), amount: m(q.amount) };
+    }
+    return x;
+  }) })) };
+  periodsMemo.set(i, out);
+  return out;
+}
+/** ELIG22 (D-UX-449): the Simple way, again. An income a year as typed for year y (0 the latest, 1 the year before). */
+const simpleKindAgain = (k: EligInput['applicants'][number]['incomes'][number]['kind']) => k !== 'addback' && ['full', 'rent'].includes(incomeRule(k).counts);
+function figureAgain(l: EligInput['applicants'][number]['incomes'][number], y: 0 | 1): number | undefined {
+  const n = y === 1 ? (PROFIT.kinds.includes(l.kind) ? l.prior?.profit : l.prior?.amount) : l.amount;
+  if (!ok(n)) return undefined;
+  return incomeRule(l.kind).period === 'year' ? n : n * 12;
+}
+/** One line's year counted, again: each year's figure less the line's part × that year's tax ÷ the year's taxed incomes,
+ * the years averaged, a profit's depreciation added untaxed. Undefined while a tax the line bears is not typed. */
+function simpleAgain(a: EligInput['applicants'][number], l: EligInput['applicants'][number]['incomes'][number]): number | undefined {
+  const free = ITR.untaxed.includes(l.kind);
+  const taxed = (y: 0 | 1) => a.incomes.filter((x) => ok(x.amount) && x.amount > 0 && simpleKindAgain(x.kind) && !ITR.untaxed.includes(x.kind))
+    .reduce((t, x) => { const f = figureAgain(x, y); return t + (f !== undefined && f > 0 ? f : 0); }, 0);
+  const years: (0 | 1)[] = SIMPLE.latestOnly.includes(l.kind) || figureAgain(l, 1) === undefined ? [0] : [0, 1];
+  let sum = 0;
+  for (const y of years) {
+    const f = figureAgain(l, y) as number, part = free || f <= 0 ? 0 : f, tax = y === 0 ? a.itr?.tax : a.itrPrior?.tax;
+    if (part > 0 && !(ok(tax) && tax >= 0)) return undefined;
+    const T = taxed(y);
+    sum += f - (part > 0 && T > 0 ? (tax as number) * (part / T) : 0);
+  }
+  const dep = (q?: number) => (ok(q) && q >= 0 ? q : undefined);
+  const sec44AD = !PROFIT.kinds.includes(l.kind) || l.kind === 'presumptive';
+  const d0 = sec44AD ? undefined : dep(l.depreciation), d1 = sec44AD ? undefined : dep(l.prior?.depreciation);
+  return sum / years.length + (d1 !== undefined ? ((d0 ?? 0) + d1) / 2 : d0 ?? 0);
+}
 
 /** The inputs read again, once per case: each income a year with the months it counts, the running EMIs with their last
  * month, the ages and the interest added back, each by its own arithmetic. */
-function again(i: EligInput): Again {
-  const hit = memo.get(i);
+function again(input: EligInput): Again {
+  const hit = memo.get(input);
   if (hit) return hit;
+  const i = periodsAgain(input);
   const builds = (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : true);
   const ready = i.build?.ready !== undefined ? apart(i.today, i.build.ready) : undefined;
   // Possession dates a future rent; the instalments wait for it only when the applicants said so (a moratorium).
@@ -178,10 +228,16 @@ function again(i: EligInput): Again {
       const r = incomeRule(l.kind);
       // ELIG10: a salary, its variable pay and bonus to the retirement age; any other stream to the age it lasts to, never
       // past 75, and 75 when blank.
-      const to = lastOf(a, r.exit === 'retire' ? a.retireAge : ok(l.exitAge) && l.exitAge > 0 && l.exitAge < EXIT.self.age ? l.exitAge : EXIT.self.age);
+      // ELIG22 (D-UX-449 point 4): no retirement age, so a salary to 75 too.
+      const to = lastOf(a, r.exit === 'retire' ? (a.noRetire && !ok(a.retireAge) ? EXIT.self.age : a.retireAge) : ok(l.exitAge) && l.exitAge > 0 && l.exitAge < EXIT.self.age ? l.exitAge : EXIT.self.age);
       let year = 0, from = 1;
       // ELIG10 (ELIG6c before it): only a stream ticked verifiable and continuous counts; continuous stands for the three years.
-      if (!tickedAgain(l)) continue;
+      if (i.simple && simpleKindAgain(l.kind)) {
+        const y = simpleAgain(a, l);
+        if (y !== undefined && y > 0) incomes.push({ from, to, year: y * pct });
+        continue;
+      }
+      if (!i.simple && !tickedAgain(l)) continue;
       if (l.kind === 'interest' && netAgain(l) === undefined) continue;
       if (l.kind === 'salary') {
         // A salary a year: the gross less the deductions, with the variable pay, twelve times; the bonus once.
@@ -271,7 +327,8 @@ function again(i: EligInput): Again {
       if (left === undefined || left > 0) running.push({ emi: l.emi * part, until: left });
       const who = many ? l.who : 1, a = ok(who) ? i.applicants[who - 1] : undefined;
       const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive'));
-      if (!a || !books || !l.inBooks || fyEnd === undefined) return;
+      // ELIG22: the Simple way adds no interest back.
+      if (!a || !books || i.simple || !l.inBooks || fyEnd === undefined) return;
       const x = interestAgain(l, i.today, fyEnd);
       interest[k] = x;
       // Added back, at the applicants' part, only beside a profit that counts.
@@ -283,7 +340,7 @@ function again(i: EligInput): Again {
   }
   // Bullets (ELIG7), read again from the inputs: at retirement, the month the earliest salary stops; in a month, by its date;
   // with the last EMI marked Infinity. One before the first EMI or at a retirement no salary has is in no way.
-  const stops = i.applicants.filter((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire'))
+  const stops = i.applicants.filter((a) => !(a.noRetire && !ok(a.retireAge)) && a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire'))
     .map((a) => lastOf(a, a.retireAge)).filter((x) => Number.isFinite(x));
   const bullets: Again['bullets'] = [];
   if (i.loan !== 'lrd' && i.anyBullets) for (const b of i.bullets ?? []) {
@@ -292,7 +349,7 @@ function again(i: EligInput): Again {
     if (m !== undefined && m >= hold + 1) bullets.push({ m, B: b.amount });
   }
   const out = { hold, incomes, running, ages, interest, retire: retires.length ? Math.min(...retires) : undefined, lumps, bullets };
-  memo.set(i, out);
+  memo.set(input, out);
   return out;
 }
 
@@ -324,7 +381,12 @@ function keepOnGrossAgain(i: EligInput, g: number): number {
   return g * 12 <= TAKE_HOME.upToYear ? (g * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
 }
 
-export function roomByYear(i: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
+export function roomByYear(input: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
+  const r = roomFree(periodsAgain(input), t, grow);
+  // ELIG22: never above the EMI the applicants can afford.
+  return ok(input.afford) && input.afford > 0 && r.room > input.afford ? { ...r, room: input.afford } : r;
+}
+function roomFree(i: EligInput, t: number, grow: number): { income: number; keep: number; running: number; room: number } {
   // Lease rental discounting: the rent a year less the taxes, to the lease's end; the EMI takes its share, nothing else.
   if (i.loan === 'lrd') {
     const l = i.lease ?? {}, on = ok(l.rent) && ok(l.taxes) && l.taxes >= 0 && (!ok(l.monthsLeft) || t <= l.monthsLeft);
@@ -371,6 +433,8 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(e.counted, at.income, 'income counted', 0.01);
     near(e.keep!, at.keep, 'kept', 0.01);
     near(e.room!, at.room, 'room', 0.01);
+    // ELIG22: the room before the EMI the applicants can afford holds it.
+    if (e.free !== undefined) near(e.free, at.income - at.keep - at.running, 'room before the EMI afforded', 0.01);
   }
   if (i.ratePct !== undefined) {
     const r = i.ratePct / 1200, step = i.stepPct, Bs = again(i).bullets;
