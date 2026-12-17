@@ -423,6 +423,11 @@
           "file": "site/src/guide/dscr-guides.ts",
           "kind": "copy",
           "where": "DSCR question pages: each case’s statement as a table, the page’s form"
+        },
+        {
+          "file": "site/src/guide/more-guides.ts",
+          "kind": "copy",
+          "where": "the SEO2c guides: the EMI against equal principal a year each, and the CMA guide’s years, as a table from the engine"
         }
       ],
       "skip": [
@@ -548,6 +553,11 @@
           "file": "site/src/guide/report-guides.ts",
           "kind": "copy",
           "where": "the term-loan EMI guide (SEO2b+): the EMI, the interest and one year’s balance from the engine, as equations and a table; links to the schedule"
+        },
+        {
+          "file": "site/src/guide/more-guides.ts",
+          "kind": "copy",
+          "where": "the prepayment and EMI-or-equal-principal guides (SEO2c): the schedule’s figures as equations and tables; link to the schedule"
         }
       ],
       "skip": [
@@ -1872,11 +1882,6 @@
           "where": "the scheme guides’ page (SEO2b+): raw h2 and h3, on the DSCR guide’s sizes"
         },
         {
-          "file": "site/src/guide/SchemeCalc.tsx",
-          "kind": "copy",
-          "where": "the scheme guides’ small calculator head"
-        },
-        {
           "file": "site/src/pages/project-report.astro",
           "kind": "copy",
           "where": "the project report page: the list of scheme guides under the tool"
@@ -1896,6 +1901,23 @@
           "file": "site/src/pages/cma.astro",
           "kind": "copy",
           "where": "the CMA page’s list of CMA questions (SEO2b): a raw h2, on the project report hub’s size",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/guide/calc-parts.tsx",
+          "kind": "copy",
+          "where": "the guides’ small calculator head (Shell), shared by every guide calculator"
+        },
+        {
+          "file": "site/src/pages/eligibility.astro",
+          "kind": "copy",
+          "where": "the eligibility page’s list of guides (SEO2c): a raw h2, on the CMA hub’s size",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/estimate.astro",
+          "kind": "copy",
+          "where": "the estimate page’s list of guides (SEO2c): a raw h2, on the CMA hub’s size",
           "at": "<h[23]\\b"
         }
       ],
@@ -2988,9 +3010,9 @@
           "where": "dues unpaid at the return's date: TextField"
         },
         {
-          "file": "site/src/guide/SchemeCalc.tsx",
+          "file": "site/src/guide/calc-parts.tsx",
           "kind": "shared",
-          "where": "the scheme guides’ calculators: ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
+          "where": "the guides’ calculators (Box): ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
         }
       ],
       "skip": [
@@ -3467,6 +3489,12 @@
           "kind": "shared",
           "where": "the term-loan EMI guide: one loan’s schedule by year (loanEmi), checked against the closed form",
           "at": "repaymentSchedule"
+        },
+        {
+          "file": "engine/guide-more.ts",
+          "kind": "shared",
+          "where": "the SEO2c guides: a prepayment and three ways to repay, through the schedule, each checked against the closed forms",
+          "at": "prepayment, threeWays"
         }
       ],
       "skip": [

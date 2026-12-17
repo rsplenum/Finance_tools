@@ -4,11 +4,21 @@ import { EstimateCalculator } from '../estimate/Estimate';
 import { EstimateWorked } from '../estimate/Worked';
 import { W } from '../estimate/words';
 import '../estimate/craft.css';
+import { guidesUnder, pathOf } from '../guide/report-guides';
+
+// The hub of the estimate's question pages (SEO2c): each a case worked by the engine, linked from here and the site map.
+const guides = guidesUnder('estimate');
 ---
 <Base name="Construction, renovation or interiors estimate" title="House construction cost calculator and estimate" description="A house construction cost estimate, room by room: a new house, a renovation or interiors, every item and rate worked out as an architect would, at five quality levels." app look="new">
-  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-16 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
+  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
   <EstimateWorked client:load />
   {/* A contractor's quotation against the estimate: drawn by its island once the walk's case exists (UX-39.4). */}
   <EstimateCalculator client:idle />
   </div>
+  <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
+    <h2 id="guides" class="text-title font-semibold text-ink">Construction cost guides, each with a worked example</h2>
+    <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {guides.map((g) => <li><a href={pathOf(g)} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.question}</a></li>)}
+    </ul>
+  </nav>
 </Base>

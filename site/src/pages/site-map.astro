@@ -17,6 +17,8 @@ const groups = [
   { h: 'Project report guides', links: guidesUnder('report').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
   { h: 'CMA data guides', links: guidesUnder('cma').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
   { h: 'Loan guides', links: guidesUnder('schedule').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
+  { h: 'Eligibility guides', links: guidesUnder('eligibility').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
+  { h: 'Construction cost guides', links: guidesUnder('estimate').map((g) => ({ href: pathOf(g), name: g.question, line: undefined })) },
   { h: 'Your work', links: [{ href: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.' },
     { href: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.' }] },
   { h: 'Policies', links: POLICIES.map((p) => ({ href: p.href, name: p.name, line: undefined })) },

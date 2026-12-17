@@ -1,6 +1,6 @@
 ---
 /**
- * A project report or repayment schedule question page (SEO2b+, rows 1 to 7 of "The cut" in docs/SEO-PLAN.md), on SEO2a's
+ * A project report, repayment schedule, CMA, eligibility or estimate question page (SEO2b+, SEO2c: rows 1 to 10 of "The cut" in docs/SEO-PLAN.md), on SEO2a's
  * template (site/src/pages/dscr/[guide].astro): one question people search, answered by one fictional case the engine works
  * at build time (site/src/guide/report-guides.ts). What is not settled about a scheme is said before any figure; then the
  * answer's figures beside the case, the equations, the tables, a calculator opened on the case, the source and date, the
@@ -10,6 +10,9 @@
 import Base from '../Base.astro';
 import AdSlot from '../AdSlot.astro';
 import SchemeCalc from './SchemeCalc';
+import LoanCalc from './LoanCalc';
+import EligCalc from './EligCalc';
+import SqftCalc from './SqftCalc';
 import { HUB, pathOf, guidesUnder, type Guide } from './report-guides';
 import { SITE_NAME } from '../site';
 
@@ -115,7 +118,10 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     ))}
 
     <section class="mt-14 max-w-3xl">
-      <SchemeCalc client:idle calc={g.calc} who={g.who.name} />
+      {g.calc.kind === 'prepay' || g.calc.kind === 'ways' ? <LoanCalc client:idle calc={g.calc} who={g.who.name} />
+        : g.calc.kind === 'elig-salary' || g.calc.kind === 'elig-lap' ? <EligCalc client:idle calc={g.calc} who={g.who.name} />
+        : g.calc.kind === 'sqft' ? <SqftCalc client:idle calc={g.calc} who={g.who.name} />
+        : <SchemeCalc client:idle calc={g.calc} who={g.who.name} />}
     </section>
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
@@ -133,7 +139,7 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
 
     {others.length > 0 && (
       <nav aria-labelledby="more" class="mt-12">
-        <h2 id="more" class="text-title font-semibold text-ink">Other {hub.name.toLowerCase()} questions</h2>
+        <h2 id="more" class="text-title font-semibold text-ink">Other {hub.name.replace(/\b[A-Z][a-z]+\b/g, (w) => w.toLowerCase())} questions</h2>
         <ul class="mt-4 grid gap-2 sm:grid-cols-2">
           {others.map((o) => <li><a href={pathOf(o)} class="flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{o.question}</a></li>)}
         </ul>
