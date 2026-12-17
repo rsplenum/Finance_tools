@@ -20,7 +20,7 @@ import { AMOUNT_RANGE, LEVER_FIX, LEVER_REFUSED, NAME_MOST, groupRatio, leverFix
 import { NO_LENDER, frontDoor, lenderLine, preview, scenariosOf, targetOf, withBorrower, type State } from '../site/src/dscr/model';
 import { LenderLines } from '../site/src/dscr/Calculator';
 import { boxOf, leftOf } from '../site/src/report/Report';
-import { inputOf, limitOf, preview as reportPreview, reportScenariosOf, type ReportState } from '../site/src/report/model';
+import { inputOf, limitOf, preview as reportPreview, reportScenariosOf, stressOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
 import { SC, Scenarios, lineOf } from '../site/src/worked/Scenarios';
 import { WhatIf } from '../site/src/report/CheckPage';
@@ -670,16 +670,13 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
     // Costs 10% higher at 92% of sales, 101.2%, is worked: it falls short with a verdict, no reason (FIND3, F5fa2).
     const c = whatIfTable({ ...inputOf(reportExample())!, variablePct: 92 })!.rows.find((y) => y.id === 'costs')!;
     expect([c.unworked, c.lowest! < 0, c.misses.includes('dscrLowest')]).toEqual([undefined, true, true]);
-    // The page: the line is pending, with no verdict, no bar and no "Meets"; it says the reason.
-    const html = renderToString(el(WhatIf, { s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } }, names: {} }));
-    for (const id of ['rate', 'rate2', 'all']) {
-      const at = html.indexOf(`data-testid="rep-whatif-${id}"`), li = html.slice(html.lastIndexOf('<li', at), html.indexOf('</li>', at));
-      expect(li, id).toContain('data-pending');
-      expect(li, id).not.toContain('data-verdict');
-      expect(li, id).not.toContain('data-bar');
-      expect(li, id).not.toContain('Meets');
-      expect(li, id).toContain(`Not worked out: ${need}`);
-    }
+    // The page (UX-63.4, the slider desk): at the start, 1 point up passes 60%, so the line under the sliders says the
+    // engine's reason, with no verdict and no "Meets".
+    const html = renderToString(el(WhatIf, { s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } } }));
+    const at = html.indexOf('data-testid="rep-st-plan-count"'), line = html.slice(at, html.indexOf('</p>', at));
+    expect(line).toContain(`Not worked out: ${need}`);
+    expect(line).not.toContain('Meets');
+    expect(html).not.toContain('data-testid="rep-st-plan-chip-');
   });
 
   it('B: a refused amount says the engine\'s reason alone, unchanged', () => {
@@ -863,7 +860,6 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
       const r = reportExample(), view = (l: ScenarioText[]) => reportScenariosOf({ ...r, scenarios: l });
       const pages = {
         dscr,
-        whatIf: renderToString(el(WhatIf, { s: r, names: {} })),
         scenarios: renderToString(el(Scenarios, { list: [{ id: 'a', name: 'Costs', costsPct: '10' }], view, onChange: () => {} })),
       };
       for (const [page, html] of Object.entries(pages)) {
@@ -871,9 +867,9 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
         expect(failing.length, page).toBeGreaterThan(0);
         for (const x of failing) expect(x, page).toContain('Misses the benchmark');
       }
-      // The ones O22 named: the report's costs 10% higher misses interest cover, on What if and on a scenario; since CONV2 the
-      // current ratio too (1.08345 by hand in '1:' above), so What if's line counts 2 benchmarks.
-      expect(lis(pages.whatIf).find((x) => /Costs 10% higher/.test(x))).toMatch(/2 benchmarks[\s\S]*Misses the benchmark/);
+      // The ones O22 named: the report's costs 10% higher misses interest cover, on the desk and on a scenario; since CONV2 the
+      // current ratio too (1.08345 by hand in '1:' above), so the desk, costs alone at 10%, misses 2.
+      expect(stressOf(r, { sales: 0, costs: 10, rate: 0 })!.count).toMatch(/^Misses 2 of /);
       expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
       expect(((675840 - 372461.54) / (166853.55 + 36648.99)).toFixed(4)).toBe('1.4908');
     } finally { vi.useRealTimers(); }

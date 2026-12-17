@@ -55,7 +55,8 @@
       { "id": "rate", "label": "Rate 1 point higher", "ratePoints": 1 },
       { "id": "rate2", "label": "Rate 2 points higher", "ratePoints": 2 },
       { "id": "all", "label": "All three at once", "salesPct": -10, "costsPct": 10, "ratePoints": 1 }
-    ]
+    ],
+    "desk": { "date": "2026-12-16", "source": "Rahul, 16-12-2026 (ledger UX-63.4): the sensitivity analysis drawn as upright sliders like the fine-tuner. Each starts at the all-three case above; the tops are our own reach for a stress, not a lender’s norm", "salesPct": 30, "costsPct": 30, "ratePoints": 5, "rateStep": 0.25, "sure": "illustrative" }
   },
   "worth": {
     "date": "2026-11-15",

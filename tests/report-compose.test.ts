@@ -390,7 +390,7 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
       for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Near|Falls short)(, benchmark at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
       // CONV2: the term loan due within a year counts, so the verdict follows the case; the benchmark is said either way.
       expect(lines(row('Current ratio').cells[0])[1]).toMatch(/, benchmark at least 1.10$/);
-      expect(lines(row('Total outside liabilities').cells[0])[1]).toMatch(/, benchmark at most /);
+      expect(lines(row('TOL/TNW').cells[0])[1]).toMatch(/, benchmark at most /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }
     // The laundry's first full year (sales from April 2027), by hand: sales (9,000 × 38 + 4,000 × 48) × 12 × 60% =

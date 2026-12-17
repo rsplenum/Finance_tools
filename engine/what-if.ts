@@ -16,7 +16,7 @@ export const WHAT_IF = DATA.whatIf;
 type Case = (typeof DATA.whatIf.cases)[number] & { salesPct?: number; costsPct?: number; ratePoints?: number };
 export interface WhatIfRow {
   id: string; label: string;
-  /** The DSCR in the lowest year and over the loan; undefined when the case cannot be read. */
+  /** The Lowest DSCR and over the loan; undefined when the case cannot be read. */
   lowest?: number; lowestFy?: string; average?: number;
   /** The average without the last year counted, when it is a part year (D-POL-25): the average meets only when both do. */
   without?: { fy: string; average: number };

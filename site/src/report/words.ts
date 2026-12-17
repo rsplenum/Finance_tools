@@ -128,15 +128,8 @@ export const W = {
   most: 'Without it, the sliders take no limit.',
 };
 
-/** The benchmarks in plain words (docs/UX-OVERHAUL.md §4.1): said first, the banker's name after. */
-export const PLAIN: Record<string, string> = {
-  dscrAverage: 'Average DSCR', dscrLowest: 'Lowest DSCR', interestCover: 'Interest cover',
-  tolTnw: 'All debts against your own money', debtEquity: 'Long-term loans against your own money', facr: 'Machines and building against the loan left',
-  currentRatio: 'Stock and dues against bills to pay', securityCover: 'Security against the loans',
-};
-/** The same in two or three words, for the score that stays in view under the sliders. */
 /** Each ratio in two or three words, for the score under the sliders: one copy, in the shared words (REV43e). */
-export { RATIO_SHORT as SHORT } from '../board-model';
+export { RATIO_SHORT as SHORT, RATIO_SHORT as PLAIN } from '../board-model';
 
 /**
  * The worked example as the page names it (EXAMPLE1): Meera Foods, the case in `example.ts`. Under each figure it fills,

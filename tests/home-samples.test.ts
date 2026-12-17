@@ -83,8 +83,8 @@ describe('the sample papers', () => {
     // 1.1^k: 11,28,226.80, 12,48,772.48, 13,90,287.53, 15,54,422.30 and 17,43,086.39, 70,64,795.50 over the service
     // 31,35,416.67: 2.2532 (1.8265 before CONV2).
     // Each row of tiles reads back as its names, its years, its figures and its benchmarks, a line each.
-    expect(glance).toMatch(/\nCurrent ratio Total outside liabilities Term debt ÷ tangible Average DSCR\n[^]*?\n2026-27 2026-27 2026-27 over the loan\n1\.10 2\.09 1\.05 2\.25\n≥ 1\.10 ≤ 5\.00 ≤ 4\.00 ≥ 1\.50\n/);
-    expect(glance).toMatch(/\nDSCR in the lowest Interest cover Fixed-asset cover Security cover\n[^]*?\n1\.55 3\.38 1\.39 1\.61\n≥ 1\.25 ≥ 1\.50 ≥ 1\.20 ≥ 1\.20\n/);
+    expect(glance).toMatch(/\nCurrent ratio TOL\/TNW Debt-equity Average DSCR\n2026-27 2026-27 2026-27 over the loan\n1\.10 2\.09 1\.05 2\.25\n≥ 1\.10 ≤ 5\.00 ≤ 4\.00 ≥ 1\.50\n/);
+    expect(glance).toMatch(/\nLowest DSCR Interest cover Fixed-asset cover Security cover\n[^]*?\n1\.55 3\.38 1\.39 1\.61\n≥ 1\.25 ≥ 1\.50 ≥ 1\.20 ≥ 1\.20\n/);
     // Interest cover (D-POL-57, after depreciation): PBIT 6,70,266.67 + 2,27,083.33 + 55,000 = 9,52,350 over the interest
     // 2,82,083.33 = 3.3761 (2.25 before CONV2).
     expect(((6_70_266.67 + 2_27_083.33 + 55_000) / 2_82_083.33).toFixed(2)).toBe('3.38');

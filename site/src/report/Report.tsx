@@ -883,7 +883,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* The end of the walk (UX-43.13 to .15, the demos' "end of the walk"): the write-up to read, a few lines in your own
               words, the cover with its facts on it, the files. Nothing to accept, no jump back to the top. */}
           {figures && <Group id="read" title="The write-up">
-            <p class={`mt-1 ${HINT}`}>{ex.on ? 'Drafted from the answers as it prints.' : 'Written from your answers. Tap a chapter to read it; change its words under “Change the words”.'}</p>
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
@@ -999,7 +998,7 @@ function Result({ s, p, update, use, useWay, useRepay, useFix, toField, toCollat
   // The old blocks fold in: the figures are on the data review beside (REVIEW1), the benchmarks, If things go worse and
   // cases of your own are rows of Fine-tune, the schedule and every ratio are chapters of the report (see the sample).
   const benchmarks = figures && verdict && p.checks ? <Ratios s={s} p={p} update={update} head={verdict.head} w={w} emphasis={false} setEmphasis={() => {}} collateral={collateral} folded /> : undefined;
-  const worse = figures && p.checks ? <WhatIf s={s} room={room} names={Object.fromEntries(p.checks.map((c) => [c.id, c.label]))} folded /> : undefined;
+  const worse = figures && p.checks ? <WhatIf s={s} room={room} folded /> : undefined;
   const own = figures && p.checks ? <Scenarios list={s.scenarios ?? []} view={scView} head="h4" onChange={(l) => update((x) => ({ ...x, scenarios: l }))} /> : undefined;
   const tune = figures && <Tune s={s} p={p} base={base} ways={ways} update={update} use={use} bm={bm} setBm={setBm} benchmarks={benchmarks} worse={worse} own={own} locks={ask ? locks : undefined} />;
   // On a phone the answer heads the page; from 1024 px it heads the "Your report" panel beside it (`top` is then empty).
@@ -1118,7 +1117,7 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
 /** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
  * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
 const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
-const DOCK_NAME: Record<LeverId, string> = { wc: 'Work\u00ading capital', promoters: 'Term loan', unsecured: 'Self loan', fixed: 'Fixed costs',
+const DOCK_NAME: Record<LeverId, string> = { wc: 'Work\u00ading capital', promoters: 'Term loan', unsecured: 'Quasi capital', fixed: 'Fixed costs',
   sales: 'Sales', moratorium: 'Holi\u00adday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
 
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked

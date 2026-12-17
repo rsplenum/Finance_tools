@@ -7,7 +7,7 @@
 import { shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
-import { coverPlan, type Cmd, type Ink, type Item } from './cover-art';
+import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
 import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
 
 
@@ -160,7 +160,7 @@ function noticeBox(L: Layout, title: string, items: string[], bullets = true) {
 }
 
 /**
- * The cover. With a drawing (REV43b), a page of its own: every word in the box its composition keeps clear. Without one
+ * The cover. With a drawing (REV43b), a page of its own, every word set into the drawing where its plan puts it. Without one
  * (PAPER3), it opens page 1: the kind of document, the name at 24 pt, what it is for, its lines and its facts as pairs,
  * and the paper runs on under it.
  */
@@ -179,40 +179,12 @@ function cover(L: Layout, c: Cover) {
     return;
   }
   L.bare.add(L.pages.length - 1);
-  const plan = coverPlan(c.art.trade, c.art.style, c.title);
-  const box = plan.text;
-  const left = box.x, width = box.w, bottom = PAGE_H - box.y - box.h;
+  const plan = coverPlan(c.art.trade, c.art.style, c);
   L.ops.push('1 J 1 j'); art(L, plan.items); L.ops.push('0 J 0 j');
-  // The facts at the foot, above any mark: measured first, so the words above never run into them.
-  const key = Math.min(110, Math.round(width * 0.3)), rows = c.facts.map(([k, v]) => ({ k, v: wrap(v, 'R', 10, width - key) }));
-  const markH = c.mark ? 18 + 13 * (1 + wrap(c.mark.text, 'R', 10, width - 24).length) : 0;
-  let f = bottom + (markH ? markH + 22 : 0) + rows.reduce((a, r) => a + r.v.length * 14 + 5, 0);
-  // The words: a long name steps its title down (40 to 18 pt).
-  const sub = c.sub ? wrap(c.sub, 'R', 15, width) : [], lines = c.lines.flatMap((t) => wrap(t, 'R', 11, width));
-  const floor = f + 12 + 24, start = PAGE_H - box.y - 10;
-  const height = (size: number) => 38 + wrap(c.title, 'B', size, width).length * Math.round(size * 37 / 30) + sub.length * 20 + 18 + lines.length * 16;
-  const size = [40, 34, 30, 26, 22, 18].find((s) => start - height(s) >= floor) ?? 18;
-  let y = start;
-  L.text(left, y, c.kicker.toUpperCase(), 'B', 10, L.accent.fill, 2);
-  y -= 16;
-  L.ops.push(`${L.accent.line} 2 w ${num(left)} ${num(y)} m ${num(left + 46)} ${num(y)} l S`);
-  y -= 22;
-  for (const line of wrap(c.title, 'B', size, width)) { L.text(left, y - Math.round(size * 26 / 30), line, 'B', size); y -= Math.round(size * 37 / 30); }
-  for (const line of sub) { L.text(left, y - 16, line, 'R', 15, MUTED); y -= 20; }
-  y -= 18;
-  for (const line of lines) { L.text(left, y - 11, line, 'R', 11); y -= 16; }
-  L.rule(left, left + width, f + 12, 0.6, 0.6);
-  for (const r of rows) {
-    L.text(left, f - 10, r.k, 'R', 10, MUTED);
-    r.v.forEach((t, i) => L.text(left + key, f - 10 - i * 14, t, 'R', 10));
-    f -= r.v.length * 14 + 5;
-  }
-  if (c.mark) {
-    const top = bottom + markH, ls = wrap(c.mark.text, 'R', 10, width - 24);
-    L.ops.push(`1 0.96 0.86 rg 0.85 0.62 0.2 RG 0.8 w ${num(left)} ${num(top - markH)} ${num(width)} ${num(markH)} re B`);
-    L.text(left + 12, top - 9 - 10, c.mark.title, 'B', 11);
-    ls.forEach((t, i) => L.text(left + 12, top - 9 - 10 - 15 - i * 13, t, 'R', 10));
-  }
+  // UX-63.6: every line where the plan set it, the drawing already stopping short of it.
+  const tone = (i: WordInk) => (i === 'muted' ? MUTED : i === 'ink' ? INK : i === 'navy' ? L.accent.fill : i === 'paper' ? '1 1 1 rg'
+    : i === 'marigold' ? '0.85 0.62 0.2 rg' : `${rgb(i.slice(0, 7))} rg`);
+  for (const w of plan.words) L.text(w.x, PAGE_H - w.y - w.size * ASCENT, w.t, w.font, w.size, tone(w.ink), w.spacing ?? 0);
   L.newPage();
 }
 
