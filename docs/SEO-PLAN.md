@@ -2,6 +2,42 @@
 
 What people in India search for that our seven tools answer (the DSCR, the project report, CMA data, the estimate, the projections, and since SEO1 the eligibility and the repayment schedule), the page types that meet it, how many pages, and the data each page carries. SEO2 builds the template and the pages that need no new source (SEO2a, then SEO2b+ and SEO2b in the order SEO0 cut from the numbers); SEO3 the pages by business once their model cases come; SEO4 the rest (`docs/ROADMAP.md` rows 7 to 8b). The site is indexed since LAUNCH; every page but the unlisted ones carries its canonical address (SEO2a).
 
+## The strategy, 17-12-2026 (leads this plan; Rahul: "Rewrite our seo strategy ... This is first priority")
+
+Read from three sources in one session: Rahul's Keyword Planner exports by competitor site and by ten loan seeds, Semrush on finline.in and fincalculator.in, and fincalculator.in's own files. The figures and how each was read: `docs/seo/competitors-2026-12-17.md`. The sections below this one stay as the data and the rules; where they disagree with this one, this one holds, and Rahul can overrule.
+
+**The aim: beat fincalculator.in at its own game, on our ground first.** fincalculator went from nothing in mid-2025 to about 63,000 visits a month from Google, none from its own name: a new site can win calculator searches in about 18 months. It wins on salary, tax and consumer EMI, and is thin on loans beyond EMI and empty on business lending. finline.in, the only site on business lending, is small (about 3,100 visits) and falling. The DSCR terms ("dscr formula", 50,000, bid ₹233) are held by no one.
+
+**What wins, from how fincalculator is built** (its 709 addresses against our 45):
+
+1. **One page per exact search.** Not one EMI calculator but `50-lakh-home-loan-emi`, `6-lpa-in-hand-salary`, `home-loan-in-pune`: the searcher lands on a page made for the words typed.
+2. **The answer in the title and description**, so the result in Google already answers and gets the click, and Google's AI Overview quotes it (578 of its terms).
+3. **Each page a whole tool with the working shown**, never a thin page: what keeps many pages from reading to Google as scaled copies.
+4. **A Hindi twin of every page**, joined by `hreflang`.
+5. **Reasons for other sites to link**: widgets to embed, open methods.
+
+**Our move: their way of publishing, with our engine behind it, and the things they cannot do.**
+
+| Wave | Pages | Our edge over their page | Demand (band) | Row |
+|---|---|---|---|---|
+| 1 | Home loan by amount (₹10 lakh to ₹5 crore, about 25) and by salary (₹3 to ₹50 lakh a year, about 20), EMI and eligibility on one page | They give EMI only; ours adds the salary the loan needs, or the loan a salary gets, from the eligibility engine | "home loan emi calculator" 500,000; "home loan eligibility calculator" 50,000; bid ₹161 | SEO15 |
+| 2 | Business ground: project report for a bank loan, readable specimens, the DSCR formula with a worked case, CMA report, each in Excel | finline's best term ("project report for bank loan", position 1, KD 21) and the unowned DSCR; our papers are real and worked twice | 5,000 to 50,000; KD 10 to 21 | SEO9, SEO2d |
+| 3 | The other loans, one page each plus amounts: personal, car, gold, education, loan against property, business loan | Eligibility for every loan, where they have it for the home loan only | 50,000 to 500,000 each | SEO17 (education first needs EDU1) |
+| 4 | Pages by business: project report and DSCR for a dairy farm, poultry farm, restaurant and so on | finline's long tail, with sourced model cases | 50 to 500 each, many pages | SEO3, SEO4 |
+| 5 | Tax and salary: in-hand salary by LPA, income tax by financial year, old against new regime | Their biggest traffic; our tax engine (and finsightsindia's, ported) shows the working by the Act | "income tax calculator" 500,000; "6 lpa in hand salary" 12,100 | SEO19, if Rahul says yes |
+
+**The rules every answer page keeps** (CLAUDE.md 12 to 14; Google's scaled-content policy):
+- Every figure on the page, the title's included, is worked by the engine when the site is built, never typed and never by an AI; each such page has a test against an independent second working (CLAUDE.md 15).
+- A page's fixed case (₹50 lakh, 20 years) is a **worked example, labelled as one**: its rate and other givens are the stated assumptions of `engine/data/defaults.json`, each shown with its reason and source date. The tool on the page starts from the reader's own figures, never filled in for them (`smooth-flow`: a page that fills itself on opening).
+- A page with no answer of its own is not built, or carries `noindex`. No page under a bank's name.
+- Each page passes the wizard test and walk-and-space at 390 and 1440 px like any tool page (CLAUDE.md 25).
+
+**Hindi from wave 1** (recommended; tradeoff 2 below said "later", Rahul to confirm): each answer page and the top tool pages get a `/hi/` twin with `hreflang`; the words drafted from the English and read by Rahul or a Hindi reader before they go live; figures from the same engine.
+
+**Links and trust:** the methodology page (SEO10); an embeddable DSCR and EMI widget that links back (SEO18); worked cases where accountants read (Rahul's to-dos). `robots.txt` already lets every crawler in, and `/llms.txt` is written at each build.
+
+**Measured**, not guessed: Search Console from row SEO5 (indexed or not, impressions, position, clicks per page); Keyword Planner for demand; Semrush for the competition, at most monthly. 30 days is the earliest a change shows.
+
 ## Sources (all in `docs/seo/`, read 20-10-2026)
 - **Demand:** the owner's Google Ads Keyword Planner exports, location India, 1 Oct 2025 to 30 Sep 2026 (`keyword-planner-stats-2026-10-20a.csv`, 596 terms; `…b.csv`, 30 terms; the ad forecast `keyword-planner-forecast-2026-10-20.csv`). A fresh export of 16-12-2026 (`keyword-planner-stats-2026-12-16b.csv`, about 8,800 terms, 1 Dec 2025 to 30 Nov 2026, bank names written "a bank"; forecast `keyword-planner-forecast-2026-12-16.csv`) is scored in "The cut". Google Trends was not read: the export gives bands, which Trends' relative index cannot add to.
 - **What people type after a seed:** Google's autocomplete for India (`suggestqueries.google.com`, `gl=in`, `hl=en`), each seed alone and with a to w after it (`autocomplete-2026-10-20.txt`; a `~` line is a suggestion that does not start with the seed). Read again on 14-12-2026 for the 41 seeds of `SEEDS.md`, each alone and with a to z after it (`autocomplete-2026-12-14.txt`, `node scripts/seo-suggest.mjs`).
@@ -105,7 +141,7 @@ myloancare.in and nobroker.in gave no sitemap URLs to a script. **The gap:** no 
 
 ## Tradeoffs to decide
 1. **Where T3's model cases come from.** KVIC's model-project pages are gone from kvic.gov.in (404) and kviconline.gov.in and nabard.org do not answer this cloud; msme.gov.in and sidbi.in list none; myscheme's PMEGP page needs a browser. *Recommended:* you download KVIC's PMEGP model project PDFs and NABARD's model schemes for the first 30 businesses on your own connection and upload them; a session reads each into a dated file and you confirm. The other ways: build T3 without figures (thin by Google's rule, not recommended) or build only the other 23 pages until the PDFs come (SEO2 does that first in any case).
-2. **Hindi.** Autocomplete shows "kya hota hai", "kaise banaye" and "in hindi" for the DSCR, CMA and PMEGP. *Recommended:* English at launch; Hindi pages for the top 10 later, written from the same data, as a translation alone with little added is one of Google's examples of scaled abuse.
+2. **Hindi.** Autocomplete shows "kya hota hai", "kaise banaye" and "in hindi" for the DSCR, CMA and PMEGP. *Recommended:* English at launch; Hindi pages for the top 10 later, written from the same data, as a translation alone with little added is one of Google's examples of scaled abuse. *Revised 17-12-2026* ("The strategy, 17-12-2026"): Hindi from wave 1, because each Hindi page is a working tool with the engine's own figures, not a translation alone, and fincalculator ranks with 296 Hindi twins; Rahul to confirm (`docs/SEO-TODO.md` question 5).
 3. **The home loan eligibility calculator**, the biggest band in the export: settled, the eligibility exists (D-BIZ-57); its page is retuned (T1) and its questions are T8.
 4. **Interest service coverage ratio** (50,000, rising): settled, ISCR is in the DSCR engine (D-POL-75) and `/dscr/iscr/` shows its figures.
 5. **Ads before search ranks.** The forecast's clicks are cheap, but payment is not live (P1d). *Recommended:* no ads until P1d is live; then a test on the T3 and T4 terms only, never on brand names (`docs/TRADEMARKS.md` rule 10).
