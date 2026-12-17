@@ -12,7 +12,6 @@ import Base from '../../Base.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
 import { LINK_BUTTON } from '../../fields';
 import { answerData } from '../../seo';
-import { REVIEWER } from '../../site';
 import { ANSWER_HOME, ANSWER_RATE, ANSWER_RETIRE, ANSWER_SALARY, homeOnSalary, salaryFacts } from '../../../../engine/answer-home';
 import { RBI_LTV, TAKE_HOME } from '../../../../engine/eligibility';
 import { STANDARD_DEDUCTION, borrowerOf } from '../../../../engine/tax';
@@ -22,7 +21,7 @@ export function getStaticPaths() {
   return [{ params: { case: 'on-50000-salary' }, props: { monthly: 50000 } }];
 }
 
-/** The day Rahul last checked these pages' figures: printed under the assumptions and in the structured data (SEO15b). */
+/** The day these pages' figures were last worked: the page's dateModified in its structured data (SEO15c). */
 const CHECKED = '2026-12-17';
 
 const { monthly } = Astro.props as { monthly: number };
@@ -37,7 +36,6 @@ const rebate = borrowerOf('proprietor')!.rebate!.incomeUpTo;
 const name = `Home loan on a ${pay} salary`;
 const title = `Home loan on ${pay} salary: up to ${big}`;
 const description = `On a salary of ${pay} a month, a home loan of up to ${big} over ${years(top.months)} at ${a.ratePct}%, an EMI of ${rs(top.emi)}, with no other EMI. ${lakhCrore(a.rows[1].largest)} at ${a.rows[1].age}, ${lakhCrore(a.rows[2].largest)} at ${a.rows[2].age}.`;
-const checkedOn = new Date(CHECKED).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
 // The stated assumptions (engine/data/defaults.json): the value on the line, its reason one tap away; a key opens its
 // question in the walk (`key` in eligibility/ask.ts).
@@ -125,13 +123,6 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
           ))}
         </ul>
 
-        <div class="mt-8 flex gap-4">
-          <span aria-hidden="true" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/10 font-heading text-lg font-semibold text-ink">{REVIEWER.name.slice(0, 1)}</span>
-          <div class="text-sm">
-            <p class="font-medium text-ink">Figures checked by {REVIEWER.name}</p>
-            <p class="mt-0.5 text-ink-muted text-pretty">{REVIEWER.credentials.join('. ')}. Last checked on <time datetime={CHECKED}>{checkedOn}</time>.</p>
-          </div>
-        </div>
       </aside>
     </div>
   </div>

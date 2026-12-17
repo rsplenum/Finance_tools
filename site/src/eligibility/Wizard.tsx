@@ -272,7 +272,10 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
     was.current = cur.id;
     setWarned(undefined);
     // On a desktop a step is a screen: it opens from the top, the ways and the example's note whole above it, never a sliver of them under the top bar (EL-26).
-    if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
+    // On an answer page the walk sits under the answer: it opens at the walk's own top, never the page's (SEO15c, Rahul: "keeps scrolling up to the top of the page").
+    const host = document.getElementById('walk');
+    if (host) { if (host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' }); }
+    else if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
     head.current?.focus({ preventScroll: true });
     for (const l of document.querySelectorAll<HTMLElement>('[data-rail-list]')) {
       const li = l.querySelector<HTMLElement>('[aria-current="step"]');

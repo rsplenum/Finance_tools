@@ -11,7 +11,7 @@
 import PRICE from '../../engine/data/price.json';
 import { periodOf, priceLine, type PaperPrice } from '../../engine/price';
 import { GST_SAID, LIVE, PAPERS, PLANS } from './prices';
-import { CONTACT_EMAIL, READY, REVIEWER, SITE_NAME, type Tool } from './site';
+import { CONTACT_EMAIL, READY, SITE_NAME, type Tool } from './site';
 
 /** Which paid document each tool page makes (price.json `papers`); a tool not named here has no paid document. */
 export const PAPER_OF: Record<string, keyof typeof PRICE.papers> = { '/dscr/': 'dscr', '/project-report/': 'report', '/cma/': 'cma' };
@@ -71,18 +71,16 @@ export function toolData(site: string, path: string, name: string, description: 
 export interface Link { name: string; href: string }
 
 /**
- * An answer page (SEO15, SEO15b): a WebPage under its tool, with who checked its figures and on what date, and its
- * BreadcrumbList (Home, the tool, the page). Nothing is claimed that the page does not say: the reviewer and the date
- * are printed on it.
+ * An answer page (SEO15, SEO15c): a WebPage under its tool, the date its figures were last worked, and its
+ * BreadcrumbList (Home, the tool, the page). No reviewer is claimed: the engine works the figures; who made the site
+ * is said on the About page alone (Rahul, SEO15c).
  */
 export function answerData(site: string, path: string, name: string, description: string, tool: Link, checked: string) {
   const url = `${base(site)}${path}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebPage', name, description, url, inLanguage: 'en-IN', dateModified: checked, lastReviewed: checked,
-        reviewedBy: { '@type': 'Person', name: REVIEWER.name, description: REVIEWER.credentials.join('; ') },
-        isPartOf: { '@id': siteId(site) }, publisher: { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` } },
+      { '@type': 'WebPage', name, description, url, inLanguage: 'en-IN', dateModified: checked, isPartOf: { '@id': siteId(site) }, publisher: { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` } },
       { '@type': 'BreadcrumbList', itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${base(site)}/` },
         { '@type': 'ListItem', position: 2, name: tool.name, item: `${base(site)}${tool.href}` },
