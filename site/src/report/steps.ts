@@ -58,6 +58,6 @@ export function stepOfBox(id: string, s?: Pick<ReportState, 'scheme'>): StepId {
   if (/^fld-(security|collateral|concession)/.test(id)) return s?.scheme === 'mudra' ? 'loan' : 'security';
   if (/^fld-(tl-|years|tarun|subsidy|unsecured|cashAtStart|running|losses)|^rep-(running|losses)/.test(id)) return 'loan';
   if (/^fld-(wc|days-)/.test(id)) return 'wc';
-  if (/^fld-(variablePct|fixedMonth|fixedGrowth|drawings|head-)|^rep-heads/.test(id)) return 'costs';
+  if (/^fld-(variablePct|fixedMonth|fixedGrowth|fixedYears|drawings|head-)|^rep-heads/.test(id)) return 'costs';
   return 'sales';
 }

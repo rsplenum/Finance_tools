@@ -11,7 +11,7 @@ const BOX: Record<string, string> = {
   'loan.amount': 'fld-tl-amount', 'loan.ratePct': 'fld-tl-rate', 'loan.moratoriumMonths': 'fld-tl-moratorium', 'loan.instalments': 'fld-years',
   subsidy: 'fld-subsidy', unsecured: 'fld-unsecured', collateral: 'fld-collateral', cashAtStart: 'fld-cashAtStart', drawingsMonth: 'fld-drawings',
   wcLimit: 'fld-wcLimit', wcRatePct: 'fld-wcRate', sales: 'fld-sales', utilisationPct: 'fld-utilisation', salesGrowthPct: 'fld-salesGrowth',
-  priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth', monthsToStart: 'fld-sellFrom', variablePct: 'fld-variablePct', fixedCosts: 'fld-fixedMonth',
+  priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth', monthsToStart: 'fld-sellFrom', variablePct: 'fld-variablePct', fixedCosts: 'fld-fixedMonth', fixedShape: 'fld-fixedYears',
 };
 
 /** The box a limit's field is typed in. */

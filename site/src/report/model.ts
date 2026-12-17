@@ -95,6 +95,8 @@ export interface ReportState {
    * rate typed from the sanction letter (% a year), over the scheme's, in expert mode. */
   cgtmse?: boolean; concessions?: boolean[]; feeRate: string;
   sales: string; salesGrowth: string; variablePct: string; fixed: string; fixedGrowth: string;
+  /** SEO3: the fixed costs a year, one a year from the first sales (`;` between), in place of the first year and its growth. */
+  fixedYears?: string;
   days: { stock: string; debtors: string; creditors: string };
   wcLimit: string; wcRate: string;
   /** The most the promoters can bring in all, on the plan's board only (MV3): not an input of the report. */
@@ -462,7 +464,8 @@ export function changedOf(s0: ReportState): string[] {
   if (days.length) out.push(`Days of ${days.map((k) => `${k} ${s.days[k]}`).join(', ')}`);
   const v = typedHeads(s.heads?.variable), f = typedHeads(s.heads?.fixed);
   if (v.length || f.length) out.push(`Costs by head: ${[...v.map(([id, t]) => `${LABEL[id].toLowerCase()} ${t}%`), ...f.map(([id, t]) => `${LABEL[id].toLowerCase()} ₹${t} a month`)].join(', ')}`);
-  if (s.fixedGrowth.trim()) out.push(`Fixed costs growing ${s.fixedGrowth}% a year`);
+  if (s.fixedYears?.trim()) out.push(`Fixed costs by year: ${fixedYearsOf(s.fixedYears).map((a) => (a === undefined ? '?' : rs(a))).join(', ')}`);
+  else if (s.fixedGrowth.trim()) out.push(`Fixed costs growing ${s.fixedGrowth}% a year`);
   if (s.wcRate.trim() && (x.wcLimit ?? 0) > 0) out.push(`The limit's rate: ${s.wcRate}%`);
   if (guaranteeOf(s) === 'cgtmse' && s.security === 'property') out.push('A CGTMSE guarantee beside the property');
   if (guaranteeOf(s) && s.feeRate.trim()) out.push(`A guarantee fee of ${s.feeRate}% a year`);
@@ -530,6 +533,9 @@ export const tidyAmount = (t: string) => { const n = amountOf(t); return n === u
 
 /** The engine's input, from the case as its early choices leave it (FLOW1, `choices.ts`): a figure a choice rules out is
  * never counted, though the saved answers keep it. */
+/** The fixed costs typed a year at a time: `;` or a new line between years (a comma is the lakh's own). */
+export const fixedYearsOf = (t: string): (number | undefined)[] => t.split(/[;\n]+/).map((p) => p.trim()).filter(Boolean).map((p) => amountOf(p));
+
 export function inputOf(s0: ReportState): ReportInput {
   const s = fitted(s0);
   const x = fieldsOf(s), v = typedHeads(s.heads?.variable), f = typedHeads(s.heads?.fixed);
@@ -546,6 +552,9 @@ export function inputOf(s0: ReportState): ReportInput {
     if (!s.fixedGrowth.trim()) x.fixedGrowthPct = assumed('simpleFixedGrowth') as number;
     if (!s.wcRate.trim()) x.wcRatePct = x.loan.ratePct;
   }
+  // SEO3: fixed costs typed a year at a time set the first year and each year's share of it; the growth then stands aside.
+  const fy = s.fixedYears?.trim() ? fixedYearsOf(s.fixedYears) : [];
+  if (fy.length && !f.length) { const first = fy[0]; x.fixedCosts = first; x.fixedShape = fy.map((a) => (a === undefined || first === undefined || first <= 0 ? NaN : a / first)); x.fixedGrowthPct = undefined; }
   const by = wcByOf(s);
   x.wcLimit = by === 'none' ? 0 : by === 'worked' ? workedLimit(x)?.limit : by === 'typed' ? x.wcLimit : undefined;
   return x;
@@ -1908,8 +1917,9 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
   const c = costsOf(x), fixedHeads = typedHeads(s.heads?.fixed).length > 0, month = simple(s) && !fixedHeads ? amountOf(s.fixedMonth ?? '') : undefined;
   const costs: CheckLine[] = [
     { label: 'Materials and other variable costs', value: num(c.variablePct, '% of sales') },
-    month !== undefined ? { label: 'Fixed costs', value: `${rs(month)} a month` } : { label: 'Fixed costs', value: `${rs(c.fixedCosts)} in a full first year` },
-    ...(simple(s) ? [] : [{ label: 'Fixed costs: growth a year', value: num(x.fixedGrowthPct, '%') }]),
+    x.fixedShape ? { label: 'Fixed costs by year', value: x.fixedShape.map((f) => rs((c.fixedCosts as number) * f)).join(', ') }
+      : month !== undefined ? { label: 'Fixed costs', value: `${rs(month)} a month` } : { label: 'Fixed costs', value: `${rs(c.fixedCosts)} in a full first year` },
+    ...(simple(s) || x.fixedShape ? [] : [{ label: 'Fixed costs: growth a year', value: num(x.fixedGrowthPct, '%') }]),
   ];
   const by = wcByOf(s);
   const wc: CheckLine[] = [

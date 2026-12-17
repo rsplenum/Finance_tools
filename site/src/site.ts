@@ -121,3 +121,6 @@ export function gstinOk(gstin: string): boolean {
 }
 /** Interaction data (UD1, D-TECH-37) is on once the Worker is live; the footer and the privacy page say so only then. */
 export const COUNTING = Boolean(import.meta.env.PUBLIC_API_URL) || import.meta.env.PUBLIC_EVENTS === 'on';
+
+/** The named reviewer of the guides (D-BIZ-68): the name, the course and the years; never the certificate or its date. SEO10 builds the page on it. */
+export const REVIEWER = 'Reviewed by Rahul Sharma: Credit Management Course, NIBM Pune; six years in credit management';

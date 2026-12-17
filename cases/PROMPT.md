@@ -787,6 +787,10 @@ interface ReportInput {
   variablePct?: number;
   /** Fixed costs for a full first year (salaries, rent, overheads) and their growth a year (%). */
   fixedCosts?: number; fixedGrowthPct?: number;
+  /** Or the fixed costs year by year (SEO3): each year's at full running as a multiple of the first full year's (1 the
+   * same), the last carried on, in place of the growth; for a business whose fixed costs follow a herd or a crop, not the
+   * calendar (NABARD's dairy feeds its dry animals). Indexed as the use of the capacity is. */
+  fixedShape?: number[];
   /** Or the costs by head: each variable head a % of sales and each fixed head rupees a month, added up here. A total
    * given above takes the place of its side's heads, which then only split it in the profit and loss. */
   costHeads?: CostHeadsInput;
