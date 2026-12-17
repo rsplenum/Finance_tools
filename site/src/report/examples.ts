@@ -9,7 +9,8 @@ import type { ExampleCase } from '../LoadExample';
 import { exampleSellFrom, reportExample } from './example';
 import { EMPTY, withPurpose, type ReportState } from './model';
 import { EXAMPLE } from './words';
-import { businessModels, type BusinessModel } from '../../../engine/businesses';
+import { businessModels, dairyWith, type BusinessModel } from '../../../engine/businesses';
+import { dairyChangeOf } from './dairy-page';
 import { businessState } from './business';
 
 export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
@@ -201,6 +202,7 @@ function modelExample(m: BusinessModel): ReportExample {
         'fld-years': `${m.source.by} repays in ${m.walk.years} years.`,
       },
     },
-    make: (today) => businessState(m, today),
+    // The dairy's page links here with the reader's slider figures in the address (dairy-page.ts): the report opens on those.
+    make: (today) => businessState(m.id === 'dairy-farm' && typeof location !== 'undefined' && location.search.length > 1 ? dairyWith(dairyChangeOf(location.search)) : m, today),
   };
 }
