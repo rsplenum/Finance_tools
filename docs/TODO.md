@@ -6,7 +6,7 @@ How a row runs (KEEP1, 05-12-2026): `npm run preflight -- <files>` before the fi
 
 ## Next, in this order
 
-**First: SEO and reading the data** (Rahul, 16-12-2026: "seo strategy and advanced data analytics is our top priority now", D-BIZ-67). The rows of `docs/SEO-TODO.md` "The rows, in order" run before every row below; ANALYTICS1 runs there as row 2, with SEO11.
+**First: SEO and reading the data** (Rahul, 16-12-2026: "seo strategy and advanced data analytics is our top priority now", D-BIZ-67). The rows of `docs/SEO-TODO.md` "The rows, in order" run before every row below; ANALYTICS1 runs there as row 2, with SEO11. The strategy was rewritten 17-12-2026 (Rahul: "This is first priority"): `docs/SEO-PLAN.md` "The strategy, 17-12-2026"; the answer pages (SEO15) are the next build row.
 
 
 Every row below was written before Rahul's last word on the two ways (D-UX-435, 09-12-2026): Simple and Professional are one walk with one layout; Simple asks only what sets the case and assumes the rest, each with its reason; Professional shows each step's assumptions, marked Assumed, to change. Where a row, a demo or a plan reads otherwise, D-UX-435 wins, and no row undoes MODE1b, MODE2c, MODE3c or the CMA's walk. Rows done before 13-12-2026 are in `docs/archive/TODO-DONE.md`.
