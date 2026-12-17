@@ -430,3 +430,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - A `wpg:wgp` group is sized by LibreOffice to its children's bounds, which stretched a cover about 3.5%; the first child is an empty page-sized frame. Keep it first.
 - The words are Arial (metric twin of Helvetica, widths from pdf.js) narrowed with `w:w` to no wider than the PDF's Plex, so a long name breaks where the PDF breaks it.
 - The coloured field cover is about 1 MB as a stored zip (1,500 shapes): runs of one style share a `wps:wsp`; coordinates are hundredths of a point.
+
+## ELIG22 (17-12-2026): the canvas walk
+
+- Old global CSS keys on data attributes: `[data-bar-col]{display:none}` in `global.css` hid the walk's nav on the answer pages. A hook for a slide or a script gets a fresh name (`data-slide`), never one an older layout used; grep `global.css` first.
+- Professional's income years are asked only once both ticks are true (`tickedOf` in the engine): until then the grid shows why, not empty cells.
+- An assumption the list does not name falls through to the last branch and prints its value wrong ("NaN-NaN" for the blank retirement age): give every new assumption its row in `Eligibility.tsx`.

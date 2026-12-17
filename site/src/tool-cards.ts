@@ -14,6 +14,10 @@ export interface Look { bg: string; fg: string; fig: string; ring?: boolean }
 /** `search`: the tool named in the words people type into a search (SEO7, from the keyword data in `docs/seo/`), the small line over its heading. */
 export interface Card { id: TileId; name: string; short: string; href: string; q: string; search: string; look: Look; tile: string }
 
+/** The module a page belongs to, for the top bar: an answer page sits under the tool that carries it on (the home loan
+ * pages under the eligibility, SEO15b point 2), so the bar draws its bending line under that tool. */
+export const moduleOf = (path: string) => (path.startsWith('/home-loan/') ? '/eligibility/' : path);
+
 export const CARDS: Card[] = [
   { id: 'report', name: 'Project report', short: 'Project report', href: '/project-report/', q: 'Project viability and repayment', search: 'Project report for a bank loan', look: { bg: 'green', fg: 'white', fig: 'mint' }, tile: 'green' },
   { id: 'dscr', name: 'DSCR statement', short: 'DSCR', href: '/dscr/', q: 'Repayment capacity of your business', search: 'DSCR calculator', look: { bg: 'ink', fg: 'paper', fig: 'marigold' }, tile: 'ink' },

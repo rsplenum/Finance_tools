@@ -356,6 +356,19 @@
       "decided": "Rahul, 08-12-2026"
     },
     {
+      "id": "noRetire",
+      "page": "eligibility",
+      "what": "No retirement age",
+      "value": 75,
+      "shown": "to age 75",
+      "blank": "Left empty: there is none, so income is counted to age 75.",
+      "why": "With no retirement age a salary goes on as long as any other income, so it counts to the age every income counts to",
+      "brief": "income to age 75",
+      "reason": "Rahul's word on the canvas: \"Leave it empty if there is none. Income is then counted to age 75.\"",
+      "basis": "Rahul, D-UX-449 point 4 (17-12-2026): retirement ends salary only; other incomes count to 75",
+      "decided": "Rahul, 17-12-2026"
+    },
+    {
       "id": "pensionKeep",
       "page": "eligibility",
       "what": "The take-home on a pension loan",

@@ -167,6 +167,7 @@
       "capital",
       "commission",
       "exempt",
+      "huf",
       "pension",
       "farm",
       "interest",
@@ -177,7 +178,8 @@
     ],
     "untaxed": [
       "exempt",
-      "farm"
+      "farm",
+      "huf"
     ],
     "years": 3,
     "why": "A salary is read from the latest slip, after the tax deducted in it; a bonus as credited, after its tax; rent let now counts even if let last month, after its own tax (rentTax). Every other income is read from the last ITR, and its tax too: the ITR’s tax is shared to each income counted by its part of the ITR’s gross total income (a profit by its net profit before tax; exempt and farm income bear none). Capital gains and incomes not in each of the last three years are not counted, so their part of the tax is not taken off either. The share is by amount: the rates (capital gains at special rates) are not told apart",
@@ -245,6 +247,7 @@
           "remuneration",
           "capital",
           "exempt",
+          "huf",
           "director",
           "dividend"
         ]
@@ -295,6 +298,7 @@
     { "id": "capital", "label": "Interest on capital (partner)", "period": "year", "counts": "full", "exit": "self", "hint": "Interest the firm pays on your capital a year, from the return", "why": "Interest on capital counts in full when the firm's return shows it" },
     { "id": "commission", "label": "Commission", "period": "year", "counts": "full", "exit": "self", "hint": "Commission a year, as Form 26AS shows it", "why": "Commission counts in full when Form 26AS or bank entries show it" },
     { "id": "brokerage", "label": "Brokerage", "period": "year", "counts": "full", "exit": "self", "hint": "Brokerage a year, as Form 26AS or the return shows it", "why": "Brokerage counts in full when Form 26AS or the return shows it" },
+    { "id": "huf", "label": "HUF income", "period": "year", "counts": "full", "exit": "self", "hint": "Your share of the family's income a year, as the HUF's books show it", "why": "A member's share of a Hindu undivided family's income is not taxed in the member's hands (Income-tax Act 1961, s. 10(2)); it counts in full when the HUF's books and bank entries show it" },
     { "id": "exempt", "label": "Exempt profit", "period": "year", "counts": "full", "exit": "self", "hint": "Profit exempt from tax a year, as the return shows it", "why": "Exempt profit counts in full when the return and bank entries show it" },
     { "id": "pension", "label": "Pension", "period": "month", "counts": "full", "exit": "self", "hint": "Pension credited a month", "why": "A pension counts in full when bank entries show it" },
     { "id": "oldPension", "label": "Guaranteed pension after retirement", "period": "month", "counts": "afterRetire", "exit": "self", "hint": "The pension a month, or the basic pay + DA a month today as the salary slip shows (the pension is then half of it): counted after its tax from the month after retirement", "why": "A guaranteed pension (the old pension scheme, or one like it) is paid for life from the month after retirement; it counts after its tax" },
@@ -349,7 +353,27 @@
     "noCharges": "Stamp duty, registration and other documentation charges are not included in the property's cost",
     "why": "RBI lets a bank lend at most 90% of the value up to ₹30 lakh, 80% above ₹30 lakh up to ₹75 lakh, and 75% above ₹75 lakh",
     "source": "RBI circular RBI/2016-17/317, DBR.BP.BC.No.72/08.12.015/2016-17, 7 June 2017, 'Individual Housing Loans: Rationalisation of Risk-Weights and Loan to Value (LTV) Ratios' (rbi.org.in, NotificationUser.aspx?Id=10995); the charges: Master Circular on Housing Finance, RBI/2013-14/67, 1 July 2013, section 12 (Id=8118)",
-    "checked": "2026-11-28: the bands read on rbi.org.in; no later circular found that changes them"
+    "checked": "2026-11-28: the bands read on rbi.org.in; no later circular found that changes them",
+    "now": "The same bands now stand in the Commercial Banks (Credit Facilities) Directions 2025, para 111; para 113 keeps stamp duty, registration and other documentation charges out of the cost, save for a home of ₹10 lakh or less (not handled here)",
+    "nowSource": "Rahul's brief for ELIG22 (project/handoff/eligibility-brief.md, 17-12-2026); to be read on rbi.org.in",
+    "nowSure": "review"
+  },
+  "simple": {
+    "sure": "verified",
+    "read": "2026-12-17",
+    "what": "The Simple way (ELIG22): each income counts as typed, with no ticks; one income tax figure a year an applicant, spread over that year's taxed incomes by their size; salary, bonus and rent from the latest year, every other income the average of the latest two years once the year before is typed",
+    "latestOnly": ["salary", "variable", "bonus", "rent"],
+    "untaxed": "Depreciation, exempt profit, farm income and HUF income bear none of the tax (itr.untaxed)",
+    "rent": "Rent counts as typed, less its share of the tax; municipal taxes and upkeep are asked in Professional only",
+    "source": "Rahul, D-UX-449 (17-12-2026), points 1 to 6: Simple \"should neither overstate nor understate income\"; Professional \"just asks for more detail that banks look for\"",
+    "date": "2026-12-17"
+  },
+  "rates": {
+    "sure": "review",
+    "what": "The rate filled in when none is typed (ELIG22), shown with its source and changed in one tap",
+    "home": { "pct": 8.38, "repo": 6.0, "gap": 2.38, "why": "RBI's repo rate plus the gap at which banks' new home loans were priced over it", "repoSource": "RBI, Monetary Policy Statement, 4 December 2026: repo rate 6.00%", "gapSource": "Rahul's brief for ELIG22 (17-12-2026): the weighted average rate on new housing loans less the repo rate; the 7.63% it was read from came through CareEdge, not rbi.org.in, so it stays unverified until read in RBI's Lending and Deposit Rates, Table 9", "sure": "review" },
+    "other": { "pct": 8.45, "why": "The weighted average lending rate on banks' fresh loans, October 2026", "source": "RBI, Lending and Deposit Rates of Scheduled Commercial Banks, October 2026, press release of 30 November 2026 (prid 64080)", "sure": "review" },
+    "date": "2026-12-17"
   },
   "lease": {
     "what": "Lease rental discounting: a loan repaid from the rent a let property earns",

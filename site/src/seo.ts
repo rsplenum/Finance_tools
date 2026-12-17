@@ -69,6 +69,26 @@ export function toolData(site: string, path: string, name: string, description: 
 }
 
 export interface Link { name: string; href: string }
+
+/**
+ * An answer page (SEO15, SEO15c): a WebPage under its tool, the date its figures were last worked, and its
+ * BreadcrumbList (Home, the tool, the page). No reviewer is claimed: the engine works the figures; who made the site
+ * is said on the About page alone (Rahul, SEO15c).
+ */
+export function answerData(site: string, path: string, name: string, description: string, tool: Link, checked: string) {
+  const url = `${base(site)}${path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', name, description, url, inLanguage: 'en-IN', dateModified: checked, isPartOf: { '@id': siteId(site) }, publisher: { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` } },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${base(site)}/` },
+        { '@type': 'ListItem', position: 2, name: tool.name, item: `${base(site)}${tool.href}` },
+        { '@type': 'ListItem', position: 3, name, item: url },
+      ] },
+    ],
+  };
+}
 export interface LlmsInput { site: string; tools?: Tool[]; guides: { h: string; links: Link[] }[]; samples: Link[]; live?: boolean; papers?: PaperPrice[] }
 
 /**

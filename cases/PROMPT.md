@@ -70,6 +70,13 @@ The page: arthaganit.com/eligibility. The input is `EligInput`.
 ```ts
 interface EligInput {
   loan?: LoanKind;
+  /** ELIG22 (Rahul, D-UX-449): the Simple way. Each income counts as typed (no ticks); one income tax figure a year an
+   * applicant, spread over that year's taxed incomes by size (depreciation, exempt profit and HUF income bear none); a
+   * salary, its bonus and rent from the latest year, any other income the two years' average once the year before is
+   * typed (`SIMPLE`, `eligibility.json` `simple`). */
+  simple?: boolean;
+  /** ELIG22 (the canvas): the EMI the applicants can afford a month; no instalment is worked above it. */
+  afford?: number;
   /** A home loan's purpose. */
   purpose?: PurposeId;
   /** A mortgage loan or a loan against property: for the applicants' own needs, or for a business (the DSCR page). */
@@ -158,6 +165,9 @@ interface Applicant {
   age?: number;
   /** The employer's retirement age, asked when the applicant has a salary. */
   retireAge?: number;
+  /** ELIG22 (D-UX-449 point 4): the applicant said there is no retirement age; a salary then counts to 75 as every other
+   * income does, a stated assumption (`defaults.json` `noRetire`). */
+  noRetire?: boolean;
   /** A pension loan (D-POL-55): the age the loan must end by, asked (most often 75). */
   exitAge?: number;
   /** The questions' gates: a professional's salary or commission as well; any other income. */
@@ -220,11 +230,14 @@ interface IncomeLine {
   upkeep?: number;
   /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
   source?: string;
+  /** ELIG22 (the canvas, D-UX-449): the period the figures were typed in, a month or a year, when not the income's own
+   * (`IncomeRule.period`); the engine reads them in the income's own period (`typedPeriods`). */
+  per?: 'month' | 'year';
 }
 
 type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
   | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback'
-  | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive';
+  | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive' | 'huf';
 
 interface PriorYear { profit?: number; depreciation?: number; amount?: number }
 

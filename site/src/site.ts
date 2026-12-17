@@ -95,6 +95,14 @@ export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 /** Who runs Arthaganit, on Contact only: the Razorpay account holder, shown as its review asks (Rahul, 13-12-2026). */
 export const RUN_BY = 'Neeti Pathak';
 export const TOWN = 'Moradabad, Uttar Pradesh';
+/**
+ * Who checks the figures on the answer pages, and why a reader can trust them (Rahul, 17-12-2026, SEO15b point 5: "with
+ * my NIBM credit management course certification and 6 years work experience in credit management field, we can cross
+ * the trust threshold"; D-BIZ-70). No employer named (D-BIZ-02); the name as Rahul gives it.
+ */
+/** Who makes the site, said on About alone (Rahul, 17-12-2026, SEO15c: "I created this website and I am the NIBM Credit
+ *  Management Professional (Certificate is available)"). No employer is named (D-BIZ-02); no PAN (rule 19). */
+export const MAKER = { name: 'Rahul Sharma', credential: 'Credit Management Professional, certified by NIBM, Pune', years: 'six years' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
  * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020
