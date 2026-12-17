@@ -1573,6 +1573,12 @@
       ],
       "places": [
         {
+          "file": "site/src/pages/home-loan/[case].astro",
+          "kind": "copy",
+          "where": "home loan answer page (SEO15): the h1 and the h2 over what the answer takes and the table by age",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
           "where": "your clients: Your firm on every paper",
@@ -3560,6 +3566,12 @@
           "file": "engine/prove/examine.ts",
           "kind": "shared",
           "where": "the proving ground: the set-off worked again for the law"
+        },
+        {
+          "file": "engine/answer-home.ts",
+          "kind": "shared",
+          "where": "the home loan answer pages (SEO15): the tax on a salary, nil under the rebate, worked by both routes",
+          "at": "taxOn, taxSteps"
         }
       ]
     },

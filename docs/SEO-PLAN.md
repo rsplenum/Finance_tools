@@ -20,7 +20,7 @@ Read from three sources in one session: Rahul's Keyword Planner exports by compe
 
 | Wave | Pages | Our edge over their page | Demand (band) | Row |
 |---|---|---|---|---|
-| 1 | Home loan by amount (₹10 lakh to ₹5 crore, about 25) and by salary (₹3 to ₹50 lakh a year, about 20), EMI and eligibility on one page | They give EMI only; ours adds the salary the loan needs, or the loan a salary gets, from the eligibility engine | "home loan emi calculator" 500,000; "home loan eligibility calculator" 50,000; bid ₹161 | SEO15 |
+| 1 | Home loan by amount first (₹10 lakh to ₹5 crore, about 25), then by monthly salary (₹25,000 to ₹4 lakh a month, about 20, `/home-loan/on-50000-salary/`), EMI and eligibility on one page | They give EMI only; ours adds the salary the loan needs, or the loan a salary gets, from the eligibility engine | "home loan emi calculator" 500,000; "home loan eligibility calculator" 50,000; bid ₹161 | SEO15 |
 | 2 | Business ground: project report for a bank loan, readable specimens, the DSCR formula with a worked case, CMA report, each in Excel | finline's best term ("project report for bank loan", position 1, KD 21) and the unowned DSCR; our papers are real and worked twice | 5,000 to 50,000; KD 10 to 21 | SEO9, SEO2d |
 | 3 | The other loans, one page each plus amounts: personal, car, gold, education, loan against property, business loan | Eligibility for every loan, where they have it for the home loan only | 50,000 to 500,000 each | SEO17 (education first needs EDU1) |
 | 4 | Pages by business: project report and DSCR for a dairy farm, poultry farm, restaurant and so on | finline's long tail, with sourced model cases | 50 to 500 each, many pages | SEO3, SEO4 |
@@ -28,7 +28,7 @@ Read from three sources in one session: Rahul's Keyword Planner exports by compe
 
 **The rules every answer page keeps** (CLAUDE.md 12 to 14; Google's scaled-content policy):
 - Every figure on the page, the title's included, is worked by the engine when the site is built, never typed and never by an AI; each such page has a test against an independent second working (CLAUDE.md 15).
-- A page's fixed case (₹50 lakh, 20 years) is a **worked example, labelled as one**: its rate and other givens are the stated assumptions of `engine/data/defaults.json`, each shown with its reason and source date. The tool on the page starts from the reader's own figures, never filled in for them (`smooth-flow`: a page that fills itself on opening).
+- **The page's address carries the searcher's own facts** (Rahul, 17-12-2026, D-BIZ-69; this replaces "the tool starts from the reader's own figures, never filled in"): the words searched are the reader's own figures. `/home-loan/on-50000-salary/` means salaried, ₹50,000 a month, a home loan. The page reads them back as entries the reader can change, shows the answer for those facts, then carries the wizard on, asking only for what is still missing. Every other given (the rate, the retirement age) is a stated assumption of `engine/data/defaults.json`, shown with its reason and source date. See "The answer page" below.
 - A page with no answer of its own is not built, or carries `noindex`. No page under a bank's name.
 - Each page passes the wizard test and walk-and-space at 390 and 1440 px like any tool page (CLAUDE.md 25).
 
@@ -37,6 +37,32 @@ Read from three sources in one session: Rahul's Keyword Planner exports by compe
 **Links and trust:** the methodology page (SEO10); an embeddable DSCR and EMI widget that links back (SEO18); worked cases where accountants read (Rahul's to-dos). `robots.txt` already lets every crawler in, and `/llms.txt` is written at each build.
 
 **Measured**, not guessed: Search Console from row SEO5 (indexed or not, impressions, position, clicks per page); Keyword Planner for demand; Semrush for the competition, at most monthly. 30 days is the earliest a change shows.
+
+## The answer page (SEO15 design study, 17-12-2026; D-BIZ-69)
+
+The shape every answer page keeps, built first as `/home-loan/on-50000-salary/`:
+
+1. **Title and description carry the engine's answer** ("Home loan on a ₹50,000 salary: up to ₹X"), worked when the site is built.
+2. **The facts from the address, read back** as entries: Salaried, ₹50,000 a month, Home loan. Each one opens the wizard at its step to change it.
+3. **One headline answer**, labelled "with no other EMI", and under it each assumption in one line (the rate and its source, retirement at 60, a ready home, no rent, the slip's deductions not yet taken off).
+4. **One small table by age** (30, 40, 50): the largest loan, its EMI and term, the home it buys and the down payment from the RBI's loan-to-value limits. No grid of tenure × FOIR × tax.
+5. **The wizard carries on** from the facts given, asking first for what changes the answer most: age, then other EMIs; under More options a co-applicant, other income, future rent, the property's value.
+6. **The text stands without JavaScript**: the answer, the table and the assumptions are in the page's HTML; only the wizard needs the script.
+
+**What the 16-12-2026 export says about demand** (`docs/seo/keyword-planner-stats-2026-12-16b.csv`; it covers only our seeds, so a term outside them may exist and not show):
+- **By amount, about 5,000 a month each**: "10 lakh home loan emi" and the same for 15, 20, 25, 30, 40, 60 and 70 lakh; "50 lakh home loan emi calculator" and "50 lakh home loan emi for 30 years" about 500 each (the bare "50 lakh home loan emi" has no row of its own in this export).
+- **By salary, about 50 a month each**, and the salary is given by the month: "home loan eligibility for 50000 salary", "…for 40000 salary", "…for 1 lakh salary". The general term, "home loan eligibility based on salary", is about 5,000.
+- So **the amount pages come first, the salary pages second**, and a salary page's address carries the monthly figure (`on-50000-salary`), not the yearly "6 LPA".
+
+**Why the salary pages differ for real**, which keeps them clear of Google's rule on scaled content: the engine's rules change with the salary.
+- **Tax.** Under the new regime the rebate covers taxable income up to ₹12 lakh (`engine/data/tax.json`), so with the standard deduction of ₹75,000 a salary up to about ₹1,06,250 a month pays none. Those pages say "no income tax at this salary" in one line; above it, tax is worked by the engine and shown.
+- **Take-home.** The engine keeps Rahul's take-home rule (`engine/data/eligibility.json`, `takeHome`): the borrower keeps 40% of income up to ₹15 lakh a year, and ₹50,000 a month above it. Below ₹1,25,000 a month the 40% binds; above, the fixed ₹50,000. **No FOIR scenarios**: a page showing 50%, 60% and 70% FOIR would contradict our own eligibility page.
+- **Age.** The two facts missing from a salary search are age, which caps the term at retirement, and other EMIs. Age is asked first; the "tenure scenarios" of other sites are age scenarios here.
+- **Loan to value.** The home a loan buys and its down payment come from the RBI's limits by loan size (90% up to ₹30 lakh, 80% to ₹75 lakh, 75% above), already dated in `engine/data/eligibility.json` (`rbiLtv`, RBI/2016-17/317 of 7 June 2017).
+
+**"₹50,000 salary" is read as the monthly gross**, the engine's input. A searcher may mean CTC, gross or in-hand; the page says which it took and asks for the slip's deductions in the wizard. Until `engine/data/defaults.json` holds a dated entry for provident fund and professional tax, the headline does not take them off, and says so in its assumption line (CLAUDE.md 14).
+
+**The rate** is a stated assumption with its source and date: the RBI's weighted average lending rate on fresh rupee loans of scheduled commercial banks, 8.45% in October 2026 (press release 2026-2027/1602 of 30 November 2026). It is all sectors, not housing alone; a home loan’s own rate may differ, and no dated source for housing alone was found. A rate for housing alone replaces it once a dated source holds one.
 
 ## Sources (all in `docs/seo/`, read 20-10-2026)
 - **Demand:** the owner's Google Ads Keyword Planner exports, location India, 1 Oct 2025 to 30 Sep 2026 (`keyword-planner-stats-2026-10-20a.csv`, 596 terms; `…b.csv`, 30 terms; the ad forecast `keyword-planner-forecast-2026-10-20.csv`). A fresh export of 16-12-2026 (`keyword-planner-stats-2026-12-16b.csv`, about 8,800 terms, 1 Dec 2025 to 30 Nov 2026, bank names written "a bank"; forecast `keyword-planner-forecast-2026-12-16.csv`) is scored in "The cut". Google Trends was not read: the export gives bands, which Trends' relative index cannot add to.

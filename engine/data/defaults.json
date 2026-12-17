@@ -422,6 +422,53 @@
       "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
       "reason": "The interest falls due with each instalment, as most such loans are written.",
       "basis": "REPAY1 (D-BIZ-32); a stated assumption since FLOW3 (13-12-2026, D-UX-435), asked only when instalments are less often than monthly"
+    },
+    {
+      "id": "answerRate",
+      "page": "home-loan answer",
+      "what": "Interest rate on the home loan pages by salary",
+      "value": 8.45,
+      "shown": "8.45% a year",
+      "brief": "8.45% a year",
+      "why": "The average rate banks charged on new loans in October 2026, all loans together; a home loan’s own rate may differ",
+      "reason": "The latest average lending rate the RBI publishes; a rate for home loans alone replaces it once a dated source gives one.",
+      "source": "RBI press release 2026-2027/1602, 30 November 2026, 'Lending and Deposit Rates of Scheduled Commercial Banks – November 2026': weighted average lending rate on fresh rupee loans of scheduled commercial banks, 8.45% in October 2026 (rbi.org.in, BS_PressReleaseDisplay.aspx?prid=64080)",
+      "date": "2026-12-17",
+      "sure": "review",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
+    },
+    {
+      "id": "answerRetire",
+      "page": "home-loan answer",
+      "what": "Retirement age on the home loan pages by salary",
+      "value": 60,
+      "shown": "60",
+      "brief": "retirement at 60",
+      "why": "A salary counts until the month you retire, so the retirement age sets the longest term",
+      "reason": "The retirement age of central government staff (Fundamental Rule 56(a)) and of most employers.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
+    },
+    {
+      "id": "answerSalary",
+      "page": "home-loan answer",
+      "what": "The salary on the home loan pages by salary",
+      "value": true,
+      "shown": "on payslips and credited to the bank each month",
+      "brief": "on payslips, paid into the bank",
+      "why": "A lender counts a salary in full when the payslips and the bank statement show it",
+      "reason": "A salary searched by its figure is a regular salary; a cash salary does not count.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
+    },
+    {
+      "id": "answerHome",
+      "page": "home-loan answer",
+      "what": "The home on the home loan pages by salary",
+      "value": "ready",
+      "shown": "a ready home, bought, not let out",
+      "brief": "a ready home, not let out",
+      "why": "A home being built changes when the EMIs start, and a rent from the new home adds to the income",
+      "reason": "The plainest case of a home loan; both can be changed below.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
     }
   ]
 }
