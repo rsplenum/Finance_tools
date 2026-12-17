@@ -39,7 +39,7 @@ The same day Rahul sent 12 more: nine PDFs and `Model_banking.zip`, which held t
 | File | What it is | Pages |
 |---|---|---|
 | `2009161029Poultry_Layer.pdf` | Poultry, layer farm | 9 |
-| `0308212536Model-Indigenous_Poultry_Farming_English.pdf` | Indigenous (desi) poultry farming | 9 |
+| `0308212536Model-Indigenous_Poultry_Farming_English.pdf` | Broiler farming with improved desi birds (Vanaraja, Giriraja and others), 100 birds, backyard | 9 |
 | `1207170156Model_scheme_on_goat_Farming.pdf` | Goat farming | 13 |
 | `1207170208Model_Scheme_on_Sheep_Farming.pdf` | Sheep farming | 12 |
 | `2608203149MBP_on_Lamb_Fattening_update_E.pdf` | Lamb fattening | 12 |
@@ -52,4 +52,4 @@ The same day Rahul sent 12 more: nine PDFs and `Model_banking.zip`, which held t
 
 All the PDFs have text a session can read. A few carry little text on their first two pages (the milk collection, FPO vermicompost, solar pump and bulk milk cooling files), so check those for pages that are pictures before reading them.
 
-**For SEO3** (`docs/SEO-PLAN.md` T3): this adds dairy (dairy farming, indigenous cows, milk processing, milk collection and cooling), mushroom growing, poultry (layer and desi), and goat and sheep farming. Of SEO3's first 30, only the broiler farm still has no NABARD scheme here.
+**For SEO3** (`docs/SEO-PLAN.md` T3): this adds dairy (dairy farming, indigenous cows, milk processing, milk collection and cooling), mushroom growing, poultry (a layer farm, and a broiler model of 100 improved desi birds), and goat and sheep farming. Every one of SEO3's farm businesses now has a NABARD scheme. The broiler model is a small backyard unit, so a commercial broiler shed of thousands of birds takes its shape from it but needs its own figures.

@@ -20,7 +20,7 @@ Together that makes 320 files for 350 rows, because some rows share a file. Ever
 |---|---|
 | Government profile here | bakery (3 sizes), power atta chakki, masala (small, medium), fly ash bricks, natural mineral water, cyber cafe (2), tent house, furniture (steel, wooden, wrought iron, aluminium), aluminium fabrication, children's garments, cement products, dal and daliya, cattle and poultry feed |
 | Samadhan report only | dairy farm (cow, buffalo), flour mill, dal mill, beauty parlour, boutique, health and fitness centre, mushroom, readymade garments, clay and cement bricks |
-| None on the portal | poultry farm (layer, broiler), goat farming, restaurant, cafe, small hotel, kirana, medical store, photo studio, xerox, e-rickshaw, cloud kitchen. Rahul's NABARD schemes in `docs/inbox/nabard-models/` now cover dairy, layer and desi poultry, and goats; the broiler farm, the shops and the services need another public source |
+| None on the portal | poultry farm (layer, broiler), goat farming, restaurant, cafe, small hotel, kirana, medical store, photo studio, xerox, e-rickshaw, cloud kitchen. Rahul's NABARD schemes in `docs/inbox/nabard-models/` now cover dairy, poultry (layer, and a 100-bird desi broiler model) and goats; the shops and services need another public source |
 
 ## Samadhan reports, in Rahul's Google Drive
 
