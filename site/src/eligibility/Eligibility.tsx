@@ -143,7 +143,8 @@ const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you
  * already given. The walk opens at the first step with a box left; Reset comes back to these facts; the draft is kept under
  * the page's own name, so the eligibility page's draft never lands on it, nor it on that one. `title` stands in for the
  * tool's own heading, as a second-level heading under the page's own (a string: an island's props are sent as data). */
-export interface Given { I: In; keep: string; title: string }
+/** `lead`: one line under the title, the promise an answer page makes as it hands over to the walk. */
+export interface Given { I: In; keep: string; title: string; lead?: string }
 
 export function EligibilityTool({ given }: { given?: Given } = {}) {
   const start = useMemo(() => (): S => (given ? { I: structuredClone(given.I), skipped: [] } : blank()), []);
@@ -572,7 +573,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
-      title={given ? <h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2> : <ToolTitle tool="eligibility" title={W.title} />}
+      title={given ? <><h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2>{given.lead && <p class="-mt-1 mb-4 max-w-[36rem] text-lead text-ink-muted text-pretty">{given.lead}</p>}</> : <ToolTitle tool="eligibility" title={W.title} />}
       top={<>{mode}<StartRow c={c} example={given ? undefined : <ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />

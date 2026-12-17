@@ -1958,6 +1958,11 @@
       ],
       "places": [
         {
+          "file": "site/src/pages/home-loan/[case].astro",
+          "kind": "copy",
+          "where": "the home loan answer pages: the walk slides in as it is scrolled to (SEO15b), through still()"
+        },
+        {
           "file": "site/src/look.ts",
           "kind": "part",
           "where": "every page: what moves and when"

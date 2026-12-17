@@ -7,7 +7,7 @@
  *   1024px on module pages; opens vertically with the shared Gaussian bending-line signature wave (`data-menu-track`)
  *   and pure stroke-drawn contextual icons (`tool-chip-line`).
  */
-import { CARDS } from './tool-cards';
+import { CARDS, moduleOf } from './tool-cards';
 import { iconSvg } from './home/tile-icons';
 import ACCOUNTS from '../../engine/data/accounts.json';
 
@@ -15,7 +15,7 @@ import ACCOUNTS from '../../engine/data/accounts.json';
 interface Props { part: 'list' | 'button' }
 const { part } = Astro.props;
 
-const here = Astro.url.pathname;
+const here = moduleOf(Astro.url.pathname);
 const home = here === '/';
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
 // On a module page the pill names the module in hand, with a bending line under it that says it opens (UX-45.2).

@@ -1,13 +1,18 @@
 ---
 /**
  * A home loan answer page (SEO15 design study, D-BIZ-69; `docs/SEO-PLAN.md` "The answer page"): the address carries the
- * searcher's facts (salaried, a salary a month, a home loan); the page reads them back, gives the engine's answer for
- * them with each assumption on one line and a table by age, then the eligibility walk carries on from those facts,
- * asking only what is missing. Every figure is `homeOnSalary`'s (engine/answer-home.ts), worked twice there; the page
- * only formats it. The build stops rather than print a figure the two routes disagree on.
+ * searcher's facts (salaried, a salary a month, a home loan); the page gives the engine's answer for them, the working
+ * under it, a table by age and each assumption on a line, its reason one tap away (rule 14); then the eligibility walk
+ * carries on from those facts, asking only what is missing, and slides in as the reader scrolls to it (SEO15b: the
+ * steps from the left, the case from the right, the questions from below). Every figure is `homeOnSalary`'s
+ * (engine/answer-home.ts), worked twice there; the page only formats it. The build stops rather than print a figure the
+ * two routes disagree on.
  */
 import Base from '../../Base.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
+import { LINK_BUTTON } from '../../fields';
+import { answerData } from '../../seo';
+import { REVIEWER } from '../../site';
 import { ANSWER_HOME, ANSWER_RATE, ANSWER_RETIRE, ANSWER_SALARY, homeOnSalary, salaryFacts } from '../../../../engine/answer-home';
 import { RBI_LTV, TAKE_HOME } from '../../../../engine/eligibility';
 import { STANDARD_DEDUCTION, borrowerOf } from '../../../../engine/tax';
@@ -16,6 +21,9 @@ import { lakhCrore, rs } from '../../../../engine/util';
 export function getStaticPaths() {
   return [{ params: { case: 'on-50000-salary' }, props: { monthly: 50000 } }];
 }
+
+/** The day Rahul last checked these pages' figures: printed under the assumptions and in the structured data (SEO15b). */
+const CHECKED = '2026-12-17';
 
 const { monthly } = Astro.props as { monthly: number };
 const slug = Astro.params.case as string;
@@ -29,24 +37,22 @@ const rebate = borrowerOf('proprietor')!.rebate!.incomeUpTo;
 const name = `Home loan on a ${pay} salary`;
 const title = `Home loan on ${pay} salary: up to ${big}`;
 const description = `On a salary of ${pay} a month, a home loan of up to ${big} over ${years(top.months)} at ${a.ratePct}%, an EMI of ${rs(top.emi)}, with no other EMI. ${lakhCrore(a.rows[1].largest)} at ${a.rows[1].age}, ${lakhCrore(a.rows[2].largest)} at ${a.rows[2].age}.`;
+const checkedOn = new Date(CHECKED).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
 
-// The facts the address carries, each read back and opened in the walk below (its question's key, `key` in eligibility/ask.ts).
-const facts = [
-  { label: 'Salaried', open: 'streams|1||' },
-  { label: `${pay} a month`, open: 'gross|1|0|' },
-  { label: 'Home loan', open: 'loan|0||' },
-];
-// The stated assumptions (engine/data/defaults.json), each on a line with its reason; a key opens its question.
+// The stated assumptions (engine/data/defaults.json): the value on the line, its reason one tap away; a key opens its
+// question in the walk (`key` in eligibility/ask.ts).
 const assumed = [
-  { what: 'Interest rate', value: ANSWER_RATE.brief, why: ANSWER_RATE.why, open: 'rate|0||' },
-  { what: 'Retirement', value: `at ${ANSWER_RETIRE.shown}`, why: ANSWER_RETIRE.why },
-  { what: 'Salary', value: ANSWER_SALARY.brief, why: ANSWER_SALARY.why },
-  { what: 'Home', value: ANSWER_HOME.brief, why: ANSWER_HOME.why, open: 'purpose|0||' },
-  { what: 'Payslip deductions', value: 'none taken off', why: `The loan is worked on ${pay} after provident fund and professional tax. If ${pay} is before them, give them below; the loan will be lower`, open: 'deductions|1|0|' },
+  { what: 'Interest rate', value: ANSWER_RATE.brief, why: `${ANSWER_RATE.why}.`, open: 'rate|0||' },
+  { what: 'Retirement', value: `at ${ANSWER_RETIRE.shown}`, why: `${ANSWER_RETIRE.why}.` },
+  { what: 'Salary', value: ANSWER_SALARY.brief, why: `${ANSWER_SALARY.why}.` },
+  { what: 'Home', value: ANSWER_HOME.brief, why: `${ANSWER_HOME.why}.`, open: 'purpose|0||' },
+  { what: 'Payslip deductions', value: 'none taken off', why: `The loan is worked on ${pay} after provident fund and professional tax. If ${pay} is before them, give them below; the loan will be lower.`, open: 'deductions|1|0|' },
+  { what: 'Income tax', value: a.tax === 0 ? 'none' : `${rs(a.tax)} a year`, why: `${rs(a.yearly)} a year − ${rs(STANDARD_DEDUCTION.amount)} standard deduction = ${rs(a.taxable)}${a.tax === 0 ? `, under the ${rs(rebate)} the new regime’s rebate covers.` : ', taxed at the new regime’s slabs.'}` },
 ];
 const keepPct = Math.round((a.keep / a.counted) * 1000) / 10;
+const data = answerData(String(Astro.site), Astro.url.pathname, name, description, { name: 'Loan eligibility', href: '/eligibility/' }, CHECKED);
 ---
-<Base name={name} title={title} description={description} app look="new">
+<Base name={name} title={title} description={description} data={data} app look="new">
   <div class="mx-auto max-w-3xl px-4 pt-4 sm:px-8 lg:max-w-[84rem] lg:px-14">
     <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
       <ol class="flex flex-wrap gap-x-2">
@@ -56,85 +62,121 @@ const keepPct = Math.round((a.keep / a.counted) * 1000) / 10;
       </ol>
     </nav>
 
-    <div class="mt-6 grid gap-10 lg:grid-cols-[7fr_5fr] lg:gap-16">
-      <section aria-labelledby="answer-title" class="lg:col-start-1 lg:row-start-1">
-        <h1 id="answer-title" class="font-heading text-[1.75rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{name}</h1>
+    <h1 id="answer-title" class="mt-6 font-heading text-[1.75rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{name}</h1>
 
-        <div class="mt-4">
-          <p id="facts-cue" class="text-sm text-ink-muted">Your details. Tap one to change it.</p>
-          <ul aria-describedby="facts-cue" class="mt-2 flex flex-wrap gap-2">
-            {facts.map((f) => <li><a href="#walk" data-open={f.open} class="inline-flex min-h-11 items-center rounded-full border border-line bg-surface px-4 text-sm font-medium text-ink hover:border-ink">{f.label}</a></li>)}
-          </ul>
-        </div>
-
-        <div class="mt-8">
-          <p class="text-sm font-medium text-ink-muted">Largest loan, with no other EMI</p>
+    <div class="mt-8 grid gap-12 lg:grid-cols-[7fr_5fr] lg:gap-16">
+      <div class="min-w-0">
+        <section aria-labelledby="answer-label">
+          <p id="answer-label" class="text-sm font-medium text-ink-muted">Largest loan, with no other EMI</p>
           <p class="mt-1 font-heading text-[2.5rem] leading-none font-semibold text-ink num sm:text-[3.5rem]">{big}</p>
           <p class="mt-3 max-w-[36rem] text-lead text-ink text-pretty">An EMI of <b class="num">{rs(top.emi)}</b> for {years(top.months)} at {a.ratePct}%, if you are {top.age} or younger today.</p>
-        </div>
 
-        <figure class="mt-8 max-w-[36rem]">
-          <div class="flex h-14 overflow-hidden rounded-card border border-line text-sm" role="img" aria-label={`Of ${rs(a.counted)} a month, ${rs(a.keep)} is kept for the household and ${rs(a.room)} is the surplus for EMIs.`}>
-            <div class="flex flex-col justify-center bg-ink/5 px-3" style={`width:${keepPct}%`}><span class="text-ink-muted">Kept for the household</span><b class="num text-ink">{rs(a.keep)}</b></div>
-            <div class="flex flex-col justify-center border-l-2 border-accent bg-accent/10 px-3" style={`width:${100 - keepPct}%`}><span class="text-ink-muted">Surplus for EMIs</span><b class="num text-ink">{rs(a.room)}</b></div>
-          </div>
-          <figcaption class="mt-4 space-y-1 text-sm text-ink num">
-            <p>Kept for the household = {TAKE_HOME.pct}% × {rs(a.counted)} = {rs(a.keep)}</p>
-            <p>Surplus for EMIs = {rs(a.counted)} − {rs(a.keep)} = <b>{rs(a.room)}</b> a month</p>
-            <p>Largest loan = {rs(a.room)} a month for {top.months} months at {a.ratePct}% = <b>{rs(top.largest)}</b></p>
-          </figcaption>
-        </figure>
-      </section>
+          <figure class="mt-8 max-w-[36rem]">
+            <div class="flex min-h-14 overflow-hidden rounded-card border border-line text-sm" role="img" aria-label={`Of ${rs(a.counted)} a month, ${rs(a.keep)} is kept for the household and ${rs(a.room)} is the surplus for EMIs.`}>
+              <div class="flex flex-col justify-center bg-ink/5 px-3 py-2" style={`width:${keepPct}%`}><span class="text-ink-muted">Kept for the household</span><b class="num text-ink">{rs(a.keep)}</b></div>
+              <div class="flex flex-col justify-center border-l-2 border-accent bg-accent/10 px-3 py-2" style={`width:${100 - keepPct}%`}><span class="text-ink-muted">Surplus for EMIs</span><b class="num text-ink">{rs(a.room)}</b></div>
+            </div>
+            <figcaption class="mt-4 space-y-1 text-sm text-ink num">
+              <p>Kept for the household = {TAKE_HOME.pct}% × {rs(a.counted)} = {rs(a.keep)}</p>
+              <p>Surplus for EMIs = {rs(a.counted)} − {rs(a.keep)} = <b>{rs(a.room)}</b> a month</p>
+              <p>Largest loan = {rs(a.room)} a month for {top.months} months at {a.ratePct}% = <b>{rs(top.largest)}</b></p>
+            </figcaption>
+          </figure>
+        </section>
 
-      <section aria-labelledby="assumed-title" class="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:pt-2">
+        <section aria-labelledby="ages-title" class="mt-12 max-w-[36rem]">
+          <h2 id="ages-title" class="text-title font-semibold text-ink">By your age today</h2>
+          <p class="mt-1 text-sm text-ink-muted text-pretty">The salary ends at retirement, at {a.retireAge}, so the EMIs must end by then. Same salary, no other EMI.</p>
+          <table class="mt-4 w-full text-left num">
+            <thead class="text-sm text-ink-muted">
+              <tr class="border-b border-line"><th scope="col" class="py-2 pr-4 font-medium">Age</th><th scope="col" class="py-2 pr-4 font-medium">Largest loan</th><th scope="col" class="py-2 font-medium">Home price</th></tr>
+            </thead>
+            <tbody>
+              {a.rows.map((r) => (
+                <tr class="border-b border-line align-top">
+                  <th scope="row" class="py-3 pr-4 font-medium text-ink">{r.age}<span class="block text-sm font-normal text-ink-muted">{years(r.months)}</span></th>
+                  <td class="py-3 pr-4 text-ink"><b class="font-semibold">{lakhCrore(r.largest)}</b><span class="block text-sm text-ink-muted">EMI {rs(r.emi)}</span></td>
+                  <td class="py-3 text-ink">{lakhCrore(r.price)}<span class="block text-sm text-ink-muted">{rs(r.down)} down</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mt-3 text-sm text-ink-muted text-pretty">{RBI_LTV.why}; the rest is the down payment. {RBI_LTV.noCharges}.</p>
+        </section>
+      </div>
+
+      <aside aria-labelledby="assumed-title" class="min-w-0">
         <h2 id="assumed-title" class="text-title font-semibold text-ink">Assumptions</h2>
         <ul class="mt-4 divide-y divide-line border-y border-line">
           {assumed.map((r) => (
-            <li class="py-3">
-              <p class="flex flex-wrap justify-between gap-x-4"><span class="font-medium text-ink">{r.what}</span>{r.open ? <a href="#walk" data-open={r.open} class="-my-1 inline-flex min-h-8 items-center rounded-full bg-ink/6 px-3 text-ink hover:bg-ink/12">{r.value}</a> : <span class="text-ink">{r.value}</span>}</p>
-              <p class="mt-1 text-sm text-ink-muted text-pretty">{r.why}.</p>
+            <li>
+              <details class="group">
+                <summary class="flex min-h-12 cursor-pointer list-none items-center gap-4 py-2 [&::-webkit-details-marker]:hidden">
+                  <span class="font-medium text-ink">{r.what}</span>
+                  <span class="ml-auto text-right text-ink num">{r.value}</span>
+                  <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 fill-none stroke-current stroke-[1.75] text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="M4 6l4 4 4-4" /></svg>
+                </summary>
+                <div class="pb-4 pr-8">
+                  <p class="text-sm text-ink-muted text-pretty num">{r.why}</p>
+                  {r.open && <a href="#walk" data-open={r.open} class={`${LINK_BUTTON} mt-3`}>Change<span class="sr-only">: {r.what}</span></a>}
+                </div>
+              </details>
             </li>
           ))}
-          <li class="py-3">
-            <p class="flex flex-wrap justify-between gap-x-4"><span class="font-medium text-ink">Income tax</span><span class="text-ink num">{a.tax === 0 ? 'none' : `${rs(a.tax)} a year`}</span></p>
-            <p class="mt-1 text-sm text-ink-muted num">{rs(a.yearly)} a year − {rs(STANDARD_DEDUCTION.amount)} standard deduction = {rs(a.taxable)}{a.tax === 0 ? `, under the ${rs(rebate)} the new regime’s rebate covers.` : ', taxed at the new regime’s slabs.'}</p>
-          </li>
         </ul>
-        <p class="mt-3 text-sm text-ink-muted">Tap a shaded value to change it.</p>
-      </section>
 
-    <section aria-labelledby="ages-title" class="max-w-[40rem] lg:col-start-1 lg:row-start-2">
-      <h2 id="ages-title" class="text-title font-semibold text-ink">By your age today</h2>
-      <p class="mt-1 text-sm text-ink-muted text-pretty">The salary ends at retirement, at {a.retireAge}, so the EMIs must end by then. Same salary, no other EMI.</p>
-      <table class="mt-4 w-full text-left num">
-        <thead class="text-sm text-ink-muted">
-          <tr class="border-b border-line"><th scope="col" class="py-2 pr-4 font-medium">Age</th><th scope="col" class="py-2 pr-4 font-medium">Largest loan</th><th scope="col" class="py-2 font-medium">Home price</th></tr>
-        </thead>
-        <tbody>
-          {a.rows.map((r) => (
-            <tr class="border-b border-line align-top">
-              <th scope="row" class="py-3 pr-4 font-medium text-ink">{r.age}<span class="block text-sm font-normal text-ink-muted">{years(r.months)}</span></th>
-              <td class="py-3 pr-4 text-ink"><b class="font-semibold">{lakhCrore(r.largest)}</b><span class="block text-sm text-ink-muted">EMI {rs(r.emi)}</span></td>
-              <td class="py-3 text-ink">{lakhCrore(r.price)}<span class="block text-sm text-ink-muted">{rs(r.down)} down</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p class="mt-3 text-sm text-ink-muted text-pretty">{RBI_LTV.why}; the rest is the down payment. {RBI_LTV.noCharges}.</p>
-    </section>
+        <div class="mt-8 flex gap-4">
+          <span aria-hidden="true" class="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent/10 font-heading text-lg font-semibold text-ink">{REVIEWER.name.slice(0, 1)}</span>
+          <div class="text-sm">
+            <p class="font-medium text-ink">Figures checked by {REVIEWER.name}</p>
+            <p class="mt-0.5 text-ink-muted text-pretty">{REVIEWER.credentials.join('. ')}. Last checked on <time datetime={CHECKED}>{checkedOn}</time>.</p>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 
-  <div id="walk" data-tool data-measure="railed" class="mx-auto mt-14 max-w-3xl scroll-mt-4 px-4 pt-2 pb-16 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
-    <EligibilityTool client:load given={{ I: salaryFacts(monthly), keep: slug, title: 'Your own figure' }} />
+  <div id="walk" data-tool data-measure="railed" class="mx-auto mt-16 max-w-3xl scroll-mt-4 px-4 pt-2 pb-16 [overflow-x:clip] sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
+    <EligibilityTool client:load given={{ I: salaryFacts(monthly), keep: slug, title: 'Find your eligibility', lead: 'Enter your age and your payslip figures to see the largest loan you can get. Then move the rate to see what a lower rate from the bank adds to it.' }} />
   </div>
 </Base>
 
 <script>
-  // A read-back fact or an assumption opens its question in the walk (Eligibility.tsx listens for 'elig-open'); without
-  // scripts the link still goes to the walk.
+  import { still } from '../../still';
+
+  // An assumption's Change opens its question in the walk (Eligibility.tsx listens for 'elig-open'); without scripts
+  // the link still goes to the walk.
   document.addEventListener('click', (ev) => {
     const el = (ev.target as Element | null)?.closest<HTMLElement>('[data-open]');
     if (el?.dataset.open) window.dispatchEvent(new CustomEvent('elig-open', { detail: el.dataset.open }));
   });
+
+  // The hand-over (SEO15b point 4): as the reader scrolls to the walk, its steps come in from the left, its case from
+  // the right and its questions from below, tied to the scroll, and stay once in. On a phone the walk rises as one.
+  // Movement only, never a fade, so nothing is ever faint to read; none at all under reduced motion.
+  const walk = document.getElementById('walk');
+  if (walk && !still()) {
+    const MOVE: [string, number, number][] = [['[data-bar-col]', -1, 0], ['[data-rail-col]', 1, 0], ['[data-desk-head]', 0, 1], ['[data-desk-main]', 0, 1]];
+    const parts = () => (innerWidth >= 1024
+      ? MOVE.map(([s, x, y]) => [walk.querySelector<HTMLElement>(s), x, y] as const)
+      : [[walk.firstElementChild as HTMLElement | null, 0, 1] as const]);
+    const set = (t: number) => {
+      const e = 1 - (1 - t) ** 3;
+      for (const [el, x, y] of parts()) if (el) el.style.transform = t >= 1 ? '' : `translate(${x * (1 - e) * 120}px, ${y * (1 - e) * 80}px)`;
+    };
+    let ticking = false;
+    const step = () => {
+      ticking = false;
+      const t = Math.min(1, Math.max(0, (innerHeight - walk.getBoundingClientRect().top) / (innerHeight * 0.7)));
+      set(t);
+      if (t >= 1) { removeEventListener('scroll', on); removeEventListener('resize', on); seen.disconnect(); }
+    };
+    const on = () => { if (!ticking) { ticking = true; requestAnimationFrame(step); } };
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    // The walk's parts are drawn by the island after this runs: place them as they come.
+    const seen = new MutationObserver(on);
+    seen.observe(walk, { childList: true, subtree: true });
+    on();
+  }
 </script>

@@ -480,9 +480,9 @@ export function sourceStrings(file, text) {
   if (file.endsWith('.astro')) {
     const [, front = '', page = text] = text.match(/^---\n([^]*?)\n---\n?([^]*)$/) ?? [];
     out.push(...sourceStrings('x.ts', front));
-    const scripts = [...page.matchAll(/<script\b[^>]*>([^]*?)<\/script>/gi)].map((m) => m[1]);
+    const scripts = [...page.matchAll(/<script\b[^>]*?(?<!\/)>([^]*?)<\/script>/gi)].map((m) => m[1]);
     for (const s of scripts) out.push(...sourceStrings('x.ts', s));
-    let html = page.replace(/<(script|style)\b[^>]*>[^]*?<\/\1>/gi, ' ').replace(/<!--[^]*?-->/g, ' ');
+    let html = page.replace(/<(script|style)\b[^>]*?\/>|<(script|style)\b[^>]*>[^]*?<\/\2>/gi, ' ').replace(/<!--[^]*?-->/g, ' ');
     // Each {…} slot is an expression: its strings are read, and it stands as a break in the text around it.
     let flat = '';
     for (let i = 0, depth = 0, start = 0; i < html.length; i++) {
