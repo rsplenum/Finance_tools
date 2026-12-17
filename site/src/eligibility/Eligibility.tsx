@@ -14,7 +14,7 @@ import { todayIso } from '../../../engine/review';
 import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
 import { Stack, previewStackDoc } from '../worked/Stack';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
@@ -41,7 +41,6 @@ import { STOP } from '../worked/stop-words';
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
 const blank = (): S => ({ I: { applicants: [] }, skipped: [] });
-const BLANK = JSON.stringify(blank());
 
 /** The worked cases (fictional, model-worked; ELIG2's trial cases), on the date they were worked. */
 const TODAY = '2026-11-28';
@@ -140,10 +139,18 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
 /** Under the limits' bars, wherever they stand. */
 const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you can borrow.';
 
-export function EligibilityTool() {
-  const [own, setOwn] = useState<S>(blank);
+/** An answer page's start (SEO15, D-BIZ-69): the facts its address carries and the stated assumptions it takes, as answers
+ * already given. The walk opens at the first step with a box left; Reset comes back to these facts; the draft is kept under
+ * the page's own name, so the eligibility page's draft never lands on it, nor it on that one. `title` stands in for the
+ * tool's own heading, as a second-level heading under the page's own (a string: an island's props are sent as data). */
+export interface Given { I: In; keep: string; title: string }
+
+export function EligibilityTool({ given }: { given?: Given } = {}) {
+  const start = useMemo(() => (): S => (given ? { I: structuredClone(given.I), skipped: [] } : blank()), []);
+  const START = useMemo(() => JSON.stringify(start()), []), store = given ? `eligibility-${given.keep}` : 'eligibility';
+  const [own, setOwn] = useState<S>(start);
   // Kept as one string: the input's shape grows with each answer, so the kept draft is the whole state written out.
-  const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
+  const kept = useMemo(() => ({ draft: JSON.stringify(own) === START ? '' : JSON.stringify(own) }), [own]);
   // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
   const held = useHeld();
   // Two ways to ask, one walk (ELIG20, D-UX-440, D-UX-435; Rahul, 15-12-2026: "simple and professional are one view with
@@ -154,25 +161,25 @@ export function EligibilityTool() {
   // In Simple, a box Professional adds still shows once it holds the borrower's figure, or once opened from the answer
   // ("What we assumed", the lender's take-home): the reader asked for it there.
   const [reveal, setReveal] = useState<string[]>([]);
-  useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
+  useKept(store, kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : start()), { draft: '' }, undefined, held);
   // "Changed at the check" on the rail: what a box read before a plan was used, kept across a reload with the borrower's
   // own case (MEND1d); the example's marks are its own, gone as it opens or closes.
-  const [keptWas, setKeptWas] = useKeptMarks<Record<string, string>>('eligibility', {}, held), [exWas, setExWas] = useState<Record<string, string>>({});
+  const [keptWas, setKeptWas] = useKeptMarks<Record<string, string>>(store, {}, held), [exWas, setExWas] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<number>();
   // The step in hand; none kept means the first with a box left (the first of all on an empty page, the answer on a full case).
   const [stop, setStop] = useState<string>(), [ret, setRet] = useState<string>();
   // KIT1: the step opened from the answer, drawn in the pop-up over it.
   const [pop, setPop] = useState<{ id: string }>();
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
-  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === BLANK, home: view });
+  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === START, home: view });
   const s = x.s, set = x.set;
-  const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); }, { ex: x });
+  const c = useStart('elig', own, setOwn, start, () => { view(); setKeptWas({}); }, { ex: x });
   useEffect(() => setExWas({}), [x.on]);
   // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
   // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
   const cf = useClientFor<S>('eligibility', own, setOwn,
     () => import('../clients/map-eligibility').then((m) => Object.assign((cl: Client, x: S, who?: string) => ({ ...x, I: m.toEligibility(cl, x.I, who) }),
-      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), blank, undefined, held);
+      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), start, undefined, held);
   const today = useMemo(() => todayIso(), []);
 
   const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);
@@ -186,13 +193,13 @@ export function EligibilityTool() {
   const was = x.on ? exWas : keptWas, setWas = x.on ? setExWas : setKeptWas;
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
-  const untouched = JSON.stringify(own) === BLANK;
+  const untouched = JSON.stringify(own) === START;
   const shows = (q: Question) => pro || !proAsk(q, input) || q.answered || reveal.includes(key(q));
   const assumed = (q: Question) => proAsk(q, input);
   const stops = useMemo(() => stopsOf(steps, input, many, shows), [steps, input, many, pro, reveal]);
   /** The stop that asks a box, in either way; opening one Simple leaves out reveals it there. */
   const stopOf = (q: Question) => { if (!shows(q)) setReveal((r) => [...r, key(q)]); return stopsOf(steps, input, many).find((z) => z.qs.includes(q) || z.also?.includes(q)); };
-  const cur = stopAt(stops, stop, untouched && !x.on), back = ret ? stops.find((z) => z.id === ret) : undefined;
+  const cur = stopAt(stops, stop, untouched && !x.on && !given), back = ret ? stops.find((z) => z.id === ret) : undefined;
   /** A step opened: from the rail or the answer, the step left is kept to come back to; Continue, Back and Done drop it. */
   const goTo = (id: string, k?: string, keep = false) => {
     setPop(undefined);
@@ -213,6 +220,13 @@ export function EligibilityTool() {
   // Not afterDraw: the pop's own open takes the focus to its close button first, which afterDraw would give way to.
   const popTo = (id: string, k?: string) => { setPop({ id }); if (k) requestAnimationFrame(() => { const c = document.querySelector<HTMLElement>(`[data-testid="walk-pop"] [data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   const openRow = (k: string) => { const q = F.all.find((z) => key(z) === k), st = q && stopOf(q); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  // An answer page's read-back (SEO15): a tap on a fact above the tool opens its box here, as a tap on the rail does.
+  useEffect(() => {
+    if (!given) return;
+    const go = (ev: Event) => openRow((ev as CustomEvent<string>).detail);
+    window.addEventListener('elig-open', go);
+    return () => window.removeEventListener('elig-open', go);
+  });
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
   /** A plan from the check, used: its box changes in place and the rail marks it with what it read before. */
@@ -558,8 +572,8 @@ export function EligibilityTool() {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
-      title={<ToolTitle tool="eligibility" title={W.title} />}
-      top={<>{mode}<StartRow c={c} example={<ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
+      title={given ? <h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2> : <ToolTitle tool="eligibility" title={W.title} />}
+      top={<>{mode}<StartRow c={c} example={given ? undefined : <ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} />
   </ExampleScope>;

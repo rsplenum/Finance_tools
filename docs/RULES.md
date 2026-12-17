@@ -134,6 +134,10 @@ Dated 29-11-2026. Set by Claude at the owner's request (30-09-2026: work everyth
 | An instalment every | Month | Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it |
 | Figures | As a lender rounds | Lenders charge each month’s interest to the rupee and round the instalment up to the next rupee, so the schedule is worked that way; to the paisa, unrounded, is the DSCR’s and the project report’s way, chosen when a lender works so |
 | Interest paid | With each instalment | A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed |
+| Interest rate on the home loan pages by salary | 8.45% a year | The average rate banks charged on new loans in October 2026, all loans together; a home loan’s own rate may differ |
+| Retirement age on the home loan pages by salary | 60 | A salary counts until the month you retire, so the retirement age sets the longest term |
+| The salary on the home loan pages by salary | on payslips and credited to the bank each month | A lender counts a salary in full when the payslips and the bank statement show it |
+| The home on the home loan pages by salary | a ready home, bought, not let out | A home being built changes when the EMIs start, and a rent from the new home adds to the income |
 
 ## Construction and renovation estimates
 
