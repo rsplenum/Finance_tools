@@ -13,6 +13,7 @@ import { loanEmi, pmegpList, LIST_WORDS, breakEven, workingCapital, cgtmseFee, W
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
+import { moreGuides } from './more-guides';
 
 export interface Fact { label: string; value: string }
 export interface Row { cells: string[]; kind?: 'total' | 'muted' | 'mark' }
@@ -27,11 +28,16 @@ export type Calc =
   | { kind: 'emi'; amount: number; ratePct: number; years: number; start: string }
   | { kind: 'breakeven'; sales: number; variablePct: number; fixed: number; price: number; unit: string; many: string }
   | { kind: 'wc'; sales: number; stock: number; debtors: number; creditors: number; own: number }
-  | { kind: 'cgtmse'; cover: number; concessions: boolean[] };
+  | { kind: 'cgtmse'; cover: number; concessions: boolean[] }
+  | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
+  | { kind: 'ways'; amount: number; ratePct: number; years: number; start: string; flatPct: number }
+  | { kind: 'elig-salary'; gross: number; deductions: number; age: number; retireAge: number; running: number; ratePct: number; value: number; marginPct: number; today: string }
+  | { kind: 'elig-lap'; profit: number; depreciation: number; tax: number; age: number; running: number; ratePct: number; years: number; value: number; marginPct: number; today: string }
+  | { kind: 'sqft'; city: string; area: number; floors: number; level: 1 | 2 | 3 | 4 | 5 };
 export interface Guide {
   /** The path under the hub, without slashes at the ends: 'pmegp', 'pmegp/list', 'term-loan-emi'. */
   slug: string;
-  hub: 'report' | 'schedule' | 'cma';
+  hub: 'report' | 'schedule' | 'cma' | 'eligibility' | 'estimate';
   /** A path of its own outside the hub's, for a question big enough to stand alone (break-even at /break-even/). */
   at?: string;
   /** The question as people search it: the page's h1 and its breadcrumb. */
@@ -52,6 +58,8 @@ export const HUB = {
   report: { name: 'Project report', path: '/project-report/' },
   schedule: { name: 'Loan repayment schedule', path: '/repayment-schedule/' },
   cma: { name: 'CMA data', path: '/cma/' },
+  eligibility: { name: 'Loan eligibility', path: '/eligibility/' },
+  estimate: { name: 'Construction estimate', path: '/estimate/' },
 } as const;
 export const pathOf = (g: Guide) => g.at ?? `${HUB[g.hub].path}${g.slug}/`;
 
@@ -674,6 +682,6 @@ function cgtmseGuide(): Guide {
 }
 
 let memo: Guide[] | undefined;
-/** Every guide of this row, in the cut's order. */
-export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide()]);
+/** Every guide, in the cut's order: SEO2b's, then SEO2c's (more-guides.ts). */
+export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides()]);
 export const guidesUnder = (hub: Guide['hub']) => reportGuides().filter((g) => g.hub === hub);

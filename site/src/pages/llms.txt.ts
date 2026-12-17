@@ -16,6 +16,8 @@ export const GET: APIRoute = ({ site }) => {
       { name: 'Project report format for a bank loan', href: '/project-report/specimen/' }] },
     { h: 'CMA guides, each with a worked example', links: guidesUnder('cma').map((g) => ({ name: g.question, href: pathOf(g) })) },
     { h: 'Loan guides, each with a worked example', links: guidesUnder('schedule').map((g) => ({ name: g.question, href: pathOf(g) })) },
+    { h: 'Eligibility guides, each with a worked example', links: guidesUnder('eligibility').map((g) => ({ name: g.question, href: pathOf(g) })) },
+    { h: 'Construction cost guides, each with a worked example', links: guidesUnder('estimate').map((g) => ({ name: g.question, href: pathOf(g) })) },
   ];
   const files = Object.values(samples()).map((s) => ({ name: s.label, href: s.href }));
   return new Response(llmsTxt({ site: site.href, guides, samples: files }), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

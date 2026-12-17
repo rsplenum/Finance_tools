@@ -1,0 +1,11 @@
+---
+/** The construction estimate's question pages (SEO2c): the cost a sq ft, on the guides' shell (site/src/guide/SchemePage.astro). */
+import SchemePage from '../../guide/SchemePage.astro';
+import { guidesUnder, type Guide } from '../../guide/report-guides';
+
+export function getStaticPaths() {
+  return guidesUnder('estimate').map((g) => ({ params: { guide: g.slug }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+---
+<SchemePage g={g} />

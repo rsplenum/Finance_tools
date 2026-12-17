@@ -1,0 +1,11 @@
+---
+/** The loan eligibility's question pages (SEO2c): a loan against property and the loan on a salary, on the guides' shell (site/src/guide/SchemePage.astro). */
+import SchemePage from '../../guide/SchemePage.astro';
+import { guidesUnder, type Guide } from '../../guide/report-guides';
+
+export function getStaticPaths() {
+  return guidesUnder('eligibility').map((g) => ({ params: { guide: g.slug }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+---
+<SchemePage g={g} />

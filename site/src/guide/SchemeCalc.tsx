@@ -5,51 +5,10 @@
  * island only reads the boxes and prints what comes back.
  */
 import { useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
 import { pmegpSplit, pmfmeSplit, mudraFit, loanEmi, breakEven, workingCapital, cgtmseFee, MUDRA_LEVELS, CGTMSE_RULES, WC_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
-import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 import type { Calc } from './report-guides';
-import { keypad } from '../fields';
-
-const rs = (n: number) => `₹${inr(n)}`;
-const read = (t: string) => (t.trim() === '' ? undefined : parseAmount(t) ?? (Number(t) === 0 ? 0 : undefined));
-const num = (t: string) => { const n = Number(t.replace(/[%\s]/g, '')); return t.trim() !== '' && Number.isFinite(n) ? n : undefined; };
-
-function Box({ id, label, value, set, bad, unit = '₹' }: { id: string; label: string; value: string; set: (v: string) => void; bad: boolean; unit?: string }) {
-  return (
-    <label class="block">
-      <span class="text-sm text-ink-muted">{label}</span>
-      <span class="mt-1 flex items-center rounded-control border border-line bg-canvas focus-within:border-ink">
-        {unit === '₹' && <span class="pl-3 text-ink-muted" aria-hidden="true">₹</span>}
-        <input data-calc-in={id} inputMode={keypad(unit, 'decimal')} class="w-full bg-transparent px-2 py-2.5 text-ink tabular-nums outline-none" value={value}
-          aria-invalid={bad || undefined} onInput={(e) => set((e.target as HTMLInputElement).value)} />
-        {unit !== '₹' && <span class="pr-3 text-ink-muted" aria-hidden="true">{unit}</span>}
-      </span>
-    </label>
-  );
-}
-function Pick<T extends string>({ id, label, value, set, options }: { id: string; label: string; value: T; set: (v: T) => void; options: [T, string][] }) {
-  return (
-    <label class="block">
-      <span class="text-sm text-ink-muted">{label}</span>
-      <select data-calc-in={id} class="mt-1 block w-full rounded-control border border-line bg-canvas px-3 py-2.5 text-ink" value={value}
-        onChange={(e) => set((e.target as HTMLSelectElement).value as T)}>
-        {options.map(([v, l]) => <option value={v} key={v}>{l}</option>)}
-      </select>
-    </label>
-  );
-}
-function Out({ items }: { items: [string, string, boolean?][] }) {
-  return (
-    <dl class="grid gap-4 sm:grid-cols-3">
-      {items.map(([l, v, big]) => (
-        <div key={l}><dt class="text-sm text-ink-muted">{l}</dt><dd class={`mt-1 tabular-nums text-ink ${big ? 'text-2xl font-semibold' : 'text-lg'}`}>{v}</dd></div>
-      ))}
-    </dl>
-  );
-}
-const HELP = 'Type an amount: 12 L, 1.2 Cr or 12,00,000.';
+import { Box, Pick, Out, Shell as Card, rs, read, num, HELP } from './calc-parts';
 
 function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string }) {
   const seed = inr(c.cost, Number.isInteger(c.cost) ? 0 : 2);
@@ -201,21 +160,12 @@ function CgtmseCalc({ c, who }: { c: Extract<Calc, { kind: 'cgtmse' }>; who: str
   </Shell>);
 }
 
-const HEAD: Record<Calc['kind'], string> = { pmegp: 'Calculate the margin money', pmfme: 'Calculate the grant', mudra: 'Find the Mudra level', emi: 'Calculate the EMI', breakeven: 'Calculate the break-even', wc: 'Calculate the limit', cgtmse: 'Calculate the fee' };
+type Kind = 'pmegp' | 'pmfme' | 'mudra' | 'emi' | 'breakeven' | 'wc' | 'cgtmse';
+const HEAD: Record<Kind, string> = { pmegp: 'Calculate the margin money', pmfme: 'Calculate the grant', mudra: 'Find the Mudra level', emi: 'Calculate the EMI', breakeven: 'Calculate the break-even', wc: 'Calculate the limit', cgtmse: 'Calculate the fee' };
+const Shell = ({ kind, ...p }: { kind: Kind; who: string; changed: boolean; children: preact.ComponentChildren }) => <Card head={HEAD[kind]} {...p} />;
 
-function Shell({ kind, who, changed, children }: { kind: Calc['kind']; who: string; changed: boolean; children: ComponentChildren }) {
-  return (
-    <div class="rounded-card border border-line p-5 sm:p-6" data-calc>
-      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="try" class="text-title font-semibold text-ink">{HEAD[kind]}</h2>
-        <p class="text-sm text-ink-muted">{changed ? 'Your figures' : `The example: ${who}. Change any figure.`}</p>
-      </div>
-      {children}
-    </div>
-  );
-}
 
-export default function SchemeCalc({ calc, who }: { calc: Calc; who: string }) {
+export default function SchemeCalc({ calc, who }: { calc: Extract<Calc, { kind: Kind }>; who: string }) {
   return calc.kind === 'pmegp' ? <Pmegp c={calc} who={who} /> : calc.kind === 'pmfme' ? <Pmfme c={calc} who={who} />
     : calc.kind === 'mudra' ? <Mudra c={calc} who={who} /> : calc.kind === 'breakeven' ? <BreakEvenCalc c={calc} who={who} />
     : calc.kind === 'wc' ? <WcCalc c={calc} who={who} /> : calc.kind === 'cgtmse' ? <CgtmseCalc c={calc} who={who} /> : <EmiCalc c={calc} who={who} />;
