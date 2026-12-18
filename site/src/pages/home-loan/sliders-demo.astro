@@ -1,0 +1,32 @@
+---
+/**
+ * The home loan sliders, a demo for Rahul to settle (SLIDE1, 18-12-2026): the parameters and values in two columns, the
+ * loan, EMI, property value, down payment and total interest beside them, the date of birth capping the tenure at 75,
+ * and presets showing one set of sliders serving each keyword page. Unlisted until Rahul settles it. Every start is
+ * `presetFrom`'s (engine/home-sliders.ts), each checked to give back its own fact; the build stops on any that does not.
+ */
+import Base from '../../Base.astro';
+import { HomeSliders, type Preset } from '../../answer/HomeSliders';
+import { ANSWER_RATE } from '../../../../engine/answer-home';
+import { TAKE_HOME } from '../../../../engine/eligibility';
+import { HOME_MAX_YEARS, presetFrom } from '../../../../engine/home-sliders';
+
+const b = { years: HOME_MAX_YEARS, ratePct: ANSWER_RATE.value, foirPct: 100 - TAKE_HOME.pct, otherEmi: 0 };
+const facts = [
+  { id: 'salary', label: 'Home loan on ₹50,000 salary', fact: { salary: 50000 } },
+  { id: 'loan', label: '₹50 lakh home loan', fact: { loan: 5000000 } },
+  { id: 'home', label: '₹1 crore flat', fact: { home: 10000000 } },
+];
+const presets: Preset[] = facts.map(({ id, label, fact }) => {
+  const start = presetFrom(fact, b);
+  if (!start) throw new Error(`sliders-demo: the preset "${label}" does not give back its own fact.`);
+  return { id, label, start };
+});
+---
+<Base name="Home loan sliders" title="Home loan sliders: demo" description="A demo of the home loan sliders for review." look="new" unlisted>
+  <div class="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-8 lg:max-w-[60rem]">
+    <h1 class="font-heading text-[1.75rem] leading-tight font-semibold text-ink sm:text-[2.25rem]">Home loan sliders</h1>
+    <p class="mt-2 max-w-[36rem] text-ink-muted text-pretty">Pick an example, then move the sliders. The rate starts at {b.ratePct}%, the FOIR at {b.foirPct}% and the tenure at {b.years} years.</p>
+    <div class="mt-8"><HomeSliders client:load presets={presets} /></div>
+  </div>
+</Base>

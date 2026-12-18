@@ -1987,6 +1987,12 @@
           "kind": "copy",
           "where": "answer pages (SEO16): the sliders panel’s hidden h2",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders demo: Try your own figures, How to read it",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -3521,6 +3527,12 @@
           "kind": "shared",
           "where": "eligibility: a running loan's balance a year back, through loan.ts annuityFactor",
           "at": "lastYearInterest"
+        },
+        {
+          "file": "engine/home-sliders.ts",
+          "kind": "shared",
+          "where": "the home loan sliders: the exact EMI for the total interest, through loan.ts annuityFactor",
+          "at": "homeSliderAnswer"
         }
       ],
       "skip": [
@@ -3989,6 +4001,12 @@
           "kind": "shared",
           "where": "estimate: the least built-up area whose carpet is at least half of it, for the area box (EDGE2)",
           "at": "leastBuiltSqm"
+        },
+        {
+          "file": "engine/home-sliders.ts",
+          "kind": "shared",
+          "where": "the home loan sliders: the least home whose RBI ceiling lends a loan, by util.ts leastWhole",
+          "at": "leastHome"
         }
       ],
       "skip": [
