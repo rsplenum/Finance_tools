@@ -85,6 +85,17 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
   const typeDate = (s: string) => { const g = s.replace(/\D/g, '').slice(0, 8); setTyped([g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('-')); };
   const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); };
   const more = a && a.downNeeded > at.down ? a.downNeeded - at.down : 0;
+  const dobLine = age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}: tenure up to ${yrs(cap)}.`
+    : typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
+    : okDob ? `At age ${age ?? ''}, past ${EXIT_AGE}, no tenure is left for a new loan.`
+    : `Add your date of birth: the loan must end by ${EXIT_AGE}.`;
+  /** The result read in two lines: what sets the loan, then what moves it. Engine figures only. */
+  const note: string[] = !a ? ['No figure shown: the two checks of this loan disagree.']
+    : a.sets === 'salary' && !a.loan ? [`No loan: other EMIs (E) already take the ${at.foirPct}% FOIR limit (D).`, 'Lower them, or raise salary (A) or FOIR (D).']
+    : a.sets === 'salary' ? [`All your EMIs together may take ${at.foirPct}% of your salary (FOIR).`, more ? `To buy this home, put down ${rs(a.downNeeded)}, or raise salary, tenure or FOIR.` : dobLine]
+    : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value.`, `So put down at least ${rs(a.downNeeded)}; your salary alone would allow ${rs(a.bySalary)}.`]
+    : a.sets === 'down' ? [`Your salary would allow up to ${rs(a.bySalary)}, RBI’s limit up to ${rs(a.byRbi)}.`, 'Lower the down payment (G) to borrow more.']
+    : ['No loan to take.', 'Lower the down payment (G) to see the loan.'];
 
   const fig = (label: string, value: string, cls = '', aside = '') => <div class={cls}>
     <span class="block text-[0.8125rem] leading-tight text-ink-muted">{label}{aside && <span class="sr-only">{aside}</span>}</span>
@@ -141,16 +152,7 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
 
       <div class="hs-right">
         <div class="hs-sliders">{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} />)}</div>
-        <p class="hs-note mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{!a ? 'No figure shown: the two checks of this loan disagree.'
-          : a.sets === 'salary' && !a.loan ? 'Other EMIs (E) already use up the FOIR limit (D). Lower them, or raise salary (A) or FOIR (D).'
-          : a.sets === 'salary' && more ? `Your salary allows ${rs(a.bySalary)}. Put down ${rs(a.downNeeded)}, or raise salary, tenure or FOIR.`
-          : a.sets === 'rbi' ? `RBI lets a bank lend ${a.rbiPct}% of this value, so put down at least ${rs(a.downNeeded)}.`
-          : a.sets === 'none' ? 'Your down payment (G) covers the whole property value, so there is no loan. Lower it to see one.'
-          : a.sets === 'down' ? `Your salary allows up to ${rs(a.bySalary)}.`
-          : age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}: tenure up to ${yrs(cap)}.`
-          : typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
-          : okDob ? `At age ${age ?? ''}, past ${EXIT_AGE}, no tenure is left for a new loan.`
-          : `Add your date of birth: the loan must end by ${EXIT_AGE}.`}</p>
+        <p class="hs-note mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{note.map((l) => <span key={l} class="block">{l}</span>)}</p>
       </div>
     </div>
 
@@ -166,14 +168,6 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
         <li><b>Property value (F) and down payment (G)</b> are the home and the cash you put in. The loan is the smallest of three: what your salary allows, what RBI lets a bank lend on the home (90%, 80% or 75% of its value, by the loan's size), and the value less your down payment. The line under the loan says which one sets it.</li>
         <li><b>FOIR (D)</b> is the share of your in-hand salary a bank lets all EMIs take. Banks differ, often 50 to 70%, and allow more on a higher salary. <b>Other EMIs (E)</b> come out of that share first.</li>
         <li>RBI counts the home's value without stamp duty and registration: keep cash for those too.</li>
-      </ul>
-      <h2 class="mt-8 font-semibold text-ink">Unusual results</h2>
-      <ul class="mt-3 space-y-2 text-ink text-pretty hs-how">
-        <li><b>No loan.</b> The down payment (G) equals the property value (F), or other EMIs (E) use up the FOIR limit. Lower G or E.</li>
-        <li><b>The loan stops rising as you raise the salary.</b> The home now limits the loan: RBI's loan-to-value limit, or the property value less your down payment. Raise the property value (F).</li>
-        <li><b>The down payment shows in red.</b> Your down payment (G) is less than the down payment needed. The note under the sliders gives the amount.</li>
-        <li><b>The total interest is more than the loan.</b> That is usual over 20 to 30 years. A shorter tenure (B) cuts it, at a higher EMI.</li>
-        <li><b>The tenure will not go higher.</b> Your date of birth caps it so the loan ends by {EXIT_AGE}.</li>
       </ul>
     </div>
   </section>;

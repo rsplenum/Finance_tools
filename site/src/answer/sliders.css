@@ -52,7 +52,7 @@
 /* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */
 .hs-top b, .hs-three b, .hs-limit, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-limit { min-height: 1.25rem; }
-.hs-note { min-height: 2.6em; }
+.hs-note { min-height: 2.75em; }
 /* What a slider changes lights up in its colour (SL13); the row of the slider being moved stays lit. */
 .hs-table tr { transition: background-color 0.2s; }
 .hs-table tr.is-on { background: color-mix(in oklab, var(--c) 14%, transparent); }
