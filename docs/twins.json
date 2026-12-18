@@ -1480,17 +1480,13 @@
         {
           "file": "site/src/site.ts",
           "why": "“Credit Management Professional” is the maker’s credential (MAKER, SEO15c), not the mode"
-        },
-        {
-          "file": "site/src/pages/about.astro",
-          "why": "About names the maker’s credential, Credit Management Professional (SEO15c); no switch"
         }
       ]
     },
     {
       "id": "reviewer",
       "name": "Reviewed by",
-      "what": "Rahul named as the reviewer under a page’s heading, linked to About, where his credential is said (D-BIZ-71); reviewedBy with the name and the About link in the page’s data.",
+      "what": "Rahul named as the reviewer under a page’s heading, linked to About (`/about/#rahul-sharma`), where his credential is said (D-BIZ-71, D-BIZ-74); reviewedBy with the name and the About link in the page’s data, the Person itself defined on About alone.",
       "raised": [
         "UX-64 3"
       ],

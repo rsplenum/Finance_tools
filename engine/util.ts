@@ -80,6 +80,19 @@ export function inr(n: number | undefined, decimals = 0): string {
 }
 export const rs = (n?: number, d = 0) => (n === undefined ? '—' : `₹${inr(n, d)}`);
 export const lakhs = (n?: number) => (n === undefined ? '—' : `₹${(n / LAKH).toFixed(2)} Lakhs`);
+/** A figure in the fewest characters, for a one-line strip at 11 px (HLP2): ₹37.03 L, ₹1.32 Cr, ₹37k, ₹2.1k, ₹500;
+ * a lakh to two places, a crore to two, a thousand to one, trailing zeros dropped, the unit after rounding (99,999 is
+ * ₹1 L, 99,99,999 is ₹1 Cr). `sign`: a change, led by + or − (U+2212). For words beside the engine's figures only;
+ * a figure a lender reads stays `rs`. */
+export function compactRs(n: number, sign = false): string {
+  if (!Number.isFinite(n)) throw new Error(`compactRs: ${n} is not a figure.`);
+  const a = Math.abs(n), lead = sign ? (n > 0 ? '+' : n < 0 ? '−' : '') : n < 0 ? '−' : '';
+  const trim = (v: number, dp: number) => v.toFixed(dp).replace(/\.?0+$/, '');
+  const k = Math.round(a / 100) / 10, l = Math.round(a / 1000) / 100, c = Math.round(a / 100000) / 100;
+  const body = Math.round(a) < 1000 ? String(Math.round(a)) : k < 100 ? `${trim(k, 1)}k` : l < 100 ? `${trim(l, 2)} L` : `${trim(c, 2)} Cr`;
+  return `${lead}₹${body}`;
+}
+
 /** Lakh and crore for headings, verdicts and home's intros only (NUM1, D-UX-115); a lender reads full rupees (`rs`).
  * From a lakh, lakh to `places` (two unless given), from a crore, crore to two, trailing zeros dropped; under a lakh the
  * full rupee. A rounded figure says so with "about" unless `about` is false (a page that states its rounding itself).

@@ -106,7 +106,10 @@ export const TOWN = 'Moradabad, Uttar Pradesh';
 /** Who makes the site, said on About alone (Rahul, 17-12-2026, SEO15c: "I created this website and I am the NIBM Credit
  *  Management Professional (Certificate is available)"). No employer is named (D-BIZ-02); no PAN (rule 19). */
 /** `line`: the credential under the reviewer's name on the home loan calculator, in Rahul's words (HLP1, 18-12-2026, D-BIZ-73). */
-export const MAKER = { name: 'Rahul Sharma', credential: 'Credit Management Professional, certified by NIBM, Pune', years: 'six years', line: 'Certified in Credit Management, NIBM Pune · 6+ yrs in retail & business loan appraisal' } as const;
+/** Who reviews the engine's calculations (D-BIZ-71, HLP2): the name under a page's heading, linked to the bio on About
+ * (`id` is its anchor and the Person's @id there); the credential in Rahul's exact words, on About alone; no bank or
+ * employer anywhere (D-BIZ-07). */
+export const MAKER = { name: 'Rahul Sharma', id: 'rahul-sharma', credential: 'NIBM certified Credit Management Professional', body: 'National Institute of Bank Management, Pune', bodyUrl: 'https://www.nibmindia.org/', years: '6+ years' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
  * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020

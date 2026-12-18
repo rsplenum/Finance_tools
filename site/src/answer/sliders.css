@@ -60,13 +60,40 @@
 .hs .ans-track::before { content: ''; position: absolute; inset: -15px -14px; }
 /* Each rail's word under it, one line at every width; a hairline parts the salary's five from the home's two. */
 .hs-cap { display: block; margin-top: 20px; font-size: 11px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); }
-.hs-sliders > .ans-col:nth-child(6)::before { content: ''; position: absolute; left: 0; top: -8px; bottom: 0; width: 1px; background: color-mix(in oklab, var(--color-line) 80%, transparent); }
+.hs-sliders > .ans-col:nth-child(6)::before { content: ''; position: absolute; left: 0; top: -20px; bottom: 0; width: 1px; background: color-mix(in oklab, var(--color-line) 80%, transparent); }
 /* While a slider moves, its value in a pill over the thumb; the end ones keep inside the deck. */
 .hs-pill { position: absolute; left: 50%; z-index: 3; transform: translate(-50%, -21px); padding: 2px 8px; border-radius: 999px; background: var(--c); color: var(--on-s); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 .hs-pill.is-first { left: -12px; transform: translateY(-21px); }
 .hs-pill.is-last { left: auto; right: -12px; transform: translateY(-21px); }
-/* A row's figure is a box to type in, looking like the figure until tapped. 16 px on a phone, so the page does not zoom. */
-.hs-in { width: 6.25rem; min-width: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+/* In the rail's top part the pill rides under the thumb, clear of the strip over the rails (HLP2). */
+.hs-pill.is-low { transform: translate(-50%, 21px); }
+.hs-pill.is-low.is-first, .hs-pill.is-low.is-last { transform: translateY(21px); }
+/* The strip over the rails (HLP2): what each group sets, the hairline between E and F carried up through it; while a
+   slider moves, one line of what the move did, in the same place, so nothing moves and no thumb covers it. */
+.hs-heads { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 17px; margin: 0 0 10px; font-size: 11px; font-weight: 500; line-height: 17px; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+.hs-hd { overflow: hidden; text-align: center; transition: opacity 0.2s ease; }
+.hs-hd:first-child { grid-column: 1 / 6; }
+.hs-hd:nth-child(2) { grid-column: 6 / 8; box-shadow: inset 1px 0 0 color-mix(in oklab, var(--color-line) 80%, transparent); }
+.hs-say { position: absolute; inset: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; color: var(--color-ink); opacity: 0; transition: opacity 0.2s ease; }
+.hs-heads.is-say .hs-hd { opacity: 0; }
+.hs-heads.is-say .hs-say { opacity: 1; }
+/* While a rail is held the six others and their words dim; nothing changes size or place. */
+.hs .ans-col { transition: opacity 0.15s ease; }
+.hs-sliders.is-grab > .ans-col:not(.is-held) { opacity: 0.28; }
+/* The three walls under the loan (HLP2): a 17 px row each, the name, a 4 px bar to scale, the figure; the wall holding
+   the loan in ink, the other two muted. */
+.hs-walls { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 8px; margin-top: 2px; }
+.hs-wall { display: contents; }
+.hs-wall > * { height: 17px; font-size: 11px; line-height: 17px; white-space: nowrap; color: var(--color-ink-muted); }
+.hs-wall > .hs-bar { position: relative; align-self: center; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in oklab, var(--color-line) 75%, transparent); }
+.hs-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: color-mix(in oklab, var(--color-ink-muted) 55%, transparent); transition: width 0.15s ease; }
+.hs-wall b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
+.hs-wall.is-bind > * { color: var(--color-ink); font-weight: 600; }
+.hs-wall.is-bind .hs-bar i { background: var(--color-ink); }
+@media (prefers-reduced-motion: reduce) { .hs-hd, .hs-say, .hs .ans-col, .hs-bar i { transition: none; } }
+/* A row's figure is a box to type in, looking like the figure until tapped. 16 px on a phone, so the page does not zoom.
+ * Its height and line set here at every width, no native look, so focus moves no row (HLP2 4c). */
+.hs-in { box-sizing: border-box; height: 1.5em; line-height: 1.5em; -webkit-appearance: none; appearance: none; width: 6.25rem; min-width: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 639px) {
   /* Set at 16 px so a tap does not zoom the page, drawn at 14 px; 27.43 px tall draws a 24 px target (WCAG 2.5.8) in a 24 px row. */
   .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: 7.143rem; margin-left: -0.893rem; transform: scale(0.875); transform-origin: right center; }
@@ -83,8 +110,7 @@
 @media (max-width: 639px) { .hs-table tr:first-child > th { padding-right: 4px; } .hs-table tr:first-child > td { padding-left: 4px; } }
 .hs-how b { font-weight: 600; }
 /* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */
-.hs-top b, .hs-three b, .hs-limit, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hs-limit { min-height: 1.25rem; }
+.hs-top b, .hs-three b, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hs-note { min-height: 2.75em; }
 /* What a slider changes lights up in its colour (SL13); the row of the slider being moved stays lit. */
 .hs-table tr { transition: background-color 0.2s; }

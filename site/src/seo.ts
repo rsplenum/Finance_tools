@@ -22,7 +22,9 @@ const siteId = (site: string) => `${base(site)}/#website`;
 /** The reviewer named in a page's data: the name and About alone; the credential is on About only (Rahul, 18-12-2026, D-BIZ-71). */
 /** `line`: the credential too, where the page shows it under the name (the home loan calculator, HLP1, D-BIZ-73). One `@id`, About's
  * Person, so every page's reviewer is the same person. */
-export const reviewer = (site: string, line = false) => ({ '@type': 'Person', '@id': `${base(site)}/about/#maker`, name: MAKER.name, url: `${base(site)}/about/#maker`, ...(line ? { description: MAKER.line } : {}) });
+/** The reviewer's Person, defined whole on About (`about.astro`); a page names it by its @id, with the name and link. */
+export const makerId = (site: string) => `${base(site)}/about/#${MAKER.id}`;
+export const reviewer = (site: string) => ({ '@type': 'Person', '@id': makerId(site), name: MAKER.name, url: makerId(site) });
 
 /** The rupees of a price the engine gave in paise, as schema.org wants it: a number, "199" or "234.82". */
 const rupees = (paise: number) => (paise / 100).toFixed(paise % 100 ? 2 : 0);
