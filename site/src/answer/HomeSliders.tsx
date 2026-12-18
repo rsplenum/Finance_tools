@@ -10,12 +10,12 @@
  * keyword page. Every figure is `homeSliderAnswer`'s (engine/home-sliders.ts, worked two ways there); this formats it.
  */
 import './sliders.css';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseDate } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
-import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
+import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, startFrom, type Base, type Fact, type HomeSliderIn } from '../../../engine/home-sliders';
 import { still } from '../still';
-import { rs } from '../../../engine/util';
+import { lakhCrore, rs } from '../../../engine/util';
 
 type Key = keyof HomeSliderIn;
 /** A keyword page's start: its chip's short label and the page's heading, the searcher's own question (none on an answer
@@ -70,13 +70,26 @@ function Vertical({ d, v, set, n, moved }: { d: Def; v: number; set: (v: number)
   </div>;
 }
 
+/** The heading a one-fact address gives the sliders: the searcher's own question. */
+const headOf = (f: Fact) => ('salary' in f ? `Home loan on a ${rs(f.salary)} salary`
+  : 'loan' in f ? `A ${lakhCrore(f.loan)} home loan: the EMI and the salary it needs`
+  : `Buying a ${lakhCrore(f.home)} home: the loan, the EMI and the down payment`);
+const same = (a: HomeSliderIn, b: HomeSliderIn) => (Object.keys(a) as Key[]).every((k) => a[k] === b[k]);
+const toTyped = (iso: string) => iso.split('-').reverse().join('-');
+
 const LIMIT: Record<string, string> = { salary: 'Your salary’s limit', rbi: 'RBI’s limit on this home', down: 'Property value less down payment', none: 'Down payment covers the property value' };
 
 /** `walk`: the id of the eligibility walk on the same page, which the button fills and scrolls to. `id`: the section's,
- * for the walk's way back. `how`: the "Using the sliders" notes, left out where the page gives the rules itself. */
-export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset[]; walk?: string; id?: string; how?: boolean }) {
+ * for the walk's way back. `how`: the "Using the sliders" notes, left out where the page gives the rules itself.
+ * `address`: the calculator's own page (Rahul, 18-12-2026, the PDF's method): the sliders open at the address's case
+ * (`startFrom`, on this base), write every move back into it, offer it as a link to copy, and take a quick answer's row
+ * (`a[data-hs-fact]`) as a start; the heading is then a second level under the page's own. */
+export function HomeSliders({ presets, walk, id, how = true, address }: { presets: Preset[]; walk?: string; id?: string; how?: boolean; address?: Base }) {
   const [pick, setPick] = useState(presets[0].id);
   const [x, setX] = useState<HomeSliderIn>(presets[0].start);
+  const [from, setFrom] = useState<{ heading?: string; start: HomeSliderIn }>({ heading: presets[0].heading, start: presets[0].start });
+  const [copied, setCopied] = useState(false);
+  const self = useRef<HTMLElement>(null);
   const [typed, setTyped] = useState('');
   const [active, setActive] = useState<Key | undefined>();
   const [live, setLive] = useState(false);
@@ -94,7 +107,34 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
   const tint = active ? `var(--s${D.findIndex((d) => d.k === active) + 1})` : 'var(--color-focus)';
   /** dd-mm-yyyy as typed: the dashes go in by themselves. */
   const typeDate = (s: string) => { const g = s.replace(/\D/g, '').slice(0, 8); setTyped([g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('-')); };
-  const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); };
+  const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); setFrom({ heading: p.heading, start: p.start }); };
+  /** A start from an address: a shared link, or a quick answer's one fact. */
+  const open = (got: NonNullable<ReturnType<typeof startFrom>>) => {
+    const p = presets.find((q) => same(q.start, got.x));
+    setPick(p?.id ?? ''); setX(got.x); setTyped(got.dob ? toTyped(got.dob) : '');
+    setFrom({ heading: p?.heading ?? (got.fact ? headOf(got.fact) : undefined), start: got.x });
+  };
+  useEffect(() => {
+    if (!address) return;
+    const got = startFrom(location.search, address);
+    if (got) open(got);
+    const row = (e: MouseEvent) => {
+      const el = (e.target as Element | null)?.closest?.('a[data-hs-fact]') as HTMLAnchorElement | null;
+      if (!el || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const to = startFrom(new URL(el.href).search, address);
+      if (!to) return;
+      e.preventDefault(); open(to); setLive(true);
+      self.current?.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' });
+      self.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('click', row);
+    return () => document.removeEventListener('click', row);
+  }, []);
+  const query = linkOf(at, okDob || undefined);
+  useEffect(() => { if (address && live) history.replaceState(history.state, '', `${location.pathname}?${query}${location.hash}`); }, [query, live]);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(`${location.origin}${location.pathname}?${query}`); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { /* no clipboard: the address bar holds the same link */ }
+  };
   const more = a && a.downNeeded > at.down ? a.downNeeded - at.down : 0;
   const dobLine = typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
     : age === undefined || end === undefined ? `Add your date of birth to see your age at the last EMI. For salaried borrowers, ${EXIT_AGE} is the usual retirement age.`
@@ -113,6 +153,7 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
     <b key={value} class="hs-flash block font-semibold text-ink num leading-tight">{value}</b>
   </div>;
   const cur = presets.find((p) => p.id === pick) ?? presets[0];
+  const heading = address ? (same(x, from.start) && from.heading ? from.heading : 'Your home loan') : cur.heading;
   const href = `/eligibility/?${linkOf(at, okDob || undefined)}`;
   /** On an answer page: down to the walk below (it slides in as it comes into view), then every figure into it, so the
    * reader lands on its title, the line that says so and the way back, and sees the figures arrive. */
@@ -129,8 +170,9 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  return <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs scroll-mt-4 outline-none${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
-    {cur.heading ? <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
+  return <section ref={self} id={id} tabIndex={id ? -1 : undefined} aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs scroll-mt-4 outline-none${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
+    {address ? <h2 id="hs-h" class="font-heading text-[1.25rem] leading-tight font-semibold text-ink text-balance sm:text-[1.75rem]" data-testid="home-sliders-heading">{heading}</h2>
+      : cur.heading ? <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
       : <h2 id="hs-h" class="text-title font-semibold text-ink">Try your own figures</h2>}
     {presets.length > 1 && <fieldset class="mt-2 min-w-0">
       <legend class="sr-only">Start from an example</legend>
@@ -189,7 +231,11 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
 
     <div class="hs-next mt-6" data-testid="home-sliders-next">
       <p class="text-ink text-pretty">Just answer a few questions and we will prepare a home loan eligibility report that you can take to the bank.</p>
-      <a href={href} onClick={toWalk} data-testid="home-sliders-go" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Prepare my report</a>
+      <div class="flex flex-wrap items-center gap-2">
+        <a href={href} onClick={toWalk} data-testid="home-sliders-go" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Prepare my report</a>
+        {address && <button type="button" onClick={copy} data-testid="home-sliders-copy" class="inline-flex min-h-11 flex-none items-center rounded-full border border-line px-5 text-sm font-medium text-ink hover:border-ink">{copied ? 'Link copied' : 'Copy link to these figures'}</button>}
+      </div>
+      {address && <span class="sr-only" aria-live="polite">{copied ? 'Link copied' : ''}</span>}
     </div>
 
     {how && <div class="mt-10 max-w-[40rem]">

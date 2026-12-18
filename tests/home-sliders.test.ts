@@ -13,7 +13,7 @@
  * The walk’s take-home at a FOIR of 70% on ₹50,000: 30% of ₹50,000 = ₹15,000 kept a month.
  */
 import { describe, expect, it } from 'vitest';
-import { ageAtEnd, ageOn, downAfterValue, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, walkFrom } from '../engine/home-sliders';
+import { ageAtEnd, ageOn, downAfterValue, factLink, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, quickRow, startFrom, walkFrom } from '../engine/home-sliders';
 import { salaryFacts } from '../engine/answer-home';
 
 /** The interest month by month at a level payment, apart from the engine. */
@@ -110,5 +110,39 @@ describe('the sliders carried into the eligibility walk', () => {
     expect(I.loans).toEqual(held.loans);
     expect(I.letting).toBe(true);
     expect(I.applicants[0].incomes[0].amount).toBe(50000);
+  });
+});
+
+/**
+ * The calculator's address and its quick answers (Rahul, 18-12-2026: one calculator page for every search). Worked apart
+ * from the engine: the least home RBI lends a loan on, to the thousand above, and the down payment it leaves.
+ *   ₹25 lakh (the 90% band): 25,00,000 ÷ 0.9 = 27,77,777.8, so 27,78,000; its 90% is 25,00,200, floored to 25,00,000;
+ *   down payment 2,78,000.
+ *   ₹1 crore (above ₹75 lakh, 75%): 1,00,00,000 ÷ 0.75 = 1,33,33,333.3, so 1,33,34,000; its 75% is 1,00,00,500, floored;
+ *   down payment 33,34,000.
+ * The EMI: the textbook annuity at 8.45% over 360 months, rounded up to the rupee.
+ */
+describe('the calculator address and its quick answers', () => {
+  const b = { years: 30, ratePct: 8.45, foirPct: 60, otherEmi: 0 };
+  const annuity = (P: number) => { const r = 8.45 / 1200, f = (1 + r) ** 360; return Math.ceil((P * r * f) / (f - 1) - 1e-9); };
+  it('opens a shared link at its seven figures, and a one-fact link at that fact', () => {
+    const x = { monthly: 75000, years: 25, ratePct: 9, foirPct: 50, otherEmi: 5000, value: 6000000, down: 1500000 };
+    expect(startFrom(`?${linkOf(x, '1990-01-15')}`, b)).toEqual({ x, dob: '1990-01-15' });
+    expect(startFrom('?loan=2500000', b)).toEqual({ x: presetFrom({ loan: 2500000 }, b), fact: { loan: 2500000 } });
+    expect(startFrom('?salary=50000', b)?.fact).toEqual({ salary: 50000 });
+    expect(startFrom('?home=10000000', b)?.x.value).toBe(10000000);
+    for (const bad of ['', '?loan=', '?loan=-5', '?loan=abc', '?rate=9']) expect(startFrom(bad, b)).toBeUndefined();
+  });
+  it('gives each loan row its own loan, the least home RBI lends it on and the EMI', () => {
+    const r25 = quickRow({ loan: 2500000 }, b)!, r1cr = quickRow({ loan: 10000000 }, b)!;
+    expect([r25.a.loan, r25.x.value, r25.a.downNeeded, r25.a.rbiPct, r25.a.emi]).toEqual([2500000, 2778000, 278000, 90, annuity(2500000)]);
+    expect([r1cr.a.loan, r1cr.x.value, r1cr.a.downNeeded, r1cr.a.rbiPct, r1cr.a.emi]).toEqual([10000000, 13334000, 3334000, 75, annuity(10000000)]);
+    // The salary a row asks carries the EMI at 60%, and a rupee less does not.
+    expect(r25.x.monthly * 0.6).toBeGreaterThanOrEqual(r25.a.emi - 1);
+    expect((r25.x.monthly - 1) * 0.6).toBeLessThan(r25.a.emi);
+  });
+  it('writes a row as its one fact, which reads back to the same start', () => {
+    expect(factLink({ salary: 75000 })).toBe('?salary=75000');
+    expect(startFrom(factLink({ loan: 4000000 }), b)?.x).toEqual(quickRow({ loan: 4000000 }, b)?.x);
   });
 });

@@ -10,7 +10,7 @@
 import './canvas.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, ticksFor, otherPeriod, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
+import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, simpleCounts, ticksFor, otherPeriod, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { rs } from '../../../engine/util';
 import { Sheet as Dialog } from '../worked/Sheet';
 import { key, boxText, readAnswer, LOAN_TYPES, type Def } from './ask';
@@ -166,7 +166,7 @@ function Cellin({ p, q, cls, aria, ph }: { p: SheetProps; q: Question; cls: stri
   </span>;
 }
 
-/** Monthly or yearly, on a row of the grid: the canvas's small switch under the row's name (ELIG23 point 2). */
+/** Monthly or yearly, on a row of the grid: the canvas's small switch beside the row's name, smaller than the name (ELIG23 point 2). */
 function Per({ label, per, onPick }: { label: string; per: 'month' | 'year'; onPick: (x: 'month' | 'year') => void }) {
   return <span role="group" aria-label={`${label} typed as`} class="per">{(['month', 'year'] as const).map((x) =>
     <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} aria-label={`${label} ${x === 'month' ? 'a month' : 'a year'}`} onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}</span>;
@@ -253,22 +253,37 @@ function Grid({ p, s }: { p: SheetProps; s: Stop }) {
   const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis');
   const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
   const otherOf = (v: number | undefined, per: 'month' | 'year') => (typeof v === 'number' && v > 0 ? `${rs(Math.round(otherPeriod(v, per)))} ${per === 'month' ? 'a year' : 'a month'}` : '');
-  const cells = (row: Row, label: string, per: string, line?: number) => names.map((y, i) => <Cellbox key={i} p={p} q={of(row, i, line)} cls={`y${i}`} aria={`${label}${per}, ${y}`} ph={i ? '' : '₹'} />);
+  // ELIG23 point 5, said again 18-12-2026: every income shows all three years, the two before marked optional inside the
+  // box. The engine asks an earlier year only once the year after it is filled; a box it has not asked yet is drawn
+  // here as the same optional question, written where the engine reads it.
+  const STEP = s.qs[0]?.step ?? 'applicant';
+  const yearly = (l?: IncomeLine) => !!l && l.kind !== 'cash' && l.kind !== 'oldPension' && incomeRule(l.kind).period !== 'value' && (!simple || simpleCounts(l.kind));
+  const before = (row: Row, y: 1 | 2, line?: number): Question | undefined => {
+    const l = line === undefined ? undefined : a.incomes[line], profit = !!l && PROFIT.kinds.includes(l.kind);
+    const id: Question['id'] | undefined = row === 'figure' ? (yearly(l) ? (profit ? (y === 1 ? 'priorProfit' : 'prior2Profit') : (y === 1 ? 'priorAmount' : 'prior2Amount')) : undefined)
+      : row === 'dep' ? (y === 1 ? 'priorDepreciation' : 'prior2Depreciation')
+      : row === 'tax' ? (y === 1 ? 'itrTaxPrior' : 'itrTaxPrior2') : row === 'other' ? (y === 1 ? 'itrOtherPrior' : 'itrOtherPrior2') : (y === 1 ? 'itrTotalPrior' : 'itrTotalPrior2');
+    return id && { id, step: STEP, who: w, ...(l ? { line, kind: l.kind } : {}), answered: false, optional: true } as Question;
+  };
+  const cells = (row: Row, label: string, per: string, line?: number) => names.map((y, i) => {
+    const q = of(row, i, line) ?? (i ? before(row, i as 1 | 2, line) : undefined);
+    return <Cellbox key={i} p={p} q={q} cls={`y${i}`} aria={`${label}${per}, ${y}`} ph={i ? (q?.optional ? 'Optional' : '') : '₹'} />;
+  });
   const X = <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>;
   const itrRow = (row: 'tax' | 'other' | 'total', label: string, tid: string) => {
     if (!(of(row, 0) || of(row, 1) || of(row, 2))) return null;
     const field = row === 'other' ? 'otherPer' : 'itrPer', per = (row === 'other' ? a.otherPer ?? a.itrPer : a.itrPer) ?? 'year';
     const first = row === 'tax' ? a.itr?.tax : row === 'other' ? a.itr?.other : a.itr?.total;
     return <span data-testid={tid} style={{ display: 'contents' }}>
-      <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
+      <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span class="lbn"><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
         {row === 'total' ? <span style={{ fontSize: '13px', color: 'var(--mut)' }}>{per === 'month' ? 'A month' : 'A year'}</span>
-          : <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1]; if (row === 'tax') { if (x === 'year') delete m.itrPer; else m.itrPer = x; } else m.otherPer = x; void field; })} />}
+          : <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1]; if (row === 'tax') { if (x === 'year') delete m.itrPer; else m.itrPer = x; } else m.otherPer = x; void field; })} />}</span>
         <span style={{ fontSize: '13px', color: 'var(--mut)' }}>{row === 'total' ? '' : otherOf(first, per)}</span></span>
       <span class="x" />{cells(row, label, per === 'month' ? ' a month' : '')}</span>;
   };
   return <div data-testid="walk-grid" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
     {lines.length > 0 && <div class="ig">
-      <span class="hd0" />{names.map((y, i) => <span key={y} class="yh">{y}<small>{i === 0 ? 'latest' : 'optional'}</small></span>)}<span class="hd9" />
+      <span class="hd0" />{names.map((y, i) => <span key={y} class="yh">{y}<small>{i === 0 ? 'latest' : '\u00a0'}</small></span>)}<span class="hd9" />
       {lines.map(({ l, k }) => {
         const label = said(l.kind), rule = incomeRule(l.kind), own = rule.period === 'month' ? 'month' : 'year', per = l.per ?? own;
         const line = p.e?.lines.find((x) => x.who === w && x.line === k), status = counted(line, l);
@@ -276,8 +291,8 @@ function Grid({ p, s }: { p: SheetProps; s: Stop }) {
         const extra = s.qs.filter((q) => q.line === k && !CELL[q.id]);
         const dep = PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind) && [0, 1, 2].some((y) => of('dep', y, k));
         return <span key={k} data-testid="walk-income" data-kind={l.kind} style={{ display: 'contents' }}>
-          <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
-            {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === own) delete m.per; else m.per = x; })} />}
+          <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span class="lbn"><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
+            {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === own) delete m.per; else m.per = x; })} />}</span>
             <span data-testid="grid-yearly" style={{ fontSize: '13px', color: status ? 'var(--warn)' : 'var(--mut)' }}>{status ?? shown}</span></span>
           <button type="button" class="x" data-testid="walk-remove-income" aria-label={`Remove ${label}`} onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); })}>{X}</button>
           {cells('figure', label, per === 'month' ? ' a month' : '', k)}

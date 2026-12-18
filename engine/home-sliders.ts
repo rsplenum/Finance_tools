@@ -158,6 +158,42 @@ export function fromLink(search: string): { x: HomeSliderIn; dob?: string } | un
   return homeSliderAnswer(x) ? { x, dob } : undefined;
 }
 
+/** A page address's one fact: a salary, a loan or a home's value (`?salary=`, `?loan=`, `?home=`). */
+export type Fact = { salary: number } | { loan: number } | { home: number };
+const FACTS = ['salary', 'loan', 'home'] as const;
+
+/**
+ * The home loan calculator's address read back (Rahul, 18-12-2026: one calculator for every search, the PDF's method):
+ * the seven figures of a shared link (`fromLink`) first; else one fact, `?salary=`, `?loan=` or `?home=`, preset on the
+ * stated base (`presetFrom`), so a quick answer's row and a searcher's link open the sliders at that case. Undefined for
+ * anything else, and the page keeps its first example.
+ */
+export function startFrom(search: string, b: Base): { x: HomeSliderIn; dob?: string; fact?: Fact } | undefined {
+  const full = fromLink(search);
+  if (full) return full;
+  const q = new URLSearchParams(search);
+  for (const k of FACTS) {
+    const t = q.get(k), v = Number(t);
+    if (t === null || t.trim() === '' || !Number.isFinite(v) || !(v > 0)) continue;
+    const fact = { [k]: v } as Fact, x = presetFrom(fact, b);
+    return x ? { x, fact } : undefined;
+  }
+  return undefined;
+}
+
+/** A quick answer's address on the calculator's page: its one fact. */
+export const factLink = (fact: Fact): string => {
+  const [k, v] = Object.entries(fact)[0];
+  return `?${k}=${v}`;
+};
+
+/** One row of a quick answer table: the sliders' start for the fact and their answer there; undefined when the start
+ * does not give back its own fact (`presetFrom`) or the answer's two routes disagree. */
+export function quickRow(fact: Fact, b: Base): { x: HomeSliderIn; a: HomeSliderOut } | undefined {
+  const x = presetFrom(fact, b), a = x ? homeSliderAnswer(x) : undefined;
+  return x && a ? { x, a } : undefined;
+}
+
 /**
  * The sliders' figures as the eligibility walk's answers (SLIDE2, Rahul 18-12-2026: "the segue to loan eligibility should
  * have the relevant data already filled in"), laid over what the walk holds (the page's facts, or what the reader typed
