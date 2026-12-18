@@ -434,5 +434,6 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 ## ELIG22 (17-12-2026): the canvas walk
 
 - Old global CSS keys on data attributes: `[data-bar-col]{display:none}` in `global.css` hid the walk's nav on the answer pages. A hook for a slide or a script gets a fresh name (`data-slide`), never one an older layout used; grep `global.css` first.
-- Professional's income years are asked only once both ticks are true (`tickedOf` in the engine): until then the grid shows why, not empty cells.
+- The ticks gate nothing since ELIG23 point 4 (18-12-2026): an income's years are asked and counted with them blank or off, `CountedLine.vouched` only says which were ticked. A test or fixture that leans on an unticked line counting nothing now counts it; only cash makes `nothingCounts`.
+- The EMI after retirement can close a smaller loan at retirement (ELIG23, found by the ELIG15b sweep): when the lump sum and the benefits clear the balance then, `Way.months` is the retirement month and the way has one tier; the check accepts it for the loan wanted only when the schedule's last row closes at nil.
 - An assumption the list does not name falls through to the last branch and prints its value wrong ("NaN-NaN" for the blank retirement age): give every new assumption its row in `Eligibility.tsx`.

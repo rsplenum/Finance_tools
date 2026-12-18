@@ -143,7 +143,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The surplus for the new EMI, month by month' }, { kind: 'table' as const, table: {
-      columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
+      columns: [{ label: 'Months' }, { label: 'In hand income' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),
     { kind: 'heading', text: 'How the loan is worked out' },

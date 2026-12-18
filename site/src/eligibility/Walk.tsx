@@ -8,8 +8,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, loanRule, tickedOf, ticksFor, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
-import DATA from '../../../engine/data/eligibility.json';
+import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, loanRule, ticksFor, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { rs } from '../../../engine/util';
 import { Sheet as Dialog } from '../worked/Sheet';
 import { MAIN, QUIET } from '../worked/parts';
@@ -17,6 +16,29 @@ import { CellInput, ONE_LEFT_SPANS, RadioCard, STEP_HEAD } from '../fields';
 import { key, shown, boxText, readAnswer } from './ask';
 import { ADD, Boxes, QUIET_LINK, yearNames, type SheetProps } from './Sheet';
 import { railEntries, type Stop, type WizardProps } from './Wizard';
+import { StepBar } from '../worked/StepBar';
+import { CoverChoice, ReportPile, type CoverState, type View } from './Report';
+import type { CoverStyle } from '../doc/cover-art';
+import type { Doc } from '../doc/doc';
+import type { SheetFindings } from '../worked/LiveSheet';
+
+/** The report's parts the page hands the walk (ELIG23 point 20): the paper with its cover, the cover's state, the downloads. */
+export interface WalkReport { doc: Doc; c: CoverState; put: (f: (c: CoverState) => CoverState) => void; thumb: (s: CoverStyle) => Doc | undefined; view: View; onView: (v: View) => void; downloads: ComponentChildren }
+
+/** At a glance, the report's first page in the pile: the engine's verdict, its bars and its figures, at a reading size. */
+function GlancePage({ f }: { f: SheetFindings }) {
+  const v = f.verdict, tone = v?.tone === 'bad' ? 'text-bad' : v?.tone === 'warn' ? 'text-warn' : 'text-good';
+  return <div data-testid="elig-glance" class="flex min-h-full flex-col gap-4 font-paper">
+    {v && <div><p class="italic text-paper-muted">{v.ask}</p>
+      <p class="text-[2.5rem] font-medium leading-tight tracking-[-0.02em] tabular-nums">{v.most?.value}</p>
+      <p class={`mt-1 text-lg font-semibold ${tone}`}>{v.word}</p>
+      {v.most?.label && <p class="mt-1 text-sm text-paper-muted text-pretty">{v.most.label}</p>}</div>}
+    {f.glance && <div class="border-y border-on-paper/30 py-3">{f.glance}</div>}
+    {v?.stops && <ul class="grid gap-1 text-sm text-pretty">{v.stops.map((x) => <li key={x}>{x}</li>)}</ul>}
+    {v?.note && <p class="text-sm text-paper-muted text-pretty">{v.note}</p>}
+    {f.kpis?.some((k) => k.value) && <dl class="grid">{f.kpis.filter((k) => k.value).map((k) => <div key={k.id} class="flex justify-between gap-4 py-1"><dt class="text-paper-muted">{k.label}</dt><dd class="font-semibold tabular-nums">{k.value}</dd></div>)}</dl>}
+  </div>;
+}
 
 type Group = 'loan' | 'people' | 'property' | 'rate' | 'report';
 const GROUPS: [Group, string][] = [['loan', 'The loan'], ['people', 'Applicants'], ['property', 'The property'], ['rate', 'Interest and tenure'], ['report', 'Your report']];
@@ -110,16 +132,23 @@ function Cell({ p, q, label }: { p: SheetProps; q?: Question; label: string }) {
   </span>;
 }
 
+/** Monthly or yearly, for a row of the grid: smaller than the row's name (ELIG23 point 2), on every income and the return's rows. */
+function Per({ label, per, onPick }: { label: string; per: 'month' | 'year'; onPick: (x: 'month' | 'year') => void }) {
+  return <div role="group" aria-label={`${label}: monthly or yearly`} class="mt-1 inline-flex rounded-full bg-ink/6 p-0.5 text-[0.8125rem] leading-none">
+    {(['month', 'year'] as const).map((x) => <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} class={`h-[1.625rem] min-w-[1.5rem] rounded-full px-2.5 ${per === x ? 'bg-field font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}
+      onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}
+  </div>;
+}
+
 /** An applicant's incomes as the canvas's grid: a row an income, a column a year (two in Simple, three in Professional,
  * D-UX-449 point 1), each row monthly or yearly, the return's tax under them; the boxes an income asks beyond its figures
  * under its row. */
 function Grid({ p, s, onAdd }: { p: SheetProps; s: Stop; onAdd: () => void }) {
-  const w = s.who!, a = p.input.applicants[w - 1] ?? { incomes: [] }, simple = !!p.input.simple, n = simple ? 2 : 3;
+  const w = s.who!, a = p.input.applicants[w - 1] ?? { incomes: [] }, simple = !!p.input.simple, n = 3;
   const names = yearNames(p.input, p.today).slice(0, n), typed = typedPeriods(p.input).applicants[w - 1];
   const at = (id: Question['id'], line?: number) => s.qs.find((q) => q.id === id && q.line === line);
   const of = (row: 'figure' | 'dep' | 'tax' | 'total', y: number, line?: number) => s.qs.find((q) => q.line === line && CELL[q.id]?.[0] === row && CELL[q.id]?.[1] === y);
-  const [gone, setGone] = useState<{ at: number; line: IncomeLine }>();
-  const add = (kind: IncomeKind) => { setGone(undefined); p.edit((I) => {
+  const add = (kind: IncomeKind) => { p.edit((I) => {
     while (I.applicants.length < w) I.applicants.push({ incomes: [], noRetire: true });
     // Both ticks start off: a tick is the borrower's word (rule 14).
     I.applicants[w - 1].incomes.push({ kind, ...(ticksFor(kind) ? { verifiable: false, continuous: false } : {}), ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
@@ -144,25 +173,21 @@ function Grid({ p, s, onAdd }: { p: SheetProps; s: Stop; onAdd: () => void }) {
         const label = said(l.kind), rule = incomeRule(l.kind), per = l.per ?? (rule.period === 'month' ? 'month' : 'year'), line = p.e?.lines.find((x) => x.who === w && x.line === k);
         const yearly = rule.period !== 'value' && per === 'month' ? yearFigure(typed?.incomes[k] ?? l, 0) : undefined;
         const extra = s.qs.filter((q) => q.line === k && !CELL[q.id]);
-        const status = counted(line, l), held = !simple && l.kind !== 'cash' && tickedOf(l) !== true;
+        const status = counted(line, l);
         return <div key={k} data-testid="walk-income" data-kind={l.kind} class="border-t border-line pt-3">
           <div class={rowCls}>
             <div class="min-w-0">
               <p class="text-base font-medium text-ink">{label}</p>
-              {rule.period !== 'value' && l.kind !== 'cash' && <div role="group" aria-label={`${label}: monthly or yearly`} class="mt-1 inline-flex rounded-full bg-ink/6 p-0.5 text-sm">
-                {(['month', 'year'] as const).map((x) => <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} class={`min-h-9 rounded-full px-3 ${per === x ? 'bg-field font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}
-                  onClick={() => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === (rule.period === 'month' ? 'month' : 'year')) delete m.per; else m.per = x; })}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}
-              </div>}
+              {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === (rule.period === 'month' ? 'month' : 'year')) delete m.per; else m.per = x; })} />}
               {yearly !== undefined && <p data-testid="grid-yearly" class="mt-1 text-sm text-ink-muted">{rs(yearly)} a year</p>}
               {status && <p class="mt-1 text-sm text-good">{status}</p>}
               {!simple && ticksFor(l.kind) && <div class="mt-1 flex flex-wrap gap-x-4">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="inline-flex min-h-11 items-center gap-2 text-base text-ink">
             <input type="checkbox" data-testid={`stream-${f}`} class="size-5 accent-ink" checked={Boolean(l[f])} onChange={(ev) => p.edit((I) => { I.applicants[w - 1].incomes[k][f] = (ev.target as HTMLInputElement).checked; })} />
             {f === 'verifiable' ? 'Verifiable' : 'Continuous'}</label>)}</div>}
             </div>
-            {held ? <p data-testid="grid-held" class="self-center text-sm text-ink-muted @max-[34rem]:col-span-2 @min-[34rem]:[grid-column:2/-2]">{tickedOf(l) === false ? 'Left out: banks count only income they can verify and that will continue.' : 'Tick both if it is so, and its years open here.'}</p>
-              : names.map((_, y) => <label key={y} class="block min-w-0">{yearLabel(y)}<Cell p={p} q={of('figure', y, k)} label={`${label}, ${names[y]}`} /></label>)}
+            {names.map((_, y) => <label key={y} class="block min-w-0">{yearLabel(y)}<Cell p={p} q={of('figure', y, k)} label={`${label}, ${names[y]}`} /></label>)}
             <button type="button" data-testid="walk-remove-income" aria-label={`Remove ${label}`} class="inline-flex size-11 items-center justify-center justify-self-end rounded-full text-ink-muted hover:bg-ink/6 hover:text-ink @max-[34rem]:row-start-1 @max-[34rem]:col-start-2"
-              onClick={() => { setGone({ at: k, line: structuredClone(l) }); p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); }); }}>
+              onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); })}>
               <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
           </div>
           {PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind) && [0, 1, 2].some((y) => of('dep', y, k)) && <div class={`mt-2 ${rowCls}`}>
@@ -176,8 +201,6 @@ function Grid({ p, s, onAdd }: { p: SheetProps; s: Stop; onAdd: () => void }) {
       {(of('tax', 0) || of('tax', 1) || of('tax', 2)) && <div class="border-t border-line pt-3">{yearRow('Income tax', 'tax', 'grid-tax')}</div>}
       {(of('total', 0) || of('total', 1) || of('total', 2)) && yearRow('Total income in the return', 'total', 'grid-total')}
     </div>
-    {gone && <p role="status" data-testid="walk-removed" class="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-ink"><span>Removed {said(gone.line.kind)}.</span>
-      <button type="button" data-testid="walk-undo" class={QUIET_LINK} onClick={() => { const g = gone; setGone(undefined); p.edit((I) => { I.applicants[w - 1].incomes.splice(g.at, 0, g.line); }); }}>Undo</button></p>}
     <label class="mt-4 inline-flex min-h-11 items-center gap-2 text-base text-ink">
       <span class="sr-only">Add another income</span>
       <select data-testid="grid-add" class={`${ADD} bg-transparent pr-8`} value="" onChange={(ev) => { const v = (ev.target as HTMLSelectElement).value as IncomeKind; if (v) add(v); (ev.target as HTMLSelectElement).value = ''; }}>
@@ -235,16 +258,6 @@ function Ledger({ p, stops, at, onGo, head }: { p: SheetProps; stops: Stop[]; at
   </div>;
 }
 
-/** The rate filled in when none is typed (ELIG22): the dated figure from `eligibility.json`, one tap, with its reason. */
-function RateFill({ p }: { p: SheetProps }) {
-  const r = p.input.loan === 'home' ? DATA.rates.home : DATA.rates.other, q = p.steps.flatMap((s) => s.questions).find((x) => x.id === 'rate');
-  if (!q || p.input.ratePct !== undefined || p.input.loan === 'nce') return null;
-  return <div data-testid="walk-rate-fill" class="mt-4 max-w-[36rem]">
-    <button type="button" class={QUIET_LINK} onClick={() => p.put(q, r.pct)}>Use {r.pct}%</button>
-    <p class="mt-1 text-sm text-ink-muted text-pretty">{r.why}{r.sure !== 'verified' ? ', still to be checked against RBI’s own table' : ''}.</p>
-  </div>;
-}
-
 /** The limit the property sets, as the engine works it (`e.cap`). */
 function PropertyCap({ p }: { p: SheetProps }) {
   const c = p.e?.cap;
@@ -256,12 +269,12 @@ function PropertyCap({ p }: { p: SheetProps }) {
   </div>;
 }
 
-export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title, above, under, answer, pop, onPop, findings }: WizardProps) {
+export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title, above, under, answer, pop, onPop, findings, report }: WizardProps & { report?: WalkReport }) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur);
   const head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   const [warned, setWarned] = useState<string>();
   const [wide, setWide] = useState(false), [openSheet, setOpenSheet] = useState(false);
-  useEffect(() => { const m = matchMedia('(min-width: 64rem)'), f = () => setWide(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  useEffect(() => { const m = matchMedia('(min-width: 54rem)'), f = () => setWide(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
   const open = [...cur.qs, ...(cur.also ?? [])].filter((q) => !q.optional && !q.answered);
   const toBox = (q: Question) => { const el = document.querySelector<HTMLElement>(`[data-cell="${key(q)}"] input, [data-cell="${key(q)}"] select, [data-cell="${key(q)}"] button`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
   useEffect(() => {
@@ -277,11 +290,22 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
   const seen = (id: string, k?: string) => go(id, k, true);
   const addApplicant = () => { const w = p.input.applicants.length + 1; p.edit((I) => { I.joint = true; while (I.applicants.length < w) I.applicants.push({ incomes: [], noRetire: true }); }); go(`p${w}`); };
   const tiled: SheetProps = { ...p, tiles: true };
+  const pile = () => report && <ReportPile doc={report.doc} c={report.c} view={report.view} onView={report.onView}
+    glance={findings ? <GlancePage f={findings} /> : null}
+    info={<Ledger p={p} stops={stops} at={cur} onGo={seen} />}>{report.downloads}</ReportPile>;
+  const railName = (s: Stop) => s.kind === 'grid' ? `${p.input.applicants[s.who! - 1]?.name?.trim() || (p.many > 1 ? `Applicant ${s.who}` : 'Your')}${p.many > 1 || p.input.applicants[s.who! - 1]?.name?.trim() ? '’s' : ''} income` : s.title;
   const stuck = next?.kind === 'answer' && n > 0 && !figure;
 
   const bodyOf = (s: Stop) => {
     const a = s.who ? p.input.applicants[s.who - 1] : undefined;
-    if (s.kind === 'answer') return answer;
+    if (s.kind === 'answer') return report ? <>
+      {!wide && pile()}
+      <details data-testid="elig-tuning" open={findings?.verdict?.tone === 'bad'} class="group mt-6">
+        <summary class={`${MAIN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>Fine tuning: try another loan</summary>
+        <div class="mt-6">{answer}</div>
+      </details>
+      <CoverChoice c={report.c} put={report.put} thumb={report.thumb} />
+    </> : answer;
     if (s.kind === 'grid') return <Grid p={p} s={s} onAdd={addApplicant} />;
     if (s.kind === 'person') return <>
       <Boxes p={tiled} qs={s.qs} />
@@ -290,7 +314,6 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     </>;
     return <>
       {s.id === 'loan' ? <><Loans p={p} q={s.qs[0]} />{s.qs.length > 1 && <div class="mt-4"><Boxes p={tiled} qs={s.qs.slice(1)} /></div>}</> : <Boxes p={tiled} qs={s.qs} />}
-      {s.id === 'newLoan' && <RateFill p={p} />}
       {s.id === 'property' && <PropertyCap p={p} />}
       {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}><span aria-hidden="true">+</span> Add a running loan</button>}
       {s.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
@@ -299,31 +322,29 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
   const ps = pop && cur.kind === 'answer' ? stops.find((z) => z.id === pop.id && z.kind !== 'answer') : undefined;
   const popOpen = ps ? [...ps.qs, ...(ps.also ?? [])].filter((q) => !q.optional && !q.answered) : [];
   const atEnd = cur.kind === 'answer', g = groupOf(cur), gi = GROUPS.findIndex(([id]) => id === g);
-  const groups = GROUPS.map(([id, name]) => ({ id, name, stops: stops.filter((s) => groupOf(s) === id) })).filter((x) => x.stops.length);
-  const verdict = atEnd ? findings?.verdict : undefined;
+    const verdict = atEnd ? findings?.verdict : undefined;
+  const glance = verdict?.most ? { label: verdict.ask, text: verdict.most.value } : figure ? { label: figure.label, text: figure.text } : undefined;
   const sheetHead = verdict ? <div class="mb-4 border-b border-on-paper/30 px-1 pb-3"><p class="text-paper-muted">{verdict.ask}</p><p class="text-2xl font-semibold tabular-nums">{verdict.most?.value}</p><p class="text-sm">{verdict.word}</p></div>
     : figure ? <div class="mb-4 border-b border-on-paper/30 px-1 pb-3"><p class="text-paper-muted">{figure.label}</p><p class="text-xl font-semibold tabular-nums">{figure.text}</p></div> : undefined;
 
-  return <div data-testid="elig-walk" data-step-now={cur.id} class="mx-auto grid max-w-[88rem] gap-x-10 gap-y-6 px-4 pb-16 sm:px-6 lg:grid-cols-[11rem_minmax(0,1fr)_minmax(18rem,22rem)] lg:px-8">
-    {/* The walk's parts (the canvas's left rail): each part, its screens, the one in hand marked; a tap opens any. */}
-    <nav data-slide="left" aria-label="Steps of the loan eligibility" class="hidden lg:block">
-      <ol class="sticky top-24 grid gap-4 pt-2">{groups.map((x) => <li key={x.id}>
-        <p class={`text-sm font-semibold ${x.id === g ? 'text-ink' : 'text-ink-muted'}`}>{x.name}</p>
-        <ol class="mt-1 grid gap-0.5 border-l border-line">{x.stops.map((s) => { const i = stops.indexOf(s), left = s.kind === 'answer' ? 0 : leftAt(s);
-          return <li key={s.id}><button type="button" data-testid={`elig-bar-${s.id}`} aria-current={s === cur ? 'step' : undefined} onClick={() => seen(s.id)}
-            class={`-ml-px flex min-h-9 w-full items-center justify-between gap-2 border-l-2 pl-3 text-left text-sm ${s === cur ? 'border-ink font-medium text-ink' : 'border-transparent text-ink-muted hover:text-ink'}`}>
-            <span class="min-w-0 truncate">{s.kind === 'grid' ? `${p.input.applicants[s.who! - 1]?.name?.trim() || (p.many > 1 ? `Applicant ${s.who}` : 'Your')}${p.many > 1 || p.input.applicants[s.who! - 1]?.name?.trim() ? '’s' : ''} income` : s.title}</span>
-            {i < at && left === 0 && s.kind !== 'answer' ? <svg aria-label="done" viewBox="0 0 16 16" class="size-3.5 shrink-0 text-good" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8.5l3 3 7-7" /></svg>
-              : left > 0 && i < at ? <span class="shrink-0 text-xs text-warn">{left}</span> : null}</button></li>; })}</ol>
-      </li>)}</ol>
-    </nav>
+  return <div data-testid="elig-walk" data-step-now={cur.id} class="mx-auto grid max-w-[82rem] gap-x-10 gap-y-6 px-4 pb-16 sm:px-6 min-[54rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] min-[54rem]:gap-x-8 min-[70rem]:grid-cols-[8.5rem_minmax(0,1fr)_30rem] min-[70rem]:gap-x-10 lg:px-8">
+    {/* The walk's parts on the bending rail (ELIG23 point 1): each screen, the one in hand marked, done ones ticked; a tap opens any. */}
+    <div data-slide="left" class="hidden min-[70rem]:block">
+      <StepBar label="Steps of the loan eligibility" tid={(id) => `elig-bar-${id}`} at={at} onGo={(i) => seen(stops[i].id)}
+        steps={stops.map((s, i) => ({ id: s.id, name: railName(s), done: s.kind !== 'answer' && i < at && leftAt(s) === 0 }))} />
+    </div>
 
     <div id="walk-top" data-slide="below" class="min-w-0 scroll-mt-24">
       {title}
       {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
       {above}
-      <div class="mt-2 flex items-center justify-between gap-3 lg:hidden"><p data-testid="walk-where" class="text-sm text-ink-muted">{GROUPS[gi]?.[1]}: step {at + 1} of {stops.length}</p>
-        <button type="button" data-testid="walk-answers" class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/10" onClick={() => setOpenSheet(true)}>Your answers</button></div>
+      {/* At a glance on a phone (ELIG23 point 13): pinned under the top bar all the way down, the figure so far and the step, one tap to the sheet. */}
+      <div data-testid="walk-glance" class="sticky top-[var(--pin,4rem)] z-10 -mx-4 mt-2 flex items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 min-[54rem]:hidden">
+        <div class="min-w-0">
+          {glance ? <p class="truncate text-base font-semibold tabular-nums text-ink"><span class="sr-only">{glance.label}: </span>{glance.text}</p> : null}
+          <p data-testid="walk-where" class="truncate text-sm text-ink-muted">{GROUPS[gi]?.[1]}: step {at + 1} of {stops.length}</p>
+        </div>
+        <button type="button" data-testid="walk-answers" class="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/10" onClick={() => setOpenSheet(true)}>Your answers</button></div>
       {openSheet && !wide && <Dialog title="Your answers" testid="walk-answers-sheet" onClose={() => setOpenSheet(false)}><div class="rounded-[6px] bg-paper px-4 py-4"><Ledger p={p} stops={stops} at={cur} onGo={(id, k) => { setOpenSheet(false); seen(id, k); }} head={sheetHead} /></div></Dialog>}
       {ps && onPop && <Dialog title={ps.title} testid="walk-pop" onClose={() => onPop()}>
         <p class="text-pretty text-ink-muted">{ps.ask}</p>
@@ -356,11 +377,12 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     </div>
 
     {/* The case on paper: beside the screen from 1024 px; on a phone it opens as a sheet from the bar under the title. */}
-    <aside data-slide="right" aria-label="Your answers" class="hidden min-w-0 lg:block">
-      <div class="lg:sticky lg:top-24">
-        <div class="rounded-[6px] bg-paper px-5 py-5 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_8px_24px_-12px_rgb(0_0_0/0.25)] lg:mt-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto [scrollbar-gutter:stable]">
+    <aside data-slide="right" aria-label="Your answers" class="hidden min-w-0 min-[54rem]:block">
+      <div class={atEnd && report && wide ? '' : 'sticky top-24'}>
+        {atEnd && report && wide ? <div class="mt-2 overflow-x-clip pb-4 pr-4">{pile()}</div>
+        : <div class="mt-2 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[6px] bg-paper px-5 py-5 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_8px_24px_-12px_rgb(0_0_0/0.25)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Ledger p={p} stops={stops} at={cur} onGo={seen} head={sheetHead} />
-        </div>
+        </div>}
       </div>
     </aside>
   </div>;

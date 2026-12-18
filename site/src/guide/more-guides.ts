@@ -222,11 +222,11 @@ function propertyGuide(): Guide {
       { label: 'Largest loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: 'Loan the income can repay', value: rs(f.carries) },
-      { label: 'Income counted a month', value: rs(f.counted) },
+      { label: 'In hand income a month', value: rs(f.counted) },
       { label: 'Share of income on EMIs', value: pct(f.foirPct) },
     ],
     blocks: [
-      { head: 'The income counted', equations: [
+      { head: 'The in hand income', equations: [
         { name: 'Profit and depreciation', op: '+', terms: [rs(c.profit), rs(c.depreciation)], result: rs(c.profit + c.depreciation) },
         { name: 'After tax', op: '−', terms: [rs(c.profit + c.depreciation), `tax ${rs(c.tax)}`], result: rs(year) },
         { name: 'A month', op: '÷', terms: [rs(year), '12'], result: rs(f.counted) },
@@ -272,13 +272,13 @@ function salaryGuide(): Guide {
       { label: 'Largest loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: `Tenure, ${f.months} instalments`, value: yearsOf(f.months) },
-      { label: 'Income counted', value: rs(f.counted) },
+      { label: 'In hand income', value: rs(f.counted) },
       { label: 'Share of income on EMIs', value: pct(f.foirPct) },
       { label: 'The flat’s limit', value: rs(f.cap) },
     ],
     blocks: [
       { head: 'From salary to EMI', equations: [
-        { name: 'Income counted', op: '−', terms: [`gross ${rs(c.gross)}`, `deductions ${rs(c.deductions)}`], result: rs(f.counted) },
+        { name: 'In hand income', op: '−', terms: [`gross ${rs(c.gross)}`, `deductions ${rs(c.deductions)}`], result: rs(f.counted) },
         { name: 'Kept for the household', op: '×', terms: [pct(TAKE_HOME.pct), rs(f.counted)], result: rs(f.keep) },
         { name: 'Surplus for the new EMI', op: '−', terms: [rs(f.counted), `kept ${rs(f.keep)}`, `EMIs running ${rs(f.running)}`], result: rs(f.room) },
       ], text: [`The lender counts the salary after the slip’s deductions, provident fund and tax among them. Up to ${lakh(TAKE_HOME.upToYear)} a year, ${pct(TAKE_HOME.pct)} of it is left for living; the running EMI and the new one share the rest.`] },

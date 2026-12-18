@@ -25,7 +25,8 @@
     "countedPct": 60,
     "why": "60% of a yearly rent of 4% of the property's market value, before taxes: the 40% left out allows for taxes, upkeep and months it stands empty, so nothing more is taken off",
     "source": "Rahul's word, 28-11-2026: \"Then we ask about property market value and assume 3.5% annual rent before taxes and we take 60% of that as usable future rent income\", corrected the same day: \"I meant 4% not 3.5%\" (D-POL-33; ELIG1's 4% kept); lender practice, not a regulation",
-    "when": "Only when at least one applicant already owns a home and the applicants live in it: then they can let the property being bought. If they let their own home and live on rent, the new property's future rent does not count.",
+    "when": "Counted whether or not the applicants live in a home they own (Rahul's review ELIG23, point 5, 18-12-2026; before it, only when they did). When they do not say they live in a home they own, the page asks for proof of the home they will live in (the engine's rentNeedsHome).",
+    "homeProof": "When the applicants do not say they live in a home they own, the new property's rent still counts and the page asks for proof of where they will live (Rahul's review ELIG23, point 5, 18-12-2026)",
     "fromPossession": "A property under construction earns no rent until possession"
   },
   "salary": {
@@ -305,7 +306,7 @@
     { "id": "farm", "label": "Farm income", "period": "year", "counts": "full", "exit": "self", "hint": "A year's farm income, as the return and bank entries show it", "why": "Farm income counts in full when the return and bank entries show it" },
     { "id": "interest", "label": "Interest earned, less interest paid", "period": "year", "counts": "full", "exit": "self", "hint": "Interest earned a year, from Form 26AS; the interest paid on money borrowed is asked next", "why": "Interest counts net: the interest earned less the interest paid on money borrowed, as Form 26AS and the return show them" },
     { "id": "rent", "label": "Rent", "period": "month", "counts": "rent", "exit": "self", "hint": "Rent received a month, on a rent agreement", "why": "Rent counts less the municipal taxes paid on the property and its income tax" },
-    { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, when an applicant owns the home the applicants live in" },
+    { "id": "future", "label": "Future rent from the property being bought", "period": "value", "counts": "future", "exit": "self", "hint": "The property's market value today", "why": "60% of a yearly rent of 4% of the market value, from possession" },
     { "id": "other", "label": "Other income that can be proved", "period": "year", "counts": "full", "exit": "self", "hint": "A year's income, proved by bank entries, Form 26AS or an agreement", "why": "Any income counts in full when bank entries, Form 26AS or an agreement prove it" },
     { "id": "lease", "label": "Lease rent", "period": "month", "counts": "lease", "exit": "none", "hint": "The rent the lease pays a month", "why": "The lease's rent less the municipal taxes; the lender lets the EMI take a share of it" },
     { "id": "cash", "label": "Cash income", "period": "year", "counts": "none", "exit": "self", "hint": "Income received in cash a year", "why": "Cash income never counts: no record proves it" }
@@ -322,12 +323,12 @@
     { "id": "nce", "label": "No-cost EMI", "group": "other", "say": "What a no-cost EMI really costs", "maxYears": 2, "ways": [], "why": "No-cost EMIs run up to 2 years" }
   ],
   "purposes": [
-    { "id": "under-construction", "label": "An under-construction flat", "cost": "value", "costLabel": "The flat's price, as the agreement says", "build": "possession" },
-    { "id": "ready", "label": "A ready flat from a builder", "cost": "value", "costLabel": "The flat's price, as the agreement says" },
-    { "id": "resale", "label": "A resale flat or house", "cost": "value", "costLabel": "The price, as the agreement says" },
+    { "id": "under-construction", "label": "An under-construction flat", "cost": "value", "costLabel": "The flat's purchase price, as the agreement says", "build": "possession" },
+    { "id": "ready", "label": "A ready flat from a builder", "cost": "value", "costLabel": "The flat's purchase price, as the agreement says" },
+    { "id": "resale", "label": "A resale flat or house", "cost": "value", "costLabel": "The purchase price, as the agreement says" },
     { "id": "plot-build", "label": "A plot, and building a house on it", "cost": "plot-build", "costLabel": "The building's cost, as the estimate says", "build": "finish" },
     { "id": "build", "label": "Building a house on a plot you own", "cost": "value", "costLabel": "The building's cost, as the estimate says", "build": "finish" },
-    { "id": "plot", "label": "A plot to build on later", "cost": "value", "costLabel": "The plot's price, as the agreement says" },
+    { "id": "plot", "label": "A plot to build on later", "cost": "value", "costLabel": "The plot's purchase price, as the agreement says" },
     { "id": "improve", "label": "Extending or repairing your home", "cost": "value", "costLabel": "The work's cost, as the estimate says", "ltv": false },
     { "id": "takeover", "label": "Moving a home loan from another lender", "cost": "value", "costLabel": "The home's value today" }
   ],
