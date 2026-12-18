@@ -1,0 +1,8 @@
+# The home loan answer pages and the sliders demo became one calculator (Rahul, 18-12-2026: one page for every search,
+# never a page per amount). Each old address opens the calculator at its own fact, so a saved link still lands on its case.
+/home-loan/50-lakh/ /home-loan/?loan=5000000 301
+/home-loan/50-lakh /home-loan/?loan=5000000 301
+/home-loan/on-50000-salary/ /home-loan/?salary=50000 301
+/home-loan/on-50000-salary /home-loan/?salary=50000 301
+/home-loan/sliders-demo/ /home-loan/ 301
+/home-loan/sliders-demo /home-loan/ 301

@@ -31,6 +31,24 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**SEO17 (18-12-2026), Rahul in chat with an outside review (PDF "Every other amount (10L, 15L, 25L, 40L, 70L…)"): "Give me the link to home eligibility calculator and put it's link on the site as well. Don't generate guides, we are not generating guides. We are going to do seo using the technique mentioned in the pdf. Critically analyse it."** Judged point by point (take-a-review 7).
+
+| # | Point (the PDF's) | Answered | Status |
+|---|---|---|---|
+| 1 | One canonical page, figures carried in the address (`?salary=`, `?loan=`, `?home=`, or the full set) by history.replaceState; addresses with figures stay out of the sitemap and are not blocked | `/home-loan/` (`site/src/pages/home-loan/index.astro`), canonical without the query; `startFrom`, `factLink` in `engine/home-sliders.ts` | Done |
+| 2 | "Copy link to this calculation" | "Copy link to these figures" under the sliders | Done |
+| 3 | Quick answers built at build time: by loan amount and by salary, each row snapping the sliders | Two tables from the engine (`quickRow`), ₹10 lakh to ₹1 crore and ₹25,000 to ₹3 lakh a month; a row opens that case in the sliders | Done |
+| 4 | Salary rows at ₹1.06 lakh ("tax cliff") and ₹4.17 lakh ("surcharge cliff") | Left out: the sliders take the in-hand salary, after tax, and FOIR is flat, so nothing changes at those points; calling them cliffs would be false | Not done, on purpose |
+| 5 | Split pages by question, never by number; spoke pages | No guides (Rahul); the two number pages `/home-loan/50-lakh/` and `/home-loan/on-50000-salary/` fold into `/home-loan/` by 301, their fact kept in the address | Done |
+| 6 | H2 anchors, WebApplication, BreadcrumbList, Person schema; no FAQ rich results | `#by-amount`, `#by-salary`; WebApplication and BreadcrumbList with a WebPage reviewedBy Rahul | Done; Person sameAs waits for Rahul's LinkedIn link |
+| 7 | The video: "the loan must end by 75" | Already gone: SLIDE3, 60 informs and never caps | Done before |
+| 8 | The video: default FOIR 60% on ₹50,000 too high, 40 to 50% by tier | Unsourced in the PDF; our 60% is Rahul's take-home rule (`eligibility.json` takeHome, 40% kept up to ₹15 lakh a year) | Rahul's call |
+| 9 | The video: red strikethrough on ₹9,80,000 | Already gone: the down payment shows the needed figure in the warning colour | Done before |
+| 10 | The video: ₹48,99,000, "smooth the rounding" | Not a rounding fault: the least home RBI lends ₹39,19,000 on (÷ 0.8, to the thousand above) | Kept |
+| 11 | H1 broad, preset title a dynamic h2 | H1 "Home loan eligibility and EMI calculator"; the sliders' h2 follows the fact opened, "Your home loan" once moved | Done |
+| 12 | Stamp duty footnote | Already in "Using the sliders" | Done before |
+| 13 | E-E-A-T: "Rahul Bhardwaj", NIBM Pune, credentials under the calculator | The site names Rahul Sharma; credentials stay on About (D-BIZ-71), "Reviewed by" under the h1 | Name to confirm with Rahul |
+
 **UX-64 (18-12-2026), Rahul in chat with a phone screenshot of the eligibility (light, the first screen, Simple | Professional with Example and Reset on the line under it): "The example and reset button should be in the same row as simple/expert (yeah change it from simple/professional), then clients can also fit in the same row. Name me as the reviewer and mention my credentials only on the about page"** **Again** (64.1): UX-40 and EL-28 point 9 asked for the same row; UX-60 let the group take the line under the switch on a phone, as "Professional" left no room.
 
 | # | Point | Status | Reaches |
@@ -1084,6 +1102,15 @@ Answered by one working DSCR page on the real engine, the reference for every to
 | 17 | A full-screen plan on a phone: "Yes" | "Full screen" on the plan; Escape returns | flow |
 
 ## Eligibility
+
+**ELIG24 (18-12-2026), Rahul in chat with the canvas file (Website UI UX review - Loan Eligibility Demo 1): "I asked you to 1. make monthly/yearly pill smaller 2. To give three year income cells for all incomes with optional mentioned in them. I recall asking you to design UI/UX along the lines of canvas design. You may have ignored me."** **Again**: ELIG23 points 2 and 5, both marked done. Why the first fix missed: point 2 drew the switch on its own line under the name at 13 px and 26 px tall (34 px on a phone), larger than the name to the eye; point 5 put "optional" in the year headings only, and the grid drew a box only for a year the engine had asked, which it asks one at a time after the year after it is filled, so most rows showed one box and two dashes.
+
+| # | Point | Skill | Answered | Status |
+|---|---|---|---|---|
+| 1 | "make monthly/yearly pill smaller" (**again**: ELIG23 point 2) | show, walk-and-space | The switch sits on the income's name line, 11.5 px type, 24 px tall (the least target WCAG 2.2 asks), on every income, the income tax and the other deductions (`.lbn`, `.per` in `canvas.css`); measured 113 by 26 px at 390 and 1440, was 134 by 30 and 150 by 38 | Done, Rahul to judge |
+| 2 | "three year income cells for all incomes with optional mentioned in them" (**again**: ELIG23 point 5) | flow | Every income row, its depreciation, the income tax and the other deductions show all three years at once, in both modes; the two earlier years read "Optional" inside the box (`before` in `Grid`, `Walk.tsx`, writes where the engine reads). The headings keep "latest" alone, so "optional" is said once. Cash and a pension asked as one figure keep their one box. A year the engine needs (the tax of a year whose profit counts) shows without "Optional" | Done, Rahul to judge |
+| 3 | "design UI/UX along the lines of canvas design" | show | The grid stays the canvas's (ELIG23 point 21); these two were the places it drifted | Rahul to judge |
+
 
 **SLIDE1 (18-12-2026), Rahul on the home loan sliders demo (`/home-loan/sliders-demo/`).** First the ask (points 1 to 7), then the review of the first demo (points 8 to 11) and of demo 2 on a phone (points 12 to 18).
 

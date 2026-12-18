@@ -239,11 +239,12 @@ describe('the CMA scene, case W', () => {
 
 describe('the six tools', () => {
   it('each tool once, in its group, each opening its page with no case (H-1 point 15); none "coming" (D-UX-399)', () => {
-    // The projections are in the menu and the footer only (D-UX-399); home's six are the rest of the launch tools.
-    const home = LAUNCH.filter((t) => t.name !== 'Projections');
+    // The projections are in the menu and the footer only (D-UX-399), and the home loan calculator is a way into the
+    // eligibility, in the tool list and on its pages (D-BIZ-72); home's six are the rest of the launch tools.
+    const off = ['Projections', 'Home loan calculator'], home = LAUNCH.filter((t) => !off.includes(t.name));
     expect(INTROS.map((i) => i.name).sort()).toEqual(home.map((t) => t.name).sort());
     expect(new Set(INTROS.map((i) => i.id)).size).toBe(6);
-    expect(INTROS.map((i) => i.go?.href).sort()).toEqual(READY.filter((t) => t.name !== 'Projections').map((t) => t.href).sort());
+    expect(INTROS.map((i) => i.go?.href).sort()).toEqual(READY.filter((t) => !off.includes(t.name)).map((t) => t.href).sort());
     expect(GROUPS.map((g) => g.name)).toEqual(['For your business', 'For your home', 'For any loan']);
   });
   it('each scene: short of its level as typed, meeting it after one changed card, in five beats', () => {

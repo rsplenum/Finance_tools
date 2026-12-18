@@ -1,5 +1,7 @@
 # The pSEO plan (SEO1, 20-10-2026; D-BIZ-08; refreshed for seven tools by SEO2a, 14-12-2026, D-BIZ-57)
 
+**18-12-2026 (D-BIZ-72): wave 1's amount and salary pages are replaced by the one calculator at `/home-loan/` with quick answer tables; no guides.**
+
 What people in India search for that our seven tools answer (the DSCR, the project report, CMA data, the estimate, the projections, and since SEO1 the eligibility and the repayment schedule), the page types that meet it, how many pages, and the data each page carries. SEO2 builds the template and the pages that need no new source (SEO2a, then SEO2b+ and SEO2b in the order SEO0 cut from the numbers); SEO3 the pages by business once their model cases come; SEO4 the rest (`docs/ROADMAP.md` rows 7 to 8b). The site is indexed since LAUNCH; every page but the unlisted ones carries its canonical address (SEO2a).
 
 ## The strategy, 17-12-2026 (leads this plan; Rahul: "Rewrite our seo strategy ... This is first priority")
