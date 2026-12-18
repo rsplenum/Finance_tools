@@ -7,10 +7,14 @@
  * RBI's bands (eligibility.json rbiLtv): a ₹40 lakh home lends 80%, ₹32 lakh (90% would pass the ₹30 lakh band's top).
  * The least home for ₹39,19,000: above ₹30 lakh, so 80%: 39,19,000 ÷ 0.8 = 48,98,750, to the thousand above 48,99,000,
  * whose 80% is 39,19,200, floored to 39,19,000; 48,98,000 lends only 39,18,000.
- * Tenure to 75: born June 1980, on 18-12-2026 there are 28 years 6 months to June 2055: 28 years.
+ * Tenure to 60, a salary’s exit age (Rahul, 18-12-2026): born June 1980, on 18-12-2026 there are 13 years 6 months to
+ * June 2040: 13 years. Born January 2000: 33 years 1 month to January 2060, so the home loan’s longest, 30. Born January
+ * 1967: one month to January 2027, less than a year, so no tenure.
+ * The walk’s take-home at a FOIR of 70% on ₹50,000: 30% of ₹50,000 = ₹15,000 kept a month.
  */
 import { describe, expect, it } from 'vitest';
-import { ageOn, downAfterValue, homeSliderAnswer, leastHome, maxYearsFor, presetFrom } from '../engine/home-sliders';
+import { ageOn, downAfterValue, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, walkFrom } from '../engine/home-sliders';
+import { salaryFacts } from '../engine/answer-home';
 
 /** The interest month by month at a level payment, apart from the engine. */
 const interestRun = (P: number, ratePct: number, n: number, pay: number) => { let b = P, s = 0; for (let k = 0; k < n; k++) { const i = (b * ratePct) / 1200; s += i; b += i - pay; } return s; };
@@ -37,11 +41,11 @@ describe('homeSliderAnswer', () => {
   });
 });
 
-describe('the tenure to 75 and the home', () => {
-  it('counts the years to the month of the 75th birthday, within 30', () => {
-    expect(maxYearsFor('1980-06-15', '2026-12-18')).toBe(28);
-    expect(maxYearsFor('1995-01-01', '2026-12-18')).toBe(30);
-    expect(maxYearsFor('1952-01-01', '2026-12-18')).toBeUndefined();
+describe('the tenure to 60 and the home', () => {
+  it('counts the years to the month of the 60th birthday, within 30', () => {
+    expect(maxYearsFor('1980-06-15', '2026-12-18')).toBe(13);
+    expect(maxYearsFor('2000-01-01', '2026-12-18')).toBe(30);
+    expect(maxYearsFor('1967-01-01', '2026-12-18')).toBeUndefined();
     expect(ageOn('1980-06-15', '2026-12-18')).toBe(46);
   });
   it('finds the least home that lends the whole loan', () => expect(leastHome(3919000)).toBe(4899000));
@@ -60,4 +64,39 @@ describe('downAfterValue', () => {
   it('keeps the share when the value drops under the down payment', () => expect(downAfterValue(980000, 4899000, 500000)).toBe(100000));
   it('leaves the down payment alone while it stays below the value', () => expect(downAfterValue(980000, 4899000, 2000000)).toBe(980000));
   it('keeps a whole-price down payment whole', () => expect(downAfterValue(4899000, 4899000, 500000)).toBe(500000));
+});
+
+describe('the sliders carried into the eligibility walk', () => {
+  // The ₹50,000 salary page’s start (presetFrom above): the ₹39,19,000 loan on a ₹48,99,000 home.
+  const x = { years: 30, ratePct: 8.45, foirPct: 60, otherEmi: 0, monthly: 50000, value: 4899000, down: 980000 };
+  const T = '2026-12-18';
+  it('round-trips through the link', () => {
+    expect(fromLink(linkOf(x, '1980-06-15'))).toEqual({ x, dob: '1980-06-15' });
+    expect(fromLink(linkOf(x))).toEqual({ x, dob: undefined });
+  });
+  it('refuses a link with a figure missing or wrong', () => {
+    expect(fromLink(linkOf(x).replace('salary=50000', 'salary=abc'))).toBeUndefined();
+    expect(fromLink(linkOf(x).replace(/&?rate=[^&]*/, ''))).toBeUndefined();
+    expect(fromLink(linkOf(x) + '&dob=15-06-1980')).toBeUndefined();
+    expect(fromLink('')).toBeUndefined();
+  });
+  it('fills the facts the sliders hold, and leaves the walk’s own rules blank', () => {
+    expect(walkFrom(x, undefined, T)).toEqual({ ...salaryFacts(50000), applicants: [{ ...salaryFacts(50000).applicants[0], noLoans: true }], asset: { value: 4899000 }, wanted: 3919000 });
+  });
+  it('fills the date of birth, a shorter tenure, the take-home a FOIR leaves and the EMIs paid now', () => {
+    const I = walkFrom({ ...x, years: 10, foirPct: 70, otherEmi: 8000 }, '1980-06-15', T)!;
+    expect(I.applicants[0].dob).toBe('1980-06-15');
+    expect(I.applicants[0].noLoans).toBeUndefined();
+    expect(I.loans).toEqual([{ who: 1, emi: 8000 }]);
+    expect([I.years, I.takeHome, I.ratePct]).toEqual([10, 15000, 8.45]);
+    // At 46 the case allows 13 years: 13 is the longest, left blank for the walk to take.
+    expect(walkFrom({ ...x, years: 13 }, '1980-06-15', T)!.years).toBeUndefined();
+  });
+  it('keeps what the reader typed in the walk where the sliders agree', () => {
+    const held = { ...salaryFacts(40000), loans: [{ who: 1, emi: 5000, type: 'Car loan' }, { who: 1, emi: 3000 }], letting: true };
+    const I = walkFrom({ ...x, otherEmi: 8000 }, undefined, T, held)!;
+    expect(I.loans).toEqual(held.loans);
+    expect(I.letting).toBe(true);
+    expect(I.applicants[0].incomes[0].amount).toBe(50000);
+  });
 });

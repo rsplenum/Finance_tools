@@ -5,21 +5,22 @@
  *   what the salary allows (`sliderAnswer`, worked two ways there),
  *   what RBI lets a bank lend on the property's value (`rbiCeiling`, `eligibility.json` `rbiLtv`),
  *   the property's value less the down payment.
- * The tenure ends by the exit age (75, `eligibility.json` `exit.self`, Rahul's word for these sliders) within the home
- * loan's longest (30 years). Total interest is worked two ways: the EMI (unrounded) times the months less the loan, and
+ * The tenure ends by the exit age within the home loan's longest (30 years): a salary's, 60 (`defaults.json`
+ * `answerRetire`; Rahul, 18-12-2026: "it's 60 usually", in place of the 75 of the demo). Total interest is worked two ways: the EMI (unrounded) times the months less the loan, and
  * the interest of each month of the balance run month by month; withheld when they differ by a rupee or more.
  * Pure, no DOM; every figure the page shows is one of these.
  */
-import { EXIT, RBI_LTV, ROUND_TO, loanRule, rbiCeiling } from './eligibility';
+import { RBI_LTV, ROUND_TO, TAKE_HOME, loanRule, rbiCeiling, type EligInput } from './eligibility';
+import { ANSWER_RETIRE, salaryFacts } from './answer-home';
 import { annuityFactor } from './loan';
 import { salaryAt, sliderAnswer } from './answer-sliders';
 import { ageYM, emi, leastWhole } from './util';
 
-export const EXIT_AGE: number = EXIT.self.age;
+export const EXIT_AGE: number = ANSWER_RETIRE.value as number;
 export const HOME_MAX_YEARS: number = loanRule('home').maxYears ?? 30;
 
-/** Months from this month to the month of the 75th birthday, as whole years, within the home loan's longest; undefined
- * for a date of birth that is not a past date, or for an age at or past 75. */
+/** Months from this month to the month of the birthday at the exit age, as whole years, within the home loan's longest;
+ * undefined for a date of birth that is not a past date, or with less than a year left to the exit age. */
 export function maxYearsFor(dob: string, today: string): number | undefined {
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob), t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
   if (!d || !t || dob >= today) return undefined;
@@ -116,4 +117,61 @@ export function presetFrom(fact: { salary: number } | { loan: number } | { home:
   if (!x) return undefined;
   const a = homeSliderAnswer(x), want = 'salary' in fact ? a?.bySalary : 'loan' in fact ? fact.loan : a?.byRbi;
   return a && a.loan === want && a.downNeeded === x.down ? x : undefined;
+}
+
+/** The sliders in a link's query, so the eligibility check opens with them: the seven figures, and the date of birth when
+ * typed ('YYYY-MM-DD'). */
+const LINK: [keyof HomeSliderIn, string][] = [['monthly', 'salary'], ['years', 'years'], ['ratePct', 'rate'], ['foirPct', 'foir'], ['otherEmi', 'emis'], ['value', 'home'], ['down', 'down']];
+export function linkOf(x: HomeSliderIn, dob?: string): string {
+  const q = new URLSearchParams();
+  for (const [k, n] of LINK) q.set(n, String(x[k]));
+  if (dob) q.set('dob', dob);
+  return q.toString();
+}
+/** The sliders read back from a link's query; undefined when a figure is missing, not a number, or out of the sliders'
+ * range, or the date is not 'YYYY-MM-DD'. */
+export function fromLink(search: string): { x: HomeSliderIn; dob?: string } | undefined {
+  const q = new URLSearchParams(search), x = {} as HomeSliderIn;
+  for (const [k, n] of LINK) {
+    const t = q.get(n), v = Number(t);
+    if (t === null || t.trim() === '' || !Number.isFinite(v) || v < 0) return undefined;
+    x[k] = v;
+  }
+  const dob = q.get('dob') ?? undefined;
+  if (dob !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(dob)) return undefined;
+  return homeSliderAnswer(x) ? { x, dob } : undefined;
+}
+
+/**
+ * The sliders' figures as the eligibility walk's answers (SLIDE2, Rahul 18-12-2026: "the segue to loan eligibility should
+ * have the relevant data already filled in"), laid over what the walk holds (the page's facts, or what the reader typed
+ * there; a case for another loan starts from a salaried home loan's facts): the in-hand salary, the date of birth, the
+ * EMIs paid now, the rate, the tenure, the take-home the FOIR leaves, the home's value and the loan wanted. Two are left
+ * blank when they say no more than the walk's own rule: the tenure at the longest the case allows (the walk takes the
+ * longest), and the take-home when the FOIR is the take-home rule's (40% kept up to ₹15 lakh a year). Undefined when the
+ * sliders give no figure.
+ */
+export function walkFrom(x: HomeSliderIn, dob: string | undefined, today: string, held?: Omit<EligInput, 'today'>): Omit<EligInput, 'today'> | undefined {
+  const a = homeSliderAnswer(x);
+  if (!a) return undefined;
+  const I = structuredClone(held && held.loan === 'home' && held.applicants.length ? held : salaryFacts(x.monthly));
+  const p = I.applicants[0];
+  const pay = p.incomes.find((l) => l.kind === 'salary');
+  if (pay) pay.amount = x.monthly;
+  else p.incomes.unshift({ kind: 'salary', verifiable: true, continuous: true, amount: x.monthly });
+  if (dob) { p.dob = dob; delete p.age; }
+  // The EMIs paid now: the first applicant's loans kept while their EMIs add up to the slider's, else one loan of it.
+  const mine = (I.loans ?? []).filter((l) => (l.who ?? 1) === 1), rest = (I.loans ?? []).filter((l) => (l.who ?? 1) !== 1);
+  const sum = mine.reduce((t, l) => t + (l.emi ?? 0), 0);
+  delete I.anyRunning; delete I.running;
+  if (x.otherEmi > 0) { delete p.noLoans; I.loans = sum === x.otherEmi ? [...mine, ...rest] : [{ who: 1, emi: x.otherEmi }, ...rest]; }
+  else { p.noLoans = true; if (rest.length) I.loans = rest; else delete I.loans; }
+  I.ratePct = x.ratePct;
+  const cap = dob ? maxYearsFor(dob, today) : HOME_MAX_YEARS;
+  if (cap !== undefined && x.years < cap) I.years = x.years; else delete I.years;
+  const rule = x.monthly * 12 <= TAKE_HOME.upToYear && x.foirPct === 100 - TAKE_HOME.pct;
+  if (rule) delete I.takeHome; else I.takeHome = Math.round((x.monthly * (100 - x.foirPct)) / 100);
+  I.asset = { ...I.asset, value: x.value };
+  if (a.loan > 0) I.wanted = a.loan; else delete I.wanted;
+  return I;
 }

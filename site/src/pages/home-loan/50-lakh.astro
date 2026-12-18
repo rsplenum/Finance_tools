@@ -9,13 +9,12 @@
  */
 import Base from '../../Base.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
-import { Sliders } from '../../answer/Sliders';
-import FoirTable from '../../answer/FoirTable.astro';
+import { HomeSliders } from '../../answer/HomeSliders';
 import Points from '../../answer/Points.astro';
-import { foirTable, sliderAnswer } from '../../../../engine/answer-sliders';
+import { homeSliderAnswer, presetFrom } from '../../../../engine/home-sliders';
 import { answerData } from '../../seo';
 import { salaryForLoan } from '../../../../engine/answer-home';
-import { TAKE_HOME, loanRule } from '../../../../engine/eligibility';
+import { TAKE_HOME } from '../../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../../engine/util';
 
 /** The day this page's figures were last worked: the page's dateModified in its structured data (SEO15c). */
@@ -24,13 +23,12 @@ const LOAN = 5000000, slug = '50-lakh';
 const a = salaryForLoan(LOAN, [30, 40, 50], new Date().toISOString().slice(0, 10));
 if (!a) throw new Error(`${slug}: the engine's two routes disagree; no figure is printed.`);
 const top = a.rows[0], years = (m: number) => `${m / 12} years`, amount = lakhCrore(LOAN);
-// The sliders and the FOIR table start from the page's own case (SEO16 point 5): the salary this loan needs at 30, the
-// take-home rule's FOIR, the longest term, no other EMI; at that start the sliders give back this very loan.
-const foirPct = 100 - TAKE_HOME.pct, maxYears = loanRule('home').maxYears ?? 30;
-const start = { monthly: top.monthly, retireAge: a.retireAge, years: top.months / 12, ratePct: a.ratePct, foirPct, otherEmi: 0 };
-if (sliderAnswer(start)?.loan !== LOAN) throw new Error(`${slug}: the sliders do not start at the page's loan.`);
-const foir = foirTable(start, LOAN);
-if (!foir) throw new Error(`${slug}: the FOIR table's two routes disagree; no figure is printed.`);
+// The home loan sliders start from the page's own case (SLIDE2; SEO16 point 5): the salary this loan needs, at the
+// take-home rule's FOIR, the longest term and no other EMI, on the least home RBI lends it all on; at that start they
+// give back this very loan and this salary. The FOIR table is gone (Rahul, 18-12-2026): the FOIR slider shows the same.
+const foirPct = 100 - TAKE_HOME.pct;
+const start = presetFrom({ loan: LOAN }, { years: top.months / 12, ratePct: a.ratePct, foirPct, otherEmi: 0 });
+if (!start || start.monthly !== top.monthly || homeSliderAnswer(start)?.loan !== LOAN) throw new Error(`${slug}: the sliders do not start at the page's loan.`);
 
 const name = `${amount} home loan`;
 const title = `${amount} home loan: EMI ${rs(top.emi)} and the salary it needs`;
@@ -60,17 +58,10 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
             <p>EMI = {rs(LOAN)} over {top.months} months at {a.ratePct}% = {rs(top.emi)}</p>
             <p>Salary = {rs(top.emi)} ÷ {foirPct}% = <b>{rs(top.monthly)}</b> a month</p>
           </div>
-          <p class="mt-4 text-ink-muted text-pretty">Move the sliders to try your own salary, rate, tenure and FOIR.</p>
         </section>
-
-        <Sliders client:load start={start} maxYears={maxYears} />
-
-        <Points loan={LOAN} price={a.price} down={a.down} ltvPct={a.ltvPct} />
       </div>
 
       <div class="flex min-w-0 flex-col gap-12">
-        <FoirTable rows={foir} monthly={top.monthly} years={top.months / 12} ratePct={a.ratePct} foirPct={foirPct} loan={LOAN} />
-
         <section aria-labelledby="ages-title" class="max-w-[36rem]">
           <h2 id="ages-title" class="text-title font-semibold text-ink">By your age today</h2>
           <p class="mt-1 text-sm text-ink-muted text-pretty">The salary ends at retirement, at {a.retireAge}, so the EMIs must end by then: a later start means fewer years and a larger EMI.</p>
@@ -91,10 +82,16 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
         </section>
       </div>
     </div>
+
+    <div class="mt-16 max-w-[72rem]">
+      <HomeSliders client:load presets={[{ id: slug, label: name, start }]} walk="walk" id="calc" how={false} />
+    </div>
+
+    <div class="mt-16"><Points loan={LOAN} price={a.price} down={a.down} ltvPct={a.ltvPct} /></div>
   </div>
 
   <div id="walk" data-tool data-measure="railed" class="mx-auto mt-16 max-w-3xl scroll-mt-4 px-4 pt-2 pb-16 [overflow-x:clip] sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
-    <EligibilityTool client:load given={{ I: { loan: 'home', wanted: LOAN, applicants: [] }, keep: slug, title: 'Find your eligibility', lead: `The home loan and ${amount} are filled in. Tell us who is applying and what they earn: the report shows the largest loan you can get, and how much a lower rate from the bank adds to it.` }} />
+    <EligibilityTool client:load given={{ I: { loan: 'home', wanted: LOAN, applicants: [] }, keep: slug, title: 'Find your eligibility', back: 'calc', lead: `The home loan and ${amount} are filled in. Tell us who is applying and what they earn: the report shows the largest loan you can get, and how much a lower rate from the bank adds to it.`, filled: 'Your figures from the calculator are filled in. Answer the few questions left, and the report is ready to take to the bank.' }} />
   </div>
 </Base>
 

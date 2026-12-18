@@ -9,7 +9,7 @@
  *   salary for ₹50 lakh: 38,269 ÷ 0.50 = 76,538; ÷ 0.65 = 58,875.4 → 58,876; ÷ 0.70 = 54,670; ÷ 0.75 = 51,025.3 → 51,026
  */
 import { describe, expect, it } from 'vitest';
-import { FOIR_SHOWN, foirTable, salaryAt, sliderAnswer } from '../engine/answer-sliders';
+import { salaryAt, sliderAnswer } from '../engine/answer-sliders';
 import { homeOnSalary, salaryForLoan } from '../engine/answer-home';
 
 const R = 8.45;
@@ -47,16 +47,14 @@ describe('sliderAnswer', () => {
   });
 });
 
-describe('foirTable', () => {
-  const t = foirTable({ ...base, monthly: 63782 }, 5000000)!;
-  it('shows the levels in the data file', () => expect(t.map((r) => r.foirPct)).toEqual(FOIR_SHOWN.levels));
-  it('quotes the hand-worked salaries for ₹50 lakh', () => expect(t.map((r) => r.salaryFor)).toEqual([76538, 63782, 58876, 54670, 51026]));
+describe('salaryAt', () => {
+  it('quotes the hand-worked salaries for ₹50 lakh', () => expect([50, 60, 65, 70, 75].map((f) => salaryAt(5000000, f, R, 360))).toEqual([76538, 63782, 58876, 54670, 51026]));
   it('each salary leaves the EMI at its FOIR, and a rupee less does not', () => {
     const E = leastPay(5000000, 360);
-    for (const r of t) { expect((r.salaryFor! * r.foirPct) / 100).toBeGreaterThanOrEqual(E); expect(((r.salaryFor! - 1) * r.foirPct) / 100).toBeLessThan(E); }
+    for (const f of [50, 60, 65, 70, 75]) { const s = salaryAt(5000000, f, R, 360)!; expect((s * f) / 100).toBeGreaterThanOrEqual(E); expect(((s - 1) * f) / 100).toBeLessThan(E); }
   });
   it('each loan is the most the salary’s room clears', () => {
-    for (const r of t) expect(r.loan).toBe(most((63782 * r.foirPct) / 100, 360));
+    for (const f of [50, 60, 65, 70, 75]) expect(sliderAnswer({ ...base, monthly: 63782, foirPct: f })!.loan).toBe(most((63782 * f) / 100, 360));
   });
   it('agrees with the ₹50 lakh page at FOIR 60%', () => expect(salaryAt(5000000, 60, R, 360)).toBe(salaryForLoan(5000000, [30], '2026-12-18')!.rows[0].monthly));
 });

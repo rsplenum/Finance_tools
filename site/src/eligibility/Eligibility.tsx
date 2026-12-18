@@ -34,6 +34,8 @@ import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
 import { D, applicantsOf,  flowOf, key,  pctWords, proAsk, shown } from './ask';
 import { eligibilityDoc } from './document';
+import { fromLink, walkFrom, type HomeSliderIn } from '../../../engine/home-sliders';
+import { still } from '../still';
 import { leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { PLAN_NAME, missingWord, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
@@ -145,8 +147,11 @@ const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you
  * already given. The walk opens at the first step with a box left; Reset comes back to these facts; the draft is kept under
  * the page's own name, so the eligibility page's draft never lands on it, nor it on that one. `title` stands in for the
  * tool's own heading, as a second-level heading under the page's own (a string: an island's props are sent as data). */
-/** `lead`: one line under the title, the promise an answer page makes as it hands over to the walk. */
-export interface Given { I: In; keep: string; title: string; lead?: string }
+/** `lead`: one line under the title, the promise an answer page makes as it hands over to the walk. SLIDE2: `back`, the id
+ * of the page's calculator, for the way back to it; `filled`, the line in place of `lead` once its figures are carried in. */
+export interface Given { I: In; keep: string; title: string; lead?: string; back?: string; filled?: string }
+/** The home loan sliders' figures handed to the walk on the same page (SLIDE2): the event's detail. */
+export interface SliderFill { x: HomeSliderIn; dob?: string }
 
 export function EligibilityTool({ given }: { given?: Given } = {}) {
   const start = useMemo(() => (): S => (given ? { I: structuredClone(given.I), skipped: [] } : blank()), []);
@@ -225,6 +230,31 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   // Not afterDraw: the pop's own open takes the focus to its close button first, which afterDraw would give way to.
   const popTo = (id: string, k?: string) => { setPop({ id }); if (k) requestAnimationFrame(() => { const c = document.querySelector<HTMLElement>(`[data-testid="walk-pop"] [data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   const openRow = (k: string) => { const q = F.all.find((z) => key(z) === k), st = q && stopOf(q); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  // SLIDE2 (Rahul, 18-12-2026: "the segue to loan eligibility should have the relevant data already filled in"): the
+  // sliders on the same page hand their figures over as they send the reader here; laid over what the walk holds, so a
+  // second trip keeps what was typed here, and the walk opens at its first step with a box left.
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    if (!given) return;
+    const go = (ev: Event) => {
+      const { x: fig, dob } = (ev as CustomEvent<SliderFill>).detail, I = walkFrom(fig, dob, today, own.I);
+      if (!I) return;
+      setOwn({ I: I as In, skipped: [] }); view(); setFilled(true);
+    };
+    window.addEventListener('elig-fill', go);
+    return () => window.removeEventListener('elig-fill', go);
+  });
+  // The same figures in a link to this page (the sliders' button opened elsewhere, or in a new tab): read once on opening,
+  // then taken off the address so a reload keeps what is typed after.
+  useEffect(() => {
+    if (given || typeof location === 'undefined') return;
+    const got = fromLink(location.search), I = got && walkFrom(got.x, got.dob, today);
+    if (!I) return;
+    setOwn({ I: I as In, skipped: [] }); view();
+    history.replaceState(history.state, '', location.pathname + location.hash);
+  }, []);
+  /** Back to the page's calculator, its figures as they were left. */
+  const toCalc = () => { const el = given?.back ? document.getElementById(given.back) : null; if (!el) return; el.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); };
   // An answer page's read-back (SEO15): a tap on a fact above the tool opens its box here, as a tap on the rail does.
   useEffect(() => {
     if (!given) return;
@@ -549,7 +579,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
-      title={given ? <><h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2>{given.lead && <p class="-mt-1 mb-4 max-w-[36rem] text-lead text-ink-muted text-pretty">{given.lead}</p>}</> : <ToolTitle tool="eligibility" title={W.title} />}
+      title={given ? <><div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2"><h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2>{given.back && <button type="button" data-testid="walk-to-calc" class={`${LINK_BUTTON} flex-none`} onClick={toCalc}>Back to the calculator</button>}</div>{(filled && given.filled ? given.filled : given.lead) && <p data-testid="walk-lead" class="-mt-1 mb-4 max-w-[36rem] text-lead text-ink-muted text-pretty">{filled && given.filled ? given.filled : given.lead}</p>}</> : <ToolTitle tool="eligibility" title={W.title} />}
       top={<>{mode}<StartRow c={c} example={given ? undefined : <ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
       answer={answerPane} report={report} />
