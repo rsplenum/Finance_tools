@@ -1,0 +1,30 @@
+---
+/**
+ * The rules that matter most, in brief and in plain words (SEO16, review point 7: "like RBI margin rules … use simple
+ * language"): each point's figures from `engine/data/` (RBI's bands, the rate and retirement assumed, the FOIR note), the
+ * home's price and down payment the page's own engine figures. A page adds its own points after these.
+ */
+import { ANSWER_HOME, ANSWER_RATE, ANSWER_RETIRE, ANSWER_SALARY } from '../../../engine/answer-home';
+import { RBI_LTV } from '../../../engine/eligibility';
+import { lakhCrore, rs } from '../../../engine/util';
+
+interface Props { loan: number; price: number; down: number; ltvPct: number; extra?: string[] }
+const { loan, price, down, ltvPct, extra = [] } = Astro.props;
+const [b1, b2, b3] = RBI_LTV.bands;
+const points = [
+  `Banks lend at most ${b1.pct}% of the home’s value for a loan up to ${lakhCrore(b1.upTo!)}, ${b2.pct}% up to ${lakhCrore(b2.upTo!)} and ${b3.pct}% above that (RBI). The rest you pay yourself: for ${lakhCrore(loan)}, a home of ${rs(price)} or more, with ${rs(down)} of your own at ${ltvPct}%.`,
+  'Stamp duty, registration and other charges are not part of the home’s value, so the bank does not lend for them. Keep that money aside too.',
+  'FOIR is the share of your in-hand salary that all your EMIs together may take. Each bank sets its own, often higher for a higher salary.',
+  'A car loan, a personal loan or a card EMI comes out of the same share, so each one lowers the home loan you can get.',
+  `The loan must end by the time you retire (${ANSWER_RETIRE.shown} here). Start later and you get fewer years and a larger EMI.`,
+  `The rate here, ${ANSWER_RATE.shown}, is ${ANSWER_RATE.why.charAt(0).toLowerCase()}${ANSWER_RATE.why.slice(1)} (RBI).`,
+  `The figures take a salary ${ANSWER_SALARY.shown} and ${ANSWER_HOME.shown}. The questions below ask about yours.`,
+  ...extra,
+];
+---
+<section aria-labelledby="points-title" data-testid="answer-points" class="max-w-[36rem]">
+  <h2 id="points-title" class="text-title font-semibold text-ink">The rules in brief</h2>
+  <ul class="mt-4 divide-y divide-line border-y border-line">
+    {points.map((p) => <li class="py-3 text-ink text-pretty num">{p}</li>)}
+  </ul>
+</section>

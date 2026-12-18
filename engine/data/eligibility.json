@@ -74,6 +74,15 @@
     "why": "Up to ₹15 lakh a year of income, the applicants keep 40% of it; above, they keep ₹50,000 a month. EMIs, running and new, may use the rest. Non-residents are treated the same.",
     "nonResident": "the same"
   },
+  "foirShown": {
+    "sure": "illustrative",
+    "what": "The FOIR levels the home loan answer pages show a loan at: the share of the in-hand salary a bank lets all EMIs take",
+    "levels": [50, 60, 65, 70, 75],
+    "range": { "min": 30, "max": 80 },
+    "why": "Each bank sets its own FOIR, and often a higher one for a higher salary, so the pages show the loan at a few levels rather than one bank's",
+    "source": "Levels chosen to show the spread (Rahul, 18-12-2026, review SEO16 point 3: 'like 60%, 70%, 75% … as each bank has their own'); not any lender's norm",
+    "date": "2026-12-18"
+  },
   "pensionLoan": {
     "sure": "illustrative",
     "what": "The pension loan (D-POL-55): the eligible amount from the room the guaranteed pension leaves, over the months to the exit age",

@@ -483,9 +483,14 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     if (was.current === cur.id) return;
     was.current = cur.id;
     setWarned(undefined);
-    // The canvas's `ask`: on a phone back to the top, where the strip is; on a desktop the step's head into view.
-    if (matchMedia('(max-width: 860px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
-    else { const host = document.getElementById('walk-top'); if (host && host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' }); }
+    // The step's question stays where the reader is (SEO16 point 1: the page's top is an answer page's write-up, not the
+    // walk): on a phone just under the pinned sheet, on a desktop at the top of the window, and only when it is out of view.
+    const h = head.current?.closest<HTMLElement>('[data-testid="walk-step"]');
+    if (h) {
+      const phone = matchMedia('(max-width: 860px)').matches, side = phone ? document.querySelector<HTMLElement>('.mf-side.pin') : null;
+      const under = (side ? side.getBoundingClientRect().height : 0) + 12, t = h.getBoundingClientRect().top;
+      if (t < under || t > innerHeight * 0.6) window.scrollBy({ top: t - under, behavior: phone ? 'smooth' : 'auto' });
+    }
     head.current?.focus({ preventScroll: true });
   }, [cur.id]);
   useEffect(() => { if (findings?.verdict?.tone === 'bad') setTuning(true); }, [findings?.verdict?.tone]);
@@ -553,8 +558,10 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
           steps={stops.map((s, i) => ({ id: s.id, name: railName(s), done: s.kind !== 'answer' && i < at && leftAt(s) === 0 }))} />
       </nav>
 
-      <div id="walk-top" style={{ minWidth: 0, minHeight: '560px' }}>
-        <div class="top" style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '28px' }}>{title}{top && <div data-mode-row style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{top}</div>}</div>
+      {/* The walk's title and lead in their own place (SEO16 point 4): on a phone above the sheet, so the sheet comes after them. */}
+      <div class="top mf-head" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '28px' }}>{title}{top && <div data-mode-row style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{top}</div>}</div>
+
+      <div id="walk-top" class="mf-body" style={{ minWidth: 0, minHeight: '560px' }}>
         {above && <div style={{ marginBottom: '28px' }}>{above}</div>}
         {ps && onPop && <Dialog title={ps.title} testid="walk-pop" onClose={() => onPop()}>
           <p class="text-pretty text-ink-muted">{ps.ask}</p>

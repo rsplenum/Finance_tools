@@ -1,0 +1,12 @@
+/* The answer pages' sliders (SEO16): six colours, one a slider, each at least 3:1 on the panel and its letter at least
+   4.5:1 on it, in both themes. */
+.ans-sl { --s1: #1f6fd1; --s2: #b44a17; --s3: #137a54; --s4: #94600a; --s5: #a8326e; --s6: #5b2a86; --on-s: #fff; }
+.dark .ans-sl { --s1: #6ea8ff; --s2: #ff8f5c; --s3: #45d19a; --s4: #f0b429; --s5: #f07ab4; --s6: #b48cf0; --on-s: #0b1020; }
+.ans-badge { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: var(--on-s); font-size: 12px; font-weight: 700; line-height: 1; }
+.ans-col { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px 0; touch-action: none; cursor: grab; outline: none; -webkit-tap-highlight-color: transparent; }
+.ans-col:active { cursor: grabbing; }
+.ans-track { position: relative; display: block; width: 6px; height: 176px; border-radius: 9px; background: color-mix(in oklab, var(--c) 22%, transparent); }
+@media (min-width: 640px) { .ans-track { height: 208px; } }
+.ans-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 9px; background: var(--c); }
+.ans-thumb { position: absolute; left: 50%; width: 26px; height: 26px; margin: 0 0 -13px -13px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px var(--color-field); }
+.ans-col:focus-visible .ans-thumb { box-shadow: 0 0 0 3px var(--color-field), 0 0 0 5px var(--color-focus); }
