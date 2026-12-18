@@ -509,9 +509,9 @@
       "value": 60,
       "shown": "60",
       "brief": "retirement at 60",
-      "why": "A salary counts until the month you retire, so the retirement age sets the longest term",
+      "why": "A salary usually counts until the month you retire, so the retirement age sets the longest term; banks differ, and the sliders let the tenure run past it",
       "reason": "The retirement age of central government staff (Fundamental Rule 56(a)) and of most employers.",
-      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul, 18-12-2026: \"it’s 60 usually\", the exit age for a salaried borrower, on the home loan sliders too"
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul, 18-12-2026: \"it’s 60 usually\", the exit age for a salaried borrower, on the home loan sliders too; then \"make this not mandatory, different banks have different guidelines\": the sliders say it and no longer cap the tenure (D-POL-79)"
     },
     {
       "id": "answerSalary",

@@ -1,7 +1,8 @@
 /**
  * The home loan sliders (SLIDE1, 18-12-2026; on the answer pages SLIDE2): seven lettered vertical sliders (salary, tenure,
- * rate, FOIR, other EMIs, property value, down payment) and the date of birth typed, which caps the tenure at a salary's
- * exit age, 60. On an answer page they start from the page's one fact, with no examples to pick and no heading of their
+ * rate, FOIR, other EMIs, property value, down payment) and the date of birth typed, which gives the age at the last EMI
+ * and says when it passes 60, the usual retirement age for a salaried borrower; it never caps the tenure, as banks differ
+ * (D-POL-79). On an answer page they start from the page's one fact, with no examples to pick and no heading of their
  * own, and their button hands every figure to the eligibility walk below as it scrolls there (`walk`); elsewhere it is a
  * link to the eligibility check carrying the same figures. The
  * parameters and their values sit in two columns, as in a spreadsheet; the loan, EMI, property value, down payment and
@@ -12,7 +13,7 @@ import './sliders.css';
 import { useRef, useState } from 'preact/hooks';
 import { parseDate } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
-import { HOME_MAX_YEARS, EXIT_AGE, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
+import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
 import { still } from '../still';
 import { rs } from '../../../engine/util';
 
@@ -83,19 +84,22 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
   const moved = (k: Key) => { setActive(k); setLive(true); clearTimeout(rest.current); rest.current = setTimeout(() => setActive(undefined), 1200); };
   const today = new Date().toISOString().slice(0, 10);
   const iso = parseDate(typed), okDob = iso && iso <= today ? iso : '';
-  const cap = okDob ? maxYearsFor(okDob, today) : undefined, age = okDob ? ageOn(okDob, today) : undefined, maxYears = cap ?? HOME_MAX_YEARS;
+  // The date of birth never caps the tenure (Rahul, 18-12-2026, D-POL-79: banks differ); it gives the age at the last
+  // EMI and says when that passes 60, the usual retirement age for a salaried borrower.
+  const cap = okDob ? maxYearsFor(okDob, today) : undefined, age = okDob ? ageOn(okDob, today) : undefined, maxYears = HOME_MAX_YEARS;
   const at: HomeSliderIn = { ...x, years: Math.min(x.years, maxYears), down: Math.min(x.down, x.value) };
   const D = defs(presets, maxYears, at.value), a = homeSliderAnswer(at);
+  const end = okDob ? ageAtEnd(okDob, today, at.years) : undefined, past = end !== undefined && (cap === undefined || at.years > cap);
   const put = (k: Key) => (v: number) => setX((o) => (o[k] === v ? o : k === 'value' ? { ...o, value: v, down: downAfterValue(o.down, o.value, v) } : { ...o, [k]: v }));
   const tint = active ? `var(--s${D.findIndex((d) => d.k === active) + 1})` : 'var(--color-focus)';
   /** dd-mm-yyyy as typed: the dashes go in by themselves. */
   const typeDate = (s: string) => { const g = s.replace(/\D/g, '').slice(0, 8); setTyped([g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('-')); };
   const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); };
   const more = a && a.downNeeded > at.down ? a.downNeeded - at.down : 0;
-  const dobLine = age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}, the usual retirement age: tenure up to ${yrs(cap)}.`
-    : typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
-    : okDob ? `At ${age ?? ''}, with less than a year to ${EXIT_AGE}, no tenure is left for a new loan.`
-    : `Add your date of birth: the loan must end by ${EXIT_AGE}, the usual retirement age.`;
+  const dobLine = typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
+    : age === undefined || end === undefined ? `Add your date of birth to see your age at the last EMI. For salaried borrowers, ${EXIT_AGE} is the usual retirement age.`
+    : !past ? `At ${age}, your last EMI falls at ${end}, before ${EXIT_AGE}, the usual retirement age for salaried borrowers.`
+    : `At ${age}, your last EMI falls at ${end}, past ${EXIT_AGE}, the usual retirement age for salaried borrowers. Banks differ${cap ? `; a tenure of ${yrs(cap)} ends by ${EXIT_AGE}` : ''}.`;
   /** The result read in two lines: what sets the loan, then what moves it. Engine figures only. */
   const note: string[] = !a ? ['No figure shown: the two checks of this loan disagree.']
     : a.sets === 'salary' && !a.loan ? [`No loan: other EMIs (E) already take the ${at.foirPct}% FOIR limit (D).`, 'Lower them, or raise salary (A) or FOIR (D).']
@@ -165,6 +169,10 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
               <th scope="row"><label for="hs-dob">Date of birth</label></th>
               <td><input id="hs-dob" type="text" inputMode="numeric" autoComplete="bday" placeholder="dd-mm-yyyy" maxLength={10} value={typed} onInput={(e) => typeDate((e.currentTarget as HTMLInputElement).value)} class="hs-date" /></td>
             </tr>
+            {end !== undefined && <tr data-testid="home-sliders-end">
+              <th scope="row">Age at last EMI</th>
+              <td class={`font-semibold num${past ? ' text-warn' : ' text-ink'}`}><span key={end} class="hs-flash">{past ? `${end}, past ${EXIT_AGE}` : end}</span></td>
+            </tr>}
             {D.map((d, i) => <tr key={d.k} class={active === d.k ? 'is-on' : ''} style={{ '--c': `var(--s${i + 1})` }}>
               <th scope="row"><span class="hs-dot" aria-hidden="true">{d.letter}</span>{d.name}</th>
               <td class="font-semibold text-ink"><span key={at[d.k]} class="hs-flash">{d.say(at[d.k])}</span></td>
@@ -187,7 +195,7 @@ export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset
     {how && <div class="mt-10 max-w-[40rem]">
       <h2 class="font-semibold text-ink">Using the sliders</h2>
       <ul class="mt-3 space-y-2 text-ink text-pretty hs-how">
-        <li><b>Salary (A) and tenure (B)</b> set what the bank lends on your salary. A longer tenure lowers the EMI and raises the loan amount, and the total interest rises. Your date of birth caps the tenure: the loan must end by {EXIT_AGE}, the usual retirement age.</li>
+        <li><b>Salary (A) and tenure (B)</b> set what the bank lends on your salary. A longer tenure lowers the EMI and raises the loan amount, and the total interest rises. For salaried borrowers, {EXIT_AGE} is the usual retirement age; banks differ.</li>
         <li><b>Property value (F) and down payment (G)</b> are the home and the cash you put in. The loan is the smallest of three: what your salary allows, what RBI lets a bank lend on the home (90%, 80% or 75% of its value, by the loan's size), and the value less your down payment. The line under the loan says which one sets it.</li>
         <li><b>FOIR (D)</b> is the share of your in-hand salary a bank lets all EMIs take. Banks differ, often 50 to 70%, and allow more on a higher salary. <b>Other EMIs (E)</b> come out of that share first.</li>
         <li>RBI counts the home's value without stamp duty and registration: keep cash for those too.</li>

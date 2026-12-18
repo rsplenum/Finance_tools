@@ -5,8 +5,10 @@
  *   what the salary allows (`sliderAnswer`, worked two ways there),
  *   what RBI lets a bank lend on the property's value (`rbiCeiling`, `eligibility.json` `rbiLtv`),
  *   the property's value less the down payment.
- * The tenure ends by the exit age within the home loan's longest (30 years): a salary's, 60 (`defaults.json`
- * `answerRetire`; Rahul, 18-12-2026: "it's 60 usually", in place of the 75 of the demo). Total interest is worked two ways: the EMI (unrounded) times the months less the loan, and
+ * The tenure runs to the home loan's longest (30 years) whatever the age: the date of birth gives the age at the last EMI
+ * and says when it passes 60, the usual retirement age for a salaried borrower (`defaults.json` `answerRetire`; Rahul,
+ * 18-12-2026: "it's 60 usually", then "make this not mandatory, different banks have different guidelines", D-POL-79).
+ * Total interest is worked two ways: the EMI (unrounded) times the months less the loan, and
  * the interest of each month of the balance run month by month; withheld when they differ by a rupee or more.
  * Pure, no DOM; every figure the page shows is one of these.
  */
@@ -27,6 +29,20 @@ export function maxYearsFor(dob: string, today: string): number | undefined {
   const months = (Number(d[1]) + EXIT_AGE - Number(t[1])) * 12 + (Number(d[2]) - Number(t[2]));
   if (months < 12) return undefined;
   return Math.min(HOME_MAX_YEARS, Math.floor(months / 12));
+}
+
+/** The age in whole years at the last EMI of a loan of `years` drawn this month, its first EMI next month: the age in
+ * months today plus the tenure's months, in whole years. Route two: the age on the date the tenure's months after today,
+ * its day kept within that month. Undefined when the two differ or the date of birth is not a past date. */
+export function ageAtEnd(dob: string, today: string, years: number): number | undefined {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob), t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+  if (!d || !t || dob >= today || !(years > 0)) return undefined;
+  const n = Math.round(years * 12);
+  const now = ageYM(dob, today), one = Math.floor((now.y * 12 + now.m + n) / 12);
+  const m = Number(t[2]) - 1 + n, y = Number(t[1]) + Math.floor(m / 12), mo = (m % 12) + 1;
+  const day = Math.min(Number(t[3]), new Date(Date.UTC(y, mo, 0)).getUTCDate());
+  const two = ageOn(dob, `${y}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+  return one === two ? one : undefined;
 }
 
 /** The age in whole years on `today`. */
@@ -147,8 +163,8 @@ export function fromLink(search: string): { x: HomeSliderIn; dob?: string } | un
  * have the relevant data already filled in"), laid over what the walk holds (the page's facts, or what the reader typed
  * there; a case for another loan starts from a salaried home loan's facts): the in-hand salary, the date of birth, the
  * EMIs paid now, the rate, the tenure, the take-home the FOIR leaves, the home's value and the loan wanted. Two are left
- * blank when they say no more than the walk's own rule: the tenure at the longest the case allows (the walk takes the
- * longest), and the take-home when the FOIR is the take-home rule's (40% kept up to ₹15 lakh a year). Undefined when the
+ * blank when they say no more than the walk's own rule: the tenure at 30 years or at the years to 60 (the walk takes the
+ * longest its own retirement age allows; a tenure past 60 goes in, and the walk says what its retirement age allows), and the take-home when the FOIR is the take-home rule's (40% kept up to ₹15 lakh a year). Undefined when the
  * sliders give no figure.
  */
 export function walkFrom(x: HomeSliderIn, dob: string | undefined, today: string, held?: Omit<EligInput, 'today'>): Omit<EligInput, 'today'> | undefined {
@@ -167,8 +183,8 @@ export function walkFrom(x: HomeSliderIn, dob: string | undefined, today: string
   if (x.otherEmi > 0) { delete p.noLoans; I.loans = sum === x.otherEmi ? [...mine, ...rest] : [{ who: 1, emi: x.otherEmi }, ...rest]; }
   else { p.noLoans = true; if (rest.length) I.loans = rest; else delete I.loans; }
   I.ratePct = x.ratePct;
-  const cap = dob ? maxYearsFor(dob, today) : HOME_MAX_YEARS;
-  if (cap !== undefined && x.years < cap) I.years = x.years; else delete I.years;
+  const cap = dob ? maxYearsFor(dob, today) : undefined;
+  if (x.years < HOME_MAX_YEARS && x.years !== cap) I.years = x.years; else delete I.years;
   const rule = x.monthly * 12 <= TAKE_HOME.upToYear && x.foirPct === 100 - TAKE_HOME.pct;
   if (rule) delete I.takeHome; else I.takeHome = Math.round((x.monthly * (100 - x.foirPct)) / 100);
   I.asset = { ...I.asset, value: x.value };
