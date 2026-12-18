@@ -83,7 +83,8 @@ export const COMMON = DATA.common as IncomeKind[];
 export const WAY_RULES = DATA.ways as WayRule[];
 export const MARGIN = DATA.margin;
 export const FOR_WHOM = DATA.forWhom;
-export const RBI_LTV = DATA.rbiLtv as { what: string; bands: { upTo?: number; pct: number }[]; noCharges: string; why: string; source: string; checked: string };
+/** `chargesUpTo`, `now`, `nowSource`: the 2025 Directions' exception (stamp duty and registration counted in a home of ₹10 lakh or less), said on /home-loan/ (HLP1), not handled by the engine. */
+export const RBI_LTV = DATA.rbiLtv as { what: string; bands: { upTo?: number; pct: number }[]; noCharges: string; chargesUpTo: number; why: string; source: string; checked: string; now: string; nowSource: string };
 export const LEASE = DATA.lease;
 export const NO_COST = DATA.noCost;
 /** Rahul's 85% (28-11-2026): the share of the net rent the EMI may take when the lender's share is not given. */

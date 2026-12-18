@@ -16,38 +16,71 @@
 .ans-sl { --s7: #0e6f86; }
 .dark .ans-sl { --s7: #5ccfe6; }
 .hs-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
-.hs-chip { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; white-space: nowrap; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.875rem; color: var(--color-ink); cursor: pointer; }
+.hs-chip { flex: none; display: inline-flex; align-items: center; min-height: 32px; padding: 0 12px; white-space: nowrap; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.875rem; color: var(--color-ink); cursor: pointer; }
 .hs-chip.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 600; }
 .hs-chip:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* One phone screen: the figures, the table and the sliders together, so a slider's move shows at once (SL11). */
-.hs-panel { display: grid; gap: 10px; }
+.hs-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 @media (min-width: 900px) { .hs-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; } }
-.hs-left { display: grid; gap: 10px; }
+.hs-left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .hs-top { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
-.hs-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; font-size: 0.9375rem; }
+.hs-three { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.9375rem; }
 @media (min-width: 640px) { .hs-three { font-size: 1.125rem; gap: 16px; } }
+@media (max-width: 419px) { .hs-three { gap: 4px; font-size: 0.875rem; } .hs-three > div > span { font-size: 11px; letter-spacing: -0.01em; } }
 .hs-three > div:nth-child(2) { text-align: center; }
 .hs-three > div:nth-child(3) { text-align: right; }
-.hs-warn b { color: var(--s2); }
+/* The shortfall in its own rose, apart from every slider's colour (HLP1: it was tenure B's amber). */
+.ans-sl { --short: #c0263d; }
+.dark .ans-sl { --short: #ff8a8a; }
+.hs-warn b { color: var(--short); }
 /* The table: one faint square outline, no grid inside (SL8). */
 .hs-table { width: 100%; border-collapse: collapse; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); font-size: 0.875rem; }
 @media (min-width: 640px) { .hs-table { font-size: 0.9375rem; } }
-.hs-table th, .hs-table td { padding: 2px 10px; text-align: left; vertical-align: middle; height: 26px; }
+.hs-table th, .hs-table td { padding: 1px 10px; text-align: left; vertical-align: middle; height: 24px; }
+@media (min-width: 640px) { .hs-table th, .hs-table td { padding: 2px 10px; height: 26px; } }
 @media (min-width: 900px) { .hs-table th, .hs-table td { height: 34px; } }
-.hs-table tr:first-child > * { padding-top: 6px; }
+.hs-table tr:first-child > * { padding-top: 4px; }
 .hs-table tr:last-child > * { padding-bottom: 6px; }
 .hs-table th { font-weight: 400; color: var(--color-ink-muted); }
 @media (min-width: 360px) { .hs-table th { white-space: nowrap; } }
 .hs-table td { text-align: right; white-space: nowrap; }
 .hs-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--c); color: var(--on-s); font-size: 10px; font-weight: 700; vertical-align: middle; position: relative; top: -1px; }
-.hs-date { width: 7.25rem; min-height: 26px; border: 1px solid var(--color-line); border-radius: 0; padding: 0 6px; background: var(--color-field); color: var(--color-ink); font: inherit; font-size: 16px; text-align: right; }
+.hs-date { width: 7.5rem; min-height: 26px; border: 1px solid var(--color-line); border-radius: 0; padding: 0 4px; background: var(--color-field); color: var(--color-ink); font: inherit; font-size: 15px; text-align: right; }
+/* On a phone: set at 16 px so a tap does not zoom the page, drawn at 14 px in 6.75rem. */
+@media (max-width: 639px) { .hs-date { width: 7.714rem; min-height: 0; height: 22px; margin-left: -0.964rem; font-size: 16px; transform: scale(0.875); transform-origin: right center; } }
 /* The sliders: the letter on the handle (SL10). */
-.hs-sliders { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 15px; }
+.hs-sliders { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 6px; }
 .hs .ans-col { padding: 0; }
-.hs .ans-track { height: 176px; }
+.hs .ans-track { height: 160px; }
 @media (min-width: 900px) { .hs .ans-track { height: 300px; } .hs-sliders { padding-top: 8px; } }
 .hs-thumb { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 0 -15px -15px; color: var(--on-s); font-size: 13px; font-weight: 700; line-height: 1; }
-.hs .ans-col { padding-bottom: 15px; }
+/* A finger takes a slider only on its rail and thumb (a 34 px wide strip); the rest of the deck scrolls the page (HLP1). */
+.hs .ans-col { position: relative; gap: 0; padding-bottom: 0; touch-action: pan-y; }
+.hs .ans-track { touch-action: none; }
+.hs .ans-track::before { content: ''; position: absolute; inset: -15px -14px; }
+/* Each rail's word under it, one line at every width; a hairline parts the salary's five from the home's two. */
+.hs-cap { display: block; margin-top: 20px; font-size: 11px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); }
+.hs-sliders > .ans-col:nth-child(6)::before { content: ''; position: absolute; left: 0; top: -8px; bottom: 0; width: 1px; background: color-mix(in oklab, var(--color-line) 80%, transparent); }
+/* While a slider moves, its value in a pill over the thumb; the end ones keep inside the deck. */
+.hs-pill { position: absolute; left: 50%; z-index: 3; transform: translate(-50%, -21px); padding: 2px 8px; border-radius: 999px; background: var(--c); color: var(--on-s); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.hs-pill.is-first { left: -12px; transform: translateY(-21px); }
+.hs-pill.is-last { left: auto; right: -12px; transform: translateY(-21px); }
+/* A row's figure is a box to type in, looking like the figure until tapped. 16 px on a phone, so the page does not zoom. */
+.hs-in { width: 6.25rem; min-width: 0; margin: 0; padding: 0 2px; border: 0; border-radius: 3px; background: transparent; color: inherit; font: inherit; font-weight: inherit; text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) {
+  /* Set at 16 px so a tap does not zoom the page, drawn at 14 px; 27.43 px tall draws a 24 px target (WCAG 2.5.8) in a 24 px row. */
+  .hs-in { height: 27.43px; margin-block: -1.715px; line-height: 27.43px; font-size: 16px; width: 7.143rem; margin-left: -0.893rem; transform: scale(0.875); transform-origin: right center; }
+  .hs-table td:has(.hs-in) { padding-top: 0; padding-bottom: 0; }
+  .hs-table tr:last-child > td:has(.hs-in) { padding-bottom: 6px; }
+}
+.hs-in:hover { box-shadow: inset 0 -1px 0 var(--color-line); }
+.hs-in:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; background: var(--color-field); }
+/* The date of birth's hint inside its row's own height. */
+.hs-dobl { display: flex; flex-direction: column; }
+.hs-dobl span { line-height: 14px; }
+.hs-dobl small { font-size: 11px; line-height: 12px; letter-spacing: -0.01em; white-space: nowrap; }
+.hs-table tr:first-child > * { padding-bottom: 0; }
+@media (max-width: 639px) { .hs-table tr:first-child > th { padding-right: 4px; } .hs-table tr:first-child > td { padding-left: 4px; } }
 .hs-how b { font-weight: 600; }
 /* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */
 .hs-top b, .hs-three b, .hs-limit, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

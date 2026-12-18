@@ -19,7 +19,7 @@ const STEPS = [
 ];
 const data = {
   '@context': 'https://schema.org', '@type': 'AboutPage', url: new URL('/about/', Astro.site).href,
-  mainEntity: { '@type': 'Person', name: MAKER.name, description: `Made ${SITE_NAME} and its engine. ${MAKER.credential}.`,
+  mainEntity: { '@type': 'Person', '@id': new URL('/about/#maker', Astro.site).href, name: MAKER.name, description: `Made ${SITE_NAME} and its engine. ${MAKER.line}.`,
     hasCredential: { '@type': 'EducationalOccupationalCredential', name: 'Credit Management Professional', recognizedBy: { '@type': 'Organization', name: 'National Institute of Bank Management, Pune' } } },
 };
 ---

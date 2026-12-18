@@ -582,6 +582,10 @@
         {
           "file": "site/src/eligibility/Wizard.tsx",
           "why": "names the step “Ways to repay” in the eligibility’s steps (ELIG18); it draws no schedule"
+        },
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "why": "the home loan page links the repayment schedule page in its age 60 section (HLP1); it draws no schedule"
         }
       ]
     },
