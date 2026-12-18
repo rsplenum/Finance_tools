@@ -1076,6 +1076,22 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**SLIDE1 (18-12-2026), Rahul on the home loan sliders demo (`/home-loan/sliders-demo/`).** First the ask (points 1 to 7), then the review of the first demo (points 8 to 11).
+
+| # | Point | Skill | Answered | Status |
+|---|---|---|---|---|
+| SL1 | "Add a property value, down payment slider as well" | loan-cash-model | F and G; the loan is the least of the salary's, RBI's on the value, and the value less the down payment (`engine/home-sliders.ts`) | Done (demo) |
+| SL2 | "Skip the age and retirement age sliders and just keep the tenure slider … ask for DOB … max exit age is 75" | smooth-flow | Date of birth typed; tenure capped to the 75th birthday's month within 30 years (`maxYearsFor`) | Done (demo); salaried exit at 75 against `exit.retire` asked of Rahul |
+| SL3 | "Explain below the sliders how to use the important sliders and interpret the results" | show-dont-tell | "Using the sliders" notes under the sliders | Done (demo) |
+| SL4 | "Why do we need the foir table after we have created sliders" | show-dont-tell | Not needed: slider D covers it; drop it when the sliders reach the answer pages | Open, with the answer pages |
+| SL5 | "Preset the sliders for the information gleaned from keywords … the Swiss army knife for these seo landing pages" | brief-first | `presetFrom` (a salary, a loan or a home), three presets on the demo | Done (demo) |
+| SL6 | "The parameters and their values sit in two columns" | show-dont-tell | Name and value in two columns | Done (demo) |
+| SL7 | Loan, EMI, property value, down payment, total interest on the right, "above the parameters in two rows of two columns" on a phone | walk-and-space | Results beside the table, above it on a phone | Done (demo) |
+| SL8 | "Don't create the excel sheet graphics, instead create a square faint line graphics to outline the table" | show-dont-tell | One faint square outline, no grid lines or letter column | Done (demo 2) |
+| SL9 | "Why is the heading called home loan sliders" | brief-first | It named the machinery: the heading now names what the searcher came for ("Home loan on a ₹50,000 salary"), set by the preset | Done (demo 2) |
+| SL10 | "Can we place the alphabet on the slider handle" | show-dont-tell | The letter sits on the handle; the badge under the track is gone | Done (demo 2) |
+| SL11 | "Everything stays in one phone screen view so that changing the sliders the user can see the output changing realtime" | walk-and-space | Heading to sliders ends at 720 px on a 390 phone and 680 px on a 360 one, so figures and sliders show together; the pinned bar removed; notes below | Done (demo 2); the answer pages take it with SL4 |
+
 **SEO16 (18-12-2026), Rahul on the answer pages (a phone video of `/home-loan/50-lakh/`): "A major bug that has prevailed on every seo page".** Answered on both answer pages (`/home-loan/50-lakh/`, `/home-loan/on-50000-salary/`) and the walk they share with `/eligibility/`.
 
 | # | Point | Skill | Answered | Status |
