@@ -281,7 +281,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
     case 'emis': return { label: 'The EMIs you pay now', short: 'EMIs paid now', type: 'emis', hint: 'Each EMI with a + between: 12,000 + 8,000. 0 if none',
       get: () => (a?.noLoans ? 0 : (I.loans ?? []).filter((l) => (l.who ?? 1) === q.who).map((l) => l.emi)), set: () => undefined,
       fold: (v) => (Array.isArray(v) ? v.map((x) => (typeof x === 'number' ? rs(x) : '…')).join(' + ') : 'None') };
-    case 'loanType': x = loan('type'); return { ...choice(`Loan ${n}: its type`, `Loan ${n}: type`, LOAN_TYPES.map((t) => ({ v: t, label: t })), x.get, x.set), skip: 'Not said' };
+    case 'loanType': x = loan('type'); return { ...choice(`Loan ${n}: its type`, `Loan ${n}: type`, LOAN_TYPES.map((t) => ({ v: t, label: t })), x.get, x.set), skip: 'Not entered' };
     case 'loanShare': x = loan('sharePct'); return { ...num(`Loan ${n}: your share of its EMI`, `Loan ${n}: share`, x.get, x.set, '%', 'Shared with someone not applying'), skip: '100%', most: 100 };
     case 'loanEmi': x = loan('emi'); return money(`Loan ${n}: its EMI`, `Loan ${n}: EMI`, x.get, x.set, 'a month');
     // Rahul, 03-12-2026: the end may be skipped; said below the box that tiers at its end are then not available.
