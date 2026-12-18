@@ -24,16 +24,21 @@ describe('homeSliderAnswer', () => {
   it('meets the public worked example when the down payment sets the loan', () => {
     const a = homeSliderAnswer({ ...rich, value: 1250000, down: 250000 })!;
     expect([a.loan, a.sets, a.emi, a.months, a.downNeeded]).toEqual([1000000, 'down', 9651, 240, 250000]);
+    expect(a.short).toBe(0);
     expect(a.interest).toBe(1316052);
     expect(Math.abs(a.interest - interestRun(1000000, 10, 240, 9650.216))).toBeLessThan(2);
   });
   it('takes RBI’s ceiling when it is the least, and asks the rest as down payment', () => {
     const a = homeSliderAnswer({ ...rich, value: 4000000, down: 0 })!;
     expect([a.loan, a.sets, a.byRbi, a.rbiPct, a.downNeeded]).toEqual([3200000, 'rbi', 3200000, 80, 800000]);
+    // The gap the page shows (HLP1): ₹40,00,000 less ₹32,00,000 less ₹0 typed, by hand.
+    expect(a.short).toBe(800000);
   });
   it('takes the salary’s loan when it is the least', () => {
     const a = homeSliderAnswer({ monthly: 50000, years: 30, ratePct: 8.45, foirPct: 60, otherEmi: 0, value: 10000000, down: 1000000 })!;
     expect([a.loan, a.sets, a.downNeeded]).toEqual([3919000, 'salary', 6081000]);
+    // ₹60,81,000 needed less the ₹10,00,000 typed, by hand: ₹50,81,000 more to put down.
+    expect(a.short).toBe(5081000);
   });
   it('gives no loan when the down payment covers the home', () => {
     const a = homeSliderAnswer({ ...rich, value: 2000000, down: 2000000 })!;

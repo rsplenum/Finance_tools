@@ -82,6 +82,14 @@
     "source": "Levels chosen to show the spread (Rahul, 18-12-2026, review SEO16 point 3: 'like 60%, 70%, 75% … as each bank has their own'); not any lender's norm",
     "date": "2026-12-18"
   },
+  "foirLow": {
+    "sure": "review",
+    "what": "The FOIR many lenders allow on smaller salaries, shown beside the home loan tables, which are worked at 60%",
+    "range": { "min": 40, "max": 50 },
+    "why": "Lenders often allow a lower FOIR on smaller salaries, about 40 to 50%, so the loan may be less than the table shows",
+    "source": "Rahul's brief HLP1, 18-12-2026; not any one lender's norm, to be read at lenders' own pages",
+    "date": "2026-12-18"
+  },
   "pensionLoan": {
     "sure": "illustrative",
     "what": "The pension loan (D-POL-55): the eligible amount from the room the guaranteed pension leaves, over the months to the exit age",
@@ -360,6 +368,7 @@
     "what": "RBI's ceiling on a bank's individual housing loan, as a share of the property's value, by the loan's size",
     "bands": [ { "upTo": 3000000, "pct": 90 }, { "upTo": 7500000, "pct": 80 }, { "pct": 75 } ],
     "noCharges": "Stamp duty, registration and other documentation charges are not included in the property's cost",
+    "chargesUpTo": 1000000,
     "why": "RBI lets a bank lend at most 90% of the value up to ₹30 lakh, 80% above ₹30 lakh up to ₹75 lakh, and 75% above ₹75 lakh",
     "source": "RBI circular RBI/2016-17/317, DBR.BP.BC.No.72/08.12.015/2016-17, 7 June 2017, 'Individual Housing Loans: Rationalisation of Risk-Weights and Loan to Value (LTV) Ratios' (rbi.org.in, NotificationUser.aspx?Id=10995); the charges: Master Circular on Housing Finance, RBI/2013-14/67, 1 July 2013, section 12 (Id=8118)",
     "checked": "2026-11-28: the bands read on rbi.org.in; no later circular found that changes them",

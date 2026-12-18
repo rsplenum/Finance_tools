@@ -14,6 +14,8 @@ import { emi, leastWhole, principalFromEmi } from './util';
 
 /** The FOIR slider's range (`engine/data/eligibility.json` `foirShown`); the FOIR table's levels went with it (SLIDE2). */
 export const FOIR_SHOWN = DATA.foirShown as { what: string; range: { min: number; max: number }; why: string; source: string; date: string };
+/** The lower FOIR many lenders allow on smaller salaries, said beside the tables worked at 60% (`foirLow`, HLP1). */
+export const FOIR_LOW = DATA.foirLow as { what: string; range: { min: number; max: number }; why: string; source: string; date: string };
 
 export interface SliderIn { monthly: number; retireAge: number; years: number; ratePct: number; foirPct: number; otherEmi: number }
 export interface SliderOut {

@@ -62,6 +62,8 @@ export interface HomeSliderOut {
   bySalary: number; byRbi: number; rbiPct: number; byDown: number;
   /** The down payment the loan leaves: the value less the loan; at least the one typed. */
   downNeeded: number;
+  /** How much more cash than the down payment typed the loan leaves to find: `downNeeded` less `down`, never below nil. */
+  short: number;
   /** The interest over the tenure, to the rupee. */
   interest: number;
 }
@@ -84,11 +86,11 @@ export function homeSliderAnswer(x: HomeSliderIn): HomeSliderOut | undefined {
   const loan = Math.min(s.loan, rbi.amount, byDown);
   const sets: Sets = loan <= 0 ? 'none' : loan === s.loan ? 'salary' : loan === rbi.amount ? 'rbi' : 'down';
   const months = s.months;
-  if (loan <= 0) return { loan: 0, emi: 0, months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value, interest: 0 };
+  if (loan <= 0) return { loan: 0, emi: 0, months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value, short: Math.max(0, value - down), interest: 0 };
   const exact = loan / annuityFactor(ratePct / 1200, months);
   const one = exact * months - loan, two = interestByMonths(loan, ratePct, months, exact);
   if (!Number.isFinite(two) || Math.abs(one - two) >= 1) return undefined;
-  return { loan, emi: emi(loan, ratePct, months), months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value - loan, interest: Math.round(one) };
+  return { loan, emi: emi(loan, ratePct, months), months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value - loan, short: Math.max(0, value - loan - down), interest: Math.round(one) };
 }
 
 /** The down payment when the property value moves to `value`: kept as it is while it stays below the value; once the
