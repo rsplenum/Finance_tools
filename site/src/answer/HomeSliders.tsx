@@ -13,16 +13,17 @@ import './sliders.css';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { parseAmount, parseDate } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
-import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, startFrom, type Base, type Fact, type HomeSliderIn } from '../../../engine/home-sliders';
+import { HOME_MAX_YEARS, EXIT_AGE, ageAtEnd, ageOn, bindingWall, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, moveEffect, startFrom, whyNoLoan, type Base, type Fact, type HomeSliderIn, type Wall } from '../../../engine/home-sliders';
 import { still } from '../still';
-import { lakhCrore, rs } from '../../../engine/util';
+import { compactRs, lakhCrore, rs } from '../../../engine/util';
 
 type Key = keyof HomeSliderIn;
 /** A keyword page's start: its chip's short label and the page's heading, the searcher's own question (none on an answer
  * page, whose own heading stands above). */
 export interface Preset { id: string; label: string; heading?: string; start: HomeSliderIn }
-/** `short`: the one word under its rail (HLP1); `raw`: the figure as a box holds it while typed; `read`: what was typed. */
-interface Def { k: Key; letter: string; name: string; short: string; list: number[]; say: (v: number) => string; raw: (v: number) => string; read: (s: string) => number | undefined }
+/** `short`: the one word under its rail (HLP1); `raw`: the figure as a box holds it while typed; `read`: what was typed;
+ * `word` and `tiny`: the slider and its value in the strip over the rails while it moves (HLP2). */
+interface Def { k: Key; letter: string; name: string; short: string; word: string; list: number[]; say: (v: number) => string; tiny: (v: number) => string; raw: (v: number) => string; read: (s: string) => number | undefined }
 
 const steps = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
 const merge = (list: number[], extra: number[]) => [...new Set([...list, ...extra])].sort((a, b) => a - b);
@@ -36,20 +37,20 @@ function defs(presets: Preset[], maxYears: number, value: number): Def[] {
   const all = (k: Key) => presets.map((p) => p.start[k]);
   const grid = [...steps(0, 1000000, 25000), ...steps(1100000, 10000000, 100000), ...steps(10500000, 50000000, 500000)];
   return [
-    { k: 'monthly', letter: 'A', name: 'In-hand salary a month', short: 'Pay', list: merge([...steps(10000, 100000, 1000), ...steps(105000, 500000, 5000)], all('monthly')), say: rs, raw: String, read: money },
-    { k: 'years', letter: 'B', name: 'Tenure', short: 'Yrs', list: steps(1, maxYears, 1), say: yrs, raw: String, read: whole },
-    { k: 'ratePct', letter: 'C', name: 'Rate of interest', short: 'Rate', list: merge(steps(600, 1400, 5).map((h) => h / 100), all('ratePct')), say: (v) => `${v.toFixed(2)}%`, raw: String, read: number },
-    { k: 'foirPct', letter: 'D', name: 'FOIR', short: 'FOIR', list: merge(steps(FOIR_SHOWN.range.min, FOIR_SHOWN.range.max, 1), all('foirPct')), say: (v) => `${v}%`, raw: String, read: whole },
-    { k: 'otherEmi', letter: 'E', name: 'Other EMIs a month', short: 'EMIs', list: steps(0, 100000, 500), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
-    { k: 'value', letter: 'F', name: 'Property value', short: 'Home', list: merge(grid.filter((v) => v >= 500000), all('value')), say: rs, raw: String, read: money },
-    { k: 'down', letter: 'G', name: 'Cash you have', short: 'Cash', list: merge(grid, all('down')).filter((v) => v <= value), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
+    { k: 'monthly', letter: 'A', name: 'In-hand salary a month', short: 'Pay', word: 'Pay', tiny: (v) => compactRs(v), list: merge([...steps(10000, 100000, 1000), ...steps(105000, 500000, 5000)], all('monthly')), say: rs, raw: String, read: money },
+    { k: 'years', letter: 'B', name: 'Tenure', short: 'Yrs', word: 'Tenure', tiny: (v) => `${v} yrs`, list: steps(1, maxYears, 1), say: yrs, raw: String, read: whole },
+    { k: 'ratePct', letter: 'C', name: 'Rate of interest', short: 'Rate', word: 'Rate', tiny: (v) => `${v.toFixed(2)}%`, list: merge(steps(600, 1400, 5).map((h) => h / 100), all('ratePct')), say: (v) => `${v.toFixed(2)}%`, raw: String, read: number },
+    { k: 'foirPct', letter: 'D', name: 'FOIR', short: 'FOIR', word: 'FOIR', tiny: (v) => `${v}%`, list: merge(steps(FOIR_SHOWN.range.min, FOIR_SHOWN.range.max, 1), all('foirPct')), say: (v) => `${v}%`, raw: String, read: whole },
+    { k: 'otherEmi', letter: 'E', name: 'Other EMIs a month', short: 'EMIs', word: 'EMIs', tiny: (v) => (v ? compactRs(v) : 'none'), list: steps(0, 100000, 500), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
+    { k: 'value', letter: 'F', name: 'Property value', short: 'Home', word: 'Home', tiny: (v) => compactRs(v), list: merge(grid.filter((v) => v >= 500000), all('value')), say: rs, raw: String, read: money },
+    { k: 'down', letter: 'G', name: 'Cash you have', short: 'Cash', word: 'Cash', tiny: (v) => (v ? compactRs(v) : 'none'), list: merge(grid, all('down')).filter((v) => v <= value), say: (v) => (v ? rs(v) : 'None'), raw: String, read: (s) => (/^\s*none\s*$/i.test(s) ? 0 : money(s)) },
   ];
 }
 
 /** One vertical slider: a track the finger or mouse drags, and the arrow keys, Page Up and Down, Home and End. A finger
  * takes it only on the rail and its thumb, so the page still scrolls past the deck (HLP1); while it moves, a pill over the
  * thumb says its value (`on`), and its word sits under the rail. */
-function Vertical({ d, v, set, n, moved, on }: { d: Def; v: number; set: (v: number) => void; n: number; moved: (k: Key) => void; on: boolean }) {
+function Vertical({ d, v, set, n, moved, on, grab, drop, held }: { d: Def; v: number; set: (v: number) => void; n: number; moved: (k: Key) => void; on: boolean; grab: (k: Key) => void; drop: () => void; held: boolean }) {
   const track = useRef<HTMLSpanElement>(null), max = d.list.length - 1, at = near(d.list, v), f = max ? at / max : 0;
   const go = (i: number, buzz = false) => {
     const to = Math.min(max, Math.max(0, i));
@@ -66,14 +67,17 @@ function Vertical({ d, v, set, n, moved, on }: { d: Def; v: number; set: (v: num
     e.preventDefault(); go(to);
   };
   const end = n === 1 ? ' is-first' : n === 7 ? ' is-last' : '';
+  /** In the rail's top part the pill rides under the thumb, so it never covers the strip over the rails (HLP2). */
+  const low = f > 0.85;
   return <div role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${d.letter}, ${d.name} (${d.short})`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={at} aria-valuetext={d.say(v)}
-    data-testid={`home-slider-${d.k}`} class="ans-col" style={{ '--c': `var(--s${n})` }} onKeyDown={key}
-    onPointerDown={(e) => { const el = e.currentTarget as HTMLElement; if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.ans-track')) return; e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); fromY(e.clientY); }}
-    onPointerMove={(e) => { if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) fromY(e.clientY); }}>
+    data-testid={`home-slider-${d.k}`} class={`ans-col${held ? ' is-held' : ''}`} style={{ '--c': `var(--s${n})` }} onKeyDown={key}
+    onPointerDown={(e) => { const el = e.currentTarget as HTMLElement; if (e.pointerType !== 'mouse' && !(e.target as Element).closest('.ans-track')) return; e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); grab(d.k); fromY(e.clientY); }}
+    onPointerMove={(e) => { if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) fromY(e.clientY); }}
+    onPointerUp={drop} onPointerCancel={drop} onLostPointerCapture={drop}>
     <span ref={track} class="ans-track" aria-hidden="true">
       <span class="ans-fill" style={{ height: `${f * 100}%` }} />
       <span class="ans-thumb hs-thumb" style={{ bottom: `${f * 100}%` }}>{d.letter}</span>
-      {on && <span class={`hs-pill${end}`} style={{ bottom: `${f * 100}%` }}>{d.short} · {d.say(v)}</span>}
+      {on && <span class={`hs-pill${end}${low ? ' is-low' : ''}`} style={low ? { top: `${(1 - f) * 100}%` } : { bottom: `${f * 100}%` }}>{d.short} · {d.say(v)}</span>}
     </span>
     <span class="hs-cap" aria-hidden="true">{d.short}</span>
   </div>;
@@ -111,7 +115,8 @@ const headOf = (f: Fact) => ('salary' in f ? `Home loan on a ${rs(f.salary)} sal
 const same = (a: HomeSliderIn, b: HomeSliderIn) => (Object.keys(a) as Key[]).every((k) => a[k] === b[k]);
 const toTyped = (iso: string) => iso.split('-').reverse().join('-');
 
-const LIMIT: Record<string, string> = { salary: 'Your salary’s limit', rbi: 'RBI’s limit on this home', down: 'Property value less the cash you have', none: 'Your cash covers the property value' };
+/** The three walls under the loan, as the strip and the moving slider's line name them (HLP2). */
+const wallName = (w: Wall, rbiPct: number) => (w === 'salary' ? 'Salary & FOIR' : w === 'down' ? 'Home − cash' : `RBI ${rbiPct}% cap`);
 
 /** `walk`: the id of the eligibility walk on the same page, which the button fills and scrolls to. `id`: the section's,
  * for the walk's way back. `how`: the "Using the sliders" notes, left out where the page gives the rules itself.
@@ -129,7 +134,19 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
   const [live, setLive] = useState(false);
   const [slipped, setSlipped] = useState('');
   const rest = useRef<ReturnType<typeof setTimeout>>();
-  const moved = (k: Key) => { setActive(k); setLive(true); clearTimeout(rest.current); rest.current = setTimeout(() => setActive(undefined), 1200); };
+  /** While a rail is held (`grab`) the other six dim; the strip over the rails says what the move did since it began
+   * (`say`: the slider and the figures then), and stays 1.5 s after the finger lifts or the last key (HLP2). */
+  const [grab, setGrab] = useState<Key | undefined>();
+  const [say, setSay] = useState<{ k: Key; from: HomeSliderIn } | undefined>();
+  const atRef = useRef<HomeSliderIn>(presets[0].start), sayRef = useRef(say), grabRef = useRef<Key | undefined>(), fade = useRef<ReturnType<typeof setTimeout>>();
+  const begin = (k: Key, fresh = false) => {
+    clearTimeout(fade.current);
+    if (fresh || sayRef.current?.k !== k) { sayRef.current = { k, from: atRef.current }; setSay(sayRef.current); }
+  };
+  const linger = () => { clearTimeout(fade.current); fade.current = setTimeout(() => { sayRef.current = undefined; setSay(undefined); }, 1500); };
+  const grabbed = (k: Key) => { grabRef.current = k; setGrab(k); begin(k, true); };
+  const dropped = () => { if (!grabRef.current) return; grabRef.current = undefined; setGrab(undefined); linger(); };
+  const moved = (k: Key) => { setActive(k); setLive(true); clearTimeout(rest.current); rest.current = setTimeout(() => setActive(undefined), 1200); begin(k); if (!grabRef.current) linger(); };
   const today = new Date().toISOString().slice(0, 10);
   const iso = parseDate(typed), okDob = iso && iso <= today ? iso : '';
   // The date of birth never caps the tenure (Rahul, 18-12-2026, D-POL-79: banks differ); it gives the age at the last
@@ -137,6 +154,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
   const cap = okDob ? maxYearsFor(okDob, today) : undefined, age = okDob ? ageOn(okDob, today) : undefined, maxYears = HOME_MAX_YEARS;
   const at: HomeSliderIn = { ...x, years: Math.min(x.years, maxYears), down: Math.min(x.down, x.value) };
   const D = defs(presets, maxYears, at.value), a = homeSliderAnswer(at);
+  atRef.current = at;
   const end = okDob ? ageAtEnd(okDob, today, at.years) : undefined, past = end !== undefined && (cap === undefined || at.years > cap);
   /** Every change, slid or typed, leaves the example's pill unlit (HLP1) and clears a note on a typed slip. */
   const put = (k: Key) => (v: number) => { setLive(true); setSlipped(''); setX((o) => (o[k] === v ? o : k === 'value' ? { ...o, value: v, down: downAfterValue(o.down, o.value, v) } : { ...o, [k]: v })); };
@@ -179,13 +197,37 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
     : !past ? `At ${age}, your last EMI falls at ${end}, before ${EXIT_AGE}, the usual retirement age for salaried borrowers.`
     : `At ${age}, your last EMI falls at ${end}, past ${EXIT_AGE}, the usual retirement age for salaried borrowers. Banks differ${cap ? `; a tenure of ${yrs(cap)} ends by ${EXIT_AGE}` : ''}.`;
   /** The result read in two lines: what sets the loan, then what moves it. Engine figures only. */
-  const note: string[] = !a ? ['No figure shown: the two checks of this loan disagree.']
-    : a.sets === 'salary' && !a.loan ? [`No loan: other EMIs (E) already take the ${at.foirPct}% FOIR limit (D).`, 'Lower them, or raise salary (A) or FOIR (D).']
+  /** No loan says why (HLP2, Rahul's video): it read "Lower Cash (G)" with no cash at all when other EMIs took the FOIR. */
+  const why = whyNoLoan(at, a);
+  const note: string[] = why === 'home' ? ['No property value yet.', 'Raise Home (F) to see the loan.']
+    : !a ? ['No figure shown: the two checks of this loan disagree.']
+    : why === 'cash' ? ['Your cash covers the property value.', 'Lower Cash (G) to see the loan.']
+    : why === 'emis' ? ['Existing EMIs use up your FOIR limit.', 'Lower Other EMIs (E), raise Pay (A), or raise FOIR (D).']
     : a.sets === 'salary' ? [`All your EMIs together may take ${at.foirPct}% of your salary (FOIR).`, more ? `${gap}, or raise salary, tenure or FOIR.` : dobLine]
     : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value.`, more ? `${gap}; your salary alone would allow ${rs(a.bySalary)}.` : `So put down at least ${rs(a.downNeeded)}; your salary alone would allow ${rs(a.bySalary)}.`]
     : a.sets === 'down' ? [`Your salary would allow up to ${rs(a.bySalary)}, RBI’s limit up to ${rs(a.byRbi)}.`, 'Lower Cash (G) to borrow more.']
-    : ['No loan to take.', 'Lower Cash (G) to see the loan.'];
-  const lines = slipped ? [slipped] : note;
+    : ['No loan to take.', ''];
+  /** The three walls, each bar to scale against the tallest; the one holding the loan lit (HLP2). */
+  const bind = a ? bindingWall(at, a) : undefined;
+  const walls = a ? ([['salary', a.bySalary], ['down', a.byDown], ['rbi', a.byRbi]] as [Wall, number][]) : [];
+  const tallest = Math.max(0, ...walls.map(([, v]) => v));
+  /** The moving slider's line: what the move did to the loan, the EMI and the interest since it began, or which wall
+   * holds the loan; each change the engine's (`moveEffect`). */
+  const readout = (() => {
+    if (!say) return '';
+    const d = D.find((q) => q.k === say.k)!, head = `${d.word} ${d.tiny(at[d.k])}`;
+    const m = at[d.k] === say.from[d.k] ? undefined : moveEffect(say.from, at, d.k);
+    if (!m) return head;
+    const parts = m.loan ? [`${compactRs(m.loan, true)} loan`, m.interest ? `${compactRs(m.interest, true)} interest` : '']
+      : [m.emi ? `${compactRs(m.emi, true)} EMI` : '', m.interest ? `${compactRs(m.interest, true)} interest` : ''];
+    const said = parts.filter(Boolean);
+    if (said.length) return `${head} · ${said.join(', ')}`;
+    if (m.held) return `${d.word} won’t ${m.own > 0 ? 'raise' : m.own < 0 ? 'lower' : 'move'} loan · ${wallName(m.held, m.rbiPct)} limits it`;
+    return head;
+  })();
+  const lastSay = useRef('');
+  if (readout) lastSay.current = readout;
+  const lines = (slipped ? [slipped] : note).filter(Boolean);
 
   const fig = (label: string, value: string, cls = '', aside = '') => <div class={cls}>
     <span class="block text-[0.8125rem] leading-tight text-ink-muted">{label}{aside && <span class="sr-only">{aside}</span>}</span>
@@ -212,10 +254,10 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
   };
 
   return <section ref={self} id={id} tabIndex={id ? -1 : undefined} aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs scroll-mt-4 outline-none${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
-    {address ? <h2 id="hs-h" class="font-heading text-[1.25rem] leading-tight font-semibold text-ink text-balance sm:text-[1.75rem]" data-testid="home-sliders-heading">{heading}</h2>
+    {address ? <h2 id="hs-h" class="sr-only" data-testid="home-sliders-heading">{heading}</h2>
       : cur.heading ? <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
       : <h2 id="hs-h" class="text-title font-semibold text-ink">Try your own figures</h2>}
-    {presets.length > 1 && <fieldset class="mt-2 min-w-0">
+    {presets.length > 1 && <fieldset class={`${address ? '' : 'mt-2 '}min-w-0`}>
       <legend class="sr-only">Start from an example</legend>
       <div class="hs-chips">
         {presets.map((p) => <label key={p.id} class={`hs-chip${lit(p) ? ' is-on' : ''}`}>
@@ -237,7 +279,13 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
               <b key={a?.emi} class="hs-flash block text-[1.25rem] leading-none font-semibold text-ink num sm:text-[1.75rem]">{a && a.loan ? rs(a.emi) : '—'}</b>
             </div>
           </div>
-          <p class="hs-limit mt-1 text-[0.8125rem] text-ink-muted">{a ? LIMIT[a.sets] : ''}</p>
+          <div class="hs-walls num" data-testid="home-walls">
+            {walls.map(([w, v]) => <div key={w} class={`hs-wall${bind === w ? ' is-bind' : ''}`} data-wall={w}>
+              <span class="hs-wl">{wallName(w, a!.rbiPct)}{bind === w && <span class="sr-only">, sets the loan</span>}</span>
+              <span class="hs-bar" aria-hidden="true"><i style={{ width: `${tallest ? (v / tallest) * 100 : 0}%` }} /></span>
+              <b>{compactRs(v)}</b>
+            </div>)}
+          </div>
           <div class="hs-three">
             {fig('Property value', rs(at.value))}
             {fig('Down payment needed', a ? rs(a.downNeeded) : '—', more ? 'hs-warn' : '', more ? `, ${rs(more)} more than the cash you have (G)` : '')}
@@ -265,7 +313,12 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
       </div>
 
       <div class="hs-right">
-        <div class="hs-sliders">{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} on={active === d.k} />)}</div>
+        <div class={`hs-heads${say ? ' is-say' : ''}`} aria-hidden="true" data-testid="home-heads">
+          <span class="hs-hd" data-testid="home-head-bank">A–E · Bank limit</span>
+          <span class="hs-hd" data-testid="home-head-deal">F–G · Deal</span>
+          <span class="hs-say" data-testid="home-say">{lastSay.current}</span>
+        </div>
+        <div class={`hs-sliders${grab ? ' is-grab' : ''}`}>{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} on={active === d.k} grab={grabbed} drop={dropped} held={grab === d.k} />)}</div>
         <p class="hs-note mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{lines.map((l) => <span key={l} role={slipped ? 'status' : undefined} class={`block${slipped ? ' text-ink' : ''}`}>{l}</span>)}</p>
       </div>
     </div>

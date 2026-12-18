@@ -13,7 +13,8 @@
  * The walk’s take-home at a FOIR of 70% on ₹50,000: 30% of ₹50,000 = ₹15,000 kept a month.
  */
 import { describe, expect, it } from 'vitest';
-import { ageAtEnd, ageOn, downAfterValue, factLink, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, quickRow, startFrom, walkFrom } from '../engine/home-sliders';
+import { ageAtEnd, ageOn, downAfterValue, factLink, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, moveEffect, presetFrom, quickRow, startFrom, walkFrom, whyNoLoan } from '../engine/home-sliders';
+import { compactRs } from '../engine/util';
 import { salaryFacts } from '../engine/answer-home';
 
 /** The interest month by month at a level payment, apart from the engine. */
@@ -149,5 +150,64 @@ describe('the calculator address and its quick answers', () => {
   it('writes a row as its one fact, which reads back to the same start', () => {
     expect(factLink({ salary: 75000 })).toBe('?salary=75000');
     expect(startFrom(factLink({ loan: 4000000 }), b)?.x).toEqual(quickRow({ loan: 4000000 }, b)?.x);
+  });
+});
+
+/*
+ * HLP2: why no loan, what a move did, and the strip's short figures.
+ * No loan from other EMIs: ₹50,000 at a FOIR of 60% leaves ₹30,000 for every EMI; ₹35,000 of other EMIs takes more
+ * than all of it, so the salary allows nil, whatever the cash (here none). No loan from cash: ₹50 lakh of cash on a
+ * ₹50 lakh home leaves nothing to borrow. A ₹40 lakh home lends 80% (₹32 lakh, over the ₹30 lakh band), less than
+ * ₹40 lakh less nil cash and less than a ₹2 lakh salary's limit, so RBI's cap holds the loan and more pay moves nothing.
+ */
+describe('whyNoLoan (HLP2)', () => {
+  const base = { monthly: 50000, years: 30, ratePct: 8.45, foirPct: 60 };
+  it('names other EMIs when they take the whole FOIR share, with no cash', () => {
+    const x = { ...base, otherEmi: 35000, value: 5000000, down: 0 };
+    expect(homeSliderAnswer(x)!.loan).toBe(0);
+    expect(whyNoLoan(x)).toBe('emis');
+  });
+  it('names the cash when it covers the value', () => {
+    const x = { ...base, otherEmi: 0, value: 5000000, down: 5000000 };
+    expect(homeSliderAnswer(x)!.loan).toBe(0);
+    expect(whyNoLoan(x)).toBe('cash');
+  });
+  it('names the cash first when both would give nil', () => {
+    expect(whyNoLoan({ ...base, otherEmi: 35000, value: 5000000, down: 5000000 })).toBe('cash');
+  });
+  it('asks for the value when there is none, and says nothing while a loan shows', () => {
+    expect(whyNoLoan({ ...base, otherEmi: 0, value: 0, down: 0 })).toBe('home');
+    expect(whyNoLoan({ ...base, otherEmi: 0, value: 5000000, down: 1000000 })).toBeUndefined();
+  });
+});
+
+describe('moveEffect (HLP2)', () => {
+  const capped = { monthly: 200000, years: 20, ratePct: 10, foirPct: 50, otherEmi: 0, value: 4000000, down: 0 };
+  it('says RBI’s cap holds the loan when pay rises under it', () => {
+    expect(homeSliderAnswer(capped)!.loan).toBe(3200000);
+    expect(moveEffect(capped, { ...capped, monthly: 250000 }, 'monthly')).toEqual({ loan: 0, emi: 0, interest: 0, held: 'rbi', own: 1, rbiPct: 80 });
+  });
+  it('gives the change in loan and interest when the salary sets the loan', () => {
+    const from = { ...capped, monthly: 50000, value: 10000000 }, to = { ...from, years: 30 };
+    const a = homeSliderAnswer(from)!, b = homeSliderAnswer(to)!;
+    expect(a.sets).toBe('salary');
+    const m = moveEffect(from, to, 'years')!;
+    expect(m.loan).toBe(b.loan - a.loan);
+    expect(m.loan).toBeGreaterThan(0);
+    expect(m.interest).toBe(b.interest - a.interest);
+    expect(m.held).toBeUndefined();
+  });
+  it('says the salary holds the loan when cash is lowered under it', () => {
+    const from = { ...capped, monthly: 50000, value: 10000000, down: 5000000 };
+    expect(homeSliderAnswer(from)!.sets).toBe('salary');
+    expect(moveEffect(from, { ...from, down: 4000000 }, 'down')).toMatchObject({ loan: 0, held: 'salary', own: 1 });
+  });
+});
+
+describe('compactRs (HLP2)', () => {
+  it('writes lakh, crore and thousands short, the unit after rounding', () => {
+    expect([3703000, 13200000, 14600000, 37000, 2140, 500, 0].map((n) => compactRs(n))).toEqual(['₹37.03 L', '₹1.32 Cr', '₹1.46 Cr', '₹37k', '₹2.1k', '₹500', '₹0']);
+    expect([99999, 9999999].map((n) => compactRs(n))).toEqual(['₹1 L', '₹1 Cr']);
+    expect([640000, -420000, 0].map((n) => compactRs(n, true))).toEqual(['+₹6.4 L', '−₹4.2 L', '₹0']);
   });
 });

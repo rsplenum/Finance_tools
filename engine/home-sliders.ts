@@ -93,6 +93,45 @@ export function homeSliderAnswer(x: HomeSliderIn): HomeSliderOut | undefined {
   return { loan, emi: emi(loan, ratePct, months), months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value - loan, short: Math.max(0, value - loan - down), interest: Math.round(one) };
 }
 
+/** Why the sliders show no loan (HLP2, Rahul's video): no property value ('home'), the cash covering the value less a
+ * thousand ('cash'), or other EMIs taking the whole FOIR share of the salary ('emis'). Cash is asked first: with the
+ * home paid for, no loan is needed whatever the salary. Undefined while a loan shows, or the answer is withheld. */
+export type NoLoan = 'home' | 'cash' | 'emis';
+export function whyNoLoan(x: HomeSliderIn, a = homeSliderAnswer(x)): NoLoan | undefined {
+  if (!(x.value > 0)) return 'home';
+  if (!a || a.loan > 0) return undefined;
+  if (a.byDown <= 0) return 'cash';
+  if (a.bySalary <= 0) return 'emis';
+  return undefined;
+}
+
+/** The wall each slider moves: A to E the salary's, G the cash's; F (the value) moves RBI's and the cash's together. */
+export type Wall = Exclude<Sets, 'none'>;
+const WALL: Partial<Record<keyof HomeSliderIn, Wall>> = { monthly: 'salary', years: 'salary', ratePct: 'salary', foirPct: 'salary', otherEmi: 'salary', down: 'down' };
+const wallOf = (a: HomeSliderOut, w: Wall) => (w === 'salary' ? a.bySalary : w === 'rbi' ? a.byRbi : a.byDown);
+/** The wall holding the loan: the one that set it, or with no loan the one at nil. */
+export function bindingWall(x: HomeSliderIn, a: HomeSliderOut): Wall | undefined {
+  if (a.sets !== 'none') return a.sets;
+  const why = whyNoLoan(x, a);
+  return why === 'cash' ? 'down' : why === 'emis' ? 'salary' : undefined;
+}
+
+/** What one slider's move did since the drag began (HLP2): the change in the loan, the EMI and the interest, each the
+ * difference of two of `homeSliderAnswer`'s figures; `held`, when the loan stayed put because another wall holds it,
+ * names that wall, and `own` says which way the slider's own wall moved (1 up, -1 down, 0 not at all). Undefined when
+ * either answer is withheld. */
+export interface MoveEffect { loan: number; emi: number; interest: number; held?: Wall; own: -1 | 0 | 1; rbiPct: number }
+export function moveEffect(from: HomeSliderIn, to: HomeSliderIn, k: keyof HomeSliderIn): MoveEffect | undefined {
+  const a = homeSliderAnswer(from), b = homeSliderAnswer(to);
+  if (!a || !b) return undefined;
+  const loan = b.loan - a.loan, emi = b.emi - a.emi, interest = b.interest - a.interest;
+  const mine = WALL[k], bind = bindingWall(to, b);
+  const ownMove = mine ? Math.sign(wallOf(b, mine) - wallOf(a, mine)) : Math.sign(Math.min(b.byRbi, b.byDown) - Math.min(a.byRbi, a.byDown));
+  const free = mine ? bind === mine : bind === 'rbi' || bind === 'down';
+  const held = loan === 0 && bind && !free ? bind : undefined;
+  return { loan, emi, interest, held, own: ownMove as -1 | 0 | 1, rbiPct: b.rbiPct };
+}
+
 /** The down payment when the property value moves to `value`: kept as it is while it stays below the value; once the
  * value drops to it or under, the same share of the new value, to the thousand below, so a lowered value never leaves
  * the whole price as cash and no loan (Rahul's video, 18-12-2026). */

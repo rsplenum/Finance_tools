@@ -3,10 +3,10 @@
  * The reviewer's name under a page's heading (Rahul, 18-12-2026: "Name me as the reviewer and mention my credentials only
  * on the about page"; D-BIZ-71, revising D-BIZ-70). The name alone, linked to About, where the credential and what was
  * reviewed (the engine's calculations) are said. One part for every guide, answer page and sample (TWINS: reviewer).
- * `line`: the credential in one short line under the name, on the home loan calculator alone (HLP1, D-BIZ-73).
+ * The credential line HLP1 put under it on the home loan calculator is gone (HLP2): credentials on About alone.
  */
 import { MAKER } from './site';
-interface Props { class?: string; line?: boolean }
-const { class: cls = 'mt-3', line = false } = Astro.props;
+interface Props { class?: string }
+const { class: cls = 'mt-3' } = Astro.props;
 ---
-<p data-reviewer class:list={['text-sm text-ink-muted', cls]}>Reviewed by <a href="/about/#maker" class="text-link underline underline-offset-4">{MAKER.name}</a>{line && <span data-reviewer-line class="block text-[0.6875rem] leading-[1.35] sm:text-[0.75rem]">{MAKER.line.split(' · ').map((part, i) => <>{i > 0 && <><span class="hidden sm:inline"> · </span><br class="sm:hidden" /></>}{part}</>)}</span>}</p>
+<p data-reviewer class:list={['text-sm text-ink-muted', cls]}>Reviewed by <a href={`/about/#${MAKER.id}`} class="text-link underline underline-offset-4">{MAKER.name}</a></p>

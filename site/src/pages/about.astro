@@ -5,7 +5,8 @@
  * who make these papers for a living: accountants and consultants are its users too (D-BIZ-56). The owner's details
  * only as D-BIZ-07 allows them: the name Arthaganit alone, no firm named (Rahul, 13-12-2026, D-BIZ-55); the address,
  * the email and the officer on Contact alone; no PAN or GSTIN (CLAUDE.md rule 19). Who makes it, here alone (SEO15c,
- * D-BIZ-70): Rahul's name and credential, in the page and in its structured data.
+ * D-BIZ-70; HLP2): Rahul's name and credential in his own words, in the page and as the one Person in its structured data
+ * (ProfilePage, @id /about/#rahul-sharma), which the tools' pages name by its @id alone. No bank or employer named.
  */
 import Base from '../Base.astro';
 import { MAKER, READY, SITE_NAME } from '../site';
@@ -18,9 +19,10 @@ const STEPS = [
   { n: 4, h: 'Your document', p: 'The same figures always give the same document, with every step shown.' },
 ];
 const data = {
-  '@context': 'https://schema.org', '@type': 'AboutPage', url: new URL('/about/', Astro.site).href,
-  mainEntity: { '@type': 'Person', '@id': new URL('/about/#maker', Astro.site).href, name: MAKER.name, description: `Made ${SITE_NAME} and its engine. ${MAKER.line}.`,
-    hasCredential: { '@type': 'EducationalOccupationalCredential', name: 'Credit Management Professional', recognizedBy: { '@type': 'Organization', name: 'National Institute of Bank Management, Pune' } } },
+  '@context': 'https://schema.org', '@type': 'ProfilePage', url: new URL('/about/', Astro.site).href,
+  mainEntity: { '@type': 'Person', '@id': new URL(`/about/#${MAKER.id}`, Astro.site).href, name: MAKER.name, url: new URL(`/about/#${MAKER.id}`, Astro.site).href,
+    description: `Built ${SITE_NAME} and its engine. ${MAKER.credential}, with ${MAKER.years} of practical experience evaluating retail and business loan proposals against public Indian lending norms.`,
+    hasCredential: { '@type': 'EducationalOccupationalCredential', name: MAKER.credential, recognizedBy: { '@type': 'Organization', name: MAKER.body, url: MAKER.bodyUrl } } },
 };
 ---
 <Base name="About" data={data} description={`What ${SITE_NAME} makes, for whom, and how its figures are worked out.`} look="new">
@@ -58,9 +60,11 @@ const data = {
         <h2 class="font-semibold text-ink">How we earn</h2>
         <p class="mt-2 text-sm text-ink-muted">The answer on every page is free. The final copy of {HOW_MANY} tools is paid{LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads; the tools and what they make never will. <a href="/pricing/" class="text-link underline underline-offset-4">Prices</a></p>
       </div>
-      <div id="maker" class="scroll-mt-24">
+      <div id={MAKER.id} class="scroll-mt-24" data-testid="about-maker">
         <h2 class="font-semibold text-ink">{MAKER.name}</h2>
-        <p class="mt-2 text-sm text-ink-muted">Built {SITE_NAME} and its engine. A {MAKER.credential}, with {MAKER.years} in credit management, who has gone through the engine’s calculations; the certificate can be shown on request. Made and run in India. <a href="/contact/" class="text-link underline underline-offset-4">Contact</a></p>
+        <p class="mt-2 text-sm text-ink-muted">{MAKER.credential} ({MAKER.body}), with {MAKER.years} of practical experience evaluating retail and business loan proposals against public Indian lending norms. Built {SITE_NAME} and its engine, and reviewed its calculations.</p>
+        <p class="mt-2 text-sm text-ink-muted">Every calculation runs in your browser.</p>
+        <p class="mt-2 text-sm text-ink-muted">Independent tool; not affiliated with any bank or lender. <a href="/contact/" class="text-link underline underline-offset-4">Contact</a></p>
       </div>
     </section>
   </div>
