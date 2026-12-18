@@ -152,13 +152,16 @@ describe('the voice: the page says "your", the document "the applicant’s" (COP
     expect(page.map((n) => n.replaceAll('your ', 'the applicant’s '))).toEqual(paper);
     expect(page.join(' ')).not.toMatch(/applicant/);
   });
-  it('nothing counts: only the causes this case has, and cash income alone is never told to tick two boxes', () => {
+  it('nothing counts: only the causes this case has, and no income is ever told to tick its boxes', () => {
     const cash = eligibility({ loan: 'home', purpose: 'ready', today: '2026-12-06', joint: false, applicants: [{ age: 40, incomes: [{ kind: 'cash', amount: 500000 }] }], running: 0, anyRunning: false, ratePct: 8.5 });
     expect(cash.nothingCounts).toBe(true);
     expect(nothingLine(cash, 'page')).toBe('A lender counts none of the income given: cash income never counts. Add an income that bank entries, Form 26AS or an agreement prove.');
     const unticked = eligibility({ loan: 'personal', today: '2026-12-06', joint: false, running: 0, anyRunning: false, ratePct: 11, years: 5,
       applicants: [{ age: 40, profile: 'business', incomes: [{ kind: 'interest', verifiable: true, continuous: false, amount: 600000 }] }] });
-    expect(nothingLine(unticked)).toMatch(/both its boxes are ticked/);
+    // ELIG23 point 4 (Rahul, 18-12-2026): a box left unticked takes nothing away; what still stops this one is its interest paid.
+    expect(unticked.lines[0].vouched).toEqual(['verifiable']);
+    expect(unticked.lines[0].out).toBe('interestPaid');
+    expect(nothingLine(unticked)).not.toMatch(/tick/);
     expect(lineWhy({ out: 'notHome' } as never, undefined, 'page')).toBe('Does not count: you do not own the home you live in.');
     expect(lineWhy({ out: 'notHome' } as never)).toBe('Does not count: the applicants do not own the home they live in.');
     expect(noRoomLine({ counted: 100, keep: 50, running: 50 } as never, 'page')).toMatch(/counted, you keep/);

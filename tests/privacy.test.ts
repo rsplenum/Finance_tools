@@ -56,7 +56,7 @@ describe('the privacy page against the code', () => {
   it('sets no cookie and keeps in the browser only the three choices and the answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/account/flag.ts', 'site/src/account/local.ts', 'site/src/account/plan.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/account/flag.ts', 'site/src/account/local.ts', 'site/src/account/plan.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/eligibility/Report.tsx', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
     // STACK1: the report's pages gather once a device; the page says so.
     expect(text).toMatch(/seen the project report’s pages gather into a pile, so they do not do it again/);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
@@ -67,6 +67,8 @@ describe('the privacy page against the code', () => {
     expect(text).toMatch(/for each document you download for it, a version: the answers it was made from and what the document said.*Nothing of a client is sent to us\./);
     // SUBS6: each project's latest PDF and the firm's look stay on the device too; the page says so.
     expect(text).toMatch(/the latest clean PDF of each of its projects, so all its documents go out in one zip\. Your firm’s branding, its name, address line, colour and logo, is kept on your device too/);
+    // ELIG23: the eligibility report's cover and what is typed on it stay on the device; the page says so.
+    expect(text).toMatch(/So is the cover you choose for a loan eligibility report, with the name, address, bank and preparer typed on it\./);
     // The record outlives Reset, so it holds the business's name only as a fingerprint (REC1 review); the page says both.
     expect(text).toMatch(/the business’s name only as a fingerprint\. .*These stay after Reset/);
     // Answers stay on the device: first the project report (D-UX-341) and the DSCR made new (NEW1,
