@@ -13,20 +13,19 @@ import { HOME_MAX_YEARS, presetFrom } from '../../../../engine/home-sliders';
 
 const b = { years: HOME_MAX_YEARS, ratePct: ANSWER_RATE.value, foirPct: 100 - TAKE_HOME.pct, otherEmi: 0 };
 const facts = [
-  { id: 'salary', label: 'Home loan on ₹50,000 salary', fact: { salary: 50000 } },
-  { id: 'loan', label: '₹50 lakh home loan', fact: { loan: 5000000 } },
-  { id: 'home', label: '₹1 crore flat', fact: { home: 10000000 } },
+  { id: 'salary', label: '₹50,000 salary', heading: 'Home loan on a ₹50,000 salary', fact: { salary: 50000 } },
+  { id: 'loan', label: '₹50 lakh loan', heading: 'Cost of a ₹50 lakh home loan and the salary it needs', fact: { loan: 5000000 } },
+  { id: 'home', label: '₹1 crore flat', heading: 'Buying a ₹1 crore flat: the loan, the EMI and the down payment', fact: { home: 10000000 } },
 ];
-const presets: Preset[] = facts.map(({ id, label, fact }) => {
+const presets: Preset[] = facts.map(({ id, label, heading, fact }) => {
   const start = presetFrom(fact, b);
   if (!start) throw new Error(`sliders-demo: the preset "${label}" does not give back its own fact.`);
-  return { id, label, start };
+  return { id, label, heading, start };
 });
 ---
-<Base name="Home loan sliders" title="Home loan sliders: demo" description="A demo of the home loan sliders for review." look="new" unlisted>
-  <div class="mx-auto max-w-3xl px-4 pt-6 pb-16 sm:px-8 lg:max-w-[60rem]">
-    <h1 class="font-heading text-[1.75rem] leading-tight font-semibold text-ink sm:text-[2.25rem]">Home loan sliders</h1>
-    <p class="mt-2 max-w-[36rem] text-ink-muted text-pretty">Pick an example, then move the sliders. The rate starts at {b.ratePct}%, the FOIR at {b.foirPct}% and the tenure at {b.years} years.</p>
-    <div class="mt-8"><HomeSliders client:load presets={presets} /></div>
+<Base name="Home loan calculator" title="Home loan calculator: demo" description="A demo of the home loan sliders for review." look="new" unlisted>
+  <div class="mx-auto max-w-3xl px-4 pt-3 pb-16 sm:px-8 sm:pt-6 lg:max-w-[72rem]">
+    <HomeSliders client:load presets={presets} />
+    <p class="mt-6 max-w-[40rem] text-sm text-ink-muted text-pretty">Each example starts at a rate of {b.ratePct}%, a FOIR of {b.foirPct}% and a tenure of {b.years} years, with no other EMI.</p>
   </div>
 </Base>

@@ -15,24 +15,50 @@
    them, or above in two columns on a phone. */
 .ans-sl { --s7: #0e6f86; }
 .dark .ans-sl { --s7: #5ccfe6; }
-.hs-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.9375rem; color: var(--color-ink); cursor: pointer; }
+.hs-chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.hs-chip { flex: none; display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; white-space: nowrap; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.875rem; color: var(--color-ink); cursor: pointer; }
 .hs-chip.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 600; }
 .hs-chip:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.hs-grid { display: grid; gap: 20px; grid-template-areas: "out" "table"; }
-@media (min-width: 640px) { .hs-grid { grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); grid-template-areas: "table out"; gap: 32px; } }
-.hs-table { grid-area: table; width: 100%; border-collapse: collapse; border: 1px solid var(--color-line); font-size: 0.9375rem; }
-.hs-table th, .hs-table td { border: 1px solid var(--color-line); padding: 8px 10px; text-align: left; vertical-align: middle; }
-.hs-table thead th { font-size: 0.8125rem; font-weight: 500; color: var(--color-ink-muted); background: color-mix(in oklab, var(--color-line) 35%, transparent); }
-.hs-table tbody th { font-weight: 400; color: var(--color-ink-muted); }
-.hs-table .hs-l { width: 38px; padding: 6px 0; text-align: center; background: color-mix(in oklab, var(--color-line) 35%, transparent); }
-.hs-table .hs-v { text-align: right; white-space: nowrap; }
-.hs-date { width: 100%; max-width: 10.5rem; min-height: 36px; border: 1px solid var(--color-line); border-radius: 6px; padding: 2px 6px; background: var(--color-field); color: var(--color-ink); font: inherit; text-align: right; }
-.hs-out { grid-area: out; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; align-content: start; }
-.hs-out .hs-wide { grid-column: 1 / -1; }
-@media (min-width: 640px) { .hs-out { grid-template-columns: 1fr; text-align: right; gap: 18px; } }
+/* One phone screen: the figures, the table and the sliders together, so a slider's move shows at once (SL11). */
+.hs-panel { display: grid; gap: 10px; }
+@media (min-width: 900px) { .hs-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; } }
+.hs-left { display: grid; gap: 10px; }
+.hs-top { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
+.hs-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 8px; font-size: 0.9375rem; }
+@media (min-width: 640px) { .hs-three { font-size: 1.125rem; gap: 16px; } }
+.hs-three > div:nth-child(2) { text-align: center; }
+.hs-three > div:nth-child(3) { text-align: right; }
+.hs-warn b { color: var(--s2); }
+/* The table: one faint square outline, no grid inside (SL8). */
+.hs-table { width: 100%; border-collapse: collapse; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); font-size: 0.875rem; }
+@media (min-width: 640px) { .hs-table { font-size: 0.9375rem; } }
+.hs-table th, .hs-table td { padding: 2px 10px; text-align: left; vertical-align: middle; height: 26px; }
+@media (min-width: 900px) { .hs-table th, .hs-table td { height: 34px; } }
+.hs-table tr:first-child > * { padding-top: 6px; }
+.hs-table tr:last-child > * { padding-bottom: 6px; }
+.hs-table th { font-weight: 400; color: var(--color-ink-muted); }
+@media (min-width: 360px) { .hs-table th { white-space: nowrap; } }
+.hs-table td { text-align: right; white-space: nowrap; }
+.hs-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--c); color: var(--on-s); font-size: 10px; font-weight: 700; vertical-align: middle; position: relative; top: -1px; }
+.hs-date { width: 7.25rem; min-height: 26px; border: 1px solid var(--color-line); border-radius: 0; padding: 0 6px; background: var(--color-field); color: var(--color-ink); font: inherit; font-size: 16px; text-align: right; }
+/* The sliders: the letter on the handle (SL10). */
+.hs-sliders { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 15px; }
+.hs .ans-col { padding: 0; }
+.hs .ans-track { height: 176px; }
+@media (min-width: 900px) { .hs .ans-track { height: 300px; } .hs-sliders { padding-top: 8px; } }
+.hs-thumb { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 0 -15px -15px; color: var(--on-s); font-size: 13px; font-weight: 700; line-height: 1; }
+.hs .ans-col { padding-bottom: 15px; }
 .hs-how b { font-weight: 600; }
-.hs-pin { display: none; }
-@media (max-width: 639.98px) {
-  .hs-pin.is-on { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; gap: 12px; margin: 12px -16px 0; padding: 12px 16px; border-top: 1px solid var(--color-line); background: var(--color-field); font-size: 1rem; }
-  .hs-pin b { font-weight: 600; color: var(--color-ink); }
-}
+/* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */
+.hs-top b, .hs-three b, .hs-limit, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-limit { min-height: 1.25rem; }
+.hs-note { min-height: 2.75em; }
+/* What a slider changes lights up in its colour (SL13); the row of the slider being moved stays lit. */
+.hs-table tr { transition: background-color 0.2s; }
+.hs-table tr.is-on { background: color-mix(in oklab, var(--c) 14%, transparent); }
+.hs-flash { border-radius: 4px; }
+.hs.is-live .hs-flash { animation: hs-flash 0.9s ease-out; }
+@keyframes hs-flash { from { background: color-mix(in oklab, var(--hl) 24%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .hs.is-live .hs-flash { animation: none; } .hs-table tr { transition: none; } }
+.hs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
+.hs-next p { flex: 1 1 18rem; max-width: 40rem; }

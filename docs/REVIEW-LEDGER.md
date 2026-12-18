@@ -1076,6 +1076,29 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**SLIDE1 (18-12-2026), Rahul on the home loan sliders demo (`/home-loan/sliders-demo/`).** First the ask (points 1 to 7), then the review of the first demo (points 8 to 11) and of demo 2 on a phone (points 12 to 18).
+
+| # | Point | Skill | Answered | Status |
+|---|---|---|---|---|
+| SL1 | "Add a property value, down payment slider as well" | loan-cash-model | F and G; the loan is the least of the salary's, RBI's on the value, and the value less the down payment (`engine/home-sliders.ts`) | Done (demo) |
+| SL2 | "Skip the age and retirement age sliders and just keep the tenure slider … ask for DOB … max exit age is 75" | smooth-flow | Date of birth typed; tenure capped to the 75th birthday's month within 30 years (`maxYearsFor`) | Done (demo); salaried exit at 75 against `exit.retire` asked of Rahul |
+| SL3 | "Explain below the sliders how to use the important sliders and interpret the results" | show-dont-tell | "Using the sliders" notes under the sliders | Done (demo) |
+| SL4 | "Why do we need the foir table after we have created sliders" | show-dont-tell | Not needed: slider D covers it; drop it when the sliders reach the answer pages | Open, with the answer pages |
+| SL5 | "Preset the sliders for the information gleaned from keywords … the Swiss army knife for these seo landing pages" | brief-first | `presetFrom` (a salary, a loan or a home), three presets on the demo | Done (demo) |
+| SL6 | "The parameters and their values sit in two columns" | show-dont-tell | Name and value in two columns | Done (demo) |
+| SL7 | Loan, EMI, property value, down payment, total interest on the right, "above the parameters in two rows of two columns" on a phone | walk-and-space | Results beside the table, above it on a phone | Done (demo) |
+| SL8 | "Don't create the excel sheet graphics, instead create a square faint line graphics to outline the table" | show-dont-tell | One faint square outline, no grid lines or letter column | Done (demo 2) |
+| SL9 | "Why is the heading called home loan sliders" | brief-first | It named the machinery: the heading now names what the searcher came for ("Home loan on a ₹50,000 salary"), set by the preset | Done (demo 2) |
+| SL10 | "Can we place the alphabet on the slider handle" | show-dont-tell | The letter sits on the handle; the badge under the track is gone | Done (demo 2) |
+| SL11 | "Everything stays in one phone screen view so that changing the sliders the user can see the output changing realtime" | walk-and-space | Heading to sliders ends at 720 px on a 390 phone and 680 px on a 360 one, so figures and sliders show together; the pinned bar removed; notes below | Done (demo 2); the answer pages take it with SL4 |
+| SL12 | "The screen flickers violently" (phone video) | smooth-flow | A loop: the down payment's label wrapped to three lines, pushed the sliders down under the finger, the value flipped back, and again. Every figure now holds one line and a fixed height; a slider takes focus without scrolling the page; drags of four sliders end to end move nothing | Done (demo 3) |
+| SL13 | "The DOB box is broken" | smooth-flow | Android showed an empty date box. Now typed as dd-mm-yyyy with the dashes put in, as the eligibility types dates (`parseDate`) | Done (demo 3) |
+| SL14 | "User moving a slider and value changing above, should highlight" | show-dont-tell | The moved slider's row is lit in its colour; each figure that changes flashes in that colour; off for reduced motion | Done (demo 3) |
+| SL15 | "Use mild vibration on phones while moving sliders" | smooth-flow | A 4 ms buzz on each step of a drag, where the phone allows it (Android; iPhones' browsers do not) | Done (demo 3) |
+| SL16 | "Explain below the sliders if … user ends up moving sliders in position that produces odd result"; then "remove it asap. I meant we need to explain the result in two lines below the sliders. Not do bad publicity of our own tool" | show-dont-tell, no-slop | The "Unusual results" list is gone. The note under the sliders reads the result in two lines: what sets the loan (salary, RBI limit, down payment, or none), then what moves it, engine figures only. A property value dragged under the down payment keeps the down payment share (`downAfterValue`). Lesson: explain the result, never list ways the tool can look wrong | Done (demo 3) |
+| SL17 | "The sliders are too short in height" | walk-and-space | 128 to 176 px on a phone; the panel still ends at 714 px | Done (demo 3) |
+| SL18 | "There should be a segue to our loan eligibility module" | brief-first | A block under the panel: the basic amount here, the full report for a bank in the eligibility check, with its button | Done (demo 3); carrying the figures across is for the answer pages row |
+
 **SEO16 (18-12-2026), Rahul on the answer pages (a phone video of `/home-loan/50-lakh/`): "A major bug that has prevailed on every seo page".** Answered on both answer pages (`/home-loan/50-lakh/`, `/home-loan/on-50000-salary/`) and the walk they share with `/eligibility/`.
 
 | # | Point | Skill | Answered | Status |

@@ -10,7 +10,7 @@
  * Tenure to 75: born June 1980, on 18-12-2026 there are 28 years 6 months to June 2055: 28 years.
  */
 import { describe, expect, it } from 'vitest';
-import { ageOn, homeSliderAnswer, leastHome, maxYearsFor, presetFrom } from '../engine/home-sliders';
+import { ageOn, downAfterValue, homeSliderAnswer, leastHome, maxYearsFor, presetFrom } from '../engine/home-sliders';
 
 /** The interest month by month at a level payment, apart from the engine. */
 const interestRun = (P: number, ratePct: number, n: number, pay: number) => { let b = P, s = 0; for (let k = 0; k < n; k++) { const i = (b * ratePct) / 1200; s += i; b += i - pay; } return s; };
@@ -53,4 +53,11 @@ describe('presetFrom', () => {
   // ₹50 lakh: 80% band, 50,00,000 ÷ 0.8 = 62,50,000; the salary the ₹50 lakh page quotes at FOIR 60% (tests/answer-sliders.test.ts).
   it('starts a ₹50 lakh loan at the salary it needs', () => expect(presetFrom({ loan: 5000000 }, b)).toEqual({ ...b, monthly: 63782, value: 6250000, down: 1250000 }));
   it('starts a ₹1 crore home at RBI’s 75%', () => expect(presetFrom({ home: 10000000 }, b)?.down).toBe(2500000));
+});
+
+describe('downAfterValue', () => {
+  // ₹9,80,000 down on ₹48,99,000 is 20.004%; on ₹5,00,000 that is 1,00,020.4, to the thousand below ₹1,00,000.
+  it('keeps the share when the value drops under the down payment', () => expect(downAfterValue(980000, 4899000, 500000)).toBe(100000));
+  it('leaves the down payment alone while it stays below the value', () => expect(downAfterValue(980000, 4899000, 2000000)).toBe(980000));
+  it('keeps a whole-price down payment whole', () => expect(downAfterValue(4899000, 4899000, 500000)).toBe(500000));
 });

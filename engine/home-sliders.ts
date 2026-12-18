@@ -74,6 +74,15 @@ export function homeSliderAnswer(x: HomeSliderIn): HomeSliderOut | undefined {
   return { loan, emi: emi(loan, ratePct, months), months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value - loan, interest: Math.round(one) };
 }
 
+/** The down payment when the property value moves to `value`: kept as it is while it stays below the value; once the
+ * value drops to it or under, the same share of the new value, to the thousand below, so a lowered value never leaves
+ * the whole price as cash and no loan (Rahul's video, 18-12-2026). */
+export function downAfterValue(down: number, from: number, value: number): number {
+  if (down < value || !(from > 0)) return Math.min(down, value);
+  const share = Math.min(down, from) / from;
+  return share >= 1 ? value : Math.floor((value * share) / ROUND_TO + 1e-9) * ROUND_TO;
+}
+
 /** The least home, to the thousand, whose RBI ceiling lends the whole loan: for a preset that names a loan or a salary
  * and no home. Route one: each band's share solved for the value; route two: halving on `rbiCeiling`. */
 export function leastHome(loan: number): number | undefined {
