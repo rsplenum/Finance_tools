@@ -79,7 +79,7 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
 
   return <section aria-labelledby="hs-h" data-testid="home-sliders" class="ans-sl hs">
     <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
-    <fieldset class="mt-2">
+    <fieldset class="mt-2 min-w-0">
       <legend class="sr-only">Start from an example</legend>
       <div class="hs-chips">
         {presets.map((p) => <label key={p.id} class={`hs-chip${pick === p.id ? ' is-on' : ''}`}>
