@@ -1,0 +1,110 @@
+/**
+ * The home loan sliders (SLIDE1, Rahul 18-12-2026): an in-hand salary, a tenure, a rate, a FOIR, other EMIs, the
+ * property's value and the down payment, with the date of birth typed, give the loan, its EMI, the down payment it
+ * leaves and the total interest. The loan is the least of three:
+ *   what the salary allows (`sliderAnswer`, worked two ways there),
+ *   what RBI lets a bank lend on the property's value (`rbiCeiling`, `eligibility.json` `rbiLtv`),
+ *   the property's value less the down payment.
+ * The tenure ends by the exit age (75, `eligibility.json` `exit.self`, Rahul's word for these sliders) within the home
+ * loan's longest (30 years). Total interest is worked two ways: the EMI (unrounded) times the months less the loan, and
+ * the interest of each month of the balance run month by month; withheld when they differ by a rupee or more.
+ * Pure, no DOM; every figure the page shows is one of these.
+ */
+import { EXIT, RBI_LTV, ROUND_TO, loanRule, rbiCeiling } from './eligibility';
+import { annuityFactor } from './loan';
+import { salaryAt, sliderAnswer } from './answer-sliders';
+import { ageYM, emi, leastWhole } from './util';
+
+export const EXIT_AGE: number = EXIT.self.age;
+export const HOME_MAX_YEARS: number = loanRule('home').maxYears ?? 30;
+
+/** Months from this month to the month of the 75th birthday, as whole years, within the home loan's longest; undefined
+ * for a date of birth that is not a past date, or for an age at or past 75. */
+export function maxYearsFor(dob: string, today: string): number | undefined {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dob), t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today);
+  if (!d || !t || dob >= today) return undefined;
+  const months = (Number(d[1]) + EXIT_AGE - Number(t[1])) * 12 + (Number(d[2]) - Number(t[2]));
+  if (months < 12) return undefined;
+  return Math.min(HOME_MAX_YEARS, Math.floor(months / 12));
+}
+
+/** The age in whole years on `today`. */
+export function ageOn(dob: string, today: string): number | undefined {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || !/^\d{4}-\d{2}-\d{2}$/.test(today) || dob >= today) return undefined;
+  return ageYM(dob, today).y;
+}
+
+export interface HomeSliderIn { monthly: number; years: number; ratePct: number; foirPct: number; otherEmi: number; value: number; down: number }
+export type Sets = 'salary' | 'rbi' | 'down' | 'none';
+export interface HomeSliderOut {
+  /** The loan, to the thousand below, its EMI to the rupee above, over `months`; 0 when nothing is to be borrowed. */
+  loan: number; emi: number; months: number;
+  /** Which of the three set the loan: the salary, RBI's ceiling, or the down payment as typed ('none': no loan). */
+  sets: Sets;
+  /** Each of the three limits. */
+  bySalary: number; byRbi: number; rbiPct: number; byDown: number;
+  /** The down payment the loan leaves: the value less the loan; at least the one typed. */
+  downNeeded: number;
+  /** The interest over the tenure, to the rupee. */
+  interest: number;
+}
+
+/** Route two of the interest: the balance run month by month at the exact EMI, each month's interest added. */
+function interestByMonths(loan: number, ratePct: number, n: number, pay: number): number {
+  const r = ratePct / 1200;
+  let b = loan, sum = 0;
+  for (let k = 0; k < n; k++) { const i = b * r; sum += i; b = b + i - pay; }
+  return Math.abs(b) < 1e-6 * Math.max(1, loan) ? sum : NaN;
+}
+
+/** The sliders' answer; undefined for a case out of range or when two routes disagree. */
+export function homeSliderAnswer(x: HomeSliderIn): HomeSliderOut | undefined {
+  const { monthly, years, ratePct, foirPct, otherEmi, value, down } = x;
+  if (![value, down].every(Number.isFinite) || !(value > 0) || down < 0) return undefined;
+  const s = sliderAnswer({ monthly, retireAge: EXIT_AGE, years, ratePct, foirPct, otherEmi });
+  if (!s) return undefined;
+  const rbi = rbiCeiling(value), byDown = Math.max(0, Math.floor((value - down) / ROUND_TO + 1e-9) * ROUND_TO);
+  const loan = Math.min(s.loan, rbi.amount, byDown);
+  const sets: Sets = loan <= 0 ? 'none' : loan === s.loan ? 'salary' : loan === rbi.amount ? 'rbi' : 'down';
+  const months = s.months;
+  if (loan <= 0) return { loan: 0, emi: 0, months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value, interest: 0 };
+  const exact = loan / annuityFactor(ratePct / 1200, months);
+  const one = exact * months - loan, two = interestByMonths(loan, ratePct, months, exact);
+  if (!Number.isFinite(two) || Math.abs(one - two) >= 1) return undefined;
+  return { loan, emi: emi(loan, ratePct, months), months, sets, bySalary: s.loan, byRbi: rbi.amount, rbiPct: rbi.pct, byDown, downNeeded: value - loan, interest: Math.round(one) };
+}
+
+/** The least home, to the thousand, whose RBI ceiling lends the whole loan: for a preset that names a loan or a salary
+ * and no home. Route one: each band's share solved for the value; route two: halving on `rbiCeiling`. */
+export function leastHome(loan: number): number | undefined {
+  if (!(loan > 0)) return undefined;
+  const two = leastWhole(0, Math.ceil((loan * 2) / ROUND_TO), (k) => rbiCeiling(k * ROUND_TO).amount >= loan) * ROUND_TO;
+  const one = Math.min(...RBI_LTV.bands.map(({ pct: p }) => p).map((p) => Math.ceil((loan * 100) / p / ROUND_TO - 1e-9) * ROUND_TO).filter((v) => rbiCeiling(v).amount >= loan));
+  return one === two ? two : undefined;
+}
+
+/** What a page's address leaves to the stated assumptions: the rate, the FOIR, the tenure and no other EMI. */
+export type Base = Omit<HomeSliderIn, 'monthly' | 'value' | 'down'>;
+
+/**
+ * Where the sliders start for a page's one fact (the Swiss army knife: one set of sliders, preset from each address):
+ *   a salary: the loan it allows, on the least home RBI lends it all on, the rest as down payment;
+ *   a loan: the least salary that carries it (`salaryAt`), on the least home that lends it all;
+ *   a home's value: RBI's ceiling as the loan, the rest as down payment, the least salary that carries it.
+ * Each start is run back through `homeSliderAnswer`, which must give back the page's fact; undefined when it does not.
+ */
+export function presetFrom(fact: { salary: number } | { loan: number } | { home: number }, b: Base): HomeSliderIn | undefined {
+  const months = Math.round(b.years * 12);
+  let x: HomeSliderIn | undefined;
+  if ('salary' in fact) {
+    const loan = sliderAnswer({ ...b, monthly: fact.salary, retireAge: EXIT_AGE })?.loan, value = loan ? leastHome(loan) : undefined;
+    if (loan && value) x = { ...b, monthly: fact.salary, value, down: value - loan };
+  } else {
+    const value = 'loan' in fact ? leastHome(fact.loan) : fact.home, loan = 'loan' in fact ? fact.loan : value ? rbiCeiling(value).amount : 0;
+    const monthly = value && loan ? salaryAt(loan, b.foirPct, b.ratePct, months, b.otherEmi) : undefined;
+    if (value && monthly) x = { ...b, monthly, value, down: value - loan };
+  }
+  if (!x) return undefined;
+  const a = homeSliderAnswer(x), want = 'salary' in fact ? a?.bySalary : 'loan' in fact ? fact.loan : a?.byRbi;
+  return a && a.loan === want && a.downNeeded === x.down ? x : undefined;
+}

@@ -10,3 +10,29 @@
 .ans-fill { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 9px; background: var(--c); }
 .ans-thumb { position: absolute; left: 50%; width: 26px; height: 26px; margin: 0 0 -13px -13px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px var(--color-field); }
 .ans-col:focus-visible .ans-thumb { box-shadow: 0 0 0 3px var(--color-field), 0 0 0 5px var(--color-focus); }
+
+/* The home loan sliders (SLIDE1): a seventh colour; the parameters as a spreadsheet's two columns; the results beside
+   them, or above in two columns on a phone. */
+.ans-sl { --s7: #0e6f86; }
+.dark .ans-sl { --s7: #5ccfe6; }
+.hs-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid var(--color-line); border-radius: 999px; font-size: 0.9375rem; color: var(--color-ink); cursor: pointer; }
+.hs-chip.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 600; }
+.hs-chip:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hs-grid { display: grid; gap: 20px; grid-template-areas: "out" "table"; }
+@media (min-width: 640px) { .hs-grid { grid-template-columns: minmax(0, 1fr) minmax(12rem, 15rem); grid-template-areas: "table out"; gap: 32px; } }
+.hs-table { grid-area: table; width: 100%; border-collapse: collapse; border: 1px solid var(--color-line); font-size: 0.9375rem; }
+.hs-table th, .hs-table td { border: 1px solid var(--color-line); padding: 8px 10px; text-align: left; vertical-align: middle; }
+.hs-table thead th { font-size: 0.8125rem; font-weight: 500; color: var(--color-ink-muted); background: color-mix(in oklab, var(--color-line) 35%, transparent); }
+.hs-table tbody th { font-weight: 400; color: var(--color-ink-muted); }
+.hs-table .hs-l { width: 38px; padding: 6px 0; text-align: center; background: color-mix(in oklab, var(--color-line) 35%, transparent); }
+.hs-table .hs-v { text-align: right; white-space: nowrap; }
+.hs-date { width: 100%; max-width: 10.5rem; min-height: 36px; border: 1px solid var(--color-line); border-radius: 6px; padding: 2px 6px; background: var(--color-field); color: var(--color-ink); font: inherit; text-align: right; }
+.hs-out { grid-area: out; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; align-content: start; }
+.hs-out .hs-wide { grid-column: 1 / -1; }
+@media (min-width: 640px) { .hs-out { grid-template-columns: 1fr; text-align: right; gap: 18px; } }
+.hs-how b { font-weight: 600; }
+.hs-pin { display: none; }
+@media (max-width: 639.98px) {
+  .hs-pin.is-on { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; gap: 12px; margin: 12px -16px 0; padding: 12px 16px; border-top: 1px solid var(--color-line); background: var(--color-field); font-size: 1rem; }
+  .hs-pin b { font-weight: 600; color: var(--color-ink); }
+}
