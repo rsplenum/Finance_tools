@@ -62,17 +62,23 @@ export const fyLabel = (end: number) => fyOf(end, 3);
 /** A running loan, each asked on its own (EL-4): its EMI, its last EMI's month and who pays it; for an applicant whose
  * books charge its interest, its amount, the balance today and the month it opened. */
 export interface RunningLoan {
-  /** The applicant who pays it (1 is the first); its interest is added back to their profit. */
+  /** The applicant who pays it (1 is the first; blank is the first, ELIG23 point 7: each applicant's EMIs are asked on
+   * their own); its interest is added back to their profit. */
   who?: number;
-  /** The loan's whole EMI a month. */
+  /** ELIG23 point 7: the loan's type as the applicant says it (home, vehicle, gold), for the paper; never read by the maths. */
+  type?: string;
+  /** The loan's whole EMI a month: the one fact a running loan needs (ELIG23 point 7). */
   emi?: number;
-  /** The month of its last EMI, 'YYYY-MM'. */
+  /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */
   ends?: string;
   /** All of the EMI is paid by the applicants (alone, or with another applicant on this loan), or a part, shared with
-   * someone who is not applying. */
+   * someone who is not applying. Blank: all of it (ELIG23 point 7, `defaults.json` `runningShare`). */
   pays?: 'all' | 'part';
   /** A part: what the applicants pay of it a month. */
   part?: number;
+  /** ELIG23 point 7: the applicants' share of its EMI, a percent (0 < x ≤ 100); blank, 100 (`defaults.json` `runningShare`).
+   * Read before `pays` and `part`, which saved cases keep. */
+  sharePct?: number;
   /** Its interest was charged in last year's profit and loss of the payer's business or profession. */
   inBooks?: boolean;
   amount?: number;
@@ -81,12 +87,13 @@ export interface RunningLoan {
   opened?: string;
 }
 
-/** The share of a loan's EMI the applicants pay (1 for all), undefined while the part is not typed. */
+/** The share of a loan's EMI the applicants pay (1 for all, and for blank: ELIG23 point 7, `defaults.json`
+ * `runningShare`), undefined while a part said is not typed. */
 export function shareOf(l: RunningLoan): number | undefined {
   if (!ok(l.emi) || l.emi <= 0) return undefined;
-  if (l.pays === 'all') return 1;
+  if (ok(l.sharePct)) return l.sharePct > 0 && l.sharePct <= 100 ? l.sharePct / 100 : undefined;
   if (l.pays === 'part') return ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : undefined;
-  return undefined;
+  return 1;
 }
 
 /** Last year's interest on a running loan in the books, from its terms. */

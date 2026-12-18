@@ -27,7 +27,7 @@ const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download
  */
 /** Each file as a card (the report's check, Rahul's review of 16-11-2026, point 1): what it is, and who it is for. */
 const CARDS: Record<FileKind | 'print', [string, string, string]> = {
-  pdf: ['PDF', 'To hand to the lender', 'PDF'], xlsx: ['Excel', 'For your accountant: every table, to work on', 'XLS'],
+  pdf: ['PDF', 'To print or share', 'PDF'], xlsx: ['Excel', 'For your accountant: every table, to work on', 'XLS'],
   docx: ['Word', 'To edit the words before you send it', 'DOC'], print: ['Print', 'The PDF, opened to print', '⎙'],
 };
 

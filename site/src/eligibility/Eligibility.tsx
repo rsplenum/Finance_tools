@@ -16,7 +16,8 @@ import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-che
 import { Resume } from '../worked/Resume';
 import { AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { coverOnly, useCover, withCover, type View } from './Report';
+import type { Trade } from '../doc/cover-art';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
@@ -114,26 +115,26 @@ function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
  * the take-home said with its rule, the FOIR it comes to, and the box to give the lender's own. */
 function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onTakeHome?: () => void }) {
   const s = e.split!;
-  const kept = s.keepBy === 'own' ? 'As your lender says'
+  const kept = s.keepBy === 'own' ? 'As you set it'
     : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} a year`
     : s.keepBy === 'most' ? `The most kept, over ${rs(TAKE_HOME.upToYear)} a year`
     : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'The rent’s share the EMI may not take';
   const rows: [string, number, string, string?][] = [
-    ['Income counted', s.income, 'bg-ink/10'],
+    ['In hand income', s.income, 'bg-ink/10'],
     [loan === 'lrd' ? 'Less the rent kept back' : 'Less your take-home', s.keep, 'bg-ink/25', kept],
     ...(s.running > 0 ? [['Less running EMIs', s.running, 'bg-ink/45'] as [string, number, string]] : []),
     ['Less the new EMI', s.emi, 'bg-marigold'],
     ['Left over', s.left, 'bg-transparent border border-edge'],
   ];
   return <section data-testid="elig-month" class={SEC} aria-labelledby="elig-month-h">
-    <h3 id="elig-month-h" class={H3}>Your month, at the first EMI</h3>
+    <h3 id="elig-month-h" class={H3}>Your monthly income after this loan</h3>
     <dl class="mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 text-sm">
       {rows.map(([t, n, tone, note], k) => <div key={t} class={`col-span-2 grid grid-cols-subgrid py-1.5 ${k ? 'border-t border-line' : ''}`}>
         <dt class="text-ink"><span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-sm align-middle ${tone}`} />{t}{note && <span class="block pl-[1.125rem] text-ink-muted text-pretty">{note}</span>}</dt>
         <dd class={`text-right num ${k === 0 ? 'font-semibold text-ink' : 'text-ink'}`}>{k && k < rows.length - 1 ? '− ' : ''}{rs(n)}</dd></div>)}
     </dl>
     {e.foir !== undefined && <p data-testid="elig-foir" class="mt-3 max-w-prose text-ink text-pretty">FOIR <b class="font-semibold num">{pct(e.foir, 2)}</b>: the EMIs, running and new, take this share of the income counted.</p>}
-    {e.foir !== undefined && onTakeHome && <button type="button" data-testid="elig-take-home" class={`mt-3 ${LINK_BUTTON}`} onClick={onTakeHome}>Give your lender’s take-home</button>}
+    {e.foir !== undefined && onTakeHome && <button type="button" data-testid="elig-take-home" class={`mt-3 ${LINK_BUTTON}`} onClick={onTakeHome}>Change the take-home</button>}
   </section>;
 }
 
@@ -269,22 +270,6 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const chips = (e?.missing.length ?? 0) > 0 && <ul data-testid="elig-missing" class="mt-3 flex flex-wrap gap-2">
     {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{missingWord(m, input.loan)}</li>)}</ul>;
 
-  const counts = (N: number) => {
-    const lines = e!.lines.filter((l) => l.counted > 0 || l.out);
-    if (!lines.length) return null;
-    return <div data-testid="elig-gantt" class="mt-3">
-      <p aria-hidden="true" class="flex justify-between gap-3 border-b border-line pb-1 text-sm text-ink-muted"><span>Income</span><span>Counted a month</span></p>
-      <ul>{lines.map((l, k) => {
-        const on = l.counted > 0, to = l.to === undefined ? N : Math.min(l.to, N), from = l.from || 1;
-        return <li key={k} class="border-b border-line py-2.5">
-          <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
-            <span class={`num ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined && l.to < N ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && futureNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
-        </li>;
-      })}</ul>
-    </div>;
-  };
-
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
   const stuck = (testid: string) => <Stop testid={testid} q="Loan eligibility" blocked={ELIG_STUCK} contact={false}
@@ -309,7 +294,6 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
         {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
-      {e.lines.length > 0 && <><h3 class={`mt-8 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
     // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.
     const cap = e.cap, N = Math.max(main.months, 1);
@@ -453,12 +437,8 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
         </div>
       </section>}
 
-      <section class={SEC} aria-labelledby="elig-counts-h">
-        <h3 id="elig-counts-h" class={H3}>What counts, and for how long</h3>
-        {counts(N)}
-        {e.loans?.some((l) => l.interest) && <p data-testid="elig-loans-note" class="mt-3 text-sm text-ink-muted text-pretty">
+        {e.loans?.some((l) => l.interest) && <p data-testid="elig-loans-note" class="mt-8 max-w-prose text-sm text-ink-muted text-pretty">
           {e.loans.filter((l) => l.interest).map((l) => `Running loan ${l.k + 1}: ${rs(Math.round(l.interest!.added))} of interest in ${fyLabel(l.interest!.fyEnd)} added back to the profit; its EMI of ${rs(l.counted)} comes off the room for ${l.monthsLeft} more months.`).join(' ')}</p>}
-      </section>
 
       {assumed.length > 0 && <section class={SEC} aria-labelledby="elig-assumed-h">
         <h3 id="elig-assumed-h" class={H3}>What we assumed</h3>
@@ -495,6 +475,16 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
 
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
   const eligDocument = useMemo(() => (ready && e ? eligibilityDoc(input, e, input.today!) : undefined), [ready, e, input]);
+  // The report with its cover (ELIG23 point 20): the cover's words are the loan's own, its drawing the one tapped.
+  const [cover, putCover] = useCover(), [page, setPage] = useState<View>('glance');
+  const trade: Trade = input.loan === 'vehicle' ? 'auto' : input.loan === 'home' || input.loan === 'mortgage' || input.loan === 'property' ? 'building' : 'general';
+  const coverMeta = { kicker: 'Loan eligibility', title: loanRule(input.loan ?? 'home').label, sub: many > 1 ? `${many} applicants` : undefined,
+    facts: [['Rate', input.ratePct !== undefined ? `${input.ratePct}%` : ''], ['Tenure', input.years !== undefined ? `${input.years} yrs` : '']] as [string, string][] };
+  const report = ready && main && e && eligDocument ? {
+    doc: withCover(eligDocument, cover, trade, coverMeta), c: cover, put: putCover, view: page, onView: setPage,
+    thumb: (style: Parameters<typeof withCover>[1]['style']) => coverOnly(withCover(eligDocument, { ...cover, style }, trade, coverMeta)),
+    downloads: <Downloads pre="elig" cards doc={(t) => { const d = eligibilityDoc(input, e, t); return d && withCover(d, cover, trade, coverMeta); }} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />,
+  } : undefined;
   const answerPane = <>
     {/* One card with a hairline from 640 px, its 32 px inside; on a phone the answer is the page itself, every pixel of the column its own (EL-29). */}
     <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 sm:rounded-panel sm:border sm:border-line sm:bg-field sm:p-8">
@@ -503,25 +493,6 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
       {answer}
     </section>
-    {ready && main && e && eligDocument && <section class="mt-6" data-testid="elig-downloads">
-      <h2 class="font-medium text-ink">Take it to the lender</h2>
-      <Stack
-        doc={previewStackDoc(eligDocument, {
-          kicker: 'Loan eligibility',
-          title: loanRule(input.loan ?? 'home').label,
-          sub: many > 1 ? `${many} applicants` : undefined,
-          facts: [
-            ['Rate', input.ratePct !== undefined ? `${input.ratePct}%` : ''],
-            ['Tenure', input.years !== undefined ? `${input.years} yrs` : ''],
-          ],
-        })}
-        pages={[]}
-        only={3}
-        tid="elig-stack"
-      >
-        <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
-      </Stack>
-    </section>}
   </>;
   // The figure the case so far supports, for the rail: the engine's, marked while a box is left.
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? { label: 'No-cost EMI', text: `${rs(e.noCost.emi)} a month`, prov } : undefined)
@@ -563,7 +534,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     ] : main ? [
       ...(eligVerdict ? [] : [{ id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' as const },
         { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) }]),
-      { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
+      { id: 'counted', label: 'In hand income', value: e.counted !== undefined ? rs(e.counted) : undefined },
       { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
@@ -581,7 +552,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       title={given ? <><h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2>{given.lead && <p class="-mt-1 mb-4 max-w-[36rem] text-lead text-ink-muted text-pretty">{given.lead}</p>}</> : <ToolTitle tool="eligibility" title={W.title} />}
       top={<>{mode}<StartRow c={c} example={given ? undefined : <ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
-      answer={answerPane} />
+      answer={answerPane} report={report} />
   </ExampleScope>;
 }
 

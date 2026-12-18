@@ -52,7 +52,8 @@ describe('home loan on a ₹50,000 salary', () => {
   it('leaves the walk at age, with the salary, the home and one applicant given', () => {
     const open = questions({ ...salaryFacts(50000), today: '2026-12-17' }).flatMap((s) => s.questions.filter((q) => !q.answered && !q.optional).map((q) => q.id));
     expect(open[0]).toBe('dob');
-    expect(open).toEqual(expect.arrayContaining(['deductions', 'anyRunning', 'value', 'margin']));
+    // ELIG23: a salary's other deductions sit beside its income tax (point 6); each applicant's EMIs are asked (point 7).
+    expect(open).toEqual(expect.arrayContaining(['itrOther', 'emis', 'value', 'margin']));
     expect(open).not.toContain('purpose');
     expect(open).not.toContain('joint');
     expect(open).not.toContain('streams');

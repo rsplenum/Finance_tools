@@ -87,7 +87,7 @@ const YEAR: Partial<Record<Question['id'], [YearRow, number]>> = {
 export const yearAt = (q: Question, kind?: IncomeKind): [YearRow, number] | undefined => (q.id === 'amount' ? (kind && yearsAsked(kind) ? ['amount', 0] : undefined) : YEAR[q.id]);
 
 /** What is typed in a box is kept as soon as it reads; a slip is said on leaving it. */
-function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
+export function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
   const [t, setT] = useState<string>();
   const [bad, setBad] = useState<string>();
   const v = d.get(), value = t ?? boxText(d, v);
