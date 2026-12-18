@@ -8,8 +8,8 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-/** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1). */
-export const UNLISTED = ['/cases/'];
+/** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1); the home loan sliders demo (SLIDE1). */
+export const UNLISTED = ['/cases/', '/home-loan/sliders-demo/'];
 
 /** Files the build writes that are not pages (llms.txt, the sample PDFs and pictures): left out of the map, which lists pages. */
 const isFile = (p) => /\.[a-z0-9]+\/?$/i.test(p);

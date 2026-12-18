@@ -13,7 +13,7 @@
  * The walk’s take-home at a FOIR of 70% on ₹50,000: 30% of ₹50,000 = ₹15,000 kept a month.
  */
 import { describe, expect, it } from 'vitest';
-import { ageOn, downAfterValue, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, walkFrom } from '../engine/home-sliders';
+import { ageAtEnd, ageOn, downAfterValue, fromLink, homeSliderAnswer, leastHome, linkOf, maxYearsFor, presetFrom, walkFrom } from '../engine/home-sliders';
 import { salaryFacts } from '../engine/answer-home';
 
 /** The interest month by month at a level payment, apart from the engine. */
@@ -41,12 +41,22 @@ describe('homeSliderAnswer', () => {
   });
 });
 
-describe('the tenure to 60 and the home', () => {
+describe('the age at the last EMI, 60 and the home', () => {
   it('counts the years to the month of the 60th birthday, within 30', () => {
     expect(maxYearsFor('1980-06-15', '2026-12-18')).toBe(13);
     expect(maxYearsFor('2000-01-01', '2026-12-18')).toBe(30);
     expect(maxYearsFor('1967-01-01', '2026-12-18')).toBeUndefined();
     expect(ageOn('1980-06-15', '2026-12-18')).toBe(46);
+  });
+  // By hand: born 15-06-1980, on 18-12-2026 the age is 46 years 6 months. The last EMI of 13 years falls in December
+  // 2039, at 59 years 6 months: 59. Of 30 years, December 2056, at 76 years 6 months: 76. Born 20-12-1980, 46 years 11
+  // months today; 13 years on, 18-12-2039 is two days before the 59th birthday: 58.
+  it('gives the age at the last EMI, past 60 too', () => {
+    expect(ageAtEnd('1980-06-15', '2026-12-18', 13)).toBe(59);
+    expect(ageAtEnd('1980-06-15', '2026-12-18', 30)).toBe(76);
+    expect(ageAtEnd('1980-12-20', '2026-12-18', 13)).toBe(58);
+    expect(ageAtEnd('1980-01-31', '2026-12-31', 0.25)).toBe(47);
+    expect(ageAtEnd('2030-01-01', '2026-12-18', 10)).toBeUndefined();
   });
   it('finds the least home that lends the whole loan', () => expect(leastHome(3919000)).toBe(4899000));
 });
@@ -91,6 +101,8 @@ describe('the sliders carried into the eligibility walk', () => {
     expect([I.years, I.takeHome, I.ratePct]).toEqual([10, 15000, 8.45]);
     // At 46 the case allows 13 years: 13 is the longest, left blank for the walk to take.
     expect(walkFrom({ ...x, years: 13 }, '1980-06-15', T)!.years).toBeUndefined();
+    // Past 60 is the reader's choice (D-POL-79): 25 years goes into the walk, which says what its retirement age allows.
+    expect(walkFrom({ ...x, years: 25 }, '1980-06-15', T)!.years).toBe(25);
   });
   it('keeps what the reader typed in the walk where the sliders agree', () => {
     const held = { ...salaryFacts(40000), loans: [{ who: 1, emi: 5000, type: 'Car loan' }, { who: 1, emi: 3000 }], letting: true };
