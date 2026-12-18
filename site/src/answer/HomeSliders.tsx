@@ -7,8 +7,9 @@
  */
 import './sliders.css';
 import { useRef, useState } from 'preact/hooks';
+import { parseDate } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
-import { HOME_MAX_YEARS, EXIT_AGE, ageOn, homeSliderAnswer, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
+import { HOME_MAX_YEARS, EXIT_AGE, ageOn, downAfterValue, homeSliderAnswer, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
 import { rs } from '../../../engine/util';
 
 type Key = keyof HomeSliderIn;
@@ -36,10 +37,16 @@ function defs(presets: Preset[], maxYears: number, value: number): Def[] {
 }
 
 /** One vertical slider: a track the finger or mouse drags, and the arrow keys, Page Up and Down, Home and End. */
-function Vertical({ d, v, set, n }: { d: Def; v: number; set: (v: number) => void; n: number }) {
+function Vertical({ d, v, set, n, moved }: { d: Def; v: number; set: (v: number) => void; n: number; moved: (k: Key) => void }) {
   const track = useRef<HTMLSpanElement>(null), max = d.list.length - 1, at = near(d.list, v), f = max ? at / max : 0;
-  const go = (i: number) => set(d.list[Math.min(max, Math.max(0, i))]);
-  const fromY = (y: number) => { const r = track.current?.getBoundingClientRect(); if (r) go(Math.round(Math.min(1, Math.max(0, (r.bottom - y) / r.height)) * max)); };
+  const go = (i: number, buzz = false) => {
+    const to = Math.min(max, Math.max(0, i));
+    moved(d.k);
+    if (to === at) return;
+    if (buzz && typeof navigator !== 'undefined' && 'vibrate' in navigator) navigator.vibrate(4);
+    set(d.list[to]);
+  };
+  const fromY = (y: number) => { const r = track.current?.getBoundingClientRect(); if (r) go(Math.round(Math.min(1, Math.max(0, (r.bottom - y) / r.height)) * max), true); };
   const key = (e: KeyboardEvent) => {
     const big = Math.max(1, Math.round(max / 10));
     const to = ({ ArrowUp: at + 1, ArrowRight: at + 1, ArrowDown: at - 1, ArrowLeft: at - 1, PageUp: at + big, PageDown: at - big, Home: 0, End: max } as Record<string, number>)[e.key];
@@ -48,7 +55,7 @@ function Vertical({ d, v, set, n }: { d: Def; v: number; set: (v: number) => voi
   };
   return <div role="slider" tabIndex={0} aria-orientation="vertical" aria-label={`${d.letter}, ${d.name}`} aria-valuemin={0} aria-valuemax={max} aria-valuenow={at} aria-valuetext={d.say(d.list[at])}
     data-testid={`home-slider-${d.k}`} class="ans-col" style={{ '--c': `var(--s${n})` }} onKeyDown={key}
-    onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); fromY(e.clientY); }}
+    onPointerDown={(e) => { const el = e.currentTarget as HTMLElement; e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); fromY(e.clientY); }}
     onPointerMove={(e) => { if ((e.currentTarget as HTMLElement).hasPointerCapture(e.pointerId)) fromY(e.clientY); }}>
     <span ref={track} class="ans-track" aria-hidden="true">
       <span class="ans-fill" style={{ height: `${f * 100}%` }} />
@@ -62,22 +69,30 @@ const LIMIT: Record<string, string> = { salary: 'Your salary’s limit', rbi: 'R
 export function HomeSliders({ presets }: { presets: Preset[] }) {
   const [pick, setPick] = useState(presets[0].id);
   const [x, setX] = useState<HomeSliderIn>(presets[0].start);
-  const [dob, setDob] = useState('');
+  const [typed, setTyped] = useState('');
+  const [active, setActive] = useState<Key | undefined>();
+  const [live, setLive] = useState(false);
+  const rest = useRef<ReturnType<typeof setTimeout>>();
+  const moved = (k: Key) => { setActive(k); setLive(true); clearTimeout(rest.current); rest.current = setTimeout(() => setActive(undefined), 1200); };
   const today = new Date().toISOString().slice(0, 10);
-  const cap = dob ? maxYearsFor(dob, today) : undefined, age = dob ? ageOn(dob, today) : undefined, maxYears = cap ?? HOME_MAX_YEARS;
+  const iso = parseDate(typed), okDob = iso && iso <= today ? iso : '';
+  const cap = okDob ? maxYearsFor(okDob, today) : undefined, age = okDob ? ageOn(okDob, today) : undefined, maxYears = cap ?? HOME_MAX_YEARS;
   const at: HomeSliderIn = { ...x, years: Math.min(x.years, maxYears), down: Math.min(x.down, x.value) };
   const D = defs(presets, maxYears, at.value), a = homeSliderAnswer(at);
-  const put = (k: Key) => (v: number) => setX((o) => (o[k] === v ? o : { ...o, [k]: v }));
-  const choose = (p: Preset) => { setPick(p.id); setX(p.start); };
+  const put = (k: Key) => (v: number) => setX((o) => (o[k] === v ? o : k === 'value' ? { ...o, value: v, down: downAfterValue(o.down, o.value, v) } : { ...o, [k]: v }));
+  const tint = active ? `var(--s${D.findIndex((d) => d.k === active) + 1})` : 'var(--color-focus)';
+  /** dd-mm-yyyy as typed: the dashes go in by themselves. */
+  const typeDate = (s: string) => { const g = s.replace(/\D/g, '').slice(0, 8); setTyped([g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('-')); };
+  const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); };
   const more = a && a.downNeeded > at.down ? a.downNeeded - at.down : 0;
 
-  const fig = (label: string, value: string, cls = '') => <div class={cls}>
-    <span class="block text-[0.8125rem] leading-tight text-ink-muted">{label}</span>
-    <b class="block font-semibold text-ink num leading-tight">{value}</b>
+  const fig = (label: string, value: string, cls = '', aside = '') => <div class={cls}>
+    <span class="block text-[0.8125rem] leading-tight text-ink-muted">{label}{aside && <span class="sr-only">{aside}</span>}</span>
+    <b key={value} class="hs-flash block font-semibold text-ink num leading-tight">{value}</b>
   </div>;
   const cur = presets.find((p) => p.id === pick) ?? presets[0];
 
-  return <section aria-labelledby="hs-h" data-testid="home-sliders" class="ans-sl hs">
+  return <section aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
     <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
     <fieldset class="mt-2 min-w-0">
       <legend class="sr-only">Start from an example</legend>
@@ -94,17 +109,17 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
           <div class="hs-top">
             <div>
               <span class="block text-[0.8125rem] leading-tight text-ink-muted">Loan amount</span>
-              <b class="block font-heading text-[1.75rem] leading-none font-semibold text-ink num sm:text-[2.5rem]">{!a ? '—' : a.loan ? rs(a.loan) : 'No loan'}</b>
+              <b key={a?.loan} class="hs-flash block font-heading text-[1.75rem] leading-none font-semibold text-ink num sm:text-[2.5rem]">{!a ? '—' : a.loan ? rs(a.loan) : 'No loan'}</b>
             </div>
             <div class="text-right">
               <span class="block text-[0.8125rem] leading-tight text-ink-muted">Monthly EMI</span>
-              <b class="block text-[1.25rem] leading-none font-semibold text-ink num sm:text-[1.75rem]">{a && a.loan ? rs(a.emi) : '—'}</b>
+              <b key={a?.emi} class="hs-flash block text-[1.25rem] leading-none font-semibold text-ink num sm:text-[1.75rem]">{a && a.loan ? rs(a.emi) : '—'}</b>
             </div>
           </div>
-          {a && <p class="mt-1 text-[0.8125rem] text-ink-muted">{LIMIT[a.sets]}</p>}
+          <p class="hs-limit mt-1 text-[0.8125rem] text-ink-muted">{a ? LIMIT[a.sets] : ''}</p>
           <div class="hs-three">
             {fig('Property value', rs(at.value))}
-            {fig(more ? `Down payment (${rs(more)} more needed)` : 'Down payment', a ? rs(a.downNeeded) : '—', more ? 'hs-warn' : '')}
+            {fig('Down payment', a ? rs(a.downNeeded) : '—', more ? 'hs-warn' : '', more ? `, ${rs(more)} more than your down payment (G)` : '')}
             {fig('Total interest', a && a.loan ? rs(a.interest) : '—')}
           </div>
         </div>
@@ -114,27 +129,34 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
           <tbody>
             <tr>
               <th scope="row"><label for="hs-dob">Date of birth</label></th>
-              <td><input id="hs-dob" type="date" max={today} value={dob} onInput={(e) => setDob((e.currentTarget as HTMLInputElement).value)} class="hs-date" /></td>
+              <td><input id="hs-dob" type="text" inputMode="numeric" autoComplete="bday" placeholder="dd-mm-yyyy" maxLength={10} value={typed} onInput={(e) => typeDate((e.currentTarget as HTMLInputElement).value)} class="hs-date" /></td>
             </tr>
-            {D.map((d, i) => <tr key={d.k}>
-              <th scope="row"><span class="hs-dot" style={{ '--c': `var(--s${i + 1})` }} aria-hidden="true">{d.letter}</span>{d.name}</th>
-              <td class="font-semibold text-ink">{d.say(at[d.k])}</td>
+            {D.map((d, i) => <tr key={d.k} class={active === d.k ? 'is-on' : ''} style={{ '--c': `var(--s${i + 1})` }}>
+              <th scope="row"><span class="hs-dot" aria-hidden="true">{d.letter}</span>{d.name}</th>
+              <td class="font-semibold text-ink"><span key={at[d.k]} class="hs-flash">{d.say(at[d.k])}</span></td>
             </tr>)}
           </tbody>
         </table>
       </div>
 
       <div class="hs-right">
-        <div class="hs-sliders">{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} />)}</div>
-        <p class="mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{!a ? 'No figure shown: the two checks of this loan disagree.'
+        <div class="hs-sliders">{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} />)}</div>
+        <p class="hs-note mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{!a ? 'No figure shown: the two checks of this loan disagree.'
+          : a.sets === 'salary' && !a.loan ? 'Other EMIs (E) already use up the FOIR limit (D). Lower them, or raise salary (A) or FOIR (D).'
           : a.sets === 'salary' && more ? `Your salary allows ${rs(a.bySalary)}. Put down ${rs(a.downNeeded)}, or raise salary, tenure or FOIR.`
           : a.sets === 'rbi' ? `RBI lets a bank lend ${a.rbiPct}% of this value, so put down at least ${rs(a.downNeeded)}.`
-          : a.sets === 'none' ? 'Lower the down payment to see a loan.'
+          : a.sets === 'none' ? 'Your down payment (G) covers the whole property value, so there is no loan. Lower it to see one.'
           : a.sets === 'down' ? `Your salary allows up to ${rs(a.bySalary)}.`
           : age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}: tenure up to ${yrs(cap)}.`
-          : dob ? `The loan must end by ${EXIT_AGE}: check the date of birth.`
+          : typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
+          : okDob ? `At age ${age ?? ''}, past ${EXIT_AGE}, no tenure is left for a new loan.`
           : `Add your date of birth: the loan must end by ${EXIT_AGE}.`}</p>
       </div>
+    </div>
+
+    <div class="hs-next mt-6" data-testid="home-sliders-next">
+      <p class="text-ink text-pretty">This is the basic amount. The eligibility check gives a full report of your home loan eligibility that you can take to a bank.</p>
+      <a href="/eligibility/" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Check your full eligibility</a>
     </div>
 
     <div class="mt-10 max-w-[40rem]">
@@ -144,6 +166,14 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
         <li><b>Property value (F) and down payment (G)</b> are the home and the cash you put in. The loan is the smallest of three: what your salary allows, what RBI lets a bank lend on the home (90%, 80% or 75% of its value, by the loan's size), and the value less your down payment. The line under the loan says which one sets it.</li>
         <li><b>FOIR (D)</b> is the share of your in-hand salary a bank lets all EMIs take. Banks differ, often 50 to 70%, and allow more on a higher salary. <b>Other EMIs (E)</b> come out of that share first.</li>
         <li>RBI counts the home's value without stamp duty and registration: keep cash for those too.</li>
+      </ul>
+      <h2 class="mt-8 font-semibold text-ink">Unusual results</h2>
+      <ul class="mt-3 space-y-2 text-ink text-pretty hs-how">
+        <li><b>No loan.</b> The down payment (G) equals the property value (F), or other EMIs (E) use up the FOIR limit. Lower G or E.</li>
+        <li><b>The loan stops rising as you raise the salary.</b> The home now limits the loan: RBI's loan-to-value limit, or the property value less your down payment. Raise the property value (F).</li>
+        <li><b>The down payment shows in red.</b> Your down payment (G) is less than the down payment needed. The note under the sliders gives the amount.</li>
+        <li><b>The total interest is more than the loan.</b> That is usual over 20 to 30 years. A shorter tenure (B) cuts it, at a higher EMI.</li>
+        <li><b>The tenure will not go higher.</b> Your date of birth caps it so the loan ends by {EXIT_AGE}.</li>
       </ul>
     </div>
   </section>;

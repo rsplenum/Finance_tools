@@ -37,14 +37,28 @@
 .hs-table tr:first-child > * { padding-top: 6px; }
 .hs-table tr:last-child > * { padding-bottom: 6px; }
 .hs-table th { font-weight: 400; color: var(--color-ink-muted); }
+@media (min-width: 360px) { .hs-table th { white-space: nowrap; } }
 .hs-table td { text-align: right; white-space: nowrap; }
 .hs-dot { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--c); color: var(--on-s); font-size: 10px; font-weight: 700; vertical-align: middle; position: relative; top: -1px; }
-.hs-date { max-width: 9.5rem; min-height: 26px; border: 1px solid var(--color-line); border-radius: 0; padding: 0 6px; background: var(--color-field); color: var(--color-ink); font: inherit; text-align: right; }
+.hs-date { width: 7.25rem; min-height: 26px; border: 1px solid var(--color-line); border-radius: 0; padding: 0 6px; background: var(--color-field); color: var(--color-ink); font: inherit; font-size: 16px; text-align: right; }
 /* The sliders: the letter on the handle (SL10). */
 .hs-sliders { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 15px; }
 .hs .ans-col { padding: 0; }
-.hs .ans-track { height: 128px; }
+.hs .ans-track { height: 176px; }
 @media (min-width: 900px) { .hs .ans-track { height: 300px; } .hs-sliders { padding-top: 8px; } }
 .hs-thumb { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 0 -15px -15px; color: var(--on-s); font-size: 13px; font-weight: 700; line-height: 1; }
 .hs .ans-col { padding-bottom: 15px; }
 .hs-how b { font-weight: 600; }
+/* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */
+.hs-top b, .hs-three b, .hs-limit, .hs-three span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hs-limit { min-height: 1.25rem; }
+.hs-note { min-height: 2.6em; }
+/* What a slider changes lights up in its colour (SL13); the row of the slider being moved stays lit. */
+.hs-table tr { transition: background-color 0.2s; }
+.hs-table tr.is-on { background: color-mix(in oklab, var(--c) 14%, transparent); }
+.hs-flash { border-radius: 4px; }
+.hs.is-live .hs-flash { animation: hs-flash 0.9s ease-out; }
+@keyframes hs-flash { from { background: color-mix(in oklab, var(--hl) 24%, transparent); } to { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .hs.is-live .hs-flash { animation: none; } .hs-table tr { transition: none; } }
+.hs-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); }
+.hs-next p { flex: 1 1 18rem; max-width: 40rem; }

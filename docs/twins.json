@@ -887,6 +887,12 @@
           "kind": "shared",
           "where": "every paper: the version it prints is the project’s, kept with what the paper said"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "why": "setActive here is the slider last moved, not a client"
+        }
       ]
     },
     {
@@ -2201,6 +2207,11 @@
           "file": "site/src/eligibility/canvas.css",
           "kind": "copy",
           "where": "the eligibility as drawn in Claude Design (ELIG23): its own keyframes for the sheet, the pages and the phone strip, still under reduced motion"
+        },
+        {
+          "file": "site/src/answer/sliders.css",
+          "kind": "copy",
+          "where": "the home loan sliders: a changed figure flashes in the moved slider’s colour, off for reduced motion"
         }
       ]
     },
@@ -2846,6 +2857,11 @@
           "file": "site/src/home/pill.ts",
           "kind": "copy",
           "where": "home: the tools pill opens its list, Escape closes it and returns focus, it leaves the tab order once the tiles are in view (HOME8b)"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: a slider takes the focus on touch without scrolling the page"
         }
       ],
       "skip": [
@@ -3112,6 +3128,11 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "shared",
           "where": "the eligibility walk from the canvas (ELIG23): every box, the grid and the EMI rows, through keypad"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: the date of birth opens the number keypad"
         }
       ],
       "skip": [
