@@ -1,11 +1,16 @@
 /*
  * The eligibility's look, taken as Rahul drew it in Claude Design (ELIG23 point 21, "Loan Eligibility Demo.dc.html", 17-12-2026):
- * its colours, sheet, fields, income grid, switches and motion, copied as they are and scoped to `.mf`. Two changes only:
+ * its sheet, fields, income grid, switches and motion, copied as they are and scoped to `.mf`. Two changes only:
  * `.sheet` is `.mf-sheet` (global.css's `.sheet` is the paper's, GOTCHAS), and the right pane is 520 px, not 480 (ELIG23
- * point 18: wider, with the middle still comfortable). The theme follows the site's switch (`.dark` on <html>).
+ * point 18: wider, with the middle still comfortable). The light colours are the site's own (Rahul, 18-12-2026); the dark are the canvas's. The theme follows the site's switch (`.dark` on <html>).
  */
-.mf { --bg: #ece7db; --fg: #1a2036; --mut: #555a70; --line: #cfc7b4; --field: #fffdf8; --edge: #837d70; --chip: #e0d9c8; --chip2: #d5cdb9; --pri: #1a2036; --onpri: #fbf7ee; --hot: #2c46a8; --warn: #a3321f; --gold: #a85f00;
-  --paper: #fffdf8; --ink: #1a2036; --pmut: #5c5c62; --pline: #ddd5c3; --stack: #f5f0e4; --sline: #cdc4ae; --edit: #2346b8; --good: #1f6b45; --bad: #a3321f; --b1: #24366f; --b2: #b8860b; --b3: #8a3b12; --b0: #e6dfcf; color-scheme: light;
+.mf { /* Light: the site's own theme (Rahul, 18-12-2026: "Keep our light theme color not canvas cream or brownish color").
+   * Each value is global.css's body[data-look='new'] one: by name where the canvas uses another name, as the same value where
+   * the canvas's name is the site's own (--ink, --line, --edge, --field, --paper), which cannot refer to itself. */
+  --bg: var(--canvas); --fg: oklch(0.255 0.06 268); --mut: var(--ink-muted); --line: oklch(0.9 0.018 268); --field: oklch(1 0 0); --edge: oklch(0.55 0.045 268);
+  --chip: var(--surface); --chip2: oklch(0.935 0.016 268); --pri: oklch(0.255 0.06 268); --onpri: oklch(1 0 0); --hot: var(--focus); --warn: #a3321f; --gold: #a85f00;
+  --paper: oklch(1 0 0); --ink: oklch(0.255 0.06 268); --pmut: var(--paper-muted); --pline: oklch(0.9 0.018 268); --stack: var(--surface); --sline: oklch(0.86 0.022 268);
+  --edit: var(--link); --good: #1f6b45; --bad: #a3321f; --b1: #24366f; --b2: #b8860b; --b3: oklch(0.56 0.2 27); --b0: oklch(0.93 0.016 268); color-scheme: light;
   --e: cubic-bezier(0.32, 0.72, 0, 1); --d: .62s; --pw: 520px; --ph: 735px;
   position: relative; background: var(--bg); color: var(--fg); font-family: 'Inter', 'Figtree', system-ui, sans-serif; font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; overflow: clip; }
 .dark .mf { --bg: #0d1221; --fg: #f4f1ea; --mut: #bcc3dc; --line: #2f3757; --field: #151a30; --edge: #7780a3; --chip: #1b2138; --chip2: #262e4c; --pri: #f4efe4; --onpri: #12172a; --hot: #a9b8ff; --warn: #ffb4a6; --gold: #f6a935;
@@ -23,7 +28,7 @@
 /* The scroll sheet: every figure can be edited, and none of them looks like a field */
 .mf .sh { --c: 80px; padding: 32px 38px; font-size: 14.5px; line-height: 27px; }
 .mf .sh input, .mf .sh select { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-width: 0; height: 27px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; text-align: right; text-align-last: right; text-overflow: ellipsis; caret-color: var(--edit); transition: color .2s; }
-.mf .sh option { color: #1a2036; background: #fffdf8; }
+.mf .sh option { color: #1a2036; background: #fff; }
 .mf .sh input::placeholder { color: var(--pmut); opacity: 1; }
 .mf .sh input:hover, .mf .sh select:hover, .mf .sh input:focus, .mf .sh select:focus, .mf .sh .go:hover, .mf .sh .go:focus-visible { color: var(--edit); }
 .mf .sh .nm { text-align: left; text-align-last: left; font-size: 17px; font-weight: 600; height: 30px; }
@@ -58,7 +63,7 @@
 /* The EMIs paid now: one row to an EMI (ELIG23 point 7), its EMI, last month, type and share */
 .mf .em { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) 72px 30px; gap: 6px; align-items: center; }
 .mf .em input, .mf .em select { width: 100%; height: 44px; padding: 0 9px; border: 1px solid var(--edge); border-radius: 6px; outline: 0; background: var(--field); font-size: 15px; font-variant-numeric: tabular-nums; }
-.mf .em input { text-align: right; } .mf .em select option { color: #1a2036; background: #fffdf8; }
+.mf .em input { text-align: right; } .mf .em select option { color: #1a2036; background: #fff; }
 .mf .em input:focus, .mf .em select:focus { border-color: var(--hot); box-shadow: 0 0 0 1px var(--hot); }
 .mf .em input[aria-invalid] { border-color: var(--warn); }
 .mf .em .yh { font-size: 13px; font-weight: 600; color: var(--mut); } .mf .em .yh.r { text-align: right; }
@@ -68,7 +73,7 @@
 .mf .per button[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
 .mf .plus { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 4px; background: var(--chip); color: var(--fg); } .mf .plus:hover { background: var(--chip2); }
 .mf .addin { position: relative; display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 99px; font-weight: 600; font-size: 15px; }
-.mf .addin select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .mf .addin select option { color: #1a2036; background: #fffdf8; } .mf .addin:focus-within { outline: 2px solid var(--hot); outline-offset: 2px; }
+.mf .addin select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; } .mf .addin select option { color: #1a2036; background: #fff; } .mf .addin:focus-within { outline: 2px solid var(--hot); outline-offset: 2px; }
 /* The canvas's parts drawn with inline styles there, as classes here */
 .mf .pill { height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--pri); color: var(--onpri); font-weight: 600; }
 .mf .pill.soft { padding: 0 20px; background: var(--chip); color: var(--fg); font-weight: 500; }
