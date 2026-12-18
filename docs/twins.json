@@ -1977,27 +1977,15 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/answer/FoirTable.astro",
-          "kind": "copy",
-          "where": "answer pages (SEO16): the h2 over the loan at each FOIR",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/answer/Points.astro",
           "kind": "copy",
           "where": "answer pages (SEO16): the h2 over the rules in brief",
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/answer/Sliders.tsx",
-          "kind": "copy",
-          "where": "answer pages (SEO16): the sliders panel’s hidden h2",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/answer/HomeSliders.tsx",
           "kind": "copy",
-          "where": "the home loan sliders demo: Try your own figures, How to read it",
+          "where": "the home loan sliders on the answer pages: Try your own figures, Using the sliders",
           "at": "<h[23]\\b"
         }
       ],
@@ -2035,6 +2023,16 @@
           "file": "site/src/pages/home-loan/[case].astro",
           "kind": "copy",
           "where": "the home loan answer pages: the walk slides in as it is scrolled to (SEO15b), through still()"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: Prepare my report glides to the walk, or jumps under reduced motion, through still()"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: Back to the calculator glides, or jumps under reduced motion, through still()"
         },
         {
           "file": "site/src/look.ts",

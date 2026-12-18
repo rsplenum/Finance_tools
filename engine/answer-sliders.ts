@@ -12,8 +12,8 @@ import DATA from './data/eligibility.json';
 import { ROUND_TO } from './eligibility';
 import { emi, leastWhole, principalFromEmi } from './util';
 
-/** The FOIR levels the pages show, and the slider's range (`engine/data/eligibility.json` `foirShown`). */
-export const FOIR_SHOWN = DATA.foirShown as { what: string; levels: number[]; range: { min: number; max: number }; why: string; source: string; date: string };
+/** The FOIR slider's range (`engine/data/eligibility.json` `foirShown`); the FOIR table's levels went with it (SLIDE2). */
+export const FOIR_SHOWN = DATA.foirShown as { what: string; range: { min: number; max: number }; why: string; source: string; date: string };
 
 export interface SliderIn { monthly: number; retireAge: number; years: number; ratePct: number; foirPct: number; otherEmi: number }
 export interface SliderOut {
@@ -58,17 +58,3 @@ export function salaryAt(loan: number, foirPct: number, ratePct: number, months:
   return s;
 }
 
-export interface FoirRow { foirPct: number; loan: number; emi: number; salaryFor?: number }
-
-/** The loan on a salary at each FOIR the pages show (with the salary a given loan needs at it, when one is given). */
-export function foirTable(base: Omit<SliderIn, 'foirPct'>, forLoan?: number): FoirRow[] | undefined {
-  const rows: FoirRow[] = [];
-  for (const foirPct of FOIR_SHOWN.levels) {
-    const a = sliderAnswer({ ...base, foirPct });
-    if (!a) return undefined;
-    const salaryFor = forLoan ? salaryAt(forLoan, foirPct, base.ratePct, a.months, base.otherEmi) : undefined;
-    if (forLoan && salaryFor === undefined) return undefined;
-    rows.push({ foirPct, loan: a.loan, emi: a.emi, ...(salaryFor ? { salaryFor } : {}) });
-  }
-  return rows;
-}

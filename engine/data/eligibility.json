@@ -76,8 +76,7 @@
   },
   "foirShown": {
     "sure": "illustrative",
-    "what": "The FOIR levels the home loan answer pages show a loan at: the share of the in-hand salary a bank lets all EMIs take",
-    "levels": [50, 60, 65, 70, 75],
+    "what": "The range of the FOIR slider on the home loan answer pages: the share of the in-hand salary a bank lets all EMIs take (the table of levels went, Rahul 18-12-2026)",
     "range": { "min": 30, "max": 80 },
     "why": "Each bank sets its own FOIR, and often a higher one for a higher salary, so the pages show the loan at a few levels rather than one bank's",
     "source": "Levels chosen to show the spread (Rahul, 18-12-2026, review SEO16 point 3: 'like 60%, 70%, 75% … as each bank has their own'); not any lender's norm",

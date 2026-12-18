@@ -10,13 +10,12 @@
  */
 import Base from '../../Base.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
-import { Sliders } from '../../answer/Sliders';
-import FoirTable from '../../answer/FoirTable.astro';
+import { HomeSliders } from '../../answer/HomeSliders';
 import Points from '../../answer/Points.astro';
-import { foirTable, sliderAnswer } from '../../../../engine/answer-sliders';
+import { homeSliderAnswer, presetFrom } from '../../../../engine/home-sliders';
 import { answerData } from '../../seo';
 import { homeOnSalary, salaryFacts } from '../../../../engine/answer-home';
-import { TAKE_HOME, loanRule } from '../../../../engine/eligibility';
+import { TAKE_HOME } from '../../../../engine/eligibility';
 import { STANDARD_DEDUCTION, borrowerOf } from '../../../../engine/tax';
 import { lakhCrore, rs } from '../../../../engine/util';
 
@@ -40,13 +39,12 @@ const name = `Home loan on a ${pay} salary`;
 const title = `Home loan on ${pay} salary: up to ${big}`;
 const description = `On a salary of ${pay} a month, a home loan of up to ${big} over ${years(top.months)} at ${a.ratePct}%, an EMI of ${rs(top.emi)}, with no other EMI. ${lakhCrore(a.rows[1].largest)} at ${a.rows[1].age}, ${lakhCrore(a.rows[2].largest)} at ${a.rows[2].age}.`;
 
-// The sliders and the FOIR table start from the address's salary (SEO16 point 5), at the take-home rule's FOIR, the
-// longest term and no other EMI: at that start the sliders give back this page's largest loan.
-const foirPct = 100 - TAKE_HOME.pct, maxYears = loanRule('home').maxYears ?? 30;
-const start = { monthly, retireAge: a.retireAge, years: top.months / 12, ratePct: a.ratePct, foirPct, otherEmi: 0 };
-if (sliderAnswer(start)?.loan !== top.largest) throw new Error(`${slug}: the sliders do not start at the page's loan.`);
-const foir = foirTable(start);
-if (!foir) throw new Error(`${slug}: the FOIR table's two routes disagree; no figure is printed.`);
+// The home loan sliders start from the address's salary (SLIDE2; SEO16 point 5), at the take-home rule's FOIR, the
+// longest term and no other EMI, on the least home RBI lends the whole loan on: at that start they give back this page's
+// largest loan. The FOIR table is gone (Rahul, 18-12-2026): the FOIR slider shows the same.
+const foirPct = 100 - TAKE_HOME.pct;
+const start = presetFrom({ salary: monthly }, { years: top.months / 12, ratePct: a.ratePct, foirPct, otherEmi: 0 });
+if (!start || homeSliderAnswer(start)?.loan !== top.largest) throw new Error(`${slug}: the sliders do not start at the page's loan.`);
 // The salary page's own points: what the salary in its address is taken to be, and the tax on it.
 const extra = [
   `${pay} is taken as your in-hand pay, after provident fund and professional tax. If it is before them, the questions below take them off and the loan is lower.`,
@@ -78,17 +76,10 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
             <p>Salary for EMIs = {rs(a.counted)} − {rs(a.keep)} household expenses = {rs(a.room)} a month</p>
             <p>Largest loan = {rs(a.room)} a month for {top.months} months at {a.ratePct}% = <b>{rs(top.largest)}</b></p>
           </div>
-          <p class="mt-4 text-ink-muted text-pretty">Move the sliders to try your own salary, rate, tenure and FOIR.</p>
         </section>
-
-        <Sliders client:load start={start} maxYears={maxYears} />
-
-        <Points loan={top.largest} price={top.price} down={top.down} ltvPct={top.ltvPct} extra={extra} />
       </div>
 
       <div class="flex min-w-0 flex-col gap-12">
-        <FoirTable rows={foir} monthly={monthly} years={top.months / 12} ratePct={a.ratePct} foirPct={foirPct} />
-
         <section aria-labelledby="ages-title" class="max-w-[36rem]">
           <h2 id="ages-title" class="text-title font-semibold text-ink">By your age today</h2>
           <p class="mt-1 text-sm text-ink-muted text-pretty">The salary ends at retirement, at {a.retireAge}, so the EMIs must end by then. Same salary, no other EMI.</p>
@@ -109,10 +100,16 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
         </section>
       </div>
     </div>
+
+    <div class="mt-16 max-w-[72rem]">
+      <HomeSliders client:load presets={[{ id: slug, label: name, start }]} walk="walk" id="calc" how={false} />
+    </div>
+
+    <div class="mt-16"><Points loan={top.largest} price={top.price} down={top.down} ltvPct={top.ltvPct} extra={extra} /></div>
   </div>
 
   <div id="walk" data-tool data-measure="railed" class="mx-auto mt-16 max-w-3xl scroll-mt-4 px-4 pt-2 pb-16 [overflow-x:clip] sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
-    <EligibilityTool client:load given={{ I: salaryFacts(monthly), keep: slug, title: 'Find your eligibility', lead: 'Enter your age and your payslip figures to see the largest loan you can get. Then move the rate to see what a lower rate from the bank adds to it.' }} />
+    <EligibilityTool client:load given={{ I: salaryFacts(monthly), keep: slug, title: 'Find your eligibility', back: 'calc', lead: 'Enter your age and your payslip figures to see the largest loan you can get. Then move the rate to see what a lower rate from the bank adds to it.', filled: 'Your figures from the calculator are filled in. Answer the few questions left, and the report is ready to take to the bank.' }} />
   </div>
 </Base>
 

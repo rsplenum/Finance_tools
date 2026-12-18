@@ -1,6 +1,9 @@
 /**
- * The home loan sliders, demo for Rahul (SLIDE1, 18-12-2026): seven lettered vertical sliders (salary, tenure, rate,
- * FOIR, other EMIs, property value, down payment) and the date of birth typed, which caps the tenure at age 75. The
+ * The home loan sliders (SLIDE1, 18-12-2026; on the answer pages SLIDE2): seven lettered vertical sliders (salary, tenure,
+ * rate, FOIR, other EMIs, property value, down payment) and the date of birth typed, which caps the tenure at a salary's
+ * exit age, 60. On an answer page they start from the page's one fact, with no examples to pick and no heading of their
+ * own, and their button hands every figure to the eligibility walk below as it scrolls there (`walk`); elsewhere it is a
+ * link to the eligibility check carrying the same figures. The
  * parameters and their values sit in two columns, as in a spreadsheet; the loan, EMI, property value, down payment and
  * total interest sit to the right, or above in two columns on a phone. Presets show one set of sliders serving each
  * keyword page. Every figure is `homeSliderAnswer`'s (engine/home-sliders.ts, worked two ways there); this formats it.
@@ -9,12 +12,14 @@ import './sliders.css';
 import { useRef, useState } from 'preact/hooks';
 import { parseDate } from '../../../engine/parse';
 import { FOIR_SHOWN } from '../../../engine/answer-sliders';
-import { HOME_MAX_YEARS, EXIT_AGE, ageOn, downAfterValue, homeSliderAnswer, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
+import { HOME_MAX_YEARS, EXIT_AGE, ageOn, downAfterValue, homeSliderAnswer, linkOf, maxYearsFor, type HomeSliderIn } from '../../../engine/home-sliders';
+import { still } from '../still';
 import { rs } from '../../../engine/util';
 
 type Key = keyof HomeSliderIn;
-/** A keyword page's start: its chip's short label and the page's heading, the searcher's own question. */
-export interface Preset { id: string; label: string; heading: string; start: HomeSliderIn }
+/** A keyword page's start: its chip's short label and the page's heading, the searcher's own question (none on an answer
+ * page, whose own heading stands above). */
+export interface Preset { id: string; label: string; heading?: string; start: HomeSliderIn }
 interface Def { k: Key; letter: string; name: string; list: number[]; say: (v: number) => string }
 
 const steps = (from: number, to: number, by: number) => Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by);
@@ -66,7 +71,9 @@ function Vertical({ d, v, set, n, moved }: { d: Def; v: number; set: (v: number)
 
 const LIMIT: Record<string, string> = { salary: 'Your salary’s limit', rbi: 'RBI’s limit on this home', down: 'Property value less down payment', none: 'Down payment covers the property value' };
 
-export function HomeSliders({ presets }: { presets: Preset[] }) {
+/** `walk`: the id of the eligibility walk on the same page, which the button fills and scrolls to. `id`: the section's,
+ * for the walk's way back. `how`: the "Using the sliders" notes, left out where the page gives the rules itself. */
+export function HomeSliders({ presets, walk, id, how = true }: { presets: Preset[]; walk?: string; id?: string; how?: boolean }) {
   const [pick, setPick] = useState(presets[0].id);
   const [x, setX] = useState<HomeSliderIn>(presets[0].start);
   const [typed, setTyped] = useState('');
@@ -85,10 +92,10 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
   const typeDate = (s: string) => { const g = s.replace(/\D/g, '').slice(0, 8); setTyped([g.slice(0, 2), g.slice(2, 4), g.slice(4)].filter(Boolean).join('-')); };
   const choose = (p: Preset) => { setLive(true); setPick(p.id); setX(p.start); };
   const more = a && a.downNeeded > at.down ? a.downNeeded - at.down : 0;
-  const dobLine = age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}: tenure up to ${yrs(cap)}.`
+  const dobLine = age !== undefined && cap !== undefined ? `At ${age}, the loan must end by ${EXIT_AGE}, the usual retirement age: tenure up to ${yrs(cap)}.`
     : typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
-    : okDob ? `At age ${age ?? ''}, past ${EXIT_AGE}, no tenure is left for a new loan.`
-    : `Add your date of birth: the loan must end by ${EXIT_AGE}.`;
+    : okDob ? `At ${age ?? ''}, with less than a year to ${EXIT_AGE}, no tenure is left for a new loan.`
+    : `Add your date of birth: the loan must end by ${EXIT_AGE}, the usual retirement age.`;
   /** The result read in two lines: what sets the loan, then what moves it. Engine figures only. */
   const note: string[] = !a ? ['No figure shown: the two checks of this loan disagree.']
     : a.sets === 'salary' && !a.loan ? [`No loan: other EMIs (E) already take the ${at.foirPct}% FOIR limit (D).`, 'Lower them, or raise salary (A) or FOIR (D).']
@@ -102,17 +109,33 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
     <b key={value} class="hs-flash block font-semibold text-ink num leading-tight">{value}</b>
   </div>;
   const cur = presets.find((p) => p.id === pick) ?? presets[0];
+  const href = `/eligibility/?${linkOf(at, okDob || undefined)}`;
+  /** On an answer page: down to the walk below (it slides in as it comes into view), then every figure into it, so the
+   * reader lands on its title, the line that says so and the way back, and sees the figures arrive. */
+  const toWalk = (e: MouseEvent) => {
+    const el = walk ? document.getElementById(walk) : null;
+    if (!el || !a || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    const detail = { x: at, dob: okDob || undefined };
+    let done = false;
+    const fill = () => { if (done) return; done = true; removeEventListener('scrollend', fill); window.dispatchEvent(new CustomEvent('elig-fill', { detail })); };
+    if (still()) { el.scrollIntoView({ block: 'start' }); fill(); return; }
+    addEventListener('scrollend', fill);
+    setTimeout(fill, 800);
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
-  return <section aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
-    <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
-    <fieldset class="mt-2 min-w-0">
+  return <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby="hs-h" data-testid="home-sliders" class={`ans-sl hs scroll-mt-4 outline-none${live ? ' is-live' : ''}`} style={{ '--hl': tint }}>
+    {cur.heading ? <h1 id="hs-h" class="font-heading text-[1.375rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{cur.heading}</h1>
+      : <h2 id="hs-h" class="text-title font-semibold text-ink">Try your own figures</h2>}
+    {presets.length > 1 && <fieldset class="mt-2 min-w-0">
       <legend class="sr-only">Start from an example</legend>
       <div class="hs-chips">
         {presets.map((p) => <label key={p.id} class={`hs-chip${pick === p.id ? ' is-on' : ''}`}>
           <input type="radio" name="hs-preset" class="sr-only" checked={pick === p.id} onChange={() => choose(p)} />{p.label}
         </label>)}
       </div>
-    </fieldset>
+    </fieldset>}
 
     <div class="hs-panel mt-3">
       <div class="hs-left">
@@ -157,18 +180,18 @@ export function HomeSliders({ presets }: { presets: Preset[] }) {
     </div>
 
     <div class="hs-next mt-6" data-testid="home-sliders-next">
-      <p class="text-ink text-pretty">This is the basic amount. The eligibility check gives a full report of your home loan eligibility that you can take to a bank.</p>
-      <a href="/eligibility/" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Check your full eligibility</a>
+      <p class="text-ink text-pretty">Just answer a few questions and we will prepare a home loan eligibility report that you can take to the bank.</p>
+      <a href={href} onClick={toWalk} data-testid="home-sliders-go" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Prepare my report</a>
     </div>
 
-    <div class="mt-10 max-w-[40rem]">
+    {how && <div class="mt-10 max-w-[40rem]">
       <h2 class="font-semibold text-ink">Using the sliders</h2>
       <ul class="mt-3 space-y-2 text-ink text-pretty hs-how">
-        <li><b>Salary (A) and tenure (B)</b> set what the bank lends on your salary. A longer tenure lowers the EMI and raises the loan amount, and the total interest rises. Your date of birth caps the tenure: the loan must end by {EXIT_AGE}.</li>
+        <li><b>Salary (A) and tenure (B)</b> set what the bank lends on your salary. A longer tenure lowers the EMI and raises the loan amount, and the total interest rises. Your date of birth caps the tenure: the loan must end by {EXIT_AGE}, the usual retirement age.</li>
         <li><b>Property value (F) and down payment (G)</b> are the home and the cash you put in. The loan is the smallest of three: what your salary allows, what RBI lets a bank lend on the home (90%, 80% or 75% of its value, by the loan's size), and the value less your down payment. The line under the loan says which one sets it.</li>
         <li><b>FOIR (D)</b> is the share of your in-hand salary a bank lets all EMIs take. Banks differ, often 50 to 70%, and allow more on a higher salary. <b>Other EMIs (E)</b> come out of that share first.</li>
         <li>RBI counts the home's value without stamp duty and registration: keep cash for those too.</li>
       </ul>
-    </div>
+    </div>}
   </section>;
 }
