@@ -304,7 +304,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const s = ex.s, setS = ex.set;
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
-  // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Professional).
+  // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Expert).
   const salesFy = useMemo(() => (s.salesBy === 'expansion' ? salesFyOf(inputOf(s)) : undefined), [s]);
 
   const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
@@ -365,13 +365,13 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const c = { ...c0, undo: () => { c0.undo(); if (clearedAt.current) flip(clearedAt.current); clearedAt.current = undefined; } };
   // The security cover's row links to the collateral field (review finding 4); property is chosen first.
   const toCollateral = (e: Event) => { e.preventDefault(); if (!withProperty(s)) update((x) => ({ ...x, security: 'property' })); afterDraw(() => reach('fld-collateral', (el) => { into.current(el); focusBox(el); })); };
-  // A missing figure's link: to its box, in Professional when only it shows the box.
+  // A missing figure's link: to its box, in Expert when only it shows the box.
   const toBox = (need: string) => (e: Event) => {
     const b = boxOf(need);
     if (!b) return;
     return document.getElementById(b[1]) ? goTo(b[1])(e) : toPro(b[1])(e);
   };
-  // The nearest plan's buttons: to the figure's box, in Professional when only it shows the box.
+  // The nearest plan's buttons: to the figure's box, in Expert when only it shows the box.
   const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toPro(id)(e));
   const mark = (id: string, hint?: string) => { const c = used.find((u) => u.field === id); return c ? `Changed by the plan; it was ${c.was || 'empty'}.${hint ? ` ${hint}` : ''}` : hint; };
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
@@ -669,11 +669,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <Choice name="fld-borrower" legend="Borrower" quiet options={BORROWER_CHOICES} value={s.borrower} columns
             onChange={(borrower) => update((x) => ({ ...x, borrower }))} />
           <ExampleHint id="fld-borrower" class="mt-1" />
-          {/* T13 (LAW1b): a firm’s partners, in Professional only, so the default path keeps its count. */}
+          {/* T13 (LAW1b): a firm’s partners, in Expert only, so the default path keeps its count. */}
           {pro && s.borrower === 'firm' && <PartnersBoxes id="fld-partners" class="mt-6 pro-slot" value={s.partners} onChange={(f) => update((x) => ({ ...x, partners: f(x.partners ?? {}) }))} />}
-          {/* DSCR8f: a company's regular rate, in Professional only; the concessional one is taken and said otherwise. */}
+          {/* DSCR8f: a company's regular rate, in Expert only; the concessional one is taken and said otherwise. */}
           {pro && <CompanyRegime id="fld-company-regime" class="mt-6 pro-slot" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />}
-          {/* T6 (LAW1c): dues unpaid at the return's date, in Professional only, so the default path keeps its count. */}
+          {/* T6 (LAW1c): dues unpaid at the return's date, in Expert only, so the default path keeps its count. */}
           {pro && <DuesBoxes id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
         </>)}
         {stepOf('scheme', <>
@@ -1280,7 +1280,7 @@ function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolea
       {field('name', 'Business’s name')}
       {field('activity', 'What the business does', drawn ? 'From your answers. Change it to the words of your Udyam registration, if they differ.' : 'Like “Manufacture of corrugated boxes”.', undefined, drawn)}
       {field('address', 'Business’s address')}
-      {/* Named on the cover only when given: Professional's, as nothing stands in for them (MODE3). */}
+      {/* Named on the cover only when given: Expert's, as nothing stands in for them (MODE3). */}
       {pro && field('lender', 'Lender', SHARED.lender, 'pro-slot')}
       {pro && field('preparedBy', 'Prepared by', SHARED.preparedBy, 'pro-slot')}
     </div>

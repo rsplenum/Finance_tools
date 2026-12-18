@@ -8,6 +8,7 @@
  * reader scrolls to it: the steps from the left, the case on paper from the right, the questions from below.
  */
 import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
 import { HomeSliders } from '../../answer/HomeSliders';
 import Points from '../../answer/Points.astro';
@@ -47,6 +48,7 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
     </nav>
 
     <h1 id="answer-title" class="mt-6 font-heading text-[1.75rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{name}</h1>
+    <Reviewer />
 
     <div class="mt-6 grid gap-12 lg:grid-cols-[7fr_5fr] lg:gap-16">
       <div class="flex min-w-0 flex-col gap-12">

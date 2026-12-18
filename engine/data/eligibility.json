@@ -373,7 +373,7 @@
     "what": "The Simple way (ELIG22): each income counts as typed, with no ticks; one income tax figure a year an applicant, spread over that year's taxed incomes by their size; salary, bonus and rent from the latest year, every other income the average of the latest two years once the year before is typed",
     "latestOnly": ["salary", "variable", "bonus", "rent"],
     "untaxed": "Depreciation, exempt profit, farm income and HUF income bear none of the tax (itr.untaxed)",
-    "rent": "Rent counts as typed, less its share of the tax; municipal taxes and upkeep are asked in Professional only",
+    "rent": "Rent counts as typed, less its share of the tax; municipal taxes and upkeep are asked in Expert only",
     "source": "Rahul, D-UX-449 (17-12-2026), points 1 to 6: Simple \"should neither overstate nor understate income\"; Professional \"just asks for more detail that banks look for\"",
     "date": "2026-12-17"
   },

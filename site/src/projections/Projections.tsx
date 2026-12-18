@@ -67,7 +67,7 @@ type Update = (f: (s: ProjState) => ProjState) => void;
 const GROUP = 'pt-2 font-heading text-base font-semibold text-ink';
 /** A box Professional shows (MODE2): the page turns to Professional, then the box takes the focus once it is drawn. */
 let toPro: (() => void) | undefined;
-const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
 const toMore = (id: string) => (e: Event) => { e.preventDefault(); toPro?.();
   let n = 0;
   const look = () => { const el = document.getElementById(id); if (el) focusBox(el.querySelector<HTMLElement>('input:checked, input') ?? el); else if (++n < 30) requestAnimationFrame(look); };
@@ -85,7 +85,7 @@ const PROJ_CASE: ExampleCase = { id: 'meera-steels', ...P.examples.works, hints:
 const LIB: ExampleLibrary = [PROJ_CASE as ExampleCase & { id: string }, { id: 'kaveri', ...P.examples.short, hints: {} }];
 
 /** The walk's steps (FLOW3, the step demo's projections): the books' kind, who runs it, how the books come, the CMA's eight
- * book steps (none when the CMA's books came whole), the years ahead, Professional's two, and the answer. */
+ * book steps (none when the CMA's books came whole), the years ahead, Expert's two, and the answer. */
 const FRONT = ['books', 'who', 'way'] as const;
 const ALL: string[] = [...FRONT, ...BOOK_IDS, 'growth', 'proj-loans', 'proj-business', 'result'];
 const PRO_STEPS = ['proj-loans', 'proj-business'] as const;
@@ -175,7 +175,7 @@ export function ProjectionsPage() {
     ...books.filter((b) => b.step === id), ...needLefts.filter((l) => headOf(l.to) === id)];
   // The walk: a book step once its books are to be typed or checked; the CMA's books skip all eight unless a box is left.
   const order = [...FRONT, ...BOOK_IDS.filter((b) => way !== 'cma' || leftsOf(b).length), 'growth', ...(pro ? PRO_STEPS : []), 'result'] as string[];
-  // The rail: the walk, and in Simple a step of Professional's only while a box of it is still needed.
+  // The rail: the walk, and in Simple a step of Expert's only while a box of it is still needed.
   const railIds = ALL.filter((id) => (id !== 'result' && order.includes(id)) || ((PRO_STEPS as readonly string[]).includes(id) && leftsOf(id).length));
   const ready = !!v && !p.blocked;
   const goStep = (id: string) => {

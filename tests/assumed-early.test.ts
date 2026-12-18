@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { architect, assumedSoFar, type ArchitectEstimate, type ArchitectInput } from '../engine/architect';
 
-// MODE4b, mended first: the engine gave no assumption until all six answers were in, so Professional's boxes stood empty.
+// MODE4b, mended first: the engine gave no assumption until all six answers were in, so Expert's boxes stood empty.
 // Now each row that needs no missing fact shows from the first answer, in the whole estimate's own words.
 const whole: ArchitectInput = { kind: 'renovate', property: 'flat', city: 'pune', area: 850, bhk: '2', level: 2 };
 const whats = (i: Partial<ArchitectInput>) => assumedSoFar(i).map((a) => a.what);

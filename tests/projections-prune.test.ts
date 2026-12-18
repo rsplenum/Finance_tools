@@ -64,7 +64,7 @@ describe('each early choice rules out what does not apply to it (Rahul, 28-11-20
     expect(choicesOf(s)).toEqual({ audited: a, borrower: w, termLoans: t, bank: b, other: 'some' });
     expect(p.needs).toEqual([]);
     const how = rulesFor(s).map((r) => `${r.what}: ${r.brief}. ${r.shown}`).join('\n');
-    // Professional's heads (MODE2) show the term loans' boxes only when asksTermLoans, checked below.
+    // Expert's heads (MODE2) show the term loans' boxes only when asksTermLoans, checked below.
     const said = how;
     for (const out of [...OUT.audited[a], ...OUT.borrower[w], ...OUT.termLoans[t], ...OUT.bank[b]]) expect(said, out).not.toContain(out);
     // The term loans' boxes are neither shown nor read once the books show none owed.

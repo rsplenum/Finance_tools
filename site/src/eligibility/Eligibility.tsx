@@ -80,7 +80,7 @@ function caseOf(id: string): S {
   return { I, skipped };
 }
 
-const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
 const PENSION_TAX_WHY = PENSION_TAX.why;
 /** The pension's tax rate assumed (Rahul, 03-12-2026: "say right then and there that we are assuming x rate"): the engine's rate on the first pension whose rate is not typed. */
 const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };

@@ -1357,18 +1357,18 @@ interface ArchitectInput {
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
-  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Professional's (UX-39.2). */
+  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Expert's (UX-39.2). */
   lift?: boolean;
-  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
+  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Expert's (UX-39.2). */
   steel?: number;
-  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
+  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Expert's. */
   workers?: number;
   widthM?: number;
-  /** For a commercial building (EST10): what it holds; and its basements, Professional's, over the parking's (the floors, the
+  /** For a commercial building (EST10): what it holds; and its basements, Expert's, over the parking's (the floors, the
    * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
   holds?: Holds;
   basements?: number;
-  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+  /** For a commercial building, Expert's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
    * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
   cars?: number;
   bayM?: number;

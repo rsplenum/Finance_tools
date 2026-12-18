@@ -1,7 +1,7 @@
 /**
  * The answer's story (ANSWER2a, D-UX-415; Rahul, 04-12-2026: "go back to first principles"). One object holds what the
  * page says, in the order it says it: the borrower's four questions, each with its answer, the years as one picture and
- * the lender's tests as rows. The page, in Simple and Professional, only sets it down; no pass or fail, no sentence and
+ * the lender's tests as rows. The page, in Simple and Expert, only sets it down; no pass or fail, no sentence and
  * no order is decided in a component. Every figure is the engine's, through the model's `Preview` (rule 12): the ratios
  * are its texts, each pass or fail its `ok`, the room its break points. Nothing is worked here but which sentence fits.
  * No DOM: tests read it directly (`tests/dscr-answer.test.ts`).

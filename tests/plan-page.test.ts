@@ -227,7 +227,7 @@ describe('a new house on the page (D-UX-23)', () => {
   });
   it('E5: the plot typed in ft, in the page\'s unit; one side alone or out of range is not passed on, and says why; back to the planned plot', () => {
     expect(view(HOUSE).plot).toEqual({ l: '', b: '', planned: { l: '50.12', b: '34.85' }, own: false });
-    // UX-48.1: the plot, the lift and the steel are known from the floors and the area, so Professional's boxes show on the
+    // UX-48.1: the plot, the lift and the steel are known from the floors and the area, so Expert's boxes show on the
     // first pass, before the bedrooms or the level are in; the same plot as the finished estimate's.
     const early = boxRules({ ...HOUSE, bhk: undefined, level: undefined });
     expect(early.plot).toEqual(view(HOUSE).plot);

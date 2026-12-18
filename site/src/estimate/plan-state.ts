@@ -53,15 +53,15 @@ export interface PlanState {
   plot: { l: string; b: string };
   /** A new house: the city's sewer reaches the plot, so it takes the septic tank's place (E5). */
   sewer: boolean;
-  /** A new house's lift, in or out, in Professional (UX-39.2); absent, the rule's by its floors. */
+  /** A new house's lift, in or out, in Expert (UX-39.2); absent, the rule's by its floors. */
   lift?: boolean;
-  /** A new house's steel in kg a sq ft as typed, in Professional (UX-39.2); empty or absent, the rule's. */
+  /** A new house's steel in kg a sq ft as typed, in Expert (UX-39.2); empty or absent, the rule's. */
   steel?: string;
-  /** A factory shed (EST9): its workers as typed; its width in metres as typed in Professional, empty for the rule's. */
+  /** A factory shed (EST9): its workers as typed; its width in metres as typed in Expert, empty for the rule's. */
   workers?: string; width?: string;
-  /** A commercial building (EST10): its floors above the ground as typed, what it holds, and its basements as typed in Professional, empty for the rule's. */
+  /** A commercial building (EST10): its floors above the ground as typed, what it holds, and its basements as typed in Expert, empty for the rule's. */
   storeys?: string; holds?: Holds; basements?: string;
-  /** A commercial building's own values in Professional, as typed (EST10b): its car spaces, the columns' spacing in metres, its
+  /** A commercial building's own values in Expert, as typed (EST10b): its car spaces, the columns' spacing in metres, its
    * stairs, the outer walls' glass and the common areas as a percent; empty or absent, the rule's. Its plot is `plot`. */
   own?: Partial<Record<BlockOwnKey, string>>;
   /** The last change to the estimate, for What changed: its words, and the engine's input before and after it. */
@@ -385,7 +385,7 @@ function blockInput(s: PlanState): Pick<ArchitectInput, 'floors' | 'holds' | 'ba
     ...(typeof glass === 'number' ? { glassShare: glass } : {}), ...(typeof commons === 'number' ? { commonsShare: commons } : {}), ...(plot && !('short' in plot) ? { plot } : {}),
   };
 }
-/** A building's own values in Professional (EST10b): the car spaces, the columns' spacing, the stairs, the glass and the common areas. */
+/** A building's own values in Expert (EST10b): the car spaces, the columns' spacing, the stairs, the glass and the common areas. */
 export type BlockOwnKey = 'cars' | 'bay' | 'stairs' | 'glass' | 'commons';
 /** An own value as typed, when the engine takes it (the glass and the common areas typed as a percent, given as a share); null when typed but not such a value. */
 export function blockOwnOf(k: BlockOwnKey, t: string | undefined): number | null | undefined {
@@ -421,7 +421,7 @@ export function blockSaid(s: PlanState): BlockSaid {
   }
   if (storeyOf(s.height) === null) out.height = `Type a height from ${C.storey.min} to ${C.storey.max} metres, like ${RULE_STOREY}. Until then the estimate uses ${RULE_STOREY} m.`;
   if (basementsOf(s.basements) === null) out.basements = `Type a whole number from 0 to ${C.basement.max}, like 1.`;
-  // Professional's own values (EST10b): what to type, and what the estimate uses until then.
+  // Expert's own values (EST10b): what to type, and what the estimate uses until then.
   const O = BLOCK_OWN, r = boxRules(s).block, bad = (k: BlockOwnKey) => blockOwnOf(k, s.own?.[k]) === null;
   if (bad('cars')) out.cars = `Type a whole number of car spaces up to ${inr(O.cars.max)}, like ${r?.ruleCars ?? 20}.${r ? ` Until then the estimate uses the bye-laws\u2019 ${r.ruleCars}.` : ''}`;
   if (bad('bay')) out.bay = `Type a spacing from ${O.bay.min} to ${O.bay.max} metres, like ${C.bay.m}. Until then the estimate uses ${C.bay.m} m.`;
@@ -444,7 +444,7 @@ export function basementsHint(s: PlanState): string {
 }
 
 /**
- * The rules behind Professional's linked boxes, from the answers alone (UX-48.1): a new house's lift, steel and plot once its
+ * The rules behind Expert's linked boxes, from the answers alone (UX-48.1): a new house's lift, steel and plot once its
  * floors (and, for the plot, its area) are in; a building's parking and lifts once its area, floors and use are. Here and
  * not in the finished view, so each box shows on the first pass as soon as its own facts are in.
  */

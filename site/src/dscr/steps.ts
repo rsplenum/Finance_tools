@@ -19,7 +19,7 @@ export interface Step {
   q: string; why: string;
   /** The walk's questions it asks, in order. */
   facts: FactId[];
-  /** Professional's boxes it holds. */
+  /** Expert's boxes it holds. */
   slots: string[];
   /** Of the books' six lines, the ones this step asks (the books in two steps, as the demo has them). */
   keys?: readonly SizingKey[];

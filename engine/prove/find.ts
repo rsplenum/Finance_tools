@@ -108,7 +108,7 @@ export function find(x: FindInput): Found {
   for (const p of x.journeys?.findings ?? []) {
     const h = pageHeadOf(p), check = `${p.way} ${p.at ?? '?'}: ${p.note}`;
     const o = x.open.find((g) => matches(g, `page:${p.rule}`, p.tool, check));
-    all.push({ id: idOf(`page|${p.rule}|${p.tool}|${check}`), head: h.head, tool: p.tool, what: `${p.rule}: ${p.note} (${p.way === 'pro' ? 'Professional' : 'Simple'}, ${p.at ?? 'a screen'}, at ${p.widths.join(' and ')} px)`,
+    all.push({ id: idOf(`page|${p.rule}|${p.tool}|${check}`), head: h.head, tool: p.tool, what: `${p.rule}: ${p.note} (${p.way === 'pro' ? 'Expert' : 'Simple'}, ${p.at ?? 'a screen'}, at ${p.widths.join(' and ')} px)`,
       severity: h.severity, score: scoreOf(h.severity, p.met), met: p.met, of: x.journeys?.screens ?? 0, from: 'page',
       case: `After ${p.step} steps: ${p.trail.join(' → ')}`, again: p.again, row: o?.row, why: o?.why, detail: p.shot });
   }

@@ -209,7 +209,7 @@ export function Band({ testid, label, tone = 'warn', children }: { testid: strin
   </div>;
 }
 
-/** A button in a tool's first row, beside Simple and Professional (UX-60): Example, Reset, Client, one size and one look, the
+/** A button in a tool's first row, beside Simple and Expert (UX-60): Example, Reset, Client, one size and one look, the
  * mode switch's height. `.row-pill` in global.css: the same soft pill, yellow for the sample on screen. */
 export const ROW_PILL = 'row-pill';
 /** A band's one button: the soft pill every action wears (Rahul's repeat 4, KIT1), never an underlined link. */

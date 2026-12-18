@@ -110,7 +110,7 @@
   .mf { --ph: max(592px, calc((100vw - 32px) * 1.414)); }
   .mf-desk { display: none !important; }
   .mf-phone { display: block !important; }
-  .mf-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'head' 'side' 'body'; gap: 0; padding: 0 16px 48px; }
+  .mf-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'head' 'side' 'body'; gap: 0; padding: 0 0 48px; } /* the page's own px-4 is the margin: no second 16 px (Rahul, 18-12-2026) */
   .mf-side { margin: 0 -16px 18px; padding: 12px 16px; }
   .mf-page { max-width: none !important; }
   .mf-side.pin { position: sticky !important; top: 0; z-index: 10 !important; background: var(--bg); }

@@ -101,7 +101,7 @@ const headOf = (id: AskId): HeadId => (id === 'work' ? 'work' : id === 'city' ? 
 const ONE: HeadId[] = ['work', 'where', 'finish'];
 /** The rooms read back on the rail in the plan's own words ("2 bedrooms, living and dining, kitchen, 2 bathrooms, balcony"). */
 const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
-/** A box the engine's stop points to, in the words of "Change …" (EDGE1): the six questions' and Professional's own. */
+/** A box the engine's stop points to, in the words of "Change …" (EDGE1): the six questions' and Expert's own. */
 const BOX_NAME: Record<string, string> = { 'fld-work': 'the work', 'fld-floors': 'the floors', 'fld-home': 'flat or house', 'fld-city': 'the city', 'fld-bhk': 'the bedrooms',
   'fld-level': 'the level', 'fld-workers': 'the workers', 'fld-holds': 'what it holds', 'fld-basements': 'the basements', 'fld-height': 'the height', 'fld-width': 'the width',
   'fld-lift': 'the lift', 'fld-steel': 'the steel', 'fld-plot-l': 'the plot', 'fld-cars': 'the car spaces', 'fld-bay': 'the columns', 'fld-stairs': 'the stairs',
@@ -170,7 +170,7 @@ export function EstimateWorked() {
   // A worked example is never offered to the typed quotation as the owner's plan.
   if (!ex.on) sharePlan(s, { first: p.needs.map(askedIn).find(Boolean), left: p.needs.length });
 
-  // Every change is one step Undo takes back, Professional's edits too (they come as updaters, one or more a tap).
+  // Every change is one step Undo takes back, Expert's edits too (they come as updaters, one or more a tap).
   const latest = useRef(s); latest.current = s;
   const record = (f: (x: PlanState) => PlanState) => {
     const prev = latest.current, next = f(prev);
@@ -230,7 +230,7 @@ export function EstimateWorked() {
     return { assumed: names.length - yours, yours, optional: 0 };
   };
 
-  // Professional's box for how much work (UX-26.2): the kind's own tier (the engine's, before any switch) until another is taken.
+  // Expert's box for how much work (UX-26.2): the kind's own tier (the engine's, before any switch) until another is taken.
   // The four tiers, each taking in the one before, then the parts people ask for alone (UX-27).
   const tiers = v?.extent ?? [], four = tiers.filter((x) => !x.just), alone = tiers.filter((x) => x.just), usual = four.find((x) => x.usual) ?? four[2], tier = tiers.find((x) => x.current);
   const partTaken = alone.find((x) => x.current);

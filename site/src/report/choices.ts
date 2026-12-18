@@ -29,7 +29,7 @@ export type ReportItem =
   /** DRAW (D-POL-52): the owner's drawings, asked of a proprietor only. */
   | 'drawings'
   /** REPORT9 (ledger UX-20.12, "I chose trader. Then why is it asking for plant & machinery?"): a trader's shop is fit-out,
-   * not machines, in Professional too. */
+   * not machines, in Expert too. */
   | 'machinery'
   /** Make it work's "a larger plant", whose cost goes to the machinery: a shop has no plant to enlarge. */
   | 'plant';

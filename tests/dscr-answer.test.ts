@@ -141,7 +141,7 @@ describe('the edges', () => {
   });
 });
 
-describe('no benchmark set (Professional mode): the ratios are told, the verdict is not', () => {
+describe('no benchmark set (Expert mode): the ratios are told, the verdict is not', () => {
   const open: Case = { ...example, s: { ...example.s, target: { average: '', minimum: '' } } };
   const { p, s } = tell(open);
   it('holds the verdict back and tells the years as they stand', () => {

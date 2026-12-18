@@ -230,7 +230,7 @@ function LossesFields({ s, update, first, pre = '' }: { s: State; update: Update
     onChange={(set) => update((x) => ({ ...x, losses: set(x.losses ?? {}) }))} />;
 }
 
-/** DRAW2 (D-POL-54): a proprietor's drawings a month, the report's own question; Professional mode and the assumption's
+/** DRAW2 (D-POL-54): a proprietor's drawings a month, the report's own question; Expert mode and the assumption's
  * in-place change use this one box. */
 function Drawings({ s, update, pre = '' }: { s: State; update: Update; pre?: string }) {
   return <div class="mt-4 max-w-sm" data-testid={`${pre}dscr-drawings`}>
@@ -694,7 +694,7 @@ export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
 /**
  * An assumption changed where it is listed (Rahul, 21-11-2026: "the change should happen right where the Change button
- * appears"): the very control Professional mode has for it, its title left off (the line it opens under is the title),
+ * appears"): the very control Expert mode has for it, its title left off (the line it opens under is the title),
  * written into the same state, so the answer above moves as it is typed. Nothing new to keep in step: one control, two places.
  */
 export function InPlace({ id, s, update, skip }: { id: string; s: State; update: Update; skip?: Set<string> }) {
@@ -793,7 +793,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   </div>;
 }
 
-/** The lender's four checks, each a fold that opens to its questions: in Professional mode's step, and in place under
+/** The lender's four checks, each a fold that opens to its questions: in Expert mode's step, and in place under
  * "If things go worse" (`pre` keeps that copy's boxes their own ids; `open`: the check opened at first). */
 function LenderChecks({ s, update, y, p, pre = '', open }: { s: State; update: Update; y: Years; p: Preview; pre?: string; open?: CheckId }) {
   const l = s.lender ?? NO_LENDER;

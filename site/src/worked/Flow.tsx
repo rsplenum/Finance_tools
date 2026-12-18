@@ -3,7 +3,7 @@
  * of workflow and then tailor or adapt it to each module"). Every tool collects answers, works them out and hands a
  * report, so every tool's page stands at one of four places, in one of two ways, with a count of the answers its figures
  * still wait on. The parts were already shared; where and when each one shows was each page's own choice, so a fix made
- * in one tool never reached the next (UX-2.1's switch reached Professional's steps and never Simple's questions). Now a
+ * in one tool never reached the next (UX-2.1's switch reached Expert's steps and never Simple's questions). Now a
  * page asks `may` and draws `FlowMark`, and the journeys (`npm run journeys`, `scripts/journeys.mjs`) walk every tool
  * both ways, hundreds of times, holding each rule below against what is on the screen. `docs/DESIGN.md`, "The flow's rules".
  *
@@ -18,7 +18,7 @@ export interface Flow { tool: string; at: FlowAt; way: FlowWay; /** Answers the 
 
 /** What a page may show, by where the reader stands. A page never decides these by itself. */
 export const may = {
-  /** Simple | Professional: on every screen past the first, in both ways, so either way leads to the other. */
+  /** Simple | Expert: on every screen past the first, in both ways, so either way leads to the other. */
   switch: (f: Flow) => f.at !== 'door' && f.at !== 'edit',
   /** The way to the report and its files: only once the figures stand. Before that, a count and what is left. */
   report: (f: Flow) => f.left === 0,
