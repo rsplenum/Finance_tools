@@ -4,7 +4,7 @@
  * picture for each of the rest, all in one block: the plan across the top, the rest in columns under it, hairlines between
  * (Rahul, 27-11-2026: "the dispersed islands of information"). No tap for reasons and sources here: Rahul asked them gone
  * from the drawings ("Remove the why and the sources link"); they stay in "How this is worked out". Simple's "What we
- * assumed" and Professional's "What the estimate assumes" alike. The marks are drawing.ts's, every figure in them the engine's.
+ * assumed" and Expert's "What the estimate assumes" alike. The marks are drawing.ts's, every figure in them the engine's.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -420,7 +420,7 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(
  * The drawings and tiles as one block (Rahul, 27-11-2026: "the dispersed islands of information with so much wasted space
  * in between"): the plan across the top, then the height, the plot and the rest in columns that fill from the top, a
  * hairline between each. `rows` are the assumptions as the list had them; each lands in one part by what it is, so none is
- * lost. `act` puts a box's Change beside a part's title and `extra` its fields under the drawing (Professional's height,
+ * lost. `act` puts a box's Change beside a part's title and `extra` its fields under the drawing (Expert's height,
  * plot and sewer). The plan opens full screen (Rahul: "a full-screen plan on a phone"), turned sideways it shows its floors
  * side by side.
  */

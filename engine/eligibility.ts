@@ -2506,7 +2506,7 @@ function applicantSteps(i: EligInput, w: number, step: (id: StepId, who?: number
 }
 /** ELIG23 point 5: the incomes whose two years before are asked (every income save future rent, a lease, cash, interest
  * added back and the old scheme's pension, which is not paid yet). A profit's are its own questions; an income a year's
- * make the borrower's pick in Professional (`yearsAsked`); the rest count their latest year. */
+ * make the borrower's pick in Expert (`yearsAsked`); the rest count their latest year. */
 export const priorAsked = (k: IncomeKind) => !['future', 'lease', 'cash', 'addback', 'oldPension'].includes(k);
 
 /** The Simple way's questions for an applicant (ELIG22, D-UX-449; ELIG23 points 5 and 6): each income's figure for the
@@ -2515,7 +2515,7 @@ export const priorAsked = (k: IncomeKind) => !['future', 'lease', 'cash', 'addba
  * income tax a year, the latest year's and, once a year before is typed for an income it averages, that year's, with the
  * salary's other deductions beside it (optional, blank nil: `otherNil`). No ticks, no choice of years, no total income,
  * no interest paid, no rent's taxes or upkeep, no variable pay: Professional asks those. A guaranteed pension is asked as
- * in Professional. */
+ * in Expert. */
 function simpleAsks(a: Applicant, s: Step, ask: (s: Step, id: QuestionId, answered: boolean, more?: Partial<Question>) => void) {
   const amt = (n?: number) => ok(n) && n >= 0, pos = (n?: number) => ok(n) && n > 0;
   let prior = false, prior2 = false;

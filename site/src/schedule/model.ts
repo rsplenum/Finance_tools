@@ -13,7 +13,7 @@ import { monthShort, type ScheduleMark, type ScheduleView } from '../worked/sche
 import type { TierDrawing } from '../doc/doc';
 import DEFAULTS from '../../../engine/data/defaults.json';
 
-/** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Professional): no holiday, a month
+/** What the page assumes until it is typed (MODE2, rule 14: stated in defaults.json, shown in Expert): no holiday, a month
  * between instalments, figures as a lender rounds, the interest with each instalment. */
 const assumed = (id: string) => DEFAULTS.assumptions.find((a) => a.id === id) as { what: string; value: number; shown: string; reason: string };
 export const ASSUMED = { holiday: assumed('scheduleHoliday'), every: assumed('scheduleEvery'), rounding: assumed('scheduleRounding'), interestWith: assumed('scheduleInterestWith') };

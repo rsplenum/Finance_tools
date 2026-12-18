@@ -271,7 +271,7 @@ export function DscrWorked() {
   // The view turned in place (UX-24.5): what is in sight stays where it is.
   const toWay = (on: boolean) => keepPlace(root.current, () => setProWay(on));
   // To a box: its head opened and the box in hand; a box only Professional shows turns Professional on first. A past year's
-  // line is in the audited accounts' box; a firm's partners are in Professional's own boxes.
+  // line is in the audited accounts' box; a firm's partners are in Expert's own boxes.
   const toBox = (to?: string) => {
     if (!to) { if (!pro) toWay(true); return; }
     // KIT1 (UX-20.7): from the answer, the box opens in the one sheet over it, as Your case's rows do; the reader stays.
@@ -438,7 +438,7 @@ export function DscrWorked() {
     </div>}
   </Asked>;
 
-  // The form: each head's questions, then in Professional its other boxes, each filled with the engine's assumption.
+  // The form: each head's questions, then in Expert its other boxes, each filled with the engine's assumption.
   const extras = extrasOf(c.s), skip = useMemo(() => skipOf(c.s), [c.s]);
   // A box alone in the sheet keeps its own fold; in a head, the head's switch shows every box's help at once.
   const help = (id: FactId, alone: boolean) => {
@@ -823,7 +823,7 @@ const IN_ORDER = DEFAULTS_FILE.assumptions.map((a) => a.id);
  * line opens its reason and Change. With `edit` (Simple mode), Change opens the line's own control right under it
  * (Rahul, 21-11-2026: "the change should happen right where the change button appears"), with Done and Put it back
  * beside it; the answer above moves as it is typed, and a line changed stays listed as changed by you. Without it, or for
- * a line with no control here, Change goes to its box in Professional mode. A figure on a line is the data file's own.
+ * a line with no control here, Change goes to its box in Expert mode. A figure on a line is the data file's own.
  */
 function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string) => void; edit?: { s: State; update: Update } }) {
   const F = N.filled;

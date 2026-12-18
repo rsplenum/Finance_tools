@@ -200,7 +200,7 @@ export function writeFact(s: State, id: FactId, t: string): State {
     // A new business has no audited year: its figures are this year's, from its plan (REV7).
     case 'fy': { if (t.trim() === NEW_BUSINESS) { const { latestFy: _, ...rest } = s; return { ...rest, newBusiness: true }; } return { ...s, latestFy: t.trim(), newBusiness: false }; }
     case 'sizing': case 'books': case 'ahead': return s;
-    // Working-capital interest grows with sales unless Professional mode holds it the same (engine/data/defaults.json, interest).
+    // Working-capital interest grows with sales unless Expert mode holds it the same (engine/data/defaults.json, interest).
     case 'interest': return asked(t.trim()
       ? { ...s, cells: { ...s.cells, interestOther: [tidyAmount(t), ...(s.cells.interestOther ?? []).slice(1)] }, modes: { ...s.modes, interestOther: s.modes.interestOther === 'same' ? 'same' : 'sales' } }
       : { ...s, modes: { ...s.modes, interestOther: 'none' } }, id);
@@ -451,7 +451,7 @@ export function termsOfCard(c: LoanCard): RunningTermsText {
   };
 }
 
-/** A loan running by its terms, as a card. One given by its balance (Professional mode, or a card kept before point 13)
+/** A loan running by its terms, as a card. One given by its balance (Expert mode, or a card kept before point 13)
  * is given by the amount when taken, which the engine works back from the balance. */
 export function cardOf(t: RunningTermsText): LoanCard {
   const card: LoanCard = {

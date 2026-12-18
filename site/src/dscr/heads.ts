@@ -56,7 +56,7 @@ const byWalk = (s: State, key: string) => walkWay[key].includes(s.modes[key] ?? 
 const first = (s: State, key: string) => !!s.cells[key]?.[0]?.trim();
 
 /** The ways of giving a row under which the walk's own box still writes it: other ways hide that box in both views, and
- * Professional's row holds the figures (the reader's own way kept, never written over by a box of the other way). */
+ * Expert's row holds the figures (the reader's own way kept, never written over by a box of the other way). */
 const FACT_WAY: Partial<Record<FactId, [string, string[]]>> = {
   profit: ['pbdit', ['grow']], growth: ['pbdit', ['grow']], ahead: ['pbdit', ['grow']],
   depreciation: ['depreciation', ['same', 'none']], interest: ['interestOther', ['sales', 'same', 'none']],
@@ -66,7 +66,7 @@ export const factShown = (s: State, id: FactId) => { const w = FACT_WAY[id]; ret
 export const hiddenFacts = (s: State): FactId[] => walkOf(s).filter((id) => !factShown(s, id));
 /** The questions a head shows for this case. */
 export const boxesUnder = (s: State, head: HeadId): FactId[] => factsUnder(s, head).filter((id) => factShown(s, id));
-/** The figures a walk's box already holds, left out of Professional's row so no figure has two boxes. */
+/** The figures a walk's box already holds, left out of Expert's row so no figure has two boxes. */
 export function skipOf(s: State): Set<string> {
   const out = new Set<string>(), is = (k: string, ws: string[]) => ws.includes(s.modes[k] ?? ws[0]);
   if (is('pbdit', ['grow'])) { out.add('pbdit:0'); out.add('pbdit:rate'); }
@@ -125,7 +125,7 @@ export function moreIn(ids: string[], list: Extra[]): More {
   const at = list.filter((x) => ids.includes(x.id));
   return { assumed: at.filter((x) => x.kind === 'assumed' && !x.mine).length, yours: at.filter((x) => x.mine).length, optional: at.filter((x) => x.kind === 'optional' && !x.mine).length };
 }
-/** Whether a box shows only in Professional. */
+/** Whether a box shows only in Expert. */
 export const proOnly = (s: State, id: string) => slotsOf(s).some((x) => x.id === id);
 
 /** What is left under each head: the walk's questions not yet answered. */

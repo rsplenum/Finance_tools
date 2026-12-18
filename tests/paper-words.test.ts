@@ -18,7 +18,7 @@ const BANNED: [string, RegExp][] = [
   ['the lender decides', /lender['’]s norm|each lender sets its own|lenders set their own|sanction letter decides|the lender decides/i],
   ['a dated source to come', /to be set from a dated source/i],
   ['not a norm', /not a norm|does not audit/i],
-  ['a screen direction', /More options|\bin Professional\b|first screen|on (?:this|the) page/i],
+  ['a screen direction', /More options|\bin Expert\b|first screen|on (?:this|the) page/i],
   ['a status line', /^Status:/m],
   ['the page\'s verdict', /\bthe verdict\b/i],
 ];

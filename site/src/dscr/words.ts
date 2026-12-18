@@ -306,7 +306,7 @@ export const N = {
     // The plans' table head (POL3): a plan's figures under these, its cost in interest against the loan as typed.
     head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'Each instalment', extra: 'Interest, against yours', caption: 'Ways that work, with what each changes' },
     title: 'Ways that work', lead: 'Each one meets the benchmarks. Pick one; you can undo it.', use: 'Use this', useLeast: (term: string) => `Use ${term}`,
-    under: (loan: string, most: string, step: string) => `${loan}: the largest loan your figures support is ${most}, taken down to a whole ${step}.`, none: 'No change to the loan alone makes it work. Change your answers, or open Professional mode.',
+    under: (loan: string, most: string, step: string) => `${loan}: the largest loan your figures support is ${most}, taken down to a whole ${step}.`, none: 'No change to the loan alone makes it work. Change your answers, or open Expert mode.',
     used: (title: string) => `Used: ${title}.`, undo: 'Undo',
   },
   chart: { names: { cash: 'Cash', due: 'Due', mark: (t: string) => `Cash needed for ${t}`, unit: '₹ lakh, cash / due' },
@@ -317,10 +317,10 @@ export const N = {
   intro: {
     lead: (target: string) => `Banks check it with the DSCR: the cash your business earns, divided by the loan repayments due each year. Most look for ${target} or more.`,
     simple: 'Simple', simpleLine: (n: number) => `${n} questions, one at a time, with where to find each answer.`,
-    pro: 'Professional', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
+    pro: 'Expert', proLine: () => 'Every figure year by year on one form, the method and the lender’s tests.',
   },
   /** The two ways, switched on top of the report. */
-  mode: { label: 'Mode', simple: 'Simple', pro: 'Professional' },
+  mode: { label: 'Mode', simple: 'Simple', pro: 'Expert' },
   /** The one form (MODE4, ledger UX-24): its heads on the rail, the way along them, and a box's save line. */
   form: {
     /** MODE2c: the instalment follows the amount, the rate and the years; said under them, never asked. */
@@ -380,7 +380,7 @@ export const N = {
   filled: {
     title: 'We filled in the rest',
     lead: (n: number) => `${n === 1 ? 'One thing' : `${n} things`} you were not asked, set the usual way. Tap a line to see why, or to change it.`,
-    change: 'Change them in Professional mode',
+    change: 'Change them in Expert mode',
     /** Grouped as a borrower thinks of them (NEW1e, Rahul, 13-11-2026: "The assumptions list is so ugly"). */
     groups: { loan: 'Your loan', profit: 'Your profit', borrowing: 'Other borrowing', tax: 'Tax', test: 'The bank’s test' },
     of: {
@@ -694,7 +694,7 @@ export const STORY = {
     /** The figure it can support weighed against the one asked, as an inequality (EQN1): `about ₹9.11 lakh < ₹12 lakh`. */
     weighed: (who: string, lead: string, figure: string, sign: '<' | '>', asked: string) => `${who} ${lead} ${figure} ${sign} ${asked} you asked for.`,
     cannot: 'As it stands, it cannot support this loan.',
-    /** No benchmark is set (Professional mode): the ratios stand, the verdict waits for one. */
+    /** No benchmark is set (Expert mode): the ratios stand, the verdict waits for one. */
     open: 'There is no benchmark to test it against yet.',
   },
   why: {

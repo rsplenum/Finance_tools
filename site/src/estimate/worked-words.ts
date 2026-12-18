@@ -5,7 +5,7 @@ export const E = {
   asked: 'Estimated cost',
   lead: 'Six questions, then the cost, room by room.',
   simple: 'Simple',
-  pro: 'Professional',
+  pro: 'Expert',
   modes: 'How to see it',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The form in heads (MODE4b), the DSCR's rail (MODE4). */
@@ -56,7 +56,7 @@ export const E = {
   /** Before the answers are in, under The rooms: when the plan is drawn. */
   planLater: 'The plan is drawn to scale once the six questions are answered.',
   budget: 'Fit my budget',
-  // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Professional.
+  // MODE2b: the height and the plot drawn under The rooms are changed in their own boxes under The home, in Expert.
   changeIt: 'Change',
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo',

@@ -297,7 +297,7 @@ export function Sections({ s, v, update }: { s: PlanState; v: PlanView; update: 
 /**
  * What the cost is made of, on the cost page in both modes (POL7, UX-32 §6): each section on with its amount and a bar of
  * its share, largest first, ruled to the headline's total; the sections off said once under it. It reads the engine's
- * figures only; to change a section, Professional's finish has the switches and sliders (`Sections`).
+ * figures only; to change a section, Expert's finish has the switches and sliders (`Sections`).
  */
 export function SectionLedger({ v }: { v: PlanView }) {
   const on = v.sections.filter((x) => x.on && x.n > 0).sort((a, b) => b.pkg - a.pkg), off = v.sections.filter((x) => !x.on);
@@ -500,7 +500,7 @@ const roomsLead = (s: PlanState) => s.part === 'kitchen'
     : 'The rooms share the carpet area: a room made larger takes its extra from the others, and a size you type moves no other room. To make them all larger, change the area.';
 export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; update: Update;
   /** Simple's rooms (FLOW3, the STEP1 demo): each room with its planned size, to take out or add; the sizes, the levels and
-   * the attached bathrooms are Professional's. */
+   * the attached bathrooms are Expert's. */
   simple?: boolean }) {
   const unit = sideUnit(s.unit);
   const levels = [{ value: '', label: 'As the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
@@ -581,14 +581,14 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
  * What the estimate assumes, each with its reason (D-UX-08, D-UX-18), behind one line with its count (V1, the owner's
  * answer of 03-10-2026); the ceiling height, a new house's plot and its sewer can be changed here.
  */
-/** The estimate's assumptions as rows read at a glance (NEW4): Simple's and Professional's alike. */
+/** The estimate's assumptions as rows read at a glance (NEW4): Simple's and Expert's alike. */
 export const assumedRows = (v: PlanView): AssumedRow[] => v.assumed.map((a, i) => ({
   id: String(i), what: a.what, value: a.brief, full: a.shown, reason: a.reason, why: beyond(a.why, a.reason) || undefined, own: a.own,
   sources: a.sources.map((x) => ({ what: x.what, ...(x.url ? { url: x.url } : {}) })),
 }));
 
 /**
- * Professional's boxes under The home (MODE4b): the ceiling height from the first answer, and a new house's plot and sewer,
+ * Expert's boxes under The home (MODE4b): the ceiling height from the first answer, and a new house's plot and sewer,
  * each a real box holding the estimate's assumption until typed over, then "Yours" with "Put it back". The plot waits for
  * the outline it is drawn round (the area and the floors): nothing missing is defaulted. Each is drawn in The rooms' plan.
  */
@@ -607,7 +607,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
       <div class="max-w-xs"><TextField id="fld-width" pro label="Width of the shed, in metres" inputMode="decimal" value={s.width ?? ''} byDefault={v?.shed?.w ?? ''} keepBlank invalid={!!shed.width}
         hint={why('Shed')} said={shed.width} onCommit={(t) => update((x) => withWidth(x, t))} /></div>
     </div>}
-    {/* The building's assumptions in Professional (EST10, EST10b): each shows the rule's figure as Assumed until typed over, then Yours with Put it back. */}
+    {/* The building's assumptions in Expert (EST10, EST10b): each shows the rule's figure as Assumed until typed over, then Yours with Put it back. */}
     {s.kind === 'commercial' && <div class="mt-8 flex flex-wrap items-start gap-x-6 gap-y-8">
       <div class="max-w-xs"><TextField id="fld-height" pro label="Floor to floor, in metres" inputMode="decimal" value={s.height} byDefault={String(RULE_STOREY)} keepBlank invalid={!!blk.height}
         hint={why('Floor to floor')} said={blk.height} onCommit={(t) => update((x) => withHeight(x, t))} /></div>
@@ -658,7 +658,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
 
 /**
  * A figure of the reader's that the rest of the case no longer fits (UX-39.3): why, the values that fit and one tap that puts
- * one in. Shown on the field it is about in Professional, and in Simple under the home's questions (`Misfits`).
+ * one in. Shown on the field it is about in Expert, and in Simple under the home's questions (`Misfits`).
  */
 export function MisfitNote({ m, update }: { m: PlanView['misfits'][number] | Misfit; update: Update }) {
   const d = 'drawn' in m ? m.drawn : undefined;
@@ -690,7 +690,7 @@ export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?:
 /**
  * Important information (Rahul, 15-12-2026: "All other things like under 'other things to check' should be noted as points
  * under 'Important information'"): one open list, what can change the decision first (V1, largest first), then the other
- * things to check; never folded behind a link. On "Your estimate" and under Professional's finish.
+ * things to check; never folded behind a link. On "Your estimate" and under Expert's finish.
  */
 export function Important({ v, testid = 'pl-important' }: { v: PlanView; testid?: string }) {
   if (!v.flags.length && !v.notes.length) return null;

@@ -58,7 +58,7 @@ const COST: Record<string, [title: string, ask: string]> = { vehicle: ['The vehi
 
 /** The stops of this case, in the user's order: the engine's steps by topic, an applicant's incomes one stop each, the
  * income tax after them, and the answer last. Every question the engine asks sits in exactly one stop; `shows` keeps
- * Simple's (ELIG20: Professional's added boxes wait in Professional), and a stop of boxes it leaves empty goes. */
+ * Simple's (ELIG20: Expert's added boxes wait in Expert), and a stop of boxes it leaves empty goes. */
 export function stopsOf(steps: Step[], input: EligInput, many: number, shows?: (q: Question) => boolean): Stop[] {
   const all = allStops(steps, input, many);
   if (!shows) return all;
@@ -346,7 +346,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       head={
         <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
           {title}
-          {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
+          {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
           {above}
         </div>
       }

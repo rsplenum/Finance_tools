@@ -7,6 +7,7 @@
  * it is on no preview and not on the site. Static: built once from site/src/report/specimen.ts, the words the compiler writes.
  */
 import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
 import { SpecimenCopy } from '../../report/SpecimenCopy';
 import { SPECIMEN_STATES, specimen, type SpecimenId } from '../../report/specimen';
 
@@ -25,6 +26,7 @@ const COPIES = CASES.flatMap(({ id, doc, c }) => [
   <div class="mx-auto max-w-3xl px-4 pt-10 pb-16 sm:px-8 sm:pt-16 lg:max-w-5xl">
     <p class="text-sm font-semibold tracking-wide text-ink-muted uppercase">Project report format · three samples</p>
     <h1 class="mt-2 text-hero text-balance text-ink">Project report format for a bank loan</h1>
+    <Reviewer />
     <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">The format a bank expects, filled in for three made-up businesses: a snacks unit and a box plant, each run by two partners, and a laundry run by one owner. Every figure is worked out from what they typed; every sentence comes from the report library.{MARKED && ' The marked copy shows beside each block the rule it answers and the piece it uses.'}</p>
     <nav id="contents" aria-label="The copies" class="mt-8 scroll-mt-20">
       <ul class="grid gap-x-8 gap-y-3 sm:grid-cols-2">

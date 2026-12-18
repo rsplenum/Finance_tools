@@ -361,7 +361,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(l.moratoriumMonths) && l.moratoriumMonths >= 0)) needs.push('The term loan: the moratorium in months (0 if none)');
   if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
-  // DSCR8f: draws in stages under Professional, as the DSCR takes them (each inside the holiday, the shares under 100%).
+  // DSCR8f: draws in stages under Expert, as the DSCR takes them (each inside the holiday, the shares under 100%).
   if (l.draws?.length) needs.push(...drawNeeds(l).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
   if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest during the moratorium, paid, added to the loan or paid in one sum at its end');
   needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the moratorium`));

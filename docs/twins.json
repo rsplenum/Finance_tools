@@ -1299,6 +1299,7 @@
       "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: each tool's form draws it, and where it shows is the flow's rule (the row below), never a page's own choice.",
       "signatures": [
         "Professional",
+        "Expert",
         "'expert'",
         "'simple'",
         "\\btoPro\\b",
@@ -1479,6 +1480,56 @@
         {
           "file": "site/src/pages/about.astro",
           "why": "About names the maker’s credential, Credit Management Professional (SEO15c); no switch"
+        }
+      ]
+    },
+    {
+      "id": "reviewer",
+      "name": "Reviewed by",
+      "what": "Rahul named as the reviewer under a page’s heading, linked to About, where his credential is said (D-BIZ-71); reviewedBy with the name and the About link in the page’s data.",
+      "raised": [
+        "UX-64 3"
+      ],
+      "signatures": [
+        "<Reviewer\\b",
+        "reviewedBy",
+        "data-reviewer"
+      ],
+      "places": [
+        {
+          "file": "site/src/Reviewer.astro",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/seo.ts",
+          "kind": "part",
+          "where": "reviewer(): the data"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "shared",
+          "where": "every guide but the DSCR’s"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "shared",
+          "where": "the DSCR guides"
+        },
+        {
+          "file": "site/src/pages/home-loan/[case].astro",
+          "kind": "shared",
+          "where": "home loan answer pages"
+        },
+        {
+          "file": "site/src/pages/home-loan/50-lakh.astro",
+          "kind": "shared",
+          "where": "the 50 lakh answer page"
+        },
+        {
+          "file": "site/src/pages/project-report/specimen.astro",
+          "kind": "shared",
+          "where": "the project report samples"
         }
       ]
     },

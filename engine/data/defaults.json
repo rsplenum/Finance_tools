@@ -90,7 +90,7 @@
       "what": "Interest on other borrowings",
       "value": "with-sales",
       "shown": "This year's, growing with sales each year, on top of this loan's interest",
-      "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Professional mode if the limit is fixed",
+      "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Expert mode if the limit is fixed",
       "paper": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover",
       "brief": "Grows with sales",
       "reason": "More sales tie up more stock and debtors, so the limit and its interest grow too.",
@@ -101,10 +101,10 @@
       "what": "Interest on working capital",
       "value": 0,
       "shown": "None: the profit given is before all interest",
-      "why": "Give the interest on a cash credit or overdraft in Professional mode, if the business pays it",
+      "why": "Give the interest on a cash credit or overdraft in Expert mode, if the business pays it",
       "paper": "No interest on a cash credit or overdraft was given",
       "brief": "None",
-      "reason": "The profit asked is before all interest; give a cash credit’s interest in Professional mode."
+      "reason": "The profit asked is before all interest; give a cash credit’s interest in Expert mode."
     },
     {
       "id": "otherLoans",
@@ -149,7 +149,7 @@
       "what": "Promoters' loans",
       "value": "subordinated",
       "shown": "Kept in the business until this loan is repaid (subordinated)",
-      "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Professional mode",
+      "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Expert mode",
       "paper": "A usual condition of a term loan",
       "brief": "Kept in till repaid",
       "reason": "A usual condition of a term loan.",
@@ -453,7 +453,7 @@
       "brief": "none",
       "why": "A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the lender’s to agree, so it is typed when there is one",
       "reason": "Most loans start repaying the month after they are drawn.",
-      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
     {
       "id": "scheduleEvery",
@@ -464,7 +464,7 @@
       "brief": "a month",
       "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
       "reason": "Most loans are repaid every month.",
-      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
     {
       "id": "scheduleRounding",

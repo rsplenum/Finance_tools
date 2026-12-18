@@ -15,7 +15,7 @@ import { termWords } from './rounds';
 import { N } from './words';
 
 export type Whose = 'yours' | 'assumed' | 'needed';
-/** What a tap on a row opens: the question's own box, Professional's box for an assumption, or one assumption's control. */
+/** What a tap on a row opens: the question's own box, Expert's box for an assumption, or one assumption's control. */
 export type CaseEdit = { kind: 'fact'; id: FactId } | { kind: 'slot'; id: string } | { kind: 'assumption'; id: string; where: string };
 /** A row of several columns: the audited years (a column a year) or the loans running (a row a loan). */
 export interface CaseGrid { head: string; cols: string[]; rows: { label: string; cells: string[] }[]; by: 'year' | 'loan' }

@@ -2,7 +2,7 @@
  * The data review on the project report (REVIEW1, `docs/design-reference/review-11/REVIEW.md`, "The plan", point 1): the
  * case so far is the report itself, set as each answer lands. The frame is the shared one (`worked/Review.tsx`, REVIEW2);
  * this file hands it the report's chapters: each answer as typed, with the hard limit it breaks (D-UX-438, `limits.ts`) or
- * the band it is past (RANGE1), Yours in Professional over an assumption, Changed at the check (MEND1); the sums under them
+ * the band it is past (RANGE1), Yours in Expert over an assumption, Changed at the check (MEND1); the sums under them
  * the engine's (`engine/report-review.ts`, each worked twice), marked with what they leave out (D-UX-358), and once the
  * report is worked, its own cost and means of finance; every assumption in its chapter. Test ids: `rep-head-<id>`,
  * `rep-left` (and `-bar`, `-sheet`). Nothing here works out a figure (rule 12).
@@ -47,7 +47,7 @@ export interface ReviewProps {
   limits: Map<string, string>;
   /** RANGE1: the figures past a usual band, by box (`limits.ts`), asked or confirmed. */
   bands?: Map<string, BandAsk>;
-  /** The boxes an assumption stands in for: a line typed in one reads Yours in Professional. */
+  /** The boxes an assumption stands in for: a line typed in one reads Yours in Expert. */
   assumedBoxes: Set<string>;
   /** On "Your report": every chapter open. */
   end: boolean;

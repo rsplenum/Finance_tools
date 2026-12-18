@@ -54,7 +54,7 @@ const PERSON: Question['id'][] = ['dob', 'name', 'does'];
 const EMI_ROW: Question['id'][] = ['loanEmi', 'loanEnds', 'loanType', 'loanShare'];
 
 /** The canvas's screens of this case, in its order. Every question the engine asks sits in exactly one screen; `shows`
- * keeps Simple's (Professional's added boxes wait in Professional). Three questions are the walk's own, each written
+ * keeps Simple's (Expert's added boxes wait in Expert). Three questions are the walk's own, each written
  * where the engine reads it: the retirement age, and the loan in mind's EMI afforded (the amount and the years are the
  * engine's, moved up from the rate's screen). Each applicant's EMIs paid now sit on their income screen, under the
  * income tax, as on the canvas. */
@@ -559,7 +559,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
       </nav>
 
       {/* The walk's title and lead in their own place (SEO16 point 4): on a phone above the sheet, so the sheet comes after them. */}
-      <div class="top mf-head" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '28px' }}>{title}{top && <div data-mode-row style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{top}</div>}</div>
+      <div class="top mf-head" style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '28px' }}>{title}{top && <div data-mode-row class="flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-2">{top}</div>}</div>
 
       <div id="walk-top" class="mf-body" style={{ minWidth: 0, minHeight: '560px' }}>
         {above && <div style={{ marginBottom: '28px' }}>{above}</div>}

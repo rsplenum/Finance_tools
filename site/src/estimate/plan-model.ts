@@ -132,13 +132,13 @@ export interface ChangeView { text: string; n: number; items: string; /** The li
 export interface StageView { id: string; name: string; what: string; amount: string; n: number; share: string; upTo: string; /** Its share of the total and the share by its end, 0 to 1, for its bar. */ part: number; by: number }
 /** A new house's plot for its fields (E5): the sides as typed and the planned ones, in the page's unit; why a typed size is not used yet. */
 export interface PlotView { l: string; b: string; planned: { l: string; b: string }; own: boolean; bad?: string }
-/** A new house's linked fields in Professional (UX-39.2): the rule's steel and the band that fits its floors, the rule's lift. */
+/** A new house's linked fields in Expert (UX-39.2): the rule's steel and the band that fits its floors, the rule's lift. */
 export interface HouseRuleView { steel: string; band: string; lift: boolean; liftWhy: string }
 export interface PlanView {
   /** Typed figures the rest of the case no longer fits (UX-39.3), each with the values that fit and its one-tap fix. */
   /** The figures outside the usual rules, each with its drawing as typed beside the usual (MODE1c). */
   misfits: (Misfit & { drawn?: MisfitDrawn })[];
-  /** A factory shed's width as the engine laid it out, in metres (EST9), held in Professional's box until typed over. */
+  /** A factory shed's width as the engine laid it out, in metres (EST9), held in Expert's box until typed over. */
   shed?: { w: string };
   summary: string; title: string; kind: string; home: string; city: string; area: string; bhk: string; level: string;
   /** "Carpet area", or "Built-up area" for a new house: the area typed and the one the cost a sq ft is of. */

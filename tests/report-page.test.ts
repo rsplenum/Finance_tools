@@ -760,7 +760,7 @@ describe('today\'s sales and a new line, on the page', () => {
   it('needs today\'s sales in the line\'s words', () => {
     expect(preview({ ...E, sales: '' }).needs.join(' ')).toContain('Today\'s sales');
   });
-  // TAX1's leftover: an expansion's losses carried in, typed under Professional in the DSCR's own boxes. Case E-loss
+  // TAX1's leftover: an expansion's losses carried in, typed under Expert in the DSCR's own boxes. Case E-loss
   // (tests/report-losses.test.ts): 5,00,000 from 2023-24 and 2,00,000 of depreciation, all set off in 2026-27.
   it('takes losses carried in, says them in the profit and loss, and drops the assumption of none', () => {
     const L: ReportState = { ...E, losses: { business: '5 L', fy: '2023-24', depreciation: '2,00,000' } };

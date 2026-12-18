@@ -1839,15 +1839,16 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
   .case-cards:not(.case-loans) { display: none !important; }
 }
 
-/* Whose a Professional box is: Yours on one typed over (worked/Assumed.tsx). */
+/* Whose an Expert box is: Yours on one typed over (worked/Assumed.tsx). */
 .pro-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
 .pro-tag[data-mine] { color: var(--ink); }
 
 /* UX-40: on a phone the mode row's toggle and its start actions (Example, Reset or its Undo, Client) share one line:
-   the pills a little narrower and closer there, as wide as their words. */
+   the pills a little narrower and closer there, as wide as their words, 14px; with "Expert" for "Professional" all four fit at
+   360 px (Rahul, 18-12-2026). */
 @media (max-width: 639.98px) {
-  [data-mode-row] { column-gap: 0.5rem; }
-  [data-mode-row] button { padding-inline: 0.75rem; }
+  [data-mode-row], [data-start-row] { column-gap: 0.375rem; }
+  [data-mode-row] button { padding-inline: 0.5rem; }
 }
 
 /* ==== The top bar's tools and the menu (TWIN-AG, moved whole from top-nav.css): the horizontal tools row and the
@@ -3153,11 +3154,11 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
   justify-content: center;
   flex-shrink: 0;
   min-height: 2.75rem; /* 44px, as the mode switch beside it */
-  padding: 0 0.875rem;
+  padding: 0 0.5rem; /* a phone: Simple | Expert, Example, Reset and Client on one line from 360 px (Rahul, 18-12-2026) */
   border-radius: 9999px;
   border: 0;
   font-family: inherit;
-  font-size: 1rem; /* 16px, as the mode switch beside it (UX-45.6) */
+  font-size: 0.875rem; /* 14px on a phone, 16px from 640 px: as the mode switch beside it (UX-45.6) */
   line-height: 1.25;
   font-weight: 500;
   color: var(--ink);
@@ -3171,7 +3172,7 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 .row-pill:disabled:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); }
 .row-pill.is-yellow { background: var(--marigold); color: var(--on-marigold); font-weight: 600; }
 .row-pill.is-yellow:hover { background: color-mix(in oklch, var(--marigold) 90%, var(--ink)); }
-@media (width >= 40rem) { .row-pill { padding: 0 1rem; } }
+@media (width >= 40rem) { .row-pill { padding: 0 0.875rem; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .row-pill { transition: none; } }
 
 /* UXR1 B7: one step list. From 1200 px, where the step list stands on the left of the step, the rail drops the heads not yet

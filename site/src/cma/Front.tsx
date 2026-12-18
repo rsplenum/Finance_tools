@@ -125,7 +125,7 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
   const [used, setUsed] = useState<CmaChange[]>([]);
   const setPencil = (p: Pencil) => setBoth((b) => (p === b.pencil ? b : { ...b, pencil: p }));
   const latest = useRef(both); latest.current = both;
-  // Every change the borrower makes is one step Undo takes back, Professional's too; the pencil the page writes is not.
+  // Every change the borrower makes is one step Undo takes back, Expert's too; the pencil the page writes is not.
   const setS = (f: CmaState | ((x: CmaState) => CmaState)) => {
     const prev = latest.current, n = typeof f === 'function' ? f(prev.s) : f;
     if (n === prev.s) return;
@@ -248,7 +248,7 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
   const today = startYearOf(new Date());
   const more = (id: Stop) => moreOf(id, fit, { way, today, pencil: pencilCount(fit, ink) });
 
-  // Each head's boxes: Simple's must-answer ones, and Professional's beside them.
+  // Each head's boxes: Simple's must-answer ones, and Expert's beside them.
   const setSales = (t: string, parts?: string[]) => {
     const problem = t.trim() ? saySales(t) : undefined;
     if (problem) { setSalesBad({ t, problem }); return; }
@@ -257,7 +257,7 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
   };
   const salesNow = salesText(fit), salesPen = isPencil(s, pencil, 'proj', 'sales');
   const gaps = way === 'read' || way === 'type' ? gapsOf(fit) : undefined;
-  // The audited years the book steps show, the oldest first: the latest, those added, and any year holding a figure; all three in Professional.
+  // The audited years the book steps show, the oldest first: the latest, those added, and any year holding a figure; all three in Expert.
   const AUD: YearId[] = ['a3', 'a2', 'a1'];
   const deepest = Math.max(1, ...AUD.map((y, k) => (HEADS.some((h) => s.figures[y][h.id]?.trim()) || s.intangibles[y].trim() ? k + 1 : 0)));
   const nYears = pro ? 3 : Math.min(3, Math.max(years, deepest));

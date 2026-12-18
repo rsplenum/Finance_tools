@@ -1,0 +1,11 @@
+---
+/**
+ * The reviewer's name under a page's heading (Rahul, 18-12-2026: "Name me as the reviewer and mention my credentials only
+ * on the about page"; D-BIZ-71, revising D-BIZ-70). The name alone, linked to About, where the credential and what was
+ * reviewed (the engine's calculations) are said. One part for every guide, answer page and sample (TWINS: reviewer).
+ */
+import { MAKER } from './site';
+interface Props { class?: string }
+const { class: cls = 'mt-3' } = Astro.props;
+---
+<p data-reviewer class:list={['text-sm text-ink-muted', cls]}>Reviewed by <a href="/about/#maker" class="text-link underline underline-offset-4">{MAKER.name}</a></p>

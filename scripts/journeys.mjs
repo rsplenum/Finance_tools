@@ -6,7 +6,7 @@
  * `docs/DESIGN.md`, "The flow's rules"):
  *
  *   map      every screen says where it stands: one `[data-flow]` mark;
- *   switch   past the first screen, Simple | Professional is on the screen, once; on arriving, in view and not under the top bar;
+ *   switch   past the first screen, Simple | Expert is on the screen, once; on arriving, in view and not under the top bar;
  *   turn     a tap on the switch changes the way, never leaves a dead page, and there and back keeps the answers;
  *            on a tool that is one form from the first paint (the project report, MODE3, ledger UX-24) the switch is
  *            on the first screen, in view, and a tap on it keeps the head in hand;
@@ -104,7 +104,7 @@ async function act(page, s, roll, kind, way) {
     if (r < 0.16) return tap(id('ask-back'), 'Back');
     if (r < 0.2) return tap(ask.locator('[data-row], [data-testid^="ask-answer"] button, [data-testid$="-row"]').first(), 'an answer given');
     if (r < 0.27) return (await tap(id('ask-none'), 'None')) ?? (await tap(id('ask-later'), 'Later'));
-    // MODE1: in Professional the questions carry their extra fields, and a way to every field on one page.
+    // MODE1: in Expert the questions carry their extra fields, and a way to every field on one page.
     if (r < 0.33 && s.way === 'pro') return (await tap(id('ask-form'), 'All fields on one page')) ?? (await tap(ask.locator('[data-pro-fields] button').first(), 'a Professional field'));
     const choices = ask.locator('[data-testid^="ask-choice-"]'), c = await choices.count();
     if (c) { const one = choices.nth(Math.floor(roll() * c)), done = await tap(one, `choose ${((await one.getAttribute('data-testid').catch(() => '')) ?? '').replace('ask-choice-', '')}`); await page.waitForTimeout(60); if (await id('ask-next').isVisible().catch(() => false)) await tap(id('ask-next'), 'Next'); return done; }
@@ -153,7 +153,7 @@ async function journey({ tool, way, w, seed }) {
     if (way === 'pro') {
       await page.locator('[data-mode-switch] button[aria-pressed="false"]').first().click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(140);
       const on = { ...(await look(page)), tool }; trail.push('way: pro');
-      if (on.way !== 'pro') await say('turn', 'the switch to Professional changed nothing', s);
+      if (on.way !== 'pro') await say('turn', 'the switch to Expert changed nothing', s);
       else if (on.step !== s.step) await say('turn', `the switch moved the reader from ${s.step} to ${on.step}`, s);
       s = on;
     }
@@ -169,11 +169,11 @@ async function journey({ tool, way, w, seed }) {
     const landed = before.at !== s.at || before.way !== s.way, came = before.at === 'door' || before.at === 'ask' || (before.way !== s.way && !oneForm(tool));
     if (s.marks !== 1) await say('map', s.marks ? 'two places marked at once' : 'a screen with no place in the flow', s);
     if (!s.sheet && s.at && s.at !== 'door' && s.at !== 'edit') {
-      if (s.switches !== 1) await say('switch', s.switches ? `${s.switches} switches on one screen` : 'no Simple | Professional on this screen', s);
+      if (s.switches !== 1) await say('switch', s.switches ? `${s.switches} switches on one screen` : 'no Simple | Expert on this screen', s);
       else if (landed && came && !s.switchSeen) await say('switch', `on arriving, the switch is out of view or under the top bar (${s.switchAt} px from the top)`, s);
     }
     if (did === 'switch') {
-      if (before.way === s.way) await say('turn', `the switch to ${before.way === 'simple' ? 'Professional' : 'Simple'} changed nothing`, before);
+      if (before.way === s.way) await say('turn', `the switch to ${before.way === 'simple' ? 'Expert' : 'Simple'} changed nothing`, before);
       else if (s.at === 'door') await say('turn', 'the switch led back to the first screen', before);
       else if (oneForm(tool) && before.step !== s.step) await say('turn', `the switch moved the reader from ${before.step} to ${s.step}`, before);
       else if (!oneForm(tool) && s.way === 'simple' && s.left > 0 && s.at !== 'ask') await say('turn', `to Simple with ${s.left > 1 ? 'answers' : 'an answer'} still open, and no question asked`, s);

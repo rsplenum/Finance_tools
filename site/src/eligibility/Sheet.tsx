@@ -152,7 +152,7 @@ function Box({ q, d, today, put, under, tiles, quiet, pro }: CellProps) {
   const hint = v === undefined && d.hint && !short && d.hint.length <= 44 ? d.hint : undefined;
   // A hint too long for the label's column goes under the box, never dropped (EL-28: the running loan's end and the lump
   // sum's month went unsaid from ELIG18 on).
-  // Said once: in Professional's slot the assumption is said by its tag, so a hint that only repeats it goes.
+  // Said once: in Expert's slot the assumption is said by its tag, so a hint that only repeats it goes.
   const ours = pro ? d.blank?.replace(/^Left blank: /, '') ?? d.skip : undefined;
   const long = v === undefined && d.hint && d.hint.length > 44 && !(ours && d.hint.includes(ours)) ? d.hint : undefined;
   return <div data-cell={k} data-box={d.type} data-per={d.per} data-optional={q.optional || undefined} class="py-2.5">

@@ -78,7 +78,7 @@ describe('the privacy page against the code', () => {
     expect(read('site/src/fields.tsx')).toMatch(/const store = \(\) => localStorage;/);
     expect(read('site/src/fields.tsx')).toMatch(/export const KEPT_LINE = 'Your answers are saved on this device, in this browser only, until you clear them\.';/);
     expect(text).toMatch(/Every tool saves them in your browser, so you can come back to them, until you press Reset\./);
-    expect(text).toMatch(/a tool’s Simple or Professional view/);
+    expect(text).toMatch(/a tool’s Simple or Expert view/);
     expect(read('site/src/worked/ProFields.tsx')).toMatch(/key = `way:\$\{tool\}`/);
     expect(read('site/src/worked/kept.ts')).toMatch(/const key = `worked:\$\{spec\.tool\}`/);
     expect(read('site/src/dscr/Worked.tsx')).toMatch(/tool: 'dscr'/);
