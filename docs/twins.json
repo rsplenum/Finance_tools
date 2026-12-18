@@ -1969,6 +1969,24 @@
           "kind": "copy",
           "where": "loan eligibility report: the pile of pages (cover, contents, at a glance, your details) and the cover choice",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/FoirTable.astro",
+          "kind": "copy",
+          "where": "answer pages (SEO16): the h2 over the loan at each FOIR",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/Points.astro",
+          "kind": "copy",
+          "where": "answer pages (SEO16): the h2 over the rules in brief",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/Sliders.tsx",
+          "kind": "copy",
+          "where": "answer pages (SEO16): the sliders panel’s hidden h2",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -3888,6 +3906,12 @@
           "kind": "shared",
           "where": "the ₹50 lakh answer page: the least salary at which the engine's largest loan reaches the loan",
           "at": "salaryForLoan"
+        },
+        {
+          "file": "engine/answer-sliders.ts",
+          "kind": "shared",
+          "where": "the answer pages' sliders and FOIR table: route two, the most thousands a room clears month by month",
+          "at": "sliderAnswer"
         },
         {
           "file": "engine/lender.ts",

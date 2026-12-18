@@ -9,9 +9,13 @@
  */
 import Base from '../../Base.astro';
 import { EligibilityTool } from '../../eligibility/Eligibility';
+import { Sliders } from '../../answer/Sliders';
+import FoirTable from '../../answer/FoirTable.astro';
+import Points from '../../answer/Points.astro';
+import { foirTable, sliderAnswer } from '../../../../engine/answer-sliders';
 import { answerData } from '../../seo';
-import { ANSWER_HOME, ANSWER_RATE, ANSWER_RETIRE, ANSWER_SALARY, salaryForLoan } from '../../../../engine/answer-home';
-import { RBI_LTV, TAKE_HOME } from '../../../../engine/eligibility';
+import { salaryForLoan } from '../../../../engine/answer-home';
+import { TAKE_HOME, loanRule } from '../../../../engine/eligibility';
 import { lakhCrore, rs } from '../../../../engine/util';
 
 /** The day this page's figures were last worked: the page's dateModified in its structured data (SEO15c). */
@@ -20,19 +24,18 @@ const LOAN = 5000000, slug = '50-lakh';
 const a = salaryForLoan(LOAN, [30, 40, 50], new Date().toISOString().slice(0, 10));
 if (!a) throw new Error(`${slug}: the engine's two routes disagree; no figure is printed.`);
 const top = a.rows[0], years = (m: number) => `${m / 12} years`, amount = lakhCrore(LOAN);
-const keepPct = TAKE_HOME.pct, emiPct = 100 - keepPct;
+// The sliders and the FOIR table start from the page's own case (SEO16 point 5): the salary this loan needs at 30, the
+// take-home rule's FOIR, the longest term, no other EMI; at that start the sliders give back this very loan.
+const foirPct = 100 - TAKE_HOME.pct, maxYears = loanRule('home').maxYears ?? 30;
+const start = { monthly: top.monthly, retireAge: a.retireAge, years: top.months / 12, ratePct: a.ratePct, foirPct, otherEmi: 0 };
+if (sliderAnswer(start)?.loan !== LOAN) throw new Error(`${slug}: the sliders do not start at the page's loan.`);
+const foir = foirTable(start, LOAN);
+if (!foir) throw new Error(`${slug}: the FOIR table's two routes disagree; no figure is printed.`);
 
 const name = `${amount} home loan`;
 const title = `${amount} home loan: EMI ${rs(top.emi)} and the salary it needs`;
 const description = `A home loan of ${amount} at ${a.ratePct}% over ${years(top.months)}: an EMI of ${rs(top.emi)}, on a salary of ${rs(top.monthly)} a month with no other EMI. At ${a.rows[1].age}: ${rs(a.rows[1].monthly)}; at ${a.rows[2].age}: ${rs(a.rows[2].monthly)}.`;
 
-const assumed = [
-  { what: 'Interest rate', value: ANSWER_RATE.brief, why: `${ANSWER_RATE.why}.`, open: 'rate|0||' },
-  { what: 'Retirement', value: `at ${ANSWER_RETIRE.shown}`, why: `${ANSWER_RETIRE.why}.` },
-  { what: 'Salary', value: ANSWER_SALARY.brief, why: `${ANSWER_SALARY.why}.` },
-  { what: 'Home', value: ANSWER_HOME.brief, why: `${ANSWER_HOME.why}.` },
-  { what: 'Other EMIs', value: 'none', why: 'A car loan or a card EMI comes out of the same surplus, so the salary needed rises by the EMI ÷ 0.6. Give them in the walk below.' },
-];
 const data = answerData(String(Astro.site), Astro.url.pathname, name, description, { name: 'Loan eligibility', href: '/eligibility/' }, CHECKED);
 ---
 <Base name={name} title={title} description={description} data={data} app look="new">
@@ -47,31 +50,33 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
 
     <h1 id="answer-title" class="mt-6 font-heading text-[1.75rem] leading-tight font-semibold text-ink text-balance sm:text-[2.25rem]">{name}</h1>
 
-    <div class="mt-8 grid gap-12 lg:grid-cols-[7fr_5fr] lg:gap-16">
-      <div class="min-w-0">
-        <section aria-labelledby="answer-label">
-          <p id="answer-label" class="text-sm font-medium text-ink-muted">Salary it needs, with no other EMI</p>
+    <div class="mt-6 grid gap-12 lg:grid-cols-[7fr_5fr] lg:gap-16">
+      <div class="flex min-w-0 flex-col gap-12">
+        <section aria-labelledby="answer-label" class="max-w-[36rem]">
+          <p id="answer-label" class="text-sm font-medium text-ink-muted">Minimum in-hand salary required with no other EMI</p>
           <p class="mt-1 font-heading text-[2.5rem] leading-none font-semibold text-ink num sm:text-[3.5rem]">{rs(top.monthly)}<span class="ml-2 align-baseline font-sans text-lead font-normal text-ink-muted">a month</span></p>
-          <p class="mt-3 max-w-[36rem] text-lead text-ink text-pretty">An EMI of <b class="num">{rs(top.emi)}</b> for {years(top.months)} at {a.ratePct}%, if you are {top.age} or younger today.</p>
-
-          <figure class="mt-8 max-w-[36rem]">
-            <div class="flex min-h-14 overflow-hidden rounded-card border border-line text-sm" role="img" aria-label={`Of ${rs(top.monthly)} a month, ${keepPct}% is kept for the household and ${rs(top.emi)} pays the EMI.`}>
-              <div class="flex flex-col justify-center bg-ink/5 px-3 py-2" style={`width:${keepPct}%`}><span class="text-ink-muted">Kept for the household</span><b class="num text-ink">{keepPct}%</b></div>
-              <div class="flex flex-col justify-center border-l-2 border-accent bg-accent/10 px-3 py-2" style={`width:${emiPct}%`}><span class="text-ink-muted">The EMI</span><b class="num text-ink">{rs(top.emi)}</b></div>
-            </div>
-            <figcaption class="mt-4 space-y-1 text-sm text-ink num">
-              <p>EMI = {rs(LOAN)} over {top.months} months at {a.ratePct}% = {rs(top.emi)}</p>
-              <p>Salary needed = {rs(top.emi)} ÷ (100% − {keepPct}% kept) = <b>{rs(top.monthly)}</b> a month</p>
-            </figcaption>
-          </figure>
+          <p class="mt-3 text-lead text-ink text-pretty">For an EMI of <b class="num">{rs(top.emi)}</b> over {years(top.months)} at {a.ratePct}%, at a FOIR of {foirPct}%.</p>
+          <div class="mt-4 space-y-1 text-sm text-ink num">
+            <p>EMI = {rs(LOAN)} over {top.months} months at {a.ratePct}% = {rs(top.emi)}</p>
+            <p>Salary = {rs(top.emi)} ÷ {foirPct}% = <b>{rs(top.monthly)}</b> a month</p>
+          </div>
+          <p class="mt-4 text-ink-muted text-pretty">Move the sliders to try your own salary, rate, tenure and FOIR.</p>
         </section>
 
-        <section aria-labelledby="ages-title" class="mt-12 max-w-[36rem]">
+        <Sliders client:load start={start} maxYears={maxYears} />
+
+        <Points loan={LOAN} price={a.price} down={a.down} ltvPct={a.ltvPct} />
+      </div>
+
+      <div class="flex min-w-0 flex-col gap-12">
+        <FoirTable rows={foir} monthly={top.monthly} years={top.months / 12} ratePct={a.ratePct} foirPct={foirPct} loan={LOAN} />
+
+        <section aria-labelledby="ages-title" class="max-w-[36rem]">
           <h2 id="ages-title" class="text-title font-semibold text-ink">By your age today</h2>
           <p class="mt-1 text-sm text-ink-muted text-pretty">The salary ends at retirement, at {a.retireAge}, so the EMIs must end by then: a later start means fewer years and a larger EMI.</p>
           <table class="mt-4 w-full text-left num">
             <thead class="text-sm text-ink-muted">
-              <tr class="border-b border-line"><th scope="col" class="py-2 pr-4 font-medium">Age</th><th scope="col" class="py-2 pr-4 font-medium">EMI</th><th scope="col" class="py-2 font-medium">Salary a month</th></tr>
+              <tr class="border-b border-line"><th scope="col" class="py-2 pr-4 font-medium">Age</th><th scope="col" class="py-2 pr-4 font-medium">EMI</th><th scope="col" class="py-2 font-medium">In-hand salary</th></tr>
             </thead>
             <tbody>
               {a.rows.map((r) => (
@@ -83,30 +88,8 @@ const data = answerData(String(Astro.site), Astro.url.pathname, name, descriptio
               ))}
             </tbody>
           </table>
-          <p class="mt-6 text-ink text-pretty">The home: banks lend up to {a.ltvPct}% of its value at this size, so the whole {amount} needs a home of <b class="num">{rs(a.price)}</b> or more, with <b class="num">{rs(a.down)}</b> of your own.</p>
-          <p class="mt-2 text-sm text-ink-muted text-pretty">{RBI_LTV.why}. {RBI_LTV.noCharges}.</p>
         </section>
       </div>
-
-      <aside aria-labelledby="assumed-title" class="min-w-0">
-        <h2 id="assumed-title" class="text-title font-semibold text-ink">Assumptions</h2>
-        <ul class="mt-4 divide-y divide-line border-y border-line">
-          {assumed.map((r) => (
-            <li>
-              <details class="group">
-                <summary class="flex min-h-12 cursor-pointer list-none items-center gap-4 py-2 [&::-webkit-details-marker]:hidden">
-                  <span class="font-medium text-ink">{r.what}</span>
-                  <span class="ml-auto text-right text-ink num">{r.value}</span>
-                  <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 fill-none stroke-current stroke-[1.75] text-ink-muted transition-transform group-open:rotate-180 motion-reduce:transition-none"><path d="M4 6l4 4 4-4" /></svg>
-                </summary>
-                <div class="pb-4 pr-8">
-                  <p class="text-sm text-ink-muted text-pretty num">{r.why}</p>
-                </div>
-              </details>
-            </li>
-          ))}
-        </ul>
-      </aside>
     </div>
   </div>
 

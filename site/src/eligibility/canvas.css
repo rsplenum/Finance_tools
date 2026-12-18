@@ -18,7 +18,8 @@
 /* Resets in the base layer, so the shared parts the walk holds (the answer, the sheet) keep their own colours. */
 @layer base { .mf *, .mf *::before, .mf *::after { box-sizing: border-box; } .mf button, .mf input, .mf select { font: inherit; color: inherit; } .mf button { cursor: pointer; } }
 .mf :focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
-.mf-grid { max-width: 1360px; margin: 0 auto; padding: 32px 28px 64px; display: grid; grid-template-columns: 136px minmax(0, 1fr) var(--pw); gap: 0 40px; align-items: start; }
+.mf-grid { max-width: 1360px; margin: 0 auto; padding: 32px 28px 64px; display: grid; grid-template-columns: 136px minmax(0, 1fr) var(--pw); grid-template-rows: auto 1fr; grid-template-areas: 'rail head side' 'rail body side'; gap: 0 40px; align-items: start; }
+.mf-rail { grid-area: rail; } .mf-head { grid-area: head; } .mf-body { grid-area: body; } .mf-side { grid-area: side; }
 .mf-page { height: var(--ph); clip-path: inset(-30px -40px -2000px 0); }
 .mf-phone { display: none !important; }
 .mf-sheet { position: absolute; left: 0; right: 0; top: 0; height: var(--ph); background: var(--paper); color: var(--ink); border: 1px solid var(--sline); border-radius: 2px; font-family: 'AG Serif', Georgia, serif; font-feature-settings: 'tnum', 'lnum'; }
@@ -103,14 +104,14 @@
 .mf .thumbs button { position: relative; flex: 0 1 132px; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: var(--paper); transition: box-shadow .25s, transform .25s; }
 .mf .thumbs button:hover { transform: translateY(-3px); }
 .mf .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--hot); }
-@media (max-width: 1180px) { .mf-grid { grid-template-columns: minmax(0, 1fr) var(--pw); gap: 0 32px; } .mf-rail { display: none !important; } }
+@media (max-width: 1180px) { .mf-grid { grid-template-columns: minmax(0, 1fr) var(--pw); grid-template-areas: 'head side' 'body side'; gap: 0 32px; } .mf-rail { display: none !important; } }
 @media (max-width: 1000px) { .mf { --pw: 440px; --ph: 622px; } }
 @media (max-width: 860px) {
   .mf { --ph: max(592px, calc((100vw - 32px) * 1.414)); }
   .mf-desk { display: none !important; }
   .mf-phone { display: block !important; }
-  .mf-grid { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 0 16px 48px; }
-  .mf-side { order: -1; margin: 0 -16px -8px; padding: 12px 16px; }
+  .mf-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; grid-template-areas: 'head' 'side' 'body'; gap: 0; padding: 0 16px 48px; }
+  .mf-side { margin: 0 -16px 18px; padding: 12px 16px; }
   .mf-page { max-width: none !important; }
   .mf-side.pin { position: sticky !important; top: 0; z-index: 10 !important; background: var(--bg); }
   .mf .sh { --c: 66px; padding: 20px 16px 30px; font-size: 13.5px; line-height: 26px; }

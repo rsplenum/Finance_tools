@@ -1076,6 +1076,18 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 ## Eligibility
 
+**SEO16 (18-12-2026), Rahul on the answer pages (a phone video of `/home-loan/50-lakh/`): "A major bug that has prevailed on every seo page".** Answered on both answer pages (`/home-loan/50-lakh/`, `/home-loan/on-50000-salary/`) and the walk they share with `/eligibility/`.
+
+| # | Point | Skill | Answered | Status |
+|---|---|---|---|---|
+| 1 | "Any change in the middle pane takes the user away from it and to the seo write up" (**again**: smooth-flow 1, "a tap never takes the reader away from the block they are on"; the walk's step change sent a phone to the page's top, which on `/eligibility/` was the walk and on an answer page is the write-up) | smooth | Walk.tsx: on a step change a phone keeps the step's question just under the pinned sheet, and moves only when the question is out of view; never to the page's top | Done |
+| 2 | "Change the phrase 'Salary it needs with no other emi' to 'minimum in-hand salary required with no other emi'" | show | Both pages' lead line; the salary page reads the same words the other way round | Done |
+| 3 | "Give the seo page a table for loan amount for different FOIR like 60%, 70%, 75% as each bank has their own" | show, money | `foirTable` in `engine/answer-sliders.ts`, worked two ways; the levels in `engine/data/eligibility.json` `foirShown`; a table on both pages | Done |
+| 4 | "The right pane which appears as scroll pane in mobile view should appear after find your eligibility" | smooth | The walk's title and lead are their own grid area: on a phone first, then the sheet, then the question; on a desktop unchanged | Done |
+| 5 | "Whatever we can glean or understand from the keywords in search query should be automatically filled" | smooth | The address's facts fill the sliders (the loan page starts at the salary that ₹50 lakh needs; the salary page at ₹50,000) and the walk (the home loan, the amount or the salary) | Done |
+| 6 | "First a few explanatory lines, then in-hand salary, retirement age, tenure, rate of interest, FOIR, other EMI: colour coded vertical sliders, lettered, matching the parameters written above on the left with their figures; on the right loan amount and EMI in slightly larger font" | show | `site/src/answer/Sliders.tsx` over `sliderAnswer` (engine, two routes); retirement age sets the latest age to start the tenure | Done, Rahul to judge |
+| 7 | "Below that the most important points in brief like RBI margin rules, in simple language" | show | `site/src/answer/Points.astro`, every figure from `engine/data/` | Done, Rahul to judge |
+
 **ELIG23 (18-12-2026), Rahul on the eligibility built in ELIG22 (#640) and the canvas's report (screenshot of the canvas at Your report): "Here it begins, you getting it wrong and i am correcting".**
 
 Rahul, 18-12-2026, during the work: "You are required to adopt the canvas design with, I have worked on it at claude design, I am not going to work at it again with you too." So every point is answered on the canvas ported as built (TODO ELIG23), not on today's page; the engine half is on the branch. Answered on the port (18-12-2026, branch claude/income-tax-entry-ui-o6laq4); walked at 390 dark and 1440 light.

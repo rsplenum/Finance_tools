@@ -1,0 +1,34 @@
+---
+/**
+ * The loan at each FOIR (SEO16, review point 3: "as each bank has their own"): the levels in `engine/data/eligibility.json`
+ * `foirShown`, every figure `foirTable`'s (engine/answer-sliders.ts, worked two ways); with a loan given, the least
+ * in-hand salary it needs at each level too. The page's own level is marked.
+ */
+import type { FoirRow } from '../../../engine/answer-sliders';
+import { lakhCrore, rs } from '../../../engine/util';
+
+interface Props { rows: FoirRow[]; monthly: number; years: number; ratePct: number; foirPct: number; loan?: number }
+const { rows, monthly, years, ratePct, foirPct, loan } = Astro.props;
+---
+<section aria-labelledby="foir-title" data-testid="answer-foir" class="max-w-[36rem]">
+  <h2 id="foir-title" class="text-title font-semibold text-ink">The loan at each bank’s FOIR</h2>
+  <p class="mt-1 text-sm text-ink-muted text-pretty">On {rs(monthly)} a month in hand, {years} years at {ratePct}%, no other EMI.</p>
+  <table class="mt-4 w-full text-left num">
+    <thead class="text-sm text-ink-muted">
+      <tr class="border-b border-line">
+        <th scope="col" class="py-2 pr-4 font-medium">FOIR</th>
+        <th scope="col" class="py-2 pr-4 font-medium">Loan</th>
+        {loan && <th scope="col" class="py-2 font-medium">In-hand salary for {lakhCrore(loan)}</th>}
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((r) => (
+        <tr class:list={['border-b border-line align-top', r.foirPct === foirPct && 'bg-ink/4']}>
+          <th scope="row" class="py-3 pr-4 pl-2 font-medium text-ink">{r.foirPct}%{r.foirPct === foirPct && <span class="block text-sm font-normal text-ink-muted">used above</span>}</th>
+          <td class="py-3 pr-4 text-ink"><b class="font-semibold">{rs(r.loan)}</b><span class="block text-sm text-ink-muted">EMI {rs(r.emi)}</span></td>
+          {loan && <td class="py-3 text-ink">{rs(r.salaryFor)}</td>}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</section>
