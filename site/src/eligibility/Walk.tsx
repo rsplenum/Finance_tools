@@ -1,47 +1,33 @@
 /**
- * The eligibility as Rahul's canvas draws it (ELIG22, D-UX-449): a rail of the walk's parts on the left, one screen in the
- * middle, and the case written on a sheet of paper on the right, every line of it a tap back to where it was typed. The
- * order is the canvas's: the loan, the loan in mind, who applies, each one's income year by year, the property, the rate
- * and tenure, the report. Nothing here works out a figure (rule 12): the boxes are the engine's questions (`questions`),
- * read and written through `ask.ts`, and every figure on the sheet is the engine's (`typedPeriods`, `yearFigure`,
- * `yearTotals`, the answer's own).
+ * The eligibility as Rahul drew it in Claude Design (ELIG23 point 21, D-UX-449): his canvas's layout, parts, CSS and motion
+ * (`canvas.css`, copied as drawn), wired to our engine. A rail of the walk on the left (the bending line, ELIG23 point 1),
+ * one question in the middle, and on the right the case written down on a sheet of paper as it is typed, every figure on it
+ * changed in place; after the last answer a rule, the findings, and the report's pages stacked behind the sheet. On a phone
+ * the sheet is a strip pinned at the top, pulled down and pushed up. Nothing here works out a figure (rule 12): the boxes
+ * are the engine's questions (`questions`), read and written through `ask.ts`; every figure shown is the engine's
+ * (`typedPeriods`, `yearFigure`, `yearTotals`, `otherPeriod`, the answer's own).
  */
+import './canvas.css';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, loanRule, ticksFor, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { LOANS, PRESUMPTIVE, PROFIT, SIMPLE, STREAMS, incomeRule, ticksFor, otherPeriod, typedPeriods, yearFigure, yearTotals, type CountedLine, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step } from '../../../engine/eligibility';
 import { rs } from '../../../engine/util';
 import { Sheet as Dialog } from '../worked/Sheet';
-import { MAIN, QUIET } from '../worked/parts';
-import { CellInput, ONE_LEFT_SPANS, RadioCard, STEP_HEAD } from '../fields';
-import { key, shown, boxText, readAnswer } from './ask';
-import { ADD, Boxes, QUIET_LINK, yearNames, type SheetProps } from './Sheet';
-import { railEntries, type Stop, type WizardProps } from './Wizard';
+import { key, boxText, readAnswer, LOAN_TYPES, type Def } from './ask';
+import { Boxes, useBox, yearNames, type SheetProps } from './Sheet';
+import type { Stop, WizardProps } from './Wizard';
 import { StepBar } from '../worked/StepBar';
-import { CoverChoice, ReportPile, type CoverState, type View } from './Report';
-import type { CoverStyle } from '../doc/cover-art';
+import { keypad } from '../fields';
+import { coverOnly, hasCover, type CoverState, type View } from './Report';
+import { COVER_STYLES, type CoverStyle } from '../doc/cover-art';
 import type { Doc } from '../doc/doc';
+import { Paper, sheetOfPart } from '../Paper';
 import type { SheetFindings } from '../worked/LiveSheet';
 
 /** The report's parts the page hands the walk (ELIG23 point 20): the paper with its cover, the cover's state, the downloads. */
 export interface WalkReport { doc: Doc; c: CoverState; put: (f: (c: CoverState) => CoverState) => void; thumb: (s: CoverStyle) => Doc | undefined; view: View; onView: (v: View) => void; downloads: ComponentChildren }
 
-/** At a glance, the report's first page in the pile: the engine's verdict, its bars and its figures, at a reading size. */
-function GlancePage({ f }: { f: SheetFindings }) {
-  const v = f.verdict, tone = v?.tone === 'bad' ? 'text-bad' : v?.tone === 'warn' ? 'text-warn' : 'text-good';
-  return <div data-testid="elig-glance" class="flex min-h-full flex-col gap-4 font-paper">
-    {v && <div><p class="italic text-paper-muted">{v.ask}</p>
-      <p class="text-[2.5rem] font-medium leading-tight tracking-[-0.02em] tabular-nums">{v.most?.value}</p>
-      <p class={`mt-1 text-lg font-semibold ${tone}`}>{v.word}</p>
-      {v.most?.label && <p class="mt-1 text-sm text-paper-muted text-pretty">{v.most.label}</p>}</div>}
-    {f.glance && <div class="border-y border-on-paper/30 py-3">{f.glance}</div>}
-    {v?.stops && <ul class="grid gap-1 text-sm text-pretty">{v.stops.map((x) => <li key={x}>{x}</li>)}</ul>}
-    {v?.note && <p class="text-sm text-paper-muted text-pretty">{v.note}</p>}
-    {f.kpis?.some((k) => k.value) && <dl class="grid">{f.kpis.filter((k) => k.value).map((k) => <div key={k.id} class="flex justify-between gap-4 py-1"><dt class="text-paper-muted">{k.label}</dt><dd class="font-semibold tabular-nums">{k.value}</dd></div>)}</dl>}
-  </div>;
-}
-
 type Group = 'loan' | 'people' | 'property' | 'rate' | 'report';
-const GROUPS: [Group, string][] = [['loan', 'The loan'], ['people', 'Applicants'], ['property', 'The property'], ['rate', 'Interest and tenure'], ['report', 'Your report']];
 const GROUP_OF: Record<string, Group> = { loan: 'loan', purpose: 'loan', mind: 'loan', who: 'people', running: 'people', letting: 'property', price: 'property', lease: 'property', property: 'property', newLoan: 'rate', ways: 'rate', answer: 'report' };
 export const groupOf = (s: Stop): Group => (s.who ? 'people' : GROUP_OF[s.id] ?? 'loan');
 
@@ -55,18 +41,23 @@ const said = (k: IncomeKind) => SAID[k] ?? incomeRule(k).label;
 /** The canvas's list first, in its order; then the engine's other kinds. */
 const FIRST: IncomeKind[] = ['salary', 'bonus', 'business', 'remuneration', 'capital', 'exempt', 'director', 'dividend', 'interest', 'profession', 'commission', 'rent', 'pension', 'huf'];
 
-/** The boxes the income grid draws itself: an income's figure a year, its depreciation, and the tax and income of the return. */
-const CELL: Partial<Record<Question['id'], [row: 'figure' | 'dep' | 'tax' | 'total', y: 0 | 1 | 2]>> = {
+/** The boxes the income grid draws itself: an income's figure a year, its depreciation, and the return's rows. */
+type Row = 'figure' | 'dep' | 'tax' | 'other' | 'total';
+const CELL: Partial<Record<Question['id'], [row: Row, y: 0 | 1 | 2]>> = {
   gross: ['figure', 0], profit: ['figure', 0], amount: ['figure', 0], pension: ['figure', 0], priorProfit: ['figure', 1], priorAmount: ['figure', 1], prior2Profit: ['figure', 2], prior2Amount: ['figure', 2],
   depreciation: ['dep', 0], priorDepreciation: ['dep', 1], prior2Depreciation: ['dep', 2],
-  itrTax: ['tax', 0], itrTaxPrior: ['tax', 1], itrTaxPrior2: ['tax', 2], itrTotal: ['total', 0], itrTotalPrior: ['total', 1], itrTotalPrior2: ['total', 2],
+  itrTax: ['tax', 0], itrTaxPrior: ['tax', 1], itrTaxPrior2: ['tax', 2], itrOther: ['other', 0], itrOtherPrior: ['other', 1], itrOtherPrior2: ['other', 2],
+  itrTotal: ['total', 0], itrTotalPrior: ['total', 1], itrTotalPrior2: ['total', 2],
 };
 const PERSON: Question['id'][] = ['dob', 'name', 'does'];
+/** The EMIs paid now, drawn as the EMI box and its rows (ELIG23 point 7). */
+const EMI_ROW: Question['id'][] = ['loanEmi', 'loanEnds', 'loanType', 'loanShare'];
 
 /** The canvas's screens of this case, in its order. Every question the engine asks sits in exactly one screen; `shows`
  * keeps Simple's (Professional's added boxes wait in Professional). Three questions are the walk's own, each written
  * where the engine reads it: the retirement age, and the loan in mind's EMI afforded (the amount and the years are the
- * engine's, moved up from the rate's screen). */
+ * engine's, moved up from the rate's screen). Each applicant's EMIs paid now sit on their income screen, under the
+ * income tax, as on the canvas. */
 export function canvasStops(steps: Step[], input: EligInput, many: number, shows?: (q: Question) => boolean): Stop[] {
   const out: Stop[] = [], see = (qs: Question[]) => (shows ? qs.filter(shows) : qs);
   const aim = input.loan !== 'nce' && input.loan !== 'lrd';
@@ -74,6 +65,8 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
   // where the engine reads them, and left off the rate's screen.
   const moved = aim ? steps.find((s) => s.id === 'newLoan')?.questions.filter((q) => q.id === 'wanted' || q.id === 'years') ?? [] : [];
   const mind: Question[] = [{ id: 'wanted', step: 'newLoan', answered: (input.wanted ?? 0) > 0, optional: true }, { id: 'years', step: 'newLoan', answered: (input.years ?? 0) > 0, optional: true }];
+  const grids = new Set(input.loan === 'pension' ? [] : steps.filter((s) => s.id === 'applicant').map((s) => s.who!));
+  const emis = (w: number) => see(steps.find((s) => s.id === 'running')?.questions.filter((q) => q.who === w) ?? []);
   for (const st of steps) {
     if (st.id === 'applicant') {
       const w = st.who!, a = input.applicants[w - 1], one = many <= 1, name = a?.name?.trim();
@@ -83,11 +76,11 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
       out.push({ id: `p${w}`, kind: 'person', who: w, title: name || (one ? 'You' : `Applicant ${w}`), ask: w > 1 ? 'The co-applicant' : 'The applicant',
         qs: [...see(st.questions.filter((q) => PERSON.includes(q.id))), retire], steps: ['applicant'] });
       out.push({ id: `g${w}`, kind: 'grid', who: w, title: 'Income', ask: `${whose} income, year by year`, why: 'Figures before tax. Set each one to monthly or yearly.',
-        qs: see(st.questions.filter((q) => !PERSON.includes(q.id))), steps: ['applicant'] });
+        qs: [...see(st.questions.filter((q) => !PERSON.includes(q.id))), ...emis(w)], steps: ['applicant', 'running'] });
       continue;
     }
     const id = st.id === 'letting' ? 'property' : st.id, last = out[out.length - 1];
-    const qs = see(st.questions.filter((q) => !moved.includes(q)));
+    const qs = see(st.questions.filter((q) => !moved.includes(q) && !(st.id === 'running' && q.who !== undefined && grids.has(q.who))));
     if (last?.id === id) { last.qs.push(...qs); last.steps.push(st.id); continue; }
     const [title, ask, why] = TITLES[id]?.(input) ?? [st.id, st.id];
     if (qs.length || id === 'loan') out.push({ id, kind: 'boxes', title, ask, why, qs, steps: [st.id] });
@@ -112,278 +105,530 @@ const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
 };
 
 const leftAt = (s: Stop) => [...s.qs, ...(s.also ?? [])].filter((q) => !q.optional && !q.answered).length;
-const counted = (line?: CountedLine, l?: IncomeLine) => (l?.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : !line || line.out ? undefined : `Counts ${rs(Math.round(line.counted))} a month`);
+const counted = (line?: CountedLine, l?: IncomeLine) => (l?.kind === 'cash' ? 'Never counts' : line?.out === 'unticked' || line?.out === 'notHome' || line?.out === 'not3' ? 'Does not count' : undefined);
+const toward = (per?: string) => (per === 'a month' ? 'month' : per === 'a year' ? 'year' : undefined);
 
-/** The first question: each loan by its name and what it is for, home first (D-UX-449 point 9). */
-function Loans({ p, q }: { p: SheetProps; q: Question }) {
-  const d = p.def(q), v = d.get(), name = `walk-${key(q)}`;
-  return <fieldset data-cell={key(q)} data-box="choice" aria-labelledby="walk-h" class="min-w-0 @container"><div class={`grid gap-2 ${ONE_LEFT_SPANS}`}>{LOANS.map((l) =>
-    <RadioCard key={l.id} id={`${name}-${l.id}`} name={name} v={l.id} checked={v === l.id} label={l.label} hint={l.say} onPick={() => p.put(q, l.id)} />)}</div></fieldset>;
+/** The canvas's field: its name, the box with ₹ before and the period after, and under it what the box needs said. */
+function Fld({ p, q }: { p: SheetProps; q: Question }) {
+  const d = p.def(q), b = useBox(q, d, p.today, p.put), id = `cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`;
+  const money = d.type === 'money', num = money || d.type === 'num', v = b.v;
+  const other = money && typeof v === 'number' && v > 0 && toward(d.per) ? `${rs(Math.round(otherPeriod(v, toward(d.per)!)))} ${d.per === 'a month' ? 'a year' : 'a month'}` : undefined;
+  const ph = d.type === 'date' ? 'dd-mm-yyyy' : d.type === 'month' ? 'mm-yyyy' : q.optional ? (d.skip && d.skip.length < 16 ? d.skip : 'Optional') : d.hint && d.hint.length < 16 ? d.hint : '';
+  const long = v === undefined && d.hint && !(d.hint.length < 16) ? d.hint : undefined;
+  return <label data-cell={key(q)} data-box={d.type} data-per={d.per} data-optional={q.optional || undefined} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+    <span class="lab">{p.said === key(q) ? <span class="sr-only">{d.short}</span> : d.short}</span>
+    <span class="fld" data-bad={b.bad ? '' : undefined}>{money && <span style={{ color: 'var(--mut)' }}>₹</span>}
+      <input id={id} type="text" autocomplete="off" inputMode={d.type === 'text' ? undefined : keypad(undefined, num ? 'decimal' : 'numeric')} aria-label={d.label} placeholder={ph}
+        aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
+      {(d.per || d.unit) && <span data-testid="cell-per" style={{ color: 'var(--mut)', whiteSpace: 'nowrap' }}>{d.per ?? d.unit}</span>}</span>
+    {other && <span class="hint">{other}</span>}
+    {b.bad && <span data-testid="cell-said" data-sense={b.sense} role="alert" class="hint warn" style={{ fontWeight: 500 }}>{b.bad}</span>}
+    {b.check && <span data-testid="cell-check" data-sense="check" aria-live="polite" class="hint warn">{b.check}</span>}
+    {!b.bad && long && <span data-testid="cell-hint" class="hint">{long}</span>}
+    {!b.bad && d.said && <span data-testid="cell-note" class="hint">{d.said}</span>}
+    {!b.bad && v === undefined && d.blank && <span data-testid="cell-blank" class="hint">{d.blank}</span>}
+  </label>;
 }
 
-/** One box of the grid: the engine's question, read and written as its card would (`ask.ts`). */
-function Cell({ p, q, label }: { p: SheetProps; q?: Question; label: string }) {
-  const [wrong, setWrong] = useState<string>();
-  if (!q) return <span aria-hidden="true" class="flex min-h-11 items-center px-2 text-ink-muted">–</span>;
-  const d = p.def(q), id = `cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`;
-  return <span data-cell={key(q)} class="block min-w-0 [&_input]:min-h-11 [&_input]:w-full [&_input]:rounded-control [&_input]:border [&_input]:border-edge [&_input]:bg-field [&_input]:px-3 [&_input]:text-right [&_input]:tabular-nums">
-    <CellInput id={id} name={label} value={boxText(d, d.get())} decimal invalid={!!wrong} wrong={wrong}
-      onCommit={(raw) => { if (!raw.trim()) { setWrong(undefined); p.put(q, undefined); return; } const r = readAnswer(d, raw, p.today); setWrong(r.problem); if (!r.problem) p.put(q, r.v); }} />
+/** The canvas's choice: a button an option, the picked one ringed. An optional pick taps off again. */
+function Opts({ p, q, quiet }: { p: SheetProps; q: Question; quiet?: boolean }) {
+  const d = p.def(q), v = d.get(), id = `cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`;
+  return <div data-cell={key(q)} data-box="choice" data-optional={q.optional || undefined} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+    <span id={`${id}-l`} class={quiet ? 'sr-only' : 'lab'}>{d.short}</span>
+    <div role="group" aria-labelledby={`${id}-l`} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>{(d.options ?? []).map((o) =>
+      <button key={String(o.v)} type="button" class="opt" data-v={String(o.v)} aria-pressed={v === o.v} onClick={() => p.put(q, v === o.v && q.optional ? undefined : o.v)}>
+        <span class="dot" /><span>{o.label}{o.hint && <small>{o.hint}</small>}</span></button>)}</div>
+    {v === undefined && q.optional && d.skip && <span data-testid="cell-said" class="hint">Left blank: {d.skip.charAt(0).toLowerCase() + d.skip.slice(1)}</span>}
+  </div>;
+}
+
+/** One question the canvas's way; a kind it has no part for (a list of incomes) keeps the shared box. */
+function Ask({ p, q }: { p: SheetProps; q: Question }) {
+  const d = p.def(q);
+  if (d.type === 'choice') return <Opts p={p} q={q} quiet={p.said === key(q)} />;
+  if (d.type === 'money' || d.type === 'num' || d.type === 'date' || d.type === 'month' || d.type === 'text') return <Fld p={p} q={q} />;
+  return <Boxes p={p} qs={[q]} />;
+}
+const Asks = ({ p, qs }: { p: SheetProps; qs: Question[] }) => <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>{qs.map((q) => <Ask key={key(q)} p={p} q={q} />)}</div>;
+
+/** A box of the grid or of an EMI's row: the engine's question, read and written as its card would (`ask.ts`). */
+function Cellbox({ p, q, cls, aria, ph }: { p: SheetProps; q?: Question; cls: string; aria: string; ph?: string }) {
+  if (!q) return <span class={cls} aria-hidden="true" style={{ textAlign: 'right', paddingRight: '10px', color: 'var(--mut)' }}>–</span>;
+  return <Cellin p={p} q={q} cls={cls} aria={aria} ph={ph} />;
+}
+function Cellin({ p, q, cls, aria, ph }: { p: SheetProps; q: Question; cls: string; aria: string; ph?: string }) {
+  const d = p.def(q), b = useBox(q, d, p.today, p.put);
+  return <span class={cls} data-cell={key(q)} data-box={d.type} data-optional={q.optional || undefined} style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <input id={`cell-${key(q).replace(/[^a-z0-9]+/gi, '-')}`} type="text" autocomplete="off" inputMode={keypad(undefined, d.type === 'month' ? 'numeric' : 'decimal')} aria-label={aria} placeholder={ph ?? ''}
+      aria-required={!q.optional || undefined} aria-invalid={b.bad ? true : undefined} value={b.value} onInput={b.onInput} onBlur={b.onBlur} />
+    {b.bad && <span data-testid="cell-said" data-sense={b.sense} role="alert" class="warn" style={{ fontSize: '12.5px', lineHeight: 1.3, paddingTop: '2px' }}>{b.bad}</span>}
+    {b.check && <span data-testid="cell-check" data-sense="check" aria-live="polite" class="warn" style={{ fontSize: '12.5px', lineHeight: 1.3, paddingTop: '2px' }}>{b.check}</span>}
   </span>;
 }
 
-/** Monthly or yearly, for a row of the grid: smaller than the row's name (ELIG23 point 2), on every income and the return's rows. */
+/** Monthly or yearly, on a row of the grid: the canvas's small switch under the row's name (ELIG23 point 2). */
 function Per({ label, per, onPick }: { label: string; per: 'month' | 'year'; onPick: (x: 'month' | 'year') => void }) {
-  return <div role="group" aria-label={`${label}: monthly or yearly`} class="mt-1 inline-flex rounded-full bg-ink/6 p-0.5 text-[0.8125rem] leading-none">
-    {(['month', 'year'] as const).map((x) => <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} class={`h-[1.625rem] min-w-[1.5rem] rounded-full px-2.5 ${per === x ? 'bg-field font-medium text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}
-      onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}
+  return <span role="group" aria-label={`${label} typed as`} class="per">{(['month', 'year'] as const).map((x) =>
+    <button key={x} type="button" data-testid="grid-per" aria-pressed={per === x} aria-label={`${label} ${x === 'month' ? 'a month' : 'a year'}`} onClick={() => onPick(x)}>{x === 'month' ? 'Monthly' : 'Yearly'}</button>)}</span>;
+}
+
+/** The first question: each loan by its name and what it is for, home first (D-UX-449 point 9). */
+function Loans({ p, q }: { p: SheetProps; q: Question }) {
+  const v = p.def(q).get();
+  return <div data-cell={key(q)} data-box="choice" role="group" aria-labelledby="walk-h" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>{LOANS.map((l) =>
+    <button key={l.id} type="button" class="opt" data-v={l.id} aria-pressed={v === l.id} onClick={() => p.put(q, l.id)}><span class="dot" /><span>{l.label}<small>{l.say}</small></span></button>)}</div>;
+}
+
+/** Each applicant's EMIs paid now (ELIG23 point 7): one box, the EMIs typed with + between them (a + button, as a phone's
+ * number pad has none), and a row an EMI under it with its EMI, end, type and share, the box and the rows one list. */
+function Emis({ p, w, qs }: { p: SheetProps; w: number; qs: Question[] }) {
+  const I = p.input, mine = (I.loans ?? []).map((l, k) => ({ l, k })).filter(({ l }) => (l.who && l.who >= 1 ? l.who : 1) === w);
+  const box = qs.find((q) => q.id === 'emis'), field = useRef<HTMLInputElement>(null);
+  const [t, setT] = useState<string>(), [bad, setBad] = useState<string>();
+  const qOf = (id: Question['id'], k: number) => qs.find((q) => q.id === id && q.loan === k) ?? { id, step: 'running', who: w, loan: k, answered: false, optional: true } as Question;
+  const emiDef = (k: number) => p.def(qOf('loanEmi', k));
+  const text = I.applicants[w - 1]?.noLoans ? '0' : mine.filter(({ l }) => typeof l.emi === 'number').map(({ k }) => { const d = emiDef(k); return boxText(d, d.get()); }).join(' + ');
+  const commit = (raw: string) => {
+    const parts = raw.split('+').map((s) => s.trim()).filter(Boolean);
+    const nums: number[] = [];
+    for (const s of parts) { const r = readAnswer(emiDef(mine[0]?.k ?? 0), s, p.today); if (r.problem || typeof r.v !== 'number') { setBad(`“${s}”: ${r.problem ?? 'type a figure'}`); return; } nums.push(r.v); }
+    setBad(undefined); setT(undefined);
+    p.edit((X) => {
+      while (X.applicants.length < w) X.applicants.push({ incomes: [], noRetire: true });
+      const a = X.applicants[w - 1], loans = (X.loans ??= []);
+      const at = loans.map((l, k) => ({ l, k })).filter(({ l }) => (l.who && l.who >= 1 ? l.who : 1) === w);
+      const none = nums.length > 0 && nums.every((n) => n === 0), keep = none ? [] : nums.filter((n) => n > 0);
+      if (none) a.noLoans = true; else delete a.noLoans;
+      if (!parts.length) delete a.noLoans;
+      keep.forEach((n, j) => { if (at[j]) at[j].l.emi = n; else loans.push({ who: w, emi: n }); });
+      for (const { k } of at.slice(keep.length).reverse()) loans.splice(k, 1);
+    });
+  };
+  const n = mine.length;
+  return <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+    <label data-cell={box ? key(box) : undefined} data-box="emis" style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+      <span class="lab">EMIs paid now, a month</span>
+      <span class="fld" style={{ paddingRight: '5px' }} data-bad={bad ? '' : undefined}><span style={{ color: 'var(--mut)' }}>₹</span>
+        <input ref={field} data-testid="walk-emis" type="text" autocomplete="off" inputMode={keypad(undefined, 'decimal')} aria-label="EMIs paid now, a month, each with a + between" placeholder="0 if none"
+          value={t ?? text} onInput={(ev) => { setT((ev.target as HTMLInputElement).value); setBad(undefined); }} onBlur={() => t !== undefined && commit(t)}
+          onKeyDown={(ev) => { if (ev.key === 'Enter' && t !== undefined) commit(t); }} aria-invalid={bad ? true : undefined} />
+        <button type="button" class="plus" aria-label="Add another EMI" onMouseDown={(ev) => ev.preventDefault()}
+          onClick={() => { const s = (t ?? text).replace(/\s*\+?\s*$/, ''); setT(s ? `${s} + ` : ''); field.current?.focus(); }}>
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button></span>
+      <span aria-live="polite" class={bad ? 'hint warn' : 'hint'}>{bad ?? (n > 1 ? `${n} EMIs, a row each below` : n === 1 ? 'End date, type and share go in the row below. Tap + to add another.' : 'Each EMI with a + between: 18,500 + 6,200')}</span>
+    </label>
+    {n > 0 && <div data-testid="walk-emi-rows" class="em">
+      <span class="yh r hd">EMI</span><span class="yh r hd">End date</span><span class="yh hd">Loan type</span><span class="yh r hd">Share</span><span class="hd" />
+      {mine.map(({ k }, j) => {
+        const type = p.def(qOf('loanType', k)), tv = type.get(), name = `EMI ${j + 1}`;
+        return <span key={k} data-testid="walk-emi-row" style={{ display: 'contents' }}>
+          <Cellbox p={p} q={qOf('loanEmi', k)} cls="c-emi" aria={`${name}, a month`} ph="₹" />
+          <Cellbox p={p} q={qOf('loanEnds', k)} cls="c-end" aria={`${name}, the month of its last EMI`} ph="mm-yyyy" />
+          <select class="c-type" data-cell={key(qOf('loanType', k))} aria-label={`${name}, loan type`} value={tv === undefined ? '' : String(tv)}
+            onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value; p.put(qOf('loanType', k), s || undefined); }}>
+            <option value="">Type</option>{LOAN_TYPES.map((x) => <option key={x} value={x}>{x}</option>)}</select>
+          <Cellbox p={p} q={qOf('loanShare', k)} cls="c-share" aria={`${name}, your share of it, percent`} ph="100%" />
+          <button type="button" class="x" data-testid="walk-emi-remove" aria-label={`Remove ${name}`} onClick={() => p.edit((X) => { X.loans!.splice(k, 1); })}>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg></button>
+        </span>;
+      })}
+    </div>}
+    {n > 0 && <span class="hint">Share: the part of an EMI this applicant pays. Left blank, all of it.</span>}
+    {(() => { const rest = qs.filter((q) => q.loan !== undefined && !EMI_ROW.includes(q.id)); return rest.length ? <Asks p={p} qs={rest} /> : null; })()}
   </div>;
 }
 
-/** An applicant's incomes as the canvas's grid: a row an income, a column a year (two in Simple, three in Professional,
- * D-UX-449 point 1), each row monthly or yearly, the return's tax under them; the boxes an income asks beyond its figures
- * under its row. */
-function Grid({ p, s, onAdd }: { p: SheetProps; s: Stop; onAdd: () => void }) {
-  const w = s.who!, a = p.input.applicants[w - 1] ?? { incomes: [] }, simple = !!p.input.simple, n = 3;
-  const names = yearNames(p.input, p.today).slice(0, n), typed = typedPeriods(p.input).applicants[w - 1];
-  const at = (id: Question['id'], line?: number) => s.qs.find((q) => q.id === id && q.line === line);
-  const of = (row: 'figure' | 'dep' | 'tax' | 'total', y: number, line?: number) => s.qs.find((q) => q.line === line && CELL[q.id]?.[0] === row && CELL[q.id]?.[1] === y);
+/** An applicant's incomes as the canvas's grid: a row an income, a column a year (the last two optional), each row monthly
+ * or yearly; the income tax and the other deductions under them, each with its own switch; the EMIs paid now under those. */
+function Grid({ p, s }: { p: SheetProps; s: Stop }) {
+  const w = s.who!, a = p.input.applicants[w - 1] ?? { incomes: [] }, simple = !!p.input.simple;
+  const names = yearNames(p.input, p.today).slice(0, 3), typed = typedPeriods(p.input).applicants[w - 1];
+  const of = (row: Row, y: number, line?: number) => s.qs.find((q) => q.line === line && CELL[q.id]?.[0] === row && CELL[q.id]?.[1] === y);
   const add = (kind: IncomeKind) => { p.edit((I) => {
     while (I.applicants.length < w) I.applicants.push({ incomes: [], noRetire: true });
-    // Both ticks start off: a tick is the borrower's word (rule 14).
-    I.applicants[w - 1].incomes.push({ kind, ...(ticksFor(kind) ? { verifiable: false, continuous: false } : {}), ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
+    I.applicants[w - 1].incomes.push({ kind, ...(kind === 'salary' ? { hasVariable: false, hasBonus: false } : {}) });
   }); };
   const lines = a.incomes.map((l, k) => ({ l, k })).filter(({ l }) => l.kind !== 'addback' && l.kind !== 'future' && l.kind !== 'lease');
-  const cols = `minmax(9.5rem,1.4fr) repeat(${n}, minmax(6.5rem,1fr)) 2.75rem`;
-  const rowCls = 'grid items-start gap-x-2 gap-y-1 @max-[34rem]:grid-cols-2 @min-[34rem]:[grid-template-columns:var(--cols)]';
-  const yearLabel = (y: number) => <span class="text-xs text-ink-muted @min-[34rem]:sr-only">{names[y]}</span>;
-  const others = s.qs.filter((q) => q.line === undefined && !CELL[q.id] && q.id !== 'streams');
-  const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
   const kinds = [...FIRST, ...STREAMS.groups.flatMap((g) => g.kinds).filter((k) => !FIRST.includes(k))].filter((k) => !(simple && (k === 'variable' || k === 'oldPension')));
-  const yearRow = (label: string, row: 'tax' | 'total', tid: string) => <div data-testid={tid} class={rowCls} style={{ gridTemplateColumns: undefined }}>
-    <span class="col-span-2 self-center text-base font-medium text-ink @min-[34rem]:col-span-1">{label}</span>
-    {names.map((_, y) => <label key={y} class="block min-w-0">{yearLabel(y)}<Cell p={p} q={of(row, y)} label={`${label}, ${names[y]}`} /></label>)}
-  </div>;
-  return <div data-testid="walk-grid" class="@container">
-    <div class="grid gap-y-3" style={{ '--cols': cols } as Record<string, string>}>
-      <div aria-hidden="true" class={`${rowCls} @max-[34rem]:hidden`}>
-        <span />{names.map((y, i) => <span key={y} class="px-1 text-sm text-ink-muted"><span class="font-medium text-ink">{y}</span> {i === 0 ? 'latest' : 'optional'}</span>)}
-      </div>
+  const others = s.qs.filter((q) => q.line === undefined && q.loan === undefined && !CELL[q.id] && q.id !== 'streams' && q.id !== 'emis');
+  const hasPrior = lines.some(({ l }) => !SIMPLE.latestOnly.includes(l.kind) && yearFigure(l, 1) !== undefined);
+  const otherOf = (v: number | undefined, per: 'month' | 'year') => (typeof v === 'number' && v > 0 ? `${rs(Math.round(otherPeriod(v, per)))} ${per === 'month' ? 'a year' : 'a month'}` : '');
+  const cells = (row: Row, label: string, per: string, line?: number) => names.map((y, i) => <Cellbox key={i} p={p} q={of(row, i, line)} cls={`y${i}`} aria={`${label}${per}, ${y}`} ph={i ? '' : '₹'} />);
+  const X = <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12"><path d="M1.5 1.5 10.5 10.5M10.5 1.5 1.5 10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>;
+  const itrRow = (row: 'tax' | 'other' | 'total', label: string, tid: string) => {
+    if (!(of(row, 0) || of(row, 1) || of(row, 2))) return null;
+    const field = row === 'other' ? 'otherPer' : 'itrPer', per = (row === 'other' ? a.otherPer ?? a.itrPer : a.itrPer) ?? 'year';
+    const first = row === 'tax' ? a.itr?.tax : row === 'other' ? a.itr?.other : a.itr?.total;
+    return <span data-testid={tid} style={{ display: 'contents' }}>
+      <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
+        {row === 'total' ? <span style={{ fontSize: '13px', color: 'var(--mut)' }}>{per === 'month' ? 'A month' : 'A year'}</span>
+          : <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1]; if (row === 'tax') { if (x === 'year') delete m.itrPer; else m.itrPer = x; } else m.otherPer = x; void field; })} />}
+        <span style={{ fontSize: '13px', color: 'var(--mut)' }}>{row === 'total' ? '' : otherOf(first, per)}</span></span>
+      <span class="x" />{cells(row, label, per === 'month' ? ' a month' : '')}</span>;
+  };
+  return <div data-testid="walk-grid" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+    {lines.length > 0 && <div class="ig">
+      <span class="hd0" />{names.map((y, i) => <span key={y} class="yh">{y}<small>{i === 0 ? 'latest' : 'optional'}</small></span>)}<span class="hd9" />
       {lines.map(({ l, k }) => {
-        const label = said(l.kind), rule = incomeRule(l.kind), per = l.per ?? (rule.period === 'month' ? 'month' : 'year'), line = p.e?.lines.find((x) => x.who === w && x.line === k);
-        const yearly = rule.period !== 'value' && per === 'month' ? yearFigure(typed?.incomes[k] ?? l, 0) : undefined;
+        const label = said(l.kind), rule = incomeRule(l.kind), own = rule.period === 'month' ? 'month' : 'year', per = l.per ?? own;
+        const line = p.e?.lines.find((x) => x.who === w && x.line === k), status = counted(line, l);
+        const q0 = of('figure', 0, k), v0 = q0 ? p.def(q0).get() : undefined, shown = rule.period === 'value' ? '' : otherOf(typeof v0 === 'number' ? v0 : undefined, per);
         const extra = s.qs.filter((q) => q.line === k && !CELL[q.id]);
-        const status = counted(line, l);
-        return <div key={k} data-testid="walk-income" data-kind={l.kind} class="border-t border-line pt-3">
-          <div class={rowCls}>
-            <div class="min-w-0">
-              <p class="text-base font-medium text-ink">{label}</p>
-              {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === (rule.period === 'month' ? 'month' : 'year')) delete m.per; else m.per = x; })} />}
-              {yearly !== undefined && <p data-testid="grid-yearly" class="mt-1 text-sm text-ink-muted">{rs(yearly)} a year</p>}
-              {status && <p class="mt-1 text-sm text-good">{status}</p>}
-              {!simple && ticksFor(l.kind) && <div class="mt-1 flex flex-wrap gap-x-4">{(['verifiable', 'continuous'] as const).map((f) => <label key={f} class="inline-flex min-h-11 items-center gap-2 text-base text-ink">
-            <input type="checkbox" data-testid={`stream-${f}`} class="size-5 accent-ink" checked={Boolean(l[f])} onChange={(ev) => p.edit((I) => { I.applicants[w - 1].incomes[k][f] = (ev.target as HTMLInputElement).checked; })} />
-            {f === 'verifiable' ? 'Verifiable' : 'Continuous'}</label>)}</div>}
-            </div>
-            {names.map((_, y) => <label key={y} class="block min-w-0">{yearLabel(y)}<Cell p={p} q={of('figure', y, k)} label={`${label}, ${names[y]}`} /></label>)}
-            <button type="button" data-testid="walk-remove-income" aria-label={`Remove ${label}`} class="inline-flex size-11 items-center justify-center justify-self-end rounded-full text-ink-muted hover:bg-ink/6 hover:text-ink @max-[34rem]:row-start-1 @max-[34rem]:col-start-2"
-              onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); })}>
-              <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 4l8 8M12 4l-8 8" /></svg></button>
-          </div>
-          {PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind) && [0, 1, 2].some((y) => of('dep', y, k)) && <div class={`mt-2 ${rowCls}`}>
-            <span class="col-span-2 self-center pl-3 text-sm text-ink-muted @min-[34rem]:col-span-1">Depreciation</span>
-            {names.map((_, y) => <label key={y} class="block min-w-0">{yearLabel(y)}<Cell p={p} q={of('dep', y, k)} label={`${label} depreciation, ${names[y]}`} /></label>)}
-          </div>}
-          {extra.length > 0 && <div class="mt-2 max-w-[36rem]"><Boxes p={p} qs={extra} /></div>}
-          {simple && l.kind === 'salary' && !a.incomes.some((x) => x.kind === 'bonus') && <button type="button" data-testid="grid-add-bonus" class={`mt-2 ${QUIET_LINK}`} onClick={() => add('bonus')}><span aria-hidden="true">+</span>&nbsp;Annual bonus</button>}
-        </div>;
+        const dep = PROFIT.kinds.includes(l.kind) && !PRESUMPTIVE.includes(l.kind) && [0, 1, 2].some((y) => of('dep', y, k));
+        return <span key={k} data-testid="walk-income" data-kind={l.kind} style={{ display: 'contents' }}>
+          <span class="lb" style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.25 }}><span style={{ fontSize: '15px', fontWeight: 500 }}>{label}</span>
+            {rule.period !== 'value' && l.kind !== 'cash' && <Per label={label} per={per} onPick={(x) => p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (x === own) delete m.per; else m.per = x; })} />}
+            <span data-testid="grid-yearly" style={{ fontSize: '13px', color: status ? 'var(--warn)' : 'var(--mut)' }}>{status ?? shown}</span></span>
+          <button type="button" class="x" data-testid="walk-remove-income" aria-label={`Remove ${label}`} onClick={() => p.edit((I) => { I.applicants[w - 1].incomes.splice(k, 1); })}>{X}</button>
+          {cells('figure', label, per === 'month' ? ' a month' : '', k)}
+          {dep && <><span class="lb" style={{ paddingLeft: '12px', fontSize: '14px', color: 'var(--mut)' }}>Depreciation</span><span class="x" />{cells('dep', `${label} depreciation`, '', k)}</>}
+          {extra.length > 0 && <span class="sub" style={{ padding: '4px 0 8px' }}><Asks p={p} qs={extra} /></span>}
+          {!simple && ticksFor(l.kind) && <span class="sub" data-testid="grid-ticks" style={{ display: 'flex', gap: '20px', flexWrap: 'wrap', margin: '-4px 0 4px' }}>
+            {(['verifiable', 'continuous'] as const).map((f) => <label key={f} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minHeight: '44px', fontSize: '14px', color: 'var(--mut)' }}>
+              <input type="checkbox" checked={l[f] === true} style={{ width: '18px', height: '18px', accentColor: 'var(--pri)' }} aria-label={`${label}: ${f}`}
+                onChange={(ev) => { const on = (ev.target as HTMLInputElement).checked; p.edit((I) => { const m = I.applicants[w - 1].incomes[k]; if (on) m[f] = true; else delete m[f]; }); }} />
+              {f === 'verifiable' ? 'Verifiable' : 'Continuous'}</label>)}</span>}
+        </span>;
       })}
-      {(of('tax', 0) || of('tax', 1) || of('tax', 2)) && <div class="border-t border-line pt-3">{yearRow('Income tax', 'tax', 'grid-tax')}</div>}
-      {(of('total', 0) || of('total', 1) || of('total', 2)) && yearRow('Total income in the return', 'total', 'grid-total')}
-    </div>
-    <label class="mt-4 inline-flex min-h-11 items-center gap-2 text-base text-ink">
-      <span class="sr-only">Add another income</span>
-      <select data-testid="grid-add" class={`${ADD} bg-transparent pr-8`} value="" onChange={(ev) => { const v = (ev.target as HTMLSelectElement).value as IncomeKind; if (v) add(v); (ev.target as HTMLSelectElement).value = ''; }}>
-        <option value="">{lines.length ? '+ Add another income' : '+ Add an income'}</option>
-        {kinds.map((k) => <option key={k} value={k}>{said(k)}</option>)}
-      </select>
-    </label>
-    {lines.length === 0 && at('streams') && <p class="mt-1 text-sm text-ink-muted">Start with the income that is largest.</p>}
-    {simple && lines.length > 0 && <p data-testid="grid-years-note" class="mt-4 max-w-prose text-sm text-ink-muted text-pretty">
-      Apart from salary and rent, banks usually take the average of two years. {hasPrior ? `Where ${names[1]} is filled, we take the average.` : `With only ${names[0]} filled, we use that year.`}</p>}
-    {others.length > 0 && <div class="mt-4 max-w-[36rem]"><Boxes p={p} qs={others} /></div>}
-    <p class="mt-4"><button type="button" data-testid="walk-add-applicant" class={QUIET_LINK} onClick={onAdd} disabled={p.input.applicants.length >= 4}><span aria-hidden="true">+</span>&nbsp;Add applicant</button></p>
+      {itrRow('tax', 'Income tax', 'grid-tax')}
+      {itrRow('other', 'Other deductions', 'grid-other')}
+      {itrRow('total', 'Total income in the return', 'grid-total')}
+    </div>}
+    {of('other', 0) && <span class="hint">Other deductions: NPS, provident fund, professional tax. Left blank: none.</span>}
+    <div><span class="addin" style={lines.length ? { background: 'var(--chip)' } : { background: 'var(--pri)', color: 'var(--onpri)' }}>{lines.length ? 'Add another income' : 'Add an income'}
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14" style={{ marginLeft: '10px' }}><path d="M2 4.5 7 9.5 12 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      <select data-testid="grid-add" value="" aria-label={lines.length ? 'Add another income' : 'Add an income'} onChange={(ev) => { const v = (ev.target as HTMLSelectElement).value as IncomeKind; if (v) add(v); (ev.target as HTMLSelectElement).value = ''; }}>
+        <option value="">Choose an income</option>{kinds.map((k) => <option key={k} value={k}>{said(k)}</option>)}</select></span></div>
+    {!simple && lines.some(({ l }) => ticksFor(l.kind)) && <span data-testid="grid-ticks-note" class="hint">Verifiable: a document proves it. Continuous: it came in each of the last three years and goes on. Both are optional; a tick adds a line to the report, and the income counts the same without it.</span>}
+    {simple && lines.length > 0 && <span data-testid="grid-years-note" class="hint">
+      Apart from salary and rent, banks usually take the average of two years. {hasPrior ? `Where ${names[1]} is filled, we take the average.` : `With only ${names[0]} filled, we use that year.`}</span>}
+    {others.length > 0 && <Asks p={p} qs={others} />}
+    <Emis p={p} w={w} qs={s.qs.filter((q) => q.id === 'emis' || q.loan !== undefined)} />
+    {lines.length > 0 && p.e && p.e.counted !== undefined && <Room p={p} />}
   </div>;
 }
 
-/** The case on paper (the canvas's right pane): each answer in the borrower's words, the incomes a year from the engine,
- * every line a tap to the screen it came from. */
-function Ledger({ p, stops, at, onGo, head }: { p: SheetProps; stops: Stop[]; at: Stop; onGo: (id: string, k?: string) => void; head?: ComponentChildren }) {
-  const simple = !!p.input.simple, n = simple ? 2 : 3, names = yearNames(p.input, p.today).slice(0, n), typed = typedPeriods(p.input);
-  const line = (k: string, label: string, text: string, go: () => void) => <li key={k}><button type="button" class="grid w-full grid-cols-[minmax(0,1fr)_auto] items-baseline gap-3 rounded-sm px-1 py-1 text-left hover:bg-ink/6" onClick={go}>
-    <span class="text-paper-muted">{label}</span><span class="text-right tabular-nums [overflow-wrap:anywhere]">{text}</span></button></li>;
-  const blocks: ComponentChildren[] = [];
+/** The canvas's panel under the incomes: the engine's month as it stands, what is kept aside and what is left for an EMI. */
+function Room({ p }: { p: SheetProps }) {
+  const e = p.e!;
+  return <div class="box in" aria-live="polite">
+    <div class="row"><span>In hand income a month</span><span style={{ fontWeight: 600 }}>{rs(e.counted!)}</span></div>
+    {e.keep !== undefined && <div class="row"><span>Take-home kept aside</span><span style={{ fontWeight: 600 }}>{rs(e.keep)}</span></div>}
+    {(e.running ?? 0) > 0 && <div class="row"><span>EMIs paid now</span><span style={{ fontWeight: 600 }}>{rs(e.running!)}</span></div>}
+    {e.room !== undefined && <div class="row" style={{ paddingTop: '6px', borderTop: '1px solid var(--line)', fontWeight: 600 }}><span>Left for a new EMI</span><span>{rs(e.room)}</span></div>}
+  </div>;
+}
+
+/** A figure on the sheet, changed where it is written: no box, no underline, the colour of an edit on hover and focus. */
+function ShIn({ p, q, label }: { p: SheetProps; q: Question; label: string }) {
+  const d = p.def(q), b = useBox(q, d, p.today, p.put);
+  return <input class="w" style={{ textAlign: 'right', color: b.bad ? 'var(--bad)' : undefined }} aria-label={label} title={b.bad} value={b.value} onInput={b.onInput} onBlur={b.onBlur}
+    inputMode={d.type === 'text' ? undefined : keypad(undefined, 'decimal')} autocomplete="off" aria-invalid={b.bad ? true : undefined} />;
+}
+function ShSel({ p, q, label }: { p: SheetProps; q: Question; label: string }) {
+  const d = p.def(q), v = d.get();
+  return <select class="w" aria-label={label} value={v === undefined ? '' : String(v)} onChange={(ev) => { const s = (ev.target as HTMLSelectElement).value, o = d.options?.find((x) => String(x.v) === s); p.put(q, o ? o.v : undefined); }}>
+    {v === undefined && <option value="">–</option>}{(d.options ?? []).map((o) => <option key={String(o.v)} value={String(o.v)}>{o.label}</option>)}</select>;
+}
+function Kv({ p, q, d, mt }: { p: SheetProps; q: Question; d: Def; mt?: number }) {
+  const edit = d.type === 'choice' ? <ShSel p={p} q={q} label={d.short} /> : d.type === 'money' || d.type === 'num' || d.type === 'date' || d.type === 'month' || d.type === 'text'
+      ? d.unit && d.get() !== undefined ? <span style={{ flex: 1, display: 'flex', gap: '4px', minWidth: 0 }}><ShIn p={p} q={q} label={d.short} /><span class="w" style={{ flex: 'none' }}>{d.unit}</span></span> : <ShIn p={p} q={q} label={d.short} />
+    : <span class="w" style={{ flex: 1, textAlign: 'right', whiteSpace: 'nowrap' }}>{d.fold ? d.fold(d.get()) : boxText(d, d.get())}</span>;
+  return <label style={{ display: 'flex', gap: '14px', marginTop: mt ? `${mt}px` : 0 }}><span class="mut w" style={{ flex: 'none' }}>{d.short}</span>{edit}</label>;
+}
+
+/** The case written down as it is typed (the canvas's scroll sheet): each answer in the borrower's words with its figure
+ * editable in place; an applicant's incomes as a table a year from the engine (each row a tap to its box); after the last
+ * answer a rule and the findings. */
+function Ledger({ p, stops, onGo, end }: { p: SheetProps; stops: Stop[]; onGo: (id: string, k?: string) => void; end?: ComponentChildren }) {
+  const names = yearNames(p.input, p.today).slice(0, 3), typed = typedPeriods(p.input);
+  const out: ComponentChildren[] = [];
+  const has = (q: Question) => { const v = p.def(q).get(); return v !== undefined && !(Array.isArray(v) && !v.length); };
   for (const s of stops) {
     if (s.kind === 'answer') continue;
     if (s.kind === 'grid') {
-      const a = p.input.applicants[s.who! - 1], ta = typed.applicants[s.who! - 1];
-      if (!a?.incomes.length || !ta) continue;
-      const tot = yearTotals(ta), tax = [a.itr?.tax, a.itrPrior?.tax, a.itrPrior2?.tax];
-      const cell = (v?: number) => <td class="py-0.5 pl-2 text-right tabular-nums">{v === undefined ? '' : rs(v)}</td>;
-      blocks.push(<div key={s.id} class="mt-2"><button type="button" class="w-full rounded-sm px-1 text-left hover:bg-ink/6" onClick={() => onGo(s.id)}>
-        <table class="w-full text-sm"><caption class="py-1 text-left text-paper-muted">Income a year</caption>
-          <thead><tr><th scope="col" class="sr-only">Income</th>{names.map((y) => <th key={y} scope="col" class="whitespace-nowrap pl-2 text-right font-normal text-paper-muted">{y}</th>)}</tr></thead>
-          <tbody>{ta.incomes.map((l, k) => l.kind === 'cash' || incomeRule(l.kind).period === 'value' ? null : <tr key={k}><th scope="row" class="py-0.5 text-left font-normal">{said(l.kind)}</th>{names.map((_, y) => cell(yearFigure(l, y as 0 | 1 | 2)))}</tr>)}
-            <tr class="border-t border-on-paper/30 font-semibold"><th scope="row" class="py-0.5 text-left">Total</th>{names.map((_, y) => cell(tot[y]))}</tr>
-            {tax.slice(0, n).some((t) => t !== undefined) && <tr><th scope="row" class="py-0.5 text-left font-normal">Income tax</th>{names.map((_, y) => cell(tax[y]))}</tr>}</tbody>
-        </table></button></div>);
+      const w = s.who!, a = p.input.applicants[w - 1], ta = typed.applicants[w - 1];
+      if (a?.incomes.length && ta) {
+        const tot = yearTotals(ta), itr = [ta.itr, ta.itrPrior, ta.itrPrior2], ys = ([0, 1, 2] as const).filter((y) => y < names.length && (y === 0 || ta.incomes.some((l) => yearFigure(l, y) !== undefined)));
+        const cols = `minmax(0, 1fr) repeat(${ys.length}, var(--c))`, fig = (v?: number) => (v === undefined ? '' : rs(v).replace('₹', ''));
+        const row = (k: string, label: string, vals: (number | undefined)[], go: () => void, sum?: boolean) => <div key={k} class="tb" style={{ fontWeight: sum ? 600 : 400, gridTemplateColumns: cols }}>
+          <button type="button" class={`go w ${sum ? '' : 'mut'}`} style={{ whiteSpace: 'nowrap', textAlign: 'left' }} onClick={go}>{label}</button>
+          {ys.map((y) => <span key={y} class="w" style={{ textAlign: 'right', animationDelay: `${y * 60}ms` }}>{fig(vals[y])}</span>)}</div>;
+        out.push(<div key={s.id} style={{ marginTop: '6px' }}><span class="rule" style={{ height: '1.5px' }} />
+          <div class="tb" style={{ fontSize: '13px', gridTemplateColumns: cols }}><span class="w" style={{ fontStyle: 'italic' }}>Income a year, ₹</span>{ys.map((i) => <span key={i} class="w" style={{ textAlign: 'right', animationDelay: `${i * 60}ms` }}>{names[i].replace(/^FY /, '')}</span>)}</div><span class="rule" />
+          {ta.incomes.map((l, k) => (l.kind === 'cash' || incomeRule(l.kind).period === 'value' ? null : row(`i${k}`, said(l.kind), [0, 1, 2].map((y) => yearFigure(l, y as 0 | 1 | 2)), () => onGo(s.id))))}
+          <span class="rule" />{row('t', 'Total', tot, () => onGo(s.id), true)}
+          {itr.some((y) => y?.tax !== undefined) && row('tax', 'Income tax', itr.map((y) => y?.tax), () => onGo(s.id))}
+          {itr.some((y) => y?.other !== undefined) && row('oth', 'Other deductions', itr.map((y) => y?.other), () => onGo(s.id))}
+          <span class="rule" style={{ marginTop: '2px' }} /></div>);
+      }
+      const emi = s.qs.find((q) => q.id === 'emis');
+      if (emi && has(emi)) { const d = p.def(emi); out.push(<label key={`${s.id}-emi`} style={{ display: 'flex', gap: '14px', marginTop: '6px' }}><span class="mut w" style={{ flex: 'none' }}>EMIs paid now, a month</span>
+        <button type="button" class="go w" style={{ flex: 1, textAlign: 'right', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} onClick={() => onGo(s.id, key(emi))}>{d.fold!(d.get())}</button></label>); }
       continue;
     }
-    const entries = railEntries(s, p).filter((x) => !x.head && x.text);
+    const qs = s.qs.filter((q) => q.id !== 'streams' && has(q));
     if (s.kind === 'person') {
+      const nameQ = qs.find((q) => q.id === 'name');
       const a = p.input.applicants[s.who! - 1];
-      const retire = a && !((a.retireAge ?? 0) > 0) && a.noRetire ? [{ k: `${s.id}|retire`, label: 'Retirement age', text: 'None, so 75' }] : [];
-      const all = [...entries.filter((x) => !(x.label === 'Retires at' && !((a?.retireAge ?? 0) > 0))), ...retire];
-      if (!all.length && !a?.name) continue;
-      blocks.push(<div key={s.id} class="mt-4"><p class="px-1 text-base font-semibold">{a?.name?.trim() || s.title}</p><ul>{all.filter((x) => x.label !== 'Name').map((x) => line(x.k, x.label, x.text, () => onGo(s.id, x.k)))}</ul></div>);
+      out.push(<div key={s.id} style={{ paddingTop: out.length ? '14px' : 0 }}>
+        {nameQ ? <ShIn p={p} q={nameQ} label="Applicant’s name" /> : <span class="w" style={{ display: 'block', fontSize: '17px', fontWeight: 600 }}>{a?.name?.trim() || s.title}</span>}
+        {qs.filter((q) => q.id !== 'name').map((q) => <Kv key={key(q)} p={p} q={q} d={p.def(q)} />)}</div>);
       continue;
     }
-    if (!entries.length) continue;
-    blocks.push(<ul key={s.id} class={s.id === 'loan' ? '' : 'mt-2'}>{entries.map((x) => line(x.k, x.label || s.title, x.text, () => onGo(s.id, x.k)))}</ul>);
+    qs.forEach((q, i) => out.push(<Kv key={key(q)} p={p} q={q} d={p.def(q)} mt={i === 0 && out.length ? 8 : 0} />));
   }
-  return <div data-testid="elig-ledger" class="relative font-paper text-base text-on-paper">
-    {head}
-    {blocks.length ? blocks : <p class="px-1 text-paper-muted">Your answers are written here as you give them. Tap one to change it.</p>}
-    {at.kind !== 'answer' && blocks.length > 0 && <p class="mt-4 px-1 text-sm text-paper-muted">To change an answer, tap it on the sheet.</p>}
+  return <div data-testid="elig-ledger">
+    {out.length ? out : <span class="mut" style={{ fontStyle: 'italic' }}>Your answers are written here.</span>}
+    {end}
   </div>;
 }
 
-/** The limit the property sets, as the engine works it (`e.cap`). */
-function PropertyCap({ p }: { p: SheetProps }) {
-  const c = p.e?.cap;
-  if (!c) return null;
-  return <div data-testid="walk-cap" class="mt-6 max-w-[36rem] rounded-control border border-line px-4 py-3">
-    <p class="text-sm text-ink-muted">The most a lender can lend on it</p>
-    <p class="mt-1 text-lg font-semibold tabular-nums text-ink">{rs(c.amount)}</p>
-    <p class="mt-1 text-sm text-ink-muted text-pretty">{c.sets === 'rbi' && c.rbi ? `RBI’s ${c.rbi.pct}% of ${rs(c.cost)}` : `${100 - c.marginPct}% of ${rs(c.cost)}, after the bank’s margin`}</p>
+/** The phone's strip (the canvas's `lay`, `settle` and pull): the sheet's last lines in view at the top, pulled down to
+ * read it all and pushed back up; the page behind dims as it comes down. */
+const STRIP = 150;
+function usePull(on: boolean, refs: { win: { current: HTMLDivElement | null }; inner: { current: HTMLDivElement | null }; grab: { current: HTMLButtonElement | null }; dim: { current: HTMLDivElement | null }; page: { current: HTMLDivElement | null } }) {
+  const pos = useRef(0), drag = useRef(false), g = useRef<{ y: number; p: number; id: number; ly: number; lt: number; v: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const span = () => Math.max(0, (refs.inner.current?.offsetHeight ?? 0) - STRIP);
+  const lay = () => {
+    const w = refs.win.current, i = refs.inner.current, d = refs.dim.current, k = refs.grab.current, pg = refs.page.current;
+    if (!w || !i || !k || !pg || !d) return;
+    const set = (el: HTMLElement, prop: string, val: string) => { (el.style as unknown as Record<string, string>)[prop] = val; };
+    const phone = matchMedia('(max-width: 860px)').matches;
+    if (!on || !phone) { set(w, 'clipPath', ''); set(i, 'transform', ''); set(pg, 'height', ''); set(d, 'opacity', '0'); set(d, 'pointerEvents', 'none'); return; }
+    const A = w.offsetHeight, S = span(), cap = Math.min(A, window.innerHeight - 90);
+    pos.current = Math.max(0, Math.min(S, pos.current));
+    const h = Math.max(STRIP, Math.min(cap, STRIP + pos.current));
+    if (w.scrollTop) w.scrollTop = 0;
+    set(w, 'clipPath', `inset(0px 0px ${A - h}px)`); set(i, 'transform', `translateY(${pos.current - S}px)`); set(k, 'transform', `translateY(${h - 22}px)`); set(pg, 'height', `${STRIP}px`);
+    set(d, 'transition', drag.current ? 'none' : 'opacity .5s'); set(d, 'opacity', String(Math.min(0.62, pos.current / 260))); set(d, 'pointerEvents', pos.current > 30 ? 'auto' : 'none');
+  };
+  const settle = (to: number) => { const S = span(); pos.current = to < 50 ? 0 : to > S - 50 ? S : to; refs.win.current?.classList.add('glide'); lay(); setOpen(pos.current > 0); };
+  useLayoutEffect(() => { lay(); });
+  useEffect(() => {
+    const w = refs.win.current; if (!w) return;
+    const phone = () => on && matchMedia('(max-width: 860px)').matches;
+    const down = (e: PointerEvent) => { if (phone()) g.current = { y: e.clientY, p: pos.current, id: e.pointerId, ly: e.clientY, lt: e.timeStamp, v: 0 }; };
+    const move = (e: PointerEvent) => {
+      const s = g.current; if (!s || s.id !== e.pointerId) return;
+      const dy = e.clientY - s.y; if (!drag.current && Math.abs(dy) < 7) return;
+      if (!drag.current) { drag.current = true; w.setPointerCapture(e.pointerId); w.classList.remove('glide'); if (w.contains(document.activeElement)) (document.activeElement as HTMLElement).blur(); }
+      const dt = Math.max(1, e.timeStamp - s.lt); s.v = 0.6 * s.v + 0.4 * ((e.clientY - s.ly) / dt); s.ly = e.clientY; s.lt = e.timeStamp;
+      pos.current = s.p + dy; lay();
+    };
+    const up = (e: PointerEvent) => { const s = g.current; g.current = null; if (!drag.current || !s) return; drag.current = false; settle(pos.current + (e.timeStamp - s.lt < 80 ? s.v * 320 : 0)); };
+    const resize = () => lay();
+    w.addEventListener('pointerdown', down); w.addEventListener('pointermove', move); w.addEventListener('pointerup', up); w.addEventListener('pointercancel', up); window.addEventListener('resize', resize);
+    return () => { w.removeEventListener('pointerdown', down); w.removeEventListener('pointermove', move); w.removeEventListener('pointerup', up); w.removeEventListener('pointercancel', up); window.removeEventListener('resize', resize); };
+  }, [on]);
+  return { open, fold: () => settle(0), pull: () => settle(pos.current > 0 ? 0 : 1e6) };
+}
+
+/** At a glance, the report's page in the pile as the canvas draws it: the most you can borrow, the verdict, the engine's
+ * bars and figures, and where a month's income goes. */
+function GlancePage({ f, p }: { f: SheetFindings; p: SheetProps }) {
+  const v = f.verdict, col = v?.tone === 'bad' ? 'var(--bad)' : v?.tone === 'warn' ? 'var(--warn)' : 'var(--good)', e = p.e;
+  const whole = e?.counted && e.counted > 0 ? e.counted : 0, pct = (n?: number) => `${whole && n ? Math.max(0, Math.min(100, (n / whole) * 100)) : 0}%`;
+  const keys = whole ? [['var(--b2)', 'Take-home kept aside', e!.keep], ['var(--b3)', 'EMIs paid now', e!.running], ['var(--b1)', 'Left for a new EMI', e!.room]].filter(([, , n]) => (n as number | undefined) && (n as number) > 0) as [string, string, number][] : [];
+  return <div data-testid="elig-glance" style={{ display: 'contents' }}>
+    {v && <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}><span class="mut" style={{ fontStyle: 'italic' }}>{v.ask}</span>
+      <span style={{ fontSize: '46px', lineHeight: 1.1, fontWeight: 500, letterSpacing: '-0.02em' }}>{v.most?.value}</span>
+      <span style={{ paddingTop: '6px', fontSize: '17px', fontWeight: 600, color: col }}>{v.word}</span>
+      {v.most?.label && <span class="mut" style={{ fontSize: '13.5px' }}>{v.most.label}</span>}</div>}
+    {f.glance && <div style={{ padding: '16px 0', borderTop: '1.5px solid var(--ink)', borderBottom: '1px solid var(--pline)' }}>{f.glance}</div>}
+    {v?.stops && <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>{v.stops.map((x) => <span key={x}>{x}</span>)}</div>}
+    {!keys.length && f.kpis?.some((k) => k.value) && <div style={{ display: 'flex', flexDirection: 'column' }}>{f.kpis.filter((k) => k.value).map((k) => <div key={k.id} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', padding: '4px 0' }}><span class="mut">{k.label}</span><span style={{ fontWeight: 600 }}>{k.value}</span></div>)}</div>}
+    {v?.note && <span class="mut" style={{ fontSize: '13.5px' }}>{v.note}</span>}
+    {keys.length > 0 && <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+      <span style={{ display: 'flex', justifyContent: 'space-between' }}><span class="mut" style={{ fontStyle: 'italic' }}>Where the income counted a month goes</span><span style={{ fontWeight: 600 }}>{rs(whole)}</span></span>
+      <div style={{ height: '14px', display: 'flex', gap: '2px' }}>{keys.map(([c, t, n]) => <span key={t} style={{ width: pct(n), background: c }} />)}<span style={{ flex: 1, background: 'var(--b0)' }} /></div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '2px 12px', fontSize: '13.5px' }}>{keys.map(([c, t, n]) => <span key={t} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><span style={{ width: '9px', height: '9px', background: c }} />{t} <b style={{ fontWeight: 600 }}>{rs(n)}</b></span>)}</div>
+    </div>}
   </div>;
+}
+
+/** What goes on the cover and the three covers (the middle column at the report), the canvas's fields and thumbnails. */
+const FIELDS: [keyof CoverState['details'], string, string][] = [['name', 'Name', 'name'], ['address', 'Address', 'street-address'], ['bank', 'Bank and branch', 'organization'], ['by', 'Prepared by', 'off']];
+function CoverPick({ r }: { r: WalkReport }) {
+  return <>
+    <div data-testid="elig-cover-details" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <h3 class="h">What goes on the cover</h3>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>{FIELDS.map(([k, label, auto]) =>
+        <label key={k} style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '15px', fontWeight: 500 }}>{label}
+          <input type="text" class="cover-in" data-testid={`elig-cover-${k}`} autocomplete={auto} value={r.c.details[k] ?? ''} onInput={(ev) => { const v = (ev.target as HTMLInputElement).value; r.put((x) => ({ ...x, details: { ...x.details, [k]: v } })); }} /></label>)}</div>
+    </div>
+    <div data-testid="elig-cover-pick" style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+      <h3 id="elig-cover-pick-h" class="h">Choose a cover</h3>
+      <div role="group" aria-labelledby="elig-cover-pick-h" class="thumbs">{COVER_STYLES.map((s) => {
+        const on = r.c.style === s.id, d = r.thumb(s.id);
+        return <button key={s.id} type="button" data-testid={`elig-cover-style-${s.id}`} aria-pressed={on} aria-label={`${s.label} cover`} onClick={() => { r.put((x) => ({ ...x, style: on ? undefined : s.id })); if (!on) r.onView('cover'); }}>
+          <span class="cover-thumb" aria-hidden="true">{d && <Paper doc={d} label="" bare cut only={1} />}</span></button>;
+      })}</div>
+    </div>
+  </>;
 }
 
 export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title, above, under, answer, pop, onPop, findings, report }: WizardProps & { report?: WalkReport }) {
   const at = stops.indexOf(cur), next = stops[at + 1], prev = stops[at - 1], n = leftAt(cur);
   const head = useRef<HTMLHeadingElement>(null), was = useRef(cur.id);
   const [warned, setWarned] = useState<string>();
-  const [wide, setWide] = useState(false), [openSheet, setOpenSheet] = useState(false);
-  useEffect(() => { const m = matchMedia('(min-width: 54rem)'), f = () => setWide(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []);
+  const atEnd = cur.kind === 'answer';
+  const [tuning, setTuning] = useState(false);
+  const win = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), grab = useRef<HTMLButtonElement>(null), dim = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null);
+  const pull = usePull(!atEnd, { win, inner, grab, dim, page });
   const open = [...cur.qs, ...(cur.also ?? [])].filter((q) => !q.optional && !q.answered);
-  const toBox = (q: Question) => { const el = document.querySelector<HTMLElement>(`[data-cell="${key(q)}"] input, [data-cell="${key(q)}"] select, [data-cell="${key(q)}"] button`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
+  const toBox = (q: Question) => { const el = document.querySelector<HTMLElement>(`[data-cell="${key(q)}"] input, [data-cell="${key(q)}"] select, [data-cell="${key(q)}"] button, input[data-cell="${key(q)}"], select[data-cell="${key(q)}"]`); el?.scrollIntoView({ block: 'center' }); el?.focus({ preventScroll: true }); };
   useEffect(() => {
     if (was.current === cur.id) return;
     was.current = cur.id;
     setWarned(undefined);
-    const host = document.getElementById('walk');
-    if (host) { if (host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' }); }
-    else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
+    // The canvas's `ask`: on a phone back to the top, where the strip is; on a desktop the step's head into view.
+    if (matchMedia('(max-width: 860px)').matches) window.scrollTo({ top: 0, behavior: 'smooth' });
+    else { const host = document.getElementById('walk-top'); if (host && host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' }); }
     head.current?.focus({ preventScroll: true });
   }, [cur.id]);
+  useEffect(() => { if (findings?.verdict?.tone === 'bad') setTuning(true); }, [findings?.verdict?.tone]);
+  // The canvas's `low`: on a desktop the sheet keeps its newest line in view as the answers come.
+  const lines = stops.reduce((t, s) => t + s.qs.filter((q) => q.answered).length, 0);
+  useEffect(() => { const w = win.current; if (w && !matchMedia('(max-width: 860px)').matches && !atEnd) w.scrollTo({ top: w.scrollHeight, behavior: 'smooth' }); }, [lines, atEnd]);
   const go = (id: string, k?: string, keep = false) => onGo(id, k, keep);
   const seen = (id: string, k?: string) => go(id, k, true);
   const addApplicant = () => { const w = p.input.applicants.length + 1; p.edit((I) => { I.joint = true; while (I.applicants.length < w) I.applicants.push({ incomes: [], noRetire: true }); }); go(`p${w}`); };
   const tiled: SheetProps = { ...p, tiles: true };
-  const pile = () => report && <ReportPile doc={report.doc} c={report.c} view={report.view} onView={report.onView}
-    glance={findings ? <GlancePage f={findings} /> : null}
-    info={<Ledger p={p} stops={stops} at={cur} onGo={seen} />}>{report.downloads}</ReportPile>;
   const railName = (s: Stop) => s.kind === 'grid' ? `${p.input.applicants[s.who! - 1]?.name?.trim() || (p.many > 1 ? `Applicant ${s.who}` : 'Your')}${p.many > 1 || p.input.applicants[s.who! - 1]?.name?.trim() ? '’s' : ''} income` : s.title;
   const stuck = next?.kind === 'answer' && n > 0 && !figure;
 
   const bodyOf = (s: Stop) => {
     const a = s.who ? p.input.applicants[s.who - 1] : undefined;
-    if (s.kind === 'answer') return report ? <>
-      {!wide && pile()}
-      <details data-testid="elig-tuning" open={findings?.verdict?.tone === 'bad'} class="group mt-6">
-        <summary class={`${MAIN} cursor-pointer list-none [&::-webkit-details-marker]:hidden`}>Fine tuning: try another loan</summary>
-        <div class="mt-6">{answer}</div>
-      </details>
-      <CoverChoice c={report.c} put={report.put} thumb={report.thumb} />
-    </> : answer;
-    if (s.kind === 'grid') return <Grid p={p} s={s} onAdd={addApplicant} />;
+    if (s.kind === 'grid') return <Grid p={p} s={s} />;
     if (s.kind === 'person') return <>
-      <Boxes p={tiled} qs={s.qs} />
-      {p.many > 1 && <p class="mt-4"><button type="button" data-testid="sheet-remove-applicant" class={QUIET_LINK}
-        onClick={() => p.edit((I) => { I.applicants.splice(s.who! - 1, 1); if (I.applicants.length < 2) { I.joint = false; if (!I.applicants.length) I.applicants.push({ incomes: [], noRetire: true }); } })}>Remove {a?.name?.trim() || `applicant ${s.who}`}</button></p>}
+      <Asks p={tiled} qs={s.qs} />
+      {p.many > 1 && <button type="button" data-testid="sheet-remove-applicant" class="pill soft" style={{ alignSelf: 'flex-start', marginTop: '18px' }}
+        onClick={() => p.edit((I) => { I.applicants.splice(s.who! - 1, 1); if (I.applicants.length < 2) { I.joint = false; if (!I.applicants.length) I.applicants.push({ incomes: [], noRetire: true }); } })}>Remove {a?.name?.trim() || `applicant ${s.who}`}</button>}
     </>;
     return <>
-      {s.id === 'loan' ? <><Loans p={p} q={s.qs[0]} />{s.qs.length > 1 && <div class="mt-4"><Boxes p={tiled} qs={s.qs.slice(1)} /></div>}</> : <Boxes p={tiled} qs={s.qs} />}
-      {s.id === 'property' && <PropertyCap p={p} />}
-      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}><span aria-hidden="true">+</span> Add a running loan</button>}
-      {s.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class={`mt-4 ${ADD}`} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}><span aria-hidden="true">+</span> Add a lump sum</button>}
+      {s.id === 'loan' ? <><Loans p={p} q={s.qs[0]} />{s.qs.length > 1 && <div style={{ marginTop: '18px' }}><Asks p={tiled} qs={s.qs.slice(1)} /></div>}</> : <Asks p={tiled} qs={s.qs} />}
+      {s.id === 'property' && p.e?.rentNeedsHome && <span data-testid="walk-rent-home" class="hint" style={{ display: 'block', marginTop: '18px' }}>Banks usually count the rent only with proof that you own at least one home you live in, in your name.</span>}
+      {s.id === 'property' && p.e?.cap && <div data-testid="walk-cap" class="box" style={{ marginTop: '18px' }}>
+        <span style={{ fontWeight: 600 }}>The most a lender can lend on it: {rs(p.e.cap.amount)}</span>
+        <span class="hint">{p.e.cap.sets === 'rbi' && p.e.cap.rbi ? `RBI’s ${p.e.cap.rbi.pct}% of ${rs(p.e.cap.cost)}. Stamp duty and registration come on top.` : `${100 - p.e.cap.marginPct}% of ${rs(p.e.cap.cost)}, after the bank’s margin`}</span></div>}
+      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}>Add a running loan</button>}
+      {s.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}>Add a lump sum</button>}
     </>;
   };
-  const ps = pop && cur.kind === 'answer' ? stops.find((z) => z.id === pop.id && z.kind !== 'answer') : undefined;
+  const ps = pop && atEnd ? stops.find((z) => z.id === pop.id && z.kind !== 'answer') : undefined;
   const popOpen = ps ? [...ps.qs, ...(ps.also ?? [])].filter((q) => !q.optional && !q.answered) : [];
-  const atEnd = cur.kind === 'answer', g = groupOf(cur), gi = GROUPS.findIndex(([id]) => id === g);
-    const verdict = atEnd ? findings?.verdict : undefined;
-  const glance = verdict?.most ? { label: verdict.ask, text: verdict.most.value } : figure ? { label: figure.label, text: figure.text } : undefined;
-  const sheetHead = verdict ? <div class="mb-4 border-b border-on-paper/30 px-1 pb-3"><p class="text-paper-muted">{verdict.ask}</p><p class="text-2xl font-semibold tabular-nums">{verdict.most?.value}</p><p class="text-sm">{verdict.word}</p></div>
-    : figure ? <div class="mb-4 border-b border-on-paper/30 px-1 pb-3"><p class="text-paper-muted">{figure.label}</p><p class="text-xl font-semibold tabular-nums">{figure.text}</p></div> : undefined;
+  const verdict = findings?.verdict;
+  const vcol = verdict?.tone === 'bad' ? 'var(--bad)' : verdict?.tone === 'warn' ? 'var(--warn)' : 'var(--good)';
+  // After the last answer, a rule and the findings in brief at the foot of the sheet (the canvas's `lineOn`); before it,
+  // the figure so far, marked with what it leaves out, so the strip on a phone always shows where the case stands.
+  const end = verdict ? <div style={{ paddingTop: '14px', lineHeight: 1.35 }}><span class="rule" style={{ height: '1.5px' }} />
+    <div class="in" aria-live="polite" style={{ animationDelay: '.35s', display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '12px' }}>
+      <span data-testid="walk-findings" style={{ fontSize: '18px', fontWeight: 600, color: vcol, transition: 'color .3s' }}>{verdict.word}</span>
+      {verdict.most && <span style={{ display: 'flex', justifyContent: 'space-between', gap: '12px' }}><span class="mut">{verdict.ask}</span><span style={{ fontSize: '16px', fontWeight: 600 }}>{verdict.most.value}</span></span>}
+      {findings?.glance}
+    </div></div>
+    : figure ? <div data-testid="walk-glance" style={{ paddingTop: '14px' }}><span class="rule" /><label style={{ display: 'flex', gap: '14px', paddingTop: '6px' }}><span class="mut w" style={{ flex: 'none', fontStyle: 'italic' }}>{figure.label}</span><span class="w" style={{ flex: 1, textAlign: 'right', fontWeight: 600 }}>{figure.text}</span></label></div> : undefined;
 
-  return <div data-testid="elig-walk" data-step-now={cur.id} class="mx-auto grid max-w-[82rem] gap-x-10 gap-y-6 px-4 pb-16 sm:px-6 min-[54rem]:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] min-[54rem]:gap-x-8 min-[70rem]:grid-cols-[8.5rem_minmax(0,1fr)_30rem] min-[70rem]:gap-x-10 lg:px-8">
-    {/* The walk's parts on the bending rail (ELIG23 point 1): each screen, the one in hand marked, done ones ticked; a tap opens any. */}
-    <div data-slide="left" class="hidden min-[70rem]:block">
-      <StepBar label="Steps of the loan eligibility" tid={(id) => `elig-bar-${id}`} at={at} onGo={(i) => seen(stops[i].id)}
-        steps={stops.map((s, i) => ({ id: s.id, name: railName(s), done: s.kind !== 'answer' && i < at && leftAt(s) === 0 }))} />
-    </div>
+  // The report's pages in the canvas's pile: in the report's order, those before the open one slid off to the left.
+  const cover = report && hasCover(report.c) ? coverOnly(report.doc) : undefined;
+  const order: View[] = ['cover', 'toc', 'glance', 'info'];
+  const views = order.filter((v) => v !== 'cover' || cover);
+  const openAt = order.indexOf(!atEnd || tuning || !report ? 'info' : report.view === 'cover' && !cover ? 'glance' : report.view);
+  const place = (v: View) => { const on = v === 'cover' ? !!cover && order.indexOf(v) >= openAt : order.indexOf(v) >= openAt; return { visibility: on ? 'visible' as const : 'hidden' as const, transform: on ? 'translate3d(0, 0, 0)' : 'translate3d(-102%, 0, 0)' }; };
+  const shown = (v: View, name: string) => (order[openAt] === v ? { role: 'region' as const, 'aria-label': name, tabIndex: 0 } : { inert: true, 'aria-hidden': true as const });
+  const up = atEnd && !tuning;
+  const docAt = report ? sheetOfPart(report.doc) : undefined;
+  const toc = report ? report.doc.parts.map((x) => ({ name: x.name === 'Cover' ? 'Cover' : x.name === 'Eligibility' ? 'At a glance' : x.name === 'Asked' ? 'Your details' : x.name, page: (docAt!.get(x.name) ?? 0) + 1,
+    go: ({ Cover: 'cover', Eligibility: 'glance', Asked: 'info', Income: 'info' } as Record<string, View>)[x.name] })) : [];
+  const label: Record<View, string> = { cover: 'Cover', toc: 'Contents', glance: 'At a glance', info: 'Your details' };
+  const strip = !atEnd;
 
-    <div id="walk-top" data-slide="below" class="min-w-0 scroll-mt-24">
-      {title}
-      {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
-      {above}
-      {/* At a glance on a phone (ELIG23 point 13): pinned under the top bar all the way down, the figure so far and the step, one tap to the sheet. */}
-      <div data-testid="walk-glance" class="sticky top-[var(--pin,4rem)] z-10 -mx-4 mt-2 flex items-center justify-between gap-3 border-b border-line bg-canvas/95 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 min-[54rem]:hidden">
-        <div class="min-w-0">
-          {glance ? <p class="truncate text-base font-semibold tabular-nums text-ink"><span class="sr-only">{glance.label}: </span>{glance.text}</p> : null}
-          <p data-testid="walk-where" class="truncate text-sm text-ink-muted">{GROUPS[gi]?.[1]}: step {at + 1} of {stops.length}</p>
-        </div>
-        <button type="button" data-testid="walk-answers" class="inline-flex min-h-11 shrink-0 items-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/10" onClick={() => setOpenSheet(true)}>Your answers</button></div>
-      {openSheet && !wide && <Dialog title="Your answers" testid="walk-answers-sheet" onClose={() => setOpenSheet(false)}><div class="rounded-[6px] bg-paper px-4 py-4"><Ledger p={p} stops={stops} at={cur} onGo={(id, k) => { setOpenSheet(false); seen(id, k); }} head={sheetHead} /></div></Dialog>}
-      {ps && onPop && <Dialog title={ps.title} testid="walk-pop" onClose={() => onPop()}>
-        <p class="text-pretty text-ink-muted">{ps.ask}</p>
-        <div data-stop={ps.id} class="mt-4">{bodyOf(ps)}</div>
-        {popOpen.length > 0 && warned === `pop-${ps.id}` && <div data-testid="walk-left" role="alert" class="mt-6 rounded-control border border-warn/40 bg-warn-tint px-4 py-3">
-          <p class="text-sm font-semibold text-ink">{popOpen.length === 1 ? 'One box is still empty:' : `${popOpen.length} boxes are still empty:`}</p>
-          <ul class="mt-1.5 flex flex-wrap gap-2">{popOpen.map((q) => <li key={key(q)}><button type="button" data-testid="walk-left-box" class="inline-flex min-h-9 items-center rounded-full border border-edge bg-field px-3 text-sm text-ink hover:bg-ink/6" onClick={() => toBox(q)}>{p.def(q).short}</button></li>)}</ul>
-        </div>}
-        <p class="mt-6"><button type="button" data-testid="walk-pop-done" class={MAIN} onClick={() => { if (popOpen.length && warned !== `pop-${ps.id}`) setWarned(`pop-${ps.id}`); else { setWarned(undefined); onPop(); } }}>{popOpen.length && warned === `pop-${ps.id}` ? 'Done anyway' : 'Done'}</button></p>
-      </Dialog>}
-      <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class={`mt-4 ${atEnd ? '' : 'max-w-[46rem]'}`}>
-        <h2 id="walk-h" ref={head} tabIndex={-1} class={atEnd ? 'sr-only' : STEP_HEAD}>{cur.ask}</h2>
-        {cur.why && <p class="mt-2 max-w-prose text-pretty text-ink-muted">{cur.why}</p>}
-        <div class={atEnd ? 'mt-3' : 'mt-6'}>{bodyOf(cur)}</div>
-        {!atEnd && <div class="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2">
-          {back && back !== cur ? <button type="button" data-testid="walk-done" class={MAIN} onClick={() => { if (open.length && warned !== cur.id) setWarned(cur.id); else go(back.id); }}>{warned === cur.id && open.length ? 'Done anyway' : 'Done'}</button>
-            : next && !stuck && <button type="button" data-testid="walk-next" class={MAIN} onClick={() => { if (open.length && warned !== cur.id && !untouched) setWarned(cur.id); else go(next.id); }}>{warned === cur.id && open.length ? 'Carry on anyway' : next.kind === 'answer' ? 'See the report' : 'Continue'}</button>}
-          {back && back !== cur ? <span class="text-sm text-ink-muted">Takes you back to “{back.title}”.</span> : prev && <button type="button" data-testid="walk-back" class={QUIET} onClick={() => go(prev.id)}>Back</button>}
-          {n > 0 && !untouched && (warned === cur.id || stuck
-            ? <div data-testid="walk-left" role="alert" class="order-first basis-full rounded-control border border-warn/40 bg-warn-tint px-4 py-3">
-              <p class="text-sm font-semibold text-ink">{stuck ? 'Fill these to see the report:' : open.length === 1 ? 'One box is still empty:' : `${open.length} boxes are still empty:`}</p>
-              <ul class="mt-1.5 flex flex-wrap gap-2">{open.map((q) => <li key={key(q)}><button type="button" data-testid="walk-left-box" class="inline-flex min-h-9 items-center rounded-full border border-edge bg-field px-3 text-sm text-ink hover:bg-ink/6" onClick={() => toBox(q)}>{p.def(q).short}</button></li>)}</ul>
-              {!stuck && <p class="mt-2 text-sm text-ink-muted text-pretty">You can carry on and come back: until then the report is provisional.</p>}
+  return <div data-testid="elig-walk" data-step-now={cur.id} class="mf">
+    <div class="mf-grid">
+      {/* The walk's parts on the bending rail (ELIG23 point 1): each screen, the one in hand marked, done ones ticked; a tap opens any. */}
+      <nav class="mf-rail" aria-label="Steps of the loan eligibility">
+        <StepBar label="Steps of the loan eligibility" tid={(id) => `elig-bar-${id}`} at={at} onGo={(i) => seen(stops[i].id)}
+          steps={stops.map((s, i) => ({ id: s.id, name: railName(s), done: s.kind !== 'answer' && i < at && leftAt(s) === 0 }))} />
+      </nav>
+
+      <div id="walk-top" style={{ minWidth: 0, minHeight: '560px' }}>
+        <div class="top" style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingBottom: '28px' }}>{title}{top && <div data-mode-row style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>{top}</div>}</div>
+        {above && <div style={{ marginBottom: '28px' }}>{above}</div>}
+        {ps && onPop && <Dialog title={ps.title} testid="walk-pop" onClose={() => onPop()}>
+          <p class="text-pretty text-ink-muted">{ps.ask}</p>
+          <div data-stop={ps.id} class="mf" style={{ marginTop: '16px', padding: '16px', borderRadius: '10px' }}>{bodyOf(ps)}</div>
+          {popOpen.length > 0 && warned === `pop-${ps.id}` && <div data-testid="walk-left" role="alert" class="mt-6 rounded-control border border-warn/40 bg-warn-tint px-4 py-3">
+            <p class="text-sm font-semibold text-ink">{popOpen.length === 1 ? 'One box is still empty:' : `${popOpen.length} boxes are still empty:`}</p>
+            <ul class="mt-1.5 flex flex-wrap gap-2">{popOpen.map((q) => <li key={key(q)}><button type="button" data-testid="walk-left-box" class="inline-flex min-h-9 items-center rounded-full border border-edge bg-field px-3 text-sm text-ink hover:bg-ink/6" onClick={() => toBox(q)}>{p.def(q).short}</button></li>)}</ul>
+          </div>}
+          <p class="mt-6"><button type="button" data-testid="walk-pop-done" class="inline-flex min-h-12 items-center rounded-full bg-ink px-6 font-semibold text-canvas" onClick={() => { if (popOpen.length && warned !== `pop-${ps.id}`) setWarned(`pop-${ps.id}`); else { setWarned(undefined); onPop(); } }}>{popOpen.length && warned === `pop-${ps.id}` ? 'Done anyway' : 'Done'}</button></p>
+        </Dialog>}
+
+        <section data-testid="walk-step" data-stop={cur.id} aria-labelledby="walk-h" class="ask-col" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <h2 id="walk-h" ref={head} tabIndex={-1} class={atEnd ? 'sr-only' : 'ask'}>{cur.ask}</h2>
+            {cur.why && <span style={{ fontSize: '15px', color: 'var(--mut)' }}>{cur.why}</span>}
+          </div>
+          {!atEnd && <>
+            <div>{bodyOf(cur)}</div>
+            {n > 0 && !untouched && (warned === cur.id || stuck)
+              ? <div data-testid="walk-left" role="alert" style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                <span class="warn" style={{ fontSize: '15px' }}>{stuck ? 'Fill these to see the report:' : open.length === 1 ? 'One box is still empty:' : `${open.length} boxes are still empty:`}</span>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>{open.map((q) => <button key={key(q)} type="button" data-testid="walk-left-box" class="chipb" onClick={() => toBox(q)}>{p.def(q).short}</button>)}</span>
+                {!stuck && <span class="hint">You can carry on and come back: until then the report is provisional.</span>}
+              </div>
+              : <span data-testid="walk-left" aria-live="polite" style={{ minHeight: '22px', fontSize: '15px', color: 'var(--mut)' }}>{n > 0 && !untouched ? `${n} still to fill here.` : ''}</span>}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+              {back && back !== cur ? <button type="button" data-testid="walk-done" class="pill" onClick={() => { if (open.length && warned !== cur.id) setWarned(cur.id); else go(back.id); }}>{warned === cur.id && open.length ? 'Done anyway' : 'Done'}</button>
+                : next && !stuck && <button type="button" data-testid="walk-next" class="pill" onClick={() => { if (open.length && warned !== cur.id && !untouched) setWarned(cur.id); else go(next.id); }}>{warned === cur.id && open.length ? 'Carry on anyway' : next.kind === 'answer' ? 'See the report' : 'Continue'}</button>}
+              {cur.kind === 'grid' && p.input.applicants.length < 4 && <button type="button" data-testid="walk-add-applicant" class="pill line" onClick={addApplicant}>Add applicant</button>}
+              {back && back !== cur ? <span class="hint">Takes you back to “{back.title}”.</span> : prev && <button type="button" data-testid="walk-back" class="pill soft" onClick={() => go(prev.id)}>Back</button>}
             </div>
-            : <p data-testid="walk-left" class="basis-full text-sm text-ink-muted text-pretty">{n} still to fill here.</p>)}
-        </div>}
-        {atEnd && prev && <p class="mt-6"><button type="button" data-testid="walk-back" class={QUIET} onClick={() => go(prev.id)}>Back</button></p>}
-      </section>
-      {under}
-    </div>
-
-    {/* The case on paper: beside the screen from 1024 px; on a phone it opens as a sheet from the bar under the title. */}
-    <aside data-slide="right" aria-label="Your answers" class="hidden min-w-0 min-[54rem]:block">
-      <div class={atEnd && report && wide ? '' : 'sticky top-24'}>
-        {atEnd && report && wide ? <div class="mt-2 overflow-x-clip pb-4 pr-4">{pile()}</div>
-        : <div class="mt-2 max-h-[calc(100vh-7rem)] overflow-y-auto rounded-[6px] bg-paper px-5 py-5 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_8px_24px_-12px_rgb(0_0_0/0.25)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <Ledger p={p} stops={stops} at={cur} onGo={seen} head={sheetHead} />
-        </div>}
+            {lines > 1 && <span style={{ paddingTop: '6px', fontSize: '14px', color: 'var(--mut)' }}>To change an answer, tap it on the sheet.</span>}
+          </>}
+          {atEnd && <div class="in" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+            <button type="button" data-testid="elig-tuning" class="fine" aria-expanded={tuning} onClick={() => setTuning((t) => !t)}>
+              <span style={{ fontWeight: 600 }}>{verdict?.tone === 'bad' ? 'Make it fit' : 'Fine tuning'}</span><span style={{ flex: 1, fontSize: '15px', color: 'var(--mut)' }}>{verdict?.tone === 'bad' ? 'This loan needs a change' : 'Try another loan'}</span>
+              <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" style={{ transform: tuning ? 'rotate(180deg)' : undefined, transition: 'transform .3s' }}><path d="M2 4.5 7 9.5 12 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            {(tuning || !report) && <div class="in">{answer}</div>}
+            {report && !tuning && <CoverPick r={report} />}
+            {prev && <button type="button" data-testid="walk-back" class="pill soft" style={{ alignSelf: 'flex-start' }} onClick={() => go(prev.id)}>Back</button>}
+          </div>}
+        </section>
+        {under}
       </div>
-    </aside>
+
+      {/* The case on paper: the scroll sheet beside the screen; on a phone a strip pinned at the top, pulled down to read. */}
+      <aside aria-label="Your answers" class={`mf-side ${strip ? 'pin strip' : ''}`} style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '30px', minWidth: 0 }}>
+        <div ref={dim} class="mf-phone" onClick={pull.fold} aria-hidden="true" style={{ position: 'fixed', inset: 0, background: '#060912', opacity: 0, pointerEvents: 'none' }} />
+        <div ref={page} data-testid="elig-pile" class="mf-page" style={{ position: 'relative', width: '100%', maxWidth: 'var(--pw)' }}>
+          {[3, 2, 1].map((k, i) => <div key={k} aria-hidden="true" class="mf-sheet turn" style={{ zIndex: 1, background: 'var(--stack)', pointerEvents: 'none', opacity: up ? 1 : 0, visibility: up ? 'visible' : 'hidden',
+            transform: up ? `translate3d(${k * 4}px, ${k * 4}px, 0)` : `translate3d(${k * 4}px, 40px, 0)`, transitionDelay: `${up ? i * 50 : 0}ms` }} />)}
+          <div ref={win} data-testid="elig-page-info" class="mf-sheet mf-win glide" style={{ zIndex: 2 }} {...(atEnd && report ? shown('info', 'Your details') : { role: 'region' as const, 'aria-label': 'Your answers', tabIndex: 0 })}>
+            <div ref={inner} class="sh"><Ledger p={p} stops={stops} onGo={seen} end={end} /></div>
+          </div>
+          <button ref={grab} type="button" class="mf-phone grab" onClick={pull.pull} aria-label={pull.open ? 'Close the sheet' : 'Open the sheet'} aria-expanded={pull.open}
+            style={{ position: 'absolute', left: '1px', right: '1px', top: 0, zIndex: 3, width: 'calc(100% - 2px)', height: '22px', padding: 0, border: 0, borderBottom: '1px solid var(--sline)', background: 'var(--paper)', touchAction: 'none', visibility: strip ? 'visible' : 'hidden' }}>
+            <span style={{ display: 'block', width: '40px', height: '4px', margin: '7px auto 0', borderRadius: '9px', background: 'var(--edge)' }} /></button>
+          {report && <>
+            <div data-testid="elig-page-glance" class="mf-sheet turn mf-inner mf-glance" style={{ zIndex: 5, ...place('glance') }} {...shown('glance', 'At a glance')}>{findings && <GlancePage f={findings} p={p} />}</div>
+            <div data-testid="elig-page-toc" class="mf-sheet turn mf-inner" style={{ zIndex: 6, ...place('toc') }} {...shown('toc', 'Contents')}>
+              <span style={{ fontSize: '28px', lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.01em', paddingBottom: '22px' }}>Contents</span>
+              {toc.map((r, i) => <button key={r.name} type="button" disabled={!r.go} onClick={() => r.go && report.onView(r.go)} style={{ display: 'grid', gridTemplateColumns: '26px minmax(0, 1fr) auto', alignItems: 'baseline', gap: '8px', width: '100%', minHeight: '46px', padding: '10px 0', border: 0,
+                borderTop: i ? '1px solid var(--pline)' : '1.5px solid var(--ink)', background: 'none', textAlign: 'left', fontSize: '16px', lineHeight: 1.5, cursor: r.go ? 'pointer' : 'default' }}>
+                <span class="mut">{i + 1}</span><span style={{ fontWeight: r.go ? 600 : 400 }}>{r.name}</span><span class="mut" style={{ fontSize: '14px' }}>{r.page}</span></button>)}
+            </div>
+            {cover && <div data-testid="elig-page-cover" class="mf-sheet turn" style={{ zIndex: 7, overflow: 'hidden', ...place('cover') }} {...shown('cover', 'The cover')}><Paper doc={cover} label="The cover" bare cut only={1} /></div>}
+          </>}
+        </div>
+        {atEnd && report && <div class="in" data-testid="elig-report" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', maxWidth: '100%' }}>
+          {!tuning && <div role="group" aria-label="Show a page" class="views">{views.map((v) => <button key={v} type="button" data-testid={`elig-view-${v}`} aria-pressed={order[openAt] === v} onClick={() => report.onView(v)}>{label[v]}</button>)}</div>}
+          <div>{report.downloads}</div>
+        </div>}
+      </aside>
+    </div>
   </div>;
 }

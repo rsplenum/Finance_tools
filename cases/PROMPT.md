@@ -181,6 +181,8 @@ interface Applicant {
   /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
    * are read as twelve times a year (`typedPeriods`). */
   itrPer?: 'month' | 'year';
+  /** ELIG23 point 2: the other deductions row has a switch of its own (the canvas port); blank, as the tax row (`itrPer`). */
+  otherPer?: 'month' | 'year';
   /** ELIG23 point 7: the applicant typed 0 for EMIs paid now (no running loan of theirs). */
   noLoans?: boolean;
 }

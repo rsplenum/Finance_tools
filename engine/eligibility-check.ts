@@ -160,17 +160,20 @@ const periodsMemo = new WeakMap<EligInput, EligInput>();
 /** ELIG22: each figure typed a month or a year (`per`), read again in its income's own period: a month's figure twelve
  * times for an income a year, a year's a twelfth for an income a month. */
 function periodsAgain(i: EligInput): EligInput {
-  if (!i.applicants?.some((a) => a.itrPer === 'month' || a.incomes.some((l) => l.per))) return i;
+  if (!i.applicants?.some((a) => a.itrPer === 'month' || a.otherPer === 'month' || a.incomes.some((l) => l.per))) return i;
   const hit = periodsMemo.get(i);
   if (hit) return hit;
   // ELIG23 point 2: an applicant's ITR rows typed a month: each figure (tax, other deductions, total) twelve times a year.
-  const itrYearAgain = (y: EligInput['applicants'][number]['itr']) => {
+  // The other deductions row has its own switch (otherPer), blank as the tax row.
+  const itrYearAgain = (y: EligInput['applicants'][number]['itr'], m: boolean, om: boolean) => {
     if (!y) return y;
-    const t = (n?: number) => (ok(n) ? 12 * n : n);
-    return { tax: t(y.tax), total: t(y.total), other: t(y.other) };
+    const t = (n: number | undefined, on: boolean) => (on && ok(n) ? 12 * n : n);
+    return { tax: t(y.tax, m), total: t(y.total, m), other: t(y.other, om) };
   };
+  const per = (a: EligInput['applicants'][number]) => { const m = a.itrPer === 'month', om = (a.otherPer ?? a.itrPer) === 'month';
+    return m || om ? { itrPer: undefined, otherPer: undefined, itr: itrYearAgain(a.itr, m, om), itrPrior: itrYearAgain(a.itrPrior, m, om), itrPrior2: itrYearAgain(a.itrPrior2, m, om) } : {}; };
   const out: EligInput = { ...i, applicants: i.applicants.map((a) => ({ ...a,
-    ...(a.itrPer === 'month' ? { itrPer: undefined, itr: itrYearAgain(a.itr), itrPrior: itrYearAgain(a.itrPrior), itrPrior2: itrYearAgain(a.itrPrior2) } : {}),
+    ...per(a),
     incomes: a.incomes.map((l) => {
     const own = incomeRule(l.kind).period, x = { ...l, per: undefined };
     if (!l.per || own === 'value' || own === l.per) return x;

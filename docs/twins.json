@@ -2172,6 +2172,11 @@
           "file": "site/src/pages/home-loan/50-lakh.astro",
           "kind": "copy",
           "where": "the ₹50 lakh answer page: the walk slides in from the left, right and below as it is scrolled to, as on the salary page; none under reduced motion"
+        },
+        {
+          "file": "site/src/eligibility/canvas.css",
+          "kind": "copy",
+          "where": "the eligibility as drawn in Claude Design (ELIG23): its own keyframes for the sheet, the pages and the phone strip, still under reduced motion"
         }
       ]
     },
@@ -3078,6 +3083,11 @@
           "file": "site/src/guide/calc-parts.tsx",
           "kind": "shared",
           "where": "the guides’ calculators (Box): ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk from the canvas (ELIG23): every box, the grid and the EMI rows, through keypad"
         }
       ],
       "skip": [
@@ -3163,6 +3173,11 @@
           "file": "site/src/worked/Rail.tsx",
           "kind": "part",
           "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk from the canvas (ELIG23): the rail on the left is StepBar"
         }
       ],
       "skip": [

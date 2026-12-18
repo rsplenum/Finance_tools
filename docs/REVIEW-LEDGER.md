@@ -1078,32 +1078,32 @@ Answered by one working DSCR page on the real engine, the reference for every to
 
 **ELIG23 (18-12-2026), Rahul on the eligibility built in ELIG22 (#640) and the canvas's report (screenshot of the canvas at Your report): "Here it begins, you getting it wrong and i am correcting".**
 
-Rahul, 18-12-2026, during the work: "You are required to adopt the canvas design with, I have worked on it at claude design, I am not going to work at it again with you too." So every point is answered on the canvas ported as built (TODO ELIG23), not on today's page; the engine half is on the branch. Points stay Open until the port.
+Rahul, 18-12-2026, during the work: "You are required to adopt the canvas design with, I have worked on it at claude design, I am not going to work at it again with you too." So every point is answered on the canvas ported as built (TODO ELIG23), not on today's page; the engine half is on the branch. Answered on the port (18-12-2026, branch claude/income-tax-entry-ui-o6laq4); walked at 390 dark and 1440 light.
 
 | # | Point | Skill | Answered | Status |
 |---|---|---|---|---|
-| 1 | "you removed the curved line in the left pane, restore it" (**again**: SEO15b 2, the bending line under the module; the walk's rail was drawn as a plain border, leaving out the shared `StepBar`) | show | | Open |
-| 2 | "the monthly & yearly toggle should be smaller than Salary and this toggle should be available in all income and income tax input too" | show, flow | | Open |
-| 3 | "Don't show 'Removed annual bonus' undo there, user can add it again, the option is right there" | flow | | Open |
-| 4 | "in the professional mode: the verifiable and continuous is optional, ticking it adds a note in the report to that effect and not ticking it doesn't take away anything" (refines D-UX-449 line 2) | maths, flow | | Open |
-| 5 | "All three years boxes are shown for every income and last two years income boxes with the optional text" | flow | | Open |
-| 6 | "In simple as well as professional mode, salary income deductions: dont ask it separately instead we ask for income tax in a row and in a row below we ask for other deductions like NPS, EPFO, PF etc." (refines D-UX-449 line 6) | maths, flow | | Open |
-| 7 | EMIs paid: one box with a + sign; below, a row each with four columns, EMI, End date, Loan type, Share (100% shown, kept if unchanged); end date, type and share optional; a change in the list shows in the box and the box in the list; both modes (refines D-UX-449 line 7) | maths, flow | | Open |
-| 8 | "Instead of 'Letting it' say 'Renting out the proposed property'"; ask whether they already own a home they live in, never enforce it; with future rent, say banks usually require proof of ownership of at least one existing residence in the applicant's name | maths, show | | Open |
-| 9 | "Instead of Price it should be Purchase Price" | show | | Open |
-| 10 | "The Your margin should be 'Your margin or down payment'" | show | | Open |
-| 11 | "Interest rate is auto populated with the latest from RBI and a spread on top of it, user can change it. (remove the use 8.38% button)" | flow | | Open |
-| 12 | "In case of salaried with retirement age of 60 and rent income from proposed property, we should provide the option of tiered repayment with second tier income making up of rent income" | maths | | Open |
-| 13 | "The at a glance bar should stay persistent on the mobile screen" | flow | | Open |
-| 14 | "The largest loan, the least interest, the lowest first emi: remove 'the' and bring them in one row" | show | | Open |
-| 15 | "'Your month, at the first EMI' and 'Income Counted' rephrase it as 'Your monthly income after this loan' and 'In Hand Income'" | show | | Open |
-| 16 | "Remove 'Take it to the lender' infact remove this type of phrase 'Take it to the lender' or tell us your lender's this or that.. remove these phrases" | show, no-slop | | Open |
-| 17 | "remove 'and learn how to negotiate with the bank'" | show | | Open |
-| 18 | "On desktop the right pane is narrow, it should be wider that that, choose a comfortable width for middle and right pane" | walk-and-space | | Open |
-| 19 | "Remove the section 'What counts and for how long'" | show | | Open |
-| 20 | "Remove the take it to the lender section and we use the canvas design developed in claude design for report, the stacking under right pane, below you show buttons for contents, at a glance, your details and once the user chooses a cover, show cover button as well" | show, flow | | Open |
-| 21 | "take the code from claude design" (the canvas's Loan Eligibility Demo) | show | | Open |
-| 22 | "don't show a vertical scroll bar on my right pane" | walk-and-space | | Open |
+| 1 | "you removed the curved line in the left pane, restore it" (**again**: SEO15b 2, the bending line under the module; the walk's rail was drawn as a plain border, leaving out the shared `StepBar`) | show | The canvas's rail is the shared `StepBar` with its bending line (Walk.tsx), on the map's steps row | Done, Rahul to judge |
+| 2 | "the monthly & yearly toggle should be smaller than Salary and this toggle should be available in all income and income tax input too" | show, flow | A Monthly/Yearly switch, smaller than the label, on every income row, the income tax and the other deductions (`Per`; `itrPer`, `otherPer` in the engine and its second computation) | Done, Rahul to judge |
+| 3 | "Don't show 'Removed annual bonus' undo there, user can add it again, the option is right there" | flow | The ported walk has no undo line; Add another income stays right there | Done, Rahul to judge |
+| 4 | "in the professional mode: the verifiable and continuous is optional, ticking it adds a note in the report to that effect and not ticking it doesn't take away anything" (refines D-UX-449 line 2) | maths, flow | Professional: two optional ticks under each income (`grid-ticks`) with one note; a tick adds "The applicant states that … is verifiable and continuous" to the report; nothing counts more or less (`vouchedOf`) | Done, Rahul to judge |
+| 5 | "All three years boxes are shown for every income and last two years income boxes with the optional text" | flow | Three year columns for every income, headed latest / optional | Done, Rahul to judge |
+| 6 | "In simple as well as professional mode, salary income deductions: dont ask it separately instead we ask for income tax in a row and in a row below we ask for other deductions like NPS, EPFO, PF etc." (refines D-UX-449 line 6) | maths, flow | Income tax in a row, other deductions (NPS, PF, professional tax) in the row below, both modes | Done, Rahul to judge |
+| 7 | EMIs paid: one box with a + sign; below, a row each with four columns, EMI, End date, Loan type, Share (100% shown, kept if unchanged); end date, type and share optional; a change in the list shows in the box and the box in the list; both modes (refines D-UX-449 line 7) | maths, flow | One box with +, a row each below (EMI, End date, Loan type, Share at 100%), synced both ways, per applicant (`Emis`, testids walk-emis, walk-emi-row) | Done, Rahul to judge |
+| 8 | "Instead of 'Letting it' say 'Renting out the proposed property'"; ask whether they already own a home they live in, never enforce it; with future rent, say banks usually require proof of ownership of at least one existing residence in the applicant's name | maths, show | "Renting out the proposed property"; the home owned is asked, never enforced; with rent, the proof note under it (walk-rent-home) | Done, Rahul to judge |
+| 9 | "Instead of Price it should be Purchase Price" | show | "Purchase price" | Done, Rahul to judge |
+| 10 | "The Your margin should be 'Your margin or down payment'" | show | "Your margin or down payment" | Done, Rahul to judge |
+| 11 | "Interest rate is auto populated with the latest from RBI and a spread on top of it, user can change it. (remove the use 8.38% button)" | flow | The rate box is filled from `eligibility.json` (RBI repo plus spread), changeable; no "use 8.38%" button | Done, Rahul to judge |
+| 12 | "In case of salaried with retirement age of 60 and rent income from proposed property, we should provide the option of tiered repayment with second tier income making up of rent income" | maths | Ways to repay offers Two tiers with the rent alone after retirement (₹74,05,000 beside One EMI's ₹72,79,000 on a walk case at 9%) | Done, Rahul to judge |
+| 13 | "The at a glance bar should stay persistent on the mobile screen" | flow | The phone strip stays at the top on a phone (`usePull`) | Done, Rahul to judge |
+| 14 | "The largest loan, the least interest, the lowest first emi: remove 'the' and bring them in one row" | show | "Largest loan", "Least interest", "Lowest first EMI" in one row | Done, Rahul to judge |
+| 15 | "'Your month, at the first EMI' and 'Income Counted' rephrase it as 'Your monthly income after this loan' and 'In Hand Income'" | show | "Your monthly income after this loan" and "In hand income" | Done, Rahul to judge |
+| 16 | "Remove 'Take it to the lender' infact remove this type of phrase 'Take it to the lender' or tell us your lender's this or that.. remove these phrases" | show, no-slop | No such phrase on the ported page or its report | Done, Rahul to judge |
+| 17 | "remove 'and learn how to negotiate with the bank'" | show | Gone | Done, Rahul to judge |
+| 18 | "On desktop the right pane is narrow, it should be wider that that, choose a comfortable width for middle and right pane" | walk-and-space | The right pane is 520 px on a desktop; the middle column reflows the grid when narrow | Done, Rahul to judge |
+| 19 | "Remove the section 'What counts and for how long'" | show | Gone | Done, Rahul to judge |
+| 20 | "Remove the take it to the lender section and we use the canvas design developed in claude design for report, the stacking under right pane, below you show buttons for contents, at a glance, your details and once the user chooses a cover, show cover button as well" | show, flow | The canvas's pile under the right pane, with Contents, At a glance, Your details, and the cover once chosen; downloads below | Done, Rahul to judge |
+| 21 | "take the code from claude design" (the canvas's Loan Eligibility Demo) | show | The canvas file ported as built: its DOM, CSS (`canvas.css`, scoped under `.mf`) and motion, wired to the engine | Done, Rahul to judge |
+| 22 | "don't show a vertical scroll bar on my right pane" | walk-and-space | The right pane and the glance hide their scrollbar | Done, Rahul to judge |
 
 **SEO15c (17-12-2026), Rahul on the branch preview of `/home-loan/on-50000-salary/`: "replete with bugs", and the points of SEO15b he finds unanswered.**
 

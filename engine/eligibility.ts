@@ -282,6 +282,8 @@ export interface Applicant {
   /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
    * are read as twelve times a year (`typedPeriods`). */
   itrPer?: 'month' | 'year';
+  /** ELIG23 point 2: the other deductions row has a switch of its own (the canvas port); blank, as the tax row (`itrPer`). */
+  otherPer?: 'month' | 'year';
   /** ELIG23 point 7: the applicant typed 0 for EMIs paid now (no running loan of theirs). */
   noLoans?: boolean;
 }
@@ -691,12 +693,13 @@ export const monthly = (amount: number, period: IncomeRule['period']) =>
 /** ELIG22 (the canvas, D-UX-449): each figure typed a month or a year (`per`) read in its income's own period, so the rest
  * of the engine reads one period. Idempotent: a line in its own period, or already read, is left as it is. */
 export function typedPeriods(i: EligInput): EligInput {
-  if (!i.applicants?.some((a) => a.itrPer === 'month' || a.incomes.some((l) => l.per))) return i;
+  if (!i.applicants?.some((a) => a.itrPer === 'month' || a.otherPer === 'month' || a.incomes.some((l) => l.per))) return i;
   // ELIG23 point 2: the ITR rows typed a month (the tax, the other deductions, the total) read as twelve times a year.
-  const itrYear = (y?: ItrYear): ItrYear | undefined => (y ? { ...y, ...(ok(y.tax) ? { tax: y.tax * 12 } : {}), ...(ok(y.other) ? { other: y.other * 12 } : {}), ...(ok(y.total) ? { total: y.total * 12 } : {}) } : y);
+  const itrYear = (y: ItrYear | undefined, m: boolean, om: boolean): ItrYear | undefined => (y ? { ...y, ...(m && ok(y.tax) ? { tax: y.tax * 12 } : {}), ...(om && ok(y.other) ? { other: y.other * 12 } : {}), ...(m && ok(y.total) ? { total: y.total * 12 } : {}) } : y);
   const itrs = (a: Applicant): Partial<Applicant> => {
-    if (a.itrPer !== 'month') return {};
-    return { itrPer: undefined, itr: itrYear(a.itr), itrPrior: itrYear(a.itrPrior), itrPrior2: itrYear(a.itrPrior2) };
+    const m = a.itrPer === 'month', om = (a.otherPer ?? a.itrPer) === 'month';
+    if (!m && !om) return {};
+    return { itrPer: undefined, otherPer: undefined, itr: itrYear(a.itr, m, om), itrPrior: itrYear(a.itrPrior, m, om), itrPrior2: itrYear(a.itrPrior2, m, om) };
   };
   return { ...i, applicants: i.applicants.map((a) => ({ ...a, ...itrs(a), incomes: a.incomes.map((l): IncomeLine => {
     if (!l.per) return l;
