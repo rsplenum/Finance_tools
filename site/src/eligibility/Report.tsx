@@ -82,20 +82,22 @@ export function ReportPile({ doc, c, glance, info, view, onView, children }: {
   const goes: Record<string, View> = { Cover: 'cover', Eligibility: 'glance', Asked: 'info', Income: 'info' };
   const rows = doc.parts.map((p) => ({ name: p.name === 'Cover' ? 'Cover' : p.name === 'Eligibility' ? 'At a glance' : p.name === 'Asked' ? 'Your details' : p.name, page: (at.get(p.name) ?? 0) + 1, go: goes[p.name] }));
   const label: Record<View, string> = { cover: 'Cover', toc: 'Contents', glance: 'At a glance', info: 'Your details' };
-  const sheet = 'absolute inset-0 overflow-y-auto rounded-[2px] border border-line bg-paper text-on-paper [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-[transform,visibility] duration-[620ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+  const sheet = 'paper absolute inset-0 overflow-y-auto rounded-[2px] border border-line bg-paper text-on-paper [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-[transform,visibility] duration-[620ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
+  // Only the open sheet is read and reached; the rest are inert (axe: aria-hidden-focus). The open one scrolls by keyboard too.
+  const shown = (v: View, name: string) => (order[open] === v ? { tabIndex: 0, role: 'region' as const, 'aria-label': name } : { inert: true });
   const place = (v: View) => { const i = order.indexOf(v); return i < open ? { transform: 'translate3d(-104%,0,0)', visibility: 'hidden' as const } : { transform: 'translate3d(0,0,0)', zIndex: 10 - i }; };
   return <div data-testid="elig-report" class="min-w-0">
     <div data-testid="elig-pile" class="relative aspect-[1/1.414] w-full">
       {[3, 2, 1].map((n) => <span key={n} aria-hidden="true" class="absolute inset-0 rounded-[2px] border border-line bg-paper" style={{ transform: `translate3d(${n * 4}px,${n * 4}px,0)` }} />)}
-      <div data-testid="elig-page-info" data-open={view === 'info' || undefined} aria-hidden={order[open] !== 'info'} class={`${sheet} px-5 py-5`} style={place('info')}>{info}</div>
-      <div data-testid="elig-page-glance" aria-hidden={order[open] !== 'glance'} class={`${sheet} px-5 py-5`} style={place('glance')}>{glance}</div>
-      <div data-testid="elig-page-toc" aria-hidden={order[open] !== 'toc'} class={`${sheet} flex flex-col px-6 py-6 font-paper`} style={place('toc')}>
+      <div data-testid="elig-page-info" data-open={view === 'info' || undefined} {...shown('info', 'Your details')} class={`${sheet} px-5 py-5`} style={place('info')}>{info}</div>
+      <div data-testid="elig-page-glance" {...shown('glance', 'At a glance')} class={`${sheet} px-5 py-5`} style={place('glance')}>{glance}</div>
+      <div data-testid="elig-page-toc" {...shown('toc', 'Contents')} class={`${sheet} flex flex-col px-6 py-6 font-paper`} style={place('toc')}>
         <p class="pb-5 text-[1.75rem] font-medium leading-tight">Contents</p>
         <ol>{rows.map((r, k) => <li key={r.name}><button type="button" tabIndex={order[open] === 'toc' ? 0 : -1} disabled={!r.go} onClick={() => r.go && onView(r.go)}
           class="grid min-h-11 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-2 border-t border-on-paper/20 py-2.5 text-left text-base enabled:hover:bg-ink/5">
           <span class="text-paper-muted tabular-nums">{k + 1}</span><span>{r.name}</span><span class="tabular-nums text-paper-muted">{r.page}</span></button></li>)}</ol>
       </div>
-      {cover && <div data-testid="elig-page-cover" aria-hidden={order[open] !== 'cover'} class={`${sheet} overflow-hidden`} style={place('cover')}><Paper doc={cover} label="The cover" bare cut only={1} /></div>}
+      {cover && <div data-testid="elig-page-cover" {...shown('cover', 'The cover')} class={`${sheet} overflow-hidden`} style={place('cover')}><Paper doc={cover} label="The cover" bare cut only={1} /></div>}
     </div>
     <div role="group" aria-label="Show a page" class="mt-6 flex flex-wrap gap-2">{order.map((v) => <button key={v} type="button" data-testid={`elig-view-${v}`} aria-pressed={order[open] === v} onClick={() => onView(v)}
       class={`min-h-11 rounded-full px-4 text-sm ${order[open] === v ? 'bg-ink font-medium text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>{label[v]}</button>)}</div>
