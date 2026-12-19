@@ -20,11 +20,11 @@
 .hs-chip.is-on { border-color: var(--color-ink); box-shadow: inset 0 0 0 1px var(--color-ink); font-weight: 600; }
 .hs-chip:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 /* One phone screen: the figures, the table and the sliders together, so a slider's move shows at once (SL11). */
-.hs-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.hs-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
 @media (min-width: 900px) { .hs-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; } }
-.hs-left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.hs-left { display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
 .hs-top { display: flex; justify-content: space-between; align-items: end; gap: 12px; }
-.hs-three { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 0.9375rem; }
+.hs-three { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 0.9375rem; }
 @media (min-width: 640px) { .hs-three { font-size: 1.125rem; gap: 16px; } }
 @media (max-width: 419px) { .hs-three { gap: 4px; font-size: 0.875rem; } .hs-three > div > span { font-size: 11px; letter-spacing: -0.01em; } }
 .hs-three > div:nth-child(2) { text-align: center; }
@@ -36,9 +36,9 @@
 /* The table: one faint square outline, no grid inside (SL8). */
 .hs-table { width: 100%; border-collapse: collapse; border: 1px solid color-mix(in oklab, var(--color-line) 70%, transparent); font-size: 0.875rem; }
 @media (min-width: 640px) { .hs-table { font-size: 0.9375rem; } }
-.hs-table th, .hs-table td { padding: 1px 10px; text-align: left; vertical-align: middle; height: 24px; }
-@media (min-width: 640px) { .hs-table th, .hs-table td { padding: 2px 10px; height: 26px; } }
-@media (min-width: 900px) { .hs-table th, .hs-table td { height: 34px; } }
+.hs-table th, .hs-table td { padding: 2px 10px; text-align: left; vertical-align: middle; height: 26px; }
+@media (min-width: 640px) { .hs-table th, .hs-table td { padding: 3px 10px; height: 28px; } }
+@media (min-width: 900px) { .hs-table th, .hs-table td { height: 36px; } }
 .hs-table tr:first-child > * { padding-top: 4px; }
 .hs-table tr:last-child > * { padding-bottom: 6px; }
 .hs-table th { font-weight: 400; color: var(--color-ink-muted); }
@@ -51,7 +51,7 @@
 /* The sliders: the letter on the handle (SL10). */
 .hs-sliders { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding-top: 6px; }
 .hs .ans-col { padding: 0; }
-.hs .ans-track { height: 160px; }
+.hs .ans-track { height: 140px; }
 @media (min-width: 900px) { .hs .ans-track { height: 300px; } .hs-sliders { padding-top: 8px; } }
 .hs-thumb { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 0 -15px -15px; color: var(--on-s); font-size: 13px; font-weight: 700; line-height: 1; }
 /* A finger takes a slider only on its rail and thumb (a 34 px wide strip); the rest of the deck scrolls the page (HLP1). */
@@ -59,7 +59,7 @@
 .hs .ans-track { touch-action: none; }
 .hs .ans-track::before { content: ''; position: absolute; inset: -15px -14px; }
 /* Each rail's word under it, one line at every width; a hairline parts the salary's five from the home's two. */
-.hs-cap { display: block; margin-top: 20px; font-size: 11px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); }
+.hs-cap { display: block; margin-top: 20px; font-size: 12px; font-weight: 500; line-height: 1.3; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); }
 .hs-sliders > .ans-col:nth-child(6)::before { content: ''; position: absolute; left: 0; top: -20px; bottom: 0; width: 1px; background: color-mix(in oklab, var(--color-line) 80%, transparent); }
 /* While a slider moves, its value in a pill over the thumb; the end ones keep inside the deck. */
 .hs-pill { position: absolute; left: 50%; z-index: 3; transform: translate(-50%, -21px); padding: 2px 8px; border-radius: 999px; background: var(--c); color: var(--on-s); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
@@ -70,7 +70,7 @@
 .hs-pill.is-low.is-first, .hs-pill.is-low.is-last { transform: translateY(21px); }
 /* The strip over the rails (HLP2): what each group sets, the hairline between E and F carried up through it; while a
    slider moves, one line of what the move did, in the same place, so nothing moves and no thumb covers it. */
-.hs-heads { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 17px; margin: 0 0 10px; font-size: 11px; font-weight: 500; line-height: 17px; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+.hs-heads { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); height: 18px; margin: 0 0 10px; font-size: 12px; font-weight: 500; line-height: 18px; letter-spacing: -0.01em; white-space: nowrap; color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
 .hs-hd { overflow: hidden; text-align: center; transition: opacity 0.2s ease; }
 .hs-hd:first-child { grid-column: 1 / 6; }
 .hs-hd:nth-child(2) { grid-column: 6 / 8; box-shadow: inset 1px 0 0 color-mix(in oklab, var(--color-line) 80%, transparent); }
@@ -82,11 +82,12 @@
 .hs-sliders.is-grab > .ans-col:not(.is-held) { opacity: 0.28; }
 /* The three walls under the loan (HLP2): a 17 px row each, the name, a 4 px bar to scale, the figure; the wall holding
    the loan in ink, the other two muted. */
-.hs-walls { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; column-gap: 8px; margin-top: 2px; }
+.hs-walls { display: grid; grid-template-columns: max-content minmax(0, 1fr) max-content; gap: 7px 10px; margin-top: 12px; }
+@media (min-width: 640px) { .hs-walls { row-gap: 8px; } }
 .hs-wall { display: contents; }
-.hs-wall > * { height: 17px; font-size: 11px; line-height: 17px; white-space: nowrap; color: var(--color-ink-muted); }
-.hs-wall > .hs-bar { position: relative; align-self: center; height: 4px; overflow: hidden; border-radius: 2px; background: color-mix(in oklab, var(--color-line) 75%, transparent); }
-.hs-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: color-mix(in oklab, var(--color-ink-muted) 55%, transparent); transition: width 0.15s ease; }
+.hs-wall > * { height: 18px; font-size: 12.5px; line-height: 18px; white-space: nowrap; color: var(--color-ink-muted); }
+.hs-wall > .hs-bar { position: relative; align-self: center; height: 6px; overflow: hidden; border-radius: 3px; background: color-mix(in oklab, var(--color-line) 75%, transparent); }
+.hs-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: color-mix(in oklab, var(--color-ink-muted) 55%, transparent); transition: width 0.15s ease; }
 .hs-wall b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }
 .hs-wall.is-bind > * { color: var(--color-ink); font-weight: 600; }
 .hs-wall.is-bind .hs-bar i { background: var(--color-ink); }
@@ -103,10 +104,9 @@
 .hs-in:hover { box-shadow: inset 0 -1px 0 var(--color-line); }
 .hs-in:focus { outline: 2px solid var(--color-focus); outline-offset: 1px; background: var(--color-field); }
 /* The date of birth's hint inside its row's own height. */
-.hs-dobl { display: flex; flex-direction: column; }
-.hs-dobl span { line-height: 14px; }
-.hs-dobl small { font-size: 11px; line-height: 12px; letter-spacing: -0.01em; white-space: nowrap; }
-.hs-table tr:first-child > * { padding-bottom: 0; }
+/* The date of birth on one line, its purpose beside it a step smaller, so the row keeps the rhythm of rows A to G. */
+.hs-dobl { display: inline-flex; align-items: baseline; gap: 6px; }
+.hs-dobl small { font-size: 12px; letter-spacing: -0.005em; white-space: nowrap; color: color-mix(in oklab, var(--color-ink-muted) 88%, var(--color-canvas)); }
 @media (max-width: 639px) { .hs-table tr:first-child > th { padding-right: 4px; } .hs-table tr:first-child > td { padding-left: 4px; } }
 .hs-how b { font-weight: 600; }
 /* No figure changes height, so nothing below moves under the finger while it drags (Rahul's video: the flicker). */

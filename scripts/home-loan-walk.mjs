@@ -7,6 +7,9 @@
  * lit; the deck's top on a 390 phone; while a thumb is held at the top of its rail, the other rails at 0.28, the held
  * one not moved, the readout said and the pill clear of it; the readout gone 1.5 s after release; each "No loan" says
  * why; the tables' pinned column unclipped when scrolled; and the reviewer's Person only on About.
+ * HLP3 (the spacing pass) adds: the date of birth and "for exit age" on one line, its row as tall as row A; and on a
+ * 390 phone the cockpit, from "Loan amount" to the bottom of the line under the rails, in a 3-line shortfall case
+ * (₹9,30,000 more on 23 years), at 715 px or less.
  * Screenshots go to the folder given (default: the system's temp folder). Run after `npm run build`:
  * `node scripts/home-loan-walk.mjs [folder]`.
  */
@@ -37,8 +40,10 @@ for (const width of [360, 390, 1440]) for (const scheme of ['light', 'dark']) {
     });
     const hint = document.querySelector('[data-testid="home-dob-hint"]'), th = hint.closest('th'), input = document.getElementById('hs-dob');
     const hb = hint.getBoundingClientRect();
-    const dob = { wrap: hint.scrollHeight > lh(hint) * 1.4, spill: hb.right > th.getBoundingClientRect().right + 0.5 || hb.right > input.getBoundingClientRect().left, rowH: Math.round(th.closest('tr').getBoundingClientRect().height) };
+    const dobl = hint.closest('label');
+    const dob = { wrap: hint.scrollHeight > lh(hint) * 1.4 || dobl.getBoundingClientRect().height > lh(dobl) * 1.4, spill: hb.right > th.getBoundingClientRect().right + 0.5 || hb.right > input.getBoundingClientRect().left, rowH: Math.round(th.closest('tr').getBoundingClientRect().height) };
     const rowH = Math.round(document.querySelector('.hs-table tr:nth-child(2)').getBoundingClientRect().height);
+    dob.rowGap = Math.abs(dob.rowH - rowH);
     const small = [...document.querySelectorAll('.hs-table th, .hs-table td, .hs-table small, .hs-cap, [data-testid^="quick-"] th, [data-testid^="quick-"] td, [data-testid^="quick-"] span')]
       .filter((el) => el.textContent.trim()).map((el) => parseFloat(getComputedStyle(el).fontSize)).reduce((m, v) => Math.min(m, v), 99);
     const thumbs = [...document.querySelectorAll('.hs-thumb')].map((el) => Math.round(el.getBoundingClientRect().bottom));
@@ -52,7 +57,7 @@ for (const width of [360, 390, 1440]) for (const scheme of ['light', 'dark']) {
     if (pen.measureText(box.placeholder).width > box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight)) cut.push(box.placeholder);
     const one = (el) => ({ t: el.textContent, wrap: el.scrollHeight > lh(el) * 1.4, size: parseFloat(getComputedStyle(el).fontSize) });
     const heads = ['bank', 'deal'].map((k) => one(document.querySelector(`[data-testid="home-head-${k}"]`)));
-    const walls = [...document.querySelectorAll('.hs-wall')].map((w) => ({ t: w.textContent, bind: w.classList.contains('is-bind'), sizes: [...w.children].map((c) => parseFloat(getComputedStyle(c).fontSize)), wrap: [...w.children].some((c) => c.scrollHeight > lh(c) * 1.4 || c.getBoundingClientRect().height > 18) }));
+    const walls = [...document.querySelectorAll('.hs-wall')].map((w) => ({ t: w.textContent, bind: w.classList.contains('is-bind'), sizes: [...w.children].map((c) => parseFloat(getComputedStyle(c).fontSize)), wrap: [...w.children].some((c) => c.scrollHeight > lh(c) * 1.4 || c.getBoundingClientRect().height > 20) }));
     // The second head starts on the hairline before rail F.
     const deal = document.querySelector('[data-testid="home-head-deal"]').getBoundingClientRect().left, f = document.querySelectorAll('.hs-sliders > .ans-col')[5].getBoundingClientRect();
     const seam = Math.abs(deal - f.left);
@@ -71,12 +76,28 @@ for (const width of [360, 390, 1440]) for (const scheme of ['light', 'dark']) {
   if (r.seam > 2) fail(`${at}: "F–G · Deal" starts ${r.seam.toFixed(1)}px off rail F`);
   if (r.line) fail(`${at}: the credential line is still under the reviewer`);
   if (r.dob.wrap || r.dob.spill) fail(`${at}: the date of birth's hint ${r.dob.wrap ? 'wraps' : 'runs into the box'}`);
+  if (r.dob.rowGap > 2) fail(`${at}: the date row is ${r.dob.rowH}px against ${r.rowH}px for row A`);
   if (r.small < 10.5) fail(`${at}: text at ${r.small}px in the deck or the tables`);
   for (const o of r.out) fail(`${at}: "${o}" runs past the deck's right edge`);
   for (const c of r.cut) fail(`${at}: "${c}" is cut off`);
   if (r.wide > 0) fail(`${at}: the page is ${r.wide}px wider than the screen`);
   console.log(`${at}: rails' top ${r.top}; bars ${r.walls.map((w) => (w.bind ? '*' : '') + w.t).join(' | ')}; thumbs end at ${r.thumbs.join(', ')} of ${r.h}; words under the rails end at ${r.capsBottom}; date row ${r.dob.rowH}px, a row ${r.rowH}px; smallest text ${r.small}px`);
   await page.screenshot({ path: join(out, `home-loan-${width}-${scheme}.png`) });
+  await page.close();
+}
+
+// HLP3: the cockpit's height on a 390 phone, and the whole deck on one frame, in a shortfall whose line runs to 3 lines.
+for (const width of [360, 390]) {
+  const page = await browser.newPage({ viewport: { width, height: 844 }, deviceScaleFactor: 1 });
+  await page.goto(`${url}/home-loan/?salary=50000&years=23&rate=8.45&foir=60&emis=0&home=5556000&down=980000`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('.hs-cap');
+  const c = await page.evaluate(() => {
+    const top = document.querySelector('.hs-top span').getBoundingClientRect().top, note = document.querySelector('[data-testid="home-sliders-note"]');
+    return { h: Math.round(note.getBoundingClientRect().bottom - top), note: note.textContent };
+  });
+  if (!/₹9,30,000 more/.test(c.note)) fail(`${width} cockpit: the shortfall case says "${c.note}"`);
+  if (width === 390 && c.h > 715) fail(`390 cockpit: ${c.h}px from "Loan amount" to the line under the rails, over 715`);
+  console.log(`${width} cockpit: ${c.h}px from "Loan amount" to the line under the rails`);
   await page.close();
 }
 
