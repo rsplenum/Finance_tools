@@ -124,7 +124,7 @@ const BOXES: [string, string][] = [
   ['Unsecured', 'fld-unsecured'], ['Sales in', 'fld-sales'], ['Sales: growth', 'fld-salesGrowth'], ['Use of the capacity', 'fld-utilisation'], ['The price: growth', 'fld-priceGrowth'],
   ['Today\'s sales in', 'fld-sales'], ['Today\'s sales: growth', 'fld-salesGrowth'], ['The new line: its use', 'fld-utilisation'], ['The new line: its price\'s growth', 'fld-priceGrowth'],
   ['Months from', 'fld-sellFrom'], ['PMEGP: the borrower', 'fld-category'], ['PMEGP: a town', 'fld-area'], ['PMEGP: manufacturing', 'fld-activity'],
-  ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Days of stock', 'fld-days-stock'],
+  ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Fixed costs by year', 'fld-fixedYears'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['The working-capital limit you will ask for', 'fld-wcLimit'],
   ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Loans already running', 'fld-running'], ['Loan already running', 'fld-running'],
   ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
@@ -302,6 +302,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => canon(entryOf(REPORT_EXAMPLES, id).make(new Date())), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
     blank: (x) => JSON.stringify(x) === JSON.stringify(BLANK), home: () => home0.current() });
   const s = ex.s, setS = ex.set;
+  // SEO3: a business page's link opens its model (`?example=<id>`), once, as the library's own link would; the reader's
+  // own case is kept and comes back on Clear.
+  useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && REPORT_EXAMPLES.some((e) => e.case.id === id)) ex.load(id); }, []);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Expert).
@@ -584,6 +587,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-variablePct') return (done) => <InlineText box={box} label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
     if (box === 'fld-fixedMonth') return (done) => <InlineText label="Fixed costs a month" unit="₹" inputMode="decimal" value={fixedMonthText(s)} onCommit={(t) => update((x) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }))} done={done} />;
     if (box === 'fld-fixedGrowth') return (done) => <InlineText label="Fixed costs growth a year (%)" unit="%" inputMode="decimal" value={s.fixedGrowth} placeholder={ASSUMED_IN.fixedGrowth || undefined} onCommit={(fixedGrowth) => update((x) => ({ ...x, fixedGrowth }))} done={done} />;
+    if (box === 'fld-fixedYears') return (done) => <InlineText label="Fixed costs by year" unit="₹" value={s.fixedYears ?? ''} onCommit={(fixedYears) => update((x) => ({ ...x, fixedYears }))} done={done} />;
     if (box === 'fld-drawings') return (done) => <InlineText label="Drawings a month" unit="₹" inputMode="decimal" value={s.drawings ?? ''} onCommit={(drawings) => update((x) => ({ ...x, drawings }))} done={done} />;
     const repDocMatch = /^fld-rep-(name|activity|address|lender|preparedBy)$/.exec(box);
     if (repDocMatch) {
@@ -863,6 +867,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               '0 if none. It comes out of the business’s cash before the loan is paid.')}
             {pro && percent('fld-fixedGrowth', 'Fixed costs: growth a year (%)', s.fixedGrowth, (x, fixedGrowth) => ({ ...x, fixedGrowth }), '%', undefined, reasonOf('simpleFixedGrowth'),
               { pro: true, byDefault: ASSUMED_IN.fixedGrowth || undefined, keepBlank: true })}
+            {/* SEO3: fixed costs a year at a time, for a business whose costs follow a herd or a crop; typed, they stand in for the first year and its growth. */}
+            {pro && <TextField id="fld-fixedYears" label="Fixed costs by year" unit="₹" pro hint={mark('fld-fixedYears', 'One a year from the first sales, with ; between, like 98,600; 1,63,400. The last holds after. In place of the month’s figure and its growth.')}
+              value={s.fixedYears ?? ''} ask={ask('fld-fixedYears')} onCommit={(fixedYears) => update((x) => ({ ...x, fixedYears }))} />}
           </div>
           {/* RANGE1: the margin the costs leave, set against the usual for this kind of business: one ask under both boxes. */}
           {ask('fld-variablePct') && <div data-testid="rep-margin-ask" aria-live="polite" class="mt-3 max-w-[40rem] text-sm text-warn">{ask('fld-variablePct')}</div>}

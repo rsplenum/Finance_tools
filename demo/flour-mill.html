@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flour mill (atta chakki) project report for a bank loan</title>
+<meta name="description" content="How a flour mill works, step by step, and a model you can change: your own money, the loan, sales and margin, checked against what lenders look for.">
+<style>
+:root{
+  --canvas:#fff;--surface:#f8fafc;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--edge:#94a3b8;
+  --accent:#0f766e;--accent-tint:#f0fdfa;--good:#166534;--good-tint:#f0fdf4;--bad:#b91c1c;--bad-tint:#fef2f2;
+  --warn:#78350f;--warn-tint:#fffbeb;--wheat:#b45309;--wheat-tint:#fef3c7;
+  --font:'Inter',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--canvas);color:var(--ink);font:400 1rem/1.55 var(--font)}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+.demo{background:var(--warn-tint);color:var(--warn);font-size:.875rem;border-bottom:1px solid #fde68a}
+.demo .wrap{padding-top:10px;padding-bottom:10px}
+nav.crumb{font-size:.875rem;color:var(--muted);margin:24px 0 8px}
+nav.crumb a{color:var(--muted)}
+h1{font-size:clamp(1.75rem,4vw,2.5rem);line-height:1.15;letter-spacing:-.02em;margin:0 0 12px;max-width:22ch}
+.lead{font-size:1.125rem;color:var(--muted);max-width:60ch;margin:0 0 40px}
+h2{font-size:1.375rem;letter-spacing:-.01em;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 20px;max-width:62ch}
+section{margin:0 0 56px}
+
+/* the business */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px}
+.way{border:1px solid var(--line);border-radius:12px;padding:18px 20px;background:var(--canvas)}
+.way h3{font-size:1rem;margin:0 0 6px}
+.way p{margin:0;color:var(--muted);font-size:.9375rem}
+.way dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:.875rem}
+.way dt{color:var(--muted)}.way dd{margin:0}
+.season{max-width:860px;margin-top:16px;display:flex;gap:14px;align-items:center;font-size:.9375rem}
+.months{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;flex:0 0 240px}
+.months span{height:22px;border-radius:3px;background:var(--line);font-size:.625rem;color:var(--muted);display:grid;place-items:center}
+.months span.buy{background:var(--wheat-tint);color:var(--wheat);font-weight:600}
+
+/* process flow */
+.flow{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:0;counter-reset:s}
+.flow li{position:relative;padding:0 14px 0 0}
+.flow li:not(:last-child)::after{content:"";position:absolute;top:27px;right:2px;width:12px;height:2px;background:var(--edge)}
+.flow li:not(:last-child)::before{content:"";position:absolute;top:23px;right:0;border:5px solid transparent;border-left-color:var(--edge);border-right:0}
+.icon{width:56px;height:56px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;margin-bottom:10px}
+.icon svg{width:30px;height:30px;stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.flow h3{font-size:.9375rem;margin:0 0 4px}
+.flow p{margin:0;font-size:.8125rem;color:var(--muted)}
+.flow .m{display:block;margin-top:6px;font-size:.75rem;color:var(--ink)}
+.side{margin-top:18px;display:flex;gap:10px;align-items:center;font-size:.875rem;color:var(--muted)}
+.side b{color:var(--wheat);font-weight:600}
+
+/* the model */
+.model{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:32px;align-items:start}
+.inputs{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 20px 12px}
+.field{padding:14px 0;border-bottom:1px solid var(--line)}
+.field:last-child{border-bottom:0}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.field label{font-weight:600;font-size:.9375rem}
+.field output{font-variant-numeric:tabular-nums;font-weight:600}
+.field .hint{font-size:.8125rem;color:var(--muted);margin-top:2px}
+input[type=range]{width:100%;margin:10px 0 0;accent-color:var(--accent);height:28px}
+.results{position:sticky;top:16px}
+.answer{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:4px}
+.answer .big{font-size:3.25rem;font-weight:700;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.answer .what{font-size:1rem;color:var(--muted)}
+.verdict{display:inline-block;font-weight:600;font-size:.875rem;padding:3px 10px;border-radius:999px;margin:6px 0 10px}
+.verdict.ok{background:var(--good-tint);color:var(--good)}
+.verdict.mid{background:var(--warn-tint);color:var(--warn)}
+.verdict.no{background:var(--bad-tint);color:var(--bad)}
+.eq{font-variant-numeric:tabular-nums;font-size:.9375rem;color:var(--muted);margin:0 0 20px}
+.eq b{color:var(--ink);font-weight:600}
+
+.rupee h3,.tests h3{font-size:.9375rem;margin:0 0 8px}
+.bar{display:flex;height:36px;border-radius:8px;overflow:hidden;background:var(--line)}
+.bar span{height:100%;transition:flex-basis .25s ease}
+.s-var{background:#cbd5e1}.s-fix{background:#64748b}.s-emi{background:var(--accent)}.s-left{background:#86efac}.s-short{background:var(--bad)}
+.key{list-style:none;padding:0;margin:10px 0 24px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;font-size:.8125rem}
+.key li{display:flex;gap:8px;align-items:center}
+.key i{width:10px;height:10px;border-radius:2px;flex:0 0 10px}
+.key .v{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:600}
+
+.tests{display:grid;gap:10px}
+.test{display:grid;grid-template-columns:1fr auto;gap:2px 16px;border:1px solid var(--line);border-radius:12px;padding:12px 16px;align-items:center}
+.test .name{font-weight:600;font-size:.9375rem}
+.test .val{font-variant-numeric:tabular-nums;font-weight:700;font-size:1.125rem;text-align:right}
+.test .ref{font-size:.8125rem;color:var(--muted)}
+.test .tag{font-size:.8125rem;font-weight:600;text-align:right}
+.test.ok{border-color:#bbf7d0}.test.ok .tag{color:var(--good)}
+.test.no{border-color:#fecaca;background:var(--bad-tint)}.test.no .tag{color:var(--bad)}
+.test.mid{border-color:#fde68a}.test.mid .tag{color:var(--warn)}
+.room{grid-column:1/-1;margin-top:8px;position:relative;height:10px;border-radius:5px;background:var(--line)}
+.room .fill{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:5px;transition:width .25s ease}
+.room .need{position:absolute;top:-4px;width:2px;height:18px;background:var(--ink)}
+.src{font-size:.75rem;color:var(--muted);margin-top:14px}
+
+/* the report */
+.report{display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:var(--accent-tint);border:1px solid #99f6e4;border-radius:16px;padding:24px 28px;max-width:860px}
+.report ul{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:.9375rem}
+.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:10px;white-space:nowrap}
+.btn:hover{background:#115e59}
+footer{color:var(--muted);font-size:.8125rem;padding:24px 0 48px;border-top:1px solid var(--line)}
+
+@media (max-width:900px){
+  .model{grid-template-columns:1fr}
+  .results{position:static}
+  .flow{grid-template-columns:1fr;gap:14px}
+  .flow li{display:grid;grid-template-columns:56px 1fr;gap:0 14px;padding:0}
+  .flow li .icon{margin:0;grid-row:span 3}
+  .flow li:not(:last-child)::after{top:60px;left:27px;right:auto;width:2px;height:14px}
+  .flow li:not(:last-child)::before{display:none}
+}
+@media (max-width:640px){
+  .two{grid-template-columns:1fr}
+  .season{flex-direction:column;align-items:flex-start}
+  .months{flex:none;width:100%}
+  .report{grid-template-columns:1fr;padding:20px}
+  .answer .big{font-size:2.75rem}
+  .key{grid-template-columns:1fr}
+}
+
+.pin{display:none}
+@media (max-width:900px){.pin{display:flex;position:sticky;bottom:0;z-index:5;justify-content:space-between;align-items:center;gap:12px;background:var(--ink);color:#fff;padding:12px 20px;font-variant-numeric:tabular-nums}.pin b{font-size:1.25rem}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div class="demo"><div class="wrap"><strong>Demo for review.</strong> The opening figures in the model are placeholders. On the live page they come from KVIC and NABARD model schemes, each with its source and date.</div></div>
+
+<main class="wrap">
+  <nav class="crumb" aria-label="Breadcrumb"><a href="#">Project report</a> › Flour mill</nav>
+  <h1>Flour mill (atta chakki) project report</h1>
+  <p class="lead">How a flour mill earns, how the flour is made, and a model of the loan. Change any figure to see whether a lender would find it repays.</p>
+
+  <section aria-labelledby="h-business">
+    <h2 id="h-business">The business</h2>
+    <p class="sub">A flour mill earns in one of two ways. Many units do both.</p>
+    <div class="two">
+      <div class="way">
+        <h3>Grinding for a fee</h3>
+        <p>Customers bring their own wheat and pay a fee per kg to have it ground.</p>
+        <dl><dt>Stock</dt><dd>Almost none</dd><dt>Sales</dt><dd>Small, steady, paid in cash</dd><dt>Needs</dt><dd>A busy street, power at all hours</dd></dl>
+      </div>
+      <div class="way">
+        <h3>Packed atta</h3>
+        <p>The mill buys wheat, grinds it and sells packed atta to shops, hotels and homes.</p>
+        <dl><dt>Stock</dt><dd>A season's wheat</dd><dt>Sales</dt><dd>Larger, some on credit to shops</dd><dt>Needs</dt><dd>An FSSAI licence, a brand, a godown</dd></dl>
+      </div>
+    </div>
+    <div class="season">
+      <div class="months" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span class="buy">A</span><span class="buy">M</span><span class="buy">J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+      <span>Wheat is cheapest after the rabi harvest, April to June. Buying the year's stock then is what the working capital limit pays for.</span>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-process">
+    <h2 id="h-process">How the flour is made</h2>
+    <p class="sub">Six steps from the sack of wheat to the packed bag, each with the machine that does it.</p>
+    <ol class="flow">
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 28h14l2-16H7z"/><path d="M11 12c0-4 2-7 5-7s5 3 5 7"/></svg></div><div><h3>Store</h3><p>Wheat in sacks on pallets, off the floor and dry.</p><span class="m">Godown, weighbridge</span></div></li>
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 10h22l-4 8H9z"/><path d="M10 22h1M16 23h1M21 22h1M13 26h1M19 26h1"/></svg></div><div><h3>Clean</h3><p>Dust, straw, stones and iron bits come out.</p><span class="m">Sieve, destoner, magnet</span></div></li>
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c5 7 8 11 8 15a8 8 0 0 1-16 0c0-4 3-8 8-15z"/></svg></div><div><h3>Wet</h3><p>A little water, left to rest, so the bran comes off clean. Many chakkis skip it.</p><span class="m">Dampener, tempering bin</span></div></li>
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="11"/><circle cx="16" cy="16" r="3"/><path d="M16 5v4M16 23v4M5 16h4M23 16h4"/></svg></div><div><h3>Grind</h3><p>Stone runs slower and cooler; a pulveriser is faster.</p><span class="m">Stone or emery chakki, pulveriser</span></div></li>
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 8h20M8 8l3 16h10l3-16"/><path d="M12 13h8M13 18h6"/></svg></div><div><h3>Sift</h3><p>Fine atta passes; coarse bits go back to the stone.</p><span class="m">Vibrating sifter</span></div></li>
+      <li><div class="icon"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 9h14v18H9z"/><path d="M9 9l2-4h10l2 4M13 15h6"/></svg></div><div><h3>Pack</h3><p>Weighed and sealed in 1, 5 and 10 kg bags, the FSSAI number on the label.</p><span class="m">Scale, band sealer</span></div></li>
+    </ol>
+    <p class="side"><b>Bran (chokar)</b> left from sifting is sold as cattle feed.</p>
+  </section>
+
+  <section aria-labelledby="h-model">
+    <h2 id="h-model">Your numbers</h2>
+    <p class="sub">Move any figure. The answer and the checks a lender makes change with it.</p>
+    <div class="model">
+      <form class="inputs" id="f" onsubmit="return false">
+        <div class="field"><div class="row"><label for="cost">Project cost</label><output for="cost" id="o-cost"></output></div><div class="hint">Machines, shed, first stock</div><input type="range" id="cost" min="3" max="60" step="0.5" value="12"></div>
+        <div class="field"><div class="row"><label for="own">Your own money</label><output for="own" id="o-own"></output></div><div class="hint">Share of the project cost</div><input type="range" id="own" min="5" max="60" step="1" value="10"></div>
+        <div class="field"><div class="row"><label for="rate">Interest rate</label><output for="rate" id="o-rate"></output></div><input type="range" id="rate" min="7" max="16" step="0.25" value="10.5"></div>
+        <div class="field"><div class="row"><label for="yrs">Years to repay</label><output for="yrs" id="o-yrs"></output></div><input type="range" id="yrs" min="2" max="10" step="1" value="5"></div>
+        <div class="field"><div class="row"><label for="sales">Sales in a year</label><output for="sales" id="o-sales"></output></div><input type="range" id="sales" min="5" max="250" step="1" value="48"></div>
+        <div class="field"><div class="row"><label for="margin">Margin</label><output for="margin" id="o-margin"></output></div><div class="hint">What is left of sales after wheat, power and bags</div><input type="range" id="margin" min="3" max="40" step="0.5" value="14"></div>
+        <div class="field"><div class="row"><label for="fixed">Fixed costs in a year</label><output for="fixed" id="o-fixed"></output></div><div class="hint">Wages, rent, upkeep</div><input type="range" id="fixed" min="0.5" max="20" step="0.1" value="2.4"></div>
+      </form>
+
+      <div class="results" aria-live="polite">
+        <div class="answer"><span class="big" id="r-dscr"></span><span class="what">DSCR, before tax</span></div>
+        <span class="verdict" id="r-verdict"></span>
+        <p class="eq" id="r-eq"></p>
+
+        <div class="rupee">
+          <h3>Where a year's sales go</h3>
+          <div class="bar" id="r-bar" role="img"></div>
+          <ul class="key" id="r-key"></ul>
+        </div>
+
+        <div class="tests">
+          <h3>Lender checks</h3>
+          <div class="test" id="t-dscr"><span class="name">DSCR</span><span class="val"></span><span class="ref">1.25 at least; 1.50 on average</span><span class="tag"></span></div>
+          <div class="test" id="t-own"><span class="name">Your own money</span><span class="val"></span><span class="ref">10% at least under PMEGP; 5% for special categories</span><span class="tag"></span></div>
+          <div class="test" id="t-room"><span class="name">Room for a bad year</span><span class="val"></span><span class="ref" id="t-room-ref"></span><span class="tag"></span><div class="room" aria-hidden="true"><div class="fill"></div><div class="need"></div></div></div>
+        </div>
+        <p class="src">DSCR targets: commonly used in Indian lending; each lender sets its own. Own money: PMEGP guidelines, 07-12-2023.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-report">
+    <div class="report">
+      <div>
+        <h2 id="h-report">The full project report</h2>
+        <ul>
+          <li>Year by year for the whole loan: profit, cash, balance sheet, DSCR</li>
+          <li>The machines and their quotes, the working capital, the scheme's subsidy</li>
+          <li>PDF, Word and Excel, ready for the bank</li>
+        </ul>
+      </div>
+      <a class="btn" href="#">Make the report</a>
+    </div>
+  </section>
+</main>
+
+<div class="pin" id="pin" aria-hidden="true"><span>DSCR <b id="p-dscr"></b></span><span id="p-v"></span></div>
+<footer><div class="wrap">Demo page. Opening figures are placeholders until the model schemes are loaded.</div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const inr=n=>Math.round(n).toLocaleString('en-IN');
+const L=n=>'₹'+(n/1e5).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})+' L';
+function emi(P,annual,years){const r=annual/1200,n=years*12;if(P<=0)return 0;if(r===0)return P/n;const f=Math.pow(1+r,n);return P*r*f/(f-1)}
+function setTest(el,val,cls,tag){el.className='test '+cls;el.querySelector('.val').textContent=val;el.querySelector('.tag').textContent=tag}
+function run(){
+  const cost=+$('cost').value*1e5, ownPct=+$('own').value, rate=+$('rate').value, yrs=+$('yrs').value,
+        sales=+$('sales').value*1e5, m=+$('margin').value/100, fixed=+$('fixed').value*1e5;
+  const loan=cost*(1-ownPct/100), e=emi(loan,rate,yrs), inst=e*12;
+  const variable=sales*(1-m), cash=sales*m-fixed, dscr=inst>0?cash/inst:Infinity;
+  const need=m>0?(fixed+inst)/m:Infinity, room=sales>0?1-need/sales:-1;
+
+  $('o-cost').textContent=L(cost);
+  $('o-own').textContent=ownPct+'% · '+L(cost*ownPct/100);
+  $('o-rate').textContent=rate.toFixed(2)+'%';
+  $('o-yrs').textContent=yrs+' years';
+  $('o-sales').textContent=L(sales);
+  $('o-margin').textContent=(m*100).toFixed(1)+'%';
+  $('o-fixed').textContent=L(fixed);
+
+  const d=Math.max(dscr,-99);
+  $('r-dscr').textContent=isFinite(d)?d.toFixed(2):'–';
+  const v=$('r-verdict');
+  if(dscr>=1.5){v.className='verdict ok';v.textContent='Repays with room'}
+  else if(dscr>=1.25){v.className='verdict mid';v.textContent='Repays, little room'}
+  else if(dscr>=1){v.className='verdict no';v.textContent='Too tight for most lenders'}
+  else{v.className='verdict no';v.textContent='Cannot pay the instalments'}
+  $('r-eq').innerHTML='DSCR = cash from the business <b>'+L(cash)+'</b> ÷ instalments <b>'+L(inst)+'</b> = <b>'+(isFinite(d)?d.toFixed(2):'–')+'</b><br>Loan '+L(loan)+' at '+rate.toFixed(2)+'% over '+yrs+' years: ₹'+inr(e)+' a month';
+
+  const left=sales-variable-fixed-inst, total=Math.max(sales,variable+fixed+inst);
+  const parts=[['s-var','Wheat, power, bags',variable],['s-fix','Fixed costs',fixed],['s-emi','Instalments',inst]];
+  if(left>=0)parts.push(['s-left','Left for you',left]);else parts.push(['s-short','Shortfall',-left]);
+  $('r-bar').innerHTML=parts.map(p=>'<span class="'+p[0]+'" style="flex-basis:'+(p[2]/total*100).toFixed(2)+'%"></span>').join('');
+  $('r-bar').setAttribute('aria-label',parts.map(p=>p[1]+' '+L(p[2])).join(', '));
+  $('r-key').innerHTML=parts.map(p=>'<li><i class="'+p[0]+'"></i>'+p[1]+'<span class="v">'+L(p[2])+'</span></li>').join('');
+
+  $('p-dscr').textContent=$('r-dscr').textContent;$('p-v').textContent=v.textContent;
+  setTest($('t-dscr'),isFinite(d)?d.toFixed(2):'–',dscr>=1.5?'ok':dscr>=1.25?'mid':'no',dscr>=1.5?'Meets both':dscr>=1.25?'Meets 1.25 only':'Falls short');
+  setTest($('t-own'),ownPct+'%',ownPct>=10?'ok':'mid',ownPct>=10?'Meets':'Special categories only');
+  const rp=Math.max(-1,Math.min(1,room));
+  setTest($('t-room'),room>0?Math.round(room*100)+'%':'None',room>=0.25?'ok':room>0?'mid':'no',room>=0.25?'Comfortable':room>0?'Thin':'Falls short');
+  $('t-room-ref').textContent=room>0?'Sales can fall to '+L(need)+' and still pay costs and instalments':'Sales of '+L(need)+' are needed to pay costs and instalments';
+  const el=$('t-room');
+  el.querySelector('.fill').style.width=Math.max(0,Math.min(100,sales/Math.max(sales,need)*100))+'%';
+  el.querySelector('.need').style.left=Math.max(0,Math.min(100,need/Math.max(sales,need)*100))+'%';
+}
+document.querySelectorAll('input[type=range]').forEach(i=>i.addEventListener('input',run));
+run();
+</script>
+</body>
+</html>

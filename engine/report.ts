@@ -104,6 +104,10 @@ export interface ReportInput {
   variablePct?: number;
   /** Fixed costs for a full first year (salaries, rent, overheads) and their growth a year (%). */
   fixedCosts?: number; fixedGrowthPct?: number;
+  /** Or the fixed costs year by year (SEO3): each year's at full running as a multiple of the first full year's (1 the
+   * same), the last carried on, in place of the growth; for a business whose fixed costs follow a herd or a crop, not the
+   * calendar (NABARD's dairy feeds its dry animals). Indexed as the use of the capacity is. */
+  fixedShape?: number[];
   /** Or the costs by head: each variable head a % of sales and each fixed head rupees a month, added up here. A total
    * given above takes the place of its side's heads, which then only split it in the profit and loss. */
   costHeads?: CostHeadsInput;
@@ -428,7 +432,8 @@ export function reportNeeds(x: ReportInput): string[] {
   const c = costsOf(x);
   if (!(isNum(c.variablePct) && c.variablePct >= 0)) needs.push('Materials and other variable costs, as a share of sales (%), 0 or more');
   if (!isNum(c.fixedCosts)) needs.push('Fixed costs in a full first year');
-  if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs: growth a year (%)');
+  if (x.fixedShape) { if (!x.fixedShape.length || x.fixedShape.some((f) => !(isNum(f) && f >= 0))) needs.push('Fixed costs by year, each a figure of 0 or more'); }
+  else if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs: growth a year (%)');
   // REVIEW1 (D-UX-438): a fall of all of it or more leaves nothing, and from there the sums turn over.
   for (const [v, what] of [[x.salesGrowthPct, x.salesBy === 'expansion' ? 'Today\'s sales: growth' : 'Sales: growth'], [x.priceGrowthPct, x.salesBy === 'expansion' ? 'The new line: its price\'s growth' : 'The price: growth'], [x.fixedGrowthPct, 'Fixed costs: growth']] as const)
     if (isNum(v) && v <= -100) needs.push(`${what} a year (%), above −100`);
@@ -502,7 +507,8 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   }
   const runS = !drivers ? today : expansion ? lineS.map((s, k) => today[k] + s) : lineS;
   const costs = costsOf(x);
-  const fixedS = series({ kind: 'grow', first: costs.fixedCosts, pct: x.fixedGrowthPct }, n, 'Fixed costs', first);
+  const shape = x.fixedShape;
+  const fixedS = shape ? fys.map((_, k) => (costs.fixedCosts as number) * shape[Math.min(k, shape.length - 1)]) : series({ kind: 'grow', first: costs.fixedCosts, pct: x.fixedGrowthPct }, n, 'Fixed costs', first);
   if (!Array.isArray(fixedS)) return fixedS;
   const part = (rate: number, k: number) => monthsOf(fys[k]).reduce((t, ym) => t + (ym >= start ? rate / 12 : 0), 0);
   const v = costs.variablePct as number, days = x.days as { stock: number; debtors: number; creditors: number };

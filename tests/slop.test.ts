@@ -210,6 +210,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'Your clients and your firm’s branding', 'Nil, as entered', 'Each tier’s EMI within its surplus.', 'so Premium and above come out higher than it', 'a rupee prepaid early saves more interest', 'the share of income kept for the household', 'One loan, three methods', 'Total cost', 'the average hides a weak year', 'The report uses them as entered.', 'Mitigation in a downturn', 'The balance sheet, profit and turnover ratios', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.',
       'No room is on the terrace: its area is priced as an open terrace.', 'Closed on a bank holiday', 'Unmerge them in Excel, save the file, and choose it again.'])};` }])).toEqual([]);
   });
+  it('finds the dairy page’s idioms (DAIRY2) and passes the plain words in their place', () => {
+    for (const s of ['then rests for about 150 days', 'one batch in milk while the other rests', 'The table reads a dairy as a unit that makes things.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['then is dry for about 150 days', 'one batch in milk while the other is dry', 'The table treats a dairy as a unit that makes things.', 'The case rests on the owner’s figures'])};` }])).toEqual([]);
+  });
   it('passes plain words, the trade’s own sealed, and someone’s quoted words', () => {
     expect(run('/account/', '<p>Synced on all your devices, encrypted on each one. The plan in steps.</p>')).toEqual([]);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = ["Packed in sealed and coded bags", "An installed, sealed cement-tile floor", "edges sealed with silicone", "Signature and seal"];' }])).toEqual([]);

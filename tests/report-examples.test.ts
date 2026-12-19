@@ -118,9 +118,9 @@ describe('the report’s worked-example library', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('opens with Meera Foods, then one case in each other kind of business, every one fictional and named', () => {
-    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill'], ['cafe', 'One that falls short']]);
+    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill'], ['cafe', 'One that falls short'], ['dairy-farm', 'Public models']]);
     const today = new Date('2026-10-15T12:00:00');
-    expect(REPORT_EXAMPLES.slice(1).map((e) => { const s = e.make(today); return [s.mode, s.purpose, s.kind, s.borrower, s.doc.name === e.case.name]; }))
+    expect(REPORT_EXAMPLES.slice(1, 5).map((e) => { const s = e.make(today); return [s.mode, s.purpose, s.kind, s.borrower, s.doc.name === e.case.name]; }))
       .toEqual([['simple', 'new', 'service', 'proprietor', true], ['simple', 'new', 'trading', 'firm', true], ['simple', 'new', 'profession', 'company', true], ['simple', 'new', 'service', 'firm', true]]);
     for (const e of REPORT_EXAMPLES) expect(JSON.stringify([e, e.make(today)])).not.toMatch(/architect|\bPAN\b|GSTIN/);
   });
@@ -148,7 +148,7 @@ describe('the report’s worked-example library', () => {
   }
 
   it('each passes every check and needs nothing more, whichever month it is opened in', () => {
-    for (const e of REPORT_EXAMPLES.slice(1, -1)) for (let m = 0; m < 24; m++) {
+    for (const e of REPORT_EXAMPLES.slice(1, 4)) for (let m = 0; m < 24; m++) {
       vi.setSystemTime(new Date(2026, 10 + m, 15, 12));
       const s = e.make(new Date()), p = preview(s);
       expect([e.case.id, m, p.misses, p.short, p.runsOut, p.blocked, allNeeds(s, p), p.checks?.every((c) => c.verdict === 'meets')]).toEqual([e.case.id, m, undefined, undefined, undefined, undefined, [], true]);
@@ -172,6 +172,8 @@ describe('the report’s worked-example library', () => {
   it('lists nothing as set apart from the simple way in: each kind’s own cost heads are the ones simple asks', () => {
     // A trader's simple heads are the building and furniture, a freelancer's furniture and other assets (simpleCostOf);
     // before UX-8.5 the list read the making business's heads, so the wholesaler and the studio showed their own costs.
-    for (const e of REPORT_EXAMPLES) expect([e.case.id, changedOf(e.make(new Date()))]).toEqual([e.case.id, []]);
+    for (const e of REPORT_EXAMPLES.filter((x) => x.case.group !== 'Public models')) expect([e.case.id, changedOf(e.make(new Date()))]).toEqual([e.case.id, []]);
+    // A public model (SEO3) is the scheme's own: what it sets beyond simple's questions is listed, never hidden.
+    expect(changedOf(example('dairy-farm').make(new Date()))).toEqual(['The cost of the project: other fixed assets ₹11,30,000', 'Use of the capacity by year: 93.75, 100, 93.75, 87.5, 100, 100, 93.75, 100%', 'Fixed costs by year: ₹2,65,500, ₹3,33,000, ₹3,46,500, ₹3,60,000, ₹3,33,000, ₹3,33,000, ₹3,46,500, ₹3,33,000']);
   });
 });

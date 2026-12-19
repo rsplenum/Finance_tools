@@ -1,0 +1,93 @@
+/**
+ * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-76): the business pages, /project-report/<business>/, one a checked public model
+ * (engine/businesses.ts). Each page shows the scheme's own figures at its own year's prices, says the year, and runs
+ * the model through the project report's engine from GUIDE_MONTH; the report opens with the same model for the reader
+ * to put today's prices in. No figure is typed here: the scheme's are read from its dated file, ours from the engine,
+ * and each printed one is worked again by hand in tests/businesses.test.ts. Only types come from report-guides.ts,
+ * which lists these pages with its own guides.
+ */
+import type { Guide } from './report-guides';
+import { businessModels, type BusinessModel } from '../../../engine/businesses';
+import { projectReport, type Report } from '../../../engine/report';
+import { castReport, castWithTotal } from '../../../engine/cast';
+import { breakEven } from '../../../engine/guide-schemes';
+import { soldBy } from '../../../engine/sold-by';
+import { inr } from '../../../engine/util';
+import { businessState } from '../report/business';
+import { inputOf } from '../report/model';
+import { GUIDE_MONTH } from './cases';
+
+const rs = (n: number) => `₹${inr(n)}`;
+const pct = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)}%`;
+const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
+const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+const [GY, GM] = GUIDE_MONTH.split('-').map(Number);
+const TODAY = new Date(Date.UTC(GY, GM - 1, 1));
+
+/** A model run through the report as the page's example: the exact report, and the one printed in whole rupees. */
+export function businessReport(m: BusinessModel) {
+  const s = businessState(m, TODAY), r = projectReport(inputOf(s));
+  if (!('years' in r)) throw new Error(`The ${m.id} model did not make a report: ${JSON.stringify(r)}`);
+  const k = r.years.findIndex((y) => y.months === 12);
+  // The scheme's year 1 is the report's first full year of sales: the years from there are the scheme's, in order, as many as the loan runs.
+  if (k < 0 || r.years.length - k < Math.min(m.years.length, m.walk.years)) throw new Error(`The ${m.id} model's years do not fit the report's`);
+  return { s, exact: r, printed: castReport(r), first: k };
+}
+
+/** The break-even of the first full year, worked on the parts cast to the rupee, as the break-even guide works it. */
+function firstBreakEven(y: Report['years'][number], price: number) {
+  const parts = castWithTotal([y.fixed, y.depreciation, y.preliminary, y.tlInterest + y.wcInterest + y.guaranteeFee]), paper = castWithTotal([y.depreciation, y.preliminary]);
+  const be = breakEven({ sales: Math.round(y.sales), contribution: Math.round(y.contribution), fixed: parts.total, cashFixed: parts.total - paper.total, price });
+  if (!be || Math.abs(be.bepSales - (y.bepSales as number)) > 2) throw new Error('A business page’s break-even drifts from the engine’s');
+  return { parts, be };
+}
+
+/** The dairy's entry among the report's guides: its own page (site/src/pages/project-report/dairy-farm.astro) draws the
+ * working case; this keeps it on the hub's list, in the site map and in the share card, with the words its head carries.
+ * NABARD's model gives the herd's cycle and the farm's layout; the prices are our illustrative 2026 figures (DAIRY2), and
+ * nothing here reviews or quotes the model's own working (D-BIZ-76). */
+function dairyGuide(m: BusinessModel): Guide {
+  const { s, exact, printed, first } = businessReport(m), w = m.walk, herd = herdOf(m), terms = exact.loanTerms;
+  const y1 = exact.years[first], { parts } = firstBreakEven(y1, w.product.price), u = soldBy(w.product.unit);
+  return {
+    slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
+    question: 'Dairy farm project report',
+    title: 'Dairy farm project report: cost, loan and DSCR for 2 to 50 buffaloes',
+    description: `A 10-buffalo dairy at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Pick 2 to 50 buffaloes, change the milk price, yield and feed, and see every lender check.`,
+    lead: `Ten Murrah buffaloes in two batches of five, a ${rs(printed.finance.termLoan)} loan and the checks a lender makes. Pick a herd of 2 to 50 and move any figure.`,
+    notes: [],
+    who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
+    facts: [
+      { label: 'Buffaloes', value: `${herd.animals}, at ${rs(herd.animalCost)} each` },
+      { label: 'Milk a day, a buffalo in milk', value: `${herd.litres} litres` },
+      { label: 'Price of milk', value: `${rs(w.product.price)} a litre` },
+      { label: 'Feed a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
+      { label: 'Own money', value: pct(w.marginPct) },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+    ],
+    answer: [
+      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Term loan', value: rs(printed.finance.termLoan) },
+      { label: 'Average DSCR', value: ratio(exact.average) },
+      { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
+    ],
+    blocks: [],
+    calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
+    source: `The herd’s cycle and the farm’s layout: ${m.source.by}, ${m.source.title}. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    own: { text: 'The project report opens with this dairy filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
+  };
+}
+
+/** The dairy's herd, as its data file holds it. */
+function herdOf(m: BusinessModel) {
+  const h = m.herd;
+  if (!h) throw new Error('The dairy model has no herd');
+  return h;
+}
+
+const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide };
+export const businessGuides = (): Guide[] => businessModels().map((m) => {
+  const page = PAGES[m.id];
+  if (!page) throw new Error(`No page for the business model ${m.id}`);
+  return page(m);
+});
