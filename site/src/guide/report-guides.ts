@@ -17,19 +17,23 @@ import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 
 export interface Fact { label: string; value: string }
-export interface Row { cells: string[]; kind?: 'total' | 'muted' | 'mark' }
+/** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
+ * bar matches it on. `snap`: a row of a workbench's table; a tap sets the workbench to `set`, and the row whose `key` the
+ * workbench names is marked (RuleWorkbench.astro). */
+export interface Row { cells: string[]; kind?: 'total' | 'muted' | 'mark'; href?: string; tag?: string; snap?: { key: string; set: Record<string, number | string> } }
 export interface Table { caption: string; head: string[]; rows: Row[] }
 /** An equation in equation form (UX-41): the name, its terms joined by `op`, the result. */
 export interface Equation { name: string; terms: string[]; op: '+' | '×' | '−' | '÷'; result: string }
-export interface Block { head: string; text?: string[]; list?: string[]; table?: Table; equations?: Equation[] }
+/** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
+export interface Block { head: string; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
 export type Calc =
   | { kind: 'pmegp'; cost: number; category: Category; area: Area; activity: Activity }
   | { kind: 'pmfme'; machinery: number; building: number }
   | { kind: 'mudra'; termLoan: number; limit: number }
   | { kind: 'emi'; amount: number; ratePct: number; years: number; start: string }
-  | { kind: 'breakeven'; sales: number; variablePct: number; fixed: number; price: number; unit: string; many: string }
+  | { kind: 'breakeven'; sales: number; variablePct: number; fixed: number; price: number; unit: string; many: string; /** Depreciation and the write-off, inside `fixed`: the workbench splits them out for the cash break-even. */ nonCash?: number }
   | { kind: 'wc'; sales: number; stock: number; debtors: number; creditors: number; own: number }
-  | { kind: 'cgtmse'; cover: number; concessions: boolean[] }
+  | { kind: 'cgtmse'; cover: number; concessions: boolean[]; /** The case's loan, for the fee over its years: the working-capital limit inside the cover, the rate, the years of EMIs, the months before the first and the month drawn. */ limit: number; ratePct: number; years: number; holidayMonths: number; disbursed: string }
   | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
   | { kind: 'ways'; amount: number; ratePct: number; years: number; start: string; flatPct: number }
   | { kind: 'elig-salary'; gross: number; deductions: number; age: number; retireAge: number; running: number; ratePct: number; value: number; marginPct: number; today: string }
@@ -50,6 +54,9 @@ export interface Guide {
   who: { name: string; line: string }; facts: Fact[]; answer: Fact[];
   blocks: Block[];
   calc: Calc;
+  /** A Compact Rule Workbench page (RuleWorkbench.astro): the calculator at the top, opened on the case, and under it a
+   * table whose rows set it. Its figures replace the answer's tiles; no calculator at the foot. */
+  bench?: { head: string; text: string; table: Table; /** The snap key of the row the page opens on. */ on: string };
   /** The source and date of the rules the page uses (`data-source`). */
   source: string;
   own: { text: string; href: string; cta: string };
@@ -217,6 +224,11 @@ function pmegpGuide(): Guide {
   };
 }
 
+/** The list's chips: a few words each, the counts beside them; the table says the whole word on each row. */
+const CHIP = { yes: 'Allowed', condition: 'With a condition', ask: 'Ask the office', no: 'Not allowed' } as const;
+/** A business on the PMEGP list that has a worked page of its own. */
+const OWN_PAGE: Record<string, string> = { 'dairy-farm': '/project-report/dairy-farm/' };
+
 function pmegpListGuide(): Guide {
   const l = pmegpList(), w = LIST_WORDS;
   const ceil = (n?: number) => (n === undefined ? 'Ask' : rs(n));
@@ -227,7 +239,7 @@ function pmegpListGuide(): Guide {
     description: `${l.rows.length} businesses people ask about, each read against PMEGP’s guidelines: allowed, allowed with a condition, ask the office, or on the negative list.`,
     lead: `${l.count.yes} of the ${l.rows.length} businesses below fit PMEGP as they stand, ${l.count.condition} fit with a condition, ${l.count.ask} need the office’s word and ${l.count.no} are on the negative list.`,
     notes: ['New PMEGP applications wait for the scheme to be renewed with revised guidelines (the PMEGP portal, October 2026); this list reads the guideline of 2023, which may change.'],
-    who: { name: 'The list', line: `Read from the PMEGP guidelines, paragraph by paragraph, on ${dmy(l.date)}.` },
+    who: { name: 'The scheme’s limits', line: `Read from the PMEGP guidelines, paragraph by paragraph, on ${dmy(l.date)}.` },
     facts: [
       { label: 'Businesses read', value: String(l.rows.length) },
       { label: 'Fixed capital a worker, plains', value: rs(l.perWorker.plains) },
@@ -235,10 +247,12 @@ function pmegpListGuide(): Guide {
       { label: 'Most project cost, manufacturing', value: rs(PMEGP.ceiling.manufacturing) },
       { label: 'Most project cost, service or trading', value: rs(PMEGP.ceiling.service) },
     ],
-    answer: (Object.keys(w.fits) as (keyof typeof w.fits)[]).map((f) => ({ label: w.fits[f], value: String(l.count[f]) })),
+    // The counts show once, on the chips above the list.
+    answer: [],
     blocks: [
-      { head: 'The list', table: { caption: 'PMEGP’s fit for each business', head: ['Business', 'Sector', 'PMEGP', 'Most cost', 'Paragraph'], rows: l.rows.map((r) => ({
-        cells: [r.name, w.kinds[r.kind], w.fits[r.fit], ceil(r.ceiling), r.para], ...(r.fit === 'no' ? { kind: 'muted' as const } : {}),
+      { head: 'The list', filter: { chips: (Object.keys(w.fits) as (keyof typeof w.fits)[]).map((f) => ({ tag: f, label: CHIP[f], count: l.count[f] })), also: `Fixed capital ${rs(l.perWorker.plains)} a worker, plains` },
+        table: { caption: 'PMEGP’s fit for each business', head: ['Business', 'Sector', 'PMEGP', 'Most cost', 'Paragraph'], rows: l.rows.map((r) => ({
+        cells: [r.name, w.kinds[r.kind], w.fits[r.fit], ceil(r.ceiling), r.para], tag: r.fit, ...(OWN_PAGE[r.id] ? { href: OWN_PAGE[r.id] } : {}), ...(r.fit === 'no' ? { kind: 'muted' as const } : {}),
       })) } },
       { head: 'The reasons', list: l.rows.filter((r) => r.fit !== 'yes').map((r) => `${r.name}: ${r.why}`) },
       { head: 'Every unit, whatever it makes', text: [l.perWorker.text, 'A sector marked not set is one the guidelines do not place: the bank or the KVIC office says whether it counts as manufacturing or service, and so which ceiling holds.'] },
@@ -485,6 +499,9 @@ function breakEvenGuide(): Guide {
   if (!shown || shown.units === undefined || Math.abs(shown.bepSales - be.bepSales) > 2) throw new Error('The break-even guide’s whole rupees drift from the engine’s');
   const sold = y.sales / price / 12, beMonth = shown.units / 12, full = parseAmount(product.units) ?? 0;
   const amount = (n: number) => `${inr(Math.round(n))} ${many}`;
+  // The workbench's table: the same year at five variable-cost shares, two points either side of the case's.
+  const sales = Math.round(y.sales), cashFixed = parts.total - paper.total, vp = Number(s.variablePct);
+  const shares = [vp - 4, vp - 2, vp, vp + 2, vp + 4].map((v) => ({ v, b: breakEven({ sales, contribution: (sales * (100 - v)) / 100, fixed: parts.total, cashFixed, price }) }));
   return {
     slug: 'break-even', at: '/break-even/', hub: 'report',
     question: 'Break-even point, worked on one snack unit',
@@ -526,7 +543,14 @@ function breakEvenGuide(): Guide {
         return { cells: [x.fy, rs(x.sales), rs(w.parts.total), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.cashBepPct) : 'Not set'], ...(i === k ? { kind: 'mark' as const } : {}) };
       }) }, text: ['The share falls as sales climb to full output while the fixed costs hardly change, and falls a little more each year as the loan’s interest shrinks with its balance.'] },
     ],
-    calc: { kind: 'breakeven', sales: Math.round(y.sales), variablePct: Number(s.variablePct), fixed: parts.total, price, unit, many },
+    calc: { kind: 'breakeven', sales, variablePct: vp, fixed: parts.total, price, unit, many, nonCash: paper.total },
+    bench: { head: 'Break-even as the variable cost changes', on: String(vp), text: `The same year, ${y.fy}, with the oil, flour and packing taking a little more or less of each rupee of sales. Tap a row to try it above.`, table: {
+      caption: 'Break-even at five shares of variable cost', head: ['Variable cost', 'Contribution margin', 'Break-even sales', 'Share of sales', 'Margin of safety'],
+      rows: shares.map(({ v, b }) => ({
+        cells: [`${v}% of sales`, pct(100 - v), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.safetyPct) : 'Not set'],
+        snap: { key: String(v), set: { sales, variablePct: v, cash: cashFixed, nonCash: paper.total, price } },
+      })),
+    } },
     source: `${reportSource('Patil Namkeen')} Break-even is the project report’s own sum, fixed costs ÷ contribution margin ratio, worked again from the units at the price.`,
     own: { text: 'Your own unit in place of Patil Namkeen: the report works the break-even each year beside the profit, the cash flow and the DSCR.', href: '/project-report/', cta: 'Open the project report' },
   };
@@ -663,12 +687,10 @@ function cgtmseGuide(): Guide {
       { label: 'Average DSCR', value: ratio(exact.average) },
     ],
     blocks: [
-      { head: 'The fee’s slabs', table: { caption: 'CGTMSE’s fee a year by the cover', head: ['Cover up to', 'Fee a year', 'This unit'], rows: G.slabs.map((sl) => ({
-        cells: [rs(sl.upTo), rate(sl.ratePct), sl === fee.slab ? rs(cover.total) : ''], ...(sl === fee.slab ? { kind: 'mark' as const } : {}),
-      })) }, equations: [
+      { head: 'Kiran Packaging’s fee', equations: [
         { name: 'Cover', op: '+', terms: [`term loan ${rs(cover.parts[0])}`, `working-capital limit ${rs(cover.parts[1])}`], result: rs(cover.total) },
         { name: 'Fee a year', op: '×', terms: [`slab ${rate(fee.standard)}`, `${100 - G.concessionPct * count}% for ${count === 1 ? 'one group' : `${count} groups`}`], result: rate(fee.ratePct) },
-      ], text: [`The slab is set by the total loans covered. The rate after the ${G.concessionPct}% off is rounded to two decimals.`] },
+      ] },
       { head: 'Fee concessions', list: G.groups.map((x) => `${x}: ${G.concessionPct}% off`), text: [`A unit in all three groups pays ${100 - G.concessionPct * G.groups.length}% of the slab’s rate. Kiran Packaging is in the first.`] },
       { head: 'The fee each year', table: { caption: 'The guarantee fee each financial year', head: ['Year', 'Term loan', 'Limit', 'Fee'], rows: [
         ...g.years.map((x, i) => { const lim = Math.round(x.total - x.termLoan); return { cells: [x.fy, rs(fees.parts[i] - lim), rs(lim), rs(fees.parts[i])], ...(x.fy === fy ? { kind: 'mark' as const } : {}) }; }),
@@ -676,7 +698,10 @@ function cgtmseGuide(): Guide {
       ] }, text: ['For the first twelve months the fee is on the whole amount guaranteed; after that, on what the term loan owed on the 31 December before each financial year, and on the whole limit. It shrinks as the loan is repaid, and the report counts it as a cost each year.'] },
       { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year, the fee among the costs') },
     ],
-    calc: { kind: 'cgtmse', cover: Math.round(g.cover), concessions: [...ticks] },
+    calc: { kind: 'cgtmse', cover: g.cover, concessions: [...ticks], limit: exact.wcLimit, ratePct: Number(exact.loanTerms.ratePct), years: Number(exact.loanTerms.instalments) / 12, holidayMonths: Number(exact.loanTerms.moratoriumMonths), disbursed: String(exact.loanTerms.disbursed) },
+    bench: { head: 'The fee’s slabs', on: String(fee.slab.upTo), text: `The slab is set by the total loans covered; the rate after each ${G.concessionPct}% off is rounded to two decimals. Tap a slab to try a loan at its top.`, table: { caption: 'CGTMSE’s fee a year by the cover', head: ['Cover up to', 'Fee a year', 'Kiran Packaging'], rows: G.slabs.map((sl) => ({
+      cells: [rs(sl.upTo), rate(sl.ratePct), sl === fee.slab ? rs(cover.total) : ''], snap: { key: String(sl.upTo), set: { cover: sl.upTo } },
+    })) } },
     source: `${reportSource('Kiran Packaging')} CGTMSE’s fee: its Fee Structure page and the scheme (CGS-I) as updated on ${dmy('2026-04-01')}, read ${dmy(G.read)}.`,
     own: { text: 'Your own unit in place of Kiran Packaging: tick CGTMSE in the project report and it works the fee each year, its slab and its place in the DSCR.', href: '/project-report/', cta: 'Open the project report' },
   };

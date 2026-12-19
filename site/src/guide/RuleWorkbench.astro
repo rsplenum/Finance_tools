@@ -1,0 +1,45 @@
+---
+/**
+ * The Compact Rule Workbench (Rahul's "Archetype 2", 19-12-2026), after the dairy farm's "workbench first, proof below":
+ * at the top, the island the page passes in its slot, opened on the worked case (site/src/guide/workbench.tsx lays it
+ * out: the controls, then the answer with its badge, one bar and the way into the tool); under it, the rule's own table,
+ * in the HTML before any script. A tap on a row sets the workbench to that row (`data-snap`) and the row in hand is
+ * marked (`data-on`, `aria-pressed`), as the dairy's herd table does. The page then goes on with the case, the worked sums
+ * and the source (SchemePage.astro). Used by /break-even/ and /project-report/cgtmse/; a page joins with `Guide.bench`.
+ */
+import type { Table } from './report-guides';
+
+interface Props { head: string; bench: { head: string; text: string; table: Table; on: string } }
+const { head, bench } = Astro.props;
+---
+<section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
+  <h2 id="bench-h" class="sr-only">{head}</h2>
+  <slot />
+</section>
+
+<section aria-labelledby="bench-t" class="mt-14">
+  <h2 id="bench-t" class="text-title font-semibold text-ink">{bench.head}</h2>
+  <p class="mt-2 max-w-3xl text-ink-muted">{bench.text}</p>
+  <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={bench.table.caption}>
+    <table class="w-full text-sm">
+      <caption class="sr-only">{bench.table.caption}</caption>
+      <thead><tr class="border-b border-line text-ink-muted">{bench.table.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+      <tbody>
+        {bench.table.rows.map((r) => {
+          const on = r.snap?.key === bench.on;
+          return (
+            <tr data-snap-row={r.snap?.key} data-snap={r.snap ? JSON.stringify(r.snap.set) : undefined} data-on={on || undefined}
+              class="group cursor-pointer border-b border-line last:border-b-0 hover:bg-surface data-[on]:bg-surface">
+              <th scope="row" class="sticky left-0 z-10 bg-canvas p-0 text-left font-normal group-hover:bg-surface group-data-[on]:bg-surface">
+                <button type="button" aria-pressed={on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink tabular-nums group-data-[on]:font-semibold">
+                  <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.cells[0]}
+                </button>
+              </th>
+              {r.cells.slice(1).map((c) => <td class="whitespace-nowrap px-4 py-2 text-right text-ink tabular-nums group-data-[on]:font-semibold">{c}</td>)}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -15,6 +15,10 @@ import SchemeCalc from './SchemeCalc';
 import LoanCalc from './LoanCalc';
 import EligCalc from './EligCalc';
 import SqftCalc from './SqftCalc';
+import BreakEvenBench from './BreakEvenBench';
+import CgtmseBench from './CgtmseBench';
+import CaseStrip from './CaseStrip.astro';
+import RuleWorkbench from './RuleWorkbench.astro';
 import { HUB, pathOf, guidesUnder, type Guide } from './report-guides';
 import { SITE_NAME } from '../site';
 
@@ -33,6 +37,9 @@ const page = { '@context': 'https://schema.org', '@type': 'WebPage', name: g.que
 const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-semibold ' : ''}${k === 'mark' ? 'bg-line/40 font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
 /** A short row label (a year, a tenure) stays on one line; a long one wraps. */
 const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
+/** The list's filter (the PMEGP list): its chips sit at the top in place of the tiles, its search box above the table. */
+const filt = g.blocks.find((b) => b.filter)?.filter;
+const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee' } as Record<string, string>;
 const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
@@ -63,28 +70,40 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
       </aside>
     )}
 
-    <div class="mt-10 grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <dl class="flex flex-wrap gap-px self-start overflow-hidden rounded-card border border-line bg-line">
-        {g.answer.map((f) => (
-          <div class="flex-1 basis-36 bg-canvas p-4 sm:p-5">
-            <dt class="text-sm text-ink-muted">{f.label}</dt>
-            <dd data-fig class="mt-1 text-2xl font-semibold text-ink tabular-nums">{f.value}</dd>
+    {g.bench ? (
+      <>
+        <RuleWorkbench head={BENCH_HEAD[g.calc.kind] ?? g.question} bench={g.bench}>
+          {g.calc.kind === 'breakeven' ? <BreakEvenBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
+            : g.calc.kind === 'cgtmse' ? <CgtmseBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} /> : null}
+        </RuleWorkbench>
+        <div class="mt-14"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
+      </>
+    ) : (
+      <div class="mt-10 space-y-6">
+        {filt && (
+          <div data-chips class="flex flex-wrap gap-2" role="group" aria-label="Show only the businesses that are">
+            {filt.chips.map((c) => (
+              <button type="button" data-chip={c.tag} aria-pressed="false" aria-controls="filtered"
+                class="inline-flex min-h-11 items-center gap-2 rounded-full border border-edge bg-field px-4 text-sm text-ink hover:bg-ink/6 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-canvas">
+                <span data-fig class="text-base font-semibold tabular-nums">{c.count}</span>{c.label}
+              </button>
+            ))}
+            {filt.also && <p class="inline-flex min-h-11 items-center rounded-full bg-ink/6 px-4 text-sm text-ink"><span data-fig>{filt.also}</span></p>}
           </div>
-        ))}
-      </dl>
-      <section aria-labelledby="who" class="rounded-card border border-line p-5">
-        <h2 id="who" class="text-title font-semibold text-ink">{g.who.name}</h2>
-        <p class="mt-1 text-sm text-ink-muted">{g.who.line}</p>
-        <dl class="mt-4 space-y-2 text-sm">
-          {g.facts.map((f) => (
-            <div class="flex justify-between gap-4 border-t border-line pt-2">
-              <dt class="text-ink-muted">{f.label}</dt>
-              <dd data-fig class="text-right text-ink tabular-nums">{f.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </div>
+        )}
+        {g.answer.length > 0 && (
+          <dl class="flex flex-wrap gap-px overflow-hidden rounded-card border border-line bg-line">
+            {g.answer.map((f) => (
+              <div class="flex-1 basis-36 bg-canvas p-4 sm:p-5">
+                <dt class="text-sm text-ink-muted">{f.label}</dt>
+                <dd data-fig class="mt-1 text-2xl font-semibold text-ink tabular-nums">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} />
+      </div>
+    )}
 
     {g.blocks.map((b, bi) => (
       <section aria-labelledby={`b${bi}`} class={`mt-14 ${b.table && b.table.head.length > 3 ? '' : 'max-w-3xl'}`}>
@@ -107,14 +126,25 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
             {b.list.map((l) => <li>{l}</li>)}
           </ul>
         )}
+        {b.filter && (
+          <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <label class="block w-full max-w-sm">
+              <span class="sr-only">Search the list</span>
+              <input type="search" data-search value="" placeholder="Search a business, such as dairy" aria-controls="filtered"
+                class="w-full rounded-control border border-edge bg-field px-3 py-2.5 text-ink outline-none focus:border-ink" />
+            </label>
+            <p data-shown aria-live="polite" class="text-sm text-ink-muted">All {b.table?.rows.length} businesses</p>
+            <button type="button" data-show-all hidden class="inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12">Show all</button>
+          </div>
+        )}
         {b.table && (
-          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
+          <div id={b.filter ? 'filtered' : undefined} class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={b.table.caption}>
             <table class="w-full text-sm">
               <caption class="sr-only">{b.table.caption}</caption>
               <thead><tr class="border-b border-line text-ink-muted">{b.table.head.map((h, i) => <th scope="col" class={`px-3 py-2.5 font-normal sm:px-4 ${i ? 'text-right' : 'text-left'}`}>{h || <span class="sr-only">Head</span>}</th>)}</tr></thead>
               <tbody>
                 {b.table.rows.map((r) => (
-                  <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{c}</th>)}</tr>
+                  <tr data-tag={r.tag} class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums sm:px-4">{c}</td> : <th scope="row" class={labelClass(r.kind, c)}>{r.href ? <a href={r.href} class="text-link underline underline-offset-2">{c}</a> : c}</th>)}</tr>
                 ))}
               </tbody>
             </table>
@@ -123,25 +153,25 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
       </section>
     ))}
 
-    <section class="mt-14 max-w-3xl">
+    {!g.bench && <section class="mt-14 max-w-3xl">
       {g.calc.kind === 'prepay' || g.calc.kind === 'ways' ? <LoanCalc client:idle calc={g.calc} who={g.who.name} />
         : g.calc.kind === 'elig-salary' || g.calc.kind === 'elig-lap' ? <EligCalc client:idle calc={g.calc} who={g.who.name} />
         : g.calc.kind === 'sqft' ? <SqftCalc client:idle calc={g.calc} who={g.who.name} />
         : <SchemeCalc client:idle calc={g.calc} who={g.who.name} />}
-    </section>
+    </section>}
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.source}</p>
     </section>
 
-    <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
+    {!g.bench && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
       <div class="max-w-xl">
         <h2 id="own" class="text-title font-semibold text-ink">Work your own case</h2>
         <p class="mt-1 text-sm text-ink-muted">{g.own.text}</p>
       </div>
       <a href={g.own.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own.cta}</a>
-    </section>
+    </section>}
 
     {others.length > 0 && (
       <nav aria-labelledby="more" class="mt-12">
@@ -153,4 +183,22 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     )}
   </article>
   <AdSlot />
+  <script>
+    // The PMEGP list's filter: a chip shows only its rows, the box only the rows whose words hold what is typed; both at once narrow further.
+    const rows = [...document.querySelectorAll<HTMLTableRowElement>('#filtered tbody tr')];
+    const chips = [...document.querySelectorAll<HTMLButtonElement>('[data-chip]')];
+    const box = document.querySelector<HTMLInputElement>('[data-search]'), said = document.querySelector<HTMLElement>('[data-shown]'), all = document.querySelector<HTMLButtonElement>('[data-show-all]');
+    let tag = '';
+    const show = () => {
+      const q = (box?.value ?? '').trim().toLowerCase();
+      let n = 0;
+      for (const r of rows) { const on = (!tag || r.dataset.tag === tag) && (!q || (r.textContent ?? '').toLowerCase().includes(q)); r.hidden = !on; if (on) n++; }
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.chip === tag)));
+      if (said) said.textContent = !tag && !q ? `All ${rows.length} businesses` : n ? `${n} of ${rows.length} businesses` : 'No business on the list matches. Try another word.';
+      if (all) all.hidden = !tag && !q;
+    };
+    chips.forEach((c) => c.addEventListener('click', () => { tag = tag === c.dataset.chip ? '' : c.dataset.chip ?? ''; show(); document.getElementById('filtered')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }));
+    box?.addEventListener('input', show);
+    all?.addEventListener('click', () => { tag = ''; if (box) box.value = ''; show(); });
+  </script>
 </Base>

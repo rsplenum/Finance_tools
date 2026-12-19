@@ -1,0 +1,27 @@
+---
+/**
+ * The worked case in one wide strip (UX "lopsided rail", 19-12-2026): who the case is in a line at the top, its facts in two
+ * to three even columns under it, under the answer's figures or the workbench. It replaced a tall card in a 20 rem rail that
+ * ran far below the figures beside it and left the page's left half empty on a desktop. One part for every guide layout
+ * (SchemePage.astro, dscr/[guide].astro), so the fix cannot come back on one of them. On a phone: one card, the facts one
+ * under another. Every fact is in the page's HTML before any script (`data-fig`).
+ */
+import type { Fact } from './report-guides';
+
+interface Props { name: string; line: string; facts: Fact[]; id?: string }
+const { name, line, facts, id = 'who' } = Astro.props;
+// Three columns hold up to nine facts in three rows; fewer than five read better in two.
+const cols = facts.length > 4 ? 'lg:grid-cols-3' : 'lg:grid-cols-2';
+---
+<section aria-labelledby={id} data-case-strip class="rounded-card border border-line p-5 sm:p-6">
+  <h2 id={id} class="text-title font-semibold text-ink">{name}</h2>
+  <p class="mt-1 max-w-2xl text-sm text-ink-muted">{line}</p>
+  <dl class={`mt-4 grid gap-x-8 text-sm sm:grid-cols-2 ${cols}`}>
+    {facts.map((f) => (
+      <div class="flex items-baseline justify-between gap-4 border-t border-line py-2">
+        <dt class="text-ink-muted">{f.label}</dt>
+        <dd data-fig class="text-right text-ink tabular-nums">{f.value}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
