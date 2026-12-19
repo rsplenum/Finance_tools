@@ -1,195 +1,145 @@
-# The pSEO plan (SEO1, 20-10-2026; D-BIZ-08; refreshed for seven tools by SEO2a, 14-12-2026, D-BIZ-57)
+# The SEO plan, Q4 FY 2026-27 (to 31 March 2027)
 
-**18-12-2026 (D-BIZ-72): wave 1's amount and salary pages are replaced by the one calculator at `/home-loan/` with quick answer tables; no guides.**
+Rewritten 19-12-2026 from the first real Search Console data (`docs/seo/gsc-2026-12-19.md`) and the buyer-intent score (`docs/seo/score-2026-12-19.md`, `scripts/seo-score.mjs`); D-BIZ-78. It replaces the plan of 17-12-2026 and its five waves, which chased fincalculator.in's consumer calculators; that plan, the 20-10-2026 pSEO plan and the earlier cuts are in git history (`git log -- docs/SEO-PLAN.md`). The rows, in order, are in `docs/SEO-TODO.md`. Where an older note in `docs/seo/` disagrees with this file, this file holds; Rahul can overrule.
 
-What people in India search for that our seven tools answer (the DSCR, the project report, CMA data, the estimate, the projections, and since SEO1 the eligibility and the repayment schedule), the page types that meet it, how many pages, and the data each page carries. SEO2 builds the template and the pages that need no new source (SEO2a, then SEO2b+ and SEO2b in the order SEO0 cut from the numbers); SEO3 the pages by business once their model cases come; SEO4 the rest (`docs/ROADMAP.md` rows 7 to 8b). The site is indexed since LAUNCH; every page but the unlisted ones carries its canonical address (SEO2a).
+## The thesis
 
-## The strategy, 17-12-2026 (leads this plan; Rahul: "Rewrite our seo strategy ... This is first priority")
+**Beat finline.in and fastlegal.in on the documents a bank asks for before it sanctions a loan (the project report, CMA data, the DSCR statement and the construction estimate) and win the people who buy them: CAs, GST practitioners, DSAs and MSME borrowers, ahead of 31 March 2027.**
 
-Read from three sources in one session: Rahul's Keyword Planner exports by competitor site and by ten loan seeds, Semrush on finline.in and fincalculator.in, and fincalculator.in's own files. The figures and how each was read: `docs/seo/competitors-2026-12-17.md`. The sections below this one stay as the data and the rules; where they disagree with this one, this one holds, and Rahul can overrule.
+March is when CAs file renewals, banks close their year and MSMEs apply for limits: the 102 days from 19 December are the season. Every row in `docs/SEO-TODO.md` either brings one of these buyers from search or turns a visit into a paid paper (₹199 to ₹499 a paper, ₹4,999 a year for Pro: `engine/data/price.json`).
 
-**The aim: beat fincalculator.in at its own game, on our ground first.** fincalculator went from nothing in mid-2025 to about 63,000 visits a month from Google, none from its own name: a new site can win calculator searches in about 18 months. It wins on salary, tax and consumer EMI, and is thin on loans beyond EMI and empty on business lending. finline.in, the only site on business lending, is small (about 3,100 visits) and falling. The DSCR terms ("dscr formula", 50,000, bid ₹233) are held by no one.
+## Why: what Google already told us (15 to 17 December 2026)
 
-**What wins, from how fincalculator is built** (its 709 addresses against our 45):
+- 24 impressions, 0 clicks in the first 48 hours of indexing. **Business and core pages took 20 of 24 (83.3%) at a weighted position of 9.35**, with no links from other sites: `/dscr/gross-and-net/` at 4.5, `/dscr/iscr/` at 4.6, `/project-report/` at 11.3, and "project report for bank loan", finline's money term, at 8.5.
+- The one retail page, the EMI and repayment schedule, sat at 66.5; "repayment schedule" and "loan schedule" at 84 to 88 (pages 7 to 9), where banks and aggregators hold the head terms.
+- Mobile at 9.0, desktop at 35.3; India 75% of impressions.
 
-1. **One page per exact search.** Not one EMI calculator but `50-lakh-home-loan-emi`, `6-lpa-in-hand-salary`, `home-loan-in-pune`: the searcher lands on a page made for the words typed.
-2. **The answer in the title and description**, so the result in Google already answers and gets the click, and Google's AI Overview quotes it (578 of its terms).
-3. **Each page a whole tool with the working shown**, never a thin page: what keeps many pages from reading to Google as scaled copies.
-4. **A Hindi twin of every page**, joined by `hreflang`.
-5. **Reasons for other sites to link**: widgets to embed, open methods.
+So Google trusts our credit-underwriting pages and does not rank us for consumer EMI. We go where we already rank and where the buyer pays, not where fincalculator.in's volume is.
 
-**Our move: their way of publishing, with our engine behind it, and the things they cannot do.**
+## The competitors
 
-| Wave | Pages | Our edge over their page | Demand (band) | Row |
-|---|---|---|---|---|
-| 1 | Home loan by amount first (₹10 lakh to ₹5 crore, about 25), then by monthly salary (₹25,000 to ₹4 lakh a month, about 20, `/home-loan/on-50000-salary/`), EMI and eligibility on one page | They give EMI only; ours adds the salary the loan needs, or the loan a salary gets, from the eligibility engine | "home loan emi calculator" 500,000; "home loan eligibility calculator" 50,000; bid ₹161 | SEO15 |
-| 2 | Business ground: project report for a bank loan, readable specimens, the DSCR formula with a worked case, CMA report, each in Excel | finline's best term ("project report for bank loan", position 1, KD 21) and the unowned DSCR; our papers are real and worked twice | 5,000 to 50,000; KD 10 to 21 | SEO9, SEO2d |
-| 3 | The other loans, one page each plus amounts: personal, car, gold, education, loan against property, business loan | Eligibility for every loan, where they have it for the home loan only | 50,000 to 500,000 each | SEO17 (education first needs EDU1) |
-| 4 | Pages by business: project report and DSCR for a dairy farm, poultry farm, restaurant and so on | finline's long tail, with sourced model cases | 50 to 500 each, many pages | SEO3, SEO4 |
-| 5 | Tax and salary: in-hand salary by LPA, income tax by financial year, old against new regime | Their biggest traffic; our tax engine (and finsightsindia's, ported) shows the working by the Act | "income tax calculator" 500,000; "6 lpa in hand salary" 12,100 | SEO19 (Rahul: yes, D-BIZ-68) |
-
-**The rules every answer page keeps** (CLAUDE.md 12 to 14; Google's scaled-content policy):
-- Every figure on the page, the title's included, is worked by the engine when the site is built, never typed and never by an AI; each such page has a test against an independent second working (CLAUDE.md 15).
-- **The page's address carries the searcher's own facts** (Rahul, 17-12-2026, D-BIZ-69; this replaces "the tool starts from the reader's own figures, never filled in"): the words searched are the reader's own figures. `/home-loan/on-50000-salary/` means salaried, ₹50,000 a month, a home loan. The page reads them back as entries the reader can change, shows the answer for those facts, then carries the wizard on, asking only for what is still missing. Every other given (the rate, the retirement age) is a stated assumption of `engine/data/defaults.json`, shown with its reason and source date. See "The answer page" below.
-- A page with no answer of its own is not built, or carries `noindex`. No page under a bank's name.
-- Each page passes the wizard test and walk-and-space at 390 and 1440 px like any tool page (CLAUDE.md 25).
-
-**Hindi from wave 1** (Rahul, 17-12-2026, D-BIZ-68; tradeoff 2 below said "later"): each answer page and the top tool pages get a `/hi/` twin with `hreflang`; the words drafted from the English and read by Rahul or a Hindi reader before they go live; figures from the same engine.
-
-**Links and trust:** the methodology page (SEO10); an embeddable DSCR and EMI widget that links back (SEO18); worked cases where accountants read (Rahul's to-dos). `robots.txt` already lets every crawler in, and `/llms.txt` is written at each build.
-
-**Measured**, not guessed: Search Console from row SEO5 (indexed or not, impressions, position, clicks per page); Keyword Planner for demand; Semrush for the competition, at most monthly. 30 days is the earliest a change shows.
-
-## The answer page (SEO15 design study, 17-12-2026; D-BIZ-69)
-
-The shape every answer page keeps, built first as `/home-loan/on-50000-salary/`:
-
-1. **Title and description carry the engine's answer** ("Home loan on a ₹50,000 salary: up to ₹X"), worked when the site is built.
-2. **The facts from the address, read back** as entries: Salaried, ₹50,000 a month, Home loan. Each one opens the wizard at its step to change it.
-3. **One headline answer**, labelled "with no other EMI", and under it each assumption in one line (the rate and its source, retirement at 60, a ready home, no rent, the slip's deductions not yet taken off).
-4. **One small table by age** (30, 40, 50): the largest loan, its EMI and term, the home it buys and the down payment from the RBI's loan-to-value limits. No grid of tenure × FOIR × tax.
-5. **The wizard carries on** from the facts given, asking first for what changes the answer most: age, then other EMIs; under More options a co-applicant, other income, future rent, the property's value.
-6. **The text stands without JavaScript**: the answer, the table and the assumptions are in the page's HTML; only the wizard needs the script.
-
-**What the 16-12-2026 export says about demand** (`docs/seo/keyword-planner-stats-2026-12-16b.csv`; it covers only our seeds, so a term outside them may exist and not show):
-- **By amount, about 5,000 a month each**: "10 lakh home loan emi" and the same for 15, 20, 25, 30, 40, 60 and 70 lakh; "50 lakh home loan emi calculator" and "50 lakh home loan emi for 30 years" about 500 each (the bare "50 lakh home loan emi" has no row of its own in this export).
-- **By salary, about 50 a month each**, and the salary is given by the month: "home loan eligibility for 50000 salary", "…for 40000 salary", "…for 1 lakh salary". The general term, "home loan eligibility based on salary", is about 5,000.
-- So **the amount pages come first, the salary pages second**, and a salary page's address carries the monthly figure (`on-50000-salary`), not the yearly "6 LPA".
-
-**Why the salary pages differ for real**, which keeps them clear of Google's rule on scaled content: the engine's rules change with the salary.
-- **Tax.** Under the new regime the rebate covers taxable income up to ₹12 lakh (`engine/data/tax.json`), so with the standard deduction of ₹75,000 a salary up to about ₹1,06,250 a month pays none. Those pages say "no income tax at this salary" in one line; above it, tax is worked by the engine and shown.
-- **Take-home.** The engine keeps Rahul's take-home rule (`engine/data/eligibility.json`, `takeHome`): the borrower keeps 40% of income up to ₹15 lakh a year, and ₹50,000 a month above it. Below ₹1,25,000 a month the 40% binds; above, the fixed ₹50,000. **No FOIR scenarios**: a page showing 50%, 60% and 70% FOIR would contradict our own eligibility page.
-- **Age.** The two facts missing from a salary search are age, which caps the term at retirement, and other EMIs. Age is asked first; the "tenure scenarios" of other sites are age scenarios here.
-- **Loan to value.** The home a loan buys and its down payment come from the RBI's limits by loan size (90% up to ₹30 lakh, 80% to ₹75 lakh, 75% above), already dated in `engine/data/eligibility.json` (`rbiLtv`, RBI/2016-17/317 of 7 June 2017).
-
-**"₹50,000 salary" is read as the monthly gross**, the engine's input. A searcher may mean CTC, gross or in-hand; the page says which it took and asks for the slip's deductions in the wizard. Until `engine/data/defaults.json` holds a dated entry for provident fund and professional tax, the headline does not take them off, and says so in its assumption line (CLAUDE.md 14).
-
-**The rate** is a stated assumption with its source and date: the RBI's weighted average lending rate on fresh rupee loans of scheduled commercial banks, 8.45% in October 2026 (press release 2026-2027/1602 of 30 November 2026). It is all sectors, not housing alone; a home loan’s own rate may differ, and no dated source for housing alone was found. A rate for housing alone replaces it once a dated source holds one.
-
-## Sources (all in `docs/seo/`, read 20-10-2026)
-- **Demand:** the owner's Google Ads Keyword Planner exports, location India, 1 Oct 2025 to 30 Sep 2026 (`keyword-planner-stats-2026-10-20a.csv`, 596 terms; `…b.csv`, 30 terms; the ad forecast `keyword-planner-forecast-2026-10-20.csv`). A fresh export of 16-12-2026 (`keyword-planner-stats-2026-12-16b.csv`, about 8,800 terms, 1 Dec 2025 to 30 Nov 2026, bank names written "a bank"; forecast `keyword-planner-forecast-2026-12-16.csv`) is scored in "The cut". Google Trends was not read: the export gives bands, which Trends' relative index cannot add to.
-- **What people type after a seed:** Google's autocomplete for India (`suggestqueries.google.com`, `gl=in`, `hl=en`), each seed alone and with a to w after it (`autocomplete-2026-10-20.txt`; a `~` line is a suggestion that does not start with the seed). Read again on 14-12-2026 for the 41 seeds of `SEEDS.md`, each alone and with a to z after it (`autocomplete-2026-12-14.txt`, `node scripts/seo-suggest.mjs`).
-- **Competitors' page counts:** their `robots.txt` sitemaps, every URL counted by pattern (below).
-- **Google's rules:** the spam policies (updated 28-08-2026), "Creating helpful, reliable, people-first content" (05-10-2026) and "Using generative AI content" (01-10-2026), all on developers.google.com/search/docs.
-
-**How to read the counts.** An account that has not run ads gets bands, not counts: 50 means 10 to 100 a month, 500 means 100 to 1,000, 5,000 means 1,000 to 10,000, 50,000 means 10,000 to 100,000. Keyword Planner also folds close variants into one figure: "dscr formula", "debt service coverage ratio formula", "debt coverage formula", "dscr ratio formula", "debt service ratio formula" and "loan coverage ratio formula" each show 50,000 with the same bids, so they are one search counted six times, never to be added. The same holds for "project report format for bank loan" and "sample project report format for bank loan" (5,000 each).
-
-## The cut, from the numbers (SEO0 again, 16-12-2026)
-SEO and reading the data are the top priority (Rahul, 16-12-2026, D-BIZ-67). Every planned page, and three the new export adds, scored in `docs/seo/score-2026-12-16.md` by `node scripts/seo-score.mjs 2026-12-16 <the two 20-10 exports> keyword-planner-stats-2026-12-16b.csv --suggest <the three autocomplete files>`. Demand: Rahul's export of 16-12-2026 (about 8,800 terms, India, 1 Dec 2025 to 30 Nov 2026), with the 20-10-2026 exports under it for terms it leaves out; Google's suggestions read again on 16-12-2026 (`autocomplete-2026-12-16.txt`). The 14-12-2026 cut is in git history and `score-2026-12-14.md`.
-
-**Score** = band of the page's strongest term × fit × (1 − competition ÷ 200), as before. Three changes to how terms are matched, because the new export is 14 times larger and its broad terms would otherwise score pages they do not answer: each page counts only terms with its own intent ("pmegp project report", not "pmegp" or "pmegp login"; "mudra loan project report", not "mudra loan"); a business page counts a project report or a loan for that business, not its EMI calculator, its cost or a student's report; a term that names a bank never counts, as no per-bank page is built. The export is stored with every bank's name written "a bank" (D-BIZ-01).
-
-| Order | Row | Page | Strongest term (band, competition) | Score |
-|---|---|---|---|---|
-| built | SEO2a, SEO2b+ | The 8 DSCR guides; term loan EMI; the specimen retitled; PMEGP report and list; Mudra; MSME loan; ODOP; PMFME | term loan EMI 5,000; specimen 5,000; PMEGP 5,000; PMEGP list 5,000 (fit 0.5); Mudra 500; MSME 500; ODOP and PMFME still not in any export (357 and 290 live suggestions) | 4,875 to 443 |
-| 1 | SEO2b | Break-even calculator, `/break-even/` | "break even point" (50,000, 0; 539 terms; many are students learning the idea, which a worked case also answers) | 50,000 |
-| 2 | SEO2b | Business loan EMI, `/repayment-schedule/business-loan-emi/` (new) | "business loan emi calculator" (50,000, 1) | 49,750 |
-| 3 | SEO2b | Working capital, `/cma/working-capital/` (new; fit 0.5: what a bank lends against stock and debtors, from the CMA's own sum) | "working capital" (50,000, 0; 375 terms) | 25,000 |
-| 4 | SEO2b | CGTMSE, `/project-report/cgtmse/` (up from SEO4: the demand SEO4 waited for is here) | "cgtmse scheme" (50,000, 1; 225 live suggestions; fit 0.5) | 24,875 |
-| 5 | SEO2c | Prepaying a loan, `/repayment-schedule/prepayment/` | "home loan prepayment calculator" (5,000, 0) | 5,000 |
-| 6 | SEO2c | EMI or equal principal, `/repayment-schedule/emi-or-equal-principal/` | "emi calculator flat rate" (5,000, 1) | 4,975 |
-| 7 | SEO2c | Construction cost per sq ft, the cities in a table, `/estimate/cost-per-sq-ft/` (SEO12, merged here) | "construction cost" (5,000, 5; "construction cost per sq feet", "1000 sq ft house construction cost" 5,000 each; 231 live suggestions) | 4,875 |
-| 8 | SEO2c | Loan against property eligibility, `/eligibility/loan-against-property/` | "loan against property emi calculator" (5,000, 23) | 4,425 |
-| 9 | SEO2c | Home loan eligibility by salary, `/eligibility/by-salary/` | "home loan eligibility based on salary" (5,000, 36) | 4,100 |
-| 10 | SEO2c | What CMA data holds, `/cma/what-it-holds/` (fit 0.5) | "credit monitoring arrangement data" (5,000, 3) | 2,463 |
-| 11 | SEO2d | DSCR in Excel, the case's copy on `/dscr/excel/` | "dscr formula excel" (500, 0) | 500 |
-| 12 | SEO2d | Project report in Excel, `/project-report/excel/` | "bank loan project report excel" (500, 1; 96 live) | 498 |
-| 13 | SEO2d | CMA data format in Excel, `/cma/excel/` | "cma report format in excel" (500, 1; 51 terms) | 498 |
-| 14 | SEO2d | EMI with a moratorium, `/repayment-schedule/moratorium/` (measured for the first time) | "emi calculator with moratorium" (500, 1) | 498 |
-| 15 | SEO2d | Home loan eligibility near retirement, `/eligibility/after-retirement/` (measured for the first time) | "pension loan emi calculator" (500, 2) | 495 |
-| 16 | SEO2d | House construction loan EMI, `/emi/house-construction/` | "home renovation loan emi calculator" (500, 14) | 465 |
-| 17 | SEO2d | Eligibility with a co-applicant, `/eligibility/co-applicant/` (measured for the first time) | "joint home loan eligibility" (500, 26) | 435 |
-| 18 | SEO2d | House construction cost in Bengaluru, `/estimate/bengaluru/` | "house construction cost in bangalore" (500, 42) | 395 |
-| 19 | SEO2d | CMA for a CC limit, for a term loan, trading or manufacturing | 50 each | 50 |
-| 20 | SEO2d | Still in no export, by live suggestions: repayment schedule in Excel (89), Delhi NCR (22), FOIR (20), Chennai (14), Hyderabad (11), Pune (8), Mumbai (5) | | none yet |
-| 21 | SEO3 | Businesses, once the model PDFs come: poultry farm (500), dairy farm (500, measured for the first time), restaurant (500, up from 50), then hotel, kirana, gym, flour mill, medical store, photo studio, xerox, tent house, e-rickshaw, boutique, cafe, fabrication, garments, beauty parlour, bakery, oil mill (50 each), then by live suggestions goat, mineral water, fly ash bricks, mushroom, masala, cement bricks, cloud kitchen, dal mill, furniture, cyber cafe | | 500 to none |
-| 22 | SEO4 | T3 to about 60 businesses; Stand-Up India only on demand (in no export, 8 live suggestions) | | |
-
-**Heads already on built pages**, so they rank nothing here: "emi calculator" (5,000,000, competition 2) and "home loan emi calculator" (500,000, 21) on `/repayment-schedule/` ("EMI calculator and repayment schedule" since SEO7); "dscr" and "debt service coverage ratio" (50,000, 0) on `/dscr/`; "home loan eligibility calculator" (50,000, 46) on `/eligibility/`; "cma data" (5,000, 3) on `/cma/`; "project report", "detailed project report", "project report for bank loan" (5,000 each) on `/project-report/`. **Scheme heads on built pages**: "pmegp scheme" (50,000, 1) and "pradhan mantri mudra yojana" (50,000, 12) are searches for the scheme, not its report; SEO2b gives the two built pages a first line that answers the scheme's own question as well (who may apply, how much), from `report.json`. "pmegp login", "pmegp portal", "kvic online" (50,000) want the government's own site and are not chased.
-
-**What moved since 14-12-2026:** break-even from 6th to 1st ("break even point" 50,000, where the old export had only "break even calculator" 500); two new pages from the export, business loan EMI and working capital; CGTMSE from SEO4 to SEO2b; the construction-cost table (SEO12) into SEO2c; prepayment, EMI or equal principal, loan against property and eligibility by salary from "not measured" to 5,000; moratorium, near retirement and co-applicant measured at 500; dairy farm and restaurant up to 500 in SEO3. LRD (SEO13) is in no export: it waits.
-
-**The ad forecast** (Rahul's export, 16-12-2026): ₹460 a day in January 2027 gives about 1,036 clicks for ₹14,260 at ₹13.76 a click, 5.6% of 18,581 impressions clicked; mobile 775 clicks, desktop 252, tablet 10. Recorded beside November's (889 clicks at ₹15.53); tradeoff 5 still holds.
-
-## Google's rules, and the test every page passes
-Google: "Scaled content abuse is when many pages are generated for the primary purpose of manipulating search rankings and not helping users … no matter how it's created." Its doorway examples include "multiple … pages targeted at specific regions or cities that funnel users to one page" and "substantially similar pages that are closer to search results than a clearly defined, browseable hierarchy". On AI: "using generative AI tools … to generate many pages without adding value for users may violate Google's spam policy on scaled content abuse."
-
-So a page is made only when it passes all five, and SEO2's thin-page check fails the build otherwise:
-1. **Its own data changes the answer.** Each page carries values from a dated, sourced data file that no other page has (a business's project cost and output, a city's rates, a worked DSCR case), and the tool on it opens with them filled in, marked "an example from <source>, change any figure".
-2. **A working tool, not a funnel.** The calculator works on the page itself; the page never only links to the tool.
-3. **The words come from the data.** Headings, the read-back and the worked example are written from the page's own figures by the engine; no paragraph is shared word for word beyond the common footer and the method link. AI writes no page text (CLAUDE.md).
-4. **A hierarchy you can browse.** Every page sits under its tool's hub, linked from a list there (`/project-report/` lists the businesses), with a breadcrumb.
-5. **Sourced and dated.** Every figure shows its source and date, as on the tools now; a value not yet checked is marked so, and a page with any unchecked core value is not published.
-
-## Demand, by tool (bands as above; the strongest terms)
-| Tool | Head terms (band) | The long tail it opens |
+| Site | What it is | Where we beat it |
 |---|---|---|
-| DSCR | "dscr formula" cluster (50,000); "debt service coverage calculation", "calculate dscr ratio" (5,000); "dscr calculator", "debt service coverage ratio calculator", "dscr ratio calculator" (500 each, YoY +900%); "interest service coverage ratio" (50,000, three-month +900%) | "dscr formula for term loan", "dscr formula in bank", "dscr formula with example", "dscr ratio ideal", "gross dscr formula", "average dscr formula", "dscr formula excel" (500 each); autocomplete adds "dscr and iscr", "benchmark ratio for msme", "dscr in pmegp", "dscr in project report" |
-| Project report | "project report for bank loan", "pmegp project report", "project report format for bank loan", "pmegp project list" (5,000 each) | "project report for msme loan", "mudra loan project report", "detailed project report for bank loan", "project report for business loan", "pmegp project report pdf/sample", "kvic project report", "project report for poultry farm" (500 each); by business at 50 each: boutique, cafe, fabrication, flour mill, garments, hotel, restaurant, shop, warehouse, tent house and some 30 more; autocomplete adds dairy farm, goat farming, atta chakki, oil mill, bakery, kirana, medical store, beauty parlour, gym, fly ash bricks, mineral water plant, masala, mushroom, cyber cafe, e-rickshaw, CM Yuva and other state schemes |
-| CMA | "cma data format", "cma report for bank loan", "cma report format", "cma data format in excel", "cma data for bank loan", "cma report full form" (500 each) | for a CC limit, a term loan, working capital, a proprietorship, manufacturing or trading (50 each); per-bank formats (four banks by name; 50 each): **not to be built**, below |
-| Estimate | "house construction cost calculator" (50,000; three-month −90%); "house construction cost in bangalore", "house construction cost per sq ft" (500); "construction loan calculator", "home construction loan calculator", "house building loan calculator", "home construction loan emi calculator" (500 each); "construction estimate for home loan" (no band: too few) | autocomplete: "house construction cost in" Chennai, Kerala, Lucknow, Hyderabad, Jaipur, Indore, Dehradun, Bhubaneswar, Coimbatore, Ahmedabad, Delhi, Goa, Gurgaon and more, often "per sq ft" and "2026" |
-| Others | "term loan emi calculator" (5,000); "break even calculator" (500); "working capital loan calculator", "working capital limit calculation" (50) | |
+| finline.in | Paid project reports, CMA and DPRs since 2017; 523 pages by business, 4 persona pages (CA firms, GST practitioners, MSMEs, DSAs), about 30 pages under bank names; about 3,100 visits a month and falling (`docs/seo/strategy-2026-12-17.md`) | Figures worked live by our engine and checked twice, a free answer and a watermarked preview with no sign-up, a DSCR and CMA on their own pages, editable Excel and Word |
+| fastlegal.in | Named by Keyword Planner as a main competitor on project-report terms (`docs/seo/competitors-2026-12-17.md`); not yet read page by page | Read its sitemap and titles in the next SEO row that touches the project report |
+| fincalculator.in | Consumer calculators: salary, tax, EMI, 709 addresses, Hindi twins | Not our fight before April 2027. Its pages meet ours only at the DSCR, break-even and working-capital calculators, which our worked cases already answer better |
 
-**The ad forecast** (owner's export): ₹460 a day in November 2026 gives about 889 clicks for ₹13,800 at ₹15.53 a click, three-quarters on mobile. Recorded for later; see tradeoff 5.
+## How a page is scored: buyer intent
 
-## Competitors (sitemap URLs on 20-10-2026)
-| Site | URLs read | Project report pages | Calculators | DSCR or CMA tools |
-|---|---|---|---|---|
-| niir.org | 7,960 | 5,974 (`/project-reports/…`, paid reports) | 0 | 0 |
-| finline.in | 546 | 526 (`/project-report/restaurant` …) | 0 | 0 (a paid CMA service) |
-| paisabazaar.com | 10,750 | 4 (`/business-loan/mudra-loan-project-report/` …) | 210 (EMI per bank) | 0 |
-| groww.in | 42,869 | 0 | 218 | 0 |
-| bankbazaar.com | 32,558 (80 of 316 sitemaps read) | 0 | 216 | 0 |
-| cleartax.in | 14,389 | 0 | 58 (tax) | one CMA article |
-| indiafilings.com, vakilsearch.com | 18,473 (80 of 175 sitemaps read), 139,997 | 0 | 20, 21 | one CMA service page |
-| ultratechcement.com | 1,626 | 0 | 3 (cost, EMI) | 0 |
+`node scripts/seo-score.mjs <date>` writes `docs/seo/score-<date>.md`.
 
-myloancare.in and nobroker.in gave no sitemap URLs to a script. **The gap:** no site has a working DSCR or CMA tool on a page of its own, and the project-report sites sell a PDF per business rather than letting the borrower work their own figures. Our pages per business win only if each carries a real model case the borrower can change.
+**Score = Band × BuyerIntent × Winnability × Fit**, × 1.25 when the term's top-of-page high bid is ₹80 or more.
 
-## The page types, their count and each page's data
-| Type | Address | Pages | Each page's data (its source) | Batch |
-|---|---|---|---|---|
-| T1 The tool pages, retuned | `/dscr/`, `/project-report/`, `/cma/`, `/estimate/`, `/projections/`, `/eligibility/`, `/repayment-schedule/` | 0 new (7 titles, lines, `WebApplication` data; the DSCR's hub list) | **Built, SEO2a**: titles take the head terms ("DSCR calculator: year-wise DSCR for a term loan", "Project report for a bank loan", "CMA data format for a bank loan, Forms I to VI", "House construction cost calculator and estimate", "Financial projections for a cash-credit renewal", "Loan eligibility calculator", "Loan repayment schedule and EMI calculator"); the other tools' hub lists come with their question pages | SEO2a |
-| T2 DSCR questions | **Built, SEO2a**: `/dscr/formula/`, `/dscr/benchmark/`, `/dscr/average-or-lowest/`, `/dscr/gross-and-net/`, `/dscr/term-loan/`, `/dscr/iscr/`, `/dscr/excel/`, `/dscr/project-report/` | 8 | one example case each (`site/src/guide/`), run by the engine at build, each figure worked again by hand (`tests/guide.test.ts`); the benchmarks in `engine/data/dscr.json`; ISCR from the engine (D-POL-75) | SEO2a |
-| T3 Project report by business | `/project-report/<business>/` | 30 in SEO2's batch, to about 60 in SEO3, never more than the businesses with a checked model case | a model case: project cost by head (land, building, machinery, furniture, other, contingency, preliminary), capacity and its unit, price, use of capacity by year, variable cost share, fixed costs, stock, debtor and creditor days, months to start, and PMEGP's fit (category, area, activity); source: a dated public model profile (KVIC's PMEGP model projects, NABARD's model schemes for dairy, poultry and goats), in a new `engine/data/businesses/` file per business, run as published at its own year's prices (D-BIZ-76); the first, the dairy, built in SEO3 (17-12-2026) | SEO3 (30), SEO4 (the rest) |
-| T4 Scheme hubs | `/project-report/pmegp/`, `/project-report/pmegp/list/` ("pmegp project list"), `/project-report/mudra/`, `/project-report/msme-loan/` | 4 | the scheme's rules already in `engine/data/report.json` (`schemes.pmegp`); Mudra's four tiers sourced (`schemes.mudra`, 21-10-2026); each lists its T3 pages | SEO2b+ (with ODOP and PMFME after ODOP1, and the MSME loan page) |
-| T5 CMA questions | `/cma/<question>/`: the format in Excel; for a CC limit; for a term loan; trading or manufacturing; what CMA data holds | 5 | one fictional case each through the CMA engine; its Excel download | SEO2b |
-| T6 House construction cost by city | `/estimate/<city>/` | 6 now (Bengaluru, Chennai, Delhi NCR, Hyderabad, Mumbai, Pune); more only as each city's band is sourced | the city's reported cost band and factor (`engine/data/architect.json` `cities`), the city's own charges (`byCity` in the library), the estimate opened for that city | SEO2b (Bengaluru first, the only city in the export) |
-| T8 Eligibility and schedule questions | `/eligibility/<question>/`: home loan eligibility by salary; FOIR; with a co-applicant; after retirement; `/repayment-schedule/<question>/`: term loan EMI; EMI or equal principal; with a moratorium; prepayment | 8 | one example case each through the eligibility or the schedule engine; the FOIR and LTV rules in their dated data files; the biggest band in the export ("home loan eligibility calculator", 50,000) and "term loan emi calculator" (5,000) | SEO2b+ (term loan EMI), SEO2b (the rest, with the schedule in Excel and loan against property added) |
-| T7 Loan tools from the engines | `/emi/house-construction/`, `/break-even/` (the term-loan EMI is the schedule's now, T8) | 2 | the engine's EMI (`engine/util.ts`) and break-even (`engine/report.ts`, a small entry point to add); no rate filled in, as now | SEO2b (moved up by SEO0) |
+- **Band**: the Keyword Planner band of the page's one best term (50, 500, 5,000, 50,000). Bands are never added: close variants share one figure.
+- **BuyerIntent**: 3 for a paid document or professional search (project report, CMA, DSCR Excel or statement, PMEGP, Mudra, CGTMSE, MSME DPR, a construction BOQ or estimate for a loan, working capital MPBF or limit); 1 for a supporting loan tool (prepayment, moratorium, LAP, FOIR, term or business loan EMI); 0.2 for a textbook, student or consumer search (break-even theory, car, gold, personal or education loan, salary, tax).
+- **Winnability**: 2 on MSME and bank-document ground with no organic giant (DSCR, CMA, project reports, schemes, industry DPRs, a bank's construction estimate); 1 moderate (business loan EMI, LAP, construction cost); 0.3 for a retail head held by banks and aggregators, or a textbook head held by the same giants (read as one class: "break even point" and "working capital" are owned by encyclopaedias and aggregators just as "home loan emi calculator" is owned by banks).
+- **BidBonus**: advertisers paying ₹80 or more a click signal a buyer. Competition is never a penalty.
+- Unchanged: a term naming a bank never counts; Fit is 1 or 0.5; a page with no term in the export has no score yet.
 
-**Count** (SEO0): 8 built in SEO2a (T2) with T1's 7 retuned; 7 in SEO2b+ and 23 in SEO2b (the order above); 30 in SEO3 (T3's first businesses) and about 30 in SEO4 (T3 to about 60): **about 90 new pages** after SEO2a's 8, about 98 in all, against 526 and 5,974 for the project-report sites. Fewer and richer, as `docs/TRADEMARKS.md` rule 8 asks.
+The old formula, Band × Fit × (1 − Competition ÷ 200), docked a term for its advertisers and put "break even point" (50,000) first and "cma report format in excel" (500) at 18th (now 16th, above break-even). On the same exports (19-12-2026):
 
-**First 30 businesses for T3**, each seen in the export or in India's autocomplete: dairy farm, poultry farm (layer), poultry farm (broiler), goat farming, flour mill (atta chakki), oil mill, dal mill, masala making, bakery, restaurant, cafe, small hotel, kirana shop, medical store, readymade garments, boutique, beauty parlour, gym, fly ash bricks, cement bricks, mineral water plant, mushroom farming, fabrication workshop, furniture making, photo studio, cyber cafe, xerox and printing, tent house, e-rickshaw, cloud kitchen. A business without a checked model case is skipped, not filled in.
+| | Old top 15 (16-12-2026) | New top 15 (19-12-2026) |
+|---|---|---|
+| Moved in | | `/estimate/for-bank-loan/` (13th: "house construction estimate", bid ₹119), `/project-report/excel/` (14th), `/project-report/mudra/` (15th) |
+| Moved out | `/break-even/` (1st, now 22nd), `/eligibility/by-salary/` (12th, now 45th), `/dscr/excel/` (15th, now 18th) | |
+| Top 4 | break-even, business loan EMI, working capital, CGTMSE | CGTMSE, business loan EMI, PMEGP report, the project report specimen |
+
+Thirteen of the new top 15 are built. The unbuilt pages that score highest are the construction estimate for a loan and the Excel pages (project report, CMA, DSCR workbook), which is the order `docs/SEO-TODO.md` builds in.
+
+## Page patterns: which shape for which search
+
+**Numeric or comparative searches get one interactive hub with static reference tables** (D-BIZ-72): one calculator, the figures in its address, quick-answer tables in the HTML. `/home-loan/` is the model: it replaces the 30 to 40 thin amount and salary pages of the 17-12-2026 plan ("50 lakh home loan EMI", "home loan on 50,000 salary"), which are never built. The pattern is used only where the searcher wants a number or a comparison:
+- construction cost per sq ft (`/estimate/cost-per-sq-ft/`: cities × finishes);
+- CMA working capital and MPBF (`/cma/working-capital/`: turnover method against stock and debtors, by turnover);
+- prepayment and moratorium (`/repayment-schedule/prepayment/`, a moratorium table on the schedule hub).
+
+**Bank-document searches get a worked-case guide and a readable sample.** A borrower or a CA searching "project report for bank loan", "cma data format in excel" or "dscr worksheet" wants to see the paper: a worked case run by the engine, the paper's first tables in HTML, the PDF preview and an editable Excel or Word copy. No per-amount clones, no per-city clones beyond the cities with a sourced band.
+
+**Industry project reports (T3)** are worked-case pages too: one per business, on an illustrative 2026 case (below).
+
+## Questions on the page, without FAQ rich results
+
+- `FAQPage` markup and FAQ blocks under the tools stay retired (D-BIZ-65): Google no longer shows them, and they read as filler.
+- **Allowed and encouraged:** short question-led HTML sections, each with its anchor (`#ltv-limits`, `#foir-and-emis`, `#gross-and-net`): the section answers one question a searcher types, in its first two sentences, from the page's own figures. Google ranks passages and AI Overviews quote them. No schema is added; they are part of the page, not a list at its foot.
+- **The H2 itself names the topic as a report does, never as a question** ("LTV limits by loan size", "FOIR and your other EMIs"): D-UX-445 bans question headings everywhere and `npm run slop` fails them. The question lives in the first sentence, in the searcher's words.
+
+## Industry project reports: unblocked
+
+The 404 KVIC PDFs no longer block SEO3. **Ten flagship pages ship on illustrative 2026 model cases** (D-BIZ-77, as the dairy page did): poultry, dairy (built), restaurant, kirana, flour mill, medical store, garments, bakery, hotel, cloud kitchen.
+- Each case is reviewed by Rahul as an underwriter and labelled on the page: "Illustrative 2026 model case (every figure editable; replace with your quotations)".
+- Anchored to the current PMEGP, Mudra and CGTMSE norms in `engine/data/report.json`; a public model (NABARD, KVIC) gives only the cycle and the layout, cited for that alone.
+- Every figure runs through the engine and is worked a second time in the page's test (CLAUDE.md 12, 15); each value in the case file carries its basis and date (CLAUDE.md 13).
+- The other 19 businesses and SEO4's 30 more are parked to after March 2027.
+
+## Hindi: five surgical pages, later
+
+Not a Hindi twin of every page. **Five MSME pages in Hindi**: PMEGP, Mudra, CMA, DSCR and `/home-loan/`, each read by a human before it goes live, joined to its English page by `hreflang`. They run after checkout (P1d) and the core English Excel and sample pages ship (row 10 of `docs/SEO-TODO.md`). A translation with nothing added is one of Google's examples of scaled content, so each Hindi page carries the same engine-worked case, not a word-for-word copy.
+
+## Who stands behind the figures, and privacy
+
+- **Rahul Sharma's bio lives on `/about/` alone**: NIBM certified Credit Management Professional, 6+ years in credit management (`MAKER` in `site/src/site.ts`; D-BIZ-75). `/about/` carries the `ProfilePage` and `Person` JSON-LD; every other page names the reviewer and links to that `Person` by its `@id` (`/about/#rahul-sharma`), never repeating the bio. No bank, employer or certificate date anywhere (CLAUDE.md 19; D-BIZ-02, D-BIZ-07).
+- **`/about/` says who operates the site and who reviews the calculations**: Tripadi International as the operator, with Rahul Sharma's independent review of the engine's calculations. *Open for Rahul before it ships:* `site/src/site.ts` says today that the site names no firm and that Neeti Pathak, the Razorpay account holder, runs it (Rahul, 13-12-2026). Which name stands on About, Contact, the terms and Razorpay is Rahul's call (law and money), so the About change waits on his word.
+- **No AdSense on any business-loan tool or guide page** (ADS3 parked). An advert for a rival service worth ₹5 a click can take a buyer worth ₹199 to ₹4,999.
+
+## The rules every page keeps
+
+1. **Every figure from the engine**, worked when the site is built, never typed and never by an AI, with a test against an independent second working (CLAUDE.md 12, 15).
+2. **Dated primary sources** for every rule and rate, in `engine/data/` (CLAUDE.md 13): the Commercial Banks (Credit Facilities) Directions 2025 (already cited in `engine/data/`); the RBI's HFC Directions, added with their own dated entry when a page first relies on them; the RBI's weighted average lending rate from its press releases (8.45%, October 2026, press release 2026-2027/1602); the Income-tax Act 2025 and its "tax year" (Tax Year 2026-27), as `engine/data/tax.json` already writes them.
+3. **No page under a bank's name**, in its address, title or headings (`docs/TRADEMARKS.md` rule 7).
+4. **The thin-page check** (`npm run thin`) fails a page with too few values of its own, no prefilled tool, no source and date, or a paragraph repeated on another page.
+5. **A page with no answer of its own** is not built, or carries `noindex`. Sign-in and team pages are `unlisted`: `noindex` and out of `sitemap.xml` (`/account/` and `/cases/`, 19-12-2026).
+6. **The wizard test and walk-and-space** at 390 and 1440 px like any tool page (CLAUDE.md 25).
+
+## Google's rules, and the five tests
+
+Google: "Scaled content abuse is when many pages are generated for the primary purpose of manipulating search rankings and not helping users … no matter how it's created." Its doorway examples include "multiple … pages targeted at specific regions or cities that funnel users to one page". On AI: "using generative AI tools … to generate many pages without adding value for users may violate Google's spam policy on scaled content abuse." (developers.google.com/search/docs: spam policies, updated 28-08-2026; "Creating helpful, reliable, people-first content", 05-10-2026; "Using generative AI content", 01-10-2026.)
+
+A page is made only when it passes all five:
+1. **Its own data changes the answer**: values from a dated file that no other page has, and the tool on it opens with them, marked as an example to change.
+2. **A working tool, not a funnel**: the calculator works on the page.
+3. **The words come from the data**: headings, read-back and worked example from the page's own figures; no paragraph shared word for word beyond the footer.
+4. **A hierarchy you can browse**: under its tool's hub, with a breadcrumb.
+5. **Sourced and dated**: every figure shows its source and date.
+
+## Measured, not guessed
+
+- **Search Console weekly (SEO5)**: impressions, position and clicks per page and query, logged in `docs/seo/gsc-<date>.md`; the Indexing → Pages CSV once Rahul exports it. Linked to Google Ads so Keyword Planner shows our organic position.
+- **Our own counts (SEO11, ANALYTICS1)**: search landing page, paper preview, checkout started, paid, downloaded; in D1, no cookie, nothing typed (UD1).
+- **Keyword Planner** for demand, re-scored with each export; Semrush at most monthly.
+- 30 days is the earliest a change shows; no page is moved on one week's data.
+
+## Sources (in `docs/seo/`)
+
+- **Demand:** Rahul's Keyword Planner exports, India: `keyword-planner-stats-2026-10-20a.csv` and `…b.csv` (1 Oct 2025 to 30 Sep 2026), `keyword-planner-stats-2026-12-16b.csv` (about 8,800 terms, 1 Dec 2025 to 30 Nov 2026, bank names written "a bank", D-BIZ-01); forecasts `keyword-planner-forecast-2026-10-20.csv` and `…-12-16.csv`.
+- **What people type after a seed:** Google's autocomplete for India, `autocomplete-2026-10-20.txt`, `…-12-14.txt`, `…-12-16.txt` (`node scripts/seo-suggest.mjs`, seeds in `SEEDS.md`).
+- **Search Console:** `gsc-2026-12-16.md` (before indexing), `gsc-2026-12-19.md` (first data).
+- **Competitors:** `competitors-2026-12-17.md`, `strategy-2026-12-17.md` (finline, fincalculator, Semrush); `gaps-2026-12-18.md`.
+
+**How to read the counts.** An account that has not run ads gets bands, not counts: 50 means 10 to 100 a month, 500 means 100 to 1,000, 5,000 means 1,000 to 10,000, 50,000 means 10,000 to 100,000. Keyword Planner folds close variants into one figure: "dscr formula", "debt service coverage ratio formula" and four more each show 50,000 with the same bids, so they are one search counted six times, never added.
+
+**The ad forecast** (Rahul's export, 16-12-2026): ₹460 a day in January 2027 gives about 1,036 clicks for ₹14,260 at ₹13.76 a click. Ads wait for checkout (P1d); then an exact-match test on document terms only, ₹350 to ₹500 a day, never on brand names (`docs/TRADEMARKS.md` rule 10).
+
+## The page types
+
+| Type | Address | Pattern | State, 19-12-2026 |
+|---|---|---|---|
+| T1 Tool pages | `/dscr/`, `/project-report/`, `/cma/`, `/estimate/`, `/projections/`, `/eligibility/`, `/repayment-schedule/`, `/home-loan/` | the tool, titled for its head term | built |
+| T2 DSCR questions | `/dscr/<question>/` (8) | worked case | built; `/dscr/excel/` gets its workbook in SEO2d-Excel |
+| T3 Project report by business | `/project-report/<business>/` | worked case on an illustrative 2026 model | dairy built; 9 more in SEO3-Core; the rest parked |
+| T4 Scheme pages | PMEGP, PMEGP list, Mudra, MSME loan, ODOP, PMFME, CGTMSE | worked case | built; Stand-Up India parked |
+| T5 CMA questions | `/cma/<question>/` | worked case; working capital as a hub with tables | what it holds and working capital built; Excel, CC limit, term loan, trading or manufacturing in SEO2d-Excel |
+| T6 Construction estimate | `/estimate/cost-per-sq-ft/`, the estimate for a loan | hub with tables; the estimate as a readable sample | cost per sq ft built (upgrade in row 8); the estimate's sample in SEO9 |
+| T7, T8 Loan questions | break-even, EMI questions, eligibility questions | worked case or hub table | built where scored; the rest parked |
+| Samples | `/samples/<paper>/` | the paper's first tables in HTML and its PDF | SEO9 |
+| For buyers | `/for-cas/`, `/methodology/` | landing page; generated source list | SEO8, SEO10 |
 
 ## Not to build
-- **Per-bank CMA or project-report formats** ("<a bank's name> cma data format" and the like): D-BIZ-01's limit is lifted (D-BIZ-49), but `docs/TRADEMARKS.md` rule 7 keeps brands out of addresses and titles.
-- **Students' searches** ("project report for mba", "on dmart pdf", "ignou"): not borrowers.
-- **US-only terms** in the export ("dscr mortgage", "fha", "va construction loan", "heloc"): no Indian demand.
 
-## Tradeoffs to decide
-1. **Where T3's model cases come from.** (17-12-2026: the PMEGP portal answers this cloud. Its 1,023 model projects are catalogued, and the 350 KVIC and Coir Board profiles are in `docs/inbox/pmegp-models/`, mostly made in 2009; see its README for which of the first 30 each covers. Rahul uploaded 36 NABARD files the same day, now in `docs/inbox/nabard-models/`, with poultry (a layer farm and a 100-bird desi broiler model) and goats. The 29 Samadhan reports for these businesses are in Rahul's private Google Drive.) KVIC's model-project pages are gone from kvic.gov.in (404) and kviconline.gov.in and nabard.org do not answer this cloud; msme.gov.in and sidbi.in list none; myscheme's PMEGP page needs a browser. *Recommended:* you download KVIC's PMEGP model project PDFs and NABARD's model schemes for the first 30 businesses on your own connection and upload them; a session reads each into a dated file and you confirm. The other ways: build T3 without figures (thin by Google's rule, not recommended) or build only the other 23 pages until the PDFs come (SEO2 does that first in any case).
-2. **Hindi.** Autocomplete shows "kya hota hai", "kaise banaye" and "in hindi" for the DSCR, CMA and PMEGP. *Recommended:* English at launch; Hindi pages for the top 10 later, written from the same data, as a translation alone with little added is one of Google's examples of scaled abuse.
-3. **The home loan eligibility calculator**, the biggest band in the export: settled, the eligibility exists (D-BIZ-57); its page is retuned (T1) and its questions are T8.
-4. **Interest service coverage ratio** (50,000, rising): settled, ISCR is in the DSCR engine (D-POL-75) and `/dscr/iscr/` shows its figures.
-5. **Ads before search ranks.** The forecast's clicks are cheap, but payment is not live (P1d). *Recommended:* no ads until P1d is live; then a test on the T3 and T4 terms only, never on brand names (`docs/TRADEMARKS.md` rule 10).
+- Amount and salary clones of any calculator (D-BIZ-72); per-city pages without a sourced band.
+- Per-bank formats or pages ("<bank> cma data format"): `docs/TRADEMARKS.md` rule 7.
+- Students' searches ("project report for mba", "ignou"), and US-only terms ("dscr mortgage", "heloc").
+- Before April 2027: consumer loan waves (car, gold, personal, education), salary and tax clones, LRD, AdSense: parked in `docs/SEO-TODO.md`.
 
 ## The reading, offloaded (D-TECH-53)
-SEO2 to SEO4 read the most (scheme pages, model profiles, competitors' sitemaps, search terms). Where the owner runs Gemini on it: the session writes the Gemini prompt and the hosts, the owner saves Gemini's answer as `docs/inbox/<row>-gemini.md`, each fact a word-for-word quote with its address and date. Claude then fetches only the quoted lines, checks every figure (a rate, limit, count or price) and about one in five of the rest, and marks each same, differs or unclear; only checked lines go into a dated data file. A figure never comes from Gemini's own words, and no page text or code is taken from it unchecked.
 
-## What SEO2 builds from this
-**SEO2a, built 14-12-2026:** the guide template (`site/src/pages/dscr/[guide].astro`: breadcrumb and BreadcrumbList, the case, the year as an equation, the statement, a calculator opened on the case, the dated source, the hub, one ad slot), the thin-page check in CI (`npm run thin`, `scripts/thin.mjs`), T1's 7 retuned with `WebApplication` data, canonicals on every listed page, the guides in sitemap.xml and the site map, and T2's 8 pages. **SEO2b+ and SEO2b:** the pages of "The cut" above, in its order, each type through the same template and check.
-
-**SEO2b+, built 14-12-2026:** rows 1 to 7 of the cut. `/repayment-schedule/term-loan-emi/` (Kaveri Engineering, ₹25 L at 10.5% over 7 years: EMI ₹42,152) and six project report guides, each a case typed as a borrower would and run through the report's engine: PMEGP (Meena Leaf Plates, margin money ₹4,69,710), the PMEGP list (35 activities read against paras 4.1, 9 and 30 of the 07-12-2023 guidelines: 19 allowed, 9 with a condition, 2 to ask, 5 not), Mudra (Sana Tailoring, Tarun), an MSME loan (Shree Box Works), PMFME (Asha Fruit Products, the building and the ₹10 L caps) and ODOP (Gita Raisins).
-One shell for all seven (`site/src/guide/SchemePage.astro`, the case in `site/src/guide/report-guides.ts`, the pure splits in `engine/guide-schemes.ts`, the calculators in `SchemeCalc.tsx`); `/project-report/` and `/repayment-schedule/` are hubs in `scripts/thin.mjs`, each with its list under the tool, and two groups on the site map. The specimen is retitled "Project report format for a bank loan" (title, line and lead).
-Every figure worked again by hand in `tests/seo2b-plus.test.ts` (the EMI month by month and by the closed form, the margin money, both PMFME caps, the Mudra level, the list's counts, each page's sums and year table); PMFME and ODOP say the scheme is open to 31-03-2027 or until its next scheme is approved (MoFPI O.M. of 30-09-2026, read from `docs/inbox/pmfme-extension-om-2026-09-30.pdf`; `schemes.pmfme.period` and the notice in `engine/data/report.json` updated, so the report says it too); ODOP keeps the district list as not yet in the site (ODOP1b).
-Review fixed: the PMEGP calculator opens on the case's cost to the paisa and says the owner's share at least and the loan at most (it had read as a second answer beside Meena's); tables wrap their labels at 390 px, figures kept whole; the EMI case says its first instalment falls at the end of the month drawn.
-**Carried from SEO2b+'s review (for SEO2b):** the PMEGP list's page (its heading said twice, its calculator a ₹10 L case under "The example: The list", the kicker "A worked case", its "Most cost" column on barred rows); two lines with no data file behind them ("banks round the EMI up", who makes Mudra loans); "the owner brings 10%" without "at least" in the PMEGP rates text; "left out" on the goat and plantation rows read as allowed; a 0% rate or a Mudra total of 0 gets the help line; an invalid box marked only for screen readers; the PMEGP page's two project costs side by side; the MSME source dates the case and not the tax rates; the hub heading "for each scheme" over the format and MSME pages; "the district she typed". No fresh keyword export came, so the score was not re-run.
-
-**SEO2b, built 16-12-2026:** row 3 of the cut. `/break-even/` (Patil Namkeen, a namkeen unit: break-even ₹37,58,120 in 2027-28, 58.0% of sales, 1,740 kg a month; cash break-even 45.8%), from `engine/break-even.ts`, the sum `engine/report.ts` now calls for each year's break-even (the arithmetic unchanged); the page works it on the parts cast to the rupee, so each printed equation adds up and the calculator gives the same answer. `/repayment-schedule/business-loan-emi/` (Noor Fabrics, ₹10 L at 16% over 3 years: EMI ₹35,158, interest ₹2,65,641; the EMI and the interest at 12% to 20% over 2, 3 and 5 years). `/cma/working-capital/` (Lakshmi Electricals: ₹36 L by the turnover method, ₹26.5 L on stock and debtors, the lower asked), from the CMA engine's own `turnoverLimit`, now exported; the turnover method's shares stay marked illustrative, as in `cma.json`. `/project-report/cgtmse/` (Kiran Packaging, a woman's unit: cover ₹46,16,192, 0.55% less 10% = 0.50%, ₹23,081 in 2027-28, ₹1,20,535 over the loan; the slabs, the groups, the fee each year). PMEGP and Mudra open with a line that answers the scheme search, titles "PMEGP scheme: …" and "Pradhan Mantri Mudra Yojana: …". `/cma/` is a hub now (its list, `HUBS`, the site map, `llms.txt`). Every figure worked again by hand in `tests/seo2b.test.ts` (the break-even from the units, the term loan's interest by the closed form, the EMI grids by the lender's months, the limit by both forms of the second method, the CGTMSE fee on the balance after nine EMIs); the shared read-back in `tests/seo2b-plus.test.ts` now checks the ÷ equations too. Walked at 390 and 1440: the shared table takes 12 px a side on a phone, a year stays on one line, headings wrap, so the fee table fits its box. Fixed from the carried list: "banks round the EMI up" (now the page's own rounding), the hub heading, "at least" on the owner's share, Mudra's lender not said to be a bank. **Still carried:** the rest of the list above.
-
-**SEO2c, built 17-12-2026:** rows 5 to 10 of the cut, on SEO2a's template, each case worked by the engine at build time (`engine/guide-more.ts`, `site/src/guide/more-guides.ts`) and every figure again by hand in `tests/seo2c.test.ts`. `/repayment-schedule/prepayment/` (Divya and Karthik, ₹5 L with the 36th instalment of ₹40 L at 8.5% over 20 years: the same EMI saves ₹12,61,000 and 50 instalments; the same end lowers the EMI to ₹30,072 and saves ₹4,46,945). `/repayment-schedule/emi-or-equal-principal/` (Sunrise Diagnostics, ₹12 L at 10% over 5 years: EMI ₹25,497, interest ₹3,29,776; equal principal ₹30,000 to ₹20,167, ₹3,05,000; a 5.5% flat rate ₹25,500 a month, 10.01% on the balance). `/estimate/cost-per-sq-ft/` (the Gowda family, 1,000 sq ft on one floor in Bengaluru, Standard: ₹31,68,121, ₹3,168 per sq ft, ₹2,352 for the house alone; the six sourced cities and the five finishes in tables; was SEO12). `/eligibility/loan-against-property/` (Bhatia Hardware: the income repays ₹1,00,03,000 over 15 years, the property at 60% of ₹1.2 Cr holds it to ₹72,00,000 at ₹77,372). `/eligibility/by-salary/` (Rohan Iyer, ₹85,000 gross: ₹45,82,000 at ₹35,797 over 28 years, and a table by take-home salary). `/cma/what-it-holds/` (Om Plastics: the six forms, five years, the turnover limit ₹49,90,000 against ₹55 L asked). New hubs for guides: `/eligibility/` and `/estimate/` (route files, a list under each tool, the site map and llms.txt). The calculators share their parts (`site/src/guide/calc-parts.tsx`). Carried: the wide year tables (the CMA's eight columns) scroll sideways inside their box on a phone.
-
-**SEO0, done 14-12-2026:** every planned page scored from the 20-10-2026 export and Google's live suggestions (`docs/seo/score-2026-12-14.md`, `scripts/seo-score.mjs`, `scripts/seo-suggest.mjs`); the cut above, and SEO2b+, SEO2b, SEO3 and SEO4 re-cut in `docs/TODO.md`. Carried: Google's live counts follow each page's pattern, not only its demand (most of Mudra's, ODOP's and CGTMSE's suggestions are about other things), so rows 7 and 16 are the softest part of the order. For Rahul: a fresh export measures the 17 pages and 16 businesses that have no score yet.
-
-The page template (the five tests above as code), T1's 4 retuned and the pages of T2, T4, T5 and T6 in the order above, from data files, a sitemap, canonicals, breadcrumbs and `WebApplication` structured data, and the thin-page check: it fails a page with fewer than its type's own data values, no prefilled tool, no source and date, or a paragraph repeated on another page. Mudra's tiers are sourced (`schemes.mudra`, 21-10-2026). T3 waits on tradeoff 1.
+Where Rahul runs Gemini on a long read: the session writes the prompt and the hosts, Rahul saves the answer as `docs/inbox/<row>-gemini.md`, each fact a quote with its address and date. Claude fetches only the quoted lines, checks every figure and about one in five of the rest, and marks each same, differs or unclear; only checked lines enter a dated data file. No figure, page text or code comes from Gemini unchecked.
