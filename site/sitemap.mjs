@@ -8,8 +8,8 @@
  */
 import { writeFile } from 'node:fs/promises';
 
-/** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1). */
-export const UNLISTED = ['/cases/'];
+/** Pages for the team alone, on no menu and in no map (each marked `unlisted` on its Base): the cases page (API1), and the account page (sign-in, nothing for a searcher; SEO5, 19-12-2026: `noindex`, out of sitemap.xml, still on the menu and /site-map/ for people). */
+export const UNLISTED = ['/cases/', '/account/'];
 
 /** Files the build writes that are not pages (llms.txt, the sample PDFs and pictures): left out of the map, which lists pages. */
 const isFile = (p) => /\.[a-z0-9]+\/?$/i.test(p);
