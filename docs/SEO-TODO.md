@@ -43,7 +43,6 @@ Each week, from week 1:
 - **After checkout goes live:** a Google Search Ads test, exact match on document terms only ("project report for bank loan", "cma data format in excel", "dscr calculator excel"), ₹350 to ₹500 a day, never a brand name.
 
 Once:
-- Say which name operates the site on `/about/`, Contact and the terms: Tripadi International, or the present wording (no firm named; Neeti Pathak runs it as the Razorpay account holder, 13-12-2026). Law and money, so yours.
 - Review each illustrative 2026 model case before its SEO3-Core page goes live.
 
 ## Not to do
@@ -56,8 +55,7 @@ Once:
 
 ## Questions for Rahul
 
-1. **The operator on About** (above): Tripadi International or the present wording.
-2. **fastlegal.in**: read its sitemap and titles in SEO9 or SEO2d-Excel, as finline was read on 17-12-2026? *Recommended:* yes, in SEO9, a fetcher errand.
+1. **fastlegal.in**: read its sitemap and titles in SEO9 or SEO2d-Excel, as finline was read on 17-12-2026? *Recommended:* yes, in SEO9, a fetcher errand.
 
 ## Done
 

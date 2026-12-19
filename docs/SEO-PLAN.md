@@ -78,7 +78,7 @@ Not a Hindi twin of every page. **Five MSME pages in Hindi**: PMEGP, Mudra, CMA,
 ## Who stands behind the figures, and privacy
 
 - **Rahul Sharma's bio lives on `/about/` alone**: NIBM certified Credit Management Professional, 6+ years in credit management (`MAKER` in `site/src/site.ts`; D-BIZ-75). `/about/` carries the `ProfilePage` and `Person` JSON-LD; every other page names the reviewer and links to that `Person` by its `@id` (`/about/#rahul-sharma`), never repeating the bio. No bank, employer or certificate date anywhere (CLAUDE.md 19; D-BIZ-02, D-BIZ-07).
-- **`/about/` says who operates the site and who reviews the calculations**: Tripadi International as the operator, with Rahul Sharma's independent review of the engine's calculations. *Open for Rahul before it ships:* `site/src/site.ts` says today that the site names no firm and that Neeti Pathak, the Razorpay account holder, runs it (Rahul, 13-12-2026). Which name stands on About, Contact, the terms and Razorpay is Rahul's call (law and money), so the About change waits on his word.
+- **`/about/` says who operates the site and who reviews the calculations**: run by Neeti Pathak (`RUN_BY`, the Razorpay account holder), with Rahul Sharma reviewing the engine’s calculations; no firm is named (Rahul, 19-12-2026, D-BIZ-79). Done 19-12-2026; `tests/about-operator.test.ts` holds it.
 - **No AdSense on any business-loan tool or guide page** (ADS3 parked). An advert for a rival service worth ₹5 a click can take a buyer worth ₹199 to ₹4,999.
 
 ## The rules every page keeps
