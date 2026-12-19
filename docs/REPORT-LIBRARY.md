@@ -507,7 +507,7 @@ Rule `ch.assume`.
 | `variable.value` | {var} of sales |
 | `variable.backs` | [one?The proprietor’s\|The partners’] own estimate; not yet on quotations |
 | `fixed` | Fixed costs in a full first year |
-| `fixed.value` | {fixed}, growing {fixed.growth} a year |
+| `fixed.value` | [fixedByYear?{fixed}, then as set for each year\|{fixed}, growing {fixed.growth} a year] |
 | `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed<br>else: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep |
 | `days` | Days of stock, of credit to buyers, of credit from suppliers |
 | `days.value` | {days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers |
@@ -827,7 +827,7 @@ Rule `ch.sales`.
 | Part | Words |
 |---|---|
 | `title` | when `profit1` and `patGrows`: A profit from the first year, {fy.1}, growing as the unit fills<br>when `profit1`: A profit from the first year, {fy.1}<br>when `profit2`: A loss in the first year, {fy.1}; a profit from the second<br>else: Sales and profit, year by year |
-| `note` | [pricesFlat?Prices are held where they are in every year\|Prices rise by {price.growth} a year]; fixed costs grow by {fixed.growth} a year. |
+| `note` | [pricesFlat?Prices are held where they are in every year\|Prices rise by {price.growth} a year]; [fixedByYear?fixed costs as set for each year\|fixed costs grow by {fixed.growth} a year]. |
 | `head` | ₹ lakh, unless stated |
 | `use` | Share of capacity used |
 | `head.sold` | Sold |

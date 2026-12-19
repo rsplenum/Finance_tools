@@ -159,7 +159,7 @@ const CHAPTER_REF = /\bChapter(s?) (\d+)(?: (and|to) (\d+))?\b/g;
 const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'idcLump', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
-  'pricesFlat', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
+  'pricesFlat', 'fixedByYear', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
   'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow',
 ] as const;
@@ -273,7 +273,7 @@ class Composer {
       profit1: ys[0].pat > 0,
       profit2: ys[0].pat <= 0 && ys.length > 1 && ys.slice(1).every((y) => y.pat > 0),
       patGrows: ys.every((y, i) => i === 0 || y.pat >= ys[i - 1].pat),
-      pricesFlat: (x.priceGrowthPct ?? 0) === 0,
+      pricesFlat: (x.priceGrowthPct ?? 0) === 0, fixedByYear: !!x.fixedShape,
       written: story.buyers.some((b) => writtenIds.includes(b.firm)),
       buyers: story.buyers.length > 0, sellers: story.sellers.length > 0,
       severeSafe: safe('severe'), downSafe: safe('down'), severeShort: short('severe'), downShort: short('down'),

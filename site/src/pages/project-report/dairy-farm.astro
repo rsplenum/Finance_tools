@@ -1,0 +1,118 @@
+---
+/**
+ * The dairy farm's page (SEO3, rebuilt in demo/flour-mill.html's shape): the working case first (seven sliders, the DSCR,
+ * the years and every lender check, worked by the project report's engine: DairyCase.tsx over dairy-page.ts), the source
+ * and the reviewer under it, then the herd's year and the farm's steps as pictures, then one button to the report.
+ * NABARD's 2016 model gives only the starting values; nothing here reviews its working (D-BIZ-76).
+ */
+import Base from '../../Base.astro';
+import DairyCase from '../../report/DairyCase';
+import { businessGuides, businessReport } from '../../guide/business-guides';
+import { HUB } from '../../guide/report-guides';
+import { GUIDE_MONTH } from '../../guide/cases';
+import { businessModel } from '../../../../engine/businesses';
+import { herdYears, HERD } from '../../report/dairy-page';
+import { SITE_NAME, REVIEWER } from '../../site';
+
+const g = businessGuides().find((x) => x.at === '/project-report/dairy-farm/')!;
+const m = businessModel('dairy-farm');
+const { exact, first } = businessReport(m);
+const herd = herdYears(exact.years.slice(first).map((y) => y.fy));
+const hub = HUB[g.hub];
+const at = (path: string) => new URL(path, Astro.site).href;
+const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
+  { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+  { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+  { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+] };
+const YEAR = 360; // the bars' scale only: the model counts its days in 30-day months
+const w = (d: number) => `${(d / YEAR) * 100}%`;
+const steps = [
+  { name: 'Buy', text: `Two batches of ${HERD.perBatch} buffaloes, the second some months after the first, so one batch is in milk while the other is dry.`, kit: 'Transport from the market', icon: '<path d="M6 14c0-3 3-5 7-5h6c4 0 7 2 7 5v3c0 2-1 3-3 3H9c-2 0-3-1-3-3z"/><path d="M9 20v5M23 20v5M6 13l-2-3M26 13l2-3"/>' },
+  { name: 'House', text: 'An animal shed for the herd and a calf shed for the young.', kit: 'Animal shed, calf shed', icon: '<path d="M4 15 16 6l12 9"/><path d="M7 13v13h18V13"/><path d="M13 26v-7h6v7"/>' },
+  { name: 'Feed', text: 'Concentrate, green fodder and dry fodder each day; less when a buffalo is dry.', kit: 'Power chaff cutter', icon: '<path d="M16 27V11"/><path d="M16 15c-4 0-7-3-7-7 4 0 7 3 7 7zM16 20c4 0 7-3 7-7-4 0-7 3-7 7z"/>' },
+  { name: 'Milk', text: `About ${HERD.lactation} days in milk after each calving, then about ${HERD.dry} days dry.`, kit: 'Milking pails, cans', icon: '<path d="M11 5h10l-1 5 3 4v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V14l3-4z"/><path d="M9 18h14"/>' },
+  { name: 'Sell', text: 'Milk sold each day; the empty feed bags are sold too.', kit: 'Cans to the dairy or buyer', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
+  { name: 'Care', text: 'Veterinary aid and insurance for each buffalo; one hired worker, power and water.', kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
+];
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new">
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
+  <article data-guide-page class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+    <nav aria-label="Breadcrumb">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <li><a href="/" class="text-link">Home</a></li>
+        <li aria-hidden="true">›</li>
+        <li><a href={hub.path} class="text-link">{hub.name}</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">{g.question}</li>
+      </ol>
+    </nav>
+
+    <header class="mt-6 max-w-2xl">
+      <h1 class="text-section text-ink">{g.question}</h1>
+      <p data-answer class="mt-3 text-lead text-ink-muted">{g.lead}</p>
+    </header>
+
+    <section aria-label="The working case" class="mt-8">
+      <DairyCase client:load month={GUIDE_MONTH} />
+      <div class="mt-6 max-w-3xl border-t border-line pt-4">
+        <p data-source class="text-sm text-ink-muted">{g.source}</p>
+        <p class="mt-1 text-sm text-ink">{REVIEWER}</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-herd" class="mt-16">
+      <h2 id="h-herd" class="text-title text-ink">The herd’s year</h2>
+      <p class="mt-2 max-w-2xl text-ink-muted">{HERD.animals} buffaloes in two batches. Each is in milk for part of the year and dry for the rest, so the milk sold, and the feed bought, change from year to year.</p>
+      <figure class="mt-6 max-w-3xl">
+        <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
+          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>In milk</span>
+          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold/25"></span>Dry</span>
+          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm border border-dashed border-line"></span>Not yet bought</span>
+        </div>
+        <ol class="mt-4 space-y-4">
+          {herd.map((y) => (
+            <li class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1">
+              <span class="text-sm font-medium text-ink tabular-nums">{y.fy}</span>
+              <div class="space-y-1.5">
+                {y.batches.map((b, i) => (
+                  <div class="flex h-4 overflow-hidden rounded-sm border border-dashed border-line" role="img"
+                    aria-label={`Batch ${i + 1}: ${b.milk} days in milk, ${b.dry} days dry${b.milk + b.dry < YEAR ? ', bought during the year' : ''}`}>
+                    <span class="bg-marigold" style={`width:${w(b.milk)}`}></span>
+                    <span class="bg-marigold/25" style={`width:${w(b.dry)}`}></span>
+                  </div>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+        <figcaption class="mt-3 text-sm text-ink-muted">Each pair of bars is one year: batch 1 above, batch 2 below, days in milk and dry as the model counts them.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="h-steps" class="mt-16">
+      <h2 id="h-steps" class="text-title text-ink">The farm, step by step</h2>
+      <ol class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
+        {steps.map((s) => (
+          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 lg:block">
+            <div class="grid h-14 w-14 place-items-center rounded-xl border border-line bg-surface">
+              <svg viewBox="0 0 32 32" class="h-7 w-7 fill-none stroke-ink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={s.icon} />
+            </div>
+            <div class="lg:mt-3">
+              <h3 class="text-base font-semibold text-ink">{s.name}</h3>
+              <p class="mt-1 text-sm text-ink-muted">{s.text}</p>
+              <p class="mt-1.5 text-xs text-ink">{s.kit}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section aria-labelledby="h-report" class="mt-16 max-w-2xl rounded-xl border border-line bg-surface p-5 sm:p-6">
+      <h2 id="h-report" class="text-title text-ink">The project report</h2>
+      <p class="mt-2 text-ink-muted">{g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.</p>
+      <a data-report-button href={g.own!.href} class="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own!.cta}</a>
+    </section>
+  </article>
+</Base>
