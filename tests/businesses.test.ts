@@ -119,12 +119,18 @@ describe('the business pages', () => {
     expect(reportGuides().filter((g) => g.slug === 'dairy-farm')).toHaveLength(1);
   });
 
-  it('says the year of the prices, the misprinted cell, and opens the model in the report', () => {
+  it('says the year of the prices, prints the hand-worked figures, reviews nothing of the source, and opens the model in the report', () => {
     const g = businessGuides()[0];
-    expect(g.lead).toContain('₹6,54,000 at 2016 prices and borrows ₹4,90,500');
-    expect(g.lead).toContain('average DSCR of 1.71');
-    expect(g.notes.join(' ')).toContain('prints ₹5,85,000 of milk in year 4');
-    expect(g.notes.join(' ')).toContain('480 days in milk, which is ₹6,24,000');
+    expect(g.lead).toContain('a ₹4,90,500 loan');
+    expect(g.lead).toContain('start at 2016 prices');
+    expect(g.description).toContain('lowest DSCR of 1.17');
+    // The figures worked by hand above: the loan, the average 1.71 and the lowest 1.17 in 2027-28.
+    expect(g.answer).toEqual(expect.arrayContaining([
+      { label: 'Term loan', value: '₹4,90,500' },
+      { label: 'Average DSCR', value: '1.71' },
+      { label: 'Lowest DSCR, 2027-28', value: '1.17' },
+    ]));
+    expect(g.notes).toEqual([]); // D-BIZ-69: a business page never reviews its source's working
     expect(g.own.href).toBe('/project-report/?example=dairy-farm');
     expect(REPORT_EXAMPLES.some((e) => e.case.id === 'dairy-farm' && e.case.group === 'Public models')).toBe(true);
     expect(JSON.stringify(g)).not.toMatch(/Rs\.|\bPAN\b|GSTIN|architect/);
