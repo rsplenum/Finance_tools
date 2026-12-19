@@ -1225,6 +1225,11 @@
           "file": "site/src/guide/report-guides.ts",
           "kind": "copy",
           "where": "the scheme guides (SEO2b+): the case’s holiday and instalments said in its facts, never asked"
+        },
+        {
+          "file": "site/src/guide/CgtmseBench.tsx",
+          "kind": "copy",
+          "where": "the CGTMSE workbench: years of EMIs and the months before the first, under More options"
         }
       ],
       "skip": [
@@ -1291,6 +1296,11 @@
           "file": "site/src/dscr/words.ts",
           "kind": "copy",
           "where": "DSCR: the words"
+        },
+        {
+          "file": "site/src/guide/CgtmseBench.tsx",
+          "kind": "shared",
+          "where": "the CGTMSE workbench: the loan’s rate and dates, closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -2059,6 +2069,16 @@
           "kind": "copy",
           "where": "the dairy page (SEO3): the h3 over the lender checks",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/guide/RuleWorkbench.astro",
+          "kind": "copy",
+          "where": "the rule workbench (WB1): the table’s h2 and the line under it, on the scheme guide’s sizes"
+        },
+        {
+          "file": "site/src/guide/CaseStrip.astro",
+          "kind": "copy",
+          "where": "the worked case strip on every guide: its h2 and the line under it"
         }
       ],
       "skip": [
@@ -2277,6 +2297,16 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "copy",
           "where": "the dairy page: a herd-table row scrolls smoothly to the calculator, or jumps under reduced motion"
+        },
+        {
+          "file": "site/src/guide/workbench.tsx",
+          "kind": "copy",
+          "where": "the rule workbench (WB1): a row tapped scrolls back to the workbench, smoothly unless motion is reduced"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "copy",
+          "where": "the scheme guides’ page: the list filter, no motion under reduced motion"
         }
       ]
     },
@@ -2561,6 +2591,16 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule: “Still needed for the schedule” over its chips, the count said once, in the rail (UXR1 B10)"
+        },
+        {
+          "file": "site/src/guide/BreakEvenBench.tsx",
+          "kind": "copy",
+          "where": "the break-even workbench: the figures still needed before the answer shows"
+        },
+        {
+          "file": "site/src/guide/CgtmseBench.tsx",
+          "kind": "copy",
+          "where": "the CGTMSE workbench: the figures still needed before the fee shows"
         }
       ]
     },
@@ -3203,6 +3243,11 @@
           "file": "site/src/answer/HomeSliders.tsx",
           "kind": "copy",
           "where": "the home loan sliders: the date of birth opens the number keypad"
+        },
+        {
+          "file": "site/src/guide/workbench.tsx",
+          "kind": "shared",
+          "where": "the rule workbench (WB1): its typed boxes, through keypad"
         }
       ],
       "skip": [
@@ -4784,6 +4829,53 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "Repayment schedule: `TellUs` under `schedule-blocked` (COPY4, P1-02)"
+        }
+      ]
+    },
+    {
+      "id": "rule-workbench",
+      "name": "The rule workbench",
+      "what": "A guide page’s compact workbench (WB1, 19-12-2026): two to four inputs on the worked case with Reset to example, beside one large verdict, a bar and the way into the full tool; under it a static table whose rows snap the workbench, then the working, the source and the links. Figures in the URL, the canonical clean.",
+      "raised": [
+        "UX-WB1"
+      ],
+      "merge": "One frame (`guide/RuleWorkbench.astro`) and one set of parts (`guide/workbench.tsx`); each page brings only its island (BreakEvenBench, CgtmseBench). The next guide takes the same two.",
+      "signatures": [
+        "\\bRuleWorkbench\\b",
+        "data-snap-row",
+        "\\buseSnap\\b",
+        "\\bsnap: \\{"
+      ],
+      "places": [
+        {
+          "file": "site/src/guide/RuleWorkbench.astro",
+          "kind": "part",
+          "where": "the frame: the workbench’s place and the table whose rows snap it"
+        },
+        {
+          "file": "site/src/guide/workbench.tsx",
+          "kind": "part",
+          "where": "the parts: Bench, Controls, Slider, Typed, Pills, Headline, Figures, Sum, SplitBar, SlabBar, Go, useSnap, useQuery"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "shared",
+          "where": "the scheme guides’ page: the workbench when a guide has a bench"
+        },
+        {
+          "file": "site/src/guide/BreakEvenBench.tsx",
+          "kind": "shared",
+          "where": "/break-even/: Patil Namkeen"
+        },
+        {
+          "file": "site/src/guide/CgtmseBench.tsx",
+          "kind": "shared",
+          "where": "/project-report/cgtmse/: Kiran Packaging"
+        },
+        {
+          "file": "site/src/guide/report-guides.ts",
+          "kind": "shared",
+          "where": "each guide’s bench: the table, its rows and what each row snaps"
         }
       ]
     }

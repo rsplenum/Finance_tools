@@ -97,6 +97,8 @@ export const IDIOM = [
   [/\bone purse\b|\bwear and tax\b|\bworn machines\b|\bthe profit the tax sees\b|\bno buyer would pay\b|\bowners lent the business\b|\bowes and owns\b|\bmoney turns\b|\bprofit kept\b|\btop divided by\b/i, 'use the trade’s own term: depreciation, taxable profit, intangible assets, unsecured loans from promoters, liabilities, retained profit'],
   [/\bleast to spare\b|\btightest stretch\b|\bheaviest year\b|\bthin against\b|\bshort-term cushion\b|\bthe cushion\b|^Earns (?:enough|too little)\b|\bHold what you cannot\b|\bthe answer holds\b|\bhow the report holds\b|\bpulls the \w+ around\b|\brate climbs\b/i, 'name the measure: lowest surplus, current ratio, interest cover, DSCR'],
   [/\broom for (?:the |an |a )?(?:new )?EMIs?\b|\bRoom to spare\b|\b(?:over|fit|within) its room\b|\bleast room\b|\bwith room in every\b|\bNo room:/i, 'say surplus or headroom'],
+  // WB1's reader (19-12-2026): a folksy table heading and the guarantee cover shortened to 'the cover'.
+  [/\bif the costs move\b|\b(?:inside|in) the cover\b/i, 'name the measure: break-even as the variable cost changes; covered by the guarantee'],
   // SEO15's reader: labels made up for plain things on the home loan pages.
   [/\bwhat the answer takes\b|\bhome it buys\b|\bas facts\b|\bon the low side\b/i, 'say assumptions, home price, your details, lower'],
   [/\bthin year\b|\bas much as a heavy one\b|\bset the pencil\b|\b(?:year|books)['’]s? own shape\b|\bhow it is paid for\b|\bas entered (?:it|them)\.|\bconservative by\b|\ba cost of its years\b|\bwhat it owns\b|\bowes against\b|^What (?:you|the owners) would do\b/i, 'say weak year, the estimate, means of finance, balance sheet, assets, mitigation'],

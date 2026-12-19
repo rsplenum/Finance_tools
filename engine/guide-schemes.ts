@@ -5,11 +5,13 @@
  */
 import DATA from './data/report.json';
 import LIST from './data/pmegp-list.json';
-import { pmegpCheck, pmfmeCheck } from './report-check';
+import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck } from './report-check';
 import { emi, outstandingAfter } from './util';
 import { repaymentSchedule, isSchedule, type Year } from './schedule';
 import { turnoverLimit, TURNOVER } from './cma';
-import { GUARANTEES, cgtmseRate } from './guarantee';
+import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear } from './guarantee';
+import { amortization, loanTimeline } from './dscr';
+import { monthAfter, type LoanTerms } from './loan';
 export { breakEven, type BreakEven } from './break-even';
 
 const PMEGP = DATA.schemes.pmegp, PMFME = DATA.schemes.pmfme, MUDRA = DATA.schemes.mudra;
@@ -136,3 +138,41 @@ export function cgtmseFee(cover: number, concessions: number): CgtmseFee | undef
   return { slab, standard: slab.ratePct, ratePct, concessions, fee: (cover * ratePct) / 100 };
 }
 export const CGTMSE_RULES = CG;
+
+export interface CgtmseLoanIn {
+  /** The loans CGTMSE covers, the term loan and the working-capital limit together: it sets the slab. */
+  cover: number;
+  /** The working-capital limit inside the cover; the rest is the term loan. */
+  limit: number;
+  /** The term loan's interest rate a year (%), its years of monthly EMIs, the months before the first, and the month drawn. */
+  ratePct: number; years: number; holidayMonths: number; disbursed: string;
+  /** How many of CGTMSE's concession groups the unit is in (0 to 3). */
+  concessions: number;
+}
+export interface CgtmseLoan {
+  fee: CgtmseFee; termLoan: number; limit: number;
+  /** The fee for the first twelve months, on the whole cover. */
+  firstYear: number;
+  /** The fee each financial year the loan runs, and over them all. */
+  years: FeeYear[]; total: number;
+  /** The month of the last EMI ('YYYY-MM'). */
+  lastInstalment: string;
+}
+/** CGTMSE's fee over a loan's life (the CGTMSE workbench, RuleWorkbench): the rate by cgtmseFee; then guarantee.ts
+ * `guaranteeFee`, a month at a time on the term loan's schedule, the limit fully used from the first EMI's month; worked
+ * again bill by bill on the closed-form balances (report-check.ts `guaranteeFeeCheck`), as the project report works the
+ * same fee. Undefined when a figure is missing, the limit is not below the cover or the two routes part. */
+export function cgtmseLoan(x: CgtmseLoanIn): CgtmseLoan | undefined {
+  const months = Math.round(x.years * 12), termLoan = x.cover - x.limit;
+  if (!(x.limit >= 0) || !(termLoan > 0) || !(x.ratePct > 0) || !(months > 0) || !(x.holidayMonths >= 0) || !Number.isInteger(x.holidayMonths)) return undefined;
+  const fee = cgtmseFee(x.cover, x.concessions);
+  if (!fee) return undefined;
+  const loan: LoanTerms = { amount: termLoan, ratePct: x.ratePct, disbursed: x.disbursed, moratoriumMonths: x.holidayMonths, instalments: months, frequency: 'monthly', style: 'emi' };
+  const debt = amortization(loan), when = loanTimeline(loan);
+  if (!('months' in debt) || !('years' in when)) return undefined;
+  const at = monthAfter(x.disbursed, x.holidayMonths), start = `${at.year}-${String(at.month).padStart(2, '0')}`;
+  const base = { id: 'cgtmse' as const, ratePct: fee.ratePct, guaranteed: termLoan, netted: 0, held: 0, heldMonths: 0, limit: x.limit, start, fys: when.years };
+  const years = guaranteeFee({ ...base, months: debt.months }), again = guaranteeFeeCheck({ ...base, loan });
+  if (years.some((y, k) => !same(y.termLoan, again[k].termLoan) || !same(y.workingCapital, again[k].workingCapital))) return undefined;
+  return { fee, termLoan, limit: x.limit, firstYear: fee.fee, years, total: years.reduce((t, y) => t + y.total, 0), lastInstalment: when.lastInstalment };
+}

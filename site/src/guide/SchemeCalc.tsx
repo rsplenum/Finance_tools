@@ -5,7 +5,7 @@
  * island only reads the boxes and prints what comes back.
  */
 import { useState } from 'preact/hooks';
-import { pmegpSplit, pmfmeSplit, mudraFit, loanEmi, breakEven, workingCapital, cgtmseFee, MUDRA_LEVELS, CGTMSE_RULES, WC_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
+import { pmegpSplit, pmfmeSplit, mudraFit, loanEmi, breakEven, workingCapital, MUDRA_LEVELS, WC_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import type { Calc } from './report-guides';
 import { Box, Pick, Out, Shell as Card, rs, read, num, HELP } from './calc-parts';
@@ -132,41 +132,13 @@ function WcCalc({ c, who }: { c: Extract<Calc, { kind: 'wc' }>; who: string }) {
   </Shell>);
 }
 
-function CgtmseCalc({ c, who }: { c: Extract<Calc, { kind: 'cgtmse' }>; who: string }) {
-  const seed = inr(c.cover), [cv, setCv] = useState(seed), [ticks, setTicks] = useState<boolean[]>(c.concessions);
-  const changed = cv !== seed || ticks.some((t, i) => t !== c.concessions[i]);
-  const n = read(cv), count = ticks.filter(Boolean).length, f = n === undefined ? undefined : cgtmseFee(n, count);
-  const most = CGTMSE_RULES.slabs[CGTMSE_RULES.slabs.length - 1].upTo;
-  return (<Shell kind={c.kind} who={who} changed={changed}>
-    <div class="mt-5 grid gap-x-6 gap-y-4">
-      <Box id="cover" label="Loans CGTMSE covers, term loan and limit together" value={cv} set={setCv} bad={n === undefined} />
-      <fieldset>
-        <legend class="text-sm text-ink-muted">The unit is</legend>
-        {CGTMSE_RULES.groups.map((g, i) => (
-          <label key={g} class="mt-2 flex min-h-11 items-start gap-3 text-sm text-ink">
-            <input type="checkbox" value="on" data-calc-in={`group${i}`} class="mt-1 size-4 shrink-0" checked={ticks[i]}
-              onChange={(e) => setTicks(ticks.map((t, j) => (j === i ? (e.target as HTMLInputElement).checked : t)))} />
-            <span>{g}</span>
-          </label>
-        ))}
-      </fieldset>
-    </div>
-    <div aria-live="polite" class="mt-6 border-t border-line pt-5">
-      {n !== undefined && n > most ? <p class="text-ink">CGTMSE covers at most {rs(most)} for one unit.</p>
-        : !f ? <p class="text-ink">{HELP}</p> : (
-        <Out items={[['Fee a year', `${f.ratePct.toFixed(2)}%`, true], ['Fee for the first year', rs(f.fee)], ['Slab', `up to ${rs(f.slab.upTo)}, ${f.standard.toFixed(2)}%`]]} />
-      )}
-    </div>
-  </Shell>);
-}
-
-type Kind = 'pmegp' | 'pmfme' | 'mudra' | 'emi' | 'breakeven' | 'wc' | 'cgtmse';
-const HEAD: Record<Kind, string> = { pmegp: 'Calculate the margin money', pmfme: 'Calculate the grant', mudra: 'Find the Mudra level', emi: 'Calculate the EMI', breakeven: 'Calculate the break-even', wc: 'Calculate the limit', cgtmse: 'Calculate the fee' };
+type Kind = 'pmegp' | 'pmfme' | 'mudra' | 'emi' | 'breakeven' | 'wc';
+const HEAD: Record<Kind, string> = { pmegp: 'Calculate the margin money', pmfme: 'Calculate the grant', mudra: 'Find the Mudra level', emi: 'Calculate the EMI', breakeven: 'Calculate the break-even', wc: 'Calculate the limit' };
 const Shell = ({ kind, ...p }: { kind: Kind; who: string; changed: boolean; children: preact.ComponentChildren }) => <Card head={HEAD[kind]} {...p} />;
 
 
 export default function SchemeCalc({ calc, who }: { calc: Extract<Calc, { kind: Kind }>; who: string }) {
   return calc.kind === 'pmegp' ? <Pmegp c={calc} who={who} /> : calc.kind === 'pmfme' ? <Pmfme c={calc} who={who} />
     : calc.kind === 'mudra' ? <Mudra c={calc} who={who} /> : calc.kind === 'breakeven' ? <BreakEvenCalc c={calc} who={who} />
-    : calc.kind === 'wc' ? <WcCalc c={calc} who={who} /> : calc.kind === 'cgtmse' ? <CgtmseCalc c={calc} who={who} /> : <EmiCalc c={calc} who={who} />;
+    : calc.kind === 'wc' ? <WcCalc c={calc} who={who} /> : <EmiCalc c={calc} who={who} />;
 }
