@@ -1539,6 +1539,11 @@
           "file": "site/src/pages/project-report/specimen.astro",
           "kind": "shared",
           "where": "the project report samples"
+        },
+        {
+          "file": "site/src/pages/project-report/dairy-farm.astro",
+          "kind": "shared",
+          "where": "the dairy page (DAIRY2): under the h1"
         }
       ]
     },
@@ -2267,6 +2272,11 @@
           "file": "site/src/answer/sliders.css",
           "kind": "copy",
           "where": "the home loan sliders: a changed figure flashes in the moved slider’s colour, off for reduced motion"
+        },
+        {
+          "file": "site/src/report/DairyCase.tsx",
+          "kind": "copy",
+          "where": "the dairy page: a herd-table row scrolls smoothly to the calculator, or jumps under reduced motion"
         }
       ]
     },
@@ -2917,6 +2927,11 @@
           "file": "site/src/answer/HomeSliders.tsx",
           "kind": "copy",
           "where": "the home loan sliders: a slider takes the focus on touch without scrolling the page"
+        },
+        {
+          "file": "site/src/report/DairyCase.tsx",
+          "kind": "copy",
+          "where": "the dairy page: a herd-table row moves focus to that herd’s radio in the calculator"
         }
       ],
       "skip": [

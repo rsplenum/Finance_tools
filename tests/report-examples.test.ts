@@ -174,6 +174,6 @@ describe('the report’s worked-example library', () => {
     // before UX-8.5 the list read the making business's heads, so the wholesaler and the studio showed their own costs.
     for (const e of REPORT_EXAMPLES.filter((x) => x.case.group !== 'Public models')) expect([e.case.id, changedOf(e.make(new Date()))]).toEqual([e.case.id, []]);
     // A public model (SEO3) is the scheme's own: what it sets beyond simple's questions is listed, never hidden.
-    expect(changedOf(example('dairy-farm').make(new Date()))).toEqual(['The cost of the project: other fixed assets ₹5,10,000', 'Use of the capacity by year: 68.75, 93.75, 93.75, 100, 100%', 'Fixed costs by year: ₹98,600, ₹1,63,400, ₹1,63,400, ₹1,55,300, ₹1,55,300']);
+    expect(changedOf(example('dairy-farm').make(new Date()))).toEqual(['The cost of the project: other fixed assets ₹11,30,000', 'Use of the capacity by year: 93.75, 100, 93.75, 87.5, 100, 100, 93.75, 100%', 'Fixed costs by year: ₹2,65,500, ₹3,33,000, ₹3,46,500, ₹3,60,000, ₹3,33,000, ₹3,33,000, ₹3,46,500, ₹3,33,000']);
   });
 });

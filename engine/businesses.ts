@@ -12,6 +12,7 @@
  * fixed costs by year, `fixedShape`), so a year with half a herd carries half a herd's costs.
  */
 import DAIRY from './data/businesses/dairy-farm.json';
+import REPORT from './data/report.json';
 import { round2 } from './util';
 
 export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary';
@@ -32,6 +33,8 @@ export interface Walk {
   fixedYears: number[];
   cost: { head: CostHead; amount: number; lines: string[] }[];
   projectCost: number; marginPct: number; loan: number; ratePct: number; years: number;
+  /** How the loan is repaid: monthly instalments of equal principal unless 'emi' (the 2026 dairy, DAIRY2). */
+  repayment?: 'emi';
 }
 export interface BusinessModel {
   id: string; business: string; unit: string; source: BusinessSource;
@@ -116,41 +119,134 @@ function finish(d: Dairy, years: ModelYear[], slips: Slip[], product: { name: st
     agree(id, 'printedService', l.printedService, l.printedInterest.map((i) => i + l.printedPrincipal), []);
   }
   const cover = { page: l.page, years: d.printed.surplus.map((surplus, k) => ({ surplus, interest: l.printedInterest[k], principal: l.printedPrincipal, service: l.printedService[k], times: surplus / l.printedService[k] })) };
+  const walk = walkOf(years, lines, product, variableExact, { marginPct: l.marginPct, ratePct: l.ratePct, years: l.years }, 4);
+  // A use of the capacity is typed to four places: each must give its year's sales to the rupee.
+  if (checked) years.forEach((y, k) => { if (Math.abs((walk.product.perYearFull * product.price * walk.utilisationPct[k]) / 100 - y.sales) >= 0.5) fail(id, `year ${k + 1}'s use of the capacity misses its sales`); });
+  if (checked && walk.fixedYears.some((f) => !Number.isInteger(f))) fail(id, 'a year\'s fixed costs are not whole rupees');
+  return { id, business: d.business, unit: d.unit, source: d.source, capital: { page: c.page, lines, total }, years, slips, leftOut: d.leftOut, quoted: d.quoted, cover, walk };
+}
+
+/** The report's answers from a model's years and capital lines: the cost by head, one product at the best year, the use of
+ * the capacity each year (to `places`), the feed in milk as a share of sales, and the rest as each year's fixed costs. */
+function walkOf(years: ModelYear[], lines: { line: string; amount: number; head: CostHead }[], product: { name: string; unit: string; price: number }, variableExact: number,
+  l: { marginPct: number; ratePct: number; years: number }, places: number, repayment?: 'emi'): Walk {
   const heads: CostHead[] = [];
   lines.forEach((x) => { if (!heads.includes(x.head)) heads.push(x.head); });
   const cost = heads.map((head) => ({ head, amount: sum(lines.filter((x) => x.head === head).map((x) => x.amount)), lines: lines.filter((x) => x.head === head).map((x) => x.line) }));
-  const best = Math.max(...years.map((y) => y.output));
-  const utilisationPct = years.map((y) => Math.round((y.output / best) * 100 * 1e4) / 1e4);
-  // A use of the capacity is typed to four places: each must give its year's sales to the rupee.
-  if (checked) years.forEach((y, k) => { if (Math.abs((best * product.price * utilisationPct[k]) / 100 - y.sales) >= 0.5) fail(id, `year ${k + 1}'s use of the capacity misses its sales`); });
-  const fixedYears = years.map((y) => y.fixed);
-  if (checked && fixedYears.some((f) => !Number.isInteger(f))) fail(id, 'a year\'s fixed costs are not whole rupees');
+  const best = Math.max(...years.map((y) => y.output)), k = 10 ** places, total = sum(lines.map((x) => x.amount));
   return {
-    id, business: d.business, unit: d.unit, source: d.source, capital: { page: c.page, lines, total }, years, slips, leftOut: d.leftOut, quoted: d.quoted, cover,
-    walk: {
-      product: { ...product, perYearFull: best, perMonthFull: best / 12 }, utilisationPct,
-      variableExact, variablePct: round2(variableExact), fixedYears,
-      cost, projectCost: total, marginPct: l.marginPct, loan, ratePct: l.ratePct, years: l.years,
-    },
+    product: { ...product, perYearFull: best, perMonthFull: best / 12 }, utilisationPct: years.map((y) => Math.round((y.output / best) * 100 * k) / k),
+    // The NABARD reading types the share as a borrower would (35.77); the 2026 case keeps six places, as its use of the capacity.
+    variableExact, variablePct: places > 4 ? Math.round(variableExact * k) / k : round2(variableExact), fixedYears: years.map((y) => y.fixed),
+    cost, projectCost: total, marginPct: l.marginPct, loan: total * (1 - l.marginPct / 100), ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
   };
 }
 
 let memo: BusinessModel[] | undefined;
 /** Every business with a checked model, in the order the pages list them. */
-export const businessModels = (): BusinessModel[] => (memo ??= [dairy(DAIRY)]);
+export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase()]);
+/** NABARD's dairy as published, at its 2016 prices: read from its file and checked cell by cell, never shown (DAIRY2). */
+export const nabardDairy = (): BusinessModel => dairy(DAIRY);
 export const businessModel = (id: string) => businessModels().find((b) => b.id === id);
 
-/** What a reader may change on the dairy's page: the herd's prices and yield, and the loan. Each left out keeps the model's. */
-export interface DairyChange { milkPrice?: number; litresDay?: number; animalCost?: number; feedLactation?: number; marginPct?: number; ratePct?: number; years?: number }
-/** The dairy worked again from the reader's figures (SEO3 rebuild): the same herd, the same days in milk and dry, the same
- * fixed costs a buffalo, with the changed figures put in. The feed of a dry buffalo moves with the feed of one in milk, in
- * the model's own proportion (₹54 to ₹93), an assumption the page states. The printed table is checked only for the model
- * as published; a changed case has no printed table to agree with. */
-export function dairyWith(c: DairyChange): BusinessModel {
-  const d = DAIRY, h = d.herd, f = c.feedLactation !== undefined ? c.feedLactation / h.feedDay.lactation : 1;
-  const animalCost = c.animalCost ?? h.animalCost;
-  const herd = { ...h, milkPrice: c.milkPrice ?? h.milkPrice, litresDay: c.litresDay ?? h.litresDay, animalCost, feedDay: { lactation: h.feedDay.lactation * f, dry: h.feedDay.dry * f } };
-  const capital = { ...d.capital, lines: d.capital.lines.map((x) => (x.line === 'Cost of animals' ? { ...x, amount: animalCost * h.batches * h.perBatch } : x)) };
-  const loan = { ...d.loan, marginPct: c.marginPct ?? d.loan.marginPct, ratePct: c.ratePct ?? d.loan.ratePct, years: c.years ?? d.loan.years };
-  return dairy({ ...d, herd, capital, loan }, false);
+/* DAIRY2 (Rahul, 19-12-2026): the dairy's page and report run on illustrative 2026 prices for a herd of 2 to 50 buffaloes.
+ * NABARD's model gives only the cycle (270 days in milk, 150 dry, the second batch six months after the first) and the
+ * structure (floor space, one chaff cutter, equipment and insurance a buffalo, the margin); its 2016 prices stay in its file,
+ * read and checked above (`nabardDairy`), and are never shown. The herd's days come from a calendar month by month, so the
+ * page's 24-month picture, the years the report counts and the table by herd size are one count. */
+export type HerdMode = 'staggered' | 'together';
+export type HerdState = 'none' | 'milk' | 'dry';
+export interface Batch { animals: number; from: number }
+const CYCLE = DAIRY.cycle, HERDS = DAIRY.herds, START = DAIRY.start;
+export const HERD_SIZES: number[] = HERDS.sizes;
+/** The cycle as the page says it: months in milk, months dry, months between the batches. */
+export const DAIRY_CYCLE = { milk: CYCLE.lactationMonths, dry: CYCLE.dryMonths, stagger: CYCLE.staggerMonths, monthDays: CYCLE.monthDays, twoBatchesFrom: HERDS.twoBatchesFrom };
+/** The years the 2026 case runs: the longest loan the page offers (7 years) and one more. */
+const CASE_YEARS = 8;
+
+/** The batches a herd of n is bought in: one below `twoBatchesFrom`, else the larger half first and the rest six months later
+ * (or the same month, `together`, to show what staggering saves). */
+export function herdBatches(n: number, mode: HerdMode = 'staggered'): Batch[] {
+  if (!Number.isInteger(n) || n < 1) throw new Error(`A herd is a whole number of buffaloes, not ${n}`);
+  if (n < HERDS.twoBatchesFrom) return [{ animals: n, from: 1 }];
+  const first = Math.ceil(n / 2);
+  return [{ animals: first, from: 1 }, { animals: n - first, from: mode === 'together' ? 1 : 1 + CYCLE.staggerMonths }];
+}
+/** A batch in month m (1 is the month the first batch is bought): not yet bought, in milk, or dry. Each batch calves on
+ * arrival and then keeps NABARD's cycle: so many months in milk, then so many dry, and again. */
+export function batchIn(b: Batch, m: number): HerdState {
+  if (m < b.from) return 'none';
+  return (m - b.from) % (CYCLE.lactationMonths + CYCLE.dryMonths) < CYCLE.lactationMonths ? 'milk' : 'dry';
+}
+export interface HerdMonth { m: number; states: HerdState[]; inMilk: number; litresDay: number }
+/** The herd month by month: each batch's state, the buffaloes in milk and the milk a day they give. */
+export function herdMonths(n: number, litresDay: number, months: number, mode: HerdMode = 'staggered') {
+  const batches = herdBatches(n, mode);
+  const rows: HerdMonth[] = Array.from({ length: months }, (_, i) => {
+    const states = batches.map((b) => batchIn(b, i + 1)), inMilk = sum(batches.map((b, k) => (states[k] === 'milk' ? b.animals : 0)));
+    return { m: i + 1, states, inMilk, litresDay: inMilk * litresDay };
+  });
+  // The months with no milk at all once every batch is bought, and the months that are, whatever the batches.
+  const bought = Math.max(...batches.map((b) => b.from));
+  return { batches, months: rows, dryAfterBought: rows.filter((r) => r.m >= bought && r.inMilk === 0).length, dry: rows.filter((r) => r.inMilk === 0).length };
+}
+
+/** What a reader sets on the dairy's page: the herd, the milk, the buffalo, the feed and the loan. */
+export interface DairyInputs { herd: number; milkPrice: number; litresDay: number; animalCost: number; feedLactation: number; marginPct: number; ratePct: number; years: number }
+export const DAIRY_START: DairyInputs = { herd: HERDS.default, milkPrice: START.milkPrice, litresDay: START.litresDay, animalCost: START.animalCost,
+  feedLactation: START.feedDay.lactation, marginPct: START.marginPct, ratePct: START.ratePct, years: START.years };
+/** The dry buffalo's feed moves with the feed in milk, in the starting figures' own proportion (₹90 to ₹150), to the paisa. */
+export const dryFeedOf = (feedLactation: number) => round2((feedLactation * START.feedDay.dry) / START.feedDay.lactation);
+/** The 2026 starting figures' dates and words, for the page's one line on where they come from. */
+export const DAIRY_STARTING = { date: START.date, sure: START.sure, note: START.note, why: START.why, workers: (n: number) => Math.floor(n / START.animalsPerWorker),
+  animalsPerWorker: START.animalsPerWorker, animalsPerCutter: START.animalsPerCutter };
+
+/** What the schemes' own texts say of a dairy, each with its source (dairy-farm.json `schemes`), for the page's section on schemes. */
+export const DAIRY_SCHEMES = DAIRY.schemes;
+
+/** The dairy at the reader's figures (DAIRY2): a herd of any size on the calendar above, priced at the 2026 starting figures
+ * with the changed ones put in. Its days in milk and dry each year are the calendar's months × 30 days. */
+export function dairyCase(c: Partial<DairyInputs> = {}): BusinessModel {
+  const v = { ...DAIRY_START, ...c }, n = v.herd, S = START, batches = herdBatches(n), feedDry = dryFeedOf(v.feedLactation);
+  const workers = DAIRY_STARTING.workers(n), each = { vet: S.vetPerAnimal * n, labour: workers * S.labourMonth * 12, power: S.powerPerAnimal * n, insurance: (S.insurancePct / 100) * v.animalCost * n };
+  const years: ModelYear[] = Array.from({ length: CASE_YEARS }, (_, y) => {
+    // A batch's buffalo-days in milk and dry this year: its months in each state × 30 days × its buffaloes.
+    const count = (state: HerdState) => sum(batches.map((b) => b.animals * CYCLE.monthDays * Array.from({ length: 12 }, (_, i) => batchIn(b, 12 * y + i + 1)).filter((x) => x === state).length));
+    const milkDays = count('milk'), dryDays = count('dry'), litres = milkDays * v.litresDay;
+    const variable = [{ line: 'Feed, buffaloes in milk', amount: milkDays * v.feedLactation }];
+    const fixed = [{ line: 'Feed, dry buffaloes', amount: round2(dryDays * feedDry) }, { line: 'Veterinary aid and breeding', amount: each.vet },
+      ...(workers ? [{ line: 'Labour', amount: each.labour }] : []), { line: 'Electricity and water', amount: each.power }, { line: 'Insurance', amount: each.insurance }];
+    const vt = sum(variable.map((x) => x.amount)), fx = round2(sum(fixed.map((x) => x.amount))), sales = litres * v.milkPrice;
+    return { output: litres, sales, variable: vt, fixed: fx, surplus: sales - vt - fx, lines: { variable, fixed } };
+  });
+  const lines: { line: string; amount: number; head: CostHead }[] = [
+    { line: 'Cost of buffaloes', amount: v.animalCost * n, head: 'otherAssets' },
+    { line: 'Transport of the buffaloes', amount: S.transportPerAnimal * n, head: 'otherAssets' },
+    { line: 'Animal shed', amount: S.shedSqft * S.costPerSqft * n, head: 'building' },
+    { line: 'Calf shed', amount: S.calfShedSqft * S.costPerSqft * n, head: 'building' },
+    { line: 'Power chaff cutter', amount: S.chaffCutter * Math.ceil(n / S.animalsPerCutter), head: 'machinery' },
+    { line: 'Milking pails, cans and equipment', amount: S.equipmentPerAnimal * n, head: 'machinery' },
+  ];
+  const share = (v.feedLactation / (v.litresDay * v.milkPrice)) * 100;
+  const total = sum(lines.map((x) => x.amount));
+  return {
+    id: DAIRY.id, business: DAIRY.business, unit: `${n} graded Murrah buffaloes${batches.length > 1 ? `, bought in two batches of ${batches[0].animals} and ${batches[1].animals}` : ', bought together'}`,
+    source: { ...DAIRY.source, prices: 'illustrative 2026' }, capital: { page: '', lines, total }, years, slips: [], leftOut: [],
+    quoted: DAIRY.quoted, cover: { page: '', years: [] },
+    walk: walkOf(years, lines, { name: 'Milk', unit: 'litre', price: v.milkPrice }, share, { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi'),
+    herd: { animals: n, perBatch: batches[0].animals, animalCost: v.animalCost, litres: v.litresDay, lactation: CYCLE.lactationMonths * CYCLE.monthDays, dry: CYCLE.dryMonths * CYCLE.monthDays,
+      feed: { lactation: v.feedLactation, dry: feedDry }, days: [], dryDays: [], printedMilk: [] },
+  };
+}
+
+/** The schemes a dairy of this cost and loan usually goes to (DAIRY2), read from the schemes' dated rules: Mudra by the loan's
+ * level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the cost is within its ₹50 lakh
+ * ceiling for a unit that makes things (dairy is allowed: \`pmegp-list.json\`, para 30(iv)), and past Mudra's limit a bank's
+ * own agricultural term loan. A label for a table, never a sanction: the scheme's page has its rules. */
+export function dairySchemeFit(projectCost: number, loan: number): { mudra?: string; pmegp: boolean; bank: boolean; text: string } {
+  const M = REPORT.schemes.mudra, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
+  const pmegp = projectCost <= REPORT.schemes.pmegp.ceiling.manufacturing, bank = !level;
+  const mudra = level ? `Mudra ${level.label}${'onlyAfterTarun' in level && level.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}` : undefined;
+  const text = level && 'onlyAfterTarun' in level && level.onlyAfterTarun ? `PMEGP, or ${mudra}` : [mudra, pmegp ? 'PMEGP' : undefined, bank ? 'a bank’s agri term loan' : undefined].filter(Boolean).join(' or ');
+  return { ...(mudra ? { mudra } : {}), pmegp, bank, text: text.charAt(0).toUpperCase() + text.slice(1) };
 }

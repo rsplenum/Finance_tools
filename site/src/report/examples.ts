@@ -9,7 +9,7 @@ import type { ExampleCase } from '../LoadExample';
 import { exampleSellFrom, reportExample } from './example';
 import { EMPTY, withPurpose, type ReportState } from './model';
 import { EXAMPLE } from './words';
-import { businessModels, dairyWith, type BusinessModel } from '../../../engine/businesses';
+import { businessModels, dairyCase, type BusinessModel } from '../../../engine/businesses';
 import { dairyChangeOf } from './dairy-page';
 import { businessState } from './business';
 
@@ -187,22 +187,23 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   ...businessModels().map(modelExample),
 ];
 
-/** SEO3: a public model as an example, the hints saying where each figure comes from in the scheme. */
+/** SEO3, DAIRY2: a public model as an example, the hints saying where each figure comes from. The dairy runs on NABARD's
+ * cycle at illustrative 2026 prices, its herd and figures as the reader set them on its page. */
 function modelExample(m: BusinessModel): ReportExample {
-  const at = `${m.source.by}’s model, ${m.source.prices} prices`;
+  const at = 'An illustrative 2026 figure';
   return {
     case: {
-      id: m.id, group: 'Public models', name: `${m.source.by}’s ${m.business.toLowerCase()}`,
-      line: `${m.business}: ${m.unit}, from ${m.source.by}’s model at ${m.source.prices} prices`,
+      id: m.id, group: 'Public models', name: `${m.business}, ${m.herd?.animals ?? ''} buffaloes`.replace(/, {2}buffaloes$/, ''),
+      line: `${m.business}: ${m.unit}, on ${m.source.by}’s dairy cycle at illustrative 2026 prices`,
       hints: {
-        'fld-drawings': 'NABARD’s model leaves out the household’s drawings: type what the family needs each month.',
-        'fld-product-0-price': `${at}: type today’s price.`,
-        'fld-tl-amount': `The cost less ${m.walk.marginPct}% margin money, as ${m.source.by} works it.`,
+        'fld-drawings': 'The dairy’s figures leave out the household’s drawings: type what the family needs each month.',
+        'fld-product-0-price': `${at}: type the price your dairy or buyer pays.`,
+        'fld-tl-amount': `The cost less ${m.walk.marginPct}% of your own money.`,
         'fld-tl-rate': `${at}: type the rate your bank offers.`,
-        'fld-years': `${m.source.by} repays in ${m.walk.years} years.`,
+        'fld-years': `Repaid in ${m.walk.years} years.`,
       },
     },
-    // The dairy's page links here with the reader's slider figures in the address (dairy-page.ts): the report opens on those.
-    make: (today) => businessState(m.id === 'dairy-farm' && typeof location !== 'undefined' && location.search.length > 1 ? dairyWith(dairyChangeOf(location.search)) : m, today),
+    // The dairy's page links here with the reader's herd and figures in the address (dairy-page.ts): the report opens on those.
+    make: (today) => businessState(m.id === 'dairy-farm' && typeof location !== 'undefined' && location.search.length > 1 ? dairyCase(dairyChangeOf(location.search)) : m, today),
   };
 }

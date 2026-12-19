@@ -5,7 +5,7 @@
  * report's answers, and the report's five years by a second route (each year's interest in closed form, the tax nil).
  */
 import { describe, expect, it } from 'vitest';
-import { businessModels, businessModel } from '../engine/businesses';
+import { businessModels, nabardDairy } from '../engine/businesses';
 import { businessGuides, businessReport } from '../site/src/guide/business-guides';
 import { reportGuides, guidesUnder, pathOf } from '../site/src/guide/report-guides';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
@@ -13,7 +13,8 @@ import { inputOf } from '../site/src/report/model';
 import { projectReport } from '../engine/report';
 import { firstYearMonthly } from '../engine/report-month';
 
-const dairy = businessModel('dairy-farm')!;
+// NABARD's dairy as published, at its 2016 prices: read and checked, never shown (DAIRY2).
+const dairy = nabardDairy();
 
 describe('NABARD’s dairy, by hand from its pages', () => {
   it('costs ₹6,54,000 and borrows ₹4,90,500 after a 25% margin (pages 4, 5 and 7)', () => {
@@ -119,20 +120,17 @@ describe('the business pages', () => {
     expect(reportGuides().filter((g) => g.slug === 'dairy-farm')).toHaveLength(1);
   });
 
-  it('says the year of the prices, prints the hand-worked figures, reviews nothing of the source, and opens the model in the report', () => {
+  it('shows no 2016 price, reviews nothing of the source, and opens the case in the report', () => {
     const g = businessGuides()[0];
-    expect(g.lead).toContain('a ₹4,90,500 loan');
-    expect(g.lead).toContain('start at 2016 prices');
-    expect(g.description).toContain('lowest DSCR of 1.17');
-    // The figures worked by hand above: the loan, the average 1.71 and the lowest 1.17 in 2027-28.
-    expect(g.answer).toEqual(expect.arrayContaining([
-      { label: 'Term loan', value: '₹4,90,500' },
-      { label: 'Average DSCR', value: '1.71' },
-      { label: 'Lowest DSCR, 2027-28', value: '1.17' },
-    ]));
+    // The 10-buffalo row, worked by hand in tests/dairy-herds.test.ts: the loan ₹12,70,750, the EMI ₹27,629, the lowest DSCR 2.08.
+    expect(g.lead).toContain('a ₹12,70,750 loan');
+    expect(g.description).toContain('illustrative 2026 prices');
+    expect(g.description).toContain('an EMI of ₹27,629');
+    expect(g.description).toContain('lowest DSCR of 2.08');
+    expect(JSON.stringify(g)).not.toMatch(/2016|₹26 |₹50,000|₹93|₹54/);
     expect(g.notes).toEqual([]); // D-BIZ-76: a business page never reviews its source's working
     expect(g.own.href).toBe('/project-report/?example=dairy-farm');
     expect(REPORT_EXAMPLES.some((e) => e.case.id === 'dairy-farm' && e.case.group === 'Public models')).toBe(true);
-    expect(JSON.stringify(g)).not.toMatch(/Rs\.|\bPAN\b|GSTIN|architect/);
+    expect(JSON.stringify(g)).not.toMatch(/Rs\.|\bPAN\b|GSTIN|architect|NIBM|credit management/i);
   });
 });

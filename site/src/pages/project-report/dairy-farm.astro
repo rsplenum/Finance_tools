@@ -1,43 +1,58 @@
 ---
 /**
- * The dairy farm's page (SEO3, rebuilt in demo/flour-mill.html's shape): the working case first (seven sliders, the DSCR,
- * the years and every lender check, worked by the project report's engine: DairyCase.tsx over dairy-page.ts), the source
- * and the reviewer under it, then the herd's year and the farm's steps as pictures, then one button to the report.
- * NABARD's 2016 model gives only the starting values; nothing here reviews its working (D-BIZ-76).
+ * The dairy farm's page (SEO3, DAIRY2): the working case first (the herd, seven sliders, the DSCR, the years and every
+ * lender check, worked by the project report's engine: DairyCase.tsx over dairy-page.ts), then the herd's 24 months
+ * (HerdYear.tsx), the table by herd size (each row sets the case), the schemes that lend to a dairy, the farm's steps and
+ * one button to the report. NABARD's model gives the cycle and the farm's layout; the prices are illustrative 2026
+ * figures (dairy-farm.json `start`). Every block below is in the page's HTML before any script runs.
  */
 import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
 import DairyCase from '../../report/DairyCase';
-import { businessGuides, businessReport } from '../../guide/business-guides';
+import HerdYear from '../../report/HerdYear';
+import { businessGuides } from '../../guide/business-guides';
 import { HUB } from '../../guide/report-guides';
 import { GUIDE_MONTH } from '../../guide/cases';
-import { businessModel } from '../../../../engine/businesses';
-import { herdYears, HERD } from '../../report/dairy-page';
-import { SITE_NAME, REVIEWER } from '../../site';
+import { DAIRY_SCHEMES, DAIRY_STARTING } from '../../../../engine/businesses';
+import { DAIRY_CYCLE, DAIRY_START, herdRows } from '../../report/dairy-page';
+import { inr } from '../../../../engine/util';
+import REPORT from '../../../../engine/data/report.json';
+import PMEGP from '../../../../engine/data/pmegp-list.json';
+import { SITE_NAME } from '../../site';
+import { reviewer } from '../../seo';
 
 const g = businessGuides().find((x) => x.at === '/project-report/dairy-farm/')!;
-const m = businessModel('dairy-farm');
-const { exact, first } = businessReport(m);
-const herd = herdYears(exact.years.slice(first).map((y) => y.fy));
 const hub = HUB[g.hub];
 const at = (path: string) => new URL(path, Astro.site).href;
-const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
-  { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
-  { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
-  { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
+const rows = herdRows(new Date(Date.UTC(gy, gm - 1, 1)));
+const S = DAIRY_START, loanPct = 100 - S.marginPct, days = (months: number) => months * DAIRY_CYCLE.monthDays;
+const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
+const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
+const pmegpRow = PMEGP.activities.find((r) => r.id === 'dairy-farm')!, meatRow = PMEGP.activities.find((r) => r.id === 'goat-farming')!;
+const ceiling = REPORT.schemes.pmegp.ceiling;
+// The herds whose loan, at the starting figures, is past Mudra's limit (the table's own rows say so).
+const bankHerds = rows.filter((r) => r.fit.includes('agri term loan')).map((r) => r.herd).join(' and ');
+
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+    { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+    { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+  ] },
+  { '@type': 'WebPage', name: g.title, description: g.description, url: at(g.at!), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) },
 ] };
-const YEAR = 360; // the bars' scale only: the model counts its days in 30-day months
-const w = (d: number) => `${(d / YEAR) * 100}%`;
+
 const steps = [
-  { name: 'Buy', text: `Two batches of ${HERD.perBatch} buffaloes, the second some months after the first, so one batch is in milk while the other is dry.`, kit: 'Transport from the market', icon: '<path d="M6 14c0-3 3-5 7-5h6c4 0 7 2 7 5v3c0 2-1 3-3 3H9c-2 0-3-1-3-3z"/><path d="M9 20v5M23 20v5M6 13l-2-3M26 13l2-3"/>' },
-  { name: 'House', text: 'An animal shed for the herd and a calf shed for the young.', kit: 'Animal shed, calf shed', icon: '<path d="M4 15 16 6l12 9"/><path d="M7 13v13h18V13"/><path d="M13 26v-7h6v7"/>' },
-  { name: 'Feed', text: 'Concentrate, green fodder and dry fodder each day; less when a buffalo is dry.', kit: 'Power chaff cutter', icon: '<path d="M16 27V11"/><path d="M16 15c-4 0-7-3-7-7 4 0 7 3 7 7zM16 20c4 0 7-3 7-7-4 0-7 3-7 7z"/>' },
-  { name: 'Milk', text: `About ${HERD.lactation} days in milk after each calving, then about ${HERD.dry} days dry.`, kit: 'Milking pails, cans', icon: '<path d="M11 5h10l-1 5 3 4v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V14l3-4z"/><path d="M9 18h14"/>' },
-  { name: 'Sell', text: 'Milk sold each day; the empty feed bags are sold too.', kit: 'Cans to the dairy or buyer', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
-  { name: 'Care', text: 'Veterinary aid and insurance for each buffalo; one hired worker, power and water.', kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
+  { name: 'Buy', text: `From ${DAIRY_CYCLE.twoBatchesFrom} buffaloes, two batches ${DAIRY_CYCLE.stagger} months apart, so one batch is in milk while the other is dry. A smaller herd is bought together.`, kit: 'Transport from the market', icon: '<path d="M6 14c0-3 3-5 7-5h6c4 0 7 2 7 5v3c0 2-1 3-3 3H9c-2 0-3-1-3-3z"/><path d="M9 20v5M23 20v5M6 13l-2-3M26 13l2-3"/>' },
+  { name: 'House', text: 'An animal shed for the herd and a calf shed for the young, sized by the buffaloes.', kit: 'Animal shed, calf shed', icon: '<path d="M4 15 16 6l12 9"/><path d="M7 13v13h18V13"/><path d="M13 26v-7h6v7"/>' },
+  { name: 'Feed', text: 'Concentrate, green fodder and dry fodder each day; less when a buffalo is dry.', kit: `Power chaff cutter, one for each ${DAIRY_STARTING.animalsPerCutter}`, icon: '<path d="M16 27V11"/><path d="M16 15c-4 0-7-3-7-7 4 0 7 3 7 7zM16 20c4 0 7-3 7-7-4 0-7 3-7 7z"/>' },
+  { name: 'Milk', text: `About ${days(DAIRY_CYCLE.milk)} days in milk after each calving, then about ${days(DAIRY_CYCLE.dry)} days dry.`, kit: 'Milking pails, cans', icon: '<path d="M11 5h10l-1 5 3 4v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V14l3-4z"/><path d="M9 18h14"/>' },
+  { name: 'Sell', text: 'Milk sold each day to the dairy or a buyer.', kit: 'Cans to the collection centre', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
+  { name: 'Care', text: `Veterinary aid and insurance for each buffalo; one hired worker for each ${DAIRY_STARTING.animalsPerWorker}, power and water.`, kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
 ];
 ---
-<Base name={g.question} title={g.title} description={g.description} guide look="new">
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
+<Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
   <article data-guide-page class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
     <nav aria-label="Breadcrumb">
       <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
@@ -52,43 +67,73 @@ const steps = [
     <header class="mt-6 max-w-2xl">
       <h1 class="text-section text-ink">{g.question}</h1>
       <p data-answer class="mt-3 text-lead text-ink-muted">{g.lead}</p>
+      <Reviewer />
     </header>
 
-    <section aria-label="The working case" class="mt-8">
+    <section id="calculator" aria-label="Calculator" class="mt-8 scroll-mt-6">
       <DairyCase client:load month={GUIDE_MONTH} />
-      <div class="mt-6 max-w-3xl border-t border-line pt-4">
-        <p data-source class="text-sm text-ink-muted">{g.source}</p>
-        <p class="mt-1 text-sm text-ink">{REVIEWER}</p>
-      </div>
+      <p data-source class="mt-6 max-w-3xl border-t border-line pt-4 text-sm text-ink-muted">{g.source}</p>
     </section>
 
     <section aria-labelledby="h-herd" class="mt-16">
       <h2 id="h-herd" class="text-title text-ink">The herd’s year</h2>
-      <p class="mt-2 max-w-2xl text-ink-muted">{HERD.animals} buffaloes in two batches. Each is in milk for part of the year and dry for the rest, so the milk sold, and the feed bought, change from year to year.</p>
-      <figure class="mt-6 max-w-3xl">
-        <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
-          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>In milk</span>
-          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold/25"></span>Dry</span>
-          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm border border-dashed border-line"></span>Not yet bought</span>
-        </div>
-        <ol class="mt-4 space-y-4">
-          {herd.map((y) => (
-            <li class="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-x-4 gap-y-1">
-              <span class="text-sm font-medium text-ink tabular-nums">{y.fy}</span>
-              <div class="space-y-1.5">
-                {y.batches.map((b, i) => (
-                  <div class="flex h-4 overflow-hidden rounded-sm border border-dashed border-line" role="img"
-                    aria-label={`Batch ${i + 1}: ${b.milk} days in milk, ${b.dry} days dry${b.milk + b.dry < YEAR ? ', bought during the year' : ''}`}>
-                    <span class="bg-marigold" style={`width:${w(b.milk)}`}></span>
-                    <span class="bg-marigold/25" style={`width:${w(b.dry)}`}></span>
-                  </div>
-                ))}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <figcaption class="mt-3 text-sm text-ink-muted">Each pair of bars is one year: batch 1 above, batch 2 below, days in milk and dry as the model counts them.</figcaption>
-      </figure>
+      <p class="mt-2 max-w-2xl text-ink-muted">A buffalo gives milk for about {days(DAIRY_CYCLE.milk)} days after calving, then is dry for about {days(DAIRY_CYCLE.dry)} days. Bought {DAIRY_CYCLE.stagger} months apart, one batch is in milk while the other is dry, so milk is sold every month while the EMI falls due.</p>
+      <HerdYear client:load />
+    </section>
+
+    <section aria-labelledby="h-sizes" class="mt-16">
+      <h2 id="h-sizes" class="text-title text-ink">Dairy farm project cost, loan &amp; DSCR by herd size</h2>
+      <p class="mt-2 max-w-2xl text-ink-muted">Tap a row to open that herd in the calculator.</p>
+      <div class="mt-5 max-w-4xl overflow-x-auto rounded-xl border border-line" data-testid="herd-table">
+        <table class="w-full min-w-[40rem] border-collapse text-sm tabular-nums">
+          <thead>
+            <tr class="border-b border-line text-left text-ink-muted">
+              <th scope="col" class="sticky left-0 z-10 bg-canvas px-4 py-3 font-medium">Herd size</th>
+              <th scope="col" class="px-4 py-3 text-right font-medium">Project cost</th>
+              <th scope="col" class="px-4 py-3 text-right font-medium">Bank loan ({loanPct}%)</th>
+              <th scope="col" class="px-4 py-3 text-right font-medium">Monthly EMI</th>
+              <th scope="col" class="px-4 py-3 text-right font-medium">Lowest DSCR</th>
+              <th scope="col" class="px-4 py-3 font-medium">Typical scheme fit</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr data-herd-row={r.herd} class="group cursor-pointer border-b border-line last:border-b-0 hover:bg-surface data-[on]:bg-surface">
+                <th scope="row" class="sticky left-0 z-10 bg-canvas p-0 text-left font-medium group-hover:bg-surface group-data-[on]:bg-surface">
+                  <button type="button" aria-pressed={r.herd === S.herd ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink group-data-[on]:font-semibold">
+                    <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.herd} buffaloes
+                  </button>
+                </th>
+                <td class="px-4 py-2 text-right text-ink">{r.cost}</td>
+                <td class="px-4 py-2 text-right text-ink">{r.loan}</td>
+                <td class="px-4 py-2 text-right text-ink">{r.emi}</td>
+                <td class="px-4 py-2 text-right font-semibold text-ink">{r.lowest}</td>
+                <td class="min-w-[12rem] px-4 py-2 text-ink">{r.fit}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p data-herd-note class="mt-3 max-w-3xl text-sm text-ink-muted">Every row at the starting figures: ₹{inr(S.animalCost)} a buffalo, {S.litresDay} litres a day at ₹{S.milkPrice}, feed ₹{S.feedLactation} a day in milk, {S.ratePct}% interest over {S.years} years. The bank lends {loanPct}% of the buffaloes, sheds and equipment; the interest before the first sale and the working capital, also in the project cost, are your own money. One hired worker for each full {DAIRY_STARTING.animalsPerWorker} buffaloes. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.</p>
+    </section>
+
+    <section id="scheme-fit" aria-labelledby="h-schemes" class="mt-16 scroll-mt-6">
+      <h2 id="h-schemes" class="text-title text-ink">Loan schemes that cover a dairy farm</h2>
+      <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold text-ink">PMEGP</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{DAIRY_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmegpRow.para}; meat: para {meatRow.para.split(',')[0]}). Fixed capital (the shed, machinery and furniture) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9).</p>
+          <p class="mt-2">{DAIRY_SCHEMES.pmegp.sector}: {lakh(ceiling.manufacturing)} and {lakh(ceiling.service)}. The table treats a dairy as a unit that makes things. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{DAIRY_SCHEMES.mudra.text} {levels.map((l) => `${l.label} up to ${lakh(l.upTo)}${'onlyAfterTarun' in l && l.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}`).join(', ')}, without collateral up to {lakh(mudra.collateralFreeUpTo)}. See the <a href="/project-report/mudra/" class="text-link underline underline-offset-4">Mudra loan project report</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Bank agri term loan</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>At {bankHerds} buffaloes the loan is more than Mudra’s limit of {lakh(mudra.mostInAll)}: a bank’s own agricultural term loan. {DAIRY_SCHEMES.cgtmse.text}</p>
+        </dd>
+      </dl>
     </section>
 
     <section aria-labelledby="h-steps" class="mt-16">

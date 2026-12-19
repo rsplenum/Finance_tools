@@ -20,7 +20,6 @@ import { GUIDE_MONTH } from './cases';
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)}%`;
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 const [GY, GM] = GUIDE_MONTH.split('-').map(Number);
 const TODAY = new Date(Date.UTC(GY, GM - 1, 1));
@@ -30,8 +29,8 @@ export function businessReport(m: BusinessModel) {
   const s = businessState(m, TODAY), r = projectReport(inputOf(s));
   if (!('years' in r)) throw new Error(`The ${m.id} model did not make a report: ${JSON.stringify(r)}`);
   const k = r.years.findIndex((y) => y.months === 12);
-  // The scheme's year 1 is the report's first full year of sales: the years from there are the scheme's, in order.
-  if (k < 0 || r.years.length - k < m.years.length) throw new Error(`The ${m.id} model's years do not fit the report's`);
+  // The scheme's year 1 is the report's first full year of sales: the years from there are the scheme's, in order, as many as the loan runs.
+  if (k < 0 || r.years.length - k < Math.min(m.years.length, m.walk.years)) throw new Error(`The ${m.id} model's years do not fit the report's`);
   return { s, exact: r, printed: castReport(r), first: k };
 }
 
@@ -45,18 +44,19 @@ function firstBreakEven(y: Report['years'][number], price: number) {
 
 /** The dairy's entry among the report's guides: its own page (site/src/pages/project-report/dairy-farm.astro) draws the
  * working case; this keeps it on the hub's list, in the site map and in the share card, with the words its head carries.
- * NABARD's figures are the case's starting values only: nothing here reviews or quotes the model's own working (D-BIZ-76). */
+ * NABARD's model gives the herd's cycle and the farm's layout; the prices are our illustrative 2026 figures (DAIRY2), and
+ * nothing here reviews or quotes the model's own working (D-BIZ-76). */
 function dairyGuide(m: BusinessModel): Guide {
   const { s, exact, printed, first } = businessReport(m), w = m.walk, herd = herdOf(m), terms = exact.loanTerms;
   const y1 = exact.years[first], { parts } = firstBreakEven(y1, w.product.price), u = soldBy(w.product.unit);
   return {
     slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
-    question: 'Dairy farm project report, 10 buffaloes',
-    title: 'Dairy farm project report: 10 buffaloes, DSCR and lender checks',
-    description: `A 10-buffalo dairy at ${m.source.prices} milk and feed prices: a ${rs(printed.finance.termLoan)} loan gives a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Change the milk price, yield, feed and loan and see every lender check.`,
-    lead: `Ten Murrah buffaloes in two batches of five, a ${rs(printed.finance.termLoan)} loan and the checks a lender makes. The figures start at ${m.source.prices} prices; move any of them.`,
+    question: 'Dairy farm project report',
+    title: 'Dairy farm project report: cost, loan and DSCR for 2 to 50 buffaloes',
+    description: `A 10-buffalo dairy at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Pick 2 to 50 buffaloes, change the milk price, yield and feed, and see every lender check.`,
+    lead: `Ten Murrah buffaloes in two batches of five, a ${rs(printed.finance.termLoan)} loan and the checks a lender makes. Pick a herd of 2 to 50 and move any figure.`,
     notes: [],
-    who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, the second batch bought later in the first year.` },
+    who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
     facts: [
       { label: 'Buffaloes', value: `${herd.animals}, at ${rs(herd.animalCost)} each` },
       { label: 'Milk a day, a buffalo in milk', value: `${herd.litres} litres` },
@@ -73,7 +73,7 @@ function dairyGuide(m: BusinessModel): Guide {
     ],
     blocks: [],
     calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
-    source: `Starting figures: ${m.source.by}, ${m.source.title}, posted ${dmy(m.source.posted)}, at ${m.source.prices} prices. Every figure on this page is worked from them by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    source: `The herd’s cycle and the farm’s layout: ${m.source.by}, ${m.source.title}. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
     own: { text: 'The project report opens with this dairy filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
   };
 }

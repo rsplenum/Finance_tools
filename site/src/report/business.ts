@@ -22,6 +22,6 @@ export function businessState(m: BusinessModel, today: Date): ReportState {
     products: [{ name: w.product.name, units: typed(w.product.perMonthFull), price: typed(w.product.price), unit: w.product.unit }],
     // The model's prices and costs stay where they are each year, as the scheme prints them.
     utilisation: w.utilisationPct.join(', '), priceGrowth: '0', variablePct: typed(w.variablePct), fixedMonth: '', fixedGrowth: '', fixedYears: w.fixedYears.map(typed).join('; '),
-    loan: { ...EMPTY.loan, amount: typed(w.loan), ratePct: typed(w.ratePct), repayment: 'monthly' }, years: String(w.years),
+    loan: { ...EMPTY.loan, amount: typed(w.loan), ratePct: typed(w.ratePct), repayment: w.repayment ?? 'monthly' }, years: String(w.years),
   }, 'new');
 }
