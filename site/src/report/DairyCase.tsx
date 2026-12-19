@@ -14,7 +14,7 @@ import type { DairyInputs } from '../../../engine/businesses';
 import { showHerd } from './dairy-store';
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
-const SOURCE = 'Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any slider to match your local rates and quotations.';
+const SOURCE = 'Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
 const same = (a: DairyInputs, b: DairyInputs) => (Object.keys(a) as (keyof DairyInputs)[]).every((k) => a[k] === b[k]);
 
 export default function DairyCase(p: { month: string }) {
