@@ -138,12 +138,13 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
     { kind: 'heading', text: 'The income, and how much of each a lender counts' },
     // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
     ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
-    { kind: 'text', small: true, text: 'Each income was ticked verifiable (a document proves it) and continuous (it came in each of the last three years and goes on), or not; only one ticked both counts.' },
     { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Income', wrap: 12 }, { label: 'As entered' }, { label: 'A month' }, { label: 'Counted a month' }, { label: 'Why', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
+    // ELIG23 point 4: a tick only adds this line; an income counts the same without it.
+    ...e.lines.filter((l) => l.vouched?.length).map((l) => ({ kind: 'text' as const, small: true, text: `${many > 1 ? `Applicant ${l.who}` : 'The applicant'} states that ${sourced(i, l)} is ${l.vouched!.join(' and ')}.` })),
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'The surplus for the new EMI, month by month' }, { kind: 'table' as const, table: {
-      columns: [{ label: 'Months' }, { label: 'Income counted' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
+      columns: [{ label: 'Months' }, { label: 'In hand income' }, { label: 'Kept' }, { label: 'Running EMIs' }, { label: 'Room' }, ...(many > 1 ? [{ label: 'Whose income', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),
     { kind: 'heading', text: 'How the loan is worked out' },

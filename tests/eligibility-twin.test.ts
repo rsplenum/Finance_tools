@@ -189,14 +189,15 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
     expect([rupees(held.cap!.amount), held.counts?.map((x) => x.count), held.ways.tiered?.tiers?.length]).toEqual([9375000, [1, 2], 2]);
   });
 
-  it('S1, a salary, rent and future rent: counted while they live in their home, not while away', () => {
+  it('S1, a salary, rent and future rent: counted while they live in their home, and while away (ELIG23 point 5)', () => {
     const { t, way, room } = figures(S1);
     expect([qToNumber(t.rooms[0].income), room(0), t.rooms[0].to, room(1)]).toEqual([109000, 57400, 300, 9400]);
     expect(way('emi')).toMatchObject({ largest: 7128000, worth: 7128423.92 });
     expect(way('tiered')).toMatchObject({ largest: 7183000, worth: 7183555.61 });
     expect(way('principal')?.largest).toBe(5510000);
     expect(t.main).toBe('emi');
-    expect(figures({ ...S1, home: 'own-away' }).way('emi')?.largest).toBe(6383000);
+    // ELIG23 point 5: future rent no longer waits on the home they live in; the page asks for the home's proof instead.
+    expect(figures({ ...S1, home: 'own-away' }).way('emi')?.largest).toBe(7128000);
   });
 
   it('G1, Rahul’s government employee (ELIG5): half the balance repaid at retirement, a smaller EMI from the pension', () => {
@@ -328,12 +329,12 @@ describe('ELIG2 twin: the engine against the twin, on the named cases and the ha
 });
 
 describe('ELIG6c twin: incomes from the last ITR, after their share of its tax (D-POL-40)', () => {
-  it('Rahul’s scenario: ₹1,19,791.67 a month counted, as worked by hand in tests/eligibility.test.ts', () => {
+  it('Rahul’s scenario: ₹1,34,375 a month counted, as worked by hand in tests/eligibility.test.ts (ELIG23 point 4)', () => {
     const { t } = figures({ loan: 'home', ...READY, applicants: [{ profile: 'business', age: 45, incomes: [
       { kind: 'business', verifiable: true, continuous: true, amount: 1200000, depreciation: 0, all3: true }, { kind: 'commission', verifiable: true, continuous: false, amount: 200000, all3: false },
       { kind: 'interest', verifiable: true, continuous: true, amount: 100000, paid: 0, all3: true }, { kind: 'exempt', verifiable: true, continuous: true, amount: 300000, all3: true }], itr: { tax: 250000, total: 2000000 } }], running: 0, ratePct: 8.5 });
-    // Exactly 14,37,500 ÷ 12: the rational, not a float.
-    expect([t.rooms[0].income.n * 12n, t.rooms[0].income.d]).toEqual([1437500n * t.rooms[0].income.d, t.rooms[0].income.d]);
+    // Exactly 16,12,500 ÷ 12: the rational, not a float. The commission's ticks no longer gate it (ELIG23 point 4).
+    expect([t.rooms[0].income.n * 12n, t.rooms[0].income.d]).toEqual([1612500n * t.rooms[0].income.d, t.rooms[0].income.d]);
   });
 });
 

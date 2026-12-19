@@ -1,5 +1,5 @@
 /**
- * ELIG20 (D-UX-440, D-UX-435): Simple and Professional are one walk. Rahul, 15-12-2026: "simple and professional are
+ * ELIG20 (D-UX-440, D-UX-435): Simple and Expert are one walk. Rahul, 15-12-2026: "simple and professional are
  * one view with professional having more questions". So, for the default case, a pension, a business and the extreme
  * four-applicant case: both ways walk the same steps in the same order; each Simple step asks a subset of its
  * Professional twin; what Professional adds is only the boxes that hold a lender's rule or our assumption (`proAsk`),
@@ -49,7 +49,7 @@ function ways(I: EligInput, revealed: string[] = []) {
 }
 const ids = (qs: Question[] = []) => qs.map(key);
 
-describe('ELIG20: Simple and Professional are one walk', () => {
+describe('ELIG20: Simple and Expert are one walk', () => {
   const cases: Array<[string, EligInput]> = [['R1', R1], ['salaried', SALARIED], ['four applicants', four()]];
   for (const [name, I] of cases) {
     it(`${name}: the same steps, in the same order, each Simple step a part of its Professional twin`, () => {

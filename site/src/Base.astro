@@ -22,16 +22,17 @@ import { homeData, toolData } from './seo';
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
 /** `title`: the search title when it says more than the page's name (SEO2a: the head terms people type); the name stays for the menu and the breadcrumb. */
 /** `app`: a tool page, described to search as a WebApplication (SEO2a): its name, line and address, nothing claimed beyond them. */
+/** `data`: a page's own structured data in place of the tool's (an answer page: answerData in seo.ts, SEO15b). */
 /** `unlisted`: a page for the team alone (the cases page, API1): `noindex`, and left out of sitemap.xml (site/sitemap.mjs). */
-interface Props { name?: string; title?: string; description: string; look?: 'new'; guide?: boolean; app?: boolean; unlisted?: boolean }
-const { name, title, description, look, guide = false, app = false, unlisted = false } = Astro.props;
+interface Props { name?: string; title?: string; description: string; look?: 'new'; guide?: boolean; app?: boolean; unlisted?: boolean; data?: object }
+const { name, title, description, look, guide = false, app = false, unlisted = false, data: own } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
 const heading = pageTitle(title ?? name);
 // One address per page for search (SEO2a): the page's own, on the site's domain; an unlisted page has none.
 const canonical = new URL(here, Astro.site).href;
 // Structured data (SEO6, seo.ts): home's Organization and WebSite; a tool's WebApplication with its offers and its breadcrumb.
-const data = here === '/' ? homeData(String(Astro.site)) : app ? toolData(String(Astro.site), here, name ?? title ?? '', description) : undefined;
+const data = own ?? (here === '/' ? homeData(String(Astro.site)) : app ? toolData(String(Astro.site), here, name ?? title ?? '', description) : undefined);
 const ld = data && JSON.stringify(data);
 // The menu marks the page it is on (UX9, review finding 12).
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);

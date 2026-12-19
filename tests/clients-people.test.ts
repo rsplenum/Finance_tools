@@ -205,10 +205,10 @@ describe('the eligibility asks only the streams picked (ELIG10, superseding SUBS
     for (const x of ['profit', 'depreciation', 'priorProfit']) expect(ids).not.toContain(x);
     expect(ids).toEqual(expect.arrayContaining(['streams', 'amount', 'itrTax']));
   });
-  it('the card brings no ticks: the streams question waits for them, and nothing after it is asked', () => {
+  it('the card brings no ticks: they are optional (ELIG23 point 4), so its figures are asked all the same', () => {
     const s = one({ age: 40, incomes: [{ kind: 'share', amount: 6 * L }] });
-    expect(s.questions.find((q) => q.id === 'streams')!.answered).toBe(false);
-    expect(s.questions.map((q) => q.id)).not.toContain('amount');
+    expect(s.questions.find((q) => q.id === 'streams')!.answered).toBe(true);
+    expect(s.questions.map((q) => q.id)).toContain('amount');
   });
   it('a business of their own typed as nil, or a loss, answers the question; nothing more of it is asked', () => {
     for (const amount of [0, -2 * L]) {

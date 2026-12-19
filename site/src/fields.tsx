@@ -839,7 +839,7 @@ export function useStart<T>(pre: string, s: T, set: (s: T) => void, blank: () =>
 }
 export type Start = ReturnType<typeof useStart>;
 /** A second action (Back, Undo, Remove, Cancel): a soft pill 44 px tall, never an underlined link (Rahul, EL-28 point 8; UX-20.8). One filled button a screen stays. */
-/** The tool's title, shown above the Simple and Professional switch on every tool (UXR1 D17): where you are, in a line,
+/** The tool's title, shown above the Simple and Expert switch on every tool (UXR1 D17): where you are, in a line,
  * smaller than the step's question under it. */
 export const TOOL_TITLE = 'mb-3 font-heading text-2xl font-semibold leading-tight text-ink outline-none lg:text-[1.75rem]';
 /**

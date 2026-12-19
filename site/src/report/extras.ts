@@ -2,7 +2,7 @@
  * What Professional adds to the report's form (MODE3; Rahul, ledger UX-24: "one mode the professional mode with all the
  * fields ... we identify the absolute minimum data fields that we can not assume and that user has to answer, and we ask
  * user only those when the user toggles to simple mode. The rest are reasonable assumptions prefilled that the user can
- * change"). One list for the page: every box that shows only in Professional, the head it sits under, and how it stands:
+ * change"). One list for the page: every box that shows only in Expert, the head it sits under, and how it stands:
  *
  * - `assumed`: filled with what the engine uses (engine/data/report.json's stated assumptions) until the reader types
  *   over it; then `mine`, kept and used in both ways.
@@ -66,5 +66,5 @@ export function moreOf(list: Extra[], head: ExtraHead): More {
     optional: mine.filter((e) => e.kind === 'optional' && !e.mine).length,
   };
 }
-/** Whether a box shows only in Professional, so a link to it turns Professional on first. */
+/** Whether a box shows only in Expert, so a link to it turns Professional on first. */
 export const proOnly = (s: ReportState, id: string) => extrasOf(s).some((e) => e.id === id || id.startsWith(`${e.id}-`)) || /^fld-(concession|partners|running|head|draw)-/.test(id);

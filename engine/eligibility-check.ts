@@ -14,7 +14,8 @@
  * year it costs by discounting what is paid.
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
-import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
+import RATES_DATA from './data/eligibility.json';
+import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, SIMPLE, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
 
@@ -103,8 +104,7 @@ function rentTaxAgain(all: EligInput['applicants'][number]['incomes'], l: EligIn
  * the gross total income typed and the parts in each of the last three years, each part read again from the inputs (a
  * profit as typed, another income a year, exempt and farm none); undefined while the tax, or with a tax the total, is
  * missing. */
-/** ELIG10, read again: a stream counts when it takes no ticks, or is ticked both verifiable and continuous. */
-const tickedAgain = (l: EligInput['applicants'][number]['incomes'][number]) => STREAMS.tickless.includes(l.kind) || (l.verifiable === true && l.continuous === true);
+/** ELIG23 point 4 (Rahul, 18-12-2026): the ticks gate nothing, so none is read here. */
 /** Interest earned less interest paid, a year; undefined while the interest paid is not given. */
 const netAgain = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(l.amount) && ok(l.paid) && l.paid >= 0 ? (l.amount > l.paid ? l.amount - l.paid : 0) : undefined);
 /** EL-21: a salary a year before its deductions, again: twelve months of the gross and the variable pay, and the bonus once. */
@@ -113,6 +113,16 @@ function salaryGrossAgain(l: EligInput['applicants'][number]['incomes'][number])
   if (l.hasVariable && ok(l.variable) && l.variable >= 0) year += ((l.variable * SALARY.variablePct) / 100) * 12;
   if (l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0) year += l.bonus.amount;
   return year;
+}
+/** ELIG23 point 6, again: the applicant's other deductions from salary in the latest year typed (blank: undefined). A
+ * salary of a case saved before (its own deductions a month typed, the other deductions blank) is read the old way. */
+const otherAgain = (a: EligInput['applicants'][number]) => (ok(a.itr?.other) && (a.itr?.other as number) >= 0 ? (a.itr?.other as number) : undefined);
+const oldSalaryAgain = (a: EligInput['applicants'][number], l: EligInput['applicants'][number]['incomes'][number]) => otherAgain(a) === undefined && ok(l.deductions) && l.deductions >= 0;
+/** A salary's part of the other deductions, a year: the whole over the applicant's salaries by their gross a month. */
+function salaryOtherAgain(a: EligInput['applicants'][number], l: EligInput['applicants'][number]['incomes'][number], other: number): number {
+  let pays = 0;
+  for (const x of a.incomes) if (x.kind === 'salary' && ok(x.amount) && x.amount > 0) pays += x.amount;
+  return pays > 0 && ok(l.amount) && l.amount > 0 ? other * (l.amount / pays) : 0;
 }
 function itrTaxAgain(a: EligInput['applicants'][number], part: number, year: 0 | 1 | 2 = 0): number | undefined {
   // D-POL-63: each year's ITR is the applicant's: the last one, the year before's, the year before that's.
@@ -124,16 +134,17 @@ function itrTaxAgain(a: EligInput['applicants'][number], part: number, year: 0 |
   let sum = 0;
   if (year === 0) {
     for (const x of a.incomes) {
-      // EL-21: a salary whose deductions hold no income tax is a part of the return's income too.
-      if (x.kind === 'salary') { if (tickedAgain(x) && x.taxIn === false && ok(x.amount) && x.amount > 0) sum += salaryGrossAgain(x); continue; }
-      if (!tickedAgain(x) || !ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
+      // ELIG23 point 6: every salary is a part of the return's income (EL-21: a case saved before, only one whose deductions
+      // held no income tax).
+      if (x.kind === 'salary') { if ((!oldSalaryAgain(a, x) || x.taxIn === false) && ok(x.amount) && x.amount > 0) sum += salaryGrossAgain(x); continue; }
+      if (!ok(x.amount) || x.amount <= 0 || !ITR.kinds.includes(x.kind) || ITR.untaxed.includes(x.kind)) continue;
       sum += x.kind === 'interest' ? netAgain(x) ?? 0 : PROFIT.kinds.includes(x.kind) ? x.amount : incomeRule(x.kind).period === 'month' ? x.amount * 12 : x.amount;
     }
   } else {
-    // An earlier year's parts: each profit that counts (ticked, a profit in the latest year), its own figure for that year
-    // when above nil; the year before that only with the year before.
+    // An earlier year's parts: each profit that counts (a profit in the latest year), its own figure for that year when
+    // above nil; the year before that only with the year before.
     for (const x of a.incomes) {
-      if (!PROFIT.kinds.includes(x.kind) || !tickedAgain(x) || !ok(x.amount) || x.amount <= 0) continue;
+      if (!PROFIT.kinds.includes(x.kind) || !ok(x.amount) || x.amount <= 0) continue;
       const p1 = x.prior?.profit, p2 = x.prior2?.profit;
       if (!ok(p1) || (year === 2 && !ok(p2))) continue;
       const p = year === 1 ? p1 : (p2 as number);
@@ -145,12 +156,77 @@ function itrTaxAgain(a: EligInput['applicants'][number], part: number, year: 0 |
 }
 const slabTaxAgain = (year: number) => taxSteps(Math.max(0, year - STANDARD_DEDUCTION.amount), borrowerOf(PENSION_TAX.borrower) as Borrower).tax;
 const memo = new WeakMap<EligInput, Again>();
+const periodsMemo = new WeakMap<EligInput, EligInput>();
+/** ELIG22: each figure typed a month or a year (`per`), read again in its income's own period: a month's figure twelve
+ * times for an income a year, a year's a twelfth for an income a month. */
+function periodsAgain(i: EligInput): EligInput {
+  if (!i.applicants?.some((a) => a.itrPer === 'month' || a.otherPer === 'month' || a.incomes.some((l) => l.per))) return i;
+  const hit = periodsMemo.get(i);
+  if (hit) return hit;
+  // ELIG23 point 2: an applicant's ITR rows typed a month: each figure (tax, other deductions, total) twelve times a year.
+  // The other deductions row has its own switch (otherPer), blank as the tax row.
+  const itrYearAgain = (y: EligInput['applicants'][number]['itr'], m: boolean, om: boolean) => {
+    if (!y) return y;
+    const t = (n: number | undefined, on: boolean) => (on && ok(n) ? 12 * n : n);
+    return { tax: t(y.tax, m), total: t(y.total, m), other: t(y.other, om) };
+  };
+  const per = (a: EligInput['applicants'][number]) => { const m = a.itrPer === 'month', om = (a.otherPer ?? a.itrPer) === 'month';
+    return m || om ? { itrPer: undefined, otherPer: undefined, itr: itrYearAgain(a.itr, m, om), itrPrior: itrYearAgain(a.itrPrior, m, om), itrPrior2: itrYearAgain(a.itrPrior2, m, om) } : {}; };
+  const out: EligInput = { ...i, applicants: i.applicants.map((a) => ({ ...a,
+    ...per(a),
+    incomes: a.incomes.map((l) => {
+    const own = incomeRule(l.kind).period, x = { ...l, per: undefined };
+    if (!l.per || own === 'value' || own === l.per) return x;
+    const by = l.per === 'month' ? 12 : 1 / 12;
+    const m = (n: number | undefined) => (ok(n) ? n * by : n);
+    if (ok(l.amount)) x.amount = m(l.amount);
+    if (ok(l.depreciation)) x.depreciation = m(l.depreciation);
+    for (const k of ['prior', 'prior2'] as const) {
+      const q = l[k];
+      if (q) x[k] = { profit: m(q.profit), depreciation: m(q.depreciation), amount: m(q.amount) };
+    }
+    return x;
+  }) })) };
+  periodsMemo.set(i, out);
+  return out;
+}
+/** ELIG22 (D-UX-449): the Simple way, again. An income a year as typed for year y (0 the latest, 1 the year before). */
+const simpleKindAgain = (k: EligInput['applicants'][number]['incomes'][number]['kind']) => k !== 'addback' && ['full', 'rent'].includes(incomeRule(k).counts);
+function figureAgain(l: EligInput['applicants'][number]['incomes'][number], y: 0 | 1 | 2): number | undefined {
+  const q = y === 1 ? l.prior : l.prior2, n = y === 0 ? l.amount : PROFIT.kinds.includes(l.kind) ? q?.profit : q?.amount;
+  if (!ok(n)) return undefined;
+  return incomeRule(l.kind).period === 'year' ? n : n * 12;
+}
+/** One line's year counted, again: each year's figure less the line's part × that year's tax ÷ the year's taxed incomes,
+ * the years averaged (ELIG23 point 5: up to three), a profit's depreciation added untaxed, a salary's part of the other
+ * deductions taken off (blank: nil). Undefined while a tax the line bears is not typed. */
+function simpleAgain(a: EligInput['applicants'][number], l: EligInput['applicants'][number]['incomes'][number]): number | undefined {
+  const free = ITR.untaxed.includes(l.kind);
+  const taxed = (y: 0 | 1 | 2) => a.incomes.filter((x) => ok(x.amount) && x.amount > 0 && simpleKindAgain(x.kind) && !ITR.untaxed.includes(x.kind))
+    .reduce((t, x) => { const f = figureAgain(x, y); return t + (f !== undefined && f > 0 ? f : 0); }, 0);
+  const years: (0 | 1 | 2)[] = SIMPLE.latestOnly.includes(l.kind) || figureAgain(l, 1) === undefined ? [0] : figureAgain(l, 2) === undefined ? [0, 1] : [0, 1, 2];
+  let sum = 0;
+  for (const y of years) {
+    const f = figureAgain(l, y) as number, part = free || f <= 0 ? 0 : f, tax = [a.itr, a.itrPrior, a.itrPrior2][y]?.tax;
+    if (part > 0 && !(ok(tax) && tax >= 0)) return undefined;
+    const T = taxed(y);
+    sum += f - (part > 0 && T > 0 ? (tax as number) * (part / T) : 0);
+  }
+  const dep = (q?: number) => (ok(q) && q >= 0 ? q : undefined);
+  const sec44AD = !PROFIT.kinds.includes(l.kind) || l.kind === 'presumptive';
+  const ds = sec44AD ? [] : years.map((y) => dep([l.depreciation, l.prior?.depreciation, l.prior2?.depreciation][y]));
+  let d = ds[0] ?? 0;
+  if (ds.slice(1).some((x) => x !== undefined)) d = ds.reduce((s: number, x) => s + (x ?? 0), 0) / ds.length;
+  const other = l.kind === 'salary' ? salaryOtherAgain(a, l, otherAgain(a) ?? 0) : 0;
+  return sum / years.length + d - other;
+}
 
 /** The inputs read again, once per case: each income a year with the months it counts, the running EMIs with their last
  * month, the ages and the interest added back, each by its own arithmetic. */
-function again(i: EligInput): Again {
-  const hit = memo.get(i);
+function again(input: EligInput): Again {
+  const hit = memo.get(input);
   if (hit) return hit;
+  const i = periodsAgain(input);
   const builds = (!i.loan || i.loan === 'home') && (i.purpose ? Boolean(purposeRule(i.purpose).build) : true);
   const ready = i.build?.ready !== undefined ? apart(i.today, i.build.ready) : undefined;
   // Possession dates a future rent; the instalments wait for it only when the applicants said so (a moratorium).
@@ -178,19 +254,27 @@ function again(i: EligInput): Again {
       const r = incomeRule(l.kind);
       // ELIG10: a salary, its variable pay and bonus to the retirement age; any other stream to the age it lasts to, never
       // past 75, and 75 when blank.
-      const to = lastOf(a, r.exit === 'retire' ? a.retireAge : ok(l.exitAge) && l.exitAge > 0 && l.exitAge < EXIT.self.age ? l.exitAge : EXIT.self.age);
+      // ELIG22 (D-UX-449 point 4): no retirement age, so a salary to 75 too.
+      const to = lastOf(a, r.exit === 'retire' ? (a.noRetire && !ok(a.retireAge) ? EXIT.self.age : a.retireAge) : ok(l.exitAge) && l.exitAge > 0 && l.exitAge < EXIT.self.age ? l.exitAge : EXIT.self.age);
       let year = 0, from = 1;
       // ELIG10 (ELIG6c before it): only a stream ticked verifiable and continuous counts; continuous stands for the three years.
-      if (!tickedAgain(l)) continue;
+      if (i.simple && simpleKindAgain(l.kind)) {
+        const y = simpleAgain(a, l);
+        if (y !== undefined && y > 0) incomes.push({ from, to, year: y * pct });
+        continue;
+      }
       if (l.kind === 'interest' && netAgain(l) === undefined) continue;
       if (l.kind === 'salary') {
-        // A salary a year: the gross less the deductions, with the variable pay, twelve times; the bonus once.
-        if (ok(l.deductions) && l.deductions >= 0) {
+        // A salary a year: the gross with the variable pay, twelve times; the bonus once; less its part of the applicant's
+        // other deductions (ELIG23 point 6) and its share of the year's ITR tax. A case saved before: its deductions a month,
+        // the tax in them unless said otherwise (EL-21).
+        const old = oldSalaryAgain(a, l), other = otherAgain(a);
+        const ded = old ? (l.deductions as number) * 12 : other !== undefined ? salaryOtherAgain(a, l, other) : undefined;
+        if (ded !== undefined) {
           const v = l.hasVariable && ok(l.variable) && l.variable >= 0 ? (l.variable * SALARY.variablePct) / 100 : 0;
           const b = l.hasBonus && l.bonus?.all3 && ok(l.bonus.amount) && l.bonus.amount >= 0 ? l.bonus.amount : 0;
-          // EL-21, D-POL-63: deductions that hold no income tax: less the salary's share of the year's ITR tax.
-          const taxS = l.taxIn !== false ? 0 : itrTaxAgain(a, salaryGrossAgain(l));
-          if (taxS !== undefined) year = Math.max(0, (l.amount - l.deductions + v) * 12 + b - taxS) * pct;
+          const taxS = old && l.taxIn !== false ? 0 : itrTaxAgain(a, salaryGrossAgain(l));
+          if (taxS !== undefined) year = Math.max(0, (l.amount + v) * 12 + b - ded - taxS) * pct;
         }
       } else if (PROFIT.kinds.includes(l.kind)) {
         const tax = itrTaxAgain(a, l.amount);
@@ -229,7 +313,7 @@ function again(i: EligInput): Again {
         // EL-21: less the maintenance a year too, asked like the municipal taxes.
         // EL-28 point 4: a blank tax or maintenance is nil.
         else if (r.counts === 'rent') year = Math.max(0, a12 - (ok(l.taxes) && l.taxes >= 0 ? l.taxes : 0) - (ok(l.upkeep) && l.upkeep >= 0 ? l.upkeep : 0) - rentTaxAgain(a.incomes, l));
-        else if (r.counts === 'future' && i.home === 'own-live') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = possession + 1; }
+        else if (r.counts === 'future') { year = (((l.amount * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100; from = possession + 1; }
         else if (r.counts === 'afterRetire' && ok(a.retireAge) && l.pensionBy && (l.commute === false || (l.commute && ok(l.commutePct) && l.commutePct > 0 && l.commutePct <= COMMUTATION.largestPct))) {
           // The old scheme's pension a year: half of today's basic + DA, from the month after the salary's last month; a
           // share commuted then (ELIG6) is paid for its years and then restored; each after its tax, a year.
@@ -257,21 +341,31 @@ function again(i: EligInput): Again {
   // The home bought, let: 60% of a rent of 4% of its value a year, from possession, on the first applicant's card.
   // EL-28 point 2: the rent expected a month when typed, over the value's 4%.
   const rentM = ok(i.letRent) && i.letRent > 0 ? i.letRent : undefined;
-  if (i.letting && i.home === 'own-live' && (rentM !== undefined || (ok(i.letValue) && i.letValue > 0)) && i.applicants[0])
+  // ELIG23 point 5: whether or not an applicant owns the home they live in.
+  if (i.letting && (rentM !== undefined || (ok(i.letValue) && i.letValue > 0)) && i.applicants[0])
     incomes.push({ from: possession + 1, to: lastOf(i.applicants[0], EXIT.self.age), year: ((rentM !== undefined ? rentM * 12 : ((i.letValue as number) * FUTURE_RENT.yieldPct) / 100) * FUTURE_RENT.countedPct) / 100 });
   let running: Again['running'] = [];
   const interest: Again['interest'] = [];
-  if (i.anyRunning === false) running = [];
-  else if (i.anyRunning) {
+  // ELIG23 point 7: a loan with its EMI typed (or a case saved before's yes) reads the loans; every applicant's 0 (or the
+  // saved no), none; else the one figure typed.
+  const people = i.loan === 'pension' || i.joint === false ? 1 : i.joint ? Math.max(2, i.applicants.length) : Math.max(1, i.applicants.length);
+  let allNone = true;
+  for (let w = 0; w < people; w++) if (i.applicants[w]?.noLoans !== true) allNone = false;
+  const typedLoans = (i.loans ?? []).some((l) => ok(l.emi) && l.emi > 0);
+  if (!typedLoans && (allNone || i.anyRunning === false)) running = [];
+  else if (typedLoans || i.anyRunning) {
     const now = t ? (t[1] >= 4 ? t[0] : t[0] - 1) : undefined, fyEnd = ok(i.profitYear) ? i.profitYear : now;
     (i.loans ?? []).forEach((l, k) => {
       if (!ok(l.emi) || l.emi <= 0) return;
-      const part = l.pays === 'part' && ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : 1;
+      // ELIG23 point 7: a share typed as a percent comes first; blank, all of it.
+      const part = ok(l.sharePct) ? (l.sharePct > 0 && l.sharePct <= 100 ? l.sharePct / 100 : 1)
+        : l.pays === 'part' && ok(l.part) && l.part > 0 && l.part <= l.emi ? l.part / l.emi : 1;
       const left = l.ends ? apart(i.today, l.ends) : undefined;
       if (left === undefined || left > 0) running.push({ emi: l.emi * part, until: left });
-      const who = many ? l.who : 1, a = ok(who) ? i.applicants[who - 1] : undefined;
+      const who = ok(l.who) && l.who >= 1 ? l.who : 1, a = i.applicants[who - 1];
       const books = a && (a.profile === 'business' || a.profile === 'professional' || a.incomes.some((x) => PROFIT.kinds.includes(x.kind) && x.kind !== 'presumptive'));
-      if (!a || !books || !l.inBooks || fyEnd === undefined) return;
+      // ELIG22: the Simple way adds no interest back.
+      if (!a || !books || i.simple || !l.inBooks || fyEnd === undefined) return;
       const x = interestAgain(l, i.today, fyEnd);
       interest[k] = x;
       // Added back, at the applicants' part, only beside a profit that counts.
@@ -283,7 +377,7 @@ function again(i: EligInput): Again {
   }
   // Bullets (ELIG7), read again from the inputs: at retirement, the month the earliest salary stops; in a month, by its date;
   // with the last EMI marked Infinity. One before the first EMI or at a retirement no salary has is in no way.
-  const stops = i.applicants.filter((a) => a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire'))
+  const stops = i.applicants.filter((a) => !(a.noRetire && !ok(a.retireAge)) && a.incomes.some((l) => ok(l.amount) && l.amount > 0 && incomeRule(l.kind).exit === 'retire'))
     .map((a) => lastOf(a, a.retireAge)).filter((x) => Number.isFinite(x));
   const bullets: Again['bullets'] = [];
   if (i.loan !== 'lrd' && i.anyBullets) for (const b of i.bullets ?? []) {
@@ -292,14 +386,14 @@ function again(i: EligInput): Again {
     if (m !== undefined && m >= hold + 1) bullets.push({ m, B: b.amount });
   }
   const out = { hold, incomes, running, ages, interest, retire: retires.length ? Math.min(...retires) : undefined, lumps, bullets };
-  memo.set(i, out);
+  memo.set(input, out);
   return out;
 }
 
 /** The room in month t, worked from the inputs by the year: income a year, the floor on it, the running EMIs then. */
-/** A pension loan's pensions, again (ELIG21): the first applicant's lines of that kind above nil, but for one ticked not
- * verifiable or not continuous (ELIG10). */
-const pensionsAgain = (i: EligInput) => (i.applicants[0]?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && x.verifiable !== false && x.continuous !== false);
+/** A pension loan's pensions, again (ELIG21): the first applicant's lines of that kind above nil (ELIG23 point 4: ticked
+ * or not). */
+const pensionsAgain = (i: EligInput) => (i.applicants[0]?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0);
 const pensionRate = (l: EligInput['applicants'][number]['incomes'][number]) => (ok(l.pensionTaxPct) && l.pensionTaxPct >= 0 && l.pensionTaxPct < 100 ? l.pensionTaxPct / 100 : undefined);
 /** Their sum a month, again. */
 function pensionAgain(i: EligInput): number {
@@ -324,7 +418,12 @@ function keepOnGrossAgain(i: EligInput, g: number): number {
   return g * 12 <= TAKE_HOME.upToYear ? (g * TAKE_HOME.pct) / 100 : TAKE_HOME.aboveMonth;
 }
 
-export function roomByYear(i: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
+export function roomByYear(input: EligInput, t: number, grow = 1): { income: number; keep: number; running: number; room: number } {
+  const r = roomFree(periodsAgain(input), t, grow);
+  // ELIG22: never above the EMI the applicants can afford.
+  return ok(input.afford) && input.afford > 0 && r.room > input.afford ? { ...r, room: input.afford } : r;
+}
+function roomFree(i: EligInput, t: number, grow: number): { income: number; keep: number; running: number; room: number } {
   // Lease rental discounting: the rent a year less the taxes, to the lease's end; the EMI takes its share, nothing else.
   if (i.loan === 'lrd') {
     const l = i.lease ?? {}, on = ok(l.rent) && ok(l.taxes) && l.taxes >= 0 && (!ok(l.monthsLeft) || t <= l.monthsLeft);
@@ -352,9 +451,14 @@ export function roomByYear(i: EligInput, t: number, grow = 1): { income: number;
   return { income: year / 12, keep, running, room: year / 12 - keep - running };
 }
 
-export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)): EligCheck {
+export function checkEligibility(input: EligInput, e: Eligibility = eligibility(input)): EligCheck {
   const notes: string[] = [];
   const near = (a: number, b: number, what: string, tol = 1) => { if (Math.abs(a - b) > tol) notes.push(`${what}: ${a} against ${b}`); };
+  // ELIG23 point 11, again: a rate left blank is the dated one, read from the data file (a home loan's, else banks' fresh loans').
+  const typedRate = ok(input.ratePct) && input.ratePct >= 0;
+  const i: EligInput = typedRate || input.loan === 'nce' ? input : { ...input, ratePct: input.loan === 'home' ? RATES_DATA.rates.home.pct : RATES_DATA.rates.other.pct };
+  if (input.loan !== 'nce' && !e.dscr && e.rate && (e.rate.pct !== i.ratePct || e.rate.typed !== typedRate)) notes.push(`the rate: ${e.rate.pct} against ${i.ratePct}`);
+  if (input.loan !== 'nce' && !e.dscr && !typedRate && !e.assumed.includes('rateFill')) notes.push('the rate filled in, not said');
   const M = e.hold;
   if (i.loan !== 'nce' && i.loan !== 'lrd' && !e.dscr) {
     const A = again(i);
@@ -371,6 +475,8 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     near(e.counted, at.income, 'income counted', 0.01);
     near(e.keep!, at.keep, 'kept', 0.01);
     near(e.room!, at.room, 'room', 0.01);
+    // ELIG22: the room before the EMI the applicants can afford holds it.
+    if (e.free !== undefined) near(e.free, at.income - at.keep - at.running, 'room before the EMI afforded', 0.01);
   }
   if (i.ratePct !== undefined) {
     const r = i.ratePct / 1200, step = i.stepPct, Bs = again(i).bullets;
@@ -502,7 +608,10 @@ export function checkEligibility(i: EligInput, e: Eligibility = eligibility(i)):
     // The loan wanted each other way (ELIG15b): only a way shown that carries it, at that very sum, with no lump sum planned.
     for (const [id, w] of Object.entries(e.wanted?.ways ?? {}) as [WayId, Way][]) {
       const n = notes.length, own = e.ways[id], wn = e.wanted!;
-      if (!own || id === 'emi' || (id === 'tiered' && wn.aims) || Bs.length || wn.amount > own.largest || w.largest !== wn.amount || w.months !== own.months) notes.push(`${id}: offered where it cannot be`);
+      // The EMI after retirement may close the smaller loan at retirement, the lump sum and the benefits clearing it then.
+      const last = w.schedule.rows[w.schedule.rows.length - 1];
+      const closed = id === 'retire' && w.retire !== undefined && w.months === w.retire.month && last?.k === w.retire.month && Math.abs(last.closing) < 1;
+      if (!own || id === 'emi' || (id === 'tiered' && wn.aims) || Bs.length || wn.amount > own.largest || w.largest !== wn.amount || (w.months !== own.months && !closed)) notes.push(`${id}: offered where it cannot be`);
       else walkWay(id, w, true);
       notes.splice(n, notes.length - n, ...notes.slice(n).map((x) => `the loan wanted, ${x}`));
     }

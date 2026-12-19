@@ -428,16 +428,27 @@
           "file": "site/src/guide/more-guides.ts",
           "kind": "copy",
           "where": "the SEO2c guides: the EMI against equal principal a year each, and the CMA guide’s years, as a table from the engine"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the income grid, a column a year, and the ledger's Income a year table, from yearFigure and yearTotals"
+        },
+        {
+          "file": "site/src/report/DairyCase.tsx",
+          "kind": "shared",
+          "where": "the dairy page (SEO3): the shared year by year chart over the case the reader moves"
+        },
+        {
+          "file": "site/src/report/dairy-page.ts",
+          "kind": "shared",
+          "where": "the dairy page (SEO3): the report's years as the chart's rows"
         }
       ],
       "skip": [
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
-        },
-        {
-          "file": "site/src/guide/business-guides.ts",
-          "why": "a business guide's own table of a public model's printed years and the engine's; it draws no year by year card"
         }
       ]
     },
@@ -562,6 +573,11 @@
           "file": "site/src/guide/more-guides.ts",
           "kind": "copy",
           "where": "the prepayment and EMI-or-equal-principal guides (SEO2c): the schedule’s figures as equations and tables; link to the schedule"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the Ways to repay step (its words only)"
         }
       ],
       "skip": [
@@ -576,6 +592,10 @@
         {
           "file": "site/src/eligibility/Wizard.tsx",
           "why": "names the step “Ways to repay” in the eligibility’s steps (ELIG18); it draws no schedule"
+        },
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "why": "the home loan page links the repayment schedule page in its age 60 section (HLP1); it draws no schedule"
         }
       ]
     },
@@ -881,6 +901,12 @@
           "kind": "shared",
           "where": "every paper: the version it prints is the project’s, kept with what the paper said"
         }
+      ],
+      "skip": [
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "why": "setActive here is the slider last moved, not a client"
+        }
       ]
     },
     {
@@ -969,6 +995,11 @@
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "shared",
           "where": "eligibility Simple: Your case on a phone, and a link on the answer opening its step in the one sheet, the answer stays put (KIT1)"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk: the pop for an extra box, and on a phone Your answers opens the ledger as a sheet"
         },
         {
           "file": "site/src/worked/LiveSheet.tsx",
@@ -1228,10 +1259,6 @@
         {
           "file": "site/src/sense.ts",
           "why": "maps a holiday box id to the sense kind that says an absurd holiday as it is typed; asks no holiday itself"
-        },
-        {
-          "file": "site/src/guide/business-guides.ts",
-          "why": "a business guide quotes a public model's moratorium in words; it asks nothing"
         }
       ]
     },
@@ -1286,6 +1313,7 @@
       "merge": "One switch (`worked/ModeSwitch.tsx`) in all four tools, on every screen past the first, both ways, since FLOW2: each tool's form draws it, and where it shows is the flow's rule (the row below), never a page's own choice.",
       "signatures": [
         "Professional",
+        "Expert",
         "'expert'",
         "'simple'",
         "\\btoPro\\b",
@@ -1431,6 +1459,11 @@
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate and the CMA: Professional tags a typed-over assumption Yours"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: Simple and Professional ask through one walk; the third year, the ticks and the return total are Professional only (D-UX-449)"
         }
       ],
       "skip": [
@@ -1455,8 +1488,57 @@
           "why": "paperLine names the screen words only to cut them from a paper (COPY3)"
         },
         {
+          "file": "site/src/site.ts",
+          "why": "“Credit Management Professional” is the maker’s credential (MAKER, SEO15c), not the mode"
+        },
+        {
           "file": "site/src/report/business.ts",
           "why": "turns a public model into a project report case, loaded in the simple way in; no switch"
+        }
+      ]
+    },
+    {
+      "id": "reviewer",
+      "name": "Reviewed by",
+      "what": "Rahul named as the reviewer under a page’s heading, linked to About (`/about/#rahul-sharma`), where his credential is said (D-BIZ-71, D-BIZ-74); reviewedBy with the name and the About link in the page’s data, the Person itself defined on About alone.",
+      "raised": [
+        "UX-64 3"
+      ],
+      "signatures": [
+        "<Reviewer\\b",
+        "reviewedBy",
+        "data-reviewer"
+      ],
+      "places": [
+        {
+          "file": "site/src/Reviewer.astro",
+          "kind": "part",
+          "where": "the part"
+        },
+        {
+          "file": "site/src/seo.ts",
+          "kind": "part",
+          "where": "reviewer(): the data"
+        },
+        {
+          "file": "site/src/guide/SchemePage.astro",
+          "kind": "shared",
+          "where": "every guide but the DSCR’s"
+        },
+        {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "shared",
+          "where": "the DSCR guides"
+        },
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "kind": "shared",
+          "where": "the home loan calculator, under its h1"
+        },
+        {
+          "file": "site/src/pages/project-report/specimen.astro",
+          "kind": "shared",
+          "where": "the project report samples"
         }
       ]
     },
@@ -1584,6 +1666,12 @@
         "\\bhead\\?: .h2."
       ],
       "places": [
+        {
+          "file": "site/src/pages/home-loan/index.astro",
+          "kind": "copy",
+          "where": "the home loan calculator: the h1, the sliders heading (a second level) and the h2 over each quick answer table",
+          "at": "<h[23]\\b"
+        },
         {
           "file": "site/src/clients/Firm.tsx",
           "kind": "copy",
@@ -1836,6 +1924,11 @@
           "at": "<h[23]\\b"
         },
         {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: each step's title and the line under it (TITLES, the grid's line)"
+        },
+        {
           "file": "site/src/worked/LiveSheet.tsx",
           "kind": "copy",
           "where": "the live sheet in ModuleShell (UX-44.5, which took the old data review’s place), on the project report, the DSCR, the estimate, the CMA, the projections and the repayment schedule: the business name as the title, or a blank ruled line"
@@ -1931,6 +2024,36 @@
           "kind": "copy",
           "where": "the estimate page’s list of guides (SEO2c): a raw h2, on the CMA hub’s size",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/eligibility/Report.tsx",
+          "kind": "copy",
+          "where": "loan eligibility report: the pile of pages (cover, contents, at a glance, your details) and the cover choice",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/Points.astro",
+          "kind": "copy",
+          "where": "answer pages (SEO16): the h2 over the rules in brief",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders on the answer pages: Try your own figures, Using the sliders",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/project-report/dairy-farm.astro",
+          "kind": "copy",
+          "where": "the dairy page (SEO3): the h2 over the herd's year, the farm's steps and the report, and an h3 a step",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/DairyCase.tsx",
+          "kind": "copy",
+          "where": "the dairy page (SEO3): the h3 over the lender checks",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -1963,6 +2086,16 @@
         "data-loop"
       ],
       "places": [
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: Prepare my report glides to the walk, or jumps under reduced motion, through still()"
+        },
+        {
+          "file": "site/src/eligibility/Eligibility.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: Back to the calculator glides, or jumps under reduced motion, through still()"
+        },
         {
           "file": "site/src/look.ts",
           "kind": "part",
@@ -2124,6 +2257,16 @@
           "file": "site/src/worked/reveal.ts",
           "kind": "shared",
           "where": "every shell tool: an opened fold scrolls into view, at once under reduced motion (WS1)"
+        },
+        {
+          "file": "site/src/eligibility/canvas.css",
+          "kind": "copy",
+          "where": "the eligibility as drawn in Claude Design (ELIG23): its own keyframes for the sheet, the pages and the phone strip, still under reduced motion"
+        },
+        {
+          "file": "site/src/answer/sliders.css",
+          "kind": "copy",
+          "where": "the home loan sliders: a changed figure flashes in the moved slider’s colour, off for reduced motion"
         }
       ]
     },
@@ -2751,6 +2894,11 @@
           "where": "the eligibility’s steps: a new step opens at its head, which takes the focus so a screen reader says the question; nothing moves while the reader stays on a step"
         },
         {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the left steps, Continue and Back, the grid's cells"
+        },
+        {
           "file": "site/src/worked/Sheet.tsx",
           "kind": "shared",
           "where": "useStepPop: the box a link asked for takes the focus once its step is in the sheet"
@@ -2764,6 +2912,11 @@
           "file": "site/src/home/pill.ts",
           "kind": "copy",
           "where": "home: the tools pill opens its list, Escape closes it and returns focus, it leaves the tab order once the tiles are in view (HOME8b)"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: a slider takes the focus on touch without scrolling the page"
         }
       ],
       "skip": [
@@ -3025,6 +3178,16 @@
           "file": "site/src/guide/calc-parts.tsx",
           "kind": "shared",
           "where": "the guides’ calculators (Box): ₹ boxes the full keyboard, a rate or years the decimal pad, through keypad"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk from the canvas (ELIG23): every box, the grid and the EMI rows, through keypad"
+        },
+        {
+          "file": "site/src/answer/HomeSliders.tsx",
+          "kind": "copy",
+          "where": "the home loan sliders: the date of birth opens the number keypad"
         }
       ],
       "skip": [
@@ -3110,6 +3273,11 @@
           "file": "site/src/worked/Rail.tsx",
           "kind": "part",
           "where": "the part: the rail of heads above a form, each tappable, the one in hand marked, a tick when done and a count of what is left (MODE3, ledger UX-24.2)"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "the eligibility walk from the canvas (ELIG23): the rail on the left is StepBar"
         }
       ],
       "skip": [
@@ -3383,6 +3551,11 @@
           "file": "site/src/projections/Projections.tsx",
           "kind": "shared",
           "where": "projections: the rules for the years ahead, under How"
+        },
+        {
+          "file": "site/src/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
         }
       ],
       "skip": [
@@ -3430,6 +3603,12 @@
           "kind": "shared",
           "where": "eligibility: a running loan's balance a year back, through loan.ts annuityFactor",
           "at": "lastYearInterest"
+        },
+        {
+          "file": "engine/home-sliders.ts",
+          "kind": "shared",
+          "where": "the home loan sliders: the exact EMI for the total interest, through loan.ts annuityFactor",
+          "at": "homeSliderAnswer"
         }
       ],
       "skip": [
@@ -3572,6 +3751,12 @@
           "file": "engine/prove/examine.ts",
           "kind": "shared",
           "where": "the proving ground: the set-off worked again for the law"
+        },
+        {
+          "file": "engine/answer-home.ts",
+          "kind": "shared",
+          "where": "the home loan answer pages (SEO15): the tax on a salary, nil under the rebate, worked by both routes",
+          "at": "taxOn, taxSteps"
         }
       ]
     },
@@ -3805,6 +3990,18 @@
           "at": "least, leastWhole"
         },
         {
+          "file": "engine/answer-home.ts",
+          "kind": "shared",
+          "where": "the ₹50 lakh answer page: the least salary at which the engine's largest loan reaches the loan",
+          "at": "salaryForLoan"
+        },
+        {
+          "file": "engine/answer-sliders.ts",
+          "kind": "shared",
+          "where": "the answer pages' sliders and FOIR table: route two, the most thousands a room clears month by month",
+          "at": "sliderAnswer"
+        },
+        {
           "file": "engine/lender.ts",
           "kind": "shared",
           "where": "DSCR: the lowest year's break points (profit, rate, tax rate, and the depreciation when asked, DSCR8e)",
@@ -3880,6 +4077,12 @@
           "kind": "shared",
           "where": "estimate: the least built-up area whose carpet is at least half of it, for the area box (EDGE2)",
           "at": "leastBuiltSqm"
+        },
+        {
+          "file": "engine/home-sliders.ts",
+          "kind": "shared",
+          "where": "the home loan sliders: the least home whose RBI ceiling lends a loan, by util.ts leastWhole",
+          "at": "leastHome"
         }
       ],
       "skip": [

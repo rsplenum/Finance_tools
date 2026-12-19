@@ -106,7 +106,7 @@ export interface ReportState {
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
-  /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Professional. */
+  /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Expert. */
   losses?: LossesText;
   /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
    * proprietor only, unanswered until typed. */
@@ -303,7 +303,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
     subsidyTax: s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp', pmfmeTax: s.scheme === 'pmfme',
-    // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Professional: none until typed.
+    // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Expert: none until typed.
     lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false && !lossesTyped(s.losses),
     losses: years?.loss !== false,
     // D-POL-08 (SIM22b (c)): a proprietor's slabs read the business's profit as the only income: said whenever one runs it.
@@ -383,7 +383,7 @@ export function needsWords(s: ReportState, needs: string[]): string[] {
 
 /** The two ways in, as the DSCR, the estimate and the CMA name them (UX-2.2: "professional not expert"); the saved value
  * stays `expert`, so a draft kept on a device opens as it was. */
-export const MODE_WAYS: readonly [Mode, string][] = [['simple', 'Simple'], ['expert', 'Professional']];
+export const MODE_WAYS: readonly [Mode, string][] = [['simple', 'Simple'], ['expert', 'Expert']];
 export const WC_CHOICES: { value: WcBy; label: string }[] = [{ value: 'worked', label: 'Work it out for me' }, { value: 'typed', label: 'I will type my own' }, { value: 'none', label: 'None needed' }];
 export const SECURITY_CHOICES: { value: Security; label: string; hint?: string }[] = [
   { value: 'property', label: 'Property', hint: 'Its market value counts in the security cover' },
@@ -505,7 +505,7 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
   };
 }
 /** The answers as the page keeps them (MODE3, Rahul, ledger UX-24.5 and .6): one box a fact and only what the reader typed,
- * so the pill (Simple or Professional) only chooses which boxes show and never rewrites an answer. A case kept the old
+ * so the pill (Simple or Expert) only chooses which boxes show and never rewrites an answer. A case kept the old
  * Professional way (a draft on a device, a client's card) is carried over once: nothing typed is lost and no figure moves. */
 export const canon = (s: ReportState): ReportState => withMode(s, 'simple');
 /** A month's fixed costs as their box shows them: as typed, or a kept year's figure by the month until it is typed over. */

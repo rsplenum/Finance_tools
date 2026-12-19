@@ -16,7 +16,7 @@ const up = (x: number) => Math.ceil(x - 1e-9);
 export interface Shed {
   sqm: number; workers: number; eave: number;
   /** The width across the frames (the user's, when given), the length along them, the spans across and each span's width. */
-  w: number; l: number; ownWidth: boolean; /** The rule's width, the user's or not: Professional's "Assumed" until typed over. */ ruleW: number; spans: number; spanW: number;
+  w: number; l: number; ownWidth: boolean; /** The rule's width, the user's or not: Expert's "Assumed" until typed over. */ ruleW: number; spans: number; spanW: number;
   /** The frames along the length, one at each end and one every bay, and their columns: one at each side of every span. */
   frames: number; columns: number;
   /** The ridge's height: the eaves and the rise over half a span at the roof's slope (EST9c: the engine's, not the page's). */

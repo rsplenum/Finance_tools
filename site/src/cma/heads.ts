@@ -43,7 +43,7 @@ export type Stop = 'figures' | 'statement' | BookStop | 'sales' | 'limit' | 'che
 export const stopsOf = (way: CmaWay | ''): Stop[] => (way === 'none' ? ['figures', 'sales', 'check']
   : ['figures', ...(way === 'read' ? ['statement' as const] : []), ...BOOK_IDS, 'sales', 'limit', 'check']);
 const noLefts = (): Lefts => Object.fromEntries((['figures', 'statement', ...BOOK_IDS, 'sales', 'limit', 'check'] as Stop[]).map((x) => [x, []])) as unknown as Lefts;
-/** One thing still to answer: its words, and the box that answers it (Professional's own boxes turn Professional on). */
+/** One thing still to answer: its words, and the box that answers it (Expert's own boxes turn Professional on). */
 export interface Left { what: string; to?: string }
 export type Lefts = Record<Stop, Left[]>;
 
@@ -161,7 +161,7 @@ export function moreOf(stop: Stop, s: CmaState, o: { way: CmaWay | ''; today: nu
 
 /**
  * One writer a box, whichever way shows it (MODE4c): a cell of the books or the years ahead, from Simple's card, the gaps
- * card or Professional's grid; and the sales expected, from Simple's one box or Professional's cell for that year. The
+ * card or Expert's grid; and the sales expected, from Simple's one box or Expert's cell for that year. The
  * box tidies what is typed before it lands (`CellInput`'s `tidy`), so the same answer is the same state both ways.
  */
 export const cellInto = (s: CmaState, y: YearId, h: HeadId, t: string): CmaState => ({ ...s, figures: { ...s.figures, [y]: { ...s.figures[y], [h]: t } } });

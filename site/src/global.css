@@ -89,12 +89,17 @@
   src: url('/fonts/anek-latin.woff2') format('woff2');
   unicode-range: U+0020-007E, U+00A0, U+00A9, U+00B7, U+00D7, U+2010-2014, U+2018-201D, U+2022, U+2026, U+2032, U+20B9, U+2191, U+2193, U+2212;
 }
+/* The paper sheet's face (ELIG22, Rahul's canvas): Adobe's Source Serif 4 (OFL), Latin, its italic and the rupee sign. */
+@font-face { font-family: 'AG Serif'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-latin.woff2') format('woff2'); }
+@font-face { font-family: 'AG Serif'; font-style: italic; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-italic-latin.woff2') format('woff2'); }
+@font-face { font-family: 'AG Serif'; font-style: normal; font-weight: 200 900; font-display: swap; src: url('/fonts/source-serif-rupee.woff2') format('woff2'); unicode-range: U+20B9; }
 @theme {
   /* TYPE1: one family, three roles kept as names so a role can part again with one line. */
   --font-display: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-sheet: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-brand: 'Anek', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-paper: 'AG Serif', Georgia, serif;
   /* Home's terminal intros (HOME1b, D-UX-115): the system's own mono, no font file. */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --shadow-paper: 0 1px 2px oklch(0.16 0.05 270 / 0.28), 0 22px 44px -14px oklch(0.1 0.05 270 / 0.6);
@@ -1834,15 +1839,16 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
   .case-cards:not(.case-loans) { display: none !important; }
 }
 
-/* Whose a Professional box is: Yours on one typed over (worked/Assumed.tsx). */
+/* Whose an Expert box is: Yours on one typed over (worked/Assumed.tsx). */
 .pro-tag { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-muted); }
 .pro-tag[data-mine] { color: var(--ink); }
 
 /* UX-40: on a phone the mode row's toggle and its start actions (Example, Reset or its Undo, Client) share one line:
-   the pills a little narrower and closer there, as wide as their words. */
+   the pills a little narrower and closer there, as wide as their words, 14px; with "Expert" for "Professional" all four fit at
+   360 px (Rahul, 18-12-2026). */
 @media (max-width: 639.98px) {
-  [data-mode-row] { column-gap: 0.5rem; }
-  [data-mode-row] button { padding-inline: 0.75rem; }
+  [data-mode-row], [data-start-row] { column-gap: 0.375rem; }
+  [data-mode-row] button { padding-inline: 0.5rem; }
 }
 
 /* ==== The top bar's tools and the menu (TWIN-AG, moved whole from top-nav.css): the horizontal tools row and the
@@ -3148,11 +3154,11 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
   justify-content: center;
   flex-shrink: 0;
   min-height: 2.75rem; /* 44px, as the mode switch beside it */
-  padding: 0 0.875rem;
+  padding: 0 0.5rem; /* a phone: Simple | Expert, Example, Reset and Client on one line from 360 px (Rahul, 18-12-2026) */
   border-radius: 9999px;
   border: 0;
   font-family: inherit;
-  font-size: 1rem; /* 16px, as the mode switch beside it (UX-45.6) */
+  font-size: 0.875rem; /* 14px on a phone, 16px from 640 px: as the mode switch beside it (UX-45.6) */
   line-height: 1.25;
   font-weight: 500;
   color: var(--ink);
@@ -3166,7 +3172,7 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 .row-pill:disabled:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); }
 .row-pill.is-yellow { background: var(--marigold); color: var(--on-marigold); font-weight: 600; }
 .row-pill.is-yellow:hover { background: color-mix(in oklch, var(--marigold) 90%, var(--ink)); }
-@media (width >= 40rem) { .row-pill { padding: 0 1rem; } }
+@media (width >= 40rem) { .row-pill { padding: 0 0.875rem; font-size: 1rem; } }
 @media (prefers-reduced-motion: reduce) { .row-pill { transition: none; } }
 
 /* UXR1 B7: one step list. From 1200 px, where the step list stands on the left of the step, the rail drops the heads not yet

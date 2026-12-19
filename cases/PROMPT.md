@@ -70,6 +70,13 @@ The page: arthaganit.com/eligibility. The input is `EligInput`.
 ```ts
 interface EligInput {
   loan?: LoanKind;
+  /** ELIG22 (Rahul, D-UX-449): the Simple way. Each income counts as typed (no ticks); one income tax figure a year an
+   * applicant, spread over that year's taxed incomes by size (depreciation, exempt profit and HUF income bear none); a
+   * salary, its bonus and rent from the latest year, any other income the two years' average once the year before is
+   * typed (`SIMPLE`, `eligibility.json` `simple`). */
+  simple?: boolean;
+  /** ELIG22 (the canvas): the EMI the applicants can afford a month; no instalment is worked above it. */
+  afford?: number;
   /** A home loan's purpose. */
   purpose?: PurposeId;
   /** A mortgage loan or a loan against property: for the applicants' own needs, or for a business (the DSCR page). */
@@ -158,6 +165,9 @@ interface Applicant {
   age?: number;
   /** The employer's retirement age, asked when the applicant has a salary. */
   retireAge?: number;
+  /** ELIG22 (D-UX-449 point 4): the applicant said there is no retirement age; a salary then counts to 75 as every other
+   * income does, a stated assumption (`defaults.json` `noRetire`). */
+  noRetire?: boolean;
   /** A pension loan (D-POL-55): the age the loan must end by, asked (most often 75). */
   exitAge?: number;
   /** The questions' gates: a professional's salary or commission as well; any other income. */
@@ -168,6 +178,13 @@ interface Applicant {
    * once a year for an applicant, never on an income; so the two years before have their ITR here too, read once a
    * profit's figures for that year are given. */
   itr?: ItrYear; itrPrior?: ItrYear; itrPrior2?: ItrYear;
+  /** ELIG23 point 2: the period the ITR rows were typed in (tax, other deductions, total); blank, a year. A month's figures
+   * are read as twelve times a year (`typedPeriods`). */
+  itrPer?: 'month' | 'year';
+  /** ELIG23 point 2: the other deductions row has a switch of its own (the canvas port); blank, as the tax row (`itrPer`). */
+  otherPer?: 'month' | 'year';
+  /** ELIG23 point 7: the applicant typed 0 for EMIs paid now (no running loan of theirs). */
+  noLoans?: boolean;
 }
 
 type Profile = 'salaried' | 'business' | 'professional';
@@ -181,7 +198,9 @@ interface IncomeLine {
   rentMonth?: number;
   /** Rent: the municipal taxes paid on the property, a year (0 when none). */
   taxes?: number;
-  /** A salary (ELIG2, EL-1): the deductions a month (tax deducted, provident fund, professional tax; 0 when none). */
+  /** A salary (ELIG2, EL-1): the deductions a month (tax deducted, provident fund, professional tax; 0 when none). ELIG23
+   * point 6: no longer asked; the applicant's other deductions a year (`ItrYear.other`) rule. Read only for a case saved
+   * before, while `itr.other` is blank. */
   deductions?: number;
   /** A salary: does it include variable pay, and how much a month on average. */
   hasVariable?: boolean; variable?: number;
@@ -207,43 +226,54 @@ interface IncomeLine {
    * pension its share (`pay`); and the tax on it, in % of it, when known (blank: the slabs, a stated assumption). */
   pensionBy?: 'pension' | 'pay'; pensionTaxPct?: number;
   /** ELIG10 (UX-20.18): the two ticks, verifiable (left to the user's judgement) and continuous (each of the last three years
-   * and going on; for an ITR income, it stands for `all3`). Only a stream ticked both counts. */
+   * and going on). ELIG23 point 4: optional; they gate nothing (an income unticked counts as ticked) and only add a note
+   * (`CountedLine.vouched`). */
   verifiable?: boolean; continuous?: boolean;
   /** ELIG10 (UX-20.17): the age the stream lasts to; blank: the exit age (75). A salary's, its variable pay's and bonus's is
    * the applicant's retirement age. */
   exitAge?: number;
   /** Interest earned (ELIG10): the interest paid on money borrowed, a year (0 when none); counted net. */
   paid?: number;
-  /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`). */
+  /** A salary (EL-21): whether the deductions typed hold the income tax; blank: they do (the slip's TDS, `salary.why`).
+   * ELIG23 point 6: no longer asked (a salary bears its share of the year's ITR tax); read with `deductions` only. */
   taxIn?: boolean;
   /** Rent (EL-21): the maintenance paid on the property, a year (0 when none); asked; blank counts as nil, said (EL-28 point 4, `defaults.json` `rentNil`). */
   upkeep?: number;
   /** Where the income comes from, a name for the paper (EL-19); never read by the maths. */
   source?: string;
+  /** ELIG22 (the canvas, D-UX-449): the period the figures were typed in, a month or a year, when not the income's own
+   * (`IncomeRule.period`); the engine reads them in the income's own period (`typedPeriods`). */
+  per?: 'month' | 'year';
 }
 
 type IncomeKind = 'salary' | 'director' | 'business' | 'profession' | 'share' | 'remuneration' | 'capital' | 'commission'
   | 'exempt' | 'pension' | 'oldPension' | 'farm' | 'interest' | 'rent' | 'future' | 'other' | 'cash' | 'lease' | 'addback'
-  | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive';
+  | 'variable' | 'bonus' | 'dividend' | 'brokerage' | 'presumptive' | 'huf';
 
 interface PriorYear { profit?: number; depreciation?: number; amount?: number }
 
 type Basis = 'latest' | 'avg2' | 'avg3';
 
-interface ItrYear { tax?: number; total?: number }
+interface ItrYear { tax?: number; total?: number; other?: number }
 
 interface RunningLoan {
-  /** The applicant who pays it (1 is the first); its interest is added back to their profit. */
+  /** The applicant who pays it (1 is the first; blank is the first, ELIG23 point 7: each applicant's EMIs are asked on
+   * their own); its interest is added back to their profit. */
   who?: number;
-  /** The loan's whole EMI a month. */
+  /** ELIG23 point 7: the loan's type as the applicant says it (home, vehicle, gold), for the paper; never read by the maths. */
+  type?: string;
+  /** The loan's whole EMI a month: the one fact a running loan needs (ELIG23 point 7). */
   emi?: number;
-  /** The month of its last EMI, 'YYYY-MM'. */
+  /** The month of its last EMI, 'YYYY-MM'; blank, it runs through the whole new loan (`defaults.json` `runningEnd`). */
   ends?: string;
   /** All of the EMI is paid by the applicants (alone, or with another applicant on this loan), or a part, shared with
-   * someone who is not applying. */
+   * someone who is not applying. Blank: all of it (ELIG23 point 7, `defaults.json` `runningShare`). */
   pays?: 'all' | 'part';
   /** A part: what the applicants pay of it a month. */
   part?: number;
+  /** ELIG23 point 7: the applicants' share of its EMI, a percent (0 < x ≤ 100); blank, 100 (`defaults.json` `runningShare`).
+   * Read before `pays` and `part`, which saved cases keep. */
+  sharePct?: number;
   /** Its interest was charged in last year's profit and loss of the payer's business or profession. */
   inBooks?: boolean;
   amount?: number;
@@ -1331,18 +1361,18 @@ interface ArchitectInput {
   plot?: { l: number; b: number };
   /** For a new house: the city's sewer reaches the plot, so a sewer connection takes the septic tank's place. */
   sewer?: boolean;
-  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Professional's (UX-39.2). */
+  /** For a new house: a lift or none, over the rule's (a lift from its floors up); Expert's (UX-39.2). */
   lift?: boolean;
-  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Professional's (UX-39.2). */
+  /** For a new house or an extension: the kg of steel a sq ft, over the rule's; Expert's (UX-39.2). */
   steel?: number;
-  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Professional's. */
+  /** For a factory shed (EST9): the workers on its largest shift, for its toilets and water; and its width across the frames, Expert's. */
   workers?: number;
   widthM?: number;
-  /** For a commercial building (EST10): what it holds; and its basements, Professional's, over the parking's (the floors, the
+  /** For a commercial building (EST10): what it holds; and its basements, Expert's, over the parking's (the floors, the
    * area of all floors above the ground, the floor-to-floor height as heightM and the lift as lift). */
   holds?: Holds;
   basements?: number;
-  /** For a commercial building, Professional's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
+  /** For a commercial building, Expert's over the rules (EST10b): the car spaces, the columns' spacing in metres, the stairs,
    * the outer walls' share of glass and the common areas' share of the area, each a share from 0 to 1. */
   cars?: number;
   bayM?: number;

@@ -130,7 +130,7 @@ describe('the business pages', () => {
       { label: 'Average DSCR', value: '1.71' },
       { label: 'Lowest DSCR, 2027-28', value: '1.17' },
     ]));
-    expect(g.notes).toEqual([]); // D-BIZ-69: a business page never reviews its source's working
+    expect(g.notes).toEqual([]); // D-BIZ-76: a business page never reviews its source's working
     expect(g.own.href).toBe('/project-report/?example=dairy-farm');
     expect(REPORT_EXAMPLES.some((e) => e.case.id === 'dairy-farm' && e.case.group === 'Public models')).toBe(true);
     expect(JSON.stringify(g)).not.toMatch(/Rs\.|\bPAN\b|GSTIN|architect/);

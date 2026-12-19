@@ -40,6 +40,9 @@ export const TOOLS: Tool[] = [
   { name: 'Loan eligibility', short: 'Loan eligibility', status: 'Ready', href: '/eligibility/',
     what: 'The largest loan your income supports, from every kind of income.',
     gives: 'Every income counted as a lender counts it, for up to four applicants, and the largest loan four ways, tiers as each retires among them, as PDF, Excel or Word.' },
+  { name: 'Home loan calculator', short: 'Home loan', status: 'Ready', href: '/home-loan/',
+    what: 'The home loan your salary allows, its EMI and the down payment.',
+    gives: 'The loan, EMI, down payment and total interest, with figures for common loans and salaries and a link to share your own.' },
   { name: 'Repayment schedule', short: 'Repayment schedule', status: 'Ready', href: '/repayment-schedule/',
     what: 'Every instalment, its interest and principal, for any way of repaying: equal, stepped, balloon and more.',
     gives: 'Month by month, with a moratorium, prepayments and rate changes, as PDF, Excel or Word.' },
@@ -95,6 +98,18 @@ export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 /** Who runs Arthaganit, on Contact only: the Razorpay account holder, shown as its review asks (Rahul, 13-12-2026). */
 export const RUN_BY = 'Neeti Pathak';
 export const TOWN = 'Moradabad, Uttar Pradesh';
+/**
+ * Who checks the figures on the answer pages, and why a reader can trust them (Rahul, 17-12-2026, SEO15b point 5: "with
+ * my NIBM credit management course certification and 6 years work experience in credit management field, we can cross
+ * the trust threshold"; D-BIZ-70). No employer named (D-BIZ-02); the name as Rahul gives it.
+ */
+/** Who makes the site, said on About alone (Rahul, 17-12-2026, SEO15c: "I created this website and I am the NIBM Credit
+ *  Management Professional (Certificate is available)"). No employer is named (D-BIZ-02); no PAN (rule 19). */
+/** `line`: the credential under the reviewer's name on the home loan calculator, in Rahul's words (HLP1, 18-12-2026, D-BIZ-73). */
+/** Who reviews the engine's calculations (D-BIZ-71, HLP2): the name under a page's heading, linked to the bio on About
+ * (`id` is its anchor and the Person's @id there); the credential in Rahul's exact words, on About alone; no bank or
+ * employer anywhere (D-BIZ-07). */
+export const MAKER = { name: 'Rahul Sharma', id: 'rahul-sharma', credential: 'NIBM certified Credit Management Professional', body: 'National Institute of Bank Management, Pune', bodyUrl: 'https://www.nibmindia.org/', years: '6+ years' } as const;
 export const COURTS = 'Moradabad, Uttar Pradesh';
 /**
  * The firm's full postal address and a customer-care phone (D-BIZ-53): the Consumer Protection (E-Commerce) Rules, 2020
@@ -122,5 +137,5 @@ export function gstinOk(gstin: string): boolean {
 /** Interaction data (UD1, D-TECH-37) is on once the Worker is live; the footer and the privacy page say so only then. */
 export const COUNTING = Boolean(import.meta.env.PUBLIC_API_URL) || import.meta.env.PUBLIC_EVENTS === 'on';
 
-/** The named reviewer of the guides (D-BIZ-68): the name, the course and the years; never the certificate or its date. SEO10 builds the page on it. */
+/** The named reviewer of the guides (D-BIZ-75): the name, the course and the years; never the certificate or its date. SEO10 builds the page on it. */
 export const REVIEWER = 'Reviewed by Rahul Sharma: Credit Management Course, NIBM Pune; six years in credit management';

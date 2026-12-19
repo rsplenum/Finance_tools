@@ -122,9 +122,8 @@ const incomeOf = (id: string) => N.incomes.find((x) => x.id === id);
 const isProfit = (kind: string) => N.profit.kinds.includes(kind);
 /** Section 44AD (ELIG10): a profit with no depreciation and no running loan's interest added back. */
 const isDeemed = (kind: string) => N.profit.presumptive.kinds.includes(kind);
-/** Ticked both, verifiable and continuous (ELIG10): true, false, or undefined while either is unanswered; tickless kinds true. */
-const ticked = (l: TwinIncome): boolean | undefined =>
-  N.streams.tickless.includes(l.kind) ? true : l.verifiable === undefined || l.continuous === undefined ? undefined : l.verifiable && l.continuous;
+/** ELIG23 point 4 (Rahul, 18-12-2026): the ticks are optional and gate nothing, so every stream counts as ticked. */
+const ticked = (_l: TwinIncome): boolean | undefined => true;
 /** Interest earned less interest paid, a year; undefined while the interest paid is not given. */
 const netOf = (l: TwinIncome): Q | undefined => (ok(l.amount) && ok(l.paid) && l.paid >= 0 ? maxQ(ZERO, sub(num(l.amount), num(l.paid))) : undefined);
 const ROUND_TO = BigInt(N.round.to) * 100n; // paise
@@ -149,7 +148,7 @@ export interface TwinApplicant { profile?: string; dob?: string; age?: number; r
 /** A year's ITR: its tax and gross total income (ELIG6c); D-POL-63: each year's is the applicant's, never an income's. */
 export interface TwinItr { tax?: number; total?: number }
 interface TwinItrs extends TwinItr { prior?: TwinItr; prior2?: TwinItr }
-export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
+export interface TwinRunning { emi?: number; ends?: string; pays?: 'all' | 'part'; part?: number; sharePct?: number; who?: number; inBooks?: boolean; amount?: number; balance?: number; opened?: string }
 export interface TwinInput {
   loan: string; purpose?: string; forWhom?: string; today?: string; joint?: boolean; applicants: TwinApplicant[];
   /** The borrower's own take-home a month (D-POL-55; every loan but LRD since EL-28 point 3); blank, the rule's. */
@@ -418,7 +417,8 @@ function counted(l0: TwinIncome, home: string | undefined, hold: number, retires
     }
     return out;
   }
-  if (rule.counts === 'future') return home === 'own-live' ? { month: mul(m, pct(N.futureRent.countedPct)), from: hold + 1 } : { month: ZERO, from: 1 };
+  // ELIG23 point 5: future rent counts whether or not the applicants own the home they live in.
+  if (rule.counts === 'future') return { month: mul(m, pct(N.futureRent.countedPct)), from: hold + 1 };
   return undefined;
 }
 
@@ -445,11 +445,11 @@ function factsOf(c: TwinInput): Facts {
     if (!b || !ok(months) || waits === undefined || (waits && !b.interest)) buildOk = false;
     else { possession = months; hold = waits ? months : 0; }
   }
-  // Each applicant's incomes; the home's future rent on the first applicant's card when they own and live in their home.
+  // Each applicant's incomes; the home's future rent on the first applicant's card (ELIG23 point 5: whether or not they own a home).
   const apps = c.applicants.map((a) => ({ ...a, incomes: a.incomes.filter((l) => l.kind !== 'addback' && !(c.letting !== undefined && l.kind === 'future')) }));
   // EL-28 point 2: the rent expected a month when typed, else the value's yield.
   const rentM = ok(c.letRent) && c.letRent > 0 ? c.letRent : undefined;
-  if (c.letting && c.home === 'own-live' && (rentM !== undefined || (ok(c.letValue) && c.letValue > 0)) && apps[0]) apps[0].incomes.push({ kind: 'future', amount: rentM ?? c.letValue, ...(rentM !== undefined ? { rentMonth: rentM } : {}) });
+  if (c.letting && (rentM !== undefined || (ok(c.letValue) && c.letValue > 0)) && apps[0]) apps[0].incomes.push({ kind: 'future', amount: rentM ?? c.letValue, ...(rentM !== undefined ? { rentMonth: rentM } : {}) });
 
   // The running EMIs: each loan's share the applicants pay; those whose last EMI is still to come come off the room.
   let run = ZERO;
@@ -466,9 +466,10 @@ function factsOf(c: TwinInput): Facts {
       return t === undefined ? undefined : Math.floor(t / 12) + (t % 12 >= 3 ? 0 : -1);
     })();
     loans = (c.loans ?? []).map((l, k): TwinLoan => {
-      const who = c.applicants.length > 1 ? l.who ?? 0 : 1, v: TwinLoan = { k, who };
+      // ELIG23 point 7: a loan's payer blank is the first applicant.
+      const who = l.who ?? 1, v: TwinLoan = { k, who };
       if (!ok(l.emi) || l.emi <= 0) return v;
-      const share = l.pays === 'part' ? (ok(l.part) && l.part > 0 && l.part <= l.emi ? div(num(l.part), num(l.emi)) : undefined) : ONE;
+      const share = ok(l.sharePct) ? (l.sharePct > 0 && l.sharePct <= 100 ? div(num(l.sharePct), num(100)) : undefined) : l.pays === 'part' ? (ok(l.part) && l.part > 0 && l.part <= l.emi ? div(num(l.part), num(l.emi)) : undefined) : ONE;
       v.counted = mul(num(l.emi), share ?? ONE);
       const t = monthOf(c.today), e = monthOf(l.ends);
       v.left = t === undefined || e === undefined ? undefined : e - t;
@@ -490,9 +491,9 @@ function factsOf(c: TwinInput): Facts {
 
   const lines: Line[] = [];
   if (c.loan === 'pension') {
-    // D-POL-55: the first applicant's guaranteed pensions only (ELIG21: all of them, but one ticked not verifiable or not
-    // continuous), each with a rate after it, the rest together after the slabs, to the exit age asked.
-    const a = c.applicants[0], ls = (a?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0 && x.verifiable !== false && x.continuous !== false);
+    // D-POL-55: the first applicant's guaranteed pensions only (ELIG21: all of them; ELIG23 point 4: ticked or not), each
+    // with a rate after it, the rest together after the slabs, to the exit age asked.
+    const a = c.applicants[0], ls = (a?.incomes ?? []).filter((x) => x.kind === 'pension' && ok(x.amount) && x.amount > 0);
     if (a && ls.length) {
       let month = ZERO, rest = ZERO;
       for (const l of ls) {
@@ -1225,6 +1226,8 @@ export function sweepCases(count = 120, seed = 20261128): TwinInput[] {
           const ln: TwinRunning = { emi, ends: `${Math.floor((op + nn) / 12)}-${two(((op + nn) % 12) + 1)}`, pays: (k + q) % 3 ? 'all' : 'part',
             who: 1 + (q % n), inBooks: (k + q) % 2 === 0, amount: amt, balance: pyRound(bal), opened: `${Math.floor(op / 12)}-${two((op % 12) + 1)}` };
           if (ln.pays === 'part') ln.part = Math.floor(emi / 2);
+          // ELIG23 point 7: a share as a percent, read before pays and part.
+          if ((k + q) % 4 === 1) ln.sharePct = [100, 50, 35, 72.5][(k + q) % 4 + q % 3];
           c.loans.push(ln);
         }
         if (k % 3 === 0) c.profitYear = 2026;

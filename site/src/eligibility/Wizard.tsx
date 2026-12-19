@@ -23,7 +23,7 @@ import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { ADD, Boxes, Income, QUIET_LINK, Years, lower, placed, retires, secId, yearAt, yearNames, type SheetProps } from './Sheet';
 
 export interface Stop {
-  id: string; kind: 'boxes' | 'applicant' | 'income' | 'tax' | 'answer';
+  id: string; kind: 'boxes' | 'applicant' | 'income' | 'tax' | 'answer' | 'person' | 'grid';
   /** Its name in the rail, and the question that opens it. */
   title: string; ask: string; why?: string;
   qs: Question[];
@@ -58,7 +58,7 @@ const COST: Record<string, [title: string, ask: string]> = { vehicle: ['The vehi
 
 /** The stops of this case, in the user's order: the engine's steps by topic, an applicant's incomes one stop each, the
  * income tax after them, and the answer last. Every question the engine asks sits in exactly one stop; `shows` keeps
- * Simple's (ELIG20: Professional's added boxes wait in Professional), and a stop of boxes it leaves empty goes. */
+ * Simple's (ELIG20: Expert's added boxes wait in Expert), and a stop of boxes it leaves empty goes. */
 export function stopsOf(steps: Step[], input: EligInput, many: number, shows?: (q: Question) => boolean): Stop[] {
   const all = allStops(steps, input, many);
   if (!shows) return all;
@@ -104,7 +104,7 @@ export interface Figure { label: string; text: string; prov: boolean }
 interface Entry { k: string; label: string; text: string; later?: boolean; head?: boolean; base?: string; was?: string }
 /** A stop's entries as the rail reads them back: each box with what was typed. A name is said once: the one entry that
  * repeats its stop's name drops it, and a figure given for several years is its name once with a line a year under it. */
-function railEntries(s: Stop, p: SheetProps): Entry[] {
+export function railEntries(s: Stop, p: SheetProps): Entry[] {
   const all = s.qs.filter((q) => q.id !== 'streams').map((q) => { const d = p.def(q); const k = key(q), text = shown(d, d.get()), w = p.was?.[k]; return { k, label: d.short, text, nil: q.optional && d.get() === 0, ...(w !== undefined && w !== text ? { was: w } : {}) }; }).filter((x) => x.text && !x.nil)
     .map((x) => { const [, base, fy] = /^(.*), (FY \d{4}-\d{2})$/.exec(x.label) ?? []; return { ...x, base, fy }; });
   if (all.length === 1 && all[0].label === s.title) return [{ ...all[0], label: '' }];
@@ -272,7 +272,10 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
     was.current = cur.id;
     setWarned(undefined);
     // On a desktop a step is a screen: it opens from the top, the ways and the example's note whole above it, never a sliver of them under the top bar (EL-26).
-    if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
+    // On an answer page the walk sits under the answer: it opens at the walk's own top, never the page's (SEO15c, Rahul: "keeps scrolling up to the top of the page").
+    const host = document.getElementById('walk');
+    if (host) { if (host.getBoundingClientRect().top < 0) host.scrollIntoView({ block: 'start' }); }
+    else if (matchMedia('(min-width: 64rem)').matches) scrollTo({ top: 0 }); else document.getElementById('walk-top')?.scrollIntoView({ block: 'start' });
     head.current?.focus({ preventScroll: true });
     for (const l of document.querySelectorAll<HTMLElement>('[data-rail-list]')) {
       const li = l.querySelector<HTMLElement>('[aria-current="step"]');
@@ -343,7 +346,7 @@ export function Wizard({ p, stops, cur, untouched, onGo, back, figure, kind, top
       head={
         <div id="walk-top" class="min-w-0 scroll-mt-36 lg:scroll-mt-24">
           {title}
-          {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
+          {top && <div data-mode-row class="mb-2 flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:flex-nowrap sm:gap-x-3">{top}</div>}
           {above}
         </div>
       }

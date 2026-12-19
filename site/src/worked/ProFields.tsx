@@ -1,5 +1,5 @@
 /**
- * The way in use, Simple or Professional, kept on the device beside the tool's answers (ledger UX-20.4b), so Professional
+ * The way in use, Simple or Expert, kept on the device beside the tool's answers (ledger UX-20.4b), so Professional
  * stays on from one head to the next and from one visit to the next. Every tool that has the pill reads it here. Read
  * after the page wakes: the server draws Simple.
  *

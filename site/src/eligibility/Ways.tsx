@@ -123,7 +123,7 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
   </section>;
 }
 
-const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'The largest loan' }, { v: 'interest', label: 'The least interest' }, { v: 'first', label: 'The lowest first EMI' }];
+const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'Largest loan' }, { v: 'interest', label: 'Least interest' }, { v: 'first', label: 'Lowest first EMI' }];
 
 /** The loan asked, one table of its plans judged on the first EMI and the interest in all (EL-19, EL-21; Rahul,
  * 08-12-2026: the answer follows what matters most; the lowest first EMI is offered, and said to cost the most interest).
@@ -131,14 +131,14 @@ const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'The large
 export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }: { amount: number; plans: AskedPlan[]; pick: AskedPlan; matters?: Matters; onMatters: (m: Matters) => void; h3: string }) {
   return <section data-testid="elig-wanted-tiers" class="mt-8" aria-labelledby="elig-wanted-tiers-h">
     <h3 id="elig-wanted-tiers-h" class={h3}>Plans for the {rs(amount)} you want, by what matters most</h3>
-    <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 flex flex-wrap gap-2">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
-      class={`min-h-11 rounded-full border px-4 text-base lg:min-h-10 ${on ? 'border-ink bg-ink font-medium text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
+    <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 inline-flex max-w-full rounded-full bg-ink/6 p-0.5">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
+      class={`min-h-11 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 sm:text-base lg:min-h-10 ${on ? 'bg-ink font-medium text-canvas' : 'text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
     <table data-testid="elig-plans" class="mt-4 w-full text-sm">
       <thead><tr class="text-ink-muted"><th scope="col" class="py-1 text-left font-normal">Plan</th><th scope="col" class="py-1 text-right font-normal">First EMI</th><th scope="col" class="py-1 pl-3 text-right font-normal">Interest in all</th></tr></thead>
       <tbody>{plans.map((x) => { const on = x.key === pick.key; return <tr key={x.key} data-aim={x.key} data-picked={on ? '' : undefined} class={`border-t border-line align-top ${on ? 'bg-ink/6' : ''}`}>
         <th scope="row" class="py-2 pl-2 pr-2 text-left font-normal"><span class={on ? 'font-semibold text-ink' : 'text-ink'}>{PLAN_NAME[x.key]}</span>
           <span class="block text-ink-muted">{span(x.months)}{on ? ', shown here' : ''}</span>
-          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.lowest ? 'The lowest first EMI costs the most interest' : 'Costs the most interest'}</span>}
+          {x.most && <span data-testid="elig-plan-most" class="block font-medium text-warn text-pretty">{x.lowest ? 'Lowest first EMI, the most interest' : 'Costs the most interest'}</span>}
           {x.grows && <span data-testid="elig-plan-grows" class="block text-warn text-pretty">{growsShort(x.grows)}</span>}</th>
         <td data-testid="elig-aim-first" class={`py-2 text-right num ${x.lowest ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.first)}{x.lowest && <span class="block text-xs font-normal text-good">lowest</span>}</td>
         <td data-testid="elig-aim-interest" class={`py-2 pl-3 pr-2 text-right num ${x.least ? 'font-semibold text-ink' : 'text-ink'}`}>{rs(x.interest)}{x.least && <span class="block text-xs font-normal text-good">least</span>}</td>

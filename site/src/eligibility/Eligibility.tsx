@@ -11,12 +11,13 @@ import { inScale, scaleOf } from '../money';
 import { castWithTotal } from '../../../engine/cast';
 import { IN_RUPEES, whole } from '../money';
 import { todayIso } from '../../../engine/review';
-import { ELIG_DATA, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
+import { ELIG_DATA, NO_RETIRE, RENT_NIL, TAKE_HOME, PENSION_KEEP, PENSION_LOAN, PENSION_TAX, RUNNING_END, TIERS, LRD_SHARE, RETIRE_SHARE, OLD_PENSION, LAST_PAY, askedPlans, atRate, fyLabel, loanRule, questions, waysFor, wayRows, type CountedLine, type EligInput, type Eligibility, type Question,  type WayFact, type WayId } from '../../../engine/eligibility';
 import { checkAtRate, checkedEligibility } from '../../../engine/eligibility-check';
 import { Resume } from '../worked/Resume';
-import { AssumedList, BUTTON, LINK, LINK_BUTTON, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
+import { AssumedList, BUTTON, LINK, LINK_BUTTON, TOOL_TITLE, ToolTitle, SourceNote, afterDraw, useHeld, useKept, useKeptMarks, useStart, yearsIn, type AssumedRow } from '../fields';
 import { Downloads } from '../Downloads';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { coverOnly, useCover, withCover, type View } from './Report';
+import type { Trade } from '../doc/cover-art';
 import { ExampleLink, ExampleScope, caseIn, useExample, type ExampleLibrary } from '../LoadExample';
 import { ClientBand, useClientFor } from '../clients/ForClient';
 import type { Client } from '../clients/client';
@@ -25,13 +26,16 @@ import { Outline } from '../worked/Outline';
 import { ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
-import { Wizard, stopAt, stopsOf } from './Wizard';
+import { stopAt } from './Wizard';
+import { Walk, canvasStops as stopsOf } from './Walk';
 import type { SheetFindings, SheetKpi, SheetVerdict } from '../worked/LiveSheet';
 import { AmountBars } from '../worked/Example';
 import { eligMendOf, type EligPlan } from '../../../engine/mend-elig';
 import { EligCheck, MEND_E } from './Mend';
 import { D, applicantsOf,  flowOf, key,  pctWords, proAsk, shown } from './ask';
 import { eligibilityDoc } from './document';
+import { fromLink, walkFrom, type HomeSliderIn } from '../../../engine/home-sliders';
+import { still } from '../still';
 import { leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
 import { PLAN_NAME, missingWord, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
@@ -41,7 +45,6 @@ import { STOP } from '../worked/stop-words';
 type In = Omit<EligInput, 'today'> & { today?: string };
 interface S { I: In; skipped: string[] }
 const blank = (): S => ({ I: { applicants: [] }, skipped: [] });
-const BLANK = JSON.stringify(blank());
 
 /** The worked cases (fictional, model-worked; ELIG2's trial cases), on the date they were worked. */
 const TODAY = '2026-11-28';
@@ -77,7 +80,7 @@ function caseOf(id: string): S {
   return { I, skipped };
 }
 
-const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
 const PENSION_TAX_WHY = PENSION_TAX.why;
 /** The pension's tax rate assumed (Rahul, 03-12-2026: "say right then and there that we are assuming x rate"): the engine's rate on the first pension whose rate is not typed. */
 const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };
@@ -114,36 +117,48 @@ function EmiSteps({ steps }: { steps: { emi: number; months: number }[] }) {
  * the take-home said with its rule, the FOIR it comes to, and the box to give the lender's own. */
 function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onTakeHome?: () => void }) {
   const s = e.split!;
-  const kept = s.keepBy === 'own' ? 'As your lender says'
+  const kept = s.keepBy === 'own' ? 'As you set it'
     : s.keepBy === 'pct' ? `${TAKE_HOME.pct}% of the income counted, under ${rs(TAKE_HOME.upToYear)} a year`
     : s.keepBy === 'most' ? `The most kept, over ${rs(TAKE_HOME.upToYear)} a year`
     : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'The rent’s share the EMI may not take';
   const rows: [string, number, string, string?][] = [
-    ['Income counted', s.income, 'bg-ink/10'],
+    ['In hand income', s.income, 'bg-ink/10'],
     [loan === 'lrd' ? 'Less the rent kept back' : 'Less your take-home', s.keep, 'bg-ink/25', kept],
     ...(s.running > 0 ? [['Less running EMIs', s.running, 'bg-ink/45'] as [string, number, string]] : []),
     ['Less the new EMI', s.emi, 'bg-marigold'],
     ['Left over', s.left, 'bg-transparent border border-edge'],
   ];
   return <section data-testid="elig-month" class={SEC} aria-labelledby="elig-month-h">
-    <h3 id="elig-month-h" class={H3}>Your month, at the first EMI</h3>
+    <h3 id="elig-month-h" class={H3}>Your monthly income after this loan</h3>
     <dl class="mt-3 grid max-w-md grid-cols-[1fr_auto] gap-x-6 text-sm">
       {rows.map(([t, n, tone, note], k) => <div key={t} class={`col-span-2 grid grid-cols-subgrid py-1.5 ${k ? 'border-t border-line' : ''}`}>
         <dt class="text-ink"><span aria-hidden="true" class={`mr-2 inline-block size-2.5 rounded-sm align-middle ${tone}`} />{t}{note && <span class="block pl-[1.125rem] text-ink-muted text-pretty">{note}</span>}</dt>
         <dd class={`text-right num ${k === 0 ? 'font-semibold text-ink' : 'text-ink'}`}>{k && k < rows.length - 1 ? '− ' : ''}{rs(n)}</dd></div>)}
     </dl>
     {e.foir !== undefined && <p data-testid="elig-foir" class="mt-3 max-w-prose text-ink text-pretty">FOIR <b class="font-semibold num">{pct(e.foir, 2)}</b>: the EMIs, running and new, take this share of the income counted.</p>}
-    {e.foir !== undefined && onTakeHome && <button type="button" data-testid="elig-take-home" class={`mt-3 ${LINK_BUTTON}`} onClick={onTakeHome}>Give your lender’s take-home</button>}
+    {e.foir !== undefined && onTakeHome && <button type="button" data-testid="elig-take-home" class={`mt-3 ${LINK_BUTTON}`} onClick={onTakeHome}>Change the take-home</button>}
   </section>;
 }
 
 /** Under the limits' bars, wherever they stand. */
 const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you can borrow.';
 
-export function EligibilityTool() {
-  const [own, setOwn] = useState<S>(blank);
+/** An answer page's start (SEO15, D-BIZ-69): the facts its address carries and the stated assumptions it takes, as answers
+ * already given. The walk opens at the first step with a box left; Reset comes back to these facts; the draft is kept under
+ * the page's own name, so the eligibility page's draft never lands on it, nor it on that one. `title` stands in for the
+ * tool's own heading, as a second-level heading under the page's own (a string: an island's props are sent as data). */
+/** `lead`: one line under the title, the promise an answer page makes as it hands over to the walk. SLIDE2: `back`, the id
+ * of the page's calculator, for the way back to it; `filled`, the line in place of `lead` once its figures are carried in. */
+export interface Given { I: In; keep: string; title: string; lead?: string; back?: string; filled?: string }
+/** The home loan sliders' figures handed to the walk on the same page (SLIDE2): the event's detail. */
+export interface SliderFill { x: HomeSliderIn; dob?: string }
+
+export function EligibilityTool({ given }: { given?: Given } = {}) {
+  const start = useMemo(() => (): S => (given ? { I: structuredClone(given.I), skipped: [] } : blank()), []);
+  const START = useMemo(() => JSON.stringify(start()), []), store = given ? `eligibility-${given.keep}` : 'eligibility';
+  const [own, setOwn] = useState<S>(start);
   // Kept as one string: the input's shape grows with each answer, so the kept draft is the whole state written out.
-  const kept = useMemo(() => ({ draft: JSON.stringify(own) === BLANK ? '' : JSON.stringify(own) }), [own]);
+  const kept = useMemo(() => ({ draft: JSON.stringify(own) === START ? '' : JSON.stringify(own) }), [own]);
   // Kept answers wait on the Carry on card (MODE2): the walk opens on its first question until the reader picks them up.
   const held = useHeld();
   // Two ways to ask, one walk (ELIG20, D-UX-440, D-UX-435; Rahul, 15-12-2026: "simple and professional are one view with
@@ -154,28 +169,30 @@ export function EligibilityTool() {
   // In Simple, a box Professional adds still shows once it holds the borrower's figure, or once opened from the answer
   // ("What we assumed", the lender's take-home): the reader asked for it there.
   const [reveal, setReveal] = useState<string[]>([]);
-  useKept('eligibility', kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : blank()), { draft: '' }, undefined, held);
+  useKept(store, kept, (d) => setOwn(d.draft ? (JSON.parse(d.draft) as S) : start()), { draft: '' }, undefined, held);
   // "Changed at the check" on the rail: what a box read before a plan was used, kept across a reload with the borrower's
   // own case (MEND1d); the example's marks are its own, gone as it opens or closes.
-  const [keptWas, setKeptWas] = useKeptMarks<Record<string, string>>('eligibility', {}, held), [exWas, setExWas] = useState<Record<string, string>>({});
+  const [keptWas, setKeptWas] = useKeptMarks<Record<string, string>>(store, {}, held), [exWas, setExWas] = useState<Record<string, string>>({});
   const [rate, setRate] = useState<number>();
   // The step in hand; none kept means the first with a box left (the first of all on an empty page, the answer on a full case).
   const [stop, setStop] = useState<string>(), [ret, setRet] = useState<string>();
   // KIT1: the step opened from the answer, drawn in the pop-up over it.
   const [pop, setPop] = useState<{ id: string }>();
   const view = () => { setRate(undefined); setStop(undefined); setRet(undefined); };
-  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === BLANK, home: view });
+  const x = useExample(own, setOwn, { make: (id) => caseOf(id || 'tiers'), snap: () => null, restore: view, enter: view, blank: (k) => JSON.stringify(k) === START, home: view });
   const s = x.s, set = x.set;
-  const c = useStart('elig', own, setOwn, blank, () => { view(); setKeptWas({}); }, { ex: x });
+  const c = useStart('elig', own, setOwn, start, () => { view(); setKeptWas({}); }, { ex: x });
   useEffect(() => setExWas({}), [x.on]);
   // For a client (SUBS2): a proprietor's latest year from the card as the business income; for a firm's partner or a
   // company's director, their own income from it (SUBS2b), never the firm's or the company's profit.
   const cf = useClientFor<S>('eligibility', own, setOwn,
     () => import('../clients/map-eligibility').then((m) => Object.assign((cl: Client, x: S, who?: string) => ({ ...x, I: m.toEligibility(cl, x.I, who) }),
-      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), blank, undefined, held);
+      { gave: (cl: Client, x: S, who?: string) => m.gaveWay(cl, x.I, who) })), start, undefined, held);
   const today = useMemo(() => todayIso(), []);
 
-  const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today }) as EligInput, [s.I, today]);
+  // ELIG22 (D-UX-449): Simple asks by its own rules (`input.simple`); a retirement age left blank counts income to 75, the
+  // stated assumption `noRetire`, unless the case says otherwise.
+  const input = useMemo(() => ({ ...s.I, today: s.I.today ?? today, simple: !pro, applicants: s.I.applicants.map((a) => (a.noRetire === undefined ? { ...a, noRetire: true } : a)) }) as EligInput, [s.I, today, pro]);
   const steps = useMemo(() => questions(input), [input]);
   const e = useMemo(() => { try { return checkedEligibility(input); } catch { return undefined; } }, [input]);
   // The answers read from a copy: a question's reading may lay out the place its answer goes.
@@ -186,13 +203,13 @@ export function EligibilityTool() {
   const was = x.on ? exWas : keptWas, setWas = x.on ? setExWas : setKeptWas;
   const F = flowOf(steps, [], undefined);
   const many = applicantsOf(input), loan = loanName(input.loan);
-  const untouched = JSON.stringify(own) === BLANK;
+  const untouched = JSON.stringify(own) === START;
   const shows = (q: Question) => pro || !proAsk(q, input) || q.answered || reveal.includes(key(q));
   const assumed = (q: Question) => proAsk(q, input);
   const stops = useMemo(() => stopsOf(steps, input, many, shows), [steps, input, many, pro, reveal]);
   /** The stop that asks a box, in either way; opening one Simple leaves out reveals it there. */
   const stopOf = (q: Question) => { if (!shows(q)) setReveal((r) => [...r, key(q)]); return stopsOf(steps, input, many).find((z) => z.qs.includes(q) || z.also?.includes(q)); };
-  const cur = stopAt(stops, stop, untouched && !x.on), back = ret ? stops.find((z) => z.id === ret) : undefined;
+  const cur = stopAt(stops, stop, untouched && !x.on && !given), back = ret ? stops.find((z) => z.id === ret) : undefined;
   /** A step opened: from the rail or the answer, the step left is kept to come back to; Continue, Back and Done drop it. */
   const goTo = (id: string, k?: string, keep = false) => {
     setPop(undefined);
@@ -213,6 +230,38 @@ export function EligibilityTool() {
   // Not afterDraw: the pop's own open takes the focus to its close button first, which afterDraw would give way to.
   const popTo = (id: string, k?: string) => { setPop({ id }); if (k) requestAnimationFrame(() => { const c = document.querySelector<HTMLElement>(`[data-testid="walk-pop"] [data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
   const openRow = (k: string) => { const q = F.all.find((z) => key(z) === k), st = q && stopOf(q); if (st) return cur.kind === 'answer' ? popTo(st.id, k) : goTo(st.id, k, true); afterDraw(() => { const c = document.querySelector<HTMLElement>(`[data-cell="${CSS.escape(k)}"]`); c?.scrollIntoView({ block: 'center' }); c?.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true }); }); };
+  // SLIDE2 (Rahul, 18-12-2026: "the segue to loan eligibility should have the relevant data already filled in"): the
+  // sliders on the same page hand their figures over as they send the reader here; laid over what the walk holds, so a
+  // second trip keeps what was typed here, and the walk opens at its first step with a box left.
+  const [filled, setFilled] = useState(false);
+  useEffect(() => {
+    if (!given) return;
+    const go = (ev: Event) => {
+      const { x: fig, dob } = (ev as CustomEvent<SliderFill>).detail, I = walkFrom(fig, dob, today, own.I);
+      if (!I) return;
+      setOwn({ I: I as In, skipped: [] }); view(); setFilled(true);
+    };
+    window.addEventListener('elig-fill', go);
+    return () => window.removeEventListener('elig-fill', go);
+  });
+  // The same figures in a link to this page (the sliders' button opened elsewhere, or in a new tab): read once on opening,
+  // then taken off the address so a reload keeps what is typed after.
+  useEffect(() => {
+    if (given || typeof location === 'undefined') return;
+    const got = fromLink(location.search), I = got && walkFrom(got.x, got.dob, today);
+    if (!I) return;
+    setOwn({ I: I as In, skipped: [] }); view();
+    history.replaceState(history.state, '', location.pathname + location.hash);
+  }, []);
+  /** Back to the page's calculator, its figures as they were left. */
+  const toCalc = () => { const el = given?.back ? document.getElementById(given.back) : null; if (!el) return; el.scrollIntoView({ behavior: still() ? 'auto' : 'smooth', block: 'start' }); el.focus({ preventScroll: true }); };
+  // An answer page's read-back (SEO15): a tap on a fact above the tool opens its box here, as a tap on the rail does.
+  useEffect(() => {
+    if (!given) return;
+    const go = (ev: Event) => openRow((ev as CustomEvent<string>).detail);
+    window.addEventListener('elig-open', go);
+    return () => window.removeEventListener('elig-open', go);
+  });
   /** A way picked from the answer (ELIG8, EL-14 point 2): it becomes the answer in place; the focus stays on the list. */
   const pickWay = (r: { pick: number | WayId }) => edit((I) => { I.repay = r.pick; });
   /** A plan from the check, used: its box changes in place and the rail marks it with what it read before. */
@@ -251,22 +300,6 @@ export function EligibilityTool() {
   const chips = (e?.missing.length ?? 0) > 0 && <ul data-testid="elig-missing" class="mt-3 flex flex-wrap gap-2">
     {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{missingWord(m, input.loan)}</li>)}</ul>;
 
-  const counts = (N: number) => {
-    const lines = e!.lines.filter((l) => l.counted > 0 || l.out);
-    if (!lines.length) return null;
-    return <div data-testid="elig-gantt" class="mt-3">
-      <p aria-hidden="true" class="flex justify-between gap-3 border-b border-line pb-1 text-sm text-ink-muted"><span>Income</span><span>Counted a month</span></p>
-      <ul>{lines.map((l, k) => {
-        const on = l.counted > 0, to = l.to === undefined ? N : Math.min(l.to, N), from = l.from || 1;
-        return <li key={k} class="border-b border-line py-2.5">
-          <p class="flex items-baseline justify-between gap-3"><span class="min-w-0 text-ink">{l.label}{many > 1 && <span class="text-sm text-ink-muted"> · applicant {l.who}</span>}<span class="sr-only">, counted a month: </span></span>
-            <span class={`num ${on ? 'font-medium text-ink' : 'text-ink-muted'}`}>{on ? rs(l.counted) : 'Nothing'}</span></p>
-          <p class="mt-1 text-sm text-ink-muted text-pretty">{on ? (l.to !== undefined && l.to < N ? `Months ${from} to ${l.to}${l.exitAge ? `, to age ${l.exitAge}` : ''}` : from > 1 ? `From month ${from}` : 'Every month') : OUT[l.out!] ?? l.why}{on && commuteNote(l)}{on && rentNote(l)}{on && futureNote(l)}{on && itrNote(l)}{on && profitNote(l)}</p>
-        </li>;
-      })}</ul>
-    </div>;
-  };
-
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
   const stuck = (testid: string) => <Stop testid={testid} q="Loan eligibility" blocked={ELIG_STUCK} contact={false}
@@ -291,7 +324,6 @@ export function EligibilityTool() {
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
         {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
       {chips}
-      {e.lines.length > 0 && <><h3 class={`mt-8 ${H3}`}>What counts so far</h3>{counts(e.horizon?.months ?? 360)}</>}
     </div>;
     // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.
     const cap = e.cap, N = Math.max(main.months, 1);
@@ -327,6 +359,8 @@ export function EligibilityTool() {
       ? { id, what: 'A rent’s taxes or maintenance, left blank', value: RENT_NIL.brief, reason: 'The rent then counts in full; type them if there are any.', why: RENT_NIL.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); const q = F.all.find((z) => (z.id === 'taxes' || z.id === 'upkeep') && !z.answered); if (q) openRow(key(q)); } }
       : id === 'lrdShare'
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not set its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
+      : id === 'noRetire'
+      ? { id, what: 'Retirement age, left blank', value: NO_RETIRE.shown, reason: 'A salary then counts as long as any other income.', why: NO_RETIRE.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retireAge'); } }
       : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     // A way in steps, each step one EMI (tiers, or part repaid at retirement: the ways `emiWords` reads step by step):
     // drawn as bars (EL-22); any other way says its first and last EMI.
@@ -433,12 +467,8 @@ export function EligibilityTool() {
         </div>
       </section>}
 
-      <section class={SEC} aria-labelledby="elig-counts-h">
-        <h3 id="elig-counts-h" class={H3}>What counts, and for how long</h3>
-        {counts(N)}
-        {e.loans?.some((l) => l.interest) && <p data-testid="elig-loans-note" class="mt-3 text-sm text-ink-muted text-pretty">
+        {e.loans?.some((l) => l.interest) && <p data-testid="elig-loans-note" class="mt-8 max-w-prose text-sm text-ink-muted text-pretty">
           {e.loans.filter((l) => l.interest).map((l) => `Running loan ${l.k + 1}: ${rs(Math.round(l.interest!.added))} of interest in ${fyLabel(l.interest!.fyEnd)} added back to the profit; its EMI of ${rs(l.counted)} comes off the room for ${l.monthsLeft} more months.`).join(' ')}</p>}
-      </section>
 
       {assumed.length > 0 && <section class={SEC} aria-labelledby="elig-assumed-h">
         <h3 id="elig-assumed-h" class={H3}>What we assumed</h3>
@@ -475,6 +505,16 @@ export function EligibilityTool() {
 
   const ready = !!(e?.check.ok && (main || (input.loan === 'nce' && e.noCost?.cost !== undefined)));
   const eligDocument = useMemo(() => (ready && e ? eligibilityDoc(input, e, input.today!) : undefined), [ready, e, input]);
+  // The report with its cover (ELIG23 point 20): the cover's words are the loan's own, its drawing the one tapped.
+  const [cover, putCover] = useCover(), [page, setPage] = useState<View>('glance');
+  const trade: Trade = input.loan === 'vehicle' ? 'auto' : input.loan === 'home' || input.loan === 'mortgage' || input.loan === 'property' ? 'building' : 'general';
+  const coverMeta = { kicker: 'Loan eligibility', title: loanRule(input.loan ?? 'home').label, sub: many > 1 ? `${many} applicants` : undefined,
+    facts: [['Rate', input.ratePct !== undefined ? `${input.ratePct}%` : ''], ['Tenure', input.years !== undefined ? `${input.years} yrs` : '']] as [string, string][] };
+  const report = ready && main && e && eligDocument ? {
+    doc: withCover(eligDocument, cover, trade, coverMeta), c: cover, put: putCover, view: page, onView: setPage,
+    thumb: (style: Parameters<typeof withCover>[1]['style']) => coverOnly(withCover(eligDocument, { ...cover, style }, trade, coverMeta)),
+    downloads: <Downloads pre="elig" cards doc={(t) => { const d = eligibilityDoc(input, e, t); return d && withCover(d, cover, trade, coverMeta); }} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />,
+  } : undefined;
   const answerPane = <>
     {/* One card with a hairline from 640 px, its 32 px inside; on a phone the answer is the page itself, every pixel of the column its own (EL-29). */}
     <section id="elig-answer" data-testid="elig-answer" class="scroll-mt-24 sm:rounded-panel sm:border sm:border-line sm:bg-field sm:p-8">
@@ -483,25 +523,6 @@ export function EligibilityTool() {
       <p data-testid="elig-spoken" aria-live="polite" class="sr-only">{bar}</p>
       {answer}
     </section>
-    {ready && main && e && eligDocument && <section class="mt-6" data-testid="elig-downloads">
-      <h2 class="font-medium text-ink">Take it to the lender</h2>
-      <Stack
-        doc={previewStackDoc(eligDocument, {
-          kicker: 'Loan eligibility',
-          title: loanRule(input.loan ?? 'home').label,
-          sub: many > 1 ? `${many} applicants` : undefined,
-          facts: [
-            ['Rate', input.ratePct !== undefined ? `${input.ratePct}%` : ''],
-            ['Tenure', input.years !== undefined ? `${input.years} yrs` : ''],
-          ],
-        })}
-        pages={[]}
-        only={3}
-        tid="elig-stack"
-      >
-        <Downloads pre="elig" cards doc={(t) => eligibilityDoc(input, e, t)} name={(k) => `${loan.replace(/\s+/g, '-')}-eligibility.${k}`} />
-      </Stack>
-    </section>}
   </>;
   // The figure the case so far supports, for the rail: the engine's, marked while a box is left.
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? { label: 'No-cost EMI', text: `${rs(e.noCost.emi)} a month`, prov } : undefined)
@@ -543,7 +564,7 @@ export function EligibilityTool() {
     ] : main ? [
       ...(eligVerdict ? [] : [{ id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' as const },
         { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) }]),
-      { id: 'counted', label: 'Counted income', value: e.counted !== undefined ? rs(e.counted) : undefined },
+      { id: 'counted', label: 'In hand income', value: e.counted !== undefined ? rs(e.counted) : undefined },
       { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
@@ -552,16 +573,16 @@ export function EligibilityTool() {
   return <ExampleScope c={caseIn(CASES, x.id)} on={x.on}>
     {!x.on && <ClientBand f={cf} />}
     {/* One walk in both ways (ELIG18, D-UX-428; ELIG20): steps of one topic each, the case so far in view, the answer the last step. */}
-    <Wizard p={{ steps, input, e, many, today: input.today!, def, put, edit, was, assumed }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
+    <Walk p={{ steps, input, e, many, today: input.today!, def, put, edit, was, assumed }} stops={stops} cur={cur} untouched={untouched && !x.on} back={back} figure={figure} kind={W.kind}
       onGo={goTo} pop={pop} onPop={(id) => (id ? popTo(id) : setPop(undefined))}
       sheetTitle={input.loan ? loanRule(input.loan).label : undefined}
       sheetSub={many > 1 ? `${many} applicants` : undefined}
       sheetKpis={eligKpis}
       findings={eligFindings} paper={eligPaper}
-      title={<ToolTitle tool="eligibility" title={W.title} />}
-      top={<>{mode}<StartRow c={c} example={<ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
+      title={given ? <><div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2"><h2 id="walk-title" class={TOOL_TITLE}>{given.title}</h2>{given.back && <button type="button" data-testid="walk-to-calc" class={`${LINK_BUTTON} flex-none`} onClick={toCalc}>Back to the calculator</button>}</div>{(filled && given.filled ? given.filled : given.lead) && <p data-testid="walk-lead" class="-mt-1 mb-4 max-w-[36rem] text-lead text-ink-muted text-pretty">{filled && given.filled ? given.filled : given.lead}</p>}</> : <ToolTitle tool="eligibility" title={W.title} />}
+      top={<>{mode}<StartRow c={c} example={given ? undefined : <ExampleLink lib={CASES} onLoad={x.load} row />} client={cf} offExample={() => x.clear()} /></>}
       above={!x.on && <Resume held={held} />}
-      answer={answerPane} />
+      answer={answerPane} report={report} />
   </ExampleScope>;
 }
 

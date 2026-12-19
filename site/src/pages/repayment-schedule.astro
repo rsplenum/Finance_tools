@@ -11,6 +11,7 @@ const guides = guidesUnder('schedule');
     <RepaySchedule client:load />
   </div>
   <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
+    <a href="/home-loan/" data-home-loan-link class="mb-10 flex min-h-11 max-w-[40rem] items-center justify-between gap-3 rounded-card border border-line px-4 py-3 text-ink no-underline hover:border-ink"><span><b class="font-semibold">Home loan calculator</b><span class="block text-sm text-ink-muted">The loan your salary allows, its EMI and the down payment</span></span><span aria-hidden="true">→</span></a>
     <h2 id="guides" class="text-title font-semibold text-ink">Loan guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {guides.map((g) => <li><a href={pathOf(g)} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.question}</a></li>)}

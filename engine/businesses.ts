@@ -1,11 +1,11 @@
 /**
- * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-69): the business pages' models, read from public model schemes (NABARD's, KVIC's)
+ * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-76): the business pages' models, read from public model schemes (NABARD's, KVIC's)
  * kept in dated files under engine/data/businesses/, each figure with its page. Each model is worked again here from its
  * own parameters (the herd, the days in milk, the feed a day) and checked against every cell the scheme prints: a cell
  * that disagrees stops the build unless it is listed as a slip, with the figure the scheme's own parameters give. A
  * business with no checked model has no page (rule 14: nothing is filled in).
  *
- * The figures are the scheme's, at its own year's prices, as Rahul decided (D-BIZ-69): the page says the year, and the
+ * The figures are the scheme's, at its own year's prices, as Rahul decided (D-BIZ-76): the page says the year, and the
  * project report opens with the same model for the borrower to type today's prices. `walk` turns a model into the
  * report's simple answers: one product at the model's best year, the use of the capacity each year from the model's own
  * output, the costs that move with output as a share of sales, and the rest as each year's own fixed costs (the report's

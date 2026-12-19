@@ -68,7 +68,7 @@ export function ExistingBox({ s, update, onNone }: { s: CmaState; update: Update
   </div>;
 }
 
-/** Fresh or enhanced, or a renewal: it sets the lender's levels (MV4). Professional's, off Simple's path (rule 17). */
+/** Fresh or enhanced, or a renewal: it sets the lender's levels (MV4). Expert's, off Simple's path (rule 17). */
 export function CaseBox({ s, update }: { s: CmaState; update: Update }) {
   return <Choice name="fld-cma-case" legend="The limit you ask for" options={CASE_CHOICES} value={s.loanCase || undefined} columns
     onChange={(loanCase) => update((x) => ({ ...x, loanCase }))} />;

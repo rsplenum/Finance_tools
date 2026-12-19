@@ -90,7 +90,7 @@
       "what": "Interest on other borrowings",
       "value": "with-sales",
       "shown": "This year's, growing with sales each year, on top of this loan's interest",
-      "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Professional mode if the limit is fixed",
+      "why": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover. Choose Same every year in Expert mode if the limit is fixed",
       "paper": "More sales tie up more money in stock and debtors, so the working-capital limit and its interest grow too; holding it flat would overstate the cover",
       "brief": "Grows with sales",
       "reason": "More sales tie up more stock and debtors, so the limit and its interest grow too.",
@@ -101,10 +101,10 @@
       "what": "Interest on working capital",
       "value": 0,
       "shown": "None: the profit given is before all interest",
-      "why": "Give the interest on a cash credit or overdraft in Professional mode, if the business pays it",
+      "why": "Give the interest on a cash credit or overdraft in Expert mode, if the business pays it",
       "paper": "No interest on a cash credit or overdraft was given",
       "brief": "None",
-      "reason": "The profit asked is before all interest; give a cash credit’s interest in Professional mode."
+      "reason": "The profit asked is before all interest; give a cash credit’s interest in Expert mode."
     },
     {
       "id": "otherLoans",
@@ -149,7 +149,7 @@
       "what": "Promoters' loans",
       "value": "subordinated",
       "shown": "Kept in the business until this loan is repaid (subordinated)",
-      "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Professional mode",
+      "why": "A usual condition of a term loan. If any are repaid sooner, add the repayments in Expert mode",
       "paper": "A usual condition of a term loan",
       "brief": "Kept in till repaid",
       "reason": "A usual condition of a term loan.",
@@ -319,6 +319,58 @@
       "decided": "Rahul, 03-12-2026"
     },
     {
+      "id": "runningShare",
+      "page": "eligibility",
+      "what": "The share of a running loan's EMI the applicant pays, left blank",
+      "value": 100,
+      "shown": "100%",
+      "blank": "Left blank, taken as 100%: all of the EMI comes off the room.",
+      "why": "A running loan's EMI shared with someone not applying comes off the room only at the applicant's share; when the share is not given, all of it comes off",
+      "brief": "taken as 100%",
+      "reason": "Taking off the whole EMI is conservative; Rahul's word: the Share box shows 100%, and left unchanged it means the user pays 100%",
+      "basis": "Rahul's review ELIG23, point 7 (18-12-2026)",
+      "decided": "Rahul, 18-12-2026"
+    },
+    {
+      "id": "runningBooks",
+      "page": "eligibility",
+      "what": "Whether a running loan's interest was charged in the payer's books, left blank",
+      "value": false,
+      "shown": "not in the books",
+      "blank": "Left blank, taken as not in the books: none of its interest is added back to the profit.",
+      "why": "A running loan's interest charged in last year's profit and loss is added back to the profit, as its EMI already comes off the room; when this is not said, nothing is added back",
+      "brief": "nothing added back",
+      "reason": "Adding nothing back counts less income, so it is conservative; the EMI is the one fact a running loan needs (ELIG23 point 7)",
+      "basis": "Rahul's review ELIG23, point 7 (18-12-2026)",
+      "decided": "Rahul, 18-12-2026"
+    },
+    {
+      "id": "otherNil",
+      "page": "eligibility",
+      "what": "A salary's other deductions in the income tax row, left blank (the simple way)",
+      "value": 0,
+      "shown": "₹0",
+      "blank": "Left blank, taken as ₹0: the salary then counts less only its income tax.",
+      "why": "A salary counts after its income tax and its other deductions (provident fund, loans from the employer, and the like); when the other deductions are not given in the simple way they are taken as nil, so the salary counted may be more than a lender would count. The detailed way asks them",
+      "brief": "taken as ₹0",
+      "reason": "The simple way asks only what is needed for a first figure; the row sits beside the income tax and can be filled at any time",
+      "basis": "Rahul's review ELIG23, point 6 (18-12-2026)",
+      "decided": "Rahul, 18-12-2026"
+    },
+    {
+      "id": "rateFill",
+      "page": "eligibility",
+      "what": "The interest rate on the new loan, left blank",
+      "value": null,
+      "shown": "the latest published rate: a home loan's for a home loan, the average on banks' fresh loans for any other",
+      "blank": "Left blank, the rate in eligibility.json's rates is used and shown with its source and date.",
+      "why": "The loan a room carries depends on the rate; when none is typed, the latest published rate is used, a home loan at RBI's repo rate plus the gap at which new home loans were priced, any other loan at the weighted average rate on banks' fresh loans",
+      "brief": "the latest published rate",
+      "reason": "A lender's own rate may differ; the rate used is shown and can be changed in one tap",
+      "basis": "Rahul's review ELIG23, point 11 (18-12-2026); the rates and their sources in engine/data/eligibility.json, rates (ELIG22, 17-12-2026)",
+      "decided": "Rahul, 18-12-2026"
+    },
+    {
       "id": "lastPay",
       "page": "eligibility",
       "what": "The last basic pay + DA, for the pension",
@@ -356,6 +408,19 @@
       "decided": "Rahul, 08-12-2026"
     },
     {
+      "id": "noRetire",
+      "page": "eligibility",
+      "what": "No retirement age",
+      "value": 75,
+      "shown": "to age 75",
+      "blank": "Left empty: there is none, so income is counted to age 75.",
+      "why": "With no retirement age a salary goes on as long as any other income, so it counts to the age every income counts to",
+      "brief": "income to age 75",
+      "reason": "Rahul's word on the canvas: \"Leave it empty if there is none. Income is then counted to age 75.\"",
+      "basis": "Rahul, D-UX-449 point 4 (17-12-2026): retirement ends salary only; other incomes count to 75",
+      "decided": "Rahul, 17-12-2026"
+    },
+    {
       "id": "pensionKeep",
       "page": "eligibility",
       "what": "The take-home on a pension loan",
@@ -388,7 +453,7 @@
       "brief": "none",
       "why": "A term loan most often starts repaying the month after it is drawn; a moratorium is the borrower’s and the lender’s to agree, so it is typed when there is one",
       "reason": "Most loans start repaying the month after they are drawn.",
-      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
     {
       "id": "scheduleEvery",
@@ -399,7 +464,7 @@
       "brief": "a month",
       "why": "Most term loans and nearly every retail loan are repaid in monthly instalments; a quarter, a half year or a year is chosen when the lender agrees it",
       "reason": "Most loans are repaid every month.",
-      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Professional"
+      "basis": "MODE2 (07-12-2026): Simple asks only what cannot be assumed (ledger UX-24); shown and changed in Expert"
     },
     {
       "id": "scheduleRounding",
@@ -422,6 +487,55 @@
       "why": "A loan repaid in equal principal, shares, runs or one bullet pays its interest with each instalment; some lenders take the interest every month while the principal falls due each quarter, half year or year, and that is chosen when agreed",
       "reason": "The interest falls due with each instalment, as most such loans are written.",
       "basis": "REPAY1 (D-BIZ-32); a stated assumption since FLOW3 (13-12-2026, D-UX-435), asked only when instalments are less often than monthly"
+    },
+    {
+      "id": "answerRate",
+      "page": "home-loan answer",
+      "what": "Interest rate on the home loan pages by salary",
+      "value": 8.45,
+      "shown": "8.45% a year",
+      "brief": "8.45% a year",
+      "why": "The average rate banks charged on new loans in October 2026, all loans together; a home loan’s own rate may differ",
+      "reason": "The latest average lending rate the RBI publishes; a rate for home loans alone replaces it once a dated source gives one.",
+      "source": "RBI press release 2026-2027/1602, 30 November 2026, 'Lending and Deposit Rates of Scheduled Commercial Banks – November 2026': weighted average lending rate on fresh rupee loans of scheduled commercial banks, 8.45% in October 2026 (rbi.org.in, BS_PressReleaseDisplay.aspx?prid=64080)",
+      "cite": "RBI’s press release of 30 November 2026",
+      "url": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64080",
+      "date": "2026-12-17",
+      "sure": "review",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
+    },
+    {
+      "id": "answerRetire",
+      "page": "home-loan answer",
+      "what": "Retirement age on the home loan pages by salary",
+      "value": 60,
+      "shown": "60",
+      "brief": "retirement at 60",
+      "why": "A salary usually counts until the month you retire, so the retirement age sets the longest term; banks differ, and the sliders let the tenure run past it",
+      "reason": "The retirement age of central government staff (Fundamental Rule 56(a)) and of most employers.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul, 18-12-2026: \"it’s 60 usually\", the exit age for a salaried borrower, on the home loan sliders too; then \"make this not mandatory, different banks have different guidelines\": the sliders say it and no longer cap the tenure (D-POL-79)"
+    },
+    {
+      "id": "answerSalary",
+      "page": "home-loan answer",
+      "what": "The salary on the home loan pages by salary",
+      "value": true,
+      "shown": "on payslips and credited to the bank each month",
+      "brief": "on payslips, paid into the bank",
+      "why": "A lender counts a salary in full when the payslips and the bank statement show it",
+      "reason": "A salary searched by its figure is a regular salary; a cash salary does not count.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
+    },
+    {
+      "id": "answerHome",
+      "page": "home-loan answer",
+      "what": "The home on the home loan pages by salary",
+      "value": "ready",
+      "shown": "a ready home, bought, not let out",
+      "brief": "a ready home, not let out",
+      "why": "A home being built changes when the EMIs start, and a rent from the new home adds to the income",
+      "reason": "The plainest case of a home loan; both can be changed below.",
+      "decided": "SEO15 design study, 17-12-2026 (D-BIZ-69); Rahul to confirm"
     }
   ]
 }

@@ -87,7 +87,7 @@ const YEAR: Partial<Record<Question['id'], [YearRow, number]>> = {
 export const yearAt = (q: Question, kind?: IncomeKind): [YearRow, number] | undefined => (q.id === 'amount' ? (kind && yearsAsked(kind) ? ['amount', 0] : undefined) : YEAR[q.id]);
 
 /** What is typed in a box is kept as soon as it reads; a slip is said on leaving it. */
-function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
+export function useBox(q: Question, d: Def, today: string, put: SheetProps['put']) {
   const [t, setT] = useState<string>();
   const [bad, setBad] = useState<string>();
   const v = d.get(), value = t ?? boxText(d, v);
@@ -152,7 +152,7 @@ function Box({ q, d, today, put, under, tiles, quiet, pro }: CellProps) {
   const hint = v === undefined && d.hint && !short && d.hint.length <= 44 ? d.hint : undefined;
   // A hint too long for the label's column goes under the box, never dropped (EL-28: the running loan's end and the lump
   // sum's month went unsaid from ELIG18 on).
-  // Said once: in Professional's slot the assumption is said by its tag, so a hint that only repeats it goes.
+  // Said once: in Expert's slot the assumption is said by its tag, so a hint that only repeats it goes.
   const ours = pro ? d.blank?.replace(/^Left blank: /, '') ?? d.skip : undefined;
   const long = v === undefined && d.hint && d.hint.length > 44 && !(ours && d.hint.includes(ours)) ? d.hint : undefined;
   return <div data-cell={k} data-box={d.type} data-per={d.per} data-optional={q.optional || undefined} class="py-2.5">

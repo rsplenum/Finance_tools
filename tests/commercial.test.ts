@@ -111,7 +111,7 @@ describe('The other ends: one floor in square metres, and a tall building with i
     expect(e.block?.lifts).toBe(0);
     expect(e.flags.some((f) => f.field === 'lift')).toBe(true);
   });
-  it('a floor-to-floor height typed in Professional moves the height and agrees', () => {
+  it('a floor-to-floor height typed in Expert moves the height and agrees', () => {
     const i = block(10000, 4, 'both', { heightM: 4.2 }), e = est(i);
     expect(shown(i)).toBe(true);
     // 4 × 4.2 = 16.8 m: now high-rise, so a lift by the rule.
@@ -172,7 +172,7 @@ describe('What a commercial building still needs, said where it is typed', () =>
   });
 });
 
-describe("Professional's own values over the rules (EST10b), on the 10,000 sq ft building of four floors", () => {
+describe("Expert's own values over the rules (EST10b), on the 10,000 sq ft building of four floors", () => {
   // The floor as above: 232.2576 sq m, 18.6651 × 12.4434 m, 62.2170 m round; the outer wall 62.2170 × 3.6 m × 4 floors = 895.9254 sq m.
   const both = (more: Partial<ArchitectInput>) => { const i = block(10000, 4, 'both', more); return { i, e: est(i), q: blockQuantities(i) }; };
   const text = (e: ReturnType<typeof est>) => e.flags.map((f) => f.text).join(' | ');
@@ -251,7 +251,7 @@ describe("Professional's own values over the rules (EST10b), on the 10,000 sq ft
   });
 });
 
-describe("Professional's own values on the page (EST10b): typed, read, withheld when wrong, and put back", () => {
+describe("Expert's own values on the page (EST10b): typed, read, withheld when wrong, and put back", () => {
   const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both', level: 3 };
   it('each box shows the rule as assumed, from the answers alone', () => {
     // The bye-laws' 18 cars; two basements ask two stairs; the grid 7.5 m, the glass 40% and the common areas 15% from architect.json.

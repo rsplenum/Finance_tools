@@ -1,5 +1,5 @@
 /**
- * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-69): the business pages, /project-report/<business>/, one a checked public model
+ * SEO3 (docs/SEO-PLAN.md T3, D-BIZ-76): the business pages, /project-report/<business>/, one a checked public model
  * (engine/businesses.ts). Each page shows the scheme's own figures at its own year's prices, says the year, and runs
  * the model through the project report's engine from GUIDE_MONTH; the report opens with the same model for the reader
  * to put today's prices in. No figure is typed here: the scheme's are read from its dated file, ours from the engine,
@@ -45,7 +45,7 @@ function firstBreakEven(y: Report['years'][number], price: number) {
 
 /** The dairy's entry among the report's guides: its own page (site/src/pages/project-report/dairy-farm.astro) draws the
  * working case; this keeps it on the hub's list, in the site map and in the share card, with the words its head carries.
- * NABARD's figures are the case's starting values only: nothing here reviews or quotes the model's own working (D-BIZ-69). */
+ * NABARD's figures are the case's starting values only: nothing here reviews or quotes the model's own working (D-BIZ-76). */
 function dairyGuide(m: BusinessModel): Guide {
   const { s, exact, printed, first } = businessReport(m), w = m.walk, herd = herdOf(m), terms = exact.loanTerms;
   const y1 = exact.years[first], { parts } = firstBreakEven(y1, w.product.price), u = soldBy(w.product.unit);

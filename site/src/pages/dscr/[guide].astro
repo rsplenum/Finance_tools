@@ -8,6 +8,8 @@
  * A guide is the only kind of page that may carry an ad (`<Base guide>`, AdSlot), below the worked case.
  */
 import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
+import { reviewer } from '../../seo';
 import AdSlot from '../../AdSlot.astro';
 import GuideCalc from '../../guide/GuideCalc';
 import { dscrGuides, BENCHMARKS, type Guide, type Table } from '../../guide/dscr-guides';
@@ -25,6 +27,8 @@ const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', it
   { '@type': 'ListItem', position: 2, name: 'DSCR statement', item: at('/dscr/') },
   { '@type': 'ListItem', position: 3, name: g.question, item: at(`/dscr/${g.slug}/`) },
 ] };
+/** The page and its reviewer by name (D-BIZ-71); the credential is on About alone. */
+const page = { '@context': 'https://schema.org', '@type': 'WebPage', name: g.question, url: at(`/dscr/${g.slug}/`), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) };
 const [y, m] = GUIDE_MONTH.split('-').map(Number);
 const drawn = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const bold = (k?: string) => k === 'head' || k === 'total' || k === 'ratio';
@@ -33,6 +37,7 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
+  <script slot="head" type="application/ld+json" set:html={JSON.stringify(page)} />
   <article data-guide-page class="mx-auto max-w-[64rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
     <nav aria-label="Breadcrumb">
       <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
@@ -47,6 +52,7 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
     <header class="mt-8 max-w-2xl">
       <p class="kicker text-ink-muted">A worked case</p>
       <h1 class="mt-3 text-section text-ink">{g.question}</h1>
+      <Reviewer />
       <p data-answer class="mt-4 text-lead text-ink-muted">{g.lead}</p>
     </header>
 

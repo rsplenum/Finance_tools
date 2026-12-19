@@ -38,7 +38,7 @@ export const OWN_WALK: WorkKind[] = ['factory', 'commercial'];
 /** The uses a commercial building can hold (EST10). */
 export const HOLDS: { id: Holds; label: string }[] = [{ id: 'shops', label: 'Shops' }, { id: 'offices', label: 'Offices' }, { id: 'both', label: 'Shops and offices' }];
 
-/** A building's own values over the rules, Professional's (EST10, EST10b): any left out is the rule's. */
+/** A building's own values over the rules, Expert's (EST10, EST10b): any left out is the rule's. */
 export interface BlockOwn { storey?: number; basements?: number; lift?: boolean; cars?: number; bay?: number; stairs?: number; glass?: number; commons?: number; plot?: { l: number; b: number } }
 /** What a building's own values may be: wide, to catch a slip, never a rule (EST10b); the glass and the common areas as shares. */
 export const BLOCK_OWN = { cars: { min: 0, max: 10000 }, bay: { min: 3, max: 15 }, stairs: { min: 1, max: 8 }, glass: { min: 0, max: 1 }, commons: { min: 0.05, max: 0.4 } };
@@ -184,7 +184,7 @@ function blockNeeds(input: ArchitectInput): string[] {
   if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= C.storey.min && input.heightM <= C.storey.max)) needs.push(`A floor-to-floor height from ${C.storey.min} to ${C.storey.max} m`);
   if (input.basements !== undefined && !(isNum(input.basements) && Number.isInteger(input.basements) && input.basements >= 0 && input.basements <= C.basement.max)) needs.push(`Basements from 0 to ${C.basement.max}, a whole number`);
   if (input.lift !== undefined && typeof input.lift !== 'boolean') needs.push('The lift: in or out');
-  // Professional's own values (EST10b), each within its slip-catching bounds; the plot must hold a floor of the building.
+  // Expert's own values (EST10b), each within its slip-catching bounds; the plot must hold a floor of the building.
   const O = BLOCK_OWN, within = (x: unknown, b: { min: number; max: number }, whole = false) => isNum(x) && x >= b.min - 1e-9 && x <= b.max + 1e-9 && (!whole || Number.isInteger(x));
   if (input.cars !== undefined && !within(input.cars, O.cars, true)) needs.push(`Car spaces from ${O.cars.min} to ${O.cars.max.toLocaleString('en-IN')}, a whole number`);
   if (input.bayM !== undefined && !within(input.bayM, O.bay)) needs.push(`Columns from ${O.bay.min} to ${O.bay.max} m apart`);

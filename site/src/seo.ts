@@ -11,7 +11,7 @@
 import PRICE from '../../engine/data/price.json';
 import { periodOf, priceLine, type PaperPrice } from '../../engine/price';
 import { GST_SAID, LIVE, PAPERS, PLANS } from './prices';
-import { CONTACT_EMAIL, READY, SITE_NAME, type Tool } from './site';
+import { CONTACT_EMAIL, MAKER, READY, SITE_NAME, type Tool } from './site';
 
 /** Which paid document each tool page makes (price.json `papers`); a tool not named here has no paid document. */
 export const PAPER_OF: Record<string, keyof typeof PRICE.papers> = { '/dscr/': 'dscr', '/project-report/': 'report', '/cma/': 'cma' };
@@ -19,6 +19,12 @@ export const PAPER_OF: Record<string, keyof typeof PRICE.papers> = { '/dscr/': '
 const base = (site: string) => site.replace(/\/$/, '');
 const orgId = (site: string) => `${base(site)}/#organization`;
 const siteId = (site: string) => `${base(site)}/#website`;
+/** The reviewer named in a page's data: the name and About alone; the credential is on About only (Rahul, 18-12-2026, D-BIZ-71). */
+/** `line`: the credential too, where the page shows it under the name (the home loan calculator, HLP1, D-BIZ-73). One `@id`, About's
+ * Person, so every page's reviewer is the same person. */
+/** The reviewer's Person, defined whole on About (`about.astro`); a page names it by its @id, with the name and link. */
+export const makerId = (site: string) => `${base(site)}/about/#${MAKER.id}`;
+export const reviewer = (site: string) => ({ '@type': 'Person', '@id': makerId(site), name: MAKER.name, url: makerId(site) });
 
 /** The rupees of a price the engine gave in paise, as schema.org wants it: a number, "199" or "234.82". */
 const rupees = (paise: number) => (paise / 100).toFixed(paise % 100 ? 2 : 0);
@@ -69,6 +75,26 @@ export function toolData(site: string, path: string, name: string, description: 
 }
 
 export interface Link { name: string; href: string }
+
+/**
+ * An answer page (SEO15, SEO15c): a WebPage under its tool, the date its figures were last worked, and its
+ * BreadcrumbList (Home, the tool, the page), and its reviewer by name (Rahul, 18-12-2026, D-BIZ-71): the engine works the
+ * figures; the reviewer's credential is said on the About page alone.
+ */
+export function answerData(site: string, path: string, name: string, description: string, tool: Link, checked: string) {
+  const url = `${base(site)}${path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'WebPage', name, description, url, inLanguage: 'en-IN', dateModified: checked, reviewedBy: reviewer(site), isPartOf: { '@id': siteId(site) }, publisher: { '@type': 'Organization', '@id': orgId(site), name: SITE_NAME, url: `${base(site)}/` } },
+      { '@type': 'BreadcrumbList', itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${base(site)}/` },
+        { '@type': 'ListItem', position: 2, name: tool.name, item: `${base(site)}${tool.href}` },
+        { '@type': 'ListItem', position: 3, name, item: url },
+      ] },
+    ],
+  };
+}
 export interface LlmsInput { site: string; tools?: Tool[]; guides: { h: string; links: Link[] }[]; samples: Link[]; live?: boolean; papers?: PaperPrice[] }
 
 /**

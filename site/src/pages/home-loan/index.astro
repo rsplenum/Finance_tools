@@ -1,0 +1,157 @@
+---
+/**
+ * The home loan calculator (Rahul, 18-12-2026: "We are going to do seo using the technique mentioned in the pdf"; no
+ * guides): one page, one address, for every home loan search. The seven sliders open at the address's case: a shared
+ * link's figures, or one fact (`?salary=`, `?loan=`, `?home=`); every move is written back into the address, which the
+ * canonical points home, so a shared link never makes a second page. Under them, the quick answers a crawler reads
+ * without moving a slider: the common loans and salaries, each row a link that opens the sliders at it. Every figure is
+ * `quickRow`'s (engine/home-sliders.ts, `presetFrom` and `homeSliderAnswer`, each worked two ways there); the build stops
+ * on a row whose start does not give back its own fact. The old answer pages lead here with their fact (public/_redirects).
+ */
+import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
+import { HomeSliders, type Preset } from '../../answer/HomeSliders';
+import { ANSWER_RATE } from '../../../../engine/answer-home';
+import { RBI_LTV, TAKE_HOME } from '../../../../engine/eligibility';
+import { FOIR_LOW } from '../../../../engine/answer-sliders';
+import { EXIT_AGE } from '../../../../engine/home-sliders';
+import { HOME_MAX_YEARS, factLink, presetFrom, quickRow, type Fact } from '../../../../engine/home-sliders';
+import { lakhCrore, rs } from '../../../../engine/util';
+import { makerId, toolData } from '../../seo';
+
+const b = { years: HOME_MAX_YEARS, ratePct: ANSWER_RATE.value as number, foirPct: 100 - TAKE_HOME.pct, otherEmi: 0 };
+const facts = [
+  { id: 'salary', label: '₹50,000 salary', heading: 'Home loan on a ₹50,000 salary', fact: { salary: 50000 } },
+  { id: 'loan', label: '₹50 lakh loan', heading: 'A ₹50 lakh home loan: the EMI and the salary it needs', fact: { loan: 5000000 } },
+  { id: 'home', label: '₹1 crore flat', heading: 'Buying a ₹1 crore home: the loan, the EMI and the down payment', fact: { home: 10000000 } },
+];
+const presets: Preset[] = facts.map(({ id, label, heading, fact }) => {
+  const start = presetFrom(fact, b);
+  if (!start) throw new Error(`home-loan: the example "${label}" does not give back its own fact.`);
+  return { id, label, heading, start };
+});
+
+// The values people search for (docs/seo, the 16-12-2026 keyword export; Rahul's PDF): loans of ₹10 lakh to ₹1 crore,
+// salaries of ₹25,000 to ₹3 lakh a month.
+const LOANS = [10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 100].map((l) => l * 100000);
+const SALARIES = [25000, 30000, 40000, 50000, 60000, 75000, 100000, 150000, 200000, 300000];
+const rows = (list: Fact[]) => list.map((fact) => {
+  const r = quickRow(fact, b);
+  if (!r) throw new Error(`home-loan: the quick answer for ${JSON.stringify(fact)} has no figure.`);
+  return { fact, href: factLink(fact), ...r };
+});
+const byLoan = rows(LOANS.map((loan) => ({ loan })));
+const bySalary = rows(SALARIES.map((salary) => ({ salary })));
+
+const name = 'Home loan calculator';
+const title = 'Home loan eligibility and EMI calculator';
+const description = `See the home loan your salary allows, its EMI and the down payment; change the tenure, rate, FOIR, other EMIs, the home's value and your cash. With the EMI and salary for every loan from ₹10 lakh to ₹1 crore.`;
+const tool = toolData(String(Astro.site), Astro.url.pathname, name, description);
+// The reviewer by @id alone, as author and reviewer of the calculator; the Person and the credential live on About (HLP2).
+const by = { '@id': makerId(String(Astro.site)) };
+const data = { ...tool, '@graph': tool['@graph'].map((n) => (n['@type'] === 'WebApplication' ? { ...n, author: by, reviewedBy: by } : n)) };
+
+// RBI's bands as the page says them (engine/data/eligibility.json `rbiLtv`), and the 2025 Directions' exception for charges.
+const bands = RBI_LTV.bands.map((band, i, all) => {
+  const below = all[i - 1]?.upTo;
+  const range = band.upTo === undefined ? `Above ${lakhCrore(below!)}` : below === undefined ? `Up to ${lakhCrore(band.upTo)}` : `Above ${lakhCrore(below)} to ${lakhCrore(band.upTo)}`;
+  return { range, pct: band.pct, down: 100 - band.pct };
+});
+const rate = ANSWER_RATE as unknown as { value: number; why: string; cite: string; url: string };
+
+const cell = 'py-2.5 pr-4 text-ink';
+const head = 'py-2 pr-4 font-medium';
+/** The first column stays in view while the table scrolls sideways on a phone (HLP1). The scroll box reaches the screen's
+ * edge on a phone and the pinned cell carries the gutter as its own padding, opaque, above the rest (z 2): a column
+ * scrolled under it is hidden behind it, never clipped against the edge ("oan", HLP2). */
+const pin = 'sticky left-0 z-[2] bg-canvas pl-4 sm:pl-0 shadow-[inset_-1px_0_0_var(--color-line)]';
+const scroller = '-mx-4 mt-4 overflow-x-auto overscroll-x-contain sm:mx-0';
+const assume = `Figures at ${b.ratePct}% over ${b.years} years, ${b.foirPct}% FOIR, no other EMI.`;
+const prose = 'mt-3 max-w-[40rem] text-ink text-pretty';
+const link = 'text-link underline underline-offset-4';
+---
+<Base name={name} title={title} description={description} data={data} look="new">
+  <div class="mx-auto max-w-3xl px-4 pt-2 pb-16 sm:px-8 sm:pt-4 lg:max-w-[72rem] lg:px-14">
+    <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
+      <ol class="flex flex-wrap gap-x-2">
+        <li><a class="text-link" href="/">Home</a> <span aria-hidden="true">›</span></li>
+        <li aria-current="page">{name}</li>
+      </ol>
+    </nav>
+    <h1 class="mt-2 font-heading text-[1.75rem] leading-tight font-semibold text-ink text-balance sm:text-[2.5rem]">{title}</h1>
+    <Reviewer class="mt-0.5 sm:mt-3" />
+
+    <div class="mt-2 sm:mt-8">
+      <HomeSliders client:load presets={presets} address={b} id="calc" />
+    </div>
+
+    <section aria-labelledby="by-amount" class="mt-16">
+      <h2 id="by-amount" class="text-title font-semibold text-ink">EMI and salary by loan amount</h2>
+      <p class="mt-1 max-w-[40rem] text-sm text-ink-muted text-pretty">{assume} The home's value is the lowest at which RBI's limit on a loan's share of the value allows the whole loan. Tap a loan to open it in the calculator.</p>
+      <div class={scroller}>
+        <table class="w-full min-w-[34rem] whitespace-nowrap text-left num" data-testid="quick-loan">
+          <thead class="text-sm text-ink-muted">
+            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>Loan</th><th scope="col" class={head}>EMI a month</th><th scope="col" class={head}>In-hand salary needed</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
+          </thead>
+          <tbody>
+            {byLoan.map((r) => (
+              <tr class="border-b border-line">
+                <th scope="row" class:list={['py-2.5 pr-3 font-medium', pin]}><a href={r.href} data-hs-fact class="text-link underline underline-offset-4">{lakhCrore(r.a.loan)}</a></th>
+                <td class={cell}>{rs(r.a.emi)}</td>
+                <td class={cell}><b class="font-semibold">{rs(r.x.monthly)}</b></td>
+                <td class={cell}>{rs(r.x.value)}</td>
+                <td class={cell}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="by-salary" class="mt-16">
+      <h2 id="by-salary" class="text-title font-semibold text-ink">Home loan by in-hand salary</h2>
+      <p class="mt-1 max-w-[40rem] text-sm text-ink-muted text-pretty">{assume} Tap a salary to open it in the calculator.</p>
+      <div class={scroller}>
+        <table class="w-full min-w-[34rem] whitespace-nowrap text-left num" data-testid="quick-salary">
+          <thead class="text-sm text-ink-muted">
+            <tr class="border-b border-line"><th scope="col" class:list={[head, pin, 'pr-3']}>In-hand salary a month</th><th scope="col" class={head}>Home loan</th><th scope="col" class={head}>EMI a month</th><th scope="col" class={head}>Home's value</th><th scope="col" class={head}>Down payment</th></tr>
+          </thead>
+          <tbody>
+            {bySalary.map((r) => (
+              <tr class="border-b border-line">
+                <th scope="row" class:list={['py-2.5 pr-3 font-medium', pin]}><a href={r.href} data-hs-fact class="text-link underline underline-offset-4">{rs(r.x.monthly)}</a></th>
+                <td class={cell}><b class="font-semibold">{rs(r.a.loan)}</b></td>
+                <td class={cell}>{rs(r.a.emi)}</td>
+                <td class={cell}>{rs(r.x.value)}</td>
+                <td class={cell}>{rs(r.a.downNeeded)} <span class="text-sm text-ink-muted">({100 - r.a.rbiPct}%)</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p class="mt-4 max-w-[40rem] text-sm text-ink-muted text-pretty">{rate.why}, from <a href={rate.url} class={link} rel="noopener">{rate.cite}</a>. {FOIR_LOW.why}.</p>
+    </section>
+
+    <section aria-labelledby="ltv-limits" class="mt-16 max-w-[40rem]">
+      <h2 id="ltv-limits" class="text-title font-semibold text-ink scroll-mt-24">RBI home loan LTV limits and down payment rules</h2>
+      <p class={prose}>RBI caps how much of a home’s value a bank may lend, by the size of the loan. The rest is your down payment.</p>
+      <table class="mt-4 w-full text-left num" data-testid="ltv-bands">
+        <caption class="sr-only">RBI’s limits on a home loan, by the loan’s size</caption>
+        <thead class="text-sm text-ink-muted"><tr class="border-b border-line"><th scope="col" class={head}>Loan</th><th scope="col" class={head}>Bank lends up to</th><th scope="col" class={head}>You put down at least</th></tr></thead>
+        <tbody>{bands.map((band) => <tr class="border-b border-line"><th scope="row" class="py-2.5 pr-4 font-medium text-ink">{band.range}</th><td class={cell}>{band.pct}% of the value</td><td class={cell}>{band.down}%</td></tr>)}</tbody>
+      </table>
+      <p class={prose}>The value is the home’s price without stamp duty, registration and other documentation charges, so keep cash for those as well. The one exception: for a home of {lakhCrore(RBI_LTV.chargesUpTo)} or less, a bank may count those charges in the value, under RBI’s Commercial Banks (Credit Facilities) Directions, 2025, and the Housing Finance Companies Directions, 2025.</p>
+      <p class="mt-3 max-w-[40rem] text-sm text-ink-muted text-pretty">Source: RBI’s circular of 7 June 2017 on individual housing loans; the same limits stand in the 2025 Directions.</p>
+    </section>
+
+    <section aria-labelledby="foir-and-emis" class="mt-12 max-w-[40rem]">
+      <h2 id="foir-and-emis" class="text-title font-semibold text-ink scroll-mt-24">FOIR and the EMIs you already pay</h2>
+      <p class={prose}>FOIR is the share of your in-hand salary that all your EMIs together may take. Each lender sets its own; the tables use {b.foirPct}%, and many lenders allow less on a smaller salary. A car loan or personal loan EMI comes out of that share first, which is why each ₹1,000 of other EMIs lowers the home loan by much more than ₹1,000. To see how a bank would read your whole income, with bonus, rent or a second earner, run the <a href="/eligibility/" class={link}>home loan eligibility check</a>.</p>
+    </section>
+
+    <section aria-labelledby="age-60-tenure" class="mt-12 max-w-[40rem]">
+      <h2 id="age-60-tenure" class="text-title font-semibold text-ink scroll-mt-24">Age {EXIT_AGE} and the tenure</h2>
+      <p class={prose}>For salaried borrowers, {EXIT_AGE} is the usual retirement age, and many banks want the last EMI paid by then. Lenders differ, so the calculator never cuts the tenure: add your date of birth and it says your age at the last EMI. A shorter tenure raises the EMI and lowers the total interest; the <a href="/repayment-schedule/" class={link}>repayment schedule</a> shows each month’s interest and principal. Building a house rather than buying one? The <a href="/estimate/" class={link}>construction cost estimate</a> prices the work for a construction loan.</p>
+    </section>
+  </div>
+</Base>

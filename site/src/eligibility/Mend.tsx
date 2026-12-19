@@ -41,7 +41,7 @@ export const MEND_E = {
   /** The cause as a ledger (UX-41.1: never an equation in a sentence): a figure a row, the short under a rule. */
   cause: {
     head: (period: string) => `${period.replace(/^./, (x) => x.toUpperCase())}, the months with the lowest surplus`,
-    income: 'Income counted, a month', before: 'Income counted before, a month', running: 'Your running EMIs, a month',
+    income: 'In hand income, a month', before: 'In hand income before, a month', running: 'Your running EMIs, a month',
     emi: 'The new EMI', takes: 'The EMIs would take of it', allows: 'The lender allows', short: 'Short of the EMI, a month',
     none: 'No income is counted in these months.',
     why: { running: 'Your running EMIs take that surplus: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },

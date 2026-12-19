@@ -264,7 +264,7 @@ function TierAnswer({ a }: { a: Answer }) {
 }
 
 /** The walk (FLOW3, D-UX-435): one topic a step, the same steps and layout in both ways. How it is repaid comes first,
- * since it decides what else is asked; the instalments' step is Professional's, shown in Simple only when it holds
+ * since it decides what else is asked; the instalments' step is Expert's, shown in Simple only when it holds
  * something of the reader's or still needs something; the kind's own step only for a kind with a fact of its own. */
 const ALL = ['kind', 'loan', 'long', 'instalments', 'own', 'answer'] as const;
 type StepId = (typeof ALL)[number];
@@ -345,7 +345,7 @@ function Misfits({ ms, take, all }: { ms: ScheduleMisfit[]; take: (m: ScheduleMi
   </div>;
 }
 
-const WAYS = [['simple', 'Simple'], ['pro', 'Professional']] as const;
+const WAYS = [['simple', 'Simple'], ['pro', 'Expert']] as const;
 const NEXT = FILLED.replace('sm:min-h-0', '');
 const SCHED_CASE: ExampleCase = { id: 'repay-example', name: '₹25 L term loan', line: '₹25 L at 10.5% over 7 years with a 6-month moratorium, EMI.', hints: {} };
 /** What a kept draft was, in a line or two, for its Carry on card. */

@@ -61,7 +61,7 @@ describe('The extreme case: 2,00,000 sq ft for 1,000 workers', () => {
     const runs = levelRuns(i);
     expect('blocked' in runs || 'needs' in runs).toBe(false);
   });
-  it('a narrow shed typed in Professional agrees too', () => {
+  it('a narrow shed typed in Expert agrees too', () => {
     const e = est(shed(20000, 60, { widthM: 12, heightM: 10 }));
     expect('blocked' in e || 'needs' in e).toBe(false);
   });
@@ -154,7 +154,7 @@ describe('The page shows a shed with no rooms to lay out', () => {
       expect(text).not.toMatch(/undefined|NaN|BHK/);
     }
   });
-  it('in Professional: the width box compares with the rule\'s width, so a width typed over it reads "Yours" (EST10)', async () => {
+  it('in Expert: the width box compares with the rule\'s width, so a width typed over it reads "Yours" (EST10)', async () => {
     const { planPreview } = await import('../site/src/estimate/plan-model');
     const s = { ...EMPTY_PLAN, kind: 'factory', city: 'bengaluru', area: '20000', unit: 'sqft', workers: '60', level: 3 } as PlanState;
     const rule = planPreview(s).view?.shed?.w;

@@ -6,7 +6,7 @@
  * - `ProSlot`: a Professional choice or group, set apart by the marigold rule and tagged "Assumed" until the reader picks,
  *   then "Yours" with "Put it back". A typed box is `TextField` with `pro` (fields.tsx): the same rule and the same words.
  * - `MoreLine`: one quiet line under a head's name. In Simple it counts what the head holds beyond the questions asked
- *   (filled for you, yours, optional) and shows them in place; in Professional it counts the same boxes and puts them
+ *   (filled for you, yours, optional) and shows them in place; in Expert it counts the same boxes and puts them
  *   away again, so the way can be turned from the head in hand as well as from the pill above.
  * - `keepPlace`: the way is turned without moving the reader: the first thing in sight stays where it is on the screen.
  *
@@ -44,7 +44,7 @@ export const moreWords = (m: More): string | undefined => {
 export const countMore = (m?: More): number => (m ? m.assumed + m.yours + m.optional : 0);
 
 export function MoreLine({ pre, more, pro, onTurn }: { pre: string; more: More; pro: boolean;
-  /** The other way, from the head in hand: Professional's boxes shown in place, or put away again. */
+  /** The other way, from the head in hand: Expert's boxes shown in place, or put away again. */
   onTurn: () => void }) {
   void pre; void more; void pro; void onTurn;
   return null;

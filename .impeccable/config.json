@@ -56,6 +56,12 @@
         ],
         "createdAt": "2026-12-14T23:52:56.702Z",
         "reason": "Claude, HOME8b: the gradient on 'Cash flow' is the current that runs through the words once as they are read (literal motion for 'flow'); at rest the text is one solid colour, and under reduced motion it never moves"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-18T04:38:04.874Z",
+        "reason": "Rahul's canvas CSS, ported as built on his instruction (ELIG23: 'take its layout, parts, CSS and motion as they are'); Inter is the site's own face"
       }
     ]
   }
