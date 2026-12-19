@@ -297,7 +297,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
           <caption class="sr-only">Your figures</caption>
           <tbody>
             <tr>
-              <th scope="row"><label for="hs-dob" class="hs-dobl"><span>Date of birth</span><small data-testid="home-dob-hint">Optional · age at last EMI vs {EXIT_AGE}</small></label></th>
+              <th scope="row"><label for="hs-dob" class="hs-dobl"><span>Date of birth</span><small data-testid="home-dob-hint">for exit age</small></label></th>
               <td><input id="hs-dob" type="text" inputMode="numeric" autoComplete="bday" placeholder="dd-mm-yyyy" maxLength={10} value={typed} onInput={(e) => typeDate((e.currentTarget as HTMLInputElement).value)} class="hs-date" /></td>
             </tr>
             {end !== undefined && <tr data-testid="home-sliders-end">
@@ -319,7 +319,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
           <span class="hs-say" data-testid="home-say">{lastSay.current}</span>
         </div>
         <div class={`hs-sliders${grab ? ' is-grab' : ''}`}>{D.map((d, i) => <Vertical key={d.k} d={d} v={at[d.k]} set={put(d.k)} n={i + 1} moved={moved} on={active === d.k} grab={grabbed} drop={dropped} held={grab === d.k} />)}</div>
-        <p class="hs-note mt-3 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{lines.map((l) => <span key={l} role={slipped ? 'status' : undefined} class={`block${slipped ? ' text-ink' : ''}`}>{l}</span>)}</p>
+        <p class="hs-note mt-4 text-[0.8125rem] leading-snug text-ink-muted text-pretty num" data-testid="home-sliders-note">{lines.map((l) => <span key={l} role={slipped ? 'status' : undefined} class={`block${slipped ? ' text-ink' : ''}`}>{l}</span>)}</p>
       </div>
     </div>
 
