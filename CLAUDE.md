@@ -34,5 +34,32 @@ Everything below, and everything in `docs/`, is what we have learned so far. It 
 23. Rahul's note is a class: fix it wherever it applies; walk it at 390 and 1440 px with extreme cases first (`lessons/rahul.md`).
 25. Every screen that asks passes the wizard test (`docs/DESIGN.md`, D-UX-429): a conversation in steps, only what the answers call for, the case so far in view, progress said, every entry read back, changed, added to or deleted at any time. Rahul reviews it; no check yet.
 
+## ArthaGanit SEO Page Standard (Mandatory for Every Guide & Industry Page)
+
+Every SEO page must earn a second visit and outperform generic AI Mode calculators in Indian banking depth. Build every page using these rules:
+
+1. **Three Workbench-First Archetypes (choose one per page):**
+   - **Archetype 1 — Industry Workbench** (Dairy Farm master template): 2-col live workbench (scale presets + 3–5 sector-specific sliders ↔ live DSCR bars & 8 lender checks) + 1 domain mechanism visual + 1 clickable 5-row scale table + Scheme Fit + CTA carrying inputs into `/project-report/`.
+   - **Archetype 2 — Compact Rule Workbench** (`RuleWorkbench`): 2-col live calculator pre-loaded with the worked case above the fold (left inputs ↔ right verdict + 1 proportional rule bar + CTA carrying inputs into the full tool) + 1 clickable slab/scenario table + worked formula.
+   - **Archetype 3 — Format Showcase / Directory** (`FormatShowcase`): Live search/filter bar (directories) or crisp static HTML preview of real bank tables + downloadable `.xlsx`/watermarked `.pdf` specimen + CTA to browser generator.
+
+2. **Plain Cash Reality First, Jargon Second:**
+   - Open every page with a crisp 40–60 word plain-English answer capsule explaining the real-world money/credit logic *before* naming formulas or fictional cases. Never use the phrase "first principles" in user-facing copy.
+   - Beat generic calculators by surfacing real Indian underwriting edge cases (moratorium / part-year distortion, CC vs. term-loan interest, 5% NWC shortfall, PMEGP ₹3L/₹4.5L per-worker cap, non-linear herd/capacity steps).
+
+3. **One Signature Visual Mechanism + One Clickable Table:**
+   - Every Archetype 1 & 2 page includes **one custom visual** that proves the core credit rule in 3 seconds (e.g., 24-month lactation stagger vs. all-at-once red EMI-shortfall months; revenue tank showing break-even wall; cash-cycle bridge; moratorium vs. post-moratorium obligation bars).
+   - Include **one tight 4–5 row static pre-JS HTML table** (scale/slab/comparison) with a sticky opaque left column on mobile; tapping any row snaps the top workbench to that scenario.
+
+4. **Shareable Workflow State & Tool Carry-In:**
+   - Sync active inputs to URL query params via `history.replaceState` with a `Copy link` action (keeping `<link rel="canonical">` pinned to the clean base URL).
+   - Primary CTA must carry the user's current figures via URL params into the full generator (`/project-report/`, `/dscr/`, `/cma/`, `/projections/`).
+
+5. **Strict YMYL, Sourcing, Privacy & Layout Hygiene:**
+   - **Sourcing:** Statutory rules (RBI, PMEGP O.M. 07-12-2023, CGTMSE, PMFME, Income-tax Act 2025 TY 2026-27) require dated primary sources in `engine/data/`. Industry capex/commodity prices use ONE editable 2026 illustrative baseline clearly marked for local quotation replacement (no legacy 2016 toggles).
+   - **Math & Jurisdiction:** Every number is computed by `engine/` (keep core math jurisdiction-agnostic; isolate India rules in `engine/data/`) and independently verified in tests. Prose figures must bind to engine outputs so prose and tables never drift.
+   - **Credentials & Entities:** Show only `Reviewed by Rahul Sharma` linked to `/about/` on guide pages (NIBM Pune credential & `Person` JSON-LD live ONLY on `/about/`; zero bank/employer references anywhere). Use fictional demo businesses only (never real firm names or addresses).
+   - **HTML & Layout:** All H2s, answer capsules, scheme boxes, and reference tables render in pre-JS static HTML (`dist/`). No lopsided sidebars, no stretched fraction bars (`width: fit-content`), no clipped table columns, zero horizontal overflow at `360px`/`390px`/`1440px`. Register every live URL in its module hub, `sitemap.xml`, and `/site-map/`.
+
 ## Compact Instructions
 When compacting, keep: Rahul's latest request in their words; the branch, the PR's number and state, and what is committed, pushed or only on disk; decisions, figures and errors met this session that are not yet in `docs/`; the next step. Leave out what a new session reads anyway: CLAUDE.md, the skills and `docs/` (name the file), file contents and tool output (name the path), and finished work (give the commit).
