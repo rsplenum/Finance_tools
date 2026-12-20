@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { breakEven, cgtmseFee, workingCapital } from '../engine/guide-schemes';
 import { BIZ_CASE, CASES, WC_CASE, caseReport, reportGuides, pathOf, type Guide } from '../site/src/guide/report-guides';
+import { termOf } from '../site/src/guide/Eq';
 import DATA from '../engine/data/report.json';
 
 const g = Object.fromEntries(reportGuides().map((x) => [x.slug, x])) as Record<string, Guide>;
@@ -42,7 +43,7 @@ describe('break-even, Patil Namkeen', () => {
   });
   it('the page prints its sum on whole rupees, and each line holds as printed', () => {
     // Cast to whole rupees, the parts add to the total as printed and the total is the engine's within a rupee.
-    const parts = eq(x, 'Fixed costs').terms.map(amount), f = amount(eq(x, 'Fixed costs').result), dep = parts[1];
+    const parts = eq(x, 'Fixed costs').terms.map((t) => amount(termOf(t).value)), f = amount(eq(x, 'Fixed costs').result), dep = parts[1];
     expect(parts).toHaveLength(3); // no write-off and no guarantee fee, so neither is a term
     expect(parts[0]).toBe(720000);
     expect(Math.abs(dep - y.depreciation)).toBeLessThanOrEqual(1);

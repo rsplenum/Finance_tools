@@ -41,7 +41,6 @@ export function wcCycleGuide(): Guide {
   const p = drawingPower({ stock: c.stock, creditors: c.creditors, debtors: c.debtors, oldDebtors: k.oldDebtors, limit: k.limit });
   if (!p) throw new Error('/cma/working-capital/: the case’s drawing power did not work out');
   const T = WC_RULES.turnover, P = DP_RULES, age = P.debtorAgeDays, sm = p.rules.stockMarginPct, dm = p.rules.debtorMarginPct, year = CYCLE_RULES.daysInYear;
-  const cost = `cost of sales ${rs(c.cost)}`;
   return {
     slug: 'working-capital', hub: 'cma',
     question: 'Working capital cycle: the days and rupees a business’s trade locks up',
@@ -70,30 +69,31 @@ export function wcCycleGuide(): Guide {
       { head: 'From paying for stock to being paid', steps: [
         { say: 'Money goes out first. A business pays for its stock before anyone buys from it.' },
         { say: `The stock then waits, on the shelf or in production, until it sells. Counted against what the goods cost, the days it waits are the stock days.`,
-          eq: { name: 'Stock days', op: '×', terms: [`stock ${rs(c.stock)} ÷ ${cost}`, String(year)], result: dayWords(d.stockDays) } },
+          eq: { name: 'Stock days', op: '×', terms: [{ label: 'Stock', value: rs(c.stock) }, { label: 'Cost of sales', value: rs(c.cost), op: '÷' }, { label: 'Days in a year', value: String(year) }], result: dayWords(d.stockDays) } },
         { say: 'Goods sold on credit bring cash only when the customer pays, so the business waits again. Counted against the sales, these are the debtor days.',
-          eq: { name: 'Debtor days', op: '×', terms: [`debtors ${rs(c.debtors)} ÷ sales ${rs(k.sales)}`, String(year)], result: dayWords(d.debtorDays) } },
+          eq: { name: 'Debtor days', op: '×', terms: [{ label: 'Debtors', value: rs(c.debtors) }, { label: 'Sales', value: rs(k.sales), op: '÷' }, { label: 'Days in a year', value: String(year) }], result: dayWords(d.debtorDays) } },
         { say: 'The business pays its own suppliers later, and that covers part of the wait. These are the creditor days, on purchases in a textbook; here on the cost of sales, which is the same when stock holds steady.',
-          eq: { name: 'Creditor days', op: '×', terms: [`creditors ${rs(c.creditors)} ÷ ${cost}`, String(year)], result: dayWords(d.creditorDays) } },
+          eq: { name: 'Creditor days', op: '×', terms: [{ label: 'Creditors', value: rs(c.creditors) }, { label: 'Cost of sales', value: rs(c.cost), op: '÷' }, { label: 'Days in a year', value: String(year) }], result: dayWords(d.creditorDays) } },
         { say: 'The days that no supplier credit covers are the days the business funds, from its own money or a bank’s. This is the cash conversion cycle.',
-          eq: { name: 'Cash cycle', op: '−', terms: [`stock ${dayWords(k.stockDays)} + debtors ${dayWords(k.debtorDays)}`, `creditors ${dayWords(k.creditorDays)}`], result: dayWords(c.days) } },
+          eq: { name: 'Cash cycle', op: '+', terms: [{ label: 'Stock days', value: dayWords(k.stockDays) }, { label: 'Debtor days', value: dayWords(k.debtorDays) }, { label: 'Creditor days', value: dayWords(k.creditorDays), op: '−' }], result: dayWords(c.days) } },
         { say: 'To turn days into rupees, use the balances. Stock and suppliers’ bills are counted at what the goods cost, and debtors at the selling price, profit included.' },
         { say: 'The money in stock and debtors, less what is owed to suppliers, is the cash tied up in trade. This is the operating working capital.',
-          eq: { name: 'Cash tied up in trade', op: '−', terms: [`stock ${rs(c.stock)} + debtors ${rs(c.debtors)}`, `creditors ${rs(c.creditors)}`], result: rs(c.tied) } },
+          eq: { name: 'Cash tied up in trade', op: '+', terms: [{ label: 'Stock', value: rs(c.stock) }, { label: 'Debtors', value: rs(c.debtors) }, { label: 'Creditors', value: rs(c.creditors), op: '−' }], result: rs(c.tied) } },
         { say: 'On a full balance sheet the bank adds cash and other current assets. It takes off the other current liabilities, leaving out bank borrowing, and the term-loan instalments due within the year. What is left is the working capital gap in the CMA.' },
         { say: `When sales rise, stock and debtors grow at once, while the profit on those sales comes in over the year. At ${k.growthPct}% more sales the same days lock ${rs(g.extra)} more, so a business can make a profit and still run short of cash.`,
-          eq: { name: `More cash tied up at ${k.growthPct}% growth`, op: '−', terms: [`at sales ${rs(g.sales)}: ${rs(g.at.tied)}`, `now ${rs(c.tied)}`], result: rs(g.extra) } },
+          eq: { name: 'Extra cash needed', op: '−', terms: [{ label: `Tied up at sales of ${rs(g.sales)}`, value: rs(g.at.tied) }, { label: 'Tied up now', value: rs(c.tied) }], result: rs(g.extra) } },
         { say: `The owner brings a margin from the business’s own funds, and the bank’s cash credit funds the rest. Under the turnover method the margin is ${T.marginPct}% of sales, while the need is ${T.needPct}% of sales; under the second method it is ${100 - WC_RULES.mpbfSharePct}% of the current assets.`,
           see: { text: 'How a bank sizes the cash credit limit: the turnover and second methods', href: '/cma/cc-limit/' } },
         { say: `The sanctioned limit is the most the business may borrow in the year. Each month its stock statement sets how much of it can be drawn. Stock not yet paid for is left out, and so are debtors past ${age} days. A margin is kept back on each, and what is left is the drawing power.`,
-          eq: { name: 'Drawing power', op: '+', terms: [`stock paid for ${rs(p.paidStock)} × ${100 - sm}%`, `debtors within ${age} days ${rs(p.eligibleDebtors)} × ${100 - dm}%`], result: rs(p.power) } },
+          eq: { name: 'Drawing power', op: '+', terms: [{ label: 'Stock paid for', value: rs(p.paidStock) }, { label: `Debtors within ${age} days`, value: rs(p.eligibleDebtors), op: '+' },
+            { label: `Margins, ${sm}% on stock and ${dm}% on debtors`, value: rs(p.margins), op: '−' }], result: rs(p.power) } },
         { say: 'The business can draw the lower of the drawing power and the limit.' },
       ] },
       { head: 'Drawing power this month', equations: [
         { name: 'Stock paid for', op: '−', terms: [`stock ${rs(c.stock)}`, `creditors ${rs(c.creditors)}`], result: rs(p.paidStock) },
         { name: `Debtors within ${age} days`, op: '−', terms: [`debtors ${rs(c.debtors)}`, `past ${age} days ${rs(k.oldDebtors)}`], result: rs(p.eligibleDebtors) },
         { name: 'Drawing power', op: '−', terms: [`stock paid for and debtors ${rs(p.base)}`, `margins ${rs(p.margins)}`], result: rs(p.power) },
-        { name: 'The business can draw', op: '−', terms: [`lower of drawing power ${rs(p.power)} and limit ${rs(k.limit)}`], result: rs(p.canDraw) },
+        { name: 'The business can draw', op: 'lower', terms: [{ label: 'Drawing power', value: rs(p.power) }, { label: 'Sanctioned limit', value: rs(k.limit) }], result: rs(p.canDraw) },
       ], text: [
         `Margins of ${sm}% on stock and ${dm}% on debtors, and the ${age}-day age limit, are common in a cash credit sanction; each lender sets its own in the sanction letter. Creditors come off the stock they paid for, down to nil; some lenders take creditors above the stock off the debtors too.`,
         p.binds === 'power' ? `Here the drawing power is ${rs(p.belowLimit)} below the limit: the business can use the full limit only when its stock paid for and its debtors within ${age} days grow.` : 'Here the limit is lower, so it sets what the business can draw.',

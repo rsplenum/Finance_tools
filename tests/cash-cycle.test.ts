@@ -3,6 +3,7 @@ import { cashCycle, cycleGrowth, daysOf, drawingPower, SECTORS } from '../engine
 import { wcCycleGuide, cycleRows, tiedWords, CYCLE_CASE } from '../site/src/guide/wc-cycle';
 import { ruleBenchProblems } from '../site/src/guide/report-guides';
 import { carriedOf } from '../site/src/projections/carry';
+import { termOf, spoken } from '../site/src/guide/Eq';
 
 /**
  * Row 6a (/cma/working-capital/). The public worked example: Corporate Finance Institute, "Cash Conversion Cycle"
@@ -139,6 +140,22 @@ describe('the working capital page prints the engine’s cycle', () => {
     const eq = x.blocks.flatMap((b) => b.equations ?? []).find((e) => e.name === 'Drawing power')!;
     expect(eq.terms).toEqual(['stock paid for and debtors ₹43,36,986', 'margins ₹14,98,082']);
     expect(eq.result).toBe('₹28,38,904');
+  });
+  it('every ledger on the page adds up as printed, each row with its own sign (Eq.tsx)', () => {
+    // Read back from the printed text only: 31,56,164 + 29,58,904 − 15,78,082 = 45,36,986; 54,44,383 − 45,36,986 = 9,07,397;
+    // 60 + 45 − 30 = 75 days; 15,78,082 + 27,58,904 − 14,98,082 = 28,38,904. Exact: a ledger never shows a rupee astray.
+    const n = (t: string) => Number(t.replace(/[^\d.]/g, ''));
+    const all = x.blocks.flatMap((b) => [...(b.equations ?? []), ...(b.steps ?? []).flatMap((st) => (st.eq ? [st.eq] : []))]);
+    const ledgers = all.filter((e) => e.op === '+' || e.op === '−');
+    expect(ledgers.map((e) => e.name)).toEqual(expect.arrayContaining(['Cash cycle', 'Cash tied up in trade', 'Extra cash needed', 'Drawing power']));
+    for (const e of ledgers) {
+      const sum = e.terms.map(termOf).reduce((a, t, i) => a + (i && (t.op ?? e.op) === '−' ? -1 : 1) * n(t.value), 0);
+      expect(sum, e.name).toBe(n(e.result));
+    }
+    const tied = all.find((e) => e.name === 'Cash tied up in trade')!;
+    expect(spoken(tied)).toBe('Cash tied up in trade equals Stock ₹31,56,164 plus Debtors ₹29,58,904 minus Creditors ₹15,78,082, which is ₹45,36,986');
+    const draw = all.find((e) => e.name === 'The business can draw')!;
+    expect([draw.op, draw.result]).toEqual(['lower', '₹28,38,904']);
   });
   it('each row of the table is the engine’s on its kind of business, the kirana freeing cash', () => {
     const rows = cycleRows();

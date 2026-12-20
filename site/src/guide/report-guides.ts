@@ -47,7 +47,12 @@ export function ruleBenchProblems(b: RuleBench): string[] {
   return out;
 }
 /** An equation in equation form (UX-41): the name, its terms joined by `op`, the result. */
-export interface Equation { name: string; terms: string[]; op: '+' | '×' | '−' | '÷'; result: string }
+export type EqOp = '+' | '×' | '−' | '÷';
+/** One part of an equation: its few words, its figure, and the sign before it when it differs from the equation's. */
+export interface Term { label: string; value: string; op?: EqOp }
+/** An equation drawn by Eq.tsx: a sum or difference as a ledger, `lower` as the lower of its terms, a product or quotient as one
+ * strip. A term may be one string, 'stock ₹31,56,164', split into words and figure there. `as`: a strip's few words under its result. */
+export interface Equation { name: string; terms: (string | Term)[]; op: EqOp | 'lower'; result: string; as?: string }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
 export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
 export type Calc =
@@ -405,7 +410,7 @@ function pmfmeGuide(): Guide {
         { name: 'Building counted, at most', op: '×', terms: [`machinery ${rs(civil.machinery)}`, `${PMFME.civilMaxPct} ÷ ${100 - PMFME.civilMaxPct}`], result: paisa(civil.allowed) },
         { name: 'Cost PMFME counts', op: '+', terms: [`machinery ${rs(civil.machinery)}`, `building counted ${paisa(civil.allowed)}`], result: paisa(sc.base) },
         { name: 'Grant before the cap', op: '×', terms: [pct(sc.ratePct), paisa(sc.base)], result: paisa(worked) },
-        { name: 'Grant', op: '−', terms: [`lower of ${paisa(worked)} and the cap ${rs(sc.ceiling)}`], result: rs(sc.subsidy) },
+        { name: 'Grant', op: 'lower', terms: [{ label: 'Grant before the cap', value: paisa(worked) }, { label: 'Cap', value: rs(sc.ceiling) }], result: rs(sc.subsidy) },
       ], text: [
         `PMFME pays on the machinery and the building for it, the building at most ${PMFME.civilMaxPct}% of what it counts; land, furniture and the working capital are left out. The grant waits in the bank’s account for the loan for ${PMFME.lockInYears} years and is then set off, so the report repays the loan less the grant.`,
       ] },

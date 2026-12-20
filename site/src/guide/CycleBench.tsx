@@ -38,7 +38,7 @@ function Lane({ name, days, from, len, end, look, style }: { name: string; days:
 }
 
 /** The cycle on one day axis: what the business waits for, what its suppliers carry, and what is left to fund. */
-function Timeline({ stock, debtors, creditors }: { stock: number; debtors: number; creditors: number }) {
+function Timeline({ stock, debtors, creditors, tiedUp }: { stock: number; debtors: number; creditors: number; /** Rupees still locked though the days are covered. */ tiedUp: boolean }) {
   const out = stock + debtors, end = Math.max(out, creditors, 1), own = out - creditors;
   const said = own > 0
     ? `Stock waits ${dayWords(stock)} and customers take ${dayWords(debtors)} to pay; suppliers wait ${dayWords(creditors)}. The business funds the other ${dayWords(own)} itself.`
@@ -51,7 +51,10 @@ function Timeline({ stock, debtors, creditors }: { stock: number; debtors: numbe
       <Lane name="Suppliers wait" days={dayWords(creditors)} from={0} len={creditors} end={end} look="border-line bg-ink/6" />
       {own > 0
         ? <Lane name="The business funds" days={dayWords(own)} from={creditors} len={own} end={end} look="border-ink/40" style={{ backgroundImage: OWN }} />
-        : <p class="text-sm text-ink sm:pl-[15rem]">Suppliers cover the whole cycle.</p>}
+        : <div class="text-sm sm:pl-[15rem]">
+          <p class="text-ink">Suppliers cover the whole cycle.</p>
+          {tiedUp && <p class="mt-1 max-w-prose text-ink-muted">Even so, some cash stays tied up. Customers owe the selling price, profit included. Suppliers are owed only what the goods cost. The profit part of what customers owe has no supplier behind it, so the business funds it.</p>}
+        </div>}
       <div class="flex justify-between text-xs text-ink-muted tabular-nums sm:ml-[15rem]" aria-hidden="true">
         <span>Day 0</span><span>Day {Math.round(end)}</span>
       </div>
@@ -123,14 +126,13 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
           : !cy ? <p class="text-ink">Not worked out: the sales must be above nil, the cost of sales at most 100% and each count of days nil or more. Check those figures.</p> : <>
           <Headline label={frees ? 'Cash freed by supplier credit' : 'Cash tied up in trade'} value={whole(Math.abs(cy.tied))} tone="plain"
             badge={cy.days < 0 ? `Customers pay ${dayWords(-cy.days)} before suppliers are paid` : `${dayWords(cy.days)} cash cycle`} />
-          <Timeline stock={x!.stockDays} debtors={x!.debtorDays} creditors={x!.creditorDays} />
+          <Timeline stock={x!.stockDays} debtors={x!.debtorDays} creditors={x!.creditorDays} tiedUp={cy.tied > 0} />
           {frees
-            ? <Sum name="Cash freed" op="−" terms={[`creditors ${whole(cy.creditors)}`, `(stock ${whole(cy.stock)} + debtors ${whole(cy.debtors)})`]} result={whole(-cy.tied)} />
-            : <Sum name="Cash tied up" op="−" terms={[`stock ${whole(cy.stock)} + debtors ${whole(cy.debtors)}`, `creditors ${whole(cy.creditors)}`]} result={whole(cy.tied)} />}
-          {cy.covered && cy.tied > 0 && <p class="mt-3 text-sm text-ink-muted">The days are covered, yet customers owe the selling price while suppliers are owed only the cost, so cash is still tied up.</p>}
+            ? <Sum name="Cash freed" op="−" terms={[{ label: 'Creditors', value: whole(cy.creditors) }, { label: 'Stock', value: whole(cy.stock) }, { label: 'Debtors', value: whole(cy.debtors) }]} result={whole(-cy.tied)} />
+            : <Sum name="Cash tied up" op="+" terms={[{ label: 'Stock', value: whole(cy.stock) }, { label: 'Debtors', value: whole(cy.debtors) }, { label: 'Creditors', value: whole(cy.creditors), op: '−' }]} result={whole(cy.tied)} />}
           {g && (frees
-            ? <Sum name={`More cash freed at ${g.pct}% growth`} op="−" terms={[`freed at sales ${whole(g.sales)}: ${whole(-g.at.tied)}`, `now ${whole(-cy.tied)}`]} result={whole(-g.extra)} />
-            : <Sum name={`More cash at ${g.pct}% growth`} op="−" terms={[`at sales ${whole(g.sales)}: ${whole(g.at.tied)}`, `now ${whole(cy.tied)}`]} result={whole(g.extra)} />)}
+            ? <Sum name="Extra cash freed" op="−" terms={[{ label: `Freed at sales of ${whole(g.sales)}`, value: whole(-g.at.tied) }, { label: 'Freed now', value: whole(-cy.tied) }]} result={whole(-g.extra)} />
+            : <Sum name="Extra cash needed" op="−" terms={[{ label: `Tied up at sales of ${whole(g.sales)}`, value: whole(g.at.tied) }, { label: 'Tied up now', value: whole(cy.tied) }]} result={whole(g.extra)} />)}
 
           <div class="mt-6 border-t border-line pt-5">
             {dpNeeds.length ? <p class="text-sm text-ink">Drawing power needs {dpNeeds.join(' and ')}, under More options.</p>

@@ -88,7 +88,7 @@ export function ccLimitGuide(): Guide {
         { say: 'Part of these is already funded by suppliers not yet paid, other current liabilities apart from bank borrowing, and the term-loan instalments due within the year.',
           eq: { name: 'Other current liabilities (non-bank)', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `12-month term loan ${rs(f.tlDue12)}`], result: rs(c.otherCl) } },
         { say: 'What is left, no one pays for yet. This is the working capital gap.',
-          eq: { name: 'Working capital gap', op: '−', terms: [rs(c.currentAssets), rs(c.otherCl)], result: rs(s.gap) } },
+          eq: { name: 'Working capital gap', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `other current liabilities ${rs(c.otherCl)}`], result: rs(s.gap) } },
         { say: `Banks ask the owner to pay for a quarter of the current assets with long-term money. Short-term money then pays for three quarters at most, so current assets stay at least 1.33 times total current liabilities.`,
           eq: { name: 'Margin', op: '×', terms: [pct(S.marginPct), `current assets ${rs(c.currentAssets)}`], result: rs(s.margin) } },
         { say: s.nwc > s.margin ? 'The net working capital is more than that quarter, so the bank takes it off the gap instead and lends the rest. This is the limit.' : 'The bank takes the whole quarter off the gap and lends the rest. This is the limit.',

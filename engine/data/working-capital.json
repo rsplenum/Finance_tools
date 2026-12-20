@@ -3,7 +3,7 @@
   "date": "2026-12-20",
   "sure": "review",
   "reviewBy": "2027-06-20",
-  "status": "Row 6a (docs/rows/wc-rewrite.md, Rahul 20-12-2026). The day count is the textbook convention. The drawing-power margins, the debtors' age limit and whether creditors above the stock come off the debtors are lender practice, not an RBI rule: each lender sets its own in its sanction letter, so they are unverified until Rahul confirms and are shown as stated assumptions beside the result. The sectors are one 2026 baseline for the guide's table, to be replaced by a business's own books.",
+  "status": "Row 6a (docs/rows/wc-rewrite.md, Rahul 20-12-2026). The day count is the textbook convention. The drawing-power margins, the debtors' age limit and whether creditors above the stock come off the debtors are lender practice, not an RBI rule: each lender sets its own in its sanction letter. Rahul approved the 25% stock margin, the 40% debtor margin and the 90-day age limit as indicative bank practice in India on 20-12-2026 (D-DATA-35); they stay stated assumptions beside the result, and whether creditors above the stock come off the debtors is still open. The sectors are one 2026 baseline for the guide's table, to be replaced by a business's own books.",
   "source": "The cash conversion cycle as worked in ICAI's study material on the management of working capital (see tests/cash-cycle.test.ts for the worked example and its address); drawing power as a monthly stock statement works it, Rahul's outline of 20-12-2026",
   "cycle": {
     "daysInYear": 365,
@@ -23,7 +23,7 @@
       "creditorsOff": "Creditors come off the stock they paid for, down to nil; some lenders net creditors above the stock against the debtors too ('both')"
     },
     "sure": "review",
-    "source": "Common lender practice in a cash credit sanction, Rahul's outline of 20-12-2026; each lender's own margins and age limit are in its sanction letter"
+    "source": "Common lender practice in a cash credit sanction, Rahul's outline of 20-12-2026, approved by Rahul as indicative bank practice in India, not an RBI circular, 20-12-2026 (D-DATA-35); each lender's own margins and age limit are in its sanction letter"
   },
   "sectors": {
     "sure": "illustrative",
