@@ -21,6 +21,8 @@ export const ASSUMPTIONS = DATA.assumptions;
 /** The day the assumptions were set, as dd-mm-yyyy: said beside each, on tap (NEW4). */
 export const ASSUMED_SET = DATA.date.split('-').reverse().join('-');
 export const TURNOVER = DATA.turnover;
+/** The second method's share of current assets the borrower funds (Tandon, CMA Form V): engine/data/cma.json `second`. */
+export const SECOND = DATA.second;
 export type HeadId = (typeof DATA.heads)[number]['id'];
 export type YearId = (typeof DATA.years)[number]['id'];
 export type YearKind = 'audited' | 'estimate' | 'projection';
@@ -252,6 +254,16 @@ export function turnoverLimit(turnover: number, nwc: number): Omit<Turnover, 'fy
   const onMargin = need - margin, onNwc = need - nwc;
   return { turnover, need, margin, nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - nwc) };
 }
+/** The second method on a year's balance sheet (Tandon, CMA Form V; engine/data/cma.json `second`): the gap, the current
+ * assets less the current liabilities other than bank borrowing; the borrower's margin, 25% of the current assets; the most
+ * the bank lends, the gap less the larger of that margin and the net working capital; and how far the net working capital
+ * falls short of the margin. The cash credit guide (B1-2) reads it beside `turnoverLimit`. */
+export function secondLimit(currentAssets: number, otherCl: number, nwc: number) {
+  const gap = currentAssets - otherCl, margin = (currentAssets * SECOND.marginPct) / 100;
+  const onMargin = gap - margin, onNwc = gap - nwc;
+  return { currentAssets, otherCl, gap, margin, nwc, onMargin, onNwc, limit: Math.max(0, Math.min(onMargin, onNwc)), short: Math.max(0, margin - nwc) };
+}
+export type Second = ReturnType<typeof secondLimit>;
 function turnoverOf(y: CmaYear<string, string>): Turnover {
   return { fy: y.fy, ...turnoverLimit(y.f.sales, y.nwc) };
 }

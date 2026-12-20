@@ -13,7 +13,7 @@ const g = Object.fromEntries(reportGuides().map((x) => [x.slug, x])) as Record<s
 /** The last figure in a printed term: "₹37,58,120 of sales" → 3758120. */
 const amount = (t: string) => { const m = t.match(/(-?[\d,]+(?:\.\d+)?)(?!.*\d)/); return m ? Number(m[1].replace(/,/g, '')) : NaN; };
 const fact = (x: Guide, label: RegExp) => [...x.answer, ...x.facts].find((a) => label.test(a.label))?.value;
-const eq = (x: Guide, name: string) => x.blocks.flatMap((b) => b.equations ?? []).find((q) => q.name === name)!;
+const eq = (x: Guide, name: string) => x.blocks.flatMap((b) => [...(b.equations ?? []), ...(b.steps ?? []).flatMap((st) => (st.eq ? [st.eq] : []))]).find((q) => q.name === name)!;
 /** The exact EMI on P at a year's rate over n months: P r (1 + r)^n ÷ ((1 + r)^n − 1). */
 const pmt = (P: number, ratePct: number, n: number) => { const r = ratePct / 1200; return (P * r * (1 + r) ** n) / ((1 + r) ** n - 1); };
 

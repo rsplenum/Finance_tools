@@ -11,6 +11,7 @@ import { cma, yearName, type Cma } from '../../../engine/cma';
 import { WC_RULES, workingCapital } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import { GUIDE_MONTH } from './cases';
+import { RBI_WC } from './rbi';
 
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => { const x = Math.round(n * 10) / 10; return `${Number.isInteger(x) ? x : x.toFixed(1)}%`; };
@@ -83,7 +84,7 @@ function prepayGuide(): Guide {
       })) }, text: [`Early instalments are mostly interest, so a rupee prepaid early saves more interest: paid in year 1 the ${lakh(c.lump)} saves ${rs(others[0].p.sooner.saves)}, in year ${Math.ceil(c.others[c.others.length - 1] / 12)} only ${rs(others[others.length - 1].p.sooner.saves)}.`] },
     ],
     calc: { kind: 'prepay', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, at: c.at, lump: c.lump },
-    source: `Divya and Karthik are an example case, their loan drawn in ${monthName(c.start)}. The repayment schedule’s engine works both ways month by month, each checked against the closed form (the balance by the loan formula, the instalments left by its logarithm, the new EMI on the months left), and again by hand in the site’s tests.`,
+    source: `Divya and Karthik’s loan is drawn in ${monthName(c.start)}. The repayment schedule’s engine works both ways month by month, each checked against the closed form (the balance by the loan formula, the instalments left by its logarithm, the new EMI on the months left), and again by hand in the site’s tests.`,
     own: { text: 'Your own loan: a prepayment in any month, several of them, a rate change or a step-up, with the schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -139,7 +140,7 @@ function waysGuide(): Guide {
       }) } },
     ],
     calc: { kind: 'ways', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start, flatPct: c.flatPct },
-    source: `Sunrise Diagnostics is an example case, its loan drawn in ${monthName(c.start)}. The EMI and equal principal are the repayment schedule’s, month by month, checked against their formulas; the flat rate’s rate on the balance is the rate at which its EMIs repay the loan, checked by the EMI formula. Each figure is worked again by hand in the site’s tests.`,
+    source: `Sunrise Diagnostics’ loan is drawn in ${monthName(c.start)}. The EMI and equal principal are the repayment schedule’s, month by month, checked against their formulas; the flat rate’s rate on the balance is the rate at which its EMIs repay the loan, checked by the EMI formula. Each figure is worked again by hand in the site’s tests.`,
     own: { text: 'Your own loan: one EMI, equal principal, a step-up or a balloon, month by month, with the schedule in PDF or Excel.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -188,7 +189,7 @@ function sqftGuide(): Guide {
       })) }, text: [`The level sets the finish of every part at once: tiles or granite, the doors’ wood, the fittings in the bathrooms. Builders’ guides read a city’s reported rate as a standard finish’s, so Premium and above come out higher than it.`] },
     ],
     calc: { kind: 'sqft', city: c.city, area: c.area, floors: c.floors, level: c.level },
-    source: `The Gowda family is an example case, worked by the construction estimate’s engine from its rates library, each figure worked twice there. The cities’ bands: homecostcalculator.in’s 2026 city rates, checked ${SQFT_CHECKED_DMY}; the finishes’ bands: Brick&Bolt’s 2026 guide to house construction cost.`,
+    source: `The Gowda family’s home is worked by the construction estimate’s engine from its rates library, each figure worked twice there. The cities’ bands: homecostcalculator.in’s 2026 city rates, checked ${SQFT_CHECKED_DMY}; the finishes’ bands: Brick&Bolt’s 2026 guide to house construction cost.`,
     own: { text: 'Your own house: its plot, floors, rooms and finish, every part priced line by line, with the estimate in PDF for the lender.', href: '/estimate/', cta: 'Open the construction estimate' },
   };
 }
@@ -243,7 +244,7 @@ function propertyGuide(): Guide {
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],
     calc: { kind: 'elig-lap', ...c },
-    source: `Bhatia Hardware is an example case on the eligibility’s engine, its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, depreciation added back; the household keeps 40% of income up to ₹15 lakh a year and ₹50,000 a month above. Each figure is worked twice by the engine and again by hand in the site’s tests.`,
+    source: `Bhatia Hardware is worked on the eligibility’s engine, its rules as of ${monthName(GUIDE_MONTH)}: income from the return after tax, depreciation added back; the household keeps 40% of income up to ₹15 lakh a year and ₹50,000 a month above. Each figure is worked twice by the engine and again by hand in the site’s tests.`,
     own: { text: 'Your own case: more incomes, a co-applicant, the loans you run and when they end, with the eligibility in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -291,7 +292,7 @@ function salaryGuide(): Guide {
       })) }, text: [`Each row is a salaried buyer of ${c.age} retiring at ${c.retireAge}, with no other EMI, the take-home being the income counted. Above ${lakh(TAKE_HOME.upToYear)} a year the household keeps ${rs(TAKE_HOME.aboveMonth)} a month rather than ${pct(TAKE_HOME.pct)}, so the surplus grows faster than the salary.`] },
     ],
     calc: { kind: 'elig-salary', ...c },
-    source: `Rohan Iyer is an example case on the eligibility’s engine, its rules as of ${monthName(GUIDE_MONTH)}: the share of income kept for the household and the loan ending at retirement are common rules of Indian banking practice. Each figure is worked twice by the engine and again by hand in the site’s tests.`,
+    source: `Rohan Iyer is worked on the eligibility’s engine, its rules as of ${monthName(GUIDE_MONTH)}: the share of income kept for the household and the loan ending at retirement are common rules of Indian banking practice. Each figure is worked twice by the engine and again by hand in the site’s tests.`,
     own: { text: 'Your own case: a co-applicant, a bonus, rent, loans that end soon, a home under construction, with the eligibility in PDF.', href: '/eligibility/', cta: 'Open the eligibility calculator' },
   };
 }
@@ -355,7 +356,8 @@ function cmaGuide(): Guide {
       ], text: [`The firm’s own working capital, ${rs(t.nwc)}, is more than the ${pct(rule.marginPct)} margin, so the bank lends the need less what the firm already brings: the lower figure, ${rs(r.limit)}. To ask for ${rs(r.proposed)}, the firm shows why its stock and debtors need more; the calculator works the second method on them.`] },
     ],
     calc: { kind: 'wc', sales: f.sales, stock: f.stock, debtors: f.debtors, creditors: f.creditors, own: t.nwc },
-    source: `Om Plastics is an example case, its years from ${first.fy} to ${last.fy}, worked by the CMA data’s engine. The turnover method’s ${rule.needPct}% and ${rule.marginPct}% are the Nayak Committee’s, adopted by RBI in 2001 and marked illustrative until RBI’s text is read. Each figure is worked again by hand in the site’s tests.`,
+    source: `Om Plastics’ years from ${first.fy} to ${last.fy} are worked by the CMA data’s engine. The turnover method’s ${rule.needPct}% and ${rule.marginPct}%: ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. Each figure is worked again by hand in the site’s tests.`,
+    cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: 'Your own books: three audited years, the estimate and the projection, with Forms I to VI in PDF and Excel for the bank.', href: '/cma/', cta: 'Open the CMA data' },
   };
 }

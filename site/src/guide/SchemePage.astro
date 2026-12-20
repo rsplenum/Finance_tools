@@ -17,6 +17,7 @@ import EligCalc from './EligCalc';
 import SqftCalc from './SqftCalc';
 import BreakEvenBench from './BreakEvenBench';
 import CgtmseBench from './CgtmseBench';
+import CcLimitBench from './CcLimitBench';
 import SchemeBench from './SchemeBench';
 import CaseStrip from './CaseStrip.astro';
 import RuleWorkbench from './RuleWorkbench.astro';
@@ -40,8 +41,8 @@ const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-s
 const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
 /** The list's filter (the PMEGP list): its chips sit at the top in place of the tiles, its search box above the table. */
 const filt = g.blocks.find((b) => b.filter)?.filter;
-const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
-const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
+const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
+import EqCard from './EqCard.astro';
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
@@ -76,7 +77,8 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
         <RuleWorkbench head={BENCH_HEAD[g.carry ?? g.calc.kind] ?? g.question} bench={g.bench}>
           {g.carry ? <SchemeBench client:idle id={g.carry} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} />
             : g.calc.kind === 'breakeven' ? <BreakEvenBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
-            : g.calc.kind === 'cgtmse' ? <CgtmseBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} /> : null}
+            : g.calc.kind === 'cgtmse' ? <CgtmseBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
+            : g.calc.kind === 'cclimit' ? <CcLimitBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} /> : null}
         </RuleWorkbench>
         <div class="mt-14"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
       </>
@@ -110,16 +112,22 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     {g.blocks.map((b, bi) => (
       <section aria-labelledby={`b${bi}`} class={`mt-14 ${b.table && b.table.head.length > 3 ? '' : 'max-w-3xl'}`}>
         <h2 id={`b${bi}`} class="text-title font-semibold text-ink">{b.head}</h2>
+        {b.steps && (
+          <ol class="mt-4 space-y-4" data-steps>
+            {b.steps.map((st, si) => (
+              <li class="grid grid-cols-[1.75rem_1fr] gap-x-2">
+                <span class="pt-px text-ink-muted tabular-nums" aria-hidden="true">{si + 1}.</span>
+                <div>
+                  <p class="text-ink">{st.say}</p>
+                  {st.eq && <EqCard e={st.eq} class="mt-2" />}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
         {b.equations && (
           <div class="mt-4 space-y-2">
-            {b.equations.map((e) => (
-              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-card border border-line px-4 py-3 text-ink tabular-nums" role="math"
-                aria-label={`${e.name} equals ${e.terms.join(` ${opWord[e.op]} `)}, which is ${e.result}`}>
-                <span class="text-ink-muted">{e.name} =</span>
-                {e.terms.map((t, i) => <span>{i ? <span class="text-ink-muted" aria-hidden="true">{e.op} </span> : null}{t}</span>)}
-                <span><span class="text-ink-muted" aria-hidden="true">= </span><strong data-fig>{e.result}</strong></span>
-              </div>
-            ))}
+            {b.equations.map((e) => <EqCard e={e} />)}
           </div>
         )}
         {b.text?.map((p) => <p class="mt-3 max-w-3xl text-ink-muted">{p}</p>)}
@@ -165,6 +173,7 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.source}</p>
+      {g.cite && <p class="mt-2 text-sm"><a href={g.cite.href} rel="noopener" class="text-ink underline underline-offset-2">{g.cite.text}</a></p>}
     </section>
 
     {!g.bench && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">

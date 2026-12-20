@@ -94,7 +94,7 @@
 | Priority | URL Slug | Primary Keyword | Interactive / Asset Spec | Internal Links | Archetype | Status |
 |---|---|---|---|---|---|---|
 | **1** | `/cma/excel/` | cma data format in excel with formula | Crisp HTML preview of Forms I–VI + downloadable working `.xlsx` specimen + CTA to auto-fill via AI PDF reader in `/cma/` | `/cma/`, `/samples/cma-data/`, `/cma/cc-limit/` | A3 | [x] |
-| **2** | `/cma/cc-limit/` | cma data format for cc limit | Static MPBF table by turnover (`₹50L–₹10Cr`) comparing **Nayak Committee (20% turnover up to ₹5Cr)** vs **Tandon Method II (25% NWC)** + live 5% NWC shortfall check | `/cma/`, `/cma/drawing-power-and-mpbf/`, `/projections/cc-renewal/` | A2 | [ ] |
+| **2** | `/cma/cc-limit/` | cma data format for cc limit | Static MPBF table by turnover (`₹50L–₹10Cr`) comparing **Nayak Committee (20% turnover up to ₹5Cr)** vs **Tandon Method II (25% NWC)** + live 5% NWC shortfall check | `/cma/`, `/cma/drawing-power-and-mpbf/`, `/projections/cc-renewal/` | A2 | [x] |
 | **3** | `/cma/term-loan/` | cma data format for term loan | Form III/IV walkthrough showing DSCR, FACR, and CWIP reconciliation for machinery/project loans | `/cma/`, `/dscr/term-loan/`, `/project-report/` | A2 | [ ] |
 | **4** | `/cma/trading-or-manufacturing/` | cma data for manufacturing / trading company | Interactive holding-norm contrast (RM + WIP + FG days for manufacturers vs Stock + Debtor days for traders) | `/cma/cc-limit/`, `/projections/working-capital-cycle/` | A2 | [ ] |
 | **5** | `/cma/proprietorship-and-service/` | cma data for proprietorship / service sector | Explains capital account drawings, unsecured family loans (quasi-equity), and zero-inventory service CMA sheets | `/cma/`, `/dscr/proprietorship-and-partnership/` | A2 | [ ] |

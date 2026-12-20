@@ -180,7 +180,7 @@ describe('every scheme page, read back from what it prints', () => {
   it('each page has its own path, hub and a calculator, and none names a PAN or GSTIN', () => {
     const paths = all.map(pathOf);
     expect(new Set(paths).size).toBe(paths.length);
-    expect(paths).toEqual(['/break-even/', '/repayment-schedule/business-loan-emi/', '/cma/working-capital/', '/project-report/cgtmse/', '/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
+    expect(paths).toEqual(['/break-even/', '/repayment-schedule/business-loan-emi/', '/cma/working-capital/', '/cma/cc-limit/', '/project-report/cgtmse/', '/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
       '/project-report/msme-loan/', '/project-report/pmfme/', '/project-report/odop/',
       '/repayment-schedule/prepayment/', '/repayment-schedule/emi-or-equal-principal/', '/estimate/cost-per-sq-ft/', '/eligibility/loan-against-property/', '/eligibility/by-salary/', '/cma/what-it-holds/', '/project-report/dairy-farm/']);
     for (const x of all) expect(JSON.stringify(x)).not.toMatch(/\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z]\dZ\w\b/);

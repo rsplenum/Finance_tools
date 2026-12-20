@@ -47,7 +47,7 @@ export const STOCK = [
   'in the realm of', 'a testament to', 'it’s worth noting', "it's worth noting", 'rest assured', 'designed with you in mind', 'like never before',
   'simply put', 'transform your', 'trusted by', 'join thousands',
   // The whole-site review's words (UXR2, ledger UX-51 C; Rahul, 13-12-2026: "Replace AI-SLOP words and phrases like
-  // paper"): a loan document is a report, a statement, a schedule or a PDF; a made-up case is a sample.
+  // paper"): a loan document is a report, a statement, a schedule or a PDF; the business in a worked case is named as a business, never fictional nor a sample one (UX-65).
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
@@ -107,6 +107,10 @@ export const IDIOM = [
   [/\bwhat the answer takes\b|\bhome it buys\b|\bas facts\b|\bon the low side\b/i, 'say assumptions, home price, your details, lower'],
   [/\bthin year\b|\bas much as a heavy one\b|\bset the pencil\b|\b(?:year|books)['’]s? own shape\b|\bhow it is paid for\b|\bas entered (?:it|them)\.|\bconservative by\b|\ba cost of its years\b|\bwhat it owns\b|\bowes against\b|^What (?:you|the owners) would do\b/i, 'say weak year, the estimate, means of finance, balance sheet, assets, mitigation'],
   [/\bmake an account\b|\bmaking your account\b|\bshow it is you\b|\ba little about you\b|\bTell me about\b|\bdraws itself\b|\bpeels off\b|\bNo lever\b|\bthe cover (?:falls|stays|is \d)|\bgoes up once\b|\bwaiting for you\b|\ba tap away\b|\bScroll to find out\b|\bdo the rest\b|\bwhat goes in and what comes out\b|\bif you like\b|\btold us of\b|\bMend it\b|\bor a slip\b|\bnot judged\b|\(our rule\)|\bto live on\b|\bthe most you can(?=\s*[:,.]|$)|\bfirm['’]s look\b|\bwhat backs it\b|\b(?:Units|Services) of this kind\b|, save (?:those|these|a bare|the bare)\b/i, 'say the plain thing: create an account, confirm, pending, optional, drawings, household expenses, your maximum, branding, evidence'],
+  // B1-2's reader (20-12-2026): the turnover method's ₹5 crore ceiling called a line, the two methods called both ways.
+  [/\b(?:inside|within) (?:that|the) line\b|\bthe line, so lenders\b|\bworked both ways\b/i, 'name the figure (₹5 crore), name the two methods'],
+  // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a worked case is a business, never an example or a sample one; a stand-in for the owner's share names it.
+  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bis an example case\b|\bare an example case\b|\ba sample (?:[a-z]+ ){0,2}(?:maker|manufacturer|firm|business|company|trader|distributor|shop)\b|\bmade-up (?:[a-z]+ ){0,2}(?:company|companies|business|businesses|firm|firms|maker|makers|trader|traders)\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; call the business a business; name the owner’s share and its size'],
   // SEO2b (16-12-2026): the slop-reader's read of the four new guides; each rewritten where it stood, then listed.
   [/\bcosts? that (?:move with sales|stays? put)\b|\bcontribution share\b|^Work the (?:\w+ )?(?:EMI|fee|limit|grant|margin money|break-even|loan)\b|\bworked on a case\b/i, 'say variable costs, fixed costs, contribution margin, calculate, or a worked example'],
   // SEO2c (17-12-2026): the slop-reader's read of the six new guides; each rewritten where it stood, then listed.

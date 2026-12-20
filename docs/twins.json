@@ -1331,6 +1331,11 @@
           "where": "the CGTMSE workbench: the loan’s rate and dates, closed (MoreOptions)"
         },
         {
+          "file": "site/src/guide/CcLimitBench.tsx",
+          "kind": "shared",
+          "where": "the cash credit workbench: the current assets and liabilities for the second method, closed (MoreOptions)"
+        },
+        {
           "file": "site/src/guide/SchemeBench.tsx",
           "kind": "shared",
           "where": "the five scheme workbenches: the rate and the years (PMEGP: and the work), closed (MoreOptions)"
@@ -2692,6 +2697,11 @@
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "copy",
           "where": "the CGTMSE workbench: the figures still needed before the fee shows"
+        },
+        {
+          "file": "site/src/guide/CcLimitBench.tsx",
+          "kind": "copy",
+          "where": "the cash credit workbench: the figures still needed before the limits show"
         }
       ]
     },
@@ -4972,6 +4982,16 @@
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "shared",
           "where": "/project-report/cgtmse/: Kiran Packaging"
+        },
+        {
+          "file": "site/src/guide/CcLimitBench.tsx",
+          "kind": "shared",
+          "where": "/cma/cc-limit/: Kiran Steel Furniture, both methods and the two margin bars"
+        },
+        {
+          "file": "site/src/guide/cc-limit.ts",
+          "kind": "shared",
+          "where": "/cma/cc-limit/'s bench: case K at five sizes, each row the same engine call its tap makes"
         },
         {
           "file": "site/src/guide/report-guides.ts",
