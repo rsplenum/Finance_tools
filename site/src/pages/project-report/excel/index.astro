@@ -4,19 +4,17 @@
  * and means of finance, the profit and loss and the DSCR of the report's worked example, Meera Foods, as the report page
  * works them when the site is built (guide/report-excel.ts); the workbook to download is the report page's own Excel copy
  * of the same case, numbers only (D-DOC-21), so the page shows the formula behind each total with the case's figures in
- * it. Every figure here is the engine's; the bars' widths are those figures' shares of the largest year's cash, for
- * drawing only.
+ * it. Every figure here is the engine's; the bars are guide/CoverBars.astro.
  */
 import Base from '../../../Base.astro';
 import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import CoverBars from '../../../guide/CoverBars.astro';
 import { HUBS } from '../../../seo/catalog';
 import { reportExcel } from '../../../guide/report-excel';
 import { answerData } from '../../../seo';
 import { ASSUMED_SET } from '../../../../../engine/report';
 
 const c = reportExcel();
-const top = Math.max(...c.cover.map((y) => y.cash));
-const w = (x: number) => `${((x / top) * 100).toFixed(2)}%`;
 const t = c.typed;
 const NAME = 'Project report for a bank loan in Excel';
 const DESCRIPTION = 'A project report for a bank loan in Excel: the cost and means of finance, the profit and loss and the DSCR filled in for a roasted snack business, the formula behind each total, and the workbook to download.';
@@ -44,25 +42,7 @@ const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESC
       <h2 id="h-cover" class="text-title text-ink">Cash available and debt service, year by year</h2>
       <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Each year the business has cash to pay the bank, the cash available (A), and the instalments and interest it must pay, the debt service (B). The DSCR is A ÷ B: <b data-fig class="font-semibold text-ink">{c.totals.lowest}</b> in {c.totals.lowestFy}, its lowest year, and <b data-fig class="font-semibold text-ink">{c.totals.average}</b> over the whole loan.</p>
 
-      <figure class="mt-8" aria-labelledby="cover-cap">
-        <div aria-hidden="true" class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
-          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-accent"></span>Debt service (B)</span>
-          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm border border-accent/40 bg-accent/15"></span>Cash available (A)</span>
-        </div>
-        <ul class="mt-4 space-y-3" aria-hidden="true">
-          {c.cover.map((y) => (
-            <li class="grid grid-cols-[4.5rem_1fr_3rem] items-center gap-3 sm:grid-cols-[5rem_1fr_4rem]">
-              <span class="text-sm tabular-nums text-ink-muted">{y.fy}</span>
-              <span class="relative block h-8">
-                <span class="absolute inset-y-0 left-0 rounded-md border border-accent/40 bg-accent/15" style={`width:${w(y.cash)}`}></span>
-                <span class="absolute inset-y-0 left-0 rounded-l-md bg-accent" style={`width:${w(y.due)}`}></span>
-              </span>
-              <span class:list={['text-right tabular-nums', y.fy === c.totals.lowestFy ? 'font-semibold text-ink' : 'text-ink']}>{y.dscr}</span>
-            </li>
-          ))}
-        </ul>
-        <figcaption id="cover-cap" class="sr-only">Cash available against debt service, each year: {c.cover.map((y) => `${y.fy}, ${y.texts.cash} against ${y.texts.due}, a DSCR of ${y.dscr}`).join('; ')}.</figcaption>
-      </figure>
+      <CoverBars cover={c.cover} lowestFy={c.totals.lowestFy} id="cover-cap" />
     </section>
 
     <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">

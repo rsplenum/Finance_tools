@@ -8,10 +8,15 @@ import { describe, expect, it } from 'vitest';
 import { typedStatement } from '../engine/guide';
 import { parseAmount } from '../engine/parse';
 import { dscrGuides } from '../site/src/guide/dscr-guides';
-import { benchView, typedView, yearsTable, type BenchView } from '../site/src/guide/dscr-bench';
+import { benchView, yearsTable, type BenchView } from '../site/src/guide/dscr-bench';
 import { overOfGuide, runningOf, guideCase, dscrQuery, readDscr, dscrHref, carriedDscr, carriedDscrCase, type DscrGuideId } from '../site/src/dscr/carry';
 import { previewOf } from '../site/src/dscr/worked';
-import { RAVI } from '../site/src/guide/cases';
+// engine/guide.ts's typedStatement, on three years typed whole (the old Excel guide's, kept here as the engine's own check).
+const TYPED = [
+  { fy: '2027-28', pat: 920000, depreciation: 120000, interest: 145000, principal: 260000 },
+  { fy: '2028-29', pat: 1010000, depreciation: 110000, interest: 118000, principal: 287000 },
+  { fy: '2029-30', pat: 1105000, depreciation: 100000, interest: 40000, principal: 190000 },
+];
 
 const IDS: DscrGuideId[] = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'project-report'];
 const g = Object.fromEntries(dscrGuides().map((x) => [x.slug, x]));
@@ -77,19 +82,13 @@ describe('ISCR beside DSCR', () => {
     expect(avg.cells.slice(1)).toEqual(['3.09', '5.52']);
     expect(low.cells.slice(1)).toEqual(['2.43 in 2028-29', '3.52 in 2027-28']);
   });
-  // By hand, Ravi's three years: cash before interest 11,85,000, 12,38,000, 12,45,000 over interest 1,45,000, 1,18,000, 40,000:
+  // By hand, the three typed years: cash before interest 11,85,000, 12,38,000, 12,45,000 over interest 1,45,000, 1,18,000, 40,000:
   // 8.172, 10.492, 31.125; the average 36,68,000 ÷ 3,03,000 = 12.106; the lowest 8.17 in 2027-28.
-  it('Ravi Auto Spares’ typed years: the engine’s ISCR is the arithmetic', () => {
-    const ic = typedStatement(RAVI)!.iscr!;
+  it('three typed years: the engine’s ISCR is the arithmetic', () => {
+    const ic = typedStatement(TYPED)!.iscr!;
     expect(ic.years.map((y) => y.iscr.toFixed(3))).toEqual([(1185000 / 145000).toFixed(3), (1238000 / 118000).toFixed(3), (1245000 / 40000).toFixed(3)]);
     expect(ic.average).toBeCloseTo(3668000 / 303000, 10);
     expect([ic.minimum.fy, ic.minimum.iscr.toFixed(2)]).toEqual(['2027-28', '8.17']);
-    expect(g.excel.compare.rows.find((r) => r.cells[0] === 'Average')!.cells.slice(1)).toEqual(['3.53', '12.11']);
-  });
-  it('the typed bench works the year picked and the three years’ average', () => {
-    const v = typedView(RAVI, '2029-30') as BenchView;
-    expect(v.cells.map((c) => c.value)).toEqual(['5.41', '3.53', '2.93', '3.80']);
-    expect(v.eq.topSum).toBe('12,45,000');
   });
 });
 
@@ -106,10 +105,10 @@ describe('the figures carried into /dscr/', () => {
     const back = readDscr(`?${q}`, base);
     expect([parseAmount(back.amount), back.years, back.rate, back.profit]).toEqual([2500000, '6', base.rate, base.profit]);
     expect(carriedDscr('guide-term-loan')).toBe('term-loan');
+    expect(carriedDscr('guide-excel')).toBe('excel');
     expect(previewOf(carriedDscrCase('term-loan', `?example=guide-term-loan&${q}`).s).average).toBe(previewOf(guideCase('term-loan', now).s).average);
   });
   it('a stray or foreign id carries nothing', () => {
-    expect(carriedDscr('guide-excel')).toBeUndefined();
     expect(carriedDscr('machine')).toBeUndefined();
   });
 });

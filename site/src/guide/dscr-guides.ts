@@ -1,26 +1,24 @@
 /**
- * The DSCR question pages (SEO2a, T2 of docs/SEO-PLAN.md): eight questions people search, each answered with one fictional
+ * The DSCR question pages (SEO2a, T2 of docs/SEO-PLAN.md): seven questions people search, each answered with one fictional
  * case run through the DSCR's engine at build time. Every figure on a page is read from the engine's preview (`previewOf`)
  * or from engine/guide.ts; this module only puts them into words (CLAUDE.md 12). No two pages share a case, so no two
  * share a paragraph (the thin-page check, scripts/thin.mjs). Held by tests/guide.test.ts, which works each case again by hand.
  */
 import { previewOf, exampleLoaded } from '../dscr/worked';
-import { ratioText, type Line, type Preview, type State, type StatementView } from '../dscr/model';
+import { type Line, type Preview, type State, type StatementView } from '../dscr/model';
 import { running, MACHINE, OFFICE, FIRM, LLP, type Running } from '../dscr/examples';
 import { EXAMPLE } from '../dscr/words';
-import { POOJA, LAKSHMI, RAVI, GUIDE_MONTH } from './cases';
-import { typedStatement, type YearIn } from '../../../engine/guide';
+import { POOJA, LAKSHMI, GUIDE_MONTH } from './cases';
+import type { YearIn } from '../../../engine/guide';
 import { inr } from '../../../engine/util';
 import DSCR from '../../../engine/data/dscr.json';
-import { equationOf, withDef, benchView, typedView, yearsTable, coverOf, LEVEL_TEXT, AVERAGE_TEXT, type Equation, type Fact, type SnapRow, type BenchView } from './dscr-bench';
+import { equationOf, withDef, benchView, yearsTable, coverOf, LEVEL_TEXT, AVERAGE_TEXT, type Equation, type Fact, type SnapRow } from './dscr-bench';
 import { overOfGuide, profitIsPlan, runningOf, type DscrGuideId } from '../dscr/carry';
 
 export type { Fact, Equation, SnapRow };
 export interface Row { cells: string[]; kind?: Line['kind'] | 'muted' }
 export interface Table { caption: string; head: string[]; rows: Row[] }
-export interface Block { head: string; text: string[]; table?: Table; equation?: Equation; cells?: Sheet }
-/** A spreadsheet as it looks: column letters, row numbers, each cell's value and the formula behind it. */
-export interface Sheet { cols: string[]; rows: { n: number; cells: { value: string; formula?: string; head?: boolean }[] }[] }
+export interface Block { head: string; text: string[]; table?: Table; equation?: Equation }
 export interface Calc { start: YearIn; fy: string; show: ('dscr' | 'net' | 'iscr')[] }
 /** The workbench's table: rows that set the bench, the case's own row marked. */
 export interface SnapTable { caption: string; head: string[]; rows: SnapRow[]; on: string; note: string }
@@ -220,45 +218,6 @@ function iscr(): Made {
   };
 }
 
-function excel(): Made {
-  const t = typedStatement(RAVI)!, cols = ['A', ...RAVI.map((_, i) => String.fromCharCode(66 + i))], L = cols[cols.length - 1];
-  const r2 = (x?: number) => (x === undefined ? '—' : ratioText(x));
-  const sheetRows: Sheet['rows'] = [
-    { n: 1, cells: [{ value: 'Year', head: true }, ...RAVI.map((y) => ({ value: y.fy, head: true }))] },
-    { n: 2, cells: [{ value: 'Profit after tax' }, ...RAVI.map((y) => ({ value: inr(y.pat) }))] },
-    { n: 3, cells: [{ value: 'Depreciation' }, ...RAVI.map((y) => ({ value: inr(y.depreciation) }))] },
-    { n: 4, cells: [{ value: 'Interest on term loan' }, ...RAVI.map((y) => ({ value: inr(y.interest) }))] },
-    { n: 5, cells: [{ value: 'Cash available (A)', head: true }, ...t.rows.map((r, i) => ({ value: inr(r.available), formula: `=${cols[i + 1]}2+${cols[i + 1]}3+${cols[i + 1]}4` }))] },
-    { n: 6, cells: [{ value: 'Principal repaid' }, ...RAVI.map((y) => ({ value: inr(y.principal) }))] },
-    { n: 7, cells: [{ value: 'Debt service (B)', head: true }, ...t.rows.map((r, i) => ({ value: inr(r.service), formula: `=${cols[i + 1]}4+${cols[i + 1]}6` }))] },
-    { n: 8, cells: [{ value: 'DSCR (A ÷ B)', head: true }, ...t.rows.map((r, i) => ({ value: r2(r.dscr), formula: `=${cols[i + 1]}5/${cols[i + 1]}7` }))] },
-    { n: 9, cells: [{ value: 'Average DSCR', head: true }, { value: r2(t.average), formula: `=SUM(B5:${L}5)/SUM(B7:${L}7)` }] },
-    { n: 10, cells: [{ value: 'Lowest year', head: true }, { value: r2(t.minimum?.dscr), formula: `=MIN(B8:${L}8)` }] },
-  ];
-  const low = t.minimum!, li = t.rows.findIndex((r) => r.fy === low.fy), ly = RAVI[li], lr = t.rows[li];
-  const statement: Table = { caption: 'Ravi Auto Spares, the three years typed', head: ['', ...RAVI.map((y) => y.fy)], rows: [
-    { cells: ['Profit after tax', ...RAVI.map((y) => inr(y.pat))] }, { cells: ['Add: depreciation', ...RAVI.map((y) => inr(y.depreciation))] },
-    { cells: ['Add: interest on the term loan', ...RAVI.map((y) => inr(y.interest))] }, { cells: ['Cash available (A)', ...t.rows.map((r) => inr(r.available))], kind: 'total' },
-    { cells: ['Interest on the term loan', ...RAVI.map((y) => inr(y.interest))] }, { cells: ['Principal repaid', ...RAVI.map((y) => inr(y.principal))] },
-    { cells: ['Debt service (B)', ...t.rows.map((r) => inr(r.service))], kind: 'total' }, { cells: ['DSCR (A ÷ B)', ...t.rows.map((r) => r2(r.dscr))], kind: 'ratio' },
-  ] };
-  return {
-    slug: 'excel', question: 'How to calculate DSCR in Excel',
-    title: 'DSCR in Excel: the formulas, cell by cell', description: `Lay out DSCR in a spreadsheet with five formulas. An example auto spares shop’s three years: average ${r2(t.average)}, lowest ${r2(low.dscr)}, and why AVERAGE() would say ${r2(t.mean)}.`,
-    who: { name: 'Ravi Auto Spares', line: 'A running shop repaying a term loan that ends in its third year, the years typed straight from its projections' },
-    facts: [{ label: 'Years', value: `${RAVI[0].fy} to ${RAVI[RAVI.length - 1].fy}` }, { label: 'Definition', value: 'Term-loan interest added back' }],
-    statement, equation: { name: `DSCR, ${low.fy}`, top: [{ label: 'Profit after tax', value: inr(ly.pat) }, { label: 'Depreciation', value: inr(ly.depreciation) }, { label: 'Interest on the term loan', value: inr(ly.interest) }], topSum: inr(lr.available), bottom: [{ label: 'Interest on the term loan', value: inr(ly.interest) }, { label: 'Principal repaid', value: inr(ly.principal) }], bottomSum: inr(lr.service), result: r2(low.dscr) },
-    blocks: [
-      { head: 'The sheet', text: ['Type rows 2, 3, 4 and 6 from the projections; rows 5 and 7 to 10 are formulas. Each cell below shows its value and, under it, the formula that makes it.'], cells: { cols, rows: sheetRows } },
-      { head: 'One formula to avoid', text: [
-        `=AVERAGE(B8:${L}8) gives ${r2(t.mean)}, the mean of the yearly ratios. It gives a weak year the same weight as a strong one. Lenders work the average from the totals, as in row 9.`,
-        'Keep the ratio cells unrounded and format them to two decimals; a ratio rounded before it is averaged can cross a benchmark it does not meet.',
-      ] },
-    ],
-    calc: { fy: low.fy, show: ['dscr'], start: { pat: ly.pat, depreciation: ly.depreciation, interest: ly.interest, principal: ly.principal } },
-  };
-}
-
 function projectReport(): Made {
   const c = exampleLoaded(GUIDE_MONTH), p = preview(c.s), v = p.statement, parts = Object.entries(p.partYears ?? {});
   const r = ratioRow(p), firstFy = v.years.find((_, i) => v.counted[i]), firstI = firstFy ? v.years.indexOf(firstFy) : 0;
@@ -290,7 +249,6 @@ const CAPSULE: Record<string, string> = {
   'gross-and-net': 'An instalment holds two things: interest, the price of the money, and principal, the loan coming back. Gross DSCR sets the cash against both. Net DSCR takes interest out of the cash and out of the instalment, and asks only whether the principal is covered. Early in a loan, when interest is most of each EMI, the two differ most.',
   'term-loan': 'A business may pay interest on a term loan and on a cash credit. Cash credit interest is a running cost, like rent, so the common term-loan DSCR leaves it in the profit and counts only the term loans’ interest and principal. The RBI’s 2020 reading counts the interest on every borrowing, on both sides, which pulls the ratio towards 1.',
   iscr: 'Before any principal comes back, a lender wants its interest paid. ISCR asks only that: the cash before interest, divided by all the interest charged that year. With no principal in it, ISCR reads above DSCR, and it counts the interest-only months a moratorium starts with, when DSCR has no instalment to measure.',
-  excel: 'A spreadsheet works DSCR the way a lender does: a column for each year, the cash available and the debt service in rows, and the ratio in a row beneath. Five formulas do all of it. The average is the one most often wrong: total cash divided by total debt service, not AVERAGE() of the yearly ratios.',
   'project-report': 'A new business has no audited years, so a lender works out its repayment from the plan: the first year’s profit before interest, depreciation and tax, and how fast it should grow. Tax follows the kind of borrower. The statement goes into the project report, where the lowest full year counts for more than any part year.',
 };
 
@@ -319,19 +277,8 @@ function dressed(x: Made): Guide {
     compare: compareOf(x.who.name, coverOf(id)),
   };
 }
-/** The typed years' bench (the Excel guide): a row a year, and the ISCR the engine works on the same three years. */
-function typed(x: Made): Guide {
-  const t = typedStatement(RAVI)!, v = typedView(RAVI, t.minimum!.fy) as BenchView, ic = t.iscr!, r2 = (n: number) => ratioText(n);
-  return {
-    ...x, capsule: CAPSULE.excel, answer: v.cells, bench: { cta: 'Open the DSCR statement' },
-    years: { caption: `${x.who.name}, year by year`, head: ['Year', 'Cash available (A)', 'Debt service (B)', 'DSCR'], on: t.minimum!.fy, note: `${x.who.name}’s three years.`,
-      rows: t.rows.map((r) => ({ key: r.fy, set: { year: r.fy }, on: r.fy === t.minimum!.fy, cells: [r.fy, `₹${inr(r.available)}`, `₹${inr(r.service)}`, r.dscr === undefined ? '—' : r2(r.dscr)] })) },
-    compare: compareOf(x.who.name, { dscr: { average: r2(t.average!), lowest: `${r2(t.minimum!.dscr)} in ${t.minimum!.fy}` }, iscr: { average: r2(ic.average), lowest: `${r2(ic.minimum.iscr)} in ${ic.minimum.fy}` } }),
-  };
-}
-
-const MAKERS: (() => Made)[] = [formula, benchmark, averageOrLowest, grossAndNet, termLoan, iscr, excel, projectReport];
+const MAKERS: (() => Made)[] = [formula, benchmark, averageOrLowest, grossAndNet, termLoan, iscr, projectReport];
 let built: Guide[] | undefined;
-/** The eight guides, in the order the DSCR page lists them. Built once per build. */
-export function dscrGuides(): Guide[] { return (built ??= MAKERS.map((m) => m()).map((x) => (x.slug === 'excel' ? typed(x) : dressed(x)))); }
-export const GUIDE_SLUGS = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'excel', 'project-report'];
+/** The seven guides, in the order the DSCR page lists them. Built once per build. */
+export function dscrGuides(): Guide[] { return (built ??= MAKERS.map((m) => m()).map(dressed)); }
+export const GUIDE_SLUGS = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'project-report'];

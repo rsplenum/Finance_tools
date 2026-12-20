@@ -1,20 +1,17 @@
 /**
- * The DSCR guides' workbench (DSCR-WB; the eight pages of pages/dscr/[guide].astro, Rahul's "Archetype 2"): the page's own
+ * The DSCR guides' workbench (DSCR-WB; the seven pages of pages/dscr/[guide].astro, Rahul's "Archetype 2"): the page's own
  * worked case run whole through the DSCR engine on each change, four of the DSCR's own answers on the left (the loan, its
  * rate, its years, the profit; the growth under More options) and on the right the verdict, four figures two by two, the
  * lowest year as a fraction and the way into the DSCR statement, which opens on this very case with these very figures
- * (site/src/dscr/carry.ts). Under the two, each year's cash against what is due. The Excel guide's years are typed whole,
- * so its bench changes one year's four figures and re-works all three. Every figure is the engine's (dscr-bench.ts).
+ * (site/src/dscr/carry.ts). Under the two, each year's cash against what is due. Every figure is the engine's (dscr-bench.ts).
  */
 import { useMemo, useState } from 'preact/hooks';
 import { overOfGuide, dscrQuery, readDscr, dscrHref, profitIsPlan, type DscrGuideId, type DscrOver } from '../dscr/carry';
-import { benchView, typedView, LEVEL, LEVEL_TEXT, TYPED_KEYS, type BenchResult, type Equation, type TypedKey } from './dscr-bench';
-import type { TypedYear } from '../../../engine/guide';
+import { benchView, LEVEL, LEVEL_TEXT, type BenchResult, type Equation } from './dscr-bench';
 import { parseAmount } from '../../../engine/parse';
-import { inr } from '../../../engine/util';
 import { YearChart } from '../worked/YearChart';
 import { MoreOptions } from '../fields';
-import { Bench, Controls, Slider, Typed, Choice, Go, useSnap, useQuery } from './workbench';
+import { Bench, Controls, Slider, Typed, Go, useSnap, useQuery } from './workbench';
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const money = (v: string) => parseAmount(v);
@@ -102,46 +99,6 @@ function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string
   );
 }
 
-const LABELS: Record<TypedKey, string> = { pat: 'Profit after tax', depreciation: 'Depreciation', interest: 'Interest on the term loan', principal: 'Principal repaid' };
-type YearText = Record<TypedKey, string>;
-const textOf = (y: TypedYear): YearText => ({ pat: inr(y.pat), depreciation: inr(y.depreciation), interest: inr(y.interest), principal: inr(y.principal) });
-/** The address's key for one figure of one year (pat1 is the first year's profit after tax). */
-const qkey = (k: TypedKey, i: number) => `${k}${i + 1}`;
-
-function TypedBench({ typed, who, cta, fy }: { typed: TypedYear[]; who: string; cta: string; fy: string }) {
-  const start = useMemo(() => typed.map(textOf), [typed]);
-  const [t, setT] = useState<YearText[]>(start);
-  const [at, setAt] = useState(fy);
-  const i = Math.max(0, typed.findIndex((y) => y.fy === at));
-  const put = (k: TypedKey) => (v: string) => setT((x) => x.map((y, j) => (j === i ? { ...y, [k]: v } : y)));
-  const nums = t.map((y, j) => ({ fy: typed[j].fy, pat: money(y.pat), depreciation: money(y.depreciation), interest: money(y.interest), principal: money(y.principal) }));
-  const bad = nums.findIndex((y) => TYPED_KEYS.some((k) => y[k] === undefined));
-  const q = new URLSearchParams();
-  t.forEach((y, j) => TYPED_KEYS.forEach((k) => { const n = money(y[k]); if (n !== undefined && n !== money(start[j][k])) q.set(qkey(k, j), String(n)); }));
-  if (at !== fy) q.set('year', at);
-  const query = q.toString(), changed = t.some((y, j) => TYPED_KEYS.some((k) => y[k].trim() !== start[j][k].trim()));
-  const r = useMemo(() => (bad >= 0 ? { need: `Type the four figures for ${typed[bad].fy}.` } : typedView(nums as TypedYear[], at)), [JSON.stringify(t), at]);
-  useSnap(at, (set) => typeof set.year === 'string' && setAt(set.year));
-  useQuery(query, (s) => {
-    setT((x) => x.map((y, j) => Object.fromEntries(TYPED_KEYS.map((k) => { const v = s.get(qkey(k, j)), n = v === null ? undefined : money(v); return [k, n === undefined ? y[k] : inr(n)]; })) as YearText));
-    const y = s.get('year'); if (y && typed.some((x) => x.fy === y)) setAt(y);
-  });
-  return (
-    <>
-      <Bench>
-        <Controls who={who} changed={changed} reset={() => { setT(start); setAt(fy); }}>
-          <Choice id="db-year" label="Year" value={at} set={setAt} items={typed.map((y) => [y.fy, y.fy] as [string, string])} />
-          {TYPED_KEYS.map((k) => <Typed key={`${at}-${k}`} id={`db-${k}`} label={LABELS[k]} value={t[i][k]} set={put(k)} bad={money(t[i][k]) === undefined} />)}
-        </Controls>
-        <div aria-live="polite" class="min-w-0">
-          <Answer r={r} href="/dscr/" cta={cta} lowest={false} />
-        </div>
-      </Bench>
-      <Years r={r} />
-    </>
-  );
-}
-
-export default function DscrBench(p: { id: DscrGuideId | 'excel'; who: string; cta: string; profitLabel?: string; typed?: TypedYear[]; fy?: string }) {
-  return p.id === 'excel' ? <TypedBench typed={p.typed!} who={p.who} cta={p.cta} fy={p.fy!} /> : <CaseBench id={p.id} who={p.who} cta={p.cta} profitLabel={p.profitLabel ?? 'Profit before tax'} />;
+export default function DscrBench(p: { id: DscrGuideId; who: string; cta: string; profitLabel?: string }) {
+  return <CaseBench id={p.id} who={p.who} cta={p.cta} profitLabel={p.profitLabel ?? 'Profit before tax'} />;
 }

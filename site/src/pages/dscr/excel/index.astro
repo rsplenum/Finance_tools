@@ -1,0 +1,104 @@
+---
+/**
+ * /dscr/excel/ (row B1-4 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): DSCR in Excel. Ravi Auto Spares' profit, cash
+ * available, debt service and DSCR year by year, as the DSCR statement works them when the site is built
+ * (guide/dscr-excel.ts); the workbook to download is the DSCR page's own Excel copy of the same case, numbers only
+ * (D-DOC-21), so the page shows the formula behind each total with the case's figures in it, and the sheet a reader would
+ * build, cell by cell, with AVERAGE()'s trap beside it. The button opens /dscr/ on the same case. Every figure is the engine's.
+ */
+import Base from '../../../Base.astro';
+import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import CoverBars from '../../../guide/CoverBars.astro';
+import { HUBS } from '../../../seo/catalog';
+import { dscrExcel } from '../../../guide/dscr-excel';
+import { answerData } from '../../../seo';
+import DSCR from '../../../../../engine/data/dscr.json';
+import TAX from '../../../../../engine/data/tax.json';
+
+const c = dscrExcel();
+const t = c.typed, n = c.totals, lifts = c.partsLift;
+const asOf = [DSCR.date, TAX.date].sort().at(-1)!;
+const dmy = (iso: string) => iso.split('-').reverse().join('-');
+const NAME = 'DSCR calculation in Excel';
+const DESCRIPTION = `DSCR in Excel, worked for an auto spares shop: profit, cash available, debt service and DSCR year by year, the formula behind each total, the sheet cell by cell, and the workbook to download. Average ${n.average}, lowest ${n.lowest}.`;
+const data = answerData(String(Astro.site), '/dscr/excel/', NAME, DESCRIPTION, { name: HUBS.dscr.name, href: HUBS.dscr.path }, dmy(asOf));
+---
+<Base
+  name={NAME}
+  title="DSCR calculation in Excel: formulas, a worked sheet and the workbook"
+  description={DESCRIPTION}
+  look="new"
+  data={data}
+>
+  <FormatShowcase
+    hub={{ name: HUBS.dscr.name, path: HUBS.dscr.path }}
+    head="How to calculate DSCR in Excel"
+    lead="A lender wants to know whether the cash a business makes each year will pay that year’s instalments and interest. The cash available is the profit after tax, with the depreciation and the interest added back: depreciation takes no cash out of the year, and the interest is paid to the lender, so it is counted again in the debt service. The debt service is the principal and the interest due in the year. In a spreadsheet each year is a column: the cash available in one row, the debt service in another, and the DSCR, one divided by the other, beneath them. The average over the loan is total cash ÷ total debt service."
+    previewHead="Profit, cash available, debt service and DSCR"
+    showcase={c.showcase}
+  >
+    <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      {c.name}, a partnership firm selling two-wheeler spare parts, made a profit before tax of <span data-fig>{t.pbt}</span> in {t.books}. It borrows ₹{t.amount} at {t.rate}% over {t.tenure} years, drawn in {t.drawn}. A ₹{t.running.amount} loan taken in {t.running.taken} at {t.running.rate}% over {t.running.tenure} months is still being repaid; its last instalments fall in {t.running.lastFy}.
+    </p>
+
+    <section aria-labelledby="h-cover" class="mt-16 max-w-3xl">
+      <h2 id="h-cover" class="text-title text-ink">Cash available and debt service, year by year</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The DSCR is the cash available (A) ÷ the debt service (B): <b data-fig class="font-semibold text-ink">{n.lowest}</b> in {n.lowestFy}, the one full year in which both loans are repaid, and <b data-fig class="font-semibold text-ink">{n.average}</b> over the whole loan.</p>
+      <CoverBars cover={c.cover} lowestFy={n.lowestFy} id="cover-cap" />
+    </section>
+
+    <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">
+      <h2 id="h-formulas" class="text-title text-ink">The formulas, worked on this case</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds values only. Each total’s formula, with the figures for {c.fy}, the lowest year:</p>
+      {c.formulas.map((g) => (
+        <div class="mt-8">
+          <h3 class="text-base font-semibold text-ink">{g.sheet}</h3>
+          <dl class="mt-2 divide-y divide-line border-y border-line">
+            {g.items.map((f) => (
+              <div class="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[12rem_1fr]">
+                <dt class="text-sm font-medium text-ink">{f.line}</dt>
+                <dd class="text-sm text-ink">
+                  <span class="block text-pretty">= {f.formula}</span>
+                  <span data-fig class="block text-pretty text-ink-muted tabular-nums">= {f.working}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </section>
+
+    <section aria-labelledby="h-sheet" class="mt-16">
+      <h2 id="h-sheet" class="text-title text-ink">The sheet, cell by cell</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Type rows 2 to 5, 7, 10 and 11 from the books and the loan schedules. Every other row is a formula.</p>
+      <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
+        <table class="w-full min-w-max font-mono text-xs">
+          <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="w-10 px-2 py-1.5"><span class="sr-only">Row</span></th>{c.sheet.cols.map((x) => <th scope="col" class="px-3 py-1.5 font-normal">{x}</th>)}</tr></thead>
+          <tbody>
+            {c.sheet.rows.map((r) => (
+              <tr class="border-b border-line last:border-0">
+                <th scope="row" class="bg-line/40 px-2 py-1.5 text-center font-normal text-ink-muted">{r.n}</th>
+                {r.cells.map((x, i) => (
+                  <td class:list={['px-3 py-1.5 text-ink', x.head && 'font-semibold', i === 0 ? 'text-left' : 'text-right']}>
+                    {x.value}{x.formula && <span class="block text-ink-muted">{x.formula}</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-average" class="mt-16 max-w-3xl">
+      <h2 id="h-average" class="text-title text-ink">The formula to avoid: AVERAGE() of the ratios</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">=AVERAGE(B13:{c.sheet.cols.at(-2)}13) gives <b data-fig class="font-semibold text-ink">{n.mean}</b>, the mean of the yearly ratios, not <b class="font-semibold text-ink">{n.average}</b>. It gives a year of a few instalments the same weight as a full year. Lenders work the average from the totals, as row 14 does: {n.cashTotal} ÷ {n.serviceTotal}.</p>
+      {c.parts.length > 0 && (
+        <p class="mt-3 max-w-2xl text-pretty text-ink-muted">The first and last years are part years: {c.parts.map((x) => `${x.fy}, ${x.text.replace(/^part year, /, '')}, a DSCR of ${x.dscr}`).join('; ')}. Each sets a whole year’s cash against a few instalments{lifts ? <>, so both score above the average and lift it</> : null}.{n.without && <> Without {n.without.fy}, the average is <b data-fig class="font-semibold text-ink">{n.without.average}</b>.</>} The lowest year is {n.lowestFy}, at <b data-fig class="font-semibold text-ink">{n.lowest}</b>.</p>
+      )}
+      <p class="mt-3 max-w-2xl text-pretty text-ink-muted">Keep the ratio cells unrounded and only show them to two decimals. A ratio rounded up before it is compared with a lender’s minimum can pass a test it fails.</p>
+      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">{c.name}’s figures are worked by the DSCR statement for a loan drawn in {t.drawn}, and each is checked by a second calculation. The tax is a firm’s, at the rates for tax year 2026-27. Rules as on {dmy(asOf)}.</p>
+      <p class="mt-6 max-w-2xl text-pretty text-ink-muted">The reason for each line of the formula is in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>. For a new business, the DSCR inside its project report is in <a href="/project-report/excel/" class="text-link underline underline-offset-4">the project report in Excel</a>.</p>
+    </section>
+  </FormatShowcase>
+</Base>

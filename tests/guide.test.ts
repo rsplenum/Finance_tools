@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
 import { yearCover, typedStatement } from '../engine/guide';
 import DSCR from '../engine/data/dscr.json';
 import { dscrGuides, GUIDE_SLUGS } from '../site/src/guide/dscr-guides';
-import { RAVI } from '../site/src/guide/cases';
 import { byHand, COMPANY, FIRM, schedule, type Hand } from './hand-dscr';
 
 const g = Object.fromEntries(dscrGuides().map((x) => [x.slug, x]));
@@ -97,16 +96,21 @@ describe('the variants beside a case, by hand', () => {
   });
 });
 
-describe('Ravi Auto Spares, typed whole', () => {
+// engine/guide.ts's typedStatement, on three years typed whole (the old Excel guide's, kept here as the engine's own check).
+const TYPED = [
+  { fy: '2027-28', pat: 920000, depreciation: 120000, interest: 145000, principal: 260000 },
+  { fy: '2028-29', pat: 1010000, depreciation: 110000, interest: 118000, principal: 287000 },
+  { fy: '2029-30', pat: 1105000, depreciation: 100000, interest: 40000, principal: 190000 },
+];
+describe('three years typed whole', () => {
   // By hand: A = 9,20,000 + 1,20,000 + 1,45,000 = 11,85,000; 10,10,000 + 1,10,000 + 1,18,000 = 12,38,000; 11,05,000 + 1,00,000 + 40,000 = 12,45,000.
   // B = 4,05,000; 4,05,000; 2,30,000. Average 36,68,000 ÷ 10,40,000 = 3.527; the mean (2.926 + 3.057 + 5.413) ÷ 3 = 3.799.
   it('the engine’s three years and both averages agree with the arithmetic', () => {
-    const t = typedStatement(RAVI)!;
+    const t = typedStatement(TYPED)!;
     expect(t.rows.map((r) => [r.available, r.service])).toEqual([[1185000, 405000], [1238000, 405000], [1245000, 230000]]);
     expect([r2(t.average!), r2(t.mean!), r2(t.minimum!.dscr), t.minimum!.fy]).toEqual(['3.53', '3.80', '2.93', '2027-28']);
     expect(r2(3668000 / 1040000)).toBe('3.53');
     expect(r2((1185000 / 405000 + 1238000 / 405000 + 1245000 / 230000) / 3)).toBe('3.80');
-    expect([val('excel', /^Average DSCR/), val('excel', /^Lowest year/)]).toEqual(['3.53', '2.93']);
   });
 });
 
@@ -135,7 +139,7 @@ describe('the calculator', () => {
 
 describe('the pages', () => {
   const all = dscrGuides();
-  it('builds the eight, in order, each with its figures', () => {
+  it('builds the seven, in order, each with its figures', () => {
     expect(all.map((x) => x.slug)).toEqual(GUIDE_SLUGS);
     for (const x of all) {
       expect(x.answer.length, x.slug).toBeGreaterThan(1);

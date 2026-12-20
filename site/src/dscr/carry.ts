@@ -6,7 +6,7 @@
  * drawn in the month the guides draw theirs (GUIDE_MONTH), so the page and the statement agree to the rupee.
  */
 import { running, MACHINE, OFFICE, FIRM, LLP, type Running, type DscrExample } from './examples';
-import { POOJA, LAKSHMI, GUIDE_MONTH } from '../guide/cases';
+import { POOJA, LAKSHMI, RAVI, GUIDE_MONTH } from '../guide/cases';
 import { exampleLoaded, type Case } from './worked';
 import { EXAMPLE } from './words';
 import type { ExampleCase } from '../LoadExample';
@@ -20,9 +20,9 @@ export type DscrKey = keyof typeof DSCR_FIELDS;
 export type DscrOver = Record<DscrKey, string>;
 const KEYS = Object.keys(DSCR_FIELDS) as DscrKey[];
 
-/** The guides whose workbench opens the DSCR statement, by the guide's slug; the Excel guide's years are typed whole, and
- * the statement has no box for a year typed whole, so it opens the statement plain. */
-export type DscrGuideId = 'formula' | 'benchmark' | 'average-or-lowest' | 'gross-and-net' | 'term-loan' | 'iscr' | 'project-report';
+/** The guides whose button opens the DSCR statement on their own case, by the page's slug; the Excel page (/dscr/excel/,
+ * a format page) opens its case unchanged. */
+export type DscrGuideId = 'formula' | 'benchmark' | 'average-or-lowest' | 'gross-and-net' | 'term-loan' | 'iscr' | 'excel' | 'project-report';
 const RUNS: Partial<Record<DscrGuideId, { x: Running; name: string }>> = {
   formula: { x: MACHINE, name: 'Kiran Precision Works' },
   benchmark: { x: POOJA, name: 'Pooja Bakers' },
@@ -30,8 +30,9 @@ const RUNS: Partial<Record<DscrGuideId, { x: Running; name: string }>> = {
   'gross-and-net': { x: OFFICE, name: 'Nirmala Clinics' },
   'term-loan': { x: FIRM, name: 'Sharma Brothers' },
   iscr: { x: LAKSHMI, name: 'Lakshmi Cold Storage' },
+  excel: { x: RAVI, name: 'Ravi Auto Spares' },
 };
-const IDS: DscrGuideId[] = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'project-report'];
+const IDS: DscrGuideId[] = ['formula', 'benchmark', 'average-or-lowest', 'gross-and-net', 'term-loan', 'iscr', 'excel', 'project-report'];
 /** Asha Traders, the plan's case, as exampleLoaded types it. */
 const PLAN: DscrOver = { amount: '12 L', rate: '12', years: '5', profit: '6 L', growth: '5' };
 

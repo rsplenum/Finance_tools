@@ -1,0 +1,31 @@
+---
+/**
+ * A format page's one picture (Archetype 3, B1-3 and B1-4): a bar a year of the cash available against the debt service,
+ * with the year's DSCR beside it, drawn before any script. Every figure is the engine's, as the page's table prints it;
+ * a bar's width is its figure's share of the largest year's cash, for drawing only. Read aloud as one sentence.
+ */
+interface Year { fy: string; cash: number; due: number; dscr: string; texts: { cash: string; due: string } }
+interface Props { cover: Year[]; lowestFy: string; id: string }
+const { cover, lowestFy, id } = Astro.props;
+const top = Math.max(...cover.map((y) => y.cash));
+const w = (x: number) => `${((x / top) * 100).toFixed(2)}%`;
+---
+<figure class="mt-8" aria-labelledby={id}>
+  <div aria-hidden="true" class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
+    <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-accent"></span>Debt service (B)</span>
+    <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm border border-accent/40 bg-accent/15"></span>Cash available (A)</span>
+  </div>
+  <ul class="mt-4 space-y-3" aria-hidden="true">
+    {cover.map((y) => (
+      <li class="grid grid-cols-[4.5rem_1fr_3rem] items-center gap-3 sm:grid-cols-[5rem_1fr_4rem]">
+        <span class="text-sm tabular-nums text-ink-muted">{y.fy}</span>
+        <span class="relative block h-8">
+          <span class="absolute inset-y-0 left-0 rounded-md border border-accent/40 bg-accent/15" style={`width:${w(y.cash)}`}></span>
+          <span class="absolute inset-y-0 left-0 rounded-l-md bg-accent" style={`width:${w(y.due)}`}></span>
+        </span>
+        <span class:list={['text-right tabular-nums', y.fy === lowestFy ? 'font-semibold text-ink' : 'text-ink']}>{y.dscr}</span>
+      </li>
+    ))}
+  </ul>
+  <figcaption id={id} class="sr-only">Cash available against debt service, each year: {cover.map((y) => `${y.fy}, ${y.texts.cash} against ${y.texts.due}, a DSCR of ${y.dscr}`).join('; ')}.</figcaption>
+</figure>

@@ -457,13 +457,27 @@
         {
           "file": "site/src/pages/project-report/excel/index.astro",
           "kind": "copy",
-          "where": "Project report in Excel (B1-3): a static bar a year of the DSCR table’s cash available against debt service, with the ratio, before any script, as the format page’s one picture"
+          "where": "Project report in Excel (B1-3): a static bar a year of the DSCR table’s cash available against debt service, with the ratio, before any script (the bars: site/src/guide/CoverBars.astro)"
+        },
+        {
+          "file": "site/src/pages/dscr/excel/index.astro",
+          "kind": "copy",
+          "where": "DSCR calculation in Excel (B1-4): the same bars a year, and the profit, cash available and debt service as static tables a column a year (CoverBars.astro)"
+        },
+        {
+          "file": "site/src/guide/dscr-excel.ts",
+          "kind": "shared",
+          "where": "DSCR calculation in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
         }
       ],
       "skip": [
         {
           "file": "site/src/guide/report-guides.ts",
           "why": "the scheme guides (SEO2b+) name a case’s lowest year and its average in words and an equation; no year cards or chart"
+        },
+        {
+          "file": "site/src/seo/catalog.ts",
+          "why": "a page’s one-line description in the catalog names its year by year in words; no cards or chart"
         }
       ]
     },
@@ -857,6 +871,11 @@
           "file": "site/src/guide/report-excel.ts",
           "kind": "shared",
           "where": "Project report in Excel (B1-3): the workbook to download is the report page’s own paper of Meera Foods, marked as the example by markExample"
+        },
+        {
+          "file": "site/src/guide/dscr-excel.ts",
+          "kind": "shared",
+          "where": "DSCR in Excel (B1-4): the workbook to download is the DSCR page’s own statement of Ravi Auto Spares, marked as the example by markExample"
         }
       ]
     },
@@ -2200,6 +2219,11 @@
           "file": "site/src/pages/project-report/excel/index.astro",
           "kind": "copy",
           "where": "Project report in Excel (B1-3): the h2 over the years’ cash and the formulas, and an h3 a sheet, on the format page’s sizes"
+        },
+        {
+          "file": "site/src/pages/dscr/excel/index.astro",
+          "kind": "copy",
+          "where": "DSCR calculation in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
         }
       ],
       "skip": [
