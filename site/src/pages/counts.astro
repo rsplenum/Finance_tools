@@ -1,0 +1,20 @@
+---
+/**
+ * ANALYTICS1 (SEO11, D-TECH-37): Rahul's private counts. Page views and where searches land, and each paid document's steps,
+ * read from the Worker's GET /stats with the key saved there as STATS_KEY. Unlisted (`noindex`, out of sitemap.xml) and
+ * linked from nowhere; the key, not the address, keeps it private. Nothing of it is drawn on the server but the title.
+ */
+import Base from '../Base.astro';
+import { Counts } from '../counts/Counts';
+import { livePages } from '../seo/catalog';
+import PRICE from '../../../engine/data/price.json';
+
+const names = Object.fromEntries(livePages().map((e) => [e.path, e.name]));
+---
+<Base name="Visitor counts" description="Page views, where searches land and each paid document's steps, counted without cookies." look="new" unlisted>
+  <div class="mx-auto max-w-3xl px-4 pt-4 pb-16 sm:px-8 sm:pt-8 lg:max-w-5xl">
+    <h1 class="text-title text-ink text-balance">Visitor counts</h1>
+    <p class="mt-2 max-w-prose text-lg text-ink-muted text-pretty">Page views, where searches land and each paid document's steps. Counted without cookies, and never what anyone typed.</p>
+    <Counts client:load names={names} live={PRICE.live} />
+  </div>
+</Base>

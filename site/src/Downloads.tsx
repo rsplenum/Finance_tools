@@ -18,6 +18,8 @@ import { exampleFile, markExample, useExampleOn } from './LoadExample';
 import { stamped, TOOL_OF, provisional } from './record';
 import { activeFor } from './clients/active';
 import { firmReady, unmarked, type Firm } from './doc/firm';
+import { track } from './events';
+import { paperName, type PaperStep } from '../../worker/src/event-shape';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -86,16 +88,19 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   useEffect(() => setErr(''), [paper]);
 
   const now = () => new Date();
+  // A paid paper's funnel (ANALYTICS1): each step counted by its tool's name alone, never the borrower's or a figure.
+  const step = (s: PaperStep) => { if (tool && !example) track('paper', paperName(s, tool)); };
   const pay = () => {
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
-    setPaying(true); setErr('');
-    buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
+    setPaying(true); setErr(''); step('checkout');
+    buy(pre, file, level).then((ok) => { if (ok) step('paid'); if (ok) files.current?.querySelector('button')?.focus(); })
       .catch((e: unknown) => setErr(payProblem(e))).finally(() => setPaying(false));
   };
   // The free preview: the same PDF, every page marked so it cannot stand as the paper, opened like Print.
   const preview = () => {
     const d = now(), x = doc(isoDate(d), true);
+    step('preview');
     if (x) openPdf({ ...x, watermark: 'PREVIEW', mark: x.mark ? `Preview · ${x.mark}` : 'Preview' }, d, 'preview');
   };
   const take = (kind: FileKind | 'print') => () => {
@@ -104,6 +109,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     const x = doc(isoDate(d));
     if (kind === 'print') openPdf(x, d); else save(x, kind, name(kind), d);
     filed(x);
+    step('download');
     if (!example) void countPaper();
   };
   const top = <>

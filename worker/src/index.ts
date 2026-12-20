@@ -3,7 +3,8 @@
  * to an AI that only points to where each figure is printed; the figures are still worked in the browser by the engine,
  * and the lines are never logged or stored. POST /draft (REP2, D-AI-02) drafts the project report's words from the
  * user's own inputs, checked on the page before they count. POST /e (UD1, D-TECH-37) stores which steps a visit used, never what was
- * typed, with a nightly cron deleting rows past 400 days. POST /account/* (SUBS7, worker/src/account.ts): passkey sign-in and the sealed workspace kept in step, shut on the live site until Rahul says. POST /pay/order and /pay/done (PAY1) open a Razorpay order for a paid paper and hand back its pass. Every path
+ * typed, with a nightly cron deleting rows past 400 days. POST /account/* (SUBS7, worker/src/account.ts): passkey sign-in and the sealed workspace kept in step, shut on the live site until Rahul says. POST /pay/order and /pay/done (PAY1) open a Razorpay order for a paid paper and hand back its pass. GET /stats
+ * (ANALYTICS1, stats.ts) hands Rahul's private page the counts as totals, behind the STATS_KEY secret. Every path
  * also answers under /api, so the site can call it at its own /api/* (docs/OWNER.md).
  */
 import { events, prune } from './events';
@@ -12,6 +13,7 @@ import { providerOf } from './ai';
 import { read, type ReadEnv } from './read';
 import { pay, type PayEnv } from './pay';
 import { account, pruneAccounts, ACCOUNT_PATHS, type AccountEnv } from './account';
+import { stats, type StatsEnv } from './stats';
 
 const BINDINGS = ['DB', 'KV', 'EVENTS_LIMIT', 'ACCOUNTS', 'ACCOUNT_LIMIT', 'ACCOUNT_GUESS'] as const;
 
@@ -35,6 +37,11 @@ export default {
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
       return account(req, env as AccountEnv, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }), pathname, 'access-control-allow-origin' in cors);
     }
+    if (pathname === '/stats') {
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'GET', 'access-control-allow-headers': 'authorization', 'access-control-max-age': '86400' } });
+      if (req.method !== 'GET') return json({ error: 'method not allowed' }, 405, { allow: 'GET', ...cors });
+      return stats(req, env as StatsEnv, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }));
+    }
     if (pathname === '/e') {
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST' });
       const r = await events(req, env, 'access-control-allow-origin' in cors);
@@ -46,7 +53,7 @@ export default {
     // A missing binding is reported by name, never assumed present; `ai` names whose AI reads and drafts (READ1), or null
     // when no key is set, so a key saved on the wrong project shows here. Never the key itself.
     const missing = BINDINGS.filter((b) => !env[b]);
-    return json({ ok: missing.length === 0, missing, ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
+    return json({ ok: missing.length === 0, missing, ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, statsKey: !!(env as StatsEnv).STATS_KEY, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
   },
   async scheduled(_event, env) {
     await prune(env);

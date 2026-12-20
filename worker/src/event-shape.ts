@@ -7,9 +7,18 @@
 
 /** The events: the page opened, a field changed (by its name), a closed part opened ("More options" among them), a
  * button tapped (by its name: "Make it viable", "Use this plan", Undo), the result shown (ready, provisional or blocked),
- * a download (its format, or print), an error shown (the field marked wrong, by name), and leaving (the last step). */
-export const KINDS = ['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave'] as const;
+ * a download (its format, or print), an error shown (the field marked wrong, by name), leaving (the last step), and a
+ * step of a paid paper (ANALYTICS1): its free preview opened, checkout started, paid, and the clean paper downloaded,
+ * named `<step>-<tool>` (PAPER_STEPS, PAPER_TOOLS). */
+export const KINDS = ['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave', 'paper'] as const;
 export type Kind = (typeof KINDS)[number];
+
+/** A paid paper's funnel, in order, and the tools whose papers are paid (engine/price.ts `PaidTool`). */
+export const PAPER_STEPS = ['preview', 'checkout', 'paid', 'download'] as const;
+export const PAPER_TOOLS = ['dscr', 'report', 'cma'] as const;
+export type PaperStep = (typeof PAPER_STEPS)[number];
+export const paperName = (step: PaperStep, tool: string) => `${step}-${tool}`;
+const PAPER_NAMES = new Set<string>(PAPER_STEPS.flatMap((s) => PAPER_TOOLS.map((t) => paperName(s, t))));
 
 /** Screen width, in three bands only: an exact width helps tell one visitor from another. */
 export const WIDTHS = ['phone', 'tablet', 'desktop'] as const;
@@ -45,6 +54,7 @@ export function check(x: unknown): { ok: true; batch: Batch } | { ok: false; why
     if (k !== 'e,t' && k !== 'e,f,t') return { ok: false, why: `event keys ${k}` };
     if (!KINDS.includes(ev.e as Kind)) return { ok: false, why: 'kind' };
     if (ev.f !== undefined && (typeof ev.f !== 'string' || !nameOk(ev.f))) return { ok: false, why: 'name' };
+    if (ev.e === 'paper' && !PAPER_NAMES.has(ev.f ?? '')) return { ok: false, why: 'paper' };
     if (!Number.isInteger(ev.t) || (ev.t as number) < 0 || (ev.t as number) > DAY) return { ok: false, why: 'time' };
   }
   return { ok: true, batch: b as Batch };

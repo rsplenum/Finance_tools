@@ -2,7 +2,7 @@
  * `npm run usage` (UD1, D-TECH-37): each page's funnel from the interaction data in the Worker's D1, in a few lines.
  * Visits (page views), then the share that changed a field, saw a ready result (and the median time to it), opened More
  * options, tapped Make it viable, used its plan and downloaded; the downloads by format; the fields most often shown
- * wrong; and the last step before leaving. Flags: `--days 30` (default), `--local` (the `wrangler dev` database).
+ * wrong; and the last step before leaving; then the pages a search lands on and each paid paper's steps (ANALYTICS1). Flags: `--days 30` (default), `--local` (the `wrangler dev` database).
  * The database holds steps only, never what was typed (worker/migrations/0001_events.sql). Then the accounts, a line a
  * day from their bare log, and what they hold against the ceiling (ACCT2).
  */
@@ -26,6 +26,9 @@ const SQL = [
   `SELECT page, name, COUNT(DISTINCT visit) n FROM events WHERE ${where} AND kind = 'error' GROUP BY page, name ORDER BY n DESC`,
   `SELECT page, name, COUNT(*) n FROM (SELECT page, visit, name, MAX(ms) FROM events WHERE ${where} AND kind = 'leave' GROUP BY page, visit)
    GROUP BY page, name ORDER BY n DESC`,
+  // ANALYTICS1: the pages a search lands on, and each paid paper's steps by page views (the same counts as /counts/).
+  `SELECT page, COUNT(*) n FROM events WHERE ${where} AND kind = 'open' AND came = 'search' GROUP BY page ORDER BY n DESC LIMIT 10`,
+  `SELECT name, COUNT(DISTINCT visit) n FROM events WHERE ${where} AND kind = 'paper' GROUP BY name`,
 ].map((q) => q.replace(/\s+/g, ' ')).join('; ');
 
 // --local reads the `wrangler dev` database through wrangler; the live one goes straight to the D1 API, so a session
@@ -59,8 +62,8 @@ function query(name, sql, count) {
   }
   return sets;
 }
-const sets = query('finance-tools', SQL, 4);
-const [funnel, downloads, errors, leaving] = sets;
+const sets = query('finance-tools', SQL, 6);
+const [funnel, downloads, errors, leaving, landings, paper] = sets;
 const pct = (n, of) => `${Math.round((100 * n) / of)}%`;
 const median = (list) => { const s = list.sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : undefined; };
 const top = (rows, page, k = 3) => rows.filter((x) => x.page === page).slice(0, k).map((x) => `${x.name} ${x.n}`).join(', ') || 'none';
@@ -74,6 +77,11 @@ for (const p of funnel) {
     + `, plan used ${pct(p.used, p.visits)}; downloaded ${pct(p.dl, p.visits)}`);
   console.log(`  downloads: ${top(downloads, p.page, 4)}. Shown wrong: ${top(errors, p.page)}. Last step: ${top(leaving, p.page)}.`);
 }
+
+console.log(`Search landings: ${landings.map((x) => `${x.page} ${x.n}`).join(', ') || 'none'}.`);
+const step = (n) => paper.find((x) => x.name === n)?.n ?? 0;
+for (const t of ['dscr', 'report', 'cma'])
+  console.log(`Paper ${t}: preview ${step(`preview-${t}`)}, checkout ${step(`checkout-${t}`)}, paid ${step(`paid-${t}`)}, downloaded ${step(`download-${t}`)} (page views).`);
 
 // Accounts (ACCT2): each day's count from the bare log (made, signed in, recovered, refused, deleted), then what is held
 // against the ceiling. The log holds kinds and minutes only (worker/migrations-accounts/0002_safety.sql).
