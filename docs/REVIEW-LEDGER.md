@@ -35,7 +35,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | Point | Skill | Done |
 |---|---|---|---|
-| 68.1 | Cite only government and regulators, never another website or a competitor | no-slop, money-maths-checks | Open: the audit above; the fix waits on Rahul's word on the estimate's prices |
+| 68.1 | Never cite a competitor; a maker's or seller's own published price is fine (Rahul, second message: "We can quote prices of say UltraTech cement from its website … they are not our competition. But we should not quote the articles and work of our competition as sources … What value we add?") | no-slop, money-maths-checks | Rule written as D-BIZ-84. Open: the sweep, row SRC1 (CFI off /cma/working-capital/; homecostcalculator.in and Brick&Bolt off /estimate/cost-per-sq-ft/; the blogs and calculators in the estimate's library; cleartax, taxmann, caalley, bankingfinance, finpab in the tax and DSCR data; a guard test) |
 
 **UX-67 (20-12-2026), Rahul in chat, final polish of the two explanations on /cma/cc-limit/ (PR #666): "Replace fictional firm names and industry-specific wording with canonical \"a business\" / \"the business\" prose (so Google & AI search can quote every step verbatim) … Keep fictional borrower names strictly in sample form inputs or PDF cover previews—never inside the explanatory steps"; "Banks ask the owner…" (the second method is bank credit policy, not a current RBI mandate); two rupee figures left alone on a line at 390 px.**
 
