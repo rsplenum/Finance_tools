@@ -456,3 +456,10 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - `npm run thin` drops the words inside `<header>` before it measures how alike two guides are: a capsule kept there counts for nothing, so the guide's h1 and capsule sit in a plain `<div>`. It also fails any `<p>` of eight words or more that two guides share, island text included (a hint, a note under a table): make such lines short or name the case.
 - The engine's DSCR verdict asks the average to hold without the last part year too (`verdict.rows[].without`): a case at 1.55 average can still miss "Average (1.45 without 2033-34)". Show the engine's row text, never compare the average to 1.50 on the page.
 - A DSCR guide's carried case opens as `/dscr/?example=guide-<slug>` plus only the changed figures (`site/src/dscr/carry.ts`); `/dscr/excel/` carries none (its figures are a statement, not a case).
+
+## B1-1 (20-12-2026): /cma/excel/, the first format page
+
+- A format page (Archetype 3) carries `data-guide-page data-format` (FormatShowcase.astro): `npm run thin` then asks for the case's file (`data-download`, an .xlsx or .pdf) and the tool button (`data-tool-button`) in place of a calculator; the five `data-fig`, the dated `data-source` and the BreadcrumbList (`answerData` passed to Base as `data`) it asks of every guide.
+- The CMA view's head rows share their label with a total ("Net worth" heads Form III's group and is its total): `cma-excel.ts` finds a line by its label among rows that are not heads. A label the engine stops writing stops the build.
+- The CMA view's column labels carry the year's kind ("2027-28 (projection)"); strip it where a sentence names the year.
+- The workbook a format page offers is a static endpoint beside its page (`pages/cma/excel/<file>.xlsx.ts`, like `samples/[file].pdf.ts`), the tool's own `xlsxOf` on the case's `Doc`: numbers only (D-DOC-21), so a "with formula" page shows each formula as an equation with the case's figures.

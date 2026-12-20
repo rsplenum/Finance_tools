@@ -230,6 +230,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Cash in the ratio', 'so their DSCR comes out high.', 'The rupee sign set small and high'])};` }])).toEqual([]);
   });
+  it('finds the CMA format page idioms (B1-1) and passes the plain words in their place', () => {
+    for (const s of ['The business’s own part, at least 5% of the sales', 'The workbook holds numbers, not formulas.', 'as capital or a term loan, not more bank borrowing.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Margin from the business, at least 5% of the sales', 'The workbook holds values only.', 'The gap is met from long-term funds: capital or a term loan.'])};` }])).toEqual([]);
+  });
   it('passes plain words, the trade’s own sealed, and someone’s quoted words', () => {
     expect(run('/account/', '<p>Synced on all your devices, encrypted on each one. The plan in steps.</p>')).toEqual([]);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = ["Packed in sealed and coded bags", "An installed, sealed cement-tile floor", "edges sealed with silicone", "Signature and seal"];' }])).toEqual([]);

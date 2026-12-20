@@ -119,7 +119,6 @@ const PLAN: Record<string, Plan> = {
 /** The shortlist's pages not built yet, by hub, with the words their hub will link them by. */
 const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/samples/', name: 'Samples', hub: 'home' },
-  { path: '/cma/excel/', name: 'CMA data format in Excel', hub: 'cma' },
   { path: '/cma/cc-limit/', name: 'CMA data for a cash credit limit', hub: 'cma' },
   { path: '/cma/term-loan/', name: 'CMA data for a term loan', hub: 'cma' },
   { path: '/cma/trading-or-manufacturing/', name: 'CMA data, trading or manufacturing', hub: 'cma' },
@@ -154,6 +153,8 @@ const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/for-cas/', name: 'For CAs, GST practitioners and DSAs', line: 'CMA data read from an audited PDF, client data kept in the browser, Excel and Word copies with the firm’s name.', group: 'For accountants', parent: '/', index: true, onMap: true, archetype: 'landing' },
   { path: '/methodology/', name: 'Methodology', line: 'Every rule file the engine reads, with its date and source, and how each figure is calculated twice.', group: 'For accountants', parent: '/', index: true, onMap: true, archetype: 'landing' },
   { path: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses.', group: 'Specimens', parent: HUBS.report.path, index: true, onMap: true, archetype: 'format' },
+  // B1-1: the CMA data's six forms and ratios for case K, with the workbook to download (Archetype 3).
+  { path: '/cma/excel/', name: 'CMA data format in Excel', line: 'Forms I to VI and the ratios, filled in for a sample furniture maker, with the formula behind each total and the Excel workbook.', group: 'Specimens', parent: HUBS.cma.path, index: true, onMap: true, archetype: 'format', refTable: true },
   { path: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.', group: 'Your work', parent: '/site-map/', index: true, onMap: true, archetype: 'page' },
   { path: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.', group: 'Your work', parent: '/site-map/', index: false, onMap: true, archetype: 'page' },
   { path: '/cases/', name: 'Cases', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },

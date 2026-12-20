@@ -2152,7 +2152,7 @@
         {
           "file": "site/src/guide/FormatShowcase.astro",
           "kind": "shared",
-          "where": "Archetype 3: the preview’s and “Make your own” h2"
+          "where": "Archetype 3: the preview’s and the generator’s h2, and an h3 a sheet"
         },
         {
           "file": "site/src/pages/projections.astro",
@@ -2170,6 +2170,11 @@
           "kind": "copy",
           "where": "For accountants: its h2 over each part and the h3 over the read checks",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/cma/excel/index.astro",
+          "kind": "copy",
+          "where": "CMA data in Excel (B1-1): the h2 over the limit and the formulas, and an h3 a form, on the format page’s sizes"
         }
       ],
       "skip": [
@@ -3058,6 +3063,11 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "copy",
           "where": "the dairy page: a herd-table row moves focus to that herd’s radio in the calculator"
+        },
+        {
+          "file": "site/src/guide/FormatShowcase.astro",
+          "kind": "copy",
+          "where": "Archetype 3: the sheet tabs take the focus only on an arrow, Home or End pressed on a tab (the WAI-ARIA tabs pattern)"
         }
       ],
       "skip": [

@@ -1,0 +1,110 @@
+---
+/**
+ * /cma/excel/ (row B1-1 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): the CMA data in Excel. The six forms and the ratios
+ * of fictional case K, Kiran Steel Furniture, as the CMA page works them when the site is built (guide/cma-excel.ts); the
+ * workbook to download is the CMA page's own Excel copy of the same case, numbers only (D-DOC-21), so the page shows the
+ * formula behind each total with the case's figures in it. Every figure here is the engine's; the bars' widths are
+ * those figures' shares of the need, for drawing only.
+ */
+import Base from '../../../Base.astro';
+import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import { HUBS } from '../../../seo/catalog';
+import { cmaExcel } from '../../../guide/cma-excel';
+import { answerData } from '../../../seo';
+import { ASSUMED_SET, TURNOVER } from '../../../../../engine/cma';
+
+const c = cmaExcel();
+const p = c.picture;
+const pct = (x: number) => `${((x / p.need) * 100).toFixed(2)}%`;
+const ofMargin = (x: number) => `${((x / p.margin) * 100).toFixed(2)}%`;
+const audited = c.years.filter((y) => y.includes('audited')).map((y) => y.replace(/ \(.*\)$/, ''));
+const estimate = c.years.find((y) => y.includes('estimate'))?.replace(/ \(.*\)$/, '');
+const formulas = c.formulas.filter((g) => !g.form.startsWith('Form V,'));
+const NAME = 'CMA data format in Excel';
+const DESCRIPTION = 'The CMA data format in Excel: Forms I to VI and the ratios filled in for a sample furniture maker, the formula behind each total, and the workbook to download.';
+const data = answerData(String(Astro.site), '/cma/excel/', NAME, DESCRIPTION, { name: HUBS.cma.name, href: HUBS.cma.path }, ASSUMED_SET.split('-').reverse().join('-'));
+---
+<Base
+  name={NAME}
+  title="CMA data format in Excel with formulas: Forms I to VI filled in"
+  description={DESCRIPTION}
+  look="new"
+  data={data}
+>
+  <FormatShowcase
+    hub={{ name: HUBS.cma.name, path: HUBS.cma.path }}
+    head="CMA data format in Excel, Forms I to VI with formulas"
+    lead="CMA data is the set of six forms a bank asks for before it sets a cash credit limit: the limits asked for, the operating statement, the balance sheet, the current assets and liabilities, the working capital limit worked from them, and the funds flow. Here are all six, filled in for a made-up furniture maker, with the formula behind each total."
+    previewHead="The six forms and the ratios"
+    showcase={c.showcase}
+  >
+    <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      {c.name} is a made-up company in {c.place} that makes steel furniture. Its forms run over five years: {audited[0]} to {audited.at(-1)} audited, {estimate} estimated, and {p.fy} projected, the year the bank sets the limit on.
+    </p>
+
+    <section aria-labelledby="h-limit" class="mt-16 max-w-3xl">
+      <h2 id="h-limit" class="text-title text-ink">Form V by the turnover method</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Form V sizes the cash credit limit from the sales projected for {p.fy}. A quarter of the sales is the working capital the business needs; the bank lends that sum less a margin the business brings itself, at least 5% of the sales.</p>
+
+      <figure class="mt-8" aria-labelledby="limit-cap">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p class="text-sm text-ink-muted">Working capital needed, 25% of {p.sales}</p>
+          <p data-fig class="font-semibold tabular-nums text-ink">{p.texts.need}</p>
+        </div>
+        <div class="mt-2 flex h-14 overflow-hidden rounded-lg border border-line" role="presentation">
+          <div class="flex items-center bg-accent/15 px-3" style={`width:${pct(p.limit)}`}>
+            <span class="text-sm text-ink"><span class="hidden sm:inline">The bank lends </span><b data-fig class="font-semibold tabular-nums">{p.texts.limit}</b></span>
+          </div>
+          <div class="flex items-center justify-center border-l border-line bg-marigold/30" style={`width:${pct(p.margin)}`}>
+            <span class="sr-only">The 5% margin, {p.texts.margin}</span>
+          </div>
+        </div>
+        <div aria-hidden="true" class="h-8 bg-marigold/15" style={`clip-path:polygon(${pct(p.limit)} 0,100% 0,100% 100%,0 100%)`}></div>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p class="text-sm text-ink-muted">Margin from the business, at least 5% of the sales</p>
+          <p data-fig class="font-semibold tabular-nums text-ink">{p.texts.margin}</p>
+        </div>
+        <div class="mt-2 flex h-11 overflow-hidden rounded-lg border border-line">
+          <div class="flex items-center bg-good-tint px-3" style={`width:${ofMargin(p.nwc)}`}>
+            <span class="text-sm text-ink">Its net working capital <b data-fig class="font-semibold tabular-nums">{p.texts.nwc}</b></span>
+          </div>
+          {p.short > 0 && (
+            <div class="border-l border-bad bg-bad-tint" style={`width:${ofMargin(p.short)};background-image:repeating-linear-gradient(135deg,transparent 0 5px,color-mix(in srgb,var(--color-bad) 35%,transparent) 5px 6px)`}></div>
+          )}
+        </div>
+        {p.short > 0 && <p class="mt-2 text-right text-sm text-ink-muted">Shortfall <b data-fig class="font-semibold tabular-nums text-ink">{p.texts.short}</b></p>}
+        <figcaption id="limit-cap" class="sr-only">Working capital needed, {p.texts.need}, split into the bank’s limit, {p.texts.limit}, and the 5% margin, {p.texts.margin}; the business’s net working capital, {p.texts.nwc}, covers the margin{p.short > 0 ? ` except for ${p.texts.short}` : ''}.</figcaption>
+      </figure>
+
+      <div class="mt-8 rounded-lg border border-line bg-surface px-4 py-3">
+        <p class="text-sm text-pretty text-ink tabular-nums">Limit = lower of (Working capital needed − 5% margin, Working capital needed − Net working capital)</p>
+        <p class="mt-1 text-sm text-pretty text-ink tabular-nums">= lower of (<span data-fig>{p.texts.lessMargin}</span>, <span data-fig>{p.texts.lessNwc}</span>) = <b class="font-semibold">{p.texts.limit}</b></p>
+      </div>
+      {p.short > 0 && (
+        <p class="mt-4 max-w-2xl text-pretty text-ink-muted">Its net working capital, {p.texts.nwc}, falls {p.texts.short} short of the 5% margin, so the limit is the working capital needed less the margin. The gap is met from long-term funds: capital or a term loan.</p>
+      )}
+      <p data-source class="mt-6 max-w-2xl border-t border-line pt-4 text-sm text-ink-muted">The turnover method: {TURNOVER.needPct}% of the projected sales as the working capital needed, at least {TURNOVER.marginPct}% of the sales from the business itself, for working capital needed of up to ₹{TURNOVER.maxLimit / 1e7} crore. From the Nayak Committee’s norms, which RBI adopted in March 2001; set in this site’s rules on {ASSUMED_SET}.</p>
+    </section>
+
+    <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">
+      <h2 id="h-formulas" class="text-title text-ink">The formulas, with this case’s figures</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds values only. Each total’s formula, with {c.name}’s figures for {p.fy}:</p>
+      {formulas.map((g) => (
+        <div class="mt-8">
+          <h3 class="text-base font-semibold text-ink">{g.form}</h3>
+          <dl class="mt-2 divide-y divide-line border-y border-line">
+            {g.items.map((f) => (
+              <div class="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[12rem_1fr]">
+                <dt class="text-sm font-medium text-ink">{f.line}</dt>
+                <dd class="text-sm text-ink">
+                  <span class="block text-pretty">= {f.formula}</span>
+                  <span class="block text-ink-muted tabular-nums">= {f.working}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+    </section>
+  </FormatShowcase>
+</Base>
