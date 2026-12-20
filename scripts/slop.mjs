@@ -78,6 +78,8 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // B1-3 slop-reader (20-12-2026): stand-ins for the report's own terms, cash available and debt service.
+  [/\bfalls? due to the bank\b|\bdue to the bank \(B\)/i, 'say cash available (A) and debt service (B)'],
   // UX-63.3: Rahul's word for the owners' loans is quasi capital.
   [/\bself loans?\b/i, 'say quasi capital'],
   // SEO-READY slop-reader: a claim of what lenders want that no one stated.

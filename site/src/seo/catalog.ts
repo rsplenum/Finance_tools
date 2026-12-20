@@ -122,7 +122,6 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/cma/trading-or-manufacturing/', name: 'CMA data, trading or manufacturing', hub: 'cma' },
   { path: '/cma/proprietorship-and-service/', name: 'CMA data for a proprietorship or a service business', hub: 'cma' },
   { path: '/cma/drawing-power-and-mpbf/', name: 'Drawing power for cash credit', hub: 'cma' },
-  { path: '/project-report/excel/', name: 'Project report in Excel for a bank loan', hub: 'report' },
   { path: '/project-report/cm-yuva/', name: 'CM Yuva project report', hub: 'report' },
   ...['poultry-farm', 'restaurant', 'hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
     'automobile-workshop', 'fly-ash-bricks', 'rice-dal-mill', 'beauty-parlour', 'cbg-biomass-pellets', 'solar-rooftop-ev-charging', 'paper-plate-packaging', 'cattle-feed-masala']
@@ -152,6 +151,8 @@ const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses.', group: 'Specimens', parent: HUBS.report.path, index: true, onMap: true, archetype: 'format' },
   // B1-1: the CMA data's six forms and ratios for case K, with the workbook to download (Archetype 3).
   { path: '/cma/excel/', name: 'CMA data format in Excel', line: 'Forms I to VI and the ratios, filled in for a steel furniture maker, with the formula behind each total and the Excel workbook.', group: 'Specimens', parent: HUBS.cma.path, index: true, onMap: true, archetype: 'format', refTable: true },
+  // B1-3: the project report's cost and finance, profit and loss and DSCR for its worked example, with the workbook (Archetype 3).
+  { path: '/project-report/excel/', name: 'Project report in Excel for a bank loan', line: 'The cost and means of finance, the profit and loss and the DSCR, filled in for a roasted snack business, with the formula behind each total and the Excel workbook.', group: 'Specimens', parent: HUBS.report.path, index: true, onMap: true, archetype: 'format', refTable: true },
   { path: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.', group: 'Your work', parent: '/site-map/', index: true, onMap: true, archetype: 'page' },
   { path: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.', group: 'Your work', parent: '/site-map/', index: false, onMap: true, archetype: 'page' },
   { path: '/cases/', name: 'Cases', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
