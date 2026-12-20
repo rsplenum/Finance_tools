@@ -50,13 +50,15 @@ describe('the privacy page against the code', () => {
     const cols = read('worker/src/events.ts').match(/INSERT INTO events \(([^)]+)\)/)?.[1].split(', ');
     expect(cols).toEqual(['at', 'visit', 'page', 'came', 'width', 'kind', 'name', 'ms']);
     expect([...WIDTHS]).toEqual(['phone', 'tablet', 'desktop']);
-    expect([...KINDS]).toEqual(['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave']);
+    expect([...KINDS]).toEqual(['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave', 'paper']);
+    // ANALYTICS1: a paid paper's steps go by the tool's name alone; the page lists them.
+    expect(text).toMatch(/for a paid document, whether its free preview was opened, checkout started, it was paid for and downloaded, by the tool’s name alone/);
     expect(read('worker/src/events.ts')).not.toMatch(/user-agent/i);
   });
   it('sets no cookie and keeps in the browser only the three choices and the answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);
     const stores = site.filter((f) => /localStorage\.setItem|sessionStorage|indexedDB/.test(read(f)));
-    expect(stores.sort()).toEqual(['site/src/account/flag.ts', 'site/src/account/local.ts', 'site/src/account/plan.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/eligibility/Report.tsx', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
+    expect(stores.sort()).toEqual(['site/src/account/flag.ts', 'site/src/account/local.ts', 'site/src/account/plan.ts', 'site/src/clients/ForClient.tsx', 'site/src/clients/store.ts', 'site/src/counts/Counts.tsx', 'site/src/eligibility/Report.tsx', 'site/src/estimate/Drawn.tsx', 'site/src/fields.tsx', 'site/src/pay.ts', 'site/src/record.ts', 'site/src/report/Report.tsx', 'site/src/theme.ts', 'site/src/worked/ProFields.tsx', 'site/src/worked/Stack.tsx', 'site/src/worked/kept.ts']);
     // STACK1: the report's pages gather once a device; the page says so.
     expect(text).toMatch(/seen the project report’s pages gather into a pile, so they do not do it again/);
     // SUBS2: the clients stay on the device (IndexedDB), and which one a tool is for, for the tab; the page says so.
@@ -86,7 +88,9 @@ describe('the privacy page against the code', () => {
   });
   it('sends to our server only the counts, a statement’s lines and the draft’s inputs', () => {
     const calls = site.filter((f) => /\bfetch\)?\(|sendBeacon/.test(read(f)));
-    expect(calls.sort()).toEqual(['site/src/account/api.ts', 'site/src/cma/Read.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
+    expect(calls.sort()).toEqual(['site/src/account/api.ts', 'site/src/cma/Read.tsx', 'site/src/counts/Counts.tsx', 'site/src/events.ts', 'site/src/pay.ts', 'site/src/report/Words.tsx']);
+    // ANALYTICS1: Rahul's private counts page sends only its key and the period, and keeps only the key (a visitor never meets it).
+    expect(read('site/src/counts/Counts.tsx').match(/fetch\([^;]+;/g)).toEqual(['fetch(`${API}/api/stats?days=${days}`, { headers: { authorization: `Bearer ${key}` } });']);
     // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
     expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}[^)]*\)/g)?.map((c) => c.replace(/^.*?', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature, ...(o.from ? { from: o.from } : {})', '{ tool, level, ...(from ? { from } : {})']);
     // D-BIZ-45: moving a report up a level sends the lower level's pass too; the page says so.

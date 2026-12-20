@@ -156,6 +156,8 @@ const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.', group: 'Your work', parent: '/site-map/', index: true, onMap: true, archetype: 'page' },
   { path: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.', group: 'Your work', parent: '/site-map/', index: false, onMap: true, archetype: 'page' },
   { path: '/cases/', name: 'Cases', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
+  // ANALYTICS1: Rahul's private counts, opened with the Worker's STATS_KEY; a team page, linked from nowhere.
+  { path: '/counts/', name: 'Visitor counts', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
 ];
 
 /** A tool the home page does not link, and the page that does: the home loan calculator sits with the salaried tools. */

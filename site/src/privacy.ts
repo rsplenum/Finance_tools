@@ -14,7 +14,7 @@ export const KEEP_DAYS = 400;
 export const CAP_DAYS = 2;
 
 /** The day these words last changed. */
-export const PRIVACY_DATE = '14-12-2026';
+export const PRIVACY_DATE = '20-12-2026';
 
 /**
  * What a draft of the report's words would send (engine/narrative.ts, NarrativeInput), in words. No page offers the
@@ -37,7 +37,7 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
   ] },
   { h: 'What we count', src: ['worker/src/event-shape.ts', 'worker/src/events.ts', 'worker/migrations/0001_events.sql', 'worker/wrangler.jsonc'], p: [
     'To make the tools better, we count which steps are used:',
-    ['the page, and where the visit came from (our own pages, a search or elsewhere)', 'which field changed, by its name, never what is in it', 'parts opened, buttons tapped, whether a result was ready, a download’s format and an error shown', 'the time since the page opened, and the screen size as phone, tablet or desktop'],
+    ['the page, and where the visit came from (our own pages, a search or elsewhere)', 'which field changed, by its name, never what is in it', 'parts opened, buttons tapped, whether a result was ready, a download’s format and an error shown', 'for a paid document, whether its free preview was opened, checkout started, it was paid for and downloaded, by the tool’s name alone', 'the time since the page opened, and the screen size as phone, tablet or desktop'],
     `A random tag ties one page view’s steps together. Your browser forgets it when you close the tab, and it is tied to nothing that names you. We set no cookies of our own, use no outside analytics and never record your screen. The counts are kept for ${KEEP_DAYS} days, then deleted.`,
     'To stop floods, your internet address is counted for one minute, then forgotten; it is never stored with the counts.',
     counting ? 'This counting is on.' : 'This counting is not switched on yet; this page will say when it is.',

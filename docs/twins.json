@@ -1718,6 +1718,12 @@
           "at": "<h[23]\\b"
         },
         {
+          "file": "site/src/counts/Counts.tsx",
+          "kind": "copy",
+          "where": "Rahul's private counts: views, where searches land, paid papers step by step",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "copy",
           "where": "repayment schedule page"

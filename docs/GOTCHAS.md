@@ -443,3 +443,6 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - A question heading on a guide page (`<h2 data-qa>`, D-UX-452) goes only in the `.astro` file: `npm run slop` reads built pages for that exception, while a question in a TSX string still fails as before.
 - A test that names a bank writes it in pieces (`['State', 'Bank'].join(' ')`): `tests/no-bank-name.test.ts` fails a tracked file with the name whole; the list itself lives in `scripts/bank-names.mjs`.
 - An industry page's table rows are `data-snap-row` (IndustryWorkbench.astro); its island answers them with `useSnap(key, apply, 'calculator')`, never a click handler of its own (the dairy's `data-herd-row` is gone).
+
+- The `paper` event kind takes only the names in `PAPER_NAMES` (`worker/src/event-shape.ts`, `<step>-<tool>`): a new paid tool must join `PAPER_TOOLS` there, or the Worker refuses its whole batch and `/counts/` never shows it (D-TECH-152). `Downloads.tsx` sends none for a worked example.
+- `/counts/` reads `/api/stats` only where `PUBLIC_API_URL` is set: a branch preview shows "not linked" by design. Its stats types live in `worker/src/stats-shape.ts`, pure, because `worker/src/stats.ts` uses the Worker's `Env` global and the site cannot import it.
