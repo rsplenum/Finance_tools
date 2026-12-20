@@ -54,7 +54,7 @@ export const STOCK = [
 ];
 const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}-])`, 'giu');
 /** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */
-const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board)\b/i;
+const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board|plates?|cups?|bags?)\b/i;
 /** A seamless joint is the builder's word for one that does not show (a solid-surface counter), never the salesman's. */
 const TRADE = /^seamless\s+joints?\b/i;
 /** The first stock phrase in a text, or none. A row's name ("PAPER1d") is not words: a letter or digit after a phrase means it is part of a longer name. */
@@ -80,6 +80,8 @@ const RS = /\bRs\.\s?\d/;
 export const IDIOM = [
   // UX-63.3: Rahul's word for the owners' loans is quasi capital.
   [/\bself loans?\b/i, 'say quasi capital'],
+  // SEO-READY slop-reader: a claim of what lenders want that no one stated.
+  [/\blaid out as a lender (?:reads|expects)\b|\bas a lender expects (?:it|them)\b/i, 'name the format or say nothing'],
   [/\band the chapter says it\b/i, 'say where the words go'],
   [/\bfor as planned\b/i, 'say what the move does'],
   [/\b(?:keep(?:s|ing)?|kept|stay(?:s|ing)?|travel(?:s|ling)?) in step\b|\bin step (?:on|across|at|now)\b|\bnot in step\b|\bevery (?:later )?(?:year|line) in step\b|\bin step with sales\b|, [^,]{0,40} in step\.?$/i, 'say synced, or the plain rule ("in proportion", "at the same days")'],
@@ -208,7 +210,10 @@ export function slopViolations(pages) {
     const formula = heads.filter((h) => FORMULA_START.test(h) && !/\?/.test(h));
     if (formula.length > 2) v.push(`${path}: ${formula.length} headings open What/Why/How/Who/Where/When (${formula.map((h) => `"${cut(h, 40)}"`).join(', ')}): two at most; name the thing instead (UX-50.2)`);
     // 11. A heading put as a question (SLOP3, ledger O19; Rahul, 14-12-2026: "Remove all question headings … everywhere").
-    for (const h of [...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'summary', 'caption', 'legend', 'label'].flatMap((t) => all(main, t)).map(text)]) if (QUESTION.test(h)) v.push(`${path}: heading "${cut(h)}" is a question: name the thing, as a report does ("Repayment capacity", "Borrower") (O19, skill no-slop)`);
+    // One exception (D-UX-452, 20-12-2026): on a guide page, a concise h2 marked `data-qa` may be the searcher's own question,
+    // answered in the lines under it; FAQ markup stays retired (D-BIZ-65). Twelve words at most.
+    const qa = /data-guide-page/.test(html) ? new Set([...main.matchAll(/<h2\b[^>]*\bdata-qa\b[^>]*>([\s\S]*?)<\/h2>/gi)].map((m) => text(m[1])).filter((h) => wordsOf(h).length <= 12)) : new Set();
+    for (const h of [...['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'summary', 'caption', 'legend', 'label'].flatMap((t) => all(main, t)).map(text)]) if (QUESTION.test(h) && !qa.has(h)) v.push(`${path}: heading "${cut(h)}" is a question: name the thing, as a report does ("Repayment capacity", "Borrower") (O19, skill no-slop)`);
     for (const h of heads) if (CONTRAST.test(h)) v.push(`${path}: heading "${cut(h)}" is built "X, never Y": say what it is (UX-50.2)`);
     // 4. A sentence said twice.
     const seen = new Map();

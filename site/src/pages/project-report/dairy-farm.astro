@@ -7,12 +7,13 @@
  * figures (dairy-farm.json `start`). Every block below is in the page's HTML before any script runs.
  */
 import Base from '../../Base.astro';
-import Reviewer from '../../Reviewer.astro';
+import IndustryWorkbench from '../../guide/IndustryWorkbench.astro';
 import DairyCase from '../../report/DairyCase';
 import HerdYear from '../../report/HerdYear';
 import { businessGuides } from '../../guide/business-guides';
 import { HUB } from '../../guide/report-guides';
 import { GUIDE_MONTH } from '../../guide/cases';
+import { DAIRY_FARM } from '../../../../engine/data/industries/dairy-farm';
 import { DAIRY_SCHEMES, DAIRY_STARTING } from '../../../../engine/businesses';
 import { DAIRY_CYCLE, DAIRY_START, herdRows } from '../../report/dairy-page';
 import { inr } from '../../../../engine/util';
@@ -51,74 +52,32 @@ const steps = [
   { name: 'Sell', text: 'Milk sold each day to the dairy or a buyer.', kit: 'Cans to the collection centre', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
   { name: 'Care', text: `Veterinary aid and insurance for each buffalo; one hired worker for each ${DAIRY_STARTING.animalsPerWorker}, power and water.`, kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
 ];
+// The table by herd size (IndustryWorkbench): one row a preset of DAIRY_FARM, its cells from the report engine.
+const scale = {
+  head: "Dairy farm project cost, loan & DSCR by herd size",
+  text: "Tap a row to open that herd in the calculator.",
+  testid: "herd-table",
+  columns: [{ label: "Herd size" }, { label: "Project cost" }, { label: `Bank loan (${loanPct}%)` }, { label: "Monthly EMI" }, { label: "Lowest DSCR", strong: true }, { label: "Typical scheme fit", align: "left" as const }],
+  cells: Object.fromEntries(rows.map((r) => [String(r.herd), [r.cost, r.loan, r.emi, r.lowest, r.fit]])),
+  note: `Every row at the starting figures: ₹${inr(S.animalCost)} a buffalo, ${S.litresDay} litres a day at ₹${S.milkPrice}, feed ₹${S.feedLactation} a day in milk, ${S.ratePct}% interest over ${S.years} years. The bank lends ${loanPct}% of the buffaloes, sheds and equipment; the interest before the first sale and the working capital, also in the project cost, are your own money. One hired worker for each full ${DAIRY_STARTING.animalsPerWorker} buffaloes. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+};
+
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
-  <article data-guide-page class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
-    <nav aria-label="Breadcrumb">
-      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-        <li><a href="/" class="text-link">Home</a></li>
-        <li aria-hidden="true">›</li>
-        <li><a href={hub.path} class="text-link">{hub.name}</a></li>
-        <li aria-hidden="true">›</li>
-        <li aria-current="page" class="text-ink">{g.question}</li>
-      </ol>
-    </nav>
-
-    <header class="mt-6 max-w-2xl">
-      <h1 class="text-section text-ink">{g.question}</h1>
-      <p data-answer class="mt-3 text-lead text-ink-muted">{g.lead}</p>
-      <Reviewer />
-    </header>
-
-    <section id="calculator" aria-label="Calculator" class="mt-8 scroll-mt-6">
-      <DairyCase client:load month={GUIDE_MONTH} />
-      <p data-source class="mt-6 max-w-3xl border-t border-line pt-4 text-sm text-ink-muted">{g.source}</p>
-    </section>
-
-    <section aria-labelledby="h-herd" class="mt-16">
-      <h2 id="h-herd" class="text-title text-ink">The herd’s year</h2>
-      <p class="mt-2 max-w-2xl text-ink-muted">A buffalo gives milk for about {days(DAIRY_CYCLE.milk)} days after calving, then is dry for about {days(DAIRY_CYCLE.dry)} days. Bought {DAIRY_CYCLE.stagger} months apart, one batch is in milk while the other is dry, so milk is sold every month while the EMI falls due.</p>
-      <HerdYear client:load />
-    </section>
-
-    <section aria-labelledby="h-sizes" class="mt-16">
-      <h2 id="h-sizes" class="text-title text-ink">Dairy farm project cost, loan &amp; DSCR by herd size</h2>
-      <p class="mt-2 max-w-2xl text-ink-muted">Tap a row to open that herd in the calculator.</p>
-      <div class="mt-5 max-w-4xl overflow-x-auto rounded-xl border border-line" data-testid="herd-table">
-        <table class="w-full min-w-[40rem] border-collapse text-sm tabular-nums">
-          <thead>
-            <tr class="border-b border-line text-left text-ink-muted">
-              <th scope="col" class="sticky left-0 z-10 bg-canvas px-4 py-3 font-medium">Herd size</th>
-              <th scope="col" class="px-4 py-3 text-right font-medium">Project cost</th>
-              <th scope="col" class="px-4 py-3 text-right font-medium">Bank loan ({loanPct}%)</th>
-              <th scope="col" class="px-4 py-3 text-right font-medium">Monthly EMI</th>
-              <th scope="col" class="px-4 py-3 text-right font-medium">Lowest DSCR</th>
-              <th scope="col" class="px-4 py-3 font-medium">Typical scheme fit</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr data-herd-row={r.herd} class="group cursor-pointer border-b border-line last:border-b-0 hover:bg-surface data-[on]:bg-surface">
-                <th scope="row" class="sticky left-0 z-10 bg-canvas p-0 text-left font-medium group-hover:bg-surface group-data-[on]:bg-surface">
-                  <button type="button" aria-pressed={r.herd === S.herd ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink group-data-[on]:font-semibold">
-                    <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.herd} buffaloes
-                  </button>
-                </th>
-                <td class="px-4 py-2 text-right text-ink">{r.cost}</td>
-                <td class="px-4 py-2 text-right text-ink">{r.loan}</td>
-                <td class="px-4 py-2 text-right text-ink">{r.emi}</td>
-                <td class="px-4 py-2 text-right font-semibold text-ink">{r.lowest}</td>
-                <td class="min-w-[12rem] px-4 py-2 text-ink">{r.fit}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p data-herd-note class="mt-3 max-w-3xl text-sm text-ink-muted">Every row at the starting figures: ₹{inr(S.animalCost)} a buffalo, {S.litresDay} litres a day at ₹{S.milkPrice}, feed ₹{S.feedLactation} a day in milk, {S.ratePct}% interest over {S.years} years. The bank lends {loanPct}% of the buffaloes, sheds and equipment; the interest before the first sale and the working capital, also in the project cost, are your own money. One hired worker for each full {DAIRY_STARTING.animalsPerWorker} buffaloes. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.</p>
-    </section>
-
-    <section id="scheme-fit" aria-labelledby="h-schemes" class="mt-16 scroll-mt-6">
-      <h2 id="h-schemes" class="text-title text-ink">Loan schemes that cover a dairy farm</h2>
+  <IndustryWorkbench
+    page={DAIRY_FARM}
+    hub={hub}
+    head={g.question}
+    lead={g.lead}
+    source={g.source}
+    mechanismText={`A buffalo gives milk for about ${days(DAIRY_CYCLE.milk)} days after calving, then is dry for about ${days(DAIRY_CYCLE.dry)} days. Bought ${DAIRY_CYCLE.stagger} months apart, one batch is in milk while the other is dry, so milk is sold every month while the EMI falls due.`}
+    scale={scale}
+    schemesHead="Loan schemes that cover a dairy farm"
+    report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
+  >
+    <DairyCase client:load month={GUIDE_MONTH} />
+    <HerdYear slot="mechanism" client:load />
+    <Fragment slot="schemes">
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="font-semibold text-ink">PMEGP</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
@@ -134,8 +93,8 @@ const steps = [
           <p>At {bankHerds} buffaloes the loan is more than Mudra’s limit of {lakh(mudra.mostInAll)}: a bank’s own agricultural term loan. {DAIRY_SCHEMES.cgtmse.text}</p>
         </dd>
       </dl>
-    </section>
-
+    </Fragment>
+    <Fragment slot="after">
     <section aria-labelledby="h-steps" class="mt-16">
       <h2 id="h-steps" class="text-title text-ink">The farm, step by step</h2>
       <ol class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
@@ -153,11 +112,6 @@ const steps = [
         ))}
       </ol>
     </section>
-
-    <section aria-labelledby="h-report" class="mt-16 max-w-2xl rounded-xl border border-line bg-surface p-5 sm:p-6">
-      <h2 id="h-report" class="text-title text-ink">The project report</h2>
-      <p class="mt-2 text-ink-muted">{g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.</p>
-      <a data-report-button href={g.own!.href} class="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own!.cta}</a>
-    </section>
-  </article>
+    </Fragment>
+  </IndustryWorkbench>
 </Base>

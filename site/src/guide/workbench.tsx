@@ -160,9 +160,9 @@ export function Go({ href, cta }: { href: string; cta: string }) {
 /**
  * The table under the workbench: a tap on a row sets the workbench to that row's figures and brings it into view, and the
  * row whose key the workbench is on is marked (`data-on`, `aria-pressed`). Rows come from RuleWorkbench.astro's HTML, so
- * the table reads before any script runs.
+ * the table reads before any script runs. IndustryWorkbench.astro prints the same rows, and its island scrolls to `#calculator`.
  */
-export function useSnap(key: string | undefined, apply: (set: Record<string, number | string>) => void) {
+export function useSnap(key: string | undefined, apply: (set: Record<string, number | string>) => void, to = 'bench') {
   const fn = useRef(apply);
   fn.current = apply;
   useEffect(() => {
@@ -170,7 +170,7 @@ export function useSnap(key: string | undefined, apply: (set: Record<string, num
       const row = (e.target as Element | null)?.closest<HTMLElement>('[data-snap-row]');
       if (!row?.dataset.snap) return;
       fn.current(JSON.parse(row.dataset.snap));
-      const top = document.getElementById('bench'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const top = document.getElementById(to), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       top?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
     };
     document.addEventListener('click', tap);

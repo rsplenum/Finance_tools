@@ -18,16 +18,18 @@ import Policies from './Policies.astro';
 import { COUNTING, SITE_NAME, pageTitle } from './site';
 import { ADS_SRC, CLIENT } from './ads';
 import { homeData, toolData } from './seo';
+import { isUnlisted } from './seo/catalog';
 
 /** `guide`: a guide page, the one kind allowed Google's script and its one ad (ADS1, ads.ts); never home, a tool, a paper or a policy. */
 /** `title`: the search title when it says more than the page's name (SEO2a: the head terms people type); the name stays for the menu and the breadcrumb. */
 /** `app`: a tool page, described to search as a WebApplication (SEO2a): its name, line and address, nothing claimed beyond them. */
 /** `data`: a page's own structured data in place of the tool's (an answer page: answerData in seo.ts, SEO15b). */
-/** `unlisted`: a page for the team alone (the cases page, API1): `noindex`, and left out of sitemap.xml (site/sitemap.mjs). */
+/** `unlisted`: a page kept out of search (the cases page, API1; the account page, SEO5): `noindex`, and left out of sitemap.xml. The page register (site/src/seo/catalog.ts, `index: false`) sets it too, so the two cannot disagree. */
 interface Props { name?: string; title?: string; description: string; look?: 'new'; guide?: boolean; app?: boolean; unlisted?: boolean; data?: object }
-const { name, title, description, look, guide = false, app = false, unlisted = false, data: own } = Astro.props;
+const { name, title, description, look, guide = false, app = false, unlisted: ownUnlisted = false, data: own } = Astro.props;
 const fresh = look === 'new';
 const here = Astro.url.pathname;
+const unlisted = ownUnlisted || isUnlisted(here);
 const heading = pageTitle(title ?? name);
 // One address per page for search (SEO2a): the page's own, on the site's domain; an unlisted page has none.
 const canonical = new URL(here, Astro.site).href;

@@ -79,6 +79,7 @@ describe('Sign in and Sign up on every page', () => {
     const page = read('site/src/account/Dashboard.tsx');
     expect(page.indexOf('<Kept')).toBeGreaterThan(-1);
     expect(page.indexOf('<Kept')).toBeLessThan(page.indexOf('data-testid="account-make"'));
-    expect(read('site/src/pages/site-map.astro')).toContain("href: '/account/'");
+    expect(read('site/src/seo/catalog.ts')).toContain("path: '/account/'");
+    expect(read('site/src/pages/site-map.astro')).toContain('siteMapGroups()');
   });
 });

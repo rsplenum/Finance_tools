@@ -60,6 +60,9 @@ jobs:
       - run: npm run build
       - run: npm run slop
       - run: npm run thin
+      # The search, trust and privacy guard (GUARD1, D-TECH-150): the credential on /about/ alone, no real firm, bank or address
+      # on a page, each page canonical with a static h1 and linked from its hub, sitemap.xml equal to the page register.
+      - run: npm run seo-guard
       # The site as Rahul's AdSense ID will make it, built with a test ID no account owns (ADS2): the ownership tag,
       # ads.txt, Google's code on guide pages alone, and their own security policy.
       - run: npm run ads:test

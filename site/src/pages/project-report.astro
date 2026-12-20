@@ -1,10 +1,10 @@
 ---
 import Base from '../Base.astro';
 import { ReportCalculator } from '../report/Report';
-import { guidesUnder, pathOf } from '../guide/report-guides';
+import { HUBS, hubLinks } from '../seo/catalog';
 
 // The hub of the project report's question pages (SEO2b+, the plan's test 4): each a case worked by this engine, linked from here and the site map.
-const guides = guidesUnder('report');
+const guides = hubLinks(HUBS.report.path);
 ---
 <Base name="Project report" title="Project report for a bank loan" description="A project report for a bank term loan with working capital: cost and finance, projected profit and loss, balance sheet and cash flow, DSCR, break-even and ratios." app look="new">
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
@@ -13,8 +13,7 @@ const guides = guidesUnder('report');
   <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
     <h2 id="guides" class="text-title font-semibold text-ink">Project report guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      <li><a href="/project-report/specimen/" class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">Project report format for a bank loan</a></li>
-      {guides.map((g) => <li><a href={pathOf(g)} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.question}</a></li>)}
+      {guides.map((g) => <li><a href={g.path} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.name}</a></li>)}
     </ul>
   </nav>
 </Base>

@@ -1,9 +1,21 @@
 ---
 import Base from '../Base.astro';
 import { ProjectionsPage } from '../projections/Projections';
+import { HUBS, hubLinks } from '../seo/catalog';
+
+// The projections guides (Batch 1 and 3 of the shortlist), listed from the page register once each is live.
+const guides = hubLinks(HUBS.projections.path);
 ---
 <Base name="Projections" title="Financial projections for a cash-credit renewal" description="A projected balance sheet and profit and loss for a cash-credit renewal: three years from last year’s books and one growth rate, each ratio against its benchmark." app look="new">
-  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-16 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
+  <div data-tool data-measure="railed" class={`mx-auto max-w-3xl px-4 pt-2 ${guides.length ? "pb-4" : "pb-16"} sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14`}>
   <ProjectionsPage client:load />
   </div>
+  {guides.length > 0 && (
+    <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
+      <h2 id="guides" class="text-title font-semibold text-ink">Projections guides, each with a worked example</h2>
+      <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        {guides.map((g) => <li><a href={g.path} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.name}</a></li>)}
+      </ul>
+    </nav>
+  )}
 </Base>

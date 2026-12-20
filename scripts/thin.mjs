@@ -6,7 +6,10 @@
  *  2. no calculator opened on the case (`data-calc`, every box filled, marked as the example): a working tool on the page;
  *  3. a paragraph of eight words or more said on another guide page: the words come from the case, not the template;
  *  4. no breadcrumb (a `nav` named Breadcrumb and BreadcrumbList data), no canonical, or a guide its hub does not list;
- *  5. no source with a date (`data-source` holding a year).
+ *  5. no source with a date (`data-source` holding a year);
+ *  6. two guides of one hub that read alike once their figures are masked (rupees, percentages, years and other numbers each
+ *     put as one placeholder, D-TECH-150): more than MAX_SIMILAR of their six-word runs shared means one template with the
+ *     figures swapped, the doorway pattern Google's scaled-content policy names. The pairs nearest the line are printed.
  * `thinViolations` is pure, for tests/thin.test.ts; run on its own (`npm run thin`) it reads site/dist.
  * A failure is fixed by giving the page more of its own case, never by lowering MIN_FIGS.
  */
@@ -15,6 +18,10 @@ import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const MIN_FIGS = 5;
+/** The most two guides of one hub may share of their six-word runs, figures masked (Jaccard). The guides as built on
+ * 20-12-2026 peak at 0.40 (two DSCR guides, which share the statement's calculator); `npm run thin` prints the nearest pairs. A page
+ * over the line says the template, not its case; raise the line only with Rahul's word. */
+export const MAX_SIMILAR = 0.45;
 /** Each kind of guide and the page that lists all of its guides (test 4's hub). */
 export const HUBS = [
   { under: '/dscr/', hub: '/dscr/' },
@@ -28,6 +35,38 @@ export const HUBS = [
 
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const all = (h, t) => [...h.matchAll(new RegExp(`<${t}\\b[^>]*>([\\s\\S]*?)<\\/${t}>`, 'gi'))].map((m) => m[1]);
+
+/** The words of a page's own content (its `main`, less scripts, styles, navigation and the footer), figures masked. */
+export function maskedWords(html) {
+  const main = html.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1] ?? html;
+  const words = text(main.replace(/<(script|style|nav|footer|header|svg)\b[\s\S]*?<\/\1>/gi, ' '))
+    .toLowerCase()
+    .replace(/(₹|rs\.?\s?|inr\s?)\s*[\d,]+(\.\d+)?(\s*(lakh|crore|cr|l|k))?/g, ' #amt ')
+    .replace(/[\d,]+(\.\d+)?\s*%/g, ' #pct ')
+    .replace(/\b(19|20)\d\d(-\d\d)?\b/g, ' #yr ')
+    .replace(/\d+([.,]\d+)*/g, ' #n ')
+    .replace(/[^a-z#\s]/g, ' ');
+  return words.split(/\s+/).filter(Boolean);
+}
+/** Jaccard of the two pages' six-word runs. */
+export function similarity(a, b, n = 6) {
+  const runs = (w) => new Set(w.slice(0, Math.max(0, w.length - n + 1)).map((_, i) => w.slice(i, i + n).join(' ')));
+  const x = runs(a), y = runs(b);
+  if (!x.size || !y.size) return 0;
+  let both = 0;
+  for (const r of x) if (y.has(r)) both++;
+  return both / (x.size + y.size - both);
+}
+/** Each pair of guides under one hub, with their masked similarity, highest first. */
+export function siblingPairs(pages) {
+  const guides = pages.filter((p) => /data-guide-page/.test(p.html)).map((p) => ({ ...p, hub: HUBS.find((h) => p.path.startsWith(h.under))?.hub, words: maskedWords(p.html) }));
+  const out = [];
+  for (let i = 0; i < guides.length; i++) for (let j = i + 1; j < guides.length; j++) {
+    if (!guides[i].hub || guides[i].hub !== guides[j].hub) continue;
+    out.push({ a: guides[i].path, b: guides[j].path, score: similarity(guides[i].words, guides[j].words) });
+  }
+  return out.sort((p, q) => q.score - p.score);
+}
 
 /** pages: { path, html }[] of every built page; returns one line per finding. */
 export function thinViolations(pages) {
@@ -59,6 +98,7 @@ export function thinViolations(pages) {
       else seen.set(p, path);
     }
   }
+  for (const p of siblingPairs(pages)) if (p.score > MAX_SIMILAR) out.push(`${p.b}: reads like ${p.a} with the figures swapped (${(p.score * 100).toFixed(0)}% of six-word runs shared, figures masked; the line is ${MAX_SIMILAR * 100}%): say it from this page's case`);
   return out;
 }
 
@@ -80,5 +120,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const v = thinViolations(pages);
   if (!guides) { console.error('thin: no guide page built (data-guide-page)'); process.exit(1); }
   if (v.length) { console.error(`thin: ${v.length} finding${v.length === 1 ? '' : 's'} on ${guides} guide pages:\n- ${v.join('\n- ')}`); process.exit(1); }
-  console.log(`thin: ${guides} guide pages, each with its own case, a filled calculator, a breadcrumb, a hub and a dated source.`);
+  const near = siblingPairs(pages).slice(0, 3).map((p) => `${p.a} and ${p.b} ${(p.score * 100).toFixed(0)}%`).join('; ');
+  console.log(`thin: ${guides} guide pages, each with its own case, a filled calculator, a breadcrumb, a hub and a dated source.\nthin: nearest siblings, figures masked (line ${MAX_SIMILAR * 100}%): ${near}.`);
 }

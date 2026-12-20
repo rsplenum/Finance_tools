@@ -1,5 +1,17 @@
 # The SEO plan, Q4 FY 2026-27 (to 31 March 2027)
 
+**20-12-2026: the plan runs on the topic shortlist** (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`, D-BIZ-81): its pages, `/for-cas/`, `/methodology/` and the construction cost hub, in three batches, each page already in the page register (`site/src/seo/catalog.ts`) with its batch, keyword and archetype. The order is `docs/SEO-TODO.md`; the score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
+
+| Batch | Weeks | Pages |
+|---|---|---|
+| 1, the CA's money pages | 1 to 3 | `/cma/excel/`, `/cma/cc-limit/`, `/project-report/excel/`, `/dscr/excel/` (upgrade), `/samples/project-report/`, `/samples/cma-data/`, `/projections/balance-sheet-for-bank-loan/`, with `/for-cas/` and `/methodology/` |
+| 2, the March sanction and renewal rush | 4 to 6 | the dairy farm locked as the template; poultry farm, restaurant, hotel, garments, kirana, bakery, cold storage; `/projections/provisional-vs-projected/`, `/projections/cc-renewal/` |
+| 3, depth | 7 to 10 | eight more industries and four emerging ones, CM Yuva, four DSCR, four CMA and three projections spokes |
+
+The shortlist's heading says 35 new pages; its tables hold 39 new pages and 2 upgrades, all 41 in the register. Parked to after March: SEO15, EDU1, SEO17, the bulk of SEO19, and ADS3 for good on business-loan pages.
+
+**Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% on MSME, DSCR and project report pages at a weighted average position of 9.35; `/project-report/` at 8.5 for "project report for bank loan".
+
 Rewritten 19-12-2026 from the first real Search Console data (`docs/seo/gsc-2026-12-19.md`) and the buyer-intent score (`docs/seo/score-2026-12-19.md`, `scripts/seo-score.mjs`); D-BIZ-78. It replaces the plan of 17-12-2026 and its five waves, which chased fincalculator.in's consumer calculators; that plan, the 20-10-2026 pSEO plan and the earlier cuts are in git history (`git log -- docs/SEO-PLAN.md`). The rows, in order, are in `docs/SEO-TODO.md`. Where an older note in `docs/seo/` disagrees with this file, this file holds; Rahul can overrule.
 
 ## The thesis
@@ -48,6 +60,11 @@ Thirteen of the new top 15 are built. The unbuilt pages that score highest are t
 
 ## Page patterns: which shape for which search
 
+**Three archetypes, each a contract and a shell** (D-BIZ-80); a new page fills one, never a fourth shape without Rahul:
+- **IndustryWorkbench** (`site/src/guide/IndustryWorkbench.astro`, contract `engine/data/industries/types.ts`, checked by `engine/industries.ts`): the dairy farm's shape. 3 to 5 sector drivers, the mechanism picture, 5 scale presets in a static table whose rows set the case, the scheme fit checked against `pmegp-list.json` and `report.json`, and the report prefill.
+- **RuleWorkbench** (`site/src/guide/RuleWorkbench.astro`, `RuleBench` in `report-guides.ts`, checked by `ruleBenchProblems`): a rule's workbench with its own table of cases under it (break-even, CGTMSE).
+- **FormatShowcase** (`site/src/guide/FormatShowcase.astro`, contract `format-showcase.ts`, checked by `formatProblems`): the Excel, Sample and List pages. Static preview tables, a real `.xlsx` or a watermarked specimen `.pdf`, and the tool that makes the reader's own, its figures kept in the browser, with the audited-PDF reader.
+
 **Numeric or comparative searches get one interactive hub with static reference tables** (D-BIZ-72): one calculator, the figures in its address, quick-answer tables in the HTML. `/home-loan/` is the model: it replaces the 30 to 40 thin amount and salary pages of the 17-12-2026 plan ("50 lakh home loan EMI", "home loan on 50,000 salary"), which are never built. The pattern is used only where the searcher wants a number or a comparison:
 - construction cost per sq ft (`/estimate/cost-per-sq-ft/`: cities × finishes);
 - CMA working capital and MPBF (`/cma/working-capital/`: turnover method against stock and debtors, by turnover);
@@ -61,9 +78,11 @@ Thirteen of the new top 15 are built. The unbuilt pages that score highest are t
 
 - `FAQPage` markup and FAQ blocks under the tools stay retired (D-BIZ-65): Google no longer shows them, and they read as filler.
 - **Allowed and encouraged:** short question-led HTML sections, each with its anchor (`#ltv-limits`, `#foir-and-emis`, `#gross-and-net`): the section answers one question a searcher types, in its first two sentences, from the page's own figures. Google ranks passages and AI Overviews quote them. No schema is added; they are part of the page, not a list at its foot.
-- **The H2 itself names the topic as a report does, never as a question** ("LTV limits by loan size", "FOIR and your other EMIs"): D-UX-445 bans question headings everywhere and `npm run slop` fails them. The question lives in the first sentence, in the searcher's words.
+- **The H2 names the topic as a report does** ("LTV limits by loan size", "FOIR and your other EMIs"), as D-UX-445 asks. **On a guide page alone, a short question may head a section** (D-UX-452, 20-12-2026): `<h2 data-qa>`, 12 words or fewer, in the `.astro` file, its answer in the first two sentences from the page's own figures. `npm run slop` fails any other question heading.
 
 ## Industry project reports: unblocked
+
+**Rules from dated primary sources, prices from one baseline** (D-DATA-34): a statutory figure (RBI's LTV and WALR, PMEGP's O.M. of 07-12-2023 paras 9 and 30(iv), CGTMSE's slabs, PMFME's caps, the Income-tax Act 2025 for tax year 2026-27) comes only from a dated file in `engine/data/`; an industry price is one editable 2026 illustrative baseline, labelled for the reader to replace with local quotes. No 2016 toggle, and no page waits on the KVIC PDFs that return 404.
 
 The 404 KVIC PDFs no longer block SEO3. **Ten flagship pages ship on illustrative 2026 model cases** (D-BIZ-77, as the dairy page did): poultry, dairy (built), restaurant, kirana, flour mill, medical store, garments, bakery, hotel, cloud kitchen.
 - Each case is reviewed by Rahul as an underwriter and labelled on the page: "Illustrative 2026 model case (every figure editable; replace with your quotations)".
@@ -76,6 +95,8 @@ The 404 KVIC PDFs no longer block SEO3. **Ten flagship pages ship on illustrativ
 Not a Hindi twin of every page. **Five MSME pages in Hindi**: PMEGP, Mudra, CMA, DSCR and `/home-loan/`, each read by a human before it goes live, joined to its English page by `hreflang`. They run after checkout (P1d) and the core English Excel and sample pages ship (row 10 of `docs/SEO-TODO.md`). A translation with nothing added is one of Google's examples of scaled content, so each Hindi page carries the same engine-worked case, not a word-for-word copy.
 
 ## Who stands behind the figures, and privacy
+
+**D-BIZ-82, 20-12-2026:** every page names its reviewer, "Rahul Sharma", linked to `/about/`; the NIBM bio and the `ProfilePage` and `Person` JSON-LD sit on `/about/` alone, named elsewhere by `@id`. No bank or employer anywhere; demo firms are fictional only (Asha Traders, Kiran Packaging), never a real firm or a home address. `npm run seo-guard` fails a built page that breaks this.
 
 - **Rahul Sharma's bio lives on `/about/` alone**: NIBM certified Credit Management Professional, 6+ years in credit management (`MAKER` in `site/src/site.ts`; D-BIZ-75). `/about/` carries the `ProfilePage` and `Person` JSON-LD; every other page names the reviewer and links to that `Person` by its `@id` (`/about/#rahul-sharma`), never repeating the bio. No bank, employer or certificate date anywhere (CLAUDE.md 19; D-BIZ-02, D-BIZ-07).
 - **`/about/` says who operates the site and who reviews the calculations**: run by Neeti Pathak (`RUN_BY`, the Razorpay account holder), with Rahul Sharma reviewing the engine’s calculations; no firm is named (Rahul, 19-12-2026, D-BIZ-79). Done 19-12-2026; `tests/about-operator.test.ts` holds it.
