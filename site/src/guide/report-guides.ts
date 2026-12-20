@@ -410,7 +410,7 @@ function pmfmeGuide(): Guide {
         { name: 'Building counted, at most', op: '×', terms: [`machinery ${rs(civil.machinery)}`, `${PMFME.civilMaxPct} ÷ ${100 - PMFME.civilMaxPct}`], result: paisa(civil.allowed) },
         { name: 'Cost PMFME counts', op: '+', terms: [`machinery ${rs(civil.machinery)}`, `building counted ${paisa(civil.allowed)}`], result: paisa(sc.base) },
         { name: 'Grant before the cap', op: '×', terms: [pct(sc.ratePct), paisa(sc.base)], result: paisa(worked) },
-        { name: 'Grant', op: '−', terms: [`lower of ${paisa(worked)} and the cap ${rs(sc.ceiling)}`], result: rs(sc.subsidy) },
+        { name: 'Grant', op: 'lower', terms: [{ label: 'Grant before the cap', value: paisa(worked) }, { label: 'Cap', value: rs(sc.ceiling) }], result: rs(sc.subsidy) },
       ], text: [
         `PMFME pays on the machinery and the building for it, the building at most ${PMFME.civilMaxPct}% of what it counts; land, furniture and the working capital are left out. The grant waits in the bank’s account for the loan for ${PMFME.lockInYears} years and is then set off, so the report repays the loan less the grant.`,
       ] },
