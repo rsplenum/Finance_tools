@@ -63,5 +63,11 @@ Every SEO page must earn a second visit and outperform generic AI Mode calculato
 
 6. **One plan, one list, one scoreboard:** the strategy is `docs/SEO-PLAN.md`; which pages and what each holds is the topic shortlist (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`); the order and each row's state (`[ ]`/`[x]`, archetype `A1`/`A2`/`A3`, URL) is `docs/SEO-TODO.md` alone (D-BIZ-81, D-BIZ-83). No other plan file.
 
+7. **Walk the topic's own chain, never a template** (Rahul, 20-12-2026, D-UX-453):
+   - **Never skip a link.** Each topic has its own chain: three links for the ISCR, five for the DSCR, three competing ceilings for home-loan eligibility, the cash cycle for working capital. Walk every link in order and never assume the reader knows the formula in between. No fixed number of steps, no word cap per step, no structure borrowed from another guide.
+   - **Money first, term last.** Each step first says what happens to the cash, stock, assets or repayments, in plain words; the banking term comes at the end of that step.
+   - **One job per page.** Fix duplicate content by giving each page its own job, never by renaming the business. Before writing, name what this page owns and which sibling owns the rest, then link to that sibling in one line instead of retelling it. Example: the CMA guide owns the limit (turnover and second methods); the working-capital guide owns the cash cycle and drawing power.
+   - **Universal subjects.** Explanations say "a business", "the owner", "a borrower", "a family", or the industry itself ("a dairy farm") on an industry page. A fictional name lives only in a form's sample figures, a sample table or a specimen PDF.
+
 ## Compact Instructions
 When compacting, keep: Rahul's latest request in their words; the branch, the PR's number and state, and what is committed, pushed or only on disk; decisions, figures and errors met this session that are not yet in `docs/`; the next step. Leave out what a new session reads anyway: CLAUDE.md, the skills and `docs/` (name the file), file contents and tool output (name the path), and finished work (give the commit).

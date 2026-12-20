@@ -97,7 +97,7 @@ export function ccLimitGuide(): Guide {
           eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(s.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(s.short) } }] : []),
       ] },
       { head: 'Which method the bank uses', text: [
-        `RBI sets the turnover method for working-capital limits up to ${rs(T.maxLimit)} for a small manufacturer and up to ${rs(T.otherMaxLimit)} for any other business; above that, a bank may work the limit by the second method. ${name}, a manufacturer, needs ${rs(t.need)} of working capital, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so lenders use the second method` : `within ${rs(T.maxLimit)}`}. Some lenders check the second method on smaller limits too, so the two are shown side by side.`,
+        `Banks apply the turnover method to working-capital limits up to ${rs(T.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(T.otherMaxLimit)} for other borrowers; above that, a bank may work the limit by the second method. ${name} needs ${rs(t.need)} of working capital, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so lenders use the second method` : `within ${rs(T.maxLimit)}`}. Some lenders check the second method on smaller limits too, so the two are shown side by side.`,
         `${name} holds a cash credit of ${rs(c.held)} now. The turnover method supports ${rs(t.limit)} and the second method ${rs(s.limit)}.`,
       ] },
       { head: 'Where each figure sits in the CMA data', table: { caption: `${name}, ${c.fy}: Forms II, IV and V`, head: ['Figure', 'Form', `${name}, ${c.fy}`], rows: [
