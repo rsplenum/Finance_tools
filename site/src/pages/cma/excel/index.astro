@@ -21,7 +21,7 @@ const audited = c.years.filter((y) => y.includes('audited')).map((y) => y.replac
 const estimate = c.years.find((y) => y.includes('estimate'))?.replace(/ \(.*\)$/, '');
 const formulas = c.formulas.filter((g) => !g.form.startsWith('Form V,'));
 const NAME = 'CMA data format in Excel';
-const DESCRIPTION = 'The CMA data format in Excel: Forms I to VI and the ratios filled in for a sample furniture maker, the formula behind each total, and the workbook to download.';
+const DESCRIPTION = 'The CMA data format in Excel: Forms I to VI and the ratios filled in for a steel furniture maker, the formula behind each total, and the workbook to download.';
 const data = answerData(String(Astro.site), '/cma/excel/', NAME, DESCRIPTION, { name: HUBS.cma.name, href: HUBS.cma.path }, ASSUMED_SET.split('-').reverse().join('-'));
 ---
 <Base

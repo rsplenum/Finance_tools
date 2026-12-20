@@ -14,7 +14,8 @@ import { ccLimit, CC_RULES } from '../engine/guide-schemes';
 import REPORT from '../engine/data/report.json';
 import { ccCase, ccLimitGuide, ccRow, CC_SIZES } from '../site/src/guide/cc-limit';
 import { carriedOf, cmaHref } from '../site/src/cma/carry';
-import { ruleBenchProblems } from '../site/src/guide/report-guides';
+import { ruleBenchProblems, guidesUnder } from '../site/src/guide/report-guides';
+import { turnoverLimit } from '../engine/cma';
 import { catalog } from '../site/src/seo/catalog';
 
 /** The two methods by hand, the second by its other route (75% of current assets less the other liabilities). */
@@ -74,7 +75,9 @@ describe('the page', () => {
     expect(g.bench!.table.rows.some((r) => r.snap?.key === g.bench!.on)).toBe(true);
   });
   it('quotes the engine’s figures in the lead, within 40 to 60 words', () => {
-    for (const s of ['₹5,20,00,000', '₹1,30,00,000', '₹1,04,00,000', '₹73,60,000', '₹2,20,000']) expect(g.lead).toContain(s);
+    for (const s of ['₹5,20,00,000', '₹1,30,00,000', '₹1,04,00,000', '₹73,60,000']) expect(g.lead).toContain(s);
+    // The 5% margin short is drawn in the workbench and said under the turnover method, where it is worked.
+    expect(g.blocks[0].text?.join(' ')).toContain('falls ₹2,20,000 short of the ₹26,00,000 margin');
     const words = g.lead.split(/\s+/).filter(Boolean).length;
     expect(words).toBeGreaterThanOrEqual(40);
     expect(words).toBeLessThanOrEqual(60);
@@ -101,5 +104,39 @@ describe('the rules and the carry', () => {
     expect(carriedOf('?example=k')).toEqual({ example: 'k' });
     expect(carriedOf('?sales=80000000')).toEqual({ sales: '8,00,00,000' });
     for (const s of ['?sales=0', '?sales=-5', '?sales=8e7', '?sales=abc', '']) expect(carriedOf(s)).toEqual({});
+  });
+});
+
+// RBI's own worked case and rules, read 20-12-2026 in the Master Circular on Management of Advances of 4 August 2004
+// (docs/inbox/rbi-mc-management-of-advances-2004-08-04.pdf; Rahul's review UX-65): para 2.5, "annual turnover of a
+// borrower is projected at Rs. 60.00 lakh, the working capital requirement will be computed at Rs. 15.00 lakh (i.e. 25%)
+// of which Rs. 12 lakh (i.e. 20%) may be provided by the banking system, while Rs. 3.00 lakh (i.e. 5 %) should be
+// borrower's contribution towards margin money"; Annexure I (iv), net working capital above 5% of turnover is deducted.
+describe('RBI’s own case', () => {
+  it('para 2.5: ₹60 lakh of turnover needs ₹15 lakh, the bank ₹12 lakh, the borrower ₹3 lakh', () => {
+    const t = turnoverLimit(6_000_000, 0);
+    expect(t.need).toBe(1_500_000);
+    expect(t.limit).toBe(1_200_000);
+    expect(t.margin).toBe(300_000);
+    expect(t.short).toBe(300_000);
+  });
+  it('Annexure I (iv): own working capital of ₹4 lakh, above the 5%, is deducted instead: ₹15 lakh − ₹4 lakh = ₹11 lakh', () => {
+    expect(turnoverLimit(6_000_000, 400_000).limit).toBe(1_100_000);
+  });
+  it('para 3.1.2: a current ratio of 1.33 is the owner funding 25% of the current assets (1 ÷ (1 − 0.25))', () => {
+    expect(1 / (1 - CC_RULES.second.marginPct / 100)).toBeCloseTo(1.33, 2);
+  });
+  it('both rules read and cited, never left marked unchecked', () => {
+    for (const r of [CC_RULES.turnover, CC_RULES.second]) {
+      expect(r.sure).toBe('verified');
+      expect(r.source).toMatch(/Master Circular on Management of Advances/);
+    }
+    for (const g of guidesUnder('cma')) {
+      const words = [g.lead, g.who.line, g.source, ...g.notes].join(' ');
+      expect(words, g.slug).not.toMatch(/illustrative|example case|\bsample\b|a part the owner/i);
+    }
+    const g = ccLimitGuide();
+    expect(g.cite?.href).toBe('https://rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=2430');
+    expect(g.lead).toMatch(/25% of a year’s sales: the owner brings 5%, the bank lends 20%/);
   });
 });

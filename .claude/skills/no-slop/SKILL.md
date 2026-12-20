@@ -23,6 +23,7 @@ Slop is a page made by filling a template with prose, rather than by asking what
 8. **Comparisons with accountants and consultants.** Never. No "instead of a CA", "pay someone and wait days", "a fraction of the fee", and on Prices no CA at all. They are our users (D-BIZ-56): About says the site is used by borrowers "and by the accountants and consultants who prepare papers for them".
 9. **Invented warmth.** "We answer every message", "in Hindi or English" were promises no one had made. Write only what is true and kept; anything Rahul has not said is his to say.
 10. **"Rs."** The tools say ₹ (the engine's `priceLine`).
+11. **Hedging our own source, vague stand-ins, labelled cases** (Rahul, 20-12-2026, UX-65: "you are sending users on the quest and asking them to not trust us … why cant we refer them to just a business … which part the owner must bring"). A rule we read is cited by name, date and para, and linked; never "illustrative until checked". A business in a worked case is a business, never "an example case" or "a sample maker" (the downloadable specimens keep their mark). Name the part and its size, never "a part" or "a share". Explain from where the money goes, for a layman, in a line or two (we are not going big on prose), without the words "first principles". Banned in `IDIOM`.
 
 ## The check (D-TECH-144)
 

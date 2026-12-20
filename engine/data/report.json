@@ -22,8 +22,8 @@
     "turnoverNeedPct": 25,
     "turnoverBankPct": 20,
     "worked": "Worked out, the lower of the two on the first year of sales at its full rate: 75% of its stock and debtors less its creditors (the need), and the bank's 20% of its sales (the turnover method)",
-    "source": "The second method of lending (Tandon Committee): the bank finances up to 75% of current assets, less creditors. The turnover method for small enterprises (Nayak Committee, RBI): working capital of 25% of the year's sales, of which the bank finances 20%.",
-    "sure": "review",
+    "source": "The second method of lending (Tandon Committee): the bank finances up to 75% of current assets, less creditors. The turnover method for small enterprises (Nayak Committee, RBI): working capital of 25% of the year's sales, of which the bank finances 20% Both read in RBI's Master Circular on Management of Advances, UBD.BPD (PCB). MC. No.5/13.05.00/2003-04 of 4 August 2004 (docs/inbox/rbi-mc-management-of-advances-2004-08-04.pdf, read 20-12-2026): the turnover method in para 2.2 and 2.5, the second method's 75% as the minimum current ratio of 1.33:1 in para 3.1.2.",
+    "sure": "verified", "read": "2026-12-20",
     "aboveGap": {
       "times": 1.5,
       "date": "2026-12-05",

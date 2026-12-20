@@ -17,6 +17,7 @@ import { GUIDE_MONTH } from './cases';
 import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
+import { RBI_WC } from './rbi';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -86,6 +87,8 @@ export interface Guide {
   carry?: CaseId;
   /** The source and date of the rules the page uses (`data-source`). */
   source: string;
+  /** The primary source on its own site, linked under the source line (review UX-65: we cite what we read). */
+  cite?: { text: string; href: string };
   own: { text: string; href: string; cta: string };
 }
 
@@ -163,7 +166,7 @@ const productFacts = (s: ReportState): Fact[] => [
   { label: 'Variable costs (materials and others)', value: `${s.variablePct}% of sales` },
   { label: 'Fixed costs a month', value: rs(parseAmount(s.fixedMonth ?? '') ?? 0) },
 ];
-const reportSource = (who: string) => `${who} is an example case, its loan drawn in ${monthName(GUIDE_MONTH)}, worked by the project report’s engine; every figure is the engine’s and each is worked again by hand in the site’s tests.`;
+const reportSource = (who: string) => `${who}’s loan is drawn in ${monthName(GUIDE_MONTH)} and worked by the project report’s engine; every figure is the engine’s and each is worked again by hand in the site’s tests.`;
 
 function pmegpGuide(): Guide {
   const s = CASES.pmegp, { exact, printed } = caseReport(s), sc = exact.scheme!;
@@ -512,7 +515,7 @@ function emiGuide(): Guide {
       })) } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
-    source: `Kaveri Engineering is an example case, its loan drawn in ${monthName(c.start)}, worked by the repayment schedule’s engine month by month and checked against the EMI formula; each figure is worked again by hand in the site’s tests.`,
+    source: `Kaveri Engineering’s loan is drawn in ${monthName(c.start)}, worked by the repayment schedule’s engine month by month and checked against the EMI formula; each figure is worked again by hand in the site’s tests.`,
     own: { text: 'Your own loan in place of Kaveri Engineering’s: a moratorium, a step-up, a rate change or a prepayment, month by month, with a schedule for the bank.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -635,7 +638,7 @@ function bizEmiGuide(): Guide {
       })) } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
-    source: `Noor Fabrics is an example case, its loan drawn in ${monthName(c.start)}; the rates are a spread to read quotes against, not any lender’s. Each EMI is the repayment schedule’s, worked month by month and checked against the EMI formula, and again by hand in the site’s tests.`,
+    source: `Noor Fabrics’ loan is drawn in ${monthName(c.start)}; the rates are a spread to read quotes against, not any lender’s. Each EMI is the repayment schedule’s, worked month by month and checked against the EMI formula, and again by hand in the site’s tests.`,
     own: { text: 'Your own loan in place of Noor Fabrics’: a moratorium, a step-up, a rate change or a part payment, month by month, with a schedule for the lender.', href: '/repayment-schedule/', cta: 'Open the repayment schedule' },
   };
 }
@@ -649,8 +652,8 @@ function wcGuide(): Guide {
     question: 'Working capital: what a bank lends against stock and debtors',
     title: 'Working capital limit: the turnover and stock-and-debtors methods worked',
     description: 'A working capital limit worked on a distributor two ways: 25% of the year’s sales less the margin (the turnover method), and 75% of stock and debtors less creditors.',
-    lead: `A distributor selling ${rs(c.sales)} a year asks for a cash credit. On its sales the bank could lend ${rs(t.limit)}; on its stock and debtors, ${rs(w.mpbf)}. The project report asks for the lower, ${rs(w.lower)}.`,
-    notes: [`The turnover method’s ${r.needPct}% and ${r.marginPct}% are the Nayak Committee’s, adopted by RBI in 2001. Both are illustrative until checked against RBI’s own text.`],
+    lead: `A distributor buys stock before it sells and gives its customers time to pay, so money stays tied up in stock and debtors. Suppliers’ credit carries ${rs(c.creditors)} of it. On sales of ${rs(c.sales)} the bank could lend ${rs(t.limit)}; on stock and debtors less creditors, ${rs(w.mpbf)}. The project report asks for the lower, ${rs(w.lower)}.`,
+    notes: [],
     who: { name: 'Lakshmi Electricals', line: 'A distributor of fans, wires and switches, its year ahead as its CMA data projects it.' },
     facts: [
       { label: 'Sales in the year ahead', value: rs(c.sales) },
@@ -684,7 +687,8 @@ function wcGuide(): Guide {
       ], text: ['The project report asks for the lower of the two, a limit the stock and debtors can carry. A CMA for a renewal shows the turnover method in its Form V; the bank’s own assessment may use either.'] },
     ],
     calc: { kind: 'wc', sales: c.sales, stock: c.stock, debtors: c.debtors, creditors: c.creditors, own: c.own },
-    source: `Lakshmi Electricals is an example case. The turnover method: the Nayak Committee, adopted by RBI’s circular of 2 March 2001, marked illustrative until RBI’s text is read; the second method: the Tandon Committee, as the project report applies it, noted 29-11-2026. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    source: `Lakshmi Electricals’ figures are the year ahead in its CMA data. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the 75% of stock and debtors less creditors: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    cite: { text: RBI_WC.link, href: RBI_WC.href },
     own: { text: 'Your own books in place of Lakshmi Electricals’: the CMA data works the limit by the turnover method from three years of figures, with Forms I to VI for the bank.', href: '/cma/', cta: 'Open the CMA data' },
   };
 }

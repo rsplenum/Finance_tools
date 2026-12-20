@@ -663,7 +663,7 @@ export const N = {
  */
 export const EXAMPLE = {
   name: 'Asha Traders',
-  line: 'Asha Traders, a sample new firm borrowing ₹12 lakh',
+  line: 'Asha Traders, a new firm borrowing ₹12 lakh',
   hints: {
     borrower: 'Who signs the loan documents: a person, a firm or a company. We need this to work out the tax.',
     fy: 'A new business has no audited accounts yet, so its figures come from its plan.',
