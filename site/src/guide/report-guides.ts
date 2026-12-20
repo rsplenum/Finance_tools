@@ -16,6 +16,7 @@ import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
 import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
+import { ccLimitGuide } from './cc-limit';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -55,6 +56,7 @@ export type Calc =
   | { kind: 'emi'; amount: number; ratePct: number; years: number; start: string }
   | { kind: 'breakeven'; sales: number; variablePct: number; fixed: number; price: number; unit: string; many: string; /** Depreciation and the write-off, inside `fixed`: the workbench splits them out for the cash break-even. */ nonCash?: number }
   | { kind: 'wc'; sales: number; stock: number; debtors: number; creditors: number; own: number }
+  | { kind: 'cclimit'; sales: number; nwc: number; currentAssets: number; otherCl: number }
   | { kind: 'cgtmse'; cover: number; concessions: boolean[]; /** The case's loan, for the fee over its years: the working-capital limit inside the cover, the rate, the years of EMIs, the months before the first and the month drawn. */ limit: number; ratePct: number; years: number; holidayMonths: number; disbursed: string }
   | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
   | { kind: 'ways'; amount: number; ratePct: number; years: number; start: string; flatPct: number }
@@ -742,5 +744,5 @@ function cgtmseGuide(): Guide {
 
 let memo: Guide[] | undefined;
 /** Every guide, in the cut's order: SEO2b's, then SEO2c's (more-guides.ts). */
-export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
+export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), ccLimitGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
 export const guidesUnder = (hub: Guide['hub']) => reportGuides().filter((g) => g.hub === hub);

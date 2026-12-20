@@ -119,7 +119,6 @@ const PLAN: Record<string, Plan> = {
 /** The shortlist's pages not built yet, by hub, with the words their hub will link them by. */
 const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/samples/', name: 'Samples', hub: 'home' },
-  { path: '/cma/cc-limit/', name: 'CMA data for a cash credit limit', hub: 'cma' },
   { path: '/cma/term-loan/', name: 'CMA data for a term loan', hub: 'cma' },
   { path: '/cma/trading-or-manufacturing/', name: 'CMA data, trading or manufacturing', hub: 'cma' },
   { path: '/cma/proprietorship-and-service/', name: 'CMA data for a proprietorship or a service business', hub: 'cma' },

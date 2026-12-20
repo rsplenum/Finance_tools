@@ -8,7 +8,7 @@ import LIST from './data/pmegp-list.json';
 import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck } from './report-check';
 import { emi, outstandingAfter } from './util';
 import { repaymentSchedule, isSchedule, type Year } from './schedule';
-import { turnoverLimit, TURNOVER } from './cma';
+import { secondLimit, turnoverLimit, SECOND, TURNOVER } from './cma';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear } from './guarantee';
 import { amortization, loanTimeline } from './dscr';
 import { monthAfter, type LoanTerms } from './loan';
@@ -123,6 +123,32 @@ export function workingCapital(sales: number, stock: number, debtors: number, cr
   return { turnover: t, aboveLine: t.need > TURNOVER.maxLimit, currentAssets, gap, mpbf, sharePct: WC.mpbfSharePct, lower: Math.max(0, Math.min(t.limit, mpbf)) };
 }
 export const WC_RULES = { turnover: TURNOVER, mpbfSharePct: WC.mpbfSharePct };
+
+export interface CcLimit {
+  /** The turnover method (engine/cma.ts `turnoverLimit`) on the year's sales and the net working capital. */
+  turnover: ReturnType<typeof turnoverLimit>;
+  /** The second method (engine/cma.ts `secondLimit`) on the current assets, the other current liabilities and the same NWC. */
+  second: ReturnType<typeof secondLimit>;
+  /** The need is above the ₹5 crore line, so the second method is the one lenders read (CMA3). */
+  aboveLine: boolean;
+}
+/** A cash credit limit both ways (B1-2): the turnover method on the year's sales, and the second method on the year's
+ * current assets and current liabilities other than bank borrowing, the same net working capital in both. Each worked
+ * again another way: the turnover limit as the need less the larger of margin and NWC; the second method as the lower of
+ * 75% of the current assets less the other liabilities and the current assets less the other liabilities and the NWC; each
+ * shortfall as the margin less the NWC. Undefined when a figure is missing, the current assets do not hold the NWC, or two
+ * routes part. */
+export function ccLimit(sales: number, nwc: number, currentAssets: number, otherCl: number): CcLimit | undefined {
+  if (!(sales > 0) || !(currentAssets > 0) || !(otherCl >= 0) || !Number.isFinite(nwc) || nwc > currentAssets) return undefined;
+  const turnover = turnoverLimit(sales, nwc), second = secondLimit(currentAssets, otherCl, nwc);
+  const need = (sales * TURNOVER.needPct) / 100, tMargin = (sales * TURNOVER.marginPct) / 100;
+  if (!same(turnover.limit, Math.max(0, need - Math.max(tMargin, nwc))) || !same(turnover.short, tMargin > nwc ? tMargin - nwc : 0)) return undefined;
+  const keep = 1 - SECOND.marginPct / 100, sMargin = currentAssets - currentAssets * keep;
+  if (!same(second.limit, Math.max(0, Math.min(currentAssets * keep - otherCl, currentAssets - otherCl - nwc)))) return undefined;
+  if (!same(second.short, sMargin > nwc ? sMargin - nwc : 0)) return undefined;
+  return { turnover, second, aboveLine: turnover.need > TURNOVER.maxLimit };
+}
+export const CC_RULES = { turnover: TURNOVER, second: SECOND };
 
 const CG = GUARANTEES.cgtmse;
 export interface CgtmseFee { slab: (typeof CG.slabs)[number]; standard: number; ratePct: number; concessions: number; fee: number }

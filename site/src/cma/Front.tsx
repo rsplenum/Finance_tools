@@ -47,6 +47,7 @@ import { applyCmaPlan, levelsOf, undoCmaPlan, type CmaChange, type CmaLevers } f
 import { BOOK_IDS, BOOK_STEPS, cellInto, doneOf, headsOf, isBook, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type BookStop, type Left, type Stop } from './heads';
 import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { CMA_HOME } from './home-case';
+import { carriedOf } from './carry';
 import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, useClientFor, type ClientFor } from '../clients/ForClient';
 import { StartRow } from '../worked/StartRow';
@@ -92,8 +93,16 @@ export function CmaPage() {
   // `back`: the example Reset took off (UX-60), which Undo loads again, until the reader types on the blank page.
   // `then`: a client picked while the example was on, filled into the reader's page once it opens.
   const [ex, setEx] = useState<{ on: boolean; n: number; id: string; back?: string; then?: Then }>({ on: false, n: 0, id: 'k' });
+  // B1-2: a guide's button opens an example (`?example=k`), once, as the library's own link would, or carries next year's
+  // sales into the reader's own page (`?sales=`), read once after the page is drawn (site/src/cma/carry.ts).
+  const [carry, setCarry] = useState<string>();
+  useEffect(() => {
+    const c = carriedOf(location.search);
+    if (c.example) setEx((x) => ({ on: true, n: x.n + 1, id: c.example! }));
+    else if (c.sales) setCarry(c.sales);
+  }, []);
   return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>
-    <CmaOne key={ex.n} example={ex.on ? ex.id : undefined} back={ex.back} then={ex.then}
+    <CmaOne key={ex.n} example={ex.on ? ex.id : undefined} back={ex.back} then={ex.then} carry={carry} onCarried={() => setCarry(undefined)}
       onLoad={(id) => setEx((x) => ({ on: true, n: x.n + 1, id: id ?? x.id }))}
       onReset={(then) => setEx((x) => ({ on: false, n: x.n + 1, id: x.id, back: then ? undefined : x.id, then }))}
       onTyped={() => setEx((x) => (x.back || x.then ? { ...x, back: undefined, then: undefined } : x))} />
@@ -101,7 +110,7 @@ export function CmaPage() {
 }
 
 type Then = Parameters<ClientFor['pick']>;
-function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { example?: string; back?: string; then?: Then; onLoad: (id?: string) => void; onReset: (then?: Then) => void; onTyped: () => void }) {
+function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, onTyped }: { example?: string; back?: string; then?: Then; carry?: string; onCarried?: () => void; onLoad: (id?: string) => void; onReset: (then?: Then) => void; onTyped: () => void }) {
   const example = !!exId;
   const blank = () => emptyState(startYearOf(new Date()));
   // The books and the pencil the page wrote in them are one state, so the pencil is always worked from the latest books.
@@ -255,6 +264,14 @@ function CmaOne({ example: exId, back, then, onLoad, onReset, onTyped }: { examp
     setSalesBad(undefined); setGstParts(parts);
     update((x) => salesInto(x, t));
   };
+  // B1-2: next year's sales a guide carried go into the first question, as if typed there, only on a blank page with no draft
+  // kept on this device: a kept draft waits on its Carry on card and is never set aside for it (smooth-flow 1).
+  useEffect(() => {
+    if (!carry) return;
+    onCarried?.();
+    if (example || !isBlank(s, way) || keptDraft('cma', blank()) !== undefined || keptDraft('cma-way', '') !== undefined) return;
+    setSales(carry);
+  }, [carry]);
   const salesNow = salesText(fit), salesPen = isPencil(s, pencil, 'proj', 'sales');
   const gaps = way === 'read' || way === 'type' ? gapsOf(fit) : undefined;
   // The audited years the book steps show, the oldest first: the latest, those added, and any year holding a figure; all three in Expert.
