@@ -18,6 +18,7 @@ import SqftCalc from './SqftCalc';
 import BreakEvenBench from './BreakEvenBench';
 import CgtmseBench from './CgtmseBench';
 import CcLimitBench from './CcLimitBench';
+import CycleBench from './CycleBench';
 import SchemeBench from './SchemeBench';
 import CaseStrip from './CaseStrip.astro';
 import RuleWorkbench from './RuleWorkbench.astro';
@@ -41,7 +42,7 @@ const rowClass = (k?: string) => `${k === 'total' ? 'border-t border-line font-s
 const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-left sm:px-4${label.length <= 9 ? ' whitespace-nowrap' : ''} ${k === 'mark' ? 'bg-line/40' : 'bg-canvas'} ${k === 'total' || k === 'mark' ? 'font-semibold' : 'font-normal'}`;
 /** The list's filter (the PMEGP list): its chips sit at the top in place of the tiles, its search box above the table. */
 const filt = g.blocks.find((b) => b.filter)?.filter;
-const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
+const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', cycle: 'Calculate the cash cycle', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
 import EqCard from './EqCard.astro';
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
@@ -78,7 +79,8 @@ import EqCard from './EqCard.astro';
           {g.carry ? <SchemeBench client:idle id={g.carry} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} />
             : g.calc.kind === 'breakeven' ? <BreakEvenBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
             : g.calc.kind === 'cgtmse' ? <CgtmseBench client:idle calc={g.calc} who={g.who.name} go={{ href: g.own.href, cta: g.own.cta }} />
-            : g.calc.kind === 'cclimit' ? <CcLimitBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} /> : null}
+            : g.calc.kind === 'cclimit' ? <CcLimitBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} /> 
+            : g.calc.kind === 'cycle' ? <CycleBench client:idle calc={g.calc} who={g.who.name} rows={g.bench.table.rows.flatMap((r) => (r.snap ? [r.snap] : []))} go={{ cta: g.own.cta }} /> : null}
         </RuleWorkbench>
         <div class="mt-14"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
       </>
@@ -120,6 +122,7 @@ import EqCard from './EqCard.astro';
                 <div>
                   <p class="text-ink">{st.say}</p>
                   {st.eq && <EqCard e={st.eq} class="mt-2" />}
+                  {st.see && <p class="mt-2"><a href={st.see.href} class="text-link underline underline-offset-2">{st.see.text}</a></p>}
                 </div>
               </li>
             ))}

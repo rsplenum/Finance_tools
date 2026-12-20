@@ -80,12 +80,12 @@ export function ccLimitGuide(): Guide {
     blocks: [
       { head: 'The turnover method', steps: turnoverWalk({
         sales: c.sales, need: t.need, margin: t.margin, nwc: c.nwc, limit: t.limit, short: t.short,
-        nwcEq: { name: 'Net working capital', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `non-bank dues ${rs(c.otherCl)}`, `bank borrowing ${rs(c.bankWc)}`], result: rs(c.nwc) },
+        nwcEq: { name: 'Net working capital', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `other current liabilities ${rs(c.otherCl)}`, `bank borrowing ${rs(c.bankWc)}`], result: rs(c.nwc) },
       }) },
       { head: 'The second method', steps: [
         { say: 'The second method starts from the balance sheet instead of sales. First add up what the business will turn into cash within a year: its current assets.',
           eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(f.stock)}`, `debtors ${rs(f.debtors)}`, `cash ${rs(f.cash)}`, `other ${rs(f.otherCa)}`], result: rs(c.currentAssets) } },
-        { say: 'Others already pay for part of these: suppliers not yet paid, other non-bank dues, and the term-loan instalments due within the year.',
+        { say: 'Part of these is already funded by suppliers not yet paid, other current liabilities apart from bank borrowing, and the term-loan instalments due within the year.',
           eq: { name: 'Other current liabilities (non-bank)', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `12-month term loan ${rs(f.tlDue12)}`], result: rs(c.otherCl) } },
         { say: 'What is left, no one pays for yet. This is the working capital gap.',
           eq: { name: 'Working capital gap', op: '−', terms: [rs(c.currentAssets), rs(c.otherCl)], result: rs(s.gap) } },

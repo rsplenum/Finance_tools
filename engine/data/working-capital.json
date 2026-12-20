@@ -1,0 +1,39 @@
+{
+  "title": "The cash cycle and drawing power",
+  "date": "2026-12-20",
+  "sure": "review",
+  "reviewBy": "2027-06-20",
+  "status": "Row 6a (docs/rows/wc-rewrite.md, Rahul 20-12-2026). The day count is the textbook convention. The drawing-power margins, the debtors' age limit and whether creditors above the stock come off the debtors are lender practice, not an RBI rule: each lender sets its own in its sanction letter, so they are unverified until Rahul confirms and are shown as stated assumptions beside the result. The sectors are one 2026 baseline for the guide's table, to be replaced by a business's own books.",
+  "source": "The cash conversion cycle as worked in ICAI's study material on the management of working capital (see tests/cash-cycle.test.ts for the worked example and its address); drawing power as a monthly stock statement works it, Rahul's outline of 20-12-2026",
+  "cycle": {
+    "daysInYear": 365,
+    "why": "Stock, debtor and creditor days are counted on a year of 365 days, as the turnover and the balances are a year's",
+    "sure": "illustrative",
+    "source": "Textbook convention; some lenders and texts count 360 days"
+  },
+  "drawingPower": {
+    "stockMarginPct": 25,
+    "debtorMarginPct": 40,
+    "debtorAgeDays": 90,
+    "creditorsOff": "stock",
+    "why": {
+      "stockMarginPct": "The share of the stock paid for that the owner funds; the bank lends against the rest",
+      "debtorMarginPct": "The part of the debtors the owner funds; debtors carry a wider margin than stock as they are harder to recover",
+      "debtorAgeDays": "Debtors older than this are left out of the drawing power",
+      "creditorsOff": "Creditors come off the stock they paid for, down to nil; some lenders net creditors above the stock against the debtors too ('both')"
+    },
+    "sure": "review",
+    "source": "Common lender practice in a cash credit sanction, Rahul's outline of 20-12-2026; each lender's own margins and age limit are in its sanction letter"
+  },
+  "sectors": {
+    "sure": "illustrative",
+    "source": "One 2026 baseline for the guide's table, by Claude for row 6a; replace with a business's own books",
+    "rows": [
+      { "id": "kirana", "name": "A kirana shop", "sales": 6000000, "costPct": 85, "stockDays": 20, "debtorDays": 3, "creditorDays": 25, "limit": 500000, "oldDebtors": 0 },
+      { "id": "distributor", "name": "A distributor", "sales": 24000000, "costPct": 80, "stockDays": 60, "debtorDays": 45, "creditorDays": 30, "limit": 3500000, "oldDebtors": 200000 },
+      { "id": "garments", "name": "A garment maker", "sales": 50000000, "costPct": 75, "stockDays": 90, "debtorDays": 60, "creditorDays": 45, "limit": 9000000, "oldDebtors": 500000 },
+      { "id": "contractor", "name": "A civil contractor", "sales": 80000000, "costPct": 85, "stockDays": 30, "debtorDays": 120, "creditorDays": 60, "limit": 15000000, "oldDebtors": 2000000 },
+      { "id": "dairy", "name": "A dairy farm", "sales": 12000000, "costPct": 70, "stockDays": 15, "debtorDays": 10, "creditorDays": 7, "limit": 1000000, "oldDebtors": 0 }
+    ]
+  }
+}

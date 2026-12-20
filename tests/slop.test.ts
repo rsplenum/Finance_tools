@@ -235,6 +235,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Margin from the business, at least 5% of the sales', 'The workbook holds values only.', 'The gap is met from long-term funds: capital or a term loan.'])};` }])).toEqual([]);
   });
+  it('finds the working capital page idioms (6a) and passes the plain words in their place', () => {
+    for (const s of ['more paid stock and fresh debtors', 'Cash the trade frees', 'so each balance stands on its own base', 'other non-bank dues', 'the figures the calculator opens on', 'The owner brings one part of the gap'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['more stock paid for and more debtors within 90 days', 'Cash freed by supplier credit', 'other current liabilities apart from bank borrowing', 'The owner brings a margin from its own money'])};` }])).toEqual([]);
+  });
   it('passes plain words, the trade’s own sealed, and someone’s quoted words', () => {
     expect(run('/account/', '<p>Synced on all your devices, encrypted on each one. The plan in steps.</p>')).toEqual([]);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = ["Packed in sealed and coded bags", "An installed, sealed cement-tile floor", "edges sealed with silicone", "Signature and seal"];' }])).toEqual([]);
