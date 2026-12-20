@@ -42,10 +42,13 @@ import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, C
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
+import { carriedCase, carriedExample, carriedId } from './carry';
 import { OdopPick } from './OdopPick';
 
 /** The cases to load (UX-8.5): Meera Foods first, then a project in each sector (examples.ts). */
 const LIB = libraryOf(REPORT_EXAMPLES);
+/** The example by its id: a guide's case carried from its workbench (WB2, carry.ts), or one of the library's. */
+const exampleOf = (id?: string) => { const g = carriedId(id); return g ? carriedExample(g, typeof location !== 'undefined' && /[?&](?!example=)[a-z]+=/.test(location.search)) : caseIn(LIB, id); };
 import { misread, SHARED } from '../words';
 import { Fig, Headline, WordTick, head as wordHead, rest as wordRest } from '../worked/answer/Headline';
 import { AmountBars } from '../worked/Example';
@@ -299,12 +302,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   useEffect(() => { try { if (localStorage.getItem(OLD_MODE_KEY) === 'expert') setProWay(true); localStorage.removeItem(OLD_MODE_KEY); } catch { /* the way is a convenience */ } }, []);
   // The view the example takes over, set below; kept on load and put back on Clear.
   const view0 = useRef<() => ExampleView>(() => ({} as ExampleView)), back0 = useRef<(v: ExampleView) => void>(() => {}), enter0 = useRef<() => void>(() => {}), home0 = useRef<() => void>(() => {});
-  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => canon(entryOf(REPORT_EXAMPLES, id).make(new Date())), snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
+  const ex = useExample<ReportState, ExampleView>(own, setOwn, { make: (id) => { const g = carriedId(id); return canon(g ? carriedCase(g, location.search, new Date()) : entryOf(REPORT_EXAMPLES, id).make(new Date())); }, snap: () => view0.current(), restore: (v) => back0.current(v), enter: () => enter0.current(),
     blank: (x) => JSON.stringify(x) === JSON.stringify(BLANK), home: () => home0.current() });
   const s = ex.s, setS = ex.set;
   // SEO3: a business page's link opens its model (`?example=<id>`), once, as the library's own link would; the reader's
   // own case is kept and comes back on Clear.
-  useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && REPORT_EXAMPLES.some((e) => e.case.id === id)) ex.load(id); }, []);
+  useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && (REPORT_EXAMPLES.some((e) => e.case.id === id) || carriedId(id))) ex.load(id); }, []);
   const update: Update = (f) => setS(f);
   const p = useMemo(() => preview(s), [s]);
   // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Expert).
@@ -378,7 +381,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const toField = (id: string) => (e: Event) => (id === 'fld-collateral' ? toCollateral(e) : document.getElementById(id) ? goTo(id)(e) : toPro(id)(e));
   const mark = (id: string, hint?: string) => { const c = used.find((u) => u.field === id); return c ? `Changed by the plan; it was ${c.was || 'empty'}.${hint ? ` ${hint}` : ''}` : hint; };
   // In the worked example, under each figure it filled: where it comes from in the borrower's papers (EXAMPLE1).
-  const hinted = (id: string, el: ComponentChildren) => (ex.on && caseIn(LIB, ex.id).hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
+  const hinted = (id: string, el: ComponentChildren) => (ex.on && exampleOf(ex.id).hints[id] ? <div>{el}<ExampleHint id={id} /></div> : el);
   // Each setter builds on the latest state (x), never on the one this render saw.
   // REVIEW1 (D-UX-438): a hard limit the figures typed break is said under its box as it is typed, and flagged on its line in the review.
   const lims = limitsByBox(s);
@@ -643,7 +646,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   });
   const reportSheet = { paper: sheetPaper, ...builtSheet, findings: builtSheet.findings && { ...builtSheet.findings, verdict: sheetVerdict } };
 
-  return <><ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}>{pop.sheet}
+  return <><ExampleScope c={exampleOf(ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell
     rootRef={root}
     rootProps={{ 'data-builder': '', 'data-at': step }}

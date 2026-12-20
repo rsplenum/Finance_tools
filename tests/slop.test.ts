@@ -202,7 +202,7 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "with costs, stock, debtors and creditors in step.";' }])).toHaveLength(1);
   });
   it('finds the rest of the house idioms (SLOP4), on a page and in a script', () => {
-    for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
+    for (const s of ['Repayment period after the holiday', 'Costs that move with sales, as % of sales', 'fixed costs ÷ contribution share', 'Work the break-even', 'Work the PMFME grant', 'Work the loan and the DSCR', 'CMA questions, each worked on a case', 'Leaving it out errs low.', 'On the careful side: costs rise', 'Every benchmark met, but funds to find in 2028-29.',
       'Each in pencil until you change it', 'How many a month at full running', 'The plant is still running up.', 'Holds until sales fall', 'Not said, so the whole loan is drawn',
       'The two ways of working this out do not agree', '2. If things go worse', 'The ratios a lender reads', 'You and the business are one purse.', 'before interest, wear and tax',
       'counted in the month with the least to spare', 'It is the loan’s heaviest year.', 'A thin short-term cushion', 'Earns too little for this loan', 'Hold what you cannot change',

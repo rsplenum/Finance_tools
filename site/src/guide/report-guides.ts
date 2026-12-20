@@ -5,8 +5,9 @@
  * as the report prints it (engine/cast.ts), and worked again by hand in tests/seo2b-plus.test.ts. The cases are made up
  * (no real firm, no bank, no PAN or GSTIN); their loans are drawn from GUIDE_MONTH so the pages hold still between builds.
  */
-import { EMPTY, withPurpose, inputOf, type ReportState } from '../report/model';
-import { exampleSellFrom } from '../report/example';
+import { inputOf, type ReportState } from '../report/model';
+import { CASES, EMI_CASE, BIZ_CASE, WC_CASE } from './report-cases';
+import { withOver, reportHref, type CaseId, type Over } from '../report/carry';
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
 import { castReport, castWithTotal } from '../../../engine/cast';
 import { loanEmi, pmegpList, LIST_WORDS, breakEven, workingCapital, cgtmseFee, WC_RULES, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
@@ -78,6 +79,9 @@ export interface Guide {
   /** A Compact Rule Workbench page (RuleWorkbench.astro): the calculator at the top, opened on the case, and under it a
    * table whose rows set it. Its figures replace the answer's tiles; no calculator at the foot. */
   bench?: RuleBench;
+  /** A scheme page whose workbench runs the project report on its case (SchemeBench.tsx, WB2), and whose button opens the
+   * report on it with the reader's figures (site/src/report/carry.ts). */
+  carry?: CaseId;
   /** The source and date of the rules the page uses (`data-source`). */
   source: string;
   own: { text: string; href: string; cta: string };
@@ -97,51 +101,19 @@ const paisa = (n: number) => `₹${inr(n, 2)}`;
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
-const [GY, GM] = GUIDE_MONTH.split('-').map(Number);
-const TODAY = new Date(Date.UTC(GY, GM - 1, 1));
+export { CASES, EMI_CASE, BIZ_CASE, WC_CASE };
 const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 
-const fresh = (kind: ReportState['kind'], x: Partial<ReportState>): ReportState =>
-  withPurpose({ ...EMPTY, mode: 'simple', kind, sellFrom: exampleSellFrom(TODAY), wcBy: 'worked', security: 'neither', ...x }, 'new');
-const loan = (amount: string, ratePct: string) => ({ ...EMPTY.loan, amount, ratePct });
-
-/** The guides' cases, as a borrower types them on the project report's simple walk. */
-export const CASES = {
-  /** Meena Leaf Plates: a woman's new unit in a village, PMEGP's special category, rural, manufacturing. */
-  pmegp: fresh('making', { borrower: 'proprietor', drawings: '12,000', scheme: 'pmegp', category: 'special', area: 'rural', activity: 'manufacturing', pmegpConfirmed: true,
-    cost: { ...EMPTY.cost, machinery: '9 L', building: '3 L' }, products: [{ name: 'Areca leaf plates', units: '60,000', price: '4', unit: 'piece' }],
-    variablePct: '55', fixedMonth: '35,000', loan: loan('11.4 L', '10.5'), years: '6' }),
-  /** Sana Tailoring: a proprietor's tailoring shop on Mudra, its term loan and limit together in Tarun. */
-  mudra: fresh('service', { borrower: 'proprietor', drawings: '15,000', scheme: 'mudra',
-    cost: { ...EMPTY.cost, machinery: '5.5 L', furniture: '1 L' }, products: [{ name: 'Tailoring and alterations', units: '420', price: '450', unit: 'order' }],
-    variablePct: '35', fixedMonth: '40,000', loan: loan('5.5 L', '11'), years: '5' }),
-  /** Shree Box Works: a partnership firm's corrugated box plant on a plain term loan, no scheme. */
-  msme: fresh('making', { borrower: 'firm', scheme: '',
-    cost: { ...EMPTY.cost, machinery: '28 L', building: '10 L', furniture: '2 L' }, products: [{ name: 'Corrugated boxes', units: '40,000', price: '28', unit: 'box' }],
-    variablePct: '66', fixedMonth: '1.3 L', loan: loan('30 L', '10.25'), years: '7' }),
-  /** Asha Fruit Products: a mango pulp unit whose building is more than PMFME counts and whose grant meets the ceiling. */
-  pmfme: fresh('making', { borrower: 'proprietor', drawings: '20,000', scheme: 'pmfme', pmfmeConfirmed: true,
-    cost: { ...EMPTY.cost, machinery: '24 L', building: '14 L' }, products: [{ name: 'Mango pulp', units: '9,000', price: '120', unit: 'kg' }],
-    variablePct: '68', fixedMonth: '1.1 L', loan: loan('32 L', '10.5'), years: '7' }),
-  /** Gita Raisins: a small new unit making its district's ODOP product, under PMFME. */
-  odop: fresh('making', { borrower: 'proprietor', drawings: '12,000', scheme: 'pmfme', pmfmeConfirmed: true, district: 'Example district', odopProduct: 'Grapes', odop: true,
-    cost: { ...EMPTY.cost, machinery: '8 L', building: '2 L' }, products: [{ name: 'Raisins', units: '1,300', price: '220', unit: 'kg' }],
-    variablePct: '60', fixedMonth: '45,000', loan: loan('8 L', '10.5'), years: '6' }),
-  /** Patil Namkeen: a proprietor's snack unit, the break-even guide's case. */
-  breakEven: fresh('making', { borrower: 'proprietor', drawings: '15,000', scheme: '',
-    cost: { ...EMPTY.cost, machinery: '12 L', building: '5 L' }, products: [{ name: 'Namkeen', units: '5,000', price: '180', unit: 'kg' }],
-    variablePct: '70', fixedMonth: '60,000', loan: loan('14 L', '10.5'), years: '6' }),
-  /** Kiran Packaging: a woman's pouch-printing unit, its loans guaranteed by CGTMSE in place of collateral. */
-  cgtmse: fresh('making', { borrower: 'proprietor', drawings: '20,000', scheme: '', security: 'cgtmse', concessions: [true, false, false],
-    cost: { ...EMPTY.cost, machinery: '38 L', building: '12 L' }, products: [{ name: 'Printed pouches', units: '5,00,000', price: '3.5', unit: 'piece' }],
-    variablePct: '62', fixedMonth: '1.6 L', loan: loan('40 L', '10.25'), years: '7' }),
-} satisfies Record<string, ReportState>;
-/** Kaveri Engineering's term loan for a CNC machine, the EMI guide's case. */
-export const EMI_CASE = { amount: 2500000, ratePct: 10.5, years: 7, start: GUIDE_MONTH } as const;
-/** Noor Fabrics' business loan to stock up for a season, the business loan EMI guide's case; the rates and tenures it is set beside. */
-export const BIZ_CASE = { amount: 1000000, ratePct: 16, years: 3, start: GUIDE_MONTH, rates: [12, 14, 16, 18, 20], tenures: [2, 3, 5] } as const;
-/** Lakshmi Electricals, a distributor's year ahead as its CMA would project it: the working-capital guide's case. */
-export const WC_CASE = { sales: 18000000, stock: 3000000, debtors: 2400000, creditors: 1400000, own: 700000 } as const;
+/** A scheme page's bench table (WB2): each row the page's case with a few answers changed, worked by the engine at build
+ * time, the same answers its tap sets in the workbench. */
+function schemeBench(id: CaseId, b: { head: string; text: string; caption: string; cols: string[]; on: string; rows: { key: string; set: Over; cells: (exact: Report, printed: Report) => string[] }[] }): RuleBench {
+  return { head: b.head, text: b.text, on: b.on, table: { caption: b.caption, head: b.cols, rows: b.rows.map((w) => {
+    const { exact, printed } = caseReport(withOver(CASES[id], w.set));
+    return { cells: w.cells(exact, printed), snap: { key: w.key, set: w.set as Record<string, string> } };
+  }) } };
+}
+const CARRY_CTA = 'Make the full report on these figures';
+const carried = (id: CaseId, text: string) => ({ text, href: reportHref(id, ''), cta: CARRY_CTA });
 
 /** The case's report, exact (for the ratios and the checks) and as printed (for every rupee figure). */
 export function caseReport(s: ReportState): { exact: Report; printed: Report } {
@@ -240,8 +212,16 @@ function pmegpGuide(): Guide {
       { head: 'The conditions the bank checks', list: PMEGP.conditions.filter((c) => !('when' in c)).map((c) => c.text) },
     ],
     calc: { kind: 'pmegp', cost: sc.cost, category: 'special', area: 'rural', activity: 'manufacturing' },
+    carry: 'pmegp',
+    bench: schemeBench('pmegp', { head: 'Who applies and where', on: 'special-rural', caption: 'Meena Leaf Plates under each of PMEGP’s four rates',
+      text: `The same unit and loan under each of PMEGP’s four rates. The margin money moves with the rate, and so does the loan left to repay and the lowest DSCR. Tap a row to try it above.`,
+      cols: ['Who applies, where', 'Rate', 'Owner brings at least', 'Margin money', 'Lowest DSCR'],
+      rows: ([['special', 'rural', 'Special category, village'], ['special', 'urban', 'Special category, town'], ['general', 'rural', 'General, village'], ['general', 'urban', 'General, town']] as const).map(([c, a, label]) => ({
+        key: `${c}-${a}`, set: { category: c, area: a },
+        cells: (e, p) => [label, pct(e.scheme!.ratePct), pct(e.scheme!.ownMinPct), rs(p.finance.subsidy), ratio(e.lowest?.dscr)],
+      })) }),
     source: `${reportSource('Meena Leaf Plates')} PMEGP’s rates: the guidelines as revised on ${dmy('2023-12-07')}, read ${dmy(PMEGP.date)}.`,
-    own: { text: 'Your own unit in place of Meena Leaf Plates: the report works the margin money, the loan, the DSCR and the full report for the bank.', href: '/project-report/', cta: 'Open the project report' },
+    own: carried('pmegp', 'Your own unit in place of Meena Leaf Plates: the report works the margin money, the loan, the DSCR and the full report for the bank.'),
   };
 }
 
@@ -321,8 +301,16 @@ function mudraGuide(): Guide {
       { head: 'Applying', text: [`Mudra loans are made by banks, small finance banks, NBFCs and microfinance lenders; the application can start on ${m.apply.label}. The bank sees the same report: the cost, how it is met, and whether the shop’s cash covers its instalments.`] },
     ],
     calc: { kind: 'mudra', termLoan: term, limit },
+    carry: 'mudra',
+    bench: schemeBench('mudra', { head: 'A shop at each level', on: 'tarun', caption: 'Sana Tailoring’s sales with a smaller or larger loan, at each Mudra level',
+      text: `Smaller or larger machines and loans, one shop at each level. Tarun is Sana’s own case; Tarun Plus is open only after a Tarun loan is repaid. Each keeps Sana’s sales and costs. Tap a row to try it above.`,
+      cols: ['Level', 'Term loan', 'Limit', 'Total loans', 'Owner brings'],
+      rows: ([['shishu', '60,000', '40,000', '10,000', 'no'], ['kishor', '3,00,000', '3,00,000', '1,00,000', 'no'], ['tarun', s.cost.machinery, s.loan.amount, '', 'no'], ['tarunPlus', '16,00,000', '14,00,000', '3,00,000', 'yes']] as const).map(([key, machinery, loan, limit, tarun]) => ({
+        key, set: { machinery, loan, limit, tarun },
+        cells: (e, p) => [e.mudra!.level.label, rs(e.loanTerms.amount as number), rs(p.wcLimit), rs(e.mudra!.total), `${rs(p.finance.promoter)} (${pct(p.finance.promoterPct)})`],
+      })) }),
     source: `${reportSource('Sana Tailoring')} Mudra’s levels: MUDRA’s offerings page, read ${dmy(MUDRA.date)}.`,
-    own: { text: 'Your own shop in place of Sana Tailoring: the report finds the Mudra level from your loan and limit and works the full report.', href: '/project-report/', cta: 'Open the project report' },
+    own: carried('mudra', 'Your own shop in place of Sana Tailoring: the report finds the Mudra level from your loan and limit and works the full report.'),
   };
 }
 
@@ -365,9 +353,17 @@ function msmeGuide(): Guide {
         'The DSCR, the break-even and the repayment schedule.',
       ] },
     ],
+    carry: 'msme',
+    bench: schemeBench('msme', { head: 'A smaller or larger loan', on: '30,00,000', caption: 'Shree Box Works with each term loan',
+      text: `The same plant with the bank lending more or less of its cost. What the bank does not lend, the partners bring; what it lends, the instalment carries, and its interest before sales adds a little to the cost. Tap a row to try it above.`,
+      cols: ['Term loan', 'Partners bring', 'Monthly instalment', 'Lowest DSCR'],
+      rows: ['20,00,000', '25,00,000', '30,00,000', '35,00,000', '40,00,000'].map((loan) => ({
+        key: loan, set: { loan },
+        cells: (e, p) => [rs(p.finance.termLoan), `${rs(p.finance.promoter)} (${pct(p.finance.promoterPct)})`, rs(p.firstInstalment), ratio(e.lowest?.dscr)],
+      })) }),
     calc: { kind: 'emi', amount: f.termLoan, ratePct: Number(s.loan.ratePct), years: (exact.loanTerms.instalments as number) / 12, start: exact.loanTerms.disbursed as string },
     source: `${reportSource('Shree Box Works')} The tax is a firm’s, at the rates of the Income-tax Act read for the report.`,
-    own: { text: 'Your own business in place of Shree Box Works: a few figures give the cost, the loan, the DSCR and the full report for the bank.', href: '/project-report/', cta: 'Open the project report' },
+    own: carried('msme', 'Your own business in place of Shree Box Works: a few figures give the cost, the loan, the DSCR and the full report for the bank.'),
   };
 }
 
@@ -412,8 +408,16 @@ function pmfmeGuide(): Guide {
       { head: 'The conditions', list: PMFME.conditions.map((c) => c.text) },
     ],
     calc: { kind: 'pmfme', machinery: civil.machinery, building: civil.building },
+    carry: 'pmfme',
+    bench: schemeBench('pmfme', { head: 'Where the cap starts', on: '24,00,000', caption: 'Asha Fruit Products with each amount of machinery',
+      text: `The same ${rs(civil.building)} building with more or less machinery. The building counted grows with the machinery, and the grant stops at ${rs(sc.ceiling)}. Tap a row to try it above.`,
+      cols: ['Machinery', 'Building counted', 'Grant before the cap', 'Grant', 'Loan repaid'],
+      rows: ([['8,00,000', '16,00,000'], ['12,00,000', '20,00,000'], ['18,00,000', '26,00,000'], [s.cost.machinery, s.loan.amount], ['30,00,000', '38,00,000']] as const).map(([machinery, loan]) => ({
+        key: inr(parseAmount(machinery)!), set: { machinery, loan },
+        cells: (e, p) => [rs(e.scheme!.civil!.machinery), rs(Math.round(e.scheme!.civil!.allowed)), rs(Math.round(e.scheme!.worked!)), rs(p.finance.subsidy), rs(p.finance.termLoan)],
+      })) }),
     source: `${reportSource('Asha Fruit Products')} PMFME’s rates: the ministry’s guidelines and its FAQ of 09-09-2025, read ${dmy(PMFME.date)}.`,
-    own: { text: 'Your own food unit in place of Asha Fruit Products: the report works the PMFME grant from your machinery and building, the loan and the DSCR.', href: '/project-report/', cta: 'Open the project report' },
+    own: carried('pmfme', 'Your own food unit in place of Asha Fruit Products: the report works the PMFME grant from your machinery and building, the loan and the DSCR.'),
   };
 }
 
@@ -454,8 +458,16 @@ function odopGuide(): Guide {
       { head: 'Year by year', table: yearsTable(exact, printed, 'Sales, profit and the DSCR each year') },
     ],
     calc: { kind: 'pmfme', machinery: civil.machinery, building: civil.building },
+    carry: 'odop',
+    bench: schemeBench('odop', { head: 'A bigger building', on: '2,00,000', caption: 'Gita Raisins with each size of building',
+      text: `The same ${rs(civil.machinery)} of machinery and loan with a smaller or larger drying shed. PMFME counts the building only up to ${PMFME.civilMaxPct}% of the cost it counts; past that, more building adds nothing to the grant. Tap a row to try it above.`,
+      cols: ['Building', 'Building counted', 'Cost PMFME counts', 'Grant', 'Lowest DSCR'],
+      rows: ['1,00,000', '2,00,000', '4,00,000', '6,00,000', '8,00,000'].map((building) => ({
+        key: building, set: { building },
+        cells: (e, p) => [rs(e.scheme!.civil!.building), rs(Math.round(e.scheme!.civil!.allowed)), rs(Math.round(e.scheme!.base)), rs(p.finance.subsidy), ratio(e.lowest?.dscr)],
+      })) }),
     source: `${reportSource('Gita Raisins')} ODOP under PMFME: the guidelines, para 2.5, and the FAQ of 09-09-2025, read ${dmy(PMFME.odop.read)}.`,
-    own: { text: 'Your own district’s product in place of Gita Raisins: type the district and its product, and the report works the grant, the loan and the DSCR.', href: '/project-report/', cta: 'Open the project report' },
+    own: carried('odop', 'Your own district’s product in place of Gita Raisins: type the district and its product, and the report works the grant, the loan and the DSCR.'),
   };
 }
 

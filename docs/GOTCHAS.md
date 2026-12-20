@@ -446,3 +446,7 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 - The `paper` event kind takes only the names in `PAPER_NAMES` (`worker/src/event-shape.ts`, `<step>-<tool>`): a new paid tool must join `PAPER_TOOLS` there, or the Worker refuses its whole batch and `/counts/` never shows it (D-TECH-152). `Downloads.tsx` sends none for a worked example.
 - `/counts/` reads `/api/stats` only where `PUBLIC_API_URL` is set: a branch preview shows "not linked" by design. Its stats types live in `worker/src/stats-shape.ts`, pure, because `worker/src/stats.ts` uses the Worker's `Env` global and the site cannot import it.
+- A scheme guide's carried report (`report/carry.ts` `carriedCase`) sells from today's month (`exampleSellFrom`), the bench from the fixed `GUIDE_MONTH`: the scheme figures agree, the DSCR's years and their ratios may differ a little. Never compare the two DSCRs in a test.
+- `npm run thin` wants every box of a guide's calculator to open filled; a box whose blank stands for a stated rule (Mudra's limit, worked from the sales) carries `data-blank-rule` (`Typed`'s `blank`), and its hint says the rule.
+- PMFME's `civil` now gives `most` (the building the cap allows on this machinery) and the scheme result `worked` (the grant before the cap): the ODOP bar draws the building against `most`; read them, never work them again on the page.
+- `CapBar`'s label runs away from the bar's nearer end; a centred label was cut off at the edge when the cap sat at the bar's end.

@@ -5,7 +5,7 @@
  * figure comes from the island's engine call; these parts only lay figures out. Shared by every workbench island
  * (BreakEvenBench.tsx, CgtmseBench.tsx), so a fix to one is a fix to all.
  */
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { keypad, HINT, LINK_BUTTON } from '../fields';
 
@@ -53,12 +53,13 @@ export function Slider({ id, label, shown, spoken, value, min, max, step = 1, lo
 }
 
 /** A typed figure: rupees by default, or a unit after it (%, years). Read by the island; a bad one is marked here. */
-export function Typed({ id, label, value, set, unit = '₹', bad, hint }: { id: string; label: string; value: string; set: (t: string) => void; unit?: string; bad?: boolean; hint?: string }) {
+/** `blank`: a blank box stands for a stated rule, said in its hint, so it may open empty. */
+export function Typed({ id, label, value, set, unit = '₹', bad, hint, blank }: { id: string; label: string; value: string; set: (t: string) => void; unit?: string; bad?: boolean; hint?: string; blank?: boolean }) {
   return (
     <Row id={id} label={label} hint={hint}>
       <span class={`mt-2 flex items-center rounded-control border bg-field focus-within:border-ink ${bad ? 'border-bad' : 'border-edge'}`}>
         {unit === '₹' && <span class="pl-3 text-ink-muted" aria-hidden="true">₹</span>}
-        <input id={id} data-calc-in={id} inputMode={keypad(unit, 'decimal')} class="w-full min-w-0 bg-transparent px-2 py-2.5 text-ink tabular-nums outline-none" value={value}
+        <input id={id} data-calc-in={id} inputMode={keypad(unit, 'decimal')} class="w-full min-w-0 bg-transparent px-2 py-2.5 text-ink tabular-nums outline-none" value={value} data-blank-rule={blank || undefined}
           aria-invalid={bad || undefined} onInput={(e) => set(e.currentTarget.value)} />
         {unit !== '₹' && <span class="whitespace-nowrap pr-3 text-ink-muted" aria-hidden="true">{unit}</span>}
       </span>
@@ -152,9 +153,81 @@ export function SlabBar({ slabs, at, label }: { slabs: { top: string; rate: stri
   );
 }
 
-/** The way into the full tool, the page's own button. */
+/** The way into the full tool, the page's own button, and beside it a way to keep or send these figures: the address
+ * carries them (useQuery), so the link opens the page as it stands. */
 export function Go({ href, cta }: { href: string; cta: string }) {
-  return <a href={href} data-bench-go class="mt-6 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{cta}</a>;
+  const [said, setSaid] = useState('');
+  const timer = useRef<number>();
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(location.href); setSaid('Link copied'); } catch { setSaid('Copy the address from the bar above'); }
+    clearTimeout(timer.current); timer.current = window.setTimeout(() => setSaid(''), 3000);
+  };
+  return (
+    <div class="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2">
+      <a href={href} data-bench-go class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{cta}</a>
+      <button type="button" data-copy-link class={LINK_BUTTON} onClick={copy}>Copy link</button>
+      <span role="status" class="text-sm text-ink-muted">{said}</span>
+    </div>
+  );
+}
+
+/** One of a few, as pills (PMEGP's category, the place): native radios under the pills, so the arrows move between them. */
+export function Choice<T extends string>({ id, label, value, items, set, hint }: { id: string; label: string; value: T; items: [T, string][]; set: (v: T) => void; hint?: string }) {
+  return (
+    <fieldset class="border-b border-line py-3.5 last:border-b-0">
+      <legend class="float-left w-full text-base font-medium text-ink">{label}</legend>
+      <div class="clear-left flex flex-wrap gap-1.5 pt-2">
+        {items.map(([v, l]) => (
+          <label key={v} class="relative">
+            <input type="radio" name={id} value={v} checked={v === value} onChange={() => set(v)} class="peer sr-only" />
+            <span class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-edge bg-field px-3.5 py-1.5 text-sm font-medium text-ink hover:bg-ink/6 peer-checked:border-ink peer-checked:bg-ink peer-checked:text-canvas peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink">{l}</span>
+          </label>
+        ))}
+      </div>
+      {hint && <p class={HINT}>{hint}</p>}
+    </fieldset>
+  );
+}
+
+/** How the cost is met, to scale: the owner's share, a grant or margin money where there is one, and the loan repaid, each a
+ * light wash (walk-and-space 8), named under the bar with its figure. Widths come from the engine's figures alone. */
+export function MeetBar({ label, parts }: { label: string; parts: { name: string; value: number; shown: string; tone: 'own' | 'gift' | 'loan' }[] }) {
+  const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0) || 1;
+  const wash = { own: 'bg-ink/10', gift: 'bg-good-tint', loan: 'bg-marigold/25' } as const;
+  return (
+    <figure class="mt-6">
+      <figcaption class="text-sm text-ink-muted">{label}</figcaption>
+      <div class="mt-2 flex h-6 overflow-hidden rounded-full border border-line" aria-hidden="true">
+        {parts.map((p, k) => <div key={p.name} class={`h-full ${wash[p.tone]} ${k ? 'border-l-2 border-canvas' : ''}`} style={{ width: `${(Math.max(0, p.value) / total) * 100}%` }} />)}
+      </div>
+      <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+        {parts.map((p) => <li key={p.name} class="flex items-center gap-2"><span class={`h-3 w-3 rounded-sm border border-line ${wash[p.tone]}`} aria-hidden="true" /><span class="text-ink-muted">{p.name}</span><span class="font-medium text-ink">{p.shown}</span></li>)}
+      </ul>
+    </figure>
+  );
+}
+
+/** A grant worked against its cap, to scale: what is paid washed green, any part the cap cuts off washed red past the mark. */
+export function CapBar({ label, worked, cap, capText, paidText, cutText }: { label: string; worked: number; cap: number; capText: string; paidText: string; cutText: string }) {
+  const end = Math.max(worked, cap) || 1, paid = Math.min(worked, cap), over = worked > cap;
+  return (
+    <figure class="mt-6">
+      <figcaption class="text-sm text-ink-muted">{label}</figcaption>
+      <div class="relative mt-6" aria-hidden="true">
+        {/* The label runs away from the bar's nearer end, so a long one is never cut off at the edge. */}
+        <span class="absolute -top-5 whitespace-nowrap text-xs text-ink-muted tabular-nums" style={cap / end >= 0.5 ? { right: `${100 - (cap / end) * 100}%` } : { left: `${(cap / end) * 100}%` }}>{capText}</span>
+        <div class="flex h-6 overflow-hidden rounded-full border border-line">
+          <div class="h-full bg-good-tint" style={{ width: `${(paid / end) * 100}%` }} />
+          {over && <div class="h-full border-l-2 border-ink bg-bad-tint" style={{ width: `${((worked - cap) / end) * 100}%` }} />}
+        </div>
+        {!over && <span class="absolute -top-1 -bottom-1 w-0.5 rounded bg-ink" style={{ left: `calc(${(cap / end) * 100}% - 1px)` }} />}
+      </div>
+      <p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-sm tabular-nums">
+        <span class="font-medium text-good">{paidText}</span>
+        {over && <span class="font-medium text-bad">{cutText}</span>}
+      </p>
+    </figure>
+  );
 }
 
 /**
