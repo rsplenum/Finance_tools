@@ -450,3 +450,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - `npm run thin` wants every box of a guide's calculator to open filled; a box whose blank stands for a stated rule (Mudra's limit, worked from the sales) carries `data-blank-rule` (`Typed`'s `blank`), and its hint says the rule.
 - PMFME's `civil` now gives `most` (the building the cap allows on this machinery) and the scheme result `worked` (the grant before the cap): the ODOP bar draws the building against `most`; read them, never work them again on the page.
 - `CapBar`'s label runs away from the bar's nearer end; a centred label was cut off at the edge when the cap sat at the bar's end.
+
+## DSCR-WB (20-12-2026): the DSCR guides' workbench
+
+- `npm run thin` drops the words inside `<header>` before it measures how alike two guides are: a capsule kept there counts for nothing, so the guide's h1 and capsule sit in a plain `<div>`. It also fails any `<p>` of eight words or more that two guides share, island text included (a hint, a note under a table): make such lines short or name the case.
+- The engine's DSCR verdict asks the average to hold without the last part year too (`verdict.rows[].without`): a case at 1.55 average can still miss "Average (1.45 without 2033-34)". Show the engine's row text, never compare the average to 1.50 on the page.
+- A DSCR guide's carried case opens as `/dscr/?example=guide-<slug>` plus only the changed figures (`site/src/dscr/carry.ts`); `/dscr/excel/` carries none (its figures are a statement, not a case).

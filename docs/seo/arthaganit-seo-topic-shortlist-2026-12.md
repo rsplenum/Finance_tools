@@ -75,7 +75,7 @@
 
 ## 2. Module 2: DSCR (`/dscr/`)
 
-**Already built & ranking (do not bloat):** `/dscr/formula/`, `/dscr/benchmark/`, `/dscr/average-or-lowest/`, `/dscr/gross-and-net/`, `/dscr/term-loan/`, `/dscr/iscr/`, `/dscr/excel/`, `/dscr/project-report/`.
+**Already built & ranking (do not bloat):** `/dscr/formula/`, `/dscr/benchmark/`, `/dscr/average-or-lowest/`, `/dscr/gross-and-net/`, `/dscr/term-loan/`, `/dscr/iscr/`, `/dscr/excel/`, `/dscr/project-report/`. All eight open on the A2 workbench since DSCR-WB (20-12-2026) [x]: the calculator on the worked case, a 2×2 readout, a table of years to repay (Excel: the three years) whose rows set it, and an ISCR and DSCR table.
 
 | Priority | URL Slug | Primary Keyword | Interactive / Asset Spec | Internal Links | Archetype | Status |
 |---|---|---|---|---|---|---|

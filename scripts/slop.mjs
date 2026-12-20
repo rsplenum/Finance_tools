@@ -111,6 +111,8 @@ export const IDIOM = [
   [/\bstands? over it\b|\bstops? more interest\b|\bthe exit at retirement\b|\bthe share kept\b(?! for)|\bone loan three ways\b|\bthe house in all\b/i, 'say comes out higher, saves more interest, the loan ending at retirement, the share of income kept for the household, three repayment methods, total cost'],
   // DAIRY2 (19-12-2026): the slop-reader's read of the dairy page; each rewritten where it stood, then listed.
   [/\b(?:then )?rests for about\b|\bthe other rests\b|\btable reads (?:a|an|the|it|each)\b/i, 'say is dry (an animal not in milk), and treats (how a table counts a thing)'],
+  // DSCR-WB (20-12-2026): the slop-reader's read of the DSCR guides' workbench.
+  [/\bcash on top\b|\bDSCR is set small\b/i, 'name the figure: cash in the ratio, or say the DSCR comes out high'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;

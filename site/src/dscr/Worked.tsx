@@ -47,6 +47,7 @@ import { Limits, Room } from './Pictures';
 import { MEND, N, STORY, W } from './words';
 import { ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
+import { carriedDscr, carriedDscrCase, carriedDscrExample } from './carry';
 import { ClientBand, useClientFor } from '../clients/ForClient';
 import { flagged } from '../account/local';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
@@ -168,7 +169,9 @@ export function DscrWorked() {
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was.
   const heldBefore = useRef(false);
   const ex = useExample<Case, { past: Case[]; used?: Fix; head: Stop; held?: Held }>(ownCase, setOwnCase, {
-    make: (id) => entryOf(DSCR_EXAMPLES, id).make(thisMonth()),
+    // DSCR-WB: a guide's workbench opens its own case here (`?example=guide-<slug>`), drawn in the guide's month with the
+    // reader's figures in place, so the statement and the guide agree to the rupee.
+    make: (id) => { const g = carriedDscr(id); return g ? carriedDscrCase(g, location.search) : entryOf(DSCR_EXAMPLES, id).make(thisMonth()); },
     snap: () => { heldBefore.current = !!held; return { past, used, head, held }; },
     restore: (v) => { setPast(v.past); setUsed(v.used); setHead(v.head); setHeld(v.held); bump(); },
     // Loaded, every answer is in: it opens on the answer's page, the verdict first and the statement under it (UX-29.2, UX-30.1).
@@ -177,6 +180,9 @@ export function DscrWorked() {
     blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
     home: () => { setPast([]); setUsed(undefined); setHead('who'); bump(); },
   });
+  // DSCR-WB: a guide's link opens its case, once, as the library's own link would; the reader's own case waits for Clear.
+  useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && (DSCR_EXAMPLES.some((e) => e.case.id === id) || carriedDscr(id))) ex.load(id); }, []);
+  const exCase = () => { const g = carriedDscr(ex.id); return g ? carriedDscrExample(g, /[?&](?!example=)[a-z]+=/.test(location.search)) : caseIn(LIB, ex.id); };
   // Reset (UX-60): the borrower's case and any sample emptied, back to the first question, with Undo until the next change.
   const fresh = () => { setPast([]); setUsed(undefined); setHeld(undefined); bump(); flip('who'); };
   const start = useStart('dscr', ownCase, setOwnCase, () => blankCase(thisMonth()), fresh, { ex, typed: ownCase.mine.length > 0, undone: bump });
@@ -446,7 +452,7 @@ export function DscrWorked() {
     return alone ? <details class="ans-fold mt-3"><summary>{N.form.help}</summary><div class="mt-3">{card}</div></details>
       : where && <div data-testid={`dscr-help-${id}`} class="mt-3">{card}</div>;
   };
-  const hintOf = (id: FactId, q: Question) => (ex.on ? caseIn(LIB, ex.id).hints[id] : undefined) ?? q.hint;
+  const hintOf = (id: FactId, q: Question) => (ex.on ? exCase().hints[id] : undefined) ?? q.hint;
   // The books in their steps (FLOW3): each step writes the lines it asks; the books are the borrower's once all six stand.
   const booksAsk = (keys: readonly SizingKey[] | undefined, bare: boolean) => <BooksAsk key={`books-${keys?.[0] ?? 'all'}-${gen}`} s={c.s} label={N.form.save}
     tid={keys === PL_KEYS ? 'dscr-save-pl' : 'dscr-save-books'} bare={bare} keys={keys}
@@ -679,7 +685,7 @@ export function DscrWorked() {
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;
 
-  return <ExampleScope c={caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
+  return <ExampleScope c={ex.on ? exCase() : caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onClickCapture={linked}>
     <FlowMark f={flow} />
     {!ex.on && <ClientBand key="client" f={cf} />}
     <ModuleShell kept={<Kept />}
