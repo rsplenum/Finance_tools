@@ -116,8 +116,9 @@ describe('the business loan EMI, Noor Fabrics', () => {
   });
 });
 
-describe('working capital, Lakshmi Electricals', () => {
-  const { sales, stock, debtors, creditors, own } = WC_CASE, x = g['working-capital'];
+// The page moved to the cash cycle (row 6a, tests/cash-cycle.test.ts); the engine's two methods still serve the calculator.
+describe('working capital by the turnover and second methods, the engine', () => {
+  const { sales, stock, debtors, creditors, own } = WC_CASE;
   // The Nayak Committee: 25% of sales needed, 5% of sales from the owner; the Tandon Committee's second method: 75% of the
   // stock and debtors, less the creditors (or 75% of the gap less 25% of the creditors).
   const need = sales * 0.25, margin = Math.max(sales * 0.05, own), byTurnover = need - margin;
@@ -127,13 +128,6 @@ describe('working capital, Lakshmi Electricals', () => {
     expect([gap, second]).toEqual([4000000, 2650000]);
     const w = workingCapital(sales, stock, debtors, creditors, own)!;
     expect([w.turnover.limit, w.mpbf, w.lower, w.turnover.short]).toEqual([3600000, 2650000, 2650000, 200000]);
-  });
-  it('the page prints the same, and the owner’s part of the gap is what the bank leaves', () => {
-    expect(fact(x, /^Limit \(the lower/)).toBe('₹26,50,000');
-    expect(fact(x, /^By the turnover/)).toBe('₹36,00,000');
-    expect(fact(x, /^Net working capital short/)).toBe('₹2,00,000');
-    expect(amount(eq(x, 'Bank lends').result)).toBe(second);
-    expect(JSON.stringify(x)).toContain(`the owner brings ${'₹13,50,000'}`);
   });
 });
 

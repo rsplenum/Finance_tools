@@ -36,6 +36,7 @@ import { HEADS, type HeadId } from '../../../engine/cma';
 import { projYears, type PastId } from '../../../engine/projections';
 import { LEVER_ORDER, type LeverId } from '../../../engine/projections-fix';
 import { ProjTune } from './Tune';
+import { carriedOf } from './carry';
 import { PROJ_LOCK_IDS, projPlansLeft, type ProjLockId } from '../../../engine/mend-proj';
 import { Locks, MendHead } from '../worked/Mend';
 import { Plans, type Plan } from '../worked/answer/parts';
@@ -141,6 +142,14 @@ export function ProjectionsPage() {
   // alike (GOTCHAS, hydration).
   const [cma, setCma] = useState<CmaState>();
   useEffect(() => setCma(keptDraft('cma', cmaBlank(0))), []);
+  // Row 6a: the working-capital guide's figures (this year's sales and the three days, site/src/projections/carry.ts) go
+  // in once, on a blank page with no draft kept on this device; a kept draft waits on its Carry on card (smooth-flow 1).
+  useEffect(() => {
+    const c = carriedOf(location.search);
+    if (!Object.keys(c).length || kept !== undefined || keptDraft('projections', blank()) !== undefined) return;
+    setS((x) => ({ ...x, estSales: c.sales ?? x.estSales,
+      levers: { ...x.levers, ...(c.stockDays ? { stockDays: c.stockDays } : {}), ...(c.debtorDays ? { debtorDays: c.debtorDays } : {}), ...(c.creditorDays ? { creditorDays: c.creditorDays } : {}) } }));
+  }, []);
   const fromCma = cma ? booksFromCma(cma) : undefined;
   const way = wayOf(s);
   // The books typed here are kept aside while the CMA's are in, and come back when the reader picks another way; picking

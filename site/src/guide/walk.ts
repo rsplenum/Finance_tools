@@ -6,7 +6,7 @@ const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => `${n}%`;
 
 /** One step of a rule worked out: a short sentence, and under it the step's equation where it has one (UX-66). */
-export interface Step { say: string; eq?: Equation }
+export interface Step { say: string; eq?: Equation; /** A sibling page that owns the rest, linked under the step in one line (D-UX-453). */ see?: { text: string; href: string } }
 
 /**
  * The turnover method walked a step at a time, A to B to C to D (Rahul, UX-66: "the user need every step of the way"):
@@ -31,7 +31,7 @@ export function turnoverWalk(o: {
       eq: { name: 'Working capital needed', op: '×', terms: [pct(T.needPct), `sales ${rs(o.sales)}`], result: rs(o.need) } },
     { say: `The bank does not lend all of it. RBI asks the business to bring ${pct(T.marginPct)} of sales from its own long-term funds. This is the margin.`,
       eq: { name: 'Margin', op: '×', terms: [pct(T.marginPct), `sales ${rs(o.sales)}`], result: rs(o.margin) } },
-    { say: `What the business already brings shows on its balance sheet. Take what it will turn into cash within a year: stock, debtors, cash and other current assets. Take away all it must pay within a year: suppliers, other non-bank dues and existing bank borrowing.` },
+    { say: `What the business already brings shows on its balance sheet. Take what it will turn into cash within a year: stock, debtors, cash and other current assets. Take away all it must pay within a year: suppliers, other current liabilities and existing bank borrowing.` },
     o.nwcEq
       ? { say: `What is left is paid for with long-term money: the owner’s capital and long-term loans. This is net working capital.`, eq: o.nwcEq }
       : { say: `What is left is paid for with long-term money: the owner’s capital and long-term loans. This is net working capital, ${rs(o.nwc)}.` },

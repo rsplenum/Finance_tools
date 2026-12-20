@@ -10,15 +10,14 @@ import { CASES, EMI_CASE, BIZ_CASE, WC_CASE } from './report-cases';
 import { withOver, reportHref, type CaseId, type Over } from '../report/carry';
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
 import { castReport, castWithTotal } from '../../../engine/cast';
-import { loanEmi, pmegpList, LIST_WORDS, breakEven, workingCapital, cgtmseFee, WC_RULES, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
+import { loanEmi, pmegpList, LIST_WORDS, breakEven, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { GUIDE_MONTH } from './cases';
 import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
-import { RBI_WC } from './rbi';
-import { turnoverWalk } from './walk';
+import { wcCycleGuide } from './wc-cycle';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -58,6 +57,7 @@ export type Calc =
   | { kind: 'emi'; amount: number; ratePct: number; years: number; start: string }
   | { kind: 'breakeven'; sales: number; variablePct: number; fixed: number; price: number; unit: string; many: string; /** Depreciation and the write-off, inside `fixed`: the workbench splits them out for the cash break-even. */ nonCash?: number }
   | { kind: 'wc'; sales: number; stock: number; debtors: number; creditors: number; own: number }
+  | { kind: 'cycle'; sales: number; costPct: number; stockDays: number; debtorDays: number; creditorDays: number; growthPct: number; limit: number; oldDebtors: number }
   | { kind: 'cclimit'; sales: number; nwc: number; currentAssets: number; otherCl: number }
   | { kind: 'cgtmse'; cover: number; concessions: boolean[]; /** The case's loan, for the fee over its years: the working-capital limit inside the cover, the rate, the years of EMIs, the months before the first and the month drawn. */ limit: number; ratePct: number; years: number; holidayMonths: number; disbursed: string }
   | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
@@ -644,56 +644,6 @@ function bizEmiGuide(): Guide {
   };
 }
 
-function wcGuide(): Guide {
-  const c = WC_CASE, w = workingCapital(c.sales, c.stock, c.debtors, c.creditors, c.own);
-  if (!w) throw new Error('The working capital guide’s case did not work out');
-  const t = w.turnover, r = WC_RULES.turnover;
-  return {
-    slug: 'working-capital', hub: 'cma',
-    question: 'Working capital: what a bank lends against stock and debtors',
-    title: 'Working capital limit: the turnover and stock-and-debtors methods worked',
-    description: 'A working capital limit worked on a distributor two ways: 25% of the year’s sales less the margin (the turnover method), and 75% of stock and debtors less creditors.',
-    lead: `A distributor buys stock before it sells and gives its customers time to pay, so money stays tied up in stock and debtors. Suppliers’ credit carries ${rs(c.creditors)} of it. On sales of ${rs(c.sales)} the bank could lend ${rs(t.limit)}; on stock and debtors less creditors, ${rs(w.mpbf)}. The project report asks for the lower, ${rs(w.lower)}.`,
-    notes: [],
-    who: { name: 'Lakshmi Electricals', line: 'A distributor of fans, wires and switches, its year ahead as its CMA data projects it.' },
-    facts: [
-      { label: 'Sales in the year ahead', value: rs(c.sales) },
-      { label: 'Stock held', value: rs(c.stock) },
-      { label: 'Owed by customers (debtors)', value: rs(c.debtors) },
-      { label: 'Owed to suppliers (creditors)', value: rs(c.creditors) },
-      { label: 'Net working capital', value: rs(c.own) },
-    ],
-    answer: [
-      { label: 'Limit (the lower of the two)', value: rs(w.lower) },
-      { label: 'By the turnover method', value: rs(t.limit) },
-      { label: 'Against stock and debtors', value: rs(w.mpbf) },
-      { label: 'Working capital needed', value: rs(t.need) },
-      { label: 'Net working capital short of the margin', value: rs(t.short) },
-    ],
-    blocks: [
-      { head: 'On the year’s sales', steps: turnoverWalk({ name: 'Lakshmi Electricals',
-        round: 'Lakshmi Electricals buys fans, wires and switches, sells them and waits for its customers to pay. Only then does the money come back, to buy stock again.',
-        sales: c.sales, need: t.need, margin: t.margin, nwc: t.nwc, limit: t.limit, short: t.short,
-      }) },
-      { head: 'On stock and debtors', steps: [
-        { say: 'This way starts from what the business holds: its stock, and what its customers owe it.',
-          eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(c.stock)}`, `debtors ${rs(c.debtors)}`], result: rs(w.currentAssets) } },
-        { say: 'Suppliers not yet paid already fund part of it. What is left is the gap.',
-          eq: { name: 'Gap', op: '−', terms: [rs(w.currentAssets), `creditors ${rs(c.creditors)}`], result: rs(w.gap) } },
-        { say: `Of the gap, the owner brings ${rs(w.gap - w.mpbf)}: a quarter of the stock and debtors, from long-term money. The bank lends the rest: the other three quarters, less what suppliers already fund.`,
-          eq: { name: 'Bank lends', op: '−', terms: [`${pct(w.sharePct)} × ${rs(w.currentAssets)}`, `creditors ${rs(c.creditors)}`], result: rs(w.mpbf) } },
-      ], text: [`This is the Tandon Committee’s second method. Banks apply the turnover method to limits up to ${rs(r.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(r.otherMaxLimit)} for other borrowers; above that, they work the limit this way.`] },
-      { head: 'The limit', equations: [
-        { name: 'Limit', op: '−', terms: [`lower of ${rs(t.limit)} and ${rs(w.mpbf)}`], result: rs(w.lower) },
-      ], text: ['The project report asks for the lower of the two, a limit the stock and debtors can carry. A CMA for a renewal shows the turnover method in its Form V; the bank’s own assessment may use either.'] },
-    ],
-    calc: { kind: 'wc', sales: c.sales, stock: c.stock, debtors: c.debtors, creditors: c.creditors, own: c.own },
-    source: `Lakshmi Electricals’ figures are the year ahead in its CMA data. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the 75% of stock and debtors less creditors: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
-    cite: { text: RBI_WC.link, href: RBI_WC.href },
-    own: { text: 'Your own books in place of Lakshmi Electricals’: the CMA data works the limit by the turnover method from three years of figures, with Forms I to VI for the bank.', href: '/cma/', cta: 'Open the CMA data' },
-  };
-}
-
 function cgtmseGuide(): Guide {
   const s = CASES.cgtmse, { exact, printed } = caseReport(s), g = exact.guarantee!, G = CGTMSE_RULES;
   const ticks = s.concessions ?? [], count = ticks.filter(Boolean).length, fee = cgtmseFee(g.cover, count);
@@ -749,5 +699,5 @@ function cgtmseGuide(): Guide {
 
 let memo: Guide[] | undefined;
 /** Every guide, in the cut's order: SEO2b's, then SEO2c's (more-guides.ts). */
-export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcGuide(), ccLimitGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
+export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcCycleGuide(), ccLimitGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
 export const guidesUnder = (hub: Guide['hub']) => reportGuides().filter((g) => g.hub === hub);
