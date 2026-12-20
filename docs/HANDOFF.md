@@ -4,6 +4,9 @@ State at 20-12-2026: Stage 0 done; Batch 1 Steps 1 to 3 (B1-1, B1-2, B1-3) done;
 ## Done: row SRC1 (20-12-2026, D-BIZ-84)
 No competitor is cited anywhere; a price with no primary source keeps its figure, says prevailing market prices and is never listed as a source (`cited()` in `engine/library.ts`, guard `tests/no-competitor-sources.test.ts`). Re-sourcing those 342 lines from primary prices is row SRC2 in `docs/TODO.md`, after Batch 1 unless Rahul moves it.
 
+## First: row SRC1, before B1-4 (Rahul, UX-68, D-BIZ-84)
+Take every competitor off as a source: CFI off /cma/working-capital/ (its worked example may stay inside `tests/cash-cycle.test.ts`); homecostcalculator.in and Brick&Bolt off /estimate/cost-per-sq-ft/; the construction blogs and calculators in the estimate's library (`engine/data/sources.json`, `architect.json`, `layout.json`), kept where a maker or seller publishes its own price; cleartax, taxmann, caalley (`engine/data/tax.json`) and bankingfinance, finpab (`engine/data/dscr.json`) for the Act, the Finance Act and the RBI. A test that fails on any cited host that is a competitor. The audit is in `docs/REVIEW-LEDGER.md`, UX-68. M, high, Opus.
+
 ## Next: Batch 1 (`docs/SEO-TODO.md`)
 Stage 0 is done. Batch 1:
 One row a session, each on its own branch, in this order. Every path is already in the register's `PLANNED`; building one moves it to live.
