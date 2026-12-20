@@ -110,12 +110,14 @@ export const exampleCase = (month: string): Case => ({ s: exampleState(month), m
  * report and the paper show whole. Loaded only on a tap, never into the borrower's own case (LoadExample.tsx).
  */
 export const EXAMPLE_NAME = { borrower: 'Asha Traders', lender: 'Any bank' };
-export function exampleLoaded(month: string): Case {
+/** `put`: a DSCR guide's workbench changes some of its answers (site/src/dscr/carry.ts). */
+export function exampleLoaded(month: string, put: Partial<Record<'profit' | 'growth' | 'amount' | 'rate' | 'years', string>> = {}): Case {
   let s = blankCase(month).s;
-  const typed: [FactId, string][] = [['borrower', 'firm'], ['fy', NEW_BUSINESS], ['profit', '6 L'], ['growth', '5'], ['interest', ''], ['depreciation', ''], ['amount', '12 L'], ['rate', '12']];
+  const a = { profit: '6 L', growth: '5', amount: '12 L', rate: '12', years: '5', ...put };
+  const typed: [FactId, string][] = [['borrower', 'firm'], ['fy', NEW_BUSINESS], ['profit', a.profit], ['growth', a.growth], ['interest', ''], ['depreciation', ''], ['amount', a.amount], ['rate', a.rate]];
   for (const [id, t] of typed) s = writeFact(s, id, t);
   s = writeLoans(s, []);
-  s = writeYears(s, { years: '5', holiday: '0' });
+  s = writeYears(s, { years: a.years, holiday: '0' });
   s = writeRepayment(s, { disbursed: month, repayment: 'emi' });
   return { s: { ...s, doc: { ...s.doc, ...EXAMPLE_NAME } }, mine: [...PLAN_WALK] };
 }

@@ -1,10 +1,12 @@
 ---
 /**
- * A DSCR question page (SEO2a, T2 of docs/SEO-PLAN.md): one question people search, answered by one fictional case run
- * through the DSCR's engine at build time (site/src/guide/dscr-guides.ts), with the year worked as an equation, the case's
- * statement, a calculator opened on the case's own year, and the way back to the DSCR statement and the other questions.
- * The plan's five tests are marked for scripts/thin.mjs: `data-fig` on each figure of the answer, `data-calc` on the
- * calculator, `data-source` on the source and date, the BreadcrumbList, and no paragraph shared with another guide.
+ * A DSCR question page (SEO2a; the A2 workbench since DSCR-WB): one question people search, answered first in plain words,
+ * then by one fictional case run whole through the DSCR's engine in a workbench above the fold (guide/DscrBench.tsx: four of
+ * the DSCR's own answers, the verdict, four figures two by two, the lowest year as a fraction, Copy link and the way into the
+ * DSCR statement with the figures carried). Under it the case, a table of the same loan over more or fewer years (a tap sets
+ * the bench), ISCR beside DSCR on the same case, the statement and the page's own notes. Every figure is the engine's
+ * (guide/dscr-guides.ts, guide/dscr-bench.ts). The plan's five tests are marked for scripts/thin.mjs: `data-fig` on each
+ * figure, `data-calc` on the bench, `data-source` on the source and date, the BreadcrumbList, and no paragraph shared.
  * A guide is the only kind of page that may carry an ad (`<Base guide>`, AdSlot), below the worked case.
  */
 import Base from '../../Base.astro';
@@ -12,9 +14,10 @@ import Reviewer from '../../Reviewer.astro';
 import CaseStrip from '../../guide/CaseStrip.astro';
 import { reviewer } from '../../seo';
 import AdSlot from '../../AdSlot.astro';
-import GuideCalc from '../../guide/GuideCalc';
-import { dscrGuides, BENCHMARKS, type Guide, type Table } from '../../guide/dscr-guides';
-import { GUIDE_MONTH } from '../../guide/cases';
+import DscrBench from '../../guide/DscrBench';
+import { dscrGuides, BENCHMARKS, type Guide } from '../../guide/dscr-guides';
+import { GUIDE_MONTH, RAVI } from '../../guide/cases';
+import DSCR from '../../../../engine/data/dscr.json';
 import { SITE_NAME } from '../../site';
 
 export function getStaticPaths() {
@@ -34,6 +37,8 @@ const [y, m] = GUIDE_MONTH.split('-').map(Number);
 const drawn = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const bold = (k?: string) => k === 'head' || k === 'total' || k === 'ratio';
 const rowClass = (k?: string) => `${k === 'total' || k === 'ratio' ? 'border-t border-line ' : ''}${bold(k) ? 'font-semibold ' : ''}${k === 'muted' ? 'text-ink-muted' : 'text-ink'}`;
+const ISCR = DSCR.lender.iscr;
+const benchId = g.slug as Parameters<typeof DscrBench>[0]['id'];
 const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left ${bold(k) ? 'font-semibold' : 'font-normal'}`;
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
@@ -50,40 +55,56 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       </ol>
     </nav>
 
-    <header class="mt-8 max-w-2xl">
-      <p class="kicker text-ink-muted">A worked case</p>
-      <h1 class="mt-3 text-section text-ink">{g.question}</h1>
+    <div class="mt-8 max-w-2xl">
+      <h1 class="text-section text-ink">{g.question}</h1>
       <Reviewer />
-      <p data-answer class="mt-4 text-lead text-ink-muted">{g.lead}</p>
-    </header>
-
-    <div class="mt-10 space-y-6">
-      <dl class="flex flex-wrap gap-px overflow-hidden rounded-card border border-line bg-line">
-        {g.answer.map((f) => (
-          <div class="flex-1 basis-36 bg-canvas p-4 sm:p-5">
-            <dt class="text-sm text-ink-muted">{f.label}</dt>
-            <dd data-fig class="mt-1 text-2xl font-semibold text-ink tabular-nums">{f.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} />
+      <p data-answer class="mt-4 text-lead text-ink-muted">{g.capsule}</p>
     </div>
 
-    <section aria-labelledby="eq" class="mt-14 max-w-3xl">
-      <h2 id="eq" class="text-title font-semibold text-ink">{g.equation.name}</h2>
-      <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-card border border-line p-5 sm:p-6" role="math" aria-label={`${g.equation.name}: ${g.equation.topSum} divided by ${g.equation.bottomSum} equals ${g.equation.result}`}>
-        <div class="min-w-0 flex-1">
-          <div class="flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
-            {g.equation.top.map((f, i) => <span>{i ? '+ ' : ''}{f.label} <span class="text-ink tabular-nums">₹{f.value}</span></span>)}
-          </div>
-          <div class="mt-1 text-lg font-semibold text-ink tabular-nums">₹{g.equation.topSum}</div>
-          <div class="my-2 h-px bg-ink" aria-hidden="true"></div>
-          <div class="text-lg font-semibold text-ink tabular-nums">₹{g.equation.bottomSum}</div>
-          <div class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-ink-muted">
-            {g.equation.bottom.map((f, i) => <span>{i ? '+ ' : ''}{f.label} <span class="text-ink tabular-nums">₹{f.value}</span></span>)}
-          </div>
-        </div>
-        <div class="text-3xl font-semibold text-ink tabular-nums"><span class="text-ink-muted" aria-hidden="true">= </span><span data-fig>{g.equation.result}</span></div>
+    <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
+      <h2 id="bench-h" class="sr-only">{g.who.name}, worked live</h2>
+      <DscrBench client:idle id={benchId} who={g.who.name} cta={g.bench.cta} profitLabel={g.bench.profitLabel}
+        {...(g.slug === 'excel' ? { typed: RAVI, fy: g.years.on } : {})} />
+    </section>
+
+    <div class="mt-12"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
+
+    <section aria-labelledby="years" class="mt-14">
+      <h2 id="years" class="text-title font-semibold text-ink">{g.slug === 'excel' ? 'The three years' : 'Over more or fewer years'}</h2>
+      <p class="mt-2 max-w-3xl text-ink-muted">{g.years.note} Choose a row to set the calculator to it.</p>
+      <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
+        <table class="min-w-max text-sm">
+          <caption class="sr-only">{g.years.caption}</caption>
+          <thead><tr class="border-b border-line text-ink-muted">{g.years.head.map((h, i) => <th scope="col" class={`whitespace-nowrap px-4 py-2.5 font-normal ${i ? 'text-right' : 'sticky left-0 z-10 bg-canvas text-left'}`}>{h}</th>)}</tr></thead>
+          <tbody>
+            {g.years.rows.map((r) => (
+              <tr data-snap-row={r.key} data-snap={JSON.stringify(r.set)} data-on={r.on || undefined}
+                class="group cursor-pointer border-b border-line last:border-b-0 hover:bg-surface data-[on]:bg-surface">
+                <th scope="row" class="sticky left-0 z-10 bg-canvas p-0 text-left font-normal group-hover:bg-surface group-data-[on]:bg-surface">
+                  <button type="button" aria-pressed={r.on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink tabular-nums group-data-[on]:font-semibold">
+                    <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.cells[0]}
+                  </button>
+                </th>
+                {r.cells.slice(1).map((c) => <td class="whitespace-nowrap px-4 py-2 text-right text-ink tabular-nums group-data-[on]:font-semibold">{c}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="compare" class="mt-14">
+      <h2 id="compare" class="text-title font-semibold text-ink">ISCR and DSCR side by side</h2>
+      <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.compare.caption}>
+        <table class="w-[44rem] max-w-none text-sm">
+          <caption class="sr-only">{g.compare.caption}</caption>
+          <thead><tr class="border-b border-line text-ink-muted">{g.compare.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 text-left font-normal ${i ? '' : 'sticky left-0 z-10 w-36 bg-canvas'}`}>{h ? h : <span class="sr-only">Measure</span>}</th>)}</tr></thead>
+          <tbody>
+            {g.compare.rows.map((r) => (
+              <tr class={rowClass(r.kind)}>{r.cells.map((c, i) => i ? <td data-fig={r.kind ? true : undefined} class="px-4 py-2 align-top tabular-nums">{c}</td> : <th scope="row" class={`${labelClass(r.kind)} w-36 align-top`}>{c}</th>)}</tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </section>
 
@@ -147,26 +168,15 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       </section>
     ))}
 
-    <section class="mt-14 max-w-3xl">
-      <GuideCalc client:idle fy={g.calc.fy} start={g.calc.start} show={g.calc.show} who={g.who.name} />
-    </section>
-
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
       <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name} is an example case, {g.slug === 'excel' ? `its years ${g.facts.find((x) => x.label === 'Years')?.value} typed whole` : `its loan drawn in ${drawn}`}, worked by the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
-      {g.slug === 'benchmark' || g.slug === 'average-or-lowest' ? (
+      {g.slug === 'benchmark' || g.slug === 'average-or-lowest' || g.slug === 'iscr' ? (
         <ul class="mt-3 space-y-1 text-sm text-ink-muted">
-          {BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
+          {g.slug !== 'iscr' && BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
+          {g.slug === 'iscr' && <li><span class="text-ink">{ISCR.label}.</span> {ISCR.source}. Read {ISCR.date}.</li>}
         </ul>
       ) : null}
-    </section>
-
-    <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
-      <div>
-        <h2 id="own" class="text-title font-semibold text-ink">Work your own case</h2>
-        <p class="mt-1 text-sm text-ink-muted">Your own business in place of {g.who.name}: seven figures give the year-wise DSCR, the average, the lowest year and a statement for the lender.</p>
-      </div>
-      <a href="/dscr/" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Open the DSCR statement</a>
     </section>
 
     <nav aria-labelledby="more" class="mt-12">

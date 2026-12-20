@@ -93,7 +93,7 @@ describe('the variants beside a case, by hand', () => {
     const rows = h.rows.map((r, y) => ({ fy: r.fy, a: r.cash + wc(FIRM_H, y), b: r.service + wc(FIRM_H, y), counted: r.counted })).filter((r) => r.counted);
     const low = lowestOf(rows);
     expect([r2(totals(rows)), r2(low.a / low.b), low.fy]).toEqual(['2.36', '1.83', '2027-28']);
-    expect([val('term-loan', /RBI 2020\)$/), val('term-loan', /^Lowest, RBI/)]).toEqual(['2.36', '1.83']);
+    expect([val('term-loan', /RBI 2020\), average$/), val('term-loan', /^RBI 2020 lowest/)]).toEqual(['2.36', '1.83']);
   });
 });
 
@@ -106,7 +106,7 @@ describe('Ravi Auto Spares, typed whole', () => {
     expect([r2(t.average!), r2(t.mean!), r2(t.minimum!.dscr), t.minimum!.fy]).toEqual(['3.53', '3.80', '2.93', '2027-28']);
     expect(r2(3668000 / 1040000)).toBe('3.53');
     expect(r2((1185000 / 405000 + 1238000 / 405000 + 1245000 / 230000) / 3)).toBe('3.80');
-    expect(g.excel.answer.map((a) => a.value)).toEqual(['3.53', '2.93']);
+    expect([val('excel', /^Average DSCR/), val('excel', /^Lowest year/)]).toEqual(['3.53', '2.93']);
   });
 });
 
@@ -153,7 +153,7 @@ describe('the pages', () => {
   });
   it('says each sentence once across the eight', () => {
     const seen = new Map<string, string>();
-    for (const x of all) for (const s of [x.lead, ...x.blocks.flatMap((b) => b.text)]) {
+    for (const x of all) for (const s of [x.capsule, ...x.blocks.flatMap((b) => b.text)]) {
       if (seen.has(s)) throw new Error(`said twice: ${x.slug} and ${seen.get(s)}: ${s}`);
       seen.set(s, x.slug);
     }

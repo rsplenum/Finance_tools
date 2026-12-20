@@ -443,6 +443,16 @@
           "file": "site/src/report/dairy-page.ts",
           "kind": "shared",
           "where": "the dairy page (SEO3): the report's years as the chart's rows"
+        },
+        {
+          "file": "site/src/guide/DscrBench.tsx",
+          "kind": "shared",
+          "where": "the DSCR guides’ workbench: each year’s cash against what is due, under the bench (YearChart)"
+        },
+        {
+          "file": "site/src/guide/dscr-bench.ts",
+          "kind": "shared",
+          "where": "the DSCR guides’ workbench: the chart’s rows from the engine’s statement"
         }
       ],
       "skip": [
@@ -832,6 +842,11 @@
           "file": "site/src/report/carry.ts",
           "kind": "shared",
           "where": "a guide workbench’s case opened in the project report (?example=guide-<id>), the reader’s figures read from the address, the band naming the case and the page it came from"
+        },
+        {
+          "file": "site/src/dscr/carry.ts",
+          "kind": "shared",
+          "where": "the DSCR guides’ case carried into /dscr/ (?example=guide-<slug>), its band line"
         }
       ]
     },
@@ -1319,6 +1334,11 @@
           "file": "site/src/guide/SchemeBench.tsx",
           "kind": "shared",
           "where": "the five scheme workbenches: the rate and the years (PMEGP: and the work), closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/DscrBench.tsx",
+          "kind": "shared",
+          "where": "the DSCR guides’ workbench: the profit’s growth, closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -4892,6 +4912,11 @@
       ],
       "places": [
         {
+          "file": "site/src/pages/dscr/[guide].astro",
+          "kind": "copy",
+          "where": "the eight DSCR guides (DSCR-WB): its own frame, as the DSCR guides keep their statement and ISCR tables; the years table snaps DscrBench through useSnap"
+        },
+        {
           "file": "site/src/guide/RuleWorkbench.astro",
           "kind": "part",
           "where": "the frame: the workbench’s place and the table whose rows snap it"
@@ -4935,6 +4960,11 @@
           "file": "site/src/guide/SchemeBench.tsx",
           "kind": "shared",
           "where": "/project-report/pmegp/, mudra/, pmfme/, odop/, msme-loan/: the project report’s engine on the page’s case, its button opening the report on the reader’s figures (report/carry.ts)"
+        },
+        {
+          "file": "site/src/guide/DscrBench.tsx",
+          "kind": "shared",
+          "where": "the eight DSCR guides (pages/dscr/[guide].astro): the case run whole through the DSCR engine, a 2×2 readout, the lowest year as a fraction"
         }
       ]
     }
