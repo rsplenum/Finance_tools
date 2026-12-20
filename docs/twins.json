@@ -453,6 +453,11 @@
           "file": "site/src/guide/dscr-bench.ts",
           "kind": "shared",
           "where": "the DSCR guides’ workbench: the chart’s rows from the engine’s statement"
+        },
+        {
+          "file": "site/src/pages/project-report/excel/index.astro",
+          "kind": "copy",
+          "where": "Project report in Excel (B1-3): a static bar a year of the DSCR table’s cash available against debt service, with the ratio, before any script, as the format page’s one picture"
         }
       ],
       "skip": [
@@ -847,6 +852,11 @@
           "file": "site/src/dscr/carry.ts",
           "kind": "shared",
           "where": "the DSCR guides’ case carried into /dscr/ (?example=guide-<slug>), its band line"
+        },
+        {
+          "file": "site/src/guide/report-excel.ts",
+          "kind": "shared",
+          "where": "Project report in Excel (B1-3): the workbook to download is the report page’s own paper of Meera Foods, marked as the example by markExample"
         }
       ]
     },
@@ -2185,6 +2195,11 @@
           "file": "site/src/pages/cma/excel/index.astro",
           "kind": "copy",
           "where": "CMA data in Excel (B1-1): the h2 over the limit and the formulas, and an h3 a form, on the format page’s sizes"
+        },
+        {
+          "file": "site/src/pages/project-report/excel/index.astro",
+          "kind": "copy",
+          "where": "Project report in Excel (B1-3): the h2 over the years’ cash and the formulas, and an h3 a sheet, on the format page’s sizes"
         }
       ],
       "skip": [

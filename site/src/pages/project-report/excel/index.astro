@@ -1,0 +1,91 @@
+---
+/**
+ * /project-report/excel/ (row B1-3 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): the project report in Excel. The cost
+ * and means of finance, the profit and loss and the DSCR of the report's worked example, Meera Foods, as the report page
+ * works them when the site is built (guide/report-excel.ts); the workbook to download is the report page's own Excel copy
+ * of the same case, numbers only (D-DOC-21), so the page shows the formula behind each total with the case's figures in
+ * it. Every figure here is the engine's; the bars' widths are those figures' shares of the largest year's cash, for
+ * drawing only.
+ */
+import Base from '../../../Base.astro';
+import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import { HUBS } from '../../../seo/catalog';
+import { reportExcel } from '../../../guide/report-excel';
+import { answerData } from '../../../seo';
+import { ASSUMED_SET } from '../../../../../engine/report';
+
+const c = reportExcel();
+const top = Math.max(...c.cover.map((y) => y.cash));
+const w = (x: number) => `${((x / top) * 100).toFixed(2)}%`;
+const t = c.typed;
+const NAME = 'Project report for a bank loan in Excel';
+const DESCRIPTION = 'A project report for a bank loan in Excel: the cost and means of finance, the profit and loss and the DSCR filled in for a roasted snack business, the formula behind each total, and the workbook to download.';
+const data = answerData(String(Astro.site), '/project-report/excel/', NAME, DESCRIPTION, { name: HUBS.report.name, href: HUBS.report.path }, ASSUMED_SET);
+---
+<Base
+  name={NAME}
+  title="Project report for bank loan in Excel: cost, profit and loss, DSCR"
+  description={DESCRIPTION}
+  look="new"
+  data={data}
+>
+  <FormatShowcase
+    hub={{ name: HUBS.report.name, path: HUBS.report.path }}
+    head="Project report for a bank loan in Excel"
+    lead="A bank checks a project report for three answers: what the project costs and how much of it the owner puts in, the profit it will make each year, and whether that profit leaves enough cash to pay each year’s instalments. Here are all three for a business making roasted snacks, as Excel sheets, with the formula behind each total."
+    previewHead="The cost, the profit and loss, and the DSCR"
+    showcase={c.showcase}
+  >
+    <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      {c.name} will make {t.products} in {c.place}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% a year over {t.years} years, and starts selling in {t.sellFrom}. Its figures run over {c.years.length} years, {c.years[0]} to {c.years.at(-1)}.
+    </p>
+
+    <section aria-labelledby="h-cover" class="mt-16 max-w-3xl">
+      <h2 id="h-cover" class="text-title text-ink">Cash available and debt service, year by year</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Each year the business has cash to pay the bank, the cash available (A), and the instalments and interest it must pay, the debt service (B). The DSCR is A ÷ B: <b data-fig class="font-semibold text-ink">{c.totals.lowest}</b> in {c.totals.lowestFy}, its lowest year, and <b data-fig class="font-semibold text-ink">{c.totals.average}</b> over the whole loan.</p>
+
+      <figure class="mt-8" aria-labelledby="cover-cap">
+        <div aria-hidden="true" class="flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-muted">
+          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-accent"></span>Debt service (B)</span>
+          <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm border border-accent/40 bg-accent/15"></span>Cash available (A)</span>
+        </div>
+        <ul class="mt-4 space-y-3" aria-hidden="true">
+          {c.cover.map((y) => (
+            <li class="grid grid-cols-[4.5rem_1fr_3rem] items-center gap-3 sm:grid-cols-[5rem_1fr_4rem]">
+              <span class="text-sm tabular-nums text-ink-muted">{y.fy}</span>
+              <span class="relative block h-8">
+                <span class="absolute inset-y-0 left-0 rounded-md border border-accent/40 bg-accent/15" style={`width:${w(y.cash)}`}></span>
+                <span class="absolute inset-y-0 left-0 rounded-l-md bg-accent" style={`width:${w(y.due)}`}></span>
+              </span>
+              <span class:list={['text-right tabular-nums', y.fy === c.totals.lowestFy ? 'font-semibold text-ink' : 'text-ink']}>{y.dscr}</span>
+            </li>
+          ))}
+        </ul>
+        <figcaption id="cover-cap" class="sr-only">Cash available against debt service, each year: {c.cover.map((y) => `${y.fy}, ${y.texts.cash} against ${y.texts.due}, a DSCR of ${y.dscr}`).join('; ')}.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">
+      <h2 id="h-formulas" class="text-title text-ink">The formulas, worked with {c.name}’s figures</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The workbook holds values only. Each total’s formula, with the figures for {c.fy}, its first year of sales:</p>
+      {c.formulas.map((g) => (
+        <div class="mt-8">
+          <h3 class="text-base font-semibold text-ink">{g.sheet}</h3>
+          <dl class="mt-2 divide-y divide-line border-y border-line">
+            {g.items.map((f) => (
+              <div class="grid gap-x-6 gap-y-0.5 py-3 sm:grid-cols-[12rem_1fr]">
+                <dt class="text-sm font-medium text-ink">{f.line}</dt>
+                <dd class="text-sm text-ink">
+                  <span class="block text-pretty">= {f.formula}</span>
+                  <span data-fig class="block text-ink-muted tabular-nums">= {f.working}</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      ))}
+      <p data-source class="mt-8 max-w-2xl border-t border-line pt-4 text-sm text-pretty text-ink-muted">{c.name}’s figures are worked by the project report’s engine on the day this page is built, and each is checked by a second calculation. Depreciation is at the income-tax rates (Income-tax Rules, 1962, Appendix I); the tax is a firm’s, at the rates for tax year 2026-27. Rates and rules as on {ASSUMED_SET}.</p>
+      <p class="mt-6 max-w-2xl text-pretty text-ink-muted">The whole report, chapter by chapter, for this business and two others: <a href="/project-report/specimen/" class="text-link underline underline-offset-4">the project report format</a>.</p>
+    </section>
+  </FormatShowcase>
+</Base>
