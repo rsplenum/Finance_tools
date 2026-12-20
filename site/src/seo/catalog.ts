@@ -112,7 +112,6 @@ const PLAN: Record<string, Plan> = {
   '/cma/proprietorship-and-service/': { batch: 3, keyword: 'cma data for proprietorship service sector', archetype: 'rule' },
   '/cma/drawing-power-and-mpbf/': { batch: 3, keyword: 'drawing power calculation for cash credit', archetype: 'rule' },
   '/projections/profit-and-loss-and-cash-flow/': { batch: 3, keyword: 'projected profit and loss statement for bank loan', archetype: 'rule' },
-  '/projections/working-capital-cycle/': { batch: 3, keyword: 'working capital days calculation', archetype: 'rule' },
   '/projections/bank-ratios-benchmark/': { batch: 3, keyword: 'tol tnw ratio bank loan ratios benchmark', archetype: 'rule' },
 };
 
@@ -138,7 +137,6 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/projections/provisional-vs-projected/', name: 'Provisional and projected balance sheets', hub: 'projections' },
   { path: '/projections/cc-renewal/', name: 'Projections for a cash credit renewal', hub: 'projections' },
   { path: '/projections/profit-and-loss-and-cash-flow/', name: 'Projected profit and loss and cash flow', hub: 'projections' },
-  { path: '/projections/working-capital-cycle/', name: 'Working capital days', hub: 'projections' },
   { path: '/projections/bank-ratios-benchmark/', name: 'Bank loan ratios and their benchmarks', hub: 'projections' },
 ];
 
