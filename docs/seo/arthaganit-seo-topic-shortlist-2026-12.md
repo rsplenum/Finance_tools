@@ -89,14 +89,14 @@
 
 ## 3. Module 3: CMA Data (`/cma/`)
 
-**Already built:** `/cma/working-capital/`, `/cma/what-it-holds/`.
+**Already built:** `/cma/working-capital/`, `/cma/what-it-holds/`. "Working capital days calculation" (once planned under projections as working-capital-cycle, never live) is folded into the `/cma/working-capital/` rewrite (Rahul, 20-12-2026).
 
 | Priority | URL Slug | Primary Keyword | Interactive / Asset Spec | Internal Links | Archetype | Status |
 |---|---|---|---|---|---|---|
 | **1** | `/cma/excel/` | cma data format in excel with formula | Crisp HTML preview of Forms I–VI + downloadable working `.xlsx` specimen + CTA to auto-fill via AI PDF reader in `/cma/` | `/cma/`, `/samples/cma-data/`, `/cma/cc-limit/` | A3 | [x] |
 | **2** | `/cma/cc-limit/` | cma data format for cc limit | Static MPBF table by turnover (`₹50L–₹10Cr`) comparing **Nayak Committee (20% turnover up to ₹5Cr)** vs **Tandon Method II (25% NWC)** + live 5% NWC shortfall check | `/cma/`, `/cma/drawing-power-and-mpbf/`, `/projections/cc-renewal/` | A2 | [x] |
 | **3** | `/cma/term-loan/` | cma data format for term loan | Form III/IV walkthrough showing DSCR, FACR, and CWIP reconciliation for machinery/project loans | `/cma/`, `/dscr/term-loan/`, `/project-report/` | A2 | [ ] |
-| **4** | `/cma/trading-or-manufacturing/` | cma data for manufacturing / trading company | Interactive holding-norm contrast (RM + WIP + FG days for manufacturers vs Stock + Debtor days for traders) | `/cma/cc-limit/`, `/projections/working-capital-cycle/` | A2 | [ ] |
+| **4** | `/cma/trading-or-manufacturing/` | cma data for manufacturing / trading company | Interactive holding-norm contrast (RM + WIP + FG days for manufacturers vs Stock + Debtor days for traders) | `/cma/cc-limit/`, `/cma/working-capital/` | A2 | [ ] |
 | **5** | `/cma/proprietorship-and-service/` | cma data for proprietorship / service sector | Explains capital account drawings, unsecured family loans (quasi-equity), and zero-inventory service CMA sheets | `/cma/`, `/dscr/proprietorship-and-partnership/` | A2 | [ ] |
 | **6** | `/cma/drawing-power-and-mpbf/` | drawing power calculation for cash credit | Interactive DP widget: `(Paid Stock − Creditors) × (1 − margin) + Eligible Debtors (≤90d) × (1 − margin)` | `/cma/cc-limit/`, `/cma/working-capital/` | A2 | [ ] |
 | **7** | `/samples/cma-data/` | sample cma report for bank loan | Full readable Forms I–VI specimen + AI audited-PDF upload workflow preview | `/cma/`, `/cma/excel/`, `/samples/project-report/` | A3 | [ ] |
@@ -112,9 +112,8 @@
 | **1** | `/projections/balance-sheet-for-bank-loan/` | projected balance sheet for bank loan | Live 3-year reconciled balance sheet where tweaking `Sales Growth %` updates `Assets = Liabilities` automatically (zero balancing plug) | `/projections/`, `/cma/excel/`, `/projections/bank-ratios-benchmark/` | A2 | [ ] |
 | **2** | `/projections/provisional-vs-projected/` | provisional balance sheet for bank loan | Side-by-side timeline: 2 yrs Audited + Current FY Provisional + 2–3 yrs Projected (targets Feb–May seasonal spike) | `/projections/`, `/projections/cc-renewal/`, `/cma/` | A2 | [ ] |
 | **3** | `/projections/cc-renewal/` | financial projections for cash credit renewal | 4-point branch credit manager checklist: Sales vs last projection, GST turnover match, Current Ratio ≥ 1.17–1.33, TOL/TNW ≤ 3:1 | `/projections/provisional-vs-projected/`, `/cma/cc-limit/` | A2 | [ ] |
-| **4** | `/projections/profit-and-loss-and-cash-flow/` | projected profit and loss statement for bank loan | Worked example showing how a profitable unit still turns cash-negative when debtors/stock stretch | `/projections/`, `/projections/working-capital-cycle/` | A2 | [ ] |
-| **5** | `/projections/working-capital-cycle/` | working capital days calculation | Interactive slider: Debtor Days + Stock Days − Creditor Days → Cash Conversion Cycle & incremental CC need | `/cma/trading-or-manufacturing/`, `/cma/drawing-power-and-mpbf/` | A2 | [ ] |
-| **6** | `/projections/bank-ratios-benchmark/` | tol tnw ratio / bank loan ratios benchmark | Single-page lender benchmark sheet (DSCR, Current Ratio, TOL/TNW, FACR, ISCR, ROCE) matching Project Report's 8 checks | `/dscr/benchmark/`, `/cma/`, `/project-report/` | A2 | [ ] |
+| **4** | `/projections/profit-and-loss-and-cash-flow/` | projected profit and loss statement for bank loan | Worked example showing how a profitable unit still turns cash-negative when debtors/stock stretch | `/projections/`, `/cma/working-capital/` | A2 | [ ] |
+| **5** | `/projections/bank-ratios-benchmark/` | tol tnw ratio / bank loan ratios benchmark | Single-page lender benchmark sheet (DSCR, Current Ratio, TOL/TNW, FACR, ISCR, ROCE) matching Project Report's 8 checks | `/dscr/benchmark/`, `/cma/`, `/project-report/` | A2 | [ ] |
 
 ---
 
@@ -138,4 +137,4 @@
 ### Batch 3 — Deepen Moat & Authority (Weeks 7–10)
 1. Remaining 7 flagship industries: `flour-mill`, `oil-mill`, `medical-store`, `hospital-clinic`, `automobile-workshop`, `fly-ash-bricks`, `rice-dal-mill`, `beauty-parlour`
 2. Remaining 4 emerging industries: `cbg-biomass-pellets`, `solar-rooftop-ev-charging`, `paper-plate-packaging`, `cattle-feed-masala`
-3. Remaining DSCR spokes (`how-to-improve-low-dscr`, `moratorium-and-part-year`, `proprietorship-and-partnership`, `vs-foir`), CMA spokes (`term-loan`, `trading-or-manufacturing`, `proprietorship-and-service`, `drawing-power-and-mpbf`), and Projections spokes (`profit-and-loss-and-cash-flow`, `working-capital-cycle`, `bank-ratios-benchmark`).
+3. Remaining DSCR spokes (`how-to-improve-low-dscr`, `moratorium-and-part-year`, `proprietorship-and-partnership`, `vs-foir`), CMA spokes (`term-loan`, `trading-or-manufacturing`, `proprietorship-and-service`, `drawing-power-and-mpbf`), and Projections spokes (`profit-and-loss-and-cash-flow`, `bank-ratios-benchmark`).

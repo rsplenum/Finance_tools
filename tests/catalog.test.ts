@@ -36,10 +36,10 @@ describe('the page register', () => {
     const has = (p: string) => catalog().some((e) => e.path === p);
     expect(named.filter((p) => !has(p) && !has(`/project-report${p}`))).toEqual([]);
   });
-  it('plans the shortlist\'s 41 rows (39 new pages and 2 upgrades, the heading\'s "35" a round figure), each with a batch and a search; the 2 landing pages, /cma/excel/ and /cma/cc-limit/ live (TRUST, B1-1, B1-2)', () => {
+  it('plans the shortlist\'s 40 rows (38 new pages and 2 upgrades, the heading\'s "35" a round figure; row 43 folded into /cma/working-capital/), each with a batch and a search; the 2 landing pages, /cma/excel/ and /cma/cc-limit/ live (TRUST, B1-1, B1-2)', () => {
     const planned = catalog().filter((e) => e.status === 'planned' && e.path !== '/samples/');
     expect(planned.filter((e) => !e.plan?.keyword)).toEqual([]);
-    expect(planned.filter((e) => e.archetype !== 'landing').length).toBe(37);
+    expect(planned.filter((e) => e.archetype !== 'landing').length).toBe(36);
     expect(planned.filter((e) => e.archetype === 'landing').map((e) => e.path)).toEqual([]);
     expect(catalog().filter((e) => e.status === 'live' && e.plan).map((e) => e.path).sort()).toEqual(['/cma/cc-limit/', '/cma/excel/', '/dscr/excel/', '/for-cas/', '/methodology/', '/project-report/dairy-farm/']);
   });
