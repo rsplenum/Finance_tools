@@ -28,7 +28,7 @@ The marks to read for (skill no-slop has them in full):
 - A hedge against our own cited source ("illustrative until checked against RBI’s text"): it tells the reader not to trust the page. A rule we read is cited (name, date, para); one we have not read is not shown (UX-65).
 - A stand-in where the reader needs the figure or the rule: "less a part the owner must bring", "a share", "some of it". Name the part and its size ("the owner brings 5% of sales").
 - A worked case labelled as one: "an example case", "a sample snack maker", "a made-up company". The business is a business: "Meera Foods, a snack maker in Nashik". Only a downloadable document keeps its specimen mark.
-- A lead or explanation a layman cannot follow: read it as an owner who has never seen a CMA. It says where the money goes before it names a formula, never says "first principles", and stays short: a line or two, not a wall.
+- A lead or explanation a layman cannot follow: read it as an owner who has never seen a CMA. It says where the money goes before it names a formula, never says "first principles", and goes every step of the way, A to B to C to D, one short sentence a step (UX-66): flag a step that leaves a link for the reader to supply (why a quarter, where a figure comes from, what the owner brings), and a sentence that carries two steps.
 
 What a field's label or a yes-or-no choice says is row SLOP5's: report a label that asks ("An annual bonus?") as a finding with its named form ("Annual bonus").
 

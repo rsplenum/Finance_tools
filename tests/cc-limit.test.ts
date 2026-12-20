@@ -15,7 +15,8 @@ import REPORT from '../engine/data/report.json';
 import { ccCase, ccLimitGuide, ccRow, CC_SIZES } from '../site/src/guide/cc-limit';
 import { carriedOf, cmaHref } from '../site/src/cma/carry';
 import { ruleBenchProblems, guidesUnder } from '../site/src/guide/report-guides';
-import { turnoverLimit } from '../engine/cma';
+import { owns, turnoverWalk } from '../site/src/guide/walk';
+import { turnoverLimit, secondLimit } from '../engine/cma';
 import { catalog } from '../site/src/seo/catalog';
 
 /** The two methods by hand, the second by its other route (75% of current assets less the other liabilities). */
@@ -77,7 +78,8 @@ describe('the page', () => {
   it('quotes the engine’s figures in the lead, within 40 to 60 words', () => {
     for (const s of ['₹5,20,00,000', '₹1,30,00,000', '₹1,04,00,000', '₹73,60,000']) expect(g.lead).toContain(s);
     // The 5% margin short is drawn in the workbench and said under the turnover method, where it is worked.
-    expect(g.blocks[0].text?.join(' ')).toContain('falls ₹2,20,000 short of the ₹26,00,000 margin');
+    const walk = g.blocks[0].steps!, last = walk.at(-1)!.eq!;
+    expect([last.name, last.terms.join(' '), last.result]).toEqual(['Margin short', 'margin ₹26,00,000 net working capital ₹23,80,000', '₹2,20,000']);
     const words = g.lead.split(/\s+/).filter(Boolean).length;
     expect(words).toBeGreaterThanOrEqual(40);
     expect(words).toBeLessThanOrEqual(60);
@@ -112,6 +114,22 @@ describe('the rules and the carry', () => {
 // borrower is projected at Rs. 60.00 lakh, the working capital requirement will be computed at Rs. 15.00 lakh (i.e. 25%)
 // of which Rs. 12 lakh (i.e. 20%) may be provided by the banking system, while Rs. 3.00 lakh (i.e. 5 %) should be
 // borrower's contribution towards margin money"; Annexure I (iv), net working capital above 5% of turnover is deducted.
+describe('every step of the way (UX-66)', () => {
+  const g = guidesUnder('cma').find((x) => x.slug === 'cc-limit')!;
+  const [tw, sw] = [g.blocks[0].steps!, g.blocks[1].steps!];
+  it('walks the turnover method in eight steps and the second in six, each a short sentence', () => {
+    expect([tw.length, sw.length]).toEqual([8, 6]);
+    for (const st of [...tw, ...sw]) expect(st.say.split(/\s+/).length).toBeLessThanOrEqual(40);
+  });
+  it('adds up each step by hand: the quarter, the margin, the net working capital, the limit', () => {
+    const eq = (n: string) => tw.find((x) => x.eq?.name === n)!.eq!.result;
+    // 5,20,00,000 ÷ 4 = 1,30,00,000; × 5% = 26,00,000; 1,80,80,000 − 62,00,000 − 95,00,000 = 23,80,000; 1,30,00,000 − 26,00,000 = 1,04,00,000
+    expect([eq('Working capital needed'), eq('Margin'), eq('Net working capital'), eq('Limit')]).toEqual(['₹1,30,00,000', '₹26,00,000', '₹23,80,000', '₹1,04,00,000']);
+    expect(tw[1].say).toContain('three months');
+    expect(tw[2].say).toContain('a quarter of the year’s sales');
+  });
+});
+
 describe('RBI’s own case', () => {
   it('para 2.5: ₹60 lakh of turnover needs ₹15 lakh, the bank ₹12 lakh, the borrower ₹3 lakh', () => {
     const t = turnoverLimit(6_000_000, 0);
@@ -138,5 +156,25 @@ describe('RBI’s own case', () => {
     const g = ccLimitGuide();
     expect(g.cite?.href).toBe('https://rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=2430');
     expect(g.lead).toMatch(/25% of a year’s sales: the owner brings 5%, the bank lends 20%/);
+  });
+});
+
+describe('the edges (UX-66 checks)', () => {
+  it('when net working capital is above the margin, the bank deducts it, and no shortfall is drawn', () => {
+    // Sales 1,00,00,000: need 25,00,000, margin 5,00,000; net working capital 8,00,000 > 5,00,000, so 25,00,000 − 8,00,000 = 17,00,000.
+    const t = turnoverLimit(10_000_000, 800_000);
+    expect([t.need, t.margin, t.limit, t.short]).toEqual([2_500_000, 500_000, 1_700_000, 0]);
+    const w = turnoverWalk({ round: 'A round.', name: 'Asha Traders', sales: 10_000_000, need: t.need, margin: t.margin, nwc: 800_000, limit: t.limit, short: t.short });
+    const limit = w.find((x) => x.eq?.name === 'Limit')!;
+    expect(limit.eq!.terms).toEqual(['need ₹25,00,000', 'net working capital ₹8,00,000']);
+    expect(limit.eq!.result).toBe('₹17,00,000');
+    expect(w.some((x) => x.eq?.name === 'Margin short')).toBe(false);
+    // The second method: current assets 1,00,00,000, other current liabilities 20,00,000, net working capital 30,00,000 > 25%,
+    // so the gap 80,00,000 less 30,00,000 = 50,00,000, never less than the owner already brings.
+    const s = secondLimit(10_000_000, 2_000_000, 3_000_000);
+    expect([s.gap, s.margin, s.limit, s.short]).toEqual([8_000_000, 2_500_000, 5_000_000, 0]);
+  });
+  it('a name ending in s takes a bare apostrophe', () => {
+    expect([owns('Asha Traders'), owns('Kiran Steel Furniture')]).toEqual(['Asha Traders’', 'Kiran Steel Furniture’s']);
   });
 });

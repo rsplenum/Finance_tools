@@ -42,7 +42,7 @@ const labelClass = (k?: string, label = '') => `sticky left-0 px-3 py-2 text-lef
 /** The list's filter (the PMEGP list): its chips sit at the top in place of the tiles, its search box above the table. */
 const filt = g.blocks.find((b) => b.filter)?.filter;
 const BENCH_HEAD = { breakeven: 'Calculate the break-even', cgtmse: 'Calculate the fee', cclimit: 'Calculate the cash credit limit', pmegp: 'Calculate the margin money', mudra: 'Find the Mudra level', pmfme: 'Calculate the PMFME grant', odop: 'Calculate the PMFME grant', msme: 'Calculate the loan and the DSCR' } as Record<string, string>;
-const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
+import EqCard from './EqCard.astro';
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new">
   <script slot="head" type="application/ld+json" set:html={JSON.stringify(crumbs)} />
@@ -112,16 +112,22 @@ const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' 
     {g.blocks.map((b, bi) => (
       <section aria-labelledby={`b${bi}`} class={`mt-14 ${b.table && b.table.head.length > 3 ? '' : 'max-w-3xl'}`}>
         <h2 id={`b${bi}`} class="text-title font-semibold text-ink">{b.head}</h2>
+        {b.steps && (
+          <ol class="mt-4 space-y-4" data-steps>
+            {b.steps.map((st, si) => (
+              <li class="grid grid-cols-[1.75rem_1fr] gap-x-2">
+                <span class="pt-px text-ink-muted tabular-nums" aria-hidden="true">{si + 1}.</span>
+                <div>
+                  <p class="text-ink">{st.say}</p>
+                  {st.eq && <EqCard e={st.eq} class="mt-2" />}
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
         {b.equations && (
           <div class="mt-4 space-y-2">
-            {b.equations.map((e) => (
-              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-card border border-line px-4 py-3 text-ink tabular-nums" role="math"
-                aria-label={`${e.name} equals ${e.terms.join(` ${opWord[e.op]} `)}, which is ${e.result}`}>
-                <span class="text-ink-muted">{e.name} =</span>
-                {e.terms.map((t, i) => <span>{i ? <span class="text-ink-muted" aria-hidden="true">{e.op} </span> : null}{t}</span>)}
-                <span><span class="text-ink-muted" aria-hidden="true">= </span><strong data-fig>{e.result}</strong></span>
-              </div>
-            ))}
+            {b.equations.map((e) => <EqCard e={e} />)}
           </div>
         )}
         {b.text?.map((p) => <p class="mt-3 max-w-3xl text-ink-muted">{p}</p>)}

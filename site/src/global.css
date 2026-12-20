@@ -3205,3 +3205,12 @@ html[data-account='in'] [data-account-out] { display: none !important; }
   border-radius: 999px; font-size: calc(0.875rem * var(--ls-k, 1)); color: var(--ink); background: transparent; }
 .ls-pages-open:hover { border-color: var(--ink); }
 .ls-pages-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* A guide's equation cards (site/src/guide/EqCard.astro): the limit the bank lends marked in ink, a margin shortfall
+   in the theme's warning pair (its tint and ink switch with the theme, so the text keeps its contrast), the operators
+   spaced alike on both sides, and on a phone the result on a line of its own. */
+.expl-row[data-role="limit"] { background: color-mix(in oklch, var(--ink) 5%, transparent); border-color: color-mix(in oklch, var(--ink) 32%, transparent); }
+.expl-row[data-role="short"] { background: var(--warn-tint); border-color: color-mix(in oklch, var(--warn) 55%, transparent); }
+.expl-row .op { margin-inline-end: 0.5rem; }
+.expl-row .eq-result { white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) { .expl-row .eq-result { flex-basis: 100%; } }

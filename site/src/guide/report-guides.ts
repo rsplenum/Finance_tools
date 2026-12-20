@@ -18,6 +18,7 @@ import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
 import { RBI_WC } from './rbi';
+import { turnoverWalk } from './walk';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -49,7 +50,7 @@ export function ruleBenchProblems(b: RuleBench): string[] {
 /** An equation in equation form (UX-41): the name, its terms joined by `op`, the result. */
 export interface Equation { name: string; terms: string[]; op: '+' | '×' | '−' | '÷'; result: string }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
-export interface Block { head: string; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
+export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
 export type Calc =
   | { kind: 'pmegp'; cost: number; category: Category; area: Area; activity: Activity }
   | { kind: 'pmfme'; machinery: number; building: number }
@@ -670,18 +671,18 @@ function wcGuide(): Guide {
       { label: 'Net working capital short of the margin', value: rs(t.short) },
     ],
     blocks: [
-      { head: 'On the year’s sales', equations: [
-        { name: 'Working capital needed', op: '×', terms: [pct(r.needPct), `sales ${rs(c.sales)}`], result: rs(t.need) },
-        { name: 'Margin the owner brings', op: '×', terms: [pct(r.marginPct), `sales ${rs(c.sales)}`], result: rs(t.margin) },
-        { name: 'Limit by turnover', op: '−', terms: [`need ${rs(t.need)}`, `margin ${rs(Math.max(t.margin, t.nwc))}`], result: rs(t.limit) },
-      ], text: [t.short > 0
-        ? `The distributor’s net working capital, ${rs(c.own)}, is ${rs(t.short)} short of the ${pct(r.marginPct)} margin: the bank still takes ${rs(t.margin)} off the need, and the owner brings in the rest. The method holds while the working capital needed stays within ${rs(r.maxLimit)}.`
-        : `The distributor’s net working capital, ${rs(c.own)}, covers the ${pct(r.marginPct)} margin, so the bank lends the rest of the need.`] },
-      { head: 'On stock and debtors', equations: [
-        { name: 'Current assets', op: '+', terms: [`stock ${rs(c.stock)}`, `debtors ${rs(c.debtors)}`], result: rs(w.currentAssets) },
-        { name: 'Gap', op: '−', terms: [rs(w.currentAssets), `creditors ${rs(c.creditors)}`], result: rs(w.gap) },
-        { name: 'Bank lends', op: '−', terms: [`${pct(w.sharePct)} × ${rs(w.currentAssets)}`, `creditors ${rs(c.creditors)}`], result: rs(w.mpbf) },
-      ], text: [`Suppliers already fund ${rs(c.creditors)} of the stock and debtors. Of the gap left, the bank lends ${rs(w.mpbf)} and the owner brings ${rs(w.gap - w.mpbf)}: the Tandon Committee’s second method, which banks use when the working capital needed is above ${rs(r.maxLimit)}.`] },
+      { head: 'On the year’s sales', steps: turnoverWalk({ name: 'Lakshmi Electricals',
+        round: 'Lakshmi Electricals buys fans, wires and switches, sells them and waits for its customers to pay. Only then does the money come back, to buy stock again.',
+        sales: c.sales, need: t.need, margin: t.margin, nwc: t.nwc, limit: t.limit, short: t.short,
+      }) },
+      { head: 'On stock and debtors', steps: [
+        { say: 'This way starts from what the business holds: its stock, and what its customers owe it.',
+          eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(c.stock)}`, `debtors ${rs(c.debtors)}`], result: rs(w.currentAssets) } },
+        { say: 'Suppliers not yet paid already fund part of it. What is left is the gap.',
+          eq: { name: 'Gap', op: '−', terms: [rs(w.currentAssets), `creditors ${rs(c.creditors)}`], result: rs(w.gap) } },
+        { say: `The owner pays for a quarter of the stock and debtors with long-term money. The bank lends up to the other three quarters, less what suppliers already fund, and the owner brings ${rs(w.gap - w.mpbf)}, the rest of the gap.`,
+          eq: { name: 'Bank lends', op: '−', terms: [`${pct(w.sharePct)} × ${rs(w.currentAssets)}`, `creditors ${rs(c.creditors)}`], result: rs(w.mpbf) } },
+      ], text: [`This is the Tandon Committee’s second method. RBI sets the turnover method for limits up to ${rs(r.otherMaxLimit)} for a business other than a small manufacturer; above that, banks work the limit this way.`] },
       { head: 'The limit', equations: [
         { name: 'Limit', op: '−', terms: [`lower of ${rs(t.limit)} and ${rs(w.mpbf)}`], result: rs(w.lower) },
       ], text: ['The project report asks for the lower of the two, a limit the stock and debtors can carry. A CMA for a renewal shows the turnover method in its Form V; the bank’s own assessment may use either.'] },

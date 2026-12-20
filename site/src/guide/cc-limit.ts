@@ -16,6 +16,7 @@ import { EXAMPLE_CLIENT } from '../clients/client';
 import { caseState } from './cma-excel';
 import type { Guide, Row } from './report-guides';
 import { RBI_WC } from './rbi';
+import { owns, turnoverWalk } from './walk';
 
 const rs = (n: number) => `₹${inr(n)}`;
 const pct = (n: number) => `${n}%`;
@@ -53,9 +54,6 @@ export function ccLimitGuide(): Guide {
   });
   /** What the limit takes off: the margin, or the net working capital where that is larger. */
   const taken = (x: { margin: number; nwc: number }) => (x.margin >= x.nwc ? `margin ${rs(x.margin)}` : `net working capital ${rs(x.nwc)}`);
-  const short = (m: number, x: number, what: string) => (x > 0
-    ? `${what}, ${rs(c.nwc)}, falls ${rs(x)} short of the ${rs(m)} margin. The bank still deducts the whole margin, and the owner makes up the shortfall with more capital or a long-term loan.`
-    : `${what}, ${rs(c.nwc)}, covers the ${rs(m)} margin, so the bank deducts the net working capital instead.`);
   return {
     slug: 'cc-limit', hub: 'cma',
     question: 'CMA data for a cash credit limit, by the turnover and second methods',
@@ -80,25 +78,24 @@ export function ccLimitGuide(): Guide {
       { label: `Short of the ${pct(S.marginPct)} margin`, value: rs(s.short) },
     ],
     blocks: [
-      { head: 'The turnover method', equations: [
-        { name: 'Working capital needed', op: '×', terms: [pct(T.needPct), `sales ${rs(c.sales)}`], result: rs(t.need) },
-        { name: 'Margin from the business', op: '×', terms: [pct(T.marginPct), `sales ${rs(c.sales)}`], result: rs(t.margin) },
-        { name: 'Limit', op: '−', terms: [`need ${rs(t.need)}`, taken(t)], result: rs(t.limit) },
-        ...(t.short > 0 ? [{ name: 'Margin short', op: '−' as const, terms: [`margin ${rs(t.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(t.short) }] : []),
-      ], text: [
-        `RBI takes it that stock is bought, made, sold and paid for in about three months, so a quarter of the year’s sales is tied up at any time. The owner brings ${pct(T.marginPct)} of sales, the margin; the bank lends the rest.`,
-        `Net working capital is what the owner already brings: current assets less current liabilities. ${short(t.margin, t.short, `${name}’s`)}`,
-      ] },
-      { head: 'The second method', equations: [
-        { name: 'Current assets', op: '+', terms: [`stock ${rs(f.stock)}`, `debtors ${rs(f.debtors)}`, `cash ${rs(f.cash)}`, `other ${rs(f.otherCa)}`], result: rs(c.currentAssets) },
-        { name: 'Other current liabilities', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `term loan due in 12 months ${rs(f.tlDue12)}`], result: rs(c.otherCl) },
-        { name: 'Working capital gap', op: '−', terms: [rs(c.currentAssets), rs(c.otherCl)], result: rs(s.gap) },
-        { name: 'Margin from the business', op: '×', terms: [pct(S.marginPct), `current assets ${rs(c.currentAssets)}`], result: rs(s.margin) },
-        { name: 'Limit', op: '−', terms: [`gap ${rs(s.gap)}`, taken(s)], result: rs(s.limit) },
-        ...(s.short > 0 ? [{ name: 'Margin short', op: '−' as const, terms: [`margin ${rs(s.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(s.short) }] : []),
-      ], text: [
-        `The second method starts from the balance sheet. Suppliers and other dues fund ${rs(c.otherCl)} of the stock, debtors and cash; the rest is the gap. The owner funds a quarter of the current assets, so they stay at least 1.33 times current liabilities, and the bank lends the gap less that quarter.`,
-        short(s.margin, s.short, 'The same net working capital'),
+      { head: 'The turnover method', steps: turnoverWalk({ name,
+        round: `${name} buys steel, makes the furniture, sells it and waits for its buyers to pay. Only then does the money come back, to buy steel again.`,
+        sales: c.sales, need: t.need, margin: t.margin, nwc: c.nwc, limit: t.limit, short: t.short,
+        nwcEq: { name: 'Net working capital', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `suppliers and other non-bank dues ${rs(c.otherCl)}`, `bank borrowing ${rs(c.bankWc)}`], result: rs(c.nwc) },
+      }) },
+      { head: 'The second method', steps: [
+        { say: 'The second method starts from the balance sheet instead of sales. First add up what the business will turn into cash within a year: its current assets.',
+          eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(f.stock)}`, `debtors ${rs(f.debtors)}`, `cash ${rs(f.cash)}`, `other ${rs(f.otherCa)}`], result: rs(c.currentAssets) } },
+        { say: 'Others already pay for part of these: suppliers not yet paid, other non-bank dues, and the term-loan instalments due within the year.',
+          eq: { name: 'Other current liabilities (non-bank)', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `term loan due in 12 months ${rs(f.tlDue12)}`], result: rs(c.otherCl) } },
+        { say: 'What is left, no one pays for yet. This is the working capital gap.',
+          eq: { name: 'Working capital gap', op: '−', terms: [rs(c.currentAssets), rs(c.otherCl)], result: rs(s.gap) } },
+        { say: `RBI asks the owner to pay for a quarter of the current assets with long-term money. Short-term money then pays for three quarters at most, so current assets stay at least 1.33 times total current liabilities.`,
+          eq: { name: 'Margin', op: '×', terms: [pct(S.marginPct), `current assets ${rs(c.currentAssets)}`], result: rs(s.margin) } },
+        { say: s.nwc > s.margin ? 'The net working capital is more than that quarter, so the bank takes it off the gap instead and lends the rest. This is the limit.' : 'The bank takes the whole quarter off the gap and lends the rest. This is the limit.',
+          eq: { name: 'Limit', op: '−', terms: [`gap ${rs(s.gap)}`, taken(s)], result: rs(s.limit) } },
+        ...(s.short > 0 ? [{ say: `Net working capital, ${rs(c.nwc)}, is less than this margin. The owner makes up the difference with fresh capital or a long-term loan.`,
+          eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(s.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(s.short) } }] : []),
       ] },
       { head: 'Which method the bank uses', text: [
         `RBI sets the turnover method for working-capital limits up to ${rs(T.maxLimit)} for a small manufacturer and up to ${rs(T.otherMaxLimit)} for any other business; above that, a bank may work the limit by the second method. ${name}, a manufacturer, needs ${rs(t.need)} of working capital, ${l.aboveLine ? `more than ${rs(T.maxLimit)}, so lenders use the second method` : `within ${rs(T.maxLimit)}`}. Some lenders check the second method on smaller limits too, so the two are shown side by side.`,
@@ -113,11 +110,11 @@ export function ccLimitGuide(): Guide {
       ] }, text: ['The CMA page fills Form V by the turnover method. The second method uses the same Form IV figures, worked above.'] },
     ],
     calc: { kind: 'cclimit', sales: c.sales, nwc: c.nwc, currentAssets: c.currentAssets, otherCl: c.otherCl },
-    bench: { head: 'The limit as the business grows', on: String(c.sales), text: `${name}’s ${c.fy} at five sizes: the current assets and liabilities grow with the sales, and the net working capital stays at ${rs(c.nwc)}. Tap a row to try it above.`, table: {
+    bench: { head: 'The limit as the business grows', on: String(c.sales), text: `${owns(name)} ${c.fy} at five sizes: the current assets and liabilities grow with the sales, and the net working capital stays at ${rs(c.nwc)}. Tap a row to try it above.`, table: {
       caption: 'Cash credit limit at five sizes of sales', head: ['Sales', 'Turnover method', `${pct(T.marginPct)} margin short`, 'Second method', `${pct(S.marginPct)} margin short`], rows,
     } },
-    source: `${name}’s figures are its CMA data’s projection for ${c.fy}. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the second method: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
+    source: `${owns(name)} figures are its CMA data’s projection for ${c.fy}. The turnover method: ${RBI_WC.name}, ${RBI_WC.turnover}; the second method: the same circular, ${RBI_WC.second}; read ${RBI_WC.read}. Each figure is the engine’s, worked again by hand in the site’s tests.`,
     cite: { text: RBI_WC.link, href: RBI_WC.href },
-    own: { text: `Your own books in place of ${name}’s: the CMA data works the limit from three audited years, this year’s estimate and next year’s projection, with Forms I to VI for the bank.`, href: cmaHref(), cta: 'Open the CMA data' },
+    own: { text: `Your own books in place of ${owns(name)}: the CMA data works the limit from three audited years, this year’s estimate and next year’s projection, with Forms I to VI for the bank.`, href: cmaHref(), cta: 'Open the CMA data' },
   };
 }
