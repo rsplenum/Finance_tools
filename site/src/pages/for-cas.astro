@@ -1,0 +1,134 @@
+---
+/**
+ * For accountants (TRUST, SEO8): what the tools do for a practice that prepares loan papers for clients. An audited
+ * statement read and confirmed (site/src/trust/read-sample.ts reads the tests' fictional statement K at build with the CMA
+ * page's own code), client figures kept in the browser, the PDF, Excel and Word copies, the firm's name at the top of each,
+ * and the Pro plan from engine/data/price.json through site/src/prices.ts. Accountants are the readers (D-BIZ-56): no
+ * comparison with them, no "instead of". Reviewer line only.
+ */
+import Base from '../Base.astro';
+import Reviewer from '../Reviewer.astro';
+import { PaperTop } from '../clients/Firm';
+import { blankFirm } from '../doc/firm';
+import { a4, picHref, picSet } from '../home/pictures';
+import { LIVE, PLANS, GST_SAID } from '../prices';
+import { periodOf, priceLine } from '../../../engine/price';
+import { rupees } from '../money';
+import { readSample } from '../trust/read-sample';
+import ACCOUNTS from '../../../engine/data/accounts.json';
+
+const read = await readSample();
+const pro = PLANS.find((p) => p.plan === 'pro');
+if (!pro) throw new Error('price.json has no Pro plan: /for-cas/ shows it.');
+const ref = (a: { page: number; line: number }) => `Page ${a.page}, line ${a.line}`;
+const W = 480;
+
+const KEPT = [
+  { k: 'Your client book', v: 'Each client typed once, with its trade and books, opens the DSCR, the project report, the CMA data, the projections or the loan eligibility already filled.' },
+  { k: 'On this device', v: 'Figures are calculated in the browser. Nothing a client gives you is sent to work out a figure.' },
+  ACCOUNTS.live
+    ? { k: 'With an account', v: 'Your clients are encrypted on your device before they are stored, so they open on your other devices and we cannot read them.' }
+    : { k: 'Without an account', v: 'Your clients stay on this device only until accounts open.' },
+];
+const FORMATS = [
+  { k: 'PDF', v: 'To give to the lender.' },
+  { k: 'Excel', v: 'Every figure in its own cell, to check, change or carry into your own working.' },
+  { k: 'Word', v: 'Every word open to edit, for the notes and terms a lender asks for.' },
+  { k: 'Print', v: 'Straight from the browser, the same pages as the PDF.' },
+];
+---
+<Base name="For CAs, GST practitioners and DSAs" title="For CAs and practices: CMA data from an audited PDF, Excel and Word with your firm's name" description="Read a client's audited statement into CMA data, each figure with its page and line and used only when you tick it. Client figures stay in your browser; every report downloads as PDF, Excel and Word with your firm's name." look="new">
+  <div class="mx-auto max-w-[64rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <header class="max-w-2xl">
+      <h1 data-answer class="text-section text-ink">Loan reports for your clients, from their audited statements</h1>
+      <Reviewer />
+      <p class="mt-5 text-lead text-ink-muted" data-testid="capsule">Upload a client’s audited statement as a PDF and the CMA data reads its figures, each shown with the page and line it came from, and uses none until you tick it. The client’s figures stay in your browser, and every report downloads as an editable Excel and Word file with your firm’s name at the top.</p>
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a href="/cma/" class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 font-semibold text-canvas hover:opacity-90">Make CMA data</a>
+        <a href="/clients/" class="inline-flex min-h-11 items-center rounded-full border border-line px-5 font-semibold text-ink hover:border-ink">Open your client book</a>
+      </div>
+    </header>
+
+    <section class="mt-16" aria-labelledby="read">
+      <h2 id="read" class="text-title font-semibold text-ink">An audited statement, read and confirmed</h2>
+      <p class="mt-3 max-w-2xl text-ink-muted">Below is a test statement of {read.business}, a made-up company, for {read.fy} in ₹ {read.unit}, read by the same code the CMA page runs. Each head shows the line it was copied from. A head made of two lines shows both, and a figure in brackets is subtracted.</p>
+      <div class="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <ol class="divide-y divide-line rounded-card border border-line bg-surface" data-testid="read-figures">
+          {read.figures.map((f) => (
+            <li class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 p-4">
+              <span class="font-semibold text-ink">{f.label}</span>
+              <span class="flex items-center gap-2 font-semibold text-ink tabular-nums">{rupees(f.value)}
+                <svg aria-hidden="true" viewBox="0 0 16 16" class="size-4 shrink-0 text-good"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg><span class="sr-only">ticked</span>
+              </span>
+              <ul class="col-span-2 space-y-1">
+                {f.at.map((a) => (
+                  <li class="flex flex-wrap items-baseline gap-x-3 text-sm"><span class="text-ink-muted tabular-nums">{ref(a)}</span><span class="text-ink">{a.text.slice(0, a.text.indexOf(a.raw))}<mark class="rounded bg-accent/15 px-1 text-ink tabular-nums">{a.raw}</mark>{a.text.slice(a.text.indexOf(a.raw) + a.raw.length)}</span></li>
+                ))}
+              </ul>
+            </li>
+          ))}
+        </ol>
+        <div>
+          <h3 class="font-semibold text-ink">Checked against the printed totals</h3>
+          <ul class="mt-3 space-y-3" data-testid="read-checks">
+            {read.checks.filter((c) => !c.none).map((c) => (
+              <li class="flex gap-3 text-sm">
+                <span class:list={['mt-0.5 inline-flex h-6 shrink-0 items-center rounded-full px-2 text-xs font-semibold', c.state === 'ties' ? 'bg-good-tint text-ink' : 'bg-bad-tint text-ink']}>{c.state === 'ties' ? 'Ties' : 'Differs'}</span>
+                <span class="text-ink">{c.what}{c.printed !== undefined && <span class="block text-ink-muted tabular-nums">{rupees(c.printed)}</span>}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-5 text-sm text-ink-muted">{read.heads} heads read for the year. Confirm all appears only when every check ties; a figure in a check that fails is ticked on its own, and a line the reader does not know waits for you to place it.</p>
+          <p class="mt-3 text-sm text-ink-muted">For a PDF, the statement’s text goes to an AI that only points to where each head is printed; the digits are copied and added by the engine. A workbook (.xlsx or .csv) is read in your browser, with no AI. <a href="/privacy/#ai-reading" class="text-link underline underline-offset-4">What leaves your device</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-16" aria-labelledby="kept">
+      <h2 id="kept" class="text-title font-semibold text-ink">Client figures kept in the browser</h2>
+      <dl class="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-3">
+        {KEPT.map((x) => <div class="bg-canvas p-5"><dt class="font-semibold text-ink">{x.k}</dt><dd class="mt-1 text-sm text-ink-muted">{x.v}</dd></div>)}
+      </dl>
+    </section>
+
+    <section class="mt-16" aria-labelledby="formats">
+      <h2 id="formats" class="text-title font-semibold text-ink">PDF, Excel and Word, each editable</h2>
+      <div class="mt-6 grid grid-cols-1 items-start gap-8 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+        <a href="/samples/cma-data.pdf" class="block max-w-[15rem]">
+          <img src={picHref('cma-data', 'first', W)} srcset={picSet('cma-data', 'first')} sizes="15rem" width={W} height={a4(W)} alt="The first page of a sample CMA data report" loading="lazy" decoding="async" class="h-auto w-full rounded-card border border-line shadow-sm" />
+          <span class="mt-2 inline-flex min-h-11 items-center text-sm text-link underline underline-offset-4">See the sample CMA data</span>
+        </a>
+        <dl class="divide-y divide-line border-y border-line">
+          {FORMATS.map((x) => <div class="grid grid-cols-[5rem_1fr] gap-4 py-3"><dt class="font-semibold text-ink">{x.k}</dt><dd class="text-ink-muted">{x.v}</dd></div>)}
+        </dl>
+      </div>
+    </section>
+
+    <section class="mt-16" aria-labelledby="firm">
+      <h2 id="firm" class="text-title font-semibold text-ink">Your firm’s name at the top of every report</h2>
+      <div class="mt-6 grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <div class="max-w-xl"><PaperTop f={blankFirm()} testid="firm-top" /></div>
+        <p class="text-ink-muted">Type the firm’s name, one line of address, its colour and its logo once in your client book. Every PDF, Excel and Word copy then carries them. A PAN, GSTIN, Udyam or Aadhaar number is refused, so none is ever printed. <a href="/clients/" class="text-link underline underline-offset-4">Set your firm’s name</a></p>
+      </div>
+    </section>
+
+    <section class="mt-16" aria-labelledby="pro">
+      <h2 id="pro" class="text-title font-semibold text-ink">The {pro.what} plan</h2>
+      <div class="mt-6 grid grid-cols-1 items-start gap-8 sm:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+        <div class="rounded-card border border-line p-5" data-testid="pro-price">
+          <p class="text-3xl font-semibold text-ink tabular-nums">{priceLine(pro)}</p>
+          <p class="mt-1 text-sm text-ink-muted">{periodOf(pro)}, for {pro.for.toLowerCase()}</p>
+        </div>
+        <div class="max-w-xl text-ink-muted">
+          <p>Every level of every report, for every client, for {pro.days} days from the payment, with {pro.reads} AI statement reads a calendar month. {GST_SAID}</p>
+          {!LIVE && <p class="mt-3 text-ink">Every tool and every download is free today; the plan starts when paid downloads do.</p>}
+          <a href="/pricing/" class="mt-3 inline-flex min-h-11 items-center text-link underline underline-offset-4">All prices</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-16 border-t border-line pt-10" aria-label="Methodology">
+      <p class="max-w-2xl text-ink">Every rule the tools use is in a dated file with its source, and every figure is calculated twice before it shows. <a href="/methodology/" class="text-link underline underline-offset-4">Methodology</a></p>
+    </section>
+  </div>
+</Base>

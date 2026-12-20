@@ -77,7 +77,7 @@ const PLAN: Record<string, Plan> = {
   '/samples/cma-data/': { batch: 1, keyword: 'sample cma report for bank loan', archetype: 'format' },
   '/projections/balance-sheet-for-bank-loan/': { batch: 1, keyword: 'projected balance sheet for bank loan', archetype: 'rule' },
   '/for-cas/': { batch: 1, keyword: 'project report and cma software for ca', archetype: 'landing' },
-  '/methodology/': { batch: 1, keyword: 'how the figures are worked', archetype: 'landing' },
+  '/methodology/': { batch: 1, keyword: 'methodology', archetype: 'landing' },
   // Batch 2: the flagship industries and the seasonal projections (weeks 4 to 6).
   '/project-report/dairy-farm/': { batch: 2, keyword: 'dairy farm project report', archetype: 'industry' },
   '/project-report/poultry-farm/': { batch: 2, keyword: 'poultry farm project report', archetype: 'industry' },
@@ -119,8 +119,6 @@ const PLAN: Record<string, Plan> = {
 /** The shortlist's pages not built yet, by hub, with the words their hub will link them by. */
 const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/samples/', name: 'Samples', hub: 'home' },
-  { path: '/for-cas/', name: 'For CAs, GST practitioners and DSAs', hub: 'home' },
-  { path: '/methodology/', name: 'How the figures are worked', hub: 'home' },
   { path: '/cma/excel/', name: 'CMA data format in Excel', hub: 'cma' },
   { path: '/cma/cc-limit/', name: 'CMA data for a cash credit limit', hub: 'cma' },
   { path: '/cma/term-loan/', name: 'CMA data for a term loan', hub: 'cma' },
@@ -152,6 +150,9 @@ const hubOfGuide = { report: HUBS.report, schedule: HUBS.schedule, cma: HUBS.cma
 const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/', name: 'Home page', line: 'DSCR statements, construction estimates, project reports and CMA data for a bank loan.', group: 'Home', parent: '/', index: true, onMap: true, archetype: 'page' },
   { path: '/site-map/', name: 'Site map', group: 'Home', parent: '/', index: true, onMap: false, archetype: 'page' },
+  // TRUST (SEO8, SEO10): the two pages for the accountants who prepare clients' papers, linked from every footer.
+  { path: '/for-cas/', name: 'For CAs, GST practitioners and DSAs', line: 'CMA data read from an audited PDF, client data kept in the browser, Excel and Word copies with the firm’s name.', group: 'For accountants', parent: '/', index: true, onMap: true, archetype: 'landing' },
+  { path: '/methodology/', name: 'Methodology', line: 'Every rule file the engine reads, with its date and source, and how each figure is calculated twice.', group: 'For accountants', parent: '/', index: true, onMap: true, archetype: 'landing' },
   { path: '/project-report/specimen/', name: 'Project report format for a bank loan', line: 'The project report format for a bank loan, filled in for three sample businesses.', group: 'Specimens', parent: HUBS.report.path, index: true, onMap: true, archetype: 'format' },
   { path: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.', group: 'Your work', parent: '/site-map/', index: true, onMap: true, archetype: 'page' },
   { path: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.', group: 'Your work', parent: '/site-map/', index: false, onMap: true, archetype: 'page' },

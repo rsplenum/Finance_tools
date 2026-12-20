@@ -1,0 +1,168 @@
+---
+/**
+ * Methodology (TRUST, SEO10): every rule file in engine/data/ listed with its date, review date, status
+ * and the kinds of source it cites, read at build time by site/src/trust/rules.ts (never typed, so a new file or a new
+ * date shows on the next build); and one loan worked by the engine's two calculations (engine/twice.ts), the picture of the
+ * second computation every tool holds its figures to (CLAUDE.md 12, 15). For accountants and lenders who check papers:
+ * no comparison with anyone. Reviewer line only; the credential stays on About.
+ */
+import Base from '../Base.astro';
+import Reviewer from '../Reviewer.astro';
+import { GROUPS, MARK_WORDS, RULE_FILES, totals, type RuleFile } from '../trust/rules';
+import { twice } from '../../../engine/twice';
+import { inr } from '../../../engine/util';
+
+const t = totals();
+const loan = twice();
+const [emiA, emiB] = loan.instalment;
+const gapWords = loan.gap < 0.005 ? 'less than one paisa' : `₹${inr(loan.gap, 2)}`;
+
+// The picture: each year's closing balance by the month-by-month schedule as a bar, the closed form's as a dot on it.
+const W = 640, H = 220, padL = 8, padR = 8, padT = 28, padB = 30;
+const n = loan.years.length;
+const step = (W - padL - padR) / n;
+const top = loan.terms.amount;
+const y = (v: number) => padT + (H - padT - padB) * (1 - v / top);
+const short = (fy: string) => fy.replace(/^20(\d\d)-(\d\d)$/, '$1-$2');
+
+/** Each tool's second calculation, in a line: what the second computation does differently. Drawn from the engine's checks. */
+const ROUTES = [
+  { tool: 'DSCR', href: '/dscr/', how: 'Each loan balance again in closed form, each year from the calendar; the statement shows no figure unless both agree.' },
+  { tool: 'Project report', href: '/project-report/', how: 'Depreciation in closed form, stock and debtors from sales in another order, cash as the figure that balances the balance sheet.' },
+  { tool: 'CMA data', href: '/cma/', how: 'Net working capital as long-term funds less long-term uses, against current assets less current liabilities.' },
+  { tool: 'Loan eligibility', href: '/eligibility/', how: 'Every schedule run again month by month on the balance; each must close and add up to the loan.' },
+  { tool: 'Lower sales, higher costs, a higher rate', href: '/dscr/', how: 'Each case calculated again from sales less costs, its DSCR from the closed-form schedule.' },
+  { tool: 'Prices', href: '/pricing/', how: 'GST on each price calculated twice, in whole paise, before a sum to pay is shown.' },
+];
+
+const SHORT: Record<string, string> = { verified: 'Verified', 'cross-checked': 'Cross-checked', review: 'Needs review', illustrative: 'Illustrative', drafted: 'Drafted', assumed: 'Assumed' };
+const status = (f: RuleFile) => [
+  f.mark ? SHORT[f.mark] ?? f.mark : f.sourced ? 'Sources given value by value' : '',
+  f.marks.length ? f.marks.map(([k, c]) => `${c} ${SHORT[k]?.toLowerCase() ?? k}`).join(', ') : '',
+].filter(Boolean);
+const groups = GROUPS.map((g) => ({ ...g, files: RULE_FILES.filter((f) => f.group === g.id) })).filter((g) => g.files.length);
+const legend = ['verified', 'cross-checked', 'review', 'illustrative', 'drafted', 'assumed'].map((k) => ({ k: SHORT[k], w: MARK_WORDS[k].replace(/^[^:]+:\s*/, '') }));
+---
+<Base name="Methodology" title="Methodology: rule files, sources and two independent calculations" description={`Every rule file the engine reads, ${t.files} in all, with its date and the sources it cites, and how each figure is calculated twice before it is shown.`} look="new">
+  <div class="mx-auto max-w-[64rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <header class="max-w-2xl">
+      <h1 data-answer class="text-section text-ink">Methodology</h1>
+      <Reviewer />
+      <p class="mt-5 text-lead text-ink-muted" data-testid="capsule">Every amount on this site comes from fixed rules kept in dated files, and no AI works out a figure. Each file names where its values come from and when they were read. The engine then calculates each figure twice, in two independent ways, and shows nothing until both agree.</p>
+    </header>
+
+    <section class="mt-14" aria-labelledby="twice">
+      <h2 id="twice" class="text-title font-semibold text-ink">One loan, calculated two ways</h2>
+      <p class="mt-3 max-w-2xl text-ink-muted">₹{inr(loan.terms.amount)} at {loan.terms.ratePct}% a year over {loan.terms.instalments} monthly instalments, drawn in April 2026. The first calculation carries the balance month by month, as every tool does. The second works each balance from a formula, with no month carried. Each bar is the first calculation’s balance at the year’s end; each dot is the second’s.</p>
+      <div class="mt-6 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <figure class="rounded-card border border-line bg-surface p-4 sm:p-6" data-testid="twice-chart">
+          <svg viewBox={`0 0 ${W} ${H}`} class="h-auto w-full" role="img" aria-label={`Balance at each year’s end by both calculations: the dots sit on the bars; the largest gap is ${gapWords}.`}>
+            {loan.years.map((yr, k) => {
+              const x = padL + k * step + step * 0.18, w = step * 0.64;
+              return (
+                <g>
+                  <rect x={x} y={y(yr.closing[0])} width={w} height={Math.max(0, H - padB - y(yr.closing[0]))} rx="3" class="fill-accent opacity-20" />
+                  <line x1={x} x2={x + w} y1={y(yr.closing[0])} y2={y(yr.closing[0])} class="stroke-accent" stroke-width="2" />
+                  <circle cx={x + w / 2} cy={y(yr.closing[1])} r="4.5" class="fill-current text-ink" />
+                  <text x={x + w / 2} y={H - padB + 18} text-anchor="middle" class="fill-current text-ink-muted" font-size="12">{short(yr.fy)}</text>
+                </g>
+              );
+            })}
+            <line x1={padL} x2={W - padR} y1={H - padB} y2={H - padB} class="stroke-current text-line" stroke-width="1" />
+            <text x={padL} y={16} class="fill-current text-ink-muted" font-size="12">Balance at the year’s end, ₹{inr(loan.years[0].closing[0])} after the first year</text>
+          </svg>
+          <figcaption class="mt-3 text-sm text-ink-muted">Largest gap between the two calculations on any figure: <strong class="text-ink" data-testid="twice-gap">{gapWords}</strong>.</figcaption>
+        </figure>
+        <div>
+          <dl class="grid grid-cols-2 gap-4">
+            <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Instalment, month by month</dt><dd class="mt-1 text-xl font-semibold text-ink tabular-nums" data-testid="emi-a">₹{inr(emiA, 2)}</dd></div>
+            <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Instalment, by formula</dt><dd class="mt-1 text-xl font-semibold text-ink tabular-nums" data-testid="emi-b">₹{inr(emiB, 2)}</dd></div>
+          </dl>
+          <p class="mt-4 text-sm text-ink-muted">The same loan is one of the outside cases the tests hold the engine to: worked out by hand, its instalment is ₹13,215.07, and a lender that rounds up to the rupee asks ₹13,216.</p>
+          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="Interest each year, both calculations">
+            <table class="w-full text-sm tabular-nums" data-testid="twice-table">
+              <caption class="sr-only">Interest each year, both calculations, in rupees</caption>
+              <thead class="text-ink-muted"><tr><th scope="col" class="sticky left-0 bg-canvas px-3 py-2 text-left font-normal">Year</th><th scope="col" class="px-3 py-2 text-right font-normal">Interest, month by month</th><th scope="col" class="px-3 py-2 text-right font-normal">Interest, by formula</th></tr></thead>
+              <tbody>
+                {loan.years.map((yr) => (
+                  <tr class="border-t border-line"><th scope="row" class="sticky left-0 whitespace-nowrap bg-canvas px-3 py-1.5 text-left font-normal text-ink">{yr.fy}</th><td class="px-3 py-1.5 text-right text-ink">{inr(yr.interest[0])}</td><td class="px-3 py-1.5 text-right text-ink">{inr(yr.interest[1])}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p class="mt-2 text-xs text-ink-muted">In rupees.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-16" aria-labelledby="routes">
+      <h2 id="routes" class="text-title font-semibold text-ink">Independent second calculation in each tool</h2>
+      <ul class="mt-6 grid grid-cols-1 gap-px overflow-hidden rounded-card border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+        {ROUTES.map((r) => (
+          <li class="bg-canvas p-5"><h3 class="font-semibold text-ink"><a href={r.href} class="hover:underline underline-offset-4">{r.tool}</a></h3><p class="mt-1 text-sm text-ink-muted">{r.how}</p></li>
+        ))}
+      </ul>
+      <p class="mt-6 max-w-2xl text-ink">Beside the two calculations, every tool is tested against cases worked out outside the engine, by hand or from a published example with its source, and against randomly generated businesses with extreme figures, so that a figure that holds only for tidy cases is caught.</p>
+    </section>
+
+    <section class="mt-16" aria-labelledby="files">
+      <h2 id="files" class="text-title font-semibold text-ink">Every rule file</h2>
+      <p class="mt-3 max-w-2xl text-ink-muted">This list is read from the files themselves each time the site is built: a new file, or a new date, shows here on the next build. Rates for a construction item are a range from manufacturers’ and dealers’ prices, to be replaced by a local quotation.</p>
+      <dl class="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="files-totals">
+        <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Rule files</dt><dd class="mt-1 text-2xl font-semibold text-ink tabular-nums">{t.files}</dd></div>
+        <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Values with a source</dt><dd class="mt-1 text-2xl font-semibold text-ink tabular-nums">{inr(t.sourced)}</dd></div>
+        <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Verified at the source</dt><dd class="mt-1 text-2xl font-semibold text-ink tabular-nums">{t.verified}</dd></div>
+        <div class="rounded-card border border-line p-4"><dt class="text-sm text-ink-muted">Latest file dated</dt><dd class="mt-1 text-2xl font-semibold text-ink tabular-nums">{t.newest}</dd></div>
+      </dl>
+
+      <details class="mt-6 max-w-2xl rounded-card border border-line p-4">
+        <summary class="cursor-pointer font-semibold text-ink">What each status means</summary>
+        <dl class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+          {legend.map((l) => (<><dt class="font-semibold text-ink">{l.k}</dt><dd class="text-ink-muted">{l.w}</dd></>))}
+        </dl>
+        <p class="mt-3 text-sm text-ink-muted">A file’s own status comes first; the counts after it are for the blocks inside that carry a status of their own.</p>
+      </details>
+
+      <nav aria-label="Rule files by tool" class="mt-8">
+        <ul class="flex flex-wrap gap-2">
+          {groups.map((g) => <li><a href={`#rules-${g.id}`} class="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm text-ink hover:border-ink">{g.name} <span class="ml-2 text-ink-muted tabular-nums">{g.files.length}</span></a></li>)}
+        </ul>
+      </nav>
+
+      {groups.map((g) => (
+        <section class="mt-10 scroll-mt-24" id={`rules-${g.id}`} aria-labelledby={`rules-${g.id}-h`}>
+          <h3 id={`rules-${g.id}-h`} class="font-semibold text-ink">{g.name}</h3>
+          <div class="mt-3 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-labelledby={`rules-${g.id}-h`}>
+            <table class="w-full text-sm max-md:block md:min-w-[44rem]" data-testid="rules-table">
+              <thead class="text-left text-ink-muted max-md:sr-only"><tr>
+                <th scope="col" class="sticky left-0 z-10 w-[16rem] bg-canvas px-3 py-2 font-normal">File</th>
+                <th scope="col" class="px-3 py-2 font-normal">Dated</th>
+                <th scope="col" class="px-3 py-2 font-normal">Review by</th>
+                <th scope="col" class="px-3 py-2 font-normal">Status</th>
+                <th scope="col" class="px-3 py-2 font-normal">Sources it cites</th>
+              </tr></thead>
+              <tbody class="max-md:block">
+                {g.files.map((f) => (
+                  <tr class="group border-t border-line align-top first:border-t-0 max-md:grid max-md:grid-cols-2 max-md:gap-x-4 max-md:gap-y-2 max-md:p-4 md:first:border-t" data-file={f.path}>
+                    <th scope="row" class="bg-canvas text-left font-normal max-md:col-span-2 md:sticky md:left-0 md:z-10 md:w-[16rem] md:px-3 md:py-2"><span class="block font-semibold text-ink">{f.name}</span><code class="mt-0.5 block text-xs text-ink-muted break-all">engine/data/{f.path}</code></th>
+                    <td class="whitespace-nowrap text-ink tabular-nums md:px-3 md:py-2"><span class="block text-xs text-ink-muted group-not-first:hidden md:hidden">Dated</span>{f.date ?? '—'}</td>
+                    <td class="whitespace-nowrap text-ink-muted tabular-nums md:px-3 md:py-2"><span class="block text-xs text-ink-muted group-not-first:hidden md:hidden">Review by</span>{f.reviewBy ?? '—'}</td>
+                    <td class="text-ink max-md:col-span-2 md:px-3 md:py-2"><span class="block text-xs text-ink-muted group-not-first:hidden md:hidden">Status</span>{status(f).map((s, k) => <span class:list={['block', k ? 'text-xs text-ink-muted' : '']}>{s}</span>)}</td>
+                    <td class="text-ink-muted max-md:col-span-2 md:px-3 md:py-2">
+                      <span class="block text-xs text-ink-muted group-not-first:hidden md:hidden">Sources it cites</span>{f.cites.length ? f.cites.join('; ') : '—'}
+                      {(f.sourced > 0 || f.sites > 0) && <span class="mt-0.5 block text-xs tabular-nums">{[f.sourced ? `${inr(f.sourced)} with a source each` : '', f.sites ? `${f.sites} ${f.sites === 1 ? 'website' : 'websites'}` : '', f.official.length ? `government: ${f.official.slice(0, 3).join(', ')}${f.official.length > 3 ? ` and ${f.official.length - 3} more` : ''}` : ''].filter(Boolean).join('; ')}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </section>
+
+    <section class="mt-16 border-t border-line pt-10" aria-label="Use the tools">
+      <p class="max-w-2xl text-ink">Each tool shows these rules beside its answer, with the status of each, and every assumption with its reason. <a href="/dscr/" class="text-link underline underline-offset-4">Work out a DSCR</a> or see <a href="/for-cas/" class="text-link underline underline-offset-4">what the tools do for an accountant’s practice</a>.</p>
+    </section>
+  </div>
+</Base>

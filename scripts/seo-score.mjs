@@ -174,7 +174,7 @@ const PAGES = [
   { page: '/projections/working-capital-cycle/', what: 'Working capital cycle in days', type: 'T5', fit: 1, match: /working capital (cycle|days)|operating cycle/ },
   { page: '/projections/bank-ratios-benchmark/', what: 'The ratios a bank reads (TOL/TNW and the rest)', type: 'T5', fit: 1, match: /tol.?tnw|(current|debt equity) ratio.*bank|bank.*ratios?/ },
   { page: '/for-cas/', what: 'For chartered accountants: project reports and CMA', type: 'T1', fit: 1, match: /\b(project report|cma)\b.*software/ },
-  { page: '/methodology/', what: 'How the figures are worked', type: 'T1', fit: 1, match: /(?!)/ },
+  { page: '/methodology/', what: 'Methodology', type: 'T1', fit: 1, match: /(?!)/ },
 ];
 
 // The batch of each page, from the page register; a shortlist page with no row here stops the run.

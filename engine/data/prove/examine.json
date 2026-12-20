@@ -1,4 +1,5 @@
 {
+  "title": "The examiner’s questions: when a test report must raise each one",
   "date": "2026-12-05",
   "reviewBy": "2027-12-05",
   "source": "Ours (SIM22, D-TECH-133, docs/rows/SIM.md section 12). Each threshold is set from the made-up papers in tests/prove/questions.test.ts, one that must raise its question and one that must not; never tuned until today's papers pass.",
