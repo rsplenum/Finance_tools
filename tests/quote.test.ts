@@ -32,7 +32,7 @@ describe('the quotation check', () => {
     expect(fc.from).toEqual({ entry: 'fc-gypsum', family: 'false-ceiling', levels: [3] });
     // 75 × 1.2749681 = 95.6226; 110 × 1.2749681 = 140.2465.
     const r = at(120);
-    expect([r.band, r.where, r.off, r.flagged, r.how, r.reported]).toEqual([{ low: 95.62, high: 140.25 }, 'within', 0, false, 'bill', false]);
+    expect([r.band, r.where, r.off, r.flagged, r.how, r.reported]).toEqual([{ low: 95.62, high: 140.25 }, 'within', 0, false, 'bill', true]);
   });
 
   it('flags only beyond 20%: ₹76.50 is 19.996% below ₹95.62, ₹76.49 is 20.006%', () => {

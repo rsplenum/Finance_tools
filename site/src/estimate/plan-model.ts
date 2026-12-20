@@ -13,7 +13,7 @@ import {
   type ArchitectEstimate, type ArchitectInput, type Bhk, type Change, type Choice, type ExtraKind, type Level, type LevelRuns, type ExtentRuns, type Line, type Part, type Room, type RoomKind, type SizeWord, type Stage, type WorkKind,
 } from '../../../engine/architect';
 import { overdueNote, todayIso } from '../../../engine/review';
-import { CLASSES, FT_PER_M, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
+import { CLASSES, FT_PER_M, cited, LIBRARY_DATE, LIBRARY_REVIEW_BY, NOTES, PER, SOURCE, SPEND_SAVE, SQFT_PER_SQM, namesBrand, type ItemKind, type Note, type Unit } from '../../../engine/library';
 import { inr, lakhCrore, rupeesWords } from '../../../engine/util';
 import { fitted } from './choices';
 import { followed, misfits, type Misfit } from '../../../engine/estimate-links';
@@ -164,7 +164,7 @@ export interface PlanView {
   split?: { label: string; amount: string; n: number }[];
   /** What to check (V1): the flags that can change the decision, shown with the answer, and the rest, one tap away; each largest first. */
   assumed: AssumedView[]; flags: string[]; notes: string[]; unpriced: string[];
-  /** One line by the total: a planning estimate, its rates as reported on their date for the city, and how many lines were checked against their pages (E2). */
+  /** One line by the total: a planning estimate, its rates at prevailing prices on their date for the city, and how many lines were checked against their pages (E2). */
   ratesLine: string; ratesDate: string;
   /** One line under the total (L1): the chosen level's range, from the cheapest priced choice at it in every item to the dearest; empty with no items. */
   range: { text: string; low: number; high: number; lines: number; of: number };
@@ -277,7 +277,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
   const split = e.split.movable || e.split.appliance
     ? (['fixed', 'movable', 'appliance'] as ItemKind[]).filter((k) => e.split[k]).map((k) => ({ label: KIND_WORD[k], amount: rupees(e.split[k]), n: e.split[k] }))
     : undefined;
-  const assumed = e.assumptions.map((a): AssumedView => ({ what: a.what, brief: a.brief, shown: a.shown, reason: a.reason, why: a.why, sources: a.src.filter((x) => x !== 'own').map(sourceOf),
+  const assumed = e.assumptions.map((a): AssumedView => ({ what: a.what, brief: a.brief, shown: a.shown, reason: a.reason, why: a.why, sources: a.src.filter(cited).map(sourceOf),
     ...(a.src.length === 0 ? { own: 'Each item’s rate has its own source, listed with the item.' } : a.src.includes('own') ? { own: 'Our own rule, where no source gives one.' } : {}) }));
   const listed = CITIES.some((c) => c.id === e.city), city = listed ? e.cityName : 'Another place';
   // The area as typed: the carpet area, or a new house's built-up area.
@@ -311,7 +311,7 @@ function viewOf(s: PlanState, e: ArchitectEstimate, runs: LevelRuns, ext: Extent
     strip: levels.map((n, i) => ({ level: (i + 1) as Level, name: levelName(i + 1, e.kind), total: figureIn(n, scale), full: rupees(n), n, current: i + 1 === e.level, floor: runs.floor[i] ?? null })),
     bar, sections, ...(split ? { split } : {}), assumed, flags: e.flags.filter((f) => f.decides && !(f.field && mis.some((m) => m.field === f.field))).map((f) => groupedFlag(f.text)), notes: e.flags.filter((f) => !f.decides).map((f) => groupedFlag(f.text)),
     unpriced: e.unpriced.map((u) => `${u.roomName}, ${u.name.toLowerCase()}: ${u.entryName}`),
-    ratesLine: `A planning estimate: rates as reported on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
+    ratesLine: `A planning estimate: rates at prevailing prices on ${dmy(e.ratesDate)} for ${listed ? city : 'another place, at the six cities’ average'}; ${e.lines.filter((l) => l.checked).length} of the ${e.lines.length} rates checked against their source${overdueNote(LIBRARY_REVIEW_BY, todayIso()) ? `. ${overdueNote(LIBRARY_REVIEW_BY, todayIso()).replace(/\.$/, '')}` : ''}`,
     range: rangeOf(e, runs), ...rangeBarOf(e, runs), bill: billView(s, e), abstract: abstractView(s, e, sections),
     ...(e.shed ? { shedDrawn: shedDrawnOf(e.shed, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on), office: e.sections.some((x) => x.id === 'amenities' && x.on) }) } : {}),
     ...(e.block ? { blockDrawn: blockDrawnOf(e.block, s.unit !== 'sqm', { site: e.sections.some((x) => x.id === 'outside' && x.on) }) } : {}),
@@ -484,7 +484,7 @@ function lineView(s: PlanState, l: Line, no: string, sourceOf: (id: string) => S
     key: l.key, no, room: l.roomName, name: l.name, entry: l.entry, item: l.entryName, spec: l.spec, brands, ...(chosen ? { brand: chosen } : {}),
     level: l.level ? levelName(l.level, s.kind) : '', chosen: l.chosen, at: l.at,
     qty: lineQty(l.qty, l.unit), unit: unitText(l.unit), rate: rateText(l.rate), amount: rupees(l.amount), n: { qty: l.qty, rate: l.rate, amount: l.amount },
-    kind: KIND_WORD[l.kind], how: l.how, rateHow: l.rateHow, sources: l.sources.filter((x) => x !== 'own').map(sourceOf), ...(l.note ? { note: l.note } : {}), ...(l.checked ? { checked: l.checked } : {}),
+    kind: KIND_WORD[l.kind], how: l.how, rateHow: l.rateHow, sources: l.sources.filter(cited).map(sourceOf), ...(l.note ? { note: l.note } : {}), ...(l.checked ? { checked: l.checked } : {}),
     ...(FAMILY_WHY.has(l.family) ? { why: FAMILY_WHY.get(l.family) } : {}),
   };
 }
@@ -496,7 +496,7 @@ function whyOf(items: { label: string; note: Note }[]): WhyView {
   const ids = [...new Set(items.flatMap((x) => x.note.src))];
   return {
     items: items.map((x) => ({ label: x.label, text: x.note.text })),
-    sources: ids.filter((id) => id !== 'own').map((id) => ({ id, what: SOURCE[id]?.what ?? id, url: SOURCE[id]?.url ?? '' })),
+    sources: ids.filter(cited).map((id) => ({ id, what: SOURCE[id]?.what ?? id, url: SOURCE[id]?.url ?? '' })),
     own: ids.includes('own'), reported: items.some((x) => x.note.status === 'reported'),
   };
 }

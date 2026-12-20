@@ -119,7 +119,7 @@ describe('the cost a sq ft: a 1,000 sq ft house on one floor in Bengaluru, Stand
     expect(SQFT_CITIES).toHaveLength(6);
     expect((mid(blr.cost as [number, number]) / avg).toFixed(3)).toBe('0.977');
     expect(e.cityFactor.toFixed(3)).toBe('0.977');
-    expect(fact(x, /^Reported in Bengaluru/)).toBe('₹1,650–2,180');
+    expect(fact(x, /^Prevailing in Bengaluru/)).toBe('₹1,650–2,180');
   });
   it('the Standard finish is the case’s total, and each finish costs more than the one below', () => {
     const lv = sqftLevels(c.city, c.area, c.floors)!;

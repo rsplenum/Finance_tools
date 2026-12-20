@@ -23,7 +23,7 @@
  *   city's factor. Hyderabad 2 × (17.6982 + 12.5586) − 3 = 57.5136 m = 188.69 rft × 1,194.52 = ₹2,25,393.98;
  *   Chennai 2 × (14.7233 + 10.1786) − 3 = 46.8039 m = 153.56 rft × 1,259.92 = ₹1,93,473.32;
  *   Delhi 2 × (13.5161 + 9.2129) − 3 = 42.4580 m = 139.30 rft × 1,370.08 = ₹1,90,852.14.
- * - The tallest house, G+4 (EST-G4): one lift at the middle of the cost guide's premium range, Rs. 25–40 lakh, with GST
+ * - The tallest house, G+4 (EST-G4): one lift at the middle of the prevailing premium range, Rs. 25–40 lakh, with GST
  *   at 18% added, a national price the city does not scale: 32,50,000 × 1.18 = ₹38,35,000. Its steel at 5.25 kg a sq ft
  *   of the built-up area and the stair and lift cabin (11.25 + 1.9 × 1.7 = 14.48 sq m): 325.16064 + 14.48 = 339.64064
  *   sq m = 3,655.86 sq ft × 5.25 = 19,193.27 kg. Five floors are a high-rise by the model bye-laws, so that one flag decides.

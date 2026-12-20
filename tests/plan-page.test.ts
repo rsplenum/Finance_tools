@@ -7,7 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { figureIn, scaleOf } from '../site/src/money';
 import { architect, levelRuns, strip, type ArchitectEstimate, type LevelRuns } from '../engine/architect';
-import { NOTES, SPEND_SAVE } from '../engine/library';
+import { NOTES, SOURCE, SPEND_SAVE } from '../engine/library';
 import { inr } from '../engine/util';
 import { unpriced } from './unpriced';
 import { docText } from '../site/src/doc/doc';
@@ -607,7 +607,7 @@ describe('V1 on the page: short by default', () => {
     expect(interiors.notes.map((f) => f.slice(0, 26))).toEqual(['The furniture is a sofa an', 'The soft furnishings are c']);
   });
   it('the rates as reported in one line by the total, for the city or another place', () => {
-    expect(interiors.ratesLine).toMatch(/^A planning estimate: rates as reported on \d\d-\d\d-\d{4} for Pune; \d+ of the \d+ rates checked against their source$/);
+    expect(interiors.ratesLine).toMatch(/^A planning estimate: rates at prevailing prices on \d\d-\d\d-\d{4} for Pune; \d+ of the \d+ rates checked against their source$/);
     expect(view({ ...FLAT, city: 'other' }).ratesLine).toMatch(/for another place, at the six cities’ average; \d+ of the \d+ rates checked against their source$/);
     expect([...interiors.flags, ...interiors.notes].some((f) => f.startsWith('Rates are as reported'))).toBe(false);
   });
@@ -627,15 +627,15 @@ describe('T1 on the page: a line\'s and a section\'s Why?, never in the answer o
   const v = view(FLAT_IN), h = view(HOUSE);
   const section = (x: typeof v, id: string) => x.sections.find((y) => y.id === id)!;
   const notesOf = (family: string) => (['what', 'cost', 'check'] as const).map((k) => NOTES.get(family)![k]);
-  it('a line whose family has notes: what it is, why it costs what it does, what to check, then their sources, linked and checked against them (E2)', () => {
+  it('a line whose family has notes: what it is, why it costs what it does, what to check, then their sources, each linked, prevailing prices never listed as one (E2, SRC1)', () => {
     const l = section(v, 'wardrobes').lines.find((x) => x.key === 'bedroom-1:wardrobe:wardrobe')!;
     expect(l.why!.items).toEqual(notesOf('wardrobe').map((n, i) => ({ label: ['What it is', 'Why it costs what it does', 'What to check'][i], text: n.text })));
-    expect(l.why!.sources.map((x) => x.id)).toEqual([...new Set(notesOf('wardrobe').flatMap((n) => n.src))].filter((x) => x !== 'own'));
+    expect(l.why!.sources.map((x) => x.id)).toEqual([...new Set(notesOf('wardrobe').flatMap((n) => n.src))].filter((x) => x !== 'own' && SOURCE[x]?.class !== 'P'));
     expect(l.why!.sources.every((x) => x.url.startsWith('https://') && x.what.length > 0)).toBe(true);
-    expect(l.why).toMatchObject({ own: true, reported: false });
+    expect(l.why).toMatchObject({ own: true, reported: true });
     // The steel's check cites our own rule (ask the structural engineer), said apart from the sources.
     const steel = section(h, 'structure').lines.find((x) => x.key === 'flat:steel:struct:steel')!;
-    expect(steel.why).toMatchObject({ own: true, reported: false });
+    expect(steel.why).toMatchObject({ own: true, reported: true });
     expect(steel.why!.sources.map((x) => x.id)).not.toContain('own');
   });
   it('every line of the top five families in both cases has a Why?; a line of a family with no notes yet has none', () => {
@@ -651,7 +651,7 @@ describe('T1 on the page: a line\'s and a section\'s Why?, never in the answer o
     expect(section(v, 'walls').why!.items).toEqual([{ label: 'Save here', text: rule('walls')[0] }]);
     expect(section(v, 'electrical').why!.items.map((x) => x.label)).toEqual(['Spend on the wiring']);
     expect(section(v, 'decor').why!.items.map((x) => x.label)).toEqual(['Save on the light fittings']);
-    expect(section(v, 'waterproofing')).toMatchObject({ on: false, why: { items: [{ label: 'Spend here', text: rule('waterproofing')[0] }], reported: false } });
+    expect(section(v, 'waterproofing')).toMatchObject({ on: false, why: { items: [{ label: 'Spend here', text: rule('waterproofing')[0] }], reported: true } });
     expect(section(h, 'structure').why!.items[0]).toEqual({ label: 'Spend here', text: rule('structure')[0] });
     // Our own rule alone: no source to list, and nothing as reported.
     expect(section(v, 'furniture').why).toMatchObject({ sources: [], own: true, reported: false });

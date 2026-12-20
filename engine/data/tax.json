@@ -3,7 +3,7 @@
   "date": "2026-10-01",
   "sure": "cross-checked",
   "reviewBy": "2027-03-31",
-  "status": "Rates for tax year 2026-27 (April 2026 to March 2027), the first under the Income-tax Act, 2025. Public summaries say the Finance Act, 2026 kept the rates of FY 2025-26. Secondary sources only, not yet checked against the Act or the Finance Act: the official sites (incometaxindia.gov.in, incometax.gov.in, indiabudget.gov.in, egazette.gov.in) could not be opened from the session of 01-10-2026, and on 12-10-2026 (Q2) incometaxindia.gov.in refused this session (403 from its edge) and indiacode.nic.in timed out, so the rates stay as public summaries give them until the owner confirms them against the Act and the Finance Act, 2026. On 12-10-2026 the owner sent pages of the Act: they confirm the company's 22% (section 200(1)), the proprietor's slabs (section 202(1)'s Table) and the rebate to ₹12 lakh of ₹60,000 with its relief above (section 156(2) and (3)). The owner's pages of the Finance Bill, 2026 (section 2, rates of income-tax) give the 4% Health and Education Cess on income-tax and surcharge for the tax year 2026-27 (section 2(16)), and agree with the firm's 12% surcharge above ₹1 crore (section 2(2)'s Table, Sl. No. 5, and the ₹1 crore relief threshold for a firm in section 2(12)); a Bill, not the Act as passed. On 12-10-2026 the owner sent Part III of the First Schedule of the Finance Bill, 2026 (its pages 128 to 134), the rates for the tax year 2026-27 under the Income-tax Act, 2025: the firm's 30% (Paragraph C) and its 12% surcharge above ₹1 crore with marginal relief (Paragraph F, Table 1, Sl. No. 4, and Table 2, Sl. No. 4) match, so the firm is checked, against the Bill as introduced. Part III's opening words leave out the surcharge on income taxed under sections 200 and 202, so the proprietor's surcharges (10%, 15%, 25%) and the company's 10% stay from public summaries until the Table of section 2(12) of the Finance Bill, 2026, which sets them, is sent. Later years are taken at the same rates. Tax is worked out on profit before tax, nil on a loss, and not rounded to the nearest ₹10 as a return is. The borrower's CA confirms it; any other rate can be typed.",
+  "status": "Rates for tax year 2026-27 (April 2026 to March 2027), the first under the Income-tax Act, 2025. On 12-10-2026 the owner sent pages of the Act: they confirm the company's 22% (section 200(1)), the proprietor's slabs (section 202(1)'s Table) and the rebate to ₹12 lakh of ₹60,000 with its relief above (section 156(2) and (3)). The owner's pages of the Finance Bill, 2026 (section 2, rates of income-tax) give the 4% Health and Education Cess on income-tax and surcharge for the tax year 2026-27 (section 2(16)), and agree with the firm's 12% surcharge above ₹1 crore (section 2(2)'s Table, Sl. No. 5, and the ₹1 crore relief threshold for a firm in section 2(12)); a Bill, not the Act as passed. On 12-10-2026 the owner sent Part III of the First Schedule of the Finance Bill, 2026 (its pages 128 to 134), the rates for the tax year 2026-27 under the Income-tax Act, 2025: the firm's 30% (Paragraph C) and its 12% surcharge above ₹1 crore with marginal relief (Paragraph F, Table 1, Sl. No. 4, and Table 2, Sl. No. 4) match, so the firm is checked, against the Bill as introduced. Part III’s opening words leave out the surcharge on income taxed under sections 200 and 202; the Table of section 2(12)(b) of the Finance Bill, 2026 sets it, read on indiabudget.gov.in on 20-12-2026: the proprietor’s 10%, 15% and 25% (Sl. No. 10) and the company’s 10% (Sl. No. 9) match, so all three borrowers are checked, against the Bill as introduced. Later years are taken at the same rates. Tax is worked out on profit before tax, nil on a loss, and not rounded to the nearest ₹10 as a return is. The borrower's CA confirms it; any other rate can be typed.",
   "borrowers": [
     {
       "id": "proprietor",
@@ -14,10 +14,10 @@
       "surcharge": [[5000000, 10], [10000000, 15], [20000000, 25]],
       "cess": 4,
       "law": "Section 202 (the new tax regime; section 115BAC of the 1961 Act) and section 156 (the rebate; section 87A of the 1961 Act) of the Income-tax Act, 2025; marginal relief just above the rebate's limit and at each surcharge threshold",
-      "source": "The slabs: the Table of section 202(1); the rebate and its relief: section 156(2)(a) and (b) and 156(3); both of the Income-tax Act, 2025 as amended by the Finance Act, 2026, read on the copy the owner sent on 12-10-2026. The surcharge: cleartax.in on surcharge and marginal relief; it agrees with Paragraph F, Table 1, Sl. No. 1 (i) to (iii) of Part III of the First Schedule of the Finance Bill, 2026, but Part III leaves out the surcharge on income taxed under section 202, so it is not yet checked against section 2(12) of the Bill, which sets it. The 4% cess: section 2(16) of the Finance Bill, 2026",
-      "kind": "secondary",
+      "source": "The slabs: the Table of section 202(1); the rebate and its relief: section 156(2)(a) and (b) and 156(3); both of the Income-tax Act, 2025 as amended by the Finance Act, 2026, read on 12-10-2026. The surcharge: Sl. No. 10 of the Table of section 2(12)(b) of the Finance Bill, 2026 as introduced (the surcharge on advance tax for the tax year 2026-27), pages 32 to 36, read on indiabudget.gov.in on 20-12-2026: 10% above ₹50,00,000, 15% above ₹1,00,00,000 and 25% above ₹2,00,00,000 for an individual taxed under section 202, with its marginal relief in section 2(13). The 4% cess: section 2(16) of the Finance Bill, 2026",
+      "kind": "primary",
       "date": "2026-10-01",
-      "sure": "cross-checked"
+      "sure": "verified", "read": "2026-12-20"
     },
     {
       "id": "firm",
@@ -27,7 +27,7 @@
       "surcharge": [[10000000, 12]],
       "cess": 4,
       "law": "Part III of the First Schedule to the Finance Act, 2026 (the rates for the tax year 2026-27 under the Income-tax Act, 2025): Paragraph C for the 30%, Paragraph F for the surcharge and its marginal relief",
-      "source": "The 30%: Paragraph C (every firm, on the whole of the total income); the 12% above ₹1,00,00,000: Paragraph F, Table 1, Sl. No. 4 (every firm or local authority), with its relief from ₹1,00,00,000 in Table 2, Sl. No. 4; Part III of the First Schedule of the Finance Bill, 2026 as introduced, pages 128 to 134, read on the copy the owner sent on 12-10-2026. The 4% cess: section 2(16) of the same Bill. A Bill, not the Act as passed",
+      "source": "The 30%: Paragraph C (every firm, on the whole of the total income); the 12% above ₹1,00,00,000: Paragraph F, Table 1, Sl. No. 4 (every firm or local authority), with its relief from ₹1,00,00,000 in Table 2, Sl. No. 4; Part III of the First Schedule of the Finance Bill, 2026 as introduced, pages 128 to 134, read on 12-10-2026. The 4% cess: section 2(16) of the same Bill. A Bill, not the Act as passed",
       "kind": "primary",
       "date": "2026-10-12",
       "sure": "verified", "read": "2026-10-12"
@@ -40,10 +40,10 @@
       "surcharge": [[0, 10]],
       "cess": 4,
       "law": "Section 115BAA of the Income-tax Act, 1961; section 200 of the Income-tax Act, 2025",
-      "source": "The 22%: section 200(1) of the Income-tax Act, 2025 as amended by the Finance Act, 2026, read on the copy the owner sent on 12-10-2026. The surcharge: taxmann.com and caalley.com rate charts for AY 2026-27; Part III of the First Schedule of the Finance Bill, 2026 leaves out the surcharge on income taxed under section 200, so it is not yet checked against section 2(12) of the Bill, which sets it. The 4% cess: section 2(16) of the Finance Bill, 2026",
-      "kind": "secondary",
+      "source": "The 22%: section 200(1) of the Income-tax Act, 2025 as amended by the Finance Act, 2026, read on 12-10-2026. The surcharge: Sl. No. 9 of the Table of section 2(12)(b) of the Finance Bill, 2026 as introduced (the surcharge on advance tax for the tax year 2026-27), pages 32 to 36, read on indiabudget.gov.in on 20-12-2026: 10% for every domestic company taxed under section 200 or 201. The 4% cess: section 2(16) of the Finance Bill, 2026",
+      "kind": "primary",
       "date": "2026-09-30",
-      "sure": "cross-checked"
+      "sure": "verified", "read": "2026-12-20"
     }
   ],
   "standardDeduction": {
