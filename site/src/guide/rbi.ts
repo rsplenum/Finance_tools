@@ -11,7 +11,7 @@ export const RBI_WC = {
   turnover: 'paras 2.2 and 2.5, and Annexure I (iii) and (iv)',
   second: 'para 3.1.2, a current ratio of at least 1.33, and para 3.1.3 (c)',
   href: 'https://rbi.org.in/Scripts/BS_CircularIndexDisplay.aspx?Id=2430',
-  link: 'The circular on rbi.org.in',
+  link: 'Open the circular',
   /** The day it was read, dd-mm-yyyy, from the data file. */
   read: TURNOVER.read.split('-').reverse().join('-'),
 } as const;

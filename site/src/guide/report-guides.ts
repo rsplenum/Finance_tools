@@ -680,7 +680,7 @@ function wcGuide(): Guide {
           eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(c.stock)}`, `debtors ${rs(c.debtors)}`], result: rs(w.currentAssets) } },
         { say: 'Suppliers not yet paid already fund part of it. What is left is the gap.',
           eq: { name: 'Gap', op: '−', terms: [rs(w.currentAssets), `creditors ${rs(c.creditors)}`], result: rs(w.gap) } },
-        { say: `The owner pays for a quarter of the stock and debtors with long-term money. The bank lends up to the other three quarters, less what suppliers already fund, and the owner brings ${rs(w.gap - w.mpbf)}, the rest of the gap.`,
+        { say: `Of the gap, the owner brings ${rs(w.gap - w.mpbf)}: a quarter of the stock and debtors, from long-term money. The bank lends the rest: the other three quarters, less what suppliers already fund.`,
           eq: { name: 'Bank lends', op: '−', terms: [`${pct(w.sharePct)} × ${rs(w.currentAssets)}`, `creditors ${rs(c.creditors)}`], result: rs(w.mpbf) } },
       ], text: [`This is the Tandon Committee’s second method. RBI sets the turnover method for limits up to ${rs(r.otherMaxLimit)} for a business other than a small manufacturer; above that, banks work the limit this way.`] },
       { head: 'The limit', equations: [

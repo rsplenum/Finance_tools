@@ -170,7 +170,7 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
-      <p data-source class="mt-3 text-sm text-ink-muted">{g.slug === 'excel' ? `${g.who.name}’s years ${g.facts.find((x) => x.label === 'Years')?.value}, typed whole, are worked by` : `${g.who.name}’s loan is drawn in ${drawn} and worked by`} the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
+      <p data-source class="mt-3 text-sm text-ink-muted">{g.slug === 'excel' ? `${g.who.name}’s years ${g.facts.find((x) => x.label === 'Years')?.value}, entered in full from its accounts, are worked by` : `${g.who.name}’s loan is drawn in ${drawn} and worked by`} the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
       {g.slug === 'benchmark' || g.slug === 'average-or-lowest' || g.slug === 'iscr' ? (
         <ul class="mt-3 space-y-1 text-sm text-ink-muted">
           {g.slug !== 'iscr' && BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
