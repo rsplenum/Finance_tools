@@ -31,6 +31,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-68 (20-12-2026), Rahul in chat, on the Source line of /cma/working-capital/: "This is absurd, we are mentioning CFI as our source, this is a major red flag on our credibility. Who asked you to copy from any other website? Only sources that should be cited are govt sources and regulators not our competition. This is basic accounting why are we quoting CFI. What other such sources have you cited?"** Not a repeat in this ledger; the source rule itself was never written down before. Audit of 20-12-2026: the built pages link one non-government source (Corporate Finance Institute, /cma/working-capital/, row 6a, #669) and name two competitors in prose (homecostcalculator.in and Brick&Bolt, /estimate/cost-per-sq-ft/); the construction estimate's rates library (`engine/data/sources.json`, `architect.json`, `layout.json`) links about 180 private sites behind each line's "Sources" (shops for prices, and construction blogs and calculators such as civilsir, gharpedia, testbook, houseyog, nobroker, bricknbolt, studiomatrx); the data files of the tax and DSCR tools name private sites in their provenance (cleartax.in, taxmann.com, caalley.com; bankingfinance.in, finpab.com). Every other finance source is the RBI, a ministry or a statutory body.
+
+| # | Point | Skill | Done |
+|---|---|---|---|
+| 68.1 | Cite only government and regulators, never another website or a competitor | no-slop, money-maths-checks | Open: the audit above; the fix waits on Rahul's word on the estimate's prices |
+
 **UX-67 (20-12-2026), Rahul in chat, final polish of the two explanations on /cma/cc-limit/ (PR #666): "Replace fictional firm names and industry-specific wording with canonical \"a business\" / \"the business\" prose (so Google & AI search can quote every step verbatim) … Keep fictional borrower names strictly in sample form inputs or PDF cover previews—never inside the explanatory steps"; "Banks ask the owner…" (the second method is bank credit policy, not a current RBI mandate); two rupee figures left alone on a line at 390 px.**
 
 | # | Point | Skill | Done |
