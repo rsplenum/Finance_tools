@@ -16,7 +16,7 @@ import { reviewer } from '../../seo';
 import AdSlot from '../../AdSlot.astro';
 import DscrBench from '../../guide/DscrBench';
 import { dscrGuides, BENCHMARKS, type Guide } from '../../guide/dscr-guides';
-import { GUIDE_MONTH, RAVI } from '../../guide/cases';
+import { GUIDE_MONTH } from '../../guide/cases';
 import DSCR from '../../../../engine/data/dscr.json';
 import { SITE_NAME } from '../../site';
 
@@ -24,7 +24,8 @@ export function getStaticPaths() {
   return dscrGuides().map((g) => ({ params: { guide: g.slug }, props: { g } }));
 }
 const { g } = Astro.props as { g: Guide };
-const others = dscrGuides().filter((o) => o.slug !== g.slug);
+/** The other questions, and the Excel page (a format page of its own, pages/dscr/excel/). */
+const others = [...dscrGuides().filter((o) => o.slug !== g.slug).map((o) => ({ href: `/dscr/${o.slug}/`, name: o.question })), { href: '/dscr/excel/', name: 'How to calculate DSCR in Excel' }];
 const at = (path: string) => new URL(path, Astro.site).href;
 const crumbs = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [
   { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
@@ -63,14 +64,13 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
 
     <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">
       <h2 id="bench-h" class="sr-only">{g.who.name}, worked live</h2>
-      <DscrBench client:idle id={benchId} who={g.who.name} cta={g.bench.cta} profitLabel={g.bench.profitLabel}
-        {...(g.slug === 'excel' ? { typed: RAVI, fy: g.years.on } : {})} />
+      <DscrBench client:idle id={benchId} who={g.who.name} cta={g.bench.cta} profitLabel={g.bench.profitLabel} />
     </section>
 
     <div class="mt-12"><CaseStrip name={g.who.name} line={g.who.line} facts={g.facts} /></div>
 
     <section aria-labelledby="years" class="mt-14">
-      <h2 id="years" class="text-title font-semibold text-ink">{g.slug === 'excel' ? 'The three years' : 'Over more or fewer years'}</h2>
+      <h2 id="years" class="text-title font-semibold text-ink">Over more or fewer years</h2>
       <p class="mt-2 max-w-3xl text-ink-muted">{g.years.note} Choose a row to set the calculator to it.</p>
       <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
         <table class="min-w-max text-sm">
@@ -146,31 +146,12 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
             </table>
           </div>
         )}
-        {b.cells && (
-          <div class="mt-4 overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label="The sheet, with the formula in each cell">
-            <table class="w-full min-w-max font-mono text-xs">
-              <thead><tr class="border-b border-line bg-line/40 text-ink-muted"><th scope="col" class="w-10 px-2 py-1.5"><span class="sr-only">Row</span></th>{b.cells.cols.map((c) => <th scope="col" class="px-3 py-1.5 font-normal">{c}</th>)}</tr></thead>
-              <tbody>
-                {b.cells.rows.map((r) => (
-                  <tr class="border-b border-line last:border-0">
-                    <th scope="row" class="bg-line/40 px-2 py-1.5 text-center font-normal text-ink-muted">{r.n}</th>
-                    {r.cells.map((c, ci) => (
-                      <td class={`px-3 py-1.5 text-ink ${c.head ? 'font-semibold' : ''} ${ci === 0 || c.head ? 'text-left' : 'text-right'}`}>
-                        {c.value}{c.formula && <span class="block text-ink-muted">{c.formula}</span>}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </section>
     ))}
 
     <section aria-labelledby="src" class="mt-14 max-w-3xl border-t border-line pt-6">
       <h2 id="src" class="text-title font-semibold text-ink">Source</h2>
-      <p data-source class="mt-3 text-sm text-ink-muted">{g.slug === 'excel' ? `${g.who.name}’s years ${g.facts.find((x) => x.label === 'Years')?.value}, entered in full from its accounts, are worked by` : `${g.who.name}’s loan is drawn in ${drawn} and worked by`} the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
+      <p data-source class="mt-3 text-sm text-ink-muted">{g.who.name}’s loan is drawn in {drawn} and worked by the DSCR statement’s engine; every figure on this page is the engine’s, and each is worked again by hand in the site’s tests.</p>
       {g.slug === 'benchmark' || g.slug === 'average-or-lowest' || g.slug === 'iscr' ? (
         <ul class="mt-3 space-y-1 text-sm text-ink-muted">
           {g.slug !== 'iscr' && BENCHMARKS.map((b) => <li><span class="text-ink">{b.what}: {b.value}.</span> {b.source}. Read {b.date}{b.sure === 'illustrative' ? ', illustrative' : ''}.</li>)}
@@ -182,7 +163,7 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
     <nav aria-labelledby="more" class="mt-12">
       <h2 id="more" class="text-title font-semibold text-ink">Other DSCR questions</h2>
       <ul class="mt-4 grid gap-2 sm:grid-cols-2">
-        {others.map((o) => <li><a href={`/dscr/${o.slug}/`} class="flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{o.question}</a></li>)}
+        {others.map((o) => <li><a href={o.href} class="flex min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{o.name}</a></li>)}
       </ul>
     </nav>
   </article>

@@ -1,5 +1,5 @@
 /**
- * The DSCR guides' workbench readings (DSCR-WB, row 3 of Stage 0 in docs/SEO-TODO.md): what the bench on each of the eight
+ * The DSCR guides' workbench readings (DSCR-WB, row 3 of Stage 0 in docs/SEO-TODO.md): what the bench on each of the seven
  * pages shows for a set of answers, read from the DSCR engine's own preview (`previewOf`) or from engine/guide.ts, and laid
  * out here as words alone (CLAUDE.md 12). The island (DscrBench.tsx) calls `benchView` on each change; the page
  * (pages/dscr/[guide].astro) calls the same at build time for the table under the bench, so the two never disagree.
@@ -7,7 +7,6 @@
 import { previewOf } from '../dscr/worked';
 import type { Line, Preview, State, StatementView } from '../dscr/model';
 import { guideCase, overOfGuide, type DscrGuideId, type DscrOver } from '../dscr/carry';
-import { typedStatement, type TypedYear } from '../../../engine/guide';
 import { inr } from '../../../engine/util';
 import type { YearRow } from '../worked/YearChart';
 import DSCR from '../../../engine/data/dscr.json';
@@ -101,7 +100,7 @@ function cellsOf(id: DscrGuideId, s: State, p: Whole): Fact[] {
       return [{ label: 'Term loans only, average', value: p.average }, { label: 'All borrowings (RBI 2020), average', value: dash(rbi?.average) }, { label: `RBI 2020 lowest, ${dash(rbi?.lowestYear)}`, value: dash(rbi?.lowest) }, instalment(p)];
     }
     case 'iscr': return [{ label: 'Average ISCR', value: dash(ic?.average) }, { label: `Lowest ISCR, ${dash(ic?.lowestYear)}`, value: dash(ic?.lowest) }, avg, lowCell(p, 'Lowest DSCR')];
-    case 'project-report': return [avg, lowCell(p), instalment(p), largest(p)];
+    case 'project-report': case 'excel': return [avg, lowCell(p), instalment(p), largest(p)];
   }
 }
 
@@ -153,31 +152,3 @@ export function coverOf(id: DscrGuideId): { dscr: { average: string; lowest: str
   return { dscr: { average: p.average, lowest: `${p.lowest} in ${p.lowestYear}` }, iscr: { average: ic.average, lowest: `${ic.lowest} in ${ic.lowestYear}` } };
 }
 
-// The Excel guide: years typed whole, so its bench changes one year's four figures and re-works all three.
-export type TypedKey = 'pat' | 'depreciation' | 'interest' | 'principal';
-export const TYPED_KEYS: TypedKey[] = ['pat', 'depreciation', 'interest', 'principal'];
-export type TypedText = Record<TypedKey, string>[];
-const two = (x?: number) => (x === undefined ? '—' : x.toFixed(2));
-/** The typed years' bench: this year's fraction, the three years' average and lowest, and AVERAGE()'s mean beside them. */
-export function typedView(years: TypedYear[], fy: string): BenchResult {
-  const t = typedStatement(years);
-  if (!t) return { need: 'These figures do not make a statement.' };
-  const i = years.findIndex((y) => y.fy === fy), y = years[i], r = t.rows[i];
-  if (!y || !r) return { need: 'Pick a year.' };
-  const meets = t.average !== undefined && t.minimum !== undefined && t.average >= BENCH.average.value && t.minimum.dscr >= LEVEL;
-  const missed = (t.average !== undefined && t.average < BENCH.average.value ? 1 : 0) + (t.minimum && t.minimum.dscr < LEVEL ? 1 : 0);
-  const rows: YearRow[] = t.rows.filter((x) => x.service > 0).map((x) => {
-    const below = x.dscr !== undefined && x.dscr < LEVEL;
-    return { key: x.fy, label: x.fy, cash: Math.max(0, x.available), due: x.service, cashText: `₹${inr(x.available)}`, dueText: `₹${inr(x.service)}`, ...(x.dscr !== undefined ? { ratio: two(x.dscr) } : {}), ...(below ? { below } : {}),
-      spoken: `${x.fy}: cash for the loan ₹${inr(x.available)}, loan due ₹${inr(x.service)}${x.dscr !== undefined ? `, DSCR ${two(x.dscr)}` : ''}${below ? `, below ${LEVEL_TEXT}` : ''}.` };
-  });
-  const low = rows.filter((x) => x.below).length;
-  return {
-    badge: missed ? `Misses ${missed} of 2 benchmarks` : 'Meets both benchmarks', tone: meets ? 'good' : 'bad',
-    why: missed ? `Misses: ${[t.average !== undefined && t.average < BENCH.average.value ? `average ${two(t.average)}` : '', t.minimum && t.minimum.dscr < LEVEL ? `lowest ${two(t.minimum.dscr)}` : ''].filter(Boolean).join(', ')}` : BENCH_LINE,
-    cells: [{ label: `DSCR, ${fy}`, value: two(r.dscr) }, { label: 'Average DSCR (row 9)', value: two(t.average) }, { label: `Lowest year${t.minimum ? `, ${t.minimum.fy}` : ''}`, value: two(t.minimum?.dscr) }, { label: 'Spreadsheet AVERAGE() of the ratios', value: two(t.mean) }],
-    eq: { name: `DSCR, ${fy}`, top: [{ label: 'Profit after tax', value: inr(y.pat) }, { label: 'Depreciation', value: inr(y.depreciation) }, { label: 'Interest on the term loan', value: inr(y.interest) }], topSum: inr(r.available),
-      bottom: [{ label: 'Interest on the term loan', value: inr(y.interest) }, { label: 'Principal repaid', value: inr(y.principal) }], bottomSum: inr(r.service), result: two(r.dscr) },
-    years: rows, ...(low ? { belowLine: `${low === 1 ? 'One year falls' : `${low} years fall`} below ${LEVEL_TEXT}` } : {}),
-  };
-}

@@ -455,7 +455,7 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 - `npm run thin` drops the words inside `<header>` before it measures how alike two guides are: a capsule kept there counts for nothing, so the guide's h1 and capsule sit in a plain `<div>`. It also fails any `<p>` of eight words or more that two guides share, island text included (a hint, a note under a table): make such lines short or name the case.
 - The engine's DSCR verdict asks the average to hold without the last part year too (`verdict.rows[].without`): a case at 1.55 average can still miss "Average (1.45 without 2033-34)". Show the engine's row text, never compare the average to 1.50 on the page.
-- A DSCR guide's carried case opens as `/dscr/?example=guide-<slug>` plus only the changed figures (`site/src/dscr/carry.ts`); `/dscr/excel/` carries none (its figures are a statement, not a case).
+- A DSCR guide's carried case opens as `/dscr/?example=guide-<slug>` plus only the changed figures (`site/src/dscr/carry.ts`); `/dscr/excel/` opens its own Ravi Auto Spares as `guide-excel`, a case like the others, and links back from the guides as a page of its own (row B1-4).
 
 ## B1-1 (20-12-2026): /cma/excel/, the first format page
 
