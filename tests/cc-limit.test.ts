@@ -119,7 +119,7 @@ describe('every step of the way (UX-66)', () => {
   const [tw, sw] = [g.blocks[0].steps!, g.blocks[1].steps!];
   it('walks the turnover method in eight steps and the second in six, each a short sentence', () => {
     expect([tw.length, sw.length]).toEqual([8, 6]);
-    for (const st of [...tw, ...sw]) expect(st.say.split(/\s+/).length).toBeLessThanOrEqual(40);
+    for (const st of [...tw, ...sw]) expect(st.say.split(/\s+/).length).toBeLessThanOrEqual(45);
   });
   it('adds up each step by hand: the quarter, the margin, the net working capital, the limit', () => {
     const eq = (n: string) => tw.find((x) => x.eq?.name === n)!.eq!.result;
@@ -173,6 +173,20 @@ describe('the edges (UX-66 checks)', () => {
     // so the gap 80,00,000 less 30,00,000 = 50,00,000, never less than the owner already brings.
     const s = secondLimit(10_000_000, 2_000_000, 3_000_000);
     expect([s.gap, s.margin, s.limit, s.short]).toEqual([8_000_000, 2_500_000, 5_000_000, 0]);
+  });
+  it('the steps on /cma/cc-limit/ speak of "a business", never the firm, and quote as they stand (UX-67)', () => {
+    const steps = ccLimitGuide().blocks.flatMap((b) => b.steps ?? []);
+    expect(steps.length).toBe(14);
+    for (const st of steps) expect(st.say).not.toMatch(/Kiran|steel|furniture/i);
+    expect(steps[0].say).toBe('A business buys stock, makes or prepares what it sells, delivers it and waits for buyers to pay. Only then does the money come back, to buy stock again.');
+    expect(steps[6].say).toBe('The business has ₹23,80,000, which falls ₹2,20,000 short of the ₹26,00,000 margin. The bank still takes the whole margin off the need and lends the rest. This is the limit.');
+    expect(steps[11].say).toMatch(/^Banks ask the owner/);
+    // The generic walk over a surplus: 25,00,000 − 8,00,000 = 17,00,000, the net working capital taken off, no short step.
+    const t = turnoverLimit(10_000_000, 800_000);
+    const w = turnoverWalk({ sales: 10_000_000, need: t.need, margin: t.margin, nwc: 800_000, limit: t.limit, short: t.short });
+    expect(w.find((x) => x.eq?.name === 'Limit')!.eq!.terms).toEqual(['need ₹25,00,000', 'net working capital ₹8,00,000']);
+    expect(w.some((x) => x.eq?.name === 'Margin short')).toBe(false);
+    expect(w.length).toBe(7);
   });
   it('a name ending in s takes a bare apostrophe', () => {
     expect([owns('Asha Traders'), owns('Kiran Steel Furniture')]).toEqual(['Asha Traders’', 'Kiran Steel Furniture’s']);

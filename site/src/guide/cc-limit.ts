@@ -78,23 +78,22 @@ export function ccLimitGuide(): Guide {
       { label: `Short of the ${pct(S.marginPct)} margin`, value: rs(s.short) },
     ],
     blocks: [
-      { head: 'The turnover method', steps: turnoverWalk({ name,
-        round: `${name} buys steel, makes the furniture, sells it and waits for its buyers to pay. Only then does the money come back, to buy steel again.`,
+      { head: 'The turnover method', steps: turnoverWalk({
         sales: c.sales, need: t.need, margin: t.margin, nwc: c.nwc, limit: t.limit, short: t.short,
-        nwcEq: { name: 'Net working capital', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `suppliers and other non-bank dues ${rs(c.otherCl)}`, `bank borrowing ${rs(c.bankWc)}`], result: rs(c.nwc) },
+        nwcEq: { name: 'Net working capital', op: '−', terms: [`current assets ${rs(c.currentAssets)}`, `non-bank dues ${rs(c.otherCl)}`, `bank borrowing ${rs(c.bankWc)}`], result: rs(c.nwc) },
       }) },
       { head: 'The second method', steps: [
         { say: 'The second method starts from the balance sheet instead of sales. First add up what the business will turn into cash within a year: its current assets.',
           eq: { name: 'Current assets', op: '+', terms: [`stock ${rs(f.stock)}`, `debtors ${rs(f.debtors)}`, `cash ${rs(f.cash)}`, `other ${rs(f.otherCa)}`], result: rs(c.currentAssets) } },
         { say: 'Others already pay for part of these: suppliers not yet paid, other non-bank dues, and the term-loan instalments due within the year.',
-          eq: { name: 'Other current liabilities (non-bank)', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `term loan due in 12 months ${rs(f.tlDue12)}`], result: rs(c.otherCl) } },
+          eq: { name: 'Other current liabilities (non-bank)', op: '+', terms: [`creditors ${rs(f.creditors)}`, `other ${rs(f.otherCl)}`, `12-month term loan ${rs(f.tlDue12)}`], result: rs(c.otherCl) } },
         { say: 'What is left, no one pays for yet. This is the working capital gap.',
           eq: { name: 'Working capital gap', op: '−', terms: [rs(c.currentAssets), rs(c.otherCl)], result: rs(s.gap) } },
-        { say: `RBI asks the owner to pay for a quarter of the current assets with long-term money. Short-term money then pays for three quarters at most, so current assets stay at least 1.33 times total current liabilities.`,
+        { say: `Banks ask the owner to pay for a quarter of the current assets with long-term money. Short-term money then pays for three quarters at most, so current assets stay at least 1.33 times total current liabilities.`,
           eq: { name: 'Margin', op: '×', terms: [pct(S.marginPct), `current assets ${rs(c.currentAssets)}`], result: rs(s.margin) } },
         { say: s.nwc > s.margin ? 'The net working capital is more than that quarter, so the bank takes it off the gap instead and lends the rest. This is the limit.' : 'The bank takes the whole quarter off the gap and lends the rest. This is the limit.',
           eq: { name: 'Limit', op: '−', terms: [`gap ${rs(s.gap)}`, taken(s)], result: rs(s.limit) } },
-        ...(s.short > 0 ? [{ say: `Net working capital, ${rs(c.nwc)}, is less than this margin. The owner makes up the difference with fresh capital or a long-term loan.`,
+        ...(s.short > 0 ? [{ say: `Net working capital, ${rs(c.nwc)}, falls ${rs(s.short)} short of the ${rs(s.margin)} margin. The owner makes up this difference.`,
           eq: { name: 'Margin short', op: '−' as const, terms: [`margin ${rs(s.margin)}`, `net working capital ${rs(c.nwc)}`], result: rs(s.short) } }] : []),
       ] },
       { head: 'Which method the bank uses', text: [

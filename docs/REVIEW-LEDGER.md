@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-67 (20-12-2026), Rahul in chat, final polish of the two explanations on /cma/cc-limit/ (PR #666): "Replace fictional firm names and industry-specific wording with canonical \"a business\" / \"the business\" prose (so Google & AI search can quote every step verbatim) … Keep fictional borrower names strictly in sample form inputs or PDF cover previews—never inside the explanatory steps"; "Banks ask the owner…" (the second method is bank credit policy, not a current RBI mandate); two rupee figures left alone on a line at 390 px.**
+
+| # | Point | Skill | Done |
+|---|---|---|---|
+| 67.1 | The steps speak of "a business", in Rahul’s words, no firm and no trade | show-dont-tell, no-slop | **Done** on /cma/cc-limit/: `turnoverWalk` without a name gives Rahul’s eight steps word for word (step 5 now names all four current assets and existing bank borrowing); the second method has no firm name; the surplus branch says "The business has …"; the second method’s shortfall step ends "The owner makes up this difference", so the turnover step’s sentence is not said twice. A test holds that no step names the firm or its trade. **Open**: the working capital guide (Lakshmi Electricals) still names its business in the steps; the same generic steps there would put eight identical sentences on two pages, which the thin-page check (and a search engine) reads as one page copied. Rahul to choose: generic there too, or the generic walk on /cma/cc-limit/ alone |
+| 67.2 | "Banks ask the owner to pay for a quarter…" | money | **Done**: the second method’s step 4; the citation stays, as the 2004 circular is where the 1.33 is written |
+| 67.3 | No rupee figure alone on a line at 390 px | show-dont-tell | **Done**: "12-month term loan", "non-bank dues"; 390 px dark and 1440 px light checked by eye, axe clean in both themes |
+
 **UX-66 (20-12-2026), Rahul in chat on the two explanations of /cma/cc-limit/ (PR #666): "you cant expect a user to be as smart as AI, the user need every step of the way, A to B to C to D, you can't expect the to go from A to D directly. Your explanations make assumptions about the user that he knows and can make the connections. The first principles approach traverses each step to get to the answer. you should also do the same."** **Again**: UX-65.4 (explain for a layman) was answered with two short paragraphs that still jumped from the three-month round to the limit; "not going big on prose" was read as fewer steps, when it means short steps.
 
 | # | Point | Skill | Done |
