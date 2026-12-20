@@ -134,7 +134,7 @@ export const P = {
   docWait: 'The files are ready once the projections show.',
   /** WS2: the example library, one that works and one that falls short (cases P and Q). */
   examples: {
-    works: { group: 'Projections that work', name: 'a steel trader', line: 'A sample business: ₹2 crore of sales last year, growing 10% a year' },
-    short: { group: 'One that falls short', name: 'a fabrication firm', line: 'A sample firm with two years of unaudited books, growing 10% a year: its ratios fall short' },
+    works: { group: 'Projections that work', name: 'a steel trader', line: 'A steel trader: ₹2 crore of sales last year, growing 10% a year' },
+    short: { group: 'One that falls short', name: 'a fabrication firm', line: 'A fabrication firm with two years of unaudited books, growing 10% a year: its ratios fall short' },
   },
 } as const;

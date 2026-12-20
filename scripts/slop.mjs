@@ -47,7 +47,7 @@ export const STOCK = [
   'in the realm of', 'a testament to', 'it’s worth noting', "it's worth noting", 'rest assured', 'designed with you in mind', 'like never before',
   'simply put', 'transform your', 'trusted by', 'join thousands',
   // The whole-site review's words (UXR2, ledger UX-51 C; Rahul, 13-12-2026: "Replace AI-SLOP words and phrases like
-  // paper"): a loan document is a report, a statement, a schedule or a PDF; a made-up case is a sample.
+  // paper"): a loan document is a report, a statement, a schedule or a PDF; the business in a worked case is named as a business, never fictional nor a sample one (UX-65).
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
   'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
@@ -110,7 +110,7 @@ export const IDIOM = [
   // B1-2's reader (20-12-2026): the turnover method's ₹5 crore ceiling called a line, the two methods called both ways.
   [/\b(?:inside|within) (?:that|the) line\b|\bthe line, so lenders\b|\bworked both ways\b/i, 'name the figure (₹5 crore), name the two methods'],
   // UX-65 (20-12-2026): a hedge against a rule we have read and cite sends the reader to check us; a worked case is a business, never an example or a sample one; a stand-in for the owner's share names it.
-  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bis an example case\b|\bare an example case\b|\ba sample (?:[a-z]+ ){0,2}(?:maker|manufacturer|firm|business|company|trader|distributor|shop)\b|\ba made-up (?:company|business|firm)\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; call the business a business; name the owner’s share and its size'],
+  [/\billustrative (?:until|unless) (?:checked|RBI)|\bmarked illustrative until\b|\bis an example case\b|\bare an example case\b|\ba sample (?:[a-z]+ ){0,2}(?:maker|manufacturer|firm|business|company|trader|distributor|shop)\b|\bmade-up (?:[a-z]+ ){0,2}(?:company|companies|business|businesses|firm|firms|maker|makers|trader|traders)\b|\bless a part the owner\b|\ba part the owner must\b/i, 'cite the source read; call the business a business; name the owner’s share and its size'],
   // SEO2b (16-12-2026): the slop-reader's read of the four new guides; each rewritten where it stood, then listed.
   [/\bcosts? that (?:move with sales|stays? put)\b|\bcontribution share\b|^Work the (?:\w+ )?(?:EMI|fee|limit|grant|margin money|break-even|loan)\b|\bworked on a case\b/i, 'say variable costs, fixed costs, contribution margin, calculate, or a worked example'],
   // SEO2c (17-12-2026): the slop-reader's read of the six new guides; each rewritten where it stood, then listed.

@@ -34,12 +34,12 @@ const data = answerData(String(Astro.site), '/cma/excel/', NAME, DESCRIPTION, { 
   <FormatShowcase
     hub={{ name: HUBS.cma.name, path: HUBS.cma.path }}
     head="CMA data format in Excel, Forms I to VI with formulas"
-    lead="CMA data is the set of six forms a bank asks for before it sets a cash credit limit: the limits asked for, the operating statement, the balance sheet, the current assets and liabilities, the working capital limit worked from them, and the funds flow. Here are all six, filled in for a made-up furniture maker, with the formula behind each total."
+    lead="CMA data is the set of six forms a bank asks for before it sets a cash credit limit: the limits asked for, the operating statement, the balance sheet, the current assets and liabilities, the working capital limit worked from them, and the funds flow. Here are all six, filled in for a steel furniture maker, with the formula behind each total."
     previewHead="The six forms and the ratios"
     showcase={c.showcase}
   >
     <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
-      {c.name} is a made-up company in {c.place} that makes steel furniture. Its forms run over five years: {audited[0]} to {audited.at(-1)} audited, {estimate} estimated, and {p.fy} projected, the year the bank sets the limit on.
+      {c.name} makes steel furniture in {c.place}. Its forms run over five years: {audited[0]} to {audited.at(-1)} audited, {estimate} estimated, and {p.fy} projected, the year the bank sets the limit on.
     </p>
 
     <section aria-labelledby="h-limit" class="mt-16 max-w-3xl">
