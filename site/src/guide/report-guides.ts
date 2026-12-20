@@ -682,7 +682,7 @@ function wcGuide(): Guide {
           eq: { name: 'Gap', op: '−', terms: [rs(w.currentAssets), `creditors ${rs(c.creditors)}`], result: rs(w.gap) } },
         { say: `Of the gap, the owner brings ${rs(w.gap - w.mpbf)}: a quarter of the stock and debtors, from long-term money. The bank lends the rest: the other three quarters, less what suppliers already fund.`,
           eq: { name: 'Bank lends', op: '−', terms: [`${pct(w.sharePct)} × ${rs(w.currentAssets)}`, `creditors ${rs(c.creditors)}`], result: rs(w.mpbf) } },
-      ], text: [`This is the Tandon Committee’s second method. RBI sets the turnover method for limits up to ${rs(r.otherMaxLimit)} for a business other than a small manufacturer; above that, banks work the limit this way.`] },
+      ], text: [`This is the Tandon Committee’s second method. Banks apply the turnover method to limits up to ${rs(r.maxLimit)} for a micro or small enterprise, in manufacturing or services, and up to ${rs(r.otherMaxLimit)} for other borrowers; above that, they work the limit this way.`] },
       { head: 'The limit', equations: [
         { name: 'Limit', op: '−', terms: [`lower of ${rs(t.limit)} and ${rs(w.mpbf)}`], result: rs(w.lower) },
       ], text: ['The project report asks for the lower of the two, a limit the stock and debtors can carry. A CMA for a renewal shows the turnover method in its Form V; the bank’s own assessment may use either.'] },

@@ -628,7 +628,7 @@ Rule `cover`.
 | `date.label` | Date |
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
-| `specimen` | Specimen · a sample business |
+| `specimen` | Specimen |
 | `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit. |
 
 #### `contents` version 3
