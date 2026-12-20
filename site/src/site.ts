@@ -27,7 +27,7 @@ export const TOOLS: Tool[] = [
     gives: 'The DSCR for each year, the lowest year and the largest loan that meets the benchmark, as PDF, Excel or Word.' },
   { name: 'Construction estimate', short: 'Estimate', status: 'Ready', href: '/estimate/',
     what: 'What your building, renovation or interior work should cost, before you collect contractors’ quotes.',
-    gives: 'Room by room at five quality levels, a check of each quote against reported prices, and a bill of quantities.' },
+    gives: 'Room by room at five quality levels, a check of each quote against prevailing prices, and a bill of quantities.' },
   { name: 'Project report', short: 'Project report', status: 'Ready', href: '/project-report/',
     what: 'The report a lender asks for before a term loan: the cost of the project, the means of finance and the repayment capacity.',
     gives: 'Projected profit and loss, balance sheet and cash flow, every figure worked out twice, as PDF, Excel or Word.' },

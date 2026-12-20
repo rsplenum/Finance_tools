@@ -143,4 +143,3 @@ export function sqftLevels(city: string, area: number, floors: number): number[]
 }
 export const SQFT_CITIES = CITIES;
 export const SQFT_RANGE = ARCH.cities.range;
-export const SQFT_CHECKED = (ARCH.cities as { checked?: string }).checked ?? '';

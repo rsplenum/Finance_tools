@@ -1,7 +1,7 @@
 /**
  * Tax by borrower, worked by hand below (each line also checked in exact fractions apart from the engine), and the
- * engine's two computations (tax.ts, and taxCheck in dscr-check.ts) against those figures. The rates are from secondary
- * sources (engine/data/tax.json): model-worked, not yet checked against the Act.
+ * engine's two computations (tax.ts, and taxCheck in dscr-check.ts) against those figures. The rates are read on the Act
+ * and the Finance Bill, 2026 (engine/data/tax.json).
  */
 import { describe, it, expect } from 'vitest';
 import DSCR from '../engine/data/dscr.json';
@@ -76,10 +76,9 @@ describe('a firm or LLP and a company: the rates as before', () => {
 });
 
 describe('the data', () => {
-  it('each borrower is dated and sourced, only the firm checked against Part III (D-DATA-21); each says which EMIs count', () => {
+  it('each borrower is dated and sourced, each checked against the Finance Bill, 2026: Part III or section 2(12) (D-DATA-21); each says which EMIs count', () => {
     for (const b of BORROWERS) {
-      const checked = b.id === 'firm';
-      expect([b.date, b.source.length > 0, b.law.length > 0, b.sure, b.kind]).toEqual([expect.stringMatching(/^2026-/), true, true, checked ? 'verified' : 'cross-checked', checked ? 'primary' : 'secondary']);
+      expect([b.date, b.source.length > 0, b.law.length > 0, b.sure, b.kind]).toEqual([expect.stringMatching(/^2026-/), true, true, 'verified', 'primary']);
       expect(Object.keys(DSCR.existingEmis.byBorrower)).toContain(b.id);
     }
     expect(Object.keys(DSCR.existingEmis.byBorrower)).toEqual(BORROWERS.map((b) => b.id));

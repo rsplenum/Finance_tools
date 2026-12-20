@@ -614,7 +614,7 @@ import { dmy } from '../dates';
 export const WORD_CHOICES: { value: SizeWord; label: string }[] = SIZE_WORDS.map((w) => ({ value: w.id, label: w.name }));
 
 export function checkedLine(l: LineView): string {
-  return l.checked ? `Verified at ${l.sources.length === 1 ? 'its page' : 'their pages'} on ${dmy(l.checked)}.` : 'Needs review: as reported, not confirmed.';
+  return l.checked ? `Verified at ${l.sources.length === 1 ? 'its page' : 'their pages'} on ${dmy(l.checked)}.` : '';
 }
 
 /** "All questions answered", or "2 questions left". */

@@ -19,10 +19,9 @@
       "store"
     ],
     "src": [
-      "gharpedia-draw",
-      "gharpedia-mistakes"
+      "practice"
     ],
-    "why": "Rooms are laid out in the order a visitor meets them: the entrance lobby first, then the living and dining it opens into, the kitchen beside them, and the bedrooms deeper in, reached by the passage. Gharpedia: “Shared spaces like living and dining areas should be near the entrance, while private areas like bedrooms should be deeper inside the house”; “An entrance lobby that directly opens to the main entrance door of the house and the living rooms or guest rooms is desirable.”"
+    "why": "Rooms are laid out in the order a visitor meets them: the entrance lobby first, then the living and dining it opens into, the kitchen beside them, and the bedrooms deeper in, reached by the passage."
   },
   "rules": [
     {
@@ -43,10 +42,9 @@
       "stairDoor": "The front door does not open off the stair.",
       "open": "{Room} does not open off the passage and foyer.",
       "src": [
-        "gharpedia-mistakes",
-        "gharpedia-draw"
+        "practice"
       ],
-      "why": "Gharpedia: “An entrance lobby that directly opens to the main entrance door of the house and the living rooms or guest rooms is desirable.” The opening between them is at least the passage's least width, 1.0 m (Model Building Bye-Laws 2016, cl. 4.24.7).",
+      "why": "The entrance lobby opens straight off the main door and into the living room. The opening between them is at least the passage's least width, 1.0 m (Model Building Bye-Laws 2016, cl. 4.24.7).",
       "lobby": "The front door does not open off the building's lobby.",
       "sitout": "The front door does not open onto the sit-out.",
       "road": "The sit-out does not face the road: rooms stand between them."
@@ -66,10 +64,9 @@
       "rule": "Bedrooms, the study and the store open off the passage, not through the living room or another bedroom; on an upper floor of a house, off the stair's landing.",
       "door": "{Room}'s door does not open into {other}.",
       "src": [
-        "gharpedia-draw",
-        "gharpedia-4bhk-duplex"
+        "practice"
       ],
-      "why": "Gharpedia: private rooms “should be deeper inside the house”, and “Indirect entry to the bedroom indicates a good planning, from privacy point of view!”"
+      "why": "Bedrooms sit deeper inside the house and are entered from the passage, not straight from the living room, so they stay private."
     },
     {
       "id": "kitchen",
@@ -77,11 +74,9 @@
       "door": "{Room}'s door does not open into {other}.",
       "wall": "{Room} has no outside wall.",
       "src": [
-        "mbbl-2016",
-        "gharpedia-3bhk-duplex",
-        "gharpedia-kitchen"
+        "mbbl-2016"
       ],
-      "why": "The bye-laws: every kitchen shall have “a window or ventilator or opening” (cl. 4.4.3), and every room “shall abut on an interior or exterior open space” (cl. 4.25.2). Gharpedia: the kitchen “should be connected with dining area”; “The kitchen shall have a window or a ventilator for the purpose of daylighting and cross-ventilation.”"
+      "why": "The bye-laws: every kitchen shall have “a window or ventilator or opening” (cl. 4.4.3), and every room “shall abut on an interior or exterior open space” (cl. 4.25.2). So the kitchen sits on an outside wall, next to the dining area."
     },
     {
       "id": "light",
@@ -99,21 +94,18 @@
       "door": "{Room}'s door does not open into {other}.",
       "wall": "{Room} has no outside wall for its ventilator.",
       "src": [
-        "mbbl-2016",
-        "gharpedia-mistakes"
+        "mbbl-2016"
       ],
-      "why": "The bye-laws: a bathroom is “so situated that at least one of its walls shall open to external air” (cl. 4.5.3 a), with a ventilator of at least 0.3 sq m “opening to a shaft or open space” (cl. 4.5.3 f), and it shall not “open directly into any kitchen or cooking space” (cl. 4.5.4). Bathrooms “if not opening on the front side, rear and interior open spaces, shall open on the ventilation shaft” (cl. 4.30.2), sized by the building's height in Table 4.5: 1.2 sq m up to 10 m, 2.8 sq m up to 12 m, 4.0 up to 18 m, 5.4 up to 24 m, 8.0 up to 30 m and 9.0 above, with mechanical ventilation as well above 30 m. So a house puts each bathroom on an outside wall, and a flat in a block may vent one to the building's shaft, which the building provides; the sketch marks it in the bathroom's corner. Gharpedia allows a bathroom attached to its bedroom or shared off the passage."
+      "why": "The bye-laws: a bathroom is “so situated that at least one of its walls shall open to external air” (cl. 4.5.3 a), with a ventilator of at least 0.3 sq m “opening to a shaft or open space” (cl. 4.5.3 f), and it shall not “open directly into any kitchen or cooking space” (cl. 4.5.4). Bathrooms “if not opening on the front side, rear and interior open spaces, shall open on the ventilation shaft” (cl. 4.30.2), sized by the building's height in Table 4.5: 1.2 sq m up to 10 m, 2.8 sq m up to 12 m, 4.0 up to 18 m, 5.4 up to 24 m, 8.0 up to 30 m and 9.0 above, with mechanical ventilation as well above 30 m. So a house puts each bathroom on an outside wall, and a flat in a block may vent one to the building's shaft, which the building provides; the sketch marks it in the bathroom's corner. A bathroom may be attached to its bedroom or shared off the passage."
     },
     {
       "id": "stair",
       "rule": "In a house the stair stands in the shared space: it rises from the passage or the living room, never from inside a bedroom (in a one-room home, from its one room), and on each upper floor the rooms open off its landing.",
       "door": "The stair does not open into the passage or the living room.",
       "src": [
-        "gharpedia-4bhk-duplex",
-        "gharpedia-mistakes",
-        "gharpedia-1bhk"
+        "practice"
       ],
-      "why": "Gharpedia: “Centrally designed staircase is good functional from all rooms of the house!”; “Make sure that the location of your staircase does not disturb the other spaces in the house”; “It is located at entrance, so that no need to go all the way long in the rooms!”"
+      "why": "The stair stands near the entrance and off the passage, so it is reached from every room without crossing one, and going upstairs never passes through a room."
     },
     {
       "id": "stack",
@@ -131,10 +123,9 @@
       "door": "{Room}'s door does not open into {other}.",
       "wall": "{Room} has no open side.",
       "src": [
-        "gharpedia-tips",
         "own"
       ],
-      "why": "Gharpedia counts balconies with the living area. A balcony closed on its long side is a room, so at least four-fifths of one long side stays open (our own figure). A house's ground floor has no balcony: at its front door it has a sit-out, an open space between the road and the door (Rahul's review, 27-11-2026: “Where do you have balcony on ground floor?”), and its balconies hang off the floors above. An upper floor with no room is priced and drawn as an open terrace, standing on the floor below (D-UX-396)."
+      "why": "Balconies are counted with the living area. A balcony closed on its long side is a room, so at least four-fifths of one long side stays open (our own figure). A house's ground floor has no balcony: at its front door it has a sit-out, an open space between the road and the door (Rahul's review, 27-11-2026: “Where do you have balcony on ground floor?”), and its balconies hang off the floors above. An upper floor with no room is priced and drawn as an open terrace, standing on the floor below (D-UX-396)."
     },
     {
       "id": "hall",

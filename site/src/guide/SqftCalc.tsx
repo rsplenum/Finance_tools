@@ -25,7 +25,7 @@ export default function SqftCalc({ calc: c, who }: { calc: Extract<Calc, { kind:
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!e ? <p class="text-ink">Type the built-up area of all floors in sq ft, such as 1,200.</p> : (
-        <Out items={[['Cost per sq ft', rs(e.perSqft), true], ['Total cost', rs(e.total)], [`Reported in ${e.cityName}`, e.reported ? `₹${inr(e.reported[0])}–${inr(e.reported[1])} per sq ft` : '']]} />
+        <Out items={[['Cost per sq ft', rs(e.perSqft), true], ['Total cost', rs(e.total)], [`Prevailing in ${e.cityName}`, e.reported ? `₹${inr(e.reported[0])}–${inr(e.reported[1])} per sq ft` : '']]} />
       )}
     </div>
   </Shell>);

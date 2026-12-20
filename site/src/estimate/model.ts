@@ -181,25 +181,24 @@ export interface QuoteView {
   blocked?: string;
 }
 /** The rule and the GST line, listed on the page with the check (D-UX-36). */
-export const QUOTE_RULE = `A rate is flagged to check when it is more than ${FAR_OUT}% below the low end, or above the high end, of the band at its line’s level: the lowest to the highest reported price of the level’s choices, with wastage, fixing and your city.`;
+export const QUOTE_RULE = `A rate is flagged to check when it is more than ${FAR_OUT}% below the low end, or above the high end, of the band at its line’s level: the lowest to the highest price of the level’s choices, with wastage, fixing and your city.`;
 export const QUOTE_WHY = R.quote.why.replace(/^.*?\.\s*(?=The bands)/, '');
 export const QUOTE_GST = 'Each rate is taken as the price you pay. Where a quotation adds GST on top, add it to each rate before you type it.';
 export const FAMILY_CHOICES = [...FAMILIES.values()].map((f) => ({ value: f.id, label: f.name })).sort((a, b) => a.label.localeCompare(b.label));
 
-/** One line's words: where its rate sits, or why it is not compared, and whether its item is still as reported. */
+/** One line's words: where its rate sits, or why it is not compared. */
 function checkLine(r: QuoteResult, unit: string): CheckLine {
   const name = r.family ? FAMILIES.get(r.family)?.name ?? '' : '';
   const by = r.how === 'words' ? `Matched by its words to ${name}. ` : r.how === 'picked' ? `Taken as ${name}. ` : '';
-  const reported = r.reported ? ' Its item’s rate is as reported, not yet checked against its page.' : '';
   const band = r.band ? `₹${money(r.band.low)}–${money(r.band.high)} ${UNIT_PER[unit] ?? `a ${unit}`}` : '';
   const at = levelsText(r);
   const text = r.where === 'not-matched' ? 'Not matched to our list of rates: pick what it is to compare its rate.'
     : r.where === 'left-out' ? `${by}Left out of the quotation: no rate.`
     : r.where === 'other-unit' ? `${by}Not compared: our list of rates prices this by another unit.`
     : r.where === 'no-band' ? `${by}Not compared: our list has no rate at this level yet.`
-    : r.where === 'within' ? `${by}Within ${at}: ${band}.${reported}`
-    : r.flagged ? `${by}Check this rate: ${r.off}% ${r.where} ${at} (${band}).${reported}`
-    : `${by}${r.off}% ${r.where} ${at} (${band}), within the ${FAR_OUT}% allowed.${reported}`;
+    : r.where === 'within' ? `${by}Within ${at}: ${band}.`
+    : r.flagged ? `${by}Check this rate: ${r.off}% ${r.where} ${at} (${band}).`
+    : `${by}${r.off}% ${r.where} ${at} (${band}), within the ${FAR_OUT}% allowed.`;
   return { text, flagged: r.flagged, where: r.where };
 }
 

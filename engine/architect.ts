@@ -220,7 +220,7 @@ export interface Line {
   /** The level whose item the line takes: its room's, its section's or the package's, no higher than the slot allows (L1). */
   at: Level;
   qty: number; unit: Unit; rate: number; amount: number; kind: ItemKind; how: string; rateHow: string[]; sources: string[]; note?: string;
-  /** The day its rate, and each part's, was last read on its page (E2); none while any is as reported. */
+  /** The day its rate, and each part's, was last read on its page (E2); none while any is still unread. */
   checked?: string;
 }
 export interface Unpriced { key: string; roomName: string; section: string; name: string; entry: string; entryName: string; spec: string; brands: string[]; qty: number; unit: Unit; at: Level; chosen: boolean }
@@ -997,7 +997,7 @@ function measureHouse(rule: string, h: House, ctx: Ctx): { base: number; how: st
   }
   if (rule === 'septic') {
     const litres = ctx.input.sewer ? 0 : w.septic.litres[ctx.bhk];
-    return { base: litres, how: `HouseYog's tank for a ${BHKS.find((x) => x.id === ctx.bhk)?.label}: ${inr(litres)} litres, with a soak pit` };
+    return { base: litres, how: `A septic tank for a ${BHKS.find((x) => x.id === ctx.bhk)?.label}: ${inr(litres)} litres, with a soak pit` };
   }
   if (rule === 'sewer') return { base: ctx.input.sewer ? 1 : 0, how: 'One connection from the house\'s drain to the city\'s sewer' };
   if (rule === 'rwh') return { base: 1, how: 'One recharge pit with a filter, for the roof\'s water' };
@@ -1010,7 +1010,7 @@ const REASON = {
   rooms: 'Each room at the middle of its reported size, the passage and foyer between them, sharing out your carpet area.',
   roomsTyped: 'Your sizes as typed; the other rooms, and the passage and foyer between them, keep their planned share.',
   roomsWords: 'Each room where its size word puts it, the passage and foyer between them, sharing out your carpet area.',
-  baths: 'One for each bedroom, as reported layouts have.',
+  baths: 'One for each bedroom, as most layouts have.',
   height: 'Flats are usually built a little above the Code’s minimum.',
   kinds: {
     build: 'A whole new house; things often bought later start off.',
@@ -1362,7 +1362,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
   if (ctx.house) {
     const h = ctx.house, riser = h.floorToFloor / (2 * (R.house.stair.treads + 1)), unit = ctx.input.areaUnit === 'sqm' ? 'm' : 'ft';
     const side = (x: number) => (unit === 'm' ? f2(x) : f2(x * FT_PER_M));
-    note('The structure\'s materials and labour are rules of thumb for each sq ft of built-up area (as reported). A structural engineer\'s design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456\'s lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai (as reported).', section('structure'));
+    note('The structure\'s materials and labour are rules of thumb for each sq ft of built-up area. A structural engineer\'s design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456\'s lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai.', section('structure'));
     const n = h.floors, perFloor = Math.round(carpetSqft / n), floorName = (f: number) => (f === 0 ? (h.added ? 'first new floor' : 'ground floor') : `${FLOOR_WORDS[f] ?? `floor ${f}`} floor`);
     note(n > 1
       ? `The rooms are planned floor by floor: each of the ${n} floors has ${perFloor} sq ft of carpet area (the built-up area less the outer walls${h.lift ? ', the stair and the lift' : ' and the stair'}), its rooms and its passage sharing it; the shared rooms on the ${floorName(0)}, the main bedroom on the floor above.`
@@ -1378,7 +1378,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
     } else {
       if (h.lift) {
         check(`A house of ${n} floors is a high-rise by the Model Building Bye-Laws 2016 (above four storeys, or 15 m and more): your city's bye-laws decide whether it may be built on your plot, its lift and its fire safety, and a structural engineer must design its frame. This estimate counts one lift and more steel; it prices no fire safety works.`, total);
-        if (ctx.on('lift')) note('The lift is priced from a cost guide\'s range for 6 to 8 passengers, not from a maker\'s quotation: ask lift makers to quote for your well, your floors and your power supply. Its yearly maintenance contract and its licence are not in this estimate.', section('lift'));
+        if (ctx.on('lift')) note('The lift is priced at prevailing prices for 6 to 8 passengers, not from a maker\'s quotation: ask lift makers to quote for your well, your floors and your power supply. Its yearly maintenance contract and its licence are not in this estimate.', section('lift'));
         else check('The lift is switched off: its well is still kept on every floor, and the model bye-laws ask for lifts in a building of 15 m and more.', total, 'lift');
       }
       if (!h.plot.fits) check(`Your plot, ${side(h.plot.l)} × ${side(h.plot.b)} ${unit}, is smaller than the house's outline, ${side(h.l)} × ${side(h.b)} ${unit}: check the plot's size, or the built-up area and the floors.`, section('outside'), 'plot');
@@ -1389,7 +1389,7 @@ function flags(ctx: Ctx, bhk: Bhk, carpetSqft: number, lines: Line[], unpriced: 
       // the estimate is out of line and the flag goes with the answer; above it at Premium and up is to be expected.
       const c = R.cities.list.find((x) => x.id === ctx.input.city), range = R.cities.range, level = ctx.input.level as Level;
       if (c && (perSqft < c.cost[0] || perSqft > c.cost[1])) {
-        const reported = `houses in ${c.name} ${range.for} are reported at ₹${inr(c.cost[0])}–${inr(c.cost[1])} a sq ft (as reported)`;
+        const reported = `houses in ${c.name} ${range.for} cost ₹${inr(c.cost[0])}–${inr(c.cost[1])} a sq ft at prevailing prices`;
         if (perSqft < c.cost[0] || level <= range.upTo) check(`This estimate comes to ₹${inr(perSqft)} a sq ft of built-up area; ${reported}.`, total);
         else note(`At ${LEVEL_NAMES[level - 1]} this estimate comes to ₹${inr(perSqft)} a sq ft of built-up area; ${reported}, and dearer finishes cost more.`, total);
       }

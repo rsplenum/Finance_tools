@@ -84,6 +84,9 @@ interface RawFile { title: string; date: string; families: Omit<Family, 'file'>[
 export const FILES = [CIVIL, WATERPROOFING, FLOORING, WALLS, CEILING, BATHROOMS, KITCHEN, WARDROBES, DOORS, ELECTRICAL, PLUMBING, APPLIANCES, SMART, FURNITURE, STRUCTURE, OUTSIDE, INDUSTRIAL, COMMERCIAL] as unknown as RawFile[];
 export const SOURCE: Record<string, Source> = SOURCES.sources;
 export const CLASSES: Record<string, string> = SOURCES.classes;
+/** Whether a source is shown to the reader: never our own rule (said apart) nor prevailing prices and practice (class P),
+ * which are no one's publication; a competitor is never a source at all (SRC1, D-BIZ-84). */
+export const cited = (id: string): boolean => id !== 'own' && SOURCE[id]?.class !== 'P';
 export const LIBRARY_DATE = SOURCES.date;
 export const LIBRARY_STATUS = SOURCES.status;
 /** The day the library's prices are next due for a review: the earliest of its files' (Q2, D-DATA-19). */

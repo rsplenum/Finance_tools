@@ -62,10 +62,10 @@ describe('the library: every value has a source', () => {
       for (const s of l.src) expect(SOURCE[s], `${l.id} cites ${s}`).toBeDefined();
     }
   });
-  it('every source has a class, and a link unless it is our own rule', () => {
+  it('every source has a class, and a link unless it is our own rule or prevailing prices and practice', () => {
     for (const [id, s] of Object.entries(SOURCE)) {
       expect(CLASSES[s.class], id).toBeDefined();
-      if (s.class !== 'O') expect(s.url, id).toMatch(/^https:\/\//);
+      if (s.class !== 'O' && s.class !== 'P') expect(s.url, id).toMatch(/^https:\/\//);
     }
   });
   it('every choice in the families grown in L2, and every part of their sets, states its tax basis; no part says GST is extra, since only a set\'s own basis adds GST (D-DATA-08)', () => {

@@ -177,7 +177,7 @@ describe('a new house: G+1, 2,000 sq ft built up, 3 BHK, in Pune at Basic, by ha
     expect(e.flags.some((f) => f.text.startsWith('This estimate comes to'))).toBe(false);
     // V1: the range is read as a standard finish's, so above it at Bespoke is a note, not a flag with the answer.
     const top = house({ level: 5 }), range = top.flags.find((f) => f.text.includes('houses in Pune'));
-    expect(range).toEqual({ text: `At Bespoke this estimate comes to ₹${Math.round(top.perSqft).toLocaleString('en-IN')} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported), and dearer finishes cost more.`, decides: false, n: top.total });
+    expect(range).toEqual({ text: `At Bespoke this estimate comes to ₹${Math.round(top.perSqft).toLocaleString('en-IN')} a sq ft of built-up area; houses in Pune built to a standard finish cost ₹1,550–2,040 a sq ft at prevailing prices, and dearer finishes cost more.`, decides: false, n: top.total });
     expect(e.flags.some((f) => f.text.startsWith('A house: its rooms inside'))).toBe(false);
   });
   it('the second computation draws the house its own way and agrees line by line', () => {
@@ -788,9 +788,9 @@ describe('V1: the flags that can change the decision, largest first', () => {
     // A G+0 of 900 sq ft, 2 BHK, comes to ₹3,160 a sq ft at Standard, above Pune's ₹1,550–2,040 (E2); a G+2 of 8,000 sq ft
     // at Basic to ₹1,482, below it; its rooms fill two floors, the third an open terrace that decides (D-UX-396).
     const small = build({ floors: 1, area: 900, bhk: '2', level: 2 }), big = build({ floors: 3, area: 8000, bhk: '4', level: 1 }), prem = build({ floors: 1, area: 900, bhk: '2', level: 3 });
-    expect(decides(small)).toEqual([`This estimate comes to ₹${inr(Math.round(small.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported).`]);
+    expect(decides(small)).toEqual([`This estimate comes to ₹${inr(Math.round(small.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish cost ₹1,550–2,040 a sq ft at prevailing prices.`]);
     expect(small.perSqft > 2040 && big.perSqft < 1550 && prem.perSqft > 2040).toBe(true);
-    expect(decides(big)).toEqual([`This estimate comes to ₹${inr(Math.round(big.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish are reported at ₹1,550–2,040 a sq ft (as reported).`, 'No room is on the second floor: its 2032 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.']);
+    expect(decides(big)).toEqual([`This estimate comes to ₹${inr(Math.round(big.perSqft))} a sq ft of built-up area; houses in Pune built to a standard finish cost ₹1,550–2,040 a sq ft at prevailing prices.`, 'No room is on the second floor: its 2032 sq ft is priced as an open terrace (waterproofing, anti-skid tiles, a drain and a light), with a door from its passage. Add a room, or build fewer floors.']);
     expect(decides(prem)).toEqual([]);
     expect(prem.flags.find((f) => f.text.startsWith('At Premium this estimate comes to'))?.decides).toBe(false);
   });
@@ -934,7 +934,7 @@ describe('EST-G4: a new house of five floors (G+4), 3,500 sq ft built up, 4 BHK,
       .toEqual(['325.16064', '65.032128', '9.0161', '7.2129', '7.2537', 11.25, '3.23', '14.48', '216.4920']);
     expect(e.carpetSqm).toBeCloseTo(325.16064 - 5 * (7.2537354 + 11.25 + 3.23), 5);
   });
-  it('one lift, at the middle of the cost guide\'s range with GST at 18% added, never scaled by the city: Basic and Standard ₹14,00,000 × 1.18 = ₹16,52,000; Premium and above ₹32,50,000 × 1.18 = ₹38,35,000', () => {
+  it('one lift, at the middle of the prevailing range with GST at 18% added, never scaled by the city: Basic and Standard ₹14,00,000 × 1.18 = ₹16,52,000; Premium and above ₹32,50,000 × 1.18 = ₹38,35,000', () => {
     expect(line(e, 'flat:lift:one')).toMatchObject({ qty: 1, rate: 1652000, amount: 1652000, entry: 'lift-basic', section: 'lift' });
     expect(e.sections.find((s) => s.id === 'lift')).toMatchObject({ on: true, amount: 1652000, lines: 1 });
     expect([1, 2, 3, 4, 5].map((level) => line(house({ level: level as Level }), 'flat:lift:one')?.amount)).toEqual([1652000, 1652000, 3835000, 3835000, 3835000]);
@@ -960,11 +960,11 @@ describe('EST-G4: a new house of five floors (G+4), 3,500 sq ft built up, 4 BHK,
       expect(x.flags.some((f) => /high-rise|lift/i.test(f.text))).toBe(false);
     }
   });
-  it('says what it is: a high-rise by the model bye-laws, a flag that decides; the lift\'s price a cost guide\'s; switched off, its well is still kept and said', () => {
+  it('says what it is: a high-rise by the model bye-laws, a flag that decides; the lift\'s price a prevailing one; switched off, its well is still kept and said', () => {
     const high = e.flags.find((f) => f.text.startsWith('A house of 5 floors is a high-rise by the Model Building Bye-Laws 2016'));
     expect(high?.decides).toBe(true);
     expect(high?.text).toContain('it prices no fire safety works');
-    expect(e.flags.find((f) => f.text.startsWith('The lift is priced from a cost guide\'s range'))?.decides).toBe(false);
+    expect(e.flags.find((f) => f.text.startsWith('The lift is priced at prevailing prices'))?.decides).toBe(false);
     expect(e.assumptions.find((a) => a.what === 'Lift')?.brief).toBe('One, for 6 persons');
     const off = house({ sections: { lift: false } });
     expect(off.lines.some((l) => l.section === 'lift')).toBe(false);

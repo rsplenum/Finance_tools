@@ -113,7 +113,7 @@ describe('the bore well and solar, said as assumed (rule 14)', () => {
     expect(a?.brief).toBe('A 400 ft bore; 3 kW of solar');
     expect(a?.shown).toContain('400 ft of pipe and 122 m of cable down the bore');
     expect(a?.shown).toContain('priced before the central subsidy');
-    expect(a?.src).toEqual(expect.arrayContaining(['studiomatrx-borewell', 'jkcement-borewell', 'avaada-solar-3kw', 'delhi-solar-subsidy']));
+    expect(a?.src).toEqual(expect.arrayContaining(['market', 'jkcement-borewell', 'solarsquare-3kw', 'delhi-solar-subsidy']));
     expect(est(house).assumptions.find((x) => x.what === 'Bore well and solar')).toBeUndefined();
   });
   it('an extension keeps the house’s own bore, so it says only the solar', () => {

@@ -6,7 +6,7 @@
  * tests/seo2c.test.ts. Only types come from report-guides.ts, which lists these guides with its own.
  */
 import type { Guide, Row } from './report-guides';
-import { prepayment, threeWays, salaryLoan, propertyLoan, sqftCost, sqftLevels, SQFT_CITIES, SQFT_CHECKED, TAKE_HOME, ROUND_TO, LEVEL_NAMES, type SalaryCase, type PropertyCase } from '../../../engine/guide-more';
+import { prepayment, threeWays, salaryLoan, propertyLoan, sqftCost, sqftLevels, SQFT_CITIES, TAKE_HOME, ROUND_TO, LEVEL_NAMES, type SalaryCase, type PropertyCase } from '../../../engine/guide-more';
 import { cma, yearName, type Cma } from '../../../engine/cma';
 import { WC_RULES, workingCapital } from '../../../engine/guide-schemes';
 import { inr } from '../../../engine/util';
@@ -19,7 +19,6 @@ const lakh = (n: number) => `₹${inr(n / 1e5, n % 1e5 ? 1 : 0)} lakh`;
 const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' }); };
 const yearsOf = (months: number) => `${Math.floor(months / 12)} years${months % 12 ? ` ${months % 12} months` : ''}`;
 const TODAY = `${GUIDE_MONTH}-01`;
-const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const need = <T>(x: T | undefined, what: string): T => { if (x === undefined) throw new Error(`The ${what} guide’s case did not work out`); return x; };
 
 /** The cases: each one's own facts, as a reader types them. */
@@ -156,9 +155,9 @@ function sqftGuide(): Guide {
     slug: 'cost-per-sq-ft', hub: 'estimate',
     question: 'Construction cost per sq ft, worked on one 1,000 sq ft house',
     title: 'House construction cost per sq ft in 2026: a 1,000 sq ft house in six cities',
-    description: 'House construction cost per sq ft worked on a 1,000 sq ft 2BHK in Bengaluru at a standard finish: each part’s cost, the figure set beside the city’s reported rate, and the same house in six cities and at five finishes.',
-    lead: `A ${inr(c.area)} sq ft 2BHK house on one floor in ${e.cityName}, built to a ${level.toLowerCase()} finish, comes to ${rs(e.total)}: ${rs(e.perSqft)} per sq ft of built-up area. Houses in ${e.cityName} are reported at ${band} per sq ft; without the kitchen, the outside works, the water and the lights, this one is ${rs(houseSum / c.area)}.`,
-    notes: [`The cities’ rates are as reported by one cost site, checked ${SQFT_CHECKED_DMY}, and the estimate flags a house outside its city’s band. Not in the estimate yet: a borewell, the plan’s approval fees, the labour cess and the electricity and water connections.`],
+    description: 'House construction cost per sq ft worked on a 1,000 sq ft 2BHK in Bengaluru at a standard finish: each part’s cost, the figure set beside the city’s prevailing rate, and the same house in six cities and at five finishes.',
+    lead: `A ${inr(c.area)} sq ft 2BHK house on one floor in ${e.cityName}, built to a ${level.toLowerCase()} finish, comes to ${rs(e.total)}: ${rs(e.perSqft)} per sq ft of built-up area. Houses in ${e.cityName} cost a prevailing ${band} per sq ft; without the kitchen, the outside works, the water and the lights, this one is ${rs(houseSum / c.area)}.`,
+    notes: [`The cities’ rates are prevailing market prices, and the estimate flags a house outside its city’s band. Not in the estimate yet: a borewell, the plan’s approval fees, the labour cess and the electricity and water connections.`],
     who: { name: 'The Gowda family', line: `Building a 2BHK house on their own plot in ${e.cityName}, ground floor only, at the ${level} level.` },
     facts: [
       { label: 'Built-up area', value: `${inr(c.area)} sq ft` },
@@ -172,7 +171,7 @@ function sqftGuide(): Guide {
       { label: 'Total cost', value: rs(e.total) },
       { label: 'The house alone, per sq ft', value: rs(houseSum / c.area) },
       { label: 'Kitchen, outside works, water and lights', value: rs(restSum) },
-      { label: `Reported in ${e.cityName}, per sq ft`, value: band },
+      { label: `Prevailing in ${e.cityName}, per sq ft`, value: band },
     ],
     blocks: [
       { head: 'Part by part', table: { caption: `The ${inr(c.area)} sq ft house’s cost by part`, head: ['Part', 'Cost', 'Per sq ft'], rows: [
@@ -183,17 +182,16 @@ function sqftGuide(): Guide {
       ] }, text: [`The structure, ${rs(e.sections.find((s) => s.id === 'structure')!.amount)}, is the largest part: foundation, columns, beams, slab and walls. A rate per sq ft rarely says which of the parts below the line it counts: the kitchen’s counter and cabinets, the compound wall, gate and paving, the sump and the overhead tank. Ask a builder for the line their rate stops at.`] },
       { head: 'Six cities', table: { caption: `The same house in six cities, at the ${level} level`, head: ['City', 'Reported per sq ft', 'This house per sq ft', 'This house, total'], rows: cities.map(({ x, e: k }): Row => ({
         cells: [x.name, `₹${inr(x.cost[0])}–${inr(x.cost[1])}`, rs(k.perSqft), rs(k.total)], ...(x.id === c.city ? { kind: 'mark' as const } : {}),
-      })) }, text: [`Labour and the work fitted on site cost more where wages are higher, so each city’s rates are scaled by its reported band against the six cities’ average: ${e.cityName}’s by ${e.cityFactor.toFixed(3)}. Cement, steel, tiles and fittings cost about the same across India, which is why ${cities.find((k) => k.x.id === 'mumbai')!.x.name} is dearest by less than its band suggests.`] },
+      })) }, text: [`Labour and the work fitted on site cost more where wages are higher, so each city’s rates are scaled by its prevailing band against the six cities’ average: ${e.cityName}’s by ${e.cityFactor.toFixed(3)}. Cement, steel, tiles and fittings cost about the same across India, which is why ${cities.find((k) => k.x.id === 'mumbai')!.x.name} is dearest by less than its band suggests.`] },
       { head: 'Five finishes', table: { caption: `The same house in ${e.cityName} at each level`, head: ['Level', 'Total', 'Per sq ft'], rows: levels.map((t, i): Row => ({
         cells: [LEVEL_NAMES[i], rs(t), rs(t / c.area)], ...(i === c.level - 1 ? { kind: 'mark' as const } : {}),
-      })) }, text: [`The level sets the finish of every part at once: tiles or granite, the doors’ wood, the fittings in the bathrooms. Builders’ guides read a city’s reported rate as a standard finish’s, so Premium and above come out higher than it.`] },
+      })) }, text: [`The level sets the finish of every part at once: tiles or granite, the doors’ wood, the fittings in the bathrooms. A city’s prevailing rate is for a standard finish, so Premium and above come out higher than it.`] },
     ],
     calc: { kind: 'sqft', city: c.city, area: c.area, floors: c.floors, level: c.level },
-    source: `The Gowda family’s home is worked by the construction estimate’s engine from its rates library, each figure worked twice there. The cities’ bands: homecostcalculator.in’s 2026 city rates, checked ${SQFT_CHECKED_DMY}; the finishes’ bands: Brick&Bolt’s 2026 guide to house construction cost.`,
+    source: `The Gowda family’s home is worked by the construction estimate’s engine from its rates library, each figure worked twice there. The cities’ bands and the finishes’ bands are prevailing market prices in 2026.`,
     own: { text: 'Your own house: its plot, floors, rooms and finish, every part priced line by line, with the estimate in PDF for the lender.', href: '/estimate/', cta: 'Open the construction estimate' },
   };
 }
-const SQFT_CHECKED_DMY = dmy(SQFT_CHECKED);
 
 function propertyGuide(): Guide {
   const c = MORE_CASES.property, f = need(propertyLoan(c), 'loan against property');

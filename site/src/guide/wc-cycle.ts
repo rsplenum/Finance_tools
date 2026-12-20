@@ -104,8 +104,7 @@ export function wcCycleGuide(): Guide {
       caption: 'Stock, debtor and creditor days, the cash cycle and the cash tied up, by kind of business',
       head: ['Business', 'Stock', 'Debtors', 'Creditors', 'Cash cycle', 'Cash tied up'], rows: cycleRows(),
     } },
-    source: `The figures are one 2026 baseline. Days are counted on a year of ${year} days, as Corporate Finance Institute’s worked example counts them (Cash Conversion Cycle, read 20-12-2026); its figures are worked again in the site’s tests. The drawing-power margins and the age limit are lender practice. Each figure is the engine’s, worked again by hand in the site’s tests.`,
-    cite: { text: 'Corporate Finance Institute: Cash Conversion Cycle', href: 'https://corporatefinanceinstitute.com/resources/accounting/cash-conversion-cycle/' },
+    source: `The figures are one 2026 baseline. Days are counted on a year of ${year} days. The drawing-power margins and the age limit are lender practice. Each figure is the engine’s, worked again by hand in the site’s tests.`,
     own: { text: 'To go on with a business’s own figures, open the projections. They take this year’s sales, stock days, debtor days and creditor days, and build three years ahead with each ratio against its benchmark.',
       href: projHref(k), cta: 'Open the projections' },
   };

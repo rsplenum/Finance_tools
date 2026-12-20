@@ -58,7 +58,7 @@
       "label": "Common term-loan DSCR",
       "choice": { "interest": "term-loans", "leases": "no", "years": "repayment", "average": "totals" },
       "source": "Term-loan practice of Indian banks and chartered accountants: (net profit + depreciation + interest on term loans) ÷ (principal + interest on term loans), averaged over the repayment years",
-      "note": "Written from public articles (bankingfinance.in, finpab.com; docs/DSCR-RESEARCH.md); a practice, not a regulation",
+      "note": "Built like the DSCR in the RBI circular of 7 September 2020, but counting only the term loans' interest and principal; a practice of lenders, not a regulation",
       "confirmed": "The owner, 21-11-2026: the three formulas are correct (D-DATA-32)",
       "date": "2026-09-30",
       "sure": "cross-checked"

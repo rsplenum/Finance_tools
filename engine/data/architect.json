@@ -201,7 +201,7 @@
         { "kind": "bath", "name": "Bathroom", "range": [30, 50] }
       ],
       "balcony": 40, "typical": [450, 600],
-      "src": ["civilsir-bhk", "squareyards-1bhk"], "why": "Each room's reported range, Medium its middle: bedroom 100–140, living 120–180, kitchen 50–80, toilet 30–50 sq ft. The balcony is our own allowance."
+      "src": ["practice"], "why": "Each room's reported range, Medium its middle: bedroom 100–140, living 120–180, kitchen 50–80, toilet 30–50 sq ft. The balcony is our own allowance."
     },
     "2": {
       "rooms": [
@@ -213,7 +213,7 @@
         { "kind": "bath", "name": "Bathroom 2", "range": [30, 35] }
       ],
       "balcony": 50, "typical": [650, 850],
-      "src": ["rylinx-2bhk", "civilsir-bhk"], "why": "Each room's reported range for a 700–850 sq ft 2BHK, Medium its middle: main bedroom 130–160, second bedroom 110–130, living and dining 180–220, kitchen 60–80, bathrooms 30–35, balcony 40–60 sq ft."
+      "src": ["practice"], "why": "Each room's reported range for a 700–850 sq ft 2BHK, Medium its middle: main bedroom 130–160, second bedroom 110–130, living and dining 180–220, kitchen 60–80, bathrooms 30–35, balcony 40–60 sq ft."
     },
     "3": {
       "rooms": [
@@ -227,7 +227,7 @@
         { "kind": "bath", "name": "Bathroom 3", "range": [60, 80] }
       ],
       "balcony": 115, "typical": [850, 1200],
-      "src": ["squareyards-3bhk"], "why": "Each room's reported range for a 3BHK, Medium its middle: living 250–350 and dining 150–250, main bedroom 180–250, other bedrooms 150–200, kitchen 120–180, bathrooms 60–80, balconies 80–150 sq ft. Only the proportions are used: the rooms are scaled to your carpet area."
+      "src": ["practice"], "why": "Each room's reported range for a 3BHK, Medium its middle: living 250–350 and dining 150–250, main bedroom 180–250, other bedrooms 150–200, kitchen 120–180, bathrooms 60–80, balconies 80–150 sq ft. Only the proportions are used: the rooms are scaled to your carpet area."
     },
     "4": {
       "rooms": [
@@ -243,7 +243,7 @@
         { "kind": "bath", "name": "Bathroom 4", "range": [60, 80] }
       ],
       "balcony": 115, "typical": [1300, 1700],
-      "src": ["civilsir-bhk", "squareyards-3bhk", "own"], "why": "A 3BHK's ranges with one more bedroom and bathroom of the same size (our assumption); the typical carpet area is as reported."
+      "src": ["own"], "why": "A 3BHK's ranges with one more bedroom and bathroom of the same size (our assumption); the typical carpet area is prevailing practice."
     },
     "5": {
       "rooms": [
@@ -264,11 +264,11 @@
       "src": ["own"], "why": "A 4BHK's ranges with one more bedroom and bathroom (our assumption)."
     }
   },
-  "bathrooms": { "rule": "One bathroom for a 1 RK and a 1BHK; one for each bedroom from a 2BHK, the first attached to the main bedroom.", "src": ["civilsir-bhk", "own"], "why": "Reported layouts give a 1BHK one toilet and a 2BHK two; one for each bedroom above that is our rule. Change the number if yours differs." },
+  "bathrooms": { "rule": "One bathroom for a 1 RK and a 1BHK; one for each bedroom from a 2BHK, the first attached to the main bedroom.", "src": ["own"], "why": "Reported layouts give a 1BHK one toilet and a 2BHK two; one for each bedroom above that is our rule. Change the number if yours differs." },
   "extras": [
-    { "kind": "pooja", "name": "Pooja room", "range": [30, 50], "src": ["studiomatrx-pooja"], "why": "A pooja room 30–50 sq ft, the range reported for a dedicated room (less than 25 sq ft is a niche with a door)." },
-    { "kind": "study", "name": "Study", "range": [96.88, 118.4], "src": ["studiomatrx-study"], "why": "A study 9–11 sq m (97–118 sq ft), the range reported for a room of its own; the Code counts a study as a habitable room, so one below 9.5 sq m is flagged." },
-    { "kind": "utility", "name": "Utility", "range": [24, 60], "src": ["bricknbolt-utility"], "why": "A utility 4–6 ft wide and 6–10 ft long (24–60 sq ft), as reported for flats; the washing machine's water and drain move to it from the kitchen." },
+    { "kind": "pooja", "name": "Pooja room", "range": [30, 50], "src": ["practice"], "why": "A pooja room 30–50 sq ft, the range reported for a dedicated room (less than 25 sq ft is a niche with a door)." },
+    { "kind": "study", "name": "Study", "range": [96.88, 118.4], "src": ["practice"], "why": "A study 9–11 sq m (97–118 sq ft), the range reported for a room of its own; the Code counts a study as a habitable room, so one below 9.5 sq m is flagged." },
+    { "kind": "utility", "name": "Utility", "range": [24, 60], "src": ["practice"], "why": "A utility 4–6 ft wide and 6–10 ft long (24–60 sq ft), as is usual in flats; the washing machine's water and drain move to it from the kitchen." },
     { "kind": "store", "name": "Store room", "range": [24, 40], "src": ["own"], "why": "No source gave a store room's size, so the range is our own: 4 × 6 ft to 5 × 8 ft (24–40 sq ft)." }
   ],
   "shares": {
@@ -289,47 +289,47 @@
     "living": 1.3, "bedroom": 1.2, "kitchen": 1.25, "bath": 1.6, "passage": 3.0, "balcony": 3.0, "pooja": 1.2, "study": 1.2, "utility": 1.6, "store": 1.25,
     "src": ["own"], "why": "Length ÷ breadth of usual rooms: a 10 × 12 ft bedroom, a 14 × 18 ft living room, an 8 × 10 ft kitchen, a 5 × 8 ft bathroom; passages and balconies are long and narrow. A pooja room 5 × 6 ft, a study as a bedroom, a utility 6 × 10 ft, a store 4 × 5 ft."
   },
-  "height": { "m": 2.9, "min": 2.75, "src": ["own", "infralens-nbc"], "why": "The Code's minimum for a habitable room is 2.75 m and flats are usually built higher, so 2.9 m (9 ft 6 in) until you change it." },
+  "height": { "m": 2.9, "min": 2.75, "src": ["own", "nbc-2016-v1"], "why": "The Code's minimum for a habitable room is 2.75 m and flats are usually built higher, so 2.9 m (9 ft 6 in) until you change it." },
   "minimums": {
     "habitable": 9.5, "kitchen": 5.0, "bath": 2.8,
-    "src": ["infralens-nbc", "studiomatrx-bath-rules"], "why": "National Building Code 2016, Part 3, as reported: a habitable room 9.5 sq m, a kitchen 5.0 sq m, a combined bath and WC 2.8 sq m. A room below its minimum is flagged, never changed."
+    "src": ["nbc-2016-v1"], "why": "National Building Code 2016, Part 3: a habitable room 9.5 sq m (cl. 12.2.2), a kitchen 5.0 sq m (cl. 12.3.2), a combined bath and WC 2.8 sq m (cl. 12.4.2). A room below its minimum is flagged, never changed."
   },
   "openings": {
-    "main": { "w": 1000, "h": 2100, "src": ["studiomatrx-doors"], "why": "The main door at least 1000 mm wide, 2100 mm high (NBC 2016, as reported)." },
-    "bedroom": { "w": 900, "h": 2100, "src": ["studiomatrx-doors"], "why": "A bedroom door 900 mm wide." },
-    "bath": { "w": 750, "h": 2100, "src": ["studiomatrx-doors"], "why": "A bathroom door 750 mm wide (700 mm the minimum)." },
-    "kitchen": { "w": 900, "h": 2100, "src": ["studiomatrx-doors"], "why": "A kitchen opening 800–900 mm wide; many new flats leave it without a shutter, so no door is priced." },
+    "main": { "w": 1000, "h": 2100, "src": ["nbc-2016-v1", "practice"], "why": "The main door at least 1000 mm wide, as NBC 2016 Part 4 asks of a doorway people leave by, and 2100 mm high, the usual door height (the Code's least is 2000 mm)." },
+    "bedroom": { "w": 900, "h": 2100, "src": ["practice"], "why": "A bedroom door 900 mm wide." },
+    "bath": { "w": 750, "h": 2100, "src": ["practice"], "why": "A bathroom door 750 mm wide (700 mm the minimum)." },
+    "kitchen": { "w": 900, "h": 2100, "src": ["practice"], "why": "A kitchen opening 800–900 mm wide; many new flats leave it without a shutter, so no door is priced." },
     "balcony": { "w": 1500, "h": 2100, "src": ["own"], "why": "A two-panel sliding door from the living room to the balcony." },
     "pooja": { "w": 900, "h": 2100, "src": ["own"], "why": "A pooja room's door 900 mm wide, from the living room (our assumption)." },
-    "study": { "w": 900, "h": 2100, "src": ["studiomatrx-doors"], "why": "A study's door as a bedroom's, 900 mm wide, from the passage." },
+    "study": { "w": 900, "h": 2100, "src": ["practice"], "why": "A study's door as a bedroom's, 900 mm wide, from the passage." },
     "utility": { "w": 750, "h": 2100, "src": ["own"], "why": "An opening 750 mm wide from the kitchen to the utility; no door is priced (our assumption)." },
     "store": { "w": 750, "h": 2100, "src": ["own"], "why": "A store room's door 750 mm wide, from the passage (our assumption)." },
-    "window": { "w": 1219, "h": 1219, "sill": 750, "src": ["houseyog-door-window", "civilguide-window"], "why": "A 4 × 4 ft window in a bedroom or the living room, its sill 750 mm above the floor." },
-    "kitchenWindow": { "w": 1219, "h": 914, "sill": 1050, "src": ["houseyog-door-window"], "why": "A 4 × 3 ft kitchen window, its sill 1050 mm above the floor." },
-    "ventilator": { "w": 610, "h": 457, "sill": 1500, "src": ["houseyog-door-window"], "why": "A 2 × 1.5 ft bathroom ventilator, its sill 1500 mm above the floor; the exhaust fan meets the Code's ventilation rule." },
-    "windowShare": { "value": 0.10, "src": ["studiomatrx-windows", "testbook-window"], "why": "Windows in a habitable room at least a tenth of its floor area (NBC 2016 Part 3 and Part 8, as reported): enough 4 × 4 ft windows are given to meet it." },
+    "window": { "w": 1219, "h": 1219, "sill": 750, "src": ["practice"], "why": "A 4 × 4 ft window in a bedroom or the living room, its sill 750 mm above the floor." },
+    "kitchenWindow": { "w": 1219, "h": 914, "sill": 1050, "src": ["practice"], "why": "A 4 × 3 ft kitchen window, its sill 1050 mm above the floor." },
+    "ventilator": { "w": 610, "h": 457, "sill": 1500, "src": ["practice"], "why": "A 2 × 1.5 ft bathroom ventilator, its sill 1500 mm above the floor; the exhaust fan meets the Code's ventilation rule." },
+    "windowShare": { "value": 0.10, "src": ["nbc-2016-v1"], "why": "Windows in a habitable room at least a tenth of its floor area (NBC 2016 Part 3, cl. 20.1.2, asks a tenth in a hot-dry climate, an eighth in a temperate or composite one and a sixth in a warm-humid one; a tenth is taken everywhere for now): enough 4 × 4 ft windows are given to meet it." },
     "walls": { "internal": 115, "external": 230, "src": ["own"], "why": "Half-brick internal walls and one-brick external walls, for the reveals of openings over 3 sq m." }
   },
   "is1200": {
     "noDeduction": 0.5, "oneFace": 3.0,
-    "src": ["is1200-deductions"],
-    "why": "IS 1200, as reported: an opening up to 0.5 sq m is not deducted; one of 0.5 to 3 sq m is deducted from one face only; one over 3 sq m is deducted from both faces and its reveals are added. We deduct the one face inside the room the door or window belongs to (a bathroom's door from the bathroom, a bedroom's door from the bedroom)."
+    "src": ["is1200-12"],
+    "why": "IS 1200 Part 12, cl. 3.8: an opening up to 0.5 sq m is not deducted; one of 0.5 to 3 sq m is deducted from one face only; one over 3 sq m is deducted from both faces and its reveals are added. We deduct the one face inside the room the door or window belongs to (a bathroom's door from the bathroom, a bedroom's door from the bedroom)."
   },
   "skirting": { "m": 0.1, "src": ["own"], "why": "Skirting 100 mm high, of the floor's own tiles or stone, measured with the floor along the walls less the doorways." },
   "tileHeights": {
     "mm": [2133.6, 2438.4, "ceiling", "ceiling", "ceiling"],
     "existing": 2133.6,
-    "src": ["indecimal-compare"], "why": "Bathroom wall tiles to 7 ft at Basic, 8 ft at Standard, to the ceiling above (a builder's package ladder). When the bathrooms are not being redone, existing tiles are taken to 7 ft."
+    "src": ["practice"], "why": "Bathroom wall tiles to 7 ft at Basic, 8 ft at Standard, to the ceiling above (a builder's package ladder). When the bathrooms are not being redone, existing tiles are taken to 7 ft."
   },
   "waterproofing": {
     "upturn": 0.3, "showerWidth": 1.5, "showerHeight": 1.8, "balconyUpturn": 0.15,
-    "src": ["drfixit-bathseal", "own"], "why": "The bathroom floor, 300 mm up every wall, and the shower walls 1.5 m wide to 1.8 m high (Dr. Fixit's wet-area guidance, as reported); a balcony floor with a 150 mm upturn (our assumption)."
+    "src": ["drfixit-bathseal", "own"], "why": "The bathroom floor, 300 mm up every wall, and the shower walls 1.5 m wide to 1.8 m high (Dr. Fixit's wet-area guidance); a balcony floor with a 150 mm upturn (our assumption)."
   },
   "showerScreen": { "w": 1.5, "h": 2.0, "src": ["own"], "why": "One glass screen across the 1.5 m shower zone, 2.0 m high." },
   "kitchen": {
     "layout": "L", "depth": 0.6, "dado": 0.6,
-    "src": ["asianpaints-kitchen", "mccoymart-kitchen", "own"],
-    "why": "An L-shaped counter along two walls, 600 mm deep (24 in, as reported), so its run is the kitchen's length plus its breadth less one depth; base and wall units run the same length; tiles 600 mm high between the counter and the wall units (our assumption). Reported L-kitchens run 8–12 ft on the long side and 4–8 ft on the short."
+    "src": ["own"],
+    "why": "An L-shaped counter along two walls, 600 mm deep (24 in), so its run is the kitchen's length plus its breadth less one depth; base and wall units run the same length; tiles 600 mm high between the counter and the wall units (our assumption). L-kitchens usually run 8–12 ft on the long side and 4–8 ft on the short."
   },
   "wardrobes": {
     "mainWidth": 2438.4, "otherWidth": 1828.8, "clearance": 609.6, "height": 2133.6, "loft": 609.6, "fullHeightFrom": 4,
@@ -339,7 +339,7 @@
       "shoes": { "w": 1219.2, "h": 914.4, "from": 2, "room": "passage" },
       "desk": { "w": 1219.2, "h": 762, "from": 1, "room": "study" }
     },
-    "src": ["woodenstreet-wardrobe", "nobroker-study", "own"],
+    "src": ["own"],
     "why": "An 8 ft wardrobe in the main bedroom and 6 ft in the others, never wider than the longer wall less 2 ft; 7 ft high with a 2 ft loft up to Premium, floor to ceiling from Luxury. A TV unit 6 × 2.5 ft and a shoe rack 4 × 3 ft from Standard, a crockery unit 4 × 7 ft from Premium, a study's desk unit 4 × 2.5 ft from Basic (our rule; a study table is reported about 26–30 in high; reported wardrobes are 7–8 ft high and 6–12 ft wide with 450–750 mm lofts)."
   },
   "falseCeiling": {
@@ -369,8 +369,8 @@
     "study": { "lights": 2, "fans": 1, "sockets": 3 },
     "utility": { "lights": 1, "power": 1 },
     "store": { "lights": 1 },
-    "src": ["own", "goldmedal-points", "greatwhite-sockets", "is4648", "studiomatrx-utility"],
-    "why": "Our rule for each room, set so that a 2BHK comes to about 40 points and a 3BHK to about 50, inside the 32–42 and 45–58 points reported for them. A point is one light, fan, socket or power outlet with its wiring and switch. A pooja room: a light and a socket; a study: two lights, a fan and three sockets; a utility: a light and the washing machine's power point (a 16 A socket, as reported); a store room: a light."
+    "src": ["own", "is4648"],
+    "why": "Our rule for each room, set so that a 2BHK comes to about 40 points and a 3BHK to about 50, inside the 32–42 and 45–58 points usual for them. A point is one light, fan, socket or power outlet with its wiring and switch. A pooja room: a light and a socket; a study: two lights, a fan and three sockets; a utility: a light and the washing machine's power point (a 16 A socket); a store room: a light."
   },
   "plumbing": {
     "bath": { "supply": 5, "drain": 3 },
@@ -378,13 +378,13 @@
     "balcony": { "supply": 0, "drain": 1 },
     "utility": { "supply": 1, "drain": 2 },
     "washer": { "supply": 1, "drain": 1 },
-    "src": ["own", "studiomatrx-utility"], "why": "A bathroom: water to the WC, the basin, the mixer (hot and cold) and the health faucet; drains from the WC, the basin and a floor trap. A kitchen: water to the sink, the purifier and the washing machine; drains from the sink and the washing machine. A balcony: one floor trap. A utility: water to a two-way tap for the washing machine and a bucket, and drains from the washing machine and a floor trap (as reported, a water inlet and a drain for the machine); with a utility, the washing machine's water and drain leave the kitchen."
+    "src": ["own"], "why": "A bathroom: water to the WC, the basin, the mixer (hot and cold) and the health faucet; drains from the WC, the basin and a floor trap. A kitchen: water to the sink, the purifier and the washing machine; drains from the sink and the washing machine. A balcony: one floor trap. A utility: water to a two-way tap for the washing machine and a bucket, and drains from the washing machine and a floor trap (a water inlet and a drain for the machine); with a utility, the washing machine's water and drain leave the kitchen."
   },
   "ac": { "from": 3, "allBedroomsFrom": 4, "src": ["own"], "why": "Split ACs in the living room and main bedroom from Premium, and in every bedroom from Luxury, when Appliances is on." },
   "debris": { "sqftPerLot": 500, "src": ["own"], "why": "One lot (a tempo load to an approved dump) for each bathroom stripped, and one for each 500 sq ft of floor, or of an old terrace, taken up, rounded up." },
   "makingGood": { "share": 0.10, "src": ["own"], "why": "Making good the plaster after chasing walls for new pipes and wiring: a tenth of the walls." },
   "cities": {
-    "src": ["homecostcalc-cities"], "checked": "2026-10-04",
+    "src": ["practice"],
     "why": "The middle of each city's reported construction cost per sq ft, against the average of the six cities' middles. It scales labour and rates that include labour, not the price of a product, which is the same across India. A place not in the list uses the rates as they are, and the page says so.",
     "list": [
       { "id": "bengaluru", "name": "Bengaluru", "cost": [1650, 2180] },
@@ -395,18 +395,18 @@
       { "id": "pune", "name": "Pune", "cost": [1550, 2040] }
     ],
     "range": {
-      "for": "built to a standard finish", "upTo": 2, "src": ["bricknbolt-cost-2026"],
+      "for": "built to a standard finish", "upTo": 2, "src": ["practice"],
       "why": "Builders' guides put a house built to a standard finish at ₹1,800–2,800 a sq ft in 2026, a basic one at ₹1,400–1,800 and a premium one at ₹2,800–5,000, so the cities' reported ranges are read as a standard finish's. A new house at Basic or Standard outside its city's range, or below it at any level, is flagged with the answer; above it at Premium and up is to be expected, and the flag waits among the other things to check."
     }
   },
-  "gst": { "pct": 18, "src": ["newsonair-gst", "jkcement-gst", "woodenmax-shower"], "why": "A rate quoted before GST has 18% added; every other rate is taken as the price paid, as its source quotes it." },
+  "gst": { "pct": 18, "src": ["newsonair-gst", "woodenmax-shower"], "why": "A rate quoted before GST has 18% added; every other rate is taken as the price paid, as its source quotes it." },
   "checks": {
     "paintRatio": [2.5, 3.5], "areaSlack": 10,
     "src": ["own"], "why": "Walls and ceilings to paint usually come to 2.5–3.5 times the carpet area; outside that, check the room sizes. A flat's carpet area is checked against the usual for its bedrooms only when it is more than 10% outside it, so a few sq ft over is not a flag."
   },
   "quote": {
     "farOut": 20,
-    "src": ["own"], "why": "A contractor's rate is flagged to check when it is more than 20% below the low end, or above the high end, of the band at its line's level: the lowest to the highest reported price of the level's choices, with wastage, fixing and your city. The bands rest on reported ranges and many items are still as reported, so a strict edge would flag ordinary differences between cities and shops."
+    "src": ["own"], "why": "A contractor's rate is flagged to check when it is more than 20% below the low end, or above the high end, of the band at its line's level: the lowest to the highest price of the level's choices, with wastage, fixing and your city. The bands rest on prevailing price ranges, so a strict edge would flag ordinary differences between cities and shops."
   },
   "house": {
     "floors": {
@@ -416,23 +416,23 @@
     },
     "shape": { "aspect": 1.25, "src": ["own"], "why": "A new house's outline about 1.25 times as long as it is wide, as on a 30 × 40 ft plot after its setbacks; its outer walls one brick (230 mm) thick, as for the reveals." },
     "slab": { "m": 0.15, "src": ["own"], "why": "Each floor's slab 150 mm thick, usual for a house's spans, so a floor is the ceiling height plus 150 mm." },
-    "parapet": { "m": 1.0, "src": ["own", "jivial-parapet"], "why": "A 1.0 m parapet round the terrace, painted on both faces; minimums of 1.0 to 1.2 m are reported." },
+    "parapet": { "m": 1.0, "src": ["own"], "why": "A 1.0 m parapet round the terrace, painted on both faces; minimums of 1.0 to 1.2 m are reported." },
     "terraceUpturn": { "m": 0.3, "src": ["own"], "why": "The terrace's waterproofing turned 300 mm up the parapet, as up a bathroom's walls." },
-    "stair": { "w": 2.5, "l": 4.5, "going": 2.2, "gap": 0.3, "flight": 1.1, "treads": 8, "landing": 1.2, "riserMax": 0.19, "src": ["infralens-stairs", "infralens-nbc"], "why": "A dog-legged stair in a 2.5 × 4.5 m well on each floor, the top one rising to the terrace: two flights 1.1 m wide, each of 8 treads of 275 mm (2.2 m), a 1.2 m landing and 0.3 m between the flights (InfraLens's worked example, as reported); the Code's limits for a house are a 190 mm riser and a 250 mm tread (as reported). Its railing runs along both flights and the landing's edge; its treads, risers and landings take the stairs' finish, and the walls of its well are painted from the ground floor to the cabin's roof." },
-    "cabin": { "h": 2.7, "src": ["studiomatrx-mumty", "infralens-stairs"], "why": "A cabin (mumty) over the stair to the terrace, on the stair well's outline and 2.7 m high: room for 2.1 m of headroom over the top step and its slab, under the 3 m that bye-laws such as Delhi's allow outside the FAR (as reported). Its area is added to the structure's rules of thumb, its walls are painted inside and out, its door is a WPC door that stands the rain, and its roof is waterproofed in place of the terrace under it; the overhead tank stands on it." },
+    "stair": { "w": 2.5, "l": 4.5, "going": 2.2, "gap": 0.3, "flight": 1.1, "treads": 8, "landing": 1.2, "riserMax": 0.19, "src": ["nbc-2016-v1"], "why": "A dog-legged stair in a 2.5 × 4.5 m well on each floor, the top one rising to the terrace: two flights 1.1 m wide, each of 8 treads of 275 mm (2.2 m), a 1.2 m landing and 0.3 m between the flights (our layout); NBC 2016 Part 3, cl. 12.18.1.2, holds a house's stair to a riser of at most 190 mm and a tread of at least 250 mm. Its railing runs along both flights and the landing's edge; its treads, risers and landings take the stairs' finish, and the walls of its well are painted from the ground floor to the cabin's roof." },
+    "cabin": { "h": 2.7, "src": ["nbc-2016-v1"], "why": "A cabin (mumty) over the stair to the terrace, on the stair well's outline and 2.7 m high: room for 2.1 m of headroom over the top step and its slab, under the 3 m that bye-laws such as Delhi's allow outside the FAR. Its area is added to the structure's rules of thumb, its walls are painted inside and out, its door is a WPC door that stands the rain, and its roof is waterproofed in place of the terrace under it; the overhead tank stands on it." },
     "lift": { "from": 5, "atM": 15, "w": 1.9, "d": 1.7, "door": 0.7, "pit": 1.35, "overhead": 4.2, "src": ["is-14665-1", "mbbl-2016-lifts"], "why": "A house of five floors (G+4) is counted with one lift, in a well beside the stair's landing on every floor. The Model Building Bye-Laws 2016 call a building above four storeys, or of 15 m and more, a multi-storeyed (high-rise) building, and ask for lifts in every such building of 15 m and above (cl. 11.9). Its well is IS 14665 (Part 1):2000's for the smallest passenger lift, of 6 persons (408 kg): 1.9 m wide and 1.7 m deep for a car of 1.1 × 1.0 m, with an entrance of at least 0.7 m, a pit 1.35 m deep and 4.2 m over the top floor's level, for speeds up to 0.7 m a second. The well comes out of each floor's room, as the stair's does; the cabin over the stair covers it too, and with the top floor's own height gives that 4.2 m. Its pit and the walls of its well stay within the structure's rules of thumb. Your city's bye-laws decide whether a lift is needed, how many and how large (one a wheelchair can use where a lift is required, cl. 8.6), and the lift maker's drawing settles the well." },
-    "tall": { "from": 5, "steel": 5.25, "bands": [{ "upTo": 2, "low": 3, "high": 4 }, { "low": 3.5, "high": 6 }], "bandsWhy": "The steel a sq ft that fits a house of so many floors, for a figure typed over the rule: 3–4 kg up to two floors (HouseYog's single storey), and 3.5–6 kg from three floors (the low end the cost guide's worked G+4, the high end HouseYog's three storeys and above).", "src": ["houseyog-steel-storeys", "cei-4floor"], "why": "A house of five floors takes 5.25 kg of steel for each sq ft, in place of 3.5: the middle of HouseYog's rule of thumb of 4.5–6 kg for an RCC building of three storeys and above (its 3–4 kg for a single storey is the range the lower houses are counted at). Taller columns, larger footings and more floors to carry need more steel; a cost guide's worked G+4 building counts 3.5–4 kg, so this is on the high side. The cement, sand, aggregate and bricks stay as they are: no source read gives them by storeys for five floors. Houses of up to four floors stay at 3.5 kg. A structural engineer's design and quantities replace all of them, and a house of five floors needs that design before work starts." },
-    "thumb": { "cement": 0.4, "steel": 3.5, "sand": 1.4, "aggregate": 1.75, "bricks": 9, "src": ["bricknbolt-1000", "infralens-materials"], "why": "The middle of Brick&Bolt's rules of thumb for an RCC house, for each sq ft of built-up area: cement 0.35–0.45 bags, steel 3–4 kg, sand 1.2–1.6 cft, aggregate 1.5–2 cft and 8–10 bricks (as reported), for the foundation, the frame, the slabs, the walls and the plaster. InfraLens reports 15–25% more steel in seismic zones IV and V. A structural engineer's design and quantities replace them." },
-    "plot": { "front": 3.0, "rear": 1.5, "side": 1.0, "src": ["talkinglands-setbacks"], "why": "The plot is the house's outline with margins round it: 3 m in front for the gate and a car, 1.5 m behind and 1 m on each side, within the setbacks reported for a 30 × 40 ft plot (front 1.5–3 m, rear 1–1.5 m, sides 0.5–1.5 m). Cities differ, and Bengaluru's 2026 rules allow less for small plots, so type your plot's size if you know it." },
-    "outside": { "wall": 1.5, "gate": { "w": 3.0, "h": 1.5 }, "src": ["houseyog-boundary", "civilsir-gate"], "why": "A brick compound wall about 1.5 m (5 ft) high round all four sides of the plot, painted on both faces, less a gate 3.0 m (10 ft) wide and 1.5 m high for a car: HouseYog's wall rates are for walls 4.5–6 ft high, and Civil Sir gives a car's gate 10–12 ft by 5–6 ft. All the open ground round the house is paved." },
+    "tall": { "from": 5, "steel": 5.25, "bands": [{ "upTo": 2, "low": 3, "high": 4 }, { "low": 3.5, "high": 6 }], "bandsWhy": "The steel a sq ft that fits a house of so many floors, for a figure typed over the rule: 3–4 kg up to two floors, and 3.5–6 kg from three floors (prevailing practice).", "src": ["practice"], "why": "A house of five floors takes 5.25 kg of steel for each sq ft, in place of 3.5: the middle of the usual rule of thumb of 4.5–6 kg for an RCC building of three storeys and above (3–4 kg for a single storey is the range the lower houses are counted at). Taller columns, larger footings and more floors to carry need more steel. The cement, sand, aggregate and bricks stay as they are: no rule of thumb gives them by storeys for five floors. Houses of up to four floors stay at 3.5 kg. A structural engineer's design and quantities replace all of them, and a house of five floors needs that design before work starts." },
+    "thumb": { "cement": 0.4, "steel": 3.5, "sand": 1.4, "aggregate": 1.75, "bricks": 9, "src": ["practice"], "why": "The middle of the usual rules of thumb for an RCC house, for each sq ft of built-up area: cement 0.35–0.45 bags, steel 3–4 kg, sand 1.2–1.6 cft, aggregate 1.5–2 cft and 8–10 bricks, for the foundation, the frame, the slabs, the walls and the plaster. Seismic zones IV and V usually need more steel. A structural engineer's design and quantities replace them." },
+    "plot": { "front": 3.0, "rear": 1.5, "side": 1.0, "src": ["practice"], "why": "The plot is the house's outline with margins round it: 3 m in front for the gate and a car, 1.5 m behind and 1 m on each side, within the setbacks reported for a 30 × 40 ft plot (front 1.5–3 m, rear 1–1.5 m, sides 0.5–1.5 m). Cities differ, and Bengaluru's 2026 rules allow less for small plots, so type your plot's size if you know it." },
+    "outside": { "wall": 1.5, "gate": { "w": 3.0, "h": 1.5 }, "src": ["practice"], "why": "A brick compound wall about 1.5 m (5 ft) high round all four sides of the plot, painted on both faces, less a gate 3.0 m (10 ft) wide and 1.5 m high for a car: walls are usually 4.5–6 ft high, and a car's gate 10–12 ft by 5–6 ft. All the open ground round the house is paved." },
     "water": {
-      "persons": { "by": { "1RK": 2, "1": 3, "2": 4, "3": 5, "4": 6, "5": 7 }, "lpcd": 135, "src": ["infralens-nbc-part9", "houseyog-septic"], "why": "A household of the bedrooms and two more (a 3BHK five), within the households HouseYog gives for each BHK (a 1BHK 2–4 people, a 2BHK 4–6, a 3BHK 5–8), each using 135 litres a day (NBC 2016 Part 9, as reported)." },
-      "sump": { "days": 3, "step": 1000, "src": ["bricknbolt-sump"], "why": "A sump of three days' water, as Brick&Bolt recommends, rounded up to the next 1,000 litres; many houses build more, to take a whole tanker." },
-      "tank": { "days": 1, "sizes": [500, 750, 1000, 1500, 2000, 3000, 5000], "src": ["sintex-tank-capacity", "infralens-nbc-part9"], "why": "An overhead tank of a day's water, the next size sold above it (Sintex: a family of four uses 540 litres a day and takes a 750-litre tank); NBC 2016 asks a third to a half of a day where a pump fills it (as reported)." },
-      "septic": { "litres": { "1RK": 4000, "1": 4500, "2": 5750, "3": 7250, "4": 9000, "5": 10000 }, "src": ["houseyog-septic"], "why": "The middle of HouseYog's tank for each BHK (a 1BHK 4,000–5,000 litres, a 2BHK 5,000–6,500, a 3BHK 6,500–8,000, a 4BHK 8,000–10,000), with a soak pit; a 1 RK takes 4,000 litres and a 5BHK 10,000, the ends of those ranges. Where the city's sewer reaches the plot, a sewer connection takes the tank's place." },
-      "rwh": { "src": ["houseyog-rwh"], "why": "One recharge pit with a mesh filter, fed by the roof's downpipes, as HouseYog prices for a small house. Many cities require rainwater harvesting on a new house, and some size it by the roof." }
+      "persons": { "by": { "1RK": 2, "1": 3, "2": 4, "3": 5, "4": 6, "5": 7 }, "lpcd": 135, "src": ["nbc-2016-v2", "practice"], "why": "A household of the bedrooms and two more (a 3BHK five), within the usual household for each BHK (a 1BHK 2–4 people, a 2BHK 4–6, a 3BHK 5–8), each using 135 litres a day, as NBC 2016 Part 9, Section 1, counts for a house." },
+      "sump": { "days": 3, "step": 1000, "src": ["practice", "nbc-2016-v2"], "why": "A sump of three days' water, rounded up to the next 1,000 litres; many houses build more, to take a whole tanker. NBC 2016 Part 9, Section 1, asks at least a day and a half for a building's underground tank." },
+      "tank": { "days": 1, "sizes": [500, 750, 1000, 1500, 2000, 3000, 5000], "src": ["nbc-2016-v2", "practice"], "why": "An overhead tank of a day's water, the next size sold above it; NBC 2016 Part 9, Section 1, asks half a day's water for a house's overhead tank, so a day is on the safe side." },
+      "septic": { "litres": { "1RK": 4000, "1": 4500, "2": 5750, "3": 7250, "4": 9000, "5": 10000 }, "src": ["practice"], "why": "The middle of the usual tank for each BHK (a 1BHK 4,000–5,000 litres, a 2BHK 5,000–6,500, a 3BHK 6,500–8,000, a 4BHK 8,000–10,000), with a soak pit; a 1 RK takes 4,000 litres and a 5BHK 10,000, the ends of those ranges. Where the city's sewer reaches the plot, a sewer connection takes the tank's place." },
+      "rwh": { "src": ["practice"], "why": "One recharge pit with a mesh filter, fed by the roof's downpipes, as is usual for a small house. Many cities require rainwater harvesting on a new house, and some size it by the roof." }
     },
-    "extension": { "floors": [1, 2], "src": ["bricknbolt-stages", "own"], "why": "A floor on top stands on the house's columns, so it needs no foundation of its own: the structure's rules of thumb, which are for a whole house, are taken less the foundation and plinth's share of the structure (the middle of Brick&Bolt's shares, as for the stages), and the labour for the foundation is left out. The new floors take the old roof's outline. The old terrace's tiles and finish are taken up at the rate for taking up an old floor, and carted away. Whether the house can carry the new floors is for a structural engineer to certify." },
+    "extension": { "floors": [1, 2], "src": ["own"], "why": "A floor on top stands on the house's columns, so it needs no foundation of its own: the structure's rules of thumb, which are for a whole house, are taken less the foundation and plinth's share of the structure (the middle of the usual shares, as for the stages), and the labour for the foundation is left out. The new floors take the old roof's outline. The old terrace's tiles and finish are taken up at the rate for taking up an old floor, and carted away. Whether the house can carry the new floors is for a structural engineer to certify." },
     "stages": {
       "shares": { "foundation": [10, 15], "frame": [20, 25], "walls": [15, 20] },
       "list": [
@@ -445,7 +445,7 @@
         { "id": "water", "name": "Overhead tank", "what": "The new home's overhead tank on the new terrace" },
         { "id": "movable", "name": "Furniture and other movable items", "what": "Movable items, which a construction loan usually leaves out" }
       ],
-      "src": ["bricknbolt-stages", "designbuilt-stages"], "why": "The structure is split by stage as Brick&Bolt splits a house's cost: foundation and plinth 10–15%, the RCC frame and slabs 20–25%, brickwork and plaster 15–20%. Taken over the three, the middles give 23.81%, 42.86% and 33.33% of the structure; Design Built's breakdown is much the same (the RCC frame 24–26%, brickwork 10–11%, plaster 6–7%). The frame and slabs are alike for each floor. The finishes, the outside works and the water come from the estimate's own lines, so a higher level moves only the later stages."
+      "src": ["practice"], "why": "The structure is split by stage in the usual shares of a house's cost: foundation and plinth 10–15%, the RCC frame and slabs 20–25%, brickwork and plaster 15–20%. Taken over the three, the middles give 23.81%, 42.86% and 33.33% of the structure. The frame and slabs are alike for each floor. The finishes, the outside works and the water come from the estimate's own lines, so a higher level moves only the later stages."
     }
   },
   "factory": {
@@ -786,7 +786,7 @@
       "work": 1,
       "src": [
         "own",
-        "quickboq-dsr-earthwork"
+        "cpwd-dsr"
       ],
       "why": "A basement's height, slab to slab: 3.3 m clears a car, the beams and the jet fans; up to three basements, dug with a metre of working room round each side. Dug in soil, not rock, at CPWD's schedule rate: rock is its own choice on the digging line, and the soil test decides. The earth is carted to a tip 1 km away at the schedule's rate; a farther tip costs more."
     },

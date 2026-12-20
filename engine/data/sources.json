@@ -8,9 +8,9 @@
     "1": "An official schedule of rates (CPWD), scaled by the city's index",
     "2": "A maker's or seller's price for a named product: a price list, an MRP, a listing",
     "3": "A firm's published package, allowance or rate card",
-    "4": "A cost guide's range: a blog, a calculator or a guide",
     "R": "A standard, a code or a law, for a rule rather than a rate",
-    "O": "Our own rule, with its reason given where it is used (D-UX-18)"
+    "O": "Our own rule, with its reason given where it is used (D-UX-18)",
+    "P": "Prevailing market prices and practice"
   },
   "sources": {
     "own": {
@@ -22,126 +22,6 @@
       "what": "IS 4648:1968, guide for electrical layout in residential buildings",
       "url": "https://archive.org/details/gov.in.is.4648.1968",
       "class": "R"
-    },
-    "is1200-15": {
-      "what": "IS 1200 Part 15:1987, painting coefficients, as quoted",
-      "url": "https://testbook.com/question-answer/as-per-is-1200part-151987-the-pain--67349ea9da2d90cae15c89ca",
-      "class": "R"
-    },
-    "is1200-deductions": {
-      "what": "IS 1200 deductions for openings in plaster and paint: none up to 0.5 sq m, one face from 0.5 to 3 sq m, both faces and reveals above 3 sq m",
-      "url": "https://theconstructor.org/question/what-is-the-rule-for-deduction-in-the-measurement-of-plastering-work/",
-      "class": "R",
-      "unread": "The site refused the visit (403)."
-    },
-    "civil4m-coefficients": {
-      "what": "Coefficients of measurement for painting",
-      "url": "https://civil4m.com/threads/coefficient-of-measurements-for-painting-on-various-surfaces.1441/",
-      "class": "R"
-    },
-    "infralens-nbc": {
-      "what": "NBC 2016 thumb rules: ceiling 2.75 m, room sizes",
-      "url": "https://infralens.in/thumbrules",
-      "class": "R",
-      "unread": "The site refused the visit (403)."
-    },
-    "studiomatrx-bath-rules": {
-      "what": "Bathroom regulations in India: NBC 2016 and bye-laws",
-      "url": "https://www.studiomatrx.org/guides/bathroom-building-regulations-india",
-      "class": "R"
-    },
-    "studiomatrx-windows": {
-      "what": "Window size standards and the NBC 10 per cent rule",
-      "url": "https://www.studiomatrx.org/guides/window-size-standards-india",
-      "class": "R"
-    },
-    "testbook-window": {
-      "what": "Minimum window area in a habitable room",
-      "url": "https://testbook.com/question-answer/minimum-window-area-in-any-habitable-room-is-_____--5f786fd0d28ae65a18cdaee6",
-      "class": "R"
-    },
-    "studiomatrx-doors": {
-      "what": "Door size standards in India by room, NBC 2016 widths",
-      "url": "https://www.studiomatrx.org/guides/door-size-standards-india",
-      "class": "R"
-    },
-    "houseyog-door-window": {
-      "what": "Standard door and window sizes in India",
-      "url": "https://www.houseyog.com/blog/standard-door-window-sizes-india-schedule/",
-      "class": "4"
-    },
-    "civilguide-window": {
-      "what": "Standard window size for a house in India",
-      "url": "https://civilguide.in/standard-window-size-for-house-in-india/",
-      "class": "4"
-    },
-    "goldmedal-points": {
-      "what": "Goldmedal: electrical points in a 2BHK or 3BHK",
-      "url": "https://www.goldmedalindia.com/blog/2bhk-3bhk-electrical-layout-guide/",
-      "class": "4"
-    },
-    "greatwhite-sockets": {
-      "what": "Room-by-room guide to sockets in India",
-      "url": "https://great-white.in/room-by-room-guide-to-electrical-sockets-and-plug-points-in-india.php",
-      "class": "4"
-    },
-    "civilsir-bhk": {
-      "what": "Standard size of 1BHK to 4BHK flats",
-      "url": "https://civilsir.com/standard-size-of-1bhk-2bhk-3bhk-4bhk-flat-in-india/",
-      "class": "4"
-    },
-    "squareyards-1bhk": {
-      "what": "What is a 1 BHK: size and rooms",
-      "url": "https://www.squareyards.com/sale/guides/what-is-1-bhk",
-      "class": "4"
-    },
-    "squareyards-3bhk": {
-      "what": "What is a 3 BHK: size, layout and rooms",
-      "url": "https://www.squareyards.com/sale/guides/what-is-3-bhk",
-      "class": "4"
-    },
-    "rylinx-2bhk": {
-      "what": "Ideal size of a 2BHK flat: room-by-room carpet areas",
-      "url": "https://in.rylinx.com/blog/ideal-size-2bhk-flat-carpet-area-guide",
-      "class": "4"
-    },
-    "truststone-2bhk": {
-      "what": "How much space you get in a 2 BHK flat",
-      "url": "https://truststone.in/blog/how-much-space-do-you-actually-get-in-2-bhk-flat",
-      "class": "4"
-    },
-    "designtiles-waste": {
-      "what": "Tile wastage formula",
-      "url": "https://www.designtiles.com.au/how-many-tiles-do-i-need-the-simple-wastage-formula/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "makecalcs-waste": {
-      "what": "Tile waste factor by laying pattern",
-      "url": "https://makecalcs.net/blog/tile-waste-factor-guide",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "homepride-adhesive": {
-      "what": "Tile adhesive coverage guide",
-      "url": "https://homepride.in/tile-adhesive/tile-adhesive-required/",
-      "class": "4"
-    },
-    "tradecalc-grout": {
-      "what": "Grout per square metre by tile size",
-      "url": "https://tradecalculator.co.uk/tiling/grout-calculator/",
-      "class": "4",
-      "unread": "The site refused the visit (403)."
-    },
-    "yespainter-royale": {
-      "what": "Coverage of Asian Paints Royale Luxury Emulsion",
-      "url": "https://yespainter.com/faq-items/what-is-the-coverage-of-asian-paints-royale-luxury-emulsion/",
-      "class": "4"
-    },
-    "colourdrive-apcolite": {
-      "what": "Asian Paints Apcolite Premium Emulsion: price and coverage",
-      "url": "https://www.colourdrive.in/paintdetails.php?id=17&brand=Asian&name=Apcolite-Premium-Emulsion",
-      "class": "4"
     },
     "moglix-royale": {
       "what": "Asian Paints Royale Luxury Emulsion 1 L, white",
@@ -164,108 +44,15 @@
       "url": "https://home-run.co/products/birla-whitebirla-white-wallcare-putty-30kg",
       "class": "2"
     },
-    "kanoon-architects-37": {
-      "what": "Architects Act 1972, section 37: use of the title of architect",
-      "url": "https://indiankanoon.org/doc/1190127/",
-      "class": "R"
-    },
-    "lawgico-architects": {
-      "what": "Supreme Court on the Architects Act: practice not barred, the title is",
-      "url": "https://lawgico.in/law-updates/supreme-court-clarifies-architects-act-practice-by-unregistered-persons-not-barred-but-government-posts-cannot-use-architect-title-without-registration/",
-      "class": "R"
-    },
     "newsonair-gst": {
       "what": "GST Council cuts rates on housing materials (September 2025)",
       "url": "https://www.newsonair.gov.in/gst-council-cuts-rates-on-key-housing-materials-providing-big-relief-to-common-man",
       "class": "R"
     },
-    "jkcement-gst": {
-      "what": "GST 2.0 guide for home construction",
-      "url": "https://www.jkcement.com/blog/policies/gst-2-0-home-construction-guide-2025/",
-      "class": "4"
-    },
-    "asianpaints-kitchen": {
-      "what": "Standard modular kitchen dimensions",
-      "url": "https://www.beautifulhomes.asianpaints.com/blogs/standard-modular-kitchen-design-dimensions-and-measurements.html",
-      "class": "4"
-    },
-    "mccoymart-kitchen": {
-      "what": "Standard modular kitchen sizes in India",
-      "url": "https://mccoymart.com/post/standard-modular-kitchen-sizes-and-dimensions-in-india-for-your-home/",
-      "class": "4"
-    },
-    "woodenstreet-wardrobe": {
-      "what": "Standard wardrobe sizes",
-      "url": "https://www.woodenstreet.com/blog/standard-wardrobe-size",
-      "class": "4"
-    },
     "drfixit-bathseal": {
       "what": "Dr. Fixit Bathseal: wet-area waterproofing heights",
       "url": "https://www.drfixit.co.in/resources/library/technical-data/home-owners/w012-dr-fixit-bathseal-select",
       "class": "2"
-    },
-    "studiomatrx-waterproofing": {
-      "what": "Waterproofing guide for Indian homes, zone by zone",
-      "url": "https://www.studiomatrx.org/guides/waterproofing-guide",
-      "class": "4"
-    },
-    "indecimal-compare": {
-      "what": "Indecimal: comparison of house-building packages (bathroom wall tile allowances)",
-      "url": "https://www.indecimal.com/compare-package",
-      "class": "3",
-      "checked": "2026-10-04"
-    },
-    "orientbell-tiles": {
-      "what": "Orientbell: tile price per sq ft in India",
-      "url": "https://www.orientbell.com/tile-guide/tile-price-per-square-foot-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aparna-vitrified": {
-      "what": "Vitrified tiles price per sq ft: full body, glazed, double charge",
-      "url": "https://www.aparnaenterprisesltd.com/blog/tiles/vitrified-tiles-price-per-sq-ft/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-kajaria": {
-      "what": "Kajaria and Somany tiles: cost comparison",
-      "url": "https://www.nobroker.in/forum/what-is-the-cost-difference-between-kajaria-and-somany-floor-tiles/",
-      "class": "4"
-    },
-    "gharkabudget-tiling": {
-      "what": "Tile laying cost per sq ft, India 2026",
-      "url": "https://gharkabudget.com/articles/tile-laying-cost-per-sqft-2026/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "civilsir-labour": {
-      "what": "Labour rate for building construction in India: footing concrete ₹1,250 to ₹1,400 a cu m, bar bending ₹7 to ₹12 a kg (updated 02-01-2024)",
-      "url": "https://civilsir.com/labour-rate-for-building-construction-in-india/",
-      "class": "4",
-      "checked": "2026-12-13"
-    },
-    "houseyog-brick-labour": {
-      "what": "Brickwork labour rate in India, by the sq ft and cu m (updated 14-04-2026)",
-      "url": "https://www.houseyog.com/blog/brickwork-labour-rate-per-sq-ft-india/",
-      "class": "4",
-      "checked": "2026-12-13"
-    },
-    "houseyog-tiling": {
-      "what": "Floor tiling cost in India, 2026",
-      "url": "https://www.houseyog.com/blog/floor-tiling-cost-per-sqft-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "comaron-tiling": {
-      "what": "Tile installation cost per sq ft, India 2026",
-      "url": "https://www.comaron.com/blog/tile-installation-cost-per-sq-ft-india-2026-complete-guide",
-      "class": "4"
-    },
-    "livspace-marble": {
-      "what": "Livspace: cost of marble flooring",
-      "url": "https://www.livspace.com/in/magazine/cost-of-marble-flooring",
-      "class": "4",
-      "checked": "2026-10-04"
     },
     "rkmarbles-imported": {
       "what": "RK Marbles: imported marble price list",
@@ -285,12 +72,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "omkar-marble": {
-      "what": "Marble flooring cost in India, price guide",
-      "url": "https://omkarmarble.com/blog/marble-flooring-cost-guide",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "srmarble-polish": {
       "what": "SR Marble Polishing: polishing rates for newly laid marble",
       "url": "https://www.srmarblepolishing.in/new-laid-marble-silicate-polishing-rate",
@@ -302,87 +83,10 @@
       "url": "https://www.kotastonesupplier.com/kota-stone-flooring-price-per-sq-ft-in-india/",
       "class": "2"
     },
-    "kotastone-online": {
-      "what": "Kota stone flooring cost in India, 2026",
-      "url": "https://kotastone.online/kota-stone-flooring-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "terazzo-cost": {
       "what": "Terrazzo flooring cost per sq ft in India",
       "url": "https://terazzo.in/blog/terrazzo-flooring-cost-per-sqft-2025/",
       "class": "3",
-      "checked": "2026-10-04"
-    },
-    "nobroker-wood": {
-      "what": "NoBroker: wooden flooring cost per sq ft",
-      "url": "https://www.nobroker.in/interiors/design-guides/wooden-flooring-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-vinyl": {
-      "what": "NoBroker: vinyl flooring price, 2026",
-      "url": "https://www.nobroker.in/interiors/design-guides/vinyl-flooring-price/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "hdhmr-wood": {
-      "what": "Wooden flooring cost in India 2026, room-wise and type-wise",
-      "url": "https://www.hdhmr.in/blog/wooden-flooring-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aapka-painting": {
-      "what": "AapkaPainter: house painting cost per sq ft, India 2026",
-      "url": "https://aapkapainter.com/blog/house-painting-cost-per-sq-ft-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aapka-calculator": {
-      "what": "AapkaPainter: painting cost calculator, India 2026",
-      "url": "https://aapkapainter.com/resources/painting-cost-calculator",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "gharkabudget-paint": {
-      "what": "Painting cost per sq ft, India 2026",
-      "url": "https://gharkabudget.com/painting-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aapka-gurgaon": {
-      "what": "AapkaPainter: interior and exterior painting rates, Gurgaon 2026",
-      "url": "https://aapkapainter.com/blog/painting-cost-in-gurgaon/",
-      "class": "4"
-    },
-    "nobroker-texture": {
-      "what": "NoBroker: texture painting cost per sq ft",
-      "url": "https://www.nobroker.in/painting-services/texture-painting-cost",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-finishes": {
-      "what": "Decorative wall finishes: microcement, Venetian plaster, lime wash and more",
-      "url": "https://www.studiomatrx.org/guides/decorative-wall-finishes-guide-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "livspace-wallpaper": {
-      "what": "Livspace: wallpaper price list and installation",
-      "url": "https://www.livspace.com/in/magazine/wallpaper-price-and-its-installation",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "designcafe-panelling": {
-      "what": "Design Cafe: wall panelling cost in India",
-      "url": "https://www.designcafe.com/blog/home-interiors/wall-panelling-cost-guide/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-panelling": {
-      "what": "Wall panelling cost in India: PVC, WPC, MDF",
-      "url": "https://www.houseyog.com/blog/wall-panelling-cost-india-pvc-wpc-mdf-panels/",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "advancelam-louvers": {
@@ -391,41 +95,11 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "nobroker-ceiling": {
-      "what": "NoBroker: false ceiling rates, 2026",
-      "url": "https://www.nobroker.in/interiors/design-guides/false-ceiling-rates/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "gharkabudget-ceiling": {
-      "what": "False ceiling cost per sq ft, India 2026",
-      "url": "https://gharkabudget.com/articles/false-ceiling-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-ceiling": {
-      "what": "False ceiling cost guide, India 2026",
-      "url": "https://www.studiomatrx.org/guides/false-ceiling-cost-guide-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "indiamart-baffle": {
       "what": "Baffle ceilings, listings",
       "url": "https://dir.indiamart.com/impcat/baffle-ceilings.html",
       "class": "2",
       "checked": "2026-10-10"
-    },
-    "housegyan-sanitary": {
-      "what": "Best sanitaryware brands in India with price ranges, 2026",
-      "url": "https://www.housegyan.com/blog/best-sanitaryware-brands-in-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-bath-fittings": {
-      "what": "Bathroom fitting cost in India, 2026: Jaquar, Hindware, Kohler",
-      "url": "https://www.houseyog.com/blog/bathroom-fitting-cost-in-india-jaquar-hindware-kohler-price-installation-guide/",
-      "class": "4",
-      "checked": "2026-10-04"
     },
     "irely-wallhung": {
       "what": "Wall-hung closets with cistern, listings",
@@ -451,11 +125,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "civilsite-cp": {
-      "what": "Bathroom CP fittings and sanitaryware: names and prices",
-      "url": "https://civilsite.in/bathroom-cp-sanitary-fittings/",
-      "class": "4"
-    },
     "flipkart-hindware": {
       "what": "Hindware CP fittings, listings (pillar cock, wall mixer, shower, angle valves)",
       "url": "https://www.flipkart.com/hindware-f100001qt-pillar-cock-foam-flow-basin-mixer-faucet/p/itmegaky4vucb79h",
@@ -466,12 +135,6 @@
       "what": "Hindware and Cera wash basins, listings",
       "url": "https://dir.indiamart.com/impcat/hindware-wash-basin.html",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "padmavati-faucets": {
-      "what": "Health faucet guide India: what to spend",
-      "url": "https://www.padmavaticeramics.com/guides/health-faucet-guide-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "moglix-jaquar": {
@@ -492,30 +155,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "mettas-vanity": {
-      "what": "Cost of a bathroom vanity in India",
-      "url": "https://mettaslifestyle.com/what-is-the-best-cost-of-bathroom-vanity/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "homelane-bath": {
-      "what": "HomeLane: bathroom renovation cost in India, 2026",
-      "url": "https://www.homelane.com/design-ideas/bathroom-design/bathroom-renovation-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-bath-cost": {
-      "what": "Bathroom renovation cost in India, line-item breakdown",
-      "url": "https://www.studiomatrx.org/guides/bathroom-renovation-cost-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-bath-cost": {
-      "what": "Bathroom renovation cost in India",
-      "url": "https://www.houseyog.com/blog/bathroom-renovation-cost-in-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "amazon-jaquar-accessories": {
       "what": "Jaquar bathroom accessories, listings",
       "url": "https://www.amazon.in/jaquar-bathroom-accessories/s?k=jaquar+bathroom+accessories",
@@ -534,59 +173,11 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "housegyan-exhaust": {
-      "what": "Exhaust fan brands in India with prices, 2026",
-      "url": "https://www.housegyan.com/blog/top-exhaust-fan-brands-in-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "mrhomes-exhaust": {
-      "what": "Exhaust fan buying guide 2026: 15 models compared",
-      "url": "https://www.mrhomes.in/blogs/guide/ultimate-exhaust-fan-buying-guide-2026",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "gharkabudget-kitchen": {
-      "what": "Modular kitchen price per running foot, India 2026",
-      "url": "https://gharkabudget.com/articles/modular-kitchen-price-india-2026/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "woodage-hardware": {
-      "what": "Hettich, Häfele and Blum kitchen hardware: prices, 2026",
-      "url": "https://www.woodage.in/blogs/posts/2026/hettich-vs-hafele-vs-blum-kitchen-hardware-india-2026/",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "homeli-hardware": {
-      "what": "Hettich, Hafele and Blum hardware compared, 2026",
-      "url": "https://homeli.in/hettich-hafele-blum-hardware-care-guide",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "designcafe-counters": {
-      "what": "Design Cafe: kitchen countertop cost breakdown",
-      "url": "https://www.designcafe.com/blog/modular-kitchen-interiors/kitchen-countertops-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-kitchen": {
-      "what": "Kitchen construction cost in India: countertop, cabinets, sink",
-      "url": "https://www.houseyog.com/blog/kitchen-construction-cost-india/",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
     "indiamart-sintered": {
       "what": "Sintered stone kitchen countertop, a listing",
       "url": "https://www.indiamart.com/proddetail/sintered-stone-kitchen-countertop-24167923588.html",
       "class": "2",
       "unread": "The site refused the visit (403)."
-    },
-    "poj-corian": {
-      "what": "How much Corian costs in India, 2026",
-      "url": "https://www.pojfurniture.com/blogs/how-much-does-corian-cost-in-india-price-guide-for-2026",
-      "class": "4",
-      "checked": "2026-10-04"
     },
     "indiamart-sinks": {
       "what": "Kitchen sinks, listings (stainless steel, Carysil quartz)",
@@ -612,39 +203,10 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "studiomatrx-wardrobe": {
-      "what": "Wardrobe cost guide, India 2026: per sq ft by type and finish",
-      "url": "https://www.studiomatrx.org/guides/wardrobe-cost-guide-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "elvenwood-wardrobe": {
       "what": "Elvenwood: wardrobe cost in Bangalore, 2026",
       "url": "https://elvenwood.in/wardrobe-cost-bangalore",
       "class": "3",
-      "checked": "2026-10-04"
-    },
-    "realcostiq-wardrobe": {
-      "what": "Wardrobe cost calculator, India",
-      "url": "https://realcostiq.com/in/wardrobe-cost-calculator/",
-      "class": "4"
-    },
-    "studiomatrx-flush": {
-      "what": "Flush door price in India, 2026: shutter, frame, hardware, installed",
-      "url": "https://www.studiomatrx.org/guides/flush-door-price-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-wpc": {
-      "what": "WPC door price in India, 2026",
-      "url": "https://www.studiomatrx.org/guides/wpc-door-price-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-veneer": {
-      "what": "Veneer doors in India, 2026: cost",
-      "url": "https://www.studiomatrx.org/guides/veneer-doors-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "indiamart-membrane": {
@@ -659,18 +221,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "houseyog-maindoor": {
-      "what": "Main door cost in India, 2026: wooden, steel and teak",
-      "url": "https://www.houseyog.com/blog/main-door-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "smartify-locks": {
-      "what": "Best smart locks for Indian homes, 2026",
-      "url": "https://smartify.in/blog/best-smart-locks-india-2026/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "industrybuying-hafele": {
       "what": "Hafele smart locks, listings",
       "url": "https://www.industrybuying.com/brands/hafele-3692/smart-locks-18281",
@@ -681,12 +231,6 @@
       "what": "Sliding window prices in India: uPVC and aluminium",
       "url": "https://www.aiswindows.com/blog/sliding-window-price-in-india",
       "class": "3",
-      "checked": "2026-10-04"
-    },
-    "comaron-upvc": {
-      "what": "uPVC doors and windows price per sq ft, 2026",
-      "url": "https://www.comaron.com/blog/upvc-doors-windows-price-2026-per-sq-ft-brand-comparison-installation",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "woodenmax-aluminium": {
@@ -707,23 +251,11 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "invisiblegrill-guide": {
-      "what": "What an invisible grill is: guide and prices, 2026",
-      "url": "https://theinvisiblegrill.com/guides/what-is-an-invisible-grill/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "indiamart-ms-grill": {
       "what": "MS grills, listings",
       "url": "https://m.indiamart.com/proddetail/ms-grill-13093233488.html",
       "class": "2",
       "unread": "The site refused the visit (403)."
-    },
-    "contractorbhai-sills": {
-      "what": "Window frames and sills, rates",
-      "url": "https://www.contractorbhai.com/cost/window-frames/",
-      "class": "4",
-      "checked": "2026-10-04"
     },
     "indiamart-granite-frame": {
       "what": "Granite door frames, listings",
@@ -743,24 +275,6 @@
       "class": "3",
       "checked": "2026-10-04"
     },
-    "spaceform-wiring": {
-      "what": "Electrical wiring cost calculator, India 2026",
-      "url": "https://spaceform.in/tools/electrical-wiring-cost-calculator",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "clyfthome-wiring": {
-      "what": "Electrical wiring cost for a house in India, 2026",
-      "url": "https://www.clyfthome.com/blogs/articles/electrical-wiring-cost-for-a-house-in-india-2026-complete-breakdown-by-bhk-and-material",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-switches": {
-      "what": "Modular switches cost in India, 2026",
-      "url": "https://www.houseyog.com/blog/modular-switches-cost-in-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "amazon-havells-db": {
       "what": "Havells 12-way double-door distribution board",
       "url": "https://www.amazon.in/Havells-DB-SPN-QVE-Distribution/dp/B07BH62B8Q",
@@ -776,24 +290,6 @@
       "what": "4-pole 63 A 30 mA RCCBs (Havells, Legrand, L&T)",
       "url": "https://www.bestofelectricals.com/havells-63a-30ma-four-pole-rccb",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "houseyog-earthing": {
-      "what": "Earthing system cost in India",
-      "url": "https://www.houseyog.com/blog/earthing-system-cost-in-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "housegyan-fans": {
-      "what": "Ceiling fan brands in India with price ranges, 2026",
-      "url": "https://www.housegyan.com/blog/budget-friendly-best-ceiling-fan-brands-in-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "smarthouse-bldc": {
-      "what": "Best BLDC ceiling fans in India, 2026",
-      "url": "https://smarthousegears.com/articles/best-bldc-ceiling-fans-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "crompton-fans-1200": {
@@ -837,64 +333,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "studiomatrx-plumbing": {
-      "what": "Bathroom plumbing cost in India, 2026: per-point rates",
-      "url": "https://www.studiomatrx.org/guides/bathroom-plumbing-cost-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-plumbing": {
-      "what": "Plumbing cost in a new house, India 2026",
-      "url": "https://www.houseyog.com/blog/cost-of-plumbing-in-new-construction-per-bathroom-amp-whole-house-india-2025-guide/",
-      "class": "4"
-    },
-    "infralens-plumbing": {
-      "what": "Plumbing prices in India, 2026, 50 cities",
-      "url": "https://infralens.in/prices/plumbing",
-      "class": "4",
-      "unread": "The site refused the visit (403)."
-    },
-    "hometriangle-bath-wp": {
-      "what": "Bathroom waterproofing in India, 2026: cost and process",
-      "url": "https://hometriangle.com/blogs/bathroom-waterproofing-guide-india-2026-cost-process-how-to-get-it-right-once/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-wp": {
-      "what": "Waterproofing cost in India, 2026",
-      "url": "https://www.houseyog.com/blog/waterproofing-cost-per-sq-ft-india/",
-      "class": "4"
-    },
-    "hometriangle-terrace": {
-      "what": "Terrace waterproofing cost in India, 2026, by method",
-      "url": "https://hometriangle.com/blogs/terrace-waterproofing-cost-in-india-2026-per-sq-ft-rates-by-method-city/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "tilesfinders-demo": {
-      "what": "Bathroom tile cost calculator for Indian renovations, 2026",
-      "url": "https://tilesfinders.com/blog/bathroom-tile-cost-calculator-real-pricing-for-indian-renovations",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "trenderior-demo": {
-      "what": "Interior demolition cost",
-      "url": "https://trenderior.com/interior-demolition-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "constructionestimator-aac": {
-      "what": "AAC block work cost per sq ft in India, 2026",
-      "url": "https://constructionestimatorindia.com/aac-block-work-cost-per-sq-ft-in-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-plaster": {
-      "what": "Plastering cost per sq ft: material and labour",
-      "url": "https://www.houseyog.com/blog/plastering-cost-per-sq-ft/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "kanish-gypsum": {
       "what": "Gypsum plastering cost in India",
       "url": "https://kanishplasters.com/what-are-the-costs-of-gypsum-plastering/",
@@ -912,28 +350,6 @@
       "url": "https://dir.indiamart.com/impcat/floor-protection-sheet.html",
       "class": "2",
       "checked": "2026-10-04"
-    },
-    "homecostcalc-cities": {
-      "what": "Home construction cost calculator India: 2026 city rates",
-      "url": "https://homecostcalculator.in/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aecord-cci": {
-      "what": "India construction cost index 2026: city and material prices",
-      "url": "https://aecord.com/tools/construction-cost-index",
-      "class": "4",
-      "unread": "The site refused repeated visits (429)."
-    },
-    "bricknbolt-cost-2026": {
-      "what": "Brick&Bolt: house construction cost in India 2026, a sq ft: basic ₹1,400–1,800, standard ₹1,800–2,800, premium ₹2,800–5,000",
-      "url": "https://www.bricknbolt.com/blogs-and-articles/construction-guide/house-construction-cost-in-india-%E2%82%B91800-%E2%82%B93500-per-sq-ft-2026",
-      "class": "4"
-    },
-    "nsrcivil-kolkata": {
-      "what": "CPWD cost index, SDG Kolkata region, 01-10-2025 (DPAR 2025)",
-      "url": "https://nsrcivil.in/cpwd-cost-index-sdg-kolkata-region-west-bengal-odisha-sikkim/",
-      "class": "1"
     },
     "kaff-chimney": {
       "what": "Kitchen chimney price guide, 2026",
@@ -953,12 +369,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "pricedekho-dishwashers": {
-      "what": "Dishwasher prices in India, 2026",
-      "url": "https://www.pricedekho.com/dishwashers/dishwashers-price-list.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "orient-geysers": {
       "what": "Orient 25-litre geysers",
       "url": "https://orientelectric.com/collections/25-litre-geyser",
@@ -969,53 +379,6 @@
       "what": "Bajaj 25-litre electric geysers",
       "url": "https://www.bajajelectricals.com/collections/electric-geyser-25-litre",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "pricee-ro": {
-      "what": "RO water purifier prices in India",
-      "url": "https://pricee.com/water-purifiers/ro-water-purifiers-products-price-in-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "smartprix-ac": {
-      "what": "1.5 ton 5-star AC prices in India",
-      "url": "https://www.smartprix.com/air_conditioners/5-star-1-5-ton-ac-list",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "solve24-ac": {
-      "what": "AC installation cost in India, 2026",
-      "url": "https://solve24.in/blog/ac-installation-cost-india-2026-split-window-rates",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "smartify-automation": {
-      "what": "Home automation cost in India, 2026",
-      "url": "https://smartify.in/blog/home-automation-cost-india-2026-guide/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "sarlux-knx": {
-      "what": "How much KNX home automation costs",
-      "url": "https://www.sarluxelectronics.com/how-much-does-knx-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "housegyan-vdp": {
-      "what": "Video door phone brands in India, 2026",
-      "url": "https://www.housegyan.com/blog/top-video-door-phone-brands-in-india-2026",
-      "class": "4"
-    },
-    "aliftech-cctv": {
-      "what": "CCTV camera set price in India, 2026",
-      "url": "https://aliftechsecure.in/cctv-camera-set-price-in-india-2026-complete-kit-cost-for-home-shop-office/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "cherrypick-sofa": {
-      "what": "Couch price in India, 2026: budget and premium",
-      "url": "https://www.cherrypickindia.in/couch-price-in-india-guide/",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "royaloak-beds": {
@@ -1042,94 +405,10 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "studiomatrx-curtains": {
-      "what": "Curtain cost in India, 2026",
-      "url": "https://www.studiomatrx.org/guides/curtain-cost-guide-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "indiamart-blinds": {
       "what": "Window blinds, listings",
       "url": "https://dir.indiamart.com/impcat/window-blinds.html",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "civiconcepts-materials": {
-      "what": "Building construction materials price list, 2026",
-      "url": "https://civiconcepts.com/blog/construction-and-building-materials-market-price",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "comaron-steel-cement": {
-      "what": "Steel and cement rates in India, 2026",
-      "url": "https://www.comaron.com/blog/steel-and-cement-rates-today-india-2026-complete-price-guide",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "ultratech-thumb": {
-      "what": "UltraTech home construction cost calculator",
-      "url": "https://www.ultratechcement.com/for-homebuilders/homebuilding-explained/home-planning-tools/cost-calculator",
-      "class": "4"
-    },
-    "nobroker-designer-fee": {
-      "what": "Interior designer costs in India, 2026",
-      "url": "https://www.nobroker.in/interiors/design-guides/interior-designer-costs-in-india/",
-      "class": "4"
-    },
-    "archiease-coa": {
-      "what": "Architect fees in India: the COA scale of charges",
-      "url": "https://www.archiease.com/articles/architect-fees-india/",
-      "class": "4"
-    },
-    "bricknbolt-1000": {
-      "what": "Brick&Bolt: construction material quantity estimation for a 1000 sq ft house (rules of thumb a sq ft, wastage)",
-      "url": "https://www.bricknbolt.com/blogs-and-articles/construction-guide/construction-material-quantity-estimation-for-1000-sqft-of-house-construction",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "infralens-materials": {
-      "what": "InfraLens: cement, sand and steel for a 1000 sq ft house (more steel in seismic zones IV and V)",
-      "url": "https://infralens.in/knowledge/cement-sand-steel-for-1000-sqft-house",
-      "class": "4",
-      "unread": "The site refused the visit (403)."
-    },
-    "houseyog-labour": {
-      "what": "HouseYog: house construction labour rate a sq ft in India, by stage",
-      "url": "https://www.houseyog.com/blog/house-construction-labour-rate-per-sq-ft/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-rcc": {
-      "what": "HouseYog: RCC work labour cost in India, 2026 (shuttering usually included)",
-      "url": "https://www.houseyog.com/blog/rcc-work-labour-cost-india/",
-      "class": "4"
-    },
-    "99acres-termite": {
-      "what": "99acres: anti-termite treatment, technique and price in India",
-      "url": "https://www.99acres.com/articles/anti-termite-treatment.html",
-      "class": "4",
-      "unread": "The site refused the visit (403)."
-    },
-    "comaron-termite": {
-      "what": "Comaron: termite treatment for new construction in India, 2026",
-      "url": "https://www.comaron.com/blog/termite-treatment-new-construction-india-2026-complete-prevention-guide",
-      "class": "4"
-    },
-    "infralens-stairs": {
-      "what": "InfraLens: staircase design (IS 456, NBC 2016), a dog-legged stair in a 2.5 × 4.5 m well",
-      "url": "https://infralens.in/knowledge/staircase-design-calculation",
-      "class": "R",
-      "unread": "The site refused the visit (403)."
-    },
-    "jivial-parapet": {
-      "what": "Jivial Railings: parapet railing design for terraces in India, heights",
-      "url": "https://www.jivialrailings.com/blog/parapet-railing-design-terrace-india",
-      "class": "4"
-    },
-    "aapka-hyderabad": {
-      "what": "AapkaPainter: painting cost in Hyderabad (Ace exterior emulsion, all in)",
-      "url": "https://aapkapainter.com/blog/painting-cost-in-hyderabad/",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "durian-sofas": {
@@ -1191,23 +470,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "urbandecor-install": {
-      "what": "Urban Decor Curtains: curtain installation cost in Bangalore (rods, tracks, motorised)",
-      "url": "https://urbandecorcurtains.com/blog/curtain-installation-cost-bangalore/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-boundary": {
-      "what": "HouseYog: boundary wall construction cost in India (2026), a 4.5-inch brick wall ₹800–1,100 and a 9-inch ₹1,200–1,500 a running foot, with excavation, footing, plinth beam, brickwork and plaster",
-      "url": "https://www.houseyog.com/blog/boundary-wall-construction-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "civilsir-gate": {
-      "what": "Civil Sir: standard size of a main gate in India, 10–12 ft wide and 5–6 ft high for a car",
-      "url": "https://civilsir.com/standard-size-of-main-gate-in-india/",
-      "class": "4"
-    },
     "indiamart-ms-gate": {
       "what": "IndiaMART listings: MS gates fabricated and fixed, ₹135–450 a sq ft (₹450 in Bengaluru); main gates ₹550–700 a sq ft",
       "url": "https://dir.indiamart.com/bengaluru/ms-gate-fabrication-service.html",
@@ -1218,69 +480,6 @@
       "what": "IndiaMART listings: SS 304 sliding gates ₹1,200–1,400 a sq ft; automatic SS sliding gates ₹1,750–2,000; an automatic motorised sliding gate ₹2,800 a sq ft",
       "url": "https://dir.indiamart.com/impcat/stainless-steel-sliding-gate.html",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "jkcement-pavers": {
-      "what": "JK Cement: paver blocks, ₹40–80 a sq ft; 60 mm for walkways, 80–100 mm for parking",
-      "url": "https://www.jkcement.com/blog/home-design/paver-block-design-types-price-guide/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "paramvisions-pavers": {
-      "what": "Param Visions: rate analysis of interlocking paver flooring (2021), labour with mechanical compaction ₹10–16 a sq ft",
-      "url": "https://www.paramvisions.com/2021/06/the-cost-of-fixing-interlocking-paver.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-exposed-aggregate": {
-      "what": "Studio Matrx: exposed aggregate flooring for driveways and paths, ₹60–180 a sq ft",
-      "url": "https://www.studiomatrx.org/guides/exposed-aggregate-flooring-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-stone-pavers": {
-      "what": "Studio Matrx: natural stone pavers in India, sandstone ₹60–140, granite ₹120–250 a sq ft; laid ₹120–380 a sq ft",
-      "url": "https://www.studiomatrx.org/guides/natural-stone-pavers-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "homebuildingsmart-sump": {
-      "what": "Home Building Smart: underground water tank construction cost a litre (2026), 1,000 litres ₹28–35, 5,000 litres ₹20–25 a litre",
-      "url": "https://homebuildingsmart.com/underground-water-tank-construction-cost-per-litre/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-water-tanks": {
-      "what": "Studio Matrx: water tank cost in India (2026), RCC sumps ₹8–20 a litre with excavation and waterproofing",
-      "url": "https://www.studiomatrx.org/guides/water-tank-cost-india",
-      "class": "4"
-    },
-    "bricknbolt-sump": {
-      "what": "Brick&Bolt: sump size for homes, 135 litres a person a day and three days' storage",
-      "url": "https://www.bricknbolt.com/blogs-and-articles/construction-guide/sump-construction-size-requirement",
-      "class": "4"
-    },
-    "sintex-tank-capacity": {
-      "what": "Sintex: choosing a water tank by the family, 135 litres a person a day; a family of four needs 540 litres and a 750-litre tank",
-      "url": "https://www.sintexonline.com/blog/how-to-choose-the-right-water-tank-based-on-your-familys-water-consumption/",
-      "class": "2"
-    },
-    "infralens-nbc-part9": {
-      "what": "InfraLens: NBC 2016 Part 9, 135 litres a person a day; an underground tank of a day's demand, an overhead tank of a third to a half",
-      "url": "https://infralens.in/knowledge/nbc-2016-part-9-plumbing-fixtures",
-      "class": "R",
-      "unread": "The site refused the visit (403)."
-    },
-    "houseyog-septic": {
-      "what": "HouseYog: septic tank construction cost in India (2026), 1BHK 4,000–5,000 litres ₹50,000–70,000; 2BHK 5,000–6,500 litres ₹60,000–85,000; 3BHK 6,500–8,000 litres ₹75,000–1,10,000; 4BHK 8,000–10,000 litres ₹1,00,000–1,40,000, with the soak pit",
-      "url": "https://www.houseyog.com/blog/septic-tank-construction-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-rwh": {
-      "what": "HouseYog: rainwater harvesting cost in India (2025), a recharge pit ₹8,000–15,000, a mesh filter ₹2,000–5,000, pipes ₹2,000–10,000, labour ₹8,000–15,000",
-      "url": "https://www.houseyog.com/blog/rainwater-harvesting-cost-india/",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "hmwssb-connection": {
@@ -1295,78 +494,10 @@
       "class": "R",
       "checked": "2026-10-04"
     },
-    "bricknbolt-stages": {
-      "what": "Brick&Bolt: house construction cost breakdown, foundation and plinth 10–15%, RCC structure 20–25%, brickwork and plastering 15–20% of the cost",
-      "url": "https://www.bricknbolt.com/blogs-and-articles/construction-guide/1-bhk-home-construction-cost-in-india",
-      "class": "4"
-    },
-    "designbuilt-stages": {
-      "what": "Design Built Studio: 1,000 sq ft house construction cost breakdown (2026), foundation 12–15%, RCC structure 24–26%, brickwork 10–11%, plastering 6–7% of the cost",
-      "url": "https://www.designbuilt.in/1000-sq-ft-house-construction-cost-breakdown-2026-a-complete-budget-guide-for-indian-homeowners/",
-      "class": "4"
-    },
     "stonegalleria-treads": {
       "what": "Stone Galleria: granite stair treads from ₹140–250 a sq ft ex-factory",
       "url": "https://stonegalleria.in/granite-treads/",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "talkinglands-setbacks": {
-      "what": "TalkingLands: building setback rules in India (2026), a 30 × 40 ft plot's front 1.5–3 m, rear 1–1.5 m, sides 0.5–1.5 m",
-      "url": "https://www.talkinglands.com/blogs/building-setback-rules-india",
-      "class": "4"
-    },
-    "studiomatrx-mumty": {
-      "what": "Studio Matrx: building by-laws and the roof, the mumty (stair cabin) over the stair; Delhi's bye-laws allow one up to 3 m high outside the FAR",
-      "url": "https://www.studiomatrx.org/guides/roof-building-bylaws-india",
-      "class": "R"
-    },
-    "ghartv-kitchen": {
-      "what": "ghar.tv: modular kitchen cost in India 2026, per running foot by tier",
-      "url": "https://www.ghar.tv/design/modular-kitchen-cost-india-2026/artgi14",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "gharkabudget-kitchen-calc": {
-      "what": "Ghar Ka Budget: modular kitchen cost calculator, Q3 2026 rates per running foot by board and shutter",
-      "url": "https://gharkabudget.com/modular-kitchen/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aecord-kitchen": {
-      "what": "Aecord: kitchen renovation cost in India 2026, cabinets per running metre, counters per sq ft",
-      "url": "https://aecord.com/blog/kitchen-renovation-cost-india-2026",
-      "class": "4",
-      "unread": "The site refused repeated visits (429)."
-    },
-    "nobroker-kitchen-hyd": {
-      "what": "NoBroker: modular kitchen cost in Hyderabad, base and wall units per running foot",
-      "url": "https://www.nobroker.in/interiors/design-guides/modular-kitchen-cost-in-hyderabad/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "zenterior-kitchen": {
-      "what": "Zenterior: kitchen cabinet cost in India, per running foot by tier",
-      "url": "https://zenterior.in/kitchen-cabinet-cost-in-india-what-you-actually-pay-for-a-modular-kitchen/",
-      "class": "4",
-      "unread": "The site could not be reached."
-    },
-    "aecord-counter": {
-      "what": "Aecord: countertop renovation cost, per sq ft installed",
-      "url": "https://aecord.com/blog/countertop-renovation-cost",
-      "class": "4",
-      "unread": "The site refused repeated visits (429)."
-    },
-    "kotastone-platform": {
-      "what": "Kota stone kitchen platform price, per sq ft by finish, and fixing (a 2025 page)",
-      "url": "https://kotastone.online/kota-stone-kitchen-platform-price/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "gn-quartz": {
-      "what": "GN Granite and Tiles: quartz countertop prices in Delhi, per sq ft by range",
-      "url": "https://www.gngraniteandtiles.com/blog/estimated-price-of-quartz-countertops-for-a-kitchen-in-delhi.htm",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "indiamart-black-galaxy": {
@@ -1380,29 +511,6 @@
       "url": "https://www.indiamart.com/proddetail/nano-white-granite-15666632030.html",
       "class": "2",
       "unread": "The site refused the visit (403)."
-    },
-    "aecord-wardrobe": {
-      "what": "Aecord: modular wardrobe cost in India 2026, per sq ft by board and finish",
-      "url": "https://aecord.com/blog/modular-wardrobe-cost-india-2026-designs",
-      "class": "4",
-      "unread": "The site refused repeated visits (429)."
-    },
-    "houseyog-finishing": {
-      "what": "HouseYog: interior finishing cost in India 2026, wardrobes and modular finishes per sq ft",
-      "url": "https://www.houseyog.com/blog/interior-finishing-cost-per-sq-ft-india/",
-      "class": "4"
-    },
-    "nobroker-pvc": {
-      "what": "NoBroker: PVC cupboards, price per sq ft",
-      "url": "https://www.nobroker.in/forum/what-is-pvc-cupboards-price-per-square-feet/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-wardrobe": {
-      "what": "NoBroker: wardrobe cost, per sq ft by type",
-      "url": "https://www.nobroker.in/forum/what-is-wardrobe-interior-design-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
     },
     "wakefit-solatio": {
       "what": "Wakefit: Solatio 3-seater sofa, listed prices",
@@ -1426,18 +534,6 @@
       "what": "IKEA India: three-seat sofas, listed prices",
       "url": "https://www.ikea.com/in/en/cat/three-seat-sofas-10670/",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "soisu-sofa-price": {
-      "what": "SOISU: luxury sofa price range in India, 2026, by tier",
-      "url": "https://soisu.com/knowledge/luxury-sofa-price-india-2026",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "soisu-italian": {
-      "what": "SOISU: is Italian furniture worth the price in India (imported pieces)",
-      "url": "https://soisu.com/knowledge/is-italian-furniture-worth-it-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "stanley-ar-2024": {
@@ -1564,12 +660,6 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "houseyog-doors-windows": {
-      "what": "Doors and windows cost in India, 2026: windows per sq ft; quotes usually include fabrication, supply and installation",
-      "url": "https://www.houseyog.com/blog/doors-and-windows-cost-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "woodenmax-domal": {
       "what": "WoodenMax: aluminium window prices, 27 mm domal 2-track (before GST)",
       "url": "https://woodenmax.in/products/aluminium-windows",
@@ -1579,12 +669,6 @@
     "woodenmax-casement": {
       "what": "WoodenMax: aluminium casement window prices, without and with mesh or grill (before GST)",
       "url": "https://woodenmax.in/products/aluminium-windows/aluminium-casement-window-price",
-      "class": "3",
-      "checked": "2026-10-10"
-    },
-    "comaron-windows": {
-      "what": "Comaron: aluminium window prices a sq ft, 2026, with hardware and glass, and installation",
-      "url": "https://www.comaron.com/blog/aluminium-window-price-per-sq-ft-india-2026-complete-guide",
       "class": "3",
       "checked": "2026-10-10"
     },
@@ -1610,36 +694,6 @@
       "what": "WoodenMax: slim aluminium window, luxury series, installed (before GST)",
       "url": "https://woodenmax.in/products/aluminium-windows/slim-aluminium-window-price-luxury",
       "class": "3",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-bedroom-door": {
-      "what": "Bedroom door design in India, 2026: three tiers costed by shutter, frame, hardware and labour",
-      "url": "https://www.studiomatrx.org/guides/bedroom-door-design-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-door-types": {
-      "what": "Types of doors in India, 2026: cost by type",
-      "url": "https://www.studiomatrx.org/guides/types-of-doors-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-door-trends": {
-      "what": "Door design trends in India, 2026: concealed-frame and pivot doors, costs",
-      "url": "https://www.studiomatrx.org/guides/door-design-trends-2026-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-pocket": {
-      "what": "Pocket doors in India, 2026: installed cost plus 18% GST, and its parts",
-      "url": "https://www.studiomatrx.org/guides/pocket-doors-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-door-materials": {
-      "what": "Door materials compared, India 2026: cost by material",
-      "url": "https://www.studiomatrx.org/guides/door-materials-comparison-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "apter-pravesh-plain": {
@@ -1894,236 +948,16 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "quickboq-dsr-wiring": {
-      "what": "CPWD DSR 2025, electrical: light point wiring, Groups A to C, as quoted by QuickBOQ",
-      "url": "https://quickboq.in/dsr/electrical/2025/",
-      "class": "1",
-      "checked": "2026-10-04"
-    },
-    "dial4trade-points": {
-      "what": "Dial4Trade: electrician charges per point in India, 2026",
-      "url": "https://www.dial4trade.com/knowledgebase/electrician-charges-per-point-in-india-2026-|-wiring-and-labour-cost-guide.htm",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-granite-marble": {
-      "what": "Granite vs marble flooring cost in India: material and laying charges",
-      "url": "https://www.houseyog.com/blog/granite-vs-marble-flooring-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-epoxy": {
-      "what": "NoBroker forum: the average price of epoxy flooring per sq ft in India",
-      "url": "https://www.nobroker.in/forum/what-does-epoxy-flooring-cost/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-flooring-guide": {
-      "what": "Complete home flooring guide for Indian homes, 2026: material rates before laying, all attracting 18% GST",
-      "url": "https://www.studiomatrx.org/guides/complete-home-flooring-guide-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-flooring-trends": {
-      "what": "Flooring trends 2026 for Indian homes, with Athangudi and encaustic cement tiles",
-      "url": "https://www.studiomatrx.org/guides/flooring-trends-india-2026",
-      "class": "4"
-    },
-    "studiomatrx-home-theatre": {
-      "what": "Home theatre flooring in India: carpet tiles and acoustic underlay",
-      "url": "https://www.studiomatrx.org/guides/home-theatre-flooring-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-cmwssb": {
-      "what": "NoBroker forum: CMWSSB (Chennai) new connection charges, a house's sewer connection ₹24,500 (110 mm pipe) or ₹26,500 (140 mm)",
-      "url": "https://www.nobroker.in/forum/what-is-the-cmwssb-new-connection-charges/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "bis-is1786-manual": {
       "what": "BIS: product manual for IS 1786, high-strength deformed steel bars (the ISI mark, the licence number and the markings rolled on a bar)",
       "url": "https://bis.gov.in/wp-content/uploads/2019/08/IS-1786-Product-Manual-Revision-3.pdf",
       "class": "R",
       "checked": "2026-10-04"
     },
-    "tusker-bis-care": {
-      "what": "Tusker TMT: checking TMT bars with the BIS Care app and the bundle’s tag",
-      "url": "https://www.tuskertmt.com/blog-bis-care-app-verify-tmt.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "corejoint-tmt-grades": {
-      "what": "Corejoint: TMT grades explained, Fe 500 and Fe 500D (yield strength, elongation)",
-      "url": "https://www.corejoint.com/guides/tmt-grades-explained",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "metalweightpro-tmt": {
-      "what": "MetalWeightPro: TMT bar weight a metre (D²/162) and the IS 1786 tolerances",
-      "url": "https://www.metalweightpro.com/articles/tmt-bar-weight-per-meter-chart.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "kairali-steel-quantity": {
-      "what": "Kairali TMT: steel for a residential building, and what decides the quantity (the structural drawings)",
-      "url": "https://kairalitmt.com/calculate-steel-requirement-for-residential-building/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-tile-standards": {
-      "what": "Tile standards in India: IS 15622 groups, water absorption, PEI ratings",
-      "url": "https://www.studiomatrx.org/guides/bathroom-tile-is-standards-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-flooring-spec": {
-      "what": "Flooring finishes specification for Indian homes",
-      "url": "https://www.studiomatrx.org/guides/flooring-finishes-specification-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-marble": {
-      "what": "Marble flooring in India: grades, slab sizes and thickness, laying and polishing",
-      "url": "https://www.studiomatrx.org/guides/marble-flooring-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-marble-care": {
-      "what": "Marble polishing and care in India: etching, re-polishing every few years",
-      "url": "https://www.studiomatrx.org/guides/marble-polishing-and-care-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "stoneexpert-marble-defects": {
-      "what": "Stone Expert: showroom tricks that hide defects in marble, and how to see them",
-      "url": "https://www.stoneexpert.in/marble-showroom-tricks-that-hide-stone-defects-a-complete-guide/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "vardhman-marble-check": {
-      "what": "Vardhman Sagar Marbles: how to check Indian marble before buying (the tap test)",
-      "url": "https://vardhmansagarmarbles.com/how-to-check-indian-marble-quality-simple-test-before-buying-indian-marble/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aapkapainter-texture": {
-      "what": "Aapka Painter: texture paint, what it takes and how long it lasts",
-      "url": "https://aapkapainter.com/blog/texture-paint-everything-you-need-to-know/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "asianpaints-trucare-primer": {
       "what": "Asian Paints: Trucare exterior wall primer, with crack filling before it",
       "url": "https://www.asianpaints.com/paint-products/exterior-wall-paints/trucare-exterior-wall-primer.html",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "homerun-royale-premium": {
-      "what": "HomeRun: Royale against Premium Emulsion, washability and life",
-      "url": "https://home-run.co/blogs/homerun-knowledge-base/asian-paints-royale-vs-premium-emulsion",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "asianpaints-painting-cost": {
-      "what": "Asian Paints: painting cost a sq ft in India, putty, primer and coats",
-      "url": "https://www.asianpaints.com/blogs/painting-cost-per-sq-ft-india.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "jkcement-low-voc": {
-      "what": "JK Cement: low-VOC paints and materials for interiors",
-      "url": "https://www.jkcement.com/blog/home-design/best-materials-and-paints-for-low-voc-pollution-free-interiors/",
-      "class": "4"
-    },
-    "studiomatrx-plywood-grades": {
-      "what": "Plywood grades in India: MR, BWR and BWP, IS 303 and IS 710",
-      "url": "https://www.studiomatrx.org/guides/complete-guide-plywood-grades-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "duroboil-is303-is710": {
-      "what": "Duroboil: IS 303 against IS 710 plywood, and reading the board’s marking",
-      "url": "https://www.duroboil.com/blog/is-303-vs-is-710-plywood-standards",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "greenply-plywood-quality": {
-      "what": "Greenply: how to tell good plywood before you buy (the core layers at the edge)",
-      "url": "https://www.greenply.com/blogs/how-to-identify-high-quality-plywood-before-you-buy",
-      "class": "4",
-      "unread": "The page came back empty."
-    },
-    "plyprice-kitchen-ply": {
-      "what": "Plyprice: plywood for a modular kitchen, BWP in wet zones and edge banding",
-      "url": "https://www.plyprice.com/blog/best-plywood-for-modular-kitchen",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "reroom-kitchen": {
-      "what": "Re:Room: modular kitchen buying guide, shutter finishes compared",
-      "url": "https://reroom.in/pages/blog/modular-kitchen-buying-guide.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "buildingaaya-taps": {
-      "what": "Building Aaya: taps, mixers and showers, IS 8931, brass bodies and ceramic-disc cartridges",
-      "url": "https://www.buildingaaya.com/materials/faucets-taps-showers.html",
-      "class": "4",
-      "unread": "The domain is parked: no page."
-    },
-    "manovsis-pressure-test": {
-      "what": "Manovsis: pressure testing concealed plumbing before the walls are closed",
-      "url": "https://manovsis.in/?p=2195",
-      "class": "4",
-      "unread": "The address opens only the home page."
-    },
-    "skipper-cpvc-testing": {
-      "what": "Skipper Pipes: quality testing of CPVC pipes, the pressure test",
-      "url": "https://skipperpipes.in/blogs/complete-guide-to-cpvc-pipe-quality-testing",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "studiomatrx-upholstery": {
-      "what": "Upholstered furniture in India: frame, suspension, foam and fabric",
-      "url": "https://www.studiomatrx.org/guides/upholstered-furniture-india",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "uberdecor-foam": {
-      "what": "Uberdecor: foam density for a sofa in India, 28 against 32 against 40",
-      "url": "https://uberdecor.in/blogs/sofa-buying-guide/what-is-the-best-foam-density-for-sofa-in-india-28-vs-32-vs-40-explained",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "ongrid-waterproofing": {
-      "what": "Ongrid: waterproofing a home in India, what a failure costs and the flood test",
-      "url": "https://ongrid.design/blogs/home-building-guide/home-waterproofing-india",
-      "class": "4",
-      "unread": "The site refused the visit (403)."
-    },
-    "trity-concealed-wiring": {
-      "what": "Trity Pipes: concealed against surface wiring in India",
-      "url": "https://www.tritypipes.com/blogs/concealed-wiring-vs-surface-wiring-india/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "rajdhani-fr-frls": {
-      "what": "Rajdhani Cables: FR and FRLS wires for a home",
-      "url": "https://www.rajdhanicable.com/blog/fr-vs-frls-wire-whats-the-difference-which-is-safer-for-your-home/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "aecord-old-house": {
-      "what": "Aecord: renovating an old house in India on a budget, what to do first",
-      "url": "https://aecord.com/blog/old-house-renovation-tips-india-budget",
-      "class": "4",
-      "unread": "The site refused repeated visits (429)."
-    },
-    "studiomatrx-window-replacement": {
-      "what": "Window replacement cost in India: a new frame against a retrofit",
-      "url": "https://www.studiomatrx.org/guides/window-replacement-cost-india",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "indiamart-botticino": {
@@ -2366,58 +1200,16 @@
       "class": "2",
       "checked": "2026-10-04"
     },
-    "solve24-plumber": {
-      "what": "Solve24: a plumber's pay a day in India, 2026",
-      "url": "https://solve24.in/answers/plumber-salary-per-day",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "moglix-vdp": {
       "what": "Moglix: video door phones, prices each",
       "url": "https://www.moglix.com/security/access-control-systems/video-door-phone/116141602",
       "class": "2",
       "checked": "2026-10-04"
     },
-    "comaron-materials": {
-      "what": "Comaron: building materials price list, India 2026",
-      "url": "https://www.comaron.com/blog/building-materials-price-list-india-2026-complete-guide",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "asianpaints-wallpaper": {
-      "what": "Asian Paints: wallpaper cost by material, a sq ft",
-      "url": "https://www.asianpaints.com/blogs/wallpaper-cost.html",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "nobroker-wardrobe-price": {
-      "what": "NoBroker: modular wardrobe prices by material and finish, a sq ft, 2026",
-      "url": "https://www.nobroker.in/interiors/design-guides/modular-wardrobe-price/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "houseyog-cement": {
-      "what": "HouseYog: cement price today, India",
-      "url": "https://www.houseyog.com/blog/cement-price-today-india-cost-per-sq-ft/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
-    "woodage-panelling": {
-      "what": "Woodage: wall panelling cost, India 2026",
-      "url": "https://www.woodage.in/blogs/posts/2026/wall-paneling-cost-india-2026-wpc-pvc-mdf-cnc/",
-      "class": "4",
-      "checked": "2026-10-04"
-    },
     "indiamart-finolex-swr": {
       "what": "IndiaMART: Finolex SWR pipes, suppliers' prices a 3 m pipe",
       "url": "https://dir.indiamart.com/impcat/finolex-swr-pipe.html",
       "class": "2",
-      "checked": "2026-10-04"
-    },
-    "aapka-pune": {
-      "what": "AapkaPainter: interior and exterior painting rates, Pune 2026",
-      "url": "https://aapkapainter.com/blog/painting-cost-in-pune/",
-      "class": "4",
       "checked": "2026-10-04"
     },
     "indiamart-parryware-onepiece": {
@@ -2582,18 +1374,6 @@
       "class": "2",
       "checked": "2026-10-05"
     },
-    "studiomatrx-bathshop": {
-      "what": "Studio Matrx: bathroom shopping guide, vitrified tiles ₹70–140 a sq ft (mainstream brands)",
-      "url": "https://www.studiomatrx.org/guides/bathroom-shopping-guide-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-mirrorcabinet": {
-      "what": "Studio Matrx: mirror cabinets, LED with demister and sensor ₹18,000–45,000+",
-      "url": "https://www.studiomatrx.org/guides/mirror-cabinet-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
     "indiamart-orient-fans": {
       "what": "Orient ceiling fans, listings",
       "url": "https://m.indiamart.com/impcat/orient-ceiling-fans.html",
@@ -2606,18 +1386,6 @@
       "class": "2",
       "checked": "2026-10-10"
     },
-    "studiomatrx-terrazzo": {
-      "what": "Studio Matrx: precast terrazzo tiles ₹60–200 a sq ft",
-      "url": "https://www.studiomatrx.org/guides/terrazzo-tiles-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-cementtiles": {
-      "what": "Studio Matrx: encaustic cement tiles, an installed sealed floor ₹250–500 a sq ft all in",
-      "url": "https://www.studiomatrx.org/guides/cement-tiles-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
     "rk-italian-withprice": {
       "what": "RK Marbles: Italian marble with price, Botticino ₹250–700 a sq ft",
       "url": "https://www.rkmarblesindia.com/italian-marble-with-price/",
@@ -2628,54 +1396,6 @@
       "what": "Quartz countertops, listings",
       "url": "https://m.indiamart.com/impcat/quartz-countertop.html",
       "class": "2",
-      "checked": "2026-10-10"
-    },
-    "infralens-aac": {
-      "what": "Infralens: rate analysis of AAC block masonry, Delhi, a block ₹63–100",
-      "url": "https://infralens.in/rate-analysis/aac-block-masonry",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "nobroker-countertops": {
-      "what": "NoBroker: countertop materials 2026, material a sq ft plus ₹150–400 to fabricate and fix",
-      "url": "https://www.nobroker.in/interiors/design-guides/best-countertop-materials-for-kitchen-and-bathroom/",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-pooja": {
-      "what": "Studio Matrx: pooja room design in India, sizes by type",
-      "url": "https://www.studiomatrx.org/guides/pooja-room-design-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-study": {
-      "what": "Studio Matrx: home office design in India, a study's size",
-      "url": "https://www.studiomatrx.org/guides/home-office-design-remote-work-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "bricknbolt-utility": {
-      "what": "Brick & Bolt: utility room sizes in Indian flats",
-      "url": "https://www.bricknbolt.com/blogs-and-articles/home-design-guide/utility-room-design-ideas-uses",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-utility": {
-      "what": "Studio Matrx: designing utility rooms in India, the washing machine's water, drain and socket",
-      "url": "https://www.studiomatrx.org/guides/designing-utility-rooms-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "studiomatrx-pooja-door": {
-      "what": "Studio Matrx: pooja room doors in India, 2026 costs by material, fitting and hardware extra",
-      "url": "https://www.studiomatrx.org/guides/pooja-room-door-india",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
-    "woodenstreet-pooja-door": {
-      "what": "Wooden Street: pooja room door designs, a budget table",
-      "url": "https://www.woodenstreet.com/blog/pooja-room-door-designs",
-      "class": "4",
       "checked": "2026-10-10"
     },
     "moglix-plantex-bibcock": {
@@ -2702,12 +1422,6 @@
       "class": "2",
       "checked": "2026-10-10"
     },
-    "nobroker-study": {
-      "what": "NoBroker: study table design, a study table's height",
-      "url": "https://www.nobroker.in/blog/study-table-design/",
-      "class": "4",
-      "checked": "2026-10-10"
-    },
     "woodenstreet-bacon": {
       "what": "Wooden Street: Bacon sheesham hydraulic storage bed, queen, honey, price incl. of all taxes",
       "url": "https://www.woodenstreet.com/product/bacon-hydraulic-bed-with-storage-queen-size-honey-finish",
@@ -2730,12 +1444,6 @@
       "what": "Industrybuying: Schneider Unica Pure UNSCP4M_GY frame, a pack of 14, price incl. of all taxes and MRP",
       "url": "https://www.industrybuying.com/adaptors-plugs-socket-schneider-electric-ELE.MOD.105319146",
       "class": "2",
-      "checked": "2026-10-10"
-    },
-    "infralens-termite": {
-      "what": "InfraLens: termite zones of India, pre-construction soil treatment a sq ft by zone (IS 6313)",
-      "url": "https://infralens.in/maps/termite",
-      "class": "4",
       "checked": "2026-10-10"
     },
     "indiamart-antitermite": {
@@ -2774,54 +1482,6 @@
       "class": "R",
       "checked": "2026-11-27"
     },
-    "gharpedia-draw": {
-      "what": "Gharpedia, How to draw a house plan: basic planning principles (zoning)",
-      "url": "https://www.gharpedia.com/blog/how-to-draw-a-house-plan/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-mistakes": {
-      "what": "Gharpedia, 19 common floor plan mistakes to avoid (entrance lobby, bathrooms, staircase)",
-      "url": "https://www.gharpedia.com/blog/19-common-floor-plan-mistakes-to-avoid-in-your-home/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-4bhk-duplex": {
-      "what": "Gharpedia, plan analysis of a 4 BHK duplex of 177 sq m (indirect bedroom entry, central staircase)",
-      "url": "https://www.gharpedia.com/blog/4-bhk-duplex-177-sq-mt/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-3bhk-duplex": {
-      "what": "Gharpedia, plan analysis of a 3 BHK duplex of 157 sq m (kitchen connected with dining)",
-      "url": "https://www.gharpedia.com/blog/3-bhk-duplex-157-sq-mt/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-kitchen": {
-      "what": "Gharpedia, kitchen design standards (openings)",
-      "url": "https://www.gharpedia.com/blog/kitchen-design-standards/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-1bhk": {
-      "what": "Gharpedia, plan analysis of a 1 BHK bungalow of 286 sq m (staircase at the entrance)",
-      "url": "https://www.gharpedia.com/blog/1-bhk-bungalow-286-sq-mt/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "gharpedia-tips": {
-      "what": "Gharpedia, tips for evaluating the floor plan of a home (balconies with the living area)",
-      "url": "https://www.gharpedia.com/blog/tips-for-evaluating-floor-plan-of-home/",
-      "class": "4",
-      "checked": "2026-11-27"
-    },
-    "cei-4floor": {
-      "what": "Construction Estimator India, 4-floor building construction cost in India (28 February 2026): a lift of 6 to 8 passengers for four floors, ₹10–18 lakh basic and ₹25–40 lakh premium; ₹11.5 lakh and GST at 18% apart in its worked G+4 building of 5,000 sq ft; steel 3.5–4 kg a sq ft there",
-      "url": "https://constructionestimatorindia.com/4-floor-building-construction-cost-in-india/",
-      "class": "4",
-      "checked": "2026-12-04"
-    },
     "nibav-lift-price": {
       "what": "Nibav Lifts, 4-person home lift price in India (8 January 2026): ₹1–3 lakh more for each extra floor (G+2, G+3, G+4), prices before taxes",
       "url": "https://www.nibavlifts.com/blog/4-person-home-lift-price-in-india/",
@@ -2838,12 +1498,6 @@
       "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: the definition of a multi-storeyed or high-rise building (above 4 storeys, or 15 m and more in height), cl. 8.6 (a lift for wheelchair users) and cl. 11.9 (lifts in multi-storeyed buildings of 15 m and above)",
       "url": "https://tcpo.gov.in/sites/default/files/MODEL-BUILDING-BYE-LAWS-2016.pdf",
       "class": "R",
-      "checked": "2026-12-04"
-    },
-    "houseyog-steel-storeys": {
-      "what": "HouseYog, steel required for a 2-storey house (updated 5 March 2026): RCC single storey 3–4 kg a sq ft, two storeys (G+1) 3.5–5 kg, three storeys and above 4.5–6 kg; thumb rules for budgeting only",
-      "url": "https://www.houseyog.com/blog/steel-required-for-2-storey-house/",
-      "class": "4",
       "checked": "2026-12-04"
     },
     "reliance-tv-43": {
@@ -2906,24 +1560,6 @@
       "class": "3",
       "checked": "2026-12-08"
     },
-    "businesstoday-png": {
-      "what": "A piped gas connection at home: how to apply, costs and timeline, Business Today, 2026",
-      "url": "https://www.businesstoday.in/latest/economy/story/want-a-png-connection-at-home-heres-how-to-apply-costs-and-timeline-522317-2026-03-25",
-      "class": "4",
-      "checked": "2026-12-08"
-    },
-    "studiomatrx-borewell": {
-      "what": "Borewell cost in India, 2026: drilling, casing, pump and plumbing, Studio Matrx",
-      "url": "https://www.studiomatrx.org/guides/borewell-plumbing-cost-india",
-      "class": "4",
-      "checked": "2026-12-08"
-    },
-    "jkcement-borewell": {
-      "what": "Borewell cost in India, 2026, JK Cement",
-      "url": "https://www.jkcement.com/blog/construction-planning/borewell-guide/",
-      "class": "4",
-      "checked": "2026-12-08"
-    },
     "crompton-pump-7": {
       "what": "Crompton 4W1/7-BUE-D 1 HP borewell submersible pump, maker's price",
       "url": "https://www.crompton.co.in/products/4w1-7-bue-d-borewell-submersible-pump",
@@ -2934,18 +1570,6 @@
       "what": "Crompton 4W1/10-BUE-D borewell submersible pump, maker's price",
       "url": "https://www.crompton.co.in/products/4w1-10-bue-d-borewell-submersible-pump",
       "class": "2",
-      "checked": "2026-12-08"
-    },
-    "avaada-solar-3kw": {
-      "what": "3 kW solar system price in India, Avaada",
-      "url": "https://www.avaada.com/blog/3kw-solar-system-price-in-india/",
-      "class": "4",
-      "checked": "2026-12-08"
-    },
-    "greentechlead-solar": {
-      "what": "Solar panel installation cost in India, 2026: 3, 5 and 10 kW, Greentech Lead",
-      "url": "https://greentechlead.com/solar/solar-panel-installation-cost-in-india-2026-3-kw-5-kw-and-10-kw-prices-subsidy-savings-and-payback-56076",
-      "class": "4",
       "checked": "2026-12-08"
     },
     "solarsquare-3kw": {
@@ -3099,16 +1723,16 @@
       "checked": "2026-12-13"
     },
     "nbc-2016-v1": {
-      "what": "National Building Code of India 2016, Volume 1: Part 3 cl. 4.6(c) (6 m open on all sides of a high-rise or special building, not for parking), 10.3(c) (23 sq m a car space in the open, 28 covered on the ground, 32 in a basement), 12.2.1 (2.75 m clear height), 25 (lifts from 15 m); Part 4 cl. 1.2, 2.38 and 4.4.2.4.3.1 (two staircases in a high-rise building, one of 15 m or more, or with a floor over 500 sq m, two basements or one over 500 sq m), 4.4.2.4.3.2(e) (stairs 1.50 m wide), Table 3 (occupant load: business 10 sq m a person; shops 3 on the street floor, 6 above) and Table 7 (fire fighting installations by height). Amendment 1 (2021) changes none of these rows.",
+      "what": "National Building Code of India 2016, Volume 1: Part 3 cl. 4.6(c) (6 m open on all sides of a high-rise or special building, not for parking), 10.3(c) (23 sq m a car space in the open, 28 covered on the ground, 32 in a basement), 12.2.1 (2.75 m clear height), 25 (lifts from 15 m); Part 4 cl. 1.2, 2.38 and 4.4.2.4.3.1 (two staircases in a high-rise building, one of 15 m or more, or with a floor over 500 sq m, two basements or one over 500 sq m), 4.4.2.4.3.2(e) (stairs 1.50 m wide), Table 3 (occupant load: business 10 sq m a person; shops 3 on the street floor, 6 above) and Table 7 (fire fighting installations by height). Amendment 1 (2021) changes none of these rows. Also Part 3 cl. 12.2.1 and 12.2.2 (a habitable room 2.75 m high and 9.5 sq m), 12.3.2 (a kitchen 5.0 sq m), 12.4.2 (a bath and WC together 2.8 sq m), 12.18.1.2 and 12.18.1.3 (a house's stair: tread at least 250 mm, riser at most 190 mm, 12 risers a flight), 20.1.2 (windows a tenth of the floor in a hot-dry climate, an eighth in a temperate or composite one, a sixth in a warm-humid one); Part 4 (no exit doorway under 1,000 mm wide).",
       "url": "https://archive.org/download/nationalbuilding01/in.gov.nbc.2016.vol1.digital.pdf",
       "class": "R",
-      "checked": "2026-12-13"
+      "checked": "2026-12-20"
     },
     "nbc-2016-v2": {
-      "what": "National Building Code of India 2016, Volume 2: Part 8 Section 5A cl. 7.1.1(k) (at least one fire lift in a building over 15 m); Part 9 Section 1 Table 1 (water: offices 45 litres a head a day, shop visitors 15); Part 9 Section 2 Table 1 (office buildings: a water closet for 25 men and for 15 women, a basin for 25, urinals by the table) and Table 15 (shops: for the public, a water closet for 50 men and for 50 women, at least two each, a urinal for 50 men)",
+      "what": "National Building Code of India 2016, Volume 2: Part 8 Section 5A cl. 7.1.1(k) (at least one fire lift in a building over 15 m); Part 9 Section 1 Table 1 (water: offices 45 litres a head a day, shop visitors 15); Part 9 Section 2 Table 1 (office buildings: a water closet for 25 men and for 15 women, a basin for 25, urinals by the table) and Table 15 (shops: for the public, a water closet for 50 men and for 50 women, at least two each, a urinal for 50 men); Part 9 Section 1, Table 1 and its note (135 litres a head a day for a house) and the storage clause (a house's overhead tank half a day's demand; a building's underground tank one and a half days').",
       "url": "https://archive.org/download/nationalbuilding02/in.gov.nbc.2016.vol2.digital.pdf",
       "class": "R",
-      "checked": "2026-12-13"
+      "checked": "2026-12-20"
     },
     "mbbl-2016-commercial": {
       "what": "Model Building Bye-Laws 2016, Town and Country Planning Organisation: Table 3.1 (parking: 2 car spaces a 100 sq m of floor for a local shopping centre, 1.8 for an integrated office complex), cl. 4.3.1.1 and 4.3.1.2 (rooms of business and shop buildings 2.75 m clear, 2.4 m under a beam, a duct or a false ceiling), 11.9(a) (lifts from 15 m)",
@@ -3225,26 +1849,14 @@
       "checked": "2026-12-13"
     },
     "ireps-dsr-carriage": {
-      "what": "CPWD DSR 2023 items as priced in a Central Railway tender, Bhusawal division (DRMWBSL312026t4, closing 13-10-2026), schedule 'Approach road (DSR 2023 items)': item 1.1.2.1, carriage of earth by mechanical transport including loading, unloading and stacking, lead 1 km, ₹217.55 a cu m; the same schedule prices item 2.6.1 at ₹177.50, as QuickBOQ quotes DSR 2023",
+      "what": "CPWD DSR 2023 items as priced in a Central Railway tender, Bhusawal division (DRMWBSL312026t4, closing 13-10-2026), schedule 'Approach road (DSR 2023 items)': item 1.1.2.1, carriage of earth by mechanical transport including loading, unloading and stacking, lead 1 km, ₹217.55 a cu m; the same schedule prices item 2.6.1 at ₹177.50",
       "url": "https://www.ireps.gov.in/ireps/works/pdfdocs/102026/91863662/viewNitPdf_5537931.pdf",
-      "class": "1",
-      "checked": "2026-12-13"
-    },
-    "quickboq-dsr-em-sprinkler": {
-      "what": "CPWD E&M DSR 2025, wet riser and sprinkler system, as quoted by QuickBOQ: item 27.21.1 and 27.21.2, 15 mm quartzoid bulb sprinkler, 68 °C, pendent or upright, provided, fixed, tested and commissioned, ₹599 each; items 27.8.1, 27.8.2, 27.8.3 and 27.8.7, 'B' class medium duty GI pipe to IS 1239 with fittings and painting, 25, 32, 40 and 100 mm, ₹711, ₹785, ₹966 and ₹1,925 a metre",
-      "url": "https://quickboq.in/dsr/electrical/2025/chapter/wet-riser-and-sprinkler-system/",
       "class": "1",
       "checked": "2026-12-13"
     },
     "bis-is15105": {
       "what": "IS 15105:2002, design and installation of fixed automatic sprinkler systems: cl. 5.1.2, car parks within a building or basement and retail shops are moderate hazard; cl. 11.2.2.1 and 11.2.2.2, at most 12 sq m a sprinkler and 4.0 m apart for moderate hazard (21 sq m and 4.5 m for light hazard); cl. 12.4.3.3, at most six sprinklers on a range; Table 21, on other ranges a 25 mm pipe feeds 3 sprinklers, 32 mm 4, 40 mm 6, 50 mm 9",
       "url": "https://law.resource.org/pub/in/bis/S03/is.15105.2002.pdf",
-      "class": "1",
-      "checked": "2026-12-13"
-    },
-    "quickboq-dsr-earthwork": {
-      "what": "CPWD DSR 2023, earthwork, as quoted by QuickBOQ: item 2.6.1, excavation over areas by machine, all kinds of soil, the earth disposed of within 50 m, for all lift, ₹177.50 a cu m; items 2.7.1 to 2.7.3, the same in ordinary rock ₹498.90, hard rock by blasting ₹874.40, hard rock where blasting is barred ₹1,432.95 a cu m",
-      "url": "https://quickboq.in/dsr/civil/2023/chapter/earthwork/",
       "class": "1",
       "checked": "2026-12-13"
     },
@@ -3271,6 +1883,32 @@
       "url": "https://dir.indiamart.com/search.mp?ss=led+panel+light+2x2",
       "class": "2",
       "checked": "2026-12-13"
+    },
+    "is1200-12": {
+      "what": "IS 1200 (Part 12):1976, methods of measurement, plastering and pointing: cl. 3.8 (deductions for openings: none up to 0.5 sq m, one face from 0.5 to 3 sq m, both faces above 3 sq m)",
+      "url": "https://law.resource.org/pub/in/bis/S03/is.1200.12.1976.pdf",
+      "class": "R",
+      "checked": "2026-12-20"
+    },
+    "cpwd-dsr": {
+      "what": "CPWD Delhi Schedule of Rates (civil 2023; electrical and E&M 2025)",
+      "url": "https://cpwd.gov.in/",
+      "class": "1"
+    },
+    "cpwd-cost-index": {
+      "what": "CPWD cost index, SDG Kolkata region, 01-10-2025 (Delhi Plinth Area Rates 2025)",
+      "url": "https://cpwd.gov.in/",
+      "class": "1"
+    },
+    "market": {
+      "what": "Prevailing market prices",
+      "url": "",
+      "class": "P"
+    },
+    "practice": {
+      "what": "Prevailing practice in house building",
+      "url": "",
+      "class": "P"
     }
   }
 }

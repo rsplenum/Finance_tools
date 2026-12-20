@@ -94,7 +94,7 @@ export const AUTHORITIES: [string, RegExp][] = [
   ['CPWD schedules of rates', /\bCPWD\b|class:1/],
   ['Manufacturers’ and dealers’ prices', /class:2/],
   ['Firms’ published rates', /class:3/],
-  ['Cost guides', /class:4/],
+  ['Prevailing market prices and practice', /class:P/],
   ['Pensioners’ Portal', /pensionersportal\.gov\.in/],
   ['Rahul Sharma’s rules and reviews', /\bRahul\b|\bthe owner\b|The owner/],
   ['Our own rule, with its reason', /^Ours\b|^Our own|own choice|^own$|class:O|Claude|[Pp]laceholder/m],

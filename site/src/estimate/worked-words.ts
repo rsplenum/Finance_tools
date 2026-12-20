@@ -109,6 +109,6 @@ export const EXAMPLE = {
     city: 'Pune: where the flat is, from its address. The rates are that city’s.',
     area: 'The carpet area in the sale agreement, in sq ft: typed as 1,000. Only sq m given? Switch the unit.',
     bhk: '2 BHK: the bedrooms in the sale agreement. The rooms, doors and windows follow from it.',
-    level: 'Standard: the fittings and finishes wanted. Each level is priced, so switch and compare.',
+    level: 'Standard: the fittings and finishes wanted. Switch the level to compare the cost.',
   } as Record<string, string>,
 };
