@@ -115,6 +115,8 @@ export const IDIOM = [
   [/\b(?:then )?rests for about\b|\bthe other rests\b|\btable reads (?:a|an|the|it|each)\b/i, 'say is dry (an animal not in milk), and treats (how a table counts a thing)'],
   // DSCR-WB (20-12-2026): the slop-reader's read of the DSCR guides' workbench.
   [/\bcash on top\b|\bDSCR is set small\b/i, 'name the figure: cash in the ratio, or say the DSCR comes out high'],
+  // B1-1 (20-12-2026): the slop-reader's read of /cma/excel/.
+  [/\bbusiness[’']s own part\b|\bholds numbers, not formulas\b|, not more bank borrowing\b/i, 'say margin from the business, holds values only, and leave out the "not" tail'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;

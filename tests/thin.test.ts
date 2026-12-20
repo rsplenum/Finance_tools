@@ -22,6 +22,14 @@ describe('thin-page check', () => {
     expect(run(guide('Pooja', { calc: '' }))[0]).toMatch(/no calculator/);
     expect(run(guide('Pooja', { calc: '<div data-calc><p>Change any figure.</p><input value="1"><input value="" data-blank-rule></div>' }))).toEqual([]);
   });
+  it('takes a format page\'s file and tool button in place of a calculator (Archetype 3), and fails either missing', () => {
+    const format = (dl: string, tool: string) => guide('Kiran', { calc: `${dl}${tool}` }).replace('<article data-guide-page>', '<article data-guide-page data-format>');
+    const dl = '<a data-download href="/cma/excel/k.xlsx" download>Download</a>', tool = '<a data-tool-button href="/cma/">Make yours</a>';
+    expect(run(format(dl, tool))).toEqual([]);
+    expect(run(format('', tool))[0]).toMatch(/no file of its case to download/);
+    expect(run(format('<a data-download href="/cma/">Download</a>', tool))[0]).toMatch(/no file of its case to download/);
+    expect(run(format(dl, ''))[0]).toMatch(/no button into its tool/);
+  });
   it('fails a paragraph shared with another guide', () => expect(run(guide('Pooja'), guide('Pooja')).join()).toMatch(/a paragraph also on \/dscr\/a\//));
   it('fails no breadcrumb, no canonical, or a guide its hub does not list', () => {
     expect(run(guide('Pooja', { crumbs: '' }))[0]).toMatch(/no breadcrumb/);

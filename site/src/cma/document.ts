@@ -63,7 +63,7 @@ export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block =
   names: ['The business’s own', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`,
   // The kind of year named once above its first, never beside each (REP1: "(audited)" stood on three years and the table's head).
   rows: v.funding.map((y) => ({ label: y.year.replace(/ \([^()]*\)$/, ''), group: KIND_NAME[y.kind], values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
-}, ', the business’s own part (the net working capital) and the bank’s borrowing') });
+}, ', the net working capital from the business and the bank’s borrowing') });
 
 /**
  * `ahead`: some figure of the years ahead is still the page's pencil (NEW3), so the paper says how they were carried; given

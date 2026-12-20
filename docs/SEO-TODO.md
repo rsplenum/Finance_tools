@@ -29,7 +29,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 
 ### Stage 1: Batch 1, the CA's money pages (7 pages, weeks 1 to 3)
 
-5. [ ] A3 `/cma/excel/`: the six forms as static tables from the worked case, a real `.xlsx` of Asha Traders, the CMA tool and the audited-PDF reader. Skill lender-documents.
+5. [x] A3 `/cma/excel/`: the six forms and the ratios of case K (Kiran Steel Furniture, the CMA tool's own example; Asha Traders has no balance sheet) as tabbed static tables worked by the engine at build, the formula behind each total with the case's figures, the limit by the turnover method drawn to scale, the CMA page's own `.xlsx` (numbers only, D-DOC-21), the CMA tool and the audited-PDF reader (20-12-2026).
 6. [ ] A2 `/cma/cc-limit/`: MPBF by the second method, the drawing power, a table by turnover that sets the workbench. Skill loan-cash-model.
 7. [ ] A3 `/project-report/excel/`: the statements as tables, the `.xlsx` download, the report tool.
 8. [ ] A3 `/dscr/excel/` (upgrade): onto FormatShowcase with a live `.xlsx` download of the case. S.

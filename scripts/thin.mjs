@@ -3,7 +3,10 @@
  * own case carries it; Google's scaled-content policy and AdSense's review both turn away pages made from one template
  * with the nouns swapped. It reads every built guide page (`data-guide-page`, site/dist, after `npm run build`) and fails:
  *  1. fewer than MIN_FIGS figures of the page's own case (`data-fig`): the case must change the answer;
- *  2. no calculator opened on the case (`data-calc`, every box filled, marked as the example): a working tool on the page;
+ *  2. no calculator opened on the case (`data-calc`, every box filled, marked as the example): a working tool on the page.
+ *     A format page (Archetype 3, `data-format`, D-BIZ-80) has no calculator by design: its working tool is the file of its
+ *     case to download (`data-download`, an .xlsx or .pdf) and the button into the tool on the reader's own figures
+ *     (`data-tool-button`), so it needs both in its place;
  *  3. a paragraph of eight words or more said on another guide page: the words come from the case, not the template;
  *  4. no breadcrumb (a `nav` named Breadcrumb and BreadcrumbList data), no canonical, or a guide its hub does not list;
  *  5. no source with a date (`data-source` holding a year);
@@ -77,7 +80,10 @@ export function thinViolations(pages) {
     const figs = (html.match(/\bdata-fig\b/g) ?? []).length;
     if (figs < MIN_FIGS) out.push(`${path}: ${figs} figures of its own case (data-fig), fewer than ${MIN_FIGS}: give it more of its case`);
     const calc = html.match(/<div\b[^>]*\bdata-calc\b[^>]*>[\s\S]*$/i)?.[0];
-    if (!calc) out.push(`${path}: no calculator on the page (data-calc)`);
+    if (/<article\b[^>]*\bdata-format\b/i.test(html)) {
+      if (!/<a\b[^>]*\bdata-download\b[^>]*href="[^"]+\.(xlsx|pdf)"|<a\b[^>]*href="[^"]+\.(xlsx|pdf)"[^>]*\bdata-download\b/i.test(html)) out.push(`${path}: a format page with no file of its case to download (data-download, .xlsx or .pdf)`);
+      if (!/\bdata-tool-button\b/.test(html)) out.push(`${path}: a format page with no button into its tool (data-tool-button)`);
+    } else if (!calc) out.push(`${path}: no calculator on the page (data-calc)`);
     else {
       const boxes = [...calc.matchAll(/<input\b[^>]*>/gi)].map((m) => m[0]).filter((b) => !/\bdata-blank-rule\b/.test(b)); // a blank that stands for a stated rule, said under the box
       if (!boxes.length || boxes.some((b) => !/\bvalue="[^"]+"/.test(b))) out.push(`${path}: the calculator does not open filled with the case's figures`);
