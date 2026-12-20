@@ -1,15 +1,10 @@
 ---
-/** One equation drawn as a card, for a guide's equations and a walk's steps alike: the limit marked, a shortfall in the
- * theme's warning tint (global.css `.expl-row`). */
+/** One equation drawn as a card, for a guide's equations and a walk's steps alike: a sum as a mini ledger, a product as
+ * one strip (Eq.tsx, rendered here on the server, the same part the workbenches draw live); the limit marked, a
+ * shortfall in the theme's warning tint (global.css `.expl-row`). */
 import type { Equation } from './report-guides';
+import { Eq } from './Eq';
 interface Props { e: Equation; class?: string }
 const { e, class: cls = '' } = Astro.props;
-const opWord = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' } as const;
-const role = /^(Limit|Bank lends)/.test(e.name) ? 'limit' : e.name === 'Margin short' ? 'short' : undefined;
 ---
-<div class={`expl-row flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-card border border-line px-4 py-3 text-ink tabular-nums ${cls}`} data-role={role} role="math"
-  aria-label={`${e.name} equals ${e.terms.join(` ${opWord[e.op]} `)}, which is ${e.result}`}>
-  <span class="text-ink-muted">{e.name} =</span>
-  {e.terms.map((t, i) => <span>{i ? <span class="op text-ink-muted" aria-hidden="true">{e.op}</span> : null}{t}</span>)}
-  <span class="eq-result"><span class="op text-ink-muted" aria-hidden="true">=</span><strong data-fig>{e.result}</strong></span>
-</div>
+<Eq e={e} class={cls} />

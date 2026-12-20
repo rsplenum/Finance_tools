@@ -78,6 +78,10 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // EQ ledger slop-reader (20-12-2026): stand-ins on the guides' equation rows.
+  [/\bfirm[’']s own working capital\b/i, 'say net working capital'],
+  [/\binterest as it runs\b/i, 'say interest at today’s EMI'],
+  [/\bstays? tied up all the same\b/i, 'say even so, and give the reason in its own sentence'],
   // B1-3 slop-reader (20-12-2026): stand-ins for the report's own terms, cash available and debt service.
   [/\bfalls? due to the bank\b|\bdue to the bank \(B\)/i, 'say cash available (A) and debt service (B)'],
   // UX-63.3: Rahul's word for the owners' loans is quasi capital.

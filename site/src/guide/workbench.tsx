@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { keypad, HINT, LINK_BUTTON } from '../fields';
+import { Eq } from './Eq';
+import type { Equation } from './report-guides';
 
 /** The two columns: the controls 22 rem at most, the answer beside them; one column on a phone, the controls first. */
 export function Bench({ children }: { children: ComponentChildren }) {
@@ -104,15 +106,9 @@ export function Figures({ items }: { items: [string, string][] }) {
   );
 }
 
-/** The sum behind the headline, on the active case, in equation form (UX-41). */
-export function Sum({ name, terms, op, result }: { name: string; terms: string[]; op: string; result: string }) {
-  return (
-    <p class="mt-6 flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-card border border-line px-4 py-3 text-sm text-ink tabular-nums" role="math" aria-label={`${name} equals ${terms.join(` ${op} `)}, which is ${result}`}>
-      <span class="text-ink-muted">{name} =</span>
-      {terms.map((t, i) => <span key={t}>{i ? <span class="text-ink-muted" aria-hidden="true">{op} </span> : null}{t}</span>)}
-      <span><span class="text-ink-muted" aria-hidden="true">= </span><strong>{result}</strong></span>
-    </p>
-  );
+/** The sum behind the headline, on the active case: a ledger or a strip, the same part as a guide's cards (Eq.tsx, UX-41). */
+export function Sum({ name, terms, op, result, as }: Equation) {
+  return <Eq e={{ name, terms, op, result, as }} class="mt-6 text-sm" />;
 }
 
 /** Sales on one line: the part that only pays the fixed costs, and the margin of safety beyond it; past the sales, in the

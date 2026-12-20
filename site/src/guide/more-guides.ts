@@ -70,8 +70,8 @@ function prepayGuide(): Guide {
     blocks: [
       { head: 'After the prepayment', equations: [
         { name: 'Balance left', op: '−', terms: [`balance ${rs(p.balance)}`, `prepaid ${rs(c.lump)}`], result: rs(p.balance - c.lump) },
-        { name: 'Interest saved, shorter tenure', op: '−', terms: [rs(p.interest), rs(p.sooner.interest)], result: rs(p.sooner.saves) },
-        { name: 'Interest saved, lower EMI', op: '−', terms: [rs(p.interest), rs(p.smaller.interest)], result: rs(p.smaller.saves) },
+        { name: 'Interest saved, shorter tenure', op: '−', terms: [`interest at today’s EMI ${rs(p.interest)}`, `interest, shorter tenure ${rs(p.sooner.interest)}`], result: rs(p.sooner.saves) },
+        { name: 'Interest saved, lower EMI', op: '−', terms: [`interest at today’s EMI ${rs(p.interest)}`, `interest, lower EMI ${rs(p.smaller.interest)}`], result: rs(p.smaller.saves) },
       ], text: [`After ${c.at} instalments ${rs(p.balance)} is still owed, and the ${rs(c.lump)} comes straight off it. With the EMI kept at ${rs(p.emi)}, more of each instalment goes to the principal from then on, so the balance falls faster and the last instalment, ${rs(p.sooner.last)}, falls due ${yearsOf(p.sooner.fewer)} early.`] },
       { head: 'Shorter tenure or lower EMI', table: { caption: 'The loan with no prepayment and the two choices after it', head: ['', 'No prepayment', 'Shorter tenure', 'Lower EMI'], rows: [
         { cells: ['EMI', rs(p.emi), rs(p.emi), `${rs(p.emi)}, then ${rs(p.smaller.emi)}`] },
@@ -124,7 +124,7 @@ function waysGuide(): Guide {
       ], text: [`Each month repays the same ${rs(w.principal.share)} of the loan and the interest on what is left, so the instalment falls by about ${rs(monthInterest / w.months)} a month; the first month’s interest is a month’s at ${pct(c.ratePct)} on the whole ${rs(c.amount)}. The first instalments are ${rs(w.principal.first - w.emi.emi)} above the EMI; a business whose cash is strong early pays ${rs(w.emi.interest - w.principal.interest)} less interest this way.`] },
       { head: 'The flat rate', equations: [
         { name: 'Interest', op: '×', terms: [rs(c.amount), `${c.flatPct}%`, `${c.years} years`], result: rs(w.flat.interest) },
-        { name: 'Total paid', op: '+', terms: [rs(c.amount), rs(w.flat.interest)], result: rs(w.flat.paid) },
+        { name: 'Total paid', op: '+', terms: [`loan ${rs(c.amount)}`, `interest ${rs(w.flat.interest)}`], result: rs(w.flat.paid) },
         { name: 'Flat EMI', op: '÷', terms: [rs(w.flat.paid), String(w.months)], result: rs(w.flat.emi) },
       ], text: [`A flat rate charges interest on the whole ${rs(c.amount)} for all ${c.years} years, though part of it is repaid every month. Worked on the balance still owed, as a bank charges, the dealer’s ${c.flatPct}% is ${onBalance} a year: the flat EMI is ${rs(w.flat.emi - w.emi.emi)} above the bank’s.`] },
       { head: 'The three side by side', table: { caption: `${rs(c.amount)} over ${c.years} years, three repayment methods`, head: ['', 'One EMI', 'Equal principal', 'Flat rate'], rows: [
@@ -227,9 +227,9 @@ function propertyGuide(): Guide {
       { label: 'Share of income on EMIs', value: pct(f.foirPct) },
     ],
     blocks: [
-      { head: 'The in hand income', equations: [
-        { name: 'Profit and depreciation', op: '+', terms: [rs(c.profit), rs(c.depreciation)], result: rs(c.profit + c.depreciation) },
-        { name: 'After tax', op: '−', terms: [rs(c.profit + c.depreciation), `tax ${rs(c.tax)}`], result: rs(year) },
+      { head: 'The income counted', equations: [
+        { name: 'Profit and depreciation', op: '+', terms: [`profit ${rs(c.profit)}`, `depreciation ${rs(c.depreciation)}`], result: rs(c.profit + c.depreciation) },
+        { name: 'After tax', op: '−', terms: [`profit and depreciation ${rs(c.profit + c.depreciation)}`, `tax ${rs(c.tax)}`], result: rs(year) },
         { name: 'A month', op: '÷', terms: [rs(year), '12'], result: rs(f.counted) },
       ], text: [`Depreciation is a cost in the books that takes no cash, so it is added back to the profit; the tax on the return is cash gone, so it comes off.`] },
       { head: 'What the income repays', equations: [
@@ -281,7 +281,7 @@ function salaryGuide(): Guide {
       { head: 'From salary to EMI', equations: [
         { name: 'In hand income', op: '−', terms: [`gross ${rs(c.gross)}`, `deductions ${rs(c.deductions)}`], result: rs(f.counted) },
         { name: 'Kept for the household', op: '×', terms: [pct(TAKE_HOME.pct), rs(f.counted)], result: rs(f.keep) },
-        { name: 'Surplus for the new EMI', op: '−', terms: [rs(f.counted), `kept ${rs(f.keep)}`, `EMIs running ${rs(f.running)}`], result: rs(f.room) },
+        { name: 'Surplus for the new EMI', op: '−', terms: [`income counted ${rs(f.counted)}`, `kept ${rs(f.keep)}`, `EMIs running ${rs(f.running)}`], result: rs(f.room) },
       ], text: [`The lender counts the salary after the slip’s deductions, provident fund and tax among them. Up to ${lakh(TAKE_HOME.upToYear)} a year, ${pct(TAKE_HOME.pct)} of it is left for living; the running EMI and the new one share the rest.`] },
       { head: 'From EMI to loan', equations: [
         { name: 'Tenure', op: '−', terms: [`retirement ${c.retireAge}`, `age ${c.age}`], result: `${yearsOf(f.months)}` },
@@ -350,10 +350,10 @@ function cmaGuide(): Guide {
       })) }, text: [`The current ratio climbs from ${ratio(first.currentRatio)} to ${ratio(last.currentRatio)} and debt to net worth falls from ${ratio(first.tolTnw)} to ${ratio(last.tolTnw)}. Stock and debtors are held longer each year, ${first.stockDays!.toFixed(0)} days of stock in ${first.fy} against ${last.stockDays!.toFixed(0)} in ${last.fy}: the line a bank questions first. The first year has no DSCR: the instalments it repays fell due in a year before the CMA starts.`] },
       { head: 'Form V, worked', equations: [
         { name: 'Working capital needed', op: '×', terms: [pct(rule.needPct), `sales ${rs(t.turnover)}`], result: rs(t.need) },
-        { name: 'On the margin', op: '−', terms: [rs(t.need), `${pct(rule.marginPct)} of sales ${rs(t.margin)}`], result: rs(t.onMargin) },
-        { name: 'On the firm’s own working capital', op: '−', terms: [rs(t.need), rs(t.nwc)], result: rs(t.onNwc) },
+        { name: 'On the margin', op: '−', terms: [`working capital needed ${rs(t.need)}`, `margin, ${pct(rule.marginPct)} of sales ${rs(t.margin)}`], result: rs(t.onMargin) },
+        { name: 'On net working capital', op: '−', terms: [`working capital needed ${rs(t.need)}`, `net working capital ${rs(t.nwc)}`], result: rs(t.onNwc) },
         { name: 'Asked above the limit', op: '−', terms: [`asked ${rs(r.proposed)}`, `limit ${rs(r.limit)}`], result: rs(r.over) },
-      ], text: [`The firm’s own working capital, ${rs(t.nwc)}, is more than the ${pct(rule.marginPct)} margin, so the bank lends the need less what the firm already brings: the lower figure, ${rs(r.limit)}. To ask for ${rs(r.proposed)}, the firm shows why its stock and debtors need more; the calculator works the second method on them.`] },
+      ], text: [`Net working capital, ${rs(t.nwc)}, is more than the ${pct(rule.marginPct)} margin, so the bank lends the need less net working capital: the lower figure, ${rs(r.limit)}. To ask for ${rs(r.proposed)}, the firm shows why its stock and debtors need more; the calculator works the second method on them.`] },
     ],
     calc: { kind: 'wc', sales: f.sales, stock: f.stock, debtors: f.debtors, creditors: f.creditors, own: t.nwc },
     source: `Om Plastics’ years from ${first.fy} to ${last.fy} are worked by the CMA data’s engine. The turnover method’s ${rule.needPct}% and ${rule.marginPct}%: ${RBI_WC.name}, ${RBI_WC.turnover}, read ${RBI_WC.read}. Each figure is worked again by hand in the site’s tests.`,

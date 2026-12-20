@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { loanEmi, mudraFit, pmegpList, pmegpSplit, pmfmeSplit } from '../engine/guide-schemes';
 import LIST from '../engine/data/pmegp-list.json';
 import { CASES, EMI_CASE, caseReport, reportGuides, pathOf, type Guide } from '../site/src/guide/report-guides';
+import { termOf } from '../site/src/guide/Eq';
 
 const g = Object.fromEntries(reportGuides().map((x) => [x.slug, x])) as Record<string, Guide>;
 /** The last figure in a printed term: "machinery ₹9,00,000" → 900000; "₹10,28,571.43" → 1028571.43. */
@@ -144,11 +145,13 @@ describe('the PMEGP list', () => {
 describe('every scheme page, read back from what it prints', () => {
   const all = reportGuides();
   it('each sum adds up and each product multiplies, within the rounding it prints', () => {
-    for (const x of all) for (const b of x.blocks) for (const q of b.equations ?? []) {
+    for (const x of all) for (const b of x.blocks) for (const eq of b.equations ?? []) {
+      // A term may carry its words apart (Eq.tsx): read the figure, and the sign it carries when it differs.
+      const q = { ...eq, terms: eq.terms.map((x) => termOf(x).value) }, sign = eq.terms.map((x, i) => (i && (termOf(x).op ?? eq.op) === '−' ? -1 : 1));
       const t = q.terms.map(value), res = amount(q.result), dp = q.result.match(/\.(\d+)%$/)?.[1].length ?? 0;
       const tol = /%$/.test(q.result) ? 0.5 * 10 ** -dp + 1e-9 : /\.\d\d$/.test(q.result) ? 0.01 : 1;
       if (t.some(Number.isNaN) || q.terms.every((s) => !/[₹%]/.test(s))) continue; // a formula in letters (the EMI) or a "lower of" in words
-      if (q.op === '+') expect(Math.abs(t.reduce((a, v) => a + v, 0) - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
+      if (q.op === '+') expect(Math.abs(t.reduce((a, v, i) => a + sign[i] * v, 0) - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
       if (q.op === '−' && t.length === 2) expect(Math.abs(t[0] - t[1] - res), `${x.slug}: ${q.name}`).toBeLessThanOrEqual(tol);
       if (q.op === '÷' && t.length === 2) {
         const d = /%$/.test(q.terms[1]) ? t[1] / 100 : t[1], r = t[0] / d;

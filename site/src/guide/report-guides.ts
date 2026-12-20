@@ -47,7 +47,12 @@ export function ruleBenchProblems(b: RuleBench): string[] {
   return out;
 }
 /** An equation in equation form (UX-41): the name, its terms joined by `op`, the result. */
-export interface Equation { name: string; terms: string[]; op: '+' | '×' | '−' | '÷'; result: string }
+export type EqOp = '+' | '×' | '−' | '÷';
+/** One part of an equation: its few words, its figure, and the sign before it when it differs from the equation's. */
+export interface Term { label: string; value: string; op?: EqOp }
+/** An equation drawn by Eq.tsx: a sum or difference as a ledger, `lower` as the lower of its terms, a product or quotient as one
+ * strip. A term may be one string, 'stock ₹31,56,164', split into words and figure there. `as`: a strip's few words under its result. */
+export interface Equation { name: string; terms: (string | Term)[]; op: EqOp | 'lower'; result: string; as?: string }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
 export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
 export type Calc =
