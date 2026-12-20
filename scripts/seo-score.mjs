@@ -37,7 +37,7 @@ if (!date) throw new Error('give the date: node scripts/seo-score.mjs 2026-12-19
 
 // The term's classes. Order matters: a student marker beats a document word ("pmegp project report for students").
 const STUDENT = /\bclass \d|students?\b|\bmba\b|\bbba\b|\bbcom\b|\bppt\b|\bignou\b|\bpdf for (class|students)/;
-const DOCUMENT = /project report|\bdpr\b|\bcma\b|credit monitoring|\bdscr\b|debt service|debt coverage|\biscr\b|interest service coverage|pmegp|kvic|mudra|cgtmse|pmfme|\bodop\b|one district one product|stand.?up india|msme loan|(construction|building|house) (estimate|boq)|bill of quantit|\bboq\b|estimate for (home|bank|housing) loan|\bmpbf\b|working capital (limit|assessment|loan|calculation)|cash credit|\bcc limit\b|(repayment|amortization|amortisation) schedule.*excel/;
+const DOCUMENT = /project report|\bdpr\b|\bcma\b|credit monitoring|\bdscr\b|debt service|debt coverage|\biscr\b|interest service coverage|pmegp|kvic|mudra|cgtmse|pmfme|\bodop\b|one district one product|stand.?up india|msme loan|(construction|building|house) (estimate|boq)|bill of quantit|\bboq\b|estimate for (home|bank|housing) loan|\bmpbf\b|working capital (limit|assessment|loan|calculation)|cash credit|drawing power|project(ed|ion)s? (balance sheet|profit|p ?& ?l|cash flow|statement)|provisional balance sheet|financial projections?|tol.?tnw|\bcc limit\b|(repayment|amortization|amortisation) schedule.*excel/;
 const RETAIL = /\b(home|housing|personal|car|gold|education|two.?wheeler|bike|vehicle|consumer) loan\b|salary|in.?hand|\bctc\b|\blpa\b|income tax|^emi calculator|^loan calculator/;
 const TEXTBOOK = /break.?even|working capital|meaning in hindi|kya (hai|hota)/; // a document word or a tool word, checked first, takes a term out of here
 const SUPPORTING = /prepay|part.?payment|foreclos|moratorium|loan against property|\blap\b|\bfoir\b|term loan|business loan|co.?applicant|joint home loan|equal principal|flat (rate|interest)|reducing balance|repayment schedule|amortization|amortisation|construction loan|renovation loan|improvement loan|pension|retire|break.?even calculator/;
@@ -97,12 +97,14 @@ for (const f of suggestFiles) {
 const mapFile = 'site/dist/sitemap.xml';
 const live = existsSync(mapFile) ? new Set([...readFileSync(mapFile, 'utf8').matchAll(/<loc>https?:\/\/[^/]+(\/[^<]*)<\/loc>/g)].map((m) => m[1])) : null;
 
-// Every candidate page. row: its row in docs/SEO-TODO.md (19-12-2026). The ten flagship businesses are SEO3-Core;
-// the rest of T3 is SEO4, parked to after March 2027.
+// Every candidate page. row: its batch in the Q4 shortlist, read from the page register the build keeps
+// (site/.catalog-built.json, from site/src/seo/catalog.ts): "Batch 1" to "Batch 3", "built" for a live page, and
+// "off the shortlist" for a page the register does not plan (D-BIZ-81 parks them to after 31-03-2027). Every shortlist
+// page must be here: the run stops on one that is not.
 const CORE = ['poultry farm (layer and broiler)', 'dairy farm', 'restaurant', 'kirana shop', 'flour mill (atta chakki)', 'medical store', 'readymade garments', 'bakery', 'small hotel', 'cloud kitchen'];
 const T3 = [
   ['dairy farm', /dairy/], ['poultry farm (layer and broiler)', /poultry|layer farm|broiler/], ['goat farming', /goat/],
-  ['flour mill (atta chakki)', /flour mill|atta chakki/], ['oil mill', /oil mill/], ['dal mill', /dal mill/], ['masala making', /masala|spices? (making|manufactur)/],
+  ['flour mill (atta chakki)', /flour mill|atta chakki/], ['oil mill', /oil mill/], ['rice dal mill', /dal mill|rice mill/], ['cattle feed masala', /masala|spices? (making|manufactur)|cattle feed/],
   ['bakery', /bakery/], ['restaurant', /restaurant/], ['cafe', /(?<!cyber )\bcafe\b/], ['small hotel', /\bhotel\b/], ['kirana shop', /kirana|grocery|general store/],
   ['medical store', /medical (store|shop)/], ['readymade garments', /garment/], ['boutique', /boutique/], ['beauty parlour', /beauty parlou?r|salon/], ['gym', /\bgym\b/],
   ['fly ash bricks', /fly ash/], ['cement bricks', /cement brick/], ['mineral water plant', /mineral water|water plant|bottling/], ['mushroom farming', /mushroom/],
@@ -150,7 +152,46 @@ const PAGES = [
   { page: '/estimate/cost-per-sq-ft/', what: 'House construction cost per sq ft, the cities in a table', type: 'T6', row: 'built, hub upgrade', fit: 1, match: /(construction|building) cost per (sq|square)|sq\.? ?f(ee)?t (house |home )?construction cost|^construction cost$/ },
   { page: '/repayment-schedule/business-loan-emi/', what: 'Business loan EMI', type: 'T8', row: 'built', fit: 1, match: /business loan emi/ },
   ...T3,
+  { page: '/cma/proprietorship-and-service/', what: 'CMA data for a proprietorship or a service firm', type: 'T5', fit: 1, match: /cma.*(proprietor|service)/ },
+  { page: '/cma/drawing-power-and-mpbf/', what: 'Drawing power and MPBF for a cash credit', type: 'T5', fit: 1, match: /drawing power|\bmpbf\b/ },
+  { page: '/project-report/cm-yuva/', what: 'CM Yuva project report', type: 'T4', fit: 1, match: /cm yuva|yuva udyami/ },
+  ...[
+    ['cold-storage', 'cold storage', /cold storage/], ['hospital-clinic', 'clinic or nursing home', /clinic|nursing home|hospital/],
+    ['automobile-workshop', 'automobile workshop', /automobile|service station|(car|bike|two.?wheeler) (service|repair|workshop)/],
+    ['cbg-biomass-pellets', 'CBG plant or biomass pellets', /\bcbg\b|biogas|biomass|pellet/], ['solar-rooftop-ev-charging', 'rooftop solar or EV charging', /solar|ev charging|charging station/],
+    ['paper-plate-packaging', 'paper plates or corrugated boxes', /paper plate|corrugated|carton|packaging/],
+  ].map(([slug, name, match]) => ({ page: `/project-report/${slug}/`, what: `Project report: ${name}`, type: 'T3', fit: 1, match, also: T3[0].also, not: T3[0].not })),
+  { page: '/samples/project-report/', what: 'Sample project report for a bank loan (PDF specimen)', type: 'T1', fit: 1, match: /sample project report|project report (sample|pdf|example)/ },
+  { page: '/samples/cma-data/', what: 'Sample CMA data for a bank loan', type: 'T5', fit: 1, match: /(sample|example).*cma|cma.*(sample|example)/ },
+  { page: '/dscr/how-to-improve-low-dscr/', what: 'How to improve a low DSCR', type: 'T2', fit: 1, match: /(improve|increase).*dscr|\blow dscr/ },
+  { page: '/dscr/moratorium-and-part-year/', what: 'DSCR in a moratorium or a part year', type: 'T2', fit: 1, match: /dscr.*moratorium/ },
+  { page: '/dscr/proprietorship-and-partnership/', what: 'DSCR for a proprietorship or partnership', type: 'T2', fit: 1, match: /dscr.*(partnership|proprietor)/ },
+  { page: '/dscr/vs-foir/', what: 'DSCR or FOIR', type: 'T2', fit: 1, match: /dscr.*foir|foir.*dscr/ },
+  { page: '/projections/balance-sheet-for-bank-loan/', what: 'Projected balance sheet for a bank loan', type: 'T5', fit: 1, match: /projected balance sheet|balance sheet (format )?for (a )?(bank )?loan/ },
+  { page: '/projections/provisional-vs-projected/', what: 'Provisional or projected balance sheet', type: 'T5', fit: 1, match: /provisional (balance sheet|financial)/ },
+  { page: '/projections/cc-renewal/', what: 'Projections for a cash credit renewal', type: 'T5', fit: 1, match: /(cc|cash credit) renewal|projections?.*cash credit/ },
+  { page: '/projections/profit-and-loss-and-cash-flow/', what: 'Projected profit and loss and cash flow', type: 'T5', fit: 1, match: /projected (profit|p ?& ?l|p and l|cash flow)/ },
+  { page: '/projections/working-capital-cycle/', what: 'Working capital cycle in days', type: 'T5', fit: 1, match: /working capital (cycle|days)|operating cycle/ },
+  { page: '/projections/bank-ratios-benchmark/', what: 'The ratios a bank reads (TOL/TNW and the rest)', type: 'T5', fit: 1, match: /tol.?tnw|(current|debt equity) ratio.*bank|bank.*ratios?/ },
+  { page: '/for-cas/', what: 'For chartered accountants: project reports and CMA', type: 'T1', fit: 1, match: /\b(project report|cma)\b.*software/ },
+  { page: '/methodology/', what: 'How the figures are worked', type: 'T1', fit: 1, match: /(?!)/ },
 ];
+
+// The batch of each page, from the page register; a shortlist page with no row here stops the run.
+const registerFile = 'site/.catalog-built.json';
+const register = existsSync(registerFile) ? JSON.parse(readFileSync(registerFile, 'utf8')) : null;
+if (register) {
+  const byPath = new Map(register.map((e) => [e.path, e]));
+  for (const p of PAGES) {
+    const e = byPath.get(p.page);
+    p.row = e?.batch ? `Batch ${e.batch}${e.status === 'live' ? ', built' : ''}` : e?.status === 'live' ? 'built' : 'off the shortlist';
+  }
+  const missing = register.filter((e) => e.batch && !PAGES.some((p) => p.page === e.path)).map((e) => e.path);
+  if (missing.length) { console.error(`seo-score: shortlist pages with no row: ${missing.join(', ')}`); process.exit(1); }
+} else {
+  for (const p of PAGES) p.row ??= '?';
+  console.warn(`seo-score: no ${registerFile} (run npm run build), so no batches`);
+}
 
 const fmt = (n) => n.toLocaleString('en-IN');
 const scored = PAGES.map((p) => {

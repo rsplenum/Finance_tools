@@ -24,3 +24,6 @@ docs/TWINS.md
 
 # agents' worktrees (FLOW1: a ship once took them in as gitlinks)
 .claude/worktrees/
+
+# the page register as the last build wrote it (site/sitemap.mjs, CAT1), read by scripts/seo-guard.mjs
+site/.catalog-built.json

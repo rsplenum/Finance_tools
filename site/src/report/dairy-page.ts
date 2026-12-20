@@ -10,6 +10,7 @@ import { projectReport } from '../../../engine/report';
 import { castReport } from '../../../engine/cast';
 import { diagnose, type RatioCheck } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
+import { DAIRY_FARM } from '../../../engine/data/industries/dairy-farm';
 import type { YearRow } from '../worked/YearChart';
 import { businessState } from './business';
 import { inputOf } from './model';
@@ -20,12 +21,16 @@ const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const two = (n: number) => n.toFixed(2);
 
 export interface Slider { key: Exclude<DairyKey, 'herd'>; label: string; min: number; max: number; step: number; show: (n: number) => string; spoken: (n: number) => string }
+/** How each of the dairy's own sliders reads; their ranges come from the industry contract (engine/data/industries/dairy-farm.ts). */
+const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
+  milkPrice: { show: (n) => `₹${n} a litre`, spoken: (n) => `${n} rupees a litre` },
+  litresDay: { show: (n) => `${n} litres`, spoken: (n) => `${n} litres` },
+  animalCost: { show: (n) => rs(n), spoken: (n) => `${inr(n)} rupees` },
+  feedLactation: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a day` },
+};
 /** The seven under the herd, in the order a dairy farmer thinks of them: the milk, the animals, the feed, then the loan. */
 export const DAIRY_SLIDERS: Slider[] = [
-  { key: 'milkPrice', label: 'Price of milk', min: 30, max: 120, step: 1, show: (n) => `₹${n} a litre`, spoken: (n) => `${n} rupees a litre` },
-  { key: 'litresDay', label: 'Milk a day, a buffalo in milk', min: 5, max: 16, step: 0.5, show: (n) => `${n} litres`, spoken: (n) => `${n} litres` },
-  { key: 'animalCost', label: 'Cost of a buffalo', min: 50000, max: 200000, step: 5000, show: (n) => rs(n), spoken: (n) => `${inr(n)} rupees` },
-  { key: 'feedLactation', label: 'Feed a day, a buffalo in milk', min: 80, max: 400, step: 5, show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a day` },
+  ...DAIRY_FARM.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key] })),
   { key: 'marginPct', label: 'Your own money', min: 5, max: 50, step: 1, show: (n) => `${n}% of the cost`, spoken: (n) => `${n} percent of the cost` },
   { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n) => `${n.toFixed(2)}%`, spoken: (n) => `${n} percent a year` },
   { key: 'years', label: 'Years to repay', min: 3, max: 7, step: 1, show: (n) => `${n} years`, spoken: (n) => `${n} years` },

@@ -1,0 +1,69 @@
+---
+/**
+ * Archetype 3, the format page (D-BIZ-80): the Excel, Sample and List pages. The breadcrumb and the answer, then what the
+ * file holds as static tables (in the HTML before any script, so a reader and a search engine see the rows), the file
+ * itself, and the tool that makes the reader's own: where their figures stay, and the way into the audited-PDF reader.
+ * A page adds its own sections in the default slot (a question-led `<h2 data-qa>` is allowed here, D-UX-452). The
+ * contract is format-showcase.ts; formatProblems is checked in tests/archetypes.test.ts for every page that uses it.
+ */
+import Reviewer from '../Reviewer.astro';
+import type { FormatShowcase } from './format-showcase';
+
+interface Props { hub: { name: string; path: string }; head: string; lead: string; showcase: FormatShowcase; previewHead: string }
+const { hub, head, lead, showcase, previewHead } = Astro.props;
+const { preview, download, generator } = showcase;
+---
+<article data-guide-page class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+  <nav aria-label="Breadcrumb">
+    <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+      <li><a href="/" class="text-link">Home</a></li>
+      <li aria-hidden="true">›</li>
+      <li><a href={hub.path} class="text-link">{hub.name}</a></li>
+      <li aria-hidden="true">›</li>
+      <li aria-current="page" class="text-ink">{head}</li>
+    </ol>
+  </nav>
+
+  <header class="mt-6 max-w-2xl">
+    <h1 class="text-section text-ink">{head}</h1>
+    <p data-answer class="mt-3 text-lead text-ink-muted">{lead}</p>
+    <Reviewer />
+  </header>
+
+  <section aria-labelledby="h-preview" class="mt-10">
+    <h2 id="h-preview" class="text-title text-ink">{previewHead}</h2>
+    {preview.map((t) => (
+      <figure class="mt-6">
+        <div class="overflow-x-auto rounded-xl border border-line" tabindex="0" role="region" aria-label={t.caption}>
+          <table class="w-full min-w-[36rem] border-collapse text-sm tabular-nums">
+            <caption class="px-4 pt-3 text-left text-sm font-medium text-ink">{t.caption}</caption>
+            <thead><tr class="border-b border-line text-ink-muted">{t.head.map((h, i) => <th scope="col" class={`px-4 py-2.5 font-normal ${i ? 'text-right' : 'text-left'}`}>{h}</th>)}</tr></thead>
+            <tbody>
+              {t.rows.map((r) => (
+                <tr class="border-b border-line last:border-b-0">
+                  {r.map((c, i) => i ? <td class="px-4 py-2 text-right text-ink">{c}</td> : <th scope="row" class="px-4 py-2 text-left font-normal text-ink">{c}</th>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {t.note && <figcaption class="mt-2 max-w-3xl text-sm text-ink-muted">{t.note}</figcaption>}
+      </figure>
+    ))}
+    <p class="mt-6">
+      <a data-download href={download.href} download class="inline-flex min-h-11 items-center rounded-full border border-ink px-5 text-sm font-medium text-ink">{download.label}</a>
+      {download.watermark && <span class="ml-3 text-sm text-ink-muted">{download.watermark}</span>}
+    </p>
+  </section>
+
+  <slot />
+
+  <section aria-labelledby="h-own" class="mt-16 max-w-2xl rounded-xl border border-line bg-surface p-5 sm:p-6">
+    <h2 id="h-own" class="text-title text-ink">{generator.head}</h2>
+    <p data-privacy class="mt-2 text-ink-muted">{generator.privacy}</p>
+    <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+      <a data-tool-button href={generator.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{generator.cta}</a>
+      {generator.reader && <a href={generator.reader.href} class="text-link text-sm underline underline-offset-4">{generator.reader.text}</a>}
+    </div>
+  </section>
+</article>

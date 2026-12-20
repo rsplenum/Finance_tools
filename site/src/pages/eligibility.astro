@@ -2,10 +2,10 @@
 /** Loan eligibility from income (ELIG1, D-BIZ-32): the largest loan a borrower's income carries, every kind of income. */
 import Base from '../Base.astro';
 import { EligibilityTool } from '../eligibility/Eligibility';
-import { guidesUnder, pathOf } from '../guide/report-guides';
+import { HUBS, hubLinks } from '../seo/catalog';
 
 // The hub of the eligibility's question pages (SEO2c): each a case worked by the engine, linked from here and the site map.
-const guides = guidesUnder('eligibility');
+const guides = hubLinks(HUBS.eligibility.path);
 ---
 <Base name="Loan eligibility" title="Loan eligibility calculator" description="A loan eligibility calculator: every income counted the way a lender counts it, for up to four applicants, and the largest loan worked out four ways." app look="new">
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
@@ -15,7 +15,7 @@ const guides = guidesUnder('eligibility');
     <a href="/home-loan/" data-home-loan-link class="mb-10 flex min-h-11 max-w-[40rem] items-center justify-between gap-3 rounded-card border border-line px-4 py-3 text-ink no-underline hover:border-ink"><span><b class="font-semibold">Home loan calculator</b><span class="block text-sm text-ink-muted">The loan your salary allows, its EMI and the down payment</span></span><span aria-hidden="true">→</span></a>
     <h2 id="guides" class="text-title font-semibold text-ink">Eligibility guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-      {guides.map((g) => <li><a href={pathOf(g)} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.question}</a></li>)}
+      {guides.map((g) => <li><a href={g.path} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.name}</a></li>)}
     </ul>
   </nav>
 </Base>

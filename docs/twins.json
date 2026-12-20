@@ -596,6 +596,10 @@
         {
           "file": "site/src/pages/home-loan/index.astro",
           "why": "the home loan page links the repayment schedule page in its age 60 section (HLP1); it draws no schedule"
+        },
+        {
+          "file": "site/src/seo/catalog.ts",
+          "why": "the page register names the hub; it draws no schedule"
         }
       ]
     },
@@ -1264,6 +1268,10 @@
         {
           "file": "site/src/sense.ts",
           "why": "maps a holiday box id to the sense kind that says an absurd holiday as it is typed; asks no holiday itself"
+        },
+        {
+          "file": "site/src/seo/catalog.ts",
+          "why": "a planned page’s keyword in the page register; no tenure is asked or worked"
         }
       ]
     },
@@ -1554,6 +1562,16 @@
           "file": "site/src/pages/project-report/dairy-farm.astro",
           "kind": "shared",
           "where": "the dairy page (DAIRY2): under the h1"
+        },
+        {
+          "file": "site/src/guide/IndustryWorkbench.astro",
+          "kind": "shared",
+          "where": "Archetype 1, the industry page’s header (D-BIZ-80)"
+        },
+        {
+          "file": "site/src/guide/FormatShowcase.astro",
+          "kind": "shared",
+          "where": "Archetype 3, the format page’s header (D-BIZ-80)"
         }
       ]
     },
@@ -2079,6 +2097,21 @@
           "file": "site/src/guide/CaseStrip.astro",
           "kind": "copy",
           "where": "the worked case strip on every guide: its h2 and the line under it"
+        },
+        {
+          "file": "site/src/guide/IndustryWorkbench.astro",
+          "kind": "shared",
+          "where": "Archetype 1: each section’s h2 and the line under it, as the dairy page had them"
+        },
+        {
+          "file": "site/src/guide/FormatShowcase.astro",
+          "kind": "shared",
+          "where": "Archetype 3: the preview’s and “Make your own” h2"
+        },
+        {
+          "file": "site/src/pages/projections.astro",
+          "kind": "copy",
+          "where": "the projections hub’s list of guides, shown once the register has one (hubLinks)"
         }
       ],
       "skip": [
@@ -2292,11 +2325,6 @@
           "file": "site/src/answer/sliders.css",
           "kind": "copy",
           "where": "the home loan sliders: a changed figure flashes in the moved slider’s colour, off for reduced motion"
-        },
-        {
-          "file": "site/src/report/DairyCase.tsx",
-          "kind": "copy",
-          "where": "the dairy page: a herd-table row scrolls smoothly to the calculator, or jumps under reduced motion"
         },
         {
           "file": "site/src/guide/workbench.tsx",
@@ -4876,6 +4904,16 @@
           "file": "site/src/guide/report-guides.ts",
           "kind": "shared",
           "where": "each guide’s bench: the table, its rows and what each row snaps"
+        },
+        {
+          "file": "site/src/guide/IndustryWorkbench.astro",
+          "kind": "shared",
+          "where": "Archetype 1’s table by size: the same snap rows, the island scrolls to #calculator (useSnap’s third argument)"
+        },
+        {
+          "file": "site/src/report/DairyCase.tsx",
+          "kind": "shared",
+          "where": "the dairy’s island answers the herd table through useSnap"
         }
       ]
     }

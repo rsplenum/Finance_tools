@@ -12,6 +12,7 @@ import { HINT, LINK_BUTTON } from '../fields';
 import { DAIRY_SLIDERS, DAIRY_START, HERD_SIZES, dairyChangeOf, dairyView, type DairyView } from './dairy-page';
 import type { DairyInputs } from '../../../engine/businesses';
 import { showHerd } from './dairy-store';
+import { useSnap } from '../guide/workbench';
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
@@ -33,35 +34,23 @@ export default function DairyCase(p: { month: string }) {
     if (Object.keys(c).length) setV((o) => ({ ...o, ...c }));
   }, []);
 
-  // Each move: the address, the report's button, the herd's picture and the row of the table that is in hand.
+  // Each move: the address, the report's button and the herd's picture.
   useEffect(() => {
     if (!view) return;
     if (read.current) history.replaceState(history.state, '', `${location.pathname}${view.query ? `?${view.query}` : ''}${location.hash}`);
     const a = document.querySelector<HTMLAnchorElement>('[data-report-button]');
     if (a) a.href = `/project-report/?example=dairy-farm${view.query ? `&${view.query}` : ''}`;
     showHerd({ herd: v.herd, litresDay: v.litresDay });
-    document.querySelectorAll<HTMLElement>('[data-herd-row]').forEach((r) => {
-      const on = Number(r.dataset.herdRow) === v.herd;
-      r.toggleAttribute('data-on', on);
-      r.querySelector('button')?.setAttribute('aria-pressed', String(on));
-    });
   }, [view?.query]);
 
-  // A tap on a row of the table by herd size sets the herd here and brings the case into view.
-  useEffect(() => {
-    const tap = (e: MouseEvent) => {
-      const row = (e.target as Element | null)?.closest<HTMLElement>('[data-herd-row]');
-      if (!row) return;
-      const herd = Number(row.dataset.herdRow);
-      if (!HERD_SIZES.includes(herd)) return;
-      setV((o) => ({ ...o, herd }));
-      const calc = document.getElementById('calculator'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      calc?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-      document.getElementById(`dairy-herd-${herd}`)?.focus({ preventScroll: true });
-    };
-    document.addEventListener('click', tap);
-    return () => document.removeEventListener('click', tap);
-  }, []);
+  // A tap on a row of the table by herd size (IndustryWorkbench.astro) sets the herd here and brings the case into view;
+  // the row in hand is marked.
+  useSnap(String(v.herd), (set) => {
+    const herd = Number(set.herd);
+    if (!HERD_SIZES.includes(herd)) return;
+    setV((o) => ({ ...o, herd }));
+    document.getElementById(`dairy-herd-${herd}`)?.focus({ preventScroll: true });
+  }, 'calculator');
 
   return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">

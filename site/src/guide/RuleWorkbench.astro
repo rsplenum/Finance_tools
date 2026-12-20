@@ -7,9 +7,9 @@
  * marked (`data-on`, `aria-pressed`), as the dairy's herd table does. The page then goes on with the case, the worked sums
  * and the source (SchemePage.astro). Used by /break-even/ and /project-report/cgtmse/; a page joins with `Guide.bench`.
  */
-import type { Table } from './report-guides';
+import type { RuleBench } from './report-guides';
 
-interface Props { head: string; bench: { head: string; text: string; table: Table; on: string } }
+interface Props { head: string; bench: RuleBench }
 const { head, bench } = Astro.props;
 ---
 <section id="bench" aria-labelledby="bench-h" class="mt-10 scroll-mt-6">

@@ -22,6 +22,27 @@ export interface Fact { label: string; value: string }
  * workbench names is marked (RuleWorkbench.astro). */
 export interface Row { cells: string[]; kind?: 'total' | 'muted' | 'mark'; href?: string; tag?: string; snap?: { key: string; set: Record<string, number | string> } }
 export interface Table { caption: string; head: string[]; rows: Row[] }
+/**
+ * Archetype 2's contract (D-BIZ-80): the rule's own table under the workbench, each row a case the workbench snaps to.
+ * RuleWorkbench.astro takes it; ruleBenchProblems says what a bench lacks.
+ */
+export interface RuleBench { head: string; text: string; table: Table; /** The snap key of the row the page opens on. */ on: string }
+
+/** What is wrong with a bench: no rows, a row with no snap or the wrong count of cells, two rows on one key, or `on` on no row. */
+export function ruleBenchProblems(b: RuleBench): string[] {
+  const out: string[] = [];
+  if (!b.head.trim() || !b.text.trim()) out.push('the table needs its heading and the line under it');
+  if (!b.table.rows.length) out.push('the table has no rows');
+  const keys = new Set<string>();
+  b.table.rows.forEach((r, i) => {
+    if (r.cells.length !== b.table.head.length) out.push(`row ${i + 1} has ${r.cells.length} cells for ${b.table.head.length} columns`);
+    if (!r.snap) out.push(`row ${i + 1} sets nothing in the workbench`);
+    else if (keys.has(r.snap.key)) out.push(`two rows on the key ${r.snap.key}`);
+    else keys.add(r.snap.key);
+  });
+  if (!keys.has(b.on)) out.push(`the page opens on ${b.on}, which no row has`);
+  return out;
+}
 /** An equation in equation form (UX-41): the name, its terms joined by `op`, the result. */
 export interface Equation { name: string; terms: string[]; op: '+' | '×' | '−' | '÷'; result: string }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
@@ -56,7 +77,7 @@ export interface Guide {
   calc: Calc;
   /** A Compact Rule Workbench page (RuleWorkbench.astro): the calculator at the top, opened on the case, and under it a
    * table whose rows set it. Its figures replace the answer's tiles; no calculator at the foot. */
-  bench?: { head: string; text: string; table: Table; /** The snap key of the row the page opens on. */ on: string };
+  bench?: RuleBench;
   /** The source and date of the rules the page uses (`data-source`). */
   source: string;
   own: { text: string; href: string; cta: string };

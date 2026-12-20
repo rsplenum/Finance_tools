@@ -29,6 +29,9 @@ describe('the slop check', () => {
     expect(run('/x/', '<p>The borrower’s name, not given yet. It sets the tax. Tap a year to weigh it.</p>')[0]).toMatch(/"not given yet"/);
     // Paper the stuff a box is made of is plain words: the box maker buys kraft paper from the paper dealer.
     expect(run('/x/', '<p>Kraft paper costs more. Reels from two paper dealers. Printing and paper. Trimmings sold as waste paper.</p>')).toEqual([]);
+    // A paper plate or cup is a product (the shortlist's paper plate business), not a document.
+    expect(run('/x/', '<p>A paper plate machine makes paper cups too.</p>')).toEqual([]);
+    expect(run('/x/', '<p>Project reports, laid out as a lender expects them.</p>').join()).toMatch(/house idiom/);
     // A test id that holds the word is not words.
     expect(run('/x/', '<p data-testid="client-papers-none">Download the PDF.</p>')).toEqual([]);
   });
@@ -155,6 +158,13 @@ describe('question headings (SLOP3, O19)', () => {
     expect(run('/dscr/', '<h1>Can your business repay the loan?</h1>').join()).toMatch(/is a question/);
     expect(run('/dscr/', '<details><summary>How much room is there?</summary></details>')).toHaveLength(1);
     expect(run('/projections/', '<fieldset><legend>Who runs the business?</legend></fieldset>')).toHaveLength(1);
+  });
+  it('passes a concise question h2 marked data-qa on a guide page alone (D-UX-452), never an h1, a long one, or one off a guide', () => {
+    const guide = (h: string) => `<article data-guide-page><h1>CMA data for a cash credit limit</h1>${h}<p>The turnover method gives a fifth of the year's sales.</p></article>`;
+    expect(run('/cma/cc-limit/', guide('<h2 data-qa>How is the CC limit worked out?</h2>'))).toEqual([]);
+    expect(run('/cma/cc-limit/', guide('<h2>How is the CC limit worked out?</h2>')).join()).toMatch(/is a question/);
+    expect(run('/cma/cc-limit/', guide('<h2 data-qa>How is the cash credit limit for a small trader worked out under the turnover method?</h2>')).join()).toMatch(/is a question/);
+    expect(run('/cma/', '<h1>CMA data</h1><h2 data-qa>How is the CC limit worked out?</h2>').join()).toMatch(/is a question/);
   });
   it('passes a named heading, and a question that is not a heading', () => {
     expect(run('/dscr/', '<h1>Debt service coverage ratio (DSCR)</h1><h2>Repayment capacity</h2><p>Does the loan fit? It does.</p>')).toEqual([]);
