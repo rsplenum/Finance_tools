@@ -196,7 +196,10 @@ export interface ReportYear {
 export interface SchemeResult {
   id: 'pmegp' | 'pmfme'; label: string; cost: number; base: number; ratePct: number; subsidy: number; sanctioned: number;
   ownPct: number; ownMinPct: number; workingCapitalPct: number; workingCapitalMaxPct: number; ceiling: number; flags: string[];
-  capped?: boolean; civil?: { building: number; allowed: number; machinery: number }; lockInYears: number;
+  /** `worked`: PMFME's grant before its cap, the rate on the cost it counts (WB2 draws it against the cap). */
+  capped?: boolean; worked?: number;
+  /** PMFME's civil work: the building typed, the part counted (`allowed`, at most `most`, under 30% of the cost it counts) and the machinery. */
+  civil?: { building: number; allowed: number; most: number; machinery: number }; lockInYears: number;
 }
 /** A Mudra loan's level by the term loan and the limit in all, and where to apply. */
 export interface MudraResult { level: MudraLevel; total: number; collateralFreeUpTo: number; apply: { label: string; url: string } }
@@ -554,12 +557,12 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // margin money is, so the loan is repaid on what is left (engine/data/report.json `schemes.pmfme`). Worked twice.
   if (x.scheme?.id === 'pmfme') {
     if (x.subsidy) return { needs: ['A capital subsidy beside PMFME: PMFME\'s grant is worked out, so leave the capital subsidy empty'] };
-    const m = cost.machinery, c = cost.building, cap = PMFME.civilMaxPct / 100, allowed = Math.min(c, (cap * m) / (1 - cap));
+    const m = cost.machinery, c = cost.building, cap = PMFME.civilMaxPct / 100, most = (cap * m) / (1 - cap), allowed = Math.min(c, most);
     const base = m + allowed, ratePct = PMFME.subsidyPct, ceiling = PMFME.ceiling, worked = (ratePct / 100) * base, subsidy = worked > ceiling ? ceiling : worked;
     if (!money(subsidy, pmfmeCheck(m, c, ratePct, PMFME.civilMaxPct, ceiling))) return blocked('the PMFME grant');
     if (subsidy >= sanctioned) return { needs: [`The term loan: more than PMFME's grant of ${lakhCrore(subsidy)}, which is set off against it`] };
     scheme = { id: 'pmfme', label: PMFME.label, cost: fixedAssets - cost.land + prelim + marginMoney, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMFME.ownPct,
-      workingCapitalPct: 0, workingCapitalMaxPct: 100, ceiling, flags: [], capped: worked > ceiling, civil: { building: c, allowed, machinery: m }, lockInYears: PMFME.lockInYears };
+      workingCapitalPct: 0, workingCapitalMaxPct: 100, ceiling, flags: [], capped: worked > ceiling, worked, civil: { building: c, allowed, most, machinery: m }, lockInYears: PMFME.lockInYears };
   }
   const asked: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
   // DSCR8f: a holiday's interest paid in one sum at its end (`lump`) is owed month by month and never bears interest. Paid

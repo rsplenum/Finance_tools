@@ -79,7 +79,7 @@ export function thinViolations(pages) {
     const calc = html.match(/<div\b[^>]*\bdata-calc\b[^>]*>[\s\S]*$/i)?.[0];
     if (!calc) out.push(`${path}: no calculator on the page (data-calc)`);
     else {
-      const boxes = [...calc.matchAll(/<input\b[^>]*>/gi)].map((m) => m[0]);
+      const boxes = [...calc.matchAll(/<input\b[^>]*>/gi)].map((m) => m[0]).filter((b) => !/\bdata-blank-rule\b/.test(b)); // a blank that stands for a stated rule, said under the box
       if (!boxes.length || boxes.some((b) => !/\bvalue="[^"]+"/.test(b))) out.push(`${path}: the calculator does not open filled with the case's figures`);
       if (!/change any figure/i.test(text(calc.slice(0, 2000)))) out.push(`${path}: the calculator is not marked as the example ("Change any figure")`);
     }

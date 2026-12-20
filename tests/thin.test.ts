@@ -20,6 +20,7 @@ describe('thin-page check', () => {
     expect(run(guide('Pooja', { calc: '<div data-calc><p>Change any figure.</p><input value=""></div>' }))[0]).toMatch(/does not open filled/);
     expect(run(guide('Pooja', { calc: '<div data-calc><input value="1"></div>' }))[0]).toMatch(/not marked as the example/);
     expect(run(guide('Pooja', { calc: '' }))[0]).toMatch(/no calculator/);
+    expect(run(guide('Pooja', { calc: '<div data-calc><p>Change any figure.</p><input value="1"><input value="" data-blank-rule></div>' }))).toEqual([]);
   });
   it('fails a paragraph shared with another guide', () => expect(run(guide('Pooja'), guide('Pooja')).join()).toMatch(/a paragraph also on \/dscr\/a\//));
   it('fails no breadcrumb, no canonical, or a guide its hub does not list', () => {

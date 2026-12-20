@@ -827,6 +827,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "repayment schedule: the worked example through the part (LoadExample)"
+        },
+        {
+          "file": "site/src/report/carry.ts",
+          "kind": "shared",
+          "where": "a guide workbench’s case opened in the project report (?example=guide-<id>), the reader’s figures read from the address, the band naming the case and the page it came from"
         }
       ]
     },
@@ -1309,6 +1314,11 @@
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "shared",
           "where": "the CGTMSE workbench: the loan’s rate and dates, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/SchemeBench.tsx",
+          "kind": "shared",
+          "where": "the five scheme workbenches: the rate and the years (PMEGP: and the work), closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -1498,7 +1508,7 @@
           "why": "the project report's worked examples load in the simple way in; no switch"
         },
         {
-          "file": "site/src/guide/report-guides.ts",
+          "file": "site/src/guide/report-cases.ts",
           "why": "the scheme guides build their worked cases in simple mode; no switch is shown"
         },
         {
@@ -4873,7 +4883,7 @@
       "raised": [
         "UX-WB1"
       ],
-      "merge": "One frame (`guide/RuleWorkbench.astro`) and one set of parts (`guide/workbench.tsx`); each page brings only its island (BreakEvenBench, CgtmseBench). The next guide takes the same two.",
+      "merge": "One frame (`guide/RuleWorkbench.astro`) and one set of parts (`guide/workbench.tsx`); each page brings only its island (BreakEvenBench, CgtmseBench, SchemeBench for the five scheme pages). The next guide takes the same two.",
       "signatures": [
         "\\bRuleWorkbench\\b",
         "data-snap-row",
@@ -4889,7 +4899,7 @@
         {
           "file": "site/src/guide/workbench.tsx",
           "kind": "part",
-          "where": "the parts: Bench, Controls, Slider, Typed, Pills, Headline, Figures, Sum, SplitBar, SlabBar, Go, useSnap, useQuery"
+          "where": "the parts: Bench, Controls, Slider, Typed, Pills, Choice, Headline, Figures, Sum, SplitBar, SlabBar, MeetBar, CapBar, Go (with Copy link), useSnap, useQuery"
         },
         {
           "file": "site/src/guide/SchemePage.astro",
@@ -4920,6 +4930,11 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "shared",
           "where": "the dairy’s island answers the herd table through useSnap"
+        },
+        {
+          "file": "site/src/guide/SchemeBench.tsx",
+          "kind": "shared",
+          "where": "/project-report/pmegp/, mudra/, pmfme/, odop/, msme-loan/: the project report’s engine on the page’s case, its button opening the report on the reader’s figures (report/carry.ts)"
         }
       ]
     }
