@@ -1602,6 +1602,16 @@
           "file": "site/src/guide/FormatShowcase.astro",
           "kind": "shared",
           "where": "Archetype 3, the format page’s header (D-BIZ-80)"
+        },
+        {
+          "file": "site/src/pages/methodology.astro",
+          "kind": "shared",
+          "where": "Methodology (TRUST)"
+        },
+        {
+          "file": "site/src/pages/for-cas.astro",
+          "kind": "shared",
+          "where": "For accountants (TRUST)"
         }
       ]
     },
@@ -2148,6 +2158,18 @@
           "file": "site/src/pages/projections.astro",
           "kind": "copy",
           "where": "the projections hub’s list of guides, shown once the register has one (hubLinks)"
+        },
+        {
+          "file": "site/src/pages/methodology.astro",
+          "kind": "copy",
+          "where": "Methodology: its h2 over each part and h3 over each tool and group of rule files",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/for-cas.astro",
+          "kind": "copy",
+          "where": "For accountants: its h2 over each part and the h3 over the read checks",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [

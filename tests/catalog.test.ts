@@ -36,12 +36,12 @@ describe('the page register', () => {
     const has = (p: string) => catalog().some((e) => e.path === p);
     expect(named.filter((p) => !has(p) && !has(`/project-report${p}`))).toEqual([]);
   });
-  it('plans the shortlist\'s 41 rows (39 new pages and 2 upgrades, the heading\'s "35" a round figure) and the 2 landing pages, each with a batch and a search', () => {
+  it('plans the shortlist\'s 41 rows (39 new pages and 2 upgrades, the heading\'s "35" a round figure), each with a batch and a search; the 2 landing pages live (TRUST)', () => {
     const planned = catalog().filter((e) => e.status === 'planned' && e.path !== '/samples/');
     expect(planned.filter((e) => !e.plan?.keyword)).toEqual([]);
     expect(planned.filter((e) => e.archetype !== 'landing').length).toBe(39);
-    expect(planned.filter((e) => e.archetype === 'landing').map((e) => e.path)).toEqual(['/for-cas/', '/methodology/']);
-    expect(catalog().filter((e) => e.status === 'live' && e.plan).map((e) => e.path).sort()).toEqual(['/dscr/excel/', '/project-report/dairy-farm/']);
+    expect(planned.filter((e) => e.archetype === 'landing').map((e) => e.path)).toEqual([]);
+    expect(catalog().filter((e) => e.status === 'live' && e.plan).map((e) => e.path).sort()).toEqual(['/dscr/excel/', '/for-cas/', '/methodology/', '/project-report/dairy-farm/']);
   });
   it('splits the plan into three batches, Batch 1 holding the formats, the CC limit, the balance sheet and the two landing pages', () => {
     const batch1 = catalog().filter((e) => e.plan?.batch === 1).map((e) => e.path).sort();

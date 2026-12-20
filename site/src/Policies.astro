@@ -3,9 +3,10 @@
  * row on a phone, so none is left alone; the page it is on marked as the top bar marks its own. */
 import { FOOTER_POLICIES } from './site';
 
+interface Props { more?: number }
 const here = Astro.url.pathname;
-// A link after the policies (the site map, in the footer) rides in the same grid, so the rows stay even.
-const n = FOOTER_POLICIES.length + (Astro.slots.has('default') ? 1 : 0);
+// The links after the policies (the site map and the pages for accountants, in the footer) ride in the same grid, so the rows stay even; `more` counts them.
+const n = FOOTER_POLICIES.length + (Astro.props.more ?? (Astro.slots.has('default') ? 1 : 0));
 const cols = n % 3 === 1 ? 'grid-cols-2' : 'grid-cols-3';
 const on = (href: string) => (here.startsWith(href) ? ('page' as const) : undefined);
 ---

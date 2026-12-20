@@ -94,6 +94,8 @@ export const IDIOM = [
   [/\bat full running\b|\brunning full\b|\bstill running up\b/i, 'say at full capacity, or building up'],
   [/^(?:Holds until|Hits:)|\bNot said\b|\bas you said\b|, as typed\b|\bthe books typed\b/, 'name the measure; say entered, or not entered'],
   [/\btwo ways of working (?:this )?out\b/i, 'say the two independent calculations'],
+  // TRUST slop-reader: the second computation called a route; a layout no lender stated; a rule with "its reason stated".
+  [/\b(?:two|both|second|first) routes?\b|\bthe way lenders expect\b|\bits reason stated\b/i, 'say the two independent calculations, the second calculation; name the format or say nothing; with its reason'],
   [/\bthings go(?:ing)? (?:much )?worse\b|\bwhy here and now\b|\bwhat could go wrong\b/i, 'say sensitivity, a downturn, risks and mitigants'],
   [/\b(?:lender|bank)s? reads?\b|\bas the lender works it\b|\bthe one to read\b/i, 'say checks, expects, asks for or calculates'],
   [/\bone purse\b|\bwear and tax\b|\bworn machines\b|\bthe profit the tax sees\b|\bno buyer would pay\b|\bowners lent the business\b|\bowes and owns\b|\bmoney turns\b|\bprofit kept\b|\btop divided by\b/i, 'use the trade’s own term: depreciation, taxable profit, intangible assets, unsecured loans from promoters, liabilities, retained profit'],
