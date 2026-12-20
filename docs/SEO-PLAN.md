@@ -1,22 +1,19 @@
 # The SEO plan, Q4 FY 2026-27 (to 31 March 2027)
 
-**20-12-2026: the plan runs on the topic shortlist** (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`, D-BIZ-81): its pages, `/for-cas/`, `/methodology/` and the construction cost hub, in three batches, each page already in the page register (`site/src/seo/catalog.ts`) with its batch, keyword and archetype. The order is `docs/SEO-TODO.md`; the score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
+**This is the one SEO plan** (D-BIZ-81, D-BIZ-83). It holds the strategy and nothing that another file holds:
+- **What each page is and holds:** the topic shortlist, `docs/seo/arthaganit-seo-topic-shortlist-2026-12.md` (its pages, keyword, scheme fit, drivers, archetype and status).
+- **How every page is built:** CLAUDE.md, "ArthaGanit SEO Page Standard" (three archetypes, the answer capsule, one visual mechanism, one clickable table, `Copy link` and carry-in, sourcing, credentials, layout at 360, 390 and 1440 px).
+- **The order and each row's state:** `docs/SEO-TODO.md`, the one scoreboard: Stage 0 (measure and plumb: SEO5 + SEO11 + ANALYTICS1, WB2, DSCR-WB, TRUST), then Stages 1 to 3, the shortlist's Batches 1 to 3. Every page is already in the page register (`site/src/seo/catalog.ts`) with its batch, keyword and archetype.
 
-| Batch | Weeks | Pages |
-|---|---|---|
-| 1, the CA's money pages | 1 to 3 | `/cma/excel/`, `/cma/cc-limit/`, `/project-report/excel/`, `/dscr/excel/` (upgrade), `/samples/project-report/`, `/samples/cma-data/`, `/projections/balance-sheet-for-bank-loan/`, with `/for-cas/` and `/methodology/` |
-| 2, the March sanction and renewal rush | 4 to 6 | the dairy farm locked as the template; poultry farm, restaurant, hotel, garments, kirana, bakery, cold storage; `/projections/provisional-vs-projected/`, `/projections/cc-renewal/` |
-| 3, depth | 7 to 10 | eight more industries and four emerging ones, CM Yuva, four DSCR, four CMA and three projections spokes |
+The shortlist's heading says 35 new pages; its tables hold 39 new pages and 2 upgrades, all 41 in the register. Parked to after 31 March 2027: SEO15 (closed), EDU1, SEO17, the bulk of SEO19, SEO4, SEO13, any `/us/` pilot, and ADS3 for good on business-loan pages.
 
-The shortlist's heading says 35 new pages; its tables hold 39 new pages and 2 upgrades, all 41 in the register. Parked to after March: SEO15, EDU1, SEO17, the bulk of SEO19, and ADS3 for good on business-loan pages.
+**Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% on MSME, DSCR and project report pages at a weighted average position of 9.35; `/project-report/` at 8.5 for "project report for bank loan". The score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
 
-**Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% on MSME, DSCR and project report pages at a weighted average position of 9.35; `/project-report/` at 8.5 for "project report for bank loan".
-
-Rewritten 19-12-2026 from the first real Search Console data (`docs/seo/gsc-2026-12-19.md`) and the buyer-intent score (`docs/seo/score-2026-12-19.md`, `scripts/seo-score.mjs`); D-BIZ-78. It replaces the plan of 17-12-2026 and its five waves, which chased fincalculator.in's consumer calculators; that plan, the 20-10-2026 pSEO plan and the earlier cuts are in git history (`git log -- docs/SEO-PLAN.md`). The rows, in order, are in `docs/SEO-TODO.md`. Where an older note in `docs/seo/` disagrees with this file, this file holds; Rahul can overrule.
+Rewritten 19-12-2026 from the first real Search Console data and the buyer-intent score (D-BIZ-78), unified 20-12-2026 (D-BIZ-83). Older plans are in git history (`git log -- docs/SEO-PLAN.md`). Where an older note in `docs/seo/` disagrees with this file, this file holds; Rahul can overrule.
 
 ## The thesis
 
-**Beat finline.in and fastlegal.in on the documents a bank asks for before it sanctions a loan (the project report, CMA data, the DSCR statement and the construction estimate) and win the people who buy them: CAs, GST practitioners, DSAs and MSME borrowers, ahead of 31 March 2027.**
+**Win the documents a bank asks for before it sanctions an MSME loan (the project report, CMA data, the DSCR statement, the financial projections and the construction estimate or BOQ) and the people who make and buy them: CAs, GST practitioners, DSAs and MSME borrowers, ahead of 31 March 2027.** finline.in and fastlegal.in are the sites to beat on this ground.
 
 March is when CAs file renewals, banks close their year and MSMEs apply for limits: the 102 days from 19 December are the season. Every row in `docs/SEO-TODO.md` either brings one of these buyers from search or turns a visit into a paid paper (₹199 to ₹499 a paper, ₹4,999 a year for Pro: `engine/data/price.json`).
 
@@ -56,14 +53,14 @@ The old formula, Band × Fit × (1 − Competition ÷ 200), docked a term for it
 | Moved out | `/break-even/` (1st, now 22nd), `/eligibility/by-salary/` (12th, now 45th), `/dscr/excel/` (15th, now 18th) | |
 | Top 4 | break-even, business loan EMI, working capital, CGTMSE | CGTMSE, business loan EMI, PMEGP report, the project report specimen |
 
-Thirteen of the new top 15 are built. The unbuilt pages that score highest are the construction estimate for a loan and the Excel pages (project report, CMA, DSCR workbook), which is the order `docs/SEO-TODO.md` builds in.
+Thirteen of the new top 15 are built. The unbuilt pages that score highest are the construction estimate for a loan and the Excel pages (project report, CMA, DSCR workbook): Stage 1 of `docs/SEO-TODO.md`. The construction estimate's sample waits for after March; the cost hub (HUB2) is a Stage 3 row.
 
 ## Page patterns: which shape for which search
 
-**Three archetypes, each a contract and a shell** (D-BIZ-80); a new page fills one, never a fourth shape without Rahul:
-- **IndustryWorkbench** (`site/src/guide/IndustryWorkbench.astro`, contract `engine/data/industries/types.ts`, checked by `engine/industries.ts`): the dairy farm's shape. 3 to 5 sector drivers, the mechanism picture, 5 scale presets in a static table whose rows set the case, the scheme fit checked against `pmegp-list.json` and `report.json`, and the report prefill.
-- **RuleWorkbench** (`site/src/guide/RuleWorkbench.astro`, `RuleBench` in `report-guides.ts`, checked by `ruleBenchProblems`): a rule's workbench with its own table of cases under it (break-even, CGTMSE).
-- **FormatShowcase** (`site/src/guide/FormatShowcase.astro`, contract `format-showcase.ts`, checked by `formatProblems`): the Excel, Sample and List pages. Static preview tables, a real `.xlsx` or a watermarked specimen `.pdf`, and the tool that makes the reader's own, its figures kept in the browser, with the audited-PDF reader.
+**Three archetypes, each a contract and a shell** (D-BIZ-80); a new page fills one, never a fourth shape without Rahul. What each must hold (the answer capsule, the one visual mechanism, the clickable 4 to 5 row table, `Copy link` and carry-in) is CLAUDE.md's "ArthaGanit SEO Page Standard"; the code that holds it:
+- **A1 IndustryWorkbench** (`site/src/guide/IndustryWorkbench.astro`, contract `engine/data/industries/types.ts`, checked by `engine/industries.ts`): the dairy farm's shape. 3 to 5 sector drivers, the mechanism picture, 5 scale presets in a static table whose rows set the case, the scheme fit checked against `pmegp-list.json` and `report.json`, and the report prefill.
+- **A2 RuleWorkbench** (`site/src/guide/RuleWorkbench.astro`, `RuleBench` in `report-guides.ts`, checked by `ruleBenchProblems`): a rule's workbench with its own table of cases under it (break-even, CGTMSE).
+- **A3 FormatShowcase** (`site/src/guide/FormatShowcase.astro`, contract `format-showcase.ts`, checked by `formatProblems`): the Excel, Sample and List pages. Static preview tables, a real `.xlsx` or a watermarked specimen `.pdf`, and the tool that makes the reader's own, its figures kept in the browser, with the audited-PDF reader.
 
 **Numeric or comparative searches get one interactive hub with static reference tables** (D-BIZ-72): one calculator, the figures in its address, quick-answer tables in the HTML. `/home-loan/` is the model: it replaces the 30 to 40 thin amount and salary pages of the 17-12-2026 plan ("50 lakh home loan EMI", "home loan on 50,000 salary"), which are never built. The pattern is used only where the searcher wants a number or a comparison:
 - construction cost per sq ft (`/estimate/cost-per-sq-ft/`: cities × finishes);
@@ -76,7 +73,8 @@ Thirteen of the new top 15 are built. The unbuilt pages that score highest are t
 
 ## Questions on the page, without FAQ rich results
 
-- `FAQPage` markup and FAQ blocks under the tools stay retired (D-BIZ-65): Google no longer shows them, and they read as filler.
+- `FAQPage` markup and FAQ blocks under the tools stay retired (D-BIZ-65): Google no longer shows them, and they read as filler. Chasing FAQ rich results is not a goal.
+- **Standard on every guide page:** a 40 to 60 word answer capsule in static HTML at the top, the real money and credit logic in plain words before any formula or fictional case, and static `<h2>` sections each answering one question. This is what Google's passage ranking and AI Mode quote; it is page content, not markup.
 - **Allowed and encouraged:** short question-led HTML sections, each with its anchor (`#ltv-limits`, `#foir-and-emis`, `#gross-and-net`): the section answers one question a searcher types, in its first two sentences, from the page's own figures. Google ranks passages and AI Overviews quote them. No schema is added; they are part of the page, not a list at its foot.
 - **The H2 names the topic as a report does** ("LTV limits by loan size", "FOIR and your other EMIs"), as D-UX-445 asks. **On a guide page alone, a short question may head a section** (D-UX-452, 20-12-2026): `<h2 data-qa>`, 12 words or fewer, in the `.astro` file, its answer in the first two sentences from the page's own figures. `npm run slop` fails any other question heading.
 
@@ -84,15 +82,17 @@ Thirteen of the new top 15 are built. The unbuilt pages that score highest are t
 
 **Rules from dated primary sources, prices from one baseline** (D-DATA-34): a statutory figure (RBI's LTV and WALR, PMEGP's O.M. of 07-12-2023 paras 9 and 30(iv), CGTMSE's slabs, PMFME's caps, the Income-tax Act 2025 for tax year 2026-27) comes only from a dated file in `engine/data/`; an industry price is one editable 2026 illustrative baseline, labelled for the reader to replace with local quotes. No 2016 toggle, and no page waits on the KVIC PDFs that return 404.
 
-The 404 KVIC PDFs no longer block SEO3. **Ten flagship pages ship on illustrative 2026 model cases** (D-BIZ-77, as the dairy page did): poultry, dairy (built), restaurant, kirana, flour mill, medical store, garments, bakery, hotel, cloud kitchen.
+The 404 KVIC PDFs no longer block SEO3. **The shortlist's 15 flagship and 5 emerging industry pages ship on illustrative 2026 model cases** (D-BIZ-77, as the dairy page did): dairy (built) and seven more in Stage 2 (poultry farm, restaurant, hotel, garments, kirana, bakery, cold storage), the rest in Stage 3.
+
+**PMEGP, as verified** (MoMSME O.M. PMEGP/UdhyamReg./01/2023 of 07-12-2023, read from `engine/data/pmegp-list.json`): dairy farming is allowed (para 30(iv), allowed (a)) and poultry is allowed, layers and broilers alike (para 30(iv), allowed (b)); other animal husbandry for meat, such as goats reared for meat, is on the negative list. Para 9 caps fixed capital at ₹3 lakh per full-time worker in plain areas and ₹4.50 lakh in hilly areas. Trading is allowed only in the areas para 4.1 names. A page reads these from the data file, never from prose.
 - Each case is reviewed by Rahul as an underwriter and labelled on the page: "Illustrative 2026 model case (every figure editable; replace with your quotations)".
 - Anchored to the current PMEGP, Mudra and CGTMSE norms in `engine/data/report.json`; a public model (NABARD, KVIC) gives only the cycle and the layout, cited for that alone.
 - Every figure runs through the engine and is worked a second time in the page's test (CLAUDE.md 12, 15); each value in the case file carries its basis and date (CLAUDE.md 13).
-- The other 19 businesses and SEO4's 30 more are parked to after March 2027.
+- Businesses beyond the shortlist (SEO3b, SEO4) are parked to after March 2027.
 
 ## Hindi: five surgical pages, later
 
-Not a Hindi twin of every page. **Five MSME pages in Hindi**: PMEGP, Mudra, CMA, DSCR and `/home-loan/`, each read by a human before it goes live, joined to its English page by `hreflang`. They run after checkout (P1d) and the core English Excel and sample pages ship (row 10 of `docs/SEO-TODO.md`). A translation with nothing added is one of Google's examples of scaled content, so each Hindi page carries the same engine-worked case, not a word-for-word copy.
+Not a Hindi twin of every page. **Five MSME pages in Hindi**: PMEGP, Mudra, CMA, DSCR and `/home-loan/`, each read by a human before it goes live, joined to its English page by `hreflang`. They run after checkout (P1d) and the core English Excel and sample pages ship (parked as SEO16 in `docs/SEO-TODO.md`). A translation with nothing added is one of Google's examples of scaled content, so each Hindi page carries the same engine-worked case, not a word-for-word copy.
 
 ## Who stands behind the figures, and privacy
 
@@ -142,17 +142,18 @@ A page is made only when it passes all five:
 
 ## The page types
 
-| Type | Address | Pattern | State, 19-12-2026 |
+| Type | Address | Archetype | State, 20-12-2026 (rows in `docs/SEO-TODO.md`) |
 |---|---|---|---|
-| T1 Tool pages | `/dscr/`, `/project-report/`, `/cma/`, `/estimate/`, `/projections/`, `/eligibility/`, `/repayment-schedule/`, `/home-loan/` | the tool, titled for its head term | built |
-| T2 DSCR questions | `/dscr/<question>/` (8) | worked case | built; `/dscr/excel/` gets its workbook in SEO2d-Excel |
-| T3 Project report by business | `/project-report/<business>/` | worked case on an illustrative 2026 model | dairy built; 9 more in SEO3-Core; the rest parked |
-| T4 Scheme pages | PMEGP, PMEGP list, Mudra, MSME loan, ODOP, PMFME, CGTMSE | worked case | built; Stand-Up India parked |
-| T5 CMA questions | `/cma/<question>/` | worked case; working capital as a hub with tables | what it holds and working capital built; Excel, CC limit, term loan, trading or manufacturing in SEO2d-Excel |
-| T6 Construction estimate | `/estimate/cost-per-sq-ft/`, the estimate for a loan | hub with tables; the estimate as a readable sample | cost per sq ft built (upgrade in row 8); the estimate's sample in SEO9 |
-| T7, T8 Loan questions | break-even, EMI questions, eligibility questions | worked case or hub table | built where scored; the rest parked |
-| Samples | `/samples/<paper>/` | the paper's first tables in HTML and its PDF | SEO9 |
-| For buyers | `/for-cas/`, `/methodology/` | landing page; generated source list | SEO8, SEO10 |
+| T1 Tool pages | `/dscr/`, `/project-report/`, `/cma/`, `/estimate/`, `/projections/`, `/eligibility/`, `/repayment-schedule/`, `/home-loan/` | the tool, titled for its head term | built; `/project-report/` reads prefill figures from its address in Stage 0 (WB2) |
+| T2 DSCR questions | `/dscr/<question>/` (8) | A2 | built; all 8 upgraded at once in Stage 0 (DSCR-WB); `/dscr/excel/` moves to A3 in Stage 1; four more spokes in Stage 3 |
+| T3 Project report by business | `/project-report/<business>/` | A1 | dairy built; 7 in Stage 2, 12 in Stage 3; the rest parked |
+| T4 Scheme pages | PMEGP, PMEGP list, Mudra, MSME loan, ODOP, PMFME, CGTMSE | A2 | built; the workbench on five of them in Stage 0 (WB2); Stand-Up India parked |
+| T5 CMA questions | `/cma/<question>/` | A2, A3 | what it holds and working capital built; Excel and CC limit in Stage 1; the other spokes in Stage 3 |
+| T6 Construction estimate | `/estimate/cost-per-sq-ft/`, the estimate for a loan | A2 | cost per sq ft built; the hub upgrade (HUB2) in Stage 3; the estimate's sample parked |
+| T7, T8 Loan questions | break-even, EMI questions, eligibility questions | A2 | built where scored; the rest parked |
+| T9 Projections | `/projections/<question>/` | A2 | balance sheet in Stage 1; provisional vs projected and CC renewal in Stage 2; three more in Stage 3 |
+| Samples | `/samples/<paper>/` | A3 | project report and CMA data in Stage 1; construction estimate and DSCR parked |
+| For buyers | `/for-cas/`, `/methodology/` | landing page; generated source list | Stage 0 (TRUST: SEO8, SEO10) |
 
 ## Not to build
 

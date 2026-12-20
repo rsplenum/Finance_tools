@@ -1,49 +1,103 @@
-# SEO to-do, Q4 FY 2026-27: the topic shortlist to 31 March 2027
+# SEO to-do, Q4 FY 2026-27: the one scoreboard to 31 March 2027
 
-Rewritten 20-12-2026 (D-BIZ-81) to the topic shortlist (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`) and its three batches. Every SEO row lives here, open, parked and done; `docs/TODO.md` holds none. One row a session, in this order. The order of 19-12-2026 is in git history.
+**The one place an SEO or workbench row is tracked** (D-BIZ-81, D-BIZ-83). Strategy: `docs/SEO-PLAN.md`. What each page holds: the topic shortlist (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`, same `[ ]`/`[x]` and archetype columns, kept in lockstep). How each is built: CLAUDE.md, "ArthaGanit SEO Page Standard". `docs/TODO.md` holds no SEO row. One row a session, top to bottom; tick a row here and in the shortlist in the same commit.
 
-**Every page in the shortlist is already in the page register** (`site/src/seo/catalog.ts`, `PLANNED`, with its batch, keyword and archetype; D-TECH-150). Building one: make the page, move its entry from `PLANNED` to live, and the hub, `/site-map/`, `sitemap.xml` and `llms.txt` list it with no other edit. The build stops on a page not in the register; `npm run seo-guard` stops on a page with no static h1 or h2, no self-canonical, no link from its hub, or the reviewer's credential off `/about/` (D-BIZ-82).
+**Archetypes** (D-BIZ-80): **A1** IndustryWorkbench (`IndustryWorkbench.astro` over `engine/data/industries/<slug>.ts`), **A2** RuleWorkbench (`RuleWorkbench.astro` with a `RuleBench`), **A3** FormatShowcase (`FormatShowcase.astro` with a `FormatShowcase`). Prices: one illustrative 2026 baseline; rules only from dated primary sources in `engine/data/` (D-DATA-34).
 
-**The count.** The shortlist's heading says 35 new pages; its tables hold 41 rows: 39 new pages plus 2 upgrades (`/project-report/dairy-farm/` and `/dscr/excel/`). "Remaining 7" in Batch 3 lists 8 industries. The register holds all 41 (`tests/catalog.test.ts` counts them).
+**Every page is already in the page register** (`site/src/seo/catalog.ts`, `PLANNED`, with its batch, keyword and archetype; D-TECH-150). Building one: make the page, move its entry from `PLANNED` to live, and the hub, `/site-map/`, `sitemap.xml` and `llms.txt` list it. `npm run seo-guard` stops a page with no static h1 or h2, no self-canonical, no link from its hub, or the reviewer's credential off `/about/` (D-BIZ-82).
 
-**Where each page starts** (D-BIZ-80): an industry page on `IndustryWorkbench.astro` over its `engine/data/industries/<slug>.ts` contract, as the dairy farm runs; a rule page on `RuleWorkbench.astro` with a `RuleBench`; an Excel, Sample or List page on `FormatShowcase.astro` with a `FormatShowcase`. Prices: one illustrative 2026 baseline the reader replaces with local quotes; rules only from dated primary sources in `engine/data/` (D-DATA-34).
+**The count.** The shortlist's heading says 35 new pages; its tables hold 41 rows, 39 new pages plus 2 upgrades (`/project-report/dairy-farm/`, `/dscr/excel/`), so Stage 3 holds 24 pages, not 18 ("Remaining 7" flagship lists 8). The register holds all 41 (`tests/catalog.test.ts`).
 
-**Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% (20 of 24) on MSME, DSCR and project report pages, at a weighted average position of 9.35; `/project-report/` at 8.5 for "project report for bank loan". The score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
+**Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% (20 of 24) on MSME, DSCR and project report pages, at a weighted average position of 9.35. The score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
 
-## Active order
+## The checklist
 
-| Order | Weeks | Row | What Rahul gets | Size, effort, model | Archetype; plan |
-|---|---|---|---|---|---|
-| 1 | weekly | **SEO5** Ground truth | Each week a dated `docs/seo/gsc-<date>.md` from the Performance exports; the Indexing → Pages CSV once Rahul exports it | S, low, Sonnet | `docs/seo/gsc-2026-12-19.md` |
-| 2 | 1 | **B1-1** `/cma/excel/` | CMA data format in Excel with formula: the six forms as static tables from the worked case, a real `.xlsx` of Asha Traders, the CMA tool on the reader's own figures and the audited-PDF reader | M, high, Opus | FormatShowcase; `lender-documents` |
-| 3 | 1 | **B1-2** `/cma/cc-limit/` | CMA data for a cash credit limit: MPBF by the second method, the drawing power, a table by turnover that sets the workbench | M, high, Opus | RuleWorkbench; `loan-cash-model` |
-| 4 | 1 to 2 | **B1-3** `/project-report/excel/` | The project report's own Excel copy: the statements as tables, the `.xlsx` download, the report tool | M, high, Opus | FormatShowcase |
-| 5 | 2 | **B1-4** `/dscr/excel/` upgrade | The live page moved onto FormatShowcase with a downloadable workbook of the case | S, high, Opus | FormatShowcase |
-| 6 | 2 | **B1-5** `/samples/project-report/` + `/samples/cma-data/` | `/samples/` hub and two specimen pages: first tables in HTML, a watermarked PDF, fictional firms only (Asha Traders, Kiran Packaging) | M, high, Opus | FormatShowcase |
-| 7 | 2 to 3 | **B1-6** `/projections/balance-sheet-for-bank-loan/` | Projected balance sheet for a bank loan: the first projections spoke, so the projections hub lists guides | M, high, Opus | RuleWorkbench |
-| 8 | 3 | **B1-7** `/for-cas/` + `/methodology/` | `/for-cas/`: the CMA read from an audited PDF and confirmed, client data in the browser, editable Excel and Word, the firm's name on every paper, the Pro plan from `price.json`. `/methodology/`: every rule's data file with its source and date, generated from `engine/data/`, how each figure is worked twice | M, high, Opus | landing; the reviewer by `@id` (D-BIZ-82) |
-| 9 | 4 to 6 | **B2** Batch 2 | Dairy farm locked as the template; poultry farm, restaurant, hotel, garments, kirana, bakery, cold storage; `/projections/provisional-vs-projected/`, `/projections/cc-renewal/` | one row a page, M, high, Opus | IndustryWorkbench, RuleWorkbench |
-| 10 | 7 to 10 | **B3** Batch 3 | Flour mill, oil mill, medical store, clinic, automobile workshop, fly ash bricks, rice and dal mill, beauty parlour; CBG and pellets, solar and EV charging, paper plates and boxes, cattle feed and masala; the DSCR, CMA and projections spokes; CM Yuva | one row a page, M, high, Opus | as Batch 2 |
-| 11 | by mid-January | **P1d** coordination (row in `docs/TODO.md`) | Checkout live, so the pages above can sell | | |
-| 12 | 11 to 12 | **HUB2** The construction cost hub | `/estimate/cost-per-sq-ft/` as an interactive hub with quick-answer tables ("house construction estimate" scores 3,750 though off the shortlist) | M, high, Opus | RuleWorkbench |
-| 13 | 2 to 3 | **SEO11 + ANALYTICS1** The funnel, counted | Cookie-free counts in D1: search landings, preview, checkout, paid, downloaded; a private page for Rahul | M, high, Opus | D-TECH-37, D-TECH-38 |
-| monthly | | **SEO24** What an AI answer says | The same eight questions to ChatGPT, Perplexity, Gemini and Claude; who is named, which sources | S, low, Sonnet | seo-ai-visibility |
+Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 
-**Ride-alongs, inside the rows above:** share cards from each page's case; `lastmod` from git, IndexNow; links between guides from each case's facts; question-led sections under `<h2 data-qa>` (12 words or fewer, in an `.astro` file, D-UX-452), never FAQPage markup.
+### Stage 0: measure and plumb (first)
 
-## Parked (post-March 2027 backlog)
+1. [ ] **SEO5 + SEO11 + ANALYTICS1**, measure. S then M.
+   - [ ] Log the Search Console **Indexing → Pages** CSV as `docs/seo/gsc-pages-<date>.csv` and its summary in `gsc-<date>.md` (once Rahul exports it), then weekly Performance exports.
+   - [x] `/account/` out of `sitemap.xml` (`unlisted`, 19-12-2026, #655).
+   - [ ] Cookie-free counts in D1: search landing page, paper preview, checkout started, paid, downloaded; a private page for Rahul (D-TECH-37, D-TECH-38; nothing typed is kept, UD1).
+2. [ ] **WB2**, A2: the rule workbench (inputs on the worked case, a live verdict, one proportional rule bar, the table whose rows snap it, `Copy link`) on `/project-report/mudra/`, `/project-report/pmegp/`, `/project-report/pmfme/`, `/project-report/odop/`, `/project-report/msme-loan/`; and `/project-report/` reads the guide's figures from its query string (a shared query reader), so the CTA opens the report filled. CGTMSE's cover % waits for a dated source. Moved from `docs/TODO.md`. Skills show-dont-tell, smooth-flow, walk-and-space, money-maths-checks.
+3. [ ] **DSCR-WB**, A2: upgrade the shared `site/src/pages/dscr/[guide].astro` once, for all 8 DSCR guides: the calculator above the fold, a 2×2 readout grid, a `fit-content` fraction bar, scroll tables with no clipped column, the answer capsule, and an "ISCR vs DSCR" comparison table. `/dscr/excel/` moves to A3 in Stage 1.
+4. [ ] **TRUST**, landing pages.
+   - [ ] `/for-cas/` (SEO8): the CMA read from an audited PDF and confirmed, client data in the browser, editable Excel and Word, the firm's name on every paper, the Pro plan from `price.json`.
+   - [ ] `/methodology/` (SEO10): every rule's data file with its source and date, generated from `engine/data/`, and how each figure is worked twice.
+   - [x] The two homepage hero typos ("sanction a loan", "in a few minutes"; 19-12-2026, #655).
+
+### Stage 1: Batch 1, the CA's money pages (7 pages, weeks 1 to 3)
+
+5. [ ] A3 `/cma/excel/`: the six forms as static tables from the worked case, a real `.xlsx` of Asha Traders, the CMA tool and the audited-PDF reader. Skill lender-documents.
+6. [ ] A2 `/cma/cc-limit/`: MPBF by the second method, the drawing power, a table by turnover that sets the workbench. Skill loan-cash-model.
+7. [ ] A3 `/project-report/excel/`: the statements as tables, the `.xlsx` download, the report tool.
+8. [ ] A3 `/dscr/excel/` (upgrade): onto FormatShowcase with a live `.xlsx` download of the case. S.
+9. [ ] A3 `/samples/project-report/`: the `/samples/` hub and the specimen of Kiran Packaging: first tables in HTML, a watermarked PDF.
+10. [ ] A3 `/samples/cma-data/`: Forms I to VI as a specimen, the audited-PDF workflow shown.
+11. [ ] A2 `/projections/balance-sheet-for-bank-loan/`: the first projections spoke, so the projections hub lists guides.
+
+### Stage 2: Batch 2, the March sanction and CC-renewal rush (10 pages, weeks 4 to 6)
+
+12. [x] A1 `/project-report/dairy-farm/`: live, the master template (DAIRY2, 19-12-2026); lock it before row 13.
+13. [ ] A1 `/project-report/poultry-farm/`
+14. [ ] A1 `/project-report/restaurant/`
+15. [ ] A1 `/project-report/hotel/`
+16. [ ] A1 `/project-report/garments/`
+17. [ ] A1 `/project-report/kirana/`
+18. [ ] A1 `/project-report/bakery/`
+19. [ ] A1 `/project-report/cold-storage/`
+20. [ ] A2 `/projections/provisional-vs-projected/`
+21. [ ] A2 `/projections/cc-renewal/`
+
+### Stage 3: Batch 3, the remaining moat and spokes (24 pages, weeks 7 to 10)
+
+22. [ ] A1 `/project-report/flour-mill/`
+23. [ ] A1 `/project-report/oil-mill/`
+24. [ ] A1 `/project-report/medical-store/`
+25. [ ] A1 `/project-report/hospital-clinic/`
+26. [ ] A1 `/project-report/automobile-workshop/`
+27. [ ] A1 `/project-report/fly-ash-bricks/`
+28. [ ] A1 `/project-report/rice-dal-mill/`
+29. [ ] A1 `/project-report/beauty-parlour/`
+30. [ ] A1 `/project-report/cbg-biomass-pellets/`
+31. [ ] A1 `/project-report/solar-rooftop-ev-charging/`
+32. [ ] A1 `/project-report/paper-plate-packaging/`
+33. [ ] A1 `/project-report/cattle-feed-masala/`
+34. [ ] A2 `/dscr/how-to-improve-low-dscr/`
+35. [ ] A2 `/dscr/moratorium-and-part-year/`
+36. [ ] A2 `/dscr/proprietorship-and-partnership/`
+37. [ ] A2 `/dscr/vs-foir/`
+38. [ ] A2 `/cma/term-loan/`
+39. [ ] A2 `/cma/trading-or-manufacturing/`
+40. [ ] A2 `/cma/proprietorship-and-service/`
+41. [ ] A2 `/cma/drawing-power-and-mpbf/`
+42. [ ] A2 `/projections/profit-and-loss-and-cash-flow/`
+43. [ ] A2 `/projections/working-capital-cycle/`
+44. [ ] A2 `/projections/bank-ratios-benchmark/`
+45. [ ] A2 `/project-report/cm-yuva/` (optional UP wedge)
+46. [ ] A2 **HUB2** `/estimate/cost-per-sq-ft/` as an interactive hub with quick-answer tables (off the shortlist; "house construction estimate" scores 3,750).
+
+### Running alongside
+
+- **SEO5** weekly: a dated `docs/seo/gsc-<date>.md` from the Performance exports. S, low, Sonnet.
+- **SEO24** monthly: the same eight questions to ChatGPT, Perplexity, Gemini and Claude; who is named, which sources. S, low, Sonnet; skill seo-ai-visibility.
+- **P1d** checkout live by mid-January, so the pages above can sell (row in `docs/TODO.md`).
+- **Ride-alongs inside each row:** share cards from the page's case; `lastmod` from git, IndexNow; links between guides from each case's facts; question-led sections under `<h2 data-qa>` (12 words or fewer, in an `.astro` file, D-UX-452), never FAQPage markup.
+
+## Parked (after 31 March 2027)
 
 | Row | Why parked |
 |---|---|
-| SEO15 The 45-page home loan rollout | Superseded and closed: one calculator at `/home-loan/` with quick-answer tables (D-BIZ-72) |
+| SEO15 The 45-page home loan rollout | Closed: one calculator at `/home-loan/` with quick-answer tables (D-BIZ-72) |
 | EDU1 Education loan in the eligibility engine | Consumer loan; intent 0.2, winnability 0.3 |
 | SEO17 Car, gold, personal and education loan waves | Bank and aggregator head terms; Search Console puts retail EMI at pages 7 to 9 |
 | SEO19 bulk (with FINSIGHT1) Salary and tax clones for salaried people | Consumer volume, not our buyer; TAX1 keeps the borrower's side of tax |
-| SEO4 Businesses 11 to 60 | After the ten flagship pages show what ranks |
+| SEO4 Businesses 11 to 60, SEO3b the other 19 of the first 30 | After the shortlist's 20 industry pages show what ranks |
 | SEO13 LRD eligibility | In no export |
 | ADS3 AdSense | Never on a business-loan tool or guide page: a rival's ₹5 advert can take a ₹199 to ₹4,999 buyer |
-| SEO3b The other 19 businesses of the first 30 | As SEO4 |
-| SEO9 construction estimate and DSCR samples | The shortlist keeps the project report and CMA samples (Batch 1); the other two after March |
+| `/us/` pilot | Not before the Indian ground is won; the engine stays jurisdiction-agnostic for it (D-TECH-151) |
+| SEO9 construction estimate and DSCR samples | The shortlist keeps the project report and CMA samples (Stage 1); the other two after March |
 | SEO16 Hindi, SEO18 widgets, SEO14 films, TAX1 | After the 41 shortlist rows (D-BIZ-81) |
 
 ## Rahul's own to-dos (no code)
@@ -60,7 +114,7 @@ Once:
 
 ## Not to do
 
-- `FAQPage` markup or FAQ blocks under the tools (D-BIZ-65). Question-led sections in the page are fine, under a heading that is not a question (D-UX-445).
+- `FAQPage` markup or FAQ blocks under the tools (D-BIZ-65). Question-led sections in the page are fine: on a guide page a short `<h2 data-qa>` question may head one (D-UX-452); elsewhere the heading names the topic (D-UX-445).
 - Amount or salary clones of a calculator (D-BIZ-72); per-bank pages; new addresses for live pages.
 - "No AI-hallucinated math" or any trust line beside a result.
 - Cloudflare Web Analytics or GA4: counting stays ours, in D1, with no cookie.
@@ -68,12 +122,13 @@ Once:
 
 ## Questions for Rahul
 
-1. **fastlegal.in**: read its sitemap and titles in SEO9 or SEO2d-Excel, as finline was read on 17-12-2026? *Recommended:* yes, in SEO9, a fetcher errand.
+1. **fastlegal.in**: read its sitemap and titles, as finline was read on 17-12-2026? *Recommended:* yes, in row 7 (`/project-report/excel/`), a fetcher errand.
 
 ## Done
 
 | Row | Date | What Rahul got |
 |---|---|---|
+| SEO-UNIFY | 20-12-2026 | One plan (`SEO-PLAN.md`), one page list (the shortlist, with archetype and status), one scoreboard (this file, Stages 0 to 3); D-BIZ-83, D-TECH-151 |
 | SEO-READY | 20-12-2026 | The page register (`site/src/seo/catalog.ts`) driving the hubs, `/site-map/`, `sitemap.xml` and `llms.txt`; the three archetype contracts (the dairy page on `IndustryWorkbench`); `npm run seo-guard` and the masked twin check in `npm run thin`; the score of 20-12-2026 |
 | SEO-RESET | 19-12-2026 | This plan and order; the buyer-intent score; the first Search Console log; `/account/` unlisted; the two hero fixes |
 | DAIRY2 | 19-12-2026 | The dairy page on one illustrative 2026 baseline (D-BIZ-77); SEO3's first page |

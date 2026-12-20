@@ -61,5 +61,7 @@ Every SEO page must earn a second visit and outperform generic AI Mode calculato
    - **Credentials & Entities:** Show only `Reviewed by Rahul Sharma` linked to `/about/` on guide pages (NIBM Pune credential & `Person` JSON-LD live ONLY on `/about/`; zero bank/employer references anywhere). Use fictional demo businesses only (never real firm names or addresses).
    - **HTML & Layout:** All H2s, answer capsules, scheme boxes, and reference tables render in pre-JS static HTML (`dist/`). No lopsided sidebars, no stretched fraction bars (`width: fit-content`), no clipped table columns, zero horizontal overflow at `360px`/`390px`/`1440px`. Register every live URL in its module hub, `sitemap.xml`, and `/site-map/`.
 
+6. **One plan, one list, one scoreboard:** the strategy is `docs/SEO-PLAN.md`; which pages and what each holds is the topic shortlist (`docs/seo/arthaganit-seo-topic-shortlist-2026-12.md`); the order and each row's state (`[ ]`/`[x]`, archetype `A1`/`A2`/`A3`, URL) is `docs/SEO-TODO.md` alone (D-BIZ-81, D-BIZ-83). No other plan file.
+
 ## Compact Instructions
 When compacting, keep: Rahul's latest request in their words; the branch, the PR's number and state, and what is committed, pushed or only on disk; decisions, figures and errors met this session that are not yet in `docs/`; the next step. Leave out what a new session reads anyway: CLAUDE.md, the skills and `docs/` (name the file), file contents and tool output (name the path), and finished work (give the commit).
