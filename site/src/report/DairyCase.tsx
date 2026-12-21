@@ -56,7 +56,7 @@ export default function DairyCase(p: { month: string }) {
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
       {/* The phone's answer while the sliders move (UX-69.4): docked under the site's header at the top of the calculator, in
         * its own room in the card, so it never sits over a slider; it leaves with the card. The answer itself is below. */}
-      {view && view.lowest && <div aria-hidden="true" data-pill class="sticky top-[var(--head-h,3.75rem)] z-10 -mx-5 -mt-2 flex items-center justify-between gap-3 rounded-t-xl bg-ink px-5 py-3 text-canvas tabular-nums lg:hidden">
+      {view && view.lowest && <div aria-hidden="true" data-pill class="sticky top-[var(--head-h,3.75rem)] z-10 -mx-5 -mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-xl bg-ink px-5 py-3 text-canvas tabular-nums lg:hidden">
         <span class="whitespace-nowrap">{v.herd} buffaloes, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="whitespace-nowrap text-sm">{view.ok ? 'Meets all 8 checks' : view.verdict.replace(/ lender checks.*/, '')}</span>
       </div>}
       <p data-start-line class="pt-3 text-sm text-ink-muted">{SOURCE}</p>
