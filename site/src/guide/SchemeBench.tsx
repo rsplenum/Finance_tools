@@ -14,14 +14,14 @@ import { inr, lakhCrore } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
 import { inputOf, tarunAsked } from '../report/model';
 import { CASES } from './report-cases';
-import { overOf, withOver, queryOf, readOver, reportHref, sameAnswer, type CaseId, type FieldKey, type Over } from '../report/carry';
+import { overOf, withOver, queryOf, readOver, reportHref, sameAnswer, type BenchId, type FieldKey, type Over } from '../report/carry';
 import { MoreOptions } from '../fields';
 import { rs } from './calc-parts';
 import { Bench, Controls, Slider, Typed, Choice, Headline, Figures, Sum, SlabBar, MeetBar, CapBar, Go, useSnap, useQuery } from './workbench';
 
 type Snap = { key: string; set: Record<string, number | string> };
 /** Each page's answers: the ones asked by default, the ones under More options, and the machinery slider's range. */
-const PAGE: Record<CaseId, { ask: FieldKey[]; more: FieldKey[]; low: number; top: number }> = {
+const PAGE: Record<BenchId, { ask: FieldKey[]; more: FieldKey[]; low: number; top: number }> = {
   pmegp: { ask: ['machinery', 'building', 'loan', 'category', 'area'], more: ['activity', 'rate', 'years'], low: 100000, top: 5000000 },
   mudra: { ask: ['machinery', 'loan', 'limit'], more: ['tarun', 'rate', 'years'], low: 25000, top: 2000000 },
   pmfme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 100000, top: 6000000 },
@@ -38,14 +38,14 @@ const amountOf = (v: string | undefined) => { const n = parseAmount(v ?? ''); re
 const said = (n: string) => `${n.replace(/^Mudra: /, '').replace(/^The term loan: /, 'The loan: ')}.`.replace(/\.\.$/, '.');
 
 /** The report on these answers: the engine's own, exact for the ratios and cast as the page prints it for the rupees. */
-function work(id: CaseId, o: Over): { exact: Report; printed: Report } | { need: string } {
+function work(id: BenchId, o: Over): { exact: Report; printed: Report } | { need: string } {
   const r = projectReport(inputOf(withOver(CASES[id], o)));
   if ('needs' in r) return { need: said(r.needs[0]) };
   if ('blocked' in r) return { need: r.blocked };
   return { exact: r, printed: castReport(r) };
 }
 
-export default function SchemeBench({ id, who, rows, go }: { id: CaseId; who: string; rows: Snap[]; go: { cta: string } }) {
+export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: string; rows: Snap[]; go: { cta: string } }) {
   const p = PAGE[id], keys = [...p.ask, ...p.more];
   const start = useMemo(() => overOf(CASES[id], keys), [id]);
   const [o, setO] = useState<Over>(start);
@@ -109,7 +109,7 @@ function Notes({ r, base }: { r: Report; base?: Report }) {
   return fresh.length ? <ul class="mt-4 space-y-1.5 text-sm text-ink">{fresh.map((f) => <li key={f}>{f}</li>)}</ul> : null;
 }
 
-function Answer({ id, r: { exact, printed }, base }: { id: CaseId; r: { exact: Report; printed: Report }; base?: Report }) {
+function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: Report; printed: Report }; base?: Report }) {
   const f = printed.finance, sc = exact.scheme, low = exact.lowest;
   const lowest: [string, string] = ['Lowest DSCR', low ? `${ratio(low.dscr)} in ${low.fy}` : 'Not counted'];
   const meet = (grant: string, own = 'Owner') => (

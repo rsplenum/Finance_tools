@@ -7,7 +7,7 @@
  */
 import { inputOf, type ReportState } from '../report/model';
 import { CASES, EMI_CASE, BIZ_CASE, WC_CASE } from './report-cases';
-import { withOver, reportHref, type CaseId, type Over } from '../report/carry';
+import { withOver, reportHref, type CaseId, type BenchId, type Over } from '../report/carry';
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
 import { castReport, castWithTotal } from '../../../engine/cast';
 import { loanEmi, pmegpList, LIST_WORDS, breakEven, cgtmseFee, CGTMSE_RULES, type Category, type Area, type Activity } from '../../../engine/guide-schemes';
@@ -90,7 +90,7 @@ export interface Guide {
   bench?: RuleBench;
   /** A scheme page whose workbench runs the project report on its case (SchemeBench.tsx, WB2), and whose button opens the
    * report on it with the reader's figures (site/src/report/carry.ts). */
-  carry?: CaseId;
+  carry?: BenchId;
   /** The source and date of the rules the page uses (`data-source`). */
   source: string;
   /** The primary source on its own site, linked under the source line (review UX-65: we cite what we read). */
@@ -117,7 +117,7 @@ const monthName = (ym: string) => { const [y, m] = ym.split('-').map(Number); re
 
 /** A scheme page's bench table (WB2): each row the page's case with a few answers changed, worked by the engine at build
  * time, the same answers its tap sets in the workbench. */
-function schemeBench(id: CaseId, b: { head: string; text: string; caption: string; cols: string[]; on: string; rows: { key: string; set: Over; cells: (exact: Report, printed: Report) => string[] }[] }): RuleBench {
+function schemeBench(id: BenchId, b: { head: string; text: string; caption: string; cols: string[]; on: string; rows: { key: string; set: Over; cells: (exact: Report, printed: Report) => string[] }[] }): RuleBench {
   return { head: b.head, text: b.text, on: b.on, table: { caption: b.caption, head: b.cols, rows: b.rows.map((w) => {
     const { exact, printed } = caseReport(withOver(CASES[id], w.set));
     return { cells: w.cells(exact, printed), snap: { key: w.key, set: w.set as Record<string, string> } };

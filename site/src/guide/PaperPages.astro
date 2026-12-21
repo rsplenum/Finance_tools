@@ -1,0 +1,42 @@
+---
+/**
+ * A sample document page by page (B1-5): the pages a reader turns to first, drawn from the very PDF the page offers
+ * (pages/samples/<folder>/[pic].webp.ts), each opening the PDF at that page; then, for a long document, its contents with
+ * the page each part starts on, from the PDF's own layout (doc/layout.ts `partPages`). Nothing is worded here but the
+ * captions' "Page"; the names are the document's.
+ */
+import { a4 } from '../home/pictures';
+import { PAGE_WIDTHS, pageHref, type PaperMap } from './samples';
+
+interface Props { paper: PaperMap; folder: string; pdf: string; what: string }
+const { paper, folder, pdf, what } = Astro.props;
+const [small] = PAGE_WIDTHS;
+const contents = paper.parts.length > paper.shown.length;
+---
+<ol class="mt-6 grid max-w-5xl grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-5">
+  {paper.shown.map((s) => (
+    <li>
+      <figure>
+        <a href={`${pdf}#page=${s.page}`} class="block rounded-sm outline-offset-4">
+          <img src={pageHref(folder, s.stem, small)} srcset={PAGE_WIDTHS.map((w) => `${pageHref(folder, s.stem, w)} ${w}w`).join(', ')}
+            sizes="(min-width: 1024px) 12rem, (min-width: 640px) 30vw, 45vw" width={small} height={a4(small)} loading="lazy" decoding="async"
+            alt={`Page ${s.page} of the ${what}: ${s.name}`}
+            class="h-auto w-full rounded-sm border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.06),0_8px_24px_-12px_rgb(0_0_0/0.18)]" />
+        </a>
+        <figcaption class="mt-2 text-sm text-pretty text-ink">{s.name}<span class="block text-ink-muted tabular-nums">Page {s.page}</span></figcaption>
+      </figure>
+    </li>
+  ))}
+</ol>
+{contents && (
+  <div class="mt-10 max-w-3xl">
+    <h3 class="text-base font-semibold text-ink">Contents, {paper.pages} pages</h3>
+    <ol class="mt-2 gap-x-10 sm:columns-2">
+      {paper.parts.map((p) => (
+        <li class="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-line py-1.5 text-sm">
+          <span class="text-ink">{p.name}</span><span class="text-ink-muted tabular-nums">{p.page}</span>
+        </li>
+      ))}
+    </ol>
+  </div>
+)}

@@ -42,8 +42,8 @@ const counting = COUNTING;
 // The new look's motion waits for this mark, so a page without scripts, or under reduced motion, shows everything still.
 const MOTION_BOOT = "matchMedia('(prefers-reduced-motion: reduce)').matches||document.documentElement.classList.add('js')";
 const COUNTED = 'We count which steps are used (the page, which fields change by name, downloads, errors), never what you type, to make the tools better. The tools set no cookies.';
-/** The footer's links after the policies: the pages for accountants and on the methodology (TRUST, SEO8 and SEO10; the home must link both), then the site map. */
-const FOOT_MORE = [{ href: '/for-cas/', name: 'For accountants' }, { href: '/methodology/', name: 'Methodology' }, { href: '/site-map/', name: 'Site map' }];
+/** The footer's links after the policies: the pages for accountants and on the methodology (TRUST, SEO8 and SEO10; the home must link both), the sample documents (B1-5), then the site map. */
+const FOOT_MORE = [{ href: '/for-cas/', name: 'For accountants' }, { href: '/methodology/', name: 'Methodology' }, { href: '/samples/', name: 'Sample documents' }, { href: '/site-map/', name: 'Site map' }];
 ---
 <!doctype html>
 <html lang="en-IN">

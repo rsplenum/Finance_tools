@@ -1,0 +1,56 @@
+---
+/**
+ * /samples/project-report/ (row B1-5 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): a whole sample project report. Kiran
+ * Packaging, the CGTMSE guide's pouch-printing unit, as the project report works it on the day the site is built
+ * (guide/samples.ts): the bank's checks, the cost and its finance, the profit and loss and the DSCR as static tables; the
+ * report's pages as the PDF draws them, with its contents; the watermarked PDF; and the button opening the project report
+ * on the same case. This page owns the document as a lender reads it; the Excel page owns the formulas behind each total,
+ * the specimen page each chapter's text, and the CGTMSE guide the guarantee: each is one line here.
+ */
+import Base from '../../../Base.astro';
+import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import PaperPages from '../../../guide/PaperPages.astro';
+import { HUBS } from '../../../seo/catalog';
+import { REPORT_FOLDER, REPORT_PDF, reportSample } from '../../../guide/samples';
+import { answerData } from '../../../seo';
+import { ASSUMED_SET } from '../../../../../engine/report';
+
+const c = reportSample();
+const t = c.typed, n = c.totals;
+const chapters = c.paper.parts.filter((p) => /^\d+ /.test(p.name)).length;
+const NAME = 'Sample project report for a bank loan';
+const DESCRIPTION = `A whole sample project report for a bank loan, ${c.paper.pages} pages as a PDF: a pouch-printing unit's cost and means of finance, its profit and loss, its DSCR and the checks a bank runs, page by page.`;
+const data = answerData(String(Astro.site), '/samples/project-report/', NAME, DESCRIPTION, { name: HUBS.samples.name, href: HUBS.samples.path }, ASSUMED_SET.split('-').reverse().join('-'));
+---
+<Base
+  name={NAME}
+  title="Sample project report for bank loan (PDF): a whole report, page by page"
+  description={DESCRIPTION}
+  look="new"
+  data={data}
+>
+  <FormatShowcase
+    hub={{ name: HUBS.samples.name, path: HUBS.samples.path }}
+    head={NAME}
+    lead={`A bank lends to a new project only once its project report shows three things: what the project costs and who pays for it, what it will sell and earn, and whether that leaves cash for every year’s instalments. This sample is one whole report, ${c.paper.pages} pages, for a pouch-printing unit whose loan CGTMSE guarantees.`}
+    previewHead="The checks and the statements"
+    showcase={c.showcase}
+  >
+    <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      {c.name}, a proprietor’s unit in {c.place}, will make {t.products}. It puts <span data-fig>{t.building}</span> into a building and <span data-fig>{t.machinery}</span> into machinery, borrows <span data-fig>{t.loan}</span> at {t.ratePct}% a year over {t.years} years, and starts selling in {t.sellFrom}. The project costs <span data-fig>{n.cost}</span>, of which the owner brings <span data-fig>{n.own}</span>, {n.ownPct}.
+    </p>
+
+    <section aria-labelledby="h-pages" class="mt-16">
+      <h2 id="h-pages" class="text-title text-ink">The report, page by page</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">The cover, the project at a glance and the bank’s checks come first: <b data-fig class="font-semibold text-ink">{n.met}</b> of {n.checks} met, with the DSCR at <b data-fig class="font-semibold text-ink">{n.average}</b> over the whole loan and <b data-fig class="font-semibold text-ink">{n.lowest}</b> in {n.lowestFy}, its lowest year. {chapters} chapters follow, then the statements year by year in Annex A. Tap a page to open the PDF there.</p>
+      <PaperPages paper={c.paper} folder={REPORT_FOLDER} pdf={REPORT_PDF} what="sample report" />
+    </section>
+
+    <section aria-labelledby="h-cover" class="mt-16 max-w-2xl">
+      <h2 id="h-cover" class="text-title text-ink">A guarantee in place of property</h2>
+      <p class="mt-2 text-pretty text-ink-muted">The owner pledges no property: CGTMSE guarantees the loan for a fee. The fee for the months before the first sales, <b data-fig class="font-semibold text-ink">{n.fee}</b>, falls due before the business earns, so it is a line of the project’s cost, paid for by the owner and the loan. How the cover and the fee are set: <a href="/project-report/cgtmse/" class="text-link underline underline-offset-4">the CGTMSE guide</a>.</p>
+      <p data-source class="mt-8 border-t border-line pt-4 text-sm text-pretty text-ink-muted">The project report works out {c.name}’s figures and writes the PDF from them, and a second calculation checks each figure. The tax is a proprietor’s, at the slab rates for tax year 2026-27; depreciation is at the rates of the Income-tax Rules, 1962. Rules and rates as on {ASSUMED_SET}.</p>
+      <p class="mt-6 text-pretty text-ink-muted">The same report’s figures in a workbook, with the formula behind each total: <a href="/project-report/excel/" class="text-link underline underline-offset-4">project report in Excel</a>. Every chapter’s text, for three other businesses: <a href="/project-report/specimen/" class="text-link underline underline-offset-4">the project report format</a>.</p>
+    </section>
+  </FormatShowcase>
+</Base>

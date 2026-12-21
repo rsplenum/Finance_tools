@@ -34,6 +34,7 @@ export const HUBS = [
   { under: '/break-even/', hub: '/project-report/' },
   { under: '/eligibility/', hub: '/eligibility/' },
   { under: '/estimate/', hub: '/estimate/' },
+  { under: '/samples/', hub: '/samples/' },
 ];
 
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
