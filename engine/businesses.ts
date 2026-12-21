@@ -263,15 +263,16 @@ export function dairyCase(c: Partial<DairyInputs> = {}): BusinessModel {
 export const fixedCapitalOf = (lines: { amount: number; head: CostHead }[]) => round2(sum(lines.filter((l) => l.head === 'building' || l.head === 'machinery' || l.head === 'furniture').map((l) => l.amount)));
 
 /** The schemes a farm of this cost and loan usually goes to (DAIRY2, UX-69.2), read from the schemes' dated rules: Mudra by the
- * loan's level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the cost is within its ₹50 lakh
- * ceiling for a unit that makes things (dairy and poultry are allowed: \`pmegp-list.json\`, para 30(iv)) and while its fixed
+ * loan's level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the whole outlay is within its ₹50 lakh
+ * ceiling (PMEGP's project cost holds the working capital too, para 3.1's notes and 8.3, so a cash credit limit beside the cost counts:
+ * UX-73.1) for a unit that makes things (dairy and poultry are allowed: \`pmegp-list.json\`, para 30(iv)) and while its fixed
  * capital over its full-time jobs stays within para 9's ₹3 lakh a worker in the plains (\`pmegp-list.json\` \`perWorker\`), and
  * past Mudra's limit a bank's own agricultural term loan. A farm that hires fewer full-time workers than its fixed capital
  * needs says the jobs PMEGP needs at least. A label for a table, never a sanction: the scheme's page has its rules. */
-export function schemeFit(f: { projectCost: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
+export function schemeFit(f: { projectCost: number; workingCapital?: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
   const M = REPORT.schemes.mudra, loan = f.loan, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
   const jobsNeeded = Math.ceil(f.fixedCapital / PMEGP_LIST.perWorker.plains - 1e-9);
-  const within = f.projectCost <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
+  const within = f.projectCost + (f.workingCapital ?? 0) <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
   const pmegp = within && perWorker, bank = !level;
   const after = !!level && 'onlyAfterTarun' in level && level.onlyAfterTarun;
   const mudra = level ? `Mudra ${level.label}${after ? ' (after a repaid Tarun loan)' : ''}` : undefined;

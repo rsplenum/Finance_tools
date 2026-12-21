@@ -150,7 +150,11 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
   });
   return {
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
-    own: `Total own money: ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of project cost) · ${r.wcLimit > 0.5 ? `Term loan ${rs(p.finance.termLoan)} · Cash credit limit ${rs(r.wcLimit)}` : `Loan ${rs(p.finance.termLoan)}`}`,
+    // UX-73.1: the project cost said as the sum it is, the term loan and own money; a cash credit limit sits apart, for working
+    // capital, so no reader adds it into the cost. The sum is said only when the means of finance hold nothing else.
+    own: `${[p.finance.interestAdded, p.finance.earnings, p.finance.subsidy, p.finance.unsecured].every((n) => Math.abs(n) < 0.5)
+      ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
+      : `Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)}, separate, for working capital` : ''}`,
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
@@ -158,6 +162,6 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
     why: whyOf(ordered, r.cashShort),
-    fit: schemeFit({ projectCost: r.projectCost, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
+    fit: schemeFit({ projectCost: r.projectCost, workingCapital: r.wcLimit, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
   };
 }

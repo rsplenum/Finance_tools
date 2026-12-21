@@ -170,7 +170,25 @@ describe('the five flocks, by hand', () => {
 
   it('says the owner’s whole share under the margin: the margin, the interest before sales and the working capital', () => {
     const v = poultryView({ ...POULTRY_START }, TODAY) as PoultryView, h = byHand('layer', 5000);
-    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.own)} (${((h.own / h.cost) * 100).toFixed(1)}% of project cost) · Term loan ${rs(h.loan)} · Cash credit limit ${rs(h.limit)}`);
+    // UX-73.1: the cost as the sum of its two parts, the limit apart. By hand: the loan plus own money is the cost.
+    expect(Math.abs(h.loan + h.own - h.cost)).toBeLessThan(1e-6);
+    expect(v.under.marginPct).toBe(`Project cost ${rs(h.cost)} = Term loan ${rs(h.loan)} + Own money ${rs(h.own)} (${((h.own / h.cost) * 100).toFixed(1)}%). Cash credit limit ${rs(h.limit)}, separate, for working capital`);
+  });
+
+  it('PMEGP’s ₹50 lakh ceiling counts the cash credit limit with the cost, so 5,000 layers go to a bank’s agri term loan (UX-73.1)', () => {
+    const rows = flockRows(TODAY, 'layer'), h = byHand('layer', 5000);
+    // By hand: the cost and the limit together pass ₹50,00,000 (about ₹57.64 lakh), though the cost alone does not.
+    expect([h.cost < 5000000, h.cost + h.limit > 5000000]).toEqual([true, true]);
+    expect(rows.find((r) => r.birds === 5000)!.fit).toBe('A bank’s agri term loan');
+    // Broilers carry no limit: the ceiling reads the cost alone, as before.
+    expect(flockRows(TODAY, 'broiler').every((r) => !/PMEGP needs/.test(r.fit) || Number(r.cost.replace(/[₹,]/g, '')) <= 5000000)).toBe(true);
+  });
+
+  it('the lowest DSCR falls past 5,000 layers only through the tax slabs: before tax it rises with the flock (UX-73.3)', () => {
+    const before = (n: number) => { const h = byHand('layer', n); return Math.min(...h.years.map((y) => (y.pbdit - (h.limit * LOAN.rate) / 100) / (12 * h.emi))); };
+    const after = [5000, 10000, 20000].map((n) => byHand('layer', n).lowest), pre = [5000, 10000, 20000].map(before);
+    expect(after[0] > after[1] && after[1] > after[2]).toBe(true);
+    expect(pre[0] < pre[1] && pre[1] < pre[2]).toBe(true);
   });
 });
 

@@ -113,7 +113,9 @@ function poultryGuide(m: BusinessModel): Guide {
     answer: [
       { label: 'Cost of the project', value: rs(printed.projectCost) },
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
-      ...(printed.wcLimit > 0.5 ? [{ label: 'Cash credit limit', value: rs(printed.wcLimit) }] : []),
+      // UX-73.1: the cost's two parts together, the cash credit limit said apart from it.
+      { label: 'Own money', value: rs(printed.finance.promoter) },
+      ...(printed.wcLimit > 0.5 ? [{ label: 'Cash credit limit, separate', value: rs(printed.wcLimit) }] : []),
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],

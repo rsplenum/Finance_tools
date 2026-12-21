@@ -117,12 +117,16 @@ export default function PoultryCase(p: { month: string }) {
             <p class="text-sm text-ink-muted">Average DSCR</p>
             <p data-fig class="text-3xl leading-none font-semibold text-ink tabular-nums">{view.average.dscr}</p>
           </div>}
+          {/* UX-73.1: the project cost above the two parts that add to it; a cash credit limit below a hairline, apart from the cost. */}
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
-            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cost}</dd>
-            <dt class="text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
-            {view.cashCredit && <><dt class="text-ink-muted">Cash credit limit</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cashCredit}</dd></>}
-            <dt class="text-ink-muted">Total own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
+            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
+            <dt class="pl-3 text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
+            <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
+            {view.cashCredit && <>
+              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">Separate, for working capital</span></dt>
+              <dd data-fig class="m-0 mt-1.5 border-t border-line pt-1.5 text-right text-ink tabular-nums">{view.cashCredit}</dd>
+            </>}
           </dl>
         </div>
         {/* UX-72.1: why the loan is split, on the layer farm only, where a cash credit limit funds the first flock. */}
