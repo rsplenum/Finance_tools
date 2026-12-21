@@ -101,7 +101,7 @@ const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) =
 const notUnderstood = (t: string, read: (t: string) => unknown, line: string) => (bad(t, read) ? line : undefined);
 const FIG: Record<string, string> = { 'fld-feeRate': 'the guarantee fee', 'fld-collateral': 'the collateral’s value', 'fld-tl-amount': 'the term loan',
   'fld-tl-rate': 'the interest rate', 'fld-years': 'the repayment period', 'fld-subsidy': 'the subsidy', 'fld-unsecured': 'the unsecured loans',
-  'fld-cashAtStart': 'your own money in the business', 'fld-wcLimit': 'the working-capital limit', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
+  'fld-cashAtStart': 'your own money in the business', 'fld-wcLimit': 'the working-capital limit', 'fld-standing': 'the stock kept every year', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
   'fld-salesGrowth': 'the growth', 'fld-priceGrowth': 'the price growth', 'fld-variablePct': 'the variable costs', 'fld-fixedMonth': 'the fixed costs',
   'fld-drawings': 'what you take a month', 'fld-fixedGrowth': 'the growth' };
 const figOf = (id: string) => FIG[id] ?? 'this figure';
@@ -793,6 +793,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit you will ask for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
+            {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
+            {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
             {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Its interest rate (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
               { pro: true, byDefault: s.loan.ratePct.trim() || undefined, keepBlank: true })}
           </div>

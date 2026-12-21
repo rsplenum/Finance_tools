@@ -106,6 +106,9 @@ export interface ReportState {
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
+  /** UX-72: a stock bought before the first sale and held ever after (a layer farm's flock), set by a business page's model
+   * (site/src/report/business.ts), never asked on the form. */
+  standingStock?: { label: string; amount: string };
   /** TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes (site/src/Losses.tsx), under Expert. */
   losses?: LossesText;
   /** DRAW (D-POL-52): a proprietor's drawings a month, what the owner takes to live on ('0' for none); asked of a
@@ -576,6 +579,7 @@ function fieldsOf(s: ReportState): ReportInput {
       ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
     },
     subsidy: s.scheme === 'pmegp' || s.scheme === 'pmfme' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
+    ...(s.standingStock && opt(s.standingStock.amount) !== undefined ? { standingStock: { label: s.standingStock.label, amount: opt(s.standingStock.amount) as number } } : {}),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
     ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
     ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),

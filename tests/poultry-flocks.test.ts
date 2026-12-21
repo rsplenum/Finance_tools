@@ -1,9 +1,9 @@
 /**
  * SEO row 13: the poultry page's five flocks (1,000 to 20,000 birds), layers and broilers, worked a second way, apart from the
- * engine: the farm month by month (which shed holds what, the eggs or kilos sold, the feed, the next flock's raising, the
- * spent hens), the cost of each line, the loan, the EMI in closed form (as Excel's PMT), the interest before the first sale,
- * the margin for working capital, each year's cash, interest, depreciation and tax by the new-regime slabs, and the lowest
- * DSCR. Inputs are the starting figures typed from engine/data/businesses/poultry-farm.json (`start`, illustrative 2026,
+ * engine: the farm month by month (which shed holds what, the eggs or kilos sold, the feed, each flock's raising less its
+ * spent hens), the cost of each line, the term loan on the sheds and kit and the cash credit limit on a layer farm's first
+ * flock (UX-72.1), the EMI in closed form (as Excel's PMT), the interest before the first sale, the margin for working
+ * capital, each year's cash, interest on both loans, depreciation and tax by the new-regime slabs, and the lowest DSCR. Inputs are the starting figures typed from engine/data/businesses/poultry-farm.json (`start`, illustrative 2026,
  * model-worked for Rahul to confirm). Then the 24-month picture, the page's address and the page's contract.
  */
 import { describe, expect, it } from 'vitest';
@@ -40,19 +40,17 @@ function slabTax(income: number) {
 }
 
 /** A year of a layer farm, months `from` to `from + 11` from the first chick (month 1). A flock lays 12 months from month 6,
- * every 13 months, its house cleaned in the 13th. Each flock after the first (raised before any egg, in the project cost)
- * is charged a twelfth of its whole raising in each month it lays (UX-71.2), whenever its cash was paid. */
+ * every 13 months, its house cleaned in the 13th. Every flock, the first too, is charged a twelfth of its raising less its
+ * spent hens in each month it lays (UX-71.2, UX-72.1), whenever its cash was paid or its hens sold. */
 function layerYear(n: number, from: number) {
   const hens = n * (1 - LAYER.mort / 200), sold = n * (1 - LAYER.mort / 100);
   const raise = n * (LAYER.chick + LAYER.rearCare + LAYER.rearFeedKg * LAYER.feed);
-  let sales = 0, feed = 0, rearing = 0, spent = 0;
+  let sales = 0, feed = 0, rearing = 0;
   for (let m = from; m < from + 12; m++) {
-    const into = (m - 6) % 13, flock = Math.floor((m - 6) / 13) + 1;
-    if (into < 12) { sales += hens * 30 * LAYER.layRate * LAYER.egg; feed += ((hens * 30 * LAYER.grams) / 1000) * LAYER.feed; if (flock > 1) rearing += raise / 12; }
-    else spent += sold * LAYER.spent;
+    if ((m - 6) % 13 < 12) { sales += hens * 30 * LAYER.layRate * LAYER.egg; feed += ((hens * 30 * LAYER.grams) / 1000) * LAYER.feed; rearing += (raise - sold * LAYER.spent) / 12; }
   }
   // Labour by the share of a worker each farm needs (UX-69.3): a helper for the part of a month, never unpaid work.
-  const fixed = rearing - spent + (n / LAYER.perWorker) * LOAN.labourMonth * 12 + LAYER.power * n;
+  const fixed = rearing + (n / LAYER.perWorker) * LOAN.labourMonth * 12 + LAYER.power * n;
   return { sales, variable: feed, fixed };
 }
 /** A year of a broiler farm: a batch placed in each odd month is sold in the next, so six batches a year, every year. */
@@ -64,8 +62,11 @@ function broilerYear(n: number) {
 function byHand(kind: 'layer' | 'broiler', n: number) {
   const building = (kind === 'layer' ? n * (LAYER.house + LAYER.grower) : n * BROILER.shed) + KIT[kind][0];
   const machinery = (kind === 'layer' ? n * (LAYER.cage + LAYER.equipment) : n * BROILER.equipment) + KIT[kind][1];
-  const other = kind === 'layer' ? n * (LAYER.chick + LAYER.rearCare + LAYER.rearFeedKg * LAYER.feed) : 0;
-  const capital = building + machinery + other, loan = capital * (1 - LOAN.margin / 100), emi = pmt(loan, LOAN.rate, YEARS[kind] * 12);
+  // A layer farm's first flock is a stock it keeps (UX-72.1): a cash credit limit funds it, at the same margin and the term
+  // loan's rate; the term loan funds the sheds and kit alone.
+  const flock = kind === 'layer' ? n * (LAYER.chick + LAYER.rearCare + LAYER.rearFeedKg * LAYER.feed) : 0, limit = flock * (1 - LOAN.margin / 100);
+  const capital = building + machinery, loan = capital * (1 - LOAN.margin / 100), emi = pmt(loan, LOAN.rate, YEARS[kind] * 12);
+  const ccInterest = (limit * LOAN.rate) / 100;
   // Interest before the first sale: December to March, four months, paid by the owner and put into the assets' cost.
   const idc = loan * (LOAN.rate / 1200) * 4;
   // The years of sales from the first sale: a layer's sixth month, a broiler's second.
@@ -73,14 +74,18 @@ function byHand(kind: 'layer' | 'broiler', n: number) {
     const y = kind === 'layer' ? layerYear(n, 6 + 12 * k) : broilerYear(n);
     return { ...y, pbdit: y.sales - y.variable - y.fixed };
   });
-  const margin = (years[0].sales * 30) / 365;
+  // The margin for working capital: a month of sales (feed in store less feed owed, plus eggs owed), and the flock beyond the limit.
+  const margin = (years[0].sales * 30) / 365 + flock - limit;
   let balance = loan;
   const interest = years.map(() => { let i = 0; for (let m = 0; m < 12; m++) { const x = balance * (LOAN.rate / 1200); i += x; balance -= emi - x; } return i; });
   // Depreciation on written-down value, the interest before sales shared over the assets by cost: buildings 10%, the rest 15%.
   const up = 1 + idc / capital;
-  const dep = years.map((_, k) => building * up * 0.9 ** k * 0.1 + (machinery + other) * up * 0.85 ** k * 0.15);
-  const dscr = years.map((y, k) => (y.pbdit - slabTax(y.pbdit - interest[k] - dep[k])) / (12 * emi));
-  return { capital, loan, emi, cost: capital + idc + margin, years, dscr, lowest: Math.min(...dscr) };
+  const dep = years.map((_, k) => building * up * 0.9 ** k * 0.1 + machinery * up * 0.85 ** k * 0.15);
+  // The cash credit's interest is a cost of the year, paid before the term loan is served; never part of the instalments.
+  const dscr = years.map((y, k) => (y.pbdit - ccInterest - slabTax(y.pbdit - ccInterest - interest[k] - dep[k])) / (12 * emi));
+  // The project cost: the sheds and kit, the interest before sales and the margin; the limit funds the rest of the flock.
+  const cost = capital + idc + margin;
+  return { capital, flock, limit, loan, emi, cost, own: cost - loan, years, dscr, lowest: Math.min(...dscr) };
 }
 
 describe('the five flocks, by hand', () => {
@@ -91,6 +96,8 @@ describe('the five flocks, by hand', () => {
       rows.forEach((r) => {
         const h = byHand(kind, r.birds);
         expect(r.loan).toBe(rs(h.loan));
+        expect(r.cashCredit).toBe(kind === 'layer' ? rs(h.limit) : 'None');
+        expect(Math.abs(Number(r.own.replace(/[₹,]/g, '')) - h.own)).toBeLessThanOrEqual(1);
         expect(r.emi).toBe(rs(h.emi));
         expect(Math.abs(Number(r.cost.replace(/[₹,]/g, '')) - h.cost)).toBeLessThanOrEqual(1);
       });
@@ -102,17 +109,22 @@ describe('the five flocks, by hand', () => {
 
   it('5,000 layers, worked through', () => {
     // Laying house 5,000 × 0.6 sq ft × ₹400 = 12,00,000; grower shed 5,000 × 0.75 × ₹300 = 11,25,000; cages 5,000 × ₹180 =
-    // 9,00,000; feeders 5,000 × ₹40 = 2,00,000; feed store and egg room 1,00,000; generator 1,00,000; the first flock
-    // 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28) = 13,75,000: 50,00,000. 75% of it is 37,50,000; PMT(11%/12, 84, 37,50,000) = 64,209
-    // (72,770 at 42,50,000 × 37.5 ÷ 42.5 = 64,208.8, the same).
+    // 9,00,000; feeders 5,000 × ₹40 = 2,00,000; feed store and egg room 1,00,000; generator 1,00,000: 36,25,000. 75% of it
+    // is the term loan, 27,18,750; PMT(11%/12, 84, 27,18,750) = 46,551.6. The first flock 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28)
+    // = 13,75,000; 75% of it is the cash credit limit, 10,31,250, its interest 11% a year 1,13,437.50 (UX-72.1).
     const h = byHand('layer', 5000);
-    expect([h.capital, h.loan, Math.round(h.emi)]).toEqual([5000000, 3750000, 64209]);
+    expect([h.capital, h.loan, Math.round(h.emi), h.flock, h.limit]).toEqual([3625000, 2718750, 46552, 1375000, 1031250]);
     // Year 1 (months 6 to 17): 12 laying months of 4,800 hens on average: 4,800 × 30 × 85% × ₹5.50 × 12 = 80,78,400 of eggs;
-    // feed 4,800 × 30 × 110 g × ₹28 × 12 = 53,22,240; no later flock lays yet, so no raising is charged.
-    expect([h.years[0].sales, h.years[0].variable]).toEqual([8078400, 5322240]);
-    // Every later year holds 11 laying months of the flocks after the first: 11 × 13,75,000 ÷ 12 = 12,60,416.67, less one
-    // flock's spent hens 4,600 × ₹100 = 4,60,000, plus labour 2 × ₹12,000 × 12 = 2,88,000 and power 5,000 × ₹10 = 50,000.
-    h.years.slice(1).forEach((y) => expect(y.fixed).toBeCloseTo(1260416.6667 - 460000 + 288000 + 50000, 2));
+    // feed 4,800 × 30 × 110 g × ₹28 × 12 = 53,22,240. The first flock lays all 12 months, so its whole raising less its
+    // spent hens 4,600 × ₹100 is charged: 13,75,000 − 4,60,000 = 9,15,000, plus labour 2 × ₹12,000 × 12 = 2,88,000 and
+    // power 5,000 × ₹10 = 50,000: 12,53,000. Year 1's cash before tax 80,78,400 − 53,22,240 − 12,53,000 = 15,03,160.
+    expect([h.years[0].sales, h.years[0].variable, h.years[0].fixed, h.years[0].pbdit]).toEqual([8078400, 5322240, 1253000, 1503160]);
+    // Every later year holds 11 laying months and the month the house is cleaned: 11 × 9,15,000 ÷ 12 = 8,38,750, so
+    // 11,76,750 in all; and 11 months of eggs and feed, 74,05,200 and 48,78,720.
+    h.years.slice(1).forEach((y) => expect([y.sales, y.variable, y.fixed]).toEqual([7405200, 4878720, expect.closeTo(1176750, 6)]));
+    // So Year 1 stands above the rest only by its twelfth laying month: the DSCRs, after the cash credit's interest and no
+    // tax under the rebate, are (15,03,160 − 1,13,437.50) ÷ (12 × 46,551.6) = 2.49 and (13,49,730 − 1,13,437.50) ÷ 5,58,619 = 2.21.
+    expect(h.dscr.map((d) => d.toFixed(2))).toEqual(['2.49', '2.21', '2.21', '2.21', '2.21', '2.21', '2.21']);
   });
 
   it('broilers earn the same cash every year, so their lowest DSCR is their average; the page opens on layers', () => {
@@ -142,11 +154,11 @@ describe('the five flocks, by hand', () => {
     }
   });
 
-  it('the engine’s years carry no raising spike: every year after the first charges the same (UX-71.2)', () => {
+  it('the engine’s years carry no windfall: every flock, the first too, is charged over the months it lays (UX-71.2, UX-72.1)', () => {
     const ys = poultryCase({}).years, raised = ys.map((y) => y.lines.fixed[0].amount);
-    expect(raised[0]).toBe(0);
+    expect(raised[0]).toBeCloseTo(1375000 - 460000, 2);
     expect(new Set(raised.slice(1)).size).toBe(1);
-    expect(raised[1]).toBeCloseTo((11 * 1375000) / 12, 2);
+    expect(raised[1]).toBeCloseTo((11 * (1375000 - 460000)) / 12, 2);
   });
 
   it('5,000 layers still cover the loan at a ₹5.25 and a ₹5.50 egg, the year’s farm-gate average', () => {
@@ -158,7 +170,7 @@ describe('the five flocks, by hand', () => {
 
   it('says the owner’s whole share under the margin: the margin, the interest before sales and the working capital', () => {
     const v = poultryView({ ...POULTRY_START }, TODAY) as PoultryView, h = byHand('layer', 5000);
-    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.cost - h.loan)} (${(((h.cost - h.loan) / h.cost) * 100).toFixed(1)}% of project cost) · Loan ${rs(h.loan)}`);
+    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.own)} (${((h.own / h.cost) * 100).toFixed(1)}% of project cost) · Term loan ${rs(h.loan)} · Cash credit limit ${rs(h.limit)}`);
   });
 });
 

@@ -31,6 +31,8 @@ export interface ReportCheckIn {
   /** An expansion's sales today (a full first year) and their growth: sold every month of each year, beside the new line. */
   today?: { sales: number; growthPct: number };
   variablePct: number; fixed: number[]; days: { stock: number; debtors: number; creditors: number };
+  /** UX-72: a stock bought before the first sale and held at that level every year (a layer farm's flock). */
+  held?: number;
   pat: number[]; tlInterest: number[];
   /** The guarantee fee a year, a finance cost (none without a guarantee). */
   fee?: number[]; loan: LoanTerms; fys: string[];
@@ -75,10 +77,12 @@ export function reportCheck(x: ReportCheckIn): ReportCheckYear[] {
       netBlock += c * (1 - r * books) * Math.pow(1 - r, k);
     }
     const line = lineOf(k), today = todayOf(k), run = today + line;
-    const wcLoan = x.limit > 0 && gapShare > 0 && run0 > 0 ? x.limit * Math.max(1, run / run0) : x.limit;
+    // A stock held at one level (UX-72) is in every year's gap, so the gap is that share of the full year's sales plus it.
+    const held = x.held ?? 0, gapOf = (r: number) => gapShare * r + held;
+    const wcLoan = x.limit > 0 && gapOf(run0) > 0 ? x.limit * Math.max(1, gapOf(run) / gapOf(run0)) : x.limit;
     const wcInterest = (wcLoan * (x.limit > 0 ? x.wcRatePct ?? 0 : 0)) / 100 * x.months[k] / 12;
     const sales = today + (line * x.months[k]) / 12, runVariable = run * (x.variablePct / 100);
-    const stock = (x.days.stock / 365) * runVariable, debtors = (x.days.debtors / 365) * run, creditors = (x.days.creditors / 365) * runVariable;
+    const stock = (x.days.stock / 365) * runVariable + (x.held ?? 0), debtors = (x.days.debtors / 365) * run, creditors = (x.days.creditors / 365) * runVariable;
     // DRAW: the drawings to date, the month's figure times every month drawn so far, taken off the capital account.
     const drawnToDate = (x.drawingsMonth ?? 0) * x.fys.slice(0, k + 1).reduce((t, _, j) => t + (x.today ? 12 : x.months[j]), 0);
     const netWorth = x.promoter + x.subsidy + profits - drawnToDate, termLoan = debt.get(fy) ?? 0, left = prelim * Math.max(0, 1 - (k + 1) / n);

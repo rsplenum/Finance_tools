@@ -10,12 +10,16 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
 import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, changesOf, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
-import { poultryCase, poultryStart, type PoultryInputs } from '../../../engine/poultry';
+import { POULTRY_FACTS, poultryCase, poultryStart, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { showFlock } from './poultry-store';
 import { rangeFill, useSnap } from '../guide/workbench';
 import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
+
+/** Why sheds and cages take a term loan and the first flock a cash credit limit (UX-72.1): the loan lasts as long as what it buys. */
+const LF = POULTRY_FACTS.layer;
+const SPLIT_WHY = `Sheds and cages last for years, so a term loan repays them over years. A flock lasts ${LF.rearMonths + LF.layMonths} months, from chick to spent hen, and its egg money buys the next one, so the farm always has its money in one flock: a cash credit limit funds that, not the term loan.`;
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
@@ -116,9 +120,13 @@ export default function PoultryCase(p: { month: string }) {
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
             <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cost}</dd>
             <dt class="text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
+            {view.cashCredit && <><dt class="text-ink-muted">Cash credit limit</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cashCredit}</dd></>}
+            <dt class="text-ink-muted">Total own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
           </dl>
         </div>
+        {/* UX-72.1: why the loan is split, on the layer farm only, where a cash credit limit funds the first flock. */}
+        {view.cashCredit && <p data-split class="mt-3 max-w-prose text-sm text-ink-muted">{SPLIT_WHY}</p>}
         <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">

@@ -215,7 +215,11 @@ function modelExample(m: BusinessModel): ReportExample {
       hints: {
         'fld-drawings': 'The farm’s figures leave out the household’s drawings: type what the family needs each month.',
         'fld-product-0-price': `${at}: type the price ${farm.buyer} pays.`,
-        'fld-tl-amount': `The cost less ${m.walk.marginPct}% of your own money.`,
+        'fld-tl-amount': m.walk.cashCredit ? `The sheds, cages and equipment, less the ${m.walk.marginPct}% you bring.` : `The cost, less the ${m.walk.marginPct}% you bring.`,
+        ...(m.walk.cashCredit ? {
+          'fld-wcLimit': `The first flock’s raising cost, less the ${m.walk.marginPct}% you bring. Each flock is replaced from the egg money, so a cash credit limit funds it.`,
+          'fld-standing': 'The cost of raising the first flock to its first egg. The farm keeps a flock in its sheds every year, so this stock is part of the working-capital gap.',
+        } : {}),
         'fld-tl-rate': `${at}: type the rate your bank offers.`,
         'fld-years': `Repaid in ${m.walk.years} years.`,
       },

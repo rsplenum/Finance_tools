@@ -120,6 +120,11 @@ export interface ReportInput {
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d): it adds
    * to the capital and the opening cash, never to the project's cost or its means of finance. */
   cashAtStart?: number;
+  /** A stock the business buys before its first sale and holds at that level ever after (UX-72, D-POL-84): a layer farm's
+   * flock, one always being raised or laying, each replaced from the eggs it lays. Part of the stock every year, so of the
+   * working-capital gap the limit and the margin for working capital fund; never depreciated; its use is the business's
+   * own cost each year. `label` names it in the margin's line ("the first flock"). */
+  standingStock?: { label: string; amount: number };
   /** An expansion's loans already running, by their terms (O3, D-POL-18): none (`[]`) or each as engine/loan.ts takes it,
    * scheduled and checked by the DSCR's plan (dscr.ts). Each one's interest is charged in the profit apart from the new
    * loan's, set against tax and added back; its interest and principal are debt service until it ends. Today's balance
@@ -340,7 +345,7 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
   const top = r.years[0], d = x.days, ratePct = x.wcRatePct, level = DATA.workingCapital.aboveGap.times;
   if (!(r.wcLimit > 0.5) || !top || !(top.months > 0) || !isNum(ratePct) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors)) return undefined;
   const again = (top.books.stockBase * d.stock + top.books.debtorBase * d.debtors - top.books.creditorBase * d.creditors) / 365;
-  if (!money(top.gap, top.stock + top.debtors - top.creditors) || !money(top.gap, again)) return undefined;
+  if (!money(top.gap, top.stock + top.debtors - top.creditors) || !money(top.gap, again + (x.standingStock?.amount ?? 0))) return undefined;
   const limit = r.wcLimit, held = Math.max(0, top.gap);
   if (limit <= level * held + 0.005) return undefined;
   const unused = limit - held, interest = (unused * ratePct) / 100, interestAgain = ((top.wcInterest * 12) / top.months) * (1 - held / limit);
@@ -445,6 +450,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(x.wcLimit) && x.wcLimit >= 0)) needs.push('The working-capital limit you will ask for (0 if none)');
   if (isNum(x.wcLimit) && x.wcLimit > 0 && !isNum(x.wcRatePct)) needs.push('The working-capital limit: its interest rate');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral\'s market value: a figure of 0 or more');
+  if (x.standingStock !== undefined && !(isNum(x.standingStock.amount) && x.standingStock.amount >= 0)) needs.push('Stock kept every year: a figure in ₹, 0 or more');
   if (x.cashAtStart !== undefined && !(isNum(x.cashAtStart) && x.cashAtStart >= 0)) needs.push('Your own money kept in the business: a figure of 0 or more');
   if (x.taxBy === 'proprietor' && !(isNum(x.drawingsMonth) && x.drawingsMonth >= 0)) needs.push(DRAWINGS_NEED);
   if (x.salesBy === 'expansion') {
@@ -521,9 +527,10 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // Stock, debtors and creditors are the days given of a full year's figures at the year's rate, so a first year of a few
   // months holds what the business needs once running. The margin for working capital is what the first year's stock and
   // debtors need beyond the creditors and the bank's limit.
+  const held = x.standingStock?.amount ?? 0;
   const level = (k: number) => {
     const run = runS[k], runVariable = (run * v) / 100;
-    return { stock: (runVariable * days.stock) / 365, debtors: (run * days.debtors) / 365, creditors: (runVariable * days.creditors) / 365 };
+    return { stock: (runVariable * days.stock) / 365 + held, debtors: (run * days.debtors) / 365, creditors: (runVariable * days.creditors) / 365 };
   };
   const l0 = level(0), marginMoney = Math.max(0, l0.stock + l0.debtors - l0.creditors - limit);
   // CONV3 (loan-cash-model rule 6, D-POL-72, report.json `wcUsed`): the limit worked again each year in step with the gap it funds,
@@ -797,7 +804,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const unbalanced = out.find((y) => !money(y.assets, y.liabilities));
   if (unbalanced) return blocked(`the balance sheet for ${unbalanced.fy}`);
   const check = reportCheck({
-    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver } : {}), ...(subsidyHeads ? { subsidyHeads } : {}), unsecured, limit, wcRatePct: wcRate, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days,
+    cost: { ...cost, preliminary: prelimAll }, beforeStart: toAssets, promoter: capital, subsidy, ...(scheme ? { subsidyOver } : {}), ...(subsidyHeads ? { subsidyHeads } : {}), unsecured, limit, wcRatePct: wcRate, run: runS, months, start, variablePct: v, fixed: rows.map((r) => r.fixed), days, ...(held > 0 ? { held } : {}),
     ...(drivers ? { drivers: { ...(x.products ? { products: x.products.map((p) => ({ unitsMonth: p.unitsMonth as number, price: p.price as number })) } : { capacity: x.capacity as number, price: x.price as number }),
       utilisationPct: util, priceGrowthPct: x.priceGrowthPct as number, fullAt } } : {}),
     ...(expansion ? { today: { sales: x.sales as number, growthPct: x.salesGrowthPct as number } } : {}),
@@ -855,7 +862,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     cost: [...HEADS.filter((h) => cost[h.id] > 0).map((h) => ({ id: h.id, label: h.label, amount: cost[h.id] })),
       ...(interestBeforeStart > 0 ? [{ id: 'idc' as const, label: 'Interest on the term loan before sales start', amount: interestBeforeStart }] : []),
       ...(feeBeforeStart > 0 ? [{ id: 'fee' as const, label: 'Guarantee fee before sales start', amount: feeBeforeStart }] : []),
-      ...(marginMoney > 0 ? [{ id: 'margin' as const, label: 'Margin for working capital', amount: marginMoney }] : [])],
+      ...(marginMoney > 0 ? [{ id: 'margin' as const, label: held > 0 ? `Margin for working capital, including ${(x.standingStock as { label: string }).label}` : 'Margin for working capital', amount: marginMoney }] : [])],
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
     finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme?.id === 'pmfme' ? 'heads' as const : scheme ? 'project' as const : 'assets' as const } } : {}),

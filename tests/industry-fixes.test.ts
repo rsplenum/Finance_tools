@@ -28,7 +28,7 @@ const view = (v: PoultryInputs) => caseView(hen(v), today) as CaseView;
 describe('what fixes it, each value the engine asked again', () => {
   const cases: [string, PoultryInputs][] = [
     ['layers at a 15% margin', { ...poultryStart('layer'), marginPct: 15 }],
-    ['layers at ₹5.25 an egg', { ...poultryStart('layer'), eggPrice: 5.25 }],
+    ['layers at ₹5.00 an egg', { ...poultryStart('layer'), eggPrice: 5 }],
     ['1,000 broilers', { ...poultryStart('broiler'), birds: 1000 }],
     ['layers on 138 g of feed and ₹68 chicks', { ...poultryStart('layer'), feedGrams: 138, chickPrice: 68 }],
   ];
@@ -44,9 +44,11 @@ describe('what fixes it, each value the engine asked again', () => {
     }
   });
   it('the margin comes before the price when both clear, and a sound case offers nothing', () => {
-    const f = fixesOf({ ...poultryStart('layer'), eggPrice: 5.25 }, hen, POULTRY_SLIDERS.layer, today);
+    // Repaid in 4 years at a ₹5.30 egg (UX-72.1: since the first flock is on cash credit, a price miss alone no longer
+    // offers the margin, which moves the term loan only).
+    const f = fixesOf({ ...poultryStart('layer'), years: 4, eggPrice: 5.3 }, hen, POULTRY_SLIDERS.layer, today);
     expect(f.rows.map((r) => r.key)).toEqual(['marginPct', 'eggPrice']);
-    expect(f.rows[0]).toMatchObject({ from: '25%', to: '30%' });
+    expect(f.rows[0]).toMatchObject({ from: '25%', to: '40%' });
     expect(fixesOf(poultryStart('layer'), hen, POULTRY_SLIDERS.layer, today).rows).toEqual([]);
   });
   it('a dairy at ₹50 a litre: the margin and the milk price', () => {
@@ -65,7 +67,8 @@ describe('what fixes it, each value the engine asked again', () => {
 
 describe('why it misses, and a sunk check said in words', () => {
   it('one line a check, its figure against the level', () => {
-    expect(view({ ...poultryStart('layer'), eggPrice: 5.25 }).why).toEqual(['Interest cover is 1.40, below the 1.50 lenders ask for']);
+    expect(view({ ...poultryStart('layer'), marginPct: 15 }).why).toEqual(['Fixed-asset cover is 1.19, below the 1.20 lenders ask for']);
+    expect(view({ ...poultryStart('layer'), years: 3 }).why).toEqual(['Lowest DSCR is 1.16, below the 1.25 lenders ask for', 'Average DSCR is 1.21, below the 1.50 lenders ask for']);
     expect(view(poultryStart('layer')).why).toEqual([]);
   });
   it('net worth below nil and cash below nil read as such, falling short, never None or a negative ratio', () => {

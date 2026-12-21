@@ -39,7 +39,7 @@ export default function FlockCycle() {
         <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-ink/25"></span>Raising the next flock</span>
         <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-ink/10"></span>Cleaned, hens sold</span>
       </>}
-      <span class="inline-flex items-center gap-2"><span class="h-3 w-2 rounded-t-sm bg-marigold/60"></span>Net cash in</span>
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-2 rounded-t-sm bg-good/70"></span>Net cash in</span>
       <span class="inline-flex items-center gap-2"><span class="h-3 w-2 rounded-b-sm bg-bad/70"></span>Net cash out</span>
       <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad-tint ring-1 ring-bad/40"></span>A month with more cash out than in</span>
     </div>
@@ -67,7 +67,7 @@ export default function FlockCycle() {
             <div class="grid h-20" style={COLS} role="img" aria-label={`Net cash each month: ${t.net.map((n, i) => `month ${i + 1} ${n < 0 ? 'minus ' : ''}${rs(Math.abs(n))}`).join(', ')}.`}>
               {t.net.map((n, i) => <span key={i} class="relative mx-px">
                 <span class="absolute inset-x-0 top-1/2 border-t border-line"></span>
-                {n !== 0 && <span class={`absolute inset-x-0 ${n > 0 ? 'bottom-1/2 rounded-t-sm bg-marigold/60' : 'top-1/2 rounded-b-sm bg-bad/70'}`} style={{ height: `${(Math.abs(n) / t.high) * 50}%` }}></span>}
+                {n !== 0 && <span class={`absolute inset-x-0 ${n > 0 ? 'bottom-1/2 rounded-t-sm bg-good/70' : 'top-1/2 rounded-b-sm bg-bad/70'}`} style={{ height: `${(Math.abs(n) / t.high) * 50}%` }}></span>}
               </span>)}
             </div>
           </li>

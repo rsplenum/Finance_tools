@@ -53,6 +53,9 @@ export interface CaseView {
   cost: string; loan: string; emi: string;
   /** The term loan in rupees. */
   loanAmount: number;
+  /** The cash credit limit, when a standing stock (a layer farm's first flock) is funded by one rather than by the term
+   * loan (UX-72.1); and the owner's own money in all, from the report's means of finance. */
+  cashCredit?: string; ownMoney: string;
   /** Under the margin slider (UX-69.1): the margin is on the funded items only, so the owner's whole share of the cost
    * (the margin, the interest before the first sale and the working capital) and the loan, from the report's means of finance. */
   own: string;
@@ -147,13 +150,14 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
   });
   return {
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
-    own: `Total own money: ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of project cost) · Loan ${rs(p.finance.termLoan)}`,
+    own: `Total own money: ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of project cost) · ${r.wcLimit > 0.5 ? `Term loan ${rs(p.finance.termLoan)} · Cash credit limit ${rs(r.wcLimit)}` : `Loan ${rs(p.finance.termLoan)}`}`,
+    ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
     verdict: `${miss ? `Misses ${miss} of ${rows.length} lender checks` : `Meets all ${rows.length} lender checks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
     why: whyOf(ordered, r.cashShort),
-    fit: schemeFit({ projectCost: r.projectCost, loan: x.loan.amount as number, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
+    fit: schemeFit({ projectCost: r.projectCost, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
   };
 }

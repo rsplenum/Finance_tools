@@ -17,7 +17,8 @@ import PMEGP_LIST from './data/pmegp-list.json';
 import { round2 } from './util';
 import { poultryCase } from './poultry';
 
-export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary';
+/** 'stock': bought before the first sale and held at that level ever after, never depreciated (a layer farm's flock, UX-72). */
+export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary' | 'stock';
 
 export interface BusinessSource { by: string; title: string; file: string; posted: string; postedFrom: string; pages: string; prices: string; note: string }
 export interface Slip { line: string; year: number; printed: number; worked: number; why: string }
@@ -35,6 +36,9 @@ export interface Walk {
   fixedYears: number[];
   cost: { head: CostHead; amount: number; lines: string[] }[];
   projectCost: number; marginPct: number; loan: number; ratePct: number; years: number;
+  /** UX-72 (Rahul, 21-12-2026): a stock held from the start (a layer farm's first flock) is funded by a cash-credit limit
+   * at the same margin and the term loan's rate, never the term loan: a loan as long as the asset it buys. */
+  cashCredit?: { limit: number; ratePct: number };
   /** How the loan is repaid: monthly instalments of equal principal unless 'emi' (the 2026 dairy, DAIRY2). */
   repayment?: 'emi';
 }
@@ -140,11 +144,13 @@ export function walkOf(years: ModelYear[], lines: { line: string; amount: number
   lines.forEach((x) => { if (!heads.includes(x.head)) heads.push(x.head); });
   const cost = heads.map((head) => ({ head, amount: sum(lines.filter((x) => x.head === head).map((x) => x.amount)), lines: lines.filter((x) => x.head === head).map((x) => x.line) }));
   const best = Math.max(...years.map((y) => y.output)), k = 10 ** places, total = sum(lines.map((x) => x.amount));
+  const stock = sum(lines.filter((x) => x.head === 'stock').map((x) => x.amount)), keep = 1 - l.marginPct / 100;
   return {
     product: { ...product, perYearFull: best, perMonthFull: best / 12 }, utilisationPct: years.map((y) => Math.round((y.output / best) * 100 * k) / k),
     // The NABARD reading types the share as a borrower would (35.77); the 2026 case keeps six places, as its use of the capacity.
     variableExact, variablePct: places > 4 ? Math.round(variableExact * k) / k : round2(variableExact), fixedYears: years.map((y) => y.fixed),
-    cost, projectCost: total, marginPct: l.marginPct, loan: total * (1 - l.marginPct / 100), ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
+    cost, projectCost: total, marginPct: l.marginPct, loan: (total - stock) * keep, ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
+    ...(stock > 0 ? { cashCredit: { limit: stock * keep, ratePct: l.ratePct } } : {}),
   };
 }
 

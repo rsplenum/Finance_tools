@@ -62,12 +62,12 @@ export function poultryView(v: PoultryInputs, today: Date): PoultryView | { reas
 }
 
 /** One row of the table by flock size, on the starting figures of the kind. */
-export interface FlockRow { birds: number; cost: string; loan: string; emi: string; lowest: string; fit: string }
+export interface FlockRow { birds: number; cost: string; loan: string; cashCredit: string; own: string; emi: string; lowest: string; fit: string }
 export function flockRows(today: Date, kind: FlockKind = POULTRY_START.kind): FlockRow[] {
   return FLOCK_SIZES.map((birds) => {
     const out = poultryView({ ...poultryStart(kind), birds }, today);
     if ('reason' in out) throw new Error(`The ${kind} farm of ${birds} birds did not work: ${out.reason}`);
-    return { birds, cost: out.cost, loan: out.loan, emi: out.emi, lowest: out.lowest?.dscr ?? 'Not counted', fit: out.fit };
+    return { birds, cost: out.cost, loan: out.loan, cashCredit: out.cashCredit ?? 'None', own: out.ownMoney, emi: out.emi, lowest: out.lowest?.dscr ?? 'Not counted', fit: out.fit };
   });
 }
 

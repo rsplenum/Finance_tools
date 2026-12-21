@@ -833,6 +833,11 @@ interface ReportInput {
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d): it adds
    * to the capital and the opening cash, never to the project's cost or its means of finance. */
   cashAtStart?: number;
+  /** A stock the business buys before its first sale and holds at that level ever after (UX-72, D-POL-84): a layer farm's
+   * flock, one always being raised or laying, each replaced from the eggs it lays. Part of the stock every year, so of the
+   * working-capital gap the limit and the margin for working capital fund; never depreciated; its use is the business's
+   * own cost each year. `label` names it in the margin's line ("the first flock"). */
+  standingStock?: { label: string; amount: number };
   /** An expansion's loans already running, by their terms (O3, D-POL-18): none (`[]`) or each as engine/loan.ts takes it,
    * scheduled and checked by the DSCR's plan (dscr.ts). Each one's interest is charged in the profit apart from the new
    * loan's, set against tax and added back; its interest and principal are debt service until it ends. Today's balance
