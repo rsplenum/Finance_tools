@@ -124,7 +124,7 @@ export default function PoultryCase(p: { month: string }) {
             <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
             {view.cashCredit && <>
-              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">Separate, for working capital</span></dt>
+              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">Working capital, outside the project cost</span></dt>
               <dd data-fig class="m-0 mt-1.5 border-t border-line pt-1.5 text-right text-ink tabular-nums">{view.cashCredit}</dd>
             </>}
           </dl>

@@ -154,7 +154,7 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     // capital, so no reader adds it into the cost. The sum is said only when the means of finance hold nothing else.
     own: `${[p.finance.interestAdded, p.finance.earnings, p.finance.subsidy, p.finance.unsecured].every((n) => Math.abs(n) < 0.5)
       ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
-      : `Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)}, separate, for working capital` : ''}`,
+      : `Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)}, working capital, outside the project cost` : ''}`,
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),

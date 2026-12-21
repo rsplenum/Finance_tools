@@ -115,7 +115,7 @@ function poultryGuide(m: BusinessModel): Guide {
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
       // UX-73.1: the cost's two parts together, the cash credit limit said apart from it.
       { label: 'Own money', value: rs(printed.finance.promoter) },
-      ...(printed.wcLimit > 0.5 ? [{ label: 'Cash credit limit, separate', value: rs(printed.wcLimit) }] : []),
+      ...(printed.wcLimit > 0.5 ? [{ label: 'Cash credit limit (working capital, outside the project cost)', value: rs(printed.wcLimit) }] : []),
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],

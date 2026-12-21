@@ -172,7 +172,7 @@ describe('the five flocks, by hand', () => {
     const v = poultryView({ ...POULTRY_START }, TODAY) as PoultryView, h = byHand('layer', 5000);
     // UX-73.1: the cost as the sum of its two parts, the limit apart. By hand: the loan plus own money is the cost.
     expect(Math.abs(h.loan + h.own - h.cost)).toBeLessThan(1e-6);
-    expect(v.under.marginPct).toBe(`Project cost ${rs(h.cost)} = Term loan ${rs(h.loan)} + Own money ${rs(h.own)} (${((h.own / h.cost) * 100).toFixed(1)}%). Cash credit limit ${rs(h.limit)}, separate, for working capital`);
+    expect(v.under.marginPct).toBe(`Project cost ${rs(h.cost)} = Term loan ${rs(h.loan)} + Own money ${rs(h.own)} (${((h.own / h.cost) * 100).toFixed(1)}%). Cash credit limit ${rs(h.limit)}, working capital, outside the project cost`);
   });
 
   it('PMEGP’s ₹50 lakh ceiling counts the cash credit limit with the cost, so 5,000 layers go to a bank’s agri term loan (UX-73.1)', () => {
