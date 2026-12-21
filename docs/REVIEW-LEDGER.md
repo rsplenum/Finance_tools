@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-74 (21-12-2026), Rahul on PR #682 (row 15, the hotel), for every industry page: "fix repetition, the 10-year horizontal DSCR bars, the "Meets" list, and the mobile table sticky-column clipping in the SHARED components … Do NOT change any engine math."**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-74.1 | "Replace the stacked horizontal DSCR bars with a compact vertical bar chart": ink columns, a year under 1.25 in coral, a dashed 1.25 line, the DSCR above each column, `28-29` under it; cash and debt service behind "View yearly figures" | Done (show-dont-tell): `CaseYears` in `site/src/report/CaseVerdict.tsx`, in place of `YearChart` on the four pages; columns a light ink wash with a solid cap (walk-and-space repeat 8, never a solid dark block); the benchmark line drawn behind the columns so no figure is struck | Dairy, poultry, restaurant, hotel (shared). The DSCR tool's and guides' `YearChart` untouched |
+| UX-74.2 | "Rename `Lender checks` -> `Bank benchmarks`", one badge (`All 8 met` / `X of 8 met`), a 2-column grid on a phone and 4 on desktop, no `Meets` on any row, a tick by a met figure, `✕ Short` only on a miss | Done (show-dont-tell): `CaseChecks`; the verdict, the phone's pill and the fixes' effect say "bank benchmarks" too, one word for one thing | The four pages (shared) |
+| UX-74.3 | The hotel table's five identical `A bank's term loan` cells | Done (show-dont-tell, "Say it once"): `IndustryWorkbench.astro` drops any column that reads the same in every row and says it once under the table ("Typical scheme fit at every size: A bank's term loan"). Distinct CGTMSE labels would be an engine rule per row; every hotel loan here is under CGTMSE's ₹10 crore, so they would all read alike again, and the leased building's CGTMSE or collateral note already sits under the benchmarks | Every industry table (shared) |
+| UX-74.4 | "Fix mobile sticky-column clipping … `₹10,29,99,813` never clips its `₹1`" | **Repeat of UX-73.2.** That fix made the pinned column opaque, but a swipe could still stop with a column half under the pin, which reads as cut. Done (show-dont-tell): `.pin-snap` in `global.css` gives the pin one width and snaps each swipe so the next column rests whole beside it (mandatory on touch); every `.pin-table`'s shade now shows only once the table has moved under it, a hairline at rest | Snap: the four industry tables. Shade: every `.pin-table` (the rule workbench, the DSCR guides) |
+
 **UX-73 (21-12-2026), Rahul on a phone check of 8161273d, before row 14: "Make `Cost of the project` vs `Cash credit limit` visually reconcile (no broken mental addition)"; "Fix the sticky first-column bleed in the mobile 5-flock table (`390px`)"; "One-line tax-slab note in the table footnote".**
 
 | # | Point | Status | Reaches |

@@ -441,26 +441,6 @@
           "where": "the eligibility walk: the income grid, a column a year, and the ledger's Income a year table, from yearFigure and yearTotals"
         },
         {
-          "file": "site/src/report/DairyCase.tsx",
-          "kind": "shared",
-          "where": "the dairy page (SEO3): the shared year by year chart over the case the reader moves"
-        },
-        {
-          "file": "site/src/report/PoultryCase.tsx",
-          "kind": "shared",
-          "where": "the poultry page (SEO row 13): the shared year by year chart over the case the reader moves"
-        },
-        {
-          "file": "site/src/report/RestaurantCase.tsx",
-          "kind": "shared",
-          "where": "the restaurant page (SEO row 14): the shared year by year chart over the case the reader moves"
-        },
-        {
-          "file": "site/src/report/HotelCase.tsx",
-          "kind": "shared",
-          "where": "the hotel page (SEO row 15): the shared year by year chart over the case the reader moves"
-        },
-        {
           "file": "site/src/report/industry-view.ts",
           "kind": "shared",
           "where": "the industry pages (dairy, poultry, restaurant): the report's years as the chart's rows (caseView)"
@@ -494,6 +474,11 @@
           "file": "site/src/guide/BsBench.tsx",
           "kind": "copy",
           "where": "/projections/balance-sheet-for-bank-loan/: each year’s two sides as a pair of columns, owed against held, the cash and any gap marked; a balance sheet, not cash against repayments"
+        },
+        {
+          "file": "site/src/report/CaseVerdict.tsx",
+          "kind": "shared",
+          "where": "every industry page (dairy, poultry, restaurant, hotel; UX-74, PR #682): CaseYears, the DSCR a column a year with the benchmark dashed and the yearly figures on a tap, one copy the four pages call"
         }
       ],
       "skip": [

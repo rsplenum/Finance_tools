@@ -9,16 +9,14 @@
  * report on the same figures.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
 import { HOTEL_FACTS, HOTEL_SLIDERS, HOTEL_START, PREMISES, PREMISES_LABEL, ROOM_SIZES, changesOf, hotelChangeOf, hotelView, switchKind, type HotelView } from './hotel-page';
 import { hotelCase, hotelStart, type HotelInputs } from '../../../engine/hotel';
 import { showHotel } from './hotel-store';
 import { rangeFill, useSnap } from '../guide/workbench';
-import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
 
-const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting figures are illustrative 2026 ones. Change any figure to match the hotel’s own tariffs, building and quotations.';
 const same = (a: HotelInputs, b: HotelInputs) => (Object.keys(a) as (keyof HotelInputs)[]).every((k) => a[k] === b[k]);
 const roomsOf = (n: number) => `${n} rooms`;
@@ -123,8 +121,7 @@ export default function HotelCase(p: { month: string }) {
         <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
-          <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
-            belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="hotel-years" />
+          <CaseYears view={view} testid="hotel-years" />
         </div>
 
         <CaseChecks view={view} />

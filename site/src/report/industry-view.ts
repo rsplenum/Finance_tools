@@ -121,7 +121,7 @@ export function fixesOf<T extends object>(v: T, build: (v: T) => BusinessModel, 
   const found = [...own.filter((x) => x.clears), ...market.filter((x) => x.clears), ...own.filter((x) => !x.clears), ...market.filter((x) => !x.clears)].slice(0, 2);
   const rows = found.map((f): FixRow => {
     const s = usable.find((x) => x.key === f.key)!;
-    const effect = f.clears ? `Meets all ${f.at.of} checks`
+    const effect = f.clears ? `Meets all ${f.at.of} bank benchmarks`
       : `${f.at.lowest !== undefined ? `Lowest DSCR ${two(f.at.lowest)}; ` : ''}misses ${f.at.misses} of ${f.at.of}${f.at.short ? ', cash still short' : ''}`;
     return { key: f.key, label: s.label, from: s.show(f.from), to: s.show(f.value), value: f.value, effect, clears: f.clears,
       spoken: `${s.label} from ${s.show(f.from)} to ${s.show(f.value)}: ${effect.toLowerCase()}.` };
@@ -158,7 +158,7 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
-    verdict: `${miss ? `Misses ${miss} of ${rows.length} lender checks` : `Meets all ${rows.length} lender checks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
+    verdict: `${miss ? `Misses ${miss} of ${rows.length} bank benchmarks` : `Meets all ${rows.length} bank benchmarks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
     why: whyOf(ordered, r.cashShort),

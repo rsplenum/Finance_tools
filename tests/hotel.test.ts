@@ -116,7 +116,7 @@ describe('the five hotels, owned and leased, by hand', () => {
     expect(h.fixed).toBe(6400000);
     expect(fixedOf(HOTEL_START).total).toBe(6400000);
     const v = hotelView({ ...HOTEL_START }, TODAY) as HotelView;
-    expect([v.ok, v.verdict, v.loan, v.emi]).toEqual([true, 'Meets all 8 lender checks', rs(h.loan), rs(h.emi)]);
+    expect([v.ok, v.verdict, v.loan, v.emi]).toEqual([true, 'Meets all 8 bank benchmarks', rs(h.loan), rs(h.emi)]);
     expect(v.lowest?.dscr).toBe(h.lowest.toFixed(2));
   });
 

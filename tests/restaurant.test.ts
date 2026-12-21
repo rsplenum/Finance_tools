@@ -107,7 +107,7 @@ describe('the five restaurants, by hand', () => {
 
   it('60 seats open meeting all eight checks at a 25% margin', () => {
     const v = restaurantView({ ...RESTAURANT_START }, TODAY) as RestaurantView;
-    expect([v.ok, v.verdict]).toEqual([true, 'Meets all 8 lender checks']);
+    expect([v.ok, v.verdict]).toEqual([true, 'Meets all 8 bank benchmarks']);
   });
 });
 
