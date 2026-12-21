@@ -109,7 +109,7 @@
 
 | Priority | URL Slug | Primary Keyword | Interactive / Asset Spec | Internal Links | Archetype | Status |
 |---|---|---|---|---|---|---|
-| **1** | `/projections/balance-sheet-for-bank-loan/` | projected balance sheet for bank loan | Live 3-year reconciled balance sheet where tweaking `Sales Growth %` updates `Assets = Liabilities` automatically (zero balancing plug) | `/projections/`, `/cma/excel/`, `/projections/bank-ratios-benchmark/` | A2 | [ ] |
+| **1** | `/projections/balance-sheet-for-bank-loan/` | projected balance sheet for bank loan | Live 3-year reconciled balance sheet where tweaking `Sales Growth %` updates `Assets = Liabilities` automatically (zero balancing plug) | `/projections/`, `/cma/excel/`, `/projections/bank-ratios-benchmark/` | A2 | [x] |
 | **2** | `/projections/provisional-vs-projected/` | provisional balance sheet for bank loan | Side-by-side timeline: 2 yrs Audited + Current FY Provisional + 2–3 yrs Projected (targets Feb–May seasonal spike) | `/projections/`, `/projections/cc-renewal/`, `/cma/` | A2 | [ ] |
 | **3** | `/projections/cc-renewal/` | financial projections for cash credit renewal | 4-point branch credit manager checklist: Sales vs last projection, GST turnover match, Current Ratio ≥ 1.17–1.33, TOL/TNW ≤ 3:1 | `/projections/provisional-vs-projected/`, `/cma/cc-limit/` | A2 | [ ] |
 | **4** | `/projections/profit-and-loss-and-cash-flow/` | projected profit and loss statement for bank loan | Worked example showing how a profitable unit still turns cash-negative when debtors/stock stretch | `/projections/`, `/cma/working-capital/` | A2 | [ ] |

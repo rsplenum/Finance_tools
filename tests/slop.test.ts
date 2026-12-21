@@ -235,6 +235,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Margin from the business, at least 5% of the sales', 'The workbook holds values only.', 'The gap is met from long-term funds: capital or a term loan.'])};` }])).toEqual([]);
   });
+  it('finds the projected balance sheet idioms (B1-6) and passes the plain words in their place', () => {
+    for (const s of ['the cash bridge does not carry', 'Still to be found', 'never hidden in a made-up loan', 'Cash locked in trade', 'A plug is the sign of a line not worked through.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['the year’s cash flow does not account for', 'Funding gap', 'never as an invented loan to make the sides match', 'Increase in working capital', 'A balancing figure means a line was not worked out.'])};` }])).toEqual([]);
+  });
   it('finds the working capital page idioms (6a) and passes the plain words in their place', () => {
     for (const s of ['more paid stock and fresh debtors', 'Cash the trade frees', 'so each balance stands on its own base', 'other non-bank dues', 'the figures the calculator opens on', 'The owner brings one part of the gap'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);

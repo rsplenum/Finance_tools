@@ -129,14 +129,13 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/dscr/moratorium-and-part-year/', name: 'DSCR in a moratorium and a part year', hub: 'dscr' },
   { path: '/dscr/proprietorship-and-partnership/', name: 'DSCR for a proprietorship or a partnership', hub: 'dscr' },
   { path: '/dscr/vs-foir/', name: 'DSCR and FOIR', hub: 'dscr' },
-  { path: '/projections/balance-sheet-for-bank-loan/', name: 'Projected balance sheet for a bank loan', hub: 'projections' },
   { path: '/projections/provisional-vs-projected/', name: 'Provisional and projected balance sheets', hub: 'projections' },
   { path: '/projections/cc-renewal/', name: 'Projections for a cash credit renewal', hub: 'projections' },
   { path: '/projections/profit-and-loss-and-cash-flow/', name: 'Projected profit and loss and cash flow', hub: 'projections' },
   { path: '/projections/bank-ratios-benchmark/', name: 'Bank loan ratios and their benchmarks', hub: 'projections' },
 ];
 
-const hubOfGuide = { report: HUBS.report, schedule: HUBS.schedule, cma: HUBS.cma, eligibility: HUBS.eligibility, estimate: HUBS.estimate } as const;
+const hubOfGuide = { report: HUBS.report, schedule: HUBS.schedule, cma: HUBS.cma, eligibility: HUBS.eligibility, estimate: HUBS.estimate, projections: HUBS.projections } as const;
 
 /** Pages built by a file of their own, not from a guide list. */
 const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
