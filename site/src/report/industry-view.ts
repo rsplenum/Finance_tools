@@ -16,7 +16,8 @@ import { inputOf } from './model';
 
 export const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const two = (n: number) => n.toFixed(2);
-const pct = (n: number) => `${Number(n.toFixed(1))}%`;
+/** One decimal always, so 27.0% and 31.2% read alike on every farm (UX-70.1). */
+const pct = (n: number) => `${n.toFixed(1)}%`;
 
 /** The loan's three sliders, the same on every farm page (UX-69.1): the margin is on the items the loan funds, never the
  * whole cost, so its label says so and the own money in all shows under it. */

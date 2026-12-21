@@ -139,7 +139,7 @@ describe('the five flocks, by hand', () => {
 
   it('says the owner’s whole share under the margin: the margin, the interest before sales and the working capital', () => {
     const v = poultryView({ ...POULTRY_START }, TODAY) as PoultryView, h = byHand('layer', 5000);
-    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.cost - h.loan)} (${Number((((h.cost - h.loan) / h.cost) * 100).toFixed(1))}% of project cost) · Loan ${rs(h.loan)}`);
+    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.cost - h.loan)} (${(((h.cost - h.loan) / h.cost) * 100).toFixed(1)}% of project cost) · Loan ${rs(h.loan)}`);
   });
 });
 

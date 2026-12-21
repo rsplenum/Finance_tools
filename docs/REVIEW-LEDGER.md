@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-70 (21-12-2026), Rahul in chat before row 14, on PR #678: "Fix the mobile sticky DSCR pill overlap on BOTH Dairy and Poultry"; "Explain/verify the Year 5 spike (₹17,82,800) and Year 6–7 drop (₹12,73,480) on the 7-year layer farm"; "Resolve the red default state on 5,000 layers … Report the resulting FACR, ISCR, and DSCR before changing."** 70.1 is **again** UX-69.4 (the pill), and the class of UX-28 in global.css: a bar pinned at a fixed height under a header that hides.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-70.1 | Sliders show above and around the rounded pill at 390 px; make it full-bleed, flush under the header, opaque, a hairline under it; one precision for "Total own money" on both farms | Done (show-dont-tell): the pill read `--head-h`, which nothing sets, so it sat 60 px down after the header slid away; now `data-under-bar` (`--pin`, follows the header), the screen's width, `bg-surface`, `border-b`; the share always one decimal (`pct` in industry-view.ts: "27.0%", "31.2%"); walked at 390, header away and back, light and dark | Both farm pages (a copy in each); `pct` shared |
+| UX-70.2 | Layer farm year 5 ₹17,82,800 and years 6 to 7 ₹12,73,480 | Answered, not changed (loan-cash-model): not the horizon; the flock cycle is 13 months (12 laying, 1 cleaning) against 12-month years, so year 5 holds no chick purchase (flock 5 placed in month 53, the last of year 4; flock 6 in month 66, the first of year 6). "Next flocks": ₹11,65,000 in years 1 to 4 (chicks and care ₹3,25,000 + four months of rearing feed at ₹2,10,000), ₹8,40,000 in year 5 (feed only), ₹13,75,000 from year 6 (chicks + all five feed months); tax ₹25,680 in year 5 only. Matching each flock's raising to its laying months is Rahul's call | engine/poultry.ts `poultryCase` (layers) |
+| UX-70.3 | Default margin 20% or 25% so 5,000 layers at ₹5.50 meets all 8 | Reported, not changed (Rahul decides): 15%: DSCR 1.44, ISCR 1.35 ✗, FACR 1.18 ✗; 20%: DSCR 1.52, ISCR 1.44 ✗, FACR 1.25; 25%: DSCR 1.63, ISCR 1.54, FACR 1.33, all 8 met; at ₹5.25 every margin still misses 3 or 4 | engine/data/businesses/poultry-farm.json `start.marginPct` |
+
 **UX-69 (21-12-2026), Rahul in chat on /project-report/poultry-farm/ (PR #677), before row 14: "fix these credit-accuracy and UI defects on /project-report/poultry-farm/ (and update our industry template rules so Restaurant doesn’t inherit them)".** Not a repeat in this ledger; 69.4’s blank bars are the class GOTCHAS names for a chart that waits on motion (ANIM1).
 
 | # | Point | Status | Reaches |
