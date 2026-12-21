@@ -4,11 +4,11 @@
  * prices) and works the whole project report and the lender's checks (industry-view.ts), the same engine the report runs.
  * Nothing is worked out here: this only reads the engine's figures into words, rows and the flock's 24 months.
  */
-import { FLOCK_KINDS, FLOCK_SIZES, POULTRY_FACTS, POULTRY_START, broilerBatch, firstSale, flockMonths, layerMonth, layerRearing, poultryCase, poultryStart, workersOf,
+import { FLOCK_KINDS, FLOCK_SIZES, POULTRY_FACTS, POULTRY_START, broilerBatch, firstSale, flockMonths, labourOf, layerMonth, layerRearing, poultryCase, poultryStart,
   type FlockKind, type FlockState, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { POULTRY_FARM } from '../../../engine/data/industries/poultry-farm';
-import { caseView, rs, type CaseView } from './industry-view';
+import { LOAN_SLIDERS, caseView, rs, staffWords, type CaseView } from './industry-view';
 
 export type PoultryKey = keyof PoultryInputs;
 export { FLOCK_KINDS, FLOCK_SIZES, POULTRY_START };
@@ -25,18 +25,15 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   chickPrice: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a chick` },
   feedPrice: { show: (n) => `₹${n} a kg`, spoken: (n) => `${n} rupees a kilo` },
 };
-const LOAN: Slider[] = [
-  { key: 'marginPct', label: 'Your own money', min: 5, max: 50, step: 1, show: (n) => `${n}% of the cost`, spoken: (n) => `${n} percent of the cost` },
-  { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n) => `${n.toFixed(2)}%`, spoken: (n) => `${n} percent a year` },
-  { key: 'years', label: 'Years to repay', min: 3, max: 7, step: 1, show: (n) => `${n} years`, spoken: (n) => `${n} years` },
-];
+const LOAN: Slider[] = LOAN_SLIDERS.map((x) => ({ ...x }));
 /** Each kind's five, in the order a farmer thinks of them (the sale, the feed, the losses, the chick, the feed's price), then the loan. */
 export const POULTRY_SLIDERS: Record<FlockKind, Slider[]> = Object.fromEntries(POULTRY_FARM.kinds!.map((k) => [k.key,
   [...k.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key] })), ...LOAN]])) as Record<FlockKind, Slider[]>;
 export const KIND_LABEL: Record<FlockKind, string> = Object.fromEntries(POULTRY_FARM.kinds!.map((k) => [k.key, k.label])) as Record<FlockKind, string>;
 
-/** A switch of kind: that kind's own starting figures, the birds and the loan kept. */
-export const switchKind = (v: PoultryInputs, kind: FlockKind): PoultryInputs => ({ ...poultryStart(kind), birds: v.birds, marginPct: v.marginPct, ratePct: v.ratePct, years: v.years });
+/** A switch of kind: that kind's own starting figures and its own years to repay (broilers 5, layers 7), the birds, the
+ * margin and the rate kept. */
+export const switchKind = (v: PoultryInputs, kind: FlockKind): PoultryInputs => ({ ...poultryStart(kind), birds: v.birds, marginPct: v.marginPct, ratePct: v.ratePct });
 const startOf = (v: PoultryInputs) => poultryStart(v.kind);
 
 export interface PoultryView extends CaseView {
@@ -57,11 +54,11 @@ export const queryOf = (v: PoultryInputs) => new URLSearchParams(Object.entries(
 export function poultryView(v: PoultryInputs, today: Date): PoultryView | { reason: string } {
   const c = caseView(poultryCase(changesOf(v)), today);
   if ('reason' in c) return c;
-  const w = workersOf(v.kind, v.birds), hired = w ? `${w} ${w === 1 ? 'worker' : 'workers'} hired` : 'Run by the family, no worker hired';
+  const hired = staffWords(labourOf(v.kind, v.birds));
   const under: Partial<Record<PoultryKey, string>> = v.kind === 'broiler'
     ? { birds: `${hired}; ${POULTRY_FACTS.broiler.batchesAYear} batches a year`, fcr: `Feed a batch: ${kg(broilerBatch(v).feedKg)}`, feedPrice: `A batch’s chicks, feed and vaccines: ${rs(broilerBatch(v).cost)}` }
     : { birds: `${hired}; the next flock raised in its own shed`, feedGrams: `Feed a month, the flock: ${kg(layerMonth(v).feedKg)}`, chickPrice: `Raising a flock to its first egg: ${rs(layerRearing(v).total)}` };
-  return { ...c, under: { ...under, marginPct: `Loan ${rs(c.loanAmount)}` }, query: queryOf(v) };
+  return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }
 
 /** One row of the table by flock size, on the starting figures of the kind. */

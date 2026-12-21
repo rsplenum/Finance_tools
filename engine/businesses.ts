@@ -13,6 +13,7 @@
  */
 import DAIRY from './data/businesses/dairy-farm.json';
 import REPORT from './data/report.json';
+import PMEGP_LIST from './data/pmegp-list.json';
 import { round2 } from './util';
 import { poultryCase } from './poultry';
 
@@ -50,6 +51,8 @@ export interface BusinessModel {
   /** A herd's own facts, for a dairy's page: the parameters as printed, each batch's days in milk a year, the milk printed. */
   /** A poultry farm's own facts, for its page: broiler or layer, the birds the sheds hold. */
   flock?: { kind: 'broiler' | 'layer'; birds: number };
+  /** The full-time workers it hires (a part-time helper not counted), for PMEGP's fixed capital a worker (para 9). */
+  jobs?: number;
   herd?: { animals: number; perBatch: number; animalCost: number; litres: number; lactation: number; dry: number; feed: { lactation: number; dry: number }; days: number[][]; dryDays: number[][]; printedMilk: number[] };
 }
 
@@ -200,8 +203,14 @@ export const DAIRY_START: DairyInputs = { herd: HERDS.default, milkPrice: START.
   feedLactation: START.feedDay.lactation, marginPct: START.marginPct, ratePct: START.ratePct, years: START.years };
 /** The dry buffalo's feed moves with the feed in milk, in the starting figures' own proportion (₹90 to ₹150), to the paisa. */
 export const dryFeedOf = (feedLactation: number) => round2((feedLactation * START.feedDay.dry) / START.feedDay.lactation);
+/** The herd's work (UX-69.3): one worker for each ${START.animalsPerWorker} buffaloes, a smaller share of a worker's month paid to
+ * a helper, so no herd runs on unpaid work and a larger one never pays a worker it does not need. */
+export function labourOfHerd(n: number) {
+  const need = n / START.animalsPerWorker, full = Math.floor(need + 1e-9), partPct = Math.round((need - full) * 100);
+  return { need, full, partPct, yearly: round2(need * START.labourMonth * 12) };
+}
 /** The 2026 starting figures' dates and words, for the page's one line on where they come from. */
-export const DAIRY_STARTING = { date: START.date, sure: START.sure, note: START.note, why: START.why, workers: (n: number) => Math.floor(n / START.animalsPerWorker),
+export const DAIRY_STARTING = { date: START.date, sure: START.sure, note: START.note, why: START.why, workers: (n: number) => labourOfHerd(n).full,
   animalsPerWorker: START.animalsPerWorker, animalsPerCutter: START.animalsPerCutter };
 
 /** What the schemes' own texts say of a dairy, each with its source (dairy-farm.json `schemes`), for the page's section on schemes. */
@@ -211,14 +220,14 @@ export const DAIRY_SCHEMES = DAIRY.schemes;
  * with the changed ones put in. Its days in milk and dry each year are the calendar's months × 30 days. */
 export function dairyCase(c: Partial<DairyInputs> = {}): BusinessModel {
   const v = { ...DAIRY_START, ...c }, n = v.herd, S = START, batches = herdBatches(n), feedDry = dryFeedOf(v.feedLactation);
-  const workers = DAIRY_STARTING.workers(n), each = { vet: S.vetPerAnimal * n, labour: workers * S.labourMonth * 12, power: S.powerPerAnimal * n, insurance: (S.insurancePct / 100) * v.animalCost * n };
+  const work = labourOfHerd(n), each = { vet: S.vetPerAnimal * n, labour: work.yearly, power: S.powerPerAnimal * n, insurance: (S.insurancePct / 100) * v.animalCost * n };
   const years: ModelYear[] = Array.from({ length: CASE_YEARS }, (_, y) => {
     // A batch's buffalo-days in milk and dry this year: its months in each state × 30 days × its buffaloes.
     const count = (state: HerdState) => sum(batches.map((b) => b.animals * CYCLE.monthDays * Array.from({ length: 12 }, (_, i) => batchIn(b, 12 * y + i + 1)).filter((x) => x === state).length));
     const milkDays = count('milk'), dryDays = count('dry'), litres = milkDays * v.litresDay;
     const variable = [{ line: 'Feed, buffaloes in milk', amount: milkDays * v.feedLactation }];
     const fixed = [{ line: 'Feed, dry buffaloes', amount: round2(dryDays * feedDry) }, { line: 'Veterinary aid and breeding', amount: each.vet },
-      ...(workers ? [{ line: 'Labour', amount: each.labour }] : []), { line: 'Electricity and water', amount: each.power }, { line: 'Insurance', amount: each.insurance }];
+      { line: 'Labour', amount: each.labour }, { line: 'Electricity and water', amount: each.power }, { line: 'Insurance', amount: each.insurance }];
     const vt = sum(variable.map((x) => x.amount)), fx = round2(sum(fixed.map((x) => x.amount))), sales = litres * v.milkPrice;
     return { output: litres, sales, variable: vt, fixed: fx, surplus: sales - vt - fx, lines: { variable, fixed } };
   });
@@ -239,17 +248,29 @@ export function dairyCase(c: Partial<DairyInputs> = {}): BusinessModel {
     walk: walkOf(years, lines, { name: 'Milk', unit: 'litre', price: v.milkPrice }, share, { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi'),
     herd: { animals: n, perBatch: batches[0].animals, animalCost: v.animalCost, litres: v.litresDay, lactation: CYCLE.lactationMonths * CYCLE.monthDays, dry: CYCLE.dryMonths * CYCLE.monthDays,
       feed: { lactation: v.feedLactation, dry: feedDry }, days: [], dryDays: [], printedMilk: [] },
+    jobs: work.full,
   };
 }
 
-/** The schemes a dairy of this cost and loan usually goes to (DAIRY2), read from the schemes' dated rules: Mudra by the loan's
- * level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the cost is within its ₹50 lakh
- * ceiling for a unit that makes things (dairy is allowed: \`pmegp-list.json\`, para 30(iv)), and past Mudra's limit a bank's
- * own agricultural term loan. A label for a table, never a sanction: the scheme's page has its rules. */
-export function dairySchemeFit(projectCost: number, loan: number): { mudra?: string; pmegp: boolean; bank: boolean; text: string } {
-  const M = REPORT.schemes.mudra, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
-  const pmegp = projectCost <= REPORT.schemes.pmegp.ceiling.manufacturing, bank = !level;
-  const mudra = level ? `Mudra ${level.label}${'onlyAfterTarun' in level && level.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}` : undefined;
-  const text = level && 'onlyAfterTarun' in level && level.onlyAfterTarun ? `PMEGP, or ${mudra}` : [mudra, pmegp ? 'PMEGP' : undefined, bank ? 'a bank’s agri term loan' : undefined].filter(Boolean).join(' or ');
-  return { ...(mudra ? { mudra } : {}), pmegp, bank, text: text.charAt(0).toUpperCase() + text.slice(1) };
+/** Fixed capital in PMEGP's sense (para 9: "the workshed, machinery and furniture"): the building, machinery and furniture
+ * lines of a business's cost, never the animals, a first flock, land or working capital. */
+export const fixedCapitalOf = (lines: { amount: number; head: CostHead }[]) => round2(sum(lines.filter((l) => l.head === 'building' || l.head === 'machinery' || l.head === 'furniture').map((l) => l.amount)));
+
+/** The schemes a farm of this cost and loan usually goes to (DAIRY2, UX-69.2), read from the schemes' dated rules: Mudra by the
+ * loan's level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the cost is within its ₹50 lakh
+ * ceiling for a unit that makes things (dairy and poultry are allowed: \`pmegp-list.json\`, para 30(iv)) and while its fixed
+ * capital over its full-time jobs stays within para 9's ₹3 lakh a worker in the plains (\`pmegp-list.json\` \`perWorker\`), and
+ * past Mudra's limit a bank's own agricultural term loan. A farm that hires fewer full-time workers than its fixed capital
+ * needs says the jobs PMEGP needs at least. A label for a table, never a sanction: the scheme's page has its rules. */
+export function schemeFit(f: { projectCost: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
+  const M = REPORT.schemes.mudra, loan = f.loan, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
+  const jobsNeeded = Math.ceil(f.fixedCapital / PMEGP_LIST.perWorker.plains - 1e-9);
+  const within = f.projectCost <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
+  const pmegp = within && perWorker, bank = !level;
+  const after = !!level && 'onlyAfterTarun' in level && level.onlyAfterTarun;
+  const mudra = level ? `Mudra ${level.label}${after ? ' (after a repaid Tarun loan)' : ''}` : undefined;
+  const pm = !within ? undefined : perWorker ? 'PMEGP' : `PMEGP needs at least ${jobsNeeded} full-time job${jobsNeeded === 1 ? '' : 's'}`;
+  const main = [mudra, bank ? 'a bank’s agri term loan' : undefined].filter(Boolean).join(' or ');
+  const text = pmegp && after ? `PMEGP, or ${mudra}` : pm && !pmegp ? `${main}; ${pm}` : [main, pm].filter(Boolean).join(' or ');
+  return { ...(mudra ? { mudra } : {}), pmegp, bank, jobsNeeded, text: text.charAt(0).toUpperCase() + text.slice(1) };
 }

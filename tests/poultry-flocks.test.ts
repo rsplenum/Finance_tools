@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { flockRows, flockTimeline, poultryView, poultryChangeOf, queryOf, switchKind, POULTRY_START, type PoultryView } from '../site/src/report/poultry-page';
-import { poultryStart, workersOf } from '../engine/poultry';
+import { labourOf, poultryStart } from '../engine/poultry';
 import { industryProblems } from '../engine/industries';
 import { POULTRY_FARM } from '../engine/data/industries/poultry-farm';
 import { inr } from '../engine/util';
@@ -18,8 +18,12 @@ const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const SIZES = [1000, 2000, 5000, 10000, 20000];
 
 // The starting figures, typed from poultry-farm.json `start`.
-const LOAN = { rate: 11, margin: 15, years: 5, labourMonth: 12000 };
-const LAYER = { egg: 6, grams: 110, mort: 8, chick: 40, feed: 28, layRate: 0.8, rearFeedKg: 7.5, rearCare: 25, spent: 100,
+const LOAN = { rate: 11, margin: 15, labourMonth: 12000 };
+// Years to repay by kind (UX-69.3): layers 7, as an agricultural term loan runs; broilers 5.
+const YEARS = { layer: 7, broiler: 5 };
+// The farm's own feed store and generator (`farmKit`): building, then machinery.
+const KIT = { layer: [100000, 100000], broiler: [50000, 50000] };
+const LAYER = { egg: 5.5, grams: 110, mort: 8, chick: 40, feed: 28, layRate: 0.85, rearFeedKg: 7.5, rearCare: 25, spent: 100,
   house: 0.6 * 400, grower: 0.75 * 300, cage: 180, equipment: 40, perWorker: 2500, power: 10 };
 const BROILER = { price: 105, fcr: 1.7, mort: 5, chick: 38, feed: 40, kg: 2.2, care: 12, shed: 1 * 350, equipment: 60, perWorker: 5000, power: 8 };
 
@@ -46,24 +50,25 @@ function layerYear(n: number, from: number) {
     const raising = (m - 1) % 13;
     if (raising < 5) rearing += (raising === 0 ? n * (LAYER.chick + LAYER.rearCare) : 0) + (n * LAYER.rearFeedKg * LAYER.feed) / 5;
   }
-  const fixed = rearing - spent + Math.floor(n / LAYER.perWorker) * LOAN.labourMonth * 12 + LAYER.power * n;
+  // Labour by the share of a worker each farm needs (UX-69.3): a helper for the part of a month, never unpaid work.
+  const fixed = rearing - spent + (n / LAYER.perWorker) * LOAN.labourMonth * 12 + LAYER.power * n;
   return { sales, variable: feed, fixed };
 }
 /** A year of a broiler farm: a batch placed in each odd month is sold in the next, so six batches a year, every year. */
 function broilerYear(n: number) {
   const kg = n * (1 - BROILER.mort / 100) * BROILER.kg, batchCost = n * (BROILER.chick + BROILER.care) + kg * BROILER.fcr * BROILER.feed;
-  return { sales: 6 * kg * BROILER.price, variable: 6 * batchCost, fixed: Math.floor(n / BROILER.perWorker) * LOAN.labourMonth * 12 + BROILER.power * n };
+  return { sales: 6 * kg * BROILER.price, variable: 6 * batchCost, fixed: (n / BROILER.perWorker) * LOAN.labourMonth * 12 + BROILER.power * n };
 }
 
 function byHand(kind: 'layer' | 'broiler', n: number) {
-  const building = kind === 'layer' ? n * (LAYER.house + LAYER.grower) : n * BROILER.shed;
-  const machinery = kind === 'layer' ? n * (LAYER.cage + LAYER.equipment) : n * BROILER.equipment;
+  const building = (kind === 'layer' ? n * (LAYER.house + LAYER.grower) : n * BROILER.shed) + KIT[kind][0];
+  const machinery = (kind === 'layer' ? n * (LAYER.cage + LAYER.equipment) : n * BROILER.equipment) + KIT[kind][1];
   const other = kind === 'layer' ? n * (LAYER.chick + LAYER.rearCare + LAYER.rearFeedKg * LAYER.feed) : 0;
-  const capital = building + machinery + other, loan = capital * (1 - LOAN.margin / 100), emi = pmt(loan, LOAN.rate, LOAN.years * 12);
+  const capital = building + machinery + other, loan = capital * (1 - LOAN.margin / 100), emi = pmt(loan, LOAN.rate, YEARS[kind] * 12);
   // Interest before the first sale: December to March, four months, paid by the owner and put into the assets' cost.
   const idc = loan * (LOAN.rate / 1200) * 4;
   // The years of sales from the first sale: a layer's sixth month, a broiler's second.
-  const years = Array.from({ length: LOAN.years }, (_, k) => {
+  const years = Array.from({ length: YEARS[kind] }, (_, k) => {
     const y = kind === 'layer' ? layerYear(n, 6 + 12 * k) : broilerYear(n);
     return { ...y, pbdit: y.sales - y.variable - y.fixed };
   });
@@ -80,7 +85,7 @@ function byHand(kind: 'layer' | 'broiler', n: number) {
 describe('the five flocks, by hand', () => {
   for (const kind of ['layer', 'broiler'] as const) {
     const rows = flockRows(TODAY, kind);
-    it(`${kind}s: the lines by the bird, 85% lent, a PMT instalment over 60 months, and the project cost`, () => {
+    it(`${kind}s: the lines by the bird, 85% lent, a PMT instalment over ${YEARS[kind] * 12} months, and the project cost`, () => {
       expect(rows.map((r) => r.birds)).toEqual(SIZES);
       rows.forEach((r) => {
         const h = byHand(kind, r.birds);
@@ -96,13 +101,13 @@ describe('the five flocks, by hand', () => {
 
   it('5,000 layers, worked through', () => {
     // Laying house 5,000 × 0.6 sq ft × ₹400 = 12,00,000; grower shed 5,000 × 0.75 × ₹300 = 11,25,000; cages 5,000 × ₹180 =
-    // 9,00,000; feeders 5,000 × ₹40 = 2,00,000; the first flock 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28) = 13,75,000: 48,00,000.
-    // 85% of it is 40,80,000; PMT(11%/12, 60, 40,80,000) = 88,709.
+    // 9,00,000; feeders 5,000 × ₹40 = 2,00,000; feed store and egg room 1,00,000; generator 1,00,000; the first flock
+    // 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28) = 13,75,000: 50,00,000. 85% of it is 42,50,000; PMT(11%/12, 84, 42,50,000) = 72,770.
     const h = byHand('layer', 5000);
-    expect([h.capital, h.loan, Math.round(h.emi)]).toEqual([4800000, 4080000, 88709]);
-    // Year 1 (months 6 to 17): 12 laying months of 4,800 hens on average: 4,800 × 30 × 80% × ₹6 × 12 = 82,94,400 of eggs;
+    expect([h.capital, h.loan, Math.round(h.emi)]).toEqual([5000000, 4250000, 72770]);
+    // Year 1 (months 6 to 17): 12 laying months of 4,800 hens on average: 4,800 × 30 × 85% × ₹5.50 × 12 = 80,78,400 of eggs;
     // feed 4,800 × 30 × 110 g × ₹28 × 12 = 53,22,240; the next flock raised in months 14 to 17 (four of its five months).
-    expect([h.years[0].sales, h.years[0].variable]).toEqual([8294400, 5322240]);
+    expect([h.years[0].sales, h.years[0].variable]).toEqual([8078400, 5322240]);
   });
 
   it('opens on layers because broilers at the starting figures miss the average DSCR: the same cash every year', () => {
@@ -111,9 +116,30 @@ describe('the five flocks, by hand', () => {
     expect(POULTRY_START.kind).toBe('layer');
   });
 
-  it('hires one worker for each full 2,500 layers or 5,000 broilers', () => {
-    expect(SIZES.map((n) => workersOf('layer', n))).toEqual([0, 0, 2, 4, 8]);
-    expect(SIZES.map((n) => workersOf('broiler', n))).toEqual([0, 0, 1, 2, 4]);
+  it('pays one worker for each 2,500 layers or 5,000 broilers, and a helper for the rest of a month', () => {
+    expect(SIZES.map((n) => [labourOf('layer', n).full, labourOf('layer', n).partPct])).toEqual([[0, 40], [0, 80], [2, 0], [4, 0], [8, 0]]);
+    expect(SIZES.map((n) => [labourOf('broiler', n).full, labourOf('broiler', n).partPct])).toEqual([[0, 20], [0, 40], [1, 0], [2, 0], [4, 0]]);
+    // 1,000 layers: 0.4 of a worker × ₹12,000 × 12 = 57,600 a year.
+    expect(labourOf('layer', 1000).yearly).toBeCloseTo(57600, 6);
+  });
+
+  it('no larger flock covers its loan worse than the 1,000-bird farm', () => {
+    for (const kind of ['layer', 'broiler'] as const) {
+      const low = SIZES.map((n) => byHand(kind, n).lowest);
+      expect(low.slice(1).every((d) => d >= low[0])).toBe(true);
+    }
+  });
+
+  it('5,000 layers still cover the loan at a ₹5.25 and a ₹5.50 egg, the year’s farm-gate average', () => {
+    for (const eggPrice of [5.25, 5.5]) {
+      const v = poultryView({ ...poultryStart('layer'), eggPrice }, TODAY) as PoultryView;
+      expect(Number(v.lowest!.dscr)).toBeGreaterThanOrEqual(1);
+    }
+  });
+
+  it('says the owner’s whole share under the margin: the margin, the interest before sales and the working capital', () => {
+    const v = poultryView({ ...POULTRY_START }, TODAY) as PoultryView, h = byHand('layer', 5000);
+    expect(v.under.marginPct).toBe(`Total own money: ${rs(h.cost - h.loan)} (${Number((((h.cost - h.loan) / h.cost) * 100).toFixed(1))}% of project cost) · Loan ${rs(h.loan)}`);
   });
 });
 
@@ -149,9 +175,9 @@ describe('the page’s address', () => {
     expect(poultryChangeOf('?kind=duck')).toEqual({});
   });
 
-  it('keeps the flock and the loan when the kind changes, and takes the kind’s own prices', () => {
+  it('keeps the flock, the margin and the rate when the kind changes, and takes the kind’s own prices and years', () => {
     const v = switchKind({ ...POULTRY_START, birds: 2000, ratePct: 12 }, 'broiler');
-    expect([v.kind, v.birds, v.ratePct, v.mortalityPct, v.feedPrice]).toEqual(['broiler', 2000, 12, 5, 40]);
+    expect([v.kind, v.birds, v.ratePct, v.mortalityPct, v.feedPrice, v.years]).toEqual(['broiler', 2000, 12, 5, 40, 5]);
   });
 
   it('says the EMI beside the loan, from the same engine as the table', () => {

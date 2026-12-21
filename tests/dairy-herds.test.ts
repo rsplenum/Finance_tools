@@ -7,7 +7,7 @@
  * the second batch six months after the first). Then the 24-month picture, the scheme labels, and the page's words.
  */
 import { describe, expect, it } from 'vitest';
-import { dairySchemeFit, herdMonths, DAIRY_START } from '../engine/businesses';
+import { schemeFit, herdMonths, DAIRY_START } from '../engine/businesses';
 import { herdRows, herdTimeline, dairyView, dairyChangeOf, queryOf, type DairyView } from '../site/src/report/dairy-page';
 import { inr } from '../engine/util';
 
@@ -48,7 +48,7 @@ function byHand(n: number) {
     const milkDays = bs.reduce((a, b) => a + b.n * 30 * months.filter((m) => milking(b.from, m)).length, 0);
     const dryDays = bs.reduce((a, b) => a + b.n * 30 * months.filter((m) => dryIn(b.from, m)).length, 0);
     const sales = milkDays * P.litres * P.milk, feed = milkDays * P.feedMilk;
-    const fixed = dryDays * P.feedDry + P.vet * n + Math.floor(n / P.perWorker) * P.labourMonth * 12 + P.power * n + (P.insurancePct / 100) * P.animal * n;
+    const fixed = dryDays * P.feedDry + P.vet * n + (n / P.perWorker) * P.labourMonth * 12 + P.power * n + (P.insurancePct / 100) * P.animal * n;
     return { sales, feed, fixed, pbdit: sales - feed - fixed };
   });
   // Working capital: 30 days of the first year's sales owed by buyers; 30 days of feed in stock and 30 on credit cancel.
@@ -102,16 +102,24 @@ describe('the five herds, by hand', () => {
     // 50 buffaloes pay tax: in 2030-31 a taxable 25,34,172 costs 3,40,251.6 + cess = 3,53,861.7.
     expect(byHand(10).lowest.toFixed(2)).toBe('2.08');
     rows.forEach((r) => expect(r.lowest).toBe(byHand(r.herd).lowest.toFixed(2)));
-    expect(rows.map((r) => r.lowest)).toEqual(['2.17', '2.42', '2.08', '2.12', '1.91']);
+    expect(rows.map((r) => r.lowest)).toEqual(['1.79', '2.00', '2.08', '2.12', '1.91']);
+    // A larger herd never covers its loan worse than 2 buffaloes, now that a small herd pays its helper (UX-69.3).
+    expect(rows.slice(1).every((r) => Number(r.lowest) >= Number(rows[0].lowest))).toBe(true);
   });
 
-  it('labels each herd with the schemes its cost and loan fit', () => {
+  it('labels each herd with the schemes its cost, loan and jobs fit', () => {
+    // PMEGP para 9: the sheds and machinery over the full-time jobs may not pass ₹3,00,000 a worker. 2 buffaloes: sheds
+    // 2 × 28,000 = 56,000 and machinery 60,000 + 5,000 = 65,000, so 1,21,000, need one job; the herd hires none full-time.
+    // 20 buffaloes: 5,60,000 + 60,000 + 50,000 = 6,70,000 need 3 jobs; it hires 2.
     expect(rows.map((r) => r.fit)).toEqual([
-      'Mudra Kishor or PMEGP', 'Mudra Tarun or PMEGP', 'PMEGP, or Mudra Tarun Plus (after a repaid Tarun loan)', 'PMEGP or a bank’s agri term loan', 'A bank’s agri term loan',
+      'Mudra Kishor; PMEGP needs at least 1 full-time job', 'Mudra Tarun; PMEGP needs at least 1 full-time job', 'Mudra Tarun Plus (after a repaid Tarun loan); PMEGP needs at least 2 full-time jobs',
+      'A bank’s agri term loan; PMEGP needs at least 3 full-time jobs', 'A bank’s agri term loan',
     ]);
-    // The edges: a loan of exactly ₹20 lakh is still Mudra's; a cost past ₹50 lakh leaves PMEGP.
-    expect(dairySchemeFit(2500000, 2000000).text).toBe('PMEGP, or Mudra Tarun Plus (after a repaid Tarun loan)');
-    expect(dairySchemeFit(5000001, 2000001)).toMatchObject({ pmegp: false, bank: true, text: 'A bank’s agri term loan' });
+    // The edges: a loan of exactly ₹20 lakh is still Mudra's; ₹6,00,000 of fixed capital needs exactly 2 jobs, ₹6,00,001
+    // needs 3; a cost past ₹50 lakh leaves PMEGP whatever the jobs.
+    expect(schemeFit({ projectCost: 2500000, loan: 2000000, fixedCapital: 600000, jobs: 2 }).text).toBe('PMEGP, or Mudra Tarun Plus (after a repaid Tarun loan)');
+    expect(schemeFit({ projectCost: 2500000, loan: 900000, fixedCapital: 600001, jobs: 2 })).toMatchObject({ pmegp: false, jobsNeeded: 3, text: 'Mudra Tarun; PMEGP needs at least 3 full-time jobs' });
+    expect(schemeFit({ projectCost: 5000001, loan: 2000001, fixedCapital: 0, jobs: 9 })).toMatchObject({ pmegp: false, bank: true, text: 'A bank’s agri term loan' });
   });
 });
 
@@ -149,7 +157,7 @@ describe('the page’s address', () => {
 
   it('says the batches under the herd and the EMI beside the loan', () => {
     const v = dairyView({ ...DAIRY_START }, TODAY) as DairyView;
-    expect(v.under.herd).toBe('Bought in two batches: 5 first, then 5 in month 7');
+    expect(v.under.herd).toBe('1 worker; bought in two batches: 5 first, then 5 in month 7');
     expect(v.emi).toBe('₹27,629');
   });
 });

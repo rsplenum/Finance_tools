@@ -59,7 +59,9 @@ const [first, ...rest] = scale.columns;
   <section aria-labelledby="h-sizes" class="mt-16">
     <h2 id="h-sizes" class="text-title text-ink">{scale.head}</h2>
     <p class="mt-2 max-w-2xl text-ink-muted">{scale.text}</p>
-    <div class="mt-5 max-w-4xl overflow-x-auto rounded-xl border border-line" data-testid={scale.testid}>
+    {/* On a phone the table is wider than the screen (UX-69.4): said once above it, and a shade on the edge that still has columns. */}
+    <p data-swipe-cue class="mt-4 text-sm text-ink-muted md:hidden">Swipe the table sideways for every column.</p>
+    <div class="scroll-x-cue mt-2 max-w-4xl overflow-x-auto rounded-xl border border-line md:mt-5" data-testid={scale.testid}>
       <table class="w-full min-w-[40rem] border-collapse text-sm tabular-nums">
         <thead>
           <tr class="border-b border-line text-left text-ink-muted">

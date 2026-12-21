@@ -39,7 +39,9 @@ export default function FlockCycle() {
         <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-ink/25"></span>Raising the next flock</span>
         <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-ink/10"></span>Cleaned, hens sold</span>
       </>}
-      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad-tint ring-1 ring-bad/40"></span>More cash out than in</span>
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-2 rounded-t-sm bg-marigold/60"></span>Net cash in</span>
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-2 rounded-b-sm bg-bad/70"></span>Net cash out</span>
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad-tint ring-1 ring-bad/40"></span>A month with more cash out than in</span>
     </div>
 
     <div class="relative mt-4">

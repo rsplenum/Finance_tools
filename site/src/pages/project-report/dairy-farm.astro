@@ -27,7 +27,7 @@ const hub = HUB[g.hub];
 const at = (path: string) => new URL(path, Astro.site).href;
 const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
 const rows = herdRows(new Date(Date.UTC(gy, gm - 1, 1)));
-const S = DAIRY_START, loanPct = 100 - S.marginPct, days = (months: number) => months * DAIRY_CYCLE.monthDays;
+const S = DAIRY_START, days = (months: number) => months * DAIRY_CYCLE.monthDays;
 const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
 const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
 const pmegpRow = PMEGP.activities.find((r) => r.id === 'dairy-farm')!, meatRow = PMEGP.activities.find((r) => r.id === 'goat-farming')!;
@@ -50,16 +50,16 @@ const steps = [
   { name: 'Feed', text: 'Concentrate, green fodder and dry fodder each day; less when a buffalo is dry.', kit: `Power chaff cutter, one for each ${DAIRY_STARTING.animalsPerCutter}`, icon: '<path d="M16 27V11"/><path d="M16 15c-4 0-7-3-7-7 4 0 7 3 7 7zM16 20c4 0 7-3 7-7-4 0-7 3-7 7z"/>' },
   { name: 'Milk', text: `About ${days(DAIRY_CYCLE.milk)} days in milk after each calving, then about ${days(DAIRY_CYCLE.dry)} days dry.`, kit: 'Milking pails, cans', icon: '<path d="M11 5h10l-1 5 3 4v12a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V14l3-4z"/><path d="M9 18h14"/>' },
   { name: 'Sell', text: 'Milk sold each day to the dairy or a buyer.', kit: 'Cans to the collection centre', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
-  { name: 'Care', text: `Veterinary aid and insurance for each buffalo; one hired worker for each ${DAIRY_STARTING.animalsPerWorker}, power and water.`, kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
+  { name: 'Care', text: `Veterinary aid and insurance for each buffalo; one worker for each ${DAIRY_STARTING.animalsPerWorker} (a helper for part of a month on a smaller herd), power and water.`, kit: 'Insurance, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
 ];
 // The table by herd size (IndustryWorkbench): one row a preset of DAIRY_FARM, its cells from the report engine.
 const scale = {
   head: "Dairy farm project cost, loan & DSCR by herd size",
   text: "Tap a row to open that herd in the calculator.",
   testid: "herd-table",
-  columns: [{ label: "Herd size" }, { label: "Project cost" }, { label: `Bank loan (${loanPct}%)` }, { label: "Monthly EMI" }, { label: "Lowest DSCR", strong: true }, { label: "Typical scheme fit", align: "left" as const }],
+  columns: [{ label: "Herd size" }, { label: "Project cost" }, { label: 'Bank loan' }, { label: "Monthly EMI" }, { label: "Lowest DSCR", strong: true }, { label: "Typical scheme fit", align: "left" as const }],
   cells: Object.fromEntries(rows.map((r) => [String(r.herd), [r.cost, r.loan, r.emi, r.lowest, r.fit]])),
-  note: `Every row at the starting figures: ₹${inr(S.animalCost)} a buffalo, ${S.litresDay} litres a day at ₹${S.milkPrice}, feed ₹${S.feedLactation} a day in milk, ${S.ratePct}% interest over ${S.years} years. The bank lends ${loanPct}% of the buffaloes, sheds and equipment; the interest before the first sale and the working capital, also in the project cost, are your own money. One hired worker for each full ${DAIRY_STARTING.animalsPerWorker} buffaloes. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+  note: `Every row at the starting figures: ₹${inr(S.animalCost)} a buffalo, ${S.litresDay} litres a day at ₹${S.milkPrice}, feed ₹${S.feedLactation} a day in milk, ${S.ratePct}% interest over ${S.years} years. The ${S.marginPct}% margin is on what the loan funds: the buffaloes, sheds and equipment. The interest before the first sale and the working capital, also in the project cost, are wholly your own money, so your share of the whole cost is more than ${S.marginPct}%. One worker for each ${DAIRY_STARTING.animalsPerWorker} buffaloes, and a helper paid for part of a month on a smaller herd. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
 };
 
 ---
@@ -82,6 +82,7 @@ const scale = {
         <dt class="font-semibold text-ink">PMEGP</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
           <p>{DAIRY_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmegpRow.para}; meat: para {meatRow.para.split(',')[0]}). Fixed capital (the shed, machinery and furniture) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9).</p>
+          <p class="mt-2">That limit is {lakh(PMEGP.perWorker.plains)} of sheds and machines for each full-time worker. Where a herd hires too few workers for its sheds and machines, the table above shows how many jobs it needs to qualify.</p>
           <p class="mt-2">{DAIRY_SCHEMES.pmegp.sector}: {lakh(ceiling.manufacturing)} and {lakh(ceiling.service)}. The table treats a dairy as a unit that makes things. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
         </dd>
         <dt class="font-semibold text-ink">Mudra (PMMY)</dt>

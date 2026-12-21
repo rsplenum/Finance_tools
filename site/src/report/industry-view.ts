@@ -5,7 +5,7 @@
  * nothing is worked out here, it only reads the engine's figures into words and rows.
  */
 import type { BusinessModel } from '../../../engine/businesses';
-import { dairySchemeFit } from '../../../engine/businesses';
+import { fixedCapitalOf, schemeFit } from '../../../engine/businesses';
 import { projectReport } from '../../../engine/report';
 import { castReport } from '../../../engine/cast';
 import { diagnose, type RatioCheck } from '../../../engine/ratios';
@@ -16,12 +16,31 @@ import { inputOf } from './model';
 
 export const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const two = (n: number) => n.toFixed(2);
+const pct = (n: number) => `${Number(n.toFixed(1))}%`;
+
+/** The loan's three sliders, the same on every farm page (UX-69.1): the margin is on the items the loan funds, never the
+ * whole cost, so its label says so and the own money in all shows under it. */
+export const LOAN_SLIDERS = [
+  { key: 'marginPct', label: 'Margin on funded items', min: 5, max: 50, step: 1, show: (n: number) => `${n}%`, spoken: (n: number) => `${n} percent of the items the loan funds` },
+  { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n: number) => `${n.toFixed(2)}%`, spoken: (n: number) => `${n} percent a year` },
+  { key: 'years', label: 'Years to repay', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years` },
+] as const;
+
+/** The farm's work in words (UX-69.3): the full-time workers, and a helper paid for the rest of a worker's month. */
+export function staffWords(w: { full: number; partPct: number }) {
+  const full = w.full ? `${w.full} ${w.full === 1 ? 'worker' : 'workers'}` : '', part = w.partPct ? `a helper paid for ${w.partPct}% of a month` : '';
+  const out = [full, part].filter(Boolean).join(' and ');
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
 
 export interface CheckRow { id: string; label: string; value: string; bench: string; fy?: string; meets?: boolean }
 export interface CaseView {
   cost: string; loan: string; emi: string;
-  /** The term loan in rupees, for a line under the reader's own money. */
+  /** The term loan in rupees. */
   loanAmount: number;
+  /** Under the margin slider (UX-69.1): the margin is on the funded items only, so the owner's whole share of the cost
+   * (the margin, the interest before the first sale and the working capital) and the loan, from the report's means of finance. */
+  own: string;
   lowest?: { dscr: string; fy: string; meets: boolean }; average?: { dscr: string; meets: boolean };
   /** The checks in a few words, and each check: the DSCRs first, then the rest in the report's order. */
   verdict: string; ok: boolean; checks: CheckRow[];
@@ -53,11 +72,12 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
   });
   return {
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
+    own: `Total own money: ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of project cost) · Loan ${rs(p.finance.termLoan)}`,
     ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
     verdict: `${miss ? `Misses ${miss} of ${rows.length} lender checks` : `Meets all ${rows.length} lender checks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
-    fit: dairySchemeFit(r.projectCost, x.loan.amount as number).text,
+    fit: schemeFit({ projectCost: r.projectCost, loan: x.loan.amount as number, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
   };
 }

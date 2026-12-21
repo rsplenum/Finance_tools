@@ -3229,3 +3229,11 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .eq-term { display: inline-flex; flex-direction: column; min-width: 0; }
 .eq-val { white-space: nowrap; }
 .eq-sub { max-width: 16ch; margin-top: 0.125rem; font-size: 0.75rem; line-height: 1.25; }
+
+/* A table wider than its box (UX-69.4): a soft shade on the right edge while columns lie past it, gone at the end of the
+   scroll (the local cover rides with the content and hides the fixed shade once the last column is in). */
+.scroll-x-cue {
+  background:
+    linear-gradient(to left, var(--canvas) 40%, transparent) right center / 2.5rem 100% no-repeat local,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--ink) 18%, transparent), transparent) right center / 0.9rem 100% no-repeat scroll;
+}

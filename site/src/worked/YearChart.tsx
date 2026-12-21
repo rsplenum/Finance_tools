@@ -22,7 +22,10 @@ export interface YearRow {
 
 /** `noRatio` (ELIG3): rows that are not years of a ratio (the eligibility's tiers: the room against the EMI that fills
  * it), drawn on the same scale without the figure at the row's end; `testid` names the figure for a page that has two. */
-export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[]; noRatio?: boolean; testid?: string }) {
+export function YearChart(p: { level?: number; levelText?: string; names: { cash: string; due: string; mark: (t: string) => string; unit: string }; belowLine?: string; partLine?: string; rows: YearRow[]; noRatio?: boolean; testid?: string;
+  /** A live workbench's chart (UX-69.4): drawn at once, never waiting to come into view. Its results column is sticky and
+   * changes with every slider, so a grow that waits on the view can leave the bars at nil on the first paint. */
+  still?: boolean }) {
   const lv = p.level !== undefined && Number.isFinite(p.level) ? p.level : undefined;
   const top = Math.max(1, ...p.rows.map((r) => Math.max(r.cash, lv !== undefined ? lv * r.due : 0))) * 1.02;
   const at = (n: number) => `${Math.min(100, (Math.max(0, n) / top) * 100)}%`;
@@ -32,7 +35,7 @@ export function YearChart(p: { level?: number; levelText?: string; names: { cash
   const step = Math.min(80, Math.round(400 / Math.max(1, p.rows.length)));
   const late = `${450 + p.rows.length * step + 100}ms`;
   const at0 = (ms: number) => `${ms}ms`;
-  return <figure data-testid={p.testid ?? 'years-chart'} data-settle data-grow class="m-0" style={{ '--t': '0.6s' }}>
+  return <figure data-testid={p.testid ?? 'years-chart'} data-settle={p.still ? undefined : true} data-grow={p.still ? undefined : true} class="m-0" style={{ '--t': '0.6s' }}>
     <figcaption class="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-base text-ink-muted">
       <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink/30`} />{p.names.cash}</span>
       <span class="inline-flex items-center gap-2"><span aria-hidden="true" class={`${swatch} bg-ink`} />{p.names.due}</span>
