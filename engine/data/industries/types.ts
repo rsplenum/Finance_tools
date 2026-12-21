@@ -57,6 +57,9 @@ export interface IndustryPage {
   keyword: string;
   /** 3 to 5 sliders of the sector's own drivers; the loan's three (margin, rate, years) are not counted here. */
   sectorDrivers: SectorDriver[];
+  /** A business of two kinds on one page (a poultry farm's broilers or layers): each kind's own 3 to 5 sliders, the first
+   * kind's the same as `sectorDrivers`; a toggle above the sliders picks the kind, and the report button carries `kind`. */
+  kinds?: { key: string; label: string; sectorDrivers: SectorDriver[] }[];
   /** The picture of how the business makes its money (the herd's year, the room nights, the crushing season): its heading and its island. */
   mechanismVisual: { head: string; component: string };
   /** Exactly 5 sizes, smallest first, one of them the case the page opens on (`opensOn`). */

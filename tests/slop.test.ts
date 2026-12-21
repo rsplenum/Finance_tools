@@ -225,6 +225,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['then is dry for about 150 days', 'one batch in milk while the other is dry', 'The table treats a dairy as a unit that makes things.', 'The case rests on the owner’s figures'])};` }])).toEqual([]);
   });
+  it('finds the poultry page’s idioms (row 13) and passes the plain words in their place', () => {
+    for (const s of ['Money in less money out', 'the cash to carry one batch', 'the layout a bird and the prices'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Net cash each month', 'the working capital one batch needs', 'the space for each bird and the prices'])};` }])).toEqual([]);
+  });
   it('finds the DSCR workbench idioms (DSCR-WB) and passes the plain words in their place', () => {
     for (const s of ['Cash on top', 'so their DSCR is set small.'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);

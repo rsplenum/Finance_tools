@@ -5,20 +5,13 @@
  * (engine/report.ts, engine/ratios.ts `diagnose`), the same engine the report itself runs. Nothing is worked out here:
  * this only reads the engine's figures into words, rows and the herd's 24 months.
  */
-import { DAIRY_CYCLE, DAIRY_START, HERD_SIZES, dairyCase, dairySchemeFit, dryFeedOf, herdMonths, type DairyInputs, type HerdMode, type HerdState } from '../../../engine/businesses';
-import { projectReport } from '../../../engine/report';
-import { castReport } from '../../../engine/cast';
-import { diagnose, type RatioCheck } from '../../../engine/ratios';
+import { DAIRY_CYCLE, DAIRY_START, HERD_SIZES, dairyCase, dryFeedOf, herdMonths, type DairyInputs, type HerdMode, type HerdState } from '../../../engine/businesses';
 import { inr } from '../../../engine/util';
 import { DAIRY_FARM } from '../../../engine/data/industries/dairy-farm';
-import type { YearRow } from '../worked/YearChart';
-import { businessState } from './business';
-import { inputOf } from './model';
+import { caseView, rs, type CaseView } from './industry-view';
 
 export type DairyKey = keyof DairyInputs;
 export { DAIRY_START, HERD_SIZES };
-const rs = (n: number) => `₹${inr(Math.round(n))}`;
-const two = (n: number) => n.toFixed(2);
 
 export interface Slider { key: Exclude<DairyKey, 'herd'>; label: string; min: number; max: number; step: number; show: (n: number) => string; spoken: (n: number) => string }
 /** How each of the dairy's own sliders reads; their ranges come from the industry contract (engine/data/industries/dairy-farm.ts). */
@@ -42,24 +35,13 @@ export function batchWords(n: number) {
   return b.length > 1 ? `${b[0].animals} first, then ${b[1].animals} in month ${b[1].from}` : 'all bought together';
 }
 
-export interface CheckRow { id: string; label: string; value: string; bench: string; fy?: string; meets?: boolean }
-export interface DairyView {
+export type { CheckRow } from './industry-view';
+export interface DairyView extends CaseView {
   /** The figure under each control that it moves: the batches under the herd, the loan under own money, a dry buffalo's feed under feed. */
   under: Partial<Record<DairyKey, string>>;
-  cost: string; loan: string; emi: string;
-  lowest?: { dscr: string; fy: string; meets: boolean }; average?: { dscr: string; meets: boolean };
-  /** The checks in a few words, and each check: the DSCRs first, then the rest in the report's order. */
-  verdict: string; ok: boolean; checks: CheckRow[];
-  years: YearRow[]; level?: number; levelText?: string; below: number;
-  /** Cash below nil in some year: the first such year. */
-  short?: string;
   /** The changes from the starting figures, for the page's address and the report's link. */
   query: string;
-  fit: string;
 }
-
-const ORDER = ['dscrLowest', 'dscrAverage'];
-const benchOf = (k: RatioCheck) => `${k.at === 'least' ? 'at least' : 'at most'} ${two(k.level)}`;
 
 /** The changes from the starting figures, by name. */
 export const changesOf = (v: DairyInputs) => Object.fromEntries((Object.keys(v) as DairyKey[]).filter((k) => v[k] !== DAIRY_START[k]).map((k) => [k, v[k]])) as Partial<DairyInputs>;
@@ -67,31 +49,13 @@ export const queryOf = (v: DairyInputs) => new URLSearchParams(Object.entries(ch
 
 /** The dairy as the reader has set it, worked by the engine; a reason only when the engine cannot work it. */
 export function dairyView(v: DairyInputs, today: Date): DairyView | { reason: string } {
-  const m = dairyCase(changesOf(v)), x = inputOf(businessState(m, today)), r = projectReport(x);
-  if ('needs' in r) return { reason: r.needs.join('; ') };
-  if ('blocked' in r) return { reason: r.blocked };
-  const p = castReport(r), d = diagnose(r, x, 'fresh');
-  const ordered = [...ORDER.map((id) => d.checks.find((k) => k.id === id)).filter(Boolean) as RatioCheck[], ...d.checks.filter((k) => !ORDER.includes(k.id))];
-  const rows: CheckRow[] = ordered.map((k) => ({ id: k.id, label: k.label, value: k.worst === undefined || !Number.isFinite(k.worst) ? 'None' : two(k.worst), bench: benchOf(k), ...(k.fy ? { fy: k.fy } : {}), ...(k.meets !== undefined ? { meets: k.meets } : {}) }));
-  const low = d.checks.find((k) => k.id === 'dscrLowest'), avg = d.checks.find((k) => k.id === 'dscrAverage');
-  const miss = rows.filter((k) => k.meets === false).length;
-  const level = low?.level;
-  const years: YearRow[] = p.years.map((y, i) => {
-    const dscr = r.years[i].dscr, below = level !== undefined && dscr !== undefined && dscr < level;
-    return { key: y.fy, label: y.fy, cash: Math.max(0, y.available), due: y.service, cashText: rs(y.available), dueText: rs(y.service),
-      ...(dscr !== undefined ? { ratio: two(dscr) } : {}), ...(below ? { below: true } : {}),
-      spoken: `${y.fy}: cash for the loan ${rs(y.available)}, loan due ${rs(y.service)}${dscr !== undefined ? `, DSCR ${two(dscr)}` : ''}${below ? ', below the benchmark' : ''}.` };
-  });
+  const m = dairyCase(changesOf(v)), c = caseView(m, today);
+  if ('reason' in c) return c;
   const herd = m.herd!;
   return {
-    under: { herd: `Bought in ${herdMonths(v.herd, 1, 1).batches.length > 1 ? 'two batches: ' : 'one batch: '}${batchWords(v.herd)}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} a day`, marginPct: `Loan ${rs(p.finance.termLoan)}` },
-    cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment),
-    ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
-    ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
-    verdict: `${miss ? `Misses ${miss} of ${rows.length} lender checks` : `Meets all ${rows.length} lender checks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
-    ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
-    below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}), query: queryOf(v),
-    fit: dairySchemeFit(r.projectCost, x.loan.amount as number).text,
+    ...c,
+    under: { herd: `Bought in ${herdMonths(v.herd, 1, 1).batches.length > 1 ? 'two batches: ' : 'one batch: '}${batchWords(v.herd)}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} a day`, marginPct: `Loan ${rs(c.loanAmount)}` },
+    query: queryOf(v),
   };
 }
 

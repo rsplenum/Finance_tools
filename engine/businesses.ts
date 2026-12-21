@@ -14,6 +14,7 @@
 import DAIRY from './data/businesses/dairy-farm.json';
 import REPORT from './data/report.json';
 import { round2 } from './util';
+import { poultryCase } from './poultry';
 
 export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary';
 
@@ -47,6 +48,8 @@ export interface BusinessModel {
   cover: { page: string; years: { surplus: number; interest: number; principal: number; service: number; times: number }[] };
   walk: Walk;
   /** A herd's own facts, for a dairy's page: the parameters as printed, each batch's days in milk a year, the milk printed. */
+  /** A poultry farm's own facts, for its page: broiler or layer, the birds the sheds hold. */
+  flock?: { kind: 'broiler' | 'layer'; birds: number };
   herd?: { animals: number; perBatch: number; animalCost: number; litres: number; lactation: number; dry: number; feed: { lactation: number; dry: number }; days: number[][]; dryDays: number[][]; printedMilk: number[] };
 }
 
@@ -128,7 +131,7 @@ function finish(d: Dairy, years: ModelYear[], slips: Slip[], product: { name: st
 
 /** The report's answers from a model's years and capital lines: the cost by head, one product at the best year, the use of
  * the capacity each year (to `places`), the feed in milk as a share of sales, and the rest as each year's fixed costs. */
-function walkOf(years: ModelYear[], lines: { line: string; amount: number; head: CostHead }[], product: { name: string; unit: string; price: number }, variableExact: number,
+export function walkOf(years: ModelYear[], lines: { line: string; amount: number; head: CostHead }[], product: { name: string; unit: string; price: number }, variableExact: number,
   l: { marginPct: number; ratePct: number; years: number }, places: number, repayment?: 'emi'): Walk {
   const heads: CostHead[] = [];
   lines.forEach((x) => { if (!heads.includes(x.head)) heads.push(x.head); });
@@ -144,7 +147,7 @@ function walkOf(years: ModelYear[], lines: { line: string; amount: number; head:
 
 let memo: BusinessModel[] | undefined;
 /** Every business with a checked model, in the order the pages list them. */
-export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase()]);
+export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase(), poultryCase()]);
 /** NABARD's dairy as published, at its 2016 prices: read from its file and checked cell by cell, never shown (DAIRY2). */
 export const nabardDairy = (): BusinessModel => dairy(DAIRY);
 export const businessModel = (id: string) => businessModels().find((b) => b.id === id);

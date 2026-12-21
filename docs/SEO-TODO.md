@@ -41,7 +41,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 ### Stage 2: Batch 2, the March sanction and CC-renewal rush (10 pages, weeks 4 to 6)
 
 12. [x] A1 `/project-report/dairy-farm/`: live, the master template (DAIRY2, 19-12-2026); lock it before row 13.
-13. [ ] A1 `/project-report/poultry-farm/`
+13. [x] A1 `/project-report/poultry-farm/`: live (21-12-2026), layers and broilers, five flock sizes from 1,000 to 20,000 birds, the flock cycle drawn month by month (`engine/poultry.ts`, `engine/data/businesses/poultry-farm.json`).
 14. [ ] A1 `/project-report/restaurant/`
 15. [ ] A1 `/project-report/hotel/`
 16. [ ] A1 `/project-report/garments/`

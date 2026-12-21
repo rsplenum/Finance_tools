@@ -1,0 +1,118 @@
+---
+/**
+ * The poultry farm's page (SEO-TODO row 13), the second industry page on the contract after the dairy: the working case
+ * first (layers or broilers, the birds, eight sliders, the DSCR, the years and every lender check, worked by the project
+ * report's engine: PoultryCase.tsx over poultry-page.ts), then the flock's 24 months (FlockCycle.tsx), the table by flock
+ * size (each row sets the case), the schemes that lend to a poultry farm, the farm's steps and one button to the report.
+ * The cycle, the space for each bird and the prices are illustrative 2026 figures (poultry-farm.json `start`). Every block below
+ * is in the page's HTML before any script runs.
+ */
+import Base from '../../Base.astro';
+import IndustryWorkbench from '../../guide/IndustryWorkbench.astro';
+import PoultryCase from '../../report/PoultryCase';
+import FlockCycle from '../../report/FlockCycle';
+import { businessGuides } from '../../guide/business-guides';
+import { HUB } from '../../guide/report-guides';
+import { GUIDE_MONTH } from '../../guide/cases';
+import { POULTRY_FARM } from '../../../../engine/data/industries/poultry-farm';
+import { POULTRY_FACTS, POULTRY_SCHEMES, poultryStart } from '../../../../engine/poultry';
+import { POULTRY_START, flockRows, KIND_LABEL } from '../../report/poultry-page';
+import { inr } from '../../../../engine/util';
+import REPORT from '../../../../engine/data/report.json';
+import PMEGP from '../../../../engine/data/pmegp-list.json';
+import { SITE_NAME } from '../../site';
+import { reviewer } from '../../seo';
+
+const g = businessGuides().find((x) => x.at === '/project-report/poultry-farm/')!;
+const hub = HUB[g.hub];
+const at = (path: string) => new URL(path, Astro.site).href;
+const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
+const S = POULTRY_START, B = poultryStart('broiler'), L = POULTRY_FACTS.layer, BR = POULTRY_FACTS.broiler, loanPct = 100 - S.marginPct;
+const rows = flockRows(new Date(Date.UTC(gy, gm - 1, 1)), S.kind);
+const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
+const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
+const layerRow = PMEGP.activities.find((r) => r.id === 'poultry-layer')!, broilerRow = PMEGP.activities.find((r) => r.id === 'poultry-broiler')!;
+const ceiling = REPORT.schemes.pmegp.ceiling;
+// The flocks whose loan, at the starting figures, is past Mudra's limit (the table's own rows say so).
+const bankFlocks = rows.filter((r) => r.fit.includes('agri term loan')).map((r) => inr(r.birds));
+const bankWords = bankFlocks.length > 1 ? `${bankFlocks.slice(0, -1).join(', ')} and ${bankFlocks[bankFlocks.length - 1]}` : bankFlocks[0];
+
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+    { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+    { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+  ] },
+  { '@type': 'WebPage', name: g.title, description: g.description, url: at(g.at!), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) },
+] };
+
+const steps = [
+  { name: 'Chicks', text: 'Day-old chicks from a hatchery, one for each bird the shed holds.', kit: 'Brooders to keep them warm', icon: '<ellipse cx="16" cy="19" rx="8" ry="7"/><circle cx="20" cy="11" r="4"/><path d="M24 11l3 1-3 1"/><path d="M13 26v2M18 26v2"/>' },
+  { name: 'House', text: 'Broilers on the floor of an open shed; layers in cages, with a separate grower shed for the next flock.', kit: 'Shed, cages, grower shed', icon: '<path d="M4 15 16 6l12 9"/><path d="M7 13v13h18V13"/><path d="M11 18h10M11 22h10"/>' },
+  { name: 'Feed', text: 'Feed is the largest cost: measured in kilos for each kilo of bird, or grams a day for each hen.', kit: 'Feeders and drinkers', icon: '<path d="M8 10h16l-2 16H10z"/><path d="M8 10c0-3 4-5 8-5s8 2 8 5"/><path d="M12 15h8"/>' },
+  { name: 'Grow or lay', text: `Broilers grow to about ${BR.weightKg} kg in six weeks. Layers lay from month ${L.rearMonths + 1}, about ${L.layRatePct} eggs a day for each 100 hens.`, kit: 'Egg trays, weighing scale', icon: '<ellipse cx="16" cy="17" rx="7" ry="9"/><path d="M12 14c1-3 3-4 4-4"/>' },
+  { name: 'Sell', text: `A broiler batch is sold live by the kilo to a trader. Eggs go every day; spent hens are sold at the end of the ${L.layMonths} months.`, kit: 'Crates to the trader', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
+  { name: 'Care', text: `Vaccines and medicine for each chick; one hired worker for each ${inr(BR.birdsPerWorker)} broilers or ${inr(L.birdsPerWorker)} layers, power and water.`, kit: 'Vaccines, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
+];
+// The table by flock size (IndustryWorkbench): one row a preset of POULTRY_FARM, its cells from the report engine, for the kind the page opens on.
+const scale = {
+  head: `Poultry farm project cost, loan & DSCR by flock size (${KIND_LABEL[S.kind].toLowerCase()}s)`,
+  text: 'Tap a row to open that flock in the calculator.',
+  testid: 'flock-table',
+  columns: [{ label: 'Flock size' }, { label: 'Project cost' }, { label: `Bank loan (${loanPct}%)` }, { label: 'Monthly EMI' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
+  cells: Object.fromEntries(rows.map((r) => [String(r.birds), [r.cost, r.loan, r.emi, r.lowest, r.fit]])),
+  note: `Every row is a layer farm at the starting figures: eggs at ₹${S.eggPrice} each, ${S.feedGrams} grams of feed a hen a day at ₹${S.feedPrice} a kg, ${S.mortalityPct}% of hens lost, chicks at ₹${S.chickPrice}, ${S.ratePct}% interest over ${S.years} years. The bank lends ${loanPct}% of the sheds, cages, equipment and the first flock’s raising; the interest before the first sale and the working capital, also in the project cost, are your own money. One hired worker for each full ${inr(L.birdsPerWorker)} layers. Switch the calculator to broilers for a meat farm. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+};
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
+  <IndustryWorkbench
+    page={POULTRY_FARM}
+    hub={hub}
+    head={g.question}
+    lead={g.lead}
+    source={g.source}
+    mechanismText={`A layer chick is raised for ${L.rearMonths} months before it lays, lays for ${L.layMonths} months, and is sold as a spent hen. The money for those first ${L.rearMonths} months goes out before any egg comes in. A broiler batch is bought as day-old chicks and sold about six weeks later, so each batch’s chicks and feed are paid before its sale. With two weeks to clean the shed, that is ${BR.batchesAYear} batches a year.`}
+    scale={scale}
+    schemesHead="Loan schemes that cover a poultry farm"
+    report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
+  >
+    <PoultryCase client:load month={GUIDE_MONTH} />
+    <FlockCycle slot="mechanism" client:load />
+    <Fragment slot="schemes">
+      <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold text-ink">PMEGP</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{POULTRY_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {layerRow.para}{broilerRow.para === layerRow.para ? ', layers and broilers alike' : `; broilers: para ${broilerRow.para}`}). Fixed capital (the sheds, cages and equipment) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9).</p>
+          <p class="mt-2">{POULTRY_SCHEMES.pmegp.sector}: {lakh(ceiling.manufacturing)} and {lakh(ceiling.service)}. The table treats a poultry farm as a unit that makes things. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{POULTRY_SCHEMES.mudra.text} {levels.map((l) => `${l.label} up to ${lakh(l.upTo)}${'onlyAfterTarun' in l && l.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}`).join(', ')}, without collateral up to {lakh(mudra.collateralFreeUpTo)}. See the <a href="/project-report/mudra/" class="text-link underline underline-offset-4">Mudra loan project report</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Bank agri term loan</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{bankWords ? `At ${bankWords} layers the loan is more than Mudra’s limit of ${lakh(mudra.mostInAll)}, so it is a bank’s own agricultural term loan. ` : ''}{POULTRY_SCHEMES.cgtmse.text}</p>
+        </dd>
+      </dl>
+    </Fragment>
+    <Fragment slot="after">
+    <section aria-labelledby="h-steps" class="mt-16">
+      <h2 id="h-steps" class="text-title text-ink">The farm, step by step</h2>
+      <ol class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
+        {steps.map((s) => (
+          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 lg:block">
+            <div class="grid h-14 w-14 place-items-center rounded-xl border border-line bg-surface">
+              <svg viewBox="0 0 32 32" class="h-7 w-7 fill-none stroke-ink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={s.icon} />
+            </div>
+            <div class="lg:mt-3">
+              <h3 class="text-base font-semibold text-ink">{s.name}</h3>
+              <p class="mt-1 text-sm text-ink-muted">{s.text}</p>
+              <p class="mt-1.5 text-xs text-ink">{s.kit}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    </Fragment>
+  </IndustryWorkbench>
+</Base>

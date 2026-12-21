@@ -85,7 +85,44 @@ function herdOf(m: BusinessModel) {
   return h;
 }
 
-const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide };
+/** The poultry farm's entry among the report's guides (SEO-TODO row 13): its own page
+ * (site/src/pages/project-report/poultry-farm.astro) draws the working case, layers or broilers; this keeps it on the hub's
+ * list, in the site map and in the share card. It opens on the starting kind, a laying farm, at illustrative 2026 prices. */
+function poultryGuide(m: BusinessModel): Guide {
+  const { s, exact, printed, first } = businessReport(m), w = m.walk, f = m.flock, terms = exact.loanTerms;
+  if (!f) throw new Error('The poultry model has no flock');
+  const y1 = exact.years[first], { parts } = firstBreakEven(y1, w.product.price), u = soldBy(w.product.unit), birds = inr(f.birds);
+  const kind = f.kind === 'layer' ? `${birds}-hen layer farm` : `${birds}-bird broiler farm`;
+  return {
+    slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
+    question: 'Poultry farm project report',
+    title: 'Poultry farm project report: cost, loan and DSCR for 1,000 to 20,000 birds',
+    description: `A ${kind} at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to broilers, pick 1,000 to 20,000 birds and see every lender check.`,
+    lead: f.kind === 'layer'
+      ? `A layer farm feeds its chicks for five months before the first egg, so the first flock’s raising is part of the project cost. From then the eggs pay for the feed, and the spent hens help pay for the next flock. At ${birds} hens the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`
+      : `A broiler farm pays for chicks, feed and vaccines, then sells the batch about six weeks later. With two weeks to clean the shed, that is six batches a year, and the margin on them repays the loan. At ${birds} birds a batch the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
+    notes: [],
+    who: { name: `A ${kind}`, line: `${m.unit}.` },
+    facts: [
+      { label: 'Birds', value: birds },
+      { label: f.kind === 'layer' ? 'Price of an egg' : 'Price of a live bird, a kg', value: rs(w.product.price) },
+      { label: 'Own money', value: pct(w.marginPct) },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+    ],
+    answer: [
+      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Term loan', value: rs(printed.finance.termLoan) },
+      { label: 'Average DSCR', value: ratio(exact.average) },
+      { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
+    ],
+    blocks: [],
+    calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
+    source: `The flock’s cycle, the space and equipment for each bird and the prices are ${m.source.prices} figures for you to replace with local quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    own: { text: 'The project report opens with this poultry farm filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
+  };
+}
+
+const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide, 'poultry-farm': poultryGuide };
 export const businessGuides = (): Guide[] => businessModels().map((m) => {
   const page = PAGES[m.id];
   if (!page) throw new Error(`No page for the business model ${m.id}`);

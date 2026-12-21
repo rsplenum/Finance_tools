@@ -11,6 +11,9 @@ import { EMPTY, withPurpose, type ReportState } from './model';
 import { EXAMPLE } from './words';
 import { businessModels, dairyCase, type BusinessModel } from '../../../engine/businesses';
 import { dairyChangeOf } from './dairy-page';
+import { poultryChangeOf } from './poultry-page';
+import { inr } from '../../../engine/util';
+import { poultryCase, poultryStart } from '../../../engine/poultry';
 import { businessState } from './business';
 
 export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
@@ -187,23 +190,37 @@ export const REPORT_EXAMPLES: ReportExample[] = [
   ...businessModels().map(modelExample),
 ];
 
-/** SEO3, DAIRY2: a public model as an example, the hints saying where each figure comes from. The dairy runs on NABARD's
- * cycle at illustrative 2026 prices, its herd and figures as the reader set them on its page. */
+/** The farms each page carries into the report (SEO3, DAIRY2, SEO-TODO row 13): the name, the line and the buyer in the
+ * hints, and the model read back from the page's address, the reader's own figures (dairy-page.ts, poultry-page.ts). */
+interface Farm { name: (m: BusinessModel) => string; line: (m: BusinessModel) => string; buyer: string; fromSearch: (search: string) => BusinessModel }
+// A function, not a constant: the examples above are built when the module loads, before a constant here would exist.
+function farmOf(id: string): Farm | undefined {
+  const farms: Record<string, Farm> = {
+  'dairy-farm': { name: (m) => `${m.business}, ${m.herd!.animals} buffaloes`, line: (m) => `${m.business}: ${m.unit}, on ${m.source.by}’s dairy cycle at illustrative 2026 prices`, buyer: 'your dairy or buyer', fromSearch: (q) => dairyCase(dairyChangeOf(q)) },
+  'poultry-farm': {
+    name: (m) => `${m.business}, ${inr(m.flock!.birds)} ${m.flock!.kind === 'layer' ? 'layers' : 'broilers'}`, line: (m) => `${m.business}: ${m.unit}, at illustrative 2026 prices`, buyer: 'your trader or buyer',
+    fromSearch: (q) => { const c = poultryChangeOf(q); return poultryCase({ ...poultryStart(c.kind), ...c }); },
+  },
+  };
+  return farms[id];
+}
+
+/** A farm model as an example, the hints saying where each figure comes from; its figures as the reader set them on its page. */
 function modelExample(m: BusinessModel): ReportExample {
-  const at = 'An illustrative 2026 figure';
+  const at = 'An illustrative 2026 figure', farm = farmOf(m.id);
+  if (!farm) throw new Error(`No example words for the business model ${m.id}`);
   return {
     case: {
-      id: m.id, group: 'Public models', name: `${m.business}, ${m.herd?.animals ?? ''} buffaloes`.replace(/, {2}buffaloes$/, ''),
-      line: `${m.business}: ${m.unit}, on ${m.source.by}’s dairy cycle at illustrative 2026 prices`,
+      id: m.id, group: 'Farms', name: farm.name(m), line: farm.line(m),
       hints: {
-        'fld-drawings': 'The dairy’s figures leave out the household’s drawings: type what the family needs each month.',
-        'fld-product-0-price': `${at}: type the price your dairy or buyer pays.`,
+        'fld-drawings': 'The farm’s figures leave out the household’s drawings: type what the family needs each month.',
+        'fld-product-0-price': `${at}: type the price ${farm.buyer} pays.`,
         'fld-tl-amount': `The cost less ${m.walk.marginPct}% of your own money.`,
         'fld-tl-rate': `${at}: type the rate your bank offers.`,
         'fld-years': `Repaid in ${m.walk.years} years.`,
       },
     },
-    // The dairy's page links here with the reader's herd and figures in the address (dairy-page.ts): the report opens on those.
-    make: (today) => businessState(m.id === 'dairy-farm' && typeof location !== 'undefined' && location.search.length > 1 ? dairyCase(dairyChangeOf(location.search)) : m, today),
+    // The farm's page links here with the reader's figures in the address: the report opens on those.
+    make: (today) => businessState(typeof location !== 'undefined' && new URLSearchParams(location.search).get('example') === m.id ? farm.fromSearch(location.search) : m, today),
   };
 }

@@ -440,9 +440,14 @@
           "where": "the dairy page (SEO3): the shared year by year chart over the case the reader moves"
         },
         {
-          "file": "site/src/report/dairy-page.ts",
+          "file": "site/src/report/PoultryCase.tsx",
           "kind": "shared",
-          "where": "the dairy page (SEO3): the report's years as the chart's rows"
+          "where": "the poultry page (SEO row 13): the shared year by year chart over the case the reader moves"
+        },
+        {
+          "file": "site/src/report/industry-view.ts",
+          "kind": "shared",
+          "where": "the industry pages (dairy, poultry): the report's years as the chart's rows (caseView)"
         },
         {
           "file": "site/src/guide/DscrBench.tsx",
@@ -1660,6 +1665,11 @@
           "where": "the dairy page (DAIRY2): under the h1"
         },
         {
+          "file": "site/src/pages/project-report/poultry-farm.astro",
+          "kind": "shared",
+          "where": "the poultry page (SEO row 13): under the h1"
+        },
+        {
           "file": "site/src/guide/IndustryWorkbench.astro",
           "kind": "shared",
           "where": "Archetype 1, the industry page’s header (D-BIZ-80)"
@@ -2203,6 +2213,18 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "copy",
           "where": "the dairy page (SEO3): the h3 over the lender checks",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/project-report/poultry-farm.astro",
+          "kind": "copy",
+          "where": "the poultry page (SEO row 13): the h2 over the farm's steps and an h3 a step",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/PoultryCase.tsx",
+          "kind": "copy",
+          "where": "the poultry page (SEO row 13): the h3 over the lender checks",
           "at": "<h[23]\\b"
         },
         {
@@ -3179,6 +3201,11 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "copy",
           "where": "the dairy page: a herd-table row moves focus to that herd’s radio in the calculator"
+        },
+        {
+          "file": "site/src/report/PoultryCase.tsx",
+          "kind": "copy",
+          "where": "the poultry page: a flock-table row moves focus to that flock's chip in the calculator"
         },
         {
           "file": "site/src/guide/FormatShowcase.astro",
@@ -4431,6 +4458,11 @@
           "where": "the estimate: amounts to the paisa"
         },
         {
+          "file": "engine/poultry.ts",
+          "kind": "shared",
+          "where": "the poultry model: capital lines and each year's costs to the paisa"
+        },
+        {
           "file": "engine/estimate-links.ts",
           "kind": "shared",
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
@@ -5113,6 +5145,11 @@
           "file": "site/src/report/DairyCase.tsx",
           "kind": "shared",
           "where": "the dairy’s island answers the herd table through useSnap"
+        },
+        {
+          "file": "site/src/report/PoultryCase.tsx",
+          "kind": "shared",
+          "where": "the poultry island answers the flock table through useSnap"
         },
         {
           "file": "site/src/guide/SchemeBench.tsx",
