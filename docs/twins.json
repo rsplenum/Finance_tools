@@ -296,6 +296,12 @@
           "kind": "shared",
           "where": "project report: the sensitivity draws through the desk's Desk and Score (UX-63.4), three stresses in place of the fixes",
           "at": "WhatIf"
+        },
+        {
+          "file": "site/src/report/CaseVerdict.tsx",
+          "kind": "copy",
+          "where": "every industry page: what fixes it, up to two sliders at the smallest value the engine found, each with Use this that sets it where it is tapped (engine/levers.ts)",
+          "at": "Use this"
         }
       ],
       "skip": [
@@ -2210,21 +2216,9 @@
           "at": "<h[23]\\b"
         },
         {
-          "file": "site/src/report/DairyCase.tsx",
-          "kind": "copy",
-          "where": "the dairy page (SEO3): the h3 over the lender checks",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/pages/project-report/poultry-farm.astro",
           "kind": "copy",
           "where": "the poultry page (SEO row 13): the h2 over the farm's steps and an h3 a step",
-          "at": "<h[23]\\b"
-        },
-        {
-          "file": "site/src/report/PoultryCase.tsx",
-          "kind": "copy",
-          "where": "the poultry page (SEO row 13): the h3 over the lender checks",
           "at": "<h[23]\\b"
         },
         {
@@ -2298,6 +2292,12 @@
           "file": "site/src/pages/samples/cma-data/index.astro",
           "kind": "shared",
           "where": "the sample CMA data"
+        },
+        {
+          "file": "site/src/report/CaseVerdict.tsx",
+          "kind": "copy",
+          "where": "every industry page (dairy, poultry): the h3 over the lender checks and over why it misses and what fixes it",
+          "at": "<h[23]\\b"
         }
       ],
       "skip": [
@@ -2521,6 +2521,11 @@
           "file": "site/src/guide/SchemePage.astro",
           "kind": "copy",
           "where": "the scheme guides’ page: the list filter, no motion under reduced motion"
+        },
+        {
+          "file": "site/src/report/CaseVerdict.tsx",
+          "kind": "copy",
+          "where": "every industry page: the pill's Misses glides to why it misses, or jumps under reduced motion, through still()"
         }
       ]
     },
@@ -4382,6 +4387,12 @@
           "kind": "shared",
           "where": "the home loan sliders: the least home whose RBI ceiling lends a loan, by util.ts leastWhole",
           "at": "leastHome"
+        },
+        {
+          "file": "engine/levers.ts",
+          "kind": "shared",
+          "where": "every industry page's what fixes it: the smallest move of a slider at which every lender check is met",
+          "at": "leverFixes"
         }
       ],
       "skip": [

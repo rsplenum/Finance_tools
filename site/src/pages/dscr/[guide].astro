@@ -73,14 +73,14 @@ const labelClass = (k?: string) => `sticky left-0 bg-canvas px-4 py-2 text-left 
       <h2 id="years" class="text-title font-semibold text-ink">Over more or fewer years</h2>
       <p class="mt-2 max-w-3xl text-ink-muted">{g.years.note} Choose a row to set the calculator to it.</p>
       <div class="mt-4 w-fit max-w-full overflow-x-auto rounded-card border border-line" tabindex="0" role="region" aria-label={g.years.caption}>
-        <table class="min-w-max text-sm">
+        <table class="pin-table min-w-max text-sm">
           <caption class="sr-only">{g.years.caption}</caption>
-          <thead><tr class="border-b border-line text-ink-muted">{g.years.head.map((h, i) => <th scope="col" class={`whitespace-nowrap px-4 py-2.5 font-normal ${i ? 'text-right' : 'sticky left-0 z-10 bg-canvas text-left'}`}>{h}</th>)}</tr></thead>
+          <thead><tr class="text-ink-muted">{g.years.head.map((h, i) => <th scope="col" class={`whitespace-nowrap px-4 py-2.5 font-normal ${i ? "text-right" : "text-left"}`}>{h}</th>)}</tr></thead>
           <tbody>
             {g.years.rows.map((r) => (
               <tr data-snap-row={r.key} data-snap={JSON.stringify(r.set)} data-on={r.on || undefined}
-                class="group cursor-pointer border-b border-line last:border-b-0 hover:bg-surface data-[on]:bg-surface">
-                <th scope="row" class="sticky left-0 z-10 bg-canvas p-0 text-left font-normal group-hover:bg-surface group-data-[on]:bg-surface">
+                class="group cursor-pointer">
+                <th scope="row" class="p-0 text-left font-normal">
                   <button type="button" aria-pressed={r.on ? 'true' : 'false'} class="flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-4 py-2 text-left text-ink tabular-nums group-data-[on]:font-semibold">
                     <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{r.cells[0]}
                   </button>

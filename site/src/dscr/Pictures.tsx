@@ -3,6 +3,7 @@
  * met or missed, and the room to move with its grid of instalments. In ink and grey: a hue only where a target is met or
  * missed (PIC2). Every figure is the engine's, as `model.ts` hands it in; nothing is worked out here.
  */
+import { rangeFill } from '../range';
 import { useEffect, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { keepYears } from '../fields';
@@ -84,7 +85,7 @@ function Repay({ f, at, onUse }: { f: { fewest: number; now: number; per: number
     </div>
     <label class="mt-2 block">
       <span class="sr-only">{P.line.drag}</span>
-      <input type="range" data-testid="repay-drag" min={lo} max={hi} step={1} value={n} class="w-full accent-[var(--color-ink)]"
+      <input type="range" data-testid="repay-drag" min={lo} max={hi} step={1} value={n} style={rangeFill(n, lo, hi)} class="w-full accent-[var(--color-ink)] [--range:var(--color-ink)]"
         onInput={(e) => setN(Number((e.currentTarget as HTMLInputElement).value))} />
     </label>
     <p data-testid="repay-at" aria-live="polite" class="mt-1 flex flex-wrap items-center gap-x-2 text-base text-ink num">

@@ -9,11 +9,17 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
-import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
-import { poultryStart, type PoultryInputs } from '../../../engine/poultry';
+import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, changesOf, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
+import { POULTRY_FACTS, poultryCase, poultryStart, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { showFlock } from './poultry-store';
-import { useSnap } from '../guide/workbench';
+import { rangeFill, useSnap } from '../guide/workbench';
+import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { fixesOf } from './industry-view';
+
+/** Why sheds and cages take a term loan and the first flock a cash credit limit (UX-72.1): the loan lasts as long as what it buys. */
+const LF = POULTRY_FACTS.layer;
+const SPLIT_WHY = `Sheds and cages last for years, so a term loan repays them over years. A flock lasts ${LF.rearMonths + LF.layMonths} months, from chick to spent hen, and its egg money buys the next one, so the farm always has its money in one flock: a cash credit limit funds that, not the term loan.`;
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
@@ -29,6 +35,8 @@ export default function PoultryCase(p: { month: string }) {
   const changed = !same(v, POULTRY_START);
   const view = 'reason' in out ? undefined : (out as PoultryView);
   const sliders = POULTRY_SLIDERS[v.kind];
+  // While a check misses: the smallest change of a slider that clears it (UX-71.3), the engine run again at each value.
+  const fix = useFixes(JSON.stringify(v), !!view && !view.ok, () => fixesOf(v, (u) => poultryCase(changesOf(u)), sliders, today, 'The farm'));
 
   // Once, after the page is drawn: the figures a shared link carries, on its kind's own starting figures.
   useEffect(() => {
@@ -46,11 +54,12 @@ export default function PoultryCase(p: { month: string }) {
     showFlock(v);
   }, [view?.query]);
 
-  // A tap on a row of the table by flock size (IndustryWorkbench.astro) sets the birds here and brings the case into view.
-  useSnap(String(v.birds), (set) => {
+  // A tap on a row of the table by flock size (IndustryWorkbench.astro) sets the case to that row, the table's kind at its
+  // starting figures, so it matches the row's cost, loan and DSCR (UX-71.2: never a slider the reader moved), and brings it into view.
+  useSnap(v.kind === POULTRY_START.kind && same(v, { ...POULTRY_START, birds: v.birds }) ? String(v.birds) : undefined, (set) => {
     const birds = Number(set.birds);
     if (!FLOCK_SIZES.includes(birds)) return;
-    setV((o) => ({ ...o, birds }));
+    setV({ ...poultryStart(POULTRY_START.kind), birds });
     document.getElementById(`poultry-birds-${birds}`)?.focus({ preventScroll: true });
   }, 'calculator');
 
@@ -58,11 +67,10 @@ export default function PoultryCase(p: { month: string }) {
 
   return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
-      {/* The phone's answer while the sliders move (UX-69.4): docked under the site's header at the top of the calculator, in
-        * its own room in the card, so it never sits over a slider; it leaves with the card. The answer itself is below. */}
-      {view && view.lowest && <div aria-hidden="true" data-pill class="sticky top-[var(--head-h,3.75rem)] z-10 -mx-5 -mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-t-xl bg-ink px-5 py-3 text-canvas tabular-nums lg:hidden">
-        <span class="whitespace-nowrap">{birdsOf(v.birds)}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="whitespace-nowrap text-sm">{view.ok ? 'Meets all 8 checks' : view.verdict.replace(/ lender checks.*/, '')}</span>
-      </div>}
+      {/* The phone's answer while the sliders move (UX-69.4, UX-70.1): pinned under the site's header by --pin, following it up
+        * when it hides (the old fixed 60 px left a gap the sliders showed through), and the width of the screen, opaque, with a
+        * hairline under it, so no slider shows around it; it leaves with the card. The answer itself is below. */}
+      {view && <CasePill size={birdsOf(v.birds)} view={view} />}
       <p data-start-line class="pt-3 text-sm text-ink-muted">{SOURCE}</p>
       <fieldset class="border-b border-line py-3.5">
         <legend class="float-left w-full text-base font-medium text-ink">Kind of farm</legend>
@@ -91,7 +99,7 @@ export default function PoultryCase(p: { month: string }) {
             <output for={id} class="shrink-0 font-semibold text-ink tabular-nums">{s.show(v[s.key])}</output>
           </div>
           {under && <p class={HINT}>{under}</p>}
-          <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={s.min} max={s.max} step={s.step} value={v[s.key]}
+          <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={s.min} max={s.max} step={s.step} value={v[s.key]} style={rangeFill(v[s.key], s.min, s.max)}
             aria-valuetext={s.spoken(v[s.key])} onInput={(e) => { const n = Number(e.currentTarget.value); setV((o) => ({ ...o, [s.key]: n })); }} />
         </div>;
       })}
@@ -109,28 +117,28 @@ export default function PoultryCase(p: { month: string }) {
             <p class="text-sm text-ink-muted">Average DSCR</p>
             <p data-fig class="text-3xl leading-none font-semibold text-ink tabular-nums">{view.average.dscr}</p>
           </div>}
+          {/* UX-73.1: the project cost above the two parts that add to it; a cash credit limit below a hairline, apart from the cost. */}
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
-            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cost}</dd>
-            <dt class="text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
+            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
+            <dt class="pl-3 text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
+            <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
+            {view.cashCredit && <>
+              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">Working capital, outside the project cost</span></dt>
+              <dd data-fig class="m-0 mt-1.5 border-t border-line pt-1.5 text-right text-ink tabular-nums">{view.cashCredit}</dd>
+            </>}
           </dl>
         </div>
-        <p class={`mt-4 inline-flex rounded-full px-3 py-1 text-sm font-medium ${view.ok ? 'bg-good-tint text-good' : 'bg-bad-tint text-bad'}`}>{view.verdict}</p>
+        {/* UX-72.1: why the loan is split, on the layer farm only, where a cash credit limit funds the first flock. */}
+        {view.cashCredit && <p data-split class="mt-3 max-w-prose text-sm text-ink-muted">{SPLIT_WHY}</p>}
+        <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
           <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
             belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="poultry-years" />
         </div>
 
-        <h3 class="mt-8 text-base font-semibold text-ink">Lender checks</h3>
-        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-          {view.checks.map((k) => <li key={k.id} class={`grid grid-cols-[1fr_auto] items-baseline gap-x-3 rounded-xl border px-4 py-3 ${k.meets === false ? 'border-bad/40 bg-bad-tint' : 'border-line'}`}>
-            <span class="font-medium text-ink">{k.label}</span>
-            <span data-fig class="text-lg font-semibold text-ink tabular-nums">{k.value}</span>
-            <span class="text-sm text-ink-muted">{k.bench}{k.fy && k.meets === false ? `; ${k.fy}` : ''}</span>
-            <span class={`text-right text-sm font-medium ${k.meets === false ? 'text-bad' : 'text-good'}`}>{k.meets === undefined ? '' : k.meets ? 'Meets' : 'Falls short'}</span>
-          </li>)}
-        </ul>
+        <CaseChecks view={view} />
       </>}
     </div>
 

@@ -5,6 +5,7 @@
  * each way to repay, the rate moved, what counts and for how long, what we assumed. Every figure is the engine's
  * (`engine/eligibility.ts`), worked twice (`eligibility-check.ts`); the page words them and adds nothing. It opens empty.
  */
+import { rangeFill } from '../range';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { rs } from '../../../engine/util';
 import { inScale, scaleOf } from '../money';
@@ -443,9 +444,9 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
           <label for="elig-rate" class="text-ink">Rate of interest</label>
           <output for="elig-rate" data-testid="elig-rate-value" class="text-lg font-semibold num text-ink">{r.toFixed(2)}%</output>
         </div>
-        <input id="elig-rate" data-testid="elig-rate" type="range" min={Math.max(0, r0 - 3)} max={r0 + 3} step="0.05" value={r}
+        <input id="elig-rate" data-testid="elig-rate" type="range" min={Math.max(0, r0 - 3)} max={r0 + 3} step="0.05" value={r} style={rangeFill(r, Math.max(0, r0 - 3), r0 + 3)}
           aria-valuetext={`${r.toFixed(2)}% a year${r === r0 ? ', the rate given' : ''}`} onInput={(ev) => setRate(Math.round(Number(ev.currentTarget.value) * 100) / 100)}
-          class="mt-2 h-11 w-full cursor-pointer accent-[var(--ink)]" />
+          class="mt-2 h-11 w-full cursor-pointer accent-[var(--ink)] [--range:var(--ink)]" />
         <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
         <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>

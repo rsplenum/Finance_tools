@@ -26,6 +26,17 @@
  * - Charts in the workbench pass `still` to `YearChart`, so their bars stand on first paint in a sticky or captured view;
  *   every colour a chart draws has its legend entry; the phone's pill docks at the top of the sliders, under the header.
  * - The 5-row table sits in IndustryWorkbench.astro's scroller, with its swipe cue and edge shade on a phone.
+ *
+ * And from Rahul's phone walk of the dairy and poultry (ledger UX-71, 21-12-2026):
+ * - Every slider is the shared one (`Slider` in site/src/guide/workbench.tsx, or global.css's coarse-pointer rule for a
+ *   range input): on a touch screen only its thumb takes a drag, so a scroll over it never moves a figure.
+ * - A tap on a row of the size table sets the whole case to that row's figures (the page's `start` at that size), so the
+ *   case matches the row's cost, loan and DSCR; it never keeps a slider the reader moved.
+ * - While a check misses, `CaseVerdict` (site/src/report/CaseVerdict.tsx) shows under the verdict why (`caseView(...).why`)
+ *   and what fixes it (`fixesOf`, over the loan's margin and years and the drivers marked `fix`), and the phone's pill
+ *   scrolls to it. Hidden when every check is met.
+ * - Net worth below nil reads "Negative net worth" on TOL/TNW and debt-equity, current assets below nil "Cash deficit",
+ *   each falling short; never "None" or a negative ratio.
  */
 
 /** A slider of the sector's own economics: the milk price, the room rate, the bricks a shift. Its start is the baseline's. */
@@ -41,6 +52,9 @@ export interface SectorDriver {
   step: number;
   /** How a value reads: rupees (a price or a cost), rupees `per` something, or a count of `unit`. */
   unit: { kind: 'rupees'; per?: string } | { kind: 'count'; unit: string };
+  /** A slider the "what fixes it" box may move (UX-71.3): the way that helps (1 up, -1 down), and for the sale price the
+   * words a sentence names it by ("egg price"). Mark the sale price and the main cost; leave yields and losses unmarked. */
+  fix?: { dir: 1 | -1; noun?: string };
 }
 
 /** One row of the table by size (a herd, a room count, a plant's tonnes a day): tapping it sets the case to `set`. */

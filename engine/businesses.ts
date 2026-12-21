@@ -17,7 +17,8 @@ import PMEGP_LIST from './data/pmegp-list.json';
 import { round2 } from './util';
 import { poultryCase } from './poultry';
 
-export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary';
+/** 'stock': bought before the first sale and held at that level ever after, never depreciated (a layer farm's flock, UX-72). */
+export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary' | 'stock';
 
 export interface BusinessSource { by: string; title: string; file: string; posted: string; postedFrom: string; pages: string; prices: string; note: string }
 export interface Slip { line: string; year: number; printed: number; worked: number; why: string }
@@ -35,6 +36,9 @@ export interface Walk {
   fixedYears: number[];
   cost: { head: CostHead; amount: number; lines: string[] }[];
   projectCost: number; marginPct: number; loan: number; ratePct: number; years: number;
+  /** UX-72 (Rahul, 21-12-2026): a stock held from the start (a layer farm's first flock) is funded by a cash-credit limit
+   * at the same margin and the term loan's rate, never the term loan: a loan as long as the asset it buys. */
+  cashCredit?: { limit: number; ratePct: number };
   /** How the loan is repaid: monthly instalments of equal principal unless 'emi' (the 2026 dairy, DAIRY2). */
   repayment?: 'emi';
 }
@@ -140,11 +144,13 @@ export function walkOf(years: ModelYear[], lines: { line: string; amount: number
   lines.forEach((x) => { if (!heads.includes(x.head)) heads.push(x.head); });
   const cost = heads.map((head) => ({ head, amount: sum(lines.filter((x) => x.head === head).map((x) => x.amount)), lines: lines.filter((x) => x.head === head).map((x) => x.line) }));
   const best = Math.max(...years.map((y) => y.output)), k = 10 ** places, total = sum(lines.map((x) => x.amount));
+  const stock = sum(lines.filter((x) => x.head === 'stock').map((x) => x.amount)), keep = 1 - l.marginPct / 100;
   return {
     product: { ...product, perYearFull: best, perMonthFull: best / 12 }, utilisationPct: years.map((y) => Math.round((y.output / best) * 100 * k) / k),
     // The NABARD reading types the share as a borrower would (35.77); the 2026 case keeps six places, as its use of the capacity.
     variableExact, variablePct: places > 4 ? Math.round(variableExact * k) / k : round2(variableExact), fixedYears: years.map((y) => y.fixed),
-    cost, projectCost: total, marginPct: l.marginPct, loan: total * (1 - l.marginPct / 100), ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
+    cost, projectCost: total, marginPct: l.marginPct, loan: (total - stock) * keep, ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
+    ...(stock > 0 ? { cashCredit: { limit: stock * keep, ratePct: l.ratePct } } : {}),
   };
 }
 
@@ -257,15 +263,16 @@ export function dairyCase(c: Partial<DairyInputs> = {}): BusinessModel {
 export const fixedCapitalOf = (lines: { amount: number; head: CostHead }[]) => round2(sum(lines.filter((l) => l.head === 'building' || l.head === 'machinery' || l.head === 'furniture').map((l) => l.amount)));
 
 /** The schemes a farm of this cost and loan usually goes to (DAIRY2, UX-69.2), read from the schemes' dated rules: Mudra by the
- * loan's level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the cost is within its ₹50 lakh
- * ceiling for a unit that makes things (dairy and poultry are allowed: \`pmegp-list.json\`, para 30(iv)) and while its fixed
+ * loan's level (up to ₹20 lakh in all, Tarun Plus only after a repaid Tarun loan), PMEGP while the whole outlay is within its ₹50 lakh
+ * ceiling (PMEGP's project cost holds the working capital too, para 3.1's notes and 8.3, so a cash credit limit beside the cost counts:
+ * UX-73.1) for a unit that makes things (dairy and poultry are allowed: \`pmegp-list.json\`, para 30(iv)) and while its fixed
  * capital over its full-time jobs stays within para 9's ₹3 lakh a worker in the plains (\`pmegp-list.json\` \`perWorker\`), and
  * past Mudra's limit a bank's own agricultural term loan. A farm that hires fewer full-time workers than its fixed capital
  * needs says the jobs PMEGP needs at least. A label for a table, never a sanction: the scheme's page has its rules. */
-export function schemeFit(f: { projectCost: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
+export function schemeFit(f: { projectCost: number; workingCapital?: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
   const M = REPORT.schemes.mudra, loan = f.loan, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
   const jobsNeeded = Math.ceil(f.fixedCapital / PMEGP_LIST.perWorker.plains - 1e-9);
-  const within = f.projectCost <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
+  const within = f.projectCost + (f.workingCapital ?? 0) <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
   const pmegp = within && perWorker, bank = !level;
   const after = !!level && 'onlyAfterTarun' in level && level.onlyAfterTarun;
   const mudra = level ? `Mudra ${level.label}${after ? ' (after a repaid Tarun loan)' : ''}` : undefined;

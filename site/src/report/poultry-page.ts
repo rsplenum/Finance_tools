@@ -8,13 +8,13 @@ import { FLOCK_KINDS, FLOCK_SIZES, POULTRY_FACTS, POULTRY_START, broilerBatch, f
   type FlockKind, type FlockState, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { POULTRY_FARM } from '../../../engine/data/industries/poultry-farm';
-import { LOAN_SLIDERS, caseView, rs, staffWords, type CaseView } from './industry-view';
+import { LOAN_SLIDERS, caseView, fixPartOf, rs, staffWords, type CaseView, type FixSlider } from './industry-view';
 
 export type PoultryKey = keyof PoultryInputs;
 export { FLOCK_KINDS, FLOCK_SIZES, POULTRY_START };
 const kg = (n: number) => `${inr(Math.round(n))} kg`;
 
-export interface Slider { key: Exclude<PoultryKey, 'kind' | 'birds'>; label: string; min: number; max: number; step: number; show: (n: number) => string; spoken: (n: number) => string }
+export interface Slider extends FixSlider { key: Exclude<PoultryKey, 'kind' | 'birds'>; spoken: (n: number) => string }
 /** How each of the farm's own sliders reads; their ranges come from the industry contract (engine/data/industries/poultry-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   salePrice: { show: (n) => `₹${n} a kg`, spoken: (n) => `${n} rupees a kilo` },
@@ -28,7 +28,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
 const LOAN: Slider[] = LOAN_SLIDERS.map((x) => ({ ...x }));
 /** Each kind's five, in the order a farmer thinks of them (the sale, the feed, the losses, the chick, the feed's price), then the loan. */
 export const POULTRY_SLIDERS: Record<FlockKind, Slider[]> = Object.fromEntries(POULTRY_FARM.kinds!.map((k) => [k.key,
-  [...k.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key] })), ...LOAN]])) as Record<FlockKind, Slider[]>;
+  [...k.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key], ...fixPartOf(d) })), ...LOAN]])) as Record<FlockKind, Slider[]>;
 export const KIND_LABEL: Record<FlockKind, string> = Object.fromEntries(POULTRY_FARM.kinds!.map((k) => [k.key, k.label])) as Record<FlockKind, string>;
 
 /** A switch of kind: that kind's own starting figures and its own years to repay (broilers 5, layers 7), the birds, the
@@ -62,12 +62,12 @@ export function poultryView(v: PoultryInputs, today: Date): PoultryView | { reas
 }
 
 /** One row of the table by flock size, on the starting figures of the kind. */
-export interface FlockRow { birds: number; cost: string; loan: string; emi: string; lowest: string; fit: string }
+export interface FlockRow { birds: number; cost: string; loan: string; cashCredit: string; own: string; emi: string; lowest: string; fit: string }
 export function flockRows(today: Date, kind: FlockKind = POULTRY_START.kind): FlockRow[] {
   return FLOCK_SIZES.map((birds) => {
     const out = poultryView({ ...poultryStart(kind), birds }, today);
     if ('reason' in out) throw new Error(`The ${kind} farm of ${birds} birds did not work: ${out.reason}`);
-    return { birds, cost: out.cost, loan: out.loan, emi: out.emi, lowest: out.lowest?.dscr ?? 'Not counted', fit: out.fit };
+    return { birds, cost: out.cost, loan: out.loan, cashCredit: out.cashCredit ?? 'None', own: out.ownMoney, emi: out.emi, lowest: out.lowest?.dscr ?? 'Not counted', fit: out.fit };
   });
 }
 

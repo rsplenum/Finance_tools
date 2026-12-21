@@ -6,6 +6,8 @@
  * (BreakEvenBench.tsx, CgtmseBench.tsx), so a fix to one is a fix to all.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { rangeFill } from '../range';
+export { rangeFill };
 import type { ComponentChildren } from 'preact';
 import { keypad, HINT, LINK_BUTTON } from '../fields';
 import { Eq } from './Eq';
@@ -48,7 +50,7 @@ export function Slider({ id, label, shown, spoken, value, min, max, step = 1, lo
   const span = Math.log(max / min), at = log ? Math.round((Math.log(Math.min(max, Math.max(min, value)) / min) / span) * 1000) : value;
   return (
     <Row id={id} label={label} shown={shown} hint={hint}>
-      <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={log ? 0 : min} max={log ? 1000 : max} step={log ? 1 : step} value={at}
+      <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={log ? 0 : min} max={log ? 1000 : max} step={log ? 1 : step} value={at} style={rangeFill(at, log ? 0 : min, log ? 1000 : max)}
         aria-valuetext={spoken} onInput={(e) => { const p = Number(e.currentTarget.value); set(log ? min * Math.exp((p / 1000) * span) : p); }} />
     </Row>
   );

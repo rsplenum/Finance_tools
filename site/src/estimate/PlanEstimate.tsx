@@ -10,6 +10,7 @@
  * planning estimate to download; the bar at the bottom says what the
  * last change did. Figures: engine/architect.ts only, via plan-model.ts.
  */
+import { rangeFill } from '../range';
 import { questionsLeft } from '../verdict';
 import type { PlanSheet } from '../doc/plan-sheet';
 import { Fragment } from 'preact';
@@ -321,9 +322,9 @@ function Slider({ s, x, update }: { s: PlanState; x: SectionView; update: Update
       Level: <span data-testid={`pl-level-${x.id}`} class="font-medium">{x.mixed ? x.mixedText : x.levelName}</span>
       {!x.mixed && level === s.level && <span class={MUTED}> (the package)</span>}
     </label>
-    <input type="range" id={`fld-slider-${x.id}`} min={1} max={5} step={1} value={level} aria-valuetext={x.mixed ? `Mixed, around ${x.levelName}` : x.levelName}
+    <input type="range" id={`fld-slider-${x.id}`} min={1} max={5} step={1} value={level} style={rangeFill(level, 1, 5)} aria-valuetext={x.mixed ? `Mixed, around ${x.levelName}` : x.levelName}
       onInput={(e) => update((st) => withSlider(st, x.id, Number((e.currentTarget as HTMLInputElement).value) as Level, x.lines.map((l) => l.key)))}
-      class="mt-1 block w-full text-base accent-ink" />
+      class="mt-1 block w-full text-base accent-ink [--range:var(--color-ink)]" />
     <div aria-hidden="true" class="mt-0.5 grid grid-cols-5 text-center text-xs leading-tight">
       {LEVEL_NAMES.map((n, i) => <span key={n} class={i + 1 === s.level ? `font-semibold underline underline-offset-2 ${INK}` : MUTED}>{n}</span>)}
     </div>
