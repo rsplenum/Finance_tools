@@ -58,6 +58,11 @@ export default function PoultryCase(p: { month: string }) {
 
   return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
     <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
+      {/* The phone's answer while the sliders move (UX-69.4): docked under the site's header at the top of the calculator, in
+        * its own room in the card, so it never sits over a slider; it leaves with the card. The answer itself is below. */}
+      {view && view.lowest && <div aria-hidden="true" data-pill class="sticky top-[var(--head-h,3.75rem)] z-10 -mx-5 -mt-2 flex items-center justify-between gap-3 rounded-t-xl bg-ink px-5 py-3 text-canvas tabular-nums lg:hidden">
+        <span class="whitespace-nowrap">{birdsOf(v.birds)}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="whitespace-nowrap text-sm">{view.ok ? 'Meets all 8 checks' : view.verdict.replace(/ lender checks.*/, '')}</span>
+      </div>}
       <p data-start-line class="pt-3 text-sm text-ink-muted">{SOURCE}</p>
       <fieldset class="border-b border-line py-3.5">
         <legend class="float-left w-full text-base font-medium text-ink">Kind of farm</legend>
@@ -113,7 +118,7 @@ export default function PoultryCase(p: { month: string }) {
         <p class={`mt-4 inline-flex rounded-full px-3 py-1 text-sm font-medium ${view.ok ? 'bg-good-tint text-good' : 'bg-bad-tint text-bad'}`}>{view.verdict}</p>
 
         <div class="mt-6">
-          <YearChart rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
+          <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
             belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="poultry-years" />
         </div>
 
@@ -129,9 +134,6 @@ export default function PoultryCase(p: { month: string }) {
       </>}
     </div>
 
-    {view && view.lowest && <div aria-hidden="true" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink px-4 py-3 text-canvas tabular-nums sm:-mx-8 sm:px-8 lg:hidden">
-      <span>{birdsOf(v.birds)}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="text-sm">{view.ok ? 'Meets every check' : view.verdict.replace(/ lender checks.*/, '')}</span>
-    </div>}
 
   </div>;
 }

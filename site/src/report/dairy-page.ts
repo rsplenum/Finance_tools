@@ -5,10 +5,10 @@
  * (engine/report.ts, engine/ratios.ts `diagnose`), the same engine the report itself runs. Nothing is worked out here:
  * this only reads the engine's figures into words, rows and the herd's 24 months.
  */
-import { DAIRY_CYCLE, DAIRY_START, HERD_SIZES, dairyCase, dryFeedOf, herdMonths, type DairyInputs, type HerdMode, type HerdState } from '../../../engine/businesses';
+import { DAIRY_CYCLE, DAIRY_START, HERD_SIZES, dairyCase, labourOfHerd, dryFeedOf, herdMonths, type DairyInputs, type HerdMode, type HerdState } from '../../../engine/businesses';
 import { inr } from '../../../engine/util';
 import { DAIRY_FARM } from '../../../engine/data/industries/dairy-farm';
-import { caseView, rs, type CaseView } from './industry-view';
+import { LOAN_SLIDERS, caseView, rs, staffWords, type CaseView } from './industry-view';
 
 export type DairyKey = keyof DairyInputs;
 export { DAIRY_START, HERD_SIZES };
@@ -24,9 +24,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
 /** The seven under the herd, in the order a dairy farmer thinks of them: the milk, the animals, the feed, then the loan. */
 export const DAIRY_SLIDERS: Slider[] = [
   ...DAIRY_FARM.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key] })),
-  { key: 'marginPct', label: 'Your own money', min: 5, max: 50, step: 1, show: (n) => `${n}% of the cost`, spoken: (n) => `${n} percent of the cost` },
-  { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n) => `${n.toFixed(2)}%`, spoken: (n) => `${n} percent a year` },
-  { key: 'years', label: 'Years to repay', min: 3, max: 7, step: 1, show: (n) => `${n} years`, spoken: (n) => `${n} years` },
+  ...LOAN_SLIDERS.map((x) => ({ ...x })),
 ];
 
 /** The herd in batches, in words: "5 and 5, six months apart" or "bought together". */
@@ -54,7 +52,7 @@ export function dairyView(v: DairyInputs, today: Date): DairyView | { reason: st
   const herd = m.herd!;
   return {
     ...c,
-    under: { herd: `Bought in ${herdMonths(v.herd, 1, 1).batches.length > 1 ? 'two batches: ' : 'one batch: '}${batchWords(v.herd)}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} a day`, marginPct: `Loan ${rs(c.loanAmount)}` },
+    under: { herd: `${staffWords(labourOfHerd(v.herd))}; ${herdMonths(v.herd, 1, 1).batches.length > 1 ? `bought in two batches: ${batchWords(v.herd)}` : 'all bought together'}`, feedLactation: `When dry: ₹${inr(herd.feed.dry, Number.isInteger(herd.feed.dry) ? 0 : 2)} a day`, marginPct: c.own },
     query: queryOf(v),
   };
 }

@@ -30,7 +30,6 @@
     "kind": "layer",
     "ratePct": 11,
     "marginPct": 15,
-    "years": 5,
     "monthDays": 30,
     "labourMonth": 12000,
     "broiler": {
@@ -46,15 +45,28 @@
       "costPerSqft": 350,
       "equipmentPerBird": 60,
       "birdsPerWorker": 5000,
-      "powerPerBird": 8
+      "powerPerBird": 8,
+      "years": 5,
+      "farmKit": [
+        {
+          "line": "Feed store",
+          "amount": 50000,
+          "head": "building"
+        },
+        {
+          "line": "Generator",
+          "amount": 50000,
+          "head": "machinery"
+        }
+      ]
     },
     "layer": {
-      "eggPrice": 6,
+      "eggPrice": 5.5,
       "feedGrams": 110,
       "mortalityPct": 8,
       "chickPrice": 40,
       "feedPrice": 28,
-      "layRatePct": 80,
+      "layRatePct": 85,
       "rearMonths": 5,
       "layMonths": 12,
       "cleanMonths": 1,
@@ -68,7 +80,20 @@
       "growerCostPerSqft": 300,
       "equipmentPerBird": 40,
       "birdsPerWorker": 2500,
-      "powerPerBird": 10
+      "powerPerBird": 10,
+      "years": 7,
+      "farmKit": [
+        {
+          "line": "Feed store and egg room",
+          "amount": 100000,
+          "head": "building"
+        },
+        {
+          "line": "Generator",
+          "amount": 100000,
+          "head": "machinery"
+        }
+      ]
     },
     "why": {
       "broilerCycle": "A batch of day-old chicks grows for about six weeks to 2.2 kg and is sold; about two weeks to clean and rest the shed: six batches a year.",
@@ -78,8 +103,10 @@
       "firstFlock": "The first flock's chicks, feed and vaccines until its first egg are paid before any egg is sold, so they are in the project cost.",
       "replacement": "Each later flock's chicks, feed and vaccines, less the spent hens of the flock it replaces, are counted in the months they are paid.",
       "workingCapital": "A broiler batch's chicks, feed and vaccines are paid about six weeks before its sale: the working capital one batch needs.",
-      "labour": "One hired worker for each full 5,000 broilers or 2,500 layers; a smaller farm runs on the family's own work.",
-      "leftOut": "Manure and litter sold are left out of the sales."
+      "labour": "One worker can run about 5,000 broilers or 2,500 layers; a smaller flock still pays a helper for the share of a worker’s month it needs, so no farm runs on unpaid work.",
+      "leftOut": "Manure and litter sold are left out of the sales.",
+      "farmKit": "A feed store, an egg room for layers and a generator for power cuts. Every farm needs one of each, so the cost per bird falls as the flock grows.",
+      "years": "Layers: 7 years, as banks repay a farm term loan on a laying house and cages; broilers: 5 years, as each batch pays back within weeks."
     }
   },
   "schemes": {

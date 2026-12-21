@@ -10,6 +10,22 @@
  * Numbers stay in dated data files (CLAUDE.md 13): an instance names its figures by key in its business's JSON under
  * engine/data/businesses/, whose `start` block is the ONE editable 2026 illustrative baseline, labelled for the reader to
  * replace with local quotes (D-DATA-34). Statutory rules (PMEGP, Mudra, CGTMSE, PMFME, RBI) come only from their own files.
+ *
+ * What every page inherits, from Rahul's poultry review (ledger UX-69, 21-12-2026); a new page uses the shared parts, never a copy:
+ * - The loan's sliders are `LOAN_SLIDERS` (site/src/report/industry-view.ts): the margin reads "Margin on funded items", and
+ *   under it `caseView(...).own` says the whole own money and its share of the project cost beside the loan, because the
+ *   interest before the first sale and the working capital are the owner's alone. No column or line says "(85%)" or any
+ *   share of the loan that the project cost beside it contradicts.
+ * - The table's scheme column comes from `schemeFit` (engine/businesses.ts) over the fixed capital (`fixedCapitalOf`) and the
+ *   model's full-time `jobs`: PMEGP is named only where para 9's ₹3 lakh a worker holds, else it says the jobs it would need.
+ * - Labour is paid pro rata (`labourOf`, `labourOfHerd`): a helper for the share of a month a small unit needs, so no size
+ *   runs on unpaid work and no larger size reads worse than a smaller one for a step in wages. Shared costs that every unit
+ *   has (a store, a generator) are their own lines, so a small unit carries them and a large one spreads them.
+ * - The tenure, the price and the yield each kind starts on are the sector's usual ones (the layer's 7 years, ₹5.50 an egg,
+ *   85% laying), each with its reason in the business's `why`; a page states what a small fall in its price does.
+ * - Charts in the workbench pass `still` to `YearChart`, so their bars stand on first paint in a sticky or captured view;
+ *   every colour a chart draws has its legend entry; the phone's pill docks at the top of the sliders, under the header.
+ * - The 5-row table sits in IndustryWorkbench.astro's scroller, with its swipe cue and edge shade on a phone.
  */
 
 /** A slider of the sector's own economics: the milk price, the room rate, the bricks a shift. Its start is the baseline's. */

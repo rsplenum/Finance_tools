@@ -40,19 +40,24 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export function poultryStart(kind: FlockKind = S.kind as FlockKind): PoultryInputs {
   const own = kind === 'broiler' ? B : L;
   return { kind, birds: P.birds.default, salePrice: B.salePrice, fcr: B.fcr, eggPrice: L.eggPrice, feedGrams: L.feedGrams,
-    mortalityPct: own.mortalityPct, chickPrice: own.chickPrice, feedPrice: own.feedPrice, marginPct: S.marginPct, ratePct: S.ratePct, years: S.years };
+    mortalityPct: own.mortalityPct, chickPrice: own.chickPrice, feedPrice: own.feedPrice, marginPct: S.marginPct, ratePct: S.ratePct, years: own.years };
 }
 export const POULTRY_START = poultryStart();
 /** The fixed facts of each kind, for the page's words. */
 export const POULTRY_FACTS = {
   date: S.date, sure: S.sure, note: S.note, why: S.why, monthDays: DAYS,
-  broiler: { weightKg: B.weightKg, batchMonths: B.batchMonths, batchesAYear: 12 / B.batchMonths, carePerChick: B.carePerChick, birdsPerWorker: B.birdsPerWorker },
-  layer: { layRatePct: L.layRatePct, rearMonths: L.rearMonths, layMonths: L.layMonths, cleanMonths: L.cleanMonths, rearFeedKg: L.rearFeedKg, spentHenPrice: L.spentHenPrice, birdsPerWorker: L.birdsPerWorker },
+  labourMonth: S.labourMonth,
+  broiler: { weightKg: B.weightKg, batchMonths: B.batchMonths, batchesAYear: 12 / B.batchMonths, carePerChick: B.carePerChick, birdsPerWorker: B.birdsPerWorker, years: B.years, farmKit: B.farmKit },
+  layer: { years: L.years, farmKit: L.farmKit, layRatePct: L.layRatePct, rearMonths: L.rearMonths, layMonths: L.layMonths, cleanMonths: L.cleanMonths, rearFeedKg: L.rearFeedKg, spentHenPrice: L.spentHenPrice, birdsPerWorker: L.birdsPerWorker },
 };
 export const POULTRY_SCHEMES = P.schemes;
 
-/** Hired workers: one for each full 5,000 broilers or 2,500 layers. */
-export const workersOf = (kind: FlockKind, birds: number) => Math.floor(birds / (kind === 'broiler' ? B : L).birdsPerWorker);
+/** The work the flock needs, in workers: the full-time ones, and a helper paid for the share of a month left over, so a
+ * small farm pays for its work too and no flock size jumps a step in cost (Rahul, UX-69.3). */
+export function labourOf(kind: FlockKind, birds: number) {
+  const need = birds / (kind === 'broiler' ? B : L).birdsPerWorker, full = Math.floor(need + 1e-9), partPct = Math.round((need - full) * 100);
+  return { need, full, partPct, yearly: need * S.labourMonth * 12 };
+}
 
 /** One broiler batch at the reader's figures: birds sold, kilos, feed, and its money. */
 export function broilerBatch(v: PoultryInputs) {
@@ -115,10 +120,13 @@ export function flockMonths(v: PoultryInputs, months: number): FlockMonth[] {
 /** The month of the first sale: the years of sales count from it. */
 export const firstSale = (kind: FlockKind) => (kind === 'broiler' ? B.batchMonths : layFrom(1));
 
+/** One set a farm whatever its flock (a feed store, an egg room for layers, a generator): a larger farm spreads it wider. */
+const kitOf = (kit: { line: string; amount: number; head: string }[]) => kit.map((k) => ({ line: k.line, amount: k.amount, head: k.head as CostHead }));
+
 /** The poultry farm at the reader's figures, as a model the project report runs. */
 export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
   const v = { ...poultryStart(c.kind), ...c }, n = v.birds, broiler = v.kind === 'broiler';
-  const workers = workersOf(v.kind, n), labour = workers * S.labourMonth * 12, power = (broiler ? B : L).powerPerBird * n;
+  const labour = labourOf(v.kind, n).yearly, power = (broiler ? B : L).powerPerBird * n;
   const from = firstSale(v.kind), cal = flockMonths(v, from - 1 + 12 * CASE_YEARS);
   const years: ModelYear[] = Array.from({ length: CASE_YEARS }, (_, y) => {
     const ms = cal.slice(from - 1 + 12 * y, from - 1 + 12 * (y + 1));
@@ -126,7 +134,7 @@ export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
     const variable = broiler ? [{ line: 'Chicks, feed and vaccines of the batches sold', amount: round2(sum(ms.map((x) => x.laying))) }] : [{ line: 'Feed, hens laying', amount: round2(sum(ms.map((x) => x.laying))) }];
     const fixed = [
       ...(broiler ? [] : [{ line: 'Next flocks: chicks, feed and vaccines to the first egg', amount: round2(sum(ms.map((x) => x.rearing))) }, { line: 'Spent hens sold', amount: -round2(sum(ms.map((x) => x.spent))) }]),
-      ...(workers ? [{ line: 'Labour', amount: labour }] : []), { line: 'Electricity and water', amount: power },
+      { line: 'Labour', amount: round2(labour) }, { line: 'Electricity and water', amount: power },
     ];
     const vt = sum(variable.map((x) => x.amount)), fx = round2(sum(fixed.map((x) => x.amount)));
     return { output, sales, variable: vt, fixed: fx, surplus: sales - vt - fx, lines: { variable, fixed } };
@@ -134,11 +142,13 @@ export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
   const lines: { line: string; amount: number; head: CostHead }[] = broiler ? [
     { line: 'Broiler shed', amount: n * B.shedSqft * B.costPerSqft, head: 'building' },
     { line: 'Feeders, drinkers and brooders', amount: n * B.equipmentPerBird, head: 'machinery' },
+    ...kitOf(B.farmKit),
   ] : [
     { line: 'Laying house', amount: round2(n * L.shedSqft * L.costPerSqft), head: 'building' },
     { line: 'Grower shed', amount: round2(n * L.growerSqft * L.growerCostPerSqft), head: 'building' },
     { line: 'Cages', amount: n * L.cagePerBird, head: 'machinery' },
     { line: 'Feeders, drinkers and brooders', amount: n * L.equipmentPerBird, head: 'machinery' },
+    ...kitOf(L.farmKit),
     { line: 'First flock raised to its first egg', amount: layerRearing(v).total, head: 'otherAssets' },
   ];
   // The costs that move with the sales, as a share of them: a broiler batch's whole cost over its sales; a laying hen's feed
@@ -151,6 +161,6 @@ export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
     leftOut: [{ line: 'Manure and litter sold', amounts: [], why: S.why.leftOut }], quoted: { page: '', irrPct: 0, bcr: 0, npw: 0, discountPct: 0 }, cover: { page: '', years: [] },
     walk: walkOf(years, lines, broiler ? { name: 'Live birds', unit: 'kg', price: v.salePrice } : { name: 'Eggs', unit: 'piece', price: v.eggPrice }, share,
       { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi'),
-    flock: { kind: v.kind, birds: n },
+    flock: { kind: v.kind, birds: n }, jobs: labourOf(v.kind, n).full,
   };
 }

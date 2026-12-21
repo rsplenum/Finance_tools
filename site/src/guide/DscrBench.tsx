@@ -63,7 +63,7 @@ function Years({ r }: { r: BenchResult }) {
   if ('need' in r || !r.years.length) return null;
   return (
     <div class="mt-10 max-w-3xl">
-      <YearChart rows={r.years} level={LEVEL} levelText={LEVEL_TEXT} names={NAMES} belowLine={r.belowLine} partLine={r.partLine} testid="bench-years" />
+      <YearChart still rows={r.years} level={LEVEL} levelText={LEVEL_TEXT} names={NAMES} belowLine={r.belowLine} partLine={r.partLine} testid="bench-years" />
     </div>
   );
 }
