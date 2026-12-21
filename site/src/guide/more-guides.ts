@@ -237,8 +237,8 @@ function propertyGuide(): Guide {
         { name: 'Limit', op: '×', terms: [`value ${rs(c.value)}`, `${100 - c.marginPct}%`], result: rs(f.cap) },
         { name: 'Share of income on EMIs', op: '÷', terms: [`EMIs ${rs(f.emi + f.running)}`, `income ${rs(f.counted)}`], result: pct(f.foirPct) },
       ], text: [`The lender keeps a ${c.marginPct}% margin on the property, so the loan is the lower of ${rs(f.carries)} and ${rs(f.cap)}. With the property the limit, the EMI on ${rs(f.largest)} is ${rs(f.emi)}, ${rs(f.room - f.emi)} within the surplus.`] },
-      { head: 'Over 5, 10 or 15 years', table: { caption: `The loan by tenure, the property’s limit ${rs(f.cap)} at each`, head: ['Tenure', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
-        cells: [`${y} years`, rs(t.largest), rs(t.emi)], ...(y === c.years ? { kind: 'mark' as const } : {}),
+      { head: 'Over 5, 10 or 15 years', table: { caption: `The loan by tenure, the property’s limit ${rs(f.cap)} at each`, head: ['Tenure (years)', 'Loan', 'EMI'], rows: tenures.map(({ y, f: t }): Row => ({
+        cells: [String(y), rs(t.largest), rs(t.emi)], ...(y === c.years ? { kind: 'mark' as const } : {}),
       })) }, text: [`Over ${tenures[0].y} years the income sets the loan; from ${tenures[1].y} years the property does, and a longer tenure only lowers the EMI.`] },
     ],
     calc: { kind: 'elig-lap', ...c },

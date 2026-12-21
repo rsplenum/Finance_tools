@@ -386,8 +386,12 @@ html:has(body[data-look='new']) { scroll-padding-top: 8.5rem; }
   .js [data-grow] [data-bar] { transform: none !important; transition: none !important; }
   .js [data-grow] [data-mark] { opacity: 1 !important; scale: 1 !important; transition: none !important; }
 }
-[data-header] { transition: transform 0.25s ease-out; }
-[data-header][data-away]:not(:focus-within) { transform: translateY(-100%); }
+/* The bar and what pins under it move as one (iPhone, 21-12-2026: the DSCR pill clipped halfway behind the bar on the way
+   up). The bar slid by transform, on the compositor, while the pinned parts slid by top, on the main thread, so on a phone
+   scrolling up the bar arrived first and covered them. Now both slide by top, on one clock, --bar-slide. */
+html { --bar-slide: 0.25s cubic-bezier(0.2, 0, 0, 1); }
+[data-header] { transition: top var(--bar-slide); }
+[data-header][data-away]:not(:focus-within) { top: calc(-1 * var(--bar-h, 4.25rem)); }
 /* --pin: the top bar's height while it shows, 0 while it is away. Everything pinned under the bar reads it, never a
    height of its own (RC1, UX9b; again UX-28: the rail of heads sat at 72 px under a 60 px bar, so the page showed through
    above it, and through 72 px once the bar went up). */
@@ -396,7 +400,7 @@ html:has([data-header][data-away]:not(:focus-within)) { --pin: 0px; }
 /* Pinned under the top bar: below it while it shows, following it up when it hides, so the bar never covers it nor the
    focus in it (WCAG 2.4.11). Its own gap is --under-gap. The rail of heads, the schedule's tier strip, the CMA's strip of
    years, the Edit answers on a phone and the answer beside the questions from 1024 px. */
-[data-under-bar] { top: calc(var(--pin) + var(--under-gap, 0px)); transition: top 0.25s ease-out; }
+[data-under-bar] { top: calc(var(--pin) + var(--under-gap, 0px)); transition: top var(--bar-slide); }
 /* A box Shift+Tab brings back stops clear of the bar and the rail of heads under it (about 4 rem), whichever way the bar goes. */
 html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var(--bar-h, 4.25rem) + 5rem); }
 /* Home's terminal intros (HOME1b, D-UX-114, D-UX-115; site/src/home/Intro.astro): a screen on the ink desk, unruled,
@@ -438,7 +442,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @utility grid-cols-tool-grid { grid-template-columns: minmax(0, 1fr) 24rem; }
 @utility answer-panel {
   /* Pinned only while it holds one screen (data-pinned, useFitsScreen in fields.tsx; UX-32 B1): taller, it flows with the page. */
-  @media (width >= 64rem) { transition: top 0.25s ease-out; margin-inline: -1rem; padding: 0 1rem 2.5rem; &[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); } }
+  @media (width >= 64rem) { transition: top var(--bar-slide); margin-inline: -1rem; padding: 0 1rem 2.5rem; &[data-pinned] { position: sticky; top: calc(var(--pin) + 0.25rem); } }
 }
 @utility grid-cols-label-wide { grid-template-columns: 6rem 1fr 1fr 1fr; }
 /* The answers folded to a rail beside the answer (OR9, LOOP1c), and open to change them. */
@@ -1512,8 +1516,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-take [data-flow-report] > button:active { transform: translateY(1px); }
 
 .ans-pin { position: fixed; left: 0; right: 0; z-index: 20; background: var(--canvas); border-bottom: 1px solid var(--ink); padding: 0.5rem 1rem; font-size: 0.9375rem; line-height: 1.3; color: var(--ink);
-  transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top 0.25s ease-out; }
-.ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top 0.25s ease-out; }
+  transform: translateY(-110%); visibility: hidden; transition: transform 0.25s ease-out, visibility 0s 0.25s, top var(--bar-slide); }
+.ans-pin[data-on] { transform: none; visibility: visible; transition: transform 0.25s ease-out, top var(--bar-slide); }
 .ans-pin p { max-width: 76rem; margin: 0 auto; text-wrap: balance; }
 /* RAIL1: from the desk up the pin is a tab inside the page, never a band across the window (space rule). */
 @media (min-width: 64rem) { .ans-pin { left: max(1.5rem, calc(50% - 38rem)); right: max(1.5rem, calc(50% - 38rem)); border: 1px solid var(--ink); border-top: 0; border-radius: 0 0 0.75rem 0.75rem; } }
@@ -2193,7 +2197,7 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
   font-variant-numeric: var(--num);
   font-weight: 400;
   line-height: 1.45;
-  transition: top 0.25s ease-out;
+  transition: top var(--bar-slide);
 }
 .dark body[data-look='new'] .ls-shell {
   background: var(--sheet-night);

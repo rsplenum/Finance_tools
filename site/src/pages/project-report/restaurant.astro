@@ -1,0 +1,124 @@
+---
+/**
+ * The restaurant's page (SEO-TODO row 14), the third industry page on the contract after the dairy and the poultry farm: the
+ * working case first (the seats, seven sliders, the DSCR, the years and every lender check, worked by the project report's
+ * engine: RestaurantCase.tsx over restaurant-page.ts), then the guests a day that pay the loan (GuestLine.tsx), the table by
+ * seats (each row sets the case), the schemes that lend to a restaurant, the restaurant's money from the fit-out to the bill and one button
+ * to the report. The space, the fit-out and the running costs are illustrative 2026 figures (restaurant.json `start`).
+ * Every block below is in the page's HTML before any script runs.
+ */
+import Base from '../../Base.astro';
+import IndustryWorkbench from '../../guide/IndustryWorkbench.astro';
+import RestaurantCase from '../../report/RestaurantCase';
+import GuestLine from '../../report/GuestLine';
+import { businessGuides } from '../../guide/business-guides';
+import { HUB } from '../../guide/report-guides';
+import { GUIDE_MONTH } from '../../guide/cases';
+import { RESTAURANT } from '../../../../engine/data/industries/restaurant';
+import { RESTAURANT_FACTS, RESTAURANT_SCHEMES, RESTAURANT_START, areaOf, breakEvenOf, dayOf, staffOf } from '../../../../engine/restaurant';
+import { seatRows } from '../../report/restaurant-page';
+import { inr } from '../../../../engine/util';
+import REPORT from '../../../../engine/data/report.json';
+import PMEGP from '../../../../engine/data/pmegp-list.json';
+import { SITE_NAME } from '../../site';
+import { reviewer } from '../../seo';
+
+const g = businessGuides().find((x) => x.at === '/project-report/restaurant/')!;
+const hub = HUB[g.hub];
+const at = (path: string) => new URL(path, Astro.site).href;
+const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
+const S = RESTAURANT_START, F = RESTAURANT_FACTS;
+const rows = seatRows(new Date(Date.UTC(gy, gm - 1, 1)));
+const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
+const one = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
+const pmRow = PMEGP.activities.find((r) => r.id === 'restaurant')!;
+const ceiling = REPORT.schemes.pmegp.ceiling;
+const d = dayOf(S), be = breakEvenOf(S)!;
+// The places whose loan is past Mudra's limit, and those within PMEGP's service ceiling (the table's own rows say so).
+const pmegpSeats = rows.filter((r) => r.fit.includes('PMEGP')).map((r) => String(r.seats));
+const bankSeats = rows.filter((r) => r.fit.includes('bank’s term loan')).map((r) => String(r.seats));
+const list = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]);
+const low = (n: number) => Number(rows.find((r) => r.seats === n)?.lowest ?? NaN);
+const smallLower = low(20) < low(S.seats);
+
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+    { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+    { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+  ] },
+  { '@type': 'WebPage', name: g.title, description: g.description, url: at(g.at!), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) },
+] };
+
+// The restaurant's own chain, money first, the term last (D-UX-453): the fit-out, the guests, the kitchen, the rent and staff, the bill.
+const steps = [
+  { name: 'Fit-out', text: `Before the first guest, the place is fitted out: interiors, kitchen, cooling, tables. About ${F.sqftPerSeat} sq ft a seat, so ${S.seats} seats need about ${inr(areaOf(S.seats))} sq ft. This is the project cost.`, kit: 'Interiors, kitchen line, AC', icon: '<path d="M5 27V12l11-7 11 7v15"/><path d="M11 27v-8h10v8"/><path d="M5 27h22"/>' },
+  { name: 'Guests a day', text: `Seats times the guests each seat serves a day, lunch and dinner together: ${S.seats} seats at ${one(S.turns)} is ${one(d.guests)} guests a day. Lenders call it covers.`, kit: 'Lunch and dinner', icon: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="11" r="4"/><path d="M4 26c0-4 3-7 7-7s7 3 7 7M15 26c0-4 3-7 7-7s7 3 7 7"/>' },
+  { name: 'The kitchen', text: `Each bill first pays for what the kitchen bought: ${S.foodPct}% of sales at the start, then ${F.gasPct + F.otherPct}% more for gas, packing and card charges. This is the food cost.`, kit: 'Vegetables, grain, oil, gas', icon: '<path d="M6 16h20v4a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z"/><path d="M11 12c0-2 2-2 2-4M16 12c0-2 2-2 2-4M21 12c0-2 2-2 2-4"/>' },
+  { name: 'Rent and staff', text: `Rent of ₹${inr(Math.round(d.rentMonth))} a month and about one person for each ${F.seatsPerWorker} seats are due whether the tables fill or not. These are the fixed costs.`, kit: 'Rent, wages, power', icon: '<rect x="6" y="6" width="20" height="20" rx="2"/><path d="M6 12h20M12 6v6M20 6v6"/>' },
+  { name: 'The bill', text: `What each bill leaves after the kitchen, ₹${one(be.left)} on a ₹${inr(S.bill)} bill, pays the rent, staff and loan. ${one(be.withLoan)} guests a day pay all of it; that is the break-even.`, kit: 'Average bill', icon: '<path d="M9 4h14v24l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M13 10h6M13 14h6M13 18h4"/>' },
+];
+const scale = {
+  head: 'Restaurant project cost, loan & DSCR by seats',
+  text: 'Tap a row to open that restaurant in the calculator.',
+  testid: 'seat-table',
+  columns: [{ label: 'Seats' }, { label: 'Project cost' }, { label: 'Term loan' }, { label: 'Own money' }, { label: 'Monthly EMI' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
+  cells: Object.fromEntries(rows.map((r) => [String(r.seats), [r.cost, r.loan, r.own, r.emi, r.lowest, r.fit]])),
+  ...(smallLower ? { more: `A smaller place has a lower DSCR: the kitchen’s basic line, the generator, the billing system and the licences cost the same at 20 seats as at ${S.seats}, so each bill carries more of them.` } : {}),
+  note: `Every row is a restaurant at the starting figures: ${one(S.turns)} guests a day for each seat, a ₹${inr(S.bill)} average bill, food at ${S.foodPct}% of sales, rent at ₹${S.rentSqft} a sq ft a month, ${S.ratePct}% interest over ${S.years} years and a ${S.marginPct}% margin. The first year serves ${F.firstYearPct}% of the guests. The interest before the first sale is your own money too, so your share is more than ${S.marginPct}%. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+};
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
+  <IndustryWorkbench
+    page={RESTAURANT}
+    hub={hub}
+    head={g.question}
+    lead={g.lead}
+    source={g.source}
+    mechanismText={`A restaurant’s staff, rent and power cost the same on a slow day as on a full one. So it needs a number of guests a day just to pay them, and more to pay the loan’s instalments too. A new place serves fewer guests in its first year while it finds its regulars, which is why lenders check the first year separately. At ${S.seats} seats on these figures, ${one(be.running)} guests a day pay the running costs and ${one(be.withLoan)} pay the instalments too.`}
+    scale={scale}
+    schemesHead="Loan schemes that cover a restaurant"
+    report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
+  >
+    <RestaurantCase client:load month={GUIDE_MONTH} />
+    <GuestLine slot="mechanism" client:load />
+    <Fragment slot="schemes">
+      <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold text-ink">PMEGP</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{RESTAURANT_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmRow.para}). The project cost may not pass {lakh(ceiling.service)} for a service unit, against {lakh(ceiling.manufacturing)} for one that makes things.{pmegpSeats.length ? ` At these figures it fits ${list(pmegpSeats)} seats.` : ' Every restaurant in the table costs more than that at these figures, so PMEGP suits a smaller eatery.'}</p>
+          <p class="mt-2">Fixed capital (the fit-out, kitchen and furniture) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9). The table above checks each restaurant against both limits. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{RESTAURANT_SCHEMES.mudra.text} {levels.map((l) => `${l.label} up to ${lakh(l.upTo)}${'onlyAfterTarun' in l && l.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}`).join(', ')}, without collateral up to {lakh(mudra.collateralFreeUpTo)}. See the <a href="/project-report/mudra/" class="text-link underline underline-offset-4">Mudra loan project report</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Bank term loan</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{bankSeats.length ? `At ${list(bankSeats)} seats the loan is more than Mudra’s limit of ${lakh(mudra.mostInAll)}, so it is a bank’s own term loan. ` : ''}{RESTAURANT_SCHEMES.cgtmse.text}</p>
+          <p class="mt-2">{F.why.deposit}</p>
+        </dd>
+      </dl>
+    </Fragment>
+    <Fragment slot="after">
+    <section aria-labelledby="h-steps" class="mt-16">
+      <h2 id="h-steps" class="text-title text-ink">From the fit-out to the bill</h2>
+      <ol class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
+        {steps.map((s) => (
+          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4 lg:block">
+            <div class="grid h-14 w-14 place-items-center rounded-xl border border-line bg-surface">
+              <svg viewBox="0 0 32 32" class="h-7 w-7 fill-none stroke-ink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={s.icon} />
+            </div>
+            <div class="lg:mt-3">
+              <h3 class="text-base font-semibold text-ink">{s.name}</h3>
+              <p class="mt-1 text-sm text-ink-muted">{s.text}</p>
+              <p class="mt-1.5 text-xs text-ink">{s.kit}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    </Fragment>
+  </IndustryWorkbench>
+</Base>

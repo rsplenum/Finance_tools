@@ -126,7 +126,38 @@ function poultryGuide(m: BusinessModel): Guide {
   };
 }
 
-const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide, 'poultry-farm': poultryGuide };
+function restaurantGuide(m: BusinessModel): Guide {
+  const { s, exact, printed, first } = businessReport(m), w = m.walk, terms = exact.loanTerms;
+  const y1 = exact.years[first], { parts } = firstBreakEven(y1, w.product.price), u = soldBy(w.product.unit), seats = m.unit.split(' ')[0];
+  return {
+    slug: m.id, hub: 'report', at: `/project-report/${m.id}/`,
+    question: 'Restaurant project report',
+    title: 'Restaurant project report for a bank loan: cost, EMI and DSCR for 20 to 150 seats',
+    description: `A ${seats}-seat restaurant at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Set the seats, guests, bill, food cost and rent, and see every lender check.`,
+    lead: `A restaurant pays for its fit-out and kitchen before the first guest. Each bill then pays for the food, then the staff, rent and power, due whether the tables fill or not; what is left repays the loan. At ${seats} seats the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
+    notes: [],
+    who: { name: `A ${seats}-seat restaurant`, line: `${m.unit}.` },
+    facts: [
+      { label: 'Seats', value: seats },
+      { label: 'Average bill per guest', value: rs(w.product.price) },
+      { label: 'Margin on funded items', value: pct(w.marginPct) },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+    ],
+    answer: [
+      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Term loan', value: rs(printed.finance.termLoan) },
+      { label: 'Own money', value: rs(printed.finance.promoter) },
+      { label: 'Average DSCR', value: ratio(exact.average) },
+      { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
+    ],
+    blocks: [],
+    calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
+    source: `The space for each seat, the fit-out, the kitchen and the running costs are ${m.source.prices} figures for you to replace with the place’s own quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    own: { text: 'The project report opens with this restaurant filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
+  };
+}
+
+const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide, 'poultry-farm': poultryGuide, restaurant: restaurantGuide };
 export const businessGuides = (): Guide[] => businessModels().map((m) => {
   const page = PAGES[m.id];
   if (!page) throw new Error(`No page for the business model ${m.id}`);

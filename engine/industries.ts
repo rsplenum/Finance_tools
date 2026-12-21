@@ -8,13 +8,15 @@ import { DAIRY_FARM } from './data/industries/dairy-farm';
 import PMEGP from './data/pmegp-list.json';
 import REPORT from './data/report.json';
 import { POULTRY_FARM } from './data/industries/poultry-farm';
+import { RESTAURANT } from './data/industries/restaurant';
+import RESTAURANT_BIZ from './data/businesses/restaurant.json';
 import DAIRY from './data/businesses/dairy-farm.json';
 import POULTRY from './data/businesses/poultry-farm.json';
 
 /** Every industry page built on the contract. A new industry adds its instance here and its business's JSON to BUSINESSES. */
-export const INDUSTRIES: IndustryPage[] = [DAIRY_FARM, POULTRY_FARM];
+export const INDUSTRIES: IndustryPage[] = [DAIRY_FARM, POULTRY_FARM, RESTAURANT];
 /** Each business's dated file: its `start` block is the 2026 illustrative baseline (D-DATA-34). */
-const BUSINESSES: Record<string, { id: string; start: Record<string, unknown> & { date: string; sure: string } }> = { [DAIRY.id]: DAIRY, [POULTRY.id]: POULTRY };
+const BUSINESSES: Record<string, { id: string; start: Record<string, unknown> & { date: string; sure: string } }> = { [DAIRY.id]: DAIRY, [POULTRY.id]: POULTRY, [RESTAURANT_BIZ.id]: RESTAURANT_BIZ };
 
 /** pmegp-list.json's `fit` in the contract's words. */
 export const VERDICT: Record<string, PmegpVerdict> = { yes: 'allowed', condition: 'conditional', ask: 'ask', no: 'not allowed' };
@@ -42,6 +44,8 @@ export function industryProblems(p: IndustryPage, businesses = BUSINESSES): stri
     }
     if (new Set(drivers.map((d) => d.key)).size !== drivers.length) out.push(`${at}: a slider named twice${of}`);
   }
+  // Site-wide (Rahul, 21-12-2026): the unit is in the header, so a row's label is the figure alone.
+  for (const s of p.scalePresets) if (!/^[\d,.]+$/.test(s.label)) out.push(`${at}: size label "${s.label}" repeats a unit; put it once in sizeHead ("${p.sizeHead}")`);
   if (p.scalePresets.length !== 5) out.push(`${at}: ${p.scalePresets.length} sizes in the table; the contract asks 5`);
   if (new Set(p.scalePresets.map((s) => s.key)).size !== p.scalePresets.length) out.push(`${at}: a size named twice`);
   if (!p.scalePresets.some((s) => s.key === p.opensOn)) out.push(`${at}: opens on size ${p.opensOn}, which is not in the table`);

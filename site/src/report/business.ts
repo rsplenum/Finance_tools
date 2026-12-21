@@ -18,7 +18,7 @@ export function businessState(m: BusinessModel, today: Date): ReportState {
   w.cost.forEach((c) => { if (c.head !== 'stock') cost[c.head] = typed(c.amount); });
   const held = w.cost.find((c) => c.head === 'stock');
   return withPurpose({
-    ...EMPTY, mode: 'simple', kind: 'making', sellFrom: exampleSellFrom(today), wcBy: 'none', security: 'neither',
+    ...EMPTY, mode: 'simple', kind: m.kind ?? 'making', sellFrom: exampleSellFrom(today), wcBy: 'none', security: 'neither',
     // The model takes nothing out for the owner to live on, so neither does the report: the page says so.
     borrower: 'proprietor', drawings: '0', scheme: '', cost, ...(held ? { standingStock: { label: 'the first flock', amount: typed(held.amount) } } : {}),
     // UX-72: the stock's cash-credit limit, typed as a borrower would, at the term loan's rate.

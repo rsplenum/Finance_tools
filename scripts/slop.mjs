@@ -97,6 +97,8 @@ export const IDIOM = [
   [/\berrs? (?:low|high|on the side)\b|\bon the careful side\b/i, 'say conservative, understated or overstated'],
   [/\bfunds (?:still )?to find\b/i, 'say funding gap'],
   [/\bin pencil\b|\bbooks['’] own shape\b/i, 'say estimated or assumed'],
+  // Row 14 slop-reader (21-12-2026): "settled" for a full year.
+  [/\b(?:a|of|the|once) settled\b(?! first)|^settled, /i, 'say from the second year, or a full year'],
   [/\bat full running\b|\brunning full\b|\bstill running up\b/i, 'say at full capacity, or building up'],
   [/^(?:Holds until|Hits:)|\bNot said\b|\bas you said\b|, as typed\b|\bthe books typed\b/, 'name the measure; say entered, or not entered'],
   [/\btwo ways of working (?:this )?out\b/i, 'say the two independent calculations'],

@@ -42,7 +42,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 
 12. [x] A1 `/project-report/dairy-farm/`: live, the master template (DAIRY2, 19-12-2026); lock it before row 13.
 13. [x] A1 `/project-report/poultry-farm/`: live (21-12-2026), layers and broilers, five flock sizes from 1,000 to 20,000 birds, the flock cycle drawn month by month (`engine/poultry.ts`, `engine/data/businesses/poultry-farm.json`).
-14. [ ] A1 `/project-report/restaurant/`
+14. [x] A1 `/project-report/restaurant/`: live (21-12-2026), five places from 20 to 150 seats on the guests each seat serves, the bill, the food cost and the rent, the guests a day that pay the loan drawn on one line (`engine/restaurant.ts`, `engine/data/businesses/restaurant.json`, `site/src/report/GuestLine.tsx`).
 15. [ ] A1 `/project-report/hotel/`
 16. [ ] A1 `/project-report/garments/`
 17. [ ] A1 `/project-report/kirana/`

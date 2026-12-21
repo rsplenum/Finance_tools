@@ -32,7 +32,8 @@ export const POULTRY_FARM: IndustryPage = {
     { key: 'broiler', label: 'Broiler', sectorDrivers: BROILER },
   ],
   mechanismVisual: { head: 'The flock’s cycle', component: 'site/src/report/FlockCycle.tsx' },
-  scalePresets: POULTRY.birds.sizes.map((n) => ({ key: String(n), label: `${n.toLocaleString('en-IN')} birds`, set: { birds: n } })),
+  scalePresets: POULTRY.birds.sizes.map((n) => ({ key: String(n), label: n.toLocaleString('en-IN'), set: { birds: n } })),
+  sizeHead: 'Flock size (birds)',
   opensOn: String(POULTRY.birds.default),
   schemeFit: {
     pmegp: { activity: 'poultry-layer', verdict: 'allowed', para: '30(iv), allowed (b)' },

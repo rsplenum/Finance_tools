@@ -242,7 +242,7 @@ function pmegpGuide(): Guide {
 /** The list's chips: a few words each, the counts beside them; the table says the whole word on each row. */
 const CHIP = { yes: 'Allowed', condition: 'With a condition', ask: 'Ask the office', no: 'Not allowed' } as const;
 /** A business on the PMEGP list that has a worked page of its own. */
-const OWN_PAGE: Record<string, string> = { 'dairy-farm': '/project-report/dairy-farm/', 'poultry-layer': '/project-report/poultry-farm/', 'poultry-broiler': '/project-report/poultry-farm/' };
+const OWN_PAGE: Record<string, string> = { 'dairy-farm': '/project-report/dairy-farm/', 'poultry-layer': '/project-report/poultry-farm/', 'poultry-broiler': '/project-report/poultry-farm/', restaurant: '/project-report/restaurant/' };
 
 function pmegpListGuide(): Guide {
   const l = pmegpList(), w = LIST_WORDS;
@@ -519,8 +519,8 @@ function emiGuide(): Guide {
       { head: 'Year by year', table: { caption: 'Interest, principal and balance each financial year', head: ['Year', 'Instalments', 'Interest', 'Principal', 'Closing balance'], rows: e.years.map((y) => ({
         cells: [y.year, String(y.instalments), rs(y.interest), rs(y.principal), rs(y.closing)],
       })) }, text: ['Early instalments are mostly interest; by the last years they are mostly principal. A first year of a few months pays less of both.'] },
-      { head: 'Longer or shorter', table: { caption: 'The same loan over other tenures', head: ['Tenure', 'EMI', 'Interest over the loan'], rows: tenures.map((t) => ({
-        cells: [`${t.y} years`, rs(t.e.emi), rs(t.e.interest)], ...(t.y === c.years ? { kind: 'mark' as const } : {}),
+      { head: 'Longer or shorter', table: { caption: 'The same loan over other tenures', head: ['Tenure (years)', 'EMI', 'Interest over the loan'], rows: tenures.map((t) => ({
+        cells: [String(t.y), rs(t.e.emi), rs(t.e.interest)], ...(t.y === c.years ? { kind: 'mark' as const } : {}),
       })) } },
     ],
     calc: { kind: 'emi', amount: c.amount, ratePct: c.ratePct, years: c.years, start: c.start },
@@ -592,9 +592,9 @@ function breakEvenGuide(): Guide {
     ],
     calc: { kind: 'breakeven', sales, variablePct: vp, fixed: parts.total, price, unit, many, nonCash: paper.total },
     bench: { head: 'Break-even as the variable cost changes', on: String(vp), text: `The same year, ${y.fy}, with the oil, flour and packing taking a little more or less of each rupee of sales. Tap a row to try it above.`, table: {
-      caption: 'Break-even at five shares of variable cost', head: ['Variable cost', 'Contribution margin', 'Break-even sales', 'Share of sales', 'Margin of safety'],
+      caption: 'Break-even at five shares of variable cost', head: ['Variable cost (% of sales)', 'Contribution margin', 'Break-even sales', 'Share of sales', 'Margin of safety'],
       rows: shares.map(({ v, b }) => ({
-        cells: [`${v}% of sales`, pct(100 - v), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.safetyPct) : 'Not set'],
+        cells: [String(v), pct(100 - v), b ? rs(b.bepSales) : 'Not set', b ? pct(b.bepPct) : 'Not set', b ? pct(b.safetyPct) : 'Not set'],
         snap: { key: String(v), set: { sales, variablePct: v, cash: cashFixed, nonCash: paper.total, price } },
       })),
     } },
@@ -636,11 +636,11 @@ function bizEmiGuide(): Guide {
         { name: 'Interest', op: '−', terms: [`total paid ${rs(e.paid)}`, `borrowed ${rs(c.amount)}`], result: rs(e.interest) },
         { name: 'Interest on each rupee', op: '÷', terms: [rs(e.interest), rs(c.amount)], result: paisa(e.interest / c.amount) },
       ], text: [`The rate is charged each month on the balance still owed, so ${c.ratePct}% over ${c.years} years adds ${pct(share)}, not ${c.ratePct * c.years}%. The EMI here is rounded up to the next rupee, and the last instalment takes only what is left.`] },
-      { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
-        cells: [`${t} years`, ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
+      { head: 'The EMI at other rates and tenures', table: { caption: `EMI on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
+        cells: [String(t), ...row.map((x) => rs(x.emi))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) }, text: [`Read a lender’s quote against the row of its tenure. Two points less on the rate saves ${rs(e.emi - lower.emi)} a month here; a longer tenure lowers the EMI further, and the next table shows what it adds in interest.`] },
-      { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
-        cells: [`${t} years`, ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
+      { head: 'Interest over the loan', table: { caption: `Interest paid on ${rs(c.amount)} by rate and tenure`, head: ['Tenure (years)', ...c.rates.map((r) => `${r}%`)], rows: grid.map(({ t, row }) => ({
+        cells: [String(t), ...row.map((x) => rs(x.interest))], ...(t === c.years ? { kind: 'mark' as const } : {}),
       })) } },
       { head: 'Each year of the loan', table: { caption: 'Instalments, interest, principal and the balance each financial year', head: ['Year', 'Instalments', 'Interest', 'Principal', 'Closing balance'], rows: e.years.map((x) => ({
         cells: [x.year, String(x.instalments), rs(x.interest), rs(x.principal), rs(x.closing)],

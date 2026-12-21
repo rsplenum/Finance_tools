@@ -60,7 +60,7 @@ describe('the break-even table', () => {
     // By hand: 11,27,436 ÷ 0.34, 0.32, 0.30, 0.28, 0.26.
     const hand = ['₹33,15,988', '₹35,23,238', '₹37,58,120', '₹40,26,557', '₹43,36,292'];
     expect(g.bench!.table.rows.map((r) => r.cells[2])).toEqual(hand);
-    expect(g.bench!.table.rows.map((r) => r.cells[0])).toEqual(['66% of sales', '68% of sales', '70% of sales', '72% of sales', '74% of sales']);
+    expect(g.bench!.table.rows.map((r) => r.cells[0])).toEqual(['66', '68', '70', '72', '74']);
     for (const r of g.bench!.table.rows) expect(Number(r.snap!.set.cash) + Number(r.snap!.set.nonCash)).toBe(c.fixed);
     expect(g.bench!.on).toBe('70');
     expect(g.answer.length).toBeGreaterThan(0);
