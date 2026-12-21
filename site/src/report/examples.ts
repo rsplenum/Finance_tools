@@ -12,8 +12,10 @@ import { EXAMPLE } from './words';
 import { businessModels, dairyCase, type BusinessModel } from '../../../engine/businesses';
 import { dairyChangeOf } from './dairy-page';
 import { poultryChangeOf } from './poultry-page';
+import { restaurantChangeOf } from './restaurant-page';
 import { inr } from '../../../engine/util';
 import { poultryCase, poultryStart } from '../../../engine/poultry';
+import { restaurantCase } from '../../../engine/restaurant';
 import { businessState } from './business';
 
 export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
@@ -192,7 +194,9 @@ export const REPORT_EXAMPLES: ReportExample[] = [
 
 /** The farms each page carries into the report (SEO3, DAIRY2, SEO-TODO row 13): the name, the line and the buyer in the
  * hints, and the model read back from the page's address, the reader's own figures (dairy-page.ts, poultry-page.ts). */
-interface Farm { name: (m: BusinessModel) => string; line: (m: BusinessModel) => string; buyer: string; fromSearch: (search: string) => BusinessModel }
+interface Farm { name: (m: BusinessModel) => string; line: (m: BusinessModel) => string; buyer: string; fromSearch: (search: string) => BusinessModel;
+  /** The examples' group and the business in the hints' words; a farm's unless said. */
+  group?: string; noun?: string; price?: string }
 // A function, not a constant: the examples above are built when the module loads, before a constant here would exist.
 function farmOf(id: string): Farm | undefined {
   const farms: Record<string, Farm> = {
@@ -200,6 +204,10 @@ function farmOf(id: string): Farm | undefined {
   'poultry-farm': {
     name: (m) => `${m.business}, ${inr(m.flock!.birds)} ${m.flock!.kind === 'layer' ? 'layers' : 'broilers'}`, line: (m) => `${m.business}: ${m.unit}, at illustrative 2026 prices`, buyer: 'your trader or buyer',
     fromSearch: (q) => { const c = poultryChangeOf(q); return poultryCase({ ...poultryStart(c.kind), ...c }); },
+  },
+  restaurant: {
+    name: (m) => `${m.business}, ${m.unit.split(' ')[0]} seats`, line: (m) => `${m.business}: ${m.unit}, at illustrative 2026 figures`, buyer: '', group: 'Services', noun: 'restaurant', price: 'type the average bill a guest pays',
+    fromSearch: (q) => restaurantCase(restaurantChangeOf(q)),
   },
   };
   return farms[id];
@@ -211,10 +219,10 @@ function modelExample(m: BusinessModel): ReportExample {
   if (!farm) throw new Error(`No example words for the business model ${m.id}`);
   return {
     case: {
-      id: m.id, group: 'Farms', name: farm.name(m), line: farm.line(m),
+      id: m.id, group: farm.group ?? 'Farms', name: farm.name(m), line: farm.line(m),
       hints: {
-        'fld-drawings': 'The farm’s figures leave out the household’s drawings: type what the family needs each month.',
-        'fld-product-0-price': `${at}: type the price ${farm.buyer} pays.`,
+        'fld-drawings': `The ${farm.noun ?? 'farm'}’s figures leave out the household’s drawings: type what the family needs each month.`,
+        'fld-product-0-price': `${at}: ${farm.price ?? `type the price ${farm.buyer} pays`}.`,
         'fld-tl-amount': m.walk.cashCredit ? `The sheds, cages and equipment, less the ${m.walk.marginPct}% you bring.` : `The cost, less the ${m.walk.marginPct}% you bring.`,
         ...(m.walk.cashCredit ? {
           'fld-wcLimit': `The first flock’s raising cost, less the ${m.walk.marginPct}% you bring. Each flock is replaced from the egg money, so a cash credit limit funds it.`,

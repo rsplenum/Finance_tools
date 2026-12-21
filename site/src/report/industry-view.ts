@@ -162,6 +162,6 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
     why: whyOf(ordered, r.cashShort),
-    fit: schemeFit({ projectCost: r.projectCost, workingCapital: r.wcLimit, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0 }).text,
+    fit: schemeFit({ projectCost: r.projectCost, workingCapital: r.wcLimit, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0, service: m.kind === 'service' }).text,
   };
 }

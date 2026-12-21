@@ -1,0 +1,87 @@
+{
+  "id": "restaurant",
+  "business": "Restaurant",
+  "source": {
+    "by": "Arthaganit",
+    "title": "Restaurant, dine-in, illustrative 2026 model",
+    "file": "",
+    "posted": "2026-12-21",
+    "postedFrom": "the date the starting figures were set",
+    "pages": "",
+    "prices": "illustrative 2026",
+    "note": "The space for each seat, the fit-out, the kitchen and the running costs are 2026 starting figures, each a slider or a stated assumption the reader replaces with local quotes."
+  },
+  "seats": {
+    "sizes": [20, 40, 60, 100, 150],
+    "default": 60,
+    "why": "From a 20-seat eatery to a 150-seat family restaurant, the range a project report for PMEGP, Mudra or a bank's term loan covers."
+  },
+  "start": {
+    "date": "2026-12-21",
+    "sure": "illustrative",
+    "by": "Model-worked 21-12-2026",
+    "note": "Illustrative 2026 starting figures, not quotations: the guests, the bill, the food cost and the rent are sliders the reader moves to the place's own figures, and each figure for a seat or a square foot is a stated assumption.",
+    "ratePct": 11,
+    "marginPct": 25,
+    "years": 5,
+    "turns": 1.5,
+    "bill": 350,
+    "foodPct": 35,
+    "rentSqft": 80,
+    "openDays": 360,
+    "firstYearPct": 85,
+    "sqftPerSeat": 25,
+    "gasPct": 3,
+    "otherPct": 4,
+    "seatsPerWorker": 5,
+    "staffMonth": 16000,
+    "powerSqft": 30,
+    "licencesYear": 120000,
+    "depositMonths": 6,
+    "fitoutSqft": 1500,
+    "furnitureSeat": 8000,
+    "kitchenBase": 300000,
+    "kitchenSeat": 10000,
+    "coolingSqft": 250,
+    "fixedKit": [
+      { "line": "Billing system, CCTV and music", "amount": 150000, "head": "otherAssets" },
+      { "line": "Generator", "amount": 250000, "head": "machinery" }
+    ],
+    "why": {
+      "space": "About 25 sq ft for each seat: the dining room, the kitchen, the store and the washrooms together.",
+      "guests": "Guests a day for each seat counts every meal served, lunch and dinner together: 1.5 means a 60-seat place serves 90 guests a day.",
+      "openDays": "Open 360 days a year, closed about five for festivals and repairs.",
+      "firstYear": "The first year serves 85% of the guests it serves from the second year, while it finds its regulars; from the second year it serves them all.",
+      "foodPct": "The food cost is what the kitchen buys, vegetables, grain, dairy, meat, oil and spices, as a share of the bills.",
+      "variable": "Cooking gas takes 3% of sales; packing, cleaning, card and app charges and small repairs another 4%.",
+      "staff": "About one person for each five seats, cooks, helpers, servers and a cleaner, at ₹16,000 a month each with their meals. Staff are seats divided by five, so 22 seats pay 4.4 people: the 0.4 is a part-timer.",
+      "power": "Electricity and water at ₹30 a sq ft a month: lights, cooling and the kitchen's fridges and exhaust.",
+      "licences": "Food licence, trade licence, fire clearance, insurance and accounts: ₹1,20,000 a year.",
+      "deposit": "The rent deposit, often six months' rent, is left out of the project cost: the landlord returns it at the end of the lease, so lenders seldom fund it. The owner keeps it ready from own money.",
+      "workingCapital": "Guests pay at the table and the kitchen's suppliers give about a week's credit, so a restaurant needs no cash credit limit. The model funds none.",
+      "fitout": "Interiors at ₹1,500 a sq ft: flooring, false ceiling, lights, wiring, plumbing, the kitchen's exhaust and the washrooms, in a rented place.",
+      "kit": "Kitchen equipment at ₹3,00,000 for the basic line, ranges, fridges and exhaust hood, plus ₹10,000 for each seat; cooling at ₹250 a sq ft; tables and chairs at ₹8,000 a seat; one billing system and one generator whatever the size.",
+      "years": "5 years, so the loan is repaid before the interiors wear out and within a usual lease of nine years with three years locked in. The lease should run at least as long as the loan.",
+      "margin": "The owner puts in 25% of the items the loan funds. At 25%, the 60-seat restaurant on these figures meets all eight lender checks.",
+      "leftOut": "Sales on delivery apps are left out: their commission and packing change the food cost, so count them only from the place's own figures."
+    }
+  },
+  "schemes": {
+    "date": "2026-12-21",
+    "sure": "verified",
+    "read": "2026-12-21",
+    "mudra": {
+      "text": "Mudra lends to service units, a restaurant among them, up to ₹20 lakh.",
+      "source": "PIB explainer of 08-04-2026 (docs/inbox/mudra-pib-explainer-2026-04-08.pdf): collateral-free loans up to ₹20 lakh for manufacturing, trading, services and allied agricultural activities."
+    },
+    "pmegp": {
+      "text": "The PMEGP guidelines allow a restaurant, non-vegetarian food included, so long as it serves no liquor. A restaurant is a service unit, so its project cost must stay within ₹20 lakh.",
+      "sector": "A restaurant is a service unit under PMEGP",
+      "source": "engine/data/pmegp-list.json, row restaurant (para 30(i) and (i)(a), allowed on condition); ceilings from engine/data/report.json schemes.pmegp.ceiling.service"
+    },
+    "cgtmse": {
+      "text": "CGTMSE covers micro and small enterprises in making things or services, so a restaurant's loan can be covered without collateral.",
+      "source": "CGTMSE FAQ, eligible borrowers (docs/inbox/cgtmse-faq-eligible-borrowers.pdf): new and existing Micro and Small Enterprises engaged in manufacturing or service activity excluding Agriculture, Self Help Groups (SHGs), Joint Liability Group (JLG)."
+    }
+  }
+}

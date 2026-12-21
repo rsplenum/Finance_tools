@@ -113,9 +113,9 @@ describe('fixed costs by year (fixedShape), for a business whose costs follow a 
 
 describe('the business pages', () => {
   it('has a page for each checked model under /project-report/, listed with the guides', () => {
-    expect(businessModels().map((m) => m.id)).toEqual(['dairy-farm', 'poultry-farm']);
+    expect(businessModels().map((m) => m.id)).toEqual(['dairy-farm', 'poultry-farm', 'restaurant']);
     const pages = businessGuides();
-    expect(pages.map(pathOf)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/']);
+    expect(pages.map(pathOf)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/', '/project-report/restaurant/']);
     expect(guidesUnder('report').map(pathOf)).toContain('/project-report/dairy-farm/');
     expect(guidesUnder('report').map(pathOf)).toContain('/project-report/poultry-farm/');
     expect(reportGuides().filter((g) => g.slug === 'dairy-farm')).toHaveLength(1);

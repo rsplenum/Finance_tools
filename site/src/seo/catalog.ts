@@ -123,7 +123,7 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/cma/proprietorship-and-service/', name: 'CMA data for a proprietorship or a service business', hub: 'cma' },
   { path: '/cma/drawing-power-and-mpbf/', name: 'Drawing power for cash credit', hub: 'cma' },
   { path: '/project-report/cm-yuva/', name: 'CM Yuva project report', hub: 'report' },
-  ...['restaurant', 'hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
+  ...['hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
     'automobile-workshop', 'fly-ash-bricks', 'rice-dal-mill', 'beauty-parlour', 'cbg-biomass-pellets', 'solar-rooftop-ev-charging', 'paper-plate-packaging', 'cattle-feed-masala']
     .map((s) => ({ path: `/project-report/${s}/`, name: `${s.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())} project report`, hub: 'report' as const })),
   { path: '/dscr/how-to-improve-low-dscr/', name: 'How to improve a low DSCR', hub: 'dscr' },

@@ -451,9 +451,14 @@
           "where": "the poultry page (SEO row 13): the shared year by year chart over the case the reader moves"
         },
         {
+          "file": "site/src/report/RestaurantCase.tsx",
+          "kind": "shared",
+          "where": "the restaurant page (SEO row 14): the shared year by year chart over the case the reader moves"
+        },
+        {
           "file": "site/src/report/industry-view.ts",
           "kind": "shared",
-          "where": "the industry pages (dairy, poultry): the report's years as the chart's rows (caseView)"
+          "where": "the industry pages (dairy, poultry, restaurant): the report's years as the chart's rows (caseView)"
         },
         {
           "file": "site/src/guide/DscrBench.tsx",
@@ -1676,6 +1681,11 @@
           "where": "the poultry page (SEO row 13): under the h1"
         },
         {
+          "file": "site/src/pages/project-report/restaurant.astro",
+          "kind": "shared",
+          "where": "the restaurant page (SEO row 14): under the h1"
+        },
+        {
           "file": "site/src/guide/IndustryWorkbench.astro",
           "kind": "shared",
           "where": "Archetype 1, the industry page’s header (D-BIZ-80)"
@@ -2222,6 +2232,12 @@
           "at": "<h[23]\\b"
         },
         {
+          "file": "site/src/pages/project-report/restaurant.astro",
+          "kind": "copy",
+          "where": "the restaurant page (SEO row 14): the h2 over the restaurant's steps and an h3 a step",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/guide/RuleWorkbench.astro",
           "kind": "copy",
           "where": "the rule workbench (WB1): the table’s h2 and the line under it, on the scheme guide’s sizes"
@@ -2296,7 +2312,7 @@
         {
           "file": "site/src/report/CaseVerdict.tsx",
           "kind": "copy",
-          "where": "every industry page (dairy, poultry): the h3 over the lender checks and over why it misses and what fixes it",
+          "where": "every industry page (dairy, poultry, restaurant): the h3 over the lender checks and over why it misses and what fixes it",
           "at": "<h[23]\\b"
         }
       ],
@@ -3211,6 +3227,11 @@
           "file": "site/src/report/PoultryCase.tsx",
           "kind": "copy",
           "where": "the poultry page: a flock-table row moves focus to that flock's chip in the calculator"
+        },
+        {
+          "file": "site/src/report/RestaurantCase.tsx",
+          "kind": "copy",
+          "where": "the restaurant page (SEO row 14): a seat-table row moves focus to that restaurant's chip in the calculator"
         },
         {
           "file": "site/src/guide/FormatShowcase.astro",
@@ -4474,6 +4495,11 @@
           "where": "the poultry model: capital lines and each year's costs to the paisa"
         },
         {
+          "file": "engine/restaurant.ts",
+          "kind": "shared",
+          "where": "the restaurant model: capital lines and each year's costs to the paisa"
+        },
+        {
           "file": "engine/estimate-links.ts",
           "kind": "shared",
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
@@ -5161,6 +5187,11 @@
           "file": "site/src/report/PoultryCase.tsx",
           "kind": "shared",
           "where": "the poultry island answers the flock table through useSnap"
+        },
+        {
+          "file": "site/src/report/RestaurantCase.tsx",
+          "kind": "shared",
+          "where": "the restaurant island answers the seat table through useSnap"
         },
         {
           "file": "site/src/guide/SchemeBench.tsx",

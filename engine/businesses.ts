@@ -16,6 +16,7 @@ import REPORT from './data/report.json';
 import PMEGP_LIST from './data/pmegp-list.json';
 import { round2 } from './util';
 import { poultryCase } from './poultry';
+import { restaurantCase } from './restaurant';
 
 /** 'stock': bought before the first sale and held at that level ever after, never depreciated (a layer farm's flock, UX-72). */
 export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary' | 'stock';
@@ -57,6 +58,8 @@ export interface BusinessModel {
   flock?: { kind: 'broiler' | 'layer'; birds: number };
   /** The full-time workers it hires (a part-time helper not counted), for PMEGP's fixed capital a worker (para 9). */
   jobs?: number;
+  /** What it does, for the report's kind and PMEGP's ceiling: a farm or a factory makes (the default); a restaurant serves. */
+  kind?: 'making' | 'service';
   herd?: { animals: number; perBatch: number; animalCost: number; litres: number; lactation: number; dry: number; feed: { lactation: number; dry: number }; days: number[][]; dryDays: number[][]; printedMilk: number[] };
 }
 
@@ -156,7 +159,7 @@ export function walkOf(years: ModelYear[], lines: { line: string; amount: number
 
 let memo: BusinessModel[] | undefined;
 /** Every business with a checked model, in the order the pages list them. */
-export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase(), poultryCase()]);
+export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase(), poultryCase(), restaurantCase()]);
 /** NABARD's dairy as published, at its 2016 prices: read from its file and checked cell by cell, never shown (DAIRY2). */
 export const nabardDairy = (): BusinessModel => dairy(DAIRY);
 export const businessModel = (id: string) => businessModels().find((b) => b.id === id);
@@ -269,15 +272,15 @@ export const fixedCapitalOf = (lines: { amount: number; head: CostHead }[]) => r
  * capital over its full-time jobs stays within para 9's ₹3 lakh a worker in the plains (\`pmegp-list.json\` \`perWorker\`), and
  * past Mudra's limit a bank's own agricultural term loan. A farm that hires fewer full-time workers than its fixed capital
  * needs says the jobs PMEGP needs at least. A label for a table, never a sanction: the scheme's page has its rules. */
-export function schemeFit(f: { projectCost: number; workingCapital?: number; loan: number; fixedCapital: number; jobs: number }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
+export function schemeFit(f: { projectCost: number; workingCapital?: number; loan: number; fixedCapital: number; jobs: number; service?: boolean }): { mudra?: string; pmegp: boolean; bank: boolean; jobsNeeded: number; text: string } {
   const M = REPORT.schemes.mudra, loan = f.loan, level = loan <= M.mostInAll ? M.levels.find((l) => loan <= l.upTo) : undefined;
   const jobsNeeded = Math.ceil(f.fixedCapital / PMEGP_LIST.perWorker.plains - 1e-9);
-  const within = f.projectCost + (f.workingCapital ?? 0) <= REPORT.schemes.pmegp.ceiling.manufacturing, perWorker = f.jobs >= jobsNeeded;
+  const within = f.projectCost + (f.workingCapital ?? 0) <= REPORT.schemes.pmegp.ceiling[f.service ? 'service' : 'manufacturing'], perWorker = f.jobs >= jobsNeeded;
   const pmegp = within && perWorker, bank = !level;
   const after = !!level && 'onlyAfterTarun' in level && level.onlyAfterTarun;
   const mudra = level ? `Mudra ${level.label}${after ? ' (after a repaid Tarun loan)' : ''}` : undefined;
   const pm = !within ? undefined : perWorker ? 'PMEGP' : `PMEGP needs at least ${jobsNeeded} full-time job${jobsNeeded === 1 ? '' : 's'}`;
-  const main = [mudra, bank ? 'a bank’s agri term loan' : undefined].filter(Boolean).join(' or ');
+  const main = [mudra, bank ? (f.service ? 'a bank’s term loan' : 'a bank’s agri term loan') : undefined].filter(Boolean).join(' or ');
   const text = pmegp && after ? `PMEGP, or ${mudra}` : pm && !pmegp ? `${main}; ${pm}` : [main, pm].filter(Boolean).join(' or ');
   return { ...(mudra ? { mudra } : {}), pmegp, bank, jobsNeeded, text: text.charAt(0).toUpperCase() + text.slice(1) };
 }

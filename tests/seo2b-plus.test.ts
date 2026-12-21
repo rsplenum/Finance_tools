@@ -185,7 +185,7 @@ describe('every scheme page, read back from what it prints', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths).toEqual(['/break-even/', '/repayment-schedule/business-loan-emi/', '/cma/working-capital/', '/cma/cc-limit/', '/projections/balance-sheet-for-bank-loan/', '/project-report/cgtmse/', '/repayment-schedule/term-loan-emi/', '/project-report/pmegp/', '/project-report/pmegp/list/', '/project-report/mudra/',
       '/project-report/msme-loan/', '/project-report/pmfme/', '/project-report/odop/',
-      '/repayment-schedule/prepayment/', '/repayment-schedule/emi-or-equal-principal/', '/estimate/cost-per-sq-ft/', '/eligibility/loan-against-property/', '/eligibility/by-salary/', '/cma/what-it-holds/', '/project-report/dairy-farm/', '/project-report/poultry-farm/']);
+      '/repayment-schedule/prepayment/', '/repayment-schedule/emi-or-equal-principal/', '/estimate/cost-per-sq-ft/', '/eligibility/loan-against-property/', '/eligibility/by-salary/', '/cma/what-it-holds/', '/project-report/dairy-farm/', '/project-report/poultry-farm/', '/project-report/restaurant/']);
     for (const x of all) expect(JSON.stringify(x)).not.toMatch(/\b[A-Z]{5}\d{4}[A-Z]\b|\b\d{2}[A-Z]{5}\d{4}[A-Z]\dZ\w\b/);
   });
 });
