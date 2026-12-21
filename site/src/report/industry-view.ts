@@ -8,7 +8,7 @@ import type { BusinessModel } from '../../../engine/businesses';
 import { fixedCapitalOf, schemeFit } from '../../../engine/businesses';
 import { projectReport } from '../../../engine/report';
 import { castReport } from '../../../engine/cast';
-import { diagnose, type RatioCheck } from '../../../engine/ratios';
+import { diagnose, levelFor, type RatioCheck } from '../../../engine/ratios';
 import { inr } from '../../../engine/util';
 import type { SectorDriver } from '../../../engine/data/industries/types';
 import { leverFixes, sound, type LeverSpec, type Outcome } from '../../../engine/levers';
@@ -18,6 +18,18 @@ import { inputOf } from './model';
 
 export const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const two = (n: number) => n.toFixed(2);
+/**
+ * A ratio to two decimals that keeps its side of the benchmark (Rahul, 21-12-2026): a DSCR of 1.249 against 1.25 would
+ * round to a failing "1.25" in red, so it prints 1.24; a debt-equity of 3.004 against "at most 3.00" prints 3.01. A figure
+ * that meets its benchmark rounds as usual.
+ */
+export function sidedRatio(n: number, level?: number, at: 'least' | 'most' = 'least'): string {
+  const t = n.toFixed(2);
+  if (level === undefined || !Number.isFinite(level) || !Number.isFinite(n)) return t;
+  const fails = at === 'least' ? n < level - 1e-9 : n > level + 1e-9, shown = Number(t);
+  if (!fails || (at === 'least' ? shown < level : shown > level)) return t;
+  return (at === 'least' ? Math.floor(n * 100 + 1e-9) / 100 : Math.ceil(n * 100 - 1e-9) / 100).toFixed(2);
+}
 /** One decimal always, so 27.0% and 31.2% read alike on every farm (UX-70.1). */
 const pct = (n: number) => `${n.toFixed(1)}%`;
 
@@ -80,7 +92,7 @@ const deficitOf = (k: RatioCheck) => k.id === 'currentRatio' && k.worst !== unde
 function valueOf(k: RatioCheck) {
   if (sunkOf(k)) return 'Negative net worth';
   if (deficitOf(k)) return 'Cash deficit';
-  return k.worst === undefined || !Number.isFinite(k.worst) ? 'None' : two(k.worst);
+  return k.worst === undefined || !Number.isFinite(k.worst) ? 'None' : sidedRatio(k.worst, k.level, k.at);
 }
 /** Each check that misses in one line, its figure against the level (UX-71.3); the two that net worth sinks said once. */
 function whyOf(ks: RatioCheck[], short?: { first: string; need: number }): string[] {
@@ -89,7 +101,7 @@ function whyOf(ks: RatioCheck[], short?: { first: string; need: number }): strin
     if (sunkOf(k)) { if (k === sunk[0]) out.push(`Net worth falls below nil${k.fy ? ` in ${k.fy}` : ''}, so ${sunk.map((x, i) => (i ? x.label.toLowerCase() : x.label)).join(' and ')} have no figure to read`); continue; }
     if (deficitOf(k)) { out.push(`Current ratio: current assets fall below nil${k.fy ? ` in ${k.fy}` : ''}, as the cash runs out`); continue; }
     if (k.worst === undefined || !Number.isFinite(k.worst)) continue;
-    out.push(`${k.label} is ${two(k.worst)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} lenders ${k.at === 'least' ? 'ask for' : 'allow'}`);
+    out.push(`${k.label} is ${sidedRatio(k.worst, k.level, k.at)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} lenders ${k.at === 'least' ? 'ask for' : 'allow'}`);
   }
   if (short) out.push(`Cash falls short by up to ${rs(short.need)}, first in ${short.first}`);
   return out;
@@ -122,7 +134,7 @@ export function fixesOf<T extends object>(v: T, build: (v: T) => BusinessModel, 
   const rows = found.map((f): FixRow => {
     const s = usable.find((x) => x.key === f.key)!;
     const effect = f.clears ? `Meets all ${f.at.of} bank benchmarks`
-      : `${f.at.lowest !== undefined ? `Lowest DSCR ${two(f.at.lowest)}; ` : ''}misses ${f.at.misses} of ${f.at.of}${f.at.short ? ', cash still short' : ''}`;
+      : `${f.at.lowest !== undefined ? `Lowest DSCR ${sidedRatio(f.at.lowest, levelFor('dscrLowest', 'fresh'))}; ` : ''}misses ${f.at.misses} of ${f.at.of}${f.at.short ? ', cash still short' : ''}`;
     return { key: f.key, label: s.label, from: s.show(f.from), to: s.show(f.value), value: f.value, effect, clears: f.clears,
       spoken: `${s.label} from ${s.show(f.from)} to ${s.show(f.value)}: ${effect.toLowerCase()}.` };
   });
@@ -145,8 +157,8 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
   const years: YearRow[] = p.years.map((y, i) => {
     const dscr = r.years[i].dscr, below = level !== undefined && dscr !== undefined && dscr < level;
     return { key: y.fy, label: y.fy, cash: Math.max(0, y.available), due: y.service, cashText: rs(y.available), dueText: rs(y.service),
-      ...(dscr !== undefined ? { ratio: two(dscr) } : {}), ...(below ? { below: true } : {}),
-      spoken: `${y.fy}: cash for the loan ${rs(y.available)}, loan due ${rs(y.service)}${dscr !== undefined ? `, DSCR ${two(dscr)}` : ''}${below ? ', below the benchmark' : ''}.` };
+      ...(dscr !== undefined ? { ratio: sidedRatio(dscr, level) } : {}), ...(below ? { below: true } : {}),
+      spoken: `${y.fy}: cash for the loan ${rs(y.available)}, loan due ${rs(y.service)}${dscr !== undefined ? `, DSCR ${sidedRatio(dscr, level)}` : ''}${below ? ', below the benchmark' : ''}.` };
   });
   return {
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
@@ -156,8 +168,8 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
       ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
       : `Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)}, working capital, outside the project cost` : ''}`,
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
-    ...(r.lowest && low ? { lowest: { dscr: two(r.lowest.dscr), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
-    ...(r.average !== undefined && avg ? { average: { dscr: two(r.average), meets: avg.meets !== false } } : {}),
+    ...(r.lowest && low ? { lowest: { dscr: sidedRatio(r.lowest.dscr, low.level), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
+    ...(r.average !== undefined && avg ? { average: { dscr: sidedRatio(r.average, avg.level), meets: avg.meets !== false } } : {}),
     verdict: `${miss ? `Misses ${miss} of ${rows.length} bank benchmarks` : `Meets all ${rows.length} bank benchmarks`}${r.cashShort ? `${miss ? ', and' : ', but'} cash runs short in ${r.cashShort.first}` : ''}`,
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),

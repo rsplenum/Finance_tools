@@ -31,6 +31,14 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-75 (21-12-2026), Rahul on PR #682, three final fixes before merge: the `1.249` -> `1.25` coral rounding, the far-right sticky-column slice, the `37.2%` vs `42.3%` above `Occupancy month by month`.**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-75.1 | "Never print `1.25` in coral/red as failing `Benchmark 1.25`": a value below its benchmark that rounds onto it prints 1.24 | Done (show-dont-tell, money-maths-checks): `sidedRatio` in `site/src/report/industry-view.ts` floors a failing "at least" ratio (ceils a failing "at most" one) only when two-decimal rounding would cross the benchmark; on the column chart, its read-aloud line, the lowest and average DSCR, the Bank benchmarks grid, the reasons and the fixes' effect. Test `tests/sided-ratio.test.ts` (1.249 -> 1.24, 1.25 -> 1.25). The DSCR tool and the project report already keep the side (four decimals, D-POL-66, `ratioText`) | The four industry pages (shared). The DSCR tool and report: already held |
+| UX-75.2 | Swiped all the way right on the hotel table at 390 px, a slice of `Project cost, leased` peeks beside the pinned `Rooms` | **Repeat of UX-74.4**: that snap rested each swipe on a column's start, but the last column's snap to the end let the far stop fall mid-column. Done (show-dont-tell): the end snap dropped; a blank tail after the table (`site/src/guide/pin-tail.ts`, measured on load and resize) moves the far stop to the first column that then fits whole. Checked in a browser: no column sliced at 360, 390 and 1440 px on all four pages | The four industry tables (shared `IndustryWorkbench.astro`) |
+| UX-75.3 | The intro above the occupancy chart says 37.2% at 25 rooms owned while the legend under it says the active case's break-even | Done (show-dont-tell): the sentence at the starting figures removed from `hotel.astro`'s intro; the live line under the chart says the break-even for the hotel set above | The hotel page |
+
 **UX-74 (21-12-2026), Rahul on PR #682 (row 15, the hotel), for every industry page: "fix repetition, the 10-year horizontal DSCR bars, the "Meets" list, and the mobile table sticky-column clipping in the SHARED components … Do NOT change any engine math."**
 
 | # | Point | Status | Reaches |
