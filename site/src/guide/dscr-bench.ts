@@ -136,7 +136,7 @@ export function yearsTable(id: DscrGuideId, name: string): YearsTable {
   const fys = new Set(runs.map((r) => r.p.lowestYear)), oneFy = fys.size === 1 ? [...fys][0] : undefined;
   const misses = runs.some((r) => !r.p.verdict?.meets);
   const rows = runs.map(({ y, p }) => ({ key: String(y), set: { years: String(y) }, on: y === n,
-    cells: [`${y} ${y === 1 ? 'year' : 'years'}`, instalment(p).value.replace(/ a month$/, ''), p.average, oneFy ? p.lowest : `${p.lowest} in ${p.lowestYear}`, ...(misses ? [missOf(p)] : [])] }));
+    cells: [String(y), instalment(p).value.replace(/ a month$/, ''), p.average, oneFy ? p.lowest : `${p.lowest} in ${p.lowestYear}`, ...(misses ? [missOf(p)] : [])] }));
   const each = instalment(runs[0]?.p ?? ({} as Preview)).label;
   return {
     head: ['Years to repay', `${each} a month`, 'Average DSCR', oneFy ? `Lowest year, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],

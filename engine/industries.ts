@@ -42,6 +42,8 @@ export function industryProblems(p: IndustryPage, businesses = BUSINESSES): stri
     }
     if (new Set(drivers.map((d) => d.key)).size !== drivers.length) out.push(`${at}: a slider named twice${of}`);
   }
+  // Site-wide (Rahul, 21-12-2026): the unit is in the header, so a row's label is the figure alone.
+  for (const s of p.scalePresets) if (!/^[\d,.]+$/.test(s.label)) out.push(`${at}: size label "${s.label}" repeats a unit; put it once in sizeHead ("${p.sizeHead}")`);
   if (p.scalePresets.length !== 5) out.push(`${at}: ${p.scalePresets.length} sizes in the table; the contract asks 5`);
   if (new Set(p.scalePresets.map((s) => s.key)).size !== p.scalePresets.length) out.push(`${at}: a size named twice`);
   if (!p.scalePresets.some((s) => s.key === p.opensOn)) out.push(`${at}: opens on size ${p.opensOn}, which is not in the table`);

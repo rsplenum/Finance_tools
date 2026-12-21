@@ -17,7 +17,8 @@ export const DAIRY_FARM: IndustryPage = {
     { key: 'feedLactation', from: 'feedDay.lactation', label: 'Feed a day, a buffalo in milk', min: 80, max: 400, step: 5, unit: { kind: 'rupees', per: 'a day' }, fix: { dir: -1 } },
   ],
   mechanismVisual: { head: 'The herd’s year', component: 'site/src/report/HerdYear.tsx' },
-  scalePresets: DAIRY.herds.sizes.map((n) => ({ key: String(n), label: `${n} buffaloes`, set: { herd: n } })),
+  scalePresets: DAIRY.herds.sizes.map((n) => ({ key: String(n), label: String(n), set: { herd: n } })),
+  sizeHead: 'Herd size (buffaloes)',
   opensOn: String(DAIRY.herds.default),
   schemeFit: {
     pmegp: { activity: 'dairy-farm', verdict: 'allowed', para: '30(iv), allowed (a)' },

@@ -137,8 +137,8 @@ const link = 'text-link underline underline-offset-4';
       <p class={prose}>RBI caps how much of a home’s value a bank may lend, by the size of the loan. The rest is your down payment.</p>
       <table class="mt-4 w-full text-left num" data-testid="ltv-bands">
         <caption class="sr-only">RBI’s limits on a home loan, by the loan’s size</caption>
-        <thead class="text-sm text-ink-muted"><tr class="border-b border-line"><th scope="col" class={head}>Loan</th><th scope="col" class={head}>Bank lends up to</th><th scope="col" class={head}>You put down at least</th></tr></thead>
-        <tbody>{bands.map((band) => <tr class="border-b border-line"><th scope="row" class="py-2.5 pr-4 font-medium text-ink">{band.range}</th><td class={cell}>{band.pct}% of the value</td><td class={cell}>{band.down}%</td></tr>)}</tbody>
+        <thead class="text-sm text-ink-muted"><tr class="border-b border-line"><th scope="col" class={head}>Loan</th><th scope="col" class={head}>Bank lends up to (% of value)</th><th scope="col" class={head}>You put down at least (%)</th></tr></thead>
+        <tbody>{bands.map((band) => <tr class="border-b border-line"><th scope="row" class="py-2.5 pr-4 font-medium text-ink">{band.range}</th><td class={cell}>{band.pct}</td><td class={cell}>{band.down}</td></tr>)}</tbody>
       </table>
       <p class={prose}>The value is the home’s price without stamp duty, registration and other documentation charges, so keep cash for those as well. The one exception: for a home of {lakhCrore(RBI_LTV.chargesUpTo)} or less, a bank may count those charges in the value, under RBI’s Commercial Banks (Credit Facilities) Directions, 2025, and the Housing Finance Companies Directions, 2025.</p>
       <p class="mt-3 max-w-[40rem] text-sm text-ink-muted text-pretty">Source: RBI’s circular of 7 June 2017 on individual housing loans; the same limits stand in the 2025 Directions.</p>

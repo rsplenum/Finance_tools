@@ -37,6 +37,11 @@
  *   scrolls to it. Hidden when every check is met.
  * - Net worth below nil reads "Negative net worth" on TOL/TNW and debt-equity, current assets below nil "Cash deficit",
  *   each falling short; never "None" or a negative ratio.
+ *
+ * And site-wide, from Rahul on the iPhone (21-12-2026), every table on the site: a unit is said once, in its column's header,
+ * never in every row: "Flock size (birds)" over 1,000 / 2,000 / 5,000, "Herd size (buffaloes)" over 2 / 5 / 10, "Seats"
+ * over 20 / 40 / 60; the same for years, sq ft, days and "a month". The pinned first column stays narrow on a phone. A size
+ * preset's `label` is the bare figure and `IndustryPage.sizeHead` its header; `industryProblems` refuses a label with a word.
  */
 
 /** A slider of the sector's own economics: the milk price, the room rate, the bricks a shift. Its start is the baseline's. */
@@ -60,6 +65,7 @@ export interface SectorDriver {
 /** One row of the table by size (a herd, a room count, a plant's tonnes a day): tapping it sets the case to `set`. */
 export interface ScalePreset {
   key: string;
+  /** The bare figure ("5,000"): its unit is in the column's header, `IndustryPage.sizeHead`, never in each row. */
   label: string;
   set: Record<string, number>;
 }
@@ -94,6 +100,8 @@ export interface IndustryPage {
   mechanismVisual: { head: string; component: string };
   /** Exactly 5 sizes, smallest first, one of them the case the page opens on (`opensOn`). */
   scalePresets: ScalePreset[];
+  /** The size column's header with its unit, said once ("Flock size (birds)", "Seats"). */
+  sizeHead: string;
   opensOn: string;
   schemeFit: SchemeFit;
   /** The project report opened on the reader's figures: `/project-report/?example=<example>&<the drivers in the address>`. */

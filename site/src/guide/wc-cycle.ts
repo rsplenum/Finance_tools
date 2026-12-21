@@ -14,7 +14,9 @@ import type { Guide, Row } from './report-guides';
 
 const rs = (n: number) => `₹${inr(Math.round(n))}`;
 /** Days as a person says them: whole, or to one decimal. */
-export const dayWords = (n: number) => { const r = Math.round(n * 10) / 10; return `${Number.isInteger(r) ? r : r.toFixed(1)} days`; };
+export const dayWords = (n: number) => `${dayFigure(n)} days`;
+/** The bare figure, for a table whose column head says "(days)" once. */
+export const dayFigure = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
 /** The cash tied up, or freed when the balances come out below nil: never a negative "locked". */
 export const tiedWords = (c: Pick<Cycle, 'tied'>) => (c.tied < 0 ? `Frees ${rs(-c.tied)}` : rs(c.tied));
 
@@ -28,7 +30,7 @@ export function cycleRows(): Row[] {
     const c = cashCycle(x);
     if (!c) throw new Error(`/cma/working-capital/: the ${x.id} row did not work out`);
     return {
-      cells: [x.name, dayWords(x.stockDays), dayWords(x.debtorDays), dayWords(x.creditorDays), c.covered ? `${dayWords(c.days)}, suppliers cover it` : dayWords(c.days), tiedWords(c)],
+      cells: [x.name, dayFigure(x.stockDays), dayFigure(x.debtorDays), dayFigure(x.creditorDays), dayFigure(c.days), tiedWords(c)],
       snap: { key: x.id, set: { sales: x.sales, costPct: x.costPct, stockDays: x.stockDays, debtorDays: x.debtorDays, creditorDays: x.creditorDays, limit: x.limit, oldDebtors: x.oldDebtors } },
     };
   });
@@ -102,7 +104,7 @@ export function wcCycleGuide(): Guide {
     calc: { kind: 'cycle', ...k },
     bench: { head: 'The cycle by kind of business', on: D.id, text: 'Five kinds of business on one 2026 baseline; a business’s own books replace it. A kirana shop sells for cash and pays its suppliers later, so supplier credit frees cash for it. Tap a row to try it above.', table: {
       caption: 'Stock, debtor and creditor days, the cash cycle and the cash tied up, by kind of business',
-      head: ['Business', 'Stock', 'Debtors', 'Creditors', 'Cash cycle', 'Cash tied up'], rows: cycleRows(),
+      head: ['Business', 'Stock (days)', 'Debtors (days)', 'Creditors (days)', 'Cash cycle (days)', 'Cash tied up'], rows: cycleRows(),
     } },
     source: `The figures are one 2026 baseline. Days are counted on a year of ${year} days. The drawing-power margins and the age limit are lender practice. Each figure is the engine’s, worked again by hand in the site’s tests.`,
     own: { text: 'To go on with a business’s own figures, open the projections. They take this year’s sales, stock days, debtor days and creditor days, and build three years ahead with each ratio against its benchmark.',

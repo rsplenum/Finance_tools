@@ -20,7 +20,8 @@ interface Props {
   lead: string;
   source: string;
   mechanismText: string;
-  /** The table by size: one row a preset of `page.scalePresets`, in its order; `cells` are the columns after the size. */
+  /** The table by size: one row a preset of `page.scalePresets`, in its order; `cells` are the columns after the size. The size
+   * column's header is `page.sizeHead`, its unit said once (site-wide rule, 21-12-2026); `columns[0]` names it for the code. */
   scale: { head: string; text: string; columns: ScaleColumn[]; cells: Record<string, string[]>; note?: string; more?: string; testid?: string };
   schemesHead: string;
   report: { text: string; href: string; cta: string };
@@ -65,7 +66,7 @@ const [first, ...rest] = scale.columns;
       <table class="pin-table w-full min-w-[40rem] text-sm tabular-nums">
         <thead>
           <tr class="text-left text-ink-muted">
-            <th scope="col" class="px-4 py-3 font-medium">{first.label}</th>
+            <th scope="col" class="px-4 py-3 font-medium">{page.sizeHead}</th>
             {rest.map((c) => <th scope="col" class={`px-4 py-3 font-medium ${c.align === 'left' ? '' : 'text-right'}`}>{c.label}</th>)}
           </tr>
         </thead>
