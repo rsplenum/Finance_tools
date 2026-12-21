@@ -31,6 +31,7 @@ export const HUBS = [
   { under: '/project-report/', hub: '/project-report/' },
   { under: '/repayment-schedule/', hub: '/repayment-schedule/' },
   { under: '/cma/', hub: '/cma/' },
+  { under: '/projections/', hub: '/projections/' },
   { under: '/break-even/', hub: '/project-report/' },
   { under: '/eligibility/', hub: '/eligibility/' },
   { under: '/estimate/', hub: '/estimate/' },

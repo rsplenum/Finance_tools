@@ -18,6 +18,7 @@ import { moreGuides } from './more-guides';
 import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
 import { wcCycleGuide } from './wc-cycle';
+import { bsProjectedGuide } from './bs-projected';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -64,6 +65,7 @@ export type Calc =
   | { kind: 'wc'; sales: number; stock: number; debtors: number; creditors: number; own: number }
   | { kind: 'cycle'; sales: number; costPct: number; stockDays: number; debtorDays: number; creditorDays: number; growthPct: number; limit: number; oldDebtors: number }
   | { kind: 'cclimit'; sales: number; nwc: number; currentAssets: number; otherCl: number }
+  | { kind: 'projbs'; growthPct: number }
   | { kind: 'cgtmse'; cover: number; concessions: boolean[]; /** The case's loan, for the fee over its years: the working-capital limit inside the cover, the rate, the years of EMIs, the months before the first and the month drawn. */ limit: number; ratePct: number; years: number; holidayMonths: number; disbursed: string }
   | { kind: 'prepay'; amount: number; ratePct: number; years: number; start: string; at: number; lump: number }
   | { kind: 'ways'; amount: number; ratePct: number; years: number; start: string; flatPct: number }
@@ -73,7 +75,7 @@ export type Calc =
 export interface Guide {
   /** The path under the hub, without slashes at the ends: 'pmegp', 'pmegp/list', 'term-loan-emi'. */
   slug: string;
-  hub: 'report' | 'schedule' | 'cma' | 'eligibility' | 'estimate';
+  hub: 'report' | 'schedule' | 'cma' | 'eligibility' | 'estimate' | 'projections';
   /** A path of its own outside the hub's, for a question big enough to stand alone (break-even at /break-even/). */
   at?: string;
   /** The question as people search it: the page's h1 and its breadcrumb. */
@@ -104,6 +106,7 @@ export const HUB = {
   cma: { name: 'CMA data', path: '/cma/' },
   eligibility: { name: 'Loan eligibility', path: '/eligibility/' },
   estimate: { name: 'Construction estimate', path: '/estimate/' },
+  projections: { name: 'Projections', path: '/projections/' },
 } as const;
 export const pathOf = (g: Guide) => g.at ?? `${HUB[g.hub].path}${g.slug}/`;
 
@@ -704,5 +707,5 @@ function cgtmseGuide(): Guide {
 
 let memo: Guide[] | undefined;
 /** Every guide, in the cut's order: SEO2b's, then SEO2c's (more-guides.ts). */
-export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcCycleGuide(), ccLimitGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
+export const reportGuides = (): Guide[] => (memo ??= [breakEvenGuide(), bizEmiGuide(), wcCycleGuide(), ccLimitGuide(), bsProjectedGuide(), cgtmseGuide(), emiGuide(), pmegpGuide(), pmegpListGuide(), mudraGuide(), msmeGuide(), pmfmeGuide(), odopGuide(), ...moreGuides(), ...businessGuides()]);
 export const guidesUnder = (hub: Guide['hub']) => reportGuides().filter((g) => g.hub === hub);

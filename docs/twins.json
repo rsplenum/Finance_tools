@@ -468,6 +468,11 @@
           "file": "site/src/guide/dscr-excel.ts",
           "kind": "shared",
           "where": "DSCR calculation in Excel (B1-4): the bars and the three tables read from the DSCR statement’s own lines, year by year"
+        },
+        {
+          "file": "site/src/guide/BsBench.tsx",
+          "kind": "copy",
+          "where": "/projections/balance-sheet-for-bank-loan/: each year’s two sides as a pair of columns, owed against held, the cash and any gap marked; a balance sheet, not cash against repayments"
         }
       ],
       "skip": [
@@ -1395,6 +1400,11 @@
           "file": "site/src/guide/DscrBench.tsx",
           "kind": "shared",
           "where": "the DSCR guides’ workbench: the profit’s growth, closed (MoreOptions)"
+        },
+        {
+          "file": "site/src/guide/BsBench.tsx",
+          "kind": "shared",
+          "where": "the projected balance sheet workbench: stock days, debtor days and capital brought in, closed (MoreOptions)"
         }
       ],
       "skip": [
@@ -2793,6 +2803,11 @@
           "file": "site/src/guide/CycleBench.tsx",
           "kind": "copy",
           "where": "the cash cycle workbench: the figures still needed before the cycle shows, and the two drawing power needs"
+        },
+        {
+          "file": "site/src/guide/BsBench.tsx",
+          "kind": "copy",
+          "where": "the projected balance sheet workbench: the engine’s needs in one line when it holds the years back"
         }
       ]
     },
@@ -5118,6 +5133,16 @@
           "file": "site/src/guide/wc-cycle.ts",
           "kind": "shared",
           "where": "/cma/working-capital/'s bench: five kinds of business, each row the same engine call its tap makes"
+        },
+        {
+          "file": "site/src/guide/BsBench.tsx",
+          "kind": "shared",
+          "where": "/projections/balance-sheet-for-bank-loan/: the steel trader, sales growth, both sides each year and the funds flow of the first"
+        },
+        {
+          "file": "site/src/guide/bs-projected.ts",
+          "kind": "shared",
+          "where": "/projections/balance-sheet-for-bank-loan/’s bench: five growth rates, each row the same engine call its tap makes"
         }
       ]
     }

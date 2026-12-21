@@ -36,7 +36,7 @@ import { HEADS, type HeadId } from '../../../engine/cma';
 import { projYears, type PastId } from '../../../engine/projections';
 import { LEVER_ORDER, type LeverId } from '../../../engine/projections-fix';
 import { ProjTune } from './Tune';
-import { carriedOf } from './carry';
+import { carriedCaseOf, carriedOf, type CarriedCase } from './carry';
 import { PROJ_LOCK_IDS, projPlansLeft, type ProjLockId } from '../../../engine/mend-proj';
 import { Locks, MendHead } from '../worked/Mend';
 import { Plans, type Plan } from '../worked/answer/parts';
@@ -112,8 +112,15 @@ export function ProjectionsPage() {
   const held = useHeld(), kept = held.value<ProjState>('projections');
   useKept('projections', own, setOwn, blank(), undefined, held);
   const [step, setStep] = useState<string>('books');
+  // Row B1-6: the balance-sheet guide's growth and levers, put on the worked example as it loads (once, then dropped).
+  const carried = useRef<CarriedCase>();
   const ex = useExample<ProjState, string>(own, setOwn, {
-    make: (id) => (id === 'kaveri' ? shortState() : exampleState(startYearOf(new Date()))),
+    make: (id) => {
+      if (id === 'kaveri') return shortState();
+      const x = exampleState(startYearOf(new Date())), c = carried.current;
+      carried.current = undefined;
+      return !c ? x : { ...x, growth: c.growth ?? x.growth, levers: { ...x.levers, ...(c.stockDays ? { stockDays: c.stockDays } : {}), ...(c.debtorDays ? { debtorDays: c.debtorDays } : {}), ...(c.capitalIn ? { capitalIn: c.capitalIn } : {}) } };
+    },
     snap: () => step,
     restore: (st) => setStep(st),
     enter: () => setStep('result'),
@@ -145,6 +152,9 @@ export function ProjectionsPage() {
   // Row 6a: the working-capital guide's figures (this year's sales and the three days, site/src/projections/carry.ts) go
   // in once, on a blank page with no draft kept on this device; a kept draft waits on its Carry on card (smooth-flow 1).
   useEffect(() => {
+    // Row B1-6: the balance-sheet guide opens the worked example, with the reader's growth and levers on it.
+    const k = carriedCaseOf(location.search);
+    if (k) { carried.current = k; ex.load(k.example); return; }
     const c = carriedOf(location.search);
     if (!Object.keys(c).length || kept !== undefined || keptDraft('projections', blank()) !== undefined) return;
     setS((x) => ({ ...x, estSales: c.sales ?? x.estSales,

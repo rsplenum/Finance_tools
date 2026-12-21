@@ -1,0 +1,11 @@
+---
+/** The projections' guide pages (row B1-6): the projected balance sheet, on the guides' shell (site/src/guide/SchemePage.astro). */
+import SchemePage from '../../guide/SchemePage.astro';
+import { guidesUnder, type Guide } from '../../guide/report-guides';
+
+export function getStaticPaths() {
+  return guidesUnder('projections').map((g) => ({ params: { guide: g.slug }, props: { g } }));
+}
+const { g } = Astro.props as { g: Guide };
+---
+<SchemePage g={g} />

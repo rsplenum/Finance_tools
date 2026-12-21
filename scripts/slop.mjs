@@ -129,6 +129,8 @@ export const IDIOM = [
   [/\bbusiness[’']s own part\b|\bholds numbers, not formulas\b|, not more bank borrowing\b/i, 'say margin from the business, holds values only, and leave out the "not" tail'],
   // 6a (20-12-2026): the slop-reader's read of /cma/working-capital/; each rewritten where it stood, then listed.
   [/\bfresh debtors\b|\bpaid stock\b|\bthe trade frees\b|\bstands? on its own base\b|\bnon-bank dues\b|\b(?:figures|numbers) the calculator opens on\b|\bbrings one part\b|\ba part of the gap\b/i, 'say debtors within 90 days, stock paid for, cash freed by supplier credit, other current liabilities, and name the margin and its size'],
+  // B1-6 (21-12-2026): the slop-reader's read of /projections/balance-sheet-for-bank-loan/; each rewritten where it stood, then listed.
+  [/\bcash bridge\b|\bstill to be found\b|\bmade-up loan\b|\bcash (?:locked in|freed from) (?:its )?trade\b|\bwear cuts\b|\ba plug is\b/i, 'say the year’s cash flow, funding gap, an invented loan, increase or decrease in working capital, depreciation, a balancing figure'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;

@@ -463,3 +463,11 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - The CMA view's head rows share their label with a total ("Net worth" heads Form III's group and is its total): `cma-excel.ts` finds a line by its label among rows that are not heads. A label the engine stops writing stops the build.
 - The CMA view's column labels carry the year's kind ("2027-28 (projection)"); strip it where a sentence names the year.
 - The workbook a format page offers is a static endpoint beside its page (`pages/cma/excel/<file>.xlsx.ts`, like `samples/[file].pdf.ts`), the tool's own `xlsxOf` on the case's `Doc`: numbers only (D-DOC-21), so a "with formula" page shows each formula as an equation with the case's figures.
+
+## B1-6 (21-12-2026): /projections/balance-sheet-for-bank-loan/
+
+- `npx tsx` on a script that imports `site/src/guide/report-guides.ts` fails (`import.meta.env` is undefined in `site/site.ts`, reached through `cma/document.ts`): read a guide's output inside vitest, which defines it; engine-only scripts run under tsx.
+- The projections settle a year's bank borrowing with its interest by repeating until it stops moving, the lower of two when it rocks (`engine/projections.ts`): rounding the interest to the rupee can leave two borrowings a rupee apart that each equal their own limit (37,11,849 and 37,11,850 for case P's 2027-28 at 20%). A second computation that takes the largest borrowing the limit covers lands a rupee high; take the one nearest last year's borrowing.
+- A proprietor's tax above ₹50 lakh of profit carries the 10% surcharge with its marginal relief (`tax.json`): case P at 30% growth passes it in 2029-30, so a hand model with only the slabs and the rebate parts from the engine there.
+- A guide hub new to `npm run thin` needs its line in `HUBS` (`scripts/thin.mjs`), or every guide under it reads "no hub page lists the guides of its kind".
+- A table caption inside the `overflow-x-auto` region scrolls off with the table on a phone: put it in a `<p>` above the region and name both by `aria-labelledby`.
