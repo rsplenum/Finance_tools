@@ -14,7 +14,7 @@
 
 Rows 16 on (the remaining industry pages and spokes) are **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**. Pages without paying buyers add traffic we cannot yet turn into money; the gate makes the papers worth buying, switches on payment and proves the funnel, then asks real CAs before more pages are built. Work it in this order; each PR that changes a page, a paper or checkout stops at draft for Rahul's review (CLAUDE.md 18, the merge gate).
 
-1. *Optional:* row 15, `/project-report/hotel/`, only if Rahul starts it; draft PR, his review.
+1. *Optional:* row 15, `/project-report/hotel/`: built, draft PR for Rahul’s review.
 2. [ ] **PDF-REDESIGN**: rebuild the PDF report templates, the project report, the CMA data and the DSCR statement first, in one calm editorial A4 portrait system: warm off-white `#fffefa` page, deep slate-navy `#203c50` text and a left navy spine, steel-blue `#6f8798` for secondary lines, muted terracotta `#a86b50` only for risk callouts; serif section numbers and headings; KPIs as figures under a top border; no table split mid-row or orphaned header, no tail page holding a line or two, no statement printed twice, the full financial annexures worked by the engine, and specimen names all fictional, with no real bank or person named. L, Extra, Opus. Skill `lender-documents`; the before and after pages in the PR. Starts from `site/src/doc/` and the earlier pass in `docs/paper-design/` (PAPER2).
 3. [ ] **P1d, live Razorpay checkout**: switch the Worker from test to live keys (Rahul's, in the environment, never the repo), one real paid order end to end, and the D1 `ANALYTICS1` funnel read back on `/counts/` in order: search landing, preview, checkout started, paid, downloaded. M, high, Opus. Row P1d and D-TECH-31 in `docs/TODO.md` and `docs/DECISIONS.md`; RZP1 proved the test keys.
 4. [ ] **CA-SEED**: Rahul's own outreach to 30 to 50 CAs and DSAs, with `/for-cas/` and `/cma/excel/`, each on a real client file of theirs: what the bank sent back, what they would pay. No code; Claude may draft the note. Findings go in this file under the row. Rows 16 on unlock when Rahul says the gate is passed.
@@ -52,7 +52,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 12. [x] A1 `/project-report/dairy-farm/`: live, the master template (DAIRY2, 19-12-2026); lock it before row 13.
 13. [x] A1 `/project-report/poultry-farm/`: live (21-12-2026), layers and broilers, five flock sizes from 1,000 to 20,000 birds, the flock cycle drawn month by month (`engine/poultry.ts`, `engine/data/businesses/poultry-farm.json`).
 14. [x] A1 `/project-report/restaurant/`: live (21-12-2026), five places from 20 to 150 seats on the guests each seat serves, the bill, the food cost and the rent, the guests a day that pay the loan drawn on one line (`engine/restaurant.ts`, `engine/data/businesses/restaurant.json`, `site/src/report/GuestLine.tsx`).
-15. [ ] A1 `/project-report/hotel/` — optional before the gate, only if Rahul starts it; its PR stops at draft for his review (CLAUDE.md 18, merge gate)
+15. [x] A1 `/project-report/hotel/`: owned or leased, 10 to 60 rooms, the 12-month season with the break-even occupancy line and the lean-month cash; its PR stops at draft for Rahul’s review (CLAUDE.md 18, merge gate)
 16. [ ] A1 `/project-report/garments/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
 17. [ ] A1 `/project-report/kirana/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
 18. [ ] A1 `/project-report/bakery/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**

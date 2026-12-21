@@ -456,6 +456,11 @@
           "where": "the restaurant page (SEO row 14): the shared year by year chart over the case the reader moves"
         },
         {
+          "file": "site/src/report/HotelCase.tsx",
+          "kind": "shared",
+          "where": "the hotel page (SEO row 15): the shared year by year chart over the case the reader moves"
+        },
+        {
           "file": "site/src/report/industry-view.ts",
           "kind": "shared",
           "where": "the industry pages (dairy, poultry, restaurant): the report's years as the chart's rows (caseView)"
@@ -1686,6 +1691,11 @@
           "where": "the restaurant page (SEO row 14): under the h1"
         },
         {
+          "file": "site/src/pages/project-report/hotel.astro",
+          "kind": "shared",
+          "where": "the hotel page (SEO row 15): under the h1"
+        },
+        {
           "file": "site/src/guide/IndustryWorkbench.astro",
           "kind": "shared",
           "where": "Archetype 1, the industry page’s header (D-BIZ-80)"
@@ -2220,6 +2230,12 @@
           "at": "<h[23]\\b"
         },
         {
+          "file": "site/src/report/HotelCase.tsx",
+          "kind": "copy",
+          "where": "the hotel page (SEO row 15): the h3 over the security note under the lender checks, owned or leased",
+          "at": "<h[23]\\b"
+        },
+        {
           "file": "site/src/pages/project-report/dairy-farm.astro",
           "kind": "copy",
           "where": "the dairy page (SEO3): the h2 over the herd's year, the farm's steps and the report, and an h3 a step",
@@ -2235,6 +2251,12 @@
           "file": "site/src/pages/project-report/restaurant.astro",
           "kind": "copy",
           "where": "the restaurant page (SEO row 14): the h2 over the restaurant's steps and an h3 a step",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/project-report/hotel.astro",
+          "kind": "copy",
+          "where": "the hotel page (SEO row 15): the h2 over the hotel's steps and an h3 a step",
           "at": "<h[23]\\b"
         },
         {
@@ -3232,6 +3254,11 @@
           "file": "site/src/report/RestaurantCase.tsx",
           "kind": "copy",
           "where": "the restaurant page (SEO row 14): a seat-table row moves focus to that restaurant's chip in the calculator"
+        },
+        {
+          "file": "site/src/report/HotelCase.tsx",
+          "kind": "copy",
+          "where": "the hotel page (SEO row 15): a room-table row moves focus to that hotel's chip in the calculator"
         },
         {
           "file": "site/src/guide/FormatShowcase.astro",
@@ -4500,6 +4527,11 @@
           "where": "the restaurant model: capital lines and each year's costs to the paisa"
         },
         {
+          "file": "engine/hotel.ts",
+          "kind": "shared",
+          "where": "the hotel model: each year's costs to the paisa"
+        },
+        {
           "file": "engine/estimate-links.ts",
           "kind": "shared",
           "where": "the estimate: linked fields, a figure in a misfit read to two places"
@@ -5192,6 +5224,11 @@
           "file": "site/src/report/RestaurantCase.tsx",
           "kind": "shared",
           "where": "the restaurant island answers the seat table through useSnap"
+        },
+        {
+          "file": "site/src/report/HotelCase.tsx",
+          "kind": "shared",
+          "where": "the hotel island answers the room table through useSnap"
         },
         {
           "file": "site/src/guide/SchemeBench.tsx",

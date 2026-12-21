@@ -10,13 +10,15 @@ import REPORT from './data/report.json';
 import { POULTRY_FARM } from './data/industries/poultry-farm';
 import { RESTAURANT } from './data/industries/restaurant';
 import RESTAURANT_BIZ from './data/businesses/restaurant.json';
+import { HOTEL } from './data/industries/hotel';
+import HOTEL_BIZ from './data/businesses/hotel.json';
 import DAIRY from './data/businesses/dairy-farm.json';
 import POULTRY from './data/businesses/poultry-farm.json';
 
 /** Every industry page built on the contract. A new industry adds its instance here and its business's JSON to BUSINESSES. */
-export const INDUSTRIES: IndustryPage[] = [DAIRY_FARM, POULTRY_FARM, RESTAURANT];
+export const INDUSTRIES: IndustryPage[] = [DAIRY_FARM, POULTRY_FARM, RESTAURANT, HOTEL];
 /** Each business's dated file: its `start` block is the 2026 illustrative baseline (D-DATA-34). */
-const BUSINESSES: Record<string, { id: string; start: Record<string, unknown> & { date: string; sure: string } }> = { [DAIRY.id]: DAIRY, [POULTRY.id]: POULTRY, [RESTAURANT_BIZ.id]: RESTAURANT_BIZ };
+const BUSINESSES: Record<string, { id: string; start: Record<string, unknown> & { date: string; sure: string } }> = { [DAIRY.id]: DAIRY, [POULTRY.id]: POULTRY, [RESTAURANT_BIZ.id]: RESTAURANT_BIZ, [HOTEL_BIZ.id]: HOTEL_BIZ };
 
 /** pmegp-list.json's `fit` in the contract's words. */
 export const VERDICT: Record<string, PmegpVerdict> = { yes: 'allowed', condition: 'conditional', ask: 'ask', no: 'not allowed' };

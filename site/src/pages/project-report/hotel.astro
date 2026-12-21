@@ -1,0 +1,125 @@
+---
+/**
+ * The hotel's page (SEO-TODO row 15), the fourth industry page on the contract after the dairy, the poultry farm and the
+ * restaurant: the working case first (the building owned or leased, the rooms, seven sliders, the DSCR, the years and every
+ * lender check, worked by the project report's engine: HotelCase.tsx over hotel-page.ts), then the occupancy month by month
+ * against the break-even line (SeasonChart.tsx), the table by rooms (owned and leased side by side; each row sets the case),
+ * the schemes that lend to a hotel, the hotel's money from the building to the season and one button to the report. The
+ * building, the fit-out and the running costs are illustrative 2026 figures (hotel.json `start`). Every block below is in
+ * the page's HTML before any script runs.
+ */
+import Base from '../../Base.astro';
+import IndustryWorkbench from '../../guide/IndustryWorkbench.astro';
+import HotelCase from '../../report/HotelCase';
+import SeasonChart from '../../report/SeasonChart';
+import { businessGuides } from '../../guide/business-guides';
+import { HUB } from '../../guide/report-guides';
+import { GUIDE_MONTH } from '../../guide/cases';
+import { HOTEL } from '../../../../engine/data/industries/hotel';
+import { HOTEL_FACTS, HOTEL_SCHEMES, HOTEL_START, areaOf, breakEvenOf, capitalOf, fixedOf, hotelStart, loanOf, nightOf, pmegpFitOf, roomsSoldOf } from '../../../../engine/hotel';
+import { roomRows } from '../../report/hotel-page';
+import { inr } from '../../../../engine/util';
+import REPORT from '../../../../engine/data/report.json';
+import PMEGP from '../../../../engine/data/pmegp-list.json';
+import { SITE_NAME } from '../../site';
+import { reviewer } from '../../seo';
+
+const g = businessGuides().find((x) => x.at === '/project-report/hotel/')!;
+const hub = HUB[g.hub];
+const at = (path: string) => new URL(path, Astro.site).href;
+const [gy, gm] = GUIDE_MONTH.split('-').map(Number);
+const S = HOTEL_START, F = HOTEL_FACTS, L = hotelStart('leased');
+const rows = roomRows(new Date(Date.UTC(gy, gm - 1, 1)));
+const rs = (n: number) => `₹${inr(Math.round(n))}`;
+const lakh = (n: number) => `₹${Number.isInteger(n / 1e5) ? n / 1e5 : (n / 1e5).toFixed(2)} lakh`;
+const one = (n: number) => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+const mudra = REPORT.schemes.mudra, levels = mudra.levels.filter((l) => l.upTo > 50000);
+const okRow = PMEGP.activities.find((r) => r.id === 'small-hotel')!, barRow = PMEGP.activities.find((r) => r.id === 'liquor-bar')!;
+const night = nightOf(S), be = breakEvenOf(S)!, beL = breakEvenOf(L)!, fixed = fixedOf(S), owned = loanOf(S), leased = loanOf(L);
+const building = capitalOf(S).find((x) => x.head === 'building')!;
+// PMEGP against the smallest hotel the page offers, leased (its lowest cost): both limits, worked by the engine.
+const smallRooms = Math.min(...rows.map((r) => r.rooms));
+const small = { rooms: smallRooms, ...pmegpFitOf({ ...L, rooms: smallRooms }) };
+const bankAll = rows.every((r) => r.fit.includes('bank’s term loan'));
+
+const data = { '@context': 'https://schema.org', '@graph': [
+  { '@type': 'BreadcrumbList', itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE_NAME, item: at('/') },
+    { '@type': 'ListItem', position: 2, name: hub.name, item: at(hub.path) },
+    { '@type': 'ListItem', position: 3, name: g.question, item: at(g.at!) },
+  ] },
+  { '@type': 'WebPage', name: g.title, description: g.description, url: at(g.at!), inLanguage: 'en-IN', reviewedBy: reviewer(String(Astro.site)) },
+] };
+
+// The hotel's own chain, money first, the term last (D-UX-453): the building, the rooms sold, what a room night brings,
+// what goes out with it, what is due regardless, and the season that decides the lean months.
+const steps = [
+  { name: 'Building and rooms', text: `Before the first guest, the hotel is built and fitted: about ${F.sqftPerRoom} sq ft a room, so ${S.rooms} rooms need ${inr(areaOf(S.rooms))} sq ft. In its own building the items cost ${rs(owned.total)}, the building ${rs(building.amount)} of it; in a leased one, ${rs(leased.total)}. With the stock and cash to open and, owned, the interest until the first guest, they make the project cost.`, kit: 'Building, interiors, beds, AC', icon: '<path d="M7 27V6h18v21"/><path d="M4 27h24"/><path d="M11 10h3M18 10h3M11 15h3M18 15h3M11 20h3M18 20h3"/><path d="M14 27v-3h4v3"/>' },
+  { name: 'Rooms sold a night', text: `Not every room sells every night. ${S.rooms} rooms with ${S.occupancyPct}% sold on an average night is ${one(roomsSoldOf(S))} rooms a night across the year. The first year sells ${F.firstYearPct}% of that. Lenders call this share occupancy.`, kit: 'Bookings, walk-ins, travel sites', icon: '<rect x="5" y="9" width="22" height="14" rx="2"/><path d="M5 17h22M9 13h4"/><path d="M5 23v3M27 23v3"/>' },
+  { name: 'What a room night brings', text: `Each room sold brings its tariff, ${rs(S.adr)}, and the restaurant adds ${rs(night.fb)} from that guest’s meals and walk-in diners. Lenders call the room’s part the ADR, the average daily rate.`, kit: 'Room tariff, restaurant bill', icon: '<path d="M9 4h14v24l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M13 10h6M13 14h6M13 18h4"/>' },
+  { name: 'Costs with each room', text: `Toiletries, laundry, booking commission and power go out with every room sold, and the restaurant buys its food: ${rs(night.variable)} in all, leaving ${rs(night.left)} a room night. These are the variable costs.`, kit: 'Laundry, toiletries, food', icon: '<path d="M6 16h20v4a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z"/><path d="M11 12c0-2 2-2 2-4M16 12c0-2 2-2 2-4M21 12c0-2 2-2 2-4"/>' },
+  { name: 'Costs due regardless', text: `Staff, upkeep, licences, power for the lobby and marketing cost ${rs(fixed.total)} a year whether the rooms fill or not, and a leased building adds rent of ${rs(F.rentRoom)} a room a month. These are the fixed costs.`, kit: 'Wages, repairs, licences, rent', icon: '<rect x="6" y="6" width="20" height="20" rx="2"/><path d="M6 12h20M12 6v6M20 6v6"/>' },
+  { name: 'The season', text: `Winter and the wedding months fill the rooms, the monsoon empties them, but the fixed costs and the EMI stay the same each month. Owned, a month pays both from ${one(be.withLoan)}% of the rooms sold; leased, from ${one(beL.withLoan)}%. This is the break-even occupancy.`, kit: 'Peak and lean months', icon: '<circle cx="16" cy="16" r="5"/><path d="M16 4v3M16 25v3M4 16h3M25 16h3M7.5 7.5l2 2M22.5 22.5l2 2M7.5 24.5l2-2M22.5 9.5l2-2"/>' },
+];
+const scale = {
+  head: 'Hotel project cost & DSCR by rooms, owned and leased',
+  text: 'Tap a row to open that hotel in the calculator.',
+  testid: 'room-table',
+  columns: [{ label: 'Rooms' }, { label: 'Project cost, owned' }, { label: 'Project cost, leased' }, { label: 'Lowest DSCR, owned', strong: true }, { label: 'Lowest DSCR, leased', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
+  cells: Object.fromEntries(rows.map((r) => [String(r.rooms), [r.ownedCost, r.leasedCost, r.ownedLowest, r.leasedLowest, r.fit]])),
+  note: `Every row is a hotel at the starting figures: ${S.occupancyPct}% occupancy, a ${rs(S.adr)} average room tariff, the restaurant at ${S.fbPct}% of the room sales, staff at ${rs(S.staffRoom)} a room a month, ${S.ratePct}% interest and a ${S.marginPct}% margin. Owned, the building takes about a year and the loan runs ${S.years} years; leased, the rent is ${rs(F.rentRoom)} a room a month and the loan runs ${L.years} years. The first year sells ${F.firstYearPct}% of the rooms. Owned, the interest until the first guest is paid from your own money too, so your share is more than ${S.marginPct}%. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+};
+---
+<Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
+  <IndustryWorkbench
+    page={HOTEL}
+    hub={hub}
+    head={g.question}
+    lead={g.lead}
+    source={g.source}
+    mechanismText={`A hotel sells more rooms from October to March and fewer in the monsoon, but its staff, upkeep and EMI are the same every month. So each month must sell a minimum percentage of its rooms to pay them. That percentage is the break-even occupancy. A month below it draws on cash kept from the busy months. At ${S.rooms} rooms in its own building, a month pays its costs and EMI from ${one(be.withLoan)}% of the rooms sold.`}
+    scale={scale}
+    schemesHead="Loan schemes that cover a hotel"
+    report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
+  >
+    <HotelCase client:load month={GUIDE_MONTH} />
+    <SeasonChart slot="mechanism" client:load />
+    <Fragment slot="schemes">
+      <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
+        <dt class="font-semibold text-ink">PMEGP</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>A hotel or lodge that serves no liquor is allowed (MoMSME O.M. of 07-12-2023, para {okRow.para}). Any hotel, dhaba or bar that serves liquor is on the negative list (para {barRow.para}), so the hotel’s restaurant here sells food and soft drinks only.</p>
+          <p class="mt-2">A hotel is a service unit, so its project cost may not pass {lakh(small.ceiling)}, and its fixed capital divided by its full-time jobs may not pass {lakh(small.plains)} a worker in the plains or {lakh(small.hills)} in the hills (para 9). {small.withinCeiling && small.withinPlains ? `The ${small.rooms}-room hotel in a leased building fits both.` : `Even the ${small.rooms}-room hotel in a leased building buys ${lakh(small.cost)} of items, ${lakh(small.perJob)} for each of its ${small.jobs} jobs, so PMEGP suits a lodge of a few rooms.`} See <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{HOTEL_SCHEMES.mudra.text} {levels.map((l) => `${l.label} up to ${lakh(l.upTo)}${'onlyAfterTarun' in l && l.onlyAfterTarun ? ' (after a repaid Tarun loan)' : ''}`).join(', ')}, without collateral up to {lakh(mudra.collateralFreeUpTo)}. It suits a guest house of a few rooms or the refit of a running hotel. See the <a href="/project-report/mudra/" class="text-link underline underline-offset-4">Mudra loan project report</a>.</p>
+        </dd>
+        <dt class="font-semibold text-ink">Bank term loan and CGTMSE</dt>
+        <dd class="m-0 max-w-prose text-ink-muted">
+          <p>{bankAll ? `Every hotel in the table borrows more than Mudra’s ${lakh(mudra.mostInAll)}, so it needs a bank’s MSME term loan. ` : ''}{HOTEL_SCHEMES.cgtmse.text} See the <a href="/project-report/msme-loan/" class="text-link underline underline-offset-4">MSME loan project report</a> and <a href="/project-report/cgtmse/" class="text-link underline underline-offset-4">CGTMSE cover</a>.</p>
+          <p class="mt-2">{F.why.rent}</p>
+        </dd>
+      </dl>
+    </Fragment>
+    <Fragment slot="after">
+    <section aria-labelledby="h-steps" class="mt-16">
+      <h2 id="h-steps" class="text-title text-ink">From the building to the season</h2>
+      <ol class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
+        {steps.map((s) => (
+          <li class="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-x-4">
+            <div class="grid h-14 w-14 place-items-center rounded-xl border border-line bg-surface">
+              <svg viewBox="0 0 32 32" class="h-7 w-7 fill-none stroke-ink" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={s.icon} />
+            </div>
+            <div>
+              <h3 class="text-base font-semibold text-ink">{s.name}</h3>
+              <p class="mt-1 text-sm text-ink-muted">{s.text}</p>
+              <p class="mt-1.5 text-xs text-ink">{s.kit}</p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+    </Fragment>
+  </IndustryWorkbench>
+</Base>

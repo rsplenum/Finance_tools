@@ -17,6 +17,7 @@ import PMEGP_LIST from './data/pmegp-list.json';
 import { round2 } from './util';
 import { poultryCase } from './poultry';
 import { restaurantCase } from './restaurant';
+import { hotelCase } from './hotel';
 
 /** 'stock': bought before the first sale and held at that level ever after, never depreciated (a layer farm's flock, UX-72). */
 export type CostHead = 'land' | 'building' | 'machinery' | 'furniture' | 'otherAssets' | 'contingency' | 'preliminary' | 'stock';
@@ -29,6 +30,9 @@ export interface ModelYear { output: number; sales: number; variable: number; fi
   lines: { variable: { line: string; amount: number }[]; fixed: { line: string; amount: number }[] } }
 export interface Walk {
   product: { name: string; unit: string; price: number; perMonthFull: number; perYearFull: number };
+  /** Further products sold with each unit of the first, at the same use of the capacity (a hotel's restaurant, priced on
+   * each room night sold): the report lists each beside the first. */
+  also?: { name: string; unit: string; price: number; perMonthFull: number; perYearFull: number }[];
   /** The use of the capacity each year, the model's output over its best year's. */
   utilisationPct: number[];
   /** The costs that move with output as a share of sales, exact and as typed (two places). */
@@ -60,6 +64,9 @@ export interface BusinessModel {
   jobs?: number;
   /** What it does, for the report's kind and PMEGP's ceiling: a farm or a factory makes (the default); a restaurant serves. */
   kind?: 'making' | 'service';
+  /** Months of building before the first sale, beyond the report's usual start (a hotel in its own new building): the first
+   * sale moves that much later, so the interest until then goes into the assets' cost. */
+  buildMonths?: number;
   herd?: { animals: number; perBatch: number; animalCost: number; litres: number; lactation: number; dry: number; feed: { lactation: number; dry: number }; days: number[][]; dryDays: number[][]; printedMilk: number[] };
 }
 
@@ -142,14 +149,14 @@ function finish(d: Dairy, years: ModelYear[], slips: Slip[], product: { name: st
 /** The report's answers from a model's years and capital lines: the cost by head, one product at the best year, the use of
  * the capacity each year (to `places`), the feed in milk as a share of sales, and the rest as each year's fixed costs. */
 export function walkOf(years: ModelYear[], lines: { line: string; amount: number; head: CostHead }[], product: { name: string; unit: string; price: number }, variableExact: number,
-  l: { marginPct: number; ratePct: number; years: number }, places: number, repayment?: 'emi'): Walk {
+  l: { marginPct: number; ratePct: number; years: number }, places: number, repayment?: 'emi', also: { name: string; unit: string; price: number }[] = []): Walk {
   const heads: CostHead[] = [];
   lines.forEach((x) => { if (!heads.includes(x.head)) heads.push(x.head); });
   const cost = heads.map((head) => ({ head, amount: sum(lines.filter((x) => x.head === head).map((x) => x.amount)), lines: lines.filter((x) => x.head === head).map((x) => x.line) }));
   const best = Math.max(...years.map((y) => y.output)), k = 10 ** places, total = sum(lines.map((x) => x.amount));
   const stock = sum(lines.filter((x) => x.head === 'stock').map((x) => x.amount)), keep = 1 - l.marginPct / 100;
   return {
-    product: { ...product, perYearFull: best, perMonthFull: best / 12 }, utilisationPct: years.map((y) => Math.round((y.output / best) * 100 * k) / k),
+    product: { ...product, perYearFull: best, perMonthFull: best / 12 }, ...(also.length ? { also: also.map((p) => ({ ...p, perYearFull: best, perMonthFull: best / 12 })) } : {}), utilisationPct: years.map((y) => Math.round((y.output / best) * 100 * k) / k),
     // The NABARD reading types the share as a borrower would (35.77); the 2026 case keeps six places, as its use of the capacity.
     variableExact, variablePct: places > 4 ? Math.round(variableExact * k) / k : round2(variableExact), fixedYears: years.map((y) => y.fixed),
     cost, projectCost: total, marginPct: l.marginPct, loan: (total - stock) * keep, ratePct: l.ratePct, years: l.years, ...(repayment ? { repayment } : {}),
@@ -159,7 +166,7 @@ export function walkOf(years: ModelYear[], lines: { line: string; amount: number
 
 let memo: BusinessModel[] | undefined;
 /** Every business with a checked model, in the order the pages list them. */
-export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase(), poultryCase(), restaurantCase()]);
+export const businessModels = (): BusinessModel[] => (memo ??= [dairyCase(), poultryCase(), restaurantCase(), hotelCase()]);
 /** NABARD's dairy as published, at its 2016 prices: read from its file and checked cell by cell, never shown (DAIRY2). */
 export const nabardDairy = (): BusinessModel => dairy(DAIRY);
 export const businessModel = (id: string) => businessModels().find((b) => b.id === id);
