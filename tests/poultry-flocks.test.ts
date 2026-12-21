@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { flockRows, flockTimeline, poultryView, poultryChangeOf, queryOf, switchKind, POULTRY_START, type PoultryView } from '../site/src/report/poultry-page';
-import { labourOf, poultryStart } from '../engine/poultry';
+import { labourOf, poultryCase, poultryStart } from '../engine/poultry';
 import { industryProblems } from '../engine/industries';
 import { POULTRY_FARM } from '../engine/data/industries/poultry-farm';
 import { inr } from '../engine/util';
@@ -18,7 +18,8 @@ const rs = (n: number) => `₹${inr(Math.round(n))}`;
 const SIZES = [1000, 2000, 5000, 10000, 20000];
 
 // The starting figures, typed from poultry-farm.json `start`.
-const LOAN = { rate: 11, margin: 15, labourMonth: 12000 };
+// The margin 25% (UX-71.1): the 5,000-layer and the 5,000-broiler farm both open meeting all eight checks.
+const LOAN = { rate: 11, margin: 25, labourMonth: 12000 };
 // Years to repay by kind (UX-69.3): layers 7, as an agricultural term loan runs; broilers 5.
 const YEARS = { layer: 7, broiler: 5 };
 // The farm's own feed store and generator (`farmKit`): building, then machinery.
@@ -39,16 +40,16 @@ function slabTax(income: number) {
 }
 
 /** A year of a layer farm, months `from` to `from + 11` from the first chick (month 1). A flock lays 12 months from month 6,
- * every 13 months, its house cleaned in the 13th; the next flock is raised in the grower shed in the 5 months before. */
+ * every 13 months, its house cleaned in the 13th. Each flock after the first (raised before any egg, in the project cost)
+ * is charged a twelfth of its whole raising in each month it lays (UX-71.2), whenever its cash was paid. */
 function layerYear(n: number, from: number) {
   const hens = n * (1 - LAYER.mort / 200), sold = n * (1 - LAYER.mort / 100);
+  const raise = n * (LAYER.chick + LAYER.rearCare + LAYER.rearFeedKg * LAYER.feed);
   let sales = 0, feed = 0, rearing = 0, spent = 0;
   for (let m = from; m < from + 12; m++) {
-    const into = (m - 6) % 13;
-    if (into < 12) { sales += hens * 30 * LAYER.layRate * LAYER.egg; feed += ((hens * 30 * LAYER.grams) / 1000) * LAYER.feed; }
+    const into = (m - 6) % 13, flock = Math.floor((m - 6) / 13) + 1;
+    if (into < 12) { sales += hens * 30 * LAYER.layRate * LAYER.egg; feed += ((hens * 30 * LAYER.grams) / 1000) * LAYER.feed; if (flock > 1) rearing += raise / 12; }
     else spent += sold * LAYER.spent;
-    const raising = (m - 1) % 13;
-    if (raising < 5) rearing += (raising === 0 ? n * (LAYER.chick + LAYER.rearCare) : 0) + (n * LAYER.rearFeedKg * LAYER.feed) / 5;
   }
   // Labour by the share of a worker each farm needs (UX-69.3): a helper for the part of a month, never unpaid work.
   const fixed = rearing - spent + (n / LAYER.perWorker) * LOAN.labourMonth * 12 + LAYER.power * n;
@@ -85,7 +86,7 @@ function byHand(kind: 'layer' | 'broiler', n: number) {
 describe('the five flocks, by hand', () => {
   for (const kind of ['layer', 'broiler'] as const) {
     const rows = flockRows(TODAY, kind);
-    it(`${kind}s: the lines by the bird, 85% lent, a PMT instalment over ${YEARS[kind] * 12} months, and the project cost`, () => {
+    it(`${kind}s: the lines by the bird, 75% lent, a PMT instalment over ${YEARS[kind] * 12} months, and the project cost`, () => {
       expect(rows.map((r) => r.birds)).toEqual(SIZES);
       rows.forEach((r) => {
         const h = byHand(kind, r.birds);
@@ -102,15 +103,19 @@ describe('the five flocks, by hand', () => {
   it('5,000 layers, worked through', () => {
     // Laying house 5,000 × 0.6 sq ft × ₹400 = 12,00,000; grower shed 5,000 × 0.75 × ₹300 = 11,25,000; cages 5,000 × ₹180 =
     // 9,00,000; feeders 5,000 × ₹40 = 2,00,000; feed store and egg room 1,00,000; generator 1,00,000; the first flock
-    // 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28) = 13,75,000: 50,00,000. 85% of it is 42,50,000; PMT(11%/12, 84, 42,50,000) = 72,770.
+    // 5,000 × (₹40 + ₹25 + 7.5 kg × ₹28) = 13,75,000: 50,00,000. 75% of it is 37,50,000; PMT(11%/12, 84, 37,50,000) = 64,209
+    // (72,770 at 42,50,000 × 37.5 ÷ 42.5 = 64,208.8, the same).
     const h = byHand('layer', 5000);
-    expect([h.capital, h.loan, Math.round(h.emi)]).toEqual([5000000, 4250000, 72770]);
+    expect([h.capital, h.loan, Math.round(h.emi)]).toEqual([5000000, 3750000, 64209]);
     // Year 1 (months 6 to 17): 12 laying months of 4,800 hens on average: 4,800 × 30 × 85% × ₹5.50 × 12 = 80,78,400 of eggs;
-    // feed 4,800 × 30 × 110 g × ₹28 × 12 = 53,22,240; the next flock raised in months 14 to 17 (four of its five months).
+    // feed 4,800 × 30 × 110 g × ₹28 × 12 = 53,22,240; no later flock lays yet, so no raising is charged.
     expect([h.years[0].sales, h.years[0].variable]).toEqual([8078400, 5322240]);
+    // Every later year holds 11 laying months of the flocks after the first: 11 × 13,75,000 ÷ 12 = 12,60,416.67, less one
+    // flock's spent hens 4,600 × ₹100 = 4,60,000, plus labour 2 × ₹12,000 × 12 = 2,88,000 and power 5,000 × ₹10 = 50,000.
+    h.years.slice(1).forEach((y) => expect(y.fixed).toBeCloseTo(1260416.6667 - 460000 + 288000 + 50000, 2));
   });
 
-  it('opens on layers because broilers at the starting figures miss the average DSCR: the same cash every year', () => {
+  it('broilers earn the same cash every year, so their lowest DSCR is their average; the page opens on layers', () => {
     const b = byHand('broiler', 5000);
     expect(new Set(b.dscr.map((d) => d.toFixed(4))).size).toBe(1);
     expect(POULTRY_START.kind).toBe('layer');
@@ -128,6 +133,20 @@ describe('the five flocks, by hand', () => {
       const low = SIZES.map((n) => byHand(kind, n).lowest);
       expect(low.slice(1).every((d) => d >= low[0])).toBe(true);
     }
+  });
+
+  it('5,000 layers and 5,000 broilers open meeting all eight checks at a 25% margin (UX-71.1)', () => {
+    for (const kind of ['layer', 'broiler'] as const) {
+      const v = poultryView(poultryStart(kind), TODAY) as PoultryView;
+      expect([kind, v.ok, v.verdict]).toEqual([kind, true, 'Meets all 8 lender checks']);
+    }
+  });
+
+  it('the engine’s years carry no raising spike: every year after the first charges the same (UX-71.2)', () => {
+    const ys = poultryCase({}).years, raised = ys.map((y) => y.lines.fixed[0].amount);
+    expect(raised[0]).toBe(0);
+    expect(new Set(raised.slice(1)).size).toBe(1);
+    expect(raised[1]).toBeCloseTo((11 * 1375000) / 12, 2);
   });
 
   it('5,000 layers still cover the loan at a ₹5.25 and a ₹5.50 egg, the year’s farm-gate average', () => {

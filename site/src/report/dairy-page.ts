@@ -8,12 +8,12 @@
 import { DAIRY_CYCLE, DAIRY_START, HERD_SIZES, dairyCase, labourOfHerd, dryFeedOf, herdMonths, type DairyInputs, type HerdMode, type HerdState } from '../../../engine/businesses';
 import { inr } from '../../../engine/util';
 import { DAIRY_FARM } from '../../../engine/data/industries/dairy-farm';
-import { LOAN_SLIDERS, caseView, rs, staffWords, type CaseView } from './industry-view';
+import { LOAN_SLIDERS, caseView, fixPartOf, rs, staffWords, type CaseView, type FixSlider } from './industry-view';
 
 export type DairyKey = keyof DairyInputs;
 export { DAIRY_START, HERD_SIZES };
 
-export interface Slider { key: Exclude<DairyKey, 'herd'>; label: string; min: number; max: number; step: number; show: (n: number) => string; spoken: (n: number) => string }
+export interface Slider extends FixSlider { key: Exclude<DairyKey, 'herd'>; spoken: (n: number) => string }
 /** How each of the dairy's own sliders reads; their ranges come from the industry contract (engine/data/industries/dairy-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   milkPrice: { show: (n) => `₹${n} a litre`, spoken: (n) => `${n} rupees a litre` },
@@ -23,7 +23,7 @@ const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
 };
 /** The seven under the herd, in the order a dairy farmer thinks of them: the milk, the animals, the feed, then the loan. */
 export const DAIRY_SLIDERS: Slider[] = [
-  ...DAIRY_FARM.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key] })),
+  ...DAIRY_FARM.sectorDrivers.map((d) => ({ key: d.key as Slider['key'], label: d.label, min: d.min, max: d.max, step: d.step, ...SHOWN[d.key], ...fixPartOf(d) })),
   ...LOAN_SLIDERS.map((x) => ({ ...x })),
 ];
 

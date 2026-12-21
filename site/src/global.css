@@ -659,6 +659,17 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sum-edit { position: relative; margin: -0.125rem -0.375rem; border-radius: 0.375rem; padding: 0.125rem 0.375rem; color: var(--color-link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; text-decoration-color: color-mix(in oklab, currentColor 45%, transparent); cursor: text; }
 .sum-edit:hover { background: var(--color-surface); text-decoration-color: currentColor; }
 @media (pointer: coarse) { .sum-edit::after { content: ''; position: absolute; inset: -0.5rem -0.25rem; } }
+/* A slider on a touch screen (UX-71.1, Rahul's phone walk of 21-12-2026): only its thumb takes a finger, so a scroll
+ * that starts on the track scrolls the page and never moves the figure. The track and thumb are drawn here, the thumb 28 px
+ * for a thumb (WCAG 2.5.8); the part before the thumb filled up to --p (rangeFill in guide/workbench.tsx), in --range's
+ * colour (marigold, or ink where the slider's accent is ink). The film's scrubber (data-seek) keeps its own. */
+@media (pointer: coarse) {
+  input[type='range']:not([data-seek]) { appearance: none; -webkit-appearance: none; background: transparent; pointer-events: none; touch-action: pan-y; }
+  input[type='range']:not([data-seek])::-webkit-slider-runnable-track { height: 0.375rem; border-radius: 999px; background: linear-gradient(to right, var(--range, var(--marigold)) var(--p, 0%), var(--color-edge) var(--p, 0%)); }
+  input[type='range']:not([data-seek])::-moz-range-track { height: 0.375rem; border-radius: 999px; background: linear-gradient(to right, var(--range, var(--marigold)) var(--p, 0%), var(--color-edge) var(--p, 0%)); }
+  input[type='range']:not([data-seek])::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; pointer-events: auto; width: 1.75rem; height: 1.75rem; margin-top: -0.6875rem; border-radius: 50%; border: 2px solid var(--color-canvas); background: var(--range, var(--marigold)); box-shadow: 0 0 0 1px var(--color-edge); }
+  input[type='range']:not([data-seek])::-moz-range-thumb { pointer-events: auto; width: 1.75rem; height: 1.75rem; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--color-canvas); background: var(--range, var(--marigold)); box-shadow: 0 0 0 1px var(--color-edge); }
+}
 .sum-pencil { color: var(--color-warn); }
 .sum-pencil-tag { border: 1px dashed var(--color-warn); border-radius: 999px; padding: 0 0.5rem; font-size: 0.75rem; color: var(--color-warn); }
 /* Editing in place: the line opens into its boxes, under a soft tint, the words above them. */

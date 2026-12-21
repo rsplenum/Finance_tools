@@ -9,6 +9,7 @@
  * Nothing shows before it is true: until the facts are in, a count and chips of what is left. Figures: the engine's
  * (engine/schedule.ts), each worked a second time (engine/schedule-check.ts) and withheld if the two disagree.
  */
+import { rangeFill } from '../range';
 import { TellUs } from '../worked/Stop';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { Downloads } from '../Downloads';
@@ -120,7 +121,7 @@ function TierSlider({ k, max, value, onPick }: { k: number; max: number; value: 
   const step = max >= 20000 ? 100 : max >= 2000 ? 10 : 1;
   return <label class="mt-2 flex items-center gap-3">
     <span class="sr-only">EMI of tier {k + 1}, up to its surplus</span>
-    <input type="range" data-testid={`tier-${k}-slider`} class="h-11 min-w-0 flex-1 accent-marigold" min={step} max={max} step={step}
+    <input type="range" data-testid={`tier-${k}-slider`} class="h-11 min-w-0 flex-1 accent-marigold" min={step} max={max} step={step} style={rangeFill(Math.min(max, Math.max(step, value)), step, max)}
       value={Math.min(max, Math.max(step, value))} onInput={(e) => onPick(Number(e.currentTarget.value))} />
     <span class={`${HINT} shrink-0 num`}>up to ₹{inr(max)}</span>
   </label>;

@@ -9,11 +9,13 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
-import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
-import { poultryStart, type PoultryInputs } from '../../../engine/poultry';
+import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, changesOf, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
+import { poultryCase, poultryStart, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { showFlock } from './poultry-store';
-import { useSnap } from '../guide/workbench';
+import { rangeFill, useSnap } from '../guide/workbench';
+import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { fixesOf } from './industry-view';
 
 const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
@@ -29,6 +31,8 @@ export default function PoultryCase(p: { month: string }) {
   const changed = !same(v, POULTRY_START);
   const view = 'reason' in out ? undefined : (out as PoultryView);
   const sliders = POULTRY_SLIDERS[v.kind];
+  // While a check misses: the smallest change of a slider that clears it (UX-71.3), the engine run again at each value.
+  const fix = useFixes(JSON.stringify(v), !!view && !view.ok, () => fixesOf(v, (u) => poultryCase(changesOf(u)), sliders, today, 'The farm'));
 
   // Once, after the page is drawn: the figures a shared link carries, on its kind's own starting figures.
   useEffect(() => {
@@ -46,11 +50,12 @@ export default function PoultryCase(p: { month: string }) {
     showFlock(v);
   }, [view?.query]);
 
-  // A tap on a row of the table by flock size (IndustryWorkbench.astro) sets the birds here and brings the case into view.
-  useSnap(String(v.birds), (set) => {
+  // A tap on a row of the table by flock size (IndustryWorkbench.astro) sets the case to that row, the table's kind at its
+  // starting figures, so it matches the row's cost, loan and DSCR (UX-71.2: never a slider the reader moved), and brings it into view.
+  useSnap(v.kind === POULTRY_START.kind && same(v, { ...POULTRY_START, birds: v.birds }) ? String(v.birds) : undefined, (set) => {
     const birds = Number(set.birds);
     if (!FLOCK_SIZES.includes(birds)) return;
-    setV((o) => ({ ...o, birds }));
+    setV({ ...poultryStart(POULTRY_START.kind), birds });
     document.getElementById(`poultry-birds-${birds}`)?.focus({ preventScroll: true });
   }, 'calculator');
 
@@ -61,9 +66,7 @@ export default function PoultryCase(p: { month: string }) {
       {/* The phone's answer while the sliders move (UX-69.4, UX-70.1): pinned under the site's header by --pin, following it up
         * when it hides (the old fixed 60 px left a gap the sliders showed through), and the width of the screen, opaque, with a
         * hairline under it, so no slider shows around it; it leaves with the card. The answer itself is below. */}
-      {view && view.lowest && <div aria-hidden="true" data-pill data-under-bar class="sticky z-10 mx-[calc(50%-50vw)] -mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-surface px-5 py-3 text-ink tabular-nums lg:hidden">
-        <span class="whitespace-nowrap">{birdsOf(v.birds)}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="whitespace-nowrap text-sm">{view.ok ? 'Meets all 8 checks' : view.verdict.replace(/ lender checks.*/, '')}</span>
-      </div>}
+      {view && <CasePill size={birdsOf(v.birds)} view={view} />}
       <p data-start-line class="pt-3 text-sm text-ink-muted">{SOURCE}</p>
       <fieldset class="border-b border-line py-3.5">
         <legend class="float-left w-full text-base font-medium text-ink">Kind of farm</legend>
@@ -92,7 +95,7 @@ export default function PoultryCase(p: { month: string }) {
             <output for={id} class="shrink-0 font-semibold text-ink tabular-nums">{s.show(v[s.key])}</output>
           </div>
           {under && <p class={HINT}>{under}</p>}
-          <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={s.min} max={s.max} step={s.step} value={v[s.key]}
+          <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={s.min} max={s.max} step={s.step} value={v[s.key]} style={rangeFill(v[s.key], s.min, s.max)}
             aria-valuetext={s.spoken(v[s.key])} onInput={(e) => { const n = Number(e.currentTarget.value); setV((o) => ({ ...o, [s.key]: n })); }} />
         </div>;
       })}
@@ -116,22 +119,14 @@ export default function PoultryCase(p: { month: string }) {
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
           </dl>
         </div>
-        <p class={`mt-4 inline-flex rounded-full px-3 py-1 text-sm font-medium ${view.ok ? 'bg-good-tint text-good' : 'bg-bad-tint text-bad'}`}>{view.verdict}</p>
+        <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
           <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
             belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="poultry-years" />
         </div>
 
-        <h3 class="mt-8 text-base font-semibold text-ink">Lender checks</h3>
-        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
-          {view.checks.map((k) => <li key={k.id} class={`grid grid-cols-[1fr_auto] items-baseline gap-x-3 rounded-xl border px-4 py-3 ${k.meets === false ? 'border-bad/40 bg-bad-tint' : 'border-line'}`}>
-            <span class="font-medium text-ink">{k.label}</span>
-            <span data-fig class="text-lg font-semibold text-ink tabular-nums">{k.value}</span>
-            <span class="text-sm text-ink-muted">{k.bench}{k.fy && k.meets === false ? `; ${k.fy}` : ''}</span>
-            <span class={`text-right text-sm font-medium ${k.meets === false ? 'text-bad' : 'text-good'}`}>{k.meets === undefined ? '' : k.meets ? 'Meets' : 'Falls short'}</span>
-          </li>)}
-        </ul>
+        <CaseChecks view={view} />
       </>}
     </div>
 

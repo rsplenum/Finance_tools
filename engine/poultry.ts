@@ -8,8 +8,11 @@
  * and it is sold in its second. Each year of sales holds six batches; the feed is the kilos sold × the feed conversion.
  * Layer: a chick is raised five months to its first egg, lays twelve and is sold as a spent hen; a month to clean the house,
  * while the next flock, raised in its own grower shed, waits to move in. The first flock's raising is paid before any egg,
- * so it is in the project cost; each later flock's chicks, feed and care, less the spent hens it replaces, fall in the
- * months they are paid. The years of sales count from the first sale: month 2 for broilers, month 6 for layers.
+ * so it is in the project cost; each later flock's chicks, feed and care are paid in the months it is raised (the 24-month
+ * picture shows them there), and the years' profit and DSCR charge them over the twelve months that flock lays, a twelfth a
+ * laying month (Rahul, UX-71.2), so a 13-month cycle against 12-month years leaves no year without a flock's cost and none
+ * with two. The spent hens it replaces are sold in the month the house is cleaned. The years of sales count from the first
+ * sale: month 2 for broilers, month 6 for layers.
  */
 import P from './data/businesses/poultry-farm.json';
 import { walkOf, type BusinessModel, type CostHead, type ModelYear } from './businesses';
@@ -84,8 +87,10 @@ export type FlockState = 'grow' | 'rear' | 'lay' | 'clean' | 'none';
 export interface FlockMonth { m: number; house: FlockState; grower: FlockState; cashIn: number; cashOut: number;
   /** Layers: eggs; broilers: kilos sold. */
   output: number;
-  /** The month's money by line: laying feed (or the batch's whole cost, put in its sale month, for the years) and the rest. */
-  laying: number; rearing: number; spent: number }
+  /** The month's money by line: laying feed (or the batch's whole cost, put in its sale month, for the years) and the rest.
+   * `rearing` is the cash paid raising the next flock this month; `raised` the twelfth of a later flock's whole raising
+   * charged in each month it lays (the first flock's is in the project cost), which the years' profit reads. */
+  laying: number; rearing: number; raised: number; spent: number }
 
 const PERIOD = L.layMonths + L.cleanMonths;
 /** Layer flock k (1, 2, …) lays from month `layFrom(k)`; it is raised in the five months before. */
@@ -101,7 +106,7 @@ export function flockMonths(v: PoultryInputs, months: number): FlockMonth[] {
       // The batch placed this month pays its chicks, care and half its feed; the one sold this month brings its sales and
       // the other half of its feed.
       const cashOut = first ? b.chicks + b.care + b.feed / 2 : b.feed / 2, cashIn = first ? 0 : b.sales;
-      return { m, house: 'grow', grower: 'none', cashIn, cashOut, output: first ? 0 : b.kg, laying: first ? 0 : b.cost, rearing: 0, spent: 0 };
+      return { m, house: 'grow', grower: 'none', cashIn, cashOut, output: first ? 0 : b.kg, laying: first ? 0 : b.cost, rearing: 0, raised: 0, spent: 0 };
     });
   }
   const mo = layerMonth(v), r = layerRearing(v), spent = spentHens(v);
@@ -113,7 +118,7 @@ export function flockMonths(v: PoultryInputs, months: number): FlockMonth[] {
     const rearCost = rearing ? (m === layFrom(j) - L.rearMonths ? r.chicks + r.care : 0) + r.feedMonth : 0;
     const lay = house === 'lay', sold = house === 'clean' ? spent : 0;
     return { m, house, grower: rearing ? 'rear' : 'none', cashIn: (lay ? mo.sales : 0) + sold, cashOut: (lay ? mo.feed : 0) + rearCost,
-      output: lay ? mo.eggs : 0, laying: lay ? mo.feed : 0, rearing: rearCost, spent: sold };
+      output: lay ? mo.eggs : 0, laying: lay ? mo.feed : 0, rearing: rearCost, raised: lay && k > 1 ? r.total / L.layMonths : 0, spent: sold };
   });
 }
 
@@ -133,7 +138,7 @@ export function poultryCase(c: Partial<PoultryInputs> = {}): BusinessModel {
     const output = sum(ms.map((x) => x.output)), price = broiler ? v.salePrice : v.eggPrice, sales = output * price;
     const variable = broiler ? [{ line: 'Chicks, feed and vaccines of the batches sold', amount: round2(sum(ms.map((x) => x.laying))) }] : [{ line: 'Feed, hens laying', amount: round2(sum(ms.map((x) => x.laying))) }];
     const fixed = [
-      ...(broiler ? [] : [{ line: 'Next flocks: chicks, feed and vaccines to the first egg', amount: round2(sum(ms.map((x) => x.rearing))) }, { line: 'Spent hens sold', amount: -round2(sum(ms.map((x) => x.spent))) }]),
+      ...(broiler ? [] : [{ line: 'Cost of later flocks, spread over their laying months', amount: round2(sum(ms.map((x) => x.raised))) }, { line: 'Spent hens sold', amount: -round2(sum(ms.map((x) => x.spent))) }]),
       { line: 'Labour', amount: round2(labour) }, { line: 'Electricity and water', amount: power },
     ];
     const vt = sum(variable.map((x) => x.amount)), fx = round2(sum(fixed.map((x) => x.amount)));

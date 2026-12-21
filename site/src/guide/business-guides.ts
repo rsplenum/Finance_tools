@@ -62,7 +62,7 @@ function dairyGuide(m: BusinessModel): Guide {
       { label: 'Milk a day, a buffalo in milk', value: `${herd.litres} litres` },
       { label: 'Price of milk', value: `${rs(w.product.price)} a litre` },
       { label: 'Feed a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
-      { label: 'Own money', value: pct(w.marginPct) },
+      { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
@@ -106,7 +106,7 @@ function poultryGuide(m: BusinessModel): Guide {
     facts: [
       { label: 'Birds', value: birds },
       { label: f.kind === 'layer' ? 'Price of an egg' : 'Price of a live bird, a kg', value: rs(w.product.price) },
-      { label: 'Own money', value: pct(w.marginPct) },
+      { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
     ],
     answer: [

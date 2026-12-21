@@ -29,7 +29,7 @@
     "note": "Illustrative 2026 starting figures, not quotations: each price is a slider the reader moves to local rates, and each figure for a bird (floor space, equipment, feed until the first egg, the laying rate) is a stated assumption.",
     "kind": "layer",
     "ratePct": 11,
-    "marginPct": 15,
+    "marginPct": 25,
     "monthDays": 30,
     "labourMonth": 12000,
     "broiler": {
@@ -101,7 +101,8 @@
       "mortality": "Chicks bought: one for each bird the shed holds. Broiler: the birds that die are not sold. Layer: deaths are spread over the laying year, so on average half of them are missing.",
       "layerCycle": "A chick is raised for five months to its first egg, lays for twelve months and is sold as a spent hen; a month to clean the house. The next flock is raised in its own grower shed, so the laying house is empty one month in thirteen.",
       "firstFlock": "The first flock's chicks, feed and vaccines until its first egg are paid before any egg is sold, so they are in the project cost.",
-      "replacement": "Each later flock's chicks, feed and vaccines, less the spent hens of the flock it replaces, are counted in the months they are paid.",
+      "replacement": "Each later flock's chicks, feed and vaccines are paid in the five months it is raised. A year's profit and DSCR charge that cost in twelve equal parts, one for each month the flock lays. A flock's cycle is 13 months and a year is 12, so this keeps every year at one flock's cost, never two and never none. The month-by-month chart keeps the cash in the months it is paid. The spent hens of the flock it replaces are sold in the month the house is cleaned.",
+      "margin": "The owner puts in 25% of the items the loan funds. At 25%, a 5,000-layer farm at ₹5.50 an egg and a 5,000-broiler farm repaid over 5 years both meet all eight lender checks.",
       "workingCapital": "A broiler batch's chicks, feed and vaccines are paid about six weeks before its sale: the working capital one batch needs.",
       "labour": "One worker can run about 5,000 broilers or 2,500 layers; a smaller flock still pays a helper for the share of a worker’s month it needs, so no farm runs on unpaid work.",
       "leftOut": "Manure and litter sold are left out of the sales.",
