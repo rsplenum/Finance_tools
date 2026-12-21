@@ -26,13 +26,16 @@ export function useFixes(key: string, need: boolean, work: () => Fixes): { fixes
   return need && got ? { fixes: got.fixes, fresh: got.key === key } : { fresh: true };
 }
 
-/** The phone's answer while the sliders move (UX-69.4, UX-70.1): pinned under the site's header by --pin and as wide as
- * the screen. Its "Misses" takes the reader to why (UX-71.3); the pill is a copy of the answer below, so it is hidden from
- * a screen reader and its button stays out of the tab order. */
+/** The phone's answer while the sliders move (UX-69.4, UX-70.1): pinned 8 px under the site's header by --pin, with the
+ * grey panel's own edges and corners (it cancels the panel's 20 px padding and 1 px border, so its border lies on the
+ * panel's), never wider than the panel (Rahul, 21-12-2026). The canvas-coloured shadow lifted above it fills that 8 px gap
+ * and the corners beside its top, so the page scrolling under it never shows there. Its "Misses" takes the reader to why
+ * (UX-71.3); the pill is a copy of the answer below, so it is hidden from a screen reader and its button stays out of the
+ * tab order. */
 export function CasePill({ size, view }: { size: string; view: CaseView }) {
   if (!view.lowest) return null;
   const said = view.ok ? `Meets all ${view.checks.length} bank benchmarks` : view.verdict.replace(/ bank benchmarks.*/, '');
-  return <div aria-hidden="true" data-pill data-under-bar class="sticky z-10 mx-[calc(50%-50vw)] -mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line bg-surface px-5 py-3 text-ink tabular-nums lg:hidden">
+  return <div aria-hidden="true" data-pill data-under-bar class="sticky z-10 -mx-[calc(1.25rem+1px)] -mt-[calc(0.5rem+1px)] flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-line bg-surface px-[calc(1.25rem+1px)] py-3 text-ink tabular-nums shadow-[0_-0.75rem_0_0.5rem_var(--canvas)] [--under-gap:0.5rem] lg:hidden">
     <span class="whitespace-nowrap">{size}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span>
     {view.ok ? <span class="whitespace-nowrap text-sm">{said}</span>
       : <button type="button" tabIndex={-1} onClick={toWhy} class="-my-2 inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full px-2 text-sm font-medium text-bad underline decoration-bad/50 underline-offset-4">{said}<span aria-hidden="true">↓</span></button>}
