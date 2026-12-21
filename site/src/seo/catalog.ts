@@ -13,6 +13,7 @@
 import { POLICIES, READY } from '../site';
 import { dscrGuides } from '../guide/dscr-guides';
 import { reportGuides, pathOf } from '../guide/report-guides';
+import { INDUSTRIES } from '../../../engine/industries';
 
 /** The three page shapes every new SEO page takes (D-BIZ-80), and the shapes of the pages that are not SEO pages. */
 export type Archetype =
@@ -122,7 +123,7 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   { path: '/cma/proprietorship-and-service/', name: 'CMA data for a proprietorship or a service business', hub: 'cma' },
   { path: '/cma/drawing-power-and-mpbf/', name: 'Drawing power for cash credit', hub: 'cma' },
   { path: '/project-report/cm-yuva/', name: 'CM Yuva project report', hub: 'report' },
-  ...['poultry-farm', 'restaurant', 'hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
+  ...['restaurant', 'hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
     'automobile-workshop', 'fly-ash-bricks', 'rice-dal-mill', 'beauty-parlour', 'cbg-biomass-pellets', 'solar-rooftop-ev-charging', 'paper-plate-packaging', 'cattle-feed-masala']
     .map((s) => ({ path: `/project-report/${s}/`, name: `${s.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())} project report`, hub: 'report' as const })),
   { path: '/dscr/how-to-improve-low-dscr/', name: 'How to improve a low DSCR', hub: 'dscr' },
@@ -167,6 +168,9 @@ const TOOL_PARENT: Record<string, string> = { '/home-loan/': '/eligibility/' };
 
 let memo: Entry[] | undefined;
 /** Every page, live and planned. */
+/** The industry pages built on the contract (engine/industries.ts): each is an Archetype 1 page with a table by size. */
+const INDUSTRY_PATHS = new Set(INDUSTRIES.map((p) => `/project-report/${p.slug}/`));
+
 export function catalog(): Entry[] {
   if (memo) return memo;
   const live: Omit<Entry, 'status' | 'plan'>[] = [
@@ -175,7 +179,7 @@ export function catalog(): Entry[] {
     ...dscrGuides().map((g) => ({ path: `/dscr/${g.slug}/`, name: g.question, group: HUBS.dscr.group, parent: HUBS.dscr.path, index: true, onMap: true, archetype: 'guide' as const })),
     ...reportGuides().map((g) => {
       const hub = hubOfGuide[g.hub];
-      return { path: pathOf(g), name: g.question, group: hub.group, parent: hub.path, index: true, onMap: true, archetype: g.at === '/project-report/dairy-farm/' ? 'industry' as const : g.bench ? 'rule' as const : 'guide' as const, refTable: Boolean(g.bench) || g.at === '/project-report/dairy-farm/' };
+      return { path: pathOf(g), name: g.question, group: hub.group, parent: hub.path, index: true, onMap: true, archetype: INDUSTRY_PATHS.has(g.at ?? '') ? 'industry' as const : g.bench ? 'rule' as const : 'guide' as const, refTable: Boolean(g.bench) || INDUSTRY_PATHS.has(g.at ?? '') };
     }),
     ...PAGES.slice(1),
     ...POLICIES.map((p) => ({ path: p.href, name: p.name, group: 'Policies' as const, parent: '/', index: true, onMap: true, archetype: 'policy' as const })),

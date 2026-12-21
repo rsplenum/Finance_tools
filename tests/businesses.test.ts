@@ -113,10 +113,11 @@ describe('fixed costs by year (fixedShape), for a business whose costs follow a 
 
 describe('the business pages', () => {
   it('has a page for each checked model under /project-report/, listed with the guides', () => {
-    expect(businessModels().map((m) => m.id)).toEqual(['dairy-farm']);
+    expect(businessModels().map((m) => m.id)).toEqual(['dairy-farm', 'poultry-farm']);
     const pages = businessGuides();
-    expect(pages.map(pathOf)).toEqual(['/project-report/dairy-farm/']);
+    expect(pages.map(pathOf)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/']);
     expect(guidesUnder('report').map(pathOf)).toContain('/project-report/dairy-farm/');
+    expect(guidesUnder('report').map(pathOf)).toContain('/project-report/poultry-farm/');
     expect(reportGuides().filter((g) => g.slug === 'dairy-farm')).toHaveLength(1);
   });
 
@@ -130,7 +131,7 @@ describe('the business pages', () => {
     expect(JSON.stringify(g)).not.toMatch(/2016|₹26 |₹50,000|₹93|₹54/);
     expect(g.notes).toEqual([]); // D-BIZ-76: a business page never reviews its source's working
     expect(g.own.href).toBe('/project-report/?example=dairy-farm');
-    expect(REPORT_EXAMPLES.some((e) => e.case.id === 'dairy-farm' && e.case.group === 'Public models')).toBe(true);
+    expect(REPORT_EXAMPLES.some((e) => e.case.id === 'dairy-farm' && e.case.group === 'Farms')).toBe(true);
     expect(JSON.stringify(g)).not.toMatch(/Rs\.|\bPAN\b|GSTIN|architect|NIBM|credit management/i);
   });
 });

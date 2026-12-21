@@ -1,0 +1,103 @@
+{
+  "id": "poultry-farm",
+  "business": "Poultry farm",
+  "source": {
+    "by": "Arthaganit",
+    "title": "Poultry farm, broiler and layer, illustrative 2026 model",
+    "file": "",
+    "posted": "2026-12-21",
+    "postedFrom": "the date the starting figures were set",
+    "pages": "",
+    "prices": "illustrative 2026",
+    "note": "The cycle, the space for each bird and the prices are 2026 starting figures, each a slider or a stated assumption the reader replaces with local quotes."
+  },
+  "birds": {
+    "sizes": [
+      1000,
+      2000,
+      5000,
+      10000,
+      20000
+    ],
+    "default": 5000,
+    "why": "From a family farm of 1,000 birds to a commercial farm of 20,000, the range a project report for PMEGP, Mudra or a bank's term loan covers."
+  },
+  "start": {
+    "date": "2026-12-21",
+    "sure": "illustrative",
+    "by": "Model-worked 21-12-2026",
+    "note": "Illustrative 2026 starting figures, not quotations: each price is a slider the reader moves to local rates, and each figure for a bird (floor space, equipment, feed until the first egg, the laying rate) is a stated assumption.",
+    "kind": "layer",
+    "ratePct": 11,
+    "marginPct": 15,
+    "years": 5,
+    "monthDays": 30,
+    "labourMonth": 12000,
+    "broiler": {
+      "salePrice": 105,
+      "fcr": 1.7,
+      "mortalityPct": 5,
+      "chickPrice": 38,
+      "feedPrice": 40,
+      "weightKg": 2.2,
+      "batchMonths": 2,
+      "carePerChick": 12,
+      "shedSqft": 1,
+      "costPerSqft": 350,
+      "equipmentPerBird": 60,
+      "birdsPerWorker": 5000,
+      "powerPerBird": 8
+    },
+    "layer": {
+      "eggPrice": 6,
+      "feedGrams": 110,
+      "mortalityPct": 8,
+      "chickPrice": 40,
+      "feedPrice": 28,
+      "layRatePct": 80,
+      "rearMonths": 5,
+      "layMonths": 12,
+      "cleanMonths": 1,
+      "rearFeedKg": 7.5,
+      "rearCarePerBird": 25,
+      "spentHenPrice": 100,
+      "shedSqft": 0.6,
+      "costPerSqft": 400,
+      "cagePerBird": 180,
+      "growerSqft": 0.75,
+      "growerCostPerSqft": 300,
+      "equipmentPerBird": 40,
+      "birdsPerWorker": 2500,
+      "powerPerBird": 10
+    },
+    "why": {
+      "broilerCycle": "A batch of day-old chicks grows for about six weeks to 2.2 kg and is sold; about two weeks to clean and rest the shed: six batches a year.",
+      "fcr": "Feed conversion is the kilos of feed for each kilo of live bird sold, the feed of the birds that died included.",
+      "mortality": "Chicks bought: one for each bird the shed holds. Broiler: the birds that die are not sold. Layer: deaths are spread over the laying year, so on average half of them are missing.",
+      "layerCycle": "A chick is raised for five months to its first egg, lays for twelve months and is sold as a spent hen; a month to clean the house. The next flock is raised in its own grower shed, so the laying house is empty one month in thirteen.",
+      "firstFlock": "The first flock's chicks, feed and vaccines until its first egg are paid before any egg is sold, so they are in the project cost.",
+      "replacement": "Each later flock's chicks, feed and vaccines, less the spent hens of the flock it replaces, are counted in the months they are paid.",
+      "workingCapital": "A broiler batch's chicks, feed and vaccines are paid about six weeks before its sale: the working capital one batch needs.",
+      "labour": "One hired worker for each full 5,000 broilers or 2,500 layers; a smaller farm runs on the family's own work.",
+      "leftOut": "Manure and litter sold are left out of the sales."
+    }
+  },
+  "schemes": {
+    "date": "2026-12-21",
+    "sure": "verified",
+    "read": "2026-12-21",
+    "mudra": {
+      "text": "Mudra lends to activities allied to farming, poultry among them.",
+      "source": "PIB explainer of 08-04-2026 (docs/inbox/mudra-pib-explainer-2026-04-08.pdf): PMMY coverage includes loans for agri-allied non-farm income generating activities such as pisciculture, bee keeping, poultry, livestock-rearing … dairy; collateral-free loans up to ₹20 lakh for manufacturing, trading, services and allied agricultural activities. MUDRA Offerings page (docs/inbox/mudra-offerings-2026-10-20.pdf), item 7, activities allied to agriculture, names livestock-rearing and dairy."
+    },
+    "pmegp": {
+      "text": "The PMEGP guidelines name poultry among the animal-husbandry work they allow, birds kept for eggs and birds kept for meat alike.",
+      "sector": "The guidelines do not say whether a poultry farm is a unit that makes things or a service, and the two have different ceilings on the project cost",
+      "source": "engine/data/pmegp-list.json, rows poultry-layer and poultry-broiler (para 30(iv), allowed (b)); ceilings from engine/data/report.json schemes.pmegp.ceiling"
+    },
+    "cgtmse": {
+      "text": "CGTMSE covers micro and small enterprises in making things or services, and leaves out agriculture: ask the bank whether a poultry farm’s loan can be covered.",
+      "source": "CGTMSE FAQ, eligible borrowers (docs/inbox/cgtmse-faq-eligible-borrowers.pdf): new and existing Micro and Small Enterprises engaged in manufacturing or service activity excluding Agriculture, Self Help Groups (SHGs), Joint Liability Group (JLG)."
+    }
+  }
+}

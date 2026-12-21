@@ -1,0 +1,137 @@
+/**
+ * The poultry farm's working case (SEO-TODO row 13): layers or broilers, the birds (1,000 to 20,000) and eight sliders, and
+ * beside them the DSCR, the years and every lender check, worked again by the project report's engine at each move
+ * (poultry-page.ts). It opens on the starting figures, so the page reads whole without scripts; then it takes the figures in
+ * the page's address, keeps the address matched to every move (the canonical stays the bare page), answers a tap on a row of
+ * the table by flock size, and hands the farm to the 24-month picture (poultry-store.ts). The button at the page's foot
+ * opens the report on the same figures.
+ */
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { YearChart } from '../worked/YearChart';
+import { HINT, LINK_BUTTON } from '../fields';
+import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
+import { poultryStart, type PoultryInputs } from '../../../engine/poultry';
+import { inr } from '../../../engine/util';
+import { showFlock } from './poultry-store';
+import { useSnap } from '../guide/workbench';
+
+const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
+const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
+const same = (a: PoultryInputs, b: PoultryInputs) => (Object.keys(a) as (keyof PoultryInputs)[]).every((k) => a[k] === b[k]);
+const birdsOf = (n: number) => `${inr(n)} birds`;
+
+export default function PoultryCase(p: { month: string }) {
+  const [y, m] = p.month.split('-').map(Number);
+  const today = useMemo(() => new Date(Date.UTC(y, m - 1, 1)), [p.month]);
+  const [v, setV] = useState<PoultryInputs>({ ...POULTRY_START });
+  const read = useRef(false);
+  const out = useMemo(() => poultryView(v, today), [v, today]);
+  const changed = !same(v, POULTRY_START);
+  const view = 'reason' in out ? undefined : (out as PoultryView);
+  const sliders = POULTRY_SLIDERS[v.kind];
+
+  // Once, after the page is drawn: the figures a shared link carries, on its kind's own starting figures.
+  useEffect(() => {
+    const c = poultryChangeOf(location.search);
+    read.current = true;
+    if (Object.keys(c).length) setV({ ...poultryStart(c.kind ?? POULTRY_START.kind), ...c });
+  }, []);
+
+  // Each move: the address, the report's button and the flock's picture.
+  useEffect(() => {
+    if (!view) return;
+    if (read.current) history.replaceState(history.state, '', `${location.pathname}${view.query ? `?${view.query}` : ''}${location.hash}`);
+    const a = document.querySelector<HTMLAnchorElement>('[data-report-button]');
+    if (a) a.href = `/project-report/?example=poultry-farm${view.query ? `&${view.query}` : ''}`;
+    showFlock(v);
+  }, [view?.query]);
+
+  // A tap on a row of the table by flock size (IndustryWorkbench.astro) sets the birds here and brings the case into view.
+  useSnap(String(v.birds), (set) => {
+    const birds = Number(set.birds);
+    if (!FLOCK_SIZES.includes(birds)) return;
+    setV((o) => ({ ...o, birds }));
+    document.getElementById(`poultry-birds-${birds}`)?.focus({ preventScroll: true });
+  }, 'calculator');
+
+  const chip = (on: boolean) => `relative inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border px-3 text-sm font-medium tabular-nums has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus ${on ? 'border-ink bg-ink text-canvas' : 'border-edge bg-field text-ink hover:bg-ink/6'}`;
+
+  return <div class="grid items-start gap-8 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-12">
+    <div data-calc class="rounded-xl border border-line bg-surface px-5 pt-2 pb-4">
+      <p data-start-line class="pt-3 text-sm text-ink-muted">{SOURCE}</p>
+      <fieldset class="border-b border-line py-3.5">
+        <legend class="float-left w-full text-base font-medium text-ink">Kind of farm</legend>
+        <div class="clear-left flex flex-wrap gap-1.5 pt-2" role="radiogroup" aria-label="Kind of farm">
+          {FLOCK_KINDS.map((k) => <label key={k} class={chip(v.kind === k)}>
+            <input id={`poultry-kind-${k}`} type="radio" name="poultry-kind" value={k} checked={v.kind === k} class="sr-only" onChange={() => setV((o) => switchKind(o, k))} />
+            {KIND_LABEL[k]}{k === 'layer' ? ', eggs' : ', meat'}
+          </label>)}
+        </div>
+      </fieldset>
+      <fieldset class="border-b border-line py-3.5">
+        <legend class="float-left flex w-full items-baseline justify-between gap-3 text-base font-medium text-ink"><span>Flock size</span><span class="tabular-nums">{birdsOf(v.birds)}</span></legend>
+        <div class="clear-left flex flex-wrap gap-1.5 pt-2" role="radiogroup" aria-label="Flock size, birds">
+          {FLOCK_SIZES.map((n) => <label key={n} class={chip(v.birds === n)}>
+            <input id={`poultry-birds-${n}`} type="radio" name="poultry-birds" value={n} checked={v.birds === n} class="sr-only" onChange={() => setV((o) => ({ ...o, birds: n }))} />
+            {inr(n)}
+          </label>)}
+        </div>
+        {view?.under.birds && <p class={HINT}>{view.under.birds}</p>}
+      </fieldset>
+      {sliders.map((s) => {
+        const id = `poultry-${s.key}`, under = view?.under[s.key];
+        return <div key={`${v.kind}-${s.key}`} class="border-b border-line py-3.5 last:border-b-0">
+          <div class="flex items-baseline justify-between gap-3">
+            <label for={id} class="text-base font-medium text-ink">{s.label}</label>
+            <output for={id} class="shrink-0 font-semibold text-ink tabular-nums">{s.show(v[s.key])}</output>
+          </div>
+          {under && <p class={HINT}>{under}</p>}
+          <input id={id} type="range" class="mt-2 h-11 w-full accent-marigold" min={s.min} max={s.max} step={s.step} value={v[s.key]}
+            aria-valuetext={s.spoken(v[s.key])} onInput={(e) => { const n = Number(e.currentTarget.value); setV((o) => ({ ...o, [s.key]: n })); }} />
+        </div>;
+      })}
+      {changed && <button type="button" data-reset class={`${LINK_BUTTON} mt-3`} onClick={() => setV({ ...POULTRY_START })}>Reset to defaults</button>}
+    </div>
+
+    <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
+      {!view ? <p class="text-ink">Not worked out: {(out as { reason: string }).reason}</p> : <>
+        <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
+          {view.lowest && <div>
+            <p class="text-sm text-ink-muted">Lowest DSCR, {view.lowest.fy}</p>
+            <p data-fig class="text-[3.5rem] leading-none font-semibold tracking-tight text-ink tabular-nums">{view.lowest.dscr}</p>
+          </div>}
+          {view.average && <div>
+            <p class="text-sm text-ink-muted">Average DSCR</p>
+            <p data-fig class="text-3xl leading-none font-semibold text-ink tabular-nums">{view.average.dscr}</p>
+          </div>}
+          <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
+            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.cost}</dd>
+            <dt class="text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
+            <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
+          </dl>
+        </div>
+        <p class={`mt-4 inline-flex rounded-full px-3 py-1 text-sm font-medium ${view.ok ? 'bg-good-tint text-good' : 'bg-bad-tint text-bad'}`}>{view.verdict}</p>
+
+        <div class="mt-6">
+          <YearChart rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
+            belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="poultry-years" />
+        </div>
+
+        <h3 class="mt-8 text-base font-semibold text-ink">Lender checks</h3>
+        <ul class="mt-3 grid gap-2 sm:grid-cols-2">
+          {view.checks.map((k) => <li key={k.id} class={`grid grid-cols-[1fr_auto] items-baseline gap-x-3 rounded-xl border px-4 py-3 ${k.meets === false ? 'border-bad/40 bg-bad-tint' : 'border-line'}`}>
+            <span class="font-medium text-ink">{k.label}</span>
+            <span data-fig class="text-lg font-semibold text-ink tabular-nums">{k.value}</span>
+            <span class="text-sm text-ink-muted">{k.bench}{k.fy && k.meets === false ? `; ${k.fy}` : ''}</span>
+            <span class={`text-right text-sm font-medium ${k.meets === false ? 'text-bad' : 'text-good'}`}>{k.meets === undefined ? '' : k.meets ? 'Meets' : 'Falls short'}</span>
+          </li>)}
+        </ul>
+      </>}
+    </div>
+
+    {view && view.lowest && <div aria-hidden="true" class="sticky bottom-0 z-10 -mx-4 flex items-center justify-between gap-3 bg-ink px-4 py-3 text-canvas tabular-nums sm:-mx-8 sm:px-8 lg:hidden">
+      <span>{birdsOf(v.birds)}, DSCR <b class="text-xl">{view.lowest.dscr}</b></span><span class="text-sm">{view.ok ? 'Meets every check' : view.verdict.replace(/ lender checks.*/, '')}</span>
+    </div>}
+
+  </div>;
+}
