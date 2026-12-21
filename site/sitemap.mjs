@@ -7,7 +7,7 @@
  * the address in `site` (astro.config.mjs), the pages.dev address until LAUNCH moves the site to its own domain.
  * Crawling stays allowed: the `noindex` header (site/public/_headers) keeps the pages out of search results until LAUNCH,
  * and a crawler blocked by robots.txt would never read that header; robots.txt stays open to every crawler, AI crawlers
- * included, and /llms.txt (SEO6, site/src/pages/llms.txt.ts) says the site plainly for them. The 404 page is left out.
+ * included, save Cloudflare's own /cdn-cgi/ paths (its email-protection link 404s for a crawler, SEO5), and /llms.txt (SEO6, site/src/pages/llms.txt.ts) says the site plainly for them. The 404 page is left out.
  */
 import { readFile, rm, writeFile } from 'node:fs/promises';
 
@@ -15,8 +15,8 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 export const CATALOG_IN_BUILD = 'seo-catalog.json';
 export const CATALOG_KEPT = new URL('./.catalog-built.json', import.meta.url);
 
-/** Pages for the team alone or for people signed in (each `index: false` in the register, so `noindex` on its Base): the cases page (API1) and the account page (SEO5, 19-12-2026). Kept here for the tests that read the rule without a build. */
-export const UNLISTED = ['/cases/', '/account/'];
+/** Pages for the team alone or for people signed in (each `index: false` in the register, so `noindex` on its Base): the cases page (API1), the account page (SEO5, 19-12-2026) and the clients page (SEO5, 21-12-2026). Kept here for the tests that read the rule without a build. */
+export const UNLISTED = ['/cases/', '/account/', '/clients/'];
 
 /** Files the build writes that are not pages (llms.txt, the sample PDFs and pictures): left out of the map, which lists pages. */
 const isFile = (p) => /\.[a-z0-9]+\/?$/i.test(p);
@@ -54,7 +54,7 @@ export default function sitemap() {
         const unlisted = entries.filter((e) => !e.index).map((e) => e.path);
         const urls = sitemapPaths(pages.map((p) => p.pathname), unlisted).map((p) => `  <url><loc>${site}${p}</loc></url>`);
         await writeFile(new URL('sitemap.xml', dir), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`);
-        await writeFile(new URL('robots.txt', dir), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);
+        await writeFile(new URL('robots.txt', dir), `User-agent: *\nAllow: /\nDisallow: /cdn-cgi/\n\nSitemap: ${site}/sitemap.xml\n`);
       },
     },
   };

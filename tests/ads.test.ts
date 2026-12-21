@@ -69,7 +69,7 @@ describe('indexing (A7)', () => {
     expect(noindex).toEqual(['https://:project.pages.dev/*', 'https://:version.:project.pages.dev/*']);
     expect(rules.find((r) => r.match === '/*')?.headers).toEqual(['X-Content-Type-Options: nosniff', 'Referrer-Policy: strict-origin-when-cross-origin']);
   });
-  it('lets every crawler in, the AdSense crawler too', () => {
-    expect(readFileSync('site/sitemap.mjs', 'utf8')).toContain('`User-agent: *\\nAllow: /\\n\\nSitemap: ${site}/sitemap.xml\\n`');
+  it('lets every crawler in, the AdSense crawler too, shutting only Cloudflare\'s own /cdn-cgi/ paths', () => {
+    expect(readFileSync('site/sitemap.mjs', 'utf8')).toContain('`User-agent: *\\nAllow: /\\nDisallow: /cdn-cgi/\\n\\nSitemap: ${site}/sitemap.xml\\n`');
   });
 });

@@ -57,13 +57,13 @@ describe('the page register', () => {
     expect(industries.filter((e) => e.status === 'live').map((e) => e.path)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/', '/project-report/restaurant/']);
     expect(industries.every((e) => e.parent === HUBS.report.path && e.refTable)).toBe(true);
   });
-  it('keeps the account and cases pages out of search, the account page still on the site map', () => {
+  it('keeps the account, clients and cases pages out of search and off the site map', () => {
     expect(isUnlisted('/account/')).toBe(true);
+    expect(isUnlisted('/clients/')).toBe(true);
     expect(isUnlisted('/cases/')).toBe(true);
     expect(isUnlisted('/dscr/')).toBe(false);
     const onMap = siteMapGroups().flatMap((g) => g.links.map((l) => l.href));
-    expect(onMap).toContain('/account/');
-    expect(onMap).not.toContain('/cases/');
+    expect(onMap.filter((p) => ['/account/', '/clients/', '/cases/'].includes(p))).toEqual([]);
   });
   it('lists only live pages on the site map, the hubs and llms.txt', () => {
     const planned = new Set(catalog().filter((e) => e.status === 'planned').map((e) => e.path));
