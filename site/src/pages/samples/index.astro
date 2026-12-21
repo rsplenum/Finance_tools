@@ -1,0 +1,77 @@
+---
+/**
+ * /samples/ (row B1-5 of docs/SEO-TODO.md): the hub of the sample documents. Its two pages first, the whole project
+ * report and the whole CMA data, each with its own first page drawn from its PDF (guide/samples.ts); then the other
+ * tools' sample PDFs, the very files the home shows (home/samples.ts), each by its first page. Nothing is worded here
+ * but the headings and the lines under them; the names and page counts are the documents' own.
+ */
+import Base from '../../Base.astro';
+import Reviewer from '../../Reviewer.astro';
+import { HUBS } from '../../seo/catalog';
+import { a4, picHref, picSet } from '../../home/pictures';
+import { samples } from '../../home/samples';
+import { CMA_FILE, CMA_FOLDER, PAGE_WIDTHS, REPORT_FILE, REPORT_FOLDER, cmaSample, pageHref, reportSample } from '../../guide/samples';
+
+const r = reportSample(), c = await cmaSample();
+const S = samples();
+const shown = (folder: string, file: string, page: number) => ({
+  src: pageHref(folder, `${file}-p${page}`, PAGE_WIDTHS[0]),
+  srcset: PAGE_WIDTHS.map((w) => `${pageHref(folder, `${file}-p${page}`, w)} ${w}w`).join(', '),
+});
+const pages = [
+  { href: '/samples/project-report/', name: 'Sample project report', line: `${r.name}, a pouch-printing unit with a CGTMSE-guaranteed loan of ${r.totals.loan}: the cost of the project and its means of finance, ${r.paper.parts.filter((p) => /^\d+ /.test(p.name)).length} chapters and the statements year by year.`, pages: r.paper.pages, pic: shown(REPORT_FOLDER, REPORT_FILE, r.paper.shown[0].page) },
+  { href: '/samples/cma-data/', name: 'Sample CMA data', line: `${c.name}, a steel furniture maker: Forms I to VI over five years, each audited figure traced to its page and line, and a limit of ${c.totals.limit}.`, pages: c.paper.pages, pic: shown(CMA_FOLDER, CMA_FILE, c.paper.shown[0].page) },
+];
+const more = (['dscr', 'estimate', 'eligibility', 'schedule'] as const).map((id) => S[id]);
+const NAME = HUBS.samples.name;
+const DESCRIPTION = 'Sample loan documents as whole PDFs: a project report, CMA data, a DSCR statement, a construction estimate, a loan eligibility report and a repayment schedule, each marked as a worked example.';
+---
+<Base name="Sample loan documents" title="Sample loan documents: project report, CMA data and more as PDF" description={DESCRIPTION} look="new">
+  <article class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
+    <nav aria-label="Breadcrumb">
+      <ol class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        <li><a href="/" class="text-link">Home</a></li>
+        <li aria-hidden="true">›</li>
+        <li aria-current="page" class="text-ink">{NAME}</li>
+      </ol>
+    </nav>
+    <header class="mt-6 max-w-2xl">
+      <h1 class="text-section text-balance text-ink">Sample loan documents</h1>
+      <Reviewer />
+      <p data-answer class="mt-4 text-lead text-pretty text-ink-muted">The documents a borrower hands a bank, each a whole PDF as the tools on this site write them, with every page marked as a worked example.</p>
+    </header>
+
+    <section aria-labelledby="h-whole" class="mt-14">
+      <h2 id="h-whole" class="text-title text-ink">Read page by page</h2>
+      <ul class="mt-6 grid max-w-5xl grid-cols-1 gap-6 sm:grid-cols-2">
+        {pages.map((p) => (
+          <li class="grid grid-cols-[7rem_minmax(0,1fr)] gap-5 rounded-xl border border-line bg-surface p-4 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <img src={p.pic.src} srcset={p.pic.srcset} sizes="9rem" width={PAGE_WIDTHS[0]} height={a4(PAGE_WIDTHS[0])} loading="lazy" decoding="async" alt=""
+              class="h-auto w-full rounded-sm border border-line bg-white" />
+            <div>
+              <h3 class="text-base font-semibold text-ink"><a href={p.href} class="text-link underline underline-offset-4">{p.name}</a></h3>
+              <p class="mt-1 text-sm text-pretty text-ink-muted">{p.line}</p>
+              <p class="mt-2 text-sm text-ink-muted tabular-nums">{p.pages} pages</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section aria-labelledby="h-more" class="mt-16">
+      <h2 id="h-more" class="text-title text-ink">More sample PDFs</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Tap one to open its PDF.</p>
+      <ul class="mt-6 grid max-w-5xl grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
+        {more.map((s) => (
+          <li>
+            <a href={s.href} class="block rounded-sm outline-offset-4">
+              <img src={picHref(s.file, 'first', 480)} srcset={picSet(s.file, 'first')} sizes="(min-width: 1024px) 14rem, 45vw" width={480} height={a4(480)} loading="lazy" decoding="async" alt=""
+                class="h-auto w-full rounded-sm border border-line bg-white" />
+              <span class="mt-2 block text-sm font-medium text-ink">{s.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </article>
+</Base>

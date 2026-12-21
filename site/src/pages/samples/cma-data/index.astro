@@ -1,0 +1,98 @@
+---
+/**
+ * /samples/cma-data/ (row B1-5 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): a whole sample CMA data. Case K, Kiran
+ * Steel Furniture, in the years that hold its audited 2025-26, the statement the CMA page reads on /for-cas/
+ * (guide/samples.ts): Forms I to VI as static tables; each figure read from that statement followed from its page and
+ * line to its cell in Form II or III; the PDF's pages; the watermarked PDF; and the button opening the CMA data on the
+ * same case. This page owns the document and the way the audited statement feeds it; the Excel page owns the formulas
+ * behind each total, in one line here.
+ */
+import Base from '../../../Base.astro';
+import FormatShowcase from '../../../guide/FormatShowcase.astro';
+import PaperPages from '../../../guide/PaperPages.astro';
+import { HUBS } from '../../../seo/catalog';
+import { CMA_FOLDER, CMA_PDF, cmaSample } from '../../../guide/samples';
+import { answerData } from '../../../seo';
+import { ASSUMED_SET, TURNOVER } from '../../../../../engine/cma';
+
+const c = await cmaSample();
+const n = c.totals;
+// The statement's line as printed, without its figures, which the next column gives.
+const words = (text: string) => text.replace(/[\s\d.,()−-]+$/, '');
+const NAME = 'Sample CMA data for a bank loan';
+const DESCRIPTION = `A whole sample CMA data for a bank loan, ${c.paper.pages} pages as a PDF: Forms I to VI for a steel furniture maker, with each audited figure followed from its page and line in the statement to its form.`;
+const data = answerData(String(Astro.site), '/samples/cma-data/', NAME, DESCRIPTION, { name: HUBS.samples.name, href: HUBS.samples.path }, ASSUMED_SET.split('-').reverse().join('-'));
+---
+<Base
+  name={NAME}
+  title="Sample CMA data for bank loan (PDF): Forms I to VI from audited accounts"
+  description={DESCRIPTION}
+  look="new"
+  data={data}
+>
+  <FormatShowcase
+    hub={{ name: HUBS.samples.name, path: HUBS.samples.path }}
+    head={NAME}
+    lead={`A bank sets a working capital limit from the borrower’s own accounts: three audited years, this year’s estimate and next year’s projection, laid out in six forms called CMA data. This sample is the whole CMA data, ${c.paper.pages} pages, for a steel furniture maker, each audited figure traced to the page and line it came from.`}
+    previewHead="Forms I to VI"
+    showcase={c.showcase}
+  >
+    <p slot="intro" class="mt-3 max-w-2xl text-pretty text-ink-muted">
+      {c.name} makes steel furniture. Its forms run from {c.years[0]} to {c.years.at(-1)}. On sales projected at <span data-fig>{n.sales}</span> for {n.limitFy}, the turnover method sets its limit at <span data-fig>{n.limit}</span>.
+    </p>
+
+    <section aria-labelledby="h-read" class="mt-16 max-w-4xl">
+      <h2 id="h-read" class="text-title text-ink">From the audited statement to the forms</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">Upload the audited statement as a PDF, and the CMA page finds each head the forms need, with the page and the line it is printed on. A head made of two lines shows both. A figure goes into the forms only once it is ticked. Here are {n.traced} heads of {c.name}’s statement for {c.fy}, printed in ₹ {c.unit}, as they appear in the forms in rupees.</p>
+      <div class="mt-6 overflow-x-auto rounded-xl border border-line bg-surface" tabindex="0" role="region" aria-label="Audited figures traced to the forms">
+        <table class="w-full min-w-[40rem] border-collapse text-sm">
+          <thead>
+            <tr class="border-b border-line text-ink-muted">
+              <th scope="col" class="sticky left-0 z-10 bg-surface px-3 py-2 text-left align-bottom font-normal">Line in the CMA</th>
+              <th scope="col" class="px-3 py-2 text-left align-bottom font-normal">Printed in the statement</th>
+              <th scope="col" class="px-3 py-2 text-right align-bottom font-normal whitespace-nowrap">₹ {c.unit}</th>
+              <th scope="col" class="px-3 py-2 text-right align-bottom font-normal whitespace-nowrap">In the form, ₹</th>
+            </tr>
+          </thead>
+          <tbody>
+            {c.traces.map((t) => (
+              <tr class="border-b border-line last:border-b-0 align-top">
+                <th scope="row" class="sticky left-0 z-10 bg-surface px-3 py-3 text-left font-medium text-ink">{t.label}<span class="block font-normal text-ink-muted">{t.form}</span></th>
+                <td class="px-3 py-3 text-ink">
+                  {t.lines.map((l) => (
+                    <span class="block text-pretty"><span class="text-ink-muted tabular-nums">Page {l.page}, line {l.line}:</span> {words(l.text)}</span>
+                  ))}
+                </td>
+                <td class="px-3 py-3 text-right tabular-nums text-ink">
+                  {t.lines.map((l) => <span class="block">{l.raw}</span>)}
+                </td>
+                <td class="px-3 py-3 text-right font-semibold tabular-nums text-ink"><span data-fig>{t.cell}</span></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-pages" class="mt-16">
+      <h2 id="h-pages" class="text-title text-ink">The CMA data, page by page</h2>
+      <p class="mt-2 max-w-2xl text-pretty text-ink-muted">A summary of the limit asked for comes first, then the operating statement and the balance sheet, the current assets and the working capital, and the ratios. Tap a page to open the PDF there.</p>
+      <PaperPages paper={c.paper} folder={CMA_FOLDER} pdf={CMA_PDF} what="sample CMA data" />
+    </section>
+
+    <section aria-labelledby="h-basis" class="mt-16 max-w-2xl">
+      <h2 id="h-basis" class="text-title text-ink">How the limit is set</h2>
+      <ol class="mt-2 list-decimal space-y-1 pl-5 text-pretty text-ink-muted">
+        <li>The business needs working capital of {TURNOVER.needPct}% of its projected sales: <span data-fig>{n.need}</span>.</li>
+        <li>It must pay for at least {TURNOVER.marginPct}% of the sales from its own long-term funds, so the bank can lend the working capital need less that {TURNOVER.marginPct}%.</li>
+        <li>Its net working capital is the part of its current assets its long-term funds already pay for. The bank can lend at most the working capital need less its net working capital.</li>
+        <li>The bank lends the lower of the two.</li>
+      </ol>
+      <div class="mt-4 w-fit max-w-full rounded-lg border border-line bg-surface px-4 py-3">
+        <p class="text-sm text-pretty text-ink tabular-nums">Limit = lower of (<span data-fig>{n.lessMargin}</span>, <span data-fig>{n.lessNwc}</span>) = <b class="font-semibold">{n.limit}</b></p>
+      </div>
+      <p data-source class="mt-8 border-t border-line pt-4 text-sm text-pretty text-ink-muted">The CMA page fills in {c.name}’s forms and writes the PDF from them. The limit follows the turnover method of the Nayak Committee, which RBI adopted by its circular of 2 March 2001: {TURNOVER.needPct}% of projected sales as the need, at least {TURNOVER.marginPct}% from the business’s long-term funds. Rules as on {ASSUMED_SET}.</p>
+      <p class="mt-6 text-pretty text-ink-muted">The same forms in a workbook, with the formula behind each total: <a href="/cma/excel/" class="text-link underline underline-offset-4">CMA data in Excel</a>.</p>
+    </section>
+  </FormatShowcase>
+</Base>

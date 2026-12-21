@@ -478,6 +478,14 @@
         {
           "file": "site/src/seo/catalog.ts",
           "why": "a page’s one-line description in the catalog names its year by year in words; no cards or chart"
+        },
+        {
+          "file": "site/src/pages/samples/index.astro",
+          "why": "the samples hub names what each sample holds in a line; the years are in the PDFs"
+        },
+        {
+          "file": "site/src/pages/samples/project-report/index.astro",
+          "why": "the sample report shows the DSCR table as a sheet of the format page and its pages as pictures; no year cards or chart of its own"
         }
       ]
     },
@@ -629,6 +637,10 @@
         {
           "file": "site/src/seo/catalog.ts",
           "why": "the page register names the hub; it draws no schedule"
+        },
+        {
+          "file": "site/src/pages/samples/index.astro",
+          "why": "the samples hub links the schedule tool’s sample PDF by its first page; it shows no schedule"
         }
       ]
     },
@@ -876,6 +888,11 @@
           "file": "site/src/guide/dscr-excel.ts",
           "kind": "shared",
           "where": "DSCR in Excel (B1-4): the workbook to download is the DSCR page’s own statement of Ravi Auto Spares, marked as the example by markExample"
+        },
+        {
+          "file": "site/src/guide/samples.ts",
+          "kind": "shared",
+          "where": "the sample documents (B1-5): each PDF marked as a worked example on every page"
         }
       ]
     },
@@ -1651,6 +1668,11 @@
           "file": "site/src/pages/for-cas.astro",
           "kind": "shared",
           "where": "For accountants (TRUST)"
+        },
+        {
+          "file": "site/src/pages/samples/index.astro",
+          "kind": "shared",
+          "where": "the samples hub, under its h1"
         }
       ]
     },
@@ -2224,6 +2246,26 @@
           "file": "site/src/pages/dscr/excel/index.astro",
           "kind": "copy",
           "where": "DSCR calculation in Excel (B1-4): the h2 over the years’ cash, the formulas, the sheet and the average, on the format page’s sizes"
+        },
+        {
+          "file": "site/src/guide/PaperPages.astro",
+          "kind": "shared",
+          "where": "a sample PDF page by page: the contents heading"
+        },
+        {
+          "file": "site/src/pages/samples/index.astro",
+          "kind": "shared",
+          "where": "the samples hub"
+        },
+        {
+          "file": "site/src/pages/samples/project-report/index.astro",
+          "kind": "shared",
+          "where": "the sample project report"
+        },
+        {
+          "file": "site/src/pages/samples/cma-data/index.astro",
+          "kind": "shared",
+          "where": "the sample CMA data"
         }
       ],
       "skip": [

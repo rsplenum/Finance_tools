@@ -823,6 +823,12 @@ export function sectionPages(doc: Doc): [string, number][] {
   return sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]);
 }
 
+/** Every part with the PDF page it starts on, and the pages in all, for a page that shows a paper page by page (B1-5). */
+export function partPages(doc: Doc): { parts: { name: string; section?: string; page: number }[]; pages: number } {
+  const { L, starts } = lay(doc);
+  return { parts: doc.parts.map((p) => ({ name: p.name, ...(p.section ? { section: p.section } : {}), page: (starts.get(p) ?? 0) + 1 })), pages: L.pages.length };
+}
+
 // ---- Tests against benchmarks, and limits ----
 
 const GOOD = GREEN, TAG = TEAL;

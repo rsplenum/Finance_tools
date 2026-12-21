@@ -35,7 +35,7 @@ export const HUBS = {
   schedule: { path: '/repayment-schedule/', name: 'Loan repayment schedule', group: 'Loan guides' },
   eligibility: { path: '/eligibility/', name: 'Loan eligibility', group: 'Eligibility guides' },
   estimate: { path: '/estimate/', name: 'Construction estimate', group: 'Construction cost guides' },
-  samples: { path: '/samples/', name: 'Samples', group: 'Samples' },
+  samples: { path: '/samples/', name: 'Sample documents', group: 'Samples' },
 } as const;
 export type HubKey = keyof typeof HUBS;
 
@@ -117,7 +117,6 @@ const PLAN: Record<string, Plan> = {
 
 /** The shortlist's pages not built yet, by hub, with the words their hub will link them by. */
 const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
-  { path: '/samples/', name: 'Samples', hub: 'home' },
   { path: '/cma/term-loan/', name: 'CMA data for a term loan', hub: 'cma' },
   { path: '/cma/trading-or-manufacturing/', name: 'CMA data, trading or manufacturing', hub: 'cma' },
   { path: '/cma/proprietorship-and-service/', name: 'CMA data for a proprietorship or a service business', hub: 'cma' },
@@ -126,8 +125,6 @@ const PLANNED: { path: string; name: string; hub: HubKey | 'home' }[] = [
   ...['poultry-farm', 'restaurant', 'hotel', 'garments', 'kirana', 'bakery', 'cold-storage', 'flour-mill', 'oil-mill', 'medical-store', 'hospital-clinic',
     'automobile-workshop', 'fly-ash-bricks', 'rice-dal-mill', 'beauty-parlour', 'cbg-biomass-pellets', 'solar-rooftop-ev-charging', 'paper-plate-packaging', 'cattle-feed-masala']
     .map((s) => ({ path: `/project-report/${s}/`, name: `${s.replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase())} project report`, hub: 'report' as const })),
-  { path: '/samples/project-report/', name: 'Sample project report for a bank loan', hub: 'samples' },
-  { path: '/samples/cma-data/', name: 'Sample CMA data for a bank loan', hub: 'samples' },
   { path: '/dscr/how-to-improve-low-dscr/', name: 'How to improve a low DSCR', hub: 'dscr' },
   { path: '/dscr/moratorium-and-part-year/', name: 'DSCR in a moratorium and a part year', hub: 'dscr' },
   { path: '/dscr/proprietorship-and-partnership/', name: 'DSCR for a proprietorship or a partnership', hub: 'dscr' },
@@ -155,6 +152,10 @@ const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/project-report/excel/', name: 'Project report in Excel for a bank loan', line: 'The cost and means of finance, the profit and loss and the DSCR, filled in for a roasted snack business, with the formula behind each total and the Excel workbook.', group: 'Specimens', parent: HUBS.report.path, index: true, onMap: true, archetype: 'format', refTable: true },
   // B1-4: the DSCR statement's profit, cash available, debt service and DSCR for an auto spares shop, with the workbook (Archetype 3).
   { path: '/dscr/excel/', name: 'DSCR calculation in Excel', line: 'Profit, cash available, debt service and DSCR year by year for an auto spares shop, the formula behind each total, the sheet cell by cell and the Excel workbook.', group: 'Specimens', parent: HUBS.dscr.path, index: true, onMap: true, archetype: 'format', refTable: true },
+  // B1-5: the sample documents a borrower hands a bank, each a whole PDF for a made-up business (Archetype 3).
+  { path: '/samples/', name: 'Sample loan documents', line: 'Each document a borrower hands a bank, as a whole PDF: the project report, the CMA data, the DSCR statement, the construction estimate, the loan eligibility report and the repayment schedule.', group: 'Specimens', parent: '/', index: true, onMap: true, archetype: 'page' },
+  { path: '/samples/project-report/', name: 'Sample project report for a bank loan', line: 'A whole project report for a pouch-printing unit with a CGTMSE-guaranteed loan, page by page, with the PDF.', group: 'Specimens', parent: HUBS.samples.path, index: true, onMap: true, archetype: 'format', refTable: true },
+  { path: '/samples/cma-data/', name: 'Sample CMA data for a bank loan', line: 'Forms I to VI for a steel furniture maker, each audited figure traced to its page and line, with the PDF.', group: 'Specimens', parent: HUBS.samples.path, index: true, onMap: true, archetype: 'format', refTable: true },
   { path: '/clients/', name: 'Your clients', line: 'Each client typed once and kept on this device; every tool opens already filled with it.', group: 'Your work', parent: '/site-map/', index: true, onMap: true, archetype: 'page' },
   { path: '/account/', name: 'Your account', line: 'Sign in with a passkey to keep your clients on all your devices; your plan, devices and payments in one place.', group: 'Your work', parent: '/site-map/', index: false, onMap: true, archetype: 'page' },
   { path: '/cases/', name: 'Cases', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
@@ -183,7 +184,7 @@ export function catalog(): Entry[] {
   const planned = PLANNED.map((p) => {
     const hub = p.hub === 'home' ? undefined : HUBS[p.hub];
     const plan = PLAN[p.path];
-    return { path: p.path, name: p.name, group: hub ? hub.group : p.path === '/samples/' ? 'Specimens' as const : 'For accountants' as const, parent: hub ? hub.path : '/', index: true, onMap: true, archetype: plan?.archetype ?? 'page', refTable: plan ? plan.archetype !== 'landing' : false };
+    return { path: p.path, name: p.name, group: hub ? hub.group : 'For accountants' as const, parent: hub ? hub.path : '/', index: true, onMap: true, archetype: plan?.archetype ?? 'page', refTable: plan ? plan.archetype !== 'landing' : false };
   });
   memo = [
     ...live.map((e) => ({ ...e, status: 'live' as const, plan: PLAN[e.path] })),
@@ -231,7 +232,7 @@ export function catalogProblems(entries: Entry[] = catalog()): string[] {
       if (!p) out.push(`${e.path}: its hub ${e.parent} is not a live page`);
       else if (!p.index) out.push(`${e.path}: its hub ${e.parent} is unlisted`);
     }
-    if (e.status === 'planned' && !e.plan && e.path !== '/samples/') out.push(`${e.path}: planned with no batch or search (PLAN)`);
+    if (e.status === 'planned' && !e.plan) out.push(`${e.path}: planned with no batch or search (PLAN)`);
   }
   for (const path of Object.keys(PLAN)) if (!seen.has(path)) out.push(`${path}: in PLAN but neither live nor planned`);
   return out;

@@ -77,13 +77,16 @@ export function queryOf(base: Over, now: Over): string {
 }
 
 /** The guides whose workbench opens the report, by the case each works. */
-export type CaseId = 'pmegp' | 'mudra' | 'msme' | 'pmfme' | 'odop';
+export type CaseId = 'pmegp' | 'mudra' | 'msme' | 'pmfme' | 'odop' | 'cgtmse';
+/** The cases a scheme page's workbench runs (SchemeBench.tsx); the CGTMSE case opens only from the sample report. */
+export type BenchId = Exclude<CaseId, 'cgtmse'>;
 export const CARRIED: Record<CaseId, { name: string; from: string }> = {
   pmegp: { name: 'Meena Leaf Plates', from: 'the PMEGP page' },
   mudra: { name: 'Sana Tailoring', from: 'the Mudra page' },
   msme: { name: 'Shree Box Works', from: 'the MSME loan page' },
   pmfme: { name: 'Asha Fruit Products', from: 'the PMFME page' },
   odop: { name: 'Gita Raisins', from: 'the ODOP page' },
+  cgtmse: { name: 'Kiran Packaging', from: 'the sample project report' },
 };
 const PREFIX = 'guide-';
 /** The report's address for a guide's case, with the reader's changes. */
