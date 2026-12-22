@@ -112,6 +112,7 @@ The rest, one row each (M unless said; high, Opus):
    - (Rahul, 13-12-2026: later) ELIG4: read the ITR, computation and credit report into eligibility, each figure ticked (L; `docs/rows/ELIG2.md`).
    - (Rahul, 13-12-2026: later) CMA4: import, Tandon, drawing power, bank formats (L, Extra; `docs/rows/CMA4.md`; PR #302 closed 13-12-2026, too far behind main to merge: start fresh from main and lift its Tandon, drawing-power, completeness-meter and Excel-import code from the kept branch `cma4`).
    - (Rahul, 13-12-2026: later) New tools (`docs/PLAN.md`, "New modules"): a stock statement, a net worth statement, the loan file list, a bank statement reader, the banker's-eye monthly report, a scheme finder, the renewal pack, the borrower's one-page checklist.
+   - PAPER-TAGS: the projections and the eligibility papers take the CMA data's labels (seen in the audit UX-78, 22-12-2026, and left as outside it): the projections' Word copy prints short figures ("1.04 crore") under "Rupees" where the CMA data now prints rupees in full (`plain` on a limits row, `site/src/doc/doc.ts`), and "The answer" still tags the projections' limit and the eligibility's chart where the CMA data says "Assessed limit" (S, medium; `tests/paper-polish.test.ts` "6"; lender-documents).
 
 ## Dropped or already done (no row)
 

@@ -236,7 +236,7 @@ function debtBlocks(p: Preview): Block[] {
   const o = p.one, v = p.sizing, P = N.pic.limits;
   if (!o || !o.limits.length || p.blocked) return [];
   const limits: Limits = {
-    title: 'The largest loan the business can repay', unit: 'Largest loan, ₹', setsName: P.sets,
+    title: 'The largest loan the business can repay', unit: 'Largest loan, ₹', figureName: 'Largest loan', setsName: P.sets,
     rows: o.limits.map((l) => ({ label: P.by[l.by](v?.ltv ?? ''), value: l.amount, text: l.text, ...(l.by === o.by ? { sets: true } : {}) })),
     ...(o.asked !== undefined ? { marker: { value: o.asked, text: P.asked(rs(o.asked)) } } : {}),
   };
@@ -326,7 +326,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     }
     case 'borrower': {
       const b = BORROWER_CHOICES.find((x) => x.id === s.borrower);
-      return b ? `Worked out for a ${b.label.toLowerCase()}: ${b.tax}` : 'Who the borrower is: still needed';
+      return b ? `Worked out for a ${lower(b.label)}: ${b.tax}` : 'Who the borrower is: still needed';
     }
     default: return 'Still needed';
   }

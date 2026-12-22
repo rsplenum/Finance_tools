@@ -713,7 +713,8 @@ describe('fictional case H: the past years from the books before the projected o
   });
   it('holds no figure the page did not already show or the user did not type', () => {
     const typed = Object.values(WITH_H.past!.cells).flat().map(tidyAmount);
-    expect(figuresIn(text).filter((f) => !sourcesOf(WITH_H, p, typed).includes(f))).toEqual([]);
+    const sources = sourcesOf(WITH_H, p, typed); // read once, not once a figure: that timed out on CI (#684)
+    expect(figuresIn(text).filter((f) => !sources.includes(f))).toEqual([]);
   });
   it('the same past years in the PDF, the Excel copy (exact figures, no formula but the checks) and the Word copy', async () => {
     const pdf = (await pdfPages(pdfOf(doc, MADE))).join('\n'), word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
@@ -882,7 +883,8 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     expect(holiday[11].endsWith('| 4,61,91,465')).toBe(true);
   });
   it('holds no figure on paper the page did not already show or the user did not type', () => {
-    expect(figuresIn(text).filter((f) => !sourcesOf(TRIPADI, p, ['2026-27']).includes(f))).toEqual([]);
+    const sources = sourcesOf(TRIPADI, p, ['2026-27']); // read once, not once a figure: that timed out on CI (#684)
+    expect(figuresIn(text).filter((f) => !sources.includes(f))).toEqual([]);
   });
   it('page 1 of the PDF holds the tests and the stresses, and the Word and Excel copies say the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages[0];

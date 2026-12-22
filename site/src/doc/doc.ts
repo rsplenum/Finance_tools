@@ -138,9 +138,11 @@ export interface Test { label: string; sub?: string; value: string; n?: number; 
 /**
  * Amounts on one straight scale from nought (PAPER1f, "how much debt it can service"): one bar each, `sets` the one that
  * sets the answer (named `setsName`), and `marker` a line across them all (the amount applied for). `values` are the
- * engine's, `text` as the page shows them.
+ * engine's, `text` as the page shows them. In the Word and Excel copies the block is a table: `figureName` heads its figures
+ * ("Amount" unless the paper names them), and a row's `plain` is its figure in the table's unit where `text` is short
+ * ("1.04 crore" drawn, "1,04,00,000" under "Rupees"; UX-78.1).
  */
-export interface Limits { title: string; unit: string; setsName: string; rows: { label: string; value: number; text: string; sets?: boolean }[]; marker?: { value: number; text: string } }
+export interface Limits { title: string; unit: string; setsName: string; figureName?: string; rows: { label: string; value: number; text: string; plain?: string; sets?: boolean }[]; marker?: { value: number; text: string } }
 
 /**
  * The limits' scale, for the PDF and the page's paper alike: straight from nought to a little past the largest; but when
@@ -338,8 +340,8 @@ export function plainOf(b: Block): Block[] {
     if (b.drawn) return [];
     const l = b.limits, several = l.rows.length > 1;
     return [{ kind: 'heading', text: l.title }, { kind: 'table', table: {
-      unit: l.unit, columns: [{ label: 'Limit', wrap: 1 }, { label: 'Largest loan' }, ...(several ? [{ label: '', wrap: 0.4 }] : [])],
-      rows: l.rows.map((r) => ({ cells: [{ text: r.label }, { text: r.text, figure: { value: r.value, kind: 'amount', decimals: 0 } }, ...(several ? [{ text: r.sets ? l.setsName : '' }] : [])] })),
+      unit: l.unit, columns: [{ label: 'Limit', wrap: 1 }, { label: l.figureName ?? 'Amount' }, ...(several ? [{ label: '', wrap: 0.4 }] : [])],
+      rows: l.rows.map((r) => ({ cells: [{ text: r.label }, { text: r.plain ?? r.text, figure: { value: r.value, kind: 'amount', decimals: 0 } }, ...(several ? [{ text: r.sets ? l.setsName : '' }] : [])] })),
     } }, ...(l.marker ? [{ kind: 'text', text: l.marker.text } as Block] : [])];
   }
   return [b];

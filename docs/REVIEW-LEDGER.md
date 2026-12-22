@@ -31,6 +31,16 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-78 (22-12-2026), Rahul's post-merge audit of the CMA data and the DSCR statement, PDF, Word and Excel, after PR #683: "a small, focused copy-cleanup PR touching ONLY four label defects … Do NOT touch layout rules, pagination, or Excel formula logic".**
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-78.1a | "In the top CMA summary block (`The limit, against the borrowing planned and the limit today`), replace the DSCR-inherited column header `Largest loan` with `Amount`" | Done (22-12-2026, lender-documents): the table a limits block becomes in the Word and Excel copies heads its figures "Amount" unless the paper names them (`figureName`, `plainOf` in `site/src/doc/doc.ts`); the DSCR statement names its own "Largest loan". Held by tests/paper-polish.test.ts, "6" | Every limits block's table, Word and Excel: the CMA data and, through the shared part, the projections (lender-documents). **Again**: the head was written for the DSCR in the shared part and every other paper inherited it |
+| UX-78.1b | "In the CMA `.docx`, align the unit line with the printed figures … never print `Rupees` directly above `62.00 lakh`" | Done (22-12-2026, show-dont-tell): the Word copy's table prints exact rupees under "Rupees" (1,04,00,000), as Form I under it and the Excel copy do (`plain` on a limits row); the PDF's drawing keeps the short figure, which says its own unit ("1.04 crore"). Held by "6" | The CMA data's summary, Word (show). Seen and left, outside this audit: the projections' Word copy prints the same short figures under "Rupees" |
+| UX-78.1c | "Rename the tag `The answer` to `Assessed limit` and Form I's `To look at` subheading to `Key observations` across CMA PDF, Word, and Excel" | Done (22-12-2026, lender-documents, two voices): both on the three copies; the page keeps its own words. Held by "6" | The CMA data, PDF, Word and Excel (lender-documents, two voices). Seen and left, outside this audit: "The answer" tags the projections' limit and the eligibility's chart |
+| UX-78.2 | "Remove the duplicate heading on CMA Page 5 (PDF and Word): drop the redundant inner `Ratios` subheading printed directly beneath `Selected financial ratios`" | Done (22-12-2026, show-dont-tell, said once): the ratios' table stands straight under its title, on the Excel sheet too. Held by "6" | The CMA data's ratios, PDF, Word and Excel (show) |
+| UX-78.3 | "Change `Worked out for a partnership firm or llp:` → `Worked out for a partnership firm or LLP:`" (the DSCR statement, PDF, Word and Excel) | Done (22-12-2026, show-dont-tell): the borrower's name takes a small first letter and keeps the rest (`lower`), so LLP stays in capitals. The page's own line under the tax row said "llp" the same way and is mended with it (`Calculator.tsx`). Held by "6" and tests/dscr-document.test.ts | The DSCR statement's basis line, three copies, and the page's tax row (show) |
+
 **UX-77 (22-12-2026), Rahul's audit of the generated files on PR #683, the hotel's ten-year report (`MGR`) and the DSCR statement (`Tarang Consulting LLP`), PDF, Word and Excel: "Fix ONLY these five items (do not touch Excel formula logic or CMA layout)".**
 
 | # | Point | Status | Reaches |
