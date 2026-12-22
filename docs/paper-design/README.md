@@ -60,3 +60,39 @@ The PDF and the Word copy carry the headings a banker and a CA expect (`site/src
 | Provisional report | 2 | 2 |
 
 The worked report's 28 pages against the brief's 18 to 22: Annexure G (each ratio worked out, 6 pages) and the month-by-month repayment (3 pages) are working that is never cut, and each forced break starts a page.
+
+## The compact grammar (22-12-2026, PR #683, D-DOC-41)
+
+The project report as three layers: a front of two pages, the appraisal's chapters running on, the annexures running on. Three things start a page (the glance, the first chapter, the first annexure); every page but the last is at least half full. `before-after/compact/` holds the pages as they print: `kiran-1-6.jpg` and `kiran-7-13.jpg`, `restaurant-1-6.jpg` and `restaurant-7-12.jpg`, `kiran-word.jpg` and `restaurant-word.jpg` (the Word copy as LibreOffice prints it: the glance, a chapter page, the last annexures, the schedule), and `extremes.jpg` (the ten-year report with its 120 instalments, the ₹16 crore loan's one-set schedule, the provisional report).
+
+| Project report (PDF pages) | Before | After | Word copy |
+|---|---|---|---|
+| Five-year restaurant | 25 | 12 | 12 |
+| Kiran Packaging, seven years with a working-capital limit | 28 | 13 | 13 |
+| Ten years, 120 instalments | 40 | 17 | 17 |
+| A ₹16 crore loan (schedule in one set) | | 15 | 14 |
+| The worked example (Meera Foods, with photographs) | | 19 | 19 |
+| Provisional report | 2 | 2 | |
+
+Fill of each page, per cent of the page's height in ink:
+
+| Paper | Page by page |
+|---|---|
+| Restaurant | 98, 89, 86, 73, 86, 99, 53, 80, 80, 87, 60, 75 |
+| Kiran Packaging | 98, 98, 86, 93, 91, 68, 92, 94, 89, 86, 70, 98, 41 |
+
+What each page holds, Kiran Packaging: 1 cover and contents; 2 Project at a glance (Cost of project beside Means of finance, in rupees); 3 chapters 01 to 04; 4 basis of cost and facilities, capacity and sales; 5 break-even, returns and the coverage chart; 6 sensitivity; 7 basis of projections and the declaration; 8 Annexures A and B; 9 C and D; 10 and 11 E, the ratios, their basis and the project return; 12 F and the schedule; 13 the schedule's last years.
+
+Choices made in the build, each one line to undo:
+
+- The annexures run A profit and loss, B balance sheet, C cash flow, D DSCR, E ratios and basis, F working capital (only with a limit), G the schedule, H photographs.
+- On paper only where no other exhibit says it: the loan-by-year chart gives way to the schedule's year totals; the glance's drawn DSCR and profit bars, the ISCR working table and the chapter's "Selected projected financial ratios" stay in the Excel copy.
+- The schedule keeps an instalment number beside each month. The right set may run one row longer than the left. A short tail is shared evenly over the schedule's last two pages.
+- One set of the schedule from loans of ₹10 crore, where a figure reaches ten digits: from ₹1 crore to ₹9.6 crore two sets still fit at 8.5 pt.
+- The annexures always open a fresh page, so the declaration keeps room to sign above the page's foot; a closing page under half full takes lines from the page before it.
+- "Six rows each side" of a split counts lines where rows wrap.
+- The sensitivity table prints "what the owner would do" only where a worse case says it.
+- Year columns: seven and eight years print as one table. Nine years print the statements as one table at 8.5 pt and the DSCR and the ratios, a column wider, as two. Ten years print every statement as two tables of five on one page: the ten year heads alone take 400 of the page's 493 pt at 8.5 pt. A landscape annexure would hold ten in one table; not built.
+- The Word copy cannot share a short tail or balance a closing page, and a schedule that starts a fresh page can leave the page before it short. Its glance shows the key ratios as a table where the PDF draws tiles.
+
+Against the memo's 10 and 11 pages, the restaurant prints 12 and Kiran 13. The restaurant's page 7 is half full because the annexures take a fresh page after the declaration. Kiran's thirteenth page is the schedule's last years: 88 months and eight year totals are more than the foot of page 12 holds in two sets at 8.5 pt.

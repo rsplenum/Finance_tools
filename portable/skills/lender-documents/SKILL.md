@@ -34,13 +34,14 @@ Page 1 states the benchmarks tested, the answer against each, and the one larges
 
 - A PDF in the standard Helvetica fonts holds Latin letters only: check what the user types, and ask for a name in Devanagari again in English letters. The Word copy keeps any letters.
 - A short table stays on one page with its heading, and a long one continues under its header. Many year columns split into tables that fit the width.
-- The Excel copy holds the exact figures as numbers, with lakh and crore formats and no formulas: a sheet that works its figures out lets one download make other reports, and the reports are the business; it prints on A4, one page wide. A merged cell does not grow with its text in Excel, so set those rows' heights.
+- The Excel copy holds the exact figures as numbers, with lakh and crore formats. It may carry formulas that prove a figure from others on the sheet, and none that work a projection out: a sheet that takes inputs lets one download make other reports, and the reports are the business; it prints on A4, one page wide. A merged cell does not grow with its text in Excel, so set those rows' heights.
 - A Word file must follow the schema's order of elements, or Word refuses it even when other readers open it.
 
 ## Tests: text, not screenshots
 
 - Read files back with readers written by others (pdf.js for a PDF, read-excel-file for a workbook, mammoth for a Word body and JSZip for its header and footer). Assert lines and cells, and compare the figures with hand-worked cases.
 - The site check downloads each file at 390 px (Playwright's `download` event) and reads it back.
+- A page count is measured, never forecast: quote pages and how full they are only from a built file, and until one exists call the number an estimate.
 - Only for a layout question, look at a page image: render a PDF page with pdf.js and `@napi-rs/canvas` in Node. To see a .docx or .xlsx, `apt-get install libreoffice-writer libreoffice-calc`, then `soffice --headless -env:UserInstallation=file://<scratch>/lo --convert-to pdf` prints it to a PDF.
 
 ## Tradeoffs to tell the owner when documents change

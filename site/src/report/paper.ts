@@ -304,8 +304,8 @@ const figuresTable = (blocks: Block[], title: string): Block[] => {
     ...blocks.filter((b) => b.kind !== 'figures' && b.kind !== 'heading')];
 };
 
-/** The heading over the cover's other readings, on paper. */
-const READINGS = 'Coverage readings';
+/** The heading over the measures beside the DSCR (the ISCR, the headroom, how far cash can fall), on paper. */
+const READINGS = 'Other coverage measures';
 /**
  * The cover's readings beside the chart they read (D-DOC-41): the chart of the DSCR by year and its line on the left, the
  * readings on the right as names and what each reads, where the two one under the other took most of a page. The Excel
@@ -317,7 +317,7 @@ const besideChart = (blocks: Block[]): Block[] => {
   if (ci < 0 || hi < ci || table?.kind !== 'table') return blocks;
   const line = blocks[ci + 1]?.kind === 'text' && (blocks[ci + 1] as Extract<Block, { kind: 'text' }>).small ? [blocks[ci + 1]] : [];
   const drawn = [blocks[ci], ...line];
-  const read: Block = { kind: 'table', table: { columns: [{ label: 'Reading', wrap: 1 }, { label: 'Value', wrap: 1.4 }],
+  const read: Block = { kind: 'table', table: { columns: [{ label: 'Measure', wrap: 1 }, { label: 'Value', wrap: 1.4 }],
     rows: table.table.rows.map((r) => ({ cells: [r.cells[0], { text: [r.cells[1]?.text, r.cells[2]?.text].filter(Boolean).join(', ') }] })) } };
   // The chart's line of small words says what the chapter's opening lines said (the 1.25 and the 1.50): on paper once, there.
   const side: Block = { kind: 'side', paper: true, split: 1, plain: [blocks[ci], { kind: 'heading', text: READINGS }, read] };
