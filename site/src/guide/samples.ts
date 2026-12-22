@@ -113,9 +113,9 @@ export function reportSample(today = new Date()): ReportSample {
   const lowest = yearly.reduce((m, c) => (Number(c.dscr) < Number(m.dscr) ? c : m), yearly[0]);
 
   // The bank's checks, as the Findings page prints them.
-  const findings = doc.parts.find((x) => x.name === 'Findings');
+  const findings = doc.parts.find((x) => x.name === 'Financial summary');
   const tests = findings?.blocks.find((b): b is Extract<Block, { kind: 'tests' }> => b.kind === 'tests');
-  if (!tests) throw new Error(`${at0}: the report's Findings page has no checks`);
+  if (!tests) throw new Error(`${at0}: the report's Financial summary has no checks`);
   const checks: PreviewTable = {
     caption: tests.title, tab: 'Checks', head: ['Check', tests.figureName, tests.targetName, 'Result'],
     rows: tests.items.map((t) => [t.sub ? `${t.label}, ${t.sub}` : t.label, t.value, t.target, t.word]),
@@ -125,7 +125,7 @@ export function reportSample(today = new Date()): ReportSample {
     rows: [['Cost of the project', ''], ...cost.rows.map((x) => [x.label, x.values[0]]), ['Means of finance', ''], ...finance.rows.map((x) => [x.label, x.values[0]])],
     kinds: ['head', ...cost.rows.map((x) => x.kind), 'head', ...finance.rows.map((x) => x.kind)] as PreviewTable['kinds'],
   };
-  const paper = paperMap(doc, REPORT_FILE, ['Cover', 'At a glance', 'At a glance: the findings', '6 Sales and profit', '7 Repayment capacity']);
+  const paper = paperMap(doc, REPORT_FILE, ['Cover', 'Project at a glance', 'Financial summary', '6 Projected operating performance', '7 Debt service coverage']);
   if (!s.sellFrom) throw new Error(`${at0}: Kiran Packaging has no month of first sales`);
   const [yy, mm] = s.sellFrom.split('-').map(Number);
 

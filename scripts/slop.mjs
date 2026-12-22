@@ -78,6 +78,10 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // PR #683 slop-reader (22-12-2026): the papers' annexure notes in a bank's terms.
+  [/\bthe method behind the figures\b/i, 'say the basis of computation'],
+  [/\bworking capital (?:each|the) year calls for\b/i, 'say the working-capital requirement for each year'],
+  [/\bbeside the project[’']s own assets\b/i, 'say in addition to the project assets'],
   // EQ ledger slop-reader (20-12-2026): stand-ins on the guides' equation rows.
   [/\bfirm[’']s own working capital\b/i, 'say net working capital'],
   [/\binterest as it runs\b/i, 'say interest at today’s EMI'],

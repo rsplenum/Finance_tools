@@ -7,7 +7,7 @@ import { inr } from '../../../engine/util';
 import { reviewSums } from '../../../engine/report-review';
 import { answerRows } from './answers';
 import { stepsOf } from './steps';
-import { inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
+import { inputOf, wcByOf, type ReportPreview, type ReportState, type ViewTable } from './model';
 
 export interface GlanceKpi { id: 'cost' | 'loan' | 'own' | 'wc' | 'sales'; label: string; value?: string; sub?: string }
 
@@ -18,7 +18,9 @@ const totalOf = (view: { tables: ViewTable[] } | undefined, id: string) => view?
 export function glanceKpis(s: ReportState, p: ReportPreview): GlanceKpi[] {
   const x = inputOf(s), sums = reviewSums(x);
   // The limit as the engine takes it, typed or worked out (D-UX-112), as the proposal prints it; the worked limit only before.
-  const wcNum = x.wcLimit !== undefined && x.wcLimit > 0.5 ? x.wcLimit : sums.wc?.limit;
+  // §4.1: no limit asked (none, or a typed nil) is None, never the worked limit the borrower did not ask for.
+  const by = wcByOf(s), none = by === 'none' || (by === 'typed' && !(x.wcLimit !== undefined && x.wcLimit > 0.5));
+  const wcNum = none ? undefined : x.wcLimit !== undefined && x.wcLimit > 0.5 ? x.wcLimit : sums.wc?.limit;
   const view = p.view && !p.blocked ? p.view : undefined;
   const fin = view?.tables.find((t) => t.id === 'finance');
   const costNum = totalOf(view, 'cost') ?? sums.cost?.total;
@@ -37,7 +39,7 @@ export function glanceKpis(s: ReportState, p: ReportPreview): GlanceKpi[] {
     { id: 'cost', label: 'Project cost', value: costNum !== undefined ? rs(costNum) : undefined, sub: costNum !== undefined ? 'Total outlay' : undefined },
     { id: 'loan', label: 'Term loan', value: loanNum !== undefined ? rs(loanNum) : undefined, sub: rate },
     { id: 'own', label: 'Promoters’ share', value: ownNum !== undefined ? rs(ownNum) : undefined, sub: ownPct ? `${ownPct} margin` : undefined },
-    { id: 'wc', label: 'Working capital limit', value: wcNum !== undefined ? rs(wcNum) : undefined, sub: s.wcRate.trim() ? `${s.wcRate.trim()}% p.a.` : undefined },
+    { id: 'wc', label: 'Working capital limit', value: none ? 'None' : wcNum !== undefined ? rs(wcNum) : undefined, sub: !none && s.wcRate.trim() ? `${s.wcRate.trim()}% p.a.` : undefined },
     { id: 'sales', label: 'A year’s sales', value: salesNum !== undefined ? rs(salesNum) : undefined, sub: salesSub },
   ];
 }

@@ -20,6 +20,7 @@ import { paperLine, type Block, type Cell, type Chart, type Doc, type Figure, ty
 import { forDocument, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
+import { DSCR_TITLES } from '../doc/headings';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
   targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
@@ -376,7 +377,7 @@ function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
 /** The repayment schedule (ScheduleView), the last chapter: by year, then month by month. The loan and its instalment are in chapter 1. */
 function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): Part {
   const money = (text: string, value: number) => cell(text, value, 'amount');
-  const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. How the loan is repaid`;
+  const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. ${DSCR_TITLES.schedule}`;
   return {
     name: 'Repayment schedule', section: title,
     blocks: [
@@ -434,7 +435,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
 
 const STATEMENT_PART = 'DSCR statement', SENSITIVITY = 'Sensitivity';
 /** The chapters, each named as the question a lender asks of it (DSCR-D, SPEC4); the numbers follow the parts present. */
-const REPAY_TITLE = '1. Repayment capacity', SENSITIVITY_TITLE = '2. Sensitivity';
+const REPAY_TITLE = `1. ${DSCR_TITLES.repay}`, SENSITIVITY_TITLE = '2. Sensitivity analysis';
 /** An amount as the view words it, without its "₹" (the table says rupees), a minus kept before it, and the engine's figure. */
 const money = (text: string, value: number): Cell => ({ text: text.replace(/^(−?)₹ ?/, '$1'), figure: { value, kind: 'amount', decimals: 0 } });
 const ratio = (text: string, value: number | undefined): Cell => (value === undefined || !Number.isFinite(value) ? { text }
@@ -528,7 +529,7 @@ export function iscrBlocks(ic: IscrView, said = true): Block[] {
 
 /** The basis, a chapter of its own: the figures entered, each once, and how DSCR is worked out. */
 function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): Part {
-  const entered = enteredPairs(s, p, y), title = `${k}. Where the figures come from`;
+  const entered = enteredPairs(s, p, y), title = `${k}. ${DSCR_TITLES.basis}`;
   return {
     name: 'Basis', section: title,
     blocks: [
@@ -652,7 +653,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
   // chart until DSCR-D, says the same in amounts; the working in chapter 1 holds them, and the page keeps the chart.
   const asked = loanAsked(s);
   const glance: Block[] = [
-    { kind: 'title', text: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
+    { kind: 'cover', kicker: 'DSCR statement', lines: [], facts: [], title: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
     { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...drawn, ...facts.slice(1), ...(status ? [[['Status', status]] as [string, string][]] : [])] },
   ];
   if (needs.length) glance.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });

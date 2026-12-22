@@ -139,6 +139,8 @@ describe('each condition the words name goes both ways', () => {
     // SEO3: fixed costs set for each year (a herd's dry feed), in place of their growth.
     fixedByYear: { ...L, input: { ...L.input, fixedShape: [1, 1.2, 1.2, 1.1] } },
     twoYears: specimenInput('laundry', { ...st.laundry, years: '2' }),
+    // §4.2: full use from the second year, so the capacity note names that year and not the third.
+    fullSecond: { ...L, input: { ...L.input, utilisationPct: [60, 100, 100, 100, 100] } },
     noReturn: { ...L, input: worse(L.input, { volumePct: -80 }) },
     // D-POL-25: a 73rd instalment falls alone in 2033-34, a last part year; with 10% less sold, the average meets 1.50
     // only through it (1.5548 with it, 1.3879 without).

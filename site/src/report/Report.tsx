@@ -58,7 +58,6 @@ import { inSentence, listed, benchmarkFields, withBenchmark } from '../board-mod
 import { boxSaid } from '../ids';
 import { lay, sectionPages } from '../doc/layout';
 import { Stack } from '../worked/Stack';
-import { CoverPick } from './Cover';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
@@ -898,10 +897,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
-          <Group id="cover" title="Choose a cover">
-            <p class={`mt-1 ${HINT}`}>Its facts first; then choose a cover style with your business’s details on it.</p>
+          <Group id="cover" title="The cover">
+            <p class={`mt-1 ${HINT}`}>What the cover and the first page say about the business.</p>
             <Facts s={s} update={update} pro={pro} />
-            <CoverPick s={s} update={update} paper={paper} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
             stack={(files) => <Stack doc={paper} pages={pages} only={SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />

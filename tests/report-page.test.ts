@@ -119,23 +119,26 @@ describe('the project report page', () => {
 // The download is the report factory's paper (PAPER2a): the tree (engine/report-compose.ts) printed by paper.ts.
 describe('the project report to download', () => {
   const p = preview(R), doc = reportDoc(R, p, TODAY)!, text = docText(doc), lines = text.split('\n');
-  it('the cover, the contents, At a glance and its findings, chapters 1 to 12 and Annex A, in the tree’s order', () => {
-    // No figure on the cover (COVER1, D-UX-437): the loan asked is At a glance's. What the business does under its name (REV43b).
-    expect(lines.slice(3, 10)).toEqual([
-      'Project report', 'Asha Packaging', 'Manufacture of corrugated boxes',
-      'Projections for 2026-27 to 2030-31', 'Date: 2 October 2026', expect.stringMatching(/^Report: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Prepared by the partners. Made using Arthaganit.',
+  it('the cover, the contents, Project at a glance and the financial summary, the chapters and Annexures A to G, in the tree’s order', () => {
+    // Rahul, 22-12-2026 (§1, over D-UX-437): the kind of report, the name and what the business does (REV43b), three key
+    // figures, then the particulars along the foot. Case R says neither its kind nor its scheme's activity: no kind printed.
+    expect(lines.slice(3, 6)).toEqual(['Detailed project report', 'Asha Packaging', 'Manufacture of corrugated boxes']);
+    expect(lines.slice(6, 15)).toEqual(['Project outlay', '₹37,86,301', 'Total outlay', 'Term loan', '₹25,00,000', '10% p.a.', 'Promoter contribution', '₹12,86,301', '33.97% margin']);
+    expect(lines.slice(15, 19)).toEqual([
+      'Projection period: 2026-27 to 2030-31', expect.stringMatching(/^Report reference: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Date: 2 October 2026', 'Prepared by the partners. Made using Arthaganit.',
     ]);
     // UX-46.4: what it makes, who buys and what could go wrong have nothing from case R's answers, so they are not printed
     // and the rest are numbered without a gap.
-    expect(lines.slice(10, 24)).toEqual([
-      'Contents', 'At a glance', 'At a glance: the findings', '1. Promoters and management',
-      '2. Operations', '3. Implementation schedule', '4. Cost of project and means of finance', '5. Sales and profit',
-      '6. Repayment capacity', '7. Sensitivity analysis', '8. Key assumptions',
-      '9. Pending approvals and declaration', 'Annex A. Financial statements', 'Annex A, continued. The interest cover, the loan month by month, and the rules used',
+    expect(lines.slice(19, 38)).toEqual([
+      'Contents', 'Project at a glance', 'Financial summary', '1. Promoter and enterprise',
+      '2. Operating arrangements', '3. Implementation programme', '4. Cost of project and means of finance', '5. Projected operating performance',
+      '6. Debt service coverage and financial ratios', '7. Sensitivity analysis', '8. Basis of financial projections', '9. Statutory approvals and declaration',
+      ...['A · Projected statement of profit and loss', 'B · Projected balance sheet', 'C · Projected cash flow statement', 'D · Debt service coverage computation',
+        'E · Term loan repayment schedule', 'F · Working-capital assessment', 'G · Projected financial ratios and basis of computation'].map((x) => `Annexure ${x}`),
     ]);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
-    expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'At a glance', 'Findings', '1 Promoters and management']);
-    expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annex A', 'Annex A, more']);
+    expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise']);
+    expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annexure F', 'Annexure G']);
     expect(text).not.toMatch(/this page|click/i);
     expect(docStatus(R, p)).toBe('All questions answered');
     expect(fileName(R, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');
@@ -144,18 +147,18 @@ describe('the project report to download', () => {
   it('the page complete: no Provisional mark; At a glance the case as asked, then the findings, nothing still to write', () => {
     expect(doc.mark).toBeUndefined();
     const at = (name: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.name === name) }).split('\n');
-    const glance = at('At a glance'), findings = at('Findings');
-    expect(glance).toContain('The borrower');
+    const glance = at('Project at a glance'), findings = at('Financial summary');
+    expect(glance).toContain('Project particulars');
     // The cost over the means of finance, one table of two columns (four split in the PDF's width).
     expect(glance.some((l) => l.startsWith('The project | Amount'))).toBe(true);
     expect(glance.filter((l) => /^(Cost of the project|Means of finance) \| $/.test(l))).toHaveLength(2);
     // The verdict in words, from the tree's summary; the assumptions are Chapter 11's, not repeated here.
-    expect(findings).toContain('In its favour');
+    expect(findings).toContain('Key observations');
     expect(findings).not.toContain('What is assumed');
     for (const l of [...glance, ...findings]) expect(l).not.toMatch(/\{|\}|\.text|summary\.|Still to be written/);
   });
-  it('the lender’s working: A and B above the DSCR that divides them, in Annex A.4', () => {
-    const a4 = lines.indexOf('A.4 Debt service coverage, as the lender calculates it'), at = lines.findIndex((l, i) => i > a4 && l.startsWith('DSCR (A ÷ B) | '));
+  it('the lender’s working: A and B above the DSCR that divides them, in Annexure D', () => {
+    const a4 = lines.lastIndexOf('Annexure D · Debt service coverage computation'), at = lines.findIndex((l, i) => i > a4 && l.startsWith('DSCR (A ÷ B) | '));
     expect(a4).toBeGreaterThan(0);
     const a = lines.findIndex((l, i) => i > a4 && l.startsWith('Cash available (A) | ')), b = lines.findIndex((l, i) => i > a4 && l.startsWith('Debt service (B) | '));
     expect(a4 < a && a < b && b < at).toBe(true);
@@ -180,7 +183,7 @@ describe('the project report to download', () => {
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain('Asha Packaging');
-    expect(pages.slice(0, 2).join('\n')).toMatch(/\n1 Promoters and management \d+\n/); // PAPER3: the number hangs, the page at the right
+    expect(pages.slice(0, 2).join('\n')).toMatch(/\n01 Promoter and enterprise \d+\n/); // PAPER3: the number hangs, the page at the right
     expect(pages.join('\n')).toContain('Total assets 55,81,804');
     // CONV3: the 5 L limit grows with sales 10% a year, each later year's cash lower by 0.688 × 55,000 × (1.1^k − 1), 0.0056,
     // 0.0127, 0.0217 and 0.0333 of its DSCR, the average 41,817 ÷ 31,35,416.67 = 0.0133 (2.98 3.57 4.31 5.27 3.62 before).
@@ -188,7 +191,7 @@ describe('the project report to download', () => {
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]); // the engine's figures as numbers, never a formula (D-DOC-21)
     expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
-    const pat = book.find((x) => x.sheet === 'Annex A')!.data.find((r) => r[0] === 'Profit after tax')?.filter((c) => c !== null);
+    const pat = book.find((x) => x.sheet === 'Annexure A')!.data.find((r) => r[0] === 'Profit after tax')?.filter((c) => c !== null);
     expect(pat?.[1]).toBe(1154407); // the figure as printed, cast to the rupee (row CAST): the engine's 11,54,406.67
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);

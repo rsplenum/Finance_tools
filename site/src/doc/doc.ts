@@ -1,4 +1,3 @@
-import type { CoverStyle, Trade } from './cover-art';
 import type { Firm } from './firm';
 import { glanceText, type Glance } from './glance';
 import type { PlanSheet } from './plan-sheet';
@@ -103,8 +102,8 @@ export const bound = (t: string) => t.replace(/^(.+?) or more$/, '≥ $1').repla
 export function testsKey(b: { items: Test[]; targetName: string }, table = false): string | undefined {
   const name = b.targetName.toLowerCase(), n = b.items.length;
   if (!b.items.every((t) => t.ok)) return table ? undefined : `Under each figure, its ${name}${shortOnTiles(b) ? '' : '; the marked ones fall short'}`;
-  const all = n === 1 ? 'Meets' : n === 2 ? 'Both meet' : `All ${n} meet`;
-  return table ? `${all} the ${name}` : `${all} the ${name} under ${n === 1 ? 'it' : 'each'}`;
+  // §3A: an issued paper states the facts neutrally: each figure and its benchmark, never a cheer that all meet it.
+  return table ? `Each figure against its ${name}` : `Under ${n === 1 ? 'the figure' : 'each figure'}, its ${name}`;
 }
 /** Say it once (CHECK2): more than three tiles short, their word is said once in the key and each keeps its mark alone. */
 export const shortOnTiles = (b: { items: Test[] }) => b.items.filter((t) => !t.ok).length <= 3;
@@ -195,10 +194,22 @@ export function drawingText(d: Drawing): string[] {
 
 /** A cover page: no running header or footer on it, and the next block starts a new page. */
 /** `art`: the drawing from the business the borrower chose with a tap (COVER1, D-UX-437), in one of three styles; never a figure. */
-export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string }; art?: { style: CoverStyle; trade: Trade } }
+/**
+ * A paper's cover. With `figures` or `meta` it is a page of its own, set in type alone (Rahul, 22-12-2026): the kicker
+ * in capitals, the title, a rule, the key figures in a band and the paper's particulars at the foot. Without them it heads
+ * page 1 and the paper runs on under it.
+ */
+export interface Cover {
+  kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string };
+  /** The key figures in a band of up to three, each with its line under it. */
+  figures?: KeyFigure[];
+  /** The particulars across the cover's foot: projection period, reference, date, lender, preparer. */
+  meta?: [string, string][];
+}
 
-/** `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */
-export type Block = BlockOf & { again?: true };
+/** `paper`: a block only the PDF and Word copies print, laid out as an issued report sets it (the glance's cost and means of finance); the Excel copy keeps its own (`sheet`).
+ *  `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */
+export type Block = BlockOf & { again?: true; paper?: true };
 type BlockOf =
   | ({ kind: 'cover' } & Cover)
   /** The parts with a `section`, in order, each with its page in the PDF; a contents field in the Word copy; links in the Excel copy. */
@@ -291,7 +302,7 @@ export function docText(d: Doc): string {
   const out: string[] = [d.firm?.name ?? '', d.firm?.address ?? '', d.header, d.mark ?? '', d.footer, d.workbookNote ?? ''];
   const cells = (r: Row) => r.cells.map((c) => c.text).join(' | ');
   for (const part of d.parts) for (const b of part.blocks) {
-    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
+    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.figures ?? []).flatMap((x) => [x.label, x.value, x.note ?? '']), ...(b.meta ?? []).map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
     else if (b.kind === 'contents') out.push(b.title, ...d.parts.filter((x) => x.section).map((x) => x.section as string));
     else if (b.kind === 'title') out.push(b.text, b.sub ?? '');
     else if (b.kind === 'heading' || b.kind === 'text') out.push(b.text);
@@ -318,6 +329,11 @@ export function docText(d: Doc): string {
  * question the count over the steps also counts (UX-32 §4, POL4): "2 details for the cover page". */
 export const forDocument = (n: number) => `${n} detail${n === 1 ? '' : 's'} for the cover page`;
 
+/** The document as the Excel copy writes it: every block but those set for the paper alone. */
+export function sheet(doc: Doc): Doc {
+  if (!doc.parts.some((p) => p.blocks.some((b) => b.paper))) return doc;
+  return { ...doc, parts: doc.parts.map((p) => ({ ...p, blocks: p.blocks.filter((b) => !b.paper) })) };
+}
 /** The document as the PDF and Word copies print it: every statement once, leaving out the blocks marked `again` (the
  *  Excel copy keeps them, its sheets read alone). Idempotent: a document already once is returned as is. */
 export function once(doc: Doc): Doc {

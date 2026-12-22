@@ -86,8 +86,8 @@ describe('the write-up, read and never accepted', () => {
   it('still prints the words the owners ticked as true', () => {
     const [first] = SECTIONS, said = 'Run by two partners with eight years in the trade.';
     const s: ReportState = { ...OWN, words: { notes: { promoter: 'x', process: '', market: '' }, draft: Object.fromEntries(SECTIONS.map((x) => [x.id, x === first ? said : ''])) as never, confirmed: true } };
-    const lines = docText(reportDoc(s, preview(s), TODAY)!).split('\n'), at = lines.indexOf('In the owners’ own words');
-    expect(lines.slice(at, at + 3)).toEqual(['In the owners’ own words', first.label, said]);
+    const lines = docText(reportDoc(s, preview(s), TODAY)!).split('\n'), at = lines.indexOf('Promoter’s statement');
+    expect(lines.slice(at, at + 3)).toEqual(['Promoter’s statement', first.label, said]);
   });
 });
 

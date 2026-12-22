@@ -48,6 +48,7 @@ import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Compo
 import { fingerprint, isRead, storyFrom } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
+import { issuedDoc } from '../doc/headings';
 
 /** What the document still needs of the page's own fields, then of the report's words (words.ts). */
 export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
@@ -275,7 +276,6 @@ function coverOf(s: ReportState, lines: string[], mark: { title: string; text: s
     lines: [...lines, lender ? `Submitted to ${lender}` : ''].filter(Boolean),
     facts: [['Address', ok(f.address) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
     ...(mark ? { mark } : {}),
-    ...(s.cover ? { art: s.cover } : {}),
   };
 }
 /** Section 2's lines: who the business is, as typed. */
@@ -453,6 +453,21 @@ function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
   return [{ kind: 'table', table: { unit: 'Amounts in rupees', columns: [{ label: 'The project' }, { label: 'Amount' }],
     rows: [...part(cost, 'Cost of the project', 'Total cost of the project'), ...part(fin, 'Means of finance', 'Total means of finance')] } }];
 }
+/** The paper's glance as an issued report sets it (the reference sheet): the cost of the project, then the means of finance, each a table of its own with its total. */
+function issuedCost(v: NonNullable<ReportPreview['view']>): Block[] {
+  const cost = v.tables.find((t) => t.id === 'cost'), fin = v.tables.find((t) => t.id === 'finance');
+  if (!cost || !fin) return [];
+  const one = (t: ViewTable, title: string, head: string, totalLabel: string): Block[] => {
+    const end = t.rows.findIndex((r) => r.kind === 'total');
+    const cell = (r: ViewTable['rows'][number], label = r.label): Cell[] => [{ text: label }, r.n?.[0] !== undefined && Number.isFinite(r.n[0]) ? { text: r.values[0], figure: { value: r.n[0], kind: 'amount', decimals: 0 } } : { text: r.values[0] ?? '' }];
+    const rows: Row[] = [
+      ...t.rows.filter((r, k) => r.kind !== 'total' && r.kind !== 'head' && (end < 0 || k < end)).map((r) => ({ cells: cell(r) })),
+      ...t.rows.filter((r) => r.kind === 'total').map((r) => ({ kind: 'total' as const, cells: cell(r, totalLabel) })),
+    ];
+    return [{ kind: 'heading', text: title, paper: true }, { kind: 'table', table: { columns: [{ label: head }, { label: 'Amount (₹)' }], rows }, paper: true }];
+  };
+  return [...one(cost, 'Cost of project', 'Particulars', 'Total project cost'), ...one(fin, 'Means of finance', 'Source', 'Total')];
+}
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
 const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
@@ -465,8 +480,13 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   // The download prints Chapter 5's table, A.1 and Chapter 7's ratios whole: At a glance's cut of them is the Excel copy's alone (PDF-REDESIGN §3).
   const again = (bs: Block[]): Block[] => (download ? bs.map((b) => ({ ...b, again: true as const })) : bs);
   const tables = again(sideBySide(v));
-  const facts = glanceFacts(s, tables.length > 0, PROPOSED).map(({ head, rows }): Block[] => [{ kind: 'heading', text: head },
-    { kind: 'facts', lines: rows.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []) }]).flat();
+  // §2, §4.3: the case's particulars under one heading, two to a line; a fact with nothing in it is left out, the lender's and
+  // the report's own lines are the cover's on the download, and a security of neither kind is said as an issued report says it.
+  const said = (k: string, v: string) => (/security/i.test(k) && /^neither$/i.test(v.trim()) ? 'Unsecured / None specified' : v);
+  const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Lender and report')).flatMap(({ rows: r }) => r)
+    .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [k, said(k, v)] as [string, string]);
+  const facts: Block[] = rows.length ? [{ kind: 'heading', text: 'Project particulars' },
+    { kind: 'facts', lines: rows.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []) }] : [];
   // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
   // A DSCR the benchmark tiles already show with its benchmark is not shown again among the key figures.
   const tests = testsOf(p), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
@@ -476,12 +496,16 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
   return {
     glance: [
-      ...(kpis.length ? [{ kind: 'figures', items: kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })) } as Block] : []),
-      ...(worth ? [{ kind: 'figures', items: worth.map(({ label, value, sub }) => ({ label, value, note: sub })) } as Block] : []),
+      // The download sets the key figures and the returns as one band, four to a line, so the glance keeps to its one page (§2).
+      ...(download && kpis.length && worth ? [{ kind: 'figures', items: [...kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })), ...worth.map(({ label, value, sub }) => ({ label, value, note: sub }))] } as Block] : [
+        ...(kpis.length ? [{ kind: 'figures', items: kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })) } as Block] : []),
+        ...(worth ? [{ kind: 'figures', items: worth.map(({ label, value, sub }) => ({ label, value, note: sub })) } as Block] : []),
+      ]),
       ...tables,
+      ...(download ? issuedCost(v) : []),
       // The proposal as asked, the loan's facts in full; a limit far above its gap said just under it (D-POL-50). The page's
       // paper says that beside the working capital in section 6, so only the download carries it here.
-      { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) },
+      { kind: 'heading', text: 'Proposal' }, { kind: 'pairs', pairs: proposal(s).map(([k, v]) => [k, said(k, v)] as [string, string]) },
       ...(download ? aboveGapBlocks(p) : []),
       ...facts,
     ],
@@ -639,7 +663,8 @@ function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc 
   const title = `Provisional: ${n} still needed`, [first, ...rest] = d.parts;
   const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [b, { kind: 'box', title, items: left }] : [b]));
   // What is still needed said once, in its box; the chapters, a line each until then, run on under each other (PDF-REDESIGN).
-  return { ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest.map((x) => ({ ...x, flow: true }))] };
+  // Issued under the names a bank expects (headings.ts); the page's draft keeps its own.
+  return issuedDoc({ ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest.map((x) => ({ ...x, flow: true }))] });
 }
 
 /**
@@ -651,7 +676,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
   const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
-  if ('needs' in first || 'blocked' in first) return old;
+  if ('needs' in first || 'blocked' in first) return issuedDoc(old);
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
   // number, the report's number and version from this device's record, kept once the paper is final. The free preview
   // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
@@ -662,7 +687,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
   // Read first, as the paper prints its number; kept once the paper is made, with it (the same answers, the same stamp).
   const keep = !example && !needs.length && !preview, stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, false);
   const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
-  if ('needs' in c || 'blocked' in c) return old;
+  if ('needs' in c || 'blocked' in c) return issuedDoc(old);
   const get = (id: string) => v.tables.find((t) => t.id === id);
   const exact = Object.fromEntries(Object.entries(EXACT).flatMap(([no, id]) => (get(id) ? [[no, { rows: get(id)!.rows }]] : [])));
   const tail = (id: string, no: string) => (get(id) ? tableOf(get(id) as ViewTable, no) : []);
@@ -689,11 +714,23 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
-  // The drawing the borrower tapped (COVER1), on the paper that prints as on the draft.
-  if (cover.kind === 'cover' && s.cover) cover.art = s.cover;
   // What the business does, under its name (REV43b): the borrower's own words.
   if (cover.kind === 'cover' && ok(f.activity) && !cover.sub) cover.sub = ok(f.activity);
-  if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
+  // Rahul, 22-12-2026 (§1): a calm cover set in type: the kind of report, the name, three key figures under thin rules, and
+  // the particulars a desk files it by along the foot. The figures are At a glance's own (glance.ts), read off the engine.
+  if (cover.kind === 'cover') {
+    // The kind of enterprise from what the borrower said it does, or from the scheme's activity; none said, none printed (rule 14).
+    const act = activityOf(s), kind = s.kind === 'trading' ? 'Trading enterprise' : s.kind === 'profession' ? 'Professional practice'
+      : act === 'manufacturing' ? 'Manufacturing enterprise' : act === 'service' ? 'Service enterprise' : undefined;
+    cover.kicker = kind ? `Detailed project report · ${kind}` : 'Detailed project report';
+    const k = glanceKpis(s, p), fig = (id: string, label: string) => { const x = k.find((y) => y.id === id); return x?.value ? [{ label, value: x.value, ...(x.sub ? { note: x.sub } : {}) }] : []; };
+    cover.figures = [...fig('cost', 'Project outlay'), ...fig('loan', 'Term loan'), ...fig('own', 'Promoter contribution')];
+    const facts = cover.facts, of = (re: RegExp) => facts.find(([key]) => re.test(key))?.[1];
+    cover.meta = ([['Projection period', `${v.years[0]} to ${v.years[v.years.length - 1]}`], ['Report reference', of(/^report$/i) ?? ''], ['Date', of(/^date$/i) ?? ''],
+      ['Submitted to', lender ?? ''], ['Prepared by', by ?? '']] as [string, string][]).filter(([, x]) => x);
+    cover.lines = cover.lines.filter((x) => !x.startsWith('Projections for '));
+    cover.facts = facts.filter(([key]) => !/^(report|date|prepared by|submitted to|lender)$/i.test(key));
+  }
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;
 }

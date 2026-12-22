@@ -52,7 +52,15 @@ function units(t: string, font: Font): number {
 
 /** Nothing on a paper under 10 pt (INK1): every size is raised to it when measured and when drawn, so a picture still lines up. */
 export const FLOOR = 10;
-export const pt = (size: number) => Math.max(FLOOR, size);
+let floor = FLOOR;
+export const pt = (size: number) => Math.max(floor, size);
+/** A table of many years may be set down to the brief's print floor of 8 pt, to keep its years in one table; nothing else goes under 10. */
+export const TABLE_FLOOR = 8;
+export function atTableFloor<T>(fn: () => T): T {
+  const was = floor;
+  floor = TABLE_FLOOR;
+  try { return fn(); } finally { floor = was; }
+}
 
 /** The width of text in points (also how the Word copy sizes its columns). */
 export function textWidth(t: string, font: Font, size: number): number {

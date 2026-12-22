@@ -5,7 +5,7 @@
  * sheet that works its figures out is a calculator for other reports. The chart holds its figures, not cell references.
  * A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { plainOf, type Block, type Cell, type Chart, type Column, type Doc, type Row } from './doc';
+import { plainOf, sheet, type Block, type Cell, type Chart, type Column, type Doc, type Row } from './doc';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
 import { planShapes, type PlanFloor } from './plan-sheet';
@@ -259,7 +259,8 @@ function planGroup(f: PlanFloor, row: number, id: number): string {
 }
 
 /** The document as an Excel workbook. */
-export function xlsxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
+export function xlsxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
+  const doc = sheet(whole);
   const strings: string[] = [], index = new Map<string, number>();
   let used = 0;
   const shared = (t: string) => {

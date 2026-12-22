@@ -134,7 +134,7 @@ describe('the CMA papers add up as printed', () => {
       const d = projDoc(st, PM.preview(st), '2026-10-11');
       expect(d).toBeTruthy();
       const t = docText(d!);
-      expect(t).toMatch(/Form VI\./);
+      expect(t).toMatch(/Form VI — /);
       expect(footings(t)).toEqual([]);
     }
   });

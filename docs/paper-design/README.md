@@ -37,3 +37,26 @@ Every paper in the editorial face: a `#fffefa` page, navy `#203c50` text with a 
 | Provisional report | 2 | 2 |
 
 The pages added are chapters that now start a page of their own and tables kept at the print floor (8 pt, the monthly schedule 7.5 pt) instead of being set closer.
+
+## Bank-document headings and the editorial pass (22-12-2026, PR #683)
+
+The PDF and the Word copy carry the headings a banker and a CA expect (`site/src/doc/headings.ts`; skill lender-documents, "Two voices"); the site's pages keep their own words, and the Excel copy its figures. `before-after/headings/` sets each paper's first six pages before (top row) over after: `kiran.jpg`, `report.jpg`, `dscr.jpg`, `cma.jpg`; `kiran-all.jpg` the whole worked report; `kiran-word.jpg` and `cma-dscr-word.jpg` the Word copy as LibreOffice prints it; `extremes.jpg` the 10-year report, the 120-month DSCR and the provisional report.
+
+- A calm cover: the kicker, the serif title, a thin navy rule, three figures (project outlay, term loan, promoter contribution) and the meta strip.
+- The glance on one page: the key figures four to a line, the cost of project and the means of finance as two short tables (on the PDF and the Word copy only, `paper: true`).
+- Chapters 01 to 10 run on under each other; Implementation, Projected operating performance, Debt service coverage, Sensitivity and every annexure start a page. Annexure F only when there is a working-capital limit.
+- Nothing ends a page alone: a chapter's title goes over with its first block, a heading with the start of its table or the whole of a short one and its note (`lay()` and the heading case in `layout.ts`; `tests/paper-headings.test.ts` reads every page's foot).
+- Tables: a navy head band with white heads, a pale wash on every other row, at 8 to 10 pt.
+
+| Paper (PDF pages) | Before | After |
+|---|---|---|
+| DSCR statement | 9 | 9 |
+| Project report (sample) | 12 | 11 |
+| CMA data | 6 | 6 |
+| Kiran Packaging, the worked report | 37 | 28 (Word 27) |
+| The report over 8 years | 40 | 36 |
+| The report over 10 years | 42 | 40 |
+| DSCR over 120 months | 12 | 12 |
+| Provisional report | 2 | 2 |
+
+The worked report's 28 pages against the brief's 18 to 22: Annexure G (each ratio worked out, 6 pages) and the month-by-month repayment (3 pages) are working that is never cut, and each forced break starts a page.

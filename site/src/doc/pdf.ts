@@ -43,10 +43,14 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   if (L.contents) {
     const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size, xs } = L.contents, w = L.contents.w ?? WIDTH;
     sections.forEach((x, i) => {
-      const page = String((starts.get(x) ?? 0) + 1), [no, words] = numbered(x.section as string);
-      const x0 = xs?.[i] ?? LEFT, gap = 9 * 72 / 25.4;
+      // An annexure keeps its word in the contents ("Annexure E · Term loan repayment schedule"), its letter not set apart.
+      const page = String((starts.get(x) ?? 0) + 1), annexure = /^Annexure /.test(x.section as string), [no, words] = annexure ? ['', x.section as string] : numbered(x.section as string);
+      const x0 = xs?.[i] ?? LEFT, gap = 9 * 72 / 25.4, room = w - gap - 30;
+      // Never cut short: a long line is set smaller, down to 8 pt, before it would be cut.
+      let fit = size;
+      while (fit > 8 && textWidth(words, 'R', fit) > room) fit -= 0.25;
       if (no) at.text(x0, ys[i], no, 'S', size, TEAL);
-      at.text(x0 + gap, ys[i], wrap(words, 'R', size, w - gap - 30)[0] ?? '', 'R', size);
+      at.text(x0 + gap, ys[i], words, 'R', fit);
       at.right(x0 + w, ys[i], page, 'R', size, MUTED);
       const target = L.tops.get(x);
       if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
@@ -67,15 +71,18 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const said = (p.section ?? p.name).replace(/^(Annex [A-Z]), continued\..*$/, '$1').replace(/^(\d+)\.\s+/, '$1 ');
     return cont ? `${said} · Continued` : said;
   };
+  // The chapter by its number or letter alone ("Chapter 7", "Annexure E · Continued"), where its words do not fit.
+  const shortOf = (p: Part | undefined, cont: boolean) => {
+    if (!p || p === doc.parts[0]) return '';
+    const sec = p.section ?? p.name, a = /^Annex(?:ure)? ([A-Z])\b/.exec(sec), n = /^(\d+)\./.exec(sec);
+    const said = a ? `Annexure ${a[1]}` : n ? `Chapter ${n[1]}` : '';
+    return said && cont ? `${said} · Continued` : said;
+  };
+  // Never a title cut short (Rahul, 22-12-2026): the whole of each, the chapter by its number where its words do not fit.
   const headOf = (i: number) => {
-    const own = wrap(doc.header, 'R', hs, room)[0] ?? '', h = L.heads[i], ch = chapterOf(h?.part, !!h?.cont);
-    if (!ch || own !== doc.header) return own;
-    const words = ch.split(' ');
-    for (let k = words.length; k > 0; k--) {
-      const t = `${own} · ${words.slice(0, k).join(' ')}${k < words.length ? '…' : ''}`;
-      if (textWidth(t, 'R', hs) <= room) return t;
-    }
-    return own;
+    const own = doc.header, h = L.heads[i], ch = chapterOf(h?.part, !!h?.cont), sh = shortOf(h?.part, !!h?.cont);
+    for (const t of [ch && `${own} · ${ch}`, sh && `${own} · ${sh}`, own]) if (t && textWidth(t, 'R', hs) <= room) return t;
+    return wrap(own, 'R', hs, room)[0] ?? '';
   };
   const head = wrap(doc.header, 'R', hs, room)[0] ?? '';
   const band = (at: Layout, bare: boolean, head: string) => {
@@ -100,7 +107,8 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     if (L.bare.has(i)) { if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
     if (firm) band(at, false, headOf(i));
     else {
-      at.text(LEFT, PAGE_H - 32, headOf(i), 'R', 10, MUTED);
+      if (!i && L.kicker) at.text(LEFT, PAGE_H - 32, L.kicker.toUpperCase(), 'B', 8, MUTED, 8 * 0.08);
+      else at.text(LEFT, PAGE_H - 32, headOf(i), 'R', 10, MUTED);
       if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
     }
     foot.forEach((line, k) => at.text(LEFT, 34 - k * 13, line, 'R', 10, MUTED));
@@ -134,7 +142,7 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   L.pages.forEach((ops, i) => {
     const content = ops.join('\n'), stream = put(take(), `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const annots = (links.get(i) ?? []).map((l) => put(take(), `<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(' ')}] /Border [0 0 0] /Dest ${dest(l)} >>`));
-    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
+    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.28 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
   });
   // Bookmarks: the first page's part (unless it is a section itself), then each section, in order.
   const marks: { title: string; page: number; y: number }[] = [];

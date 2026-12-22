@@ -63,8 +63,8 @@
         "rate": "Interest rate",
         "rate.value": "{rate} a year",
         "rate.backs": "[one?The proprietor’s|The partners’] own figure",
-        "assets": "Building and machines",
-        "assets.value": "{building} and {machinery}",
+        "assets": "Fixed assets",
+        "assets.each": "{asset.label} {asset.amount}",
         "assets.backs": [
           { "when": "quotes", "text": "On the {quote.building}; and on the {quote.machinery}" },
           { "when": "quote.machinery", "text": "The machines on the {quote.machinery}; the building [one?the proprietor’s|the partners’] own figure" },

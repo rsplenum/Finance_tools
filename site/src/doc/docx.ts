@@ -10,8 +10,6 @@ import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine }
 import { zip } from './zip';
 import { planShapes, type PlanFloor } from './plan-sheet';
 import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
-import { coverPlan } from './cover-art';
-import { coverWord } from './cover-word';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const WP = 'http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing';
@@ -46,7 +44,7 @@ function para(runs: string, p: Para = {}): string {
   return `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs}</w:p>`;
 }
 /** An empty paragraph only `after` twips tall (its mark in a 4-point font): space between blocks. */
-const spacer = (after: number) => `<w:p><w:pPr><w:spacing w:before="0" w:after="${after}" w:line="240" w:lineRule="auto"/><w:rPr><w:sz w:val="8"/><w:szCs w:val="8"/></w:rPr></w:pPr></w:p>`;
+const spacer = (after: number, keep = false) => `<w:p><w:pPr>${keep ? '<w:keepNext/>' : ''}<w:spacing w:before="0" w:after="${after}" w:line="240" w:lineRule="auto"/><w:rPr><w:sz w:val="8"/><w:szCs w:val="8"/></w:rPr></w:pPr></w:p>`;
 const bullet = (text: string, r: Run = {}) => para(`${run('•', r)}<w:r>${r.size ? `<w:rPr><w:sz w:val="${r.size}"/></w:rPr>` : ''}<w:tab/></w:r>${run(text, r)}`, { hanging: 220, after: 30 });
 
 // ---- Tables ----
@@ -80,20 +78,22 @@ function widthsOf(m: ReturnType<typeof measure>, g: number[]): number[] {
 
 /** A table of figures, split into the PDF's column groups, the first column repeated; its header repeats on each page. */
 function figuresTable(t: Table): string {
-  const m = measure(t), size = LABEL, out: string[] = [];
+  const m = measure(t), size = Math.round(m.size * 2), out: string[] = [];
   m.groups.forEach((g, gi) => {
     // As wide as its columns (PAPER3), as the PDF sets it.
     const widths = widthsOf(m, g), all = widths.reduce((a, x) => a + x, 0);
     const text = (s: string, r: Run = {}, right = false) => para(run(s, { size, ...r }), { right, after: 0 });
-    const head = row(cell(text(t.columns[0].label, { color: MUTED }), { width: widths[0], bottom: UNDER })
+    // The heads in white on a navy band, every other row on a pale wash, as the PDF sets them (the reference sheet).
+    const head = row(cell(text(t.columns[0].label, { color: 'FFFFFF', bold: true }), { width: widths[0], fill: '203C50' })
       + g.map((j, k) => {
         const c = t.columns[j + 1];
-        return cell(text(c.label, { color: MUTED }, !c.wrap) + (c.sub ? text(c.sub, { color: MUTED }, !c.wrap) : ''), { width: widths[k + 1], bottom: UNDER });
+        return cell(text(c.label, { color: 'FFFFFF', bold: true }, !c.wrap) + (c.sub ? text(c.sub, { color: 'FFFFFF', bold: true }, !c.wrap) : ''), { width: widths[k + 1], fill: '203C50' });
       }).join(''), { header: true });
+    let shaded = 0;
     const body = t.rows.map((r: Row) => {
-      if (r.kind === 'head') return row(cell(text(r.cells[0]?.text ?? ''), { width: all, span: g.length + 1, bottom: UNDER }));
-      const strong = !!r.kind;
-      const edge = (num: boolean) => (r.kind && num ? { top: LIGHT } : {});
+      if (r.kind === 'head') return row(cell(text(r.cells[0]?.text ?? '', { bold: true }), { width: all, span: g.length + 1, bottom: UNDER }));
+      const strong = !!r.kind, wash = shaded++ % 2 === 1 ? { fill: 'F4F4F0' } : {};
+      const edge = (num: boolean) => ({ ...wash, ...(r.kind && num ? { top: LIGHT } : {}) });
       return row(cell(text(r.cells[0]?.text ?? '', { bold: strong }), { width: widths[0], ...edge(false) })
         + g.map((j, k) => cell(text(r.cells[j + 1]?.text ?? '', { bold: strong }, !t.columns[j + 1].wrap), { width: widths[k + 1], ...edge(true) })).join(''));
     });
@@ -108,18 +108,35 @@ const tableWidth = (t: Table) => { const m = measure(t); return widthsOf(m, m.gr
 
 // ---- Blocks ----
 
-/** The cover. Without a drawing (PAPER3), the kind of document, the name large, what it is for, its facts and any mark open
- * page 1 and the paper runs on. With one (UX-63), the PDF's full page from the same plan, every word set into the drawing
- * where the plan puts it (cover-word.ts), then a new page; `navy` is the accent, the firm's colour when its look is on. */
+/** The cover. With key figures or particulars (Rahul, 22-12-2026), a page of its own set in type, as the PDF's; without them
+ * (PAPER3), the kind of document, the name large, what it is for, its facts and any mark open page 1 and the paper runs on.
+ * `navy` is the accent, the firm's colour when its look is on. */
 function cover(c: Cover, navy = NAVY): string {
   const key = tw(110);
   // PAPER3: without a drawing, the cover opens page 1 and the paper runs on under it, as the PDF prints it.
-  if (!c.art) return para(run(c.kicker, { size: LABEL, color: MUTED }), { after: 80 }) + para(run(c.title, { serif: true, bold: true, size: 56 }), { after: 60 })
+  // Rahul, 22-12-2026: with key figures or particulars, a page of its own set in type alone, as the PDF's.
+  if (c.figures?.length || c.meta?.length) {
+    const meta = c.meta ?? [], third = Math.floor(TEXT_W / 3), rows: [string, string][][] = [];
+    for (let i = 0; i < meta.length; i += 3) rows.push(meta.slice(i, i + 3));
+    return spacer(1500) + para(run(c.kicker.toUpperCase(), { size: 16, bold: true, color: MUTED }), { after: 200 })
+      + para(run(c.title, { serif: true, size: 64, color: navy }), { after: 80 })
+      + (c.sub ? para(run(c.sub, { serif: true, size: 26, color: MUTED }), { after: 240 }) : '')
+      + c.lines.map((l) => para(run(l, { serif: true, size: 24 }), { after: 60 })).join('') + spacer(240)
+      + (c.figures?.length ? block({ kind: 'figures', items: c.figures.slice(0, 3) }, false, [], []) : '')
+      + (c.mark ? spacer(160) + block({ kind: 'box', title: c.mark.title, items: [c.mark.text] }, false, [], []) : '')
+      + (c.facts.length ? table([key, TEXT_W - key], c.facts.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
+        + cell(para(run(v), { after: 40 }), { width: TEXT_W - key }))), 0) : '')
+      + spacer(1200)
+      + (rows.length ? table([third, third, TEXT_W - 2 * third], rows.map((r) => row([0, 1, 2].map((i) => cell(
+        para(run((r[i]?.[0] ?? '').toUpperCase(), { size: 14, bold: true, color: MUTED }), { after: 40 }) + para(run(r[i]?.[1] ?? ''), { after: 160 }),
+        { width: i < 2 ? third : TEXT_W - 2 * third })).join(''))), 0) : '')
+      + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+  }
+  return para(run(c.kicker.toUpperCase(), { size: 16, bold: true, color: MUTED }), { after: 80 }) + para(run(c.title, { serif: true, bold: true, size: 56 }), { after: 60 })
     + (c.sub ? para(run(c.sub, { color: MUTED }), { after: 160 }) : '') + c.lines.map((l) => para(run(l), { after: 60 })).join('') + spacer(160)
     + table([key, TEXT_W - key], c.facts.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
       + cell(para(run(v), { after: 40 }), { width: TEXT_W - key }))), 0)
     + (c.mark ? spacer(160) + block({ kind: 'box', title: c.mark.title, items: [c.mark.text] }, false, [], []) : '') + spacer(240);
-  return coverWord(coverPlan(c.art.trade, c.art.style, c), navy, `The cover: ${c.kicker}, ${c.title}`, 9000);
 }
 
 /** A section's words, its number in teal (PAPER3: teal only for section numbers), the point kept for Word's readers. */
@@ -135,9 +152,10 @@ function contents(title: string, entries: [string, number][]): string {
 
 /** A chart, inline across the text's width and kept with the line under it that names the amber year; `k` counts the charts from 0. */
 function chart(c: Chart, k: number): string {
-  const { w, h } = chartSize(c, WIDTH), alt = `${c.title} (${c.unit}). ${c.rows.map((r) => `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}`).join('; ')}.`;
+  // A chart of many rows is drawn shorter than the PDF's, so that it stays on the page with its heading (Word scales the bars).
+  const size = chartSize(c, WIDTH), w = size.w, h = Math.min(size.h, 430), alt = `${c.title} (${c.unit}). ${c.rows.map((r) => `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}`).join('; ')}.`;
   const tight = tightLine(c);
-  return spacer(80) + `<w:p><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
+  return spacer(80, true) + `<w:p><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
     + `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${k + 1}" name="Chart ${k + 1}" descr="${xml(alt)}"/>`
     + `<wp:cNvGraphicFramePr/><a:graphic xmlns:a="${DML}"><a:graphicData uri="${CHART_URI}"><c:chart xmlns:c="${CHART_URI}" r:id="rIdChart${k + 1}"/></a:graphicData></a:graphic>`
     + '</wp:inline></w:drawing></w:r></w:p>' + (tight ? para(run(tight, { size: LABEL, color: MUTED }), { after: 120 }) : spacer(120));
@@ -238,12 +256,14 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         : pair(line[0][0], line[0][1], 3, TEXT_W - key))), 0) + spacer(120);
     }
     case 'figures': {
-      const w = Math.floor(TEXT_W / Math.max(1, b.items.length));
-      return spacer(120) + table(b.items.map(() => w), [row(b.items.map((f) => cell(
+      // Four to a line at most, as the PDF sets them.
+      const per = Math.min(4, Math.max(1, b.items.length)), w = Math.floor(TEXT_W / per);
+      const lines = Array.from({ length: Math.ceil(b.items.length / per) }, (_, i) => b.items.slice(i * per, i * per + per));
+      return spacer(120) + table(Array.from({ length: per }, () => w), lines.map((line) => row([...line, ...Array.from({ length: per - line.length }, () => undefined)].map((f) => f === undefined ? cell(para(''), { width: w }) : cell(
         para(run(f.label, { size: LABEL, color: MUTED }), { before: 100, after: 0 }) + para(run(f.value, { bold: true, size: KEY }), { after: 0 })
           + (f.level ? para(run(f.level, { size: LABEL }), { after: 0 }) : '')
           + para(run(f.note ?? '', { size: LABEL, color: MUTED }), { after: 100 }),
-        { width: w })).join(''))], 0) + spacer(160);
+        { width: w })).join(''))), 0) + spacer(160);
     }
     case 'box':
       // INK1: no fill and no box; the title in the one red, a dark hairline under it, as the PDF.
@@ -251,7 +271,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         { width: TEXT_W }))], 0) + spacer(160);
     case 'table':
       // The unit stands over the table's own right edge, as tables are as wide as their columns (PAPER3).
-      return spacer(80) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40, gap: Math.max(0, TEXT_W - tableWidth(b.table)) }) : '')
+      return spacer(80, true) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40, gap: Math.max(0, TEXT_W - tableWidth(b.table)) }) : '')
         + figuresTable(signed(b.table)) + spacer(80);
     case 'chart':
       return chart(b.chart, charts.push(b.chart) - 1);
@@ -318,7 +338,7 @@ const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab
 export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const doc = once(whole);
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
-  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!b.art));
+  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!(b.figures?.length || b.meta?.length)));
   const charts: Chart[] = [];
   // The cover's accent as the PDF's (layout.ts `lay`): the firm's colour when its look is on the paper, else navy.
   const accent = (doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1]?.toUpperCase()) || NAVY;

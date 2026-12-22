@@ -22,6 +22,7 @@ import CLOSE from './data/report/library/close.json';
 import PROFESSIONAL from './data/report/library/professional.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, workedLimit, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
+import REPORT_DATA from './data/report.json';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
 import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
@@ -160,7 +161,7 @@ const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'idcLump', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'fixedByYear', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
-  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
+  'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'full2', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
   'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
@@ -287,6 +288,8 @@ class Composer {
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
       slowestSaid: !!story.slowest && steps.some(([s]) => s.toLowerCase() === story.slowest?.step.toLowerCase()),
       years3: ys.length >= 3 && ys[2].utilisationPct !== undefined,
+      // The year full use is first reached, said from the figures: the second when it already stands at the third year’s level.
+      full2: ys.length >= 3 && ys[1].utilisationPct !== undefined && ys[1].utilisationPct === ys[2].utilisationPct && ys[0].utilisationPct !== ys[1].utilisationPct,
       // TIERS, the Professional report's first year month by month.
       monthsShort: !!this.months && 'months' in this.months && this.months.short.length > 0,
       monthsTotalShort: !!this.months && 'months' in this.months && this.months.lowest.total < -0.005,
@@ -910,8 +913,11 @@ class Composer {
       row('prices', each('prices.value', (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
       row('rate', s('rate.value')),
-      row('assets', s('assets.value')),
-      ...this.cases.filter((k) => k.c.id !== 'base' && this.nums.has('cases')).map((k) => row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) }))),
+      // §4.4: every fixed-asset head the cost holds, each with its amount, never the building and machines alone.
+      row('assets', ASSET_HEADS.filter((h) => (x.cost[h.id] ?? 0) > 0).flatMap((h, i): Span[] => [...(i ? [{ t: 'text', s: '; ' } as Span] : []),
+        ...(s('assets.each', { 'asset.label': { t: 'text', s: h.label }, 'asset.amount': { t: 'fig', s: lakh(x.cost[h.id] ?? 0) } }) ?? [])])),
+      // §4.4: the cases under one label, said once: each row after the first holds its case alone.
+      ...this.cases.filter((k) => k.c.id !== 'base' && this.nums.has('cases')).map((k, i) => { const r = row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) })); return r && i ? { cells: [[], r.cells[1], []] } : r; }),
     ].filter((v): v is Row => !!v);
     return [this.para('lede.assume'), { ...this.mark(p), kind: 'table', head: [s('head.what') ?? [], s('head.value') ?? [], s('head.backs') ?? []], rows }];
   }
@@ -1013,6 +1019,8 @@ const typedCell = (s: string): Cell => (s.trim() ? [typed(s.trim())] : []);
 /** A cell the same as the one above it is the ditto mark, as a ledger writes it (REP1: "Farida Shaikh" on every row of what is open). */
 const dittoCell = (s: string, above?: string): Cell => (above !== undefined && s.trim() && s.trim().toLowerCase() === above.trim().toLowerCase() ? [{ t: 'text', s: '″' }] : typedCell(s));
 const fig = (s: string): Cell => [{ t: 'fig', s }];
+/** The fixed-asset heads of the cost, in its order: all but the expenses before sales start, which are no asset. */
+const ASSET_HEADS = REPORT_DATA.heads.filter((h) => h.id !== 'preliminary') as { id: keyof ReportInput['cost']; label: string }[];
 /** A statement's row label as the page shows it, a rule's share in it ("75% of current assets") a figure, as its values are. */
 const labelCell = (label: string): Cell => merge(label.split(/(\d[\d,.]*%?)/).filter(Boolean).map((s): Span => (/^\d/.test(s) ? { t: 'fig', s } : { t: 'text', s })));
 function merge(spans: Span[]): Span[] {

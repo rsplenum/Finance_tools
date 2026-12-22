@@ -173,7 +173,7 @@ describe('a borrower’s own paper: drawn only where the owners confirmed, and n
     for (const doc of [made(readAll(OWN, preview(OWN))), made(reportExample())]) {
       const pages = await pdfPages(pdfOf(doc, MADE));
       expect(pages.length).toBeGreaterThan(10);
-      pages.forEach((p, i) => expect(p, `page ${i + 1}`).toMatch(/Report no\. \S+, version \d+/));
+      pages.forEach((p, i) => expect(p, `page ${i + 1}`).toMatch(i ? /Report no\. \S+, version \d+/ : /REPORT REFERENCE[^]*No\. \S+, version \d+/));
     }
   });
 });

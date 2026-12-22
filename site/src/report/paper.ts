@@ -13,6 +13,7 @@ import type { Block as TreeBlock, Composed, Row as TreeRow, Span } from '../../.
 import { inShort, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
 import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
+import { CHAPTER_TITLES, COLUMN_HEADS, headingOf } from '../doc/headings';
 
 /** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
 export interface ExactTable { rows: { label: string; n?: (number | undefined)[] }[]; kinds?: ('amount' | 'ratio')[] }
@@ -66,9 +67,11 @@ const kindOf = (r: TreeRow): RowKind | undefined => (r.kind === 'head' ? 'head' 
 /** A table of the tree, its first column the names (a blank head stays blank: "Particulars" over each of five ratio tables on a page is a word said again, REP1); `exact` puts the engine's number behind each figure the page shows. */
 function tableOf(b: Pic, exact?: ExactTable): Table {
   const head = b.head.map(textOf), wide = head.length > 4;
-  const columns = head.map((label, i) => (i === 0 ? { label, wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
+  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
   const rows: Row[] = b.rows.map((r) => {
-    const cells = r.cells.map((c) => textOf(c)), match = exact?.rows.find((x) => x.label === cells[0]);
+    // The ratios' names keep how each reads; what each means is said once, under its working in the ratios annexure.
+    const said = (c: Span[] | undefined, i: number) => { if (b.name !== 'ratios' || i) return textOf(c); const p = partsOf(c); return [p[0], p[1], ...p.slice(3)].filter(Boolean).join(' · '); };
+    const cells = r.cells.map(said).map((c, i) => (r.kind === 'head' && !i ? headingOf(c) : c)), match = exact?.rows.find((x) => x.label === cells[0]);
     return {
       cells: cells.map((text, i): Cell => {
         const n = i > 0 ? match?.n?.[i - 1] : undefined;
@@ -207,7 +210,9 @@ function drawingOf(b: Pic): Drawing | undefined {
 
 /** One block of the tree as the paper's blocks, its words and figures whole. */
 function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>): Block[] {
-  const heading = (t: Span[] | undefined, no?: string): Block[] => { const s = textOf(t); return s ? [{ kind: 'heading', text: no ? `${no} ${s}` : s }] : []; };
+  const heading = (t: Span[] | undefined, no?: string): Block[] => { const s = headingOf(textOf(t)); return s ? [{ kind: 'heading', text: no ? `${no} ${s}` : s }] : []; };
+  // The break-even picture opens its own block of the chapter, as an issued report heads it.
+  if (b.kind === 'picture' && b.name === 'sales-breakeven') return [{ kind: 'heading', text: 'Break-even and project returns' }, ...(drawn(b, c) ?? blocksOf({ ...b, kind: 'table' } as TreeBlock, c, exact))];
   switch (b.kind) {
     case 'para': {
       const kick = textOf(b.kick), body = textOf(b.spans);
@@ -252,43 +257,135 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const contents = coverRest.find((b) => b.kind === 'list');
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
   // UX-46.4: a chapter with nothing to say from the answers is not printed: no page with only its title.
+  // The cost of the project runs on under the implementation programme, the two one break (§2); with no programme it opens its own page.
+  const flows = (id: string) => FLOWS.has(id) || (id === 'cost' && c.chapters.some((x) => x.id === 'timeline' && x.blocks.length > 0));
   const chapterParts: Part[] = c.chapters.filter((ch) => meta.unread?.includes(ch.id) || ch.blocks.length > 0 || (ch.id === 'what' && words.length > 0)).map((ch) => {
-    const title = textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
+    const title = CHAPTER_TITLES[ch.id] ?? textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
     const unread = meta.unread?.includes(ch.id), own = ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact));
     const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...(unread ? [{ kind: 'text', text: UNREAD_LINE } as Block] : own)];
     // The words the owners ticked as true are confirmed by that tick: they print even while the chapter's own words wait.
-    if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: 'In the owners’ own words' } as Block, ...words);
+    if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: headingOf('In the owners’ own words') } as Block, ...words);
     // The record says how this paper was made, not what the owners say: it prints whether or not its chapter is confirmed,
     // under its unread line while the chapter waits.
     const isRecord = (b: Block) => b.kind === 'heading' && b.text === 'What this report is', is = blocks.findIndex(isRecord);
     if (meta.record && (is >= 0 || own.some(isRecord))) blocks.splice(is >= 0 ? is + 2 : 2, 0, { kind: 'text', text: meta.record, small: true });
-    return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
+    // §2: the short narrative chapters run on under the one before; the substantive ones and every annexure start a page.
+    return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks, ...(flows(ch.id) ? { flow: true } : {}) };
   });
   // REV46: one At a glance on pages 1 and 2, the case then the findings; the tree's summary closes the findings with only
   // what it alone says, in its favour and to watch. Its request, first year, money and dial repeat the head's figures and
   // the bars above, and its list of what is still to be done is Chapter 12's: each said once (UX-46.5).
-  const ownWords = c.summary.filter((b) => /^summary\.(favour|watch)@/.test(b.piece)).flatMap((b) => blocksOf(b, c, meta.exact));
+  // §3A: the two lists stand as one, under a neutral heading, the facts as they are.
+  const said = c.summary.filter((b) => /^summary\.(favour|watch)@/.test(b.piece)).flatMap((b) => blocksOf(b, c, meta.exact));
+  const observed = said.flatMap((b) => (b.kind === 'list' ? b.items : []));
+  const ownWords: Block[] = observed.length ? [{ kind: 'heading', text: 'Key observations' }, { kind: 'list', items: observed }] : [];
   // The verdict in words straight under the benchmarks it reads, before the bars.
   const found = meta.findings ?? [], at = found.findIndex((b) => b.kind === 'tests') + 1;
   const glance: Part[] = [
-    { name: 'At a glance', section: 'At a glance', blocks: [{ kind: 'title', text: 'At a glance', small: true },
+    { name: 'Project at a glance', section: 'Project at a glance', blocks: [{ kind: 'title', text: 'Project at a glance', small: true },
       ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []), ...(meta.glance ?? [])] },
-    { name: 'Findings', section: 'At a glance: the findings', blocks: [{ kind: 'title', text: 'At a glance: the findings', small: true },
+    { name: 'Financial summary', section: 'Financial summary', blocks: [{ kind: 'title', text: 'Financial summary', small: true },
       ...found.slice(0, at), ...ownWords, ...found.slice(at)] },
   ];
   return {
     title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
     ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator,
-    workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annex A hold the exact figures in whole rupees. There are no formulas.',
+    workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annexures A to C hold the exact figures in whole rupees. There are no formulas.',
     parts: [
       { name: 'Cover', blocks: [
-        // No figure on the cover (D-UX-437): the request is At a glance's, never said twice.
-        { kind: 'cover', kicker: 'Project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
+        // The cover's key figures and particulars are set by the report (document.ts): Rahul, 22-12-2026, over D-UX-437.
+        { kind: 'cover', kicker: 'Detailed project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
         ...coverParas,
         { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
       ] },
-      ...glance, ...chapterParts.flatMap((p) => (p.section?.startsWith('Annex A.') ? [p, ...(meta.more ?? [])] : [p])),
-      ...(chapterParts.some((p) => p.section?.startsWith('Annex A.')) ? [] : meta.more ?? []),
+      ...glance, ...annexures(chapterParts, meta.more ?? []),
     ],
   };
+}
+
+/** The narrative chapters that run on under the one before (§2); the rest start a page of their own. */
+const FLOWS = new Set(['people', 'what', 'buyers', 'unit', 'monthly', 'risks', 'assume', 'close']);
+
+/** The annexures in the order an issued report sets them, each its title and two lines on what it holds (§3B). */
+const ANNEXURES = [
+  { key: 'pl', title: 'Projected statement of profit and loss', note: 'Income, costs and profit for each projected year, in rupees.' },
+  { key: 'bs', title: 'Projected balance sheet', note: 'Assets, liabilities and the owners’ funds at the end of each financial year, in rupees.' },
+  { key: 'cf', title: 'Projected cash flow statement', note: 'Cash inflows and outflows for each year, with the closing cash balance.' },
+  { key: 'ds', title: 'Debt service coverage computation', note: 'The cash available for debt service against the interest and instalments due each year, then the interest service cover.' },
+  { key: 'tl', title: 'Term loan repayment schedule', note: 'The term loan’s repayment year by year, then month by month from the first drawal to the last instalment.' },
+  { key: 'wc', title: 'Working-capital assessment', note: 'Working-capital requirement for each year, the promoters’ margin and the bank limit applied for.' },
+  { key: 'ra', title: 'Projected financial ratios and basis of computation', note: 'Computation of each ratio, the project return (IRR and NPV) and the basis of computation.' },
+  { key: 'se', title: 'Security and net worth', note: 'Collateral offered in addition to the project assets, and the promoters’ net worth.' },
+] as const;
+type AnnexKey = (typeof ANNEXURES)[number]['key'];
+
+/** The heading that opens a group, the group it opens and what it prints as (undefined: the annexure's title says it). */
+const STARTS: [RegExp, AnnexKey, string | undefined][] = [
+  [/^A\.1\b/, 'pl', undefined], [/^A\.2\b/, 'bs', undefined], [/^A\.3\b/, 'cf', undefined], [/^A\.4\b/, 'ds', undefined],
+  [/^Interest service cover/, 'ds', 'Interest service coverage'], [/^A\.6\b/, 'wc', undefined],
+  [/^A\.8\b/, 'tl', 'Annual repayment summary'], [/^A\.11\b/, 'tl', 'Monthly loan amortisation'],
+  [/^(Key ratios, worked out|Computation of each ratio)$/, 'ra', 'Computation of each ratio'], [/^A\.7\b/, 'ra', 'Project return (IRR and NPV)'],
+  [/^(How the figures are worked out|Basis of computation)$/, 'ra', 'Basis of computation'],
+  [/^A\.9\b/, 'se', ''], [/^A\.10\b/, 'se', ''],
+];
+
+/**
+ * Annex A and the page's more as Annexures A to G (§3B): each statement its own annexure from a fresh page, lettered in
+ * turn with none skipped (no working capital, no F: the next moves up), the old Annex B after them. Every block moves
+ * whole: nothing is dropped but a heading that only repeats its annexure's title. Mentions of the old numbers in the
+ * words (A.1, Annex A) are rewritten to the new letters.
+ */
+function annexures(chapters: Part[], more: Part[]): Part[] {
+  const isA = (p: Part) => !!p.section?.startsWith('Annex A.'), at = chapters.findIndex(isA);
+  const annexA = at >= 0 ? chapters[at] : undefined, rest = chapters.filter((p) => !isA(p));
+  const groups = new Map<AnnexKey, Block[]>(), refs = new Map<string, AnnexKey>();
+  let current: AnnexKey | undefined;
+  for (const b of [...(annexA?.blocks ?? []), ...more.flatMap((p) => p.blocks)]) {
+    if (b.kind === 'title') continue;
+    const start = b.kind === 'heading' ? STARTS.find(([re]) => re.test(b.text)) : undefined;
+    if (start) {
+      current = start[1];
+      const no = b.kind === 'heading' ? /^(A\.\d+)\b/.exec(b.text)?.[1] : undefined;
+      if (no) refs.set(no, current);
+      const shown = start[2] === '' && b.kind === 'heading' ? b.text.replace(/^A\.\d+\s+/, '') : start[2];
+      if (!groups.has(current)) groups.set(current, []);
+      if (shown) groups.get(current)!.push({ kind: 'heading', text: shown });
+      continue;
+    }
+    // Words before the first statement (the old annex's opening line, a sample mark) belong to no annexure.
+    if (!current) continue;
+    groups.get(current)!.push(b);
+  }
+  // The loan's year-by-year chart reads the annual summary: it sits under it, not under the monthly heading.
+  const tl = groups.get('tl'), mi = tl?.findIndex((b) => b.kind === 'heading' && b.text === 'Monthly loan amortisation') ?? -1;
+  if (tl && mi >= 0 && tl[mi + 1]?.kind === 'chart') [tl[mi], tl[mi + 1]] = [tl[mi + 1], tl[mi]];
+  const letters = new Map<AnnexKey, string>();
+  const made: Part[] = ANNEXURES.filter((a) => groups.get(a.key)?.length).map((a) => {
+    const letter = String.fromCharCode(65 + letters.size), section = `Annexure ${letter} · ${a.title}`;
+    letters.set(a.key, letter);
+    return { name: `Annexure ${letter}`, section, blocks: [{ kind: 'title', text: section, small: true } as Block, { kind: 'text', text: a.note, small: true } as Block, ...groups.get(a.key)!] };
+  });
+  // The old annexes after A (the machines, the photographs) take the next letters.
+  const olds = new Map<string, string>();
+  const later = rest.filter((p) => /^Annex [B-Z]\./.test(p.section ?? '')).map((p) => {
+    const letter = String.fromCharCode(65 + made.length + olds.size), old = /^Annex ([B-Z])\. (.*)$/.exec(p.section!)!, section = `Annexure ${letter} · ${old[2]}`;
+    olds.set(old[1], letter);
+    return { ...p, name: `Annexure ${letter}`, section, blocks: p.blocks.map((b) => (b.kind === 'title' ? { ...b, text: section } : b)) };
+  });
+  const last = letters.size ? String.fromCharCode(64 + letters.size) : 'A';
+  const say = (t: string) => t
+    .replace(/\bAnnex ([B-Z])\b/g, (m, x: string) => (olds.has(x) ? `Annexure ${olds.get(x)}` : m))
+    .replace(/\bAnnex A\b/g, letters.size > 1 ? `Annexures A to ${last}` : 'Annexure A')
+    .replace(/\bA\.(\d+)\b/g, (m, n: string) => { const k = refs.get(`A.${n}`); return k && letters.has(k) ? `Annexure ${letters.get(k)}` : m; });
+  const words = (b: Block): Block => {
+    switch (b.kind) {
+      case 'text': return { ...b, text: say(b.text) };
+      case 'list': return { ...b, items: b.items.map(say) };
+      case 'pairs': return { ...b, pairs: b.pairs.map(([k, v]) => [k, say(v)] as [string, string]) };
+      case 'box': return { ...b, items: b.items.map(say) };
+      default: return b;
+    }
+  };
+  const chaptersOnly = rest.filter((p) => !/^Annex [B-Z]\./.test(p.section ?? ''));
+  return [...chaptersOnly, ...made, ...later].map((p) => ({ ...p, blocks: p.blocks.map(words) }));
 }
