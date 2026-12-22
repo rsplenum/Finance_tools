@@ -199,7 +199,7 @@ describe('the project report to download', () => {
     expect(docStatus(s, preview(s))).toBe('1 detail for the cover page');
     const pages = await pdfPages(pdfOf(d, MADE));
     expect(pages[0]).toContain('Provisional: 1 still needed');
-    for (const page of pages.slice(1)) expect(page.split('\n')[0]).toBe('Asha Packaging · Project report Provisional');
+    for (const page of pages.slice(1)) expect(page.split('\n')[0]).toMatch(/^Asha Packaging · Project report( · [^\n]+)? Provisional$/); // the chapter after the title (PDF-REDESIGN §2)
   });
   it('an empty page: the draft, Provisional, with what is still needed', async () => {
     const d = reportDoc(EMPTY, preview(EMPTY), TODAY)!;

@@ -197,7 +197,9 @@ export function drawingText(d: Drawing): string[] {
 /** `art`: the drawing from the business the borrower chose with a tap (COVER1, D-UX-437), in one of three styles; never a figure. */
 export interface Cover { kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string }; art?: { style: CoverStyle; trade: Trade } }
 
-export type Block =
+/** `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */
+export type Block = BlockOf & { again?: true };
+type BlockOf =
   | ({ kind: 'cover' } & Cover)
   /** The parts with a `section`, in order, each with its page in the PDF; a contents field in the Word copy; links in the Excel copy. */
   | { kind: 'contents'; title: string; compact?: boolean }
@@ -315,3 +317,11 @@ export function docText(d: Doc): string {
  * "Provisional", which says the figures may change (CMA review finding 14, UX5); called what it is, never a
  * question the count over the steps also counts (UX-32 §4, POL4): "2 details for the cover page". */
 export const forDocument = (n: number) => `${n} detail${n === 1 ? '' : 's'} for the cover page`;
+
+/** The document as the PDF and Word copies print it: every statement once, leaving out the blocks marked `again` (the
+ *  Excel copy keeps them, its sheets read alone). Idempotent: a document already once is returned as is. */
+export function once(doc: Doc): Doc {
+  const keep = (blocks: Block[]): Block[] => blocks.filter((b) => !b.again).map((b) => ('plain' in b && Array.isArray(b.plain) ? { ...b, plain: keep(b.plain) } as Block : b));
+  if (!doc.parts.some((p) => JSON.stringify(p.blocks).includes('"again":true'))) return doc;
+  return { ...doc, parts: doc.parts.map((p) => ({ ...p, blocks: keep(p.blocks) })) };
+}

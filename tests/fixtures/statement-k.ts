@@ -49,7 +49,7 @@ export const STATEMENT_K: Doc = {
         row('Total assets', '', '188.60', '169.20', 'total'),
       ]),
     ] },
-    { name: 'Profit and loss', blocks: [
+    { name: 'Profit and loss', flow: true, blocks: [
       { kind: 'title', text: 'Statement of profit and loss for the year ended 31 March 2026' },
       table([
         row('Revenue from operations (net of GST)', '', '390.00', '345.00'),
@@ -69,7 +69,7 @@ export const STATEMENT_K: Doc = {
         row('Profit for the year', '', '30.40', '26.20', 'total'),
       ]),
     ] },
-    { name: 'Notes', blocks: [
+    { name: 'Notes', flow: true, blocks: [
       { kind: 'title', text: 'Notes to the financial statements' },
       table([
         head('1 Share capital'),

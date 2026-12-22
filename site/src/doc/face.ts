@@ -1,30 +1,36 @@
 /**
- * Letters for the downloaded documents: which characters the face draws (face-metrics.ts, IBM Plex Sans), the glyph
+ * Letters for the downloaded documents: which characters the faces draw (face-metrics.ts, IBM Plex Sans; serif-metrics.ts,
+ * IBM Plex Serif for the headings, PDF-REDESIGN), the glyph
  * that draws each, and the width of text, for the PDF writer and for sizing the Word copy's columns. `printable` says
  * whether a user's own text prints as typed.
  */
-import { ADVANCES, CHARS, GLYPHS, type Font } from './face-metrics';
+import { ADVANCES as SANS, CHARS, GLYPHS, type Font as SansFont } from './face-metrics';
+import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS } from './serif-metrics';
 
-export type { Font };
+/** R and B: IBM Plex Sans, Regular and SemiBold; S: IBM Plex Serif SemiBold, for the cover's title, chapters and headings. */
+export type Font = SansFont | 'S';
+const ADVANCES: Record<Font, number[]> = { ...SANS, S: SERIF_ADVANCES };
 
 const GLYPH = new Map<string, number>([...CHARS].map((ch, i) => [ch, GLYPHS[i]]));
+const SERIF = new Map<string, number>([...SERIF_CHARS].map((ch, i) => [ch, SERIF_GLYPHS[i]]));
 /** Characters the face lacks, and what prints in their place: the spaces of other widths print as a space. */
 const INSTEAD: Record<string, string> = {
   '\t': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ', ' ': ' ',
   '​': '', '‌': '', '‍': '', '﻿': '',
 };
-const QUERY = GLYPH.get('?') ?? 0;
+const QUERY = GLYPH.get('?') ?? 0, SERIF_QUERY = SERIF.get('?') ?? 0;
 
 /** Whether text prints as typed: Latin letters, digits, the rupee sign and the usual signs. */
 export const printable = (t: string) => [...t].every((ch) => GLYPH.has(ch) || ch in INSTEAD);
 
-/** The glyphs that draw text; a character the face lacks prints as '?' (the page asks for printable text first). */
-export function glyphs(t: string): number[] {
-  const out: number[] = [];
+/** The glyphs that draw text in a face (the serif's numbers are its own); a character the face lacks prints as '?' (the
+ * page asks for printable text first). Both faces are cut to the same characters (scripts/make-face.py). */
+export function glyphs(t: string, font: Font = 'R'): number[] {
+  const map = font === 'S' ? SERIF : GLYPH, query = font === 'S' ? SERIF_QUERY : QUERY, out: number[] = [];
   for (const ch of t) {
-    const g = GLYPH.get(ch);
+    const g = map.get(ch);
     if (g !== undefined) out.push(g);
-    else for (const x of INSTEAD[ch] ?? '?') out.push(GLYPH.get(x) ?? QUERY);
+    else for (const x of INSTEAD[ch] ?? '?') out.push(map.get(x) ?? query);
   }
   return out;
 }
@@ -32,13 +38,13 @@ export function glyphs(t: string): number[] {
 /** Each character's width in the face's units (a thousandth of the size), kept once read: the advances are whole numbers,
  * so a line's width adds up exactly, word by word (Q1, 29-11-2026: measuring each line again for every word, glyph by
  * glyph, was most of the report PDF's layout on a slow phone). */
-const UNITS: Record<Font, Map<string, number>> = { R: new Map(), B: new Map() };
+const UNITS: Record<Font, Map<string, number>> = { R: new Map(), B: new Map(), S: new Map() };
 function units(t: string, font: Font): number {
   const known = UNITS[font];
   let w = 0;
   for (const ch of t) {
     let u = known.get(ch);
-    if (u === undefined) { u = 0; for (const g of glyphs(ch)) u += ADVANCES[font][g]; known.set(ch, u); }
+    if (u === undefined) { u = 0; for (const g of glyphs(ch, font)) u += ADVANCES[font][g]; known.set(ch, u); }
     w += u;
   }
   return w;

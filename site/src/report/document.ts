@@ -392,12 +392,12 @@ function returnsOf(p: ReportPreview): Block[] {
     rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value) }; })] })) } }];
 }
 /** The glance as a block: drawn in the PDF and on the page; the Word and Excel copies keep the DSCR chart and a small table. */
-function glanceBlocks(s: ReportState, p: ReportPreview): Block[] {
+function glanceBlocks(s: ReportState, p: ReportPreview, download = false): Block[] {
   const g = glanceOf(s, p), chart = coverChart(s, p), t = p.view?.tables.find((x) => x.id === 'pl');
   if (!g) return [];
   const pick = (labels: string[]) => labels.flatMap((l) => t?.rows.filter((r) => r.label === l) ?? []);
   const plain: Block[] = [...(chart ? [{ kind: 'chart', chart } as Block] : []),
-    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }) : [])];
+    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }).map((b) => (download ? { ...b, again: true as const } : b)) : [])];
   return [{ kind: 'glance', glance: g, plain }];
 }
 /** Section 3's picture: who pays for the project, a bar a source on one scale, the promoters' share named (the page's bar). */
@@ -462,7 +462,9 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const v = p.view;
   if (!v || p.blocked) return { glance: [], findings: [] };
   const kpis = glanceKpis(s, p).filter((k) => k.value);
-  const tables = sideBySide(v);
+  // The download prints Chapter 5's table, A.1 and Chapter 7's ratios whole: At a glance's cut of them is the Excel copy's alone (PDF-REDESIGN §3).
+  const again = (bs: Block[]): Block[] => (download ? bs.map((b) => ({ ...b, again: true as const })) : bs);
+  const tables = again(sideBySide(v));
   const facts = glanceFacts(s, tables.length > 0, PROPOSED).map(({ head, rows }): Block[] => [{ kind: 'heading', text: head },
     { kind: 'facts', lines: rows.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []) }]).flat();
   // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
@@ -489,8 +491,8 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
       ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
       // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading; a figure without a pass or fail.
       ...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []),
-      ...glanceBlocks(s, p),
-      ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p)),
+      ...glanceBlocks(s, p, download),
+      ...(leftOutAt(s, 'table.ratios') ? [] : again(returnsOf(p))),
       // The page's paper prints the readings beside the DSCR in section 6; the download's findings carry them here.
       ...(download ? readingBlocks(p, undefined, false) : []),
       ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
@@ -635,8 +637,9 @@ const EXACT: Record<string, string> = { 'A.1': 'pl', 'A.2': 'bs', 'A.3': 'cf', '
 function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc {
   const d = draftDoc(s, p, today), left = p.blocked ? [p.blocked] : allNeeds(s, p), n = left.length;
   const title = `Provisional: ${n} still needed`, [first, ...rest] = d.parts;
-  const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [{ ...b, mark: { title, text: 'The figures are worked out once these are answered.' } }, { kind: 'box', title, items: left }] : [b]));
-  return { ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest] };
+  const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [b, { kind: 'box', title, items: left }] : [b]));
+  // What is still needed said once, in its box; the chapters, a line each until then, run on under each other (PDF-REDESIGN).
+  return { ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest.map((x) => ({ ...x, flow: true }))] };
 }
 
 /**

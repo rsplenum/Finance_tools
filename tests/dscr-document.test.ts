@@ -257,8 +257,8 @@ describe('fictional case A′, complete: the statement for the lender', () => {
 describe('the PDF, read back by pdf.js', () => {
   it('fictional case A′: page 1 at a glance with the contents; the statement on page 2, its DSCR and signature with it; the annexes after; bookmarks and links', async () => {
     const { p, doc } = build(A2), bytes = pdfOf(doc, MADE), pages = await pdfPages(bytes);
-    // PAPER3: the chapters run on, as the pre-design prints them; D-DOC-36: chapter 3 is the method's equations alone.
-    expect(pages).toHaveLength(5);
+    // PDF-REDESIGN §2: each chapter starts a page of its own; D-DOC-36: chapter 3 is the method's equations alone.
+    expect(pages).toHaveLength(7);
     const first = pages[0].split('\n');
     expect(first.slice(0, 5)).toEqual([
       'DSCR statement · Asha Traders', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender Example Bank, Pune branch Prepared on 30-09-2026',
@@ -278,29 +278,32 @@ describe('the PDF, read back by pdf.js', () => {
     expect(first.slice(pic + 12, pic + 17)).toEqual(['Short in 2027-28 PBDIT must rise by', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash 1.25 54.1% more, in', 'needs 2027-28']);
     expect(first.slice(pic + 17, pic + 22)).toEqual(['The largest loan the business can repay', 'The years ahead Loan applied for', '₹7,61,539 ₹12,00,000',
       'Cash available is counted before stock and debtors grow and machinery is replaced: no cash', 'check is made of them. Each test is against the benchmark shown with it.']);
-    // The contents close page 1 (PAPER3, the pre-design's two-page glance kept to one): each chapter's number hanging, its words and its page.
-    const contents = first.indexOf('The questions this statement answers');
-    expect(first.slice(contents, contents + 5)).toEqual(['The questions this statement answers', '1 Repayment capacity 2', '2 Sensitivity 3', '3 Where the figures come from 3', '4 How the loan is repaid 4']);
-    // The statement whole on page 2, the DSCR its last line.
-    const second = pages[1].split('\n');
-    expect(second[1]).toBe('1 Repayment capacity');
+    // Page 1 full, the contents open page 2 (PDF-REDESIGN §2), each chapter's number hanging, its words and its page;
+    // chapter 1 runs on under them, the contents being no chapter.
+    const second = pages[1].split('\n'), contents = second.indexOf('The questions this statement answers');
+    expect(contents).toBe(1);
+    expect(second.slice(contents, contents + 6)).toEqual(['The questions this statement answers', '1 Repayment capacity 2', '2 Sensitivity 4', '3 Where the figures come from 5', '4 How the loan is repaid 6', '1 Repayment capacity']);
     expect(second).toContain('Amount ₹12,00,000 Interest rate 12% a year');
-    expect(second).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
-    expect(second.slice(-3, -1)).toEqual(['Debt service (B) 3,41,000 5,02,000 4,54,000 2,09,000 15,06,000', 'DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16']);
+    // The statement whole on page 3, under a running head that says where it is, the DSCR its last line, then the strip and the signature.
+    const third = pages[2].split('\n');
+    expect(third[0]).toBe('DSCR statement · Asha Traders · 1 Repayment capacity · Continued');
+    expect(third[1]).toBe('Rupees 2026-27 2027-28 2028-29 2029-30 Total');
+    expect(third).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
+    const dscr = third.indexOf('DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16');
+    expect(third[dscr - 1]).toBe('Debt service (B) 3,41,000 5,02,000 4,54,000 2,09,000 15,06,000');
     // Every figure of the statement, in the order the page shows it, with its total.
-    const statement = second, third = pages[2].split('\n');
-    for (const l of p.statement!.lines) if (l.values.length) expect(statement.some((x) => x.endsWith([...l.values, l.total?.text].join(' ')))).toBe(true);
-    // The average strip, its note and the signature go together to page 3, never the signature alone.
+    for (const l of p.statement!.lines) if (l.values.length) expect(third.some((x) => x.endsWith([...l.values, l.total?.text].join(' ')))).toBe(true);
+    // The average strip, its note and the signature with the statement, never the signature alone.
     const under = third.indexOf('Average DSCR Lowest year');
-    expect(under).toBe(1);
+    expect(under).toBe(dscr + 1);
     expect(third.slice(under, under + 4)).toEqual(['Average DSCR Lowest year', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service']);
     // DSCR8 B6: the borrower signs the figures; INK1: as a CA signs, the date and place at the left, the signatory at the right.
     const sign = third.indexOf('The figures above are the borrower’s, for the borrower to sign; the working is from them.');
     expect(third.slice(sign, sign + 5)).toEqual(['The figures above are the borrower’s, for the borrower to sign; the working is from them.', 'For Asha Traders', 'Date:', 'Authorised signatory', 'Place:']);
-    expect(third[sign + 5]).toBe('2 Sensitivity');
-    expect(third).toContain('3 Where the figures come from');
+    expect(pages[3].split('\n')[1]).toBe('2 Sensitivity');
+    expect(pages[4].split('\n')[1]).toBe('3 Where the figures come from');
     expect(pages.join('\n')).not.toContain('Taken as given'); // D-DOC-36: no paper prints the assumptions
-    expect(pages[3]).toContain('\n4 How the loan is repaid\n');
+    expect(pages[5].split('\n')[1]).toBe('4 How the loan is repaid');
     pages.forEach((page, i) => expect(page).toMatch(new RegExp(`Page ${i + 1} of ${pages.length}$`)));
     const all = pages.join('\n');
     expect(all).toContain('Dec 2026 1 12,00,000 12,000 1,00,000 1,12,000 11,00,000');
@@ -335,7 +338,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(docStatus({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }))).toBe('All questions answered');
     expect(fileName({ ...CASE_A, doc: FACTS }, preview({ ...CASE_A, doc: FACTS }), 'docx')).toBe('DSCR statement - Asha Traders.docx');
     const pages = await pdfPages(pdfOf(doc, MADE));
-    for (const page of pages) expect(page.split('\n')[0]).toBe('DSCR statement Provisional');
+    for (const page of pages) expect(page.split('\n')[0]).toMatch(/^DSCR statement( · [^\n]+)? Provisional$/); // the chapter after the title (PDF-REDESIGN §2)
     expect(pages[0]).toContain("• The borrower's name");
     // Each year's cash / due and its DSCR (point 5): by hand, 5.83 ÷ 5.02 = 1.16 in 2027-28; the average is said in words.
     expect(pages[0]).toContain('\n2026-27 4.1 3.4 1.20\npart year, 2 of 4 instalments\n2027-28 5.8 5.0 1.16\n2028-29 6.0 4.5 1.33\n2029-30 5.9 2.1 2.82\n'); // a row a year (PAPER3), in lakh to one place (UX-43.10)
@@ -428,7 +431,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
       'The largest loan the business can repay', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'Loan applied for: ₹12,00,000',
       'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.',
-      'The questions this statement answers', '1. Repayment capacity 2', '2. Sensitivity 3', '3. Where the figures come from 3', '4. How the loan is repaid 4', // the PDF's pages (PAPER3: the chapters run on)
+      'The questions this statement answers', '1. Repayment capacity 2', '2. Sensitivity 4', '3. Where the figures come from 5', '4. How the loan is repaid 6', // the PDF's pages (PDF-REDESIGN: a chapter a page)
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
@@ -591,14 +594,14 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     const sources = sourcesOf(CASE_AL, p);
     expect(figuresIn(text).filter((f) => !sources.includes(f))).toEqual([]);
   });
-  it('the PDF and the Word copy: the sensitivity analysis on page 3, after the statement', async () => {
+  it('the PDF and the Word copy: the sensitivity analysis on a page of its own, after the statement', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
-    expect(pages[1]).toContain('Chapter 2, Sensitivity, tests this DSCR as a lender may; it does not change it.');
-    expect(pages[1]).toMatch(/Authorised signatory/);
-    expect(pages[2].split('\n')[1]).toBe('2 Sensitivity');
-    expect(pages[2]).toContain('Sales price 5% lower 1.16 0.93 2026-27');
-    // The cash check runs on to page 4 (PAPER3: the chapters run on).
-    expect(pages[3]).toContain('Cash left −40,750 −69,000 59,500 3,30,750');
+    expect(pages[2]).toContain('Chapter 2, Sensitivity, tests this DSCR as a lender may; it does not change it.');
+    expect(pages[2]).toMatch(/Authorised signatory/);
+    expect(pages[3].split('\n')[1]).toBe('2 Sensitivity');
+    expect(pages[3]).toContain('Sales price 5% lower 1.16 0.93 2026-27');
+    // The cash check runs on to the page after, under the running head "2 Sensitivity · Continued" (PDF-REDESIGN §2).
+    expect(pages[4]).toContain('Cash left −40,750 −69,000 59,500 3,30,750');
     expect(all).not.toMatch(/redone/);
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
     expect(word).toContain('2. Sensitivity');
@@ -878,7 +881,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
       'Headroom in 2028-29 Profit can fall by Interest rate can rise by Tax rate can rise to', 'about about', '₹7.14 lakh ₹9.54 lakh 2.37 points 35.0%',
       'Depreciation can fall to\nnil\n2028-29 still 1.31']) expect(first).toContain(t);
     expect(pages[1]).toContain('The questions this statement answers');
-    expect(pages[4]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
+    expect(pages[6]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
     for (const t of ['about ₹7.14 lakh', 'about ₹9.54 lakh', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);

@@ -6,6 +6,11 @@ letters change, with fontTools and brotli installed:
     npm pack @ibm/plex-sans@1.1.0 && tar xzf ibm-plex-sans-1.1.0.tgz
     python3 scripts/make-face.py package/fonts/complete/woff
 
+The headings' serif, in files of its own (PDF-REDESIGN; serif-metrics.ts and serif-bytes.ts):
+
+    npm pack @ibm/plex-serif@2.0.0 && tar xzf ibm-plex-serif-2.0.0.tgz
+    python3 scripts/make-face.py serif package/fonts/complete/woff
+
 Regular and SemiBold, cut to the letters a document prints (Latin, the rupee sign, dashes, quotes, arrows, the maths
 signs) with no hinting; their figures are tabular (all one width) by default. Also two tiny woff2 files of the rupee
 sign alone, for the screen's body face (Figtree has none): site/public/fonts/rupee-*.woff2.
@@ -18,6 +23,54 @@ SRC = sys.argv[1]
 UNICODES = ('U+20-7E,U+A0-FF,U+100-17F,U+192,U+2C6,U+2DC,U+2010-2027,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+20B9,'
             'U+2122,U+2190-2193,U+2212,U+2264-2265')
 WEIGHTS = {'R': 'Regular', 'B': 'SemiBold'}
+
+def serif(src):
+    """The headings' face (PDF-REDESIGN): IBM Plex Serif SemiBold (npm @ibm/plex-serif 2.0.0, fonts/complete/woff), cut
+    to the same letters, in files of its own, so the body face's files stay as they are."""
+    opts = subset.Options()
+    opts.hinting = False
+    opts.layout_features = []
+    opts.name_IDs = ['*']
+    opts.notdef_outline = True
+    opts.drop_tables += ['GPOS', 'GSUB', 'GDEF', 'DSIG', 'FFTM']
+    font = TTFont(f'{src}/IBMPlexSerif-SemiBold.woff')
+    s = subset.Subsetter(opts)
+    s.populate(unicodes=subset.parse_unicodes(UNICODES))
+    s.subset(font)
+    out = io.BytesIO()
+    font.flavor = None
+    font.save(out)
+    data = out.getvalue()
+    f = TTFont(io.BytesIO(data))
+    order, cmap = f.getGlyphOrder(), f.getBestCmap()
+    chars = sorted(cmap)
+    head, os2, hhea = f['head'], f['OS/2'], f['hhea']
+    assert head.unitsPerEm == 1000
+    js = lambda t: t.replace('\\', '\\\\').replace("'", "\\'")
+    open('site/src/doc/serif-metrics.ts', 'w').write('\n'.join([
+        '/**',
+        " * The headings' face (PDF-REDESIGN): IBM Plex Serif SemiBold (SIL Open Font License 1.1, site/src/doc/fonts/OFL-IBM-Plex.txt),",
+        " * cut to the letters a document prints, for the cover's title, the chapters' numbers and the headings. Its measures only;",
+        ' * the file is in serif-bytes.ts. Made by scripts/make-face.py serif; not edited by hand.',
+        ' */',
+        f"export const SERIF_CHARS = '{js(''.join(chr(c) for c in chars))}';",
+        f"export const SERIF_GLYPHS = [{','.join(str(order.index(cmap[c])) for c in chars)}];",
+        f"export const SERIF_ADVANCES = [{','.join(str(f['hmtx'][g][0]) for g in order)}];",
+        "export const SERIF_METRICS = { name: 'IBMPlexSerif-SemiBold', "
+        + f"ascent: {hhea.ascent}, descent: {hhea.descent}, capHeight: {os2.sCapHeight}, bbox: [{head.xMin}, {head.yMin}, {head.xMax}, {head.yMax}], stemV: 120"
+        + ' };',
+        '',
+    ]))
+    open('site/src/doc/serif-bytes.ts', 'w').write('\n'.join([
+        "/** The headings' face as base64 (serif-metrics.ts), loaded only with the PDF writer. Made by scripts/make-face.py serif. */",
+        f"export const SERIF_FILE = '{base64.b64encode(data).decode()}';",
+        '',
+    ]))
+    print(len(chars), 'characters,', len(order), 'glyphs,', len(data), 'bytes; rupee', 0x20B9 in cmap)
+
+if SRC == 'serif':
+    serif(sys.argv[2])
+    sys.exit(0)
 
 def cut(weight, unicodes, flavor=None):
     opts = subset.Options()

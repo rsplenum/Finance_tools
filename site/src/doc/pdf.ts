@@ -1,13 +1,16 @@
 /**
- * The PDF file of a document laid out in layout.ts: A4 pages in IBM Plex Sans, embedded (cut to the letters a document
- * prints, so "₹" prints as itself in every reader), with bookmarks for its parts, links from the contents to them, and
+ * The PDF file of a document laid out in layout.ts: A4 pages in IBM Plex Sans, with IBM Plex Serif for the headings,
+ * embedded (cut to the letters a document prints, so "₹" prints as itself in every reader), on a warm off-white page with a
+ * navy spine, a running header naming the chapter (PDF-REDESIGN), with bookmarks for its parts, links from the contents to them, and
  * its title shown in the reader's title bar. Pure: bytes in memory, no DOM. Loaded only at the download (download.ts).
  */
-import type { Doc } from './doc';
-import { CHARS, GLYPHS, METRICS, ADVANCES, type Font } from './face-metrics';
+import { once, type Doc, type Part } from './doc';
+import { CHARS, GLYPHS, METRICS, ADVANCES } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
+import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
+import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { Layout, lay, LEFT, MUTED, PAGE_H, PAGE_W, TEAL, TOP, WIDTH, num, numbered } from './layout';
+import { Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -20,9 +23,9 @@ const pdfDate = (d: Date) => `D:${d.toISOString().replace(/[-:T]/g, '').slice(0,
 const hex4 = (n: number) => n.toString(16).padStart(4, '0').toUpperCase();
 
 /** What each glyph reads as when text is copied or searched: its first character (a CMap, a hundred lines a block). */
-function toUnicode(): string {
+function toUnicode(chars: string, glyphs: number[]): string {
   const seen = new Map<number, string>();
-  [...CHARS].forEach((ch, i) => { if (!seen.has(GLYPHS[i])) seen.set(GLYPHS[i], ch); });
+  [...chars].forEach((ch, i) => { if (!seen.has(glyphs[i])) seen.set(glyphs[i], ch); });
   const pairs = [...seen].sort((a, b) => a[0] - b[0]).map(([g, ch]) => `<${hex4(g)}> <${hex4(ch.charCodeAt(0))}>`);
   const blocks: string[] = [];
   for (let i = 0; i < pairs.length; i += 100) blocks.push(`${Math.min(100, pairs.length - i)} beginbfchar\n${pairs.slice(i, i + 100).join('\n')}\nendbfchar`);
@@ -32,7 +35,8 @@ function toUnicode(): string {
 }
 
 /** The document as a PDF file. */
-export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
+export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
+  const doc = once(whole);
   const { L, sections, starts } = lay(doc);
   // The contents' lines: each section's number in teal, its words and the page it starts on; each line a link to its part.
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();
@@ -41,7 +45,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
     sections.forEach((x, i) => {
       const page = String((starts.get(x) ?? 0) + 1), [no, words] = numbered(x.section as string);
       const x0 = xs?.[i] ?? LEFT, gap = 9 * 72 / 25.4;
-      if (no) at.text(x0, ys[i], no, 'R', size, TEAL);
+      if (no) at.text(x0, ys[i], no, 'S', size, TEAL);
       at.text(x0 + gap, ys[i], wrap(words, 'R', size, w - gap - 30)[0] ?? '', 'R', size);
       at.right(x0 + w, ys[i], page, 'R', size, MUTED);
       const target = L.tops.get(x);
@@ -55,8 +59,26 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // With the firm's look (SUBS6, firm.ts), its band heads every page, the cover too: the logo, the name in its colour and
   // the address line under it, over a rule in its colour; the paper's own header and mark sit at the right of the band.
   const textX = LEFT + (logo ? logo.w + LOGO_GAP : 0), addrW = firm ? Math.max(textWidth(firm.address.trim(), 'R', ADDRESS_SIZE), 0) : 0;
-  const hs = firm ? 8 : 10, head = wrap(doc.header, 'R', hs, firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 10) + 20 : 0))[0] ?? '';
-  const band = (at: Layout, bare: boolean) => {
+  const hs = firm ? 8 : 10, room = firm ? WIDTH - (textX - LEFT) - addrW - 16 : WIDTH - (doc.mark ? textWidth(doc.mark, 'B', 10) + 20 : 0);
+  // The running header: the paper's own, then the chapter at the page's top, "Continued" where it began on a page before
+  // (PDF-REDESIGN §2); the chapter's words cut at a word to the line, never the paper's own.
+  const chapterOf = (p: Part | undefined, cont: boolean) => {
+    if (!p || p === doc.parts[0]) return '';
+    const said = (p.section ?? p.name).replace(/^(Annex [A-Z]), continued\..*$/, '$1').replace(/^(\d+)\.\s+/, '$1 ');
+    return cont ? `${said} · Continued` : said;
+  };
+  const headOf = (i: number) => {
+    const own = wrap(doc.header, 'R', hs, room)[0] ?? '', h = L.heads[i], ch = chapterOf(h?.part, !!h?.cont);
+    if (!ch || own !== doc.header) return own;
+    const words = ch.split(' ');
+    for (let k = words.length; k > 0; k--) {
+      const t = `${own} · ${words.slice(0, k).join(' ')}${k < words.length ? '…' : ''}`;
+      if (textWidth(t, 'R', hs) <= room) return t;
+    }
+    return own;
+  };
+  const head = wrap(doc.header, 'R', hs, room)[0] ?? '';
+  const band = (at: Layout, bare: boolean, head: string) => {
     if (!firm || !rgb) return;
     const colour = `${rgb.map((x) => num(x)).join(' ')}`;
     if (logo) at.ops.push(`q ${num(logo.w)} 0 0 ${num(logo.h)} ${num(LEFT)} ${num(PAGE_H - 20 - LOGO_H + (LOGO_H - logo.h) / 2)} cm /Logo Do Q`);
@@ -70,12 +92,15 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   };
   L.pages.forEach((ops, i) => {
     const at = new Layout([ops]);
+    // The page: warm off-white under everything, the navy spine down its left edge over everything.
+    ops.unshift(`q ${PAPER} 0 0 ${num(PAGE_W)} ${num(PAGE_H)} re f Q`);
+    ops.push(`q ${NAVY} 0 0 ${num(SPINE)} ${num(PAGE_H)} re f Q`);
     if (doc.watermark) at.watermark(doc.watermark);
     // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
-    if (L.bare.has(i)) { if (firm) band(at, true); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
-    if (firm) band(at, false);
+    if (L.bare.has(i)) { if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
+    if (firm) band(at, false, headOf(i));
     else {
-      at.text(LEFT, PAGE_H - 32, head, 'R', 10, MUTED);
+      at.text(LEFT, PAGE_H - 32, headOf(i), 'R', 10, MUTED);
       if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
     }
     foot.forEach((line, k) => at.text(LEFT, 34 - k * 13, line, 'R', 10, MUTED));
@@ -87,12 +112,17 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const take = () => objects.push('');
   const put = (k: number, body: string) => { objects[k - 1] = body; return k; };
   const catalog = take(), pages = take(), info = take(), outlines = take();
-  const fonts = (['R', 'B'] as Font[]).map((f) => {
-    const m = METRICS[f], name = `/${f === 'R' ? 'PLXSNR' : 'PLXSNB'}+${m.name}`, bytes = atob(FACE_FILES[f]);
+  const faces = [
+    { tag: 'PLXSNR', m: METRICS.R, file: FACE_FILES.R, advances: ADVANCES.R, chars: CHARS, glyphs: GLYPHS },
+    { tag: 'PLXSNB', m: METRICS.B, file: FACE_FILES.B, advances: ADVANCES.B, chars: CHARS, glyphs: GLYPHS },
+    { tag: 'PLXSFS', m: SERIF_METRICS, file: SERIF_FILE, advances: SERIF_ADVANCES, chars: SERIF_CHARS, glyphs: SERIF_GLYPHS },
+  ];
+  const fonts = faces.map((face) => {
+    const m = face.m, name = `/${face.tag}+${m.name}`, bytes = atob(face.file);
     const file = put(take(), `<< /Length ${bytes.length} /Length1 ${bytes.length} >>\nstream\n${bytes}\nendstream`);
     const descriptor = put(take(), `<< /Type /FontDescriptor /FontName ${name} /Flags 32 /FontBBox [${m.bbox.join(' ')}] /ItalicAngle 0 /Ascent ${m.ascent} /Descent ${m.descent} /CapHeight ${m.capHeight} /StemV ${m.stemV} /FontFile2 ${file} 0 R >>`);
-    const cid = put(take(), `<< /Type /Font /Subtype /CIDFontType2 /BaseFont ${name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${descriptor} 0 R /DW 1000 /W [0 [${ADVANCES[f].join(' ')}]] /CIDToGIDMap /Identity >>`);
-    const cmap = toUnicode(), unicode = put(take(), `<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
+    const cid = put(take(), `<< /Type /Font /Subtype /CIDFontType2 /BaseFont ${name} /CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> /FontDescriptor ${descriptor} 0 R /DW 1000 /W [0 [${face.advances.join(' ')}]] /CIDToGIDMap /Identity >>`);
+    const cmap = toUnicode(face.chars, face.glyphs), unicode = put(take(), `<< /Length ${cmap.length} >>\nstream\n${cmap}\nendstream`);
     return put(take(), `<< /Type /Font /Subtype /Type0 /BaseFont ${name} /Encoding /Identity-H /DescendantFonts [${cid} 0 R] /ToUnicode ${unicode} 0 R >>`);
   });
   // The firm's logo, a JPEG as it is (firm.ts): one image every page draws.
@@ -104,7 +134,7 @@ export function pdfOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
   L.pages.forEach((ops, i) => {
     const content = ops.join('\n'), stream = put(take(), `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const annots = (links.get(i) ?? []).map((l) => put(take(), `<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(' ')}] /Border [0 0 0] /Dest ${dest(l)} >>`));
-    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
+    put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.1 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
   });
   // Bookmarks: the first page's part (unless it is a section itself), then each section, in order.
   const marks: { title: string; page: number; y: number }[] = [];

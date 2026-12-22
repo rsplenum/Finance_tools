@@ -35,7 +35,7 @@ import { ModuleShell } from '../worked/ModuleShell';
 import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
-import { forDocument, type Doc } from '../doc/doc';
+import { forDocument, once, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
@@ -480,7 +480,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     requestAnimationFrame(() => { const box = peek.current?.querySelector<HTMLElement>('[data-paper-scroll]'), el = document.getElementById(sheetId(part));
       if (box && el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 }); }); };
   // The PDF's page count, said under the stack.
-  const pageTotal = useMemo(() => (figures ? lay(paper).L.pages.length : undefined), [paper, figures]);
+  const pageTotal = useMemo(() => (figures ? lay(once(paper)).L.pages.length : undefined), [paper, figures]);
   // The companion: what the report reads, its outline and its pages small, behind "See the report" at every width (FLOW3:
   // the case so far holds the right; the answer comes at the end). A section of its outline opens its step.
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };

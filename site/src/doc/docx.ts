@@ -4,8 +4,8 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { plainOf, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
-import { WIDTH, measure, sectionPages } from './layout';
+import { once, plainOf, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
+import { WIDTH, breaksOf, measure, sectionPages } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
 import { planShapes, type PlanFloor } from './plan-sheet';
@@ -24,23 +24,23 @@ const xml = (t: string) => t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 
 /** Points to twentieths of a point (twips); the page's text is as wide as the PDF's. */
 const tw = (pt: number) => Math.round(pt * 20);
-const TEXT_W = tw(WIDTH), MUTED = '475569', NAVY = '1C335C', TEAL = '0F766E', SIZE = 22; // half-points: 11 pt, as the PDF (PAPER3)
-/** INK1, as the PDF: labels at 10 pt in grey, key figures at 14, titles at 18; one red for what falls short. */
-const LABEL = 20, KEY = 28, SHORT = 'B82B1F';
+const TEXT_W = tw(WIDTH), MUTED = '6F8798', NAVY = '203C50', TEAL = MUTED, SIZE = 22; // half-points: 11 pt, as the PDF (PAPER3); PDF-REDESIGN's slate navy and steel
+/** INK1, as the PDF: labels at 10 pt in steel, key figures at 14, titles at 18; one terracotta for what falls short (PDF-REDESIGN). */
+const LABEL = 20, KEY = 28, SHORT = 'A86B50';
 
 // ---- Runs and paragraphs ----
 
-interface Run { bold?: boolean; size?: number; color?: string; spacing?: number }
-/** A run of text; its properties in the schema's order (bold, colour, letter spacing, size). */
+interface Run { serif?: boolean; bold?: boolean; size?: number; color?: string; spacing?: number }
+/** A run of text; its properties in the schema's order (face, bold, colour, letter spacing, size). */
 function run(text: string, r: Run = {}): string {
-  const props = `${r.bold ? '<w:b/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
+  const props = `${r.serif ? '<w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/>' : ''}${r.bold ? '<w:b/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
 }
 interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean }
 /** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment). */
 function para(runs: string, p: Para = {}): string {
   const props = (p.style ? `<w:pStyle w:val="${p.style}"/>` : '') + (p.keepNext ? '<w:keepNext/>' : '') + (p.pageBreak ? '<w:pageBreakBefore/>' : '')
-    + (p.under ? '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="3" w:color="404040"/></w:pBdr>' : '')
+    + (p.under ? '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="3" w:color="203C50"/></w:pBdr>' : '')
     + (p.before !== undefined || p.after !== undefined ? `<w:spacing${p.before !== undefined ? ` w:before="${p.before}"` : ''}${p.after !== undefined ? ` w:after="${p.after}"` : ''}/>` : '')
     + (p.hanging || p.gap ? `<w:ind${p.hanging ? ` w:left="${p.hanging}" w:hanging="${p.hanging}"` : ''}${p.gap ? ` w:right="${p.gap}"` : ''}/>` : '') + (p.right ? '<w:jc w:val="right"/>' : '');
   return `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs}</w:p>`;
@@ -70,7 +70,7 @@ const row = (cells: string, opts: { header?: boolean } = {}) => `<w:tr><w:trPr><
 /** The space kept between a label and its value where a table has no padding: a long label wraps, never runs into the value. */
 const LABEL_GAP = 160;
 /** INK1: a dark hairline under each head, a light one above each total, nothing else. */
-const LIGHT = 'w:sz="4" w:space="0" w:color="B3B3B3"', UNDER = 'w:sz="4" w:space="0" w:color="404040"';
+const LIGHT = 'w:sz="4" w:space="0" w:color="C5D0D8"', UNDER = 'w:sz="4" w:space="0" w:color="203C50"';
 
 /** A column group's widths in twips: the PDF's, with room for Word's cell margins and its wider face, so a head never breaks mid-word (PAPER3). */
 function widthsOf(m: ReturnType<typeof measure>, g: number[]): number[] {
@@ -114,7 +114,7 @@ const tableWidth = (t: Table) => { const m = measure(t); return widthsOf(m, m.gr
 function cover(c: Cover, navy = NAVY): string {
   const key = tw(110);
   // PAPER3: without a drawing, the cover opens page 1 and the paper runs on under it, as the PDF prints it.
-  if (!c.art) return para(run(c.kicker, { size: LABEL, color: MUTED }), { after: 80 }) + para(run(c.title, { bold: true, size: 48 }), { after: 60 })
+  if (!c.art) return para(run(c.kicker, { size: LABEL, color: MUTED }), { after: 80 }) + para(run(c.title, { serif: true, bold: true, size: 56 }), { after: 60 })
     + (c.sub ? para(run(c.sub, { color: MUTED }), { after: 160 }) : '') + c.lines.map((l) => para(run(l), { after: 60 })).join('') + spacer(160)
     + table([key, TEXT_W - key], c.facts.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
       + cell(para(run(v), { after: 40 }), { width: TEXT_W - key }))), 0)
@@ -123,7 +123,7 @@ function cover(c: Cover, navy = NAVY): string {
 }
 
 /** A section's words, its number in teal (PAPER3: teal only for section numbers), the point kept for Word's readers. */
-const numberedRuns = (t: string) => { const m = /^(\d+\.|[A-Z]\.\d*|[A-Z]\.?) (.*)$/.exec(t); return m ? run(`${m[1]} `, { bold: true, color: TEAL }) + run(m[2]) : run(t); };
+const numberedRuns = (t: string) => { const m = /^(\d+\.|[A-Z]\.\d*|[A-Z]\.?) (.*)$/.exec(t); return m ? run(`${m[1]} `, { serif: true, bold: true, color: TEAL }) + run(m[2]) : run(t); };
 
 /** The contents as a Word field over the Heading 1 paragraphs, showing the PDF's pages until Word updates it (F9). */
 function contents(title: string, entries: [string, number][]): string {
@@ -183,7 +183,7 @@ function tierTable(d: TierDrawing): string {
   };
   const tr = (cells: string, h?: number) => `<w:tr><w:trPr><w:cantSplit/>${h ? `<w:trHeight w:val="${h}" w:hRule="exact"/>` : ''}</w:trPr>${cells}</w:tr>`;
   const line = `w:val="single" w:sz="12" w:space="0" w:color="${NAVY}"`, base = `w:val="single" w:sz="8" w:space="0" w:color="${NAVY}"`;
-  const dash = 'w:val="dashed" w:sz="12" w:space="0" w:color="D99E33"';
+  const dash = 'w:val="dashed" w:sz="12" w:space="0" w:color="6F8798"';
   const row = (each: (i: number) => string, gap: () => string, h?: number) => tr(d.rows.map((_, i) => (i ? gap() : '') + each(i)).join(''), h);
   const out: string[] = [row((i) => tc(widths[i], centred(run(d.rows[i].emiText, { bold: true, size: LABEL })), {}), () => tc(GAP, tiny, {}))];
   levels.slice(0, -1).forEach((hi, k) => {
@@ -194,7 +194,7 @@ function tierTable(d: TierDrawing): string {
       else if (emi[i] === hi) edges.top = line;
       if (inside && !r.set) { edges.left = line; edges.right = line; }
       if (last) edges.bottom = base;
-      return tc(widths[i], tiny, edges, inside ? (r.set ? NAVY : 'F3F4F6') : undefined);
+      return tc(widths[i], tiny, edges, inside ? (r.set ? NAVY : 'EEF2F5') : undefined);
     }, () => tc(GAP, tiny, last ? { bottom: base } : {}), hi - lo));
   });
   out.push(row((i) => tc(widths[i], centred(run(d.rows[i].label, { bold: true, size: LABEL })) + centred(run(d.rows[i].countText, { size: LABEL, color: MUTED })), {}), () => tc(GAP, tiny, {})));
@@ -202,7 +202,7 @@ function tierTable(d: TierDrawing): string {
     + '<w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>'
     + `<w:tblGrid>${cols.map((x) => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${out.join('')}</w:tbl>`;
   const key = run('■ ', { color: NAVY }) + run(`${d.keys.set}     `, { size: LABEL, color: MUTED }) + run('□ ', { color: NAVY }) + run(`${d.keys.worked}`, { size: LABEL, color: MUTED })
-    + (sur.some((x) => x !== undefined) ? run('     - - - ', { bold: true, color: 'D99E33' }) + run(d.keys.surplus, { size: LABEL, color: MUTED }) : '');
+    + (sur.some((x) => x !== undefined) ? run('     - - - ', { bold: true, color: MUTED }) + run(d.keys.surplus, { size: LABEL, color: MUTED }) : '');
   return para(run(d.title, { bold: true, size: KEY }), { keepNext: true, before: 200, after: 80 }) + tbl + para(key, { before: 80, after: 160 });
 }
 
@@ -219,7 +219,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
     case 'heading':
       return para(run(b.text), { style: 'Heading2' });
     case 'text':
-      return para(run(b.text, b.small ? { size: LABEL, color: MUTED } : {}), { after: 60 });
+      return para(run(b.text, b.small ? { size: LABEL, color: MUTED } : {}), { after: 60, pageBreak: newPage });
     case 'list':
       return b.items.map((i) => bullet(i, b.small ? { size: LABEL, color: MUTED } : {})).join('') + spacer(60);
     case 'pairs': {
@@ -271,20 +271,25 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
 
 /** The styles; a document of numbered sections has its Heading 1 in navy over a rule, and the contents' styles. */
 const STYLES = (sectioned: boolean) => `${HEAD}<w:styles xmlns:w="${W}">
-<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:sz w:val="${SIZE}"/><w:szCs w:val="${SIZE}"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault>
+<w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="IBM Plex Sans" w:hAnsi="IBM Plex Sans" w:eastAsia="IBM Plex Sans" w:cs="IBM Plex Sans"/><w:color w:val="${NAVY}"/><w:sz w:val="${SIZE}"/><w:szCs w:val="${SIZE}"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault>
 <w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="252" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
-<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:b/><w:sz w:val="48"/><w:szCs w:val="48"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:sz w:val="30"/><w:szCs w:val="30"/></w:rPr></w:style>
-${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:after="360"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(120 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E2E8F0"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
-<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
+${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:after="360"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(120 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E3E8EC"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
+<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
 
+/** The faces, each with its family, so Word without IBM Plex sets the headings in a serif and the rest in a sans (altName, then family and pitch, in the schema's order). */
+const FONTS = `${HEAD}<w:fonts xmlns:w="${W}">`
+  + '<w:font w:name="IBM Plex Sans"><w:altName w:val="Arial"/><w:family w:val="swiss"/><w:pitch w:val="variable"/></w:font>'
+  + '<w:font w:name="IBM Plex Serif"><w:altName w:val="Georgia"/><w:family w:val="roman"/><w:pitch w:val="variable"/></w:font></w:fonts>';
+
 /** The header or footer of every page: a line of muted text, a right tab, and the mark or the page number. */
 function band(kind: 'hdr' | 'ftr', text: string, right: string): string {
-  const edge = kind === 'hdr' ? `<w:bottom w:val="single" w:sz="4" w:space="4" w:color="B3B3B3"/>` : `<w:top w:val="single" w:sz="4" w:space="4" w:color="B3B3B3"/>`;
+  const edge = kind === 'hdr' ? `<w:bottom w:val="single" w:sz="4" w:space="4" w:color="C5D0D8"/>` : `<w:top w:val="single" w:sz="4" w:space="4" w:color="C5D0D8"/>`;
   return `${HEAD}<w:${kind} xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:pBdr>${edge}</w:pBdr><w:tabs><w:tab w:val="right" w:pos="${TEXT_W}"/></w:tabs></w:pPr>`
     + `${run(text, { size: LABEL, color: MUTED })}${right}</w:p></w:${kind}>`;
 }
@@ -310,15 +315,22 @@ function firmBand(f: Firm, header: string, mark: string | undefined, cover: bool
 const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab/></w:r>`;
 
 /** The document as a Word file. */
-export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
+export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
+  const doc = once(whole);
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
   const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!b.art));
   const charts: Chart[] = [];
   // The cover's accent as the PDF's (layout.ts `lay`): the firm's colour when its look is on the paper, else navy.
   const accent = (doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1]?.toUpperCase()) || NAVY;
   // PAPER3: every part runs on, as in the PDF; a drawn cover keeps its page of its own (it ends with a page break), and so does a plan to scale.
-  const body = doc.parts.map((part, i) => (i ? spacer(360) : '')
-    + part.blocks.flatMap(plainOf).map((b, k) => block(b, !!i && !k && part.blocks.some((x) => x.kind === 'plan'), entries, charts, accent)).join('')).join('');
+  // PDF-REDESIGN §3: the Word copy starts a page before the same parts as the PDF (every chapter and annex), and a part that flows runs on.
+  const breaks = breaksOf(doc);
+  const body = doc.parts.map((part, i) => {
+    const blocks = part.blocks.flatMap(plainOf), brk = breaks.has(i) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
+    return (i && !brk ? spacer(360) : '')
+      + (brk && !['title', 'text'].includes(blocks[0]?.kind) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '')
+      + blocks.map((b, k) => block(b, !k && brk, entries, charts, accent)).join('');
+  }).join('');
   const sect = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>${covered ? '<w:headerReference w:type="first" r:id="rId4"/>' : ''}`
     + `<w:footerReference w:type="default" r:id="rId3"/>${covered ? '<w:footerReference w:type="first" r:id="rId5"/>' : ''}`
     + `<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="840" w:bottom="850" w:left="840" w:header="480" w:footer="420" w:gutter="0"/>${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;
@@ -331,6 +343,7 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       + (logo ? '<Default Extension="jpeg" ContentType="image/jpeg"/>' : '')
       + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
       + '<Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>'
+      + '<Override PartName="/word/fontTable.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.fontTable+xml"/>'
       + '<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'
       + '<Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>'
       + (covered ? '<Override PartName="/word/header2.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>'
@@ -344,13 +357,14 @@ export function docxOf(doc: Doc, made: Date): Uint8Array<ArrayBuffer> {
       + `<dc:title>${xml(doc.title)}</dc:title><dc:creator>${xml(doc.author ?? doc.creator)}</dc:creator>`
       + `<dcterms:created xsi:type="dcterms:W3CDTF">${made.toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>`) },
     { name: 'word/_rels/document.xml.rels', data: enc(`${HEAD}<Relationships xmlns="${PKG}">`
-      + `<Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="${R}/header" Target="header1.xml"/>`
+      + `<Relationship Id="rId1" Type="${R}/styles" Target="styles.xml"/><Relationship Id="rIdFonts" Type="${R}/fontTable" Target="fontTable.xml"/><Relationship Id="rId2" Type="${R}/header" Target="header1.xml"/>`
       + `<Relationship Id="rId3" Type="${R}/footer" Target="footer1.xml"/>`
       + (covered ? `<Relationship Id="rId4" Type="${R}/header" Target="header2.xml"/><Relationship Id="rId5" Type="${R}/footer" Target="footer2.xml"/>` : '')
       + charts.map((_, k) => `<Relationship Id="rIdChart${k + 1}" Type="${CHART_REL}" Target="charts/chart${k + 1}.xml"/>`).join('')
       + '</Relationships>') },
     { name: 'word/document.xml', data: enc(`${HEAD}<w:document xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}"><w:body>${body}${sect}</w:body></w:document>`) },
     { name: 'word/styles.xml', data: enc(STYLES(entries.length > 0)) },
+    { name: 'word/fontTable.xml', data: enc(FONTS) },
     { name: 'word/header1.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, false) : band('hdr', doc.header, doc.mark ? `${tab(LABEL)}${run(doc.mark, { bold: true, size: LABEL })}` : '')) },
     { name: 'word/footer1.xml', data: enc(band('ftr', doc.footer, `${tab(LABEL)}${run('Page ', { size: LABEL, color: MUTED })}${field('PAGE')}${run(' of ', { size: LABEL, color: MUTED })}${field('NUMPAGES')}`)) },
     ...(covered ? [{ name: 'word/header2.xml', data: enc(f ? firmBand(f, doc.header, doc.mark, true) : doc.mark ? `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${run(doc.mark, { bold: true, size: LABEL })}</w:p></w:hdr>` : blank('hdr')) }, { name: 'word/footer2.xml', data: enc(blank('ftr')) }] : []),

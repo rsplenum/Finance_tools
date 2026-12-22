@@ -15,3 +15,25 @@ Made by `npm run paper-design` (Chromium prints `design/papers/render.ts`; set `
 | Projections | 7 | 5 | 5 | 4 |
 
 No paper prints the assumptions, and the method is only its few equations (Rahul, 14-12-2026, D-DOC-36): 35 pages against 47 today.
+
+
+## PDF-REDESIGN (22-12-2026)
+
+Every paper in the editorial face: a `#fffefa` page, navy `#203c50` text with a 1.2 mm spine at the left edge, steel blue `#6f8798` for labels and rules, terracotta `#a86b50` for a shortfall only; IBM Plex Serif for the cover title, the chapter numbers and the headings, IBM Plex Sans for the rest. Each chapter and annexure starts a page; a long table runs on under its own head ("…, continued") with "· Continued" in the running header; nothing short stands alone atop a page; a statement said twice prints once in the PDF and the Word copy. `before-after/redesign/` sets each paper's first pages before over after, the four extremes too (`kiran`, `report-8y`, `report-10y`, `dscr-120m`, `report-provisional`), and `dscr-word.jpg` the Word copy as LibreOffice prints it.
+
+| Paper (PDF pages) | Before | After |
+|---|---|---|
+| DSCR statement | 8 | 9 |
+| Project report (sample) | 9 | 12 |
+| CMA data | 5 | 6 |
+| Planning estimate | 3 | 3 |
+| Home-loan eligibility | 3 | 3 |
+| Repayment schedule | 3 | 4 |
+| Projections | 5 | 6 |
+| Kiran Packaging, the worked report | 26 | 37 |
+| The report over 8 years | 28 | 40 |
+| The report over 10 years | 31 | 42 |
+| DSCR over 120 months | 11 | 12 |
+| Provisional report | 2 | 2 |
+
+The pages added are chapters that now start a page of their own and tables kept at the print floor (8 pt, the monthly schedule 7.5 pt) instead of being set closer.

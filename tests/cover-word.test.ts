@@ -49,16 +49,16 @@ describe('the Word cover is the PDF’s plan', () => {
   it('the same inks as the PDF; the line cover is ink and paper alone; the firm’s colour in navy’s place', async () => {
     const used = (x: string) => new Set([...x.slice(0, x.indexOf('</wp:anchor>')).matchAll(/<a:srgbClr val="([0-9A-F]{6})"\/>/g)].map((m) => m[1]));
     for (const style of COVER_STYLES.map((s) => s.id)) {
-      const plan = coverPlan('metal', style, WORDS), want = new Set([...inksOf(plan.items)].map(inkHex('1C335C')));
+      const plan = coverPlan('metal', style, WORDS), want = new Set([...inksOf(plan.items)].map(inkHex('203C50')));
       const got = used(await documentXml(docOf('metal', style)));
       for (const h of got) expect(want.has(h), `${style} ${h}`).toBe(true);
     }
     expect(used(await documentXml(docOf('food', 'line')))).toEqual(new Set(['1A1A1A', 'FFFFFF']));
     const firm = { name: 'Kale and Associates', address: '12 Station Road, Pune', colour: '#7a1f5c' };
     const navy = await documentXml(docOf('general', 'minimal')), plum = await documentXml(docOf('general', 'minimal', WORDS, firm));
-    expect(navy).toContain('1C335C');
+    expect(navy).toContain('203C50');
     expect(plum).toContain('7A1F5C');
-    expect(plum.slice(0, plum.indexOf('</wp:anchor>'))).not.toContain('"1C335C"');
+    expect(plum.slice(0, plum.indexOf('</wp:anchor>'))).not.toContain('"203C50"');
   });
 
   it('a name of any length stays on the cover, the words still words a reader of Word finds', async () => {
@@ -99,7 +99,7 @@ describe('Word’s lines are no wider than the PDF’s', () => {
 
 describe('the clips worked out in geometry', () => {
   const sq = (x: number, y: number, s: number) => [['M', x, y], ['L', x + s, y], ['L', x + s, y + s], ['L', x, y + s], ['Z']] as Cmd[];
-  const ink = inkHex('1C335C');
+  const ink = inkHex('203C50');
   it('a fill across a rectangle’s edge is cut to the rectangle; one inside keeps its path; one outside is left out', () => {
     const items: Item[] = [{ clip: sq(0, 0, 100), items: [{ d: sq(50, 50, 100), fill: 'ink' }, { d: sq(10, 10, 20), fill: 'paper' }, { d: sq(200, 200, 10), fill: 'ink' }] }];
     const out = pieces(items, ink);

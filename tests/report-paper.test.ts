@@ -206,10 +206,12 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n1 Promoters and management\n/);
     // PAPER3: the PDF prints the glance as the pre-design does, the DSCR a row a year with its drawn column (cash and what is
     // due in lakh, as the chart reads them) and the profit and loss in brief in rupees, the Word copy's figures.
-    expect(page).toMatch(/\n2027-28 10\.60 \d+\.\d\d 2\.31\n/);
-    expect(page).toMatch(/\nSales 79,20,000 92,40,000 1,05,60,000 /);
-    expect(page).toMatch(/\nProfit after tax 5,21,041 /);
-    expect(page).toMatch(/Return on capital employed \(ROCE\) /);
+    expect(page).toMatch(/(\n|; )2027-28 10\.60 \d+\.\d\d 2\.31\n/); // the row may share its line with the tile beside it (pdf.js reads across)
+    // PDF-REDESIGN §3: no statement twice; the profit and loss prints once, in its chapter, not again in brief on the glance.
+    expect(page).not.toMatch(/Profit and loss in brief/);
+    expect(pages.join('\n')).toMatch(/\nSales 79,20,000 92,40,000 1,05,60,000 /);
+    expect(pages.join('\n')).toMatch(/\nProfit after tax 5,21,041 /);
+    expect(pages.join('\n')).toMatch(/Return on capital employed \(ROCE\) /); // the returns once, with the ratios
     const { lines } = await docxLines(docxOf(doc, MADE));
     expect(lines.find((l) => l.startsWith('Profit after tax | 5,21,041 | '))).toBeDefined();
     const sheet = (await workbook(xlsxOf(doc, MADE))).find((x: { sheet: string }) => x.sheet === 'Findings');

@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
+import { once, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font } from './face';
 import { glanceMarks, type Tone } from './glance';
 import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
@@ -21,17 +21,24 @@ export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 18 * MM, WIDTH = PAGE_W - 
 /** Where a page without a firm's band starts: 17 mm down, as the pre-design's pages (PAPER3). */
 export const TOP_BARE = PAGE_H - 17 * MM;
 /**
- * The papers' type and ink (PAPER3, after the pre-design Rahul approved, 14-12-2026): one face in four sizes, 10, 11, 15
- * and 24 pt, nothing under 10; ink for figures, one grey for labels, a hairline; teal only for section numbers and the
- * benchmark, red only for what falls short. No band, bar or rule runs across the page: each block as wide as it holds.
+ * The papers' type and ink (PAPER3, after the pre-design Rahul approved, 14-12-2026; PDF-REDESIGN, 22-12-2026): IBM Plex
+ * Sans for the words and the tables, IBM Plex Serif for the cover's title, the chapters and the headings, nothing under
+ * 10 pt; slate navy for the words and figures on a warm off-white page with a navy spine at its left edge, steel blue for
+ * labels and rules, terracotta only for what falls short or is still needed. No band, bar or rule runs across the page:
+ * each block as wide as it holds.
  */
-export const TYPE = { label: 10, body: 11, key: 15, title: 24 } as const;
+export const TYPE = { label: 10, body: 11, key: 15, title: 24, chapter: 18, cover: 28 } as const;
 const rgb = (h: string) => [1, 3, 5].map((k) => num(parseInt(h.slice(k, k + 2), 16) / 255)).join(' ');
-export const INK = `${rgb('#0f172a')} rg`, MUTED = `${rgb('#475569')} rg`, SHORT = `${rgb('#b91c1c')} rg`, TEAL = `${rgb('#0f766e')} rg`;
-const GREEN = `${rgb('#166534')} rg`, AMBER = rgb('#b45309'), RULE = rgb('#cbd5e1'), FAINT = rgb('#e8ecf1'), INK_RGB = rgb('#0f172a');
-export const SHADE = '0.925 g', NAVY = '0.11 0.2 0.36 rg', NAVY_LINE = '0.11 0.2 0.36 RG';
+export const INK = `${rgb('#203c50')} rg`, MUTED = `${rgb('#6f8798')} rg`, SHORT = `${rgb('#a86b50')} rg`;
+/** The chapters' numbers and the benchmark's tick: steel blue, as the labels (once teal). */
+export const TEAL = MUTED;
+const GREEN = INK, AMBER = rgb('#a86b50'), RULE = rgb('#c5d0d8'), FAINT = rgb('#e3e8ec'), INK_RGB = rgb('#203c50'), STEEL = rgb('#6f8798');
+export const SHADE = `${rgb('#eef2f5')} rg`, NAVY = `${rgb('#203c50')} rg`, NAVY_LINE = `${rgb('#203c50')} RG`;
+/** The page: warm off-white, and the navy spine down its left edge, 1.2 mm wide (pdf.ts draws both on every page). */
+export const PAPER = `${rgb('#fffefa')} rg`, SPINE = 1.2 * 72 / 25.4;
 /** Text as the face's glyph numbers, two bytes each (Identity-H). */
-const hex = (t: string) => glyphs(t).map((g) => g.toString(16).padStart(4, '0')).join('');
+const hex = (t: string, font: Font = 'R') => glyphs(t, font).map((g) => g.toString(16).padStart(4, '0')).join('');
+const FACE: Record<Font, string> = { R: '/F1', B: '/F2', S: '/F3' };
 
 export class Layout {
   pages: string[][] = [];
@@ -57,9 +64,19 @@ export class Layout {
   sectioned = false;
   /** The cover's accent: navy, or the firm's own colour when its look is on the paper (SUBS6), as fill and as stroke. */
   accent = { fill: NAVY, line: NAVY_LINE };
+  /** The part being laid out, and, page by page, the part at its top, `cont` where it began on a page before (the running
+   * header's chapter, "Continued" after it: PDF-REDESIGN §2). */
+  current?: Part;
+  heads: { part?: Part; cont: boolean }[] = [];
+  /** The page the contents begin at the top of, if one: a chapter after them goes on under them, not on a page of its own. */
+  alone?: number;
+  /** The last heading drawn: a table it heads says so over its header where it runs on to a new page. */
+  heading = '';
+  /** The height of a short note under the table being laid: its last rows keep it company. */
+  trail = 0;
   /** A new layout, or one that draws on pages already laid out. */
   constructor(pages?: string[][]) { if (pages) this.pages = pages; else this.newPage(); }
-  newPage() { this.pages.push([]); this.y = this.top; this.low = this.top; }
+  newPage() { this.pages.push([]); this.heads.push({ part: this.current, cont: true }); this.y = this.top; this.low = this.top; }
   get ops() { return this.pages[this.pages.length - 1]; }
   /** A new page unless `h` more points fit on this one. */
   room(h: number) { if (this.y - h < BOTTOM && this.y < this.top) this.newPage(); }
@@ -72,9 +89,11 @@ export class Layout {
       const { part, starts } = this.opening, page = this.pages.length - 1;
       starts.set(part, page);
       this.tops.set(part, { page, y: Math.min(PAGE_H - 20, baseline + size * 1.2) });
+      // A part whose first words open its page heads that page.
+      if (baseline > this.top - 3 * size) this.heads[page] = { part, cont: false };
       this.opening = undefined;
     }
-    this.ops.push(`BT ${color} /F${font === 'B' ? 2 : 1} ${num(pt(size))} Tf${spacing ? ` ${num(spacing)} Tc` : ''} ${num(x)} ${num(baseline)} Td <${hex(t)}> Tj${spacing ? ' 0 Tc' : ''} ET`);
+    this.ops.push(`BT ${color} ${FACE[font]} ${num(pt(size))} Tf${spacing ? ` ${num(spacing)} Tc` : ''} ${num(x)} ${num(baseline)} Td <${hex(t, font)}> Tj${spacing ? ' 0 Tc' : ''} ET`);
   }
   right(x: number, baseline: number, t: string, font: Font, size: number, color = INK) {
     this.text(x - textWidth(t, font, size), baseline, t, font, size, color);
@@ -84,7 +103,7 @@ export class Layout {
     const size = 96, a = Math.atan2(PAGE_H, PAGE_W) * 0.8, c = Math.cos(a), s = Math.sin(a), w = textWidth(t, 'B', size), h = size * 0.7;
     // The word's middle on the page's middle: back half its width along the slope, and down half its capitals across it.
     const x = PAGE_W / 2 - (w / 2) * c + (h / 2) * s, y = PAGE_H / 2 - (w / 2) * s - (h / 2) * c;
-    this.ops.push(`q /WM gs BT 0.11 0.2 0.36 rg /F2 ${size} Tf ${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(x)} ${num(y)} Tm <${hex(t)}> Tj ET Q`);
+    this.ops.push(`q /WM gs BT ${NAVY} /F2 ${size} Tf ${num(c)} ${num(s)} ${num(-s)} ${num(c)} ${num(x)} ${num(y)} Tm <${hex(t)}> Tj ET Q`);
   }
   rule(x1: number, x2: number, y: number, width = 0.5, gray = 0.6) {
     this.low = Math.min(this.low, y);
@@ -103,11 +122,12 @@ export class Layout {
   lines(lines: string[], x: number, size: number, font: Font = 'R', color = INK, lh = size * 1.45) {
     // A paragraph of up to four lines stays on one page; a longer one starts with two.
     this.room((lines.length <= 4 ? lines.length : 2) * lh);
-    for (const line of lines) {
-      this.room(lh);
+    lines.forEach((line, i) => {
+      // The last two lines together: never one alone atop a page (PDF-REDESIGN §2).
+      this.room((lines.length > 4 && i === lines.length - 2 ? 2 : 1) * lh);
       this.text(x, this.y - size * 1.05, line, font, size, color);
       this.y -= lh;
-    }
+    });
   }
 }
 
@@ -168,7 +188,7 @@ function cover(L: Layout, c: Cover) {
   if (!c.art) {
     L.text(L.x, L.y - LABEL, c.kicker, 'R', LABEL, MUTED);
     L.y -= LH10 + 3 * MM;
-    for (const line of wrap(c.title, 'B', TYPE.title, L.w)) { L.text(L.x, L.y - TYPE.title * 0.95, line, 'B', TYPE.title); L.y -= TYPE.title * 1.15; }
+    for (const line of wrap(c.title, 'S', TYPE.cover, L.w)) { L.text(L.x, L.y - TYPE.cover * 0.95, line, 'S', TYPE.cover); L.y -= TYPE.cover * 1.15; }
     if (c.sub) { L.y -= 1.5 * MM; L.lines(wrap(c.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
     L.y -= 5 * MM;
     for (const t of c.lines) { L.lines(wrap(t, 'R', SIZE, MEASURE), L.x, SIZE); L.y -= 1 * MM; }
@@ -218,6 +238,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // as far as 1.2 mm apart before it leaves the cover's page for a page of its own.
       const full = size * 1.45 + (b.compact ? 2.2 : 3.6) * MM, tight = size * 1.45 + 1.2 * MM;
       L.room(head + entries.length * tight);
+      if (L.y >= L.top) L.alone = L.pages.length - 1;
       const row = Math.max(tight, Math.min(full, (L.y - BOTTOM - head) / Math.max(1, entries.length)));
       L.text(L.x, L.y - SIZE, b.title, 'B', SIZE);
       L.y -= LH + 2 * MM;
@@ -234,21 +255,24 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     case 'title': {
       if (b.small) {
         // A section: 15 pt, its number hanging in the margin in teal; kept with what follows.
-        const [n, words] = numbered(b.text), size = TYPE.key, lines = wrap(words, 'B', size, Math.min(L.w, 140 * MM));
+        // PDF-REDESIGN: its number large in the serif, in steel, hanging in the margin; its words in the serif at 18 pt; a short navy rule under.
+        const [n, words] = numbered(b.text), size = TYPE.chapter, lines = wrap(words, 'S', size, Math.min(L.w, 140 * MM));
         L.room(lines.length * size * 1.25 + 90);
         lines.forEach((line, i) => {
-          L.text(L.x, L.y - size, line, 'B', size);
-          if (!i && n) L.right(L.x - 4 * MM, L.y - size, n, 'B', size, TEAL);
+          L.text(L.x, L.y - size, line, 'S', size);
+          if (!i && n) L.right(L.x - 4 * MM, L.y - size, n, 'S', 24, TEAL);
           L.y -= size * 1.25;
         });
-        L.y -= 3 * MM;
+        L.y -= 1.5 * MM;
+        L.hair(L.x, L.x + 16 * MM, L.y, 1.2, INK_RGB);
+        L.y -= 4.5 * MM;
         if (b.sub) { L.y += 2 * MM; L.lines(wrap(b.sub, 'R', SIZE, MEASURE), L.x, SIZE, 'R', MUTED); L.y -= 4 * MM; }
         return;
       }
       // The document's own title at 24 pt; a part's at 15.
-      const size = L.lead ? TYPE.title : TYPE.key, lh = size * (L.lead ? 1.15 : 1.25);
+      const size = L.lead ? TYPE.title : TYPE.chapter, lh = size * (L.lead ? 1.15 : 1.25);
       L.room(lh + 3 * LH);
-      for (const line of wrap(b.text, 'B', size, L.w)) { L.text(L.x, L.y - size * 0.95, line, 'B', size); L.y -= lh; }
+      for (const line of wrap(b.text, 'S', size, L.w)) { L.text(L.x, L.y - size * 0.95, line, 'S', size); L.y -= lh; }
       if (b.sub) { L.y -= 1.5 * MM; L.lines(wrap(b.sub, 'R', SIZE, 130 * MM), L.x, SIZE, 'R', MUTED); }
       L.y -= L.lead ? 4 * MM : 1.5 * MM;
       return;
@@ -257,9 +281,14 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // 5 mm under the last ink, the block's own gap above counted in, not added to (margins that overlap).
       L.y = Math.min(L.y, L.low - 5 * MM);
       // Never the last line of a page, and on the same page as a short table after it.
-      const table = next?.kind === 'table' ? groupHeight(next.table) : 0;
-      L.room(20 + (table && table < SHORT_TABLE ? table : table ? 6 * LH : 3 * LH));
-      for (const line of wrap(b.text, 'B', SIZE, L.w)) { L.text(L.x, L.y - SIZE, line, 'B', SIZE); L.y -= SIZE * 1.35; }
+      const table = next?.kind === 'table' ? groupHeight(next.table) : 0, hs = TYPE.body + 1;
+      // Never a heading alone at a page's foot: it keeps its table whole when that fits on six tenths of a page, else its
+      // first rows; a strip of figures (a line of them about 80 pt), a picture or a set of tests its first part.
+      const after = table ? (table < KEEP ? table : 6 * LH) : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80)
+        : next && ['chart', 'drawing', 'tests', 'glance', 'limits', 'tiers'].includes(next.kind) ? 10 * LH : 3 * LH;
+      L.room(20 + after);
+      L.heading = b.text;
+      for (const line of wrap(b.text, 'S', hs, L.w)) { L.text(L.x, L.y - hs, line, 'S', hs); L.y -= hs * 1.35; }
       L.y -= 2 * MM;
       return;
     }
@@ -313,15 +342,25 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       const gap = 4 * MM, cell = Math.max(40 * MM, ...said.map((f) => textWidth(f.value, 'B', TYPE.key) + 4));
       const per = Math.max(1, Math.min(L.inRow ? 2 : 4, Math.floor((L.w + gap) / (cell + gap)), b.items.length));
       L.y -= 1 * MM;
+      // Each line of figures as tall as its tallest cell, a navy rule over each figure; the whole strip on one page (PDF-REDESIGN §2).
+      const lines = [];
       for (let s = 0; s < b.items.length; s += per) {
         const items = b.items.slice(s, s + per), shown = said.slice(s, s + per);
         const labels = items.map((f) => wrap(f.label, 'R', LABEL, cell - 2));
         const notes = items.map((f) => [...(f.level ? wrap(f.level, 'B', LABEL, cell - 2).map((t) => ({ t, b: true })) : []), ...(f.note ? wrap(f.note, 'R', LABEL, cell - 2).map((t) => ({ t, b: false })) : [])]);
         // Each figure straight under its own name, its note under it, as the pre-design's cells stack (PAPER3): the line is as tall as its
         // tallest cell. An "about" over one figure keeps a line over each in the row, so names of one line keep their figures level.
-        const nameH = labels.map((l) => Math.max(1, l.length) * 13), aboutH = shown.map(() => (shown.some((f) => f.about) ? 13 : 0)), fig = 1.5 + 19;
-        const h = Math.max(...items.map((_, i) => nameH[i] + aboutH[i] + fig + 13 * notes[i].length));
-        L.room(h);
+        const nameH = labels.map((l) => Math.max(1, l.length) * 13), aboutH = shown.map(() => (shown.some((f) => f.about) ? 13 : 0));
+        const h = Math.max(...items.map((_, i) => nameH[i] + aboutH[i] + 20.5 + 13 * notes[i].length));
+        lines.push({ items, shown, labels, notes, nameH, aboutH, h });
+      }
+      const strip = lines.reduce((t, l) => t + l.h + 5.5 * MM, 0);
+      if (strip < KEEP) L.room(strip);
+      for (const { items, shown, labels, notes, nameH, aboutH, h } of lines) {
+        const fig = 1.5 + 19;
+        L.room(h + 2.5 * MM);
+        items.forEach((_, i) => L.hair(L.x + i * (cell + gap), L.x + i * (cell + gap) + cell, L.y, 0.9, INK_RGB));
+        L.y -= 2.5 * MM;
         items.forEach((_, i) => {
           const x = L.x + i * (cell + gap);
           labels[i].forEach((t, k) => L.text(x, L.y - LABEL - k * 13, t, 'R', LABEL, MUTED));
@@ -338,9 +377,14 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     case 'box':
       noticeBox(L, b.title, b.items);
       return;
-    case 'table':
+    case 'table': {
+      // A short note under the table goes with its last rows, never alone atop a page (PDF-REDESIGN §2).
+      const size = next?.kind === 'text' ? (next.small ? LABEL : SIZE) : 0, note = next?.kind === 'text' ? wrap(next.text, 'R', size, Math.min(L.w, MEASURE)) : [];
+      L.trail = note.length && note.length <= 4 ? note.length * size * 1.45 + 2.5 * MM : 0;
       table(L, signed(b.table));
+      L.trail = 0;
       return;
+    }
     case 'tests':
       tests(L, b);
       return;
@@ -453,7 +497,10 @@ function measureWith(t: Table, width: number, brk: boolean) {
   }
   // Columns in groups that fit the measure, each group a table of its own with the first column repeated; even groups.
   let groups: number[][] = [colW.map((_, k) => k)];
-  if (!wraps && keyW + sum(colW) > width) {
+  // Names squeezed under 34 mm by many figure columns (seven to ten years) wrap a word a line, or break one: the years
+  // split into groups instead, each with the names at their width (PDF-REDESIGN: nothing shrunk to fit).
+  const squeezed = wraps && colW.length > 3 && !t.columns.slice(1).some((c) => c.wrap) && keyW < Math.min(34 * MM, labelMost);
+  if ((!wraps && keyW + sum(colW) > width) || squeezed) {
     keyW = Math.min(58 * MM, Math.max(34 * MM, labelMost));
     let count = 1, used = keyW;
     colW.forEach((w) => { if (used + w > width) { count++; used = keyW; } used += w; });
@@ -498,13 +545,18 @@ function table(L: Layout, t: Table) {
     const end = L.x + keyW + sum(g.map((k) => colW[k])), whole = groupHeight({ ...t, unit: gi ? undefined : t.unit }, L.w);
     if (gi) L.y -= 3 * MM;
     // A short table stays whole; a long one starts where its header and first two rows fit (PAPER3: the pre-design keeps only a row whole), and runs on under its header.
-    if (whole < SHORT_TABLE) L.room(whole);
+    if (whole < KEEP) L.room(whole + L.trail);
     else L.room(m.headerH + (t.unit && !gi ? 13 : 0) + t.rows.slice(0, 2).reduce((a, r, i) => a + rowHeight(t, r, m, WIDTH, !i), 0));
     const rights: number[] = [];
     g.reduce((x, k) => { rights.push(x + colW[k]); return x + colW[k]; }, L.x + keyW);
     if (t.unit && !gi) { L.room(m.headerH + 3 * lh + 13); L.right(end, L.y - size, t.unit, 'R', size, MUTED); L.y -= 13; }
-    const header = () => {
+    const heading = L.heading;
+    let onPage = 0;
+    const header = (again = false) => {
       L.room(m.headerH + 2 * lh);
+      // Run on to a new page, a table says whose rows these are, over its header (PDF-REDESIGN §2).
+      if (again && heading) { L.text(L.x, L.y - LABEL, `${heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
+      onPage = 0;
       // The heads in grey, at the foot of their cell, an ink hairline under them.
       const lines = Math.max(1, ...g.map((k) => m.heads[k].length)) + (hasSub ? 1 : 0), base = L.y - lines * lh;
       L.text(L.x, base + lh - size, t.columns[0].label, 'R', size, MUTED);
@@ -524,7 +576,11 @@ function table(L: Layout, t: Table) {
       const h = rowHeight(t, r, m, end - L.x, !ri), last = ri === t.rows.length - 1;
       // A group's name never ends a page: it goes over with the row under it.
       const keep = isHead(r) && t.rows[ri + 1] ? rowHeight(t, t.rows[ri + 1], m, end - L.x) : 0;
-      if (L.y - h - keep < BOTTOM) { L.newPage(); header(); }
+      // Never one or two rows alone atop a page: where the last three do not all fit, they go over together.
+      const rest = t.rows.slice(ri).reduce((a, x) => a + rowHeight(t, x, m, end - L.x), 0);
+      const widow = t.rows.length - ri <= 3 && t.rows.length - ri > 0 && L.y - rest - L.trail < BOTTOM && onPage >= 2;
+      if (L.y - h - keep < BOTTOM || widow) { L.newPage(); header(true); }
+      onPage++;
       if (isHead(r)) {
         // A group's name in bold across the table, room above it, no rule under.
         L.y -= h - wrap(r.cells[0]?.text ?? '', 'B', size, end - L.x).length * lh - pad;
@@ -552,7 +608,7 @@ function table(L: Layout, t: Table) {
 
 // ---- Charts: the table of their own figures with one narrow drawn column (PAPER3) ----
 
-const BAR_A = INK, BAR_B = `${rgb('#94a3b8')} rg`, MARIGOLD = '0.85 0.62 0.2 RG', WARN = SHORT, WARN_TINT = '1 0.95 0.94 rg';
+const BAR_A = INK, BAR_B = `${rgb('#a9b8c3')} rg`, MARIGOLD = `${STEEL} RG`, WARN = SHORT, WARN_TINT = `${rgb('#f6ece7')} rg`;
 /** The drawn column: 40 mm, after a gutter of 6 mm. */
 const DRAW = 40 * MM, DRAW_GAP = 6 * MM;
 const scaleTop = (vals: number[], level: number) => Math.ceil(Math.max(level * 1.6, ...vals.filter(Number.isFinite)) * 2) / 2;
@@ -727,10 +783,10 @@ function unitsOf(blocks0: Block[]): Unit[] {
 }
 
 /** Draw a unit's blocks in the column at `x`, `w` wide. */
-function drawUnit(L: Layout, u: Unit, x: number, w: number, entries: string[], inRow: boolean) {
+function drawUnit(L: Layout, u: Unit, x: number, w: number, entries: string[], inRow: boolean, after?: Block) {
   const [x0, w0, r0] = [L.x, L.w, L.inRow];
   L.x = x; L.w = w; L.inRow = inRow;
-  u.blocks.forEach((b, k) => block(L, b, u.blocks[k + 1], entries));
+  u.blocks.forEach((b, k) => block(L, b, u.blocks[k + 1] ?? after, entries));
   L.x = x0; L.w = w0; L.inRow = r0;
 }
 
@@ -778,14 +834,22 @@ function units(L: Layout, blocks: Block[], entries: string[]) {
       const h = all.slice(i, i + sig + 1).reduce((a, x) => a + rowHeightOf(L, [{ ...x, w: undefined }], entries), 0);
       if (h < (TOP - BOTTOM) / 3) L.room(h);
     }
-    drawUnit(L, u, LEFT, WIDTH, entries, false);
+    // A part's short ending never alone atop a page (a heading or two and their lines, PDF-REDESIGN §2): where this unit
+    // fits on this page and the one, two or three after it, the part's last, are short and do not, they all start the next.
+    // (Measured one under another, so only where none of them stands beside another.)
+    if (i >= all.length - 4 && i < all.length - 1 && L.y < L.top && all.slice(i).every((x) => x.w === undefined)) {
+      const tall = (x: Unit) => rowHeightOf(L, [{ ...x, w: undefined }], entries);
+      const a = tall(u), b = all.slice(i + 1).reduce((t, x) => t + tall(x), 0);
+      if (b < 12 * LH && L.y - a >= BOTTOM && L.y - a - b < BOTTOM) L.newPage();
+    }
+    drawUnit(L, u, LEFT, WIDTH, entries, false, all[i + 1]?.blocks[0]);
     i++;
   }
 }
 
 /** The document laid out: its pages, and the page each part starts on. */
 export function lay(doc: Doc) {
-  const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>();
+  const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>(), broke = new Set<Part>();
   L.sectioned = sections.length > 0;
   if (!doc.firm) L.y = L.low = L.top = TOP_BARE;
   // The firm's colour, #rrggbb as firm.ts checks it (not imported: firm.ts reads this file's sizes).
@@ -793,10 +857,19 @@ export function lay(doc: Doc) {
   if (hex) { const c = [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i + 2), 16) / 255)).join(' '); L.accent = { fill: `${c} rg`, line: `${c} RG` }; }
   const entries = sections.map((x) => x.section as string);
   parts.forEach((part, i) => {
-    // Sections run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover); 8 mm under the last ink.
+    // PDF-REDESIGN §2: a chapter, an annex, every part that does not flow, starts a page of its own, but under contents
+    // that stand alone at the top of theirs. A part that flows (a declaration, a short note) runs on under the one before,
+    // never in the page's bottom quarter, unless the whole of it fits there (a page of two lines is worse).
+    const whole = () => { const s = new Layout(); s.sectioned = L.sectioned; units(s, part.blocks, entries); return s.pages.length === 1 && TOP - s.y < L.y - BOTTOM - 8 * MM; };
+    // The contents are no chapter: they close the page before where they fit (PAPER3's one-page glance).
+    const flows = part.flow || part.blocks.some((b) => b.kind === 'contents');
+    const chapter = !flows || (L.y < BOTTOM + (TOP - BOTTOM) / 4 && !whole());
+    if (i && chapter && L.y < L.top && L.alone !== L.pages.length - 1) { broke.add(part); L.current = part; L.newPage(); L.heads[L.pages.length - 1] = { part, cont: false }; }
+    L.current = part;
+    // Parts that flow run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover); 8 mm under the last ink.
     // Its heading and opening words go only where the first table's head and two rows follow them, never alone at a page's foot.
     // A plan to scale is a sheet: its annex starts a page of its own (PLAN1).
-    if (i && L.y < L.top && part.blocks.some((b) => b.kind === 'plan')) L.newPage();
+    if (i && L.y < L.top && part.blocks.some((b) => b.kind === 'plan')) { broke.add(part); L.newPage(); }
     if (i && L.y < L.top) {
       L.y = Math.min(L.y, L.low - 8 * MM);
       const s = new Layout(), [open, next] = part.blocks;
@@ -814,24 +887,31 @@ export function lay(doc: Doc) {
     units(L, rest, entries);
     L.opening = undefined;
   });
-  return { L, sections, starts };
+  return { L, sections, starts, broke };
 }
 
 /** The contents' lines with the PDF page each starts on (the Word copy's contents field shows them until Word updates it). */
-export function sectionPages(doc: Doc): [string, number][] {
+export function sectionPages(whole: Doc): [string, number][] {
+  const doc = once(whole);
   const { sections, starts } = lay(doc);
   return sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]);
 }
 
+/** The parts the PDF starts on a page of their own: the Word copy breaks its pages before the same ones (PDF-REDESIGN §3). */
+export function breaksOf(whole: Doc): Set<number> {
+  const doc = once(whole), { broke } = lay(doc);
+  return new Set(doc.parts.flatMap((p, i) => (broke.has(p) ? [i] : [])));
+}
+
 /** Every part with the PDF page it starts on, and the pages in all, for a page that shows a paper page by page (B1-5). */
-export function partPages(doc: Doc): { parts: { name: string; section?: string; page: number }[]; pages: number } {
-  const { L, starts } = lay(doc);
+export function partPages(whole: Doc): { parts: { name: string; section?: string; page: number }[]; pages: number } {
+  const doc = once(whole), { L, starts } = lay(doc); // as the PDF prints it, each statement once
   return { parts: doc.parts.map((p) => ({ name: p.name, ...(p.section ? { section: p.section } : {}), page: (starts.get(p) ?? 0) + 1 })), pages: L.pages.length };
 }
 
 // ---- Tests against benchmarks, and limits ----
 
-const GOOD = GREEN, TAG = TEAL;
+const GOOD = GREEN, TAG = MUTED;
 
 /** A circle as four Bézier curves, for a mark. */
 function circle(cx: number, cy: number, r: number): string {
@@ -997,8 +1077,8 @@ function tierDrawing(L: Layout, d: TierDrawing) {
 // ---- At a glance (GLANCE1, glance.ts) ----
 
 /** Each tone as a fill; a stroke is the same colour in capitals. Greys a step apart a photocopy keeps; navy and marigold the only colours. */
-const FILL: Record<Tone, string> = { ink: INK, muted: MUTED, navy: NAVY, marigold: '0.85 0.62 0.2 rg', g1: '0.84 g', g2: '0.68 g', g3: '0.52 g', g4: '0.38 g',
-  paper: '1 g', tint: WARN_TINT, warn: WARN, bad: '0.72 0.17 0.12 rg', rule: '0.6 g' };
+const FILL: Record<Tone, string> = { ink: INK, muted: MUTED, navy: NAVY, marigold: `${STEEL} rg`, g1: '0.83 0.84 0.85 rg', g2: '0.67 0.71 0.73 rg', g3: '0.52 0.58 0.61 rg', g4: '0.34 0.43 0.48 rg',
+  paper: PAPER, tint: WARN_TINT, warn: WARN, bad: `${rgb('#8f5640')} rg`, rule: `${STEEL} rg` };
 const stroke = (t: Tone) => FILL[t].replace(/ rg$/, ' RG').replace(/ g$/, ' G');
 
 /** The glance's marks (glance.ts) from the cursor down, kept on one page; its plain tables instead where they would not fit. */
