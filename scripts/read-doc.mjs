@@ -133,11 +133,105 @@ export async function zipPart(bytes, name) {
   return (await JSZip.loadAsync(Buffer.from(bytes))).file(name)?.async('string');
 }
 
-/** The parts of a zipped workbook that hold a formula: `<f>` in a cell, or `<c:f>` (a cell reference) in a chart (D-DOC-21). */
+const colOf = (letters) => [...letters].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0);
+const cellAt = (ref) => { const m = /^([A-Z]{1,3})([1-9]\d*)$/.exec(ref); return m && { col: colOf(m[1]), row: Number(m[2]) }; };
+const unxml = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+
+/**
+ * A formula read as a proof (D-DOC-40) and worked from the sheet's own numbers, or the reason it is not one. A proof is
+ * one of three shapes and nothing else: a check, `ROUND(cell-(what it should be),places)`; a total, cells of the sheet
+ * added and taken away (`SUM(B8:B10)`, `B8+B9-B10`); a ratio, `cell/cell` or `cell/cell*100`. Every cell it reads is on
+ * its own sheet and holds a number. No other function, no constant, no other sheet: nothing that could work a projection.
+ */
+function proofOf(formula, numberAt) {
+  let i = 0;
+  const f = formula, fail = (why) => { throw new Error(why); };
+  const eat = (re) => { const m = re.exec(f.slice(i)); if (!m) return undefined; i += m[0].length; return m; };
+  const cell = () => { const m = eat(/^[A-Z]{1,3}[1-9]\d*/); if (!m) return undefined; const v = numberAt(m[0]); if (v === undefined) fail(`${m[0]} holds no number`); return v; };
+  const factor = () => {
+    if (eat(/^SUM\(/)) {
+      const a = eat(/^[A-Z]{1,3}[1-9]\d*/), colon = eat(/^:/), b = eat(/^[A-Z]{1,3}[1-9]\d*/);
+      if (!a || !colon || !b || !eat(/^\)/)) fail('a SUM over anything but one range');
+      const p = cellAt(a[0]), q = cellAt(b[0]);
+      if (p.col !== q.col && p.row !== q.row) fail('a SUM over a block, not a run of cells');
+      if (q.col < p.col || q.row < p.row || (q.col === p.col && q.row === p.row)) fail('a SUM over one cell or backwards');
+      let sum = 0;
+      for (let r = p.row; r <= q.row; r++) for (let c = p.col; c <= q.col; c++) {
+        let letters = ''; for (let n = c; n > 0; n = Math.floor((n - 1) / 26)) letters = String.fromCharCode(65 + ((n - 1) % 26)) + letters;
+        const v = numberAt(letters + r); if (v === undefined) fail(`${letters}${r} holds no number`); sum += v;
+      }
+      return sum;
+    }
+    if (eat(/^\(/)) { const v = expr(); if (!eat(/^\)/)) fail('a bracket left open'); return v; }
+    const v = cell(); if (v === undefined) fail('not a proof: only cells of this sheet, SUM, + − ÷ and ROUND');
+    return v;
+  };
+  let divided = false, cells = 0;
+  const term = () => {
+    const a = factor(); cells++;
+    if (!eat(/^\//)) return a;
+    const b = factor(); cells++; divided = true;
+    if (b === 0) fail('a division by nil');
+    return (a / b) * (eat(/^\*100(?![\d.])/) ? 100 : 1);
+  };
+  function expr() { let v = term(); for (let m; (m = eat(/^[+-]/));) v += (m[0] === '+' ? 1 : -1) * term(); return v; }
+  try {
+    if (eat(/^ROUND\(/)) {
+      const of = cell(); if (of === undefined || !eat(/^-/)) fail('a ROUND that is not a check of one cell');
+      const should = factor(), places = eat(/^,([0-4])\)$/);
+      if (!places || i !== f.length) fail('a ROUND that is not a check of one cell');
+      return { kind: 'check', worked: Number((of - should).toFixed(Number(places[1]))) + 0 };
+    }
+    const worked = expr();
+    if (i !== f.length) fail('not a proof: only cells of this sheet, SUM, + − ÷ and ROUND');
+    if (divided && !/^[A-Z]{1,3}\d+\/[A-Z]{1,3}\d+(\*100)?$/.test(f)) fail('a ratio is one cell over another');
+    if (!divided && cells < 2 && !/^SUM\(/.test(f)) fail('one cell alone proves nothing');
+    return { kind: divided ? 'ratio' : 'total', worked };
+  } catch (e) { return { why: e.message }; }
+}
+
+/**
+ * Every formula in a workbook's sheets, each read as a proof (D-DOC-40): its sheet's name, its cell, the formula, the
+ * figure stored beside it (the engine's), what the formula comes to from the sheet's own numbers, and `why` when it is
+ * not a proof or does not come to the stored figure (a check: nil; a total: to the rupee; a ratio: as printed, to 0.005).
+ */
+export async function proofs(bytes) {
+  const zip = await JSZip.loadAsync(Buffer.from(bytes)), out = [];
+  const book = (await zip.file('xl/workbook.xml')?.async('string')) ?? '', rels = (await zip.file('xl/_rels/workbook.xml.rels')?.async('string')) ?? '';
+  const target = new Map([...rels.matchAll(/<Relationship\b[^>]*>/g)].map((m) => [/\bId="([^"]*)"/.exec(m[0])?.[1], /\bTarget="([^"]*)"/.exec(m[0])?.[1]]));
+  const named = new Map([...book.matchAll(/<sheet\b[^>]*>/g)].map((m) => [`xl/${target.get(/\br:id="([^"]*)"/.exec(m[0])?.[1])}`, unxml(/\bname="([^"]*)"/.exec(m[0])?.[1] ?? '')]));
+  for (const [part, file] of Object.entries(zip.files)) {
+    if (file.dir || !/^xl\/worksheets\/[^/]+\.xml$/.test(part)) continue;
+    const xml = await file.async('string'), numbers = new Map(), found = [];
+    for (const m of xml.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+      const ref = /\br="([^"]*)"/.exec(m[1])?.[1] ?? '', type = /\bt="([^"]*)"/.exec(m[1])?.[1], body = m[2] ?? '';
+      const v = /<v>([^<]*)<\/v>/.exec(body)?.[1], f = /<f\b([^>]*?)(?:\/>|>([\s\S]*?)<\/f>)/.exec(body);
+      const value = v !== undefined && (type === undefined || type === 'n') && v.trim() !== '' && Number.isFinite(Number(v)) ? Number(v) : undefined;
+      if (value !== undefined) numbers.set(ref, value);
+      if (f) found.push({ ref, value, formula: unxml(f[2] ?? ''), plain: !f[1].trim() });
+    }
+    for (const c of found) {
+      const p = !c.plain ? { why: 'a shared or array formula' } : c.value === undefined ? { why: 'no figure stored beside the formula' } : proofOf(c.formula, (ref) => numbers.get(ref));
+      const off = p.why ? undefined : p.kind === 'check' ? (c.value !== 0 || p.worked !== 0) : Math.abs(p.worked - c.value) > (p.kind === 'ratio' ? 0.005000001 : 0.0000001);
+      out.push({ part, sheet: named.get(part) ?? part, cell: c.ref, formula: c.formula, value: c.value, ...(p.why ? { why: p.why } : { kind: p.kind, worked: p.worked, ...(off ? { why: `comes to ${p.worked}, not the ${c.value} stored` } : {}) }) });
+    }
+  }
+  return out;
+}
+
+/**
+ * What a workbook holds that is not the engine's figure or a proof of one (D-DOC-40, which rewrites D-DOC-21): a part
+ * with a cell reference in a chart (`<c:f>`), or with a formula that is not a proof or does not come to the figure stored
+ * beside it, named with its cell and the reason. Empty for every workbook this site writes.
+ */
 export async function formulaParts(bytes) {
   const zip = await JSZip.loadAsync(Buffer.from(bytes)), out = [];
+  const stray = (await proofs(bytes)).filter((p) => p.why);
   for (const [name, file] of Object.entries(zip.files)) {
-    if (!file.dir && name.endsWith('.xml') && /<(?:c:)?f[ >]/.test(await file.async('string'))) out.push(name);
+    if (file.dir || !name.endsWith('.xml')) continue;
+    const xml = await file.async('string'), here = stray.filter((p) => p.part === name);
+    if (here.length) out.push(...here.map((p) => `${name} ${p.cell}: =${p.formula}: ${p.why}`));
+    else if (/<c:f[ >]/.test(xml) || (!/^xl\/worksheets\//.test(name) && /<f[ >]/.test(xml))) out.push(name);
   }
   return out;
 }

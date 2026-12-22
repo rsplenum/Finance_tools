@@ -9,7 +9,7 @@
  */
 import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
-import { monthShort, scheduleChart, type ScheduleView } from '../worked/schedule';
+import { monthsOnPaper, scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
@@ -24,7 +24,7 @@ import { soldBy } from '../../../engine/sold-by';
 import { bound, paperLine, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
-import { forDocument, inShort } from '../doc/doc';
+import { forDocument, inShort, PROOFS_NOTE } from '../doc/doc';
 import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
@@ -143,46 +143,6 @@ function monthsOf(sch: ScheduleView, no: string): Block[] {
             money(m.opening, m.n.opening), money(m.interest, m.n.interest), money(m.principal, m.n.principal), money(m.paid, m.n.paid), money(m.closing, m.n.closing),
           ] },
         ]),
-      ]),
-    } },
-  ];
-}
-
-/**
- * The term loan month by month as the paper prints it (D-DOC-41, Rahul 22-12-2026): the month, the instalment's number,
- * the interest, the principal and the balance at the month's end, in two sets on a page, read down the left and then
- * down the right; each financial year closed by its own totals in bold (the engine's, `ScheduleYear`), so a year's
- * interest and principal read straight across to the profit and loss and the DSCR. Left off: the balance at a month's
- * start (the line above's at its end) and what is paid, where that is the interest and the principal together; where a
- * month pays something else (interest added to the loan, or paid in one sum), the paid column stays. The instalment and
- * the moratorium are said once, over the table, in the schedule's own figures.
- */
-function monthsOnPaper(sch: ScheduleView): Block[] {
-  const money = (text: string, value: number): Cell => ({ text, figure: { value, kind: 'amount', decimals: 0 } });
-  const all = sch.years.flatMap((y) => y.months), paying = all.filter((m) => m.instalment && !m.holiday), held = all.filter((m) => m.holiday);
-  const plainPaid = all.every((m) => Math.abs(m.n.paid - m.n.interest - m.n.principal) < 1);
-  const said: string[] = [];
-  // An equated instalment is said once where every one but the last is the same sum.
-  const body = paying.slice(0, -1), last = paying[paying.length - 1];
-  if (plainPaid && body.length > 1 && body.every((m) => Math.abs(m.n.paid - body[0].n.paid) < 0.5))
-    said.push(`Instalment: ₹${body[0].paid} a month${last && Math.abs(last.n.paid - body[0].n.paid) >= 0.5 ? `, the last ₹${last.paid}` : ''}.`);
-  if (held.length) {
-    const span = held.length > 1 ? `${held[0].month} to ${held[held.length - 1].month}` : held[0].month;
-    const served = held.every((m) => Math.abs(m.n.paid - m.n.interest) < 1 && m.n.principal < 0.5), even = held.every((m) => Math.abs(m.n.interest - held[0].n.interest) < 0.5);
-    said.push(`Moratorium: ${span}${served ? (even ? `; interest of ₹${held[0].interest} a month is paid as it falls due` : '; each month’s interest is paid as it falls due') : ''}.`);
-  }
-  const row = (m: (typeof all)[number]): Row => ({ cells: [
-    { text: monthShort(m.ym) }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
-    money(m.interest, m.n.interest), money(m.principal, m.n.principal), ...(plainPaid ? [] : [money(m.paid, m.n.paid)]), money(m.closing, m.n.closing),
-  ] });
-  return [
-    ...(said.length ? [{ kind: 'text', text: said.join(' '), small: true, paper: true } as Block] : []),
-    { kind: 'table', paper: true, table: {
-      unit: 'Amounts in rupees', size: 'small', sets: 2,
-      columns: ['Month', 'No.', 'Interest', 'Principal', ...(plainPaid ? [] : ['Paid']), 'Balance'].map((label) => ({ label })),
-      rows: sch.years.flatMap((y): Row[] => [
-        ...y.months.map(row),
-        { kind: 'total', cells: [{ text: `FY ${y.fy}` }, { text: '' }, money(y.interest, y.n.interest), money(y.principal, y.n.principal), ...(plainPaid ? [] : [{ text: '' }]), money(y.closing, y.n.closing)] },
       ]),
     } },
   ];
@@ -365,12 +325,16 @@ export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc =
  * loan against what is due, from the DSCR table the engine fills, where the cash must reach for the lowest-year benchmark
  * marked; At a glance draws it (`glanceOf`). Nothing worked out here.
  */
-function testsOf(p: ReportPreview): Block | undefined {
+function testsOf(p: ReportPreview, download = false): Block | undefined {
   const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.loses || p.misses || partNote(p.checks ?? []) ? { said: [p.loses, p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  // UX-76.1: the download names the ratios that fall short once, after their count beside the title (the Word and Excel
+  // copies in the table's Answer column), so no line under the tiles says it again; the page's paper keeps its line.
+  const lines = [p.loses, download ? undefined : p.misses, partNote(p.checks ?? [])].filter(Boolean);
+  const said = { ...(lines.length ? { said: lines.join(' ') } : {}), ...(download && p.missed ? { short: p.missed } : {}) };
+  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...said } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
@@ -423,14 +387,14 @@ function glanceOf(s: ReportState, p: ReportPreview): Glance | undefined {
     ...(pl ? [pl.title, ...plSaid] : [])].join('. ');
   return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}), spoken } : undefined;
 }
-/** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them. */
+/** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them: per cent, said once in the head. */
 const RETURNS = ['roce', 'roe', 'ebitdaMarginPct', 'netMarginPct', 'bepPct'];
 function returnsOf(p: ReportPreview): Block[] {
   const rows = RETURNS.flatMap((id) => p.ratios?.filter((r) => r.id === id) ?? []);
   if (!rows.length) return [];
   const years = rows[0].years.map((y) => y.fy);
-  return [{ kind: 'heading', text: 'Returns and margins, year by year' }, { kind: 'table', table: { size: 'small', unit: 'Per cent', columns: [{ label: 'Ratio' }, ...years.map((label) => ({ label }))],
-    rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value) }; })] })) } }];
+  return [{ kind: 'heading', text: 'Returns and margins, year by year' }, { kind: 'table', table: { size: 'small', columns: [{ label: 'Ratio (%)' }, ...years.map((label) => ({ label }))],
+    rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value, true) }; })] })) } }];
 }
 /** The glance as a block: drawn in the PDF and on the page; the Word and Excel copies keep the DSCR chart and a small table. */
 function glanceBlocks(s: ReportState, p: ReportPreview, download = false): Block[] {
@@ -513,6 +477,10 @@ function issuedCost(v: NonNullable<ReportPreview['view']>): Block[] {
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
 const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+/** The guarantee fee's source in one line, the document and its date, never its reading notes or a file's path: said
+ *  with the proposed facilities, where the guarantee is (UX-76.4c). */
+const feeSource = (gid: NonNullable<ReturnType<typeof guaranteeOf>>, hybrid?: string) =>
+  [hybrid, `Guarantee fee, source: ${GUARANTEES[gid].source.split(/ \(|: /)[0]}.`].filter(Boolean).join(' ');
 /** The ISCR as one figure (ISCR2): the lowest year's, as the DSCR's tiles lead, the average beside it. */
 const iscrFigure = (ic: NonNullable<NonNullable<ReportPreview['readings']>['iscr']>) => ({ label: ic.label, value: ic.lowest, note: `lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail` });
 export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[]; facilities: Block[]; repay: Block[] } {
@@ -541,12 +509,13 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const asked = proposal(s).map(([k, v]) => [k, said(k, v)] as [string, string]);
   // What the findings add beside the DSCR: on the download's paper they stand in the DSCR's chapter, one home each (D-DOC-27).
   const beside: Block[] = !download ? [] : [
-    ...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []),
+    // UX-76.3: the chapter says how the ISCR is worked beside its name, so it is never read as the interest cover of the ratios.
+    ...(p.readings?.iscr ? [{ kind: 'figures', items: [{ ...iscrFigure(p.readings.iscr), label: p.readings.iscr.label.replace(/\((\w+)\)$/, `($1: ${LENDER.iscr.brief})`) }] } as Block] : []),
     ...readingBlocks(p, undefined, false),
   ];
   // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
   // A DSCR the benchmark tiles already show with its benchmark is not shown again among the key figures.
-  const tests = testsOf(p), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
+  const tests = testsOf(p, download), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
   // The returns and worth stand under the five figures, as on the sheet (UX-47.5); the findings do not say them again.
   const worth = glanceReturns(p);
   const returns = v.key.filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
@@ -573,7 +542,8 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
       ...facts,
     ],
     facilities: !download ? [] : [{ kind: 'heading', text: 'Proposed credit facilities' },
-      { kind: 'pairs', pairs: [...asked, ...security, ...fee.map(keyFigure).map((f): [string, string] => [f.label, [f.value, f.note].filter(Boolean).join('; ')])] }, ...aboveGapBlocks(p)],
+      { kind: 'pairs', pairs: [...asked, ...security, ...fee.map(keyFigure).map((f): [string, string] => [f.label, [f.value, f.note].filter(Boolean).join('; ')])] },
+      ...(guaranteeOf(s) ? [{ kind: 'text', small: true, text: feeSource(guaranteeOf(s)!, p.hybrid) } as Block] : []), ...aboveGapBlocks(p)],
     repay: beside,
     findings: [
       ...(p.flags.length ? [{ kind: 'box', title: s.scheme === 'pmfme' ? 'PMFME: to look at' : s.scheme === 'pmegp' ? 'PMEGP: to look at' : 'To look at', items: p.flags } as Block] : []),
@@ -613,7 +583,7 @@ function pageDocWhole(s: ReportState, p: ReportPreview, today: string): Doc | un
   return {
     ...headOf(s, today),
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    workbookNote: 'Each cell holds the exact figure of the report, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure of the report, shown in whole rupees. ${PROOFS_NOTE}`,
     parts: [
       { name: PARTS.cover, blocks: [cover, { kind: 'contents', title: 'Contents' }] },
       // REV46: the one At a glance, the case then the findings, as the download and the sheet show it.
@@ -778,7 +748,8 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
     unread: waiting,
     // REV46: one At a glance, the sheet's, on pages 1 and 2; no brief repeating it.
     ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings, facilities: g.facilities, repay: g.repay }; })(),
-    equations: EQUATIONS, ...(hasWorth ? { returnBasis: WORTH.equations as [string, string][] } : {}),
+    // UX-76.3: the ISCR's own line in the basis of computation, under the interest cover it is not.
+    equations: EQUATIONS, ...(p.readings?.iscr ? { basisMore: [[p.readings.iscr.label, LENDER.iscr.formula] as [string, string]] } : {}), ...(hasWorth ? { returnBasis: WORTH.equations as [string, string][] } : {}),
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);

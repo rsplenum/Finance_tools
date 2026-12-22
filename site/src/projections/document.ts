@@ -3,12 +3,12 @@
  * page 1 the limit for the first projected year against the borrowing and today's, every benchmark against its worst year
  * ahead, Form I and what to look at, signed; then the profit and loss and balance sheet, year by year; the working capital,
  * the limit and the funds flow; and the ratios with the rules the years ahead were built on. Built from the page's state
- * and preview only: the tables are the page's (model.ts), every figure the engine's; no formula in the workbook (D-DOC-21).
+ * and preview only: the tables are the page's (model.ts), every figure the engine's; no formula in the workbook but a check of its figures (D-DOC-40).
  */
 import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
 import { paperLine, type Block, type Doc, type Table } from '../doc/doc';
-import { forDocument } from '../doc/doc';
+import { forDocument, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -86,7 +86,7 @@ function projDocWhole(s: ProjState, p: ProjPreview, today: string): Doc | undefi
     header: `Projections${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, in whole rupees. ${PROOFS_NOTE}`,
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
     parts: [

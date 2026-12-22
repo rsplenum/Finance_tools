@@ -4,7 +4,7 @@
  * worked by hand in tests/report-example.test.ts), as the report page works them on the day the site is built. Every
  * figure is the engine's, read from the page's own view (report/model.ts `preview`), cast to whole rupees as the paper
  * prints them; nothing here works a figure out. The workbook is the report page's own Excel copy of the same case, marked
- * as the example as the page marks it: numbers only, no formula (D-DOC-21), so the page shows the formula behind each
+ * as the example as the page marks it: the engine’s figures as numbers, the only formulas checks of them (D-DOC-40), so the page shows the formula behind each
  * total with the case's figures in it. A label this file looks for that the engine no longer writes stops the build, so a
  * table and its prose never drift. The button opens the report on the same case (`?example=meera`), which starts its
  * sales from the day it is opened, as this page does from the day it is built.

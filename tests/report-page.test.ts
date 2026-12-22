@@ -143,7 +143,8 @@ describe('the project report to download', () => {
     expect(lines.slice(foot + 3, foot + 7)).toEqual(['Prepared by the partners. Made using Arthaganit.', 'Contents', 'Project at a glance', 'Financial summary']);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
     expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise']);
-    expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annexure F', 'Annexure G']);
+    expect(doc.parts.map((x) => x.name).slice(-3)).toEqual(['Annexure F', 'Annexure G', 'Ratio Workings']);
+    expect(doc.parts.at(-1)!.sheetOnly).toBe(true); // the Excel copy's alone (D-DOC-40)
     expect(text).not.toMatch(/this page|click/i);
     expect(docStatus(R, p)).toBe('All questions answered');
     expect(fileName(R, p, 'pdf')).toBe('Project report - Asha Packaging.pdf');

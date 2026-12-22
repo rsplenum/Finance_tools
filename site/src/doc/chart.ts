@@ -68,6 +68,19 @@ export const tightLine = (c: Chart) => {
   const t = c.rows.filter((r) => r.tight).map((r) => r.label), list = t.length > 1 ? `${t.slice(0, -1).join(', ')} and ${t[t.length - 1]}` : t[0];
   if (!t.length) return '';
   const tone = c.kind === 'cover' ? 'In red' : 'In amber';
+  // UX-76.2b: rows in groups (a case's years) are named under their group, a run of years as its first and last, never
+  // the same year twice with no word of whose it is.
+  if (c.rows.some((r) => r.group)) {
+    const runs = new Map<string, string[][]>();
+    c.rows.forEach((r, i) => {
+      if (!r.tight) return;
+      const g = runs.get(r.group ?? '') ?? [], prev = c.rows[i - 1];
+      if (g.length && prev?.tight && prev.group === r.group) g[g.length - 1].push(r.label); else g.push([r.label]);
+      runs.set(r.group ?? '', g);
+    });
+    const said = [...runs].map(([g, rs]) => `${g ? `${g} — ` : ''}${rs.map((run) => (run.length > 2 ? `${run[0]} to ${run[run.length - 1]}` : run.join(', '))).join(', ')}`);
+    return `${tone} (${c.tightName.replace(/^The /, 'the ')}): ${said.join('; ')}.`;
+  }
   // A row that is not a year ("Two tiers by exit age") reads "the answer", never "the The answer year".
   const name = c.tightName.replace(/^The /, 'the '), yearly = c.rows.every((r) => /^\d{4}/.test(r.label));
   if (/^below /.test(name) || /^the /.test(name)) return `${tone}: ${list}, ${name}.`;

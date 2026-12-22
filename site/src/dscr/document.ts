@@ -4,12 +4,12 @@
  * page 1 at a glance (who asks and for what; the benchmarks tested and the answer against each, PAPER1f point 2; each
  * year's DSCR against them; how much debt it can service, and the contents); 1 the whole working, signed; 2 the sensitivity analysis when the lenders' tests have figures
  * (D1b); Annex 1 the basis; Annex 2 the repayment schedule. The Excel copy has the same parts as its sheets, every figure
- * a number as the engine gave it, never a formula (D-DOC-21). Built from the page's state and preview only, reusing
+ * a number as the engine gave it, never a formula that works one out (D-DOC-40). Built from the page's state and preview only, reusing
  * the statement and schedule views of model.ts: every figure is the engine's, none computed here.
  * While anything is missing the document says provisional and lists it; its own facts are asked beside the download, once.
  */
 import { briefed } from '../doc/brief';
-import { scheduleChart } from '../worked/schedule';
+import { monthsOnPaper, scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
 import { LENDER } from '../../../engine/lender';
 import { COMPONENTS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
@@ -17,7 +17,7 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Figure, type KeyFigure, type Limits, type Part, type Row, type Table, type Test } from '../doc/doc';
-import { forDocument, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
+import { forDocument, PROOFS_NOTE, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import { DSCR_TITLES } from '../doc/headings';
@@ -410,7 +410,8 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
         }),
       ] : []),
       { kind: 'heading', text: 'Month by month' },
-      table({
+      ...monthsOnPaper(sch),
+      { kind: 'table', again: true, table: {
         size: 'small',
         columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
         rows: sch.years.flatMap((y) => [
@@ -426,7 +427,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
           ] },
           ]),
         ]),
-      }),
+      } },
     ],
   };
 }
@@ -702,16 +703,17 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     header: `DSCR statement${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
+    compact: true,
     parts: [
-      { name: 'At a glance', blocks: glance },
+      { name: 'At a glance', onePage: true, blocks: glance },
       ...(cased ? [casePart(cased)] : []),
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
-      ...(lender ? [sensitivityPart(lender, years)] : []),
-      basisPart(s, p, def, y, lender ? 3 : 2),
-      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, p.added)] : []),
+      ...(lender ? [{ ...sensitivityPart(lender, years), flow: true }] : []),
+      { ...basisPart(s, p, def, y, lender ? 3 : 2), flow: true },
+      ...(p.schedule ? [{ ...schedulePart(p.schedule, lender ? 4 : 3, p.added), flow: true }] : []),
     ],
   };
 }

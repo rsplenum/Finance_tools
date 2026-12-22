@@ -10,7 +10,7 @@ import { FACE_FILES } from './face-bytes';
 import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { CONTENTS_NO, CONTENTS_PAGE, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
+import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -121,8 +121,9 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
       else at.text(LEFT, PAGE_H - 32, headOf(i), 'R', 10, MUTED);
       if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
     }
-    foot.forEach((line, k) => at.text(LEFT, 34 - k * 13, line, 'R', 10, MUTED));
-    at.right(LEFT + WIDTH, 34, `Page ${i + 1} of ${n}`, 'R', 10, MUTED);
+    // UX-76.4b: the footer 4 pt lower and the body's foot 8 pt higher leave 18 pt clear over the footer's line.
+    foot.forEach((line, k) => at.text(LEFT, FOOT_Y - k * 12, line, 'R', FOOT_SIZE, MUTED));
+    at.right(LEFT + WIDTH, FOOT_Y, `Page ${i + 1} of ${n}`, 'R', FOOT_SIZE, MUTED);
   });
 
   // Objects by number; a number is taken before its object is written, so objects can point at each other.

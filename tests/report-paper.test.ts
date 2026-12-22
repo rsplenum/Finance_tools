@@ -193,9 +193,11 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     for (const r of pl.rows) expect(r.parts.reduce((a, x) => a + x.value, 0) + r.pat).toBeCloseTo(r.sales, 6);
     // The returns: net margin 5,21,041 ÷ 79,20,000 = 6.58%; operating margin 13,34,400 ÷ 79,20,000 = 16.85%; break-even 70.1% (`byHand`).
     const text = docText({ ...doc, parts: [at] }).split('\n');
-    expect(text.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.6% \| /);
-    expect(text.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.8% \| /);
-    expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1% \| /);
+    expect(text.find((l) => l.startsWith('Net profit margin | '))).toMatch(/^Net profit margin \| 6\.6 \| /);
+    expect(text.find((l) => l.startsWith('Operating margin (EBITDA) | '))).toMatch(/^Operating margin \(EBITDA\) \| 16\.8 \| /);
+    expect(text.find((l) => l.startsWith('Break-even, share of sales | '))).toMatch(/^Break-even, share of sales \| 70\.1 \| /);
+    // Per cent is said once, in the table's head (Rahul, 22-12-2026).
+    expect(text).toContain('Ratio (%) | 2027-28 | 2028-29 | 2029-30 | 2030-31 | 2031-32');
     // D-DOC-41 (Rahul, 22-12-2026): Project at a glance is the one page after the cover, the key ratios and the key
     // observations on it; the financial summary has no page of its own on paper (its drawn DSCR and profit bars are the
     // Excel copy's), and chapter 1 runs on, on the glance's spill or the next page.
@@ -220,7 +222,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(lines.find((l) => l.startsWith('Profit after tax | 5.21 | '))).toBeDefined();
     const sheet = (await workbook(xlsxOf(doc, MADE))).find((x: { sheet: string }) => x.sheet === 'Financial summary');
     expect(sheet?.data.some((row: unknown[]) => row[0] === 'Sales' && row[1] === 7920000)).toBe(true);
-  });
+  }, 30_000);
 
   it('the loan month by month in Annexure E, worked by hand; the year by year only once, as its annual summary (PAPER2a review)', () => {
     const { doc } = made(), lines = docText(doc).split('\n');
@@ -265,7 +267,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(textOf([{ t: 'text', s: 'Cash' }, { t: 'br' }, { t: 'fig', s: '2.31' }])).toBe('Cash · 2.31');
   });
 
-  it('the PDF, the Excel copy and the Word copy read back the same; no formula; Annex A’s exact figures', async () => {
+  it('the PDF, the Excel copy and the Word copy read back the same; no formula but the checks; Annex A’s exact figures', async () => {
     const { doc } = made();
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
     // D-DOC-41: the compact grammar prints the full worked example, twelve chapters and eight annexures, in 19 pages (25

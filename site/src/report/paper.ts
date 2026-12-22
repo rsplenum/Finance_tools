@@ -11,7 +11,7 @@
  */
 import { lakhFigure, type Block as TreeBlock, type Composed, type Row as TreeRow, type Span } from '../../../engine/report-compose';
 import { SET_IDS, ratioWords } from '../../../engine/ratio-set';
-import { inShort, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
+import { inShort, PROOFS_NOTE, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
 import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
 import { CHAPTER_TITLES, COLUMN_HEADS, headingOf } from '../doc/headings';
@@ -47,6 +47,9 @@ export interface PaperMeta {
   repay?: Block[];
   /** The method's equations whole (engine/data/report.json), for the basis under the ratios: a ratio the data words there reads so. */
   equations?: [string, string][];
+  /** Lines the basis under the ratios says beyond the table's own ratios: the ISCR, read in the DSCR's chapter, set under
+   *  the interest cover it is not (UX-76.3). */
+  basisMore?: [string, string][];
   /** The project return's equations (engine/data, `worth`), printed under its cash flows on paper. */
   returnBasis?: [string, string][];
 }
@@ -264,6 +267,41 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
 const paperOnly = (bs: Block[]): Block[] => bs.filter((b) => !b.again).map((b) => ({ ...b, paper: true as const }));
 const inExcel = (bs: Block[]): Block[] => bs.filter((b) => !b.paper).map((b) => ({ ...b, again: true as const }));
 
+/** The Excel copy's sheet of ratio workings (D-DOC-40), and the line in the ratios' annexure that points to it. */
+export const WORKINGS = { name: 'Ratio Workings', title: 'Ratio workings',
+  note: 'Each total on this sheet is a formula that adds its lines, and each ratio a formula that divides its two sides. Every line is the report’s own figure.',
+  see: 'Each ratio is worked out line by line on the sheet Ratio Workings.' };
+/**
+ * A ratio's working as the sheet holds it: the engine's printed figures as numbers, each side's total a sum of its lines
+ * and the ratio its top over its bottom, written as proofs (doc.ts, `Proof`) only where the printed figures bear them out.
+ */
+function workedOut(t: Table): Table {
+  const num = (text: string) => { const s = text.replace(/\u2212/g, '-').replace(/,/g, ''); return /^-?\d+(\.\d\d)?%?$/.test(s) ? Number(s.replace('%', '')) : undefined; };
+  const rows: Row[] = t.rows.map((r) => ({ ...r, cells: r.cells.map((c, i): Cell => {
+    const n = i ? num(c.text) : undefined, ratio = /\.\d\d%?$/.test(c.text);
+    return n === undefined ? c : { text: c.text, figure: { value: n, kind: ratio ? 'ratio' : 'amount', decimals: ratio ? 2 : 0 } };
+  }) }));
+  const cut = rows.findIndex((r) => r.kind === 'head'), last = rows.length - 1;
+  if (cut < 1 || last < cut + 1) return { ...t, rows };
+  const v = (row: number, col: number) => rows[row].cells[col]?.figure?.value;
+  // A side of more than one line ends in its total: the sum of the lines over it.
+  const total = (from: number, to: number) => {
+    if (to - from < 1 || rows[to].kind !== 'total') return;
+    rows[to] = { ...rows[to], cells: rows[to].cells.map((c, col): Cell => {
+      const lines = Array.from({ length: to - from }, (_, k) => v(from + k, col));
+      return col && c.figure && lines.every((x) => x !== undefined) && lines.reduce((s: number, x) => s + x!, 0) === c.figure.value
+        ? { ...c, proof: { terms: lines.map((_, k) => ({ row: from + k, sign: 1 as const })) } } : c;
+    }) };
+  };
+  total(0, cut - 1); total(cut + 1, last - 1);
+  rows[last] = { ...rows[last], cells: rows[last].cells.map((c, col): Cell => {
+    const top = v(cut - 1, col), bottom = v(last - 1, col), pct = /%$/.test(c.text);
+    if (!col || !c.figure || top === undefined || !bottom) return c;
+    return ((top / bottom) * (pct ? 100 : 1)).toFixed(2) === c.figure.value.toFixed(2) ? { ...c, proof: { ratio: { top: { row: cut - 1 }, bottom: { row: last - 1 }, ...(pct ? { pct: true as const } : {}) } } } : c;
+  }) };
+  return { ...t, rows };
+}
+
 /** The annexures' unit on paper, and the one line that says so (Rahul, 22-12-2026, D-DOC-41). */
 const LAKH_HEAD = '₹ lakh';
 export const ROUNDING_NOTE = 'Annual statements are in ₹ lakh, rounded to two decimals; exact rupee totals are in the Excel workbook.';
@@ -290,7 +328,7 @@ const lakhTwin = (b: Block): Block[] => (b.kind === 'table' && b.table.columns[0
 const HOWS = new Map(SET_IDS.map((id) => { const w = ratioWords(id, 'report'); return [w.label, w.how.replace(/, at each year's end$/, '')] as [string, string]; }));
 
 /** What the chapters hand to the annexures (D-DOC-41): the ratios' one table on paper, each ratio's working under it, and the return's equations. */
-interface Moved { ratios: Block[]; hows: [string, string][]; returns?: [string, string][] }
+interface Moved { ratios: Block[]; hows: [string, string][]; returns?: [string, string][]; more?: [string, string][] }
 
 /**
  * A strip of figures set as a table on paper (D-DOC-41): each figure's name, the figure and what it is read against on
@@ -344,13 +382,15 @@ const benchmarked = (t: Table, notes: string[]): Table => ({ ...t,
 const formulas = (label: string, pairs: [string, string][]): Block => ({ kind: 'table', table: { fine: true,
   columns: [{ label, wrap: 1 }, { label: 'Basis of computation', wrap: 2.6 }], rows: pairs.map(([k, v]) => ({ cells: [{ text: k }, { text: v }] })) } });
 
-/** The guarantee fee's source on paper: the document and its date in one line, never its reading notes or a file's path. */
-const leanFee = (bs: Block[]): Block[] => bs.flatMap((b, i): Block[] => {
+/** The guarantee fee's source is said where the guarantee is, with the proposed facilities (UX-76.4c, document.ts
+ *  `feeSource`): on paper the basis keeps neither its heading nor its list. */
+const leanFee = (bs: Block[]): Block[] => bs.filter((b, i) => {
   const fee = (x?: Block) => x?.kind === 'heading' && /^The guarantee fee: /.test(x.text);
-  if (fee(b)) return [];
-  if (b.kind === 'list' && fee(bs[i - 1])) return [{ kind: 'text', small: true, text: b.items.map((t) => (t.startsWith('Source: ') ? `Guarantee fee, source: ${t.slice(8).split(/ \(|: /)[0]}.` : t)).join(' ') }];
-  return [b];
+  return !fee(b) && !(b.kind === 'list' && fee(bs[i - 1]));
 });
+/** The project return's cash flows say their unit over the table, as every statement does (UX-76.4c). */
+const inRupees = (b: Block): Block => (b.kind === 'table' && !b.table.unit && b.table.columns.some((c) => c.label === '₹')
+  ? { ...b, table: { ...b.table, unit: 'Amounts in rupees', columns: b.table.columns.map((c) => (c.label === '₹' ? { ...c, label: 'Amount' } : c)) } } : b);
 
 /** The paper: the tree's cover with the contents at its foot, Project at a glance, the chapters run on from one fresh
  *  page and the annexures from another (D-DOC-41: three breaks, each exhibit in one home). */
@@ -368,7 +408,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   // in Project at a glance and the statements in the annexures, so a chapter prints only what those do not say. The
   // Excel copy keeps every table where it was (`inExcel`), its sheets read alone.
   const terms = meta.facilities ?? [], eq = new Map(meta.equations ?? []);
-  const moved: Moved = { ratios: [], hows: [], returns: meta.returnBasis };
+  const moved: Moved = { ratios: [], hows: [], returns: meta.returnBasis, more: meta.basisMore };
   const left = { terms: terms.length > 0, repay: (meta.repay ?? []).length > 0 };
   const tableIn = (bs: Block[]) => bs.find((x): x is Extract<Block, { kind: 'table' }> => x.kind === 'table');
   const placed = (ch: Composed['chapters'][number], b: TreeBlock): Block[] => {
@@ -425,7 +465,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
           if (r.kind !== 'head' && how) moved.hows.push([label, how]);
         }
         const notes: string[] = [];
-        moved.ratios.push(...paperOnly(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: benchmarked(x.table, notes) }
+        moved.ratios.push(...paperOnly(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: { ...benchmarked(x.table, notes), whole: true } }
           : x.kind === 'text' && /Under its name/.test(x.text) ? { ...x, text: [RATIOS_NOTE, ...notes.map((n) => `${n}.`)].join(' ') } : x))));
         return inExcel(made);
       }
@@ -458,7 +498,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const stray = paperOnly([...(left.terms ? terms : []), ...(left.repay ? meta.repay ?? [] : [])]);
   // The findings join the glance on paper, one page under one title (`joins`); the Excel copy keeps them a sheet.
   const glance: Part[] = [
-    { name: 'Project at a glance', section: 'Project at a glance', blocks: [{ kind: 'title', text: 'Project at a glance', small: true },
+    { name: 'Project at a glance', section: 'Project at a glance', onePage: true, blocks: [{ kind: 'title', text: 'Project at a glance', small: true },
       ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []), ...(meta.glance ?? [])] },
     { name: 'Financial summary', section: 'Financial summary', joins: true, blocks: [{ kind: 'title', text: 'Financial summary', small: true },
       ...found.slice(0, at), ...ownWords, ...found.slice(at), ...stray] },
@@ -468,7 +508,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   // runs on under the one before.
   let chapter = false, annexure = false;
   // The last chapter ends with the declaration and its place to sign: the annexures never start close under it.
-  const ordered = annexures(chapterParts, meta.more ?? [], moved), close = ordered.map((p) => /^Annexure /.test(p.name)).lastIndexOf(false);
+  const every = annexures(chapterParts, meta.more ?? [], moved), ordered = every.filter((p) => !p.sheetOnly), close = ordered.map((p) => /^Annexure /.test(p.name)).lastIndexOf(false);
   const body = ordered.map((p, at): Part => {
     const isAnnexure = /^Annexure /.test(p.name), first = isAnnexure ? !annexure : !chapter;
     if (isAnnexure) annexure = true; else chapter = true;
@@ -478,7 +518,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   return {
     title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
     ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator, compact: true,
-    workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annexures A to C hold the exact figures in whole rupees. There are no formulas.',
+    workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annexures A to C hold the exact figures in whole rupees. ' + PROOFS_NOTE,
     parts: [
       { name: 'Cover', blocks: [
         // The cover's key figures and particulars are set by the report (document.ts): Rahul, 22-12-2026, over D-UX-437.
@@ -488,7 +528,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         ...inExcel(coverParas),
         { kind: 'contents', title: heading, again: true },
       ] },
-      ...glance, ...body,
+      ...glance, ...body, ...every.filter((p) => p.sheetOnly),
     ],
   };
 }
@@ -569,6 +609,7 @@ function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
   // The ratios' annexure on paper: the one table of ratios, each one's working under it, then the project return with
   // its own equations; the ratio-by-ratio workings are the Excel copy's (Rahul, 22-12-2026). The Excel copy's order stays.
   const ra = groups.get('ra') ?? [];
+  let work: Block[] = [];
   if (ra.length || moved.ratios.length) {
     const cut = (name: string): Block[] => {
       const i = ra.findIndex((b) => b.kind === 'heading' && b.text === name);
@@ -581,10 +622,14 @@ function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
     const k = basis.findIndex((b, i) => i > 0 && b.kind === 'heading'), head = k < 0 ? basis : basis.slice(0, k), tail = k < 0 ? [] : basis.slice(k);
     const own = head.flatMap((b) => (b.kind === 'pairs' ? b.pairs : []));
     const skip = new Set([...moved.hows, ...(ret.length ? moved.returns ?? [] : [])].map(([l]) => l));
-    const strip = [...moved.hows, ...own.filter(([l]) => !skip.has(l))];
+    const ic = moved.hows.findIndex(([l]) => l === 'Interest cover') + 1, more = moved.more ?? [];
+    const strip = [...moved.hows.slice(0, ic || moved.hows.length), ...more, ...moved.hows.slice(ic || moved.hows.length), ...own.filter(([l]) => !skip.has(l))];
     const said: Block[] = strip.length ? [formulas('Ratio', strip), ...head.filter((b) => b.kind !== 'heading' && b.kind !== 'pairs')] : [];
     const returns: Block[] = ret.length && moved.returns?.length ? [formulas('Project return', moved.returns)] : [];
-    groups.set('ra', [...moved.ratios, ...paperOnly(said), ...inExcel(comp), ...ret, ...paperOnly(returns), ...paperOnly(leanFee(tail)), ...inExcel(basis)]);
+    // Each ratio's working has a sheet of its own in the Excel copy (D-DOC-40), with a line here that points to it.
+    work = comp.slice(1).filter((b) => !b.paper).map((b) => (b.kind === 'table' ? { ...b, table: workedOut(b.table) } : b));
+    const see: Block[] = work.length ? [{ kind: 'text', text: WORKINGS.see, small: true, again: true }] : [];
+    groups.set('ra', [...moved.ratios, ...paperOnly(said), ...see, ...ret.map(inRupees), ...paperOnly(returns), ...paperOnly(leanFee(tail)), ...inExcel(basis)]);
   }
   const letters = new Map<AnnexKey, string>();
   let rounded = false;
@@ -594,7 +639,7 @@ function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
     // The unit's one line, under the first statement it applies to.
     const note: Block[] = !rounded && blocks.some((b) => b.paper && b.kind === 'table' && b.table.columns[0]?.label === LAKH_HEAD) ? [{ kind: 'text', text: ROUNDING_NOTE, small: true, paper: true }] : [];
     if (note.length) rounded = true;
-    return { name: `Annexure ${letter}`, section, blocks: [{ kind: 'title', text: section, small: true } as Block, { kind: 'text', text: a.note, small: true, again: true } as Block, ...note, ...blocks] };
+    return { name: `Annexure ${letter}`, section, ...(a.key === 'ra' ? { splitStarts: true as const } : {}), blocks: [{ kind: 'title', text: section, small: true } as Block, { kind: 'text', text: a.note, small: true, again: true } as Block, ...note, ...blocks] };
   });
   // The old annexes after A (the machines, the photographs) take the next letters.
   const olds = new Map<string, string>();
@@ -618,5 +663,6 @@ function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
     }
   };
   const chaptersOnly = rest.filter((p) => !/^Annex [B-Z]\./.test(p.section ?? ''));
-  return [...chaptersOnly, ...made, ...later].map((p) => ({ ...p, blocks: p.blocks.map(words) }));
+  const sheets: Part[] = work.length ? [{ name: WORKINGS.name, section: WORKINGS.title, sheetOnly: true, blocks: [{ kind: 'title', text: WORKINGS.title, small: true }, { kind: 'text', text: WORKINGS.note, small: true }, ...work] }] : [];
+  return [...chaptersOnly, ...made, ...later, ...sheets].map((p) => ({ ...p, blocks: p.blocks.map(words) }));
 }

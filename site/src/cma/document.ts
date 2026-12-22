@@ -1,12 +1,12 @@
 /**
  * The CMA data as a document to download, written as a PDF and an Excel workbook (site/src/doc/): page 1 Form I with the
  * limit, what to look at and what is still needed, signed; then Forms II and III; Forms IV to VI; and the ratios. The
- * Excel copy holds every figure as a number, never a formula (D-DOC-21). Built from the page's state and preview only:
+ * Excel copy holds every figure as a number, never a formula that works one out (D-DOC-40). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
 import { briefed } from '../doc/brief';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Table } from '../doc/doc';
-import { forDocument, inShort } from '../doc/doc';
+import { forDocument, inShort, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -97,14 +97,15 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     header: `CMA data${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, in whole rupees. ${PROOFS_NOTE}`,
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
+    compact: true,
     parts: [
       { name: 'Summary', blocks: first },
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Forms II and III — Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
-      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, the limit and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
-      { name: 'Ratios', blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios'),
+      { name: 'Forms IV to VI', flow: true, blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, the limit and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
+      { name: 'Ratios', flow: true, blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios'),
         // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
         ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${paperLine(a.shown)}.${paperLine(a.why) ? ` ${paperLine(a.why)}.` : ''}`) },

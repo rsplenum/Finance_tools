@@ -1,6 +1,6 @@
 /**
  * The workbook /cma/excel/ offers, written when the site is built: the CMA page's own Excel copy of case K, Kiran Steel
- * Furniture (guide/cma-excel.ts), by the same writer as the page's download, numbers only (D-DOC-21).
+ * Furniture (guide/cma-excel.ts), by the same writer as the page's download, the engine’s figures as numbers, the only formulas checks of them (D-DOC-40).
  */
 import type { APIRoute } from 'astro';
 import { xlsxOf } from '../../../doc/xlsx';

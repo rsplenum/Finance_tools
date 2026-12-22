@@ -1,6 +1,6 @@
 // /cma/excel/ (row B1-1, Archetype 3, D-BIZ-80): the showcase passes its contract, each formula the page shows holds on
 // the engine's own figures (the second computation, done here, never by the page), the limit is the one worked by hand
-// for case K in tests/cma.test.ts, and the workbook to download reads back with its sheets, its figures and no formula.
+// for case K in tests/cma.test.ts, and the workbook to download reads back with its sheets, its figures and no formula but the checks (D-DOC-40).
 import { describe, it, expect } from 'vitest';
 import { cmaExcel } from '../site/src/guide/cma-excel';
 import { formatProblems } from '../site/src/guide/format-showcase';
@@ -43,7 +43,7 @@ describe('/cma/excel/: case K, Kiran Steel Furniture', () => {
     expect(p.nwc + p.short).toBe(p.margin);
   });
 
-  it('offers a workbook of the same sheets, the limit in it as a number, and not one formula (D-DOC-21)', async () => {
+  it('offers a workbook of the same sheets, the limit in it as a number, and no formula but the checks (D-DOC-40)', async () => {
     const bytes = xlsxOf(c.doc, new Date(2026, 11, 20));
     const book = await workbook(bytes);
     expect(book.map((x) => x.sheet)).toEqual(c.sheets);

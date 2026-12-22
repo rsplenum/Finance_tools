@@ -61,6 +61,38 @@ The PDF and the Word copy carry the headings a banker and a CA expect (`site/src
 
 The worked report's 28 pages against the brief's 18 to 22: Annexure G (each ratio worked out, 6 pages) and the month-by-month repayment (3 pages) are working that is never cut, and each forced break starts a page.
 
+## Session 2 (22-12-2026, PR #683, row PDF-COMPACT2, ledger UX-76)
+
+The DSCR statement and the CMA data on the same grammar, the Excel copy's proofs, and the five points of Rahul's audit. Pages as they print, in `before-after/compact/`: `dscr-five-years.jpg`, `dscr-ten-years.jpg` and `dscr-ten-years-word.jpg`, `cma-data.jpg` and `cma-data-word.jpg`, `ten-years-2-6.jpg` (the glance on a failing case) and `ten-years-12-17.jpg` (Annexure E from a fresh page). Measured from built files, never forecast; the Word copies printed by LibreOffice 24.2.
+
+| Paper | Before | PDF pages, fill of each (%) | Word pages, fill of each (%) |
+|---|---|---|---|
+| DSCR statement, 5 years (60 instalments) | | 6: 93, 84, 77, 72, 99, 29 | 6: 97, 97, 87, 73, 98, 33 |
+| DSCR statement, the sample (96 instalments) | 9: 95, 50, 55, 86, 36, 72, 98, 98, 95 | 6: 99, 98, 85, 92, 98, 71 | 6: 98, 99, 92, 99, 94, 99 |
+| DSCR statement, 10 years (120 instalments) | | 7: 99, 98, 85, 81, 96, 98, 32 | 7: 98, 99, 92, 91, 99, 99, 45 |
+| CMA data, the sample | 6: 87, 96, 36, 86, 71, 43 | 5: 87, 97, 91, 85, 39 | 5: 89, 99, 100, 88, 38 |
+| Project report, restaurant | | 12: 98, 90, 87, 74, 88, 95, 59, 81, 81, 90, 61, 76 | 12: 79, 87, 77, 76, 97, 91, 85, 98, 99, 99, 28, 74 |
+| Project report, Kiran Packaging | | 13: 98, 99, 87, 96, 99, 99, 59, 95, 90, 89, 64, 97, 43 | 13: 81, 94, 75, 99, 68, 47, 89, 85, 91, 87, 100, 90, 93 |
+| Project report, nine years | | 15: 98, 99, 87, 91, 60, 61, 97, 65, 85, 81, 78, 86, 68, 97, 64 | 14: 79, 92, 75, 99, 91, 52, 87, 85, 99, 97, 95, 99, 99, 60 |
+| Project report, ten years | | 17: 98, 99, 87, 91, 62, 63, 96, 68, 71, 88, 92, 61, 98, 85, 79, 99, 39 | 17: 79, 92, 75, 99, 95, 54, 87, 85, 99, 53, 86, 59, 99, 99, 64, 99, 33 |
+
+The PDF holds the floor on every case (`tests/report-grammar.test.ts`, `tests/paper-grammar.test.ts`). The Word copy flows by Word's rules and is not held to it: two pages stay short, Kiran's page 6 at 47% and the restaurant's page 11 at 28%, each the page before a schedule that starts a fresh one.
+
+What each DSCR page holds, ten years: 1 the statement's first page whole (the benchmarks tested, the year by year chart, the largest loan, the contents in two columns at its foot); 2 and 3 the computation and the signature, with the sensitivity under it; 4 the ISCR by year and the basis; 5 the five schedules and the repayment schedule's chart and year table; 6 and 7 the months in two sets, a bold total a financial year. The CMA keeps Forms I to VI in their order: 1 the limit, Form I and the signature; 2 Forms II and III; 3 Form III's assets, then the working-capital chart and Form IV; 4 Forms IV to VI; 5 the ratios.
+
+Built this session, each one line to undo:
+
+- A part marked `onePage` (the report's glance, the DSCR's first page) is measured from a page's top; where it runs over, its gaps close a step at a time, four steps, before a line goes over. The same closing brings back a chapter's last few lines (under six) that would open a page alone, where it adds no page (UX-76.1, UX-76.4a).
+- `BOTTOM` is 58 pt: no line of a page's body within 18 pt of the footer's line (UX-76.4b). It costs every page 8 pt.
+- On ten years Annexure E opens a page (`splitStarts`) and each table of five years prints whole (`whole`). On nine years E runs on under D, as the half-full floor asks. Landscape annexures are row PDF-LANDSCAPE, after launch.
+- A short contents list on a compact paper stands in two columns, so the page it closes keeps its room.
+- A heading, its line or two of words and the table they introduce stay together.
+- The Word copy writes the schedule's two sets as sections of at most 100 rows, each cut after a year's total: LibreOffice sets a balanced two-column section that runs over three pages with one row on its middle page.
+- On a compact paper with no cover the Word copy lets the second part run on: Word cannot hold a part to its page, so a first page that runs over leaves no few lines alone.
+- The Word copy breaks where the PDF broke only because its page was full while a later part still starts a page by the paper's own order; after the last such part it runs on (`breaksOf`, `full` against `broke`).
+
+**The Excel copy's proofs (D-DOC-40).** `site/src/doc/proofs.ts` writes a check beside figures already on the sheet: a total against its lines, a ratio against its two sides, a balance carried forward from the row above (the check cell reads 0). Each is written only where it holds to the rupee as printed, so no check shows a miss the cast made. The "Ratio Workings" sheet (`sheetOnly`: never in the PDF, the Word copy or the on-screen paper) carries each ratio's numerator and denominator lines. "Returns and margins" says per cent once, in its head. Formulas written: the restaurant 269, Kiran 387, ten years 549, the DSCR 149 (ten years 183), the CMA 43; recalculated by LibreOffice, no error cell and none off its stored value. `tests/excel-proofs.test.ts` reads every formula back and fails on one that is no check.
+
 ## The compact grammar (22-12-2026, PR #683, D-DOC-41)
 
 The project report as three layers: a front of two pages, the appraisal's chapters running on, the annexures running on. Three things start a page (the glance, the first chapter, the first annexure); every page but the last is at least half full. `before-after/compact/` holds the pages as they print: `kiran-1-6.jpg` and `kiran-7-13.jpg`, `restaurant-1-6.jpg` and `restaurant-7-12.jpg`, `kiran-word.jpg` and `restaurant-word.jpg` (the Word copy as LibreOffice prints it: the glance, a chapter page, the last annexures, the schedule), and `extremes.jpg` (the ten-year report with its 120 instalments, the ₹16 crore loan's one-set schedule, the provisional report).

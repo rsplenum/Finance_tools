@@ -16,7 +16,10 @@ export const num = (x: number) => String(Math.round(x * 100) / 100);
 /** Millimetres in points: the pre-design's measures (design/papers/render.ts, PAPER3) are in millimetres. */
 const MM = 72 / 25.4;
 /** A4, its margins 18 mm at the sides (a measure of 174 mm), room above for the running header or the firm's band. */
-export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 18 * MM, WIDTH = PAGE_W - 2 * LEFT, TOP = PAGE_H - 58, BOTTOM = 50;
+export const PAGE_W = 595.28, PAGE_H = 841.89, LEFT = 18 * MM, WIDTH = PAGE_W - 2 * LEFT, TOP = PAGE_H - 58, BOTTOM = 58;
+/** The footer's baseline and type size. UX-76.4b: nothing of a page's body stands within 18 pt of the footer's line, so
+ *  the lowest a block may reach, `BOTTOM`, is the footer's top and 18 pt more. */
+export const FOOT_Y = 30, FOOT_SIZE = 10, FOOT_CLEAR = 18;
 /** Where a page without a firm's band starts: 17 mm down, as the pre-design's pages (PAPER3). */
 export const TOP_BARE = PAGE_H - 17 * MM;
 /**
@@ -95,6 +98,12 @@ export class Layout {
   inks: number[] = [];
   /** One page's foot lifted (D-DOC-41, balanced tail pages): what would stand under it runs over to the next page. */
   lift?: { page: number; by: number };
+  /** Pages whose gaps close a step or two (UX-76.4a): the page before one that would open on a chapter's last few lines. */
+  snug?: Map<number, number>;
+  /** How far the gaps close where this is being laid, 0 to 2: a part that keeps to its page, or a page marked snug. */
+  get tight() { return Math.max(SNUG, this.held ?? this.snug?.get(this.pages.length - 1) ?? 0); }
+  /** A scratch layout measures at the step of the page it measures for. */
+  held?: number;
   /** The foot of the page being laid: nothing is set under it. */
   get foot() { return this.lift && this.pages.length - 1 === this.lift.page ? BOTTOM + this.lift.by : BOTTOM; }
   newPage() { if (this.pages.length) this.inks[this.pages.length - 1] = this.low; this.pages.push([]); this.heads.push({ part: this.current, cont: true }); this.y = this.top; this.low = this.top; }
@@ -317,6 +326,12 @@ function pairs(L: Layout, list: [string, string][]) {
 
 /** One block from the cursor down; `next` lets a heading stay with what follows; `entries`, the contents' lines. */
 function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) {
+  blockOf(L, b, next, entries);
+  // A heading names the table under it, through a line of words at most: once anything else is drawn, a table that runs
+  // over a page is not “<that heading>, continued” (the DSCR’s working under “The loan” and its facts).
+  if (b.kind !== 'heading' && b.kind !== 'title' && b.kind !== 'text') L.heading = '';
+}
+function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]) {
   switch (b.kind) {
     case 'cover':
       cover(L, b, entries);
@@ -331,7 +346,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
         blocks.forEach((k, i) => { if (i === at) to.sink = sink; block(to, k, blocks[i + 1], entries); });
         to.sink = 0;
       };
-      const tall = sides.map((blocks) => { const m = new Layout(); m.sectioned = L.sectioned; m.compact = L.compact; draw(m, blocks, x0, 0); return m.pages.length > 1 ? Infinity : m.top - m.y; });
+      const tall = sides.map((blocks) => { const m = new Layout(); m.held = L.tight; m.sectioned = L.sectioned; m.compact = L.compact; draw(m, blocks, x0, 0); return m.pages.length > 1 ? Infinity : m.top - m.y; });
       const most = Math.max(...tall);
       // Too tall for a page side by side: one under the other, as any reader of `plain` takes them.
       const wide = b.plain.some((k) => k.kind === 'chart' && chartWidth(k.chart) > w);
@@ -346,22 +361,27 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     }
     case 'contents': {
       // Number, words and page in a column of 120 mm, a faint rule under each; each line links to its part (pdf.ts).
-      const size = b.compact ? LABEL : SIZE, w = Math.min(L.w, 120 * MM), head = LH + 2 * MM;
+      // A short list on a paper of the compact grammar (D-DOC-41) stands in two columns, read down the left and then down
+      // the right, so the page it closes keeps its room: four chapters take two lines, not four.
+      const two = !!b.compact && L.compact && entries.length >= 4, gap = 8 * MM, lines = two ? Math.ceil(entries.length / 2) : entries.length;
+      const size = b.compact ? LABEL : SIZE, w = two ? (L.w - gap) / 2 : Math.min(L.w, 120 * MM), head = LH + 2 * MM;
       // Whole on one page, its title with it: a list split across pages reads as two lists. A long list closes its lines up
       // as far as 1.2 mm apart before it leaves the cover's page for a page of its own.
       const full = size * 1.45 + (b.compact ? 2.2 : 3.6) * MM, tight = size * 1.45 + 1.2 * MM;
-      L.room(head + entries.length * tight);
+      L.room(head + lines * tight);
       if (L.y >= L.top && !L.covered) L.alone = L.pages.length - 1;
-      const row = Math.max(tight, Math.min(full, (L.y - BOTTOM - head) / Math.max(1, entries.length)));
+      const row = Math.max(tight, Math.min(full, (L.y - BOTTOM - head) / Math.max(1, lines)));
       L.text(L.x, L.y - SIZE, b.title, 'B', SIZE);
       L.y -= LH + 2 * MM;
-      const ys: number[] = [];
-      entries.forEach(() => {
-        ys.push(L.y - row / 2 - size * 0.35);
+      const ys: number[] = [], each: number[] = [];
+      for (let i = 0; i < lines; i++) {
+        each.push(L.y - row / 2 - size * 0.35);
         L.y -= row;
         L.hair(L.x, L.x + w, L.y, 0.5, FAINT);
-      });
-      L.contents = { page: L.pages.length - 1, ys, size, xs: entries.map(() => L.x), w };
+        if (two && lines + i < entries.length) L.hair(L.x + w + gap, L.x + 2 * w + gap, L.y, 0.5, FAINT);
+      }
+      entries.forEach((_, i) => ys.push(each[i % lines]));
+      L.contents = { page: L.pages.length - 1, ys, size, xs: entries.map((_, i) => (i < lines ? L.x : L.x + w + gap)), w };
       L.y -= 6 * MM;
       return;
     }
@@ -376,7 +396,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
         // A table that runs on under no heading of its own says its chapter's words, never the last chapter's heading.
         if (L.compact) L.heading = words;
         L.room(lines.length * size * 1.25 + 9 * MM + 90);
-        if (L.y < L.top - 1) { L.y = Math.min(L.y, L.low - 7 * MM); L.hair(L.x, L.x + L.w, L.y, 0.5, RULE); L.y -= 6 * MM; }
+        if (L.y < L.top - 1) { L.y = Math.min(L.y, L.low - (7 - 1.5 * L.tight) * MM); L.hair(L.x, L.x + L.w, L.y, 0.5, RULE); L.y -= (6 - L.tight) * MM; }
         lines.forEach((line, i) => {
           if (!i && n) L.text(L.x, L.y - size, n, 'S', 22, TEAL);
           L.text(L.x + nw, L.y - size, line, 'S', size);
@@ -398,7 +418,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     }
     case 'heading': {
       // 5 mm under the last ink, the block's own gap above counted in, not added to (margins that overlap).
-      L.y = Math.min(L.y, L.low - 5 * MM);
+      L.y = Math.min(L.y, L.low - (5 - L.tight) * MM);
       // Never the last line of a page, and on the same page as a short table after it.
       // A chart's line of small words goes with it under the compact grammar, so the heading asks room for both, or the
       // chart would move over the page and leave the heading behind (D-DOC-41).
@@ -409,9 +429,14 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
       // Never a heading alone at a page's foot: it keeps its table whole when that fits on six tenths of a page, else its
       // first rows; a strip of figures (a line of them about 80 pt), a picture or a set of tests its first part.
       // A block that never splits is measured as drawn, at this column's width; one taller than six tenths of a page, its first part.
-      const drawn = (x: Block) => { const m = new Layout(); m.sectioned = L.sectioned; m.compact = L.compact; m.x = L.x; m.w = L.w; m.inRow = L.inRow; block(m, x, undefined, []); return m.pages.length > 1 ? Infinity : m.top - m.y; };
+      const drawn = (x: Block) => { const m = new Layout(); m.held = L.tight; m.sectioned = L.sectioned; m.compact = L.compact; m.x = L.x; m.w = L.w; m.inRow = L.inRow; block(m, x, undefined, []); return m.pages.length > 1 ? Infinity : m.top - m.y; };
       const whole = next && ['figures', 'chart', 'drawing', 'tests', 'glance', 'limits', 'tiers'].includes(next.kind) ? drawn(next) : 0;
-      const after = table ? (table < L.keep ? table + trail : Math.max(6 * LH, tableStart(signed((next as { table: Table }).table), L.w))) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH;
+      // Under the compact grammar a heading, its few lines of words and the table they introduce stay together: the heading
+      // and its sentence never close a page with their table over it (D-DOC-41, the DSCR’s interest service cover).
+      const said = L.compact && next?.kind === 'text' && beyond?.kind === 'table' ? wrap(next.text, 'R', next.small ? LABEL : SIZE, Math.min(L.w, MEASURE)) : [];
+      const under = said.length && said.length <= 4 && beyond?.kind === 'table' ? groupHeight(signed(beyond.table), L.w) : 0;
+      const lead = under ? said.length * (next?.kind === 'text' && next.small ? LABEL : SIZE) * 1.45 + 2.5 * MM + (under < L.keep ? under : Math.max(6 * LH, tableStart(signed((beyond as { table: Table }).table), L.w))) : 0;
+      const after = lead || (table ? (table < L.keep ? table + trail : Math.max(6 * LH, tableStart(signed((next as { table: Table }).table), L.w))) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
       L.room(20 + after);
       L.heading = b.text;
       for (const line of wrap(b.text, 'S', hs, L.w)) { L.text(L.x, L.y - hs, line, 'S', hs); L.y -= hs * 1.35; }
@@ -421,7 +446,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
     case 'text': {
       const size = b.small ? LABEL : SIZE;
       L.lines(wrap(b.text, 'R', size, Math.min(L.w, MEASURE)), L.x, size, 'R', b.small ? MUTED : INK);
-      L.y -= 2.5 * MM;
+      L.y -= (2.5 - 0.5 * L.tight) * MM;
       return;
     }
     case 'list': {
@@ -434,7 +459,7 @@ function block(L: Layout, b: Block, next: Block | undefined, entries: string[]) 
           L.text(L.x + indent, L.y - LABEL, line, 'R', LABEL, ink);
           L.y -= LH10;
         });
-        L.y -= 1 * MM;
+        L.y -= (1 - 0.35 * L.tight) * MM;
       }
       L.y -= 1.5 * MM;
       return;
@@ -598,6 +623,10 @@ function measureSized(t: Table, width: number): ReturnType<typeof measureWith> {
 }
 /** Set while a paper of the compact grammar is laid out (D-DOC-41): its statements' rows stand close. */
 let CLOSE = false;
+/** A part that keeps to its page (`onePage`) closes its gaps by this many steps, 0 to 2, while it is laid. */
+let SNUG = 0;
+/** The room under a table or a chart: 4 mm, less on a page that closes up (to 1.5 mm at its second step). */
+const under = (L: Layout) => (4 - 1.25 * L.tight) * MM;
 /** The sizes tried, in turn, to keep a table's years in one table: never under the table floor of 8.5 pt (D-DOC-39 as
  *  rewritten, Rahul 22-12-2026: a branch's laser printer must print it clean). */
 const SMALLER = [9, 8.5];
@@ -828,7 +857,11 @@ function tableAt(L: Layout, t: Table) {
   L.sink = 0;
   groups.forEach((g, gi) => {
     const end = L.x + keyW + sum(g.map((k) => colW[k])), whole = groupHeight({ ...t, unit: gi ? undefined : t.unit }, L.w) + sink;
-    if (gi) L.y -= 3 * MM;
+    // UX-76.4d: the second table of years whole on the next page, under the heading it continues, never broken across two.
+    if (gi && t.whole && L.compact && whole <= L.top - L.foot && L.y - whole < L.foot && L.top - L.y >= (L.top - L.foot) / 2) {
+      L.newPage();
+      if (L.heading) { L.text(L.x, L.y - LABEL, `${L.heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
+    } else if (gi) L.y -= 3 * MM;
     // A short table stays whole; a long one starts where its header and first two rows fit (PAPER3: the pre-design keeps only
     // a row whole), six under the compact grammar, and runs on under its header.
     const opening = L.compact ? openingRows(t, L.w) : 2;
@@ -868,7 +901,7 @@ function tableAt(L: Layout, t: Table) {
       const after = t.rows[ri + 1];
       tableRow(L, t, m, g, r, h, !isHead(r) && shaded++ % 2 === 1 && !(last && sink > 0), !last && !(after && isHead(after)));
     });
-    L.y -= 4 * MM;
+    L.y -= under(L);
   });
 }
 
@@ -934,7 +967,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
     L.y -= h;
     if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
   });
-  L.y -= 4 * MM;
+  L.y -= under(L);
 }
 
 /** The chart's width as drawn, for a row of narrow blocks. */
@@ -1050,7 +1083,7 @@ function casesAcross(L: Layout, c: Chart): boolean {
   });
   // What the marked years are, said once under the chart.
   if (marked) { L.y -= 1 * MM; L.ops.push(`${SHORT} ${circle(L.x + 3, L.y - lh / 2, 3)} f`); L.text(L.x + 10, L.y - LABEL, c.tightName, 'R', LABEL, SHORT); L.y -= lh; }
-  L.y -= 4 * MM;
+  L.y -= under(L);
   return true;
 }
 
@@ -1190,14 +1223,39 @@ export function lay(doc: Doc) {
   const was = CLOSE;
   CLOSE = !!doc.compact;
   try {
-    const first = layOut(doc), tail = doc.compact ? closing(doc, first) : undefined;
+    // UX-76.4a: a chapter's last few lines never open a page alone where closing the gaps of the page before, a step or
+    // two, brings them back under their own chapter; kept only where it adds no page.
+    let first = layOut(doc);
+    const snug = new Map<number, number>(), tried = new Set<number>();
+    // A page a break left under seven tenths full, the next block missing its foot by a few points: its gaps close the
+    // same step or two where that brings the paper a page shorter, or fills the page with no page added and none left
+    // emptier than the emptiest was (a line added to a chapter never costs a page, nor leaves one half blank).
+    const fills = (laid: typeof first) => laid.L.inks.slice(0, laid.L.pages.length - 1).map((y) => (laid.L.top - Math.min(laid.L.top, y)) / (laid.L.top - BOTTOM));
+    const short = (laid: typeof first) => fills(laid).flatMap((x, p) => (p > 0 && x < 0.7 ? [p] : []));
+    const left = new Set<number>();
+    for (let page = short(first).find((p) => !left.has(p)); doc.compact && page !== undefined && left.size < 4; page = short(first).find((p) => !left.has(p))) {
+      left.add(page);
+      for (const step of [1, 2]) {
+        const again = layOut(doc, undefined, new Map([...snug, [page, step]]));
+        const fuller = again.L.pages.length === first.L.pages.length && fills(again)[page] >= 0.7 && Math.min(...fills(again)) >= Math.min(...fills(first));
+        if (again.L.pages.length < first.L.pages.length || fuller) { first = again; snug.set(page, step); break; }
+      }
+    }
+    for (let page = first.stubs.find((p) => !tried.has(p)); doc.compact && page !== undefined && tried.size < 6; page = first.stubs.find((p) => !tried.has(p))) {
+      tried.add(page);
+      for (const step of [1, 2]) {
+        const again = layOut(doc, undefined, new Map([...snug, [page, step]]));
+        if (again.L.pages.length <= first.L.pages.length && !again.stubs.includes(page)) { first = again; snug.set(page, step); break; }
+      }
+    }
+    const tail = doc.compact ? closing(doc, first) : undefined;
     // Balanced tail pages (D-DOC-41): the page a declaration closes on never stands under half full while the page
     // before it is full. That page's foot is lifted and the lines under it run over: first so the two pages stand even,
     // then by only what brings the last to half. Kept where both stand at least half full and no page is added.
     if (tail && tail.page > 1 && tail.from < tail.page && tail.fills[tail.page] < 0.5) {
       const { page, inks, room } = tail, slack = inks[page - 1] - BOTTOM;
       for (const by of [slack + (inks[page] - inks[page - 1]) / 2, slack + (0.5 - tail.fills[page]) * room + LH]) {
-        const again = layOut(doc, { page: page - 1, by }), now = closing(doc, again);
+        const again = layOut(doc, { page: page - 1, by }, snug), now = closing(doc, again);
         if (now && again.L.pages.length === first.L.pages.length && now.page === page && now.fills[page] >= 0.5 && now.fills[page - 1] >= 0.5) return again;
       }
     }
@@ -1214,9 +1272,12 @@ function closing(doc: Doc, laid: ReturnType<typeof layOut>) {
   while (k > 0 && doc.parts[k].flow) k--;
   return { page, from: starts.get(doc.parts[k]) ?? page, inks, room, fills: inks.map((y) => (L.top - Math.min(L.top, y)) / room) };
 }
-function layOut(doc: Doc, lift?: { page: number; by: number }) {
-  const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>(), broke = new Set<Part>();
+function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number, number>) {
+  const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>(), broke = new Set<Part>(), full = new Set<Part>();
+  /** The pages before those that open on the last few lines of a part another follows (under six lines of them). */
+  const stubs: number[] = [];
   L.lift = lift;
+  L.snug = snug;
   L.sectioned = sections.length > 0;
   L.compact = !!doc.compact;
   if (!doc.firm) L.y = L.low = L.top = TOP_BARE;
@@ -1229,10 +1290,12 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
     // that stand alone at the top of theirs. A part that flows (a declaration, a short note) runs on under the one before,
     // never in the page's bottom quarter, unless the whole of it fits there (a page of two lines is worse).
     // Measured as it runs on: started just under a page's top, so a title draws the hairline and the gap above it that it draws mid-page.
-    const scratch = () => { const s = new Layout(); s.sectioned = L.sectioned; s.compact = L.compact; s.y = s.low = s.top - 1.5; return s; };
+    const scratch = () => { const s = new Layout(); s.held = L.tight; s.sectioned = L.sectioned; s.compact = L.compact; s.y = s.low = s.top - 1.5; return s; };
     const whole = () => { const s = scratch(); units(s, part.blocks, entries); return s.pages.length === 1 && s.top - s.y < L.y - L.foot - 8 * MM; };
     // The contents are no chapter: they close the page before where they fit (PAPER3's one-page glance).
-    const flows = part.flow || part.blocks.some((b) => b.kind === 'contents');
+    const opens = part.splitStarts ? part.blocks.find((b) => b.kind === 'table' && !b.again) : undefined;
+    const split = opens?.kind === 'table' && measure(signed(opens.table), L.w).groups.length > 1;
+    const flows = (part.flow && !split) || part.blocks.some((b) => b.kind === 'contents');
     // The compact grammar (D-DOC-41) lets a chapter open lower: only a page's last sixth is too low for one.
     // D-DOC-41's fill floor: a break gives way where the part before spilt a little onto this page and would leave it
     // under half full (a glance of many cost lines); never under a signature or a part that ends with the place to sign,
@@ -1240,6 +1303,8 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
     const before = parts[i - 1];
     const spilt = L.compact && !!before && (starts.get(before) ?? 0) < L.pages.length - 1 && L.y > BOTTOM + (TOP - BOTTOM) / 2 && !before.ends && !before.blocks.some((b) => b.kind === 'signature');
     const chapter = (!flows && !spilt) || (L.y < L.foot + (TOP - BOTTOM) / (L.compact ? 6 : 4) && !whole());
+    // A part that runs on and went over only because its page was full is no break of the paper's (see `breaksOf`).
+    if (i && chapter && L.y < L.top && L.alone !== L.pages.length - 1 && flows && !spilt) full.add(part);
     if (i && chapter && L.y < L.top && L.alone !== L.pages.length - 1) { broke.add(part); L.current = part; L.newPage(); L.heads[L.pages.length - 1] = { part, cont: false }; }
     L.current = part;
     // Parts that flow run on (PAPER3): a part starts a page only where the last is full, or after a page of its own (a cover); 8 mm under the last ink.
@@ -1289,7 +1354,7 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
     // A schedule in two sets that went over whole to a fresh page starts one as much as a chapter does: the Word copy
     // breaks there too (D-DOC-41), or its two columns would open under the annexure before and end on a stub of a few
     // months. Other parts keep Word's own flow: a break forced where Word had room only makes its copy longer.
-    if (L.compact && L.pages.length > pagesBefore && part.blocks.some((b) => b.kind === 'table' && !!b.table.sets)) broke.add(part);
+    if (L.compact && L.pages.length > pagesBefore && part.blocks.some((b) => b.kind === 'table' && !!b.table.sets)) { broke.add(part); full.delete(part); }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
     L.opening = { part, starts };
@@ -1298,11 +1363,22 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
     const next = parts[i + 1];
     L.runsOn = !!next?.flow || (L.compact && !!next && !part.blocks.some((b) => b.kind === 'signature') && !next.blocks.some((b) => b.kind === 'plan'));
     const [first, ...rest] = part.blocks;
-    if (first) { L.lead = i === 0; block(L, first, rest[0], entries); L.lead = false; }
-    units(L, rest, entries, !!first && first.kind === 'title');
+    const laid = (to: Layout) => {
+      if (first) { to.lead = i === 0; block(to, first, rest[0], entries); to.lead = false; }
+      units(to, rest, entries, !!first && first.kind === 'title');
+    };
+    // A part that keeps to its page (UX-76.1): measured from the top of a page, as it starts; where it runs over, its gaps
+    // close a step at a time until it fits. One that no step brings onto the page is laid at its usual gaps and runs on.
+    if (part.onePage && L.y >= L.top) {
+      const fitsAt = (step: number) => { SNUG = step; const m = new Layout(); m.sectioned = L.sectioned; m.compact = L.compact; m.runsOn = L.runsOn; m.y = m.low = m.top = L.top; laid(m); return m.pages.length === 1; };
+      SNUG = [0, 1, 2, 3].find(fitsAt) ?? 0;
+    }
+    try { laid(L); } finally { SNUG = 0; }
     L.opening = undefined;
+    const last = L.pages.length - 1;
+    if (L.compact && next && !part.ends && last > (starts.get(part) ?? last) && L.y < L.top && L.top - L.y < 6 * LH) stubs.push(last - 1);
   });
-  return { L, sections, starts, broke };
+  return { L, sections, starts, broke, full, stubs };
 }
 
 /** The contents' lines with the PDF page each starts on (the Word copy's contents field shows them until Word updates it). */
@@ -1312,10 +1388,16 @@ export function sectionPages(whole: Doc): [string, number][] {
   return sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]);
 }
 
-/** The parts the PDF starts on a page of their own: the Word copy breaks its pages before the same ones (PDF-REDESIGN §3). */
+/**
+ * The parts the PDF starts on a page of their own: the Word copy breaks its pages before the same ones (PDF-REDESIGN §3).
+ * A part that went over only because its page was full keeps its break while a later part starts a page by the paper's
+ * own order (a first annexure, a schedule), so Word's pages stay near the PDF's up to there. After the last such part it
+ * runs on: Word fills a page by its own rules, and a break there leaves the few lines Word carried over alone on a page.
+ */
 export function breaksOf(whole: Doc): Set<number> {
-  const doc = once(whole), { broke } = lay(doc);
-  return new Set(doc.parts.flatMap((p, i) => (broke.has(p) ? [i] : [])));
+  const doc = once(whole), { broke, full } = lay(doc);
+  const last = doc.parts.reduce((at, p, i) => (broke.has(p) && !full.has(p) ? i : at), -1);
+  return new Set(doc.parts.flatMap((p, i) => (broke.has(p) && (!full.has(p) || i < last) ? [i] : [])));
 }
 
 /** Every part with the PDF page it starts on, and the pages in all, for a page that shows a paper page by page (B1-5). */
@@ -1342,34 +1424,36 @@ function sign(L: Layout, x: number, baseline: number, ok: boolean) {
 }
 
 /** The key beside the tests' title: whether each meets the benchmark, or how many fall short. */
-function testsSaid(b: { items: Test[]; targetName: string }) {
+function testsSaid(b: { items: Test[]; targetName: string; short?: string }) {
   const n = b.items.length, short = b.items.filter((t) => !t.ok).length, name = b.targetName.toLowerCase();
-  return short ? `${short} of ${n} fall short of the ${name}` : `Each against the ${name}`;
+  return short ? `${short} of ${n} ${short === 1 ? 'falls' : 'fall'} short of the ${name}${b.short ? `: ${b.short}` : ''}` : `Each against the ${name}`;
 }
 
 /**
  * Each test a tile (PAPER3): a short teal tick over it (red when short), what is tested in bold, its year in grey, the
  * figure large, then its benchmark beside a tick. Only a tile that falls short says its word, in red.
  */
-function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; rows?: boolean }) {
+function tests(L: Layout, b: { title: string; targetName: string; items: Test[]; said?: string; rows?: boolean; short?: string }) {
   const { title, items, said } = b, key = testsSaid(b), many = items.length > 3;
   const cols = many ? 4 : items.length, w = many ? 40 * MM : 52 * MM, gap = many ? Math.min(6 * MM, (L.w - 4 * w) / 3) : 6 * MM, vs = many ? TYPE.key : TYPE.title;
   const saidLines = said ? wrap(said, 'R', SIZE, Math.min(L.w, MEASURE)) : [];
   L.y -= 1 * MM;
-  const beside = textWidth(title, 'B', SIZE) + 4 * MM + textWidth(key, 'R', LABEL) <= L.w, head = beside ? LH + 2 * MM : LH + 14 + 2 * MM;
+  // The key beside the title where it fits; a long list of the ones that fall short wraps under it.
+  const beside = textWidth(title, 'B', SIZE) + 4 * MM + textWidth(key, 'R', LABEL) <= L.w, keyLines = beside ? [key] : wrap(key, 'R', LABEL, L.w);
+  const head = beside ? LH + 2 * MM : LH + 14 * keyLines.length + 2 * MM, between = (4 - L.tight) * MM;
   for (let r = 0; r * cols < items.length; r++) {
     const row = items.slice(r * cols, (r + 1) * cols);
     const labels = row.map((t) => wrap(t.label, 'B', LABEL, w - 4)), subs = row.map((t) => (t.sub ? wrap(t.sub, 'R', LABEL, w - 4) : []));
     const targets = row.map((t) => wrap(bound(t.target) + (t.ok || !shortOnTiles(b) ? '' : ` ${t.word}`), 'R', LABEL, w - 12));
     const top = 3 * MM, labH = 14 * Math.max(1, ...labels.map((x) => x.length)), subH = 13.5 * Math.max(0, ...subs.map((x) => x.length));
     const fig = 2 * MM + vs * 1.1 + 1 * MM, h = top + labH + subH + fig + 14 * Math.max(1, ...targets.map((x) => x.length));
-    L.room((r ? 4 * MM : head) + h + (r * cols + cols >= items.length ? saidLines.length * LH : 0));
+    L.room((r ? between : head) + h + (r * cols + cols >= items.length ? saidLines.length * LH : 0));
     if (!r) {
       L.text(L.x, L.y - SIZE, title, 'B', SIZE);
       if (beside) L.text(L.x + textWidth(title, 'B', SIZE) + 4 * MM, L.y - SIZE, key, 'R', LABEL, MUTED);
-      else L.text(L.x, L.y - LH - LABEL, key, 'R', LABEL, MUTED);
+      else keyLines.forEach((line, k) => L.text(L.x, L.y - LH - LABEL - 14 * k, line, 'R', LABEL, MUTED));
       L.y -= head;
-    } else L.y -= 4 * MM;
+    } else L.y -= between;
     row.forEach((t, i) => {
       const x = L.x + i * (w + gap), tone = t.ok ? INK : SHORT;
       L.ops.push(`${t.ok ? TEAL : SHORT} ${num(x)} ${num(L.y - 2)} ${num(10 * MM)} 2 re f`);
@@ -1391,7 +1475,7 @@ function tests(L: Layout, b: { title: string; targetName: string; items: Test[];
     });
     L.y -= h;
   }
-  L.y -= 4 * MM;
+  L.y -= between;
   if (saidLines.length) { L.lines(saidLines, L.x, SIZE, 'R', INK); L.y -= 2.5 * MM; }
 
 }

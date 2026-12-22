@@ -333,7 +333,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       // as a newspaper's, the header again atop each; Word levels the two on the last page.
       const sets = width === WIDTH ? setMeasure(b.table) : undefined;
       if (sets) return (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40 }) : spacer(80, true))
-        + COLS(1) + figuresTable(b.table, (WIDTH - SETS_GAP) / 2, sets, true) + COLS(2);
+        + setPieces(b.table.rows).map((rows) => COLS(1) + figuresTable({ ...b.table, rows }, (WIDTH - SETS_GAP) / 2, sets, true) + COLS(2)).join('');
       // The unit stands over the table's own right edge, as tables are as wide as their columns (PAPER3).
       return spacer(80, true) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40, gap: Math.max(0, tw(width) - tableWidth(b.table, width)) }) : '')
         + figuresTable(signed(b.table), width) + spacer(80);
@@ -397,6 +397,24 @@ function firmBand(f: Firm, header: string, mark: string | undefined, cover: bool
     + `${run(f.address.trim(), { size: LABEL, color: MUTED })}${cover ? '' : `${tab(LABEL)}${run(header, { size: LABEL, color: MUTED })}`}</w:p>`;
   return `${HEAD}<w:hdr xmlns:w="${W}" xmlns:r="${R}" xmlns:wp="${WP}">${top}${under}</w:hdr>`;
 }
+/**
+ * A two-set schedule's rows in pieces of at most a hundred, each ending on a year's total, a section of two columns to a
+ * piece. A hundred rows fill no more than one page's two columns, so no section runs past a second page: LibreOffice
+ * sets one that runs over three pages with a single row on the middle page.
+ */
+function setPieces(rows: Row[]): Row[][] {
+  const MAX = 100, n = Math.ceil(rows.length / MAX), out: Row[][] = [];
+  let from = 0;
+  for (let k = 1; k < n; k++) {
+    const want = Math.round((rows.length * k) / n);
+    const ends = rows.flatMap((r, i) => (r.kind === 'total' && i + 1 > from && i + 1 - from <= MAX && i + 1 < rows.length ? [i + 1] : []));
+    const at = ends.length ? ends.reduce((a, b) => (Math.abs(b - want) < Math.abs(a - want) ? b : a)) : Math.min(want, from + MAX);
+    out.push(rows.slice(from, at));
+    from = at;
+  }
+  return [...out, rows.slice(from)];
+}
+
 const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab/></w:r>`;
 
 /** The document as a Word file. */
@@ -413,7 +431,9 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const body = doc.parts.map((part, i) => {
     // A side-by-side block stays one (D-DOC-41); what it stands in (the glance) gives its plain blocks.
     const flat = (b: Block): Block[] => (b.kind === 'side' ? [b] : b.kind === 'glance' || b.kind === 'drawing' ? b.plain.flatMap(flat) : plainOf(b));
-    const blocks = part.blocks.flatMap(flat), brk = breaks.has(i) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
+    // Word cannot hold a part to its page as the PDF does (`onePage`): on a compact paper that opens on its first part,
+    // no cover over it, the second part runs on, so a first page that runs over in Word leaves no few lines on a page of their own.
+    const blocks = part.blocks.flatMap(flat), brk = (breaks.has(i) && !(doc.compact && !covered && i === 1)) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
     // The part under a cover's own page opens at the page's top, as every part on a new page does: no air over it.
     const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && !!(over.figures?.length || over.meta?.length);
     const out = (i && !brk && !topped ? spacer(360) : '')

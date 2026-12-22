@@ -10,14 +10,25 @@ import { chartFigure, chartHead, chartPer, chartScale } from '../money';
 
 /**
  * A figure as the engine gave it: an amount in rupees, a ratio, a count or a quantity (as typed), and the decimals shown.
- * The Excel copy holds `value` as a number, never a formula (D-DOC-21).
+ * The Excel copy holds `value` as a number, never a formula that works one out (D-DOC-40).
  */
 export interface Figure { value: number; kind: 'amount' | 'ratio' | 'count' | 'quantity'; decimals: number }
-export interface Cell { text: string; figure?: Figure }
+/** A cell of the same table: its row counted from the table's first row, its column from the first; `col` left out is the cell's own column. */
+export interface Ref { row: number; col?: number }
+/**
+ * A proof in the Excel copy (D-DOC-40): how a figure follows from figures already in its table, written as a formula with
+ * the engine's figure kept beside it as the cell's value. `terms`: cells added (sign 1) and taken away (-1), a total from
+ * its lines; `ratio`: one cell over another (`pct`, times 100). With `of`, a check: that cell less the terms or the
+ * ratio, rounded to `places`, nil where the table adds up. Never an input, never a projection; the PDF and Word copies
+ * print the figure and know nothing of it.
+ */
+export interface Proof { terms?: (Ref & { sign: 1 | -1 })[]; ratio?: { top: Ref; bottom: Ref; pct?: true }; of?: Ref; places?: number }
+export interface Cell { text: string; figure?: Figure; proof?: Proof }
 /** `head` names a group of rows, a dark hairline under it; `total` and `ratio` rows are in bold under a light one (INK1). */
 export type RowKind = 'head' | 'total' | 'ratio';
 /** `note`: a line said beside the figures, not one of them (what the promoters’ contribution holds), set muted after its total. */
-export interface Row { cells: Cell[]; kind?: RowKind; note?: boolean }
+/** `check`: a row of the Excel copy's checks (proofs.ts), set muted under the table. */
+export interface Row { cells: Cell[]; kind?: RowKind; note?: boolean; check?: true }
 /** `wrap`: a column of words, left-aligned and wrapped, taking this share of the width the other columns leave. */
 export interface Column { label: string; sub?: string; wrap?: number }
 /** The first column names each row, and is repeated when the other columns are split across pages. */
@@ -30,7 +41,10 @@ export interface Table { columns: Column[]; rows: Row[]; size?: 'small'; unit?: 
   key?: number;
   /** A long, narrow table (a loan month by month) set as two sets of its columns on a page, read down the left set and
    *  then down the right, its header over each; one set where two would print under the table floor (D-DOC-41). */
-  sets?: 2 }
+  sets?: 2;
+  /** Where its years print as two tables (nine or ten years), the second goes whole to the next page rather than break
+   *  across two, when the page it leaves is at least half full (a report's ratios, UX-76.4d). */
+  whole?: true }
 
 /** A figure in a shaded strip: its name, the figure, the level the lender looks for (in bold) and a note under it. */
 export interface KeyFigure { label: string; value: string; level?: string; note?: string }
@@ -241,7 +255,9 @@ type BlockOf =
   | { kind: 'chart'; chart: Chart }
   /** Tests against benchmarks, side by side, and `said`, the answer in one line under them. */
   /** `rows`: a line a test, the figure then its year and benchmark, as the live sheet sets its Key ratios (UX-47.5); else tiles. */
-  | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string; rows?: boolean }
+  | { kind: 'tests'; title: string; figureName: string; targetName: string; items: Test[]; said?: string; rows?: boolean;
+      /** The tests that fall short, named: said once after the count beside the title, never as a line of their own (UX-76.1). */
+      short?: string }
   /** `drawn`: a picture of a table that follows it, drawn in the PDF only; the Word and Excel copies keep the table alone. */
   | { kind: 'limits'; limits: Limits; drawn?: boolean }
   /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
@@ -266,6 +282,14 @@ export interface Part {
   /** Ends with the place to sign (a report's declaration, D-DOC-41): what follows starts a fresh page, never close under
    *  it, and where its last page would stand under half full the page before shares its lines with it. */
   ends?: true;
+  /** Keeps to the page it starts (a report's glance, UX-76.1): where it would run over by a few lines, the gaps over its
+   *  headings, between its tiles and between its list's items close up a little, in two steps, until it fits. */
+  onePage?: true;
+  /** Starts a page where its first table prints as two (nine or ten years' columns, split in two tables): the first of
+   *  the two is then never broken across pages (a report's ratios, UX-76.4d). Where the table prints as one it runs on. */
+  splitStarts?: true;
+  /** A sheet of the Excel copy alone (a report's ratio workings, D-DOC-40): the PDF and the Word copy leave the part out. */
+  sheetOnly?: true;
   /** On the page's live paper only (Paper.tsx): the part is not worked out yet and stands as this many faint lines. */
   ghost?: number;
 }
@@ -305,7 +329,7 @@ export function plainOf(b: Block): Block[] {
   const ratio = (value: number | undefined, text: string): Cell => (value !== undefined && Number.isFinite(value) ? { text, figure: { value, kind: 'ratio', decimals: 2 } } : { text });
   if (b.kind === 'tests') { const key = testsKey(b, true); return [{ kind: 'heading', text: b.title }, ...(key ? [{ kind: 'text', text: key, small: true } as Block] : []), { kind: 'table', table: {
     columns: [{ label: 'Tested', wrap: 1 }, { label: b.figureName }, { label: b.targetName }, { label: 'Answer' }],
-    rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.ok ? '' : t.word }] })),
+    rows: b.items.map((t) => ({ cells: [{ text: t.sub ? `${t.label}, ${t.sub}` : t.label }, ratio(t.n, t.value), ratio(t.targetN, t.target), { text: t.word }] })),
   } }, ...(b.said ? [{ kind: 'text', text: b.said } as Block] : [])]; }
   if (b.kind === 'drawing' || b.kind === 'glance') return b.plain;
   if (b.kind === 'side') return b.plain.flatMap(plainOf);
@@ -326,7 +350,7 @@ export function docText(d: Doc): string {
   const cells = (r: Row) => r.cells.map((c) => c.text).join(' | ');
   const flat = (blocks: Block[]): Block[] => blocks.flatMap((b) => (b.kind === 'side' ? flat(b.plain) : [b]));
   for (const part of d.parts) for (const b of flat(part.blocks)) {
-    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.figures ?? []).flatMap((x) => [x.label, x.value, x.note ?? '']), ...(b.notes ?? []), ...(b.contents ? [b.contents, ...d.parts.filter((x) => x.section && !x.joins).map((x) => x.section as string)] : []), ...(b.meta ?? []).map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
+    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.figures ?? []).flatMap((x) => [x.label, x.value, x.note ?? '']), ...(b.notes ?? []), ...(b.contents ? [b.contents, ...d.parts.filter((x) => x.section && !x.joins && !x.sheetOnly).map((x) => x.section as string)] : []), ...(b.meta ?? []).map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
     else if (b.kind === 'contents') out.push(b.title, ...d.parts.filter((x) => x.section).map((x) => x.section as string));
     else if (b.kind === 'title') out.push(b.text, b.sub ?? '');
     else if (b.kind === 'heading' || b.kind === 'text') out.push(b.text);
@@ -354,6 +378,9 @@ export function docText(d: Doc): string {
  * question the count over the steps also counts (UX-32 §4, POL4): "2 details for the cover page". */
 export const forDocument = (n: number) => `${n} detail${n === 1 ? '' : 's'} for the cover page`;
 
+/** Under the first title of an Excel copy, after what its cells hold (D-DOC-40): what its formulas are, and are not. */
+export const PROOFS_NOTE = 'Every formula works on figures already in this workbook: a total from its lines, a ratio from its two sides, a balance carried forward.';
+
 /** The document as the Excel copy writes it: every block but those set for the paper alone. */
 export function sheet(doc: Doc): Doc {
   if (!doc.parts.some((p) => p.blocks.some((b) => b.paper))) return doc;
@@ -363,10 +390,11 @@ export function sheet(doc: Doc): Doc {
  *  Excel copy keeps them, its sheets read alone). Idempotent: a document already once is returned as is. */
 export function once(doc: Doc): Doc {
   const keep = (blocks: Block[]): Block[] => blocks.filter((b) => !b.again).map((b) => ('plain' in b && Array.isArray(b.plain) ? { ...b, plain: keep(b.plain) } as Block : b));
-  if (!doc.parts.some((p) => p.joins || JSON.stringify(p.blocks).includes('"again":true'))) return doc;
+  if (!doc.parts.some((p) => p.joins || p.sheetOnly || JSON.stringify(p.blocks).includes('"again":true'))) return doc;
   // A part that joins (D-DOC-41) gives its blocks to the part before, under no title of its own.
   const parts: Part[] = [];
   for (const p of doc.parts) {
+    if (p.sheetOnly) continue;
     const blocks = keep(p.blocks), last = parts[parts.length - 1];
     if (p.joins && last) parts[parts.length - 1] = { ...last, blocks: [...last.blocks, ...blocks.filter((b) => b.kind !== 'title')] };
     else parts.push({ ...p, blocks });

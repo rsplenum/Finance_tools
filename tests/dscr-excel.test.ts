@@ -1,7 +1,7 @@
 // /dscr/excel/ (row B1-4, Archetype 3, D-BIZ-80): the showcase passes its contract; each formula the page shows, and each
 // formula of its sheet cell by cell, holds on the figures it prints; every figure in its three tables and its prose agrees
 // with a second computation done here from the typed facts alone, apart from the engine; and the workbook to download is
-// the DSCR page's own, read back with its sheets, the case's figures as numbers and no formula (D-DOC-21).
+// the DSCR page's own, read back with its sheets, the case's figures as numbers and no formula but the checks (D-DOC-40).
 //
 // The second route, for Ravi Auto Spares (site/src/guide/cases.ts, model-worked until the owner confirms): a firm, its
 // books for 2025-26 show profit before tax 16,00,000, depreciation 1,40,000 and interest 44,667 on a loan of ₹9 lakh at
@@ -144,7 +144,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
     expect(f.join('\n')).not.toMatch(/undefined|NaN|Less:|Add:/);
   });
 
-  it('offers the DSCR page’s own workbook of the case, marked as the example, its figures as numbers, not one formula (D-DOC-21)', async () => {
+  it('offers the DSCR page’s own workbook of the case, marked as the example, its figures as numbers, no formula but the checks (D-DOC-40)', async () => {
     const c = dscrExcel(), h = secondRoute(), bytes = xlsxOf(c.doc, new Date(2026, 10, 15, 12));
     vi.useRealTimers();
     const book = await workbook(bytes);

@@ -6,7 +6,7 @@
  */
 import type { Amortization } from '../../../engine/dscr';
 import type { YearDebt } from '../../../engine/loan';
-import { inShort, type Chart } from '../doc/doc';
+import { inShort, type Block, type Cell, type Chart, type Row } from '../doc/doc';
 import { castWithTotal } from '../../../engine/cast';
 import { inr } from '../../../engine/util';
 import { rupees } from '../money';
@@ -98,4 +98,44 @@ export function scheduleChart(sch: ScheduleView): Chart {
     rows: sch.years.map((y) => ({ label: y.fy, values: [y.n.principal, y.n.interest] as [number, number],
       texts: [y.principal, y.interest] as [string, string], note: y.closing })),
   }, ', repaid / interest; beside each year, the balance at its end', { values: sch.years.map((y) => y.n.closing), note: (t) => t });
+}
+
+/**
+ * The term loan month by month as the paper prints it (D-DOC-41, Rahul 22-12-2026): the month, the instalment's number,
+ * the interest, the principal and the balance at the month's end, in two sets on a page, read down the left and then
+ * down the right; each financial year closed by its own totals in bold (the engine's, `ScheduleYear`), so a year's
+ * interest and principal read straight across to the profit and loss and the DSCR. Left off: the balance at a month's
+ * start (the line above's at its end) and what is paid, where that is the interest and the principal together; where a
+ * month pays something else (interest added to the loan, or paid in one sum), the paid column stays. The instalment and
+ * the moratorium are said once, over the table, in the schedule's own figures.
+ */
+export function monthsOnPaper(sch: ScheduleView): Block[] {
+  const money = (text: string, value: number): Cell => ({ text, figure: { value, kind: 'amount', decimals: 0 } });
+  const all = sch.years.flatMap((y) => y.months), paying = all.filter((m) => m.instalment && !m.holiday), held = all.filter((m) => m.holiday);
+  const plainPaid = all.every((m) => Math.abs(m.n.paid - m.n.interest - m.n.principal) < 1);
+  const said: string[] = [];
+  // An equated instalment is said once where every one but the last is the same sum.
+  const body = paying.slice(0, -1), last = paying[paying.length - 1];
+  if (plainPaid && body.length > 1 && body.every((m) => Math.abs(m.n.paid - body[0].n.paid) < 0.5))
+    said.push(`Instalment: ₹${body[0].paid} a month${last && Math.abs(last.n.paid - body[0].n.paid) >= 0.5 ? `, the last ₹${last.paid}` : ''}.`);
+  if (held.length) {
+    const span = held.length > 1 ? `${held[0].month} to ${held[held.length - 1].month}` : held[0].month;
+    const served = held.every((m) => Math.abs(m.n.paid - m.n.interest) < 1 && m.n.principal < 0.5), even = held.every((m) => Math.abs(m.n.interest - held[0].n.interest) < 0.5);
+    said.push(`Moratorium: ${span}${served ? (even ? `; interest of ₹${held[0].interest} a month is paid as it falls due` : '; each month’s interest is paid as it falls due') : ''}.`);
+  }
+  const row = (m: (typeof all)[number]): Row => ({ cells: [
+    { text: monthShort(m.ym) }, m.instalment ? { text: String(m.instalment), figure: { value: m.instalment, kind: 'count' as const, decimals: 0 } } : { text: '' },
+    money(m.interest, m.n.interest), money(m.principal, m.n.principal), ...(plainPaid ? [] : [money(m.paid, m.n.paid)]), money(m.closing, m.n.closing),
+  ] });
+  return [
+    ...(said.length ? [{ kind: 'text', text: said.join(' '), small: true, paper: true } as Block] : []),
+    { kind: 'table', paper: true, table: {
+      unit: 'Amounts in rupees', size: 'small', sets: 2,
+      columns: ['Month', 'No.', 'Interest', 'Principal', ...(plainPaid ? [] : ['Paid']), 'Balance'].map((label) => ({ label })),
+      rows: sch.years.flatMap((y): Row[] => [
+        ...y.months.map(row),
+        { kind: 'total', cells: [{ text: `FY ${y.fy}` }, { text: '' }, money(y.interest, y.n.interest), money(y.principal, y.n.principal), ...(plainPaid ? [] : [{ text: '' }]), money(y.closing, y.n.closing)] },
+      ]),
+    } },
+  ];
 }

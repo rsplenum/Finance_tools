@@ -7,3 +7,4 @@ export function docxLines(bytes: Uint8Array): Promise<{ lines: string[]; message
 export function docxPart(bytes: Uint8Array, name: string): Promise<string | undefined>;
 export function zipPart(bytes: Uint8Array, name: string): Promise<string | undefined>;
 export function formulaParts(bytes: Uint8Array): Promise<string[]>;
+export function proofs(bytes: Uint8Array): Promise<{ part: string; sheet: string; cell: string; formula: string; value?: number; kind?: 'check' | 'total' | 'ratio'; worked?: number; why?: string }[]>;

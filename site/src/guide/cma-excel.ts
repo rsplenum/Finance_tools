@@ -2,7 +2,7 @@
  * /cma/excel/ (row B1-1 of docs/SEO-TODO.md, Archetype 3, D-BIZ-80): the CMA data's six forms and its ratios for fictional
  * case K, Kiran Steel Furniture (site/src/cma/example.ts, worked by hand in tests/cma.test.ts), as the CMA page works them.
  * Every figure is the engine's, read from the page's own view (cma/model.ts) when the site is built; nothing here works
- * a figure out. The workbook is the CMA page's own Excel copy of the same case: numbers only, no formula (D-DOC-21), so
+ * a figure out. The workbook is the CMA page's own Excel copy of the same case: the engine’s figures as numbers, the only formulas checks of them (D-DOC-40), so
  * the formulas are shown on the page beside the figures they give, for the reader to check with their own.
  * A label this file looks for that the engine no longer writes stops the build, so a table and its prose never drift.
  */

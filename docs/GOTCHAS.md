@@ -483,3 +483,16 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **Nothing short stands alone atop a page**: a table takes a short note under it (`L.trail`, four lines or fewer); a part's short ending (the last one to three units, under 12 lines, none side by side) goes over with the unit before it. Side-by-side units are measured one under another, so they are left out of that rule (the DSCR's largest-loan tiles left page 1 when they were not).
 - **Seven to ten year columns split into even groups** (`squeezed` in `measureWith`) before the label column is crushed below its words.
 - **pdf.js reads across side-by-side units**: a figures tile beside a chart joins the chart's row on one text line ("…in 2027-28; 2027-28 10.60 4.59 2.31"); a test of a row there allows `(\n|; )` before it.
+
+## PDF-COMPACT2 (22-12-2026): proofs in Excel, the DSCR and the CMA on the grammar
+- **`BOTTOM` is the footer's top and 18 pt more** (58 pt, UX-76.4b): every paper loses 8 pt a page; a test that counts pages or quotes a page's last line may move when it changes.
+- **`onePage` and the snug steps** (`lay()`): a part that keeps to its page is laid again with its gaps closed, a step at a time; a block that sets its own gap must scale it by `L.tight` or the part never fits. A scratch layout measures at the step of the page it measures for.
+- **`L.heading` is cleared after anything but a line of words**: a table that runs over is "<heading>, continued" only when the heading stands right over it.
+- **`breaksOf` hands Word the PDF's breaks, less the ones a full page made** (`full` against `broke`): kept only before the paper's last fixed break. Dropping all of them left the ten-year report an 11% page before Annexure E; keeping all left the DSCR a 9% page.
+- **LibreOffice and a balanced two-column section over three pages**: the middle page gets one row a column. `setPieces` in `docx.ts` cuts the schedule into sections of at most 100 rows, each after a year's total; a test counts `<w:cols w:num="2"` as `ceil(rows / 100)`.
+- **A proof is written only where it holds as printed** (`proofs.ts`): a cast total may differ from its exact parts by a rupee, and a check that read 1 would look like an error. A row's roll-forward check sits in its own cell at the row's end (`Row.check`), value 0.
+- **A `sheetOnly` part** is the Excel copy's alone: `once(doc)` drops it, and so must anything that lists a paper's parts (`docText`, the on-screen paper, a test of the last parts' names).
+- **`formulaParts` in `scripts/read-doc.mjs` returns a reason for every formula that is no check**; assert the list empty, so one run names them all.
+- **The footing check reads the DSCR's text** (`engine/prove/footing.ts`): a line with no figure under the year table (a heading, the instalment said once) is no part of the last year's interest.
+- **The PDF prints an annexure's heading as "E Projected financial ratios…"**; "Annexure E · …" is the running head, outside the body's lines.
+- **vitest swallows `console.log` in a long test**: run a scratch test with `--disable-console-intercept`.

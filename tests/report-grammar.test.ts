@@ -12,6 +12,7 @@ import { once, plainOf, signed, type Block, type Cell, type Doc, type Table } fr
 import { pdfOf } from '../site/src/doc/pdf';
 import { docxOf } from '../site/src/doc/docx';
 import { BOTTOM, TOP_BARE, WIDTH, measure, setMeasure } from '../site/src/doc/layout';
+import { tightLine } from '../site/src/doc/chart';
 import { reportSample } from '../site/src/guide/samples';
 import { carriedCase } from '../site/src/report/carry';
 import { reportDoc } from '../site/src/report/document';
@@ -239,8 +240,9 @@ describe.each(Object.keys(CASES))('the monthly schedule, %s', (name) => {
     });
     expect(rising(order)).toBe(true);
     expect(order).toHaveLength(table.rows.length);
-    // The Word copy: one table in a section of two columns that runs on (never a page of its own), each row once, in order.
-    expect(xml.match(/<w:cols w:num="2"/g)).toHaveLength(1);
+    // The Word copy: sections of two columns that run on (never a page of their own), each row once, in order; a
+    // schedule of over a hundred rows in pieces of no more, so that no section runs past a second page.
+    expect(xml.match(/<w:cols w:num="2"/g)).toHaveLength(Math.ceil(table.rows.length / 100));
     expect(xml).toMatch(/<w:type w:val="continuous"\/>/);
   }, 60_000);
 });
@@ -277,5 +279,75 @@ describe.each(Object.keys(CASES))('the Word copy keeps a heading with what it he
       if (words(stop) && words(stop).length < 80 && k >= 0 && /^Heading/.test(style(top[k]))) loose.push(words(stop));
     });
     expect(loose).toEqual([]);
+  }, 60_000);
+});
+
+// The audit of the first compact papers (Rahul, 22-12-2026, ledger UX-76).
+describe('the audit of 22-12-2026 (UX-76)', () => {
+  const TEN = 'ten years of projections', KIRAN = 'the sample: seven years, with a working-capital limit';
+  const texts = (p: Line[]) => body(p).map((l) => l.text);
+
+  it('keeps Project at a glance to page 2 where a benchmark is missed and four observations follow (76.1)', async () => {
+    const { pages } = await files(TEN), two = texts(pages[1]);
+    // The case is the one meant: a benchmark missed, said on the heading's own line, and four observations.
+    expect(two).toContain('Key ratios 1 of 8 falls short of the benchmark: fixed-asset cover');
+    const from = two.indexOf('Key observations');
+    expect(from).toBeGreaterThan(0);
+    expect(two.slice(from + 1).filter((t) => t.startsWith('• '))).toHaveLength(4);
+    // Nothing of the glance goes over: page 3 opens with chapter 1.
+    expect(texts(pages[2])[0]).toBe('01 Promoter and enterprise');
+    expect(pages.flatMap((p, i) => (texts(p).includes('Key observations') ? [i + 1] : []))).toEqual([2]);
+  }, 60_000);
+
+  it('gives every row of Key ratios its answer in the Word copy (76.2a)', async () => {
+    const { word } = await files(TEN), at = word.indexOf('Tested | Figure | Benchmark | Answer');
+    expect(at).toBeGreaterThan(0);
+    const rows = word.slice(at + 1, at + 9).map((l) => l.split(' | '));
+    expect(rows.map((r) => r[0])).toContain('Fixed-asset cover, 2031-32');
+    expect(rows.filter((r) => r.length !== 4 || !/^(Meets|Falls short)$/.test(r[3]))).toEqual([]);
+    expect(rows.find((r) => r[0] === 'Fixed-asset cover, 2031-32')![3]).toBe('Falls short');
+  }, 60_000);
+
+  it('names the amber years under their case, a run of years by its first and last (76.2b)', () => {
+    const row = (group: string, label: string, tight: boolean) => ({ group, label, tight, values: [1, 1], texts: ['1.00', '1.00'] });
+    const years = ['2027-28', '2028-29', '2029-30', '2030-31', '2031-32'];
+    const rows = [...years.map((y) => row('As planned', y, false)), ...years.map((y, i) => row('Worse', y, i === 0)), ...years.map((y) => row('Much worse', y, true))];
+    const line = tightLine({ kind: 'bars', title: 'Sensitivity', unit: 'times', names: ['DSCR', 'Benchmark'], tightName: 'below benchmark', rows } as unknown as Parameters<typeof tightLine>[0]);
+    expect(line).toBe('In amber (below benchmark): Worse — 2027-28; Much worse — 2027-28 to 2031-32.');
+  });
+
+  it('says what the ISCR is, in chapter 7 and in the basis of computation (76.3)', async () => {
+    const { pages, word } = await files(TEN);
+    expect(word.some((l) => l.startsWith('Interest service cover (ISCR: cash before interest ÷ interest) | '))).toBe(true);
+    expect(word).toContain('Interest service cover (ISCR) | cash before interest ÷ interest charged');
+    expect(pages.flat().map((l) => l.text)).toContain('Interest service cover (ISCR) cash before interest ÷ interest charged');
+  }, 60_000);
+
+  it('keeps the words on all borrowings with chapter 7, so that chapter 8 opens its page (76.4a)', async () => {
+    const { pages } = await files(KIRAN), at = pages.findIndex((p) => texts(p)[0] === '08 Sensitivity analysis');
+    expect(at).toBeGreaterThan(0);
+    expect(texts(pages[at - 1]).some((t) => t.startsWith('Over all borrowings, working capital too:'))).toBe(true);
+  }, 60_000);
+
+  it('says the unit over the project return’s cash flows, and the fee’s source where the fee is stated (76.4c)', async () => {
+    const { pages } = await files(TEN);
+    const ret = pages.map(texts).find((t) => t.includes('Project return (IRR and NPV)'))!;
+    expect(ret[ret.indexOf('Project return (IRR and NPV)') + 1]).toBe('Amounts in rupees');
+    const fee = pages.flatMap((p, i) => (texts(p).some((t) => t.startsWith('Guarantee fee, source: CGTMSE')) ? [i] : []));
+    expect(fee).toHaveLength(1);
+    expect(pages[fee[0]][0].text).toMatch(/5 Basis of cost and proposed credit facilities/);
+  }, 60_000);
+
+  it('starts Annexure E on a page of its own for ten years, each table of years whole on its page (76.4d)', async () => {
+    const { pages } = await files(TEN), at = pages.findIndex((p) => texts(p).includes('E Projected financial ratios and basis of computation'));
+    expect(at).toBeGreaterThan(0);
+    expect(texts(pages[at])[0]).toBe('E Projected financial ratios and basis of computation');
+    // A table of the ratios' years opens "Ratio …" and closes on the cash break-even: as many of each on a page.
+    const split = pages.flatMap((p, i) => {
+      const t = texts(p), heads = t.filter((x) => /^Ratio (Benchmark )?\d{4}-\d{2}/.test(x)).length, ends = t.filter((x) => /^Cash break-even, share of sales [\d–-]/.test(x)).length;
+      return heads === ends ? [] : [`page ${i + 1}: ${heads} opened, ${ends} closed`];
+    });
+    expect(split).toEqual([]);
+    expect(pages.reduce((n, p) => n + texts(p).filter((x) => /^Ratio (Benchmark )?\d{4}-\d{2}/.test(x)).length, 0)).toBe(2);
   }, 60_000);
 });

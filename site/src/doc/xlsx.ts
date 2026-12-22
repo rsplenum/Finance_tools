@@ -1,11 +1,14 @@
 /**
  * An Excel workbook (.xlsx) for documents made in the browser (doc.ts): one sheet per part, laid out like the PDF and set
  * up to print on A4, one page wide. Text as shared strings; figures as numbers exactly as the engine gave them, shown
- * with lakh and crore grouping. Not one formula, and no way to write one (D-DOC-21): the reports are the business, and a
- * sheet that works its figures out is a calculator for other reports. The chart holds its figures, not cell references.
+ * with lakh and crore grouping. Beside them, proofs (D-DOC-40, proofs.ts): check formulas over figures already on the
+ * sheet, each with the engine's figure as its value. No formula takes an input or works a projection out: the reports are
+ * the business, and a sheet that works its figures out is a calculator for other reports. The chart holds its figures,
+ * not cell references.
  * A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { plainOf, sheet, type Block, type Cell, type Chart, type Column, type Doc, type Row } from './doc';
+import { plainOf, sheet, type Block, type Cell, type Chart, type Column, type Doc, type Proof, type Ref, type Row } from './doc';
+import { proved } from './proofs';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
 import { planShapes, type PlanFloor } from './plan-sheet';
@@ -23,9 +26,10 @@ const xml = (t: string) => t.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g
 
 /** Lakh and crore grouping ([>=1,00,00,000] 1,00,00,000; [>=1,00,000] 1,00,000; else 99,999), in rupees or to the paisa. */
 const INDIAN = (dec: string) => `[>=10000000]##\\,##\\,##\\,##0${dec};[>=100000]##\\,##\\,##0${dec};##,##0${dec}`;
-const FORMATS = [INDIAN(''), INDIAN('.00'), '0.0000'];
+// Then a per cent to two decimals, and the two checks: a difference in rupees and one in a ratio, each "nil" at nought.
+const FORMATS = [INDIAN(''), INDIAN('.00'), '0.0000', '0.00"%"', '#,##0;-#,##0;"nil"', '0.0000;-0.0000;"nil"'];
 /** Number formats: rupees, to the paisa, a ratio to 2 and to 4 decimals, a count, a quantity (Excel's General). */
-const NUMBER_FORMATS = [164, 165, 2, 166, 1, 0];
+const NUMBER_FORMATS = [164, 165, 2, 166, 1, 0, 167];
 
 // Fonts: plain, bold, the title, muted, an annex's title, a key figure, a cover's kicker, a cover's title, a link.
 // Fills: none, gray125 (required), shaded, amber.
@@ -56,6 +60,8 @@ const S = {
 /** A figure's style: its number format, plain, or in bold under a rule (a total or a ratio). */
 const NUMBER = NUMBER_FORMATS.map((fmt) => [style({ fmt }), style({ fmt, font: 1, border: 1 }), style({ fmt, font: 1, border: 1 })]);
 const C = { kicker: style({ font: 6 }), title: style({ font: 7 }), link: style({ font: 8 }), unit: style({ font: 3, align: 'right' }), level: style({ wrap: true }) };
+/** A check (D-DOC-40): muted, nil where it agrees; in rupees, or to the decimals of a ratio. */
+const K = { rupees: style({ fmt: 168, font: 3, align: 'right' }), ratio: style({ fmt: 169, font: 3, align: 'right' }), head: style({ font: 3, border: 2 }) };
 
 const STYLES = () => `${HEAD}<styleSheet xmlns="${MAIN}">
 <numFmts count="${FORMATS.length}">${FORMATS.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${xml(f)}"/>`).join('')}</numFmts>
@@ -73,7 +79,8 @@ const STYLES = () => `${HEAD}<styleSheet xmlns="${MAIN}">
 
 // ---- Sheets ----
 
-type XCell = { text: string; style: number } | { value: number; style: number } | { style: number };
+/** `formula`: a proof (D-DOC-40), the engine's figure kept as the cell's value. */
+type XCell = { text: string; style: number } | { value: number; style: number; formula?: string } | { style: number };
 /**
  * A row of cells. `across`: its first cell runs across every column of the sheet, wrapped (its height estimated); `span`:
  * a fact, its value across the columns after its name; `table`: a table's row, which sets the columns' widths.
@@ -83,11 +90,37 @@ interface XRow { cells: XCell[]; across?: boolean; span?: number; size?: number;
 /** Column letters: 0 → A, 26 → AA. */
 const column = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : column(Math.floor(i / 26) - 1) + column(i % 26));
 
-function numberCell(c: Cell, kind?: Row['kind']): XCell {
+/**
+ * A proof as a formula over the cells of its table: `row0`, the sheet's row of the table's first row; `col`, the cell's
+ * own column. Lines that add and stand together are one SUM; a check is the figure less what it is made of, rounded.
+ */
+export function formulaOf(p: Proof, row0: number, col: number): string {
+  const at = (r: Ref) => ({ row: row0 + r.row, col: r.col ?? col }), ref = (r: Ref) => `${column(at(r).col)}${at(r).row}`;
+  let body = '';
+  if (p.ratio) body = `${ref(p.ratio.top)}/${ref(p.ratio.bottom)}${p.ratio.pct ? '*100' : ''}`;
+  else {
+    const terms = p.terms ?? [];
+    for (let i = 0; i < terms.length;) {
+      // A run of lines added, one under the other or side by side.
+      let j = i;
+      const next = (a: Ref, b: Ref, down: boolean) => (down ? at(b).col === at(a).col && at(b).row === at(a).row + 1 : at(b).row === at(a).row && at(b).col === at(a).col + 1);
+      const down = j + 1 < terms.length && next(terms[j], terms[j + 1], true);
+      while (terms[i].sign === 1 && j + 1 < terms.length && terms[j + 1].sign === 1 && next(terms[j], terms[j + 1], down)) j++;
+      const piece = j > i ? `SUM(${ref(terms[i])}:${ref(terms[j])})` : ref(terms[i]);
+      body += (terms[i].sign < 0 ? '-' : body ? '+' : '') + piece;
+      i = j + 1;
+    }
+  }
+  return p.of ? `ROUND(${ref(p.of)}-${/^(SUM\([A-Z]+\d+:[A-Z]+\d+\)|[A-Z]+\d+)$/.test(body) ? body : `(${body})`},${p.places ?? 0})` : body;
+}
+
+function numberCell(c: Cell, kind?: Row['kind'], row0 = 0, col = 0, check = false): XCell {
   const f = c.figure, k = kind === 'ratio' ? 2 : kind ? 1 : 0;
-  if (!f || !Number.isFinite(f.value)) return { text: c.text, style: kind === 'ratio' ? S.ratioRight : S.right };
-  const fmt = f.kind === 'quantity' ? 0 : f.kind === 'count' ? 1 : f.kind === 'ratio' ? (f.decimals > 2 ? 166 : 2) : f.decimals > 0 ? 165 : 164;
-  return { value: f.value === 0 ? 0 : f.value, style: NUMBER[NUMBER_FORMATS.indexOf(fmt)][k] };
+  if (!f || !Number.isFinite(f.value)) return { text: c.text, style: check ? S.muted : kind === 'ratio' ? S.ratioRight : S.right };
+  const formula = c.proof ? { formula: formulaOf(c.proof, row0, col) } : {};
+  if (check) return { value: 0, style: f.kind === 'ratio' ? K.ratio : K.rupees, ...formula };
+  const fmt = f.kind === 'quantity' ? 0 : f.kind === 'count' ? 1 : f.kind === 'ratio' ? (/%$/.test(c.text) ? 167 : f.decimals > 2 ? 166 : 2) : f.decimals > 0 ? 165 : 164;
+  return { value: f.value === 0 ? 0 : f.value, style: NUMBER[NUMBER_FORMATS.indexOf(fmt)][k], ...formula };
 }
 
 /** The rows of one sheet, from a part's blocks: text across the sheet, facts as name and value, tables across; `links`, the contents' lines and their sheets. */
@@ -141,20 +174,23 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
         for (let k = Math.ceil((f.h * f.px) / 15); k > 0; k--) blank();
       }
     } else if (b.kind === 'table') {
-      const t = b.table, width = t.columns.length;
+      // With its checks (D-DOC-40): rows under it, or a column beside a schedule; `row0`, the sheet's row of its first row.
+      const t = proved(b.table), width = t.columns.length;
       blank();
       if (t.unit) rows.push({ cells: [...Array.from({ length: width - 1 }, () => ({ style: S.plain })), { text: t.unit, style: C.unit }] });
       rows.push({ cells: t.columns.map((c, i) => ({ text: c.sub ? `${c.label} (${c.sub})` : c.label, style: i && !c.wrap ? S.headRight : S.headLeft })), table: true, ...(t.freeze !== undefined ? { freeze: t.freeze } : {}) });
-      for (const r of t.rows) rows.push({ cells: tableRow(r, width, t.columns), table: r.kind !== 'head' });
+      const row0 = rows.length + 1;
+      for (const r of t.rows) rows.push({ cells: tableRow(r, width, t.columns, row0), table: r.kind !== 'head' });
     }
   }
   return rows;
 }
 
 /** A group's name over a rule across the table; totals and ratios in bold under one (INK1). */
-const tableRow = (r: Row, width: number, columns: Column[]): XCell[] => r.kind === 'head'
-  ? [{ text: r.cells[0]?.text ?? '', style: S.group }, ...Array.from({ length: width - 1 }, () => ({ style: S.group }))]
-  : r.cells.map((c, i) => (i && !columns[i]?.wrap ? numberCell(c, r.kind) : { text: c.text, style: r.kind === 'ratio' ? S.ratioLabel : r.kind ? S.boldWrap : S.wrap }));
+const tableRow = (r: Row, width: number, columns: Column[], row0 = 0): XCell[] => r.kind === 'head'
+  ? [{ text: r.cells[0]?.text ?? '', style: r.check ? K.head : S.group }, ...Array.from({ length: width - 1 }, () => ({ style: r.check ? K.head : S.group }))]
+  : r.cells.map((c, i) => (i && !columns[i]?.wrap ? numberCell(c, r.kind, row0, i, r.check || /^Check: /.test(columns[i]?.label ?? ''))
+    : { text: c.text, style: r.check ? S.mutedWrap : r.kind === 'ratio' ? S.ratioLabel : r.kind ? S.boldWrap : S.wrap }));
 
 /**
  * Widths in characters: the first column as wide as the names in it (within limits; a longer one wraps), the others as
@@ -198,7 +234,7 @@ function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing
     else if (lines > 1) ht = ` ht="${(lines * (r.size === 10 && from >= 0 ? 13.2 : 14.6) + 1.2).toFixed(1)}" customHeight="1"`;
     const cells = r.cells.map((c, j) => {
       const ref = `${column(j)}${n}`;
-      if ('value' in c) return `<c r="${ref}" s="${c.style}"><v>${c.value}</v></c>`;
+      if ('value' in c) return `<c r="${ref}" s="${c.style}">${c.formula ? `<f>${xml(c.formula)}</f>` : ''}<v>${c.value}</v></c>`;
       if (!('text' in c) || !c.text) return `<c r="${ref}" s="${c.style}"/>`;
       return `<c r="${ref}" s="${c.style}" t="s"><v>${shared(c.text)}</v></c>`;
     }).join('');

@@ -8,7 +8,7 @@
  */
 import { briefed } from '../doc/brief';
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
-import { forDocument } from '../doc/doc';
+import { forDocument, PROOFS_NOTE } from '../doc/doc';
 import { measure } from '../doc/layout';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
@@ -147,7 +147,7 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
     header: `Planning estimate${owner ? ` · ${owner}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the answers given; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || owner ? { author: by || owner } : {}),
     creator: SITE_NAME,
     parts: [

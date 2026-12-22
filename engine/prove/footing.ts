@@ -154,7 +154,8 @@ export function footings(text: string): Miss[] {
         if (bal !== undefined) miss(sched, `Balance at the end of ${r.label}`, undefined, r.v[2], bal - (r.v[1] ?? 0) + addedIn(r.label));
         bal = r.v[2];
         const of = [];
-        for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) of.push(sched.rows[j]);
+        // A line with no figure under the last year (a heading, the instalment said once) is no part of its interest.
+        for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) if (sched.rows[j].v.length) of.push(sched.rows[j]);
         if (of.length > 1) miss(sched, `Interest of ${r.label}, its parts`, undefined, r.v[0], sumOf(of, 0));
         before += of.filter((o) => /before sales/.test(o.label)).reduce((s, o) => s + (o.v[0] ?? 0), 0);
       }
