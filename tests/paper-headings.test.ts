@@ -94,5 +94,5 @@ describe('(d) no banned heading on the PDF or the Word copy', () => {
   it.each(issued())('%s', async (_, d) => {
     const pdf = (await pages(pdfOf(d, made))).flat().map((l) => l.text), word = (await docxLines(docxOf(d, made))).lines;
     expect({ pdf: banned(pdf), word: banned(word) }).toEqual({ pdf: [], word: [] });
-  });
+  }, 30000); // a whole report built and read back as PDF and as Word: ~3.5 s alone, past the 5 s default when CI runs every file at once (it timed out on main too, run 51137636703)
 });
