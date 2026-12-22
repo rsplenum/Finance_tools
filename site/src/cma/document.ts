@@ -1,6 +1,6 @@
 /**
  * The CMA data as a document to download, written as a PDF and an Excel workbook (site/src/doc/): page 1 Form I with the
- * limit, what to look at and what is still needed, signed; then Forms II and III; Forms IV to VI; and the ratios. The
+ * limit, the key observations and what is still needed, signed; then Forms II and III; Forms IV to VI; and the ratios. The
  * Excel copy holds every figure as a number, never a formula that works one out (D-DOC-40). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
@@ -12,6 +12,7 @@ import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import DSCR_FILE from '../../../engine/data/dscr.json';
 import { aheadRules, type Ahead } from '../../../engine/cma-ahead';
+import { inr } from '../../../engine/util';
 import { assumptionsFor, type CmaWay } from './choices';
 import { statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
 import { CMA_FORMS } from '../doc/headings';
@@ -84,12 +85,13 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     { kind: 'facts', lines: facts },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
     // The limit against the borrowing planned and today's, drawn on one scale as on the page (O2b); the current ratio beside.
-    { kind: 'limits', limits: { title: 'The limit, against the borrowing planned and the limit today', unit: 'Rupees', setsName: 'The answer',
-      rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), ...(l.main ? { sets: true } : {}) })) } },
+    { kind: 'limits', limits: { title: 'The limit, against the borrowing planned and the limit today', unit: 'Rupees', setsName: 'Assessed limit',
+      // The drawing's figure is short and says its unit (1.04 crore); the Word copy's table prints rupees in full under "Rupees", as Form I does (UX-78.1).
+      rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), plain: inr(l.n), ...(l.main ? { sets: true } : {}) })) } },
     ...(v.key[0]?.note ? [{ kind: 'text', text: `The limit is ${v.key[0].note}.`, small: true } as Block] : []),
     ...(v.key[2] ? [{ kind: 'figures', items: [v.key[2]] } as Block] : []),
     ...table('form1'),
-    ...(v.flags.length ? [{ kind: 'box', title: 'To look at', items: v.flags } as Block] : []),
+    ...(v.flags.length ? [{ kind: 'box', title: 'Key observations', items: v.flags } as Block] : []),
     { kind: 'signature', lines: [`For ${name || 'the business'}`, '', 'Authorised signatory', 'Date:', 'Place:'] },
   ];
   return {
@@ -105,7 +107,8 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
       { name: 'Summary', blocks: first },
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Forms II and III — Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
       { name: 'Forms IV to VI', flow: true, blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, the limit and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
-      { name: 'Ratios', flow: true, blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios'),
+      // The title names the table: its own heading ("Ratios") under it said the same twice (UX-78.2).
+      { name: 'Ratios', flow: true, blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios').filter((b) => b.kind !== 'heading'),
         // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
         ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${paperLine(a.shown)}.${paperLine(a.why) ? ` ${paperLine(a.why)}.` : ''}`) },

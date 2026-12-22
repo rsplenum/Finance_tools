@@ -76,7 +76,7 @@ describe('CMA page, case K: the DSCR year by year (TWIN3)', () => {
 /*
  * CMA3: fictional case N (tests/cma-ahead.test.ts, worked by hand there): ₹560 crore of sales next year, a need of ₹140
  * crore, no bank limit by the turnover method. The ₹5 crore line is the need's, so the warning is on each copy, PDF, Excel
- * and Word, in the "To look at" box the engine's flags fill.
+ * and Word, in the "Key observations" box the engine’s flags fill.
  */
 describe('CMA document, case N: the ₹5 crore line on every copy', () => {
   const M: Record<string, number> = { sales: 100, otherIncome: 1, materials: 60, otherDirect: 10, employees: 8, sga: 6, depreciation: 2, wcInterest: 2,

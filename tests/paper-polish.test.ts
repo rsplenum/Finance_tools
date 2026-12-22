@@ -7,6 +7,8 @@
  * 4. the DSCR statement's issued headings, no row that says a loan is sized when it is not, no note twice, and the
  *    interest service cover printing the statement's own rupees;
  * 5. four cases over ten years stand side by side on one page.
+ * And the four labels of the audit after the merge (UX-78), as "6": the CMA summary's head, unit, tag and box, the ratios'
+ * heading said once, and LLP in capitals on the DSCR statement.
  */
 import { describe, expect, it } from 'vitest';
 import type { Doc } from '../site/src/doc/doc';
@@ -25,6 +27,8 @@ import { statementDoc } from '../site/src/dscr/document';
 import { caseOf } from '../site/src/dscr/case-view';
 import { DSCR_EXAMPLES } from '../site/src/dscr/examples';
 import { previewOf } from '../site/src/dscr/worked';
+import { cmaDoc } from '../site/src/cma/document';
+import { emptyState, exampleState, preview as cmaPreview } from '../site/src/cma/model';
 import { docxLines, pdfLines, workbook } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-12-22', DAY = new Date(`${TODAY}T10:00:00`);
@@ -178,5 +182,57 @@ describe('5. four cases over ten years stay on one page (UX-77.5)', () => {
     expect(years).toEqual(['2028-29', '2029-30', '2030-31', '2031-32', '2032-33', '2033-34', '2034-35', '2035-36', '2036-37', '2037-38', '2038-39']);
     // And none of the chart's years opens the next page.
     expect(f.pages[at + 1].slice(0, 6).some((l) => /^20\d\d-\d\d( \d+\.\d\d){1,4}$/.test(l.text))).toBe(false);
+  }, 120_000);
+});
+
+describe('6. the labels of the audit after the merge (UX-78)', () => {
+  // Case K (tests/cma.test.ts works it by hand): the limit by the turnover method ₹1,04,00,000, ₹95,00,000 planned, ₹70,00,000 today.
+  const caseK = () => { const s = { ...exampleState(emptyState(2026)), doc: { name: 'K Steel Furniture Pvt Ltd', preparedBy: '' } }; return cmaDoc(s, cmaPreview(s), TODAY) as Doc; };
+  const K = 'the CMA data, case K';
+
+  it('(1) the CMA summary heads its figures “Amount”, tags the limit “Assessed limit” and lists “Key observations”, on the three copies', async () => {
+    const f = await read(K, caseK);
+    for (const [copy, lines] of [['pdf', f.pdf], ['word', f.word], ['excel', f.cells]] as const) {
+      const all = lines.join('\n');
+      expect(all, copy).toContain('Assessed limit');
+      expect(all, copy).toContain('Key observations');
+      for (const old of ['Largest loan', 'The answer', 'To look at']) expect(all, `${copy}: ${old}`).not.toContain(old);
+    }
+    expect(f.word).toContain('Limit | Amount | ');
+    expect(f.cells).toContain('Amount');
+  }, 120_000);
+
+  it('(1) the Word copy prints rupees in full under “Rupees”, as Form I under it does; the PDF’s short figure says its own unit', async () => {
+    const f = await read(K, caseK), at = f.word.indexOf('The limit, against the borrowing planned and the limit today');
+    expect(f.word.slice(at + 1, at + 6)).toEqual(['Rupees', 'Limit | Amount | ', 'The limit by the turnover method, 2027-28 | 1,04,00,000 | Assessed limit',
+      'Bank borrowing planned, 2027-28 | 95,00,000 | ', 'Existing working-capital limit | 70,00,000 | ']);
+    // No short figure in the whole Word copy: every amount stands under a head that says rupees.
+    expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l))).toEqual([]);
+    expect(f.pdf).toContain('The limit by the turnover method, 2027-28 1.04 crore Assessed limit');
+    // The Excel copy holds the same three as numbers, under the same head.
+    const summary = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Summary')!.data;
+    const head = summary.findIndex((r) => r[0] === 'Limit' && r[1] === 'Amount');
+    expect(summary[head - 1][2]).toBe('Rupees');
+    expect(summary.slice(head + 1, head + 4).map((r) => r[1])).toEqual([10400000, 9500000, 7000000]);
+  }, 120_000);
+
+  it('(2) the ratios stand straight under “Selected financial ratios”, with no “Ratios” heading between', async () => {
+    const f = await read(K, caseK);
+    for (const lines of [f.pdf, f.word]) {
+      expect(lines.filter((l) => l === 'Selected financial ratios')).toHaveLength(1);
+      expect(lines).not.toContain('Ratios');
+      expect(lines[lines.indexOf('Selected financial ratios') + 1]).toMatch(/^(Ratio \||2023-24 )/);
+    }
+    const sheet = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Ratios')!.data;
+    expect(sheet.map((r) => r[0]).filter((x) => x === 'Selected financial ratios' || x === 'Ratios' || x === 'Ratio')).toEqual(['Selected financial ratios', 'Ratio']);
+  }, 120_000);
+
+  it('(3) the DSCR statement’s basis says “a partnership firm or LLP”, the capitals kept, on the three copies', async () => {
+    const f = await read(PAPERS[1][0], () => llp().doc);
+    for (const [copy, lines] of [['pdf', f.pdf], ['word', f.word], ['excel', f.cells]] as const) {
+      const all = lines.join(' ').replace(/\s+/g, ' ');
+      expect(all, copy).toContain('Worked out for a partnership firm or LLP:');
+      expect(all, copy).not.toMatch(/\bllp\b/);
+    }
   }, 120_000);
 });

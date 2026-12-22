@@ -411,7 +411,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
   return <div class="mt-2">
     {titled && <p class="text-sm text-ink">{r.label}</p>}
     {mode === 'borrower' && <p data-testid="tax-by" class="mt-2 text-sm text-ink">{by
-      ? `Worked out each year for a ${by.label.toLowerCase()}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
+      ? `Worked out each year for a ${by.label.charAt(0).toLowerCase()}${by.label.slice(1)}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
       : 'Say who the borrower is, at the top of this section.'}</p>}
     {mode === 'borrower' && <Regime s={s} update={update} />}
     {mode === 'emi' && <RunningFields s={s} update={update} />}
