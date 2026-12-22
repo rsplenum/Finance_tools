@@ -22,6 +22,17 @@ A paper line reads the facts as the engine took them (`inputOf` for the project 
 
 Before changing a sentence or a figure on a paper, read its links: `docs/MAP.md` (written by `npm run twins` from a sweep of the repo) lists every file quoting each worked case's figure, reading each rule in `engine/data/` and quoting each sentence a test checks; the hook names them before the first edit. A sentence changed on the paper changes in every test quoting it, in the same commit.
 
+## Two voices: the site teaches, the paper is issued (Rahul, 22-12-2026)
+
+A guide or tool page speaks plainly to the reader; a PDF or Word paper is issued to a bank and carries the headings a banker and a CA expect. Never carry a page's conversational or promotional heading onto a paper.
+
+- **Project report** (use, never): Project at a glance (not "At a glance: the findings"); Promoter and enterprise, Project description (not "Why this project makes sense"); Products and services (not "What the business will sell"); Operating arrangements, Operating capacity (not "How the business will work"); Implementation programme (not "Timeline to launch"); Cost of project and means of finance (not "Where the money goes / comes from"); Basis of financial projections (not "Our assumptions"); Break-even and project returns (not "When it turns profitable"); Projected statement of profit and loss; Projected balance sheet; Projected cash flow statement; Debt service coverage computation (not "Can it repay the loan?"); Term loan repayment schedule (not "Can it pay the EMI?"); Working-capital assessment, Projected financial ratios (not "Key numbers", "Health check").
+- **CMA data**: Form I — Particulars of existing / proposed limits; Form II — Operating statement; Form III — Analysis of balance sheet; Form IV — Comparative statement of current assets and current liabilities; Form V — Computation of maximum permissible bank finance (MPBF); Form VI — Fund flow statement.
+- **DSCR statement**: Debt service coverage computation; Basis of computation and assumptions; Term loan repayment schedule.
+- **Never on any paper**: Executive vision, Strategic imperative, Market opportunity, Why this venture is viable, Key takeaways, or any heading that sells or asks the reader a question.
+
+A heading renamed on a paper is renamed in every test and `docs/MAP.md` line that quotes it, in the same commit.
+
 ## What a lender document says
 
 Laid out as a chartered accountant's statement (D-DOC-04). Page 1, signed:
