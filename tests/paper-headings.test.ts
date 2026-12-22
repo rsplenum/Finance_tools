@@ -10,7 +10,7 @@ import type { Doc, Block } from '../site/src/doc/doc';
 import { docText } from '../site/src/doc/doc';
 import { pdfOf } from '../site/src/doc/pdf';
 import { docxOf } from '../site/src/doc/docx';
-import { BANNED_HEADINGS } from '../site/src/doc/headings';
+import { NEVER_ON_PAPER } from '../site/src/doc/headings';
 import { samples } from '../site/src/home/samples';
 import { reportSample } from '../site/src/guide/samples';
 import { reportDoc } from '../site/src/report/document';
@@ -90,7 +90,7 @@ describe('(c) the capacity note names the year full use is first reached', () =>
 
 describe('(d) no banned heading on the PDF or the Word copy', () => {
   const banned = (lines: string[]) => lines.map((l) => l.replace(/^\d{2}\s+/, '').trim())
-    .filter((l) => BANNED_HEADINGS.some((h) => (h === 'meet the benchmark' ? l.toLowerCase().includes(h) : l.toLowerCase() === h.toLowerCase())));
+    .filter((l) => NEVER_ON_PAPER.some((h) => (h === 'meet the benchmark' ? l.toLowerCase().includes(h) : l.toLowerCase() === h.toLowerCase())));
   it.each(issued())('%s', async (_, d) => {
     const pdf = (await pages(pdfOf(d, made))).flat().map((l) => l.text), word = (await docxLines(docxOf(d, made))).lines;
     expect({ pdf: banned(pdf), word: banned(word) }).toEqual({ pdf: [], word: [] });

@@ -77,7 +77,7 @@ export const headingOf = (t: string): string => HEADINGS[t] ?? t;
  * Never on an issued PDF or Word paper (§3D): headings that sell, ask the reader a question or speak like a web page.
  * `tests/paper-headings.test.ts` reads every built paper for them; the skill lender-documents lists them too.
  */
-export const BANNED_HEADINGS = [
+export const NEVER_ON_PAPER = [
   'At a glance: the findings', 'Why this project makes sense', 'What the business will sell', 'How the business will work',
   'Where the money goes', 'Where the money comes from', 'Our assumptions', 'How much the business makes', 'What the business owns',
   'Where cash goes', 'Can it pay the EMI?', 'What the money buys', 'Who pays', 'In its favour', 'To watch', 'meet the benchmark',
