@@ -39,9 +39,9 @@ describe('the page register', () => {
   it('plans the shortlist\'s 40 rows (38 new pages and 2 upgrades, the heading\'s "35" a round figure; row 43 folded into /cma/working-capital/), each with a batch and a search; the 2 landing pages, /cma/excel/, /cma/cc-limit/, /project-report/excel/, /dscr/excel/, /projections/balance-sheet-for-bank-loan/ and the two samples live (TRUST, B1-1 to B1-6)', () => {
     const planned = catalog().filter((e) => e.status === 'planned');
     expect(planned.filter((e) => !e.plan?.keyword)).toEqual([]);
-    expect(planned.filter((e) => e.archetype !== 'landing').length).toBe(30);
+    expect(planned.filter((e) => e.archetype !== 'landing').length).toBe(29);
     expect(planned.filter((e) => e.archetype === 'landing').map((e) => e.path)).toEqual([]);
-    expect(catalog().filter((e) => e.status === 'live' && e.plan).map((e) => e.path).sort()).toEqual(['/cma/cc-limit/', '/cma/excel/', '/dscr/excel/', '/for-cas/', '/methodology/', '/project-report/dairy-farm/', '/project-report/excel/', '/project-report/poultry-farm/', '/project-report/restaurant/', '/projections/balance-sheet-for-bank-loan/', '/samples/cma-data/', '/samples/project-report/']);
+    expect(catalog().filter((e) => e.status === 'live' && e.plan).map((e) => e.path).sort()).toEqual(['/cma/cc-limit/', '/cma/excel/', '/dscr/excel/', '/for-cas/', '/methodology/', '/project-report/dairy-farm/', '/project-report/excel/', '/project-report/hotel/', '/project-report/poultry-farm/', '/project-report/restaurant/', '/projections/balance-sheet-for-bank-loan/', '/samples/cma-data/', '/samples/project-report/']);
   });
   it('splits the plan into three batches, Batch 1 holding the formats, the CC limit, the balance sheet and the two landing pages', () => {
     const batch1 = catalog().filter((e) => e.plan?.batch === 1).map((e) => e.path).sort();
@@ -52,9 +52,9 @@ describe('the page register', () => {
   it('puts the CMA data in Excel first on the CMA hub', () => {
     expect(hubLinks(HUBS.cma.path)[0].path).toBe('/cma/excel/');
   });
-  it('gives every industry page the industry shape, the dairy and poultry farms the live ones', () => {
+  it('gives every industry page the industry shape, the dairy and poultry farms, the restaurant and the hotel the live ones', () => {
     const industries = catalog().filter((e) => e.archetype === 'industry');
-    expect(industries.filter((e) => e.status === 'live').map((e) => e.path)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/', '/project-report/restaurant/']);
+    expect(industries.filter((e) => e.status === 'live').map((e) => e.path)).toEqual(['/project-report/dairy-farm/', '/project-report/poultry-farm/', '/project-report/restaurant/', '/project-report/hotel/']);
     expect(industries.every((e) => e.parent === HUBS.report.path && e.refTable)).toBe(true);
   });
   it('keeps the account, clients and cases pages out of search and off the site map', () => {

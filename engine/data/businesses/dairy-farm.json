@@ -320,7 +320,7 @@
       "source": "engine/data/pmegp-list.json, rows dairy-farm (para 30(iv), allowed (a)) and goat-farming (para 30(i), 30(iv)); ceilings from engine/data/report.json schemes.pmegp.ceiling"
     },
     "cgtmse": {
-      "text": "CGTMSE covers micro and small enterprises in making things or services, and leaves out agriculture: ask the bank whether a dairy’s loan can be covered.",
+      "text": "CGTMSE covers micro and small enterprises in manufacturing or services, and leaves out agriculture: ask the bank whether a dairy’s loan can be covered.",
       "source": "CGTMSE FAQ, eligible borrowers (docs/inbox/cgtmse-faq-eligible-borrowers.pdf): new and existing Micro and Small Enterprises engaged in manufacturing or service activity excluding Agriculture, Self Help Groups (SHGs), Joint Liability Group (JLG)."
     }
   }

@@ -40,7 +40,7 @@ describe('what fixes it, each value the engine asked again', () => {
       expect(soundByHand(hen({ ...v, [row.key]: row.value })), `${row.key} at ${row.value}`).toBe(true);
       const short = Number((row.value - s.fix! * s.step).toFixed(4));
       if (short !== v[row.key as keyof PoultryInputs]) expect(soundByHand(hen({ ...v, [row.key]: short })), `${row.key} at ${short}`).toBe(false);
-      expect(row.effect).toBe('Meets all 8 checks');
+      expect(row.effect).toBe('Meets all 8 bank benchmarks');
     }
   });
   it('the margin comes before the price when both clear, and a sound case offers nothing', () => {

@@ -157,7 +157,40 @@ function restaurantGuide(m: BusinessModel): Guide {
   };
 }
 
-const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide, 'poultry-farm': poultryGuide, restaurant: restaurantGuide };
+function hotelGuide(m: BusinessModel): Guide {
+  const { s, exact, printed, first } = businessReport(m), w = m.walk, terms = exact.loanTerms;
+  // A room night sells the room and the restaurant's share beside it, so the break-even counts room nights at both.
+  const night = w.product.price + (w.also ?? []).reduce((a, p) => a + p.price, 0);
+  const y1 = exact.years[first], { parts } = firstBreakEven(y1, night), u = soldBy(w.product.unit), rooms = m.unit.split(' ')[0];
+  return {
+    slug: m.id, hub: 'report', at: '/project-report/hotel/',
+    question: 'Hotel project report',
+    title: 'Hotel project report for a bank loan: cost, EMI and DSCR for 10 to 60 rooms',
+    description: `A ${rooms}-room hotel in its own building at ${m.source.prices} figures: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to a leased building, set the occupancy, tariff, restaurant and staff, and see every lender check.`,
+    lead: `A hotel pays for its building, rooms and kitchen before the first guest. Each room sold pays its laundry and power; staff, upkeep and licences fall due in a lean month too. What is left repays the loan. At ${rooms} rooms in its own building the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
+    notes: [],
+    who: { name: `A ${rooms}-room hotel`, line: `${m.unit}.` },
+    facts: [
+      { label: 'Rooms', value: rooms },
+      { label: 'Average room tariff a night', value: rs(w.product.price) },
+      { label: 'Margin on funded items', value: pct(w.marginPct) },
+      { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
+    ],
+    answer: [
+      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Term loan', value: rs(printed.finance.termLoan) },
+      { label: 'Own money', value: rs(printed.finance.promoter) },
+      { label: 'Average DSCR', value: ratio(exact.average) },
+      { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
+    ],
+    blocks: [],
+    calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: night, unit: w.product.unit, many: u.many },
+    source: `The space for each room, the building, the interiors, the furnishing and the running costs are ${m.source.prices} figures for you to replace with the hotel’s own quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    own: { text: 'The project report opens with this hotel filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
+  };
+}
+
+const PAGES: Record<string, (m: BusinessModel) => Guide> = { 'dairy-farm': dairyGuide, 'poultry-farm': poultryGuide, restaurant: restaurantGuide, 'small-hotel': hotelGuide };
 export const businessGuides = (): Guide[] => businessModels().map((m) => {
   const page = PAGES[m.id];
   if (!page) throw new Error(`No page for the business model ${m.id}`);

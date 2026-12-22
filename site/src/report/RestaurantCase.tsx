@@ -6,16 +6,14 @@
  * the place to the guests-a-day line (restaurant-store.ts). The button at the page's foot opens the report on the same figures.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
 import { RESTAURANT_SLIDERS, RESTAURANT_START, SEAT_SIZES, changesOf, restaurantChangeOf, restaurantView, type RestaurantView } from './restaurant-page';
 import { restaurantCase, type RestaurantInputs } from '../../../engine/restaurant';
 import { showPlace } from './restaurant-store';
 import { rangeFill, useSnap } from '../guide/workbench';
-import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
 
-const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting figures are illustrative 2026 ones. Change any figure to match the place’s own rent, menu and quotations.';
 const same = (a: RestaurantInputs, b: RestaurantInputs) => (Object.keys(a) as (keyof RestaurantInputs)[]).every((k) => a[k] === b[k]);
 const seatsOf = (n: number) => `${n} seats`;
@@ -109,8 +107,7 @@ export default function RestaurantCase(p: { month: string }) {
         <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
-          <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
-            belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="restaurant-years" />
+          <CaseYears view={view} testid="restaurant-years" />
         </div>
 
         <CaseChecks view={view} />

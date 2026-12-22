@@ -7,16 +7,14 @@
  * figures.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
 import { DAIRY_SLIDERS, DAIRY_START, HERD_SIZES, changesOf, dairyChangeOf, dairyView, type DairyView } from './dairy-page';
 import { dairyCase, type DairyInputs } from '../../../engine/businesses';
 import { showHerd } from './dairy-store';
 import { rangeFill, useSnap } from '../guide/workbench';
-import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
 
-const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Cycle follows NABARD’s dairy model; starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
 const same = (a: DairyInputs, b: DairyInputs) => (Object.keys(a) as (keyof DairyInputs)[]).every((k) => a[k] === b[k]);
 
@@ -110,8 +108,7 @@ export default function DairyCase(p: { month: string }) {
         <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
-          <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
-            belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="dairy-years" />
+          <CaseYears view={view} testid="dairy-years" />
         </div>
 
         <CaseChecks view={view} />

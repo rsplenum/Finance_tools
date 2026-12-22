@@ -1,0 +1,102 @@
+{
+  "id": "small-hotel",
+  "business": "Hotel",
+  "source": {
+    "by": "Arthaganit",
+    "title": "Small hotel with a restaurant serving no liquor, illustrative 2026 model",
+    "file": "",
+    "posted": "2026-12-21",
+    "postedFrom": "the date the starting figures were set",
+    "pages": "",
+    "prices": "illustrative 2026",
+    "note": "The floor each room needs, the building, the interiors, the furnishing and the running costs are 2026 starting figures, each a slider or a stated assumption the reader replaces with local quotes."
+  },
+  "rooms": {
+    "sizes": [10, 15, 25, 40, 60],
+    "default": 25,
+    "why": "From a 10-room lodge to a 60-room hotel, the range a project report for PMEGP, Mudra or a bank’s term loan covers."
+  },
+  "start": {
+    "date": "2026-12-21",
+    "sure": "illustrative",
+    "by": "Model-worked 21-12-2026",
+    "note": "Illustrative 2026 starting figures, not quotations: the occupancy, the room tariff, the food sales and the staff cost are sliders the reader moves to the hotel’s own figures, and each figure for a room or a square foot is a stated assumption.",
+    "kind": "owned",
+    "ratePct": 10.5,
+    "marginPct": 25,
+    "owned": { "years": 10, "buildMonths": 12 },
+    "leased": { "years": 7, "buildMonths": 0 },
+    "occupancyPct": 65,
+    "adr": 3500,
+    "fbPct": 35,
+    "staffRoom": 12000,
+    "nightsAYear": 365,
+    "firstYearPct": 85,
+    "season": [1.2, 1.15, 1.05, 0.95, 0.9, 0.8, 0.75, 0.75, 0.85, 1.05, 1.25, 1.3],
+    "sqftPerRoom": 375,
+    "buildingSqft": 2400,
+    "interiorsSqft": 1000,
+    "furnishingRoom": 125000,
+    "coolingRoom": 50000,
+    "kitchenBase": 400000,
+    "kitchenRoom": 6000,
+    "fixedKit": [
+      { "line": "Generator", "amount": 500000, "head": "machinery" },
+      { "line": "Fire safety, water tanks and pumps", "amount": 400000, "head": "machinery" },
+      { "line": "Front-office software, key cards and CCTV", "amount": 300000, "head": "otherAssets" }
+    ],
+    "roomCostPct": 18,
+    "foodCostPct": 45,
+    "powerNight": 300,
+    "staffMonth": 15000,
+    "commonPowerRoom": 3000,
+    "upkeepRoom": 40000,
+    "licencesBase": 300000,
+    "licencesRoom": 4000,
+    "marketingYear": 500000,
+    "rentRoom": 12000,
+    "depositMonths": 6,
+    "why": {
+      "space": "About 375 sq ft for each room, gross: the room and its bathroom, the corridors, the stairs, the reception, the restaurant, the kitchen and the store together.",
+      "occupancy": "Occupancy is the share of the rooms sold on an average night across the year. A busy month sells more and a slow one less (the season below), so the year’s average is what the loan is sized on.",
+      "adr": "The average room tariff is what a room sold earns a night, after discounts and before GST, across every way it is booked.",
+      "fbPct": "The restaurant’s food and soft drinks, no liquor, as a share of the room sales: guests’ breakfast and meals, and walk-in diners. At 35%, each ₹100 a room earns brings ₹35 in the restaurant.",
+      "staff": "The staff cost for each room a month covers the front office, housekeeping, the kitchen, service and security. At ₹12,000 a room and ₹15,000 a person, a 25-room hotel pays 20 people.",
+      "build": "An owned building takes about a year to build before the first guest. The loan is taken in full at the start, and its interest until the hotel opens goes into the building’s cost, as interest during construction.",
+      "nights": "Open all 365 nights; the first year sells 85% of the room nights it sells from the second year, while it finds its regular guests and its ratings.",
+      "season": "Each month’s occupancy against the year’s average: high from October to March (winter, weddings and the festival season), low in the monsoon. Each month has a factor: above 1 sells more rooms than the year’s average, below 1 fewer. The twelve factors average 1. So the year’s room nights are the ones the occupancy above gives.",
+      "building": "The building at ₹2,400 a sq ft of civil work, stairs and a lift where the floors need one. The land is the owner’s own and stays out of the project cost: it is mortgaged with the building as the loan’s main security.",
+      "interiors": "Interiors at ₹1,000 a sq ft: flooring, false ceilings, lights, wiring, plumbing and the bathrooms’ fittings.",
+      "furnishing": "For each room ₹1,25,000 of beds, mattresses, furniture, linen, curtains and a television, and ₹50,000 for its air conditioner.",
+      "kitchen": "The restaurant’s kitchen at ₹4,00,000 for the basic line, plus ₹6,000 for each room; one generator, one set of fire safety and water tanks, and one front-office system whatever the size.",
+      "variable": "Costs that move with each room sold: 18% of the room sales for toiletries, laundry, booking-site commission and card charges; 45% of the restaurant’s sales for its food, drinks and gas; and ₹300 of power and water for each room night sold.",
+      "fixed": "Costs paid whether the rooms fill or not: power for the lobby, corridors and lifts at ₹3,000 a room a month; repairs and upkeep at ₹40,000 a room a year; licences, insurance and property tax at ₹3,00,000 plus ₹4,000 a room a year; marketing, software and accounts at ₹5,00,000 a year.",
+      "rent": "A leased building at ₹12,000 a room a month, the same each year. The rent deposit, taken as six months’ rent, is left out of the project cost and the loan: the landlord returns it at the end of the lease.",
+      "workingCapital": "Guests pay on checkout and the kitchen’s suppliers give about a week’s credit, so a hotel needs no cash credit limit. The model funds none.",
+      "years": "An owned building is repaid over 10 years, as a building lasts long past the loan. A leased hotel repays in 7, as its interiors and furniture wear out sooner, and the lease must run past the last EMI.",
+      "margin": "The owner puts in 25% of the items the loan funds. At 25%, the 25-room hotel on these figures meets all eight lender checks, owned or leased.",
+      "owned": "The building and its land are mortgaged to the lender, so the fixed-asset cover is read on the building, the interiors and the furniture.",
+      "leased": "No building to mortgage: the loan funds the interiors, the furniture and the kitchen in someone else’s building. They lose value each year, and the lender cannot sell them apart from the building. Lenders look instead for collateral from the owner, or a CGTMSE guarantee, a registered lease longer than the loan, and the landlord’s consent to the loan.",
+      "leasedCover": "The fixed-asset cover here is read on the interiors, the furniture and the kitchen alone, at their written-down value, never on the landlord’s building. A lender gives them little weight as security, so the lender relies on collateral or the CGTMSE guarantee.",
+      "leftOut": "Banquets and a bar are left out: a bar serving liquor puts the hotel on PMEGP’s negative list, and banquet sales are counted only from the hotel’s own figures."
+    }
+  },
+  "schemes": {
+    "date": "2026-12-21",
+    "sure": "verified",
+    "read": "2026-12-21",
+    "mudra": {
+      "text": "Mudra lends to service units, a small hotel or lodge among them, up to ₹20 lakh.",
+      "source": "PIB explainer of 08-04-2026 (docs/inbox/mudra-pib-explainer-2026-04-08.pdf): collateral-free loans up to ₹20 lakh for manufacturing, trading, services and allied agricultural activities."
+    },
+    "pmegp": {
+      "text": "The PMEGP guidelines allow a hotel or lodge that serves no liquor; a hotel or dhaba serving liquor is on the negative list. A hotel is a service unit, so its project cost must stay within ₹20 lakh, and its fixed capital within ₹3 lakh for each job in the plains (₹4.5 lakh in the hills).",
+      "sector": "A hotel is a service unit under PMEGP",
+      "source": "engine/data/pmegp-list.json, row small-hotel (para 30(i) and (i)(a), allowed on condition) and row liquor-bar (para 30(i), not allowed); the fixed capital a job from its perWorker (para 9); ceilings from engine/data/report.json schemes.pmegp.ceiling.service"
+    },
+    "cgtmse": {
+      "text": "CGTMSE covers micro and small enterprises in manufacturing and services, so a hotel’s loan can be covered without collateral. This matters most for a leased hotel, which has no building to mortgage.",
+      "source": "CGTMSE FAQ, eligible borrowers (docs/inbox/cgtmse-faq-eligible-borrowers.pdf): new and existing Micro and Small Enterprises engaged in manufacturing or service activity excluding Agriculture, Self Help Groups (SHGs), Joint Liability Group (JLG)."
+    }
+  }
+}

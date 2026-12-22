@@ -10,6 +10,15 @@
 
 **Search Console baseline, 16 to 17 December 2026** (`docs/seo/gsc-2026-12-19.md`, lines 47 and 56): 24 impressions; 83.3% (20 of 24) on MSME, DSCR and project report pages, at a weighted average position of 9.35. The score of 20-12-2026 is `docs/seo/score-2026-12-20.md`.
 
+## The commercial gate: the active queue (Rahul, 21-12-2026)
+
+Rows 16 on (the remaining industry pages and spokes) are **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**. Pages without paying buyers add traffic we cannot yet turn into money; the gate makes the papers worth buying, switches on payment and proves the funnel, then asks real CAs before more pages are built. Work it in this order; each PR that changes a page, a paper or checkout stops at draft for Rahul's review (CLAUDE.md 18, the merge gate).
+
+1. *Optional:* row 15, `/project-report/hotel/`: built, draft PR for Rahul’s review.
+2. [ ] **PDF-REDESIGN**: rebuild the PDF report templates, the project report, the CMA data and the DSCR statement first, in one calm editorial A4 portrait system: warm off-white `#fffefa` page, deep slate-navy `#203c50` text and a left navy spine, steel-blue `#6f8798` for secondary lines, muted terracotta `#a86b50` only for risk callouts; serif section numbers and headings; KPIs as figures under a top border; no table split mid-row or orphaned header, no tail page holding a line or two, no statement printed twice, the full financial annexures worked by the engine, and specimen names all fictional, with no real bank or person named. L, Extra, Opus. Skill `lender-documents`; the before and after pages in the PR. Starts from `site/src/doc/` and the earlier pass in `docs/paper-design/` (PAPER2).
+3. [ ] **P1d, live Razorpay checkout**: switch the Worker from test to live keys (Rahul's, in the environment, never the repo), one real paid order end to end, and the D1 `ANALYTICS1` funnel read back on `/counts/` in order: search landing, preview, checkout started, paid, downloaded. M, high, Opus. Row P1d and D-TECH-31 in `docs/TODO.md` and `docs/DECISIONS.md`; RZP1 proved the test keys.
+4. [ ] **CA-SEED**: Rahul's own outreach to 30 to 50 CAs and DSAs, with `/for-cas/` and `/cma/excel/`, each on a real client file of theirs: what the bank sent back, what they would pay. No code; Claude may draft the note. Findings go in this file under the row. Rows 16 on unlock when Rahul says the gate is passed.
+
 ## The checklist
 
 Size, effort, model: M, high, Opus for each page row unless it says otherwise.
@@ -43,47 +52,47 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 12. [x] A1 `/project-report/dairy-farm/`: live, the master template (DAIRY2, 19-12-2026); lock it before row 13.
 13. [x] A1 `/project-report/poultry-farm/`: live (21-12-2026), layers and broilers, five flock sizes from 1,000 to 20,000 birds, the flock cycle drawn month by month (`engine/poultry.ts`, `engine/data/businesses/poultry-farm.json`).
 14. [x] A1 `/project-report/restaurant/`: live (21-12-2026), five places from 20 to 150 seats on the guests each seat serves, the bill, the food cost and the rent, the guests a day that pay the loan drawn on one line (`engine/restaurant.ts`, `engine/data/businesses/restaurant.json`, `site/src/report/GuestLine.tsx`).
-15. [ ] A1 `/project-report/hotel/`
-16. [ ] A1 `/project-report/garments/`
-17. [ ] A1 `/project-report/kirana/`
-18. [ ] A1 `/project-report/bakery/`
-19. [ ] A1 `/project-report/cold-storage/`
-20. [ ] A2 `/projections/provisional-vs-projected/`
-21. [ ] A2 `/projections/cc-renewal/`
+15. [x] A1 `/project-report/hotel/`: owned or leased, 10 to 60 rooms, the 12-month season with the break-even occupancy line and the lean-month cash; its PR stops at draft for Rahul’s review (CLAUDE.md 18, merge gate)
+16. [ ] A1 `/project-report/garments/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+17. [ ] A1 `/project-report/kirana/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+18. [ ] A1 `/project-report/bakery/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+19. [ ] A1 `/project-report/cold-storage/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+20. [ ] A2 `/projections/provisional-vs-projected/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+21. [ ] A2 `/projections/cc-renewal/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
 
 ### Stage 3: Batch 3, the remaining moat and spokes (24 pages, weeks 7 to 10)
 
-22. [ ] A1 `/project-report/flour-mill/`
-23. [ ] A1 `/project-report/oil-mill/`
-24. [ ] A1 `/project-report/medical-store/`
-25. [ ] A1 `/project-report/hospital-clinic/`
-26. [ ] A1 `/project-report/automobile-workshop/`
-27. [ ] A1 `/project-report/fly-ash-bricks/`
-28. [ ] A1 `/project-report/rice-dal-mill/`
-29. [ ] A1 `/project-report/beauty-parlour/`
-30. [ ] A1 `/project-report/cbg-biomass-pellets/`
-31. [ ] A1 `/project-report/solar-rooftop-ev-charging/`
-32. [ ] A1 `/project-report/paper-plate-packaging/`
-33. [ ] A1 `/project-report/cattle-feed-masala/`
-34. [ ] A2 `/dscr/how-to-improve-low-dscr/`
-35. [ ] A2 `/dscr/moratorium-and-part-year/`
-36. [ ] A2 `/dscr/proprietorship-and-partnership/`
-37. [ ] A2 `/dscr/vs-foir/`
-38. [ ] A2 `/cma/term-loan/`
-39. [ ] A2 `/cma/trading-or-manufacturing/`
-40. [ ] A2 `/cma/proprietorship-and-service/`
-41. [ ] A2 `/cma/drawing-power-and-mpbf/`
-42. [ ] A2 `/projections/profit-and-loss-and-cash-flow/`
+22. [ ] A1 `/project-report/flour-mill/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+23. [ ] A1 `/project-report/oil-mill/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+24. [ ] A1 `/project-report/medical-store/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+25. [ ] A1 `/project-report/hospital-clinic/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+26. [ ] A1 `/project-report/automobile-workshop/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+27. [ ] A1 `/project-report/fly-ash-bricks/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+28. [ ] A1 `/project-report/rice-dal-mill/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+29. [ ] A1 `/project-report/beauty-parlour/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+30. [ ] A1 `/project-report/cbg-biomass-pellets/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+31. [ ] A1 `/project-report/solar-rooftop-ev-charging/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+32. [ ] A1 `/project-report/paper-plate-packaging/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+33. [ ] A1 `/project-report/cattle-feed-masala/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+34. [ ] A2 `/dscr/how-to-improve-low-dscr/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+35. [ ] A2 `/dscr/moratorium-and-part-year/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+36. [ ] A2 `/dscr/proprietorship-and-partnership/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+37. [ ] A2 `/dscr/vs-foir/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+38. [ ] A2 `/cma/term-loan/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+39. [ ] A2 `/cma/trading-or-manufacturing/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+40. [ ] A2 `/cma/proprietorship-and-service/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+41. [ ] A2 `/cma/drawing-power-and-mpbf/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+42. [ ] A2 `/projections/profit-and-loss-and-cash-flow/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
 43. Dropped (Rahul, 20-12-2026): "working capital days calculation" is folded into row 6a, `/cma/working-capital/`. The URL was never live, so no redirect.
-44. [ ] A2 `/projections/bank-ratios-benchmark/`
-45. [ ] A2 `/project-report/cm-yuva/` (optional UP wedge)
-46. [ ] A2 **HUB2** `/estimate/cost-per-sq-ft/` as an interactive hub with quick-answer tables (off the shortlist; "house construction estimate" scores 3,750).
+44. [ ] A2 `/projections/bank-ratios-benchmark/` **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+45. [ ] A2 `/project-report/cm-yuva/` (optional UP wedge) **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
+46. [ ] A2 **HUB2** `/estimate/cost-per-sq-ft/` as an interactive hub with quick-answer tables (off the shortlist; "house construction estimate" scores 3,750). **PAUSED — UNLOCKS AFTER COMMERCIAL GATE**
 
 ### Running alongside
 
 - **SEO5** weekly: a dated `docs/seo/gsc-<date>.md` from the Performance exports. S, low, Sonnet.
 - **SEO24** monthly: the same eight questions to ChatGPT, Perplexity, Gemini and Claude; who is named, which sources. S, low, Sonnet; skill seo-ai-visibility.
-- **P1d** checkout live by mid-January, so the pages above can sell (row in `docs/TODO.md`).
+- **P1d** checkout live: now step 3 of the commercial gate above (row in `docs/TODO.md`).
 - **Ride-alongs inside each row:** share cards from the page's case; `lastmod` from git, IndexNow; links between guides from each case's facts; question-led sections under `<h2 data-qa>` (12 words or fewer, in an `.astro` file, D-UX-452), never FAQPage markup.
 
 ## Parked (after 31 March 2027)
@@ -105,7 +114,7 @@ Size, effort, model: M, high, Opus for each page row unless it says otherwise.
 
 Each week, from week 1:
 - **Search Console:** the Performance exports (Pages, Queries, Devices, Countries) into `docs/seo/`; this week also **Indexing → Pages, Export CSV** as `gsc-pages-<date>.csv`. Link Search Console to Google Ads (Tools, Linked accounts) so Keyword Planner shows our position.
-- **Beta outreach:** 30 to 50 CAs and DSAs over the quarter (about 4 a week): the tool on their own client's case, free while in beta, asking what the bank sent back.
+- **Beta outreach:** now CA-SEED, step 4 of the commercial gate: 30 to 50 CAs and DSAs (about 4 a week): the tool on their own client's case, free while in beta, asking what the bank sent back.
 - **One worked-case post a week**, 4 a month, on CAclubindia, TaxGuru and LinkedIn: a fictional case through the tool, never a bank's material (CLAUDE.md 19).
 - **One short YouTube demo a week**, 4 in all to start (DSCR, CMA, project report, construction estimate); the channel and LinkedIn page then go into `Organization` `sameAs`.
 - **After checkout goes live:** a Google Search Ads test, exact match on document terms only ("project report for bank loan", "cma data format in excel", "dscr calculator excel"), ₹350 to ₹500 a day, never a brand name.

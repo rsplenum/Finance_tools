@@ -57,7 +57,7 @@
       "staff": "About one person for each five seats, cooks, helpers, servers and a cleaner, at ₹16,000 a month each with their meals. Staff are seats divided by five, so 22 seats pay 4.4 people: the 0.4 is a part-timer.",
       "power": "Electricity and water at ₹30 a sq ft a month: lights, cooling and the kitchen's fridges and exhaust.",
       "licences": "Food licence, trade licence, fire clearance, insurance and accounts: ₹1,20,000 a year.",
-      "deposit": "The rent deposit, often six months' rent, is left out of the project cost: the landlord returns it at the end of the lease, so lenders seldom fund it. The owner keeps it ready from own money.",
+      "deposit": "The rent deposit, taken as six months' rent, is left out of the project cost and the loan: the landlord returns it at the end of the lease. The owner keeps it ready from own money.",
       "workingCapital": "Guests pay at the table and the kitchen's suppliers give about a week's credit, so a restaurant needs no cash credit limit. The model funds none.",
       "fitout": "Interiors at ₹1,500 a sq ft: flooring, false ceiling, lights, wiring, plumbing, the kitchen's exhaust and the washrooms, in a rented place.",
       "kit": "Kitchen equipment at ₹3,00,000 for the basic line, ranges, fridges and exhaust hood, plus ₹10,000 for each seat; cooling at ₹250 a sq ft; tables and chairs at ₹8,000 a seat; one billing system and one generator whatever the size.",
@@ -80,7 +80,7 @@
       "source": "engine/data/pmegp-list.json, row restaurant (para 30(i) and (i)(a), allowed on condition); ceilings from engine/data/report.json schemes.pmegp.ceiling.service"
     },
     "cgtmse": {
-      "text": "CGTMSE covers micro and small enterprises in making things or services, so a restaurant's loan can be covered without collateral.",
+      "text": "CGTMSE covers micro and small enterprises in manufacturing or services, so a restaurant's loan can be covered without collateral.",
       "source": "CGTMSE FAQ, eligible borrowers (docs/inbox/cgtmse-faq-eligible-borrowers.pdf): new and existing Micro and Small Enterprises engaged in manufacturing or service activity excluding Agriculture, Self Help Groups (SHGs), Joint Liability Group (JLG)."
     }
   }

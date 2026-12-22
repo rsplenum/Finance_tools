@@ -13,9 +13,11 @@ import { businessModels, dairyCase, type BusinessModel } from '../../../engine/b
 import { dairyChangeOf } from './dairy-page';
 import { poultryChangeOf } from './poultry-page';
 import { restaurantChangeOf } from './restaurant-page';
+import { hotelChangeOf } from './hotel-page';
 import { inr } from '../../../engine/util';
 import { poultryCase, poultryStart } from '../../../engine/poultry';
 import { restaurantCase } from '../../../engine/restaurant';
+import { hotelCase, hotelStart } from '../../../engine/hotel';
 import { businessState } from './business';
 
 export interface ReportExample { case: ExampleCase; make: (today: Date) => ReportState }
@@ -208,6 +210,10 @@ function farmOf(id: string): Farm | undefined {
   restaurant: {
     name: (m) => `${m.business}, ${m.unit.split(' ')[0]} seats`, line: (m) => `${m.business}: ${m.unit}, at illustrative 2026 figures`, buyer: '', group: 'Services', noun: 'restaurant', price: 'type the average bill a guest pays',
     fromSearch: (q) => restaurantCase(restaurantChangeOf(q)),
+  },
+  'small-hotel': {
+    name: (m) => `${m.business}, ${m.unit.split(' ')[0]} rooms`, line: (m) => `${m.business}: ${m.unit}, at illustrative 2026 figures`, buyer: '', group: 'Services', noun: 'hotel', price: 'type the average room tariff a night',
+    fromSearch: (q) => { const c = hotelChangeOf(q); return hotelCase({ ...hotelStart(c.kind), ...c }); },
   },
   };
   return farms[id];

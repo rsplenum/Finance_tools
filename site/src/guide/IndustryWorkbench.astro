@@ -27,7 +27,14 @@ interface Props {
   report: { text: string; href: string; cta: string };
 }
 const { page, hub, head, lead, source, mechanismText, scale, schemesHead, report } = Astro.props;
-const [first, ...rest] = scale.columns;
+const [, ...all] = scale.columns;
+// Say it once (Rahul, 21-12-2026, PR #682): a column that reads the same in every row (the hotel’s scheme fit, a bank’s
+// term loan at every size) leaves the table and is said once under it, so a phone’s table keeps only the columns that differ.
+const rowsOf = page.scalePresets.map((p) => scale.cells[p.key] ?? []);
+const same = all.map((_, i) => rowsOf.length > 1 && rowsOf.every((r) => r[i] !== undefined && r[i] === rowsOf[0][i]));
+const rest = all.filter((_, i) => !same[i]);
+const once = all.flatMap((c, i) => (same[i] ? [{ label: c.label, value: rowsOf[0][i] }] : []));
+const cellsOf = (key: string) => (scale.cells[key] ?? []).filter((_, i) => !same[i]);
 ---
 <article data-guide-page class="mx-auto max-w-[72rem] px-4 pt-8 pb-20 sm:px-8 sm:pt-12">
   <nav aria-label="Breadcrumb">
@@ -62,8 +69,8 @@ const [first, ...rest] = scale.columns;
     <p class="mt-2 max-w-2xl text-ink-muted">{scale.text}</p>
     {/* On a phone the table is wider than the screen (UX-69.4): said once above it, and a shade on the edge that still has columns. */}
     <p data-swipe-cue class="mt-4 text-sm text-ink-muted md:hidden">Swipe the table sideways for every column.</p>
-    <div class="scroll-x-cue mt-2 max-w-4xl overflow-x-auto rounded-xl border border-line md:mt-5" data-testid={scale.testid}>
-      <table class="pin-table w-full min-w-[40rem] text-sm tabular-nums">
+    <div class="pin-snap scroll-x-cue mt-2 flex max-w-4xl overflow-x-auto rounded-xl border border-line md:mt-5" data-testid={scale.testid}>
+      <table class="pin-table w-full min-w-[40rem] shrink-0 text-sm tabular-nums">
         <thead>
           <tr class="text-left text-ink-muted">
             <th scope="col" class="px-4 py-3 font-medium">{page.sizeHead}</th>
@@ -80,7 +87,7 @@ const [first, ...rest] = scale.columns;
                     <span class="h-2 w-2 shrink-0 rounded-full bg-transparent group-data-[on]:bg-marigold" aria-hidden="true"></span>{p.label}
                   </button>
                 </th>
-                {(scale.cells[p.key] ?? []).map((cell, i) => (
+                {cellsOf(p.key).map((cell, i) => (
                   <td class={`px-4 py-2 text-ink ${rest[i]?.align === 'left' ? 'min-w-[12rem]' : 'text-right'} ${rest[i]?.strong ? 'font-semibold' : ''}`}>{cell}</td>
                 ))}
               </tr>
@@ -88,7 +95,10 @@ const [first, ...rest] = scale.columns;
           })}
         </tbody>
       </table>
+      {/* The blank tail that lets the far end of a swipe stop on a column’s edge (pin-tail.ts). */}
+      <span data-pin-tail aria-hidden="true" class="block w-0 shrink-0"></span>
     </div>
+    {once.map((o) => <p data-scale-same class="mt-3 max-w-3xl text-sm text-ink"><span class="text-ink-muted">{o.label} at every size:</span> {o.value}</p>)}
     {scale.note && <p data-scale-note class="mt-3 max-w-3xl text-sm text-ink-muted" set:html={scale.note} />}
     {scale.more && <p data-scale-more class="mt-2 max-w-3xl text-sm text-ink-muted">{scale.more}</p>}
   </section>
@@ -106,3 +116,8 @@ const [first, ...rest] = scale.columns;
     <a data-report-button href={report.href} class="mt-4 inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{report.cta}</a>
   </section>
 </article>
+
+<script>
+  import { pinTails } from './pin-tail';
+  pinTails();
+</script>

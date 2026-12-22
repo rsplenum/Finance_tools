@@ -150,7 +150,7 @@ describe('the five flocks, by hand', () => {
   it('5,000 layers and 5,000 broilers open meeting all eight checks at a 25% margin (UX-71.1)', () => {
     for (const kind of ['layer', 'broiler'] as const) {
       const v = poultryView(poultryStart(kind), TODAY) as PoultryView;
-      expect([kind, v.ok, v.verdict]).toEqual([kind, true, 'Meets all 8 lender checks']);
+      expect([kind, v.ok, v.verdict]).toEqual([kind, true, 'Meets all 8 bank benchmarks']);
     }
   });
 

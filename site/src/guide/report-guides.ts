@@ -242,7 +242,7 @@ function pmegpGuide(): Guide {
 /** The list's chips: a few words each, the counts beside them; the table says the whole word on each row. */
 const CHIP = { yes: 'Allowed', condition: 'With a condition', ask: 'Ask the office', no: 'Not allowed' } as const;
 /** A business on the PMEGP list that has a worked page of its own. */
-const OWN_PAGE: Record<string, string> = { 'dairy-farm': '/project-report/dairy-farm/', 'poultry-layer': '/project-report/poultry-farm/', 'poultry-broiler': '/project-report/poultry-farm/', restaurant: '/project-report/restaurant/' };
+const OWN_PAGE: Record<string, string> = { 'dairy-farm': '/project-report/dairy-farm/', 'poultry-layer': '/project-report/poultry-farm/', 'poultry-broiler': '/project-report/poultry-farm/', restaurant: '/project-report/restaurant/', 'small-hotel': '/project-report/hotel/' };
 
 function pmegpListGuide(): Guide {
   const l = pmegpList(), w = LIST_WORDS;

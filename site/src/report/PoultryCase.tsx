@@ -7,21 +7,19 @@
  * opens the report on the same figures.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { YearChart } from '../worked/YearChart';
 import { HINT, LINK_BUTTON } from '../fields';
 import { FLOCK_KINDS, FLOCK_SIZES, KIND_LABEL, POULTRY_SLIDERS, POULTRY_START, changesOf, poultryChangeOf, poultryView, switchKind, type PoultryView } from './poultry-page';
 import { POULTRY_FACTS, poultryCase, poultryStart, type PoultryInputs } from '../../../engine/poultry';
 import { inr } from '../../../engine/util';
 import { showFlock } from './poultry-store';
 import { rangeFill, useSnap } from '../guide/workbench';
-import { CaseChecks, CasePill, CaseVerdict, useFixes } from './CaseVerdict';
+import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
 
 /** Why sheds and cages take a term loan and the first flock a cash credit limit (UX-72.1): the loan lasts as long as what it buys. */
 const LF = POULTRY_FACTS.layer;
 const SPLIT_WHY = `Sheds and cages last for years, so a term loan repays them over years. A flock lasts ${LF.rearMonths + LF.layMonths} months, from chick to spent hen, and its egg money buys the next one, so the farm always has its money in one flock: a cash credit limit funds that, not the term loan.`;
 
-const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
 const same = (a: PoultryInputs, b: PoultryInputs) => (Object.keys(a) as (keyof PoultryInputs)[]).every((k) => a[k] === b[k]);
 const birdsOf = (n: number) => `${inr(n)} birds`;
@@ -134,8 +132,7 @@ export default function PoultryCase(p: { month: string }) {
         <CaseVerdict view={view} fixes={fix.fixes} fresh={fix.fresh} apply={(key, n) => setV((o) => ({ ...o, [key]: n }))} />
 
         <div class="mt-6">
-          <YearChart still rows={view.years} level={view.level} levelText={view.levelText} names={NAMES}
-            belowLine={view.below ? `${view.below} ${view.below === 1 ? 'year falls' : 'years fall'} short of the benchmark` : undefined} testid="poultry-years" />
+          <CaseYears view={view} testid="poultry-years" />
         </div>
 
         <CaseChecks view={view} />

@@ -119,7 +119,7 @@ describe('the report’s worked-example library', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('opens with Meera Foods, then one case in each other kind of business, every one fictional and named', () => {
-    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill'], ['cafe', 'One that falls short'], ['dairy-farm', 'Farms'], ['poultry-farm', 'Farms'], ['restaurant', 'Services']]);
+    expect(REPORT_EXAMPLES.map((e) => [e.case.id, e.case.group])).toEqual([['meera', 'Making goods'], ['salon', 'Services'], ['wholesale', 'Buying and selling'], ['studio', 'Own skill'], ['cafe', 'One that falls short'], ['dairy-farm', 'Farms'], ['poultry-farm', 'Farms'], ['restaurant', 'Services'], ['small-hotel', 'Services']]);
     const today = new Date('2026-10-15T12:00:00');
     expect(REPORT_EXAMPLES.slice(1, 5).map((e) => { const s = e.make(today); return [s.mode, s.purpose, s.kind, s.borrower, s.doc.name === e.case.name]; }))
       .toEqual([['simple', 'new', 'service', 'proprietor', true], ['simple', 'new', 'trading', 'firm', true], ['simple', 'new', 'profession', 'company', true], ['simple', 'new', 'service', 'firm', true]]);

@@ -3267,4 +3267,17 @@ html[data-account='in'] [data-account-out] { display: none !important; }
 .dark .pin-table > * > tr > :first-child { box-shadow: inset -1px 0 0 var(--line), 6px 0 10px -6px oklch(0 0 0 / 0.6); }
 .pin-table > thead > tr > :first-child { z-index: 3; }
 .pin-table > tbody > tr[data-on] > * { background-color: var(--surface); }
+/* The pinned column on a phone (Rahul, 21-12-2026, PR #682): its edge a hairline at rest and a shade once the table has moved
+   under it, so a figure sliding past reads as passing under, never as cut. */
+@supports (animation-timeline: scroll()) {
+  .pin-table > * > tr > :first-child { animation: pin-shade linear both; animation-timeline: scroll(nearest x); animation-range: 0px 24px; }
+  @keyframes pin-shade { from { box-shadow: inset -1px 0 0 var(--line); } }
+}
+/* The industry table (IndustryWorkbench.astro): the pinned column one width, and a swipe that stops with the next column
+   whole beside it, so no column rests half under the pin (₹10,29,99,813 never reads as 0,29,99,813). The far end too: a blank tail
+   (pin-tail.ts) moves it to a column’s start, so no slice of a column shows beside the pin when swiped all the way. */
+.pin-snap { --pin-col: 7rem; scroll-snap-type: x proximity; scroll-padding-inline-start: var(--pin-col); }
+@media (pointer: coarse) { .pin-snap { scroll-snap-type: x mandatory; } }
+.pin-snap .pin-table > * > tr > :first-child { width: var(--pin-col); min-width: var(--pin-col); }
+.pin-snap .pin-table > thead > tr > th:not(:first-child) { scroll-snap-align: start; }
 @media (hover: hover) { .pin-table > tbody > tr:hover > * { background-color: var(--surface); } }
