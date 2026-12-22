@@ -12,7 +12,7 @@ interface Table { title: string; cols: string[]; rows: Row[] }
 
 const NUM = /^-?\d{1,3}(,\d{2})*(,\d{3})?$|^-?\d+$/;
 const num = (t: string) => (NUM.test(t.trim()) ? +t.trim().replace(/,/g, '') : undefined);
-const SECTION = /^\d+(\.\d+)*\.? \S|^Form [IVX]+\. \S/;
+const SECTION = /^\d+(\.\d+)*\.? \S|^Form [IVX]+(\.| —) \S|^Annex(ure [A-G])?[.· ] ?\S/;
 /** A table's Total column, "Total" or "Total (years counted)"; a year column "2026-27 (not counted)" stays out of it. */
 const TOTAL = /^Total\b/, LEFT_OUT = /\(not counted\b/;
 
@@ -70,9 +70,9 @@ export function footings(text: string): Miss[] {
   };
 
   // The CMA's forms have ties of their own (cmaForms); a "balance sheet" in a form's title is not the report's.
-  const own = ts.filter((t) => !/^Form [IVX]+\. /.test(t.title));
+  const own = ts.filter((t) => !/^Form [IVX]+(\.| —) /.test(t.title));
   const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
-  const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|Repayment capacity$/.test(t.title)), dscr = dscrs[0];
+  const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|Repayment capacity$|Debt service coverage computation$/.test(t.title)), dscr = dscrs[0];
   const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
   const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
   const sales = own.find((t) => /Sales by product/i.test(t.title));
@@ -154,7 +154,8 @@ export function footings(text: string): Miss[] {
         if (bal !== undefined) miss(sched, `Balance at the end of ${r.label}`, undefined, r.v[2], bal - (r.v[1] ?? 0) + addedIn(r.label));
         bal = r.v[2];
         const of = [];
-        for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) of.push(sched.rows[j]);
+        // A line with no figure under the last year (a heading, the instalment said once) is no part of its interest.
+        for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) if (sched.rows[j].v.length) of.push(sched.rows[j]);
         if (of.length > 1) miss(sched, `Interest of ${r.label}, its parts`, undefined, r.v[0], sumOf(of, 0));
         before += of.filter((o) => /before sales/.test(o.label)).reduce((s, o) => s + (o.v[0] ?? 0), 0);
       }
@@ -205,7 +206,7 @@ export function footings(text: string): Miss[] {
  * matched by its year (a column's first seven letters, "2026-27").
  */
 function cmaForms(ts: Table[], miss: (t: Table, row: string, col: string | undefined, printed: number | undefined, parts: number) => void) {
-  const form = (n: string) => ts.find((t) => t.title.startsWith(`Form ${n}. `));
+  const form = (n: string) => ts.find((t) => t.title.startsWith(`Form ${n}. `) || t.title.startsWith(`Form ${n} — `));
   const RATIO = /^(Growth|Days)\b/;
   /** A row with figures (a head of the same name, "Net worth", has none). */
   const at = (t: Table, re: RegExp, from = 0) => t.rows.findIndex((r, i) => i >= from && r.v.length > 0 && re.test(r.label));

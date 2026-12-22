@@ -117,12 +117,14 @@ describe('on the page, At a glance and the papers: the engine\'s figures, in wor
     expect(page).toContain(`${ic.label}, year by year`);
     expect(page).toContain(`Average ${ic.average}; lowest ${ic.lowest}, in ${ic.lowestYear}.`);
     const doc = reportDoc(s, p, TODAY)!, part = (name: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.section?.startsWith(name)) });
-    const glance = part('At a glance');
+    // Rahul, 22-12-2026: At a glance's figures, then the financial summary's ratios, the ISCR among them.
+    const glance = part('Project at a glance') + part('Financial summary');
     expect(glance).toContain(ic.label);
     expect(glance).toContain(`lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail`);
     expect(glance).not.toContain(`${ic.label}, year by year`);
-    expect(part('Annex A, continued')).toContain(`${ic.label}, year by year`);
-    expect(part('Annex A, continued')).toMatch(/ISCR \(A ÷ B\) \| 5\.37 \|/);
+    // The years in the debt service annexure, under the interest service coverage.
+    expect(part('Annexure D · Debt service coverage computation')).toContain('Interest service coverage');
+    expect(part('Annexure D · Debt service coverage computation')).toMatch(/ISCR \(A ÷ B\) \| 5\.37 \|/);
   });
 
   test('the CMA: a row of its ratios, and once under them what it counts, with no pass or fail', () => {

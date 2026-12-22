@@ -563,14 +563,18 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-contents li { display: flex; align-items: baseline; gap: 0.6em; padding: 0.4em 0; }
 .sheet-leader { flex: 1; border-bottom: 1px dotted var(--ink-muted); }
 .sheet-cover { position: relative; display: flex; min-height: 118cqw; flex-direction: column; padding-top: 14cqw; }
-/* The drawn cover (COVER1, REV43b): the whole page, the sheet's padding taken back; the words set into the drawing. */
-.sheet-cover-full { position: relative; margin: -6cqw -7cqw -5cqw; height: 141.42cqw; overflow: hidden; }
-.sheet-cover-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-/* Each line where the PDF sets it (UX-63.6): its top at the line's top, one line high, never wrapped. */
-.sheet-cover-word { position: absolute; line-height: 1; white-space: nowrap; }
-/* A cover to pick (report/Cover.tsx): the whole page, small. */
-.cover-thumb { display: block; aspect-ratio: 595 / 842; overflow: hidden; border-radius: 2px; }
-.cover-thumb .sheet { box-shadow: none; }
+/* The cover set in type (Rahul, 22-12-2026), as the PDF's: three key figures under thin rules, the particulars at its foot. */
+.sheet-cover-type .sheet-cover-title { font-family: 'AG Serif', Georgia, serif; font-weight: 400; }
+.sheet-cover-type .sheet-cover-sub { font-family: 'AG Serif', Georgia, serif; }
+.sheet-cover-type .sheet-cover-sub::after { content: ''; display: block; width: 100%; margin-top: 1em; border-bottom: 2px solid currentColor; color: var(--ink); }
+.sheet-cover-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2em; margin-top: 3em; }
+.sheet-cover-figures > div { border-top: 1px solid var(--ink-muted); padding-top: 0.6em; }
+.sheet-cover-figures dt, .sheet-cover-meta dt { font-size: 0.8em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+.sheet-cover-figures dd { margin-top: 0.3em; font-family: 'AG Serif', Georgia, serif; font-size: 1.9em; line-height: 1.1; }
+.sheet-cover-figures dd span { display: block; margin-top: 0.3em; font-family: inherit; font-size: 0.45em; color: var(--ink-muted); }
+.sheet-cover-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em 1.2em; margin-top: auto; }
+.sheet-cover-meta > div { border-top: 1px solid var(--line); padding-top: 0.5em; min-width: 0; overflow-wrap: anywhere; }
+.sheet-cover-type .sheet-cover-facts { margin-top: 2em; }
 .sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
 .sheet-cover-title { margin-top: 0.5em; font-size: 3.4em; font-weight: 600; line-height: 1.05; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .sheet-cover-sub { margin-top: 0.6em; font-size: 1.4em; color: var(--ink-muted); }

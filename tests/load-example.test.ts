@@ -81,13 +81,15 @@ describe('the DSCR worked example, loaded', () => {
 });
 
 /** Every block of `d`, in order, as text: a mark adds a line, never drops or changes one. */
-const blocksOf = (d: Doc) => d.parts.flatMap((p) => p.blocks.map((b) => JSON.stringify(b)));
+// A cover that carries its own notes (the project report's, D-DOC-41) says the example's line among them, so the line
+// never stands alone on the next page: read without it, the cover is the paper's own.
+const blocksOf = (d: Doc) => d.parts.flatMap((p) => p.blocks.map((b) => JSON.stringify(b.kind === 'cover' && b.notes ? { ...b, notes: b.notes.filter((n) => n !== EXAMPLE_LINE) } : b)));
 
 describe('a paper made while the example is loaded', () => {
   const c = exampleLoaded(MONTH), p = previewOf(c.s), doc = statementDoc(c.s, p, TODAY)!, marked = markExample(doc);
   it('keeps every block of the paper, with one line atop each part', () => {
     const line = JSON.stringify({ kind: 'text', text: EXAMPLE_LINE });
-    expect(blocksOf(marked).filter((b) => b !== line)).toEqual(blocksOf(doc));
+    expect(blocksOf(marked).filter((b) => b !== line && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
     expect(marked.parts.every((x) => x.blocks.some((b) => b.kind === 'text' && b.text === EXAMPLE_LINE))).toBe(true);
     expect(marked.mark).toBe(doc.mark ? `${EXAMPLE_MARK} · ${doc.mark}` : EXAMPLE_MARK);
   });
@@ -141,7 +143,7 @@ describe('the project report’s worked example, loaded', () => {
   });
   it('its report, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {
     const s = reportExample(new Date()), p = reportPreview(s), doc = reportDoc(s, p, '2026-10-15')!, marked = markExample(doc);
-    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }))).toEqual(blocksOf(doc));
+    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
     const pages = await pdfPages(pdfOf(marked, MADE));
     expect(pages.length).toBeGreaterThan(10);
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).toContain(EXAMPLE_MARK);
@@ -169,7 +171,7 @@ describe('the estimate’s worked example, loaded', () => {
   });
   it('its planning estimate, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {
     const doc = planDoc(s, p, TODAY)!, marked = markExample(doc);
-    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }))).toEqual(blocksOf(doc));
+    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
     const pages = await pdfPages(pdfOf(marked, MADE));
     expect(pages.length).toBeGreaterThan(1);
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).toContain(EXAMPLE_MARK);

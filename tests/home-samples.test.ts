@@ -65,14 +65,14 @@ describe('the sample papers', () => {
     expect(first).toContain(`lowest year, ${h.lowest.fy}`);
     expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
     // Both meet: said once beside the title (REP1), each tile its benchmark under it (PAPER3).
-    expect(first).toContain('The benchmarks tested Both meet the benchmark\n');
+    expect(first).toContain('The benchmarks tested Each against the benchmark\n');
     expect(first).toContain('≥ 1.25 ≥ 1.50');
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {
     // REV46: At a glance is the case first (the cost at its head), then the findings (the DSCRs), running onto the next page.
     // PAPER3: the section's number hangs in the margin, read back before its words; the glance runs over three pages.
-    const pages = await read('report'), at = pages.findIndex((p) => p.includes('1 The project at a glance\n')), glance = pages.slice(at, at + 3).join('\n');
+    const pages = await read('report'), at = pages.findIndex((p) => p.includes('1 Project at a glance\n')), glance = pages.slice(at, at + 3).join('\n');
     // The project costs 34,74,876.71 at the sales before CONV2 (17.3% above 70 lakh) plus 30 days of the 9,10,000 more sales in its working
     // capital, 74,794.52: 35,49,671.23.
     expect((34_74_876.71 + (9_10_000 * 30) / 365).toFixed(2)).toBe('3549671.23');

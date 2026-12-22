@@ -6,7 +6,7 @@
 import { briefed } from '../doc/brief';
 import { KINDS, METHOD } from '../../../engine/estimate';
 import type { Block, Cell, Doc, Figure, Table } from '../doc/doc';
-import { forDocument } from '../doc/doc';
+import { forDocument, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -84,7 +84,7 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
     header: `Estimate of cost${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the quantities and rates entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
     parts: [

@@ -231,9 +231,12 @@ export function markExample(d: Doc): Doc {
   const line: Block = { kind: 'text', text: EXAMPLE_LINE };
   return {
     ...d, mark: d.mark ? `${EXAMPLE_MARK} · ${d.mark}` : EXAMPLE_MARK, watermark: EXAMPLE_WATERMARK,
-    parts: d.parts.map((p) => {
-      const i = p.blocks[0]?.kind === 'cover' ? 1 : 0;
-      return { ...p, blocks: [...p.blocks.slice(0, i), line, ...p.blocks.slice(i)] };
+    // Said once in the PDF and the Word copy, on the first part; every sheet of the Excel copy carries it (`again`).
+    parts: d.parts.map((p, k) => {
+      const first = p.blocks[0], i = first?.kind === 'cover' ? 1 : 0;
+      // A cover that carries its own notes (the project report's) says the line among them, so it never stands alone on the next page.
+      if (first?.kind === 'cover' && first.notes) return { ...p, blocks: [{ ...first, notes: [...first.notes, EXAMPLE_LINE] }, { ...line, again: true as const }, ...p.blocks.slice(1)] };
+      return { ...p, blocks: [...p.blocks.slice(0, i), k ? { ...line, again: true as const } : line, ...p.blocks.slice(i)] };
     }),
   };
 }

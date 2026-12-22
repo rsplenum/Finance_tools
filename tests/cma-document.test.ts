@@ -47,7 +47,7 @@ describe('CMA document, case K', () => {
       expect(docText(x)).not.toMatch(/Tax and drawings: Tax the same share|A year's loss: Set off/);
     }
   });
-  it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
+  it('writes a workbook of the same sheets, every figure a number and no formula but the checks (D-DOC-40)', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));
     expect((await workbook(bytes)).map((x) => x.sheet)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']);
     expect(await formulaParts(bytes)).toEqual([]);

@@ -6,7 +6,7 @@
  * prints it (cast to whole rupees, its parts adding to its totals) or from the preview; nothing here works a figure out.
  * The mean of the yearly ratios, shown to warn against AVERAGE(), is the engine's too (engine/guide.ts, typedStatement),
  * and the average it works beside it must be the statement's, or the build stops. The workbook is the DSCR page's own
- * Excel copy of the case, marked as the example: numbers only, no formula (D-DOC-21), so the page shows the formula
+ * Excel copy of the case, marked as the example: the engine’s figures as numbers, the only formulas checks of them (D-DOC-40), so the page shows the formula
  * behind each total with the case's figures in it, and the sheet a reader would build, cell by cell. A line this file
  * looks for that the engine no longer writes stops the build, so a table and its prose never drift.
  * Held by tests/dscr-excel.test.ts, which works every figure a second way by hand.

@@ -1,12 +1,12 @@
 /**
  * The CMA data as a document to download, written as a PDF and an Excel workbook (site/src/doc/): page 1 Form I with the
  * limit, what to look at and what is still needed, signed; then Forms II and III; Forms IV to VI; and the ratios. The
- * Excel copy holds every figure as a number, never a formula (D-DOC-21). Built from the page's state and preview only:
+ * Excel copy holds every figure as a number, never a formula that works one out (D-DOC-40). Built from the page's state and preview only:
  * the tables are the page's (model.ts), every figure the engine's.
  */
 import { briefed } from '../doc/brief';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Table } from '../doc/doc';
-import { forDocument, inShort } from '../doc/doc';
+import { forDocument, inShort, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
@@ -14,6 +14,7 @@ import DSCR_FILE from '../../../engine/data/dscr.json';
 import { aheadRules, type Ahead } from '../../../engine/cma-ahead';
 import { assumptionsFor, type CmaWay } from './choices';
 import { statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
+import { CMA_FORMS } from '../doc/headings';
 
 const F = DSCR_FILE.basis.items.framework;
 /** The accounting framework, the DSCR statement's line: the books' framework, and the DSCR's cash worked as lenders work it. */
@@ -53,7 +54,7 @@ export function tableOf(v: ViewTable): Block[] {
           : { text, figure: { value: x, kind: r.fig ?? 'amount', decimals: (text.replace('%', '').split('.')[1] ?? '').length } };
       })] })),
   };
-  return [{ kind: 'heading', text: v.title }, { kind: 'table', table: t }];
+  return [{ kind: 'heading', text: CMA_FORMS[v.id] ?? v.title }, { kind: 'table', table: t }];
 }
 
 /** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
@@ -78,7 +79,8 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
   if (ok(s.doc.lender ?? '')) facts.push([['Lender', ok(s.doc.lender ?? '')]]);
   if (by) facts.push([['Prepared by', by]]);
   const first: Block[] = [
-    { kind: 'title', text: name || 'CMA data', sub: `Credit monitoring arrangement data, ${v.years[0]} to ${v.years[v.years.length - 1]}` },
+    // The typographic head an issued paper opens with (§1): the kind of paper in small capitals, the name, its years; page 1 stays signed.
+    { kind: 'cover', kicker: 'CMA data', title: name || 'CMA data', sub: `Credit monitoring arrangement data, ${v.years[0]} to ${v.years[v.years.length - 1]}`, lines: [], facts: [] },
     { kind: 'facts', lines: facts },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
     // The limit against the borrowing planned and today's, drawn on one scale as on the page (O2b); the current ratio beside.
@@ -95,14 +97,15 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     header: `CMA data${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, in whole rupees. ${PROOFS_NOTE}`,
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
+    compact: true,
     parts: [
       { name: 'Summary', blocks: first },
-      { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
-      { name: 'Forms IV to VI', blocks: [{ kind: 'title', text: 'Working capital, the limit and the funds flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
-      { name: 'Ratios', blocks: [{ kind: 'title', text: 'Ratios', small: true }, ...table('ratios'),
+      { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Forms II and III — Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
+      { name: 'Forms IV to VI', flow: true, blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, the limit and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
+      { name: 'Ratios', flow: true, blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios'),
         // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
         ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${paperLine(a.shown)}.${paperLine(a.why) ? ` ${paperLine(a.why)}.` : ''}`) },

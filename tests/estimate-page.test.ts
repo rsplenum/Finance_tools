@@ -94,6 +94,6 @@ describe('the estimate to download', () => {
   it('provisional while the property is missing, and said on every page', async () => {
     const s = { ...E, doc: { ...E.doc, property: '' } }, d = estimateDoc(s, preview(s), TODAY)!;
     expect(docStatus(s, preview(s))).toBe('1 detail for the cover page');
-    for (const page of await pdfPages(pdfOf(d, MADE))) expect(page.split('\n')[0]).toBe('Estimate of cost · Asha Traders Provisional');
+    for (const page of await pdfPages(pdfOf(d, MADE))) expect(page.split('\n')[0]).toMatch(/^Estimate of cost · Asha Traders( · [^\n]+)? Provisional$/); // the chapter after the title (PDF-REDESIGN §2)
   });
 });

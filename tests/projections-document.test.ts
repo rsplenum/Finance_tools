@@ -45,7 +45,7 @@ describe('projections document, case P', () => {
     expect(levels.length).toBe(p.view!.checks.length);
     expect(levels.every((r) => r.cells.length === 3)).toBe(true);
   });
-  it('writes a workbook of the same sheets, every figure a number and not one formula', async () => {
+  it('writes a workbook of the same sheets, every figure a number and no formula but the checks (D-DOC-40)', async () => {
     const bytes = xlsxOf(d, MADE);
     expect((await workbook(bytes)).map((x: { sheet: string }) => x.sheet)).toEqual(['Summary', 'P&L and balance sheet', 'Working capital', 'Ratios']);
     expect(await formulaParts(bytes)).toEqual([]);

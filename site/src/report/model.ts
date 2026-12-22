@@ -532,6 +532,17 @@ export const grantOf = (sc: { id: 'pmegp' | 'pmfme'; lockInYears: number }) => s
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const plainOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
+/**
+ * A typed quantity, rate or count of months as a page or a paper reads it back (UX-77.1): the figure the engine took,
+ * to two decimals at most, so a case that arrives worked out ("494.2708333333333" room nights, "31.349206" % of
+ * sales) never prints its float. A `count` of a hundred or more reads whole, as the capacity's chapter says it.
+ * Words that are no figure stay as typed.
+ */
+export const tidyPlain = (t: string, count = false) => {
+  const n = plainOf(t);
+  if (n === undefined || !Number.isFinite(n)) return t.trim();
+  return count ? inr(n, Number.isInteger(n) || Math.abs(n) >= 100 ? 0 : 2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : String(Number(n.toFixed(2)));
+};
 export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
 
 /** The engine's input, from the case as its early choices leave it (FLOW1, `choices.ts`): a figure a choice rules out is
@@ -909,7 +920,7 @@ export interface ReportPreview {
   needs: string[]; blocked?: string; view?: ReportView; short?: string; runsOut?: string; flags: string[];
   /** Whether a year makes a loss and whether one pays tax: which loss assumptions apply (FLOW1). */
   taxYears?: TaxYears;
-  checks?: CheckRow[]; misses?: string; collateralNote?: string;
+  checks?: CheckRow[]; misses?: string; /** The ratios that miss their benchmark, named in a list. */ missed?: string; collateralNote?: string;
   /** FIND3: every sale loses money, in plain words beside the verdict (`Report.losesOnSale`). */
   loses?: string;
   /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
@@ -976,7 +987,7 @@ export function preview(s0: ReportState): ReportPreview {
     ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
-    ...(d.misses.length ? { misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
+    ...(d.misses.length ? { missed: listed(d.misses.map(labelOf)), misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
     ...readingsOf(r, lv),
     ...(collateralNote ? { collateralNote } : {}), ...(own ? { benchmarks: own } : {}), ...(hybridLine(r) ? { hybrid: hybridLine(r) } : {}),
     ...(c ? { runsOut: c.first, short: `${runsOut(c, rupees)} The promoters would need that much more, or the costs or loans be changed, to keep it at nil or above.` } : {}),

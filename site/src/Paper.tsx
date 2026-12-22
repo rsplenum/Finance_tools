@@ -15,8 +15,6 @@ import { RatioLabel } from './worked/LiveSheet';
 import { keepYears } from './fields';
 import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
-import { coverArt, coverPlan, paintArt, type CoverStyle, type CoverWords, type Trade, type WordInk } from './doc/cover-art';
-import { PAGE } from './doc/cover-pen';
 import { inkOf, type PlanFloor } from './doc/plan-sheet';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
@@ -94,20 +92,16 @@ function TableOf({ t }: { t: Table }) {
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
     case 'cover': {
-      if (!b.art) return <div class="sheet-cover">
+      // Rahul, 22-12-2026: one cover set in type, as the PDF's: the kicker, the title, three key figures, the particulars at its foot.
+      return <div class={b.figures?.length || b.meta?.length ? 'sheet-cover sheet-cover-type' : 'sheet-cover'}>
         <p class="sheet-kicker">{b.kicker}</p>
         <p class="sheet-cover-title"><Fresh text={b.title} /></p>
         {b.sub && <p class="sheet-cover-sub"><Fresh text={b.sub} /></p>}
         <div class="sheet-cover-lines">{b.lines.map((l, i) => <p key={i}><Fresh text={l} /></p>)}</div>
-        <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
+        {!!b.figures?.length && <dl class="sheet-cover-figures">{b.figures.map((x) => <div key={x.label}><dt>{x.label}</dt><dd><Fresh text={x.value} />{x.note && <span><Fresh text={x.note} /></span>}</dd></div>)}</dl>}
         {b.mark && <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.mark.title} /></p><p>{b.mark.text}</p></div>}
-      </div>;
-      // UX-63.6: each line where the PDF sets it, into the drawing; read in order, top to bottom.
-      const words = [...coverPlan(b.art.trade, b.art.style, b).words].sort((x, y) => x.y - y.y || x.x - y.x);
-      return <div class={`sheet-cover-full sheet-cover-${b.art.style}`}>
-        <CoverArt art={b.art} cover={b} />
-        {words.map((w, i) => <span key={i} class="sheet-cover-word" style={{ left: `${num(w.x / PT)}cqw`, top: `${num(w.y / PT)}cqw`, fontSize: `${num(w.size / PT)}cqw`,
-          fontWeight: w.font === 'B' ? 600 : 400, color: wordInk(w.ink), ...(w.spacing ? { letterSpacing: `${num(w.spacing / PT)}cqw` } : {}) }}><Fresh text={w.t} /></span>)}
+        <dl class="sheet-cover-facts">{b.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>
+        {!!b.meta?.length && <dl class="sheet-cover-meta">{b.meta.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>}
       </div>;
     }
     case 'contents': return <div>
@@ -171,7 +165,7 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${said(r, 0)}, ${c.names[1]} ${said(r, 1)}` }))} />;
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
-    case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
+    case 'drawing': case 'side': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
     case 'glance': return <Glance g={b.glance} />;
     case 'plan': return <>{b.plan.floors.map((f, i) => <PlanFloorSheet key={i} f={f} />)}</>;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
@@ -212,38 +206,6 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
 }
 
 /** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
-const PT = 5.9528, num = (x: number) => Math.round(x * 1000) / 1000;
-
-/** A cover word's colour: the drawing's own, the paper's grey, or the sheet's ink (the plain cover's navy is the sheet's ink, as its drawing's is). */
-const wordInk = (i: WordInk) => (i === 'muted' ? 'var(--ink-muted)' : i === 'marigold' ? 'var(--marigold)' : i.startsWith('#') ? i : 'currentColor');
-
-/** The cover's drawing (COVER1, REV43b) on a canvas the size of the page, in the sheet's own ink and paper; redrawn as
- * the sheet resizes or the theme turns. A picture of what the borrower makes, so the screen reader skips it. */
-function CoverArt({ art, cover }: { art: { style: CoverStyle; trade: Trade }; cover: CoverWords }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current, sheet = el?.closest('.sheet');
-    if (!el || !sheet) return;
-    const items = coverArt(art.trade, art.style, cover);
-    const draw = () => {
-      const w = el.clientWidth, dpr = window.devicePixelRatio || 1, ctx = el.getContext('2d');
-      if (!w || !ctx) return;
-      el.width = Math.round(w * dpr);
-      el.height = Math.round((w * PAGE.h / PAGE.w) * dpr);
-      const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33';
-      ctx.clearRect(0, 0, el.width, el.height);
-      paintArt(ctx, items, el.width / PAGE.w, 0, 0, (t) => (t === 'paper' ? paper : t === 'marigold' ? marigold : ink));
-    };
-    draw();
-    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw);
-    ro?.observe(el);
-    const mo = new MutationObserver(draw);
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => { ro?.disconnect(); mo.disconnect(); };
-  }, [art.trade, art.style, cover]);
-  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`} />;
-}
-
 /** One part of the paper as its own sheet, live on the page (CHECK2): the check step shows At a glance itself, the page the
  * lender reads first, set at the screen's width rather than as a small A4 (its words at a reading size, its drawing fitted).
  * Nothing is worded or worked out here: the blocks are the paper's own. */

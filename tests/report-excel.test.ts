@@ -1,7 +1,7 @@
 // /project-report/excel/ (row B1-3, Archetype 3, D-BIZ-80): the showcase passes its contract; each formula the page
 // shows holds on the figures it prints; every figure in its three sheets and its prose agrees with a second computation
 // done here from the typed facts alone, apart from the engine; and the workbook to download reads back with its sheets,
-// the case's figures as numbers and no formula (D-DOC-21).
+// the case's figures as numbers and no formula but the checks (D-DOC-40).
 //
 // The second route, for the report's worked example opened on 15-10-2026 (its hand working: tests/report-example.test.ts,
 // model-worked until the owner confirms): the loan drawn in October 2026, sales from April 2027, 60 EMIs from then, so
@@ -121,7 +121,7 @@ describe('/project-report/excel/: Meera Foods, the report’s worked example', (
     expect(f.join('\n')).not.toMatch(/undefined|NaN|Less:|Add:/);
   });
 
-  it('offers the report’s own workbook of the case, marked as the example, its figures as numbers, not one formula (D-DOC-21)', async () => {
+  it('offers the report’s own workbook of the case, marked as the example, its figures as numbers, no formula but the checks (D-DOC-40)', async () => {
     const c = reportExcel(DAY), h = secondRoute(), bytes = xlsxOf(c.doc, DAY);
     vi.useRealTimers(); // the readers wait on timers of their own
     const book = await workbook(bytes);

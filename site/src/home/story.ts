@@ -263,10 +263,10 @@ export const DSCR_SCENE: ToolScene = (() => {
   const rows = yearRows(T.years.map((y) => ({ label: y.fy, text: y.dscr, n: y.n })), L.years.map((y) => ({ label: y.fy, text: y.dscr, n: y.n })), level.n, 'least');
   // The document as the borrower downloads it, made from the longer repayment: what the last beat shows is what it holds.
   const p = preview(STORY_FIXED), doc = statementDoc(STORY_FIXED, p, todayIso());
-  const title = doc?.parts[0].blocks.find((b) => b.kind === 'title'), basis = partOf(doc, 'Basis'), schedule = partOf(doc, 'Repayment schedule');
+  const title = doc?.parts[0].blocks.find((b) => b.kind === 'cover'), basis = partOf(doc, 'Basis'), schedule = partOf(doc, 'Repayment schedule');
   const months = p.schedule?.years.reduce((a, y) => a + y.months.length, 0);
   const signed = blocksOf(doc, 'signature').length > 0;
-  if (!doc || title?.kind !== 'title' || !title.sub || !basis || !schedule || months !== Number(f.instalments) || !signed) throw new Error('The scene\'s statement lacks a part it shows.');
+  if (!doc || title?.kind !== 'cover' || !title.sub || !basis || !schedule || months !== Number(f.instalments) || !signed) throw new Error('The scene\'s statement lacks a part it shows.');
   // Each year's DSCR worked the second way (engine/dscr-check.ts); the largest difference, as the statement rounds a DSCR.
   const c = dscrCaseOf(STORY_FIXED), k = c && planCheck(c.proj, c.loan, c.def);
   const diff = Math.max(...L.years.map((y, i) => Math.abs(y.n - Number(k?.rows[i]?.dscr))));
@@ -308,11 +308,11 @@ export const CMA_SCENE: ToolScene = (() => {
   const level = { text: LEVEL_CR.text, n: LEVEL_CR.n, label: `benchmark ${LEVEL_CR.text}`, at: 'least' as const, place: 0.8 };
   if (r.meets || !f.meets || r.worst.fy !== f.worst.fy || r.limit.text !== f.limit.text) throw new Error('The CMA scene needs a case that misses and capital that meets it.');
   const rows = yearRows(r.years, f.years, level.n, 'least'), audited = rows.filter((x) => !x.judged).length;
-  const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'title');
-  const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+\. /.test(h.text)).length;
+  const doc = cmaDoc(CMA_FIXED, cmaPreview(CMA_FIXED), todayIso()), title = doc?.parts[0].blocks.find((b) => b.kind === 'cover');
+  const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+ — /.test(h.text)).length;
   // No assumption on the paper (D-DOC-36): its basis is the ratios and how each is worked out.
   const basis = partOf(doc, 'Ratios');
-  if (!doc || title?.kind !== 'title' || !title.sub || forms !== 6 || !basis
+  if (!doc || title?.kind !== 'cover' || !title.sub || forms !== 6 || !basis
     || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE)) throw new Error('The CMA scene\'s document lacks a part it shows.');
   const what = 'current assets ÷ current liabilities', first = rows[0].label, last = rows.at(-1)?.label;
   return {
@@ -354,7 +354,7 @@ export const REPORT_SCENE: ToolScene = (() => {
   const rows = yearRows(weak.years, fixed.years, level.n, 'least');
   const doc = pageDoc(REPORT_FIXED, p, todayIso()), cover = blocksOf(doc, 'cover')[0], period = cover?.lines.find((x) => x.startsWith('Projections for '));
   // Its sections and their headings, without their numbers (DOC1: 5.1 Projected profit and loss).
-  const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '')), has = (h: string) => heads.includes(h);
+  const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '').replace(/^Annexure [A-Z] · /, '')), has = (h: string) => heads.includes(h);
   const twice = !!doc && /worked out twice/i.test(docText(doc));
   if (!doc || !cover?.sub || !period || !partOf(doc, 'Annex') || !blocksOf(doc, 'signature').length || !twice
     || !['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].every(has))

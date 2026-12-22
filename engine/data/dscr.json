@@ -306,6 +306,8 @@
     "iscr": {
       "label": "Interest service cover (ISCR)",
       "short": "ISCR",
+      "formula": "cash before interest ÷ interest charged",
+      "brief": "cash before interest ÷ interest",
       "how": "Cash before interest (profit after tax, with depreciation, other non-cash charges and every interest charged added back, less any drawings) over every interest charged in the year: the term loans', new and running, any added to a loan in a moratorium too, and working capital's. Worked for each year of the new loans' life with interest charged, the moratorium's years too; the average is total cash over total interest, or the mean of the years where the method averages the years. An EMI typed as one sum is counted whole as interest, its interest not being known, so the cover is conservative",
       "level": "It is shown as a figure, with no pass or fail",
       "source": "Row ISCR (Rahul, 14-12-2026; docs/SEO-PLAN.md tradeoff 4): the interest service coverage ratio as Indian term lending commonly reads it, interest alone against the cash before interest; our own reading beside the DSCR, not a lender's norm",

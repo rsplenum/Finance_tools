@@ -46,7 +46,9 @@ function paperMap(doc: Doc, file: string, shown: string[]): PaperMap {
     return p;
   };
   // A part that carries on the one before ("Annex A, continued") is not a new line of the contents.
-  return { parts: parts.filter((p) => !/, (more|continued)\b/.test(p.name)).map((p) => ({ name: p.name, page: p.page })), pages, shown: shown.map((n) => { const p = at(n); return { name: p.name, page: p.page, stem: `${file}-p${p.page}` }; }) };
+  return { parts: parts.filter((p) => !/, (more|continued)\b/.test(p.name)).map((p) => ({ name: p.name, page: p.page })), pages,
+    // Parts that run on share a page (D-DOC-41): each page is shown once, under the first part named on it.
+    shown: shown.map((n) => { const p = at(n); return { name: p.name, page: p.page, stem: `${file}-p${p.page}` }; }).filter((x, i, all) => all.findIndex((y) => y.page === x.page) === i) };
 }
 
 const tableOf = <T extends { id: string; title: string }>(tables: T[], id: string, page: string): T => {
@@ -113,9 +115,9 @@ export function reportSample(today = new Date()): ReportSample {
   const lowest = yearly.reduce((m, c) => (Number(c.dscr) < Number(m.dscr) ? c : m), yearly[0]);
 
   // The bank's checks, as the Findings page prints them.
-  const findings = doc.parts.find((x) => x.name === 'Findings');
+  const findings = doc.parts.find((x) => x.name === 'Financial summary');
   const tests = findings?.blocks.find((b): b is Extract<Block, { kind: 'tests' }> => b.kind === 'tests');
-  if (!tests) throw new Error(`${at0}: the report's Findings page has no checks`);
+  if (!tests) throw new Error(`${at0}: the report's Financial summary has no checks`);
   const checks: PreviewTable = {
     caption: tests.title, tab: 'Checks', head: ['Check', tests.figureName, tests.targetName, 'Result'],
     rows: tests.items.map((t) => [t.sub ? `${t.label}, ${t.sub}` : t.label, t.value, t.target, t.word]),
@@ -125,7 +127,7 @@ export function reportSample(today = new Date()): ReportSample {
     rows: [['Cost of the project', ''], ...cost.rows.map((x) => [x.label, x.values[0]]), ['Means of finance', ''], ...finance.rows.map((x) => [x.label, x.values[0]])],
     kinds: ['head', ...cost.rows.map((x) => x.kind), 'head', ...finance.rows.map((x) => x.kind)] as PreviewTable['kinds'],
   };
-  const paper = paperMap(doc, REPORT_FILE, ['Cover', 'At a glance', 'At a glance: the findings', '6 Sales and profit', '7 Repayment capacity']);
+  const paper = paperMap(doc, REPORT_FILE, ['Cover', 'Project at a glance', '6 Projected operating performance', '7 Debt service coverage', 'Annexure A']);
   if (!s.sellFrom) throw new Error(`${at0}: Kiran Packaging has no month of first sales`);
   const [yy, mm] = s.sellFrom.split('-').map(Number);
 

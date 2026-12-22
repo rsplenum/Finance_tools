@@ -8,7 +8,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Block, Doc } from '../doc/doc';
-import { COVER_STYLES, type CoverStyle, type Trade } from '../doc/cover-art';
+import { type CoverStyle, type Trade } from '../doc/cover-art';
 import { Paper, sheetOfPart } from '../Paper';
 
 export type View = 'cover' | 'toc' | 'glance' | 'info';
@@ -36,18 +36,18 @@ export const hasCover = (c: CoverState) => !!c.style || FIELDS.some(([k]) => !!c
 export function withCover(doc: Doc, c: CoverState, trade: Trade, meta: { kicker: string; title: string; sub?: string; facts: [string, string][] }): Doc {
   if (!hasCover(c) || doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover'))) return doc;
   const lines = FIELDS.map(([k, label]) => (c.details[k]?.trim() ? `${label}: ${c.details[k]!.trim()}` : '')).filter(Boolean);
-  const cover: Block = { kind: 'cover', kicker: meta.kicker, title: meta.title, ...(meta.sub ? { sub: meta.sub } : {}), lines, facts: meta.facts.filter(([, v]) => !!v), ...(c.style ? { art: { style: c.style, trade } } : {}) };
+  const cover: Block = { kind: 'cover', kicker: meta.kicker, title: meta.title, ...(meta.sub ? { sub: meta.sub } : {}), lines, facts: meta.facts.filter(([, v]) => !!v) };
   return { ...doc, parts: [{ name: 'Cover', blocks: [cover, { kind: 'contents', title: 'Contents' }] }, ...doc.parts.map((p, i) => ({ ...p, section: p.section ?? `${i + 1}. ${p.name === 'Eligibility' ? 'At a glance' : p.name === 'Asked' ? 'Your details' : p.name}` }))] };
 }
 
 /** The cover sheet alone, as a doc of one page. */
 export const coverOnly = (doc: Doc, style?: CoverStyle, trade?: Trade): Doc | undefined => {
   const b = doc.parts.flatMap((p) => p.blocks).find((x): x is Extract<Block, { kind: 'cover' }> => x.kind === 'cover');
-  return b ? { ...doc, mark: undefined, parts: [{ name: `cover-${style ?? 'plain'}`, blocks: [{ ...b, ...(style && trade ? { art: { style, trade } } : {}) }] }] } : undefined;
+  return b ? { ...doc, mark: undefined, parts: [{ name: `cover-${style ?? 'plain'}`, blocks: [b] }] } : undefined;
 };
 
 /** What goes on the cover, and the three covers drawn from the loan (the middle column at the report). */
-export function CoverChoice({ c, put, thumb }: { c: CoverState; put: (f: (c: CoverState) => CoverState) => void; thumb: (style: CoverStyle) => Doc | undefined }) {
+export function CoverChoice({ c, put }: { c: CoverState; put: (f: (c: CoverState) => CoverState) => void; thumb: (style: CoverStyle) => Doc | undefined }) {
   return <>
     <section data-testid="elig-cover-details" class="mt-10" aria-labelledby="elig-cover-details-h">
       <h3 id="elig-cover-details-h" class="text-lg font-semibold text-ink">What goes on the cover</h3>
@@ -56,17 +56,6 @@ export function CoverChoice({ c, put, thumb }: { c: CoverState; put: (f: (c: Cov
         <input type="text" data-testid={`elig-cover-${k}`} autocomplete={auto} value={c.details[k] ?? ''} class="min-h-11 w-full min-w-0 rounded-control border border-edge bg-field px-3 text-base text-ink"
           onInput={(ev) => { const v = (ev.target as HTMLInputElement).value; put((x) => ({ ...x, details: { ...x.details, [k]: v } })); }} />
       </label>)}</div>
-    </section>
-    <section data-testid="elig-cover-pick" class="mt-10" aria-labelledby="elig-cover-pick-h">
-      <h3 id="elig-cover-pick-h" class="text-lg font-semibold text-ink">Choose a cover</h3>
-      <div role="group" aria-labelledby="elig-cover-pick-h" class="mt-3 grid max-w-[36rem] grid-cols-3 gap-3">{COVER_STYLES.map((s) => {
-        const on = c.style === s.id, d = thumb(s.id);
-        return <button key={s.id} type="button" data-testid={`elig-cover-style-${s.id}`} aria-pressed={on} onClick={() => put((x) => ({ ...x, style: on ? undefined : s.id }))}
-          class={`flex flex-col gap-2 rounded-control p-1.5 text-left outline-offset-2 ${on ? 'bg-ink/8 ring-2 ring-ink' : 'hover:bg-ink/6'}`}>
-          <span class="cover-thumb" aria-hidden="true">{d && <Paper doc={d} label="" bare cut only={1} />}</span>
-          <span class="px-0.5 text-sm font-medium text-ink">{s.label}</span>
-        </button>;
-      })}</div>
     </section>
   </>;
 }

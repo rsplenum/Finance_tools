@@ -396,7 +396,7 @@ Rule `ch.unit`.
 | `title` | How much it can do |
 | `head.what` | [do?Service\|Product] |
 | `head.month` | At full capacity, a month |
-| `note` | when `years3`: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7).<br>else: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7). |
+| `note` | when `years3` and `full2`: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the second (Chapter 7).<br>when `years3`: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7).<br>else: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7). |
 
 #### `table.operating` version 2
 
@@ -515,8 +515,8 @@ Rule `ch.assume`.
 | `rate` | Interest rate |
 | `rate.value` | {rate} a year |
 | `rate.backs` | [one?The proprietor’s\|The partners’] own figure |
-| `assets` | Building and machines |
-| `assets.value` | {building} and {machinery} |
+| `assets` | Fixed assets |
+| `assets.each` | {asset.label} {asset.amount} |
 | `assets.backs` | when `quotes`: On the {quote.building}; and on the {quote.machinery}<br>when `quote.machinery`: The machines on the {quote.machinery}; the building [one?the proprietor’s\|the partners’] own figure<br>when `quote.building`: The building on the {quote.building}; the machines [one?the proprietor’s\|the partners’] own figure<br>else: [one?The proprietor’s\|The partners’] own figures |
 | `cases` | How far the cases in Chapter 9 move from the plan |
 | `cases.value` | {case.label}: {case.says} |

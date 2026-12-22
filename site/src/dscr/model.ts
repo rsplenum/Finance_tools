@@ -17,7 +17,7 @@ import {
 import { fitted, ruledOut } from './choices';
 import { LENDER, allBorrowings, answerBreaks, iscr, type Iscr, auditedOfBooks, auditedYear, breakPoints, cashCheck, promotersRepaid, rateStress, stressRoom, stressTests, wcPctFrom, type AuditedInput, type AnswerBreaks, type BreakPoints, type LenderYear, type Summary, type WcBooks } from '../../../engine/lender';
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
-import { castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
+import { castIscr, castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { dscrMisfits, type DscrMisfit } from '../../../engine/dscr-links';
 import { profitMoved } from '../../../engine/scenario';
@@ -928,9 +928,11 @@ export interface IscrView {
   years: { fy: string; cash: string; interest: string; iscr: string }[];
   n: Iscr;
 }
-export const iscrView = (x: Iscr): IscrView => ({
+/** `cast`: the statement's figures, exact and as printed; the cover's amounts then print as the statement's do (UX-77.4c). */
+export const iscrView = (x: Iscr, cast?: { exact: DscrFigures; printed: DscrFigures }): IscrView => iscrSaid(x, cast ? castIscr(x.years, cast.exact, cast.printed) : x.years);
+const iscrSaid = (x: Iscr, said: { cash: number; interest: number }[]): IscrView => ({
   label: LENDER.iscr.label, average: ratioText(x.average), lowest: ratioText(x.minimum.iscr), lowestYear: x.minimum.fy, whole: x.whole,
-  years: x.years.map((y) => ({ fy: y.fy, cash: rs(y.cash), interest: rs(y.interest), iscr: ratioText(y.iscr) })), n: x,
+  years: x.years.map((y, i) => ({ fy: y.fy, cash: rs(said[i].cash), interest: rs(said[i].interest), iscr: ratioText(y.iscr) })), n: x,
 });
 export interface LenderLine {
   label: string; average: string; lowest: string; lowestYear: string; below: boolean; meets?: boolean; low: number;
@@ -1236,7 +1238,8 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   const skipped = st.rows.filter((x) => !x.counted).map((x) => x.fy);
   if (skipped.length && skipped.length < st.rows.length)
     v.notCounted = `Not counted: ${andList(skipped)} (${def.years === 'repayment' ? 'no term-loan instalment' : 'no interest or instalments due'}).`;
-  v.notes = st.notes;
+  // The line below already says that no year counts; the engine's note of the same is not said twice (UX-77.4b).
+  v.notes = st.average !== undefined && st.minimum ? st.notes : st.notes.filter((n) => !n.startsWith('No year has '));
   // Point 6: the running loans, past and ahead, each in its own years; said when the books show term-loan service.
   const latest = r.years.find((x) => x.fy === s.latestFy) ?? r.years[r.years.length - 1];
   const rc = ahead && latest ? reconcileRunning({ fy: latest.fy, interestTL: latest.interestTL ?? 0, principalTL: latest.principalTL ?? 0 }, ahead) : undefined;
@@ -1267,7 +1270,8 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
 }
 
 function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, parts: YearFigures[], profit?: ProfitYear[], profitTotal?: ProfitTotals, split?: SplitView, losses?: SetOffYear[], owed: Owed = 'added', schedule?: { exact: YearDebt[]; printed: YearDebt[] }) {
-  const shown = castStatement({ statement: st, years: parts, profit, profitTotal, split: split?.years, splitTotal: split?.total, losses }, def, schedule);
+  const exact: DscrFigures = { statement: st, years: parts, profit, profitTotal, split: split?.years, splitTotal: split?.total, losses };
+  const shown = castStatement(exact, def, schedule);
   p.statement = { ...statementView(st, t, def, parts, profit, profitTotal, split, losses, owed, shown), ...(owed !== 'added' ? { owed } : {}) };
   if (t.minimum !== undefined) p.marks = st.rows.filter((r) => r.dscr !== undefined)
     .map((r) => ({ fy: r.fy, dscr: ratioText(r.dscr as number, t.minimum), n: r.dscr as number, meets: (r.dscr as number) >= (t.minimum as number), counted: r.counted }));
@@ -1280,6 +1284,7 @@ function fillStatement(p: Preview, st: Statement, t: Target, def: Definition, pa
     p.lowestYear = st.minimum.fy;
   }
   p.notes = st.notes;
+  return { exact, printed: shown };
 }
 
 const rupees = (n: number) => rs(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2);
@@ -1364,7 +1369,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     p.needs.push(...oneRepaymentNeed(tenureNeeds(s, merged([...('needs' in r ? r.needs.filter((n) => y.years.length || n !== 'At least one year of figures') : []), ...pageNeeds]))));
   else if ('blocked' in r) p.blocked ??= r.blocked;
   else if (!y.startNeeded) {
-    fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s), 'months' in am && printed ? { exact: am.years, printed } : undefined);
+    const cast = fillStatement(p, r.statement, target, def, r.years, r.profit, r.profitTotal, { years: r.split, total: r.splitTotal, several: (s.newLoans ?? []).length > 0 }, r.losses, owedOf(s), 'months' in am && printed ? { exact: am.years, printed } : undefined);
     if (!tNeeds.length) p.verdict = verdictOf(r.statement, target);
     // A scenario reads only the statement, the verdict and the loan's line (SUBS4): none of the page's other readings.
     if (opt.light) { p.scenario = r.statement; return p; }
@@ -1386,7 +1391,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     const b = r.beforeStart;
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
-    p.lender = lenderView(s, proj, loan, def, y, r, target);
+    p.lender = lenderView(s, proj, loan, def, y, r, target, cast);
     const cash = p.lender.cash;
     p.cashLine = cash && 'rows' in cash ? { text: cash.text, checked: true, short: cash.rows.some((x) => x.short) } : { text: W.cashLine.open, checked: false };
     const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
@@ -1686,7 +1691,7 @@ export function scenariosOf(s: State): ScenariosView | undefined {
 const LOAN_ONE: Partial<Record<LeverKey, string>> = { amount: 'New term loan 1: amount', ratePct: 'New term loan 1: rate', tenure: 'New term loan 1: tenure' };
 
 /** The lines beside the borrower's DSCR, each from the engine; none of them changes the verdict. */
-function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Definition, y: Years, plan: Plan, target: Target): LenderView {
+function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Definition, y: Years, plan: Plan, target: Target, cast?: { exact: DscrFigures; printed: DscrFigures }): LenderView {
   const l = s.lender ?? NO_LENDER, sales = salesByYear(s, y.years);
   const extra: LenderYear[] = y.years.map((fy, i) => ({
     fy, ...(sales[i] !== undefined ? { sales: sales[i] } : {}),
@@ -1703,7 +1708,7 @@ function lenderView(s: State, proj: ProjectionYear[], loan: LoanInput, def: Defi
   else if (all && !('needs' in all)) v.all = lenderLine(LENDER.all.label, all);
   const ic = iscr(proj, loan, def, y.start);
   if (ic && 'blocked' in ic) v.blocked ??= ic.blocked;
-  else if (ic && !('needs' in ic)) v.iscr = iscrView(ic);
+  else if (ic && !('needs' in ic)) v.iscr = iscrView(ic, cast);
   const st = stressTests(proj, loan, def, extra, y.start);
   if ('blocked' in st) v.blocked = st.blocked;
   else if ('needs' in st) {

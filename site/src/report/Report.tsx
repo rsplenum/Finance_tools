@@ -35,7 +35,7 @@ import { ModuleShell } from '../worked/ModuleShell';
 import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
-import { forDocument, type Doc } from '../doc/doc';
+import { forDocument, once, type Doc } from '../doc/doc';
 import { Companion, SAMPLE } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
@@ -58,7 +58,6 @@ import { inSentence, listed, benchmarkFields, withBenchmark } from '../board-mod
 import { boxSaid } from '../ids';
 import { lay, sectionPages } from '../doc/layout';
 import { Stack } from '../worked/Stack';
-import { CoverPick } from './Cover';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
@@ -480,7 +479,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     requestAnimationFrame(() => { const box = peek.current?.querySelector<HTMLElement>('[data-paper-scroll]'), el = document.getElementById(sheetId(part));
       if (box && el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 }); }); };
   // The PDF's page count, said under the stack.
-  const pageTotal = useMemo(() => (figures ? lay(paper).L.pages.length : undefined), [paper, figures]);
+  const pageTotal = useMemo(() => (figures ? lay(once(paper)).L.pages.length : undefined), [paper, figures]);
   // The companion: what the report reads, its outline and its pages small, behind "See the report" at every width (FLOW3:
   // the case so far holds the right; the answer comes at the end). A section of its outline opens its step.
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };
@@ -898,10 +897,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
-          <Group id="cover" title="Choose a cover">
-            <p class={`mt-1 ${HINT}`}>Its facts first; then choose a cover style with your business’s details on it.</p>
+          <Group id="cover" title="The cover">
+            <p class={`mt-1 ${HINT}`}>What the cover and the first page say about the business.</p>
             <Facts s={s} update={update} pro={pro} />
-            <CoverPick s={s} update={update} paper={paper} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
             stack={(files) => <Stack doc={paper} pages={pages} only={SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />

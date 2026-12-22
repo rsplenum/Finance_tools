@@ -77,7 +77,7 @@ describe('the band on every paper', () => {
     for (const p of pages) {
       const [first, second] = p.split('\n');
       expect(first).toBe('Mehta & Rao Consultants Provisional');
-      expect(second).toBe('14 MG Road, Pune · 98200 00000 DSCR statement · Shree Ganesh Traders');
+      expect(second.startsWith('14 MG Road, Pune · 98200 00000 DSCR statement · Shree Ganesh Traders')).toBe(true); // then the chapter (PDF-REDESIGN §2)
     }
     const raw = latin1(bytes);
     expect(raw.match(/\/Subtype \/Image/g)?.length).toBe(1);

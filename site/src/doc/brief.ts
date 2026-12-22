@@ -5,7 +5,8 @@ import type { Block, Doc } from './doc';
  * builder returns its paper through this, so the PDF, the Word copy, the Excel copy and the page's paper read alike.
  */
 const ASSUMED = /^(Assumed until changed|Taken as given|What is assumed|How the years ahead were built|The years ahead, carried)/;
-const HOW = /^How .*work/;
+/** A method's heading: the page's ("How the loan is worked out") or the issued statement's ("Basis of DSCR computation", UX-77.4a). */
+const HOW = /^How .*work|^Basis of .*computation$/;
 /** Of a long method, the equations a lender checks; the rest is their own trade. */
 const KEEP = /^(DSCR|Average DSCR|Break-even|Margin for working capital|Promoters|Current ratio|Total outside liabilities)/;
 const EQUATION = / = |÷/;

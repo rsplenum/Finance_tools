@@ -4,12 +4,12 @@
  * page 1 at a glance (who asks and for what; the benchmarks tested and the answer against each, PAPER1f point 2; each
  * year's DSCR against them; how much debt it can service, and the contents); 1 the whole working, signed; 2 the sensitivity analysis when the lenders' tests have figures
  * (D1b); Annex 1 the basis; Annex 2 the repayment schedule. The Excel copy has the same parts as its sheets, every figure
- * a number as the engine gave it, never a formula (D-DOC-21). Built from the page's state and preview only, reusing
+ * a number as the engine gave it, never a formula that works one out (D-DOC-40). Built from the page's state and preview only, reusing
  * the statement and schedule views of model.ts: every figure is the engine's, none computed here.
  * While anything is missing the document says provisional and lists it; its own facts are asked beside the download, once.
  */
 import { briefed } from '../doc/brief';
-import { scheduleChart } from '../worked/schedule';
+import { monthsOnPaper, scheduleChart } from '../worked/schedule';
 import DSCR from '../../../engine/data/dscr.json';
 import { LENDER } from '../../../engine/lender';
 import { COMPONENTS, OPTIONS, PLAN_AVAILABLE, PLAN_SERVICE, componentsOf, targetNeeds, type Component, type Definition } from '../../../engine/dscr';
@@ -17,9 +17,10 @@ import { parseMonth } from '../../../engine/parse';
 import { levelFor } from '../../../engine/ratios';
 import { lossesMethod } from '../../../engine/tax';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Figure, type KeyFigure, type Limits, type Part, type Row, type Table, type Test } from '../doc/doc';
-import { forDocument, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
+import { forDocument, PROOFS_NOTE, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc/doc';
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
+import { DSCR_TITLES } from '../doc/headings';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
   targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
@@ -174,7 +175,7 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}),
+        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}), ...(b.counted ? {} : { out: true }),
         ...(pastBarsOf(p).length ? { group: W.yearGroup.ahead } : {}) };
     })],
   };
@@ -376,7 +377,7 @@ function enteredPairs(s: State, p: Preview, y: Years): [string, string][] {
 /** The repayment schedule (ScheduleView), the last chapter: by year, then month by month. The loan and its instalment are in chapter 1. */
 function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): Part {
   const money = (text: string, value: number) => cell(text, value, 'amount');
-  const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. How the loan is repaid`;
+  const table = (t: Table): Block => ({ kind: 'table', table: t }), title = `${k}. ${DSCR_TITLES.schedule}`;
   return {
     name: 'Repayment schedule', section: title,
     blocks: [
@@ -409,7 +410,8 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
         }),
       ] : []),
       { kind: 'heading', text: 'Month by month' },
-      table({
+      ...monthsOnPaper(sch),
+      { kind: 'table', again: true, table: {
         size: 'small',
         columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
         rows: sch.years.flatMap((y) => [
@@ -425,7 +427,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
           ] },
           ]),
         ]),
-      }),
+      } },
     ],
   };
 }
@@ -434,7 +436,7 @@ function schedulePart(sch: ScheduleView, k: number, added?: Preview['added']): P
 
 const STATEMENT_PART = 'DSCR statement', SENSITIVITY = 'Sensitivity';
 /** The chapters, each named as the question a lender asks of it (DSCR-D, SPEC4); the numbers follow the parts present. */
-const REPAY_TITLE = '1. Repayment capacity', SENSITIVITY_TITLE = '2. Sensitivity';
+const REPAY_TITLE = `1. ${DSCR_TITLES.repay}`, SENSITIVITY_TITLE = '2. Sensitivity analysis';
 /** An amount as the view words it, without its "₹" (the table says rupees), a minus kept before it, and the engine's figure. */
 const money = (text: string, value: number): Cell => ({ text: text.replace(/^(−?)₹ ?/, '$1'), figure: { value, kind: 'amount', decimals: 0 } });
 const ratio = (text: string, value: number | undefined): Cell => (value === undefined || !Number.isFinite(value) ? { text }
@@ -528,13 +530,13 @@ export function iscrBlocks(ic: IscrView, said = true): Block[] {
 
 /** The basis, a chapter of its own: the figures entered, each once, and how DSCR is worked out. */
 function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): Part {
-  const entered = enteredPairs(s, p, y), title = `${k}. Where the figures come from`;
+  const entered = enteredPairs(s, p, y), title = `${k}. ${DSCR_TITLES.basis}`;
   return {
     name: 'Basis', section: title,
     blocks: [
       { kind: 'title', text: title, small: true },
       ...(entered.length ? [{ kind: 'heading', text: s.source === 'plan' ? 'The business figures entered' : 'The figures entered' } as Block, { kind: 'pairs', pairs: entered } as Block] : []),
-      { kind: 'heading', text: 'How DSCR is worked out' },
+      { kind: 'heading', text: 'Basis of DSCR computation' },
       ...methodBlocks(s, p, def),
       ...takenBlocks(s, p, def, p.schedule ? k + 1 : undefined),
     ],
@@ -585,8 +587,10 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
   return [
     ...(assumed.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` } as Block, { kind: 'list', items: assumed } as Block] : []),
     { kind: 'heading', text: B.title }, { kind: 'list', items: lines },
-    { kind: 'heading', text: B.schedules.title },
-    { kind: 'table', table: { columns: B.schedules.columns.map((label, i) => ({ label, wrap: i ? 56 : 44 })), rows: B.schedules.rows.map(([what, where]) => ({
+    // The five schedules of a full appraisal are the Excel copy's alone (`again`): the issued statement says what it
+    // holds, never what another paper would (UX-77.4a).
+    { kind: 'heading', text: B.schedules.title, again: true },
+    { kind: 'table', again: true, table: { columns: B.schedules.columns.map((label, i) => ({ label, wrap: i ? 56 : 44 })), rows: B.schedules.rows.map(([what, where]) => ({
       cells: [{ text: what }, { text: where === '{schedule}' ? (schedule ? B.schedules.schedule.replace('{k}', String(schedule)) : B.schedules.noSchedule) : where }],
     })) } },
   ];
@@ -612,7 +616,8 @@ export function casePart(v: CaseView): Part {
   // The tables line up, so their heads are said once (REP1): each section's name heads its first column, As taken the
   // first table's values.
   for (const [k, sec] of v.sections.entries()) {
-    const rows = sec.rows.filter((r) => r.whose !== 'assumed');
+    // A loan not sized on the audited years says nothing of them here: the row is the page's (UX-77.4b).
+    const rows = sec.rows.filter((r) => r.whose !== 'assumed' && !(r.key === 'sizing' && r.value === N.facts.notSized));
     if (!rows.length) continue;
     blocks.push({ kind: 'table', table: { size: 'small', key: 0.28,
       columns: [{ label: sec.title, wrap: 28 }, { label: k ? '' : Y.paper.value, wrap: 44 }],
@@ -652,7 +657,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
   // chart until DSCR-D, says the same in amounts; the working in chapter 1 holds them, and the page keeps the chart.
   const asked = loanAsked(s);
   const glance: Block[] = [
-    { kind: 'title', text: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
+    { kind: 'cover', kicker: 'DSCR statement', lines: [], facts: [], title: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
     { kind: 'facts', lines: [facts[0], ...(asked ? [[['Loan asked', asked]] as [string, string][]] : []), ...drawn, ...facts.slice(1), ...(status ? [[['Status', status]] as [string, string][]] : [])] },
   ];
   if (needs.length) glance.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });
@@ -668,7 +673,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     if (key.length) glance.push({ kind: 'figures', items: key });
     if (chart) glance.push({ kind: 'chart', chart });
   }
-  glance.push({ kind: 'contents', title: 'The questions this statement answers', compact: true });
+  glance.push({ kind: 'contents', title: 'Contents', compact: true });
 
   // 1. Repayment capacity The whole working as the page shows it, every line, and the answer under it;
   // signed on the same page as the working.
@@ -701,16 +706,17 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     header: `DSCR statement${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
     footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
-    workbookNote: 'Each cell holds the exact figure, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
+    compact: true,
     parts: [
-      { name: 'At a glance', blocks: glance },
+      { name: 'At a glance', onePage: true, blocks: glance },
       ...(cased ? [casePart(cased)] : []),
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
-      ...(lender ? [sensitivityPart(lender, years)] : []),
-      basisPart(s, p, def, y, lender ? 3 : 2),
-      ...(p.schedule ? [schedulePart(p.schedule, lender ? 4 : 3, p.added)] : []),
+      ...(lender ? [{ ...sensitivityPart(lender, years), flow: true }] : []),
+      { ...basisPart(s, p, def, y, lender ? 3 : 2), flow: true },
+      ...(p.schedule ? [{ ...schedulePart(p.schedule, lender ? 4 : 3, p.added), flow: true }] : []),
     ],
   };
 }

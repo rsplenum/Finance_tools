@@ -9,7 +9,7 @@
  */
 import { briefed } from '../doc/brief';
 import { dmy } from '../dates';
-import { scheduleChart, type ScheduleView } from '../worked/schedule';
+import { monthsOnPaper, scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
 import { monthAfter } from '../../../engine/loan';
@@ -24,7 +24,7 @@ import { soldBy } from '../../../engine/sold-by';
 import { bound, paperLine, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
-import { forDocument, inShort } from '../doc/doc';
+import { forDocument, inShort, PROOFS_NOTE } from '../doc/doc';
 import { chartFigure, chartHead, chartScale, rupees } from '../money';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
@@ -32,7 +32,7 @@ import { monthText } from '../dscr/model';
 import { breakFigures, iscrBlocks, paperWhy } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
@@ -48,6 +48,7 @@ import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Compo
 import { fingerprint, isRead, storyFrom } from './read';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
+import { issuedDoc } from '../doc/headings';
 
 /** What the document still needs of the page's own fields, then of the report's words (words.ts). */
 export function docNeeds(f: ReportFacts, w?: ReportWords): string[] {
@@ -127,7 +128,8 @@ function monthsOf(sch: ScheduleView, no: string): Block[] {
   return [
     { kind: 'heading', text: `${no} The term loan month by month` },
     { kind: 'chart', chart: scheduleChart(sch) },
-    { kind: 'table', table: {
+    ...monthsOnPaper(sch),
+    { kind: 'table', again: true, table: {
       unit: 'Amounts in rupees, rounded', size: 'small', freeze: 1,
       columns: ['Month', 'Instalment', 'Balance at start', 'Interest', 'Principal', 'Paid', 'Balance at end'].map((label) => ({ label })),
       // Say it once (REP1): the holiday named in a band over its months, never "Holiday" on each; instalments named where they start.
@@ -179,7 +181,7 @@ function proposal(s0: ReportState): [string, string][] {
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${tidyPlain(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -189,7 +191,7 @@ function proposal(s0: ReportState): [string, string][] {
   const its = s.mode === 'simple' && !s.wcRate.trim() ? ', the term loan’s rate' : '';
   pairs.push(['Working-capital limit applied for', `${limit}${lim !== undefined && lim > 0.5 && rate !== undefined && Number.isFinite(rate) ? ` at ${rate}% a year${its}` : ''}`]);
   const g = guaranteeOf(s);
-  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
+  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${tidyPlain(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
   if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral, beside the project\'s assets: market value', amount(s.collateral)]);
@@ -202,25 +204,25 @@ function basis(s0: ReportState): [string, string][] {
   // Simple mode's months, fixed costs and their growth as expert mode's fields hold them (as the proposal's loan above):
   // read raw, they printed "undefined" on a simple report's paper.
   const pairs: [string, string][] = [], e = withMode(s, 'expert'), months = plainOf(e.monthsToStart), growth = plainOf(e.fixedGrowth);
-  if (s.salesBy === 'typed') pairs.push(['Sales in a full first year', `${amount(s.sales)}, growing ${plainOf(s.salesGrowth)}% a year`]);
+  if (s.salesBy === 'typed') pairs.push(['Sales in a full first year', `${amount(s.sales)}, growing ${tidyPlain(s.salesGrowth)}% a year`]);
   else {
-    if (s.salesBy === 'expansion') pairs.push(['Today\'s sales in a full first year', `${amount(s.sales)}, growing ${plainOf(s.salesGrowth)}% a year`]);
+    if (s.salesBy === 'expansion') pairs.push(['Today\'s sales in a full first year', `${amount(s.sales)}, growing ${tidyPlain(s.salesGrowth)}% a year`]);
     for (const pr of s.products) {
       const u = soldBy(pr.unit);
-      pairs.push([`Sales: ${pr.name.trim()}`, `${pr.units.trim()} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
+      pairs.push([`Sales: ${pr.name.trim()}`, `${tidyPlain(pr.units, true)} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
     }
-    pairs.push(['The prices', `Growing ${plainOf(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ' once the new line is full' : ''}`]);
+    pairs.push(['The prices', `Growing ${tidyPlain(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ' once the new line is full' : ''}`]);
     pairs.push([s.salesBy === 'expansion' ? 'The new line\'s use' : 'Use of the capacity', `${s.utilisation.split(/[,\s]+/).filter(Boolean).join('%, ')}% by year from the first sales`]);
   }
   // Both months beside the count (SIM1p point 5): 12 months of holiday typed from a December draw left the first sale in
   // the 13th month, so the count read apart from the holiday; the months say which.
   const drawn = parseMonth(e.loan.disbursed), sale = drawn && months !== undefined ? monthAfter(drawn, Number(months)) : undefined;
   pairs.push(['Months from the loan to the first sales', months === undefined ? 'Still needed' : `${months}${drawn && sale ? `: first drawn in ${monthText(drawn)}, first sale in ${monthText(`${sale.year}-${String(sale.month).padStart(2, '0')}`)}` : ''}`]);
-  pairs.push(['Materials and other variable costs', `${plainOf(s.variablePct)}% of sales`]);
+  pairs.push(['Materials and other variable costs', `${tidyPlain(s.variablePct)}% of sales`]);
   const shape = inputOf(s0).fixedShape, first = inputOf(s0).fixedCosts;
   if (shape && first !== undefined) pairs.push(['Fixed costs by year', `${shape.map((f) => `₹${tidyAmount(String(Math.round(first * f)))}`).join(', ')} from the first sales`]);
   else pairs.push(['Fixed costs in a full first year', `${amount(e.fixed)}${growth === undefined ? '' : `, growing ${growth}% a year`}`]);
-  pairs.push(['Stock, debtors and creditors', `${plainOf(s.days.stock)}, ${plainOf(s.days.debtors)} and ${plainOf(s.days.creditors)} days`]);
+  pairs.push(['Stock, debtors and creditors', `${tidyPlain(s.days.stock)}, ${tidyPlain(s.days.debtors)} and ${tidyPlain(s.days.creditors)} days`]);
   // DRAW (D-POL-52): a proprietor's drawings, as the engine took them, said as typed (the examiner's question 4 reads it).
   if (s.borrower === 'proprietor') { const d = inputOf(s0).drawingsMonth; pairs.push(['The owner’s drawings', d === undefined ? 'Still needed' : drawingsWords(d)]); }
   return pairs;
@@ -275,7 +277,6 @@ function coverOf(s: ReportState, lines: string[], mark: { title: string; text: s
     lines: [...lines, lender ? `Submitted to ${lender}` : ''].filter(Boolean),
     facts: [['Address', ok(f.address) || 'Still needed'], ['Constitution', whoOf(s)?.label ?? ''], ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]],
     ...(mark ? { mark } : {}),
-    ...(s.cover ? { art: s.cover } : {}),
   };
 }
 /** Section 2's lines: who the business is, as typed. */
@@ -301,7 +302,7 @@ export function draftDoc(typedState: ReportState, p: ReportPreview, today: strin
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);
   const asked = [...(s.loan.amount.trim() ? [['Term loan asked for', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.ratePct.trim() ? [['Interest rate', `${s.loan.ratePct.trim().replace(/%$/, '')}% a year`] as [string, string]] : [])];
-  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sells: ${pr.name.trim()}`, [pr.units.trim() && `${pr.units.trim()} ${soldBy(pr.unit).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${soldBy(pr.unit).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
+  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sells: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${soldBy(pr.unit).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${soldBy(pr.unit).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
   return {
     ...headOf(s, today), mark: 'Draft',
     parts: [
@@ -324,12 +325,16 @@ export const paperDoc = (s: ReportState, p: ReportPreview, today: string): Doc =
  * loan against what is due, from the DSCR table the engine fills, where the cash must reach for the lowest-year benchmark
  * marked; At a glance draws it (`glanceOf`). Nothing worked out here.
  */
-function testsOf(p: ReportPreview): Block | undefined {
+function testsOf(p: ReportPreview, download = false): Block | undefined {
   const items: Test[] = (p.checks ?? []).filter((c) => c.verdict !== 'wait' && c.value).map((c) => {
     const rest = c.worst.slice((c.value as string).length).trim().replace(/^in /, '');
     return { label: c.label, ...(rest ? { sub: rest } : {}), value: c.value as string, n: Number(c.value), target: bound(c.level), ok: c.verdict === 'meets', word: c.verdict === 'meets' ? 'Meets' : c.near ? 'Near' : 'Falls short' };
   });
-  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...(p.loses || p.misses || partNote(p.checks ?? []) ? { said: [p.loses, p.misses, partNote(p.checks ?? [])].filter(Boolean).join(' ') } : {}) } : undefined;
+  // UX-76.1: the download names the ratios that fall short once, after their count beside the title (the Word and Excel
+  // copies in the table's Answer column), so no line under the tiles says it again; the page's paper keeps its line.
+  const lines = [p.loses, download ? undefined : p.misses, partNote(p.checks ?? [])].filter(Boolean);
+  const said = { ...(lines.length ? { said: lines.join(' ') } : {}), ...(download && p.missed ? { short: p.missed } : {}) };
+  return items.length ? { kind: 'tests', rows: true, title: 'Key ratios', figureName: 'Figure', targetName: 'Benchmark', items, ...said } : undefined;
 }
 function coverChart(s: ReportState, p: ReportPreview): Chart | undefined {
   const t = p.view?.tables.find((x) => x.id === 'dscr'), row = (label: string) => t?.rows.find((r) => r.label === label);
@@ -382,22 +387,22 @@ function glanceOf(s: ReportState, p: ReportPreview): Glance | undefined {
     ...(pl ? [pl.title, ...plSaid] : [])].join('. ');
   return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}), spoken } : undefined;
 }
-/** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them. */
+/** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them: per cent, said once in the head. */
 const RETURNS = ['roce', 'roe', 'ebitdaMarginPct', 'netMarginPct', 'bepPct'];
 function returnsOf(p: ReportPreview): Block[] {
   const rows = RETURNS.flatMap((id) => p.ratios?.filter((r) => r.id === id) ?? []);
   if (!rows.length) return [];
   const years = rows[0].years.map((y) => y.fy);
-  return [{ kind: 'heading', text: 'Returns and margins, year by year' }, { kind: 'table', table: { size: 'small', unit: 'Per cent', columns: [{ label: 'Ratio' }, ...years.map((label) => ({ label }))],
-    rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value) }; })] })) } }];
+  return [{ kind: 'heading', text: 'Returns and margins, year by year' }, { kind: 'table', table: { size: 'small', columns: [{ label: 'Ratio (%)' }, ...years.map((label) => ({ label }))],
+    rows: rows.map((r) => ({ cells: [{ text: r.label }, ...years.map((fy): Cell => { const y = r.years.find((c) => c.fy === fy); return { text: y?.value === undefined ? y?.none ?? '—' : ratioFigure(r, y.value, true) }; })] })) } }];
 }
 /** The glance as a block: drawn in the PDF and on the page; the Word and Excel copies keep the DSCR chart and a small table. */
-function glanceBlocks(s: ReportState, p: ReportPreview): Block[] {
+function glanceBlocks(s: ReportState, p: ReportPreview, download = false): Block[] {
   const g = glanceOf(s, p), chart = coverChart(s, p), t = p.view?.tables.find((x) => x.id === 'pl');
   if (!g) return [];
   const pick = (labels: string[]) => labels.flatMap((l) => t?.rows.filter((r) => r.label === l) ?? []);
   const plain: Block[] = [...(chart ? [{ kind: 'chart', chart } as Block] : []),
-    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }) : [])];
+    ...(t ? tableOf({ id: 'pl', title: 'Profit and loss in brief', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }).map((b) => (download ? { ...b, again: true as const } : b)) : [])];
   return [{ kind: 'glance', glance: g, plain }];
 }
 /** Section 3's picture: who pays for the project, a bar a source on one scale, the promoters' share named (the page's bar). */
@@ -453,46 +458,104 @@ function sideBySide(v: NonNullable<ReportPreview['view']>): Block[] {
   return [{ kind: 'table', table: { unit: 'Amounts in rupees', columns: [{ label: 'The project' }, { label: 'Amount' }],
     rows: [...part(cost, 'Cost of the project', 'Total cost of the project'), ...part(fin, 'Means of finance', 'Total means of finance')] } }];
 }
+/** The paper's glance as an issued report sets it: the cost of the project beside the means of finance, each a table of its own with its total. */
+function issuedCost(v: NonNullable<ReportPreview['view']>): Block[] {
+  const cost = v.tables.find((t) => t.id === 'cost'), fin = v.tables.find((t) => t.id === 'finance');
+  if (!cost || !fin) return [];
+  const one = (t: ViewTable, title: string, head: string, totalLabel: string): Block[] => {
+    const end = t.rows.findIndex((r) => r.kind === 'total');
+    const cell = (r: ViewTable['rows'][number], label = r.label): Cell[] => [{ text: label }, r.n?.[0] !== undefined && Number.isFinite(r.n[0]) ? { text: r.values[0], figure: { value: r.n[0], kind: 'amount', decimals: 0 } } : { text: r.values[0] ?? '' }];
+    const rows: Row[] = [
+      ...t.rows.filter((r, k) => r.kind !== 'total' && r.kind !== 'head' && (end < 0 || k < end)).map((r) => ({ cells: cell(r) })),
+      ...t.rows.filter((r) => r.kind === 'total').map((r) => ({ kind: 'total' as const, cells: cell(r, totalLabel) })),
+    ];
+    return [{ kind: 'heading', text: title }, { kind: 'table', table: { columns: [{ label: head, wrap: 1 }, { label: 'Amount (₹)' }], rows } }];
+  };
+  // Side by side, the two totals on one line (D-DOC-41, Rahul 22-12-2026): in exact rupees.
+  return [{ kind: 'side', paper: true, split: 2, level: true, plain: [...one(cost, 'Cost of project', 'Particulars', 'Total project cost'), ...one(fin, 'Means of finance', 'Source', 'Total means of finance')] }];
+}
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
 const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+/** The guarantee fee's source in one line, the document and its date, never its reading notes or a file's path: said
+ *  with the proposed facilities, where the guarantee is (UX-76.4c). */
+const feeSource = (gid: NonNullable<ReturnType<typeof guaranteeOf>>, hybrid?: string) =>
+  [hybrid, `Guarantee fee, source: ${GUARANTEES[gid].source.split(/ \(|: /)[0]}.`].filter(Boolean).join(' ');
 /** The ISCR as one figure (ISCR2): the lowest year's, as the DSCR's tiles lead, the average beside it. */
 const iscrFigure = (ic: NonNullable<NonNullable<ReportPreview['readings']>['iscr']>) => ({ label: ic.label, value: ic.lowest, note: `lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail` });
-export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[] } {
+export function glanceParts(s: ReportState, p: ReportPreview, download = false): { glance: Block[]; findings: Block[]; facilities: Block[]; repay: Block[] } {
   const v = p.view;
-  if (!v || p.blocked) return { glance: [], findings: [] };
+  if (!v || p.blocked) return { glance: [], findings: [], facilities: [], repay: [] };
   const kpis = glanceKpis(s, p).filter((k) => k.value);
-  const tables = sideBySide(v);
-  const facts = glanceFacts(s, tables.length > 0, PROPOSED).map(({ head, rows }): Block[] => [{ kind: 'heading', text: head },
-    { kind: 'facts', lines: rows.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []) }]).flat();
+  // The download prints Chapter 5's table, A.1 and Chapter 7's ratios whole: At a glance's cut of them is the Excel copy's alone (PDF-REDESIGN §3).
+  const again = (bs: Block[]): Block[] => (download ? bs.map((b) => ({ ...b, again: true as const })) : bs);
+  const tables = again(sideBySide(v));
+  // §2, §4.3: the case's particulars under one heading, two to a line; a fact with nothing in it is left out, the lender's and
+  // the report's own lines are the cover's on the download, and a security of neither kind is said as an issued report says it.
+  const said = (k: string, v: string) => (/security/i.test(k) && /^neither$/i.test(v.trim()) ? 'No collateral specified' : v);
+  const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Lender and report')).flatMap(({ rows: r }) => r)
+    .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [k, said(k, v)] as [string, string]);
+  const lines = (r: [string, string][]) => r.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []);
+  // The security is one of the facility's terms: on the download's paper it stands with them in the cost chapter (D-DOC-41),
+  // so the particulars there leave it out; the Excel copy and the page keep it here.
+  const security = rows.filter(([k]) => /security/i.test(k)), plainRows = download ? rows.filter(([k]) => !/security/i.test(k)) : rows;
+  // D-DOC-27, D-DOC-41: the cover and the two tables under the strip say the cost, the loan and the promoters' share, so
+  // the download's paper keeps one line of figures (the sales and the returns) and states the limit among the particulars.
+  const limit = kpis.find((k) => k.id === 'wc'), limitFact: [string, string][] = download && limit?.value ? [[limit.label, limit.sub ? `${limit.value} at ${limit.sub}` : limit.value]] : [];
+  const paperRows = [...limitFact, ...plainRows];
+  const facts: Block[] = rows.length ? [{ kind: 'heading', text: 'Project particulars' },
+    ...(download ? [{ kind: 'facts', lines: lines(paperRows), paper: true } as Block, { kind: 'facts', lines: lines(rows), again: true } as Block] : [{ kind: 'facts', lines: lines(rows) } as Block])] : [];
+  // The proposal as asked, the loan's terms in full; a limit far above its gap said just under it (D-POL-50).
+  const asked = proposal(s).map(([k, v]) => [k, said(k, v)] as [string, string]);
+  // What the findings add beside the DSCR: on the download's paper they stand in the DSCR's chapter, one home each (D-DOC-27).
+  const beside: Block[] = !download ? [] : [
+    // UX-76.3: the chapter says how the ISCR is worked beside its name, so it is never read as the interest cover of the ratios.
+    ...(p.readings?.iscr ? [{ kind: 'figures', items: [{ ...iscrFigure(p.readings.iscr), label: p.readings.iscr.label.replace(/\((\w+)\)$/, `($1: ${LENDER.iscr.brief})`) }] } as Block] : []),
+    ...readingBlocks(p, undefined, false),
+  ];
   // A key figure the head already shows, under its own name or another ("Cost of the project"), is not shown again.
   // A DSCR the benchmark tiles already show with its benchmark is not shown again among the key figures.
-  const tests = testsOf(p), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
+  const tests = testsOf(p, download), tiled = tests?.kind === 'tests' ? tests.items.filter((i) => /DSCR/.test(i.label)).map((i) => i.value) : [];
   // The returns and worth stand under the five figures, as on the sheet (UX-47.5); the findings do not say them again.
   const worth = glanceReturns(p);
   const returns = v.key.filter(({ label, value }) => !(worth && /return \(IRR\)/.test(label)) && !kpis.some((k) => k.label === label || k.value === value || k.value === `₹${value}`) && !(/DSCR/.test(label) && tiled.includes(value)));
   const assumed = assumptionsOf(s, p.taxYears).map((a) => `${a.what}: ${a.shown}`);
+  // The guarantee's fee is one of the facility's terms: on the download's paper it stands with them (D-DOC-41).
+  const keyFigure = ({ label, value, note }: (typeof returns)[number]) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) });
+  const fee = download ? returns.filter((x) => /^Guarantee fee/.test(x.label)) : [], shownReturns = returns.filter((x) => !fee.includes(x));
+  const figure = ({ label, value, sub }: { label: string; value?: string; sub?: string }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) });
+  const onStrip = [...kpis.filter((k) => !['cost', 'loan', 'own', 'wc'].includes(k.id)).map(figure), ...(worth ?? []).map(figure)];
   return {
     glance: [
-      ...(kpis.length ? [{ kind: 'figures', items: kpis.map(({ label, value, sub }) => ({ label, value: value!, ...(sub ? { note: sub } : {}) })) } as Block] : []),
-      ...(worth ? [{ kind: 'figures', items: worth.map(({ label, value, sub }) => ({ label, value, note: sub })) } as Block] : []),
+      ...(download && onStrip.length ? [{ kind: 'figures', items: onStrip, paper: true } as Block] : []),
+      // The download sets the key figures and the returns as one band, four to a line, so the glance keeps to its one page (§2).
+      ...(download ? again : (bs: Block[]) => bs)(download && kpis.length && worth ? [{ kind: 'figures', items: [...kpis.map(figure), ...worth.map(figure)] } as Block] : [
+        ...(kpis.length ? [{ kind: 'figures', items: kpis.map(figure) } as Block] : []),
+        ...(worth ? [{ kind: 'figures', items: worth.map(figure) } as Block] : []),
+      ]),
       ...tables,
+      ...(download ? issuedCost(v) : []),
       // The proposal as asked, the loan's facts in full; a limit far above its gap said just under it (D-POL-50). The page's
-      // paper says that beside the working capital in section 6, so only the download carries it here.
-      { kind: 'heading', text: 'The proposal, as asked' }, { kind: 'pairs', pairs: proposal(s) },
-      ...(download ? aboveGapBlocks(p) : []),
+      // paper says that beside the working capital in section 6. The download's paper prints the proposal in its cost
+      // chapter (`facilities`), so here it is the Excel copy's alone.
+      ...again([{ kind: 'heading', text: 'Proposal' }, { kind: 'pairs', pairs: asked }, ...(download ? aboveGapBlocks(p) : [])]),
       ...facts,
     ],
+    facilities: !download ? [] : [{ kind: 'heading', text: 'Proposed credit facilities' },
+      { kind: 'pairs', pairs: [...asked, ...security, ...fee.map(keyFigure).map((f): [string, string] => [f.label, [f.value, f.note].filter(Boolean).join('; ')])] },
+      ...(guaranteeOf(s) ? [{ kind: 'text', small: true, text: feeSource(guaranteeOf(s)!, p.hybrid) } as Block] : []), ...aboveGapBlocks(p)],
+    repay: beside,
     findings: [
       ...(p.flags.length ? [{ kind: 'box', title: s.scheme === 'pmfme' ? 'PMFME: to look at' : s.scheme === 'pmegp' ? 'PMEGP: to look at' : 'To look at', items: p.flags } as Block] : []),
       ...(tests ? [tests] : []),
-      ...(returns.length ? [{ kind: 'figures', items: returns.map(({ label, value, note }) => (label === 'Average DSCR' ? { label, value } : { label, value, ...(note ? { note } : {}) })) } as Block] : []),
+      ...(shownReturns.length ? [{ kind: 'figures', items: shownReturns.map(keyFigure) } as Block] : []),
+      ...(fee.length ? [{ kind: 'figures', items: fee.map(keyFigure), again: true } as Block] : []),
       // ISCR2 (D-POL-75): the interest service cover beside the DSCR, its lowest year leading; a figure without a pass or fail.
-      ...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []),
-      ...glanceBlocks(s, p),
-      ...(leftOutAt(s, 'table.ratios') ? [] : returnsOf(p)),
-      // The page's paper prints the readings beside the DSCR in section 6; the download's findings carry them here.
-      ...(download ? readingBlocks(p, undefined, false) : []),
+      // The DSCR a bar a year is the DSCR chapter's on the download's paper (D-DOC-27): the Excel copy keeps it here.
+      ...again([...(p.readings?.iscr ? [{ kind: 'figures', items: [iscrFigure(p.readings.iscr)] } as Block] : []), ...glanceBlocks(s, p, download)]),
+      ...(leftOutAt(s, 'table.ratios') ? [] : again(returnsOf(p))),
+      // The page's paper prints the readings beside the DSCR in section 6; the download's paper in its DSCR chapter (`repay`).
+      ...again(download ? readingBlocks(p, undefined, false) : []),
       ...(p.beforeSale ? [{ kind: 'text', text: p.beforeSale } as Block] : []),
       // The download prints them whole in Chapter 11; only the page's paper lists them here.
       ...(assumed.length && !download ? [{ kind: 'heading', text: 'What is assumed' } as Block, { kind: 'list', items: assumed, small: true } as Block] : []),
@@ -520,7 +583,7 @@ function pageDocWhole(s: ReportState, p: ReportPreview, today: string): Doc | un
   return {
     ...headOf(s, today),
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    workbookNote: 'Each cell holds the exact figure of the report, shown in whole rupees; there are no formulas.',
+    workbookNote: `Each cell holds the exact figure of the report, shown in whole rupees. ${PROOFS_NOTE}`,
     parts: [
       { name: PARTS.cover, blocks: [cover, { kind: 'contents', title: 'Contents' }] },
       // REV46: the one At a glance, the case then the findings, as the download and the sheet show it.
@@ -635,8 +698,10 @@ const EXACT: Record<string, string> = { 'A.1': 'pl', 'A.2': 'bs', 'A.3': 'cf', '
 function provisionalDraft(s: ReportState, p: ReportPreview, today: string): Doc {
   const d = draftDoc(s, p, today), left = p.blocked ? [p.blocked] : allNeeds(s, p), n = left.length;
   const title = `Provisional: ${n} still needed`, [first, ...rest] = d.parts;
-  const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [{ ...b, mark: { title, text: 'The figures are worked out once these are answered.' } }, { kind: 'box', title, items: left }] : [b]));
-  return { ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest] };
+  const blocks = first.blocks.flatMap((b, i): Block[] => (i === 0 && b.kind === 'cover' ? [b, { kind: 'box', title, items: left }] : [b]));
+  // What is still needed said once, in its box; the chapters, a line each until then, run on under each other (PDF-REDESIGN).
+  // Issued under the names a bank expects (headings.ts); the page's draft keeps its own.
+  return issuedDoc({ ...d, mark: 'Provisional', parts: [{ ...first, blocks }, ...rest.map((x) => ({ ...x, flow: true }))] });
 }
 
 /**
@@ -648,7 +713,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
   const v = p.view, old = pageDoc(s, p, today);
   if (!v || !old) return provisionalDraft(s, p, today);
   const input: ComposeInput = { ...treeInput(s, p, today), ...(s.level ? { level: s.level } : {}) }, first = composeReport(input);
-  if ('needs' in first || 'blocked' in first) return old;
+  if ('needs' in first || 'blocked' in first) return issuedDoc(old);
   // Every paper its own record (REC1): the answers' fingerprint and the edition, and, but for the worked example's fixed
   // number, the report's number and version from this device's record, kept once the paper is final. The free preview
   // (PAY1) is stamped as the paper would be, never kept: a paper marked PREVIEW is not a version handed to anyone.
@@ -659,7 +724,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
   // Read first, as the paper prints its number; kept once the paper is made, with it (the same answers, the same stamp).
   const keep = !example && !needs.length && !preview, stamp = example ? undefined : stampPaper(s.doc.name, answers, ed, today, false);
   const c = stamp ? composeReport({ ...input, story: { ...input.story, report: { no: stamp.no, version: stamp.version, date: longDate(stamp.date) } } }) : first;
-  if ('needs' in c || 'blocked' in c) return old;
+  if ('needs' in c || 'blocked' in c) return issuedDoc(old);
   const get = (id: string) => v.tables.find((t) => t.id === id);
   const exact = Object.fromEntries(Object.entries(EXACT).flatMap(([no, id]) => (get(id) ? [[no, { rows: get(id)!.rows }]] : [])));
   const tail = (id: string, no: string) => (get(id) ? tableOf(get(id) as ViewTable, no) : []);
@@ -682,15 +747,29 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
     needs, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
     // REV46: one At a glance, the sheet's, on pages 1 and 2; no brief repeating it.
-    ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings }; })(),
+    ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings, facilities: g.facilities, repay: g.repay }; })(),
+    // UX-76.3: the ISCR's own line in the basis of computation, under the interest cover it is not.
+    equations: EQUATIONS, ...(p.readings?.iscr ? { basisMore: [[p.readings.iscr.label, LENDER.iscr.formula] as [string, string]] } : {}), ...(hasWorth ? { returnBasis: WORTH.equations as [string, string][] } : {}),
   });
   // The cover keeps the page's lines a reader looks for first: the years projected, and the lender's name when typed.
   const cover = paper.parts[0].blocks[0], lender = ok(f.lender);
-  // The drawing the borrower tapped (COVER1), on the paper that prints as on the draft.
-  if (cover.kind === 'cover' && s.cover) cover.art = s.cover;
   // What the business does, under its name (REV43b): the borrower's own words.
   if (cover.kind === 'cover' && ok(f.activity) && !cover.sub) cover.sub = ok(f.activity);
-  if (cover.kind === 'cover') cover.lines.push(`Projections for ${v.years[0]} to ${v.years[v.years.length - 1]}`, ...(lender ? [`Submitted to ${lender}`] : []), ...(by ? [`Prepared by ${by}`] : []));
+  // Rahul, 22-12-2026 (§1): a calm cover set in type: the kind of report, the name, three key figures under thin rules, and
+  // the particulars a desk files it by along the foot. The figures are At a glance's own (glance.ts), read off the engine.
+  if (cover.kind === 'cover') {
+    // The kind of enterprise from what the borrower said it does, or from the scheme's activity; none said, none printed (rule 14).
+    const act = activityOf(s), kind = s.kind === 'trading' ? 'Trading enterprise' : s.kind === 'profession' ? 'Professional practice'
+      : act === 'manufacturing' ? 'Manufacturing enterprise' : act === 'service' ? 'Service enterprise' : undefined;
+    cover.kicker = kind ? `Detailed project report · ${kind}` : 'Detailed project report';
+    const k = glanceKpis(s, p), fig = (id: string, label: string) => { const x = k.find((y) => y.id === id); return x?.value ? [{ label, value: x.value, ...(x.sub ? { note: x.sub } : {}) }] : []; };
+    cover.figures = [...fig('cost', 'Project outlay'), ...fig('loan', 'Term loan'), ...fig('own', 'Promoter contribution')];
+    const facts = cover.facts, of = (re: RegExp) => facts.find(([key]) => re.test(key))?.[1];
+    cover.meta = ([['Projection period', `${v.years[0]} to ${v.years[v.years.length - 1]}`], ['Report reference', of(/^report$/i) ?? ''], ['Date', of(/^date$/i) ?? ''],
+      ['Submitted to', lender ?? ''], ['Prepared by', by ?? '']] as [string, string][]).filter(([, x]) => x);
+    cover.lines = cover.lines.filter((x) => !x.startsWith('Projections for '));
+    cover.facts = facts.filter(([key]) => !/^(report|date|prepared by|submitted to|lender)$/i.test(key));
+  }
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, paper);
   return paper;
 }

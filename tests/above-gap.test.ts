@@ -18,7 +18,7 @@ import { limitAboveGap, projectReport, type Report } from '../engine/report';
 import DATA from '../engine/data/report.json';
 import { inputOf, preview, aboveGapView, type ReportState } from '../site/src/report/model';
 import { pageDoc, reportDoc } from '../site/src/report/document';
-import { docText } from '../site/src/doc/doc';
+import { docText, once as paperOf, sheet as excelOf } from '../site/src/doc/doc';
 import { reportExample } from '../site/src/report/example';
 import { moradabadState } from './prove/site-paper';
 
@@ -94,13 +94,21 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(page && once(docText(page))).toBe(1);
   });
 
-  it('the composed paper says it once, At a glance, just under the limit asked', () => {
+  it('the composed paper says it once: on paper with the proposed facilities, in the Excel copy just under the limit asked', () => {
     // The worked example with a typed limit of ₹1 crore: the tree's paper (At a glance, chapters, annexes), not the page's.
     const s = { ...reportExample(), wcBy: 'typed' as const, wcLimit: '1 Cr' }, p = preview(s), a = p.aboveGap as NonNullable<typeof p.aboveGap>;
     const d = reportDoc(s, p, '2026-10-15') as NonNullable<ReturnType<typeof reportDoc>>, t = docText(d);
-    expect(d.parts.some((x) => x.name === 'At a glance')).toBe(true);
-    expect(t.split(a.text).length - 1).toBe(1);
-    const brief = docText({ ...d, parts: d.parts.filter((x) => x.name === 'At a glance') });
+    expect(d.parts.some((x) => x.name === 'Project at a glance')).toBe(true);
+    // D-DOC-41: the proposal's one home on paper is the cost chapter; the Excel copy keeps it on the glance's sheet.
+    const paper = paperOf(d), excel = excelOf(d);
+    expect(t.split(a.text).length - 1).toBe(2);
+    expect(docText(paper).split(a.text).length - 1).toBe(1);
+    expect(docText(excel).split(a.text).length - 1).toBe(1);
+    const cost = docText({ ...paper, parts: paper.parts.filter((x) => /Basis of cost and proposed credit facilities/.test(x.section ?? '')) });
+    expect(cost.indexOf(a.text)).toBeGreaterThan(cost.indexOf('Working-capital limit applied for: ₹1,00,00,000'));
+    expect(cost.indexOf('Working-capital limit applied for: ₹1,00,00,000')).toBeGreaterThan(cost.indexOf('Proposed credit facilities'));
+    expect(docText({ ...paper, parts: paper.parts.filter((x) => x.name === 'Project at a glance') })).not.toContain(a.text);
+    const brief = docText({ ...excel, parts: excel.parts.filter((x) => x.name === 'Project at a glance') });
     const at = brief.indexOf('Working-capital limit applied for: ₹1,00,00,000');
     expect(at).toBeGreaterThan(-1);
     expect(brief.indexOf('The working-capital limit against the gap it funds')).toBeGreaterThan(at);

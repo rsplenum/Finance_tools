@@ -167,6 +167,27 @@ function make(x: DscrFigures, def: Definition, schedule?: { exact: YearDebt[]; p
   };
 }
 
+/**
+ * The interest service cover's two amounts as printed (UX-77.4c): each year's cash before interest and interest charged
+ * from the printed statement's own lines (`printed`, of `castStatement` on `exact`), by the sums `iscr` in lender.ts
+ * makes, so the statement and the cover print one figure for one thing (rounded alone, the cover read 2,07,829 under a
+ * statement of 2,07,830). A year is recast only where the exact lines make the cover's own exact figures to the paisa
+ * and the printed ones stay `within`; any other year keeps the engine's, rounded alone. The ratio is never recast.
+ */
+export function castIscr(years: { fy: string; cash: number; interest: number }[], exact: DscrFigures, printed: DscrFigures): { cash: number; interest: number }[] {
+  const of = (f: DscrFigures, fy: string) => {
+    const p = f.profit?.find((y) => y.fy === fy), y = f.years.find((v) => v.fy === fy);
+    if (!p || !y) return undefined;
+    const interest = p.interestTL + p.interestOther + (y.existingEmis ?? 0);
+    return { cash: p.pat + p.depreciation + p.nonCash + p.interestTL + p.interestOther + (y.drawings ?? 0), interest };
+  };
+  return years.map((r) => {
+    const e = of(exact, r.fy), c = printed === exact ? undefined : of(printed, r.fy);
+    const fits = e && c && same([e.cash, e.interest], [r.cash, r.interest]) && near(c.cash, r.cash) && near(c.interest, r.interest) && Number.isInteger(c.cash) && Number.isInteger(c.interest);
+    return fits ? c : { cash: r.cash, interest: r.interest };
+  });
+}
+
 /** No printed figure strays more than `within` from the engine's, and each is whole rupees. */
 /** The losses' lines a paper prints (`lossLines`): the business and depreciation parts stay exact, never shown. */
 const LOSS_PRINTED = ['brought', 'setOff', 'taxable', 'lapsed', 'carried', 'loss'];

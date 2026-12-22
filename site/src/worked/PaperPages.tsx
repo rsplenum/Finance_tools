@@ -4,7 +4,7 @@
  * download's own (laid out as the PDF is), so the numbers agree with the file the borrower hands over.
  */
 import { useMemo, useRef, useState } from 'preact/hooks';
-import type { Doc, Part } from '../doc/doc';
+import { once, type Doc, type Part } from '../doc/doc';
 import { lay } from '../doc/layout';
 import { Paper } from '../Paper';
 import { Peek } from './Sheet';
@@ -24,8 +24,8 @@ export interface SheetPaper {
 }
 
 /** Each chapter of the paper with the page it starts on, and the count of pages: the contents' sections, or the parts by name where a paper has none. */
-export function pagesOf(doc: Doc): { list: [string, number][]; total: number } {
-  const { L, sections, starts } = lay(doc);
+export function pagesOf(whole: Doc): { list: [string, number][]; total: number } {
+  const doc = once(whole), { L, sections, starts } = lay(doc); // as the PDF prints it, each statement once
   const named: Part[] = sections.length ? sections : doc.parts.filter((p) => !p.ghost);
   const list: [string, number][] = [];
   for (const x of named) {

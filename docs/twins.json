@@ -497,6 +497,14 @@
         {
           "file": "site/src/pages/samples/project-report/index.astro",
           "why": "the sample report shows the DSCR table as a sheet of the format page and its pages as pictures; no year cards or chart of its own"
+        },
+        {
+          "file": "site/src/doc/headings.ts",
+          "why": "the paper’s heading names only (headings.ts) and the chapter table printing them (paper.ts): words on the PDF, no year-by-year view"
+        },
+        {
+          "file": "site/src/report/paper.ts",
+          "why": "the paper’s heading names only (headings.ts) and the chapter table printing them (paper.ts): words on the PDF, no year-by-year view"
         }
       ]
     },
@@ -652,6 +660,14 @@
         {
           "file": "site/src/pages/samples/index.astro",
           "why": "the samples hub links the schedule tool’s sample PDF by its first page; it shows no schedule"
+        },
+        {
+          "file": "site/src/doc/headings.ts",
+          "why": "the paper’s heading name \"Term loan repayment schedule\" (headings.ts) and its use as a chapter title (paper.ts): no schedule is built there"
+        },
+        {
+          "file": "site/src/report/paper.ts",
+          "why": "the paper’s heading name \"Term loan repayment schedule\" (headings.ts) and its use as a chapter title (paper.ts): no schedule is built there"
         }
       ]
     },
