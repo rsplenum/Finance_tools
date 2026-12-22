@@ -432,6 +432,9 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   const byNo = new Map(STANDARD.chapters.map((h) => [h.no, h.id]));
   const at = (c: ComposeInput, level: 'basic' | 'advanced' | 'professional') => composeReport({ ...c, level }) as Composed;
   const specimens = [['snacks', S], ['boxes', B], ['laundry', L]] as const;
+  // D-DOC-41: the specimens' twelve months print alike, so their months are not printed. A moratorium that runs three
+  // months past the first sale makes the months differ, and the chapter prints.
+  const dipped = (id: 'snacks' | 'boxes' | 'laundry') => specimenInput(id, { ...SPECIMEN_STATES[id], loan: { ...SPECIMEN_STATES[id].loan, moratoriumMonths: '8' } });
 
   it.each(specimens)('%s: each level composes, numbered from 1 in order, the annexes keeping their letters', (_, c) => {
     for (const level of ['basic', 'advanced', 'professional'] as const) {
@@ -448,11 +451,18 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     }
   });
 
-  it.each(specimens)('%s: Advanced is the standard form as it stood; Basic leaves out the unit, the timeline and the cases; Professional adds the months after chapter 8', (_, c) => {
+  it.each(specimens)('%s: Advanced is the standard form as it stood; Basic leaves out the unit, the timeline and the cases; Professional adds the months after chapter 8 where a month differs', (name, c) => {
     const p = at(c, 'advanced'), b = at(c, 'basic'), a = at(c, 'professional');
     expect(p).toEqual(composeReport(c));
     expect(ids(b)).toEqual(ids(p).filter((id) => !['unit', 'timeline', 'cases'].includes(id)));
-    expect(ids(a)).toEqual([...ids(p).slice(0, ids(p).indexOf('repay') + 1), 'monthly', ...ids(p).slice(ids(p).indexOf('repay') + 1)]);
+    // Twelve months alike, cash left in each: the year's own figures say it, so the months are not printed.
+    const fy = firstYearMonthly(c.input, report(c)) as FirstYear, lakh = (v: number) => (v / 1e5).toFixed(2);
+    expect(new Set(fy.months.map((m) => [m.sales, m.costs, m.left].map(lakh).join())).size, name).toBe(1);
+    expect(fy.short).toHaveLength(0);
+    expect(ids(a)).toEqual(ids(p));
+    const d = dipped(name), dp = at(d, 'advanced'), da = at(d, 'professional');
+    expect(new Set((firstYearMonthly(d.input, report(d)) as FirstYear).months.map((m) => lakh(m.left))).size, name).toBeGreaterThan(1);
+    expect(ids(da)).toEqual([...ids(dp).slice(0, ids(dp).indexOf('repay') + 1), 'monthly', ...ids(dp).slice(ids(dp).indexOf('repay') + 1)]);
     expect(blocks(b).some((x) => x.piece.startsWith('table.ratios@'))).toBe(false);
     expect(blocks(p).some((x) => x.piece.startsWith('table.facilities@') || x.piece.startsWith('table.milestones@'))).toBe(false);
     expect(byPiece(a, 'table.facilities')).toHaveLength(1);
@@ -482,8 +492,8 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     expect(text(chapter(at(c, 'advanced'), 'cases').title)).not.toMatch(/better/);
   });
 
-  it.each(specimens)('%s: the month table and its picture print the engine’s months, in lakh', (_, c) => {
-    const a = at(c, 'professional'), m = firstYearMonthly(c.input, report(c));
+  it.each(specimens)('%s: the month table and its picture print the engine’s months, in lakh', (name) => {
+    const c = dipped(name), a = at(c, 'professional'), m = firstYearMonthly(c.input, report(c));
     expect('months' in m).toBe(true);
     const fy = m as FirstYear, lk = (v: number) => `${v < -500 ? '−' : ''}${(Math.abs(v) / 1e5).toFixed(2)}`;
     const t = byPiece(a, 'table.months')[0] as Extract<Block, { kind: 'table' | 'picture' }>, pic = byPiece(a, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>;

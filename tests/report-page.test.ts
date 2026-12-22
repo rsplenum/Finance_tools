@@ -26,7 +26,7 @@ import { diagnose } from '../engine/ratios';
 import { benchmarkFields, levelsOf, withBenchmark } from '../site/src/board-model';
 import { sameValue } from '../site/src/amount';
 import { SITE_NAME } from '../site/src/site';
-import { shortFigures } from './chart-sources';
+import { lakhFigures, shortFigures } from './chart-sources';
 import { SOLD_BY, soldBy } from '../engine/sold-by';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
@@ -124,18 +124,23 @@ describe('the project report to download', () => {
     // figures, then the particulars along the foot. Case R says neither its kind nor its scheme's activity: no kind printed.
     expect(lines.slice(3, 6)).toEqual(['Detailed project report', 'Asha Packaging', 'Manufacture of corrugated boxes']);
     expect(lines.slice(6, 15)).toEqual(['Project outlay', '₹37,86,301', 'Total outlay', 'Term loan', '₹25,00,000', '10% p.a.', 'Promoter contribution', '₹12,86,301', '33.97% margin']);
-    expect(lines.slice(15, 19)).toEqual([
-      'Projection period: 2026-27 to 2030-31', expect.stringMatching(/^Report reference: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Date: 2 October 2026', 'Prepared by the partners. Made using Arthaganit.',
-    ]);
+    // D-DOC-41 (Rahul, 22-12-2026): the contents stand on the cover itself, quietly over the particulars along its foot.
+    // The financial summary joins the glance's page, so the cover does not list it; chapter 4 holds only what page 2 does
+    // not (the basis of the cost and the facilities asked for); the schedule is the last of the statements.
     // UX-46.4: what it makes, who buys and what could go wrong have nothing from case R's answers, so they are not printed
     // and the rest are numbered without a gap.
-    expect(lines.slice(19, 38)).toEqual([
-      'Contents', 'Project at a glance', 'Financial summary', '1. Promoter and enterprise',
-      '2. Operating arrangements', '3. Implementation programme', '4. Cost of project and means of finance', '5. Projected operating performance',
+    const listed = [
+      'Project at a glance', '1. Promoter and enterprise',
+      '2. Operating arrangements', '3. Implementation programme', '4. Basis of cost and proposed credit facilities', '5. Projected operating performance',
       '6. Debt service coverage and financial ratios', '7. Sensitivity analysis', '8. Basis of financial projections', '9. Statutory approvals and declaration',
       ...['A · Projected statement of profit and loss', 'B · Projected balance sheet', 'C · Projected cash flow statement', 'D · Debt service coverage computation',
-        'E · Term loan repayment schedule', 'F · Working-capital assessment', 'G · Projected financial ratios and basis of computation'].map((x) => `Annexure ${x}`),
-    ]);
+        'E · Projected financial ratios and basis of computation', 'F · Working-capital assessment', 'G · Term loan repayment schedule'].map((x) => `Annexure ${x}`),
+    ];
+    const foot = 17 + listed.length;
+    expect(lines.slice(15, foot)).toEqual(['Prepared by the partners. Made using Arthaganit.', 'Contents', ...listed]);
+    expect(lines.slice(foot, foot + 3)).toEqual(['Projection period: 2026-27 to 2030-31', expect.stringMatching(/^Report reference: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Date: 2 October 2026']);
+    // The Excel copy keeps the note and the contents as rows of its own, the financial summary's sheet among them.
+    expect(lines.slice(foot + 3, foot + 7)).toEqual(['Prepared by the partners. Made using Arthaganit.', 'Contents', 'Project at a glance', 'Financial summary']);
     expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
     expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise']);
     expect(doc.parts.map((x) => x.name).slice(-2)).toEqual(['Annexure F', 'Annexure G']);
@@ -173,7 +178,7 @@ describe('the project report to download', () => {
   it('holds no figure the tree, the page or the user did not give (rule 12)', () => {
     const tree = JSON.stringify(composeReport(treeInput(R, p, TODAY)));
     // A chart's amounts in lakh or crore count only as the amount drawn, written short (UX-43.10, `shortFigures`).
-    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(answerRows(R)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc)].join('\n');
+    const sources = [JSON.stringify(p), JSON.stringify(R), JSON.stringify(answerRows(R)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), tree, '02-10-2026', SITE_NAME, ...shortFigures(doc), ...lakhFigures(doc)].join('\n');
     // Section and table numbers (1., A.4, Chapter 6) are the document's own, not figures; nor is a version's fingerprint
     // (310B-595A-1AF8), whatever digits it starts with.
     const figures = text.replace(/^(?:\d+\.)+\d* |^\d+ (?=[A-Z])|section \d+|Chapter \d+|^A\.\d+ |\b[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\b/gm, '').match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
@@ -183,8 +188,12 @@ describe('the project report to download', () => {
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE));
     expect(pages[0]).toContain('Asha Packaging');
-    expect(pages.slice(0, 2).join('\n')).toMatch(/\n01 Promoter and enterprise \d+\n/); // PAPER3: the number hangs, the page at the right
-    expect(pages.join('\n')).toContain('Total assets 55,81,804');
+    // D-DOC-41: the contents on the cover in two columns, chapters beside annexures (pdf.js reads across the two), each with its page.
+    expect(pages[0]).toMatch(/\nCONTENTS ANNEXURES\n/);
+    expect(pages[0]).toMatch(/\n01 Promoter and enterprise \d+ B Projected balance sheet \d+\n/);
+    // The annual statements in lakh on paper: 55,81,804 ÷ 1,00,000 = 55.82; the exact rupees in the Excel copy.
+    expect(pages.join('\n')).toContain('Total assets 55.82');
+    expect(pages.join('\n')).not.toContain('Total assets 55,81,804');
     // CONV3: the 5 L limit grows with sales 10% a year, each later year's cash lower by 0.688 × 55,000 × (1.1^k − 1), 0.0056,
     // 0.0127, 0.0217 and 0.0333 of its DSCR, the average 41,817 ÷ 31,35,416.67 = 0.0133 (2.98 3.57 4.31 5.27 3.62 before).
     expect(pages.join('\n')).toContain('DSCR (A ÷ B) 2.51 2.97 3.55 4.29 5.23 3.60');
@@ -195,7 +204,8 @@ describe('the project report to download', () => {
     expect(pat?.[1]).toBe(1154407); // the figure as printed, cast to the rupee (row CAST): the engine's 11,54,406.67
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
-    expect(word.some((l) => l.startsWith('Total assets | 55,81,804'))).toBe(true);
+    expect(word.some((l) => l.startsWith('Total assets | 55.82'))).toBe(true);
+    expect(book.find((x) => x.sheet === 'Annexure B')!.data.find((r) => r[0] === 'Total assets')?.filter((c) => c !== null)[1]).toBe(5581804);
   });
   it('provisional while the business\'s address is missing, and said on the cover and every page after', async () => {
     const s = { ...R, doc: { ...R.doc, address: '' } }, d = reportDoc(s, preview(s), TODAY)!;

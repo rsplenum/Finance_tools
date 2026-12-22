@@ -58,7 +58,9 @@ describe('the sample project report', () => {
     const pages = await pdfPages(pdfOf(r.doc, DAY));
     expect(pages).toHaveLength(r.paper.pages);
     pages.forEach((p) => expect(p).toMatch(/WORKED EXAMPLE|Worked example/));
-    for (const sh of r.paper.shown.filter((x) => x.page > 1)) expect(pages[sh.page - 1]).toContain(sh.name.replace(/^\d+ /, ''));
+    // A chapter's title sets its number apart ("06 Projected…") and an annexure's its letter ("A Projected statement…",
+    // D-DOC-41): the title's words are what the page it opens on must hold.
+    for (const sh of r.paper.shown.filter((x) => x.page > 1)) expect(pages[sh.page - 1]).toContain(sh.name.replace(/^\d+ |^Annexure [A-Z] · /, ''));
     expect(r.paper.shown[0]).toMatchObject({ name: 'Cover', page: 1 });
   });
 });

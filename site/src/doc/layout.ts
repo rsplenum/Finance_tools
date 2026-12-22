@@ -1221,22 +1221,41 @@ function layOut(doc: Doc) {
       const t = scratch();
       if (open) block(t, open, next, entries);
       const body = part.blocks.slice(1).findIndex((b) => b.kind !== 'text' && b.kind !== 'heading');
-      units(t, part.blocks.slice(1, body < 0 ? undefined : 2 + body), entries);
+      // A chapter of words alone (D-DOC-41): its title, its opening words and its first heading with the words under it
+      // are its opening; the whole of it is never asked for, or a page of words would always start a fresh page.
+      units(t, part.blocks.slice(1, body >= 0 ? 2 + body : L.compact && words >= 0 ? 3 + words : undefined), entries);
       // A part that fits whole in what is left goes there (a short chapter under the last); else its opening needs room for what follows.
       // The compact grammar (D-DOC-41) keeps a block whole only up to a third of a page: a longer statement opens under its
       // title with its header and six rows and runs on, so a part never leaves most of a page blank to start a fresh one.
       const lead = part.blocks[1 + body], long = L.compact && body >= 0 && t.pages.length === 1 && lead.kind === 'table' && !lead.table.sets && groupHeight(signed(lead.table), WIDTH) >= L.keep;
-      if (!fits && long) {
+      // A schedule in two sets is long the same way: it opens under its title with its header and six rows a set, and
+      // runs on, never moved whole to a fresh page that leaves this one mostly blank.
+      const sets = L.compact && body >= 0 && lead.kind === 'table' && lead.table.sets ? setMeasure(lead.table, WIDTH) : undefined;
+      if (!fits && sets && lead.kind === 'table' && (t.pages.length > 1 || t.top - t.y >= L.keep)) {
+        const o = scratch(), tb = lead.table, half = (WIDTH - SETS_GAP) / 2;
+        if (open) block(o, open, next, entries);
+        units(o, part.blocks.slice(1, 1 + body), entries);
+        L.room(o.top - o.y + (tb.unit ? 13 : 0) + sets.headerH + sum(tb.rows.slice(0, 2 * SPLIT_ROWS).map((r) => rowHeight(tb, r, sets, half))) + 2 * LH);
+      } else if (!fits && long) {
         const o = scratch();
         if (open) block(o, open, next, entries);
         units(o, part.blocks.slice(1, 1 + body), entries);
         L.room(o.top - o.y + tableStart(signed((lead as Kind2<'table'>).table), WIDTH, openingRows(signed((lead as Kind2<'table'>).table), WIDTH)) + 2 * LH);
+      } else if (!fits && L.compact && body >= 0 && lead.kind === 'table' && !lead.table.sets && measure(signed(lead.table), WIDTH).groups.length > 1) {
+        // Many years in two groups of columns: the first group opens the part, kept whole; the second may follow overleaf.
+        const o = scratch();
+        if (open) block(o, open, next, entries);
+        units(o, part.blocks.slice(1, 1 + body), entries);
+        L.room(o.top - o.y + groupHeight(signed(lead.table), WIDTH) + 2 * LH);
       } else if (!fits) L.room(words >= 0 && t.pages.length === 1 ? t.top - t.y : (s.pages.length > 1 ? 3 * LH : s.top - s.y) + (words < 0 ? 0 : 6 * LH));
     }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
     L.opening = { part, starts };
-    L.runsOn = !!parts[i + 1]?.flow;
+    // Under the compact grammar a short spill is followed down its page by the next part too (the break gives way, above),
+    // so a part's ending is kept from standing alone only before a signature's page end, a plan's sheet or the paper's end.
+    const next = parts[i + 1];
+    L.runsOn = !!next?.flow || (L.compact && !!next && !part.blocks.some((b) => b.kind === 'signature') && !next.blocks.some((b) => b.kind === 'plan'));
     const [first, ...rest] = part.blocks;
     if (first) { L.lead = i === 0; block(L, first, rest[0], entries); L.lead = false; }
     units(L, rest, entries, !!first && first.kind === 'title');

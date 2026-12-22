@@ -11,7 +11,7 @@ import { chartFigure, chartHead, chartScale, type ChartScale } from '../site/src
 const UNIT: Record<number, ChartScale['unit']> = { 1000: 'thousand', 100000: 'lakh', 10000000: 'crore' };
 
 function walk(b: Block, out: string[]) {
-  if (b.kind === 'drawing' || b.kind === 'glance') { for (const x of b.plain) walk(x, out); }
+  if (b.kind === 'drawing' || b.kind === 'glance' || b.kind === 'side') { for (const x of b.plain) walk(x, out); }
   if (b.kind === 'chart' && b.chart.scale && UNIT[b.chart.scale] && b.chart.decimals !== undefined) {
     const s: ChartScale = { unit: UNIT[b.chart.scale], places: b.chart.decimals };
     for (const r of b.chart.rows) {
@@ -27,6 +27,26 @@ function walk(b: Block, out: string[]) {
     if (p) keep(chartScale(p.rows.flatMap((r) => [r.sales, r.pat, r.ebitda])), p.rows.flatMap((r): [number | undefined, string][] => [[r.sales, r.salesText], [r.ebitda, r.ebitdaText], [r.pat, r.patText]]));
   }
   if (b.kind === 'limits') { const s = limitsShort(b.limits); out.push(s.unit, ...b.limits.rows.map((r) => s.text(r.value))); }
+}
+
+/**
+ * The annual statements as the paper prints them in ₹ lakh (D-DOC-41), for the same tests: every amount of the Excel
+ * copy's own statements (the tables marked `again`), its exact figure where the cell holds one and its printed rupees
+ * where not, divided by 1,00,000 and rounded to two places here, apart from the paper's own formatter. A lakh figure
+ * on paper that is none of these was worked out somewhere else, and the test still catches it.
+ */
+export function lakhFigures(d: Doc): string[] {
+  const out: string[] = [], lakh = (v: number) => (Math.abs(v) / 100000).toFixed(2);
+  const walk = (b: Block) => {
+    if (b.kind === 'drawing' || b.kind === 'glance' || b.kind === 'side') b.plain.forEach(walk);
+    if (b.kind !== 'table' || !b.again) return;
+    for (const r of b.table.rows) for (const c of r.cells.slice(1)) {
+      if (c.figure?.kind === 'amount') out.push(lakh(c.figure.value));
+      else if (!c.figure && /^[−-]?[\d,]+$/.test(c.text)) out.push(lakh(Number(c.text.replace(/[−,-]/g, ''))));
+    }
+  };
+  for (const part of d.parts) part.blocks.forEach(walk);
+  return out;
 }
 
 export function shortFigures(d: Doc): string[] {

@@ -323,7 +323,7 @@ export function docText(d: Doc): string {
   const cells = (r: Row) => r.cells.map((c) => c.text).join(' | ');
   const flat = (blocks: Block[]): Block[] => blocks.flatMap((b) => (b.kind === 'side' ? flat(b.plain) : [b]));
   for (const part of d.parts) for (const b of flat(part.blocks)) {
-    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...(b.notes ?? []), ...(b.contents ? [b.contents, ...d.parts.filter((x) => x.section).map((x) => x.section as string)] : []), ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.figures ?? []).flatMap((x) => [x.label, x.value, x.note ?? '']), ...(b.meta ?? []).map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
+    if (b.kind === 'cover') out.push(b.kicker, b.title, b.sub ?? '', ...b.lines, ...b.facts.map(([k, v]) => `${k}: ${v}`), ...(b.figures ?? []).flatMap((x) => [x.label, x.value, x.note ?? '']), ...(b.notes ?? []), ...(b.contents ? [b.contents, ...d.parts.filter((x) => x.section && !x.joins).map((x) => x.section as string)] : []), ...(b.meta ?? []).map(([k, v]) => `${k}: ${v}`), ...(b.mark ? [b.mark.title, b.mark.text] : []));
     else if (b.kind === 'contents') out.push(b.title, ...d.parts.filter((x) => x.section).map((x) => x.section as string));
     else if (b.kind === 'title') out.push(b.text, b.sub ?? '');
     else if (b.kind === 'heading' || b.kind === 'text') out.push(b.text);

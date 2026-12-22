@@ -81,7 +81,9 @@ describe('the DSCR worked example, loaded', () => {
 });
 
 /** Every block of `d`, in order, as text: a mark adds a line, never drops or changes one. */
-const blocksOf = (d: Doc) => d.parts.flatMap((p) => p.blocks.map((b) => JSON.stringify(b)));
+// A cover that carries its own notes (the project report's, D-DOC-41) says the example's line among them, so the line
+// never stands alone on the next page: read without it, the cover is the paper's own.
+const blocksOf = (d: Doc) => d.parts.flatMap((p) => p.blocks.map((b) => JSON.stringify(b.kind === 'cover' && b.notes ? { ...b, notes: b.notes.filter((n) => n !== EXAMPLE_LINE) } : b)));
 
 describe('a paper made while the example is loaded', () => {
   const c = exampleLoaded(MONTH), p = previewOf(c.s), doc = statementDoc(c.s, p, TODAY)!, marked = markExample(doc);
