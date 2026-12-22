@@ -258,7 +258,7 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
 
 /** For the PDF and the Word copy alone, and for the Excel copy alone (doc.ts `paper`, `again`): a block already kept to
  *  the other copy is left out, so a twin never falls out of both. */
-const onPaper = (bs: Block[]): Block[] => bs.filter((b) => !b.again).map((b) => ({ ...b, paper: true as const }));
+const paperOnly = (bs: Block[]): Block[] => bs.filter((b) => !b.again).map((b) => ({ ...b, paper: true as const }));
 const inExcel = (bs: Block[]): Block[] => bs.filter((b) => !b.paper).map((b) => ({ ...b, again: true as const }));
 
 /** The annexures' unit on paper, and the one line that says so (Rahul, 22-12-2026, D-DOC-41). */
@@ -380,7 +380,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
           { kind: 'table', table: { columns: [{ label: 'Particulars', wrap: 1 }, { label: 'Basis of estimate', wrap: 1.6 }], rows: rows.map((r) => ({ cells: [r.cells[0], r.cells[2]] })) } }] : [];
         const own = ch.blocks.some((x) => x.kind === 'table' && x.name === 'facilities');
         if (!own) left.terms = false;
-        return [...inExcel(made), ...onPaper(basis), ...(own ? [] : onPaper(terms))];
+        return [...inExcel(made), ...paperOnly(basis), ...(own ? [] : paperOnly(terms))];
       }
       // The loan in a sentence is the facilities' block said again: the Excel copy's alone once that block prints.
       case 'cost.loan': return terms.length ? inExcel(made) : made;
@@ -392,16 +392,16 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
           const pairs = x.pairs.filter(([k]) => !/^(Term loan|Working-capital limit)/.test(k));
           return pairs.length ? [{ ...x, pairs }] : [];
         });
-        return [...made, ...onPaper(rest)];
+        return [...made, ...paperOnly(rest)];
       }
       case 'sales-profit': {
         // The year's costs and profit are the statement of profit and loss, Annexure A: here, the capacity used and the sales.
         const end = t ? t.table.rows.findIndex((r) => r.kind === 'total') : -1;
         if (!t || end < 0) return made;
         const rows = t.table.rows.slice(0, end + 1), capacity = rows.some((r) => /capacity/i.test(r.cells[0]?.text ?? ''));
-        return [...inExcel(made), ...onPaper([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }])];
+        return [...inExcel(made), ...paperOnly([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }])];
       }
-      case 'reading.dscr': left.repay = false; return [...made, ...onPaper(figuresTable(meta.repay ?? [], READINGS))];
+      case 'reading.dscr': left.repay = false; return [...made, ...paperOnly(figuresTable(meta.repay ?? [], READINGS))];
       // The basis of the projections: what, its value and its evidence share the width evenly, so no cell stands a word wide.
       case 'assumptions': return made.map((x) => (x.kind === 'table' && x.table.columns.length === 3 ? { ...x, table: { ...x.table, columns: x.table.columns.map((col, i) => ({ ...col, wrap: i ? 1.25 : 1 })) } } : x));
       // The working of the cover is Annexure D, whole; the chapter keeps the chart and its reading.
@@ -413,7 +413,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
           if (r.kind !== 'head' && how) moved.hows.push([label, how]);
         }
         const notes: string[] = [];
-        moved.ratios.push(...onPaper(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: benchmarked(x.table, notes) }
+        moved.ratios.push(...paperOnly(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: benchmarked(x.table, notes) }
           : x.kind === 'text' && /Under its name/.test(x.text) ? { ...x, text: [RATIOS_NOTE, ...notes.map((n) => `${n}.`)].join(' ') } : x))));
         return inExcel(made);
       }
@@ -443,7 +443,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   // The verdict in words straight under the benchmarks it reads, before the bars.
   const found = meta.findings ?? [], at = found.findIndex((b) => b.kind === 'tests') + 1;
   // A report with no chapter to carry them (none composed yet) keeps the terms and the readings in the glance.
-  const stray = onPaper([...(left.terms ? terms : []), ...(left.repay ? meta.repay ?? [] : [])]);
+  const stray = paperOnly([...(left.terms ? terms : []), ...(left.repay ? meta.repay ?? [] : [])]);
   // The findings join the glance on paper, one page under one title (`joins`); the Excel copy keeps them a sheet.
   const glance: Part[] = [
     { name: 'Project at a glance', section: 'Project at a glance', blocks: [{ kind: 'title', text: 'Project at a glance', small: true },
@@ -455,11 +455,13 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   // Three breaks only (D-DOC-41): after the cover, after Project at a glance and before the annexures. Every other part
   // runs on under the one before.
   let chapter = false, annexure = false;
-  const body = annexures(chapterParts, meta.more ?? [], moved).map((p): Part => {
+  // The last chapter ends with the declaration and its place to sign: the annexures never start close under it.
+  const ordered = annexures(chapterParts, meta.more ?? [], moved), close = ordered.map((p) => /^Annexure /.test(p.name)).lastIndexOf(false);
+  const body = ordered.map((p, at): Part => {
     const isAnnexure = /^Annexure /.test(p.name), first = isAnnexure ? !annexure : !chapter;
     if (isAnnexure) annexure = true; else chapter = true;
     const { flow: _flow, ...rest } = p;
-    return first ? rest : { ...rest, flow: true };
+    return { ...rest, ...(first ? {} : { flow: true }), ...(at === close && !n ? { ends: true as const } : {}) };
   });
   return {
     title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
@@ -570,7 +572,7 @@ function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
     const strip = [...moved.hows, ...own.filter(([l]) => !skip.has(l))];
     const said: Block[] = strip.length ? [formulas('Ratio', strip), ...head.filter((b) => b.kind !== 'heading' && b.kind !== 'pairs')] : [];
     const returns: Block[] = ret.length && moved.returns?.length ? [formulas('Project return', moved.returns)] : [];
-    groups.set('ra', [...moved.ratios, ...onPaper(said), ...inExcel(comp), ...ret, ...onPaper(returns), ...onPaper(leanFee(tail)), ...inExcel(basis)]);
+    groups.set('ra', [...moved.ratios, ...paperOnly(said), ...inExcel(comp), ...ret, ...paperOnly(returns), ...paperOnly(leanFee(tail)), ...inExcel(basis)]);
   }
   const letters = new Map<AnnexKey, string>();
   let rounded = false;

@@ -187,7 +187,7 @@ function block(b: Block, d: Doc, first: boolean, pages: Record<string, number>):
     case 'chart': return chart(b.chart);
     case 'tests': return tests(b);
     case 'limits': return limits(b.limits);
-    case 'drawing': case 'glance': return b.plain.map((x) => block(x, d, false, pages)).join('');
+    case 'drawing': case 'glance': case 'side': return b.plain.map((x) => block(x, d, false, pages)).join('');
     case 'signature': return signature(b.lines);
     default: return '';
   }

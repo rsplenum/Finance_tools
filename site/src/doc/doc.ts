@@ -263,6 +263,9 @@ export interface Part {
   /** On paper this part is one with the part before (D-DOC-41): its blocks run on there, under no title of its own and
    *  with no line in the contents; the Excel copy keeps it a sheet. */
   joins?: true;
+  /** Ends with the place to sign (a report's declaration, D-DOC-41): what follows starts a fresh page, never close under
+   *  it, and where its last page would stand under half full the page before shares its lines with it. */
+  ends?: true;
   /** On the page's live paper only (Paper.tsx): the part is not worked out yet and stands as this many faint lines. */
   ghost?: number;
 }

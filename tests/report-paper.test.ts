@@ -268,9 +268,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the PDF, the Excel copy and the Word copy read back the same; no formula; Annex A’s exact figures', async () => {
     const { doc } = made();
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
-    // D-DOC-41: the compact grammar prints the full worked example, twelve chapters and eight annexures, in 18 pages (25 before it).
+    // D-DOC-41: the compact grammar prints the full worked example, twelve chapters and eight annexures, in 19 pages (25
+    // before it): the annexures start a fresh page, so the declaration keeps its room to sign.
     expect(pages.length).toBeGreaterThan(12);
-    expect(pages.length).toBeLessThanOrEqual(18);
+    expect(pages.length).toBeLessThanOrEqual(19);
     expect(pages[0]).toContain('Meera Foods');
     // The annual statements in lakh on paper, the exact rupees in the Excel copy (D-DOC-41).
     expect(all).toContain('Sales 79.20');

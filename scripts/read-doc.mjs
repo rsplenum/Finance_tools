@@ -31,6 +31,31 @@ export async function pdfPages(bytes) {
 }
 
 /**
+ * Where each line of upright text stands on its page, top to bottom: its words, its baseline's height above the page's
+ * foot in points, and its largest letter's size. For the checks of how a page is filled and of what is left at its foot
+ * (D-DOC-41); text set on its side (a watermark, a spine) is not a line.
+ */
+export async function pdfLines(bytes) {
+  const task = getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, verbosity: 0 }), doc = await task.promise;
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const { items } = await (await doc.getPage(i)).getTextContent();
+    const rows = new Map();
+    for (const it of items) {
+      if (!('str' in it) || !it.str.trim() || Math.abs(it.transform[1]) > 0.1) continue;
+      const y = Math.round(it.transform[5]);
+      if (!rows.has(y)) rows.set(y, []);
+      rows.get(y).push([it.transform[4], it.str, Math.abs(it.transform[3])]);
+    }
+    pages.push([...rows.entries()].sort((a, b) => b[0] - a[0]).map(([y, xs]) => ({
+      text: xs.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(' ').replace(/\s+/g, ' ').trim(), y, size: Math.max(...xs.map((x) => x[2])),
+    })));
+  }
+  await task.destroy();
+  return pages;
+}
+
+/**
  * Say it once on paper (REP1, docs/DESIGN.md; Rahul, UX-34.3): each word or label said more than `most` times on one PDF
  * page, as pdf.js reads it. Each run of text pdf.js gives (a cell, a tag, a tile's word) counts once: whole when it is a
  * label (three words at most, with a letter and no figure), else the words before its first figure when those are one

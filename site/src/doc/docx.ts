@@ -418,7 +418,13 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && !!(over.figures?.length || over.meta?.length);
     const out = (i && !brk && !topped ? spacer(360) : '')
       + (brk && !['title', 'text'].includes(blocks[0]?.kind) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '')
-      + blocks.map((b, k) => block(b, !k && brk, entries, charts, accent)).join('');
+      + blocks.map((b, k) => {
+        const x = block(b, !k && brk, entries, charts, accent);
+        // A line of words between a heading and its table belongs to both: it keeps with the table, so Word never
+        // leaves the heading and that line at a page's foot with the table over the page (D-DOC-41).
+        const lead = b.kind === 'text' && blocks[k - 1]?.kind === 'heading' && ['table', 'chart', 'side', 'limits'].includes(blocks[k + 1]?.kind ?? '');
+        return lead ? x.replace('<w:p><w:pPr>', '<w:p><w:pPr><w:keepNext/>') : x;
+      }).join('');
     // The part's bookmark, in its title: where the cover's contents read its page from.
     const j = part.section ? entries.findIndex(([e]) => e === part.section) : -1;
     return j < 0 ? out : out.replace(/<w:p><w:pPr><w:pStyle w:val="Heading1"\/>.*?<\/w:pPr>/, (m) => `${m}<w:bookmarkStart w:id="${j + 1}" w:name="sec${j + 1}"/><w:bookmarkEnd w:id="${j + 1}"/>`);
