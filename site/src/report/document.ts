@@ -32,7 +32,7 @@ import { monthText } from '../dscr/model';
 import { breakFigures, iscrBlocks, paperWhy } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { ACTIVITY_CHOICES, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, REPAYMENT_CHOICES, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
 import { fitted } from './choices';
@@ -181,7 +181,7 @@ function proposal(s0: ReportState): [string, string][] {
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'a Tarun loan taken and repaid' : 'no Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${plainOf(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${plainOf(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan applied for' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% a year, first drawn in ${month ? monthText(month) : l.disbursed}; ${m ? `${m} months' moratorium` : 'no moratorium'}; ${tidyPlain(l.instalments)} instalments, ${rep && inSentence(rep)}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -191,7 +191,7 @@ function proposal(s0: ReportState): [string, string][] {
   const its = s.mode === 'simple' && !s.wcRate.trim() ? ', the term loan’s rate' : '';
   pairs.push(['Working-capital limit applied for', `${limit}${lim !== undefined && lim > 0.5 && rate !== undefined && Number.isFinite(rate) ? ` at ${rate}% a year${its}` : ''}`]);
   const g = guaranteeOf(s);
-  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${plainOf(s.feeRate)}% a year, as the lender quotes` : ''}`]);
+  if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; concessions: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t.split(',')[0])).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; its fee at ${tidyPlain(s.feeRate)}% a year, as the lender quotes` : ''}`]);
   if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
   if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral, beside the project\'s assets: market value', amount(s.collateral)]);
@@ -204,25 +204,25 @@ function basis(s0: ReportState): [string, string][] {
   // Simple mode's months, fixed costs and their growth as expert mode's fields hold them (as the proposal's loan above):
   // read raw, they printed "undefined" on a simple report's paper.
   const pairs: [string, string][] = [], e = withMode(s, 'expert'), months = plainOf(e.monthsToStart), growth = plainOf(e.fixedGrowth);
-  if (s.salesBy === 'typed') pairs.push(['Sales in a full first year', `${amount(s.sales)}, growing ${plainOf(s.salesGrowth)}% a year`]);
+  if (s.salesBy === 'typed') pairs.push(['Sales in a full first year', `${amount(s.sales)}, growing ${tidyPlain(s.salesGrowth)}% a year`]);
   else {
-    if (s.salesBy === 'expansion') pairs.push(['Today\'s sales in a full first year', `${amount(s.sales)}, growing ${plainOf(s.salesGrowth)}% a year`]);
+    if (s.salesBy === 'expansion') pairs.push(['Today\'s sales in a full first year', `${amount(s.sales)}, growing ${tidyPlain(s.salesGrowth)}% a year`]);
     for (const pr of s.products) {
       const u = soldBy(pr.unit);
-      pairs.push([`Sales: ${pr.name.trim()}`, `${pr.units.trim()} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
+      pairs.push([`Sales: ${pr.name.trim()}`, `${tidyPlain(pr.units, true)} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
     }
-    pairs.push(['The prices', `Growing ${plainOf(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ' once the new line is full' : ''}`]);
+    pairs.push(['The prices', `Growing ${tidyPlain(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ' once the new line is full' : ''}`]);
     pairs.push([s.salesBy === 'expansion' ? 'The new line\'s use' : 'Use of the capacity', `${s.utilisation.split(/[,\s]+/).filter(Boolean).join('%, ')}% by year from the first sales`]);
   }
   // Both months beside the count (SIM1p point 5): 12 months of holiday typed from a December draw left the first sale in
   // the 13th month, so the count read apart from the holiday; the months say which.
   const drawn = parseMonth(e.loan.disbursed), sale = drawn && months !== undefined ? monthAfter(drawn, Number(months)) : undefined;
   pairs.push(['Months from the loan to the first sales', months === undefined ? 'Still needed' : `${months}${drawn && sale ? `: first drawn in ${monthText(drawn)}, first sale in ${monthText(`${sale.year}-${String(sale.month).padStart(2, '0')}`)}` : ''}`]);
-  pairs.push(['Materials and other variable costs', `${plainOf(s.variablePct)}% of sales`]);
+  pairs.push(['Materials and other variable costs', `${tidyPlain(s.variablePct)}% of sales`]);
   const shape = inputOf(s0).fixedShape, first = inputOf(s0).fixedCosts;
   if (shape && first !== undefined) pairs.push(['Fixed costs by year', `${shape.map((f) => `₹${tidyAmount(String(Math.round(first * f)))}`).join(', ')} from the first sales`]);
   else pairs.push(['Fixed costs in a full first year', `${amount(e.fixed)}${growth === undefined ? '' : `, growing ${growth}% a year`}`]);
-  pairs.push(['Stock, debtors and creditors', `${plainOf(s.days.stock)}, ${plainOf(s.days.debtors)} and ${plainOf(s.days.creditors)} days`]);
+  pairs.push(['Stock, debtors and creditors', `${tidyPlain(s.days.stock)}, ${tidyPlain(s.days.debtors)} and ${tidyPlain(s.days.creditors)} days`]);
   // DRAW (D-POL-52): a proprietor's drawings, as the engine took them, said as typed (the examiner's question 4 reads it).
   if (s.borrower === 'proprietor') { const d = inputOf(s0).drawingsMonth; pairs.push(['The owner’s drawings', d === undefined ? 'Still needed' : drawingsWords(d)]); }
   return pairs;
@@ -302,7 +302,7 @@ export function draftDoc(typedState: ReportState, p: ReportPreview, today: strin
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);
   const asked = [...(s.loan.amount.trim() ? [['Term loan asked for', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.ratePct.trim() ? [['Interest rate', `${s.loan.ratePct.trim().replace(/%$/, '')}% a year`] as [string, string]] : [])];
-  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sells: ${pr.name.trim()}`, [pr.units.trim() && `${pr.units.trim()} ${soldBy(pr.unit).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${soldBy(pr.unit).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
+  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sells: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${soldBy(pr.unit).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${soldBy(pr.unit).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
   return {
     ...headOf(s, today), mark: 'Draft',
     parts: [

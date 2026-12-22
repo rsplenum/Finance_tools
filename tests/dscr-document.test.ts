@@ -166,7 +166,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(at('7,61,539').find((r) => r.id === 'average')?.without?.text).toBe('1.50');
     expect(at('7,71,539').some((r) => !r.ok)).toBe(true);
     // The chapters, each a credit question (SPEC4).
-    const contents = lines.indexOf('The questions this statement answers');
+    const contents = lines.indexOf('Contents');
     expect(lines.slice(contents + 1, contents + 5)).toEqual(['1. Debt service coverage computation', '2. Sensitivity analysis', '3. Basis of computation and assumptions', '4. Term loan repayment schedule']);
     expect(doc.header).toBe('DSCR statement · Asha Traders');
     expect(doc.mark).toBeUndefined();
@@ -279,8 +279,8 @@ describe('the PDF, read back by pdf.js', () => {
     expect(first.slice(pic + 17, pic + 22)).toEqual(['The largest loan the business can repay', 'The years ahead Loan applied for', '₹7,61,539 ₹12,00,000',
       'Cash available is counted before stock and debtors grow and machinery is replaced: no cash', 'check is made of them. Each test is against the benchmark shown with it.']);
     // The contents close page 1 in two columns (D-DOC-41), each chapter's number hanging, its words and its page.
-    const contents = first.indexOf('The questions this statement answers');
-    expect(first.slice(contents, contents + 3)).toEqual(['The questions this statement answers', '01 Debt service coverage computation 2 03 Basis of computation and assumptions 4', '02 Sensitivity analysis 3 04 Term loan repayment schedule 5']);
+    const contents = first.indexOf('Contents');
+    expect(first.slice(contents, contents + 3)).toEqual(['Contents', '01 Debt service coverage computation 2 03 Basis of computation and assumptions 4', '02 Sensitivity analysis 3 04 Term loan repayment schedule 4']);
     expect(first[contents + 3]).toMatch(/Page 1 of 5$/);
     // Chapter 1 opens page 2: the loan, then the statement whole, the DSCR its last line.
     const second = pages[1].split('\n');
@@ -305,7 +305,9 @@ describe('the PDF, read back by pdf.js', () => {
     expect(third[sign + 5]).toBe('02 Sensitivity analysis');
     expect(pages[3].split('\n')[1]).toBe('03 Basis of computation and assumptions');
     expect(pages.join('\n')).not.toContain('Taken as given'); // D-DOC-36: no paper prints the assumptions
-    expect(pages[4].split('\n')[1]).toBe('04 Term loan repayment schedule');
+    // The five schedules of a full appraisal left the issued statement (UX-77.4a): the schedule now runs on under chapter 3.
+    expect(pages[3].split('\n')).toContain('04 Term loan repayment schedule');
+    expect(pages.join('\n')).not.toContain('The five schedules of a full appraisal');
     pages.forEach((page, i) => expect(page).toMatch(new RegExp(`Page ${i + 1} of ${pages.length}$`)));
     const all = pages.join('\n');
     // The months in two sets of five columns, in newspaper order (D-DOC-41): the unit and the heads once, then a month beside the one half the loan later.
@@ -436,7 +438,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
       'The largest loan the business can repay', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'Loan applied for: ₹12,00,000',
       'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.',
-      'The questions this statement answers', '1. Debt service coverage computation 2', '2. Sensitivity analysis 3', '3. Basis of computation and assumptions 4', '4. Term loan repayment schedule 5', // the PDF's pages (D-DOC-41: a chapter runs on)
+      'Contents', '1. Debt service coverage computation 2', '2. Sensitivity analysis 3', '3. Basis of computation and assumptions 4', '4. Term loan repayment schedule 4', // the PDF's pages (D-DOC-41: a chapter runs on)
     ]);
     expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
@@ -620,7 +622,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(line.checked).toBe(true);
     // Cover 0.88 and 0.86 in the hand working above: two years fall short.
     expect(line.short).toBe(true);
-    const contents = lines.indexOf('The questions this statement answers'), at = lines.findIndex((l) => l.startsWith(line.text));
+    const contents = lines.indexOf('Contents'), at = lines.findIndex((l) => l.startsWith(line.text));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(contents);
     expect(lines[at]).toContain(`${line.text} Chapter 2 sets it out year by year.`);
@@ -735,7 +737,7 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   const s: State = { ...WITH_H, target: { average: '1.5', minimum: '1.25' } }, { p, doc, lines } = build(s);
   const said = ['The benchmarks tested', 'The largest loan the business can repay', 'Loan applied for: ₹12,00,000', 'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.'];
   it('in the text, before the contents', () => {
-    const contents = lines.indexOf('The questions this statement answers');
+    const contents = lines.indexOf('Contents');
     for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 ≥ 1.25 Falls short',
       'On average (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 ≥ 1.50 Falls short',
       // DSCR8 B1, by hand from case A's cash above (21,86,500 in all): the first part year counts (Q4, D-POL-30), its averages (without 2026-27
@@ -795,7 +797,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     'Interest rate can rise by: 2.37 points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
     'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
-    const contents = lines.indexOf('The questions this statement answers');
+    const contents = lines.indexOf('Contents');
     for (const l of said) {
       expect(lines.indexOf(l)).toBeGreaterThan(0);
       expect(lines.indexOf(l)).toBeLessThan(contents);
@@ -828,7 +830,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     near(fig('Over all borrowings, working capital too'), [1.698080, 1.295102]);
   });
   // DSCR8 B4 and DSCR8e (D-12) printed what the statement takes as given; D-DOC-36 (Rahul, 14-12-2026) keeps it on the page.
-  it('chapter 3 prints the figures entered and the five schedules; the moratorium\'s terms, the tax rule and what is taken as given stay on the page (D-DOC-36)', () => {
+  it('chapter 3 holds the figures entered and, for the Excel copy, the five schedules; the moratorium\'s terms, the tax rule and what is taken as given stay on the page (D-DOC-36)', () => {
     expect(lines).toContain('Audited years: None entered: every year is projected, so a lender will ask for the books behind this year’s figures.');
     expect(lines).toContain('Profit before interest, depreciation and tax: ₹1,00,00,000 in 2026-27, then growing 10% a year: the sales growth given, with the margin as in 2026-27');
     for (const t of ['Taken as given', 'Interest during the moratorium: Charged at each month’s end', 'Interest added, for tax: ', 'Interest on working capital: A cost before', 'The tax rate: The rate entered',
@@ -861,7 +863,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     expect(p.cashLine).toEqual({ text: 'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them.', checked: false });
     const at = lines.findIndex((l) => l.startsWith(p.cashLine!.text));
     expect(at).toBeGreaterThan(0);
-    expect(at).toBeLessThan(lines.indexOf('The questions this statement answers'));
+    expect(at).toBeLessThan(lines.indexOf('Contents'));
   });
   it('under the answer on the page: no check made, the reason in a phone’s line and the way to make it (DSCR8 C3)', () => {
     expect(readingOf({ s: TRIPADI, mine: [] }, p).hero?.cash).toEqual({ text: W.cashLine.pageOpen, checked: false });
@@ -888,7 +890,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
       // Four tiles to a row (PAPER3), the fifth under them; a rounded figure's "about" over it (UXR2b).
       'Headroom in 2028-29 Profit can fall by Interest rate can rise by Tax rate can rise to', 'about about', '₹7.14 lakh ₹9.54 lakh 2.37 points 35.0%',
       'Depreciation can fall to\nnil\n2028-29 still 1.31']) expect(first).toContain(t);
-    expect(pages[1]).toContain('The questions this statement answers');
+    expect(pages[1]).toContain('Contents');
     expect(pages[4].split('\n')[1]).toBe('02 Sensitivity analysis');
     expect(pages[4]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');

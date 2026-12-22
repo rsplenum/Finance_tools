@@ -175,7 +175,7 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
-        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}),
+        ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}), ...(b.counted ? {} : { out: true }),
         ...(pastBarsOf(p).length ? { group: W.yearGroup.ahead } : {}) };
     })],
   };
@@ -536,7 +536,7 @@ function basisPart(s: State, p: Preview, def: Definition, y: Years, k: number): 
     blocks: [
       { kind: 'title', text: title, small: true },
       ...(entered.length ? [{ kind: 'heading', text: s.source === 'plan' ? 'The business figures entered' : 'The figures entered' } as Block, { kind: 'pairs', pairs: entered } as Block] : []),
-      { kind: 'heading', text: 'How DSCR is worked out' },
+      { kind: 'heading', text: 'Basis of DSCR computation' },
       ...methodBlocks(s, p, def),
       ...takenBlocks(s, p, def, p.schedule ? k + 1 : undefined),
     ],
@@ -587,8 +587,10 @@ function takenBlocks(s: State, p: Preview, def: Definition, schedule?: number): 
   return [
     ...(assumed.length ? [{ kind: 'heading', text: `Assumed until changed, as set on ${ASSUMED_SET}` } as Block, { kind: 'list', items: assumed } as Block] : []),
     { kind: 'heading', text: B.title }, { kind: 'list', items: lines },
-    { kind: 'heading', text: B.schedules.title },
-    { kind: 'table', table: { columns: B.schedules.columns.map((label, i) => ({ label, wrap: i ? 56 : 44 })), rows: B.schedules.rows.map(([what, where]) => ({
+    // The five schedules of a full appraisal are the Excel copy's alone (`again`): the issued statement says what it
+    // holds, never what another paper would (UX-77.4a).
+    { kind: 'heading', text: B.schedules.title, again: true },
+    { kind: 'table', again: true, table: { columns: B.schedules.columns.map((label, i) => ({ label, wrap: i ? 56 : 44 })), rows: B.schedules.rows.map(([what, where]) => ({
       cells: [{ text: what }, { text: where === '{schedule}' ? (schedule ? B.schedules.schedule.replace('{k}', String(schedule)) : B.schedules.noSchedule) : where }],
     })) } },
   ];
@@ -614,7 +616,8 @@ export function casePart(v: CaseView): Part {
   // The tables line up, so their heads are said once (REP1): each section's name heads its first column, As taken the
   // first table's values.
   for (const [k, sec] of v.sections.entries()) {
-    const rows = sec.rows.filter((r) => r.whose !== 'assumed');
+    // A loan not sized on the audited years says nothing of them here: the row is the page's (UX-77.4b).
+    const rows = sec.rows.filter((r) => r.whose !== 'assumed' && !(r.key === 'sizing' && r.value === N.facts.notSized));
     if (!rows.length) continue;
     blocks.push({ kind: 'table', table: { size: 'small', key: 0.28,
       columns: [{ label: sec.title, wrap: 28 }, { label: k ? '' : Y.paper.value, wrap: 44 }],
@@ -670,7 +673,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     if (key.length) glance.push({ kind: 'figures', items: key });
     if (chart) glance.push({ kind: 'chart', chart });
   }
-  glance.push({ kind: 'contents', title: 'The questions this statement answers', compact: true });
+  glance.push({ kind: 'contents', title: 'Contents', compact: true });
 
   // 1. Repayment capacity The whole working as the page shows it, every line, and the answer under it;
   // signed on the same page as the working.

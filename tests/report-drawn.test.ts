@@ -111,7 +111,7 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
     expect(lines).toContain('October 2026 | Loan first drawn');
     expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: sets the day’s output');
     expect(lines).toContain('• The plot at Example village · To be added by the borrower');
-  });
+  }, 60_000); // builds and reads back a PDF and a Word copy: 4.5 s alone, over the default 5 s in a full run
 });
 
 describe('a picture that cannot be read, or would not fit, prints as its table', () => {

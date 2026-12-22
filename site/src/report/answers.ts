@@ -9,11 +9,13 @@ import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
 import { stepOfBox } from './steps';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, type ReportState } from './model';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, tidyPlain, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
 const plain = (t: string | undefined, unit = '') => (t?.trim() ? `${t.trim()}${unit}` : undefined);
+/** A typed rate, share or count of months, read back to two decimals at most (UX-77.1). */
+const figure = (t: string | undefined, unit = '') => (t?.trim() ? `${tidyPlain(t)}${unit}` : undefined);
 const picked = <T extends string>(list: { value: T; label: string }[], v: T | undefined) => (v ? list.find((o) => o.value === v)?.label : undefined);
 const row = (label: string, value: string | undefined, id: string): Row | undefined => (value ? [label, value, id] : undefined);
 const kept = (rows: (Row | undefined)[]) => rows.filter((r): r is Row => !!r);
@@ -27,11 +29,11 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
 
 function rowsOf(s: ReportState): Record<string, Row[]> {
   const f = factsOf(s), l = s.loan, fixed = fixedMonthText(s);
-  const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales: growth a year', plain(s.salesGrowth, '%'), 'fld-salesGrowth')])
+  const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales: growth a year', figure(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Today’s sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
       ...s.products.flatMap((p, k) => [
-        row(p.name.trim() || (s.products.length > 1 ? `Product ${k + 1}` : 'Product'), p.units.trim() && p.price.trim() ? `${p.units.trim()} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${p.units.trim()} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
+        row(p.name.trim() || (s.products.length > 1 ? `Product ${k + 1}` : 'Product'), p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
       ]),
     ]);
   return {
@@ -48,9 +50,9 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       ...(s.scheme === 'pmfme' ? [row('District', [s.district?.trim(), s.state].filter(Boolean).join(', ') || undefined, s.state ? 'fld-odop-state' : 'fld-district'), row('Its ODOP product', s.odopProduct?.trim() || undefined, s.state ? 'fld-odop-state' : 'fld-odop-product')] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
-      row('Interest rate', plain(l.ratePct, '% a year'), 'fld-tl-rate'),
-      row('Moratorium', plain(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
-      row('Repayment after it', plain(s.years, ' years'), 'fld-years'),
+      row('Interest rate', figure(l.ratePct, '% a year'), 'fld-tl-rate'),
+      row('Moratorium', figure(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
+      row('Repayment after it', figure(s.years, ' years'), 'fld-years'),
       row('How it is repaid', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
       row('Security', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
       row('Collateral’s value', rupees(s.collateral), 'fld-collateral'),
@@ -59,7 +61,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
     sales: kept([
       ...sales,
       row('Selling from', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
-      row('Variable costs', plain(s.variablePct, '% of sales'), 'fld-variablePct'),
+      row('Variable costs', figure(s.variablePct, '% of sales'), 'fld-variablePct'),
       row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
       ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
     ]),

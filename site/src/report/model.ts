@@ -532,6 +532,17 @@ export const grantOf = (sc: { id: 'pmegp' | 'pmfme'; lockInYears: number }) => s
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
 export const plainOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
+/**
+ * A typed quantity, rate or count of months as a page or a paper reads it back (UX-77.1): the figure the engine took,
+ * to two decimals at most, so a case that arrives worked out ("494.2708333333333" room nights, "31.349206" % of
+ * sales) never prints its float. A `count` of a hundred or more reads whole, as the capacity's chapter says it.
+ * Words that are no figure stay as typed.
+ */
+export const tidyPlain = (t: string, count = false) => {
+  const n = plainOf(t);
+  if (n === undefined || !Number.isFinite(n)) return t.trim();
+  return count ? inr(n, Number.isInteger(n) || Math.abs(n) >= 100 ? 0 : 2).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '') : String(Number(n.toFixed(2)));
+};
 export const tidyAmount = (t: string) => { const n = amountOf(t); return n === undefined ? t : inr(n, Number.isInteger(n) ? 0 : 2); };
 
 /** The engine's input, from the case as its early choices leave it (FLOW1, `choices.ts`): a figure a choice rules out is

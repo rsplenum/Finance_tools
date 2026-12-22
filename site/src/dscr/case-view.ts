@@ -50,7 +50,7 @@ function factValue(c: Case, id: FactId, said: Map<FactId, string>): string {
     return g === undefined ? '—' : Y.growth(pctText(g));
   }
   if (id === 'emis' && s.modes.otherLoans === 'terms') return N.facts.loans(cardsOf(s).length);
-  if (id === 'sizing') return N.facts.sized;
+  if (id === 'sizing') return s.sizing?.on ? N.facts.sized : N.facts.notSized;
   if (said.get(id)) return said.get(id)!;
   // A new business has no audited year: the read-back leaves it unsaid; the choice's own words say it.
   if (id === 'fy' && factText(s, 'fy') === NEW_BUSINESS) return N.ask.fyNew;

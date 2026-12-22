@@ -149,7 +149,7 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
     vi.useRealTimers();
     const book = await workbook(bytes);
     expect(book.map((x) => x.sheet)).toEqual(c.sheets);
-    expect(c.sheets).toEqual(['At a glance', 'Your case', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
+    expect(c.sheets).toEqual(['At a glance', 'Borrower and loan particulars', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
     const cells = book.flatMap((x) => x.data.flat());
     for (const n of [h.years[1].cash, h.years[1].service, h.years[0].pat]) expect(cells.some((v) => typeof v === 'number' && Math.abs(v - n) <= within), String(n)).toBe(true);
     expect(await formulaParts(bytes)).toEqual([]);

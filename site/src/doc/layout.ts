@@ -433,10 +433,12 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       const whole = next && ['figures', 'chart', 'drawing', 'tests', 'glance', 'limits', 'tiers'].includes(next.kind) ? drawn(next) : 0;
       // Under the compact grammar a heading, its few lines of words and the table they introduce stay together: the heading
       // and its sentence never close a page with their table over it (D-DOC-41, the DSCR’s interest service cover).
+      /** A long table's opening under its heading: its first rows, or its header and six rows a set where it prints in two. */
+      const opens = (t: Table) => (L.inRow ? undefined : setsStart(t, L.w)) ?? Math.max(6 * LH, tableStart(signed(t), L.w));
       const said = L.compact && next?.kind === 'text' && beyond?.kind === 'table' ? wrap(next.text, 'R', next.small ? LABEL : SIZE, Math.min(L.w, MEASURE)) : [];
       const under = said.length && said.length <= 4 && beyond?.kind === 'table' ? groupHeight(signed(beyond.table), L.w) : 0;
-      const lead = under ? said.length * (next?.kind === 'text' && next.small ? LABEL : SIZE) * 1.45 + 2.5 * MM + (under < L.keep ? under : Math.max(6 * LH, tableStart(signed((beyond as { table: Table }).table), L.w))) : 0;
-      const after = lead || (table ? (table < L.keep ? table + trail : Math.max(6 * LH, tableStart(signed((next as { table: Table }).table), L.w))) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
+      const lead = under ? said.length * (next?.kind === 'text' && next.small ? LABEL : SIZE) * 1.45 + 2.5 * MM + (under < L.keep ? under : opens((beyond as { table: Table }).table)) : 0;
+      const after = lead || (table ? (table < L.keep ? table + trail : opens((next as { table: Table }).table)) : whole ? (whole < KEEP ? whole + trail : next?.kind === 'figures' ? Math.min(KEEP, Math.ceil(next.items.length / 4) * 80) : 10 * LH) : 3 * LH);
       L.room(20 + after);
       L.heading = b.text;
       for (const line of wrap(b.text, 'S', hs, L.w)) { L.text(L.x, L.y - hs, line, 'S', hs); L.y -= hs * 1.35; }
@@ -806,6 +808,11 @@ export function setMeasure(t: Table, width = WIDTH): Measure | undefined {
   const w = (width - SETS_GAP) / 2, m = measure(t, w);
   return m.groups.length > 1 || m.keyW + sum(m.colW) > w + 0.5 ? undefined : m;
 }
+/** The room a table in two sets asks before it starts, its header and six rows a set (`twoSets`); undefined where it
+ *  prints as one. A heading over it asks the same, or the table goes over and leaves the heading at the foot (UX-77). */
+function setsStart(t: Table, width: number): number | undefined {
+  return atTableFloor(() => { const m = setMeasure(t, width); return m && (t.unit ? 13 : 0) + m.headerH + sum(t.rows.slice(0, 2 * SPLIT_ROWS).map((r) => rowHeight(t, r, m, (width - SETS_GAP) / 2))); });
+}
 function twoSets(L: Layout, t: Table): boolean {
   const w = (L.w - SETS_GAP) / 2, m0 = L.inRow ? undefined : setMeasure(t, L.w);
   if (!m0) return false;
@@ -911,6 +918,27 @@ const BAR_A = INK, BAR_B = `${rgb('#a9b8c3')} rg`, MARIGOLD = `${STEEL} RG`, WAR
 /** The drawn column: 40 mm, after a gutter of 6 mm. */
 const DRAW = 40 * MM, DRAW_GAP = 6 * MM;
 const scaleTop = (vals: number[], level: number) => Math.ceil(Math.max(level * 1.6, ...vals.filter(Number.isFinite)) * 2) / 2;
+/** The least room between the nought's figure and the benchmark's on a ratio's scale. */
+export const AXIS_GAP = 3;
+/**
+ * A ratio's scale on a track (UX-77.3): from nought to just past the highest of `values`, the years the benchmark is
+ * tested on, and never so far that the benchmark's figure runs into the nought's ("0" and "1.25" read as "10.25" once a
+ * year of 26.83 stretched the scale to 27). `zero` is how far the nought's figure reaches past the track's start. A
+ * ratio past the top stands at the track's end (`past`), the top's figure then said with a plus. `nought`: the nought's
+ * figure has its room before the benchmark's; on a track too short for all three it has not, and a head leaves it out.
+ */
+export function levelAxis(values: number[], level: number, track: number, zero: number) {
+  const need = zero + AXIS_GAP + textWidth(level.toFixed(2), 'R', LABEL) / 2;
+  const widest = level > 0 ? Math.max(Math.ceil(level * 1.6 * 2) / 2, Math.floor(((level * track) / need) * 2) / 2) : Infinity;
+  // The benchmark's figure also clears the top's, which stands at the track's end: on a short track the scale grows
+  // by halves until it does (the nought's figure is then the one a head may leave out).
+  const said = (t: number) => `${t.toFixed(1)}${values.some((v) => Number.isFinite(v) && v > t) ? '+' : ''}`;
+  const half = textWidth(level.toFixed(2), 'R', LABEL) / 2, clear = (t: number) => (level / t) * track + half + AXIS_GAP <= track - textWidth(said(t), 'R', LABEL);
+  let top = Math.min(scaleTop(values, level), widest);
+  for (let i = 0; level > 0 && i < 40 && !clear(top); i++) top += 0.5;
+  const past = (v: number) => Number.isFinite(v) && v > top;
+  return { top, at: (v: number) => Math.min(1, Math.max(0, v / top)) * track, past, topText: said(top), nought: level <= 0 || (level / top) * track - half >= zero + AXIS_GAP - 1e-9 };
+}
 
 type Col = { head: string; right: boolean; w: number; swatch?: string };
 type Line = { t: string; f: Font; c: string };
@@ -988,22 +1016,25 @@ function chartGrid(c: Chart, L?: Layout): { cols: Col[]; rows: GridRow[]; scale?
   const group = (r: Chart['rows'][number], i: number) => (r.group && r.group !== c.rows[i - 1]?.group ? [{ cells: [], group: r.group }] : []);
   if (c.kind === 'cover' || c.kind === 'level') {
     const level = c.level ?? c.rows[0]?.values[1] ?? 0, ratios = c.rows.map((r) => (c.kind === 'level' ? r.values[0] : Number(r.ratio)));
-    const top = scaleTop(ratios, level), at = (v: number) => Math.min(1, Math.max(0, v / top)) * DRAW;
+    // The scale is the tested years' alone: a year the benchmark is not tested on (`out`: a moratorium's, with next to
+    // nothing due) prints its ratio muted and has no dot, so it cannot stretch the scale the other years are read on.
+    const zeroW = textWidth('0', 'R', LABEL), axis = levelAxis(ratios.filter((_, i) => !c.rows[i].out), level, DRAW, zeroW / 2), at = axis.at;
     const years = c.rows.every((r) => /^\d{4}/.test(r.label)) ? 'Year' : '';
     const heads = c.kind === 'level' ? [years, c.names[0]] : [years, c.names[0], c.names[1], 'DSCR'];
     const rows: GridRow[] = c.rows.flatMap((r, i) => {
-      const tone = r.part ? MUTED : INK, ratio = { f: 'B' as Font, c: r.tight ? SHORT : tone };
+      const tone = r.part ? MUTED : INK, ratio = { f: 'B' as Font, c: r.out ? MUTED : r.tight ? SHORT : tone };
       const figs: Line[][] = c.kind === 'level' ? [[{ t: r.texts[0], ...ratio }]] : [[{ t: r.texts[0], f: 'R', c: tone }], [{ t: r.texts[1], f: 'R', c: tone }], [{ t: r.ratio ?? '', ...ratio }]];
       const v = ratios[i];
       return [...group(r, i), { cells: [labelCell(r, tone), ...figs], draw: (x: number, mid: number) => {
         push(`${RULE} RG 0.5 w ${num(x)} ${num(mid)} m ${num(x + DRAW)} ${num(mid)} l S`);
         push(`${asStroke(TEAL)} 1 w ${num(x + at(level))} ${num(mid - 5)} m ${num(x + at(level))} ${num(mid + 5)} l S`);
-        if (Number.isFinite(v)) push(r.part && !r.tight ? `1 g ${asStroke(MUTED)} 1 w ${circle(x + at(v), mid, 2.5)} B` : `${r.tight ? SHORT : INK} ${circle(x + at(v), mid, 3)} f`);
+        if (Number.isFinite(v) && !r.out) push(r.part && !r.tight ? `1 g ${asStroke(MUTED)} 1 w ${circle(x + at(v), mid, 2.5)} B` : `${r.tight ? SHORT : INK} ${circle(x + at(v), mid, 3)} f`);
       } }];
     });
     const scale = (x: number, base: number) => {
-      const lv = level.toFixed(2), tp = top.toFixed(1), lx = x + at(level);
-      L?.text(x, base, '0', 'R', LABEL, MUTED);
+      const lv = level.toFixed(2), tp = axis.topText, lx = x + at(level);
+      // The nought's figure is centred on the track's start, as the benchmark's is on its line.
+      L?.text(x - zeroW / 2, base, '0', 'R', LABEL, MUTED);
       L?.text(lx - textWidth(lv, 'R', LABEL) / 2, base, lv, 'R', LABEL, TEAL);
       L?.right(x + DRAW, base, tp, 'R', LABEL, MUTED);
     };
@@ -1028,24 +1059,26 @@ function chartGrid(c: Chart, L?: Layout): { cols: Col[]; rows: GridRow[]; scale?
 }
 
 /**
- * A 'level' chart of two or three cases under the compact grammar (D-DOC-41): a row a year, each case's ratio and its dot
- * on a track of its own, side by side on one scale. The cases are read across a year, and the chart stands a third as
- * tall as one case under another. False, with nothing drawn, where the cases do not fit the measure.
+ * A 'level' chart of two to four cases under the compact grammar (D-DOC-41): a row a year, each case's ratio and its dot
+ * on a track of its own, side by side on one scale. The cases are read across a year, and the chart stands a third or a
+ * quarter as tall as one case under another: four cases over ten years are eleven rows on one page, never forty rows
+ * with two left over the page (UX-77.5); four stand a little closer, on slimmer tracks. False, with nothing drawn, where
+ * the cases do not fit the measure.
  */
 function casesAcross(L: Layout, c: Chart): boolean {
   const names = [...new Set(c.rows.map((r) => r.group ?? ''))];
-  if (!L.compact || c.kind !== 'level' || names.length < 2 || names.length > 3 || names.includes('') || !c.rows.every((r) => /^\d{4}/.test(r.label))) return false;
+  if (!L.compact || c.kind !== 'level' || names.length < 2 || names.length > 4 || names.includes('') || !c.rows.every((r) => /^\d{4}/.test(r.label))) return false;
   const years = [...new Set(c.rows.map((r) => r.label))].sort();
-  const level = c.level ?? c.rows[0]?.values[1] ?? 0, top = scaleTop(c.rows.map((r) => r.values[0]), level);
+  const level = c.level ?? c.rows[0]?.values[1] ?? 0;
   const yearW = Math.max(textWidth('Year', 'R', LABEL), ...years.map((y) => textWidth(y, 'R', LABEL))) + 2;
   const valW = GUTTER + Math.max(textWidth(c.names[0], 'R', LABEL), ...c.rows.map((r) => textWidth(r.texts[0], 'B', LABEL)));
-  const gap = 7 * MM, inner = 3 * MM, n = names.length;
+  const n = names.length, gap = (n > 3 ? 5 : 7) * MM, inner = 3 * MM;
   const track = Math.min(DRAW, Math.floor((L.w - yearW - n * (gap + valW + inner)) / n));
-  if (track < 22 * MM || names.some((g) => textWidth(g, 'B', LABEL) > valW + inner + track)) return false;
+  if (track < (n > 3 ? 18 : 22) * MM || names.some((g) => textWidth(g, 'B', LABEL) > valW + inner + track)) return false;
   const width = yearW + n * (gap + valW + inner + track), end = L.x + width;
   const lh = LABEL * 1.25, pad = 0.5 * MM, rowH = lh + 2 * pad, headH = 2 * lh + 1.2 * MM + 2;
   const marked = c.rows.some((r) => r.tight) && !!c.tightName;
-  const at = (v: number) => Math.min(1, Math.max(0, v / top)) * track, x0 = (k: number) => L.x + yearW + k * (gap + valW + inner + track) + gap;
+  const axis = levelAxis(c.rows.filter((r) => !r.out).map((r) => r.values[0]), level, track, textWidth('0', 'R', LABEL)), at = axis.at, x0 = (k: number) => L.x + yearW + k * (gap + valW + inner + track) + gap;
   L.y -= 1 * MM;
   L.room(LH + 2 * MM + headH + years.length * rowH + (marked ? lh + 1 * MM : 0) + L.trail);
   L.text(L.x, L.y - SIZE, c.title, 'B', SIZE);
@@ -1060,9 +1093,9 @@ function casesAcross(L: Layout, c: Chart): boolean {
     const x = x0(k), tx = x + valW + inner, lv = level.toFixed(2), lx = tx + at(level);
     L.text(x + GUTTER, base + lh, g, 'B', LABEL);
     L.right(x + valW, base, c.names[0], 'R', LABEL, MUTED);
-    if (tx + textWidth('0', 'R', LABEL) + 3 < lx - textWidth(lv, 'R', LABEL) / 2) L.text(tx, base, '0', 'R', LABEL, MUTED);
+    if (axis.nought) L.text(tx, base, '0', 'R', LABEL, MUTED);
     L.text(lx - textWidth(lv, 'R', LABEL) / 2, base, lv, 'R', LABEL, TEAL);
-    L.right(tx + track, base, top.toFixed(1), 'R', LABEL, MUTED);
+    L.right(tx + track, base, axis.topText, 'R', LABEL, MUTED);
   });
   L.y -= headH;
   L.hair(L.x, end, L.y, 0.75, INK_RGB);
@@ -1076,7 +1109,7 @@ function casesAcross(L: Layout, c: Chart): boolean {
       L.right(x + valW, y, r.texts[0], 'B', LABEL, tone);
       L.ops.push(`${RULE} RG 0.5 w ${num(tx)} ${num(mid)} m ${num(tx + track)} ${num(mid)} l S`);
       L.ops.push(`${asStroke(TEAL)} 1 w ${num(tx + at(level))} ${num(mid - 5)} m ${num(tx + at(level))} ${num(mid + 5)} l S`);
-      if (Number.isFinite(v)) L.ops.push(r.part && !r.tight ? `1 g ${asStroke(MUTED)} 1 w ${circle(tx + at(v), mid, 2.5)} B` : `${r.tight ? SHORT : INK} ${circle(tx + at(v), mid, 3)} f`);
+      if (Number.isFinite(v) && !r.out) L.ops.push(r.part && !r.tight ? `1 g ${asStroke(MUTED)} 1 w ${circle(tx + at(v), mid, 2.5)} B` : `${r.tight ? SHORT : INK} ${circle(tx + at(v), mid, 3)} f`);
     });
     L.y -= rowH;
     if (i < years.length - 1) L.hair(L.x, end, L.y, 0.5, FAINT);
@@ -1325,7 +1358,8 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
       const body = part.blocks.slice(1).findIndex((b) => b.kind !== 'text' && b.kind !== 'heading');
       // A chapter of words alone (D-DOC-41): its title, its opening words and its first heading with the words under it
       // are its opening; the whole of it is never asked for, or a page of words would always start a fresh page.
-      units(t, part.blocks.slice(1, body >= 0 ? 2 + body : L.compact && words >= 0 ? 3 + words : undefined), entries);
+      const opening = part.blocks.slice(1, body >= 0 ? 2 + body : L.compact && words >= 0 ? 3 + words : undefined);
+      units(t, opening, entries);
       // A part that fits whole in what is left goes there (a short chapter under the last); else its opening needs room for what follows.
       // The compact grammar (D-DOC-41) keeps a block whole only up to a third of a page: a longer statement opens under its
       // title with its header and six rows and runs on, so a part never leaves most of a page blank to start a fresh one.
@@ -1349,7 +1383,21 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
         if (open) block(o, open, next, entries);
         units(o, part.blocks.slice(1, 1 + body), entries);
         L.room(o.top - o.y + groupHeight(signed(lead.table), WIDTH) + 2 * LH);
-      } else if (!fits) L.room(words >= 0 && t.pages.length === 1 ? t.top - t.y : (s.pages.length > 1 ? 3 * LH : s.top - s.y) + (words < 0 ? 0 : 6 * LH));
+      } else if (!fits) {
+        L.room(words >= 0 && t.pages.length === 1 ? t.top - t.y : (s.pages.length > 1 ? 3 * LH : s.top - s.y) + (words < 0 ? 0 : 6 * LH));
+        // That height is the opening's own; a heading in it asks more room than it takes (its table whole, and what
+        // trails the table), so by a point or two the title could stay and its heading and table go over, the title
+        // alone at the page's foot (UX-77). The opening is laid from this height as it will be: where any of it goes
+        // over, all of it does.
+        if (L.y < L.top && words >= 0 && t.pages.length === 1) {
+          const here = scratch();
+          here.runsOn = L.runsOn;
+          here.y = here.low = here.foot + (L.y - L.foot);
+          if (open) block(here, open, next, entries);
+          units(here, opening, entries, !!open && open.kind === 'title');
+          if (here.pages.length > 1) L.newPage();
+        }
+      }
     }
     // A schedule in two sets that went over whole to a fresh page starts one as much as a chapter does: the Word copy
     // breaks there too (D-DOC-41), or its two columns would open under the annexure before and end on a stub of a few
@@ -1684,9 +1732,38 @@ function firmness(L: Layout, d: Kind<'firmness'>): Plan {
   };
 }
 
+/** A long timeline's ticks (UX-77.2): past ten months a name a month runs into the next ("MayJun") and the years into
+ *  each other ("20262027"), so only some months are named, each with its year ("Dec '26"): the first, the last, and the
+ *  quarter ends between them that stand clear of both and of each other; half-years, then years, where quarters would
+ *  touch. Each tick is its column `i`, its words and where they start; none starts before `x0` or ends past `right`. */
+export const TICK_SIZE = 8.5, TICK_GAP = 6;
+export function timelineTicks(months: [string, string][], x0: number, right: number): { i: number; text: string; x: number; w: number }[] {
+  const m = months.length, cw = (right - x0) / m;
+  let year = '';
+  const all = months.map(([name, y], i) => {
+    year = y || year;
+    const text = year ? `${name} ’${year.slice(-2)}` : name, w = textWidth(text, 'B', TICK_SIZE);
+    return { i, name, text, w, x: Math.min(right - w, Math.max(x0, x0 + (i + 0.5) * cw - w / 2)) };
+  });
+  const clear = (a: (typeof all)[number], b: (typeof all)[number]) => a.x + a.w + TICK_GAP <= b.x || b.x + b.w + TICK_GAP <= a.x;
+  const ends = m > 1 ? [all[0], all[m - 1]] : [all[0]];
+  for (const every of [['Mar', 'Jun', 'Sep', 'Dec'], ['Mar', 'Sep'], ['Dec'], []]) {
+    const kept = [...ends];
+    // From the first month on: a tick that would touch one already kept (the ends first) is left out.
+    for (const c of all.slice(1, -1)) if (every.includes(c.name) && kept.every((k) => clear(k, c))) kept.push(c);
+    const inOrder = kept.sort((p, q) => p.i - q.i), wanted = all.slice(1, -1).filter((c) => every.includes(c.name)).length;
+    // Quarters hold while most of them fit; where the columns are so narrow that few do, the wider step reads evenly.
+    if (inOrder.length - ends.length >= Math.ceil(wanted / 2) || !every.length) return inOrder.map(({ i, text, x, w }) => ({ i, text, x, w }));
+  }
+  return [];
+}
+/** More than ten months from the first to the last: named by ticks, never a name a month. */
+const LONG_TIMELINE = 11;
+
 /** Months across, shaded in turn; each row's label and its "when" as written, a bar over its months or a dot on its day. */
 function timeline(L: Layout, d: Kind<'timeline'>): Plan {
   const label = 170, m = d.months.length, cw = (WIDTH - label) / m, x0 = LEFT + label, head = 30, ms = 10;
+  const ticks = m > LONG_TIMELINE ? timelineTicks(d.months, x0, LEFT + WIDTH) : undefined;
   const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, label - 12), when: wrap(r.when, 'R', 7, label - 12) }));
   const hOf = (x: (typeof rows)[number]) => Math.max(24, 7 + x.label.length * 12.5 + x.when.length * 12.5 + 3), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
   return {
@@ -1695,8 +1772,14 @@ function timeline(L: Layout, d: Kind<'timeline'>): Plan {
       d.months.forEach(([name, year], i) => {
         const cx = x0 + (i + 0.5) * cw;
         if (i % 2 === 0) L.shade(x0 + i * cw, top - head + 4, cw, body + 4, '0.955 g');
+        if (ticks) return;
         L.text(cx - textWidth(name, 'B', ms) / 2, top - 9, name, 'B', ms, MUTED);
-        if (year) L.text(cx - textWidth(year, 'R', 6.5) / 2, top - 22, year, 'R', 10, MUTED);
+        if (year) L.text(cx - textWidth(year, 'R', ms) / 2, top - 22, year, 'R', ms, MUTED);
+      });
+      // A named month's own mark over its column, so the eye finds which column the words name.
+      ticks?.forEach((k) => {
+        L.text(k.x, top - 12, k.text, 'B', TICK_SIZE, MUTED);
+        L.ops.push(`q ${HAIR} 0.6 w ${num(x0 + (k.i + 0.5) * cw)} ${num(top - 17)} m ${num(x0 + (k.i + 0.5) * cw)} ${num(top - 23)} l S Q`);
       });
       let t = top - head;
       rows.forEach((x, i) => {

@@ -81,22 +81,26 @@ describe('the paper opens with the case in the same tables', () => {
   const doc = statementDoc({ ...c.s, doc: { ...c.s.doc, borrower: 'Kiran Precision Works', lender: 'Any bank' } }, p, '2026-11-15', v)!;
   // A row a fact given or still needed; an assumed fact stays on the page, with its reason (Rahul, 14-12-2026, D-DOC-36).
   it('Your case is the part after the cover, a table a head, a row a fact given or still needed', () => {
-    expect(doc.parts[1].name).toBe('Your case');
+    expect(doc.parts[1].name).toBe('Borrower and loan particulars');
     const tables = doc.parts[1].blocks.filter((b) => b.kind === 'table' && b.table.key === 0.28); // a head's table; a grid under a row has none
     expect(tables.length).toBe(v.sections.filter((x) => x.rows.some((r) => r.whose !== 'assumed')).length);
-    expect(tables.reduce((n, b) => n + (b.kind === 'table' ? b.table.rows.length : 0), 0)).toBe(v.count.yours + v.count.needed);
+    // A loan not sized on the audited years says nothing of them on the paper (UX-77.4b): that row is the page's alone.
+    const unsized = v.sections.flatMap((x) => x.rows).filter((r) => r.key === 'sizing' && r.whose !== 'assumed' && r.value === 'Not sized on the audited years').length;
+    expect(unsized).toBe(1);
+    expect(tables.reduce((n, b) => n + (b.kind === 'table' ? b.table.rows.length : 0), 0)).toBe(v.count.yours + v.count.needed - unsized);
+    expect(docText(doc)).not.toMatch(/Sized on the last three audited years|Not sized on the audited years/);
     expect(v.count.assumed).toBeGreaterThan(0);
     for (const r of v.sections.flatMap((x) => x.rows).filter((r) => r.whose === 'assumed' && r.reason)) expect(docText(doc)).not.toContain(r.reason!);
     // Without the page's case (the old calculator), the paper is as before.
-    expect(statementDoc(c.s, p, '2026-11-15')!.parts[1].name).not.toBe('Your case');
+    expect(statementDoc(c.s, p, '2026-11-15')!.parts[1].name).not.toBe('Borrower and loan particulars');
   });
   it('the three files carry it, read back as text', async () => {
     const made = new Date('2026-11-15T10:00:00Z');
     const text = (await pdfPages(pdfOf(doc, made))).join('\n');
-    expect(text).toContain('Your case');
+    expect(text).toContain('Borrower and loan particulars');
     expect(text).toContain('₹10 lakh');
     const book = await workbook(xlsxOf(doc, made));
-    expect(JSON.stringify(book)).toContain('Your case');
+    expect(JSON.stringify(book)).toContain('Borrower and loan particulars');
     expect(docxOf(doc, made).length).toBeGreaterThan(0);
   });
 });
