@@ -95,6 +95,9 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
   return { columns, rows, ...(wide ? { size: 'small' as const } : {}), freeze: 1 };
 }
 
+/** The cases' table on paper: its heads in the glance's own terms, short enough to stand on a line or two. */
+const CASE_HEADS: Record<string, string> = { 'Lowest year’s DSCR': 'Lowest DSCR', 'DSCR over the loan': 'Average DSCR', 'Cash at the lowest year end': 'Lowest year-end cash' };
+
 /** The level a picture's ratios are read against, as the summary's dial prints it ("Benchmark"). */
 const levelsIn = (c: Composed) => {
   const dial = c.summary.find((b) => b.kind === 'picture' && b.name === 'cover-dial') as Pic | undefined;
@@ -400,6 +403,15 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         if (!t || end < 0) return made;
         const rows = t.table.rows.slice(0, end + 1), capacity = rows.some((r) => /capacity/i.test(r.cells[0]?.text ?? ''));
         return [...inExcel(made), ...paperOnly([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }])];
+      }
+      case 'cases': {
+        // What the owner would do in a worse case prints only where the story says it, and then shares the width with the
+        // cases' names, so neither column stands a word wide; a lone "As planned" under no head is no column (D-DOC-41).
+        if (!t) return made;
+        const last = t.table.columns.length - 1, said = t.table.rows.filter((r) => r.cells[last]?.text).length > 1;
+        const columns = t.table.columns.map((col, i) => ({ ...col, label: CASE_HEADS[col.label] ?? col.label, ...(i === last && said ? { wrap: 1 } : {}) }));
+        const table = said ? { ...t.table, columns } : { ...t.table, columns: columns.slice(0, last), rows: t.table.rows.map((r) => ({ ...r, cells: r.cells.slice(0, last) })) };
+        return made.map((x) => (x === t ? { ...t, table } : x));
       }
       case 'reading.dscr': left.repay = false; return [...made, ...paperOnly(figuresTable(meta.repay ?? [], READINGS))];
       // The basis of the projections: what, its value and its evidence share the width evenly, so no cell stands a word wide.

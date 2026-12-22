@@ -1246,6 +1246,7 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
     // Its heading and opening words go only where the first table's head and two rows follow them, never alone at a page's foot.
     // A plan to scale is a sheet: its annex starts a page of its own (PLAN1).
     if (i && L.y < L.top && part.blocks.some((b) => b.kind === 'plan')) { broke.add(part); L.newPage(); }
+    const pagesBefore = L.pages.length;
     if (i && L.y < L.top) {
       const fits = whole();
       L.y = Math.min(L.y, L.low - 8 * MM);
@@ -1285,6 +1286,10 @@ function layOut(doc: Doc, lift?: { page: number; by: number }) {
         L.room(o.top - o.y + groupHeight(signed(lead.table), WIDTH) + 2 * LH);
       } else if (!fits) L.room(words >= 0 && t.pages.length === 1 ? t.top - t.y : (s.pages.length > 1 ? 3 * LH : s.top - s.y) + (words < 0 ? 0 : 6 * LH));
     }
+    // A schedule in two sets that went over whole to a fresh page starts one as much as a chapter does: the Word copy
+    // breaks there too (D-DOC-41), or its two columns would open under the annexure before and end on a stub of a few
+    // months. Other parts keep Word's own flow: a break forced where Word had room only makes its copy longer.
+    if (L.compact && L.pages.length > pagesBefore && part.blocks.some((b) => b.kind === 'table' && !!b.table.sets)) broke.add(part);
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
     L.opening = { part, starts };
