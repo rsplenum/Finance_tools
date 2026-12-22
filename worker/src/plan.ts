@@ -11,7 +11,7 @@
  */
 import PRICE from '../../engine/data/price.json';
 import { isPlan, planPriceOf, type PlanId } from '../../engine/price';
-import { hmac, timingSafeEqual } from './pay';
+import { hmac, keysReady, timingSafeEqual } from './pay';
 
 export const PLAN_PATHS = ['/account/plan-order', '/account/plan-done', '/account/use'] as const;
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
@@ -101,7 +101,7 @@ export async function plan(path: typeof PLAN_PATHS[number], db: D1Database, acco
   }
 
   const id = env.RAZORPAY_KEY_ID, secret = env.RAZORPAY_KEY_SECRET;
-  if (!id || !secret || held === undefined) return json({ error: 'Plans cannot be bought just yet.' }, 503);
+  if (!id || !secret || !keysReady(id, secret) || held === undefined) return json({ error: 'Plans cannot be bought just yet.' }, 503);
   if (!isPlan(body.plan)) return json({ error: 'not a plan' }, 400);
   const price = planPriceOf(body.plan);
   if (!price) return json({ error: 'not a plan' }, 400);

@@ -5,9 +5,13 @@
  * With GST on (18%) they were 49900, 29900 and 19900 (tests/price.test.ts holds those).
  * D-BIZ-45: moving up from Basic (Rs. 299) to Advanced (Rs. 399) costs Rs. 100, 10000 paise; to Professional Rs. 200,
  * 20000 paise (by hand: 399 - 299, 499 - 299).
+ * P1d: a pass runs 30 days from the payment's own time at Razorpay (by hand: 1,797,000,000 s + 30 x 86,400 s =
+ * 1,799,592,000 s), so the same payment checked again gives the same pass; an order alone (no signature, after a reload
+ * in a UPI app) gives it only once Razorpay holds a captured payment on it.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import worker from '../src/index';
+import { keysReady, modeOf } from '../src/pay';
 
 const SECRET = 'test_secret';
 const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: SECRET } as unknown as Env;
@@ -21,6 +25,21 @@ const hmac = async (text: string) => {
 const sign = (o: string, p: string) => hmac(`${o}|${p}`);
 
 afterEach(() => vi.unstubAllGlobals());
+
+/** When the stand-in payment was taken, Unix seconds, and when its pass ends (by hand: + 30 days of 86,400 s), in ms. */
+const TAKEN = 1_797_000_000, ENDS = 1_799_592_000_000;
+interface Pay { id: string; status: string; amount?: number; order_id?: string; created_at?: number }
+/** Razorpay as the Worker reads it: one order and the payments made on it. */
+const razorpay = (order: { amount: number; status?: string; notes: Record<string, string> }, pays: Pay[] = [{ id: 'pay_1', status: 'captured' }]) => {
+  const f = vi.fn(async (url: string | URL | Request) => {
+    const u = String(url), id = /orders\/([\w-]+)/.exec(u)?.[1] ?? '';
+    return u.endsWith('/payments')
+      ? Response.json({ entity: 'collection', count: pays.length, items: pays.map((p) => ({ amount: order.amount, order_id: id, created_at: TAKEN, ...p })) })
+      : Response.json({ id, status: 'paid', ...order });
+  });
+  vi.stubGlobal('fetch', f);
+  return f;
+};
 
 describe('pay', () => {
   it('answers 503 with no keys, and 400 for a free or unknown tool', async () => {
@@ -47,7 +66,7 @@ describe('pay', () => {
     expect(JSON.parse((f.mock.calls[2] as unknown as [string, RequestInit])[1].body as string).amount).toBe(19900);
   });
   it('gives a pass only for a signature that checks, on our order for that tool', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 49900, notes: { tool: 'cma' } })));
+    razorpay({ amount: 49900, notes: { tool: 'cma' } });
     const bad = await call('/pay/done', { tool: 'cma', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_2') });
     expect(bad.status).toBe(400);
     const other = await call('/pay/done', { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') });
@@ -58,10 +77,10 @@ describe('pay', () => {
     const [claim, mac] = pass.split('.');
     expect(JSON.parse(atob(claim))).toMatchObject({ tool: 'cma', order: 'order_1' });
     expect(mac).toBe(await hmac(claim));
-    expect(Math.round((until - Date.now()) / 86_400_000)).toBe(30);
+    expect(until).toBe(ENDS);
   });
   it('gives a report pass for the level paid, and none for a level the order was not', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 29900, notes: { tool: 'report', level: 'basic' } })));
+    razorpay({ amount: 29900, notes: { tool: 'report', level: 'basic' } }, [{ id: 'pay_2', status: 'captured' }]);
     const s = await sign('order_2', 'pay_2');
     expect((await call('/pay/done', { tool: 'report', level: 'professional', order: 'order_2', payment: 'pay_2', signature: s })).status).toBe(400);
     const ok = await call('/pay/done', { tool: 'report', level: 'basic', order: 'order_2', payment: 'pay_2', signature: s });
@@ -88,7 +107,7 @@ describe('pay', () => {
     expect((await call('/pay/order', { tool: 'report', level: 'advanced', from: `${old}.${await hmac(old)}` })).status).toBe(400);
 
     // Paid: the pass opens Advanced until the Basic pass ends.
-    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ amount: 10000, notes: { tool: 'report', level: 'advanced', from: 'basic', of: 'order_b' } })));
+    razorpay({ amount: 10000, notes: { tool: 'report', level: 'advanced', from: 'basic', of: 'order_b' } }, [{ id: 'pay_u', status: 'captured' }]);
     const s2 = await sign('order_u', 'pay_u');
     const ok = await call('/pay/done', { tool: 'report', level: 'advanced', from, order: 'order_u', payment: 'pay_u', signature: s2 });
     expect(ok.status).toBe(200);
@@ -97,5 +116,67 @@ describe('pay', () => {
     expect(JSON.parse(atob(got.pass.split('.')[0]))).toMatchObject({ tool: 'report', level: 'advanced', until });
     // The difference's order never opens a full pass on its own.
     expect((await call('/pay/done', { tool: 'report', level: 'advanced', order: 'order_u', payment: 'pay_u', signature: s2 })).status).toBe(400);
+  });
+  it('gives the same pass however often one payment is checked, never a longer one (P1d)', async () => {
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } });
+    const body = { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') };
+    const first = await (await call('/pay/done', body)).json() as { pass: string; until: number };
+    vi.useFakeTimers({ now: Date.now() + 9 * 86_400_000, toFake: ['Date'] });
+    try {
+      const again = await (await call('/pay/done', body)).json() as { pass: string; until: number };
+      const byOrder = await (await call('/pay/status', { tool: 'dscr', order: 'order_1' })).json() as { pass: string; until: number; paid: boolean; payment: string };
+      expect(again).toEqual(first);
+      expect(first.until).toBe(ENDS);
+      expect(byOrder).toEqual({ paid: true, payment: 'pay_1', pass: first.pass, tool: 'dscr', until: ENDS });
+    } finally { vi.useRealTimers(); }
+  });
+  it('opens a paper only on a captured payment: not an authorised one, a refunded one, or one on another order', async () => {
+    const body = { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') };
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'authorized' }]);
+    expect((await call('/pay/done', body)).status).toBe(409);
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'refunded' }]);
+    expect((await call('/pay/done', body)).status).toBe(400);
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'captured', order_id: 'order_9' }]);
+    expect((await call('/pay/done', body)).status).toBe(409);
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'captured', amount: 100 }]);
+    expect((await call('/pay/done', body)).status).toBe(409);
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, []);
+    expect((await call('/pay/done', body)).status).toBe(409);
+  });
+  it('finds a payment again from its order alone, and says waiting or unpaid until Razorpay has captured it (P1d)', async () => {
+    const ask = async (tool = 'dscr') => { const r = await call('/pay/status', { tool, order: 'order_1' }); return { status: r.status, ...(await r.json() as object) }; };
+    // Nobody tried: the buyer closed the payment screen.
+    razorpay({ amount: 19900, status: 'created', notes: { tool: 'dscr' } }, []);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'unpaid' });
+    // The UPI app has it, or the bank has not said yet, or the bank was silent and Razorpay marked the try failed.
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'created' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'authorized' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'failed' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    // A second try went through after a failed first: the captured one is the payment.
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'captured' }]);
+    expect(await ask()).toMatchObject({ status: 200, paid: true, payment: 'pay_1', until: ENDS });
+    // Money that went back opens nothing; nor does an order for another paper, or an order id that is not one.
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'refunded' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'unpaid' });
+    razorpay({ amount: 19900, notes: { tool: 'dscr' } });
+    expect((await ask('cma')).status).toBe(400);
+    expect((await call('/pay/status', { tool: 'dscr', order: 'order 1; drop' })).status).toBe(400);
+    expect((await call('/pay/status', { tool: 'dscr' })).status).toBe(400);
+  });
+  it('takes a payment on a test key only while the site is not live, and says the mode, never the key (P1d)', async () => {
+    expect([modeOf('rzp_live_abc'), modeOf('rzp_test_abc'), modeOf('abc'), modeOf(undefined)]).toEqual(['live', 'test', undefined, undefined]);
+    expect(keysReady('rzp_test_x', SECRET, false)).toBe(true);
+    expect(keysReady('rzp_test_x', SECRET, true)).toBe(false);
+    expect(keysReady('rzp_live_x', SECRET, true)).toBe(true);
+    expect(keysReady('rzp_live_x', undefined, true)).toBe(false);
+    const health = async (e: unknown) => (await worker.fetch(new Request('https://api.test/health') as Parameters<typeof worker.fetch>[0], e as Env)).text();
+    const seen = await health({ ...env, RAZORPAY_KEY_ID: 'rzp_live_Abc123', RAZORPAY_KEY_SECRET: 'the_secret_value' });
+    expect(JSON.parse(seen)).toMatchObject({ pay: 'live', payReady: true });
+    expect(seen).not.toMatch(/Abc123|the_secret_value/);
+    expect(JSON.parse(await health(env))).toMatchObject({ pay: 'test' });
+    expect(JSON.parse(await health({ DB: {}, KV: {} }))).toMatchObject({ pay: null, payReady: false });
   });
 });

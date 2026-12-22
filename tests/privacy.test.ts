@@ -92,7 +92,8 @@ describe('the privacy page against the code', () => {
     // ANALYTICS1: Rahul's private counts page sends only its key and the period, and keeps only the key (a visitor never meets it).
     expect(read('site/src/counts/Counts.tsx').match(/fetch\([^;]+;/g)).toEqual(['fetch(`${API}/api/stats?days=${days}`, { headers: { authorization: `Bearer ${key}` } });']);
     // PAY1: a payment sends the tool's name, the report's level (PRICE2) and Razorpay's own numbers, never an answer.
-    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}[^)]*\)/g)?.map((c) => c.replace(/^.*?', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature, ...(o.from ? { from: o.from } : {})', '{ tool, level, ...(from ? { from } : {})']);
+    expect(read('site/src/pay.ts').match(/post<[^>]+>\('[^']+', \{[^}]*\}[^)]*\)/g)?.map((c) => c.replace(/^.*?', /, ''))).toEqual(['{ tool, level: o.level, order: o.order, payment: o.payment, signature: o.signature, ...(o.from ? { from: o.from } : {})', '{ tool, level: o.level, order: o.order, ...(o.from ? { from: o.from } : {})', '{ tool, level, ...(from ? { from } : {})']);
+    // P1d: asking about an order again after a reload sends the same kind of thing, less the payment's numbers: still no answer, no name.
     // D-BIZ-45: moving a report up a level sends the lower level's pass too; the page says so.
     expect(text).toMatch(/To move a project report up a level, your browser sends the pass for the level paid too/);
     // SUBS8: a plan sends Razorpay the plan, its price and the account's random number; its own calls send the plan and Razorpay's numbers.

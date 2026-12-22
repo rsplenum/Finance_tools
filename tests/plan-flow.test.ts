@@ -4,6 +4,8 @@
  * (an order kept as opened and read back by id; the checkout calling back with an HMAC-SHA256 of "order|payment").
  * Sums by hand (GST off until registration, GST1): Pro Rs. 4,999 = 4,99,900 paise, 30 AI reads a month for one person;
  * the project report's Basic Rs. 299 and Professional Rs. 499, so moving up costs Rs. 200 = 20,000 paise (D-BIZ-45).
+ * P1d: a paper's payment is also found again from its order alone, as after a phone reloads the tab on the way back
+ * from a UPI app: Razorpay's list of an order's payments is faked by its documented shape (GET /v1/orders/:id/payments).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PRICE from '../engine/data/price.json';
@@ -13,8 +15,12 @@ import { memoryMe, useMeStore } from '../site/src/account/local';
 import type { MadePasskey, UsedPasskey } from '../site/src/account/passkey';
 import { buyPlan, countPaper, forgetPlan, planHeld, refreshPlan } from '../site/src/account/plan';
 import { memoryBackend } from '../site/src/clients/store';
-import { buy, dueFor, locked } from '../site/src/pay';
+import { buy, dueFor, firstTake, foundHere, locked, paidUntil, recover, waiting, waitingFor } from '../site/src/pay';
 import { unmarked } from '../site/src/doc/firm';
+
+/** The funnel's events as the page sends them (events.ts), kept here to count: pay.ts sends "paid", once an order. */
+const sent = vi.hoisted(() => [] as string[]);
+vi.mock('../site/src/events', async (real) => ({ ...(await real<typeof import('../site/src/events')>()), track: (_e: string, f?: string) => void sent.push(f ?? '') }));
 
 interface Key { id: string; prf: Uint8Array; create(c: string): Promise<MadePasskey>; get(c: string): Promise<UsedPasskey> }
 interface Db { raw: { prepare(sql: string): { all(...a: unknown[]): Record<string, unknown>[] } } }
@@ -31,13 +37,21 @@ const hmac = async (text: string) => {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return [...new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)))].map((b) => b.toString(16).padStart(2, '0')).join('');
 };
-/** Razorpay's checkout faked: open() pays at once and calls the page's handler with a signature our Worker can check. */
-let paid = 0;
+/**
+ * Razorpay's checkout faked: open() pays at once and calls the page's handler with a signature our Worker can check.
+ * `how` plays the phone: "left" takes the payment and never calls back (the tab was reloaded in the UPI app), "slow" the
+ * same with the bank not yet answering, "shut" closes the window with nothing tried.
+ */
+let paid = 0, how: 'pays' | 'left' | 'slow' | 'shut' = 'pays';
+const pays = new Map<string, { id: string; status: string; created_at: number }[]>();
 class Checkout {
   constructor(private o: Record<string, any>) {}
   on() {}
   open() {
+    if (how === 'shut') return void this.o.modal.ondismiss();
     const payment = `pay_${++paid}`;
+    pays.set(this.o.order_id, [{ id: payment, status: how === 'slow' ? 'created' : 'captured', created_at: Math.floor(Date.now() / 1000) }]);
+    if (how !== 'pays') return;
     void hmac(`${this.o.order_id}|${payment}`).then((s) => this.o.handler({ razorpay_order_id: this.o.order_id, razorpay_payment_id: payment, razorpay_signature: s }));
   }
 }
@@ -46,7 +60,7 @@ const checkout = async () => Checkout as unknown as new (o: Record<string, unkno
 let db: Db, orders: Map<string, Record<string, any>>, opened: Record<string, any>[], failDone = 0;
 beforeEach(() => {
   db = d1(at('../worker/migrations-accounts'));
-  orders = new Map(); opened = []; failDone = 0;
+  orders = new Map(); opened = []; failDone = 0; how = 'pays'; pays.clear(); sent.length = 0;
   const yes = { limit: async () => ({ success: true }) }, kv = new Map<string, string>();
   const env = { READ_ORIGINS: '.finance-tools-9if.pages.dev', ACCOUNTS: db, EVENTS_LIMIT: yes, ACCOUNT_LIMIT: yes, ACCOUNT_GUESS: yes,
     RAZORPAY_KEY_ID: 'rzp_test_x', RAZORPAY_KEY_SECRET: SECRET,
@@ -65,8 +79,10 @@ beforeEach(() => {
       orders.set(o.id, o); opened.push(o);
       return Response.json(o);
     }
+    const list = /\/v1\/orders\/(\w+)\/payments$/.exec(u);
+    if (list) { const o = orders.get(list[1]); return Response.json({ entity: 'collection', items: (pays.get(list[1]) ?? []).map((p) => ({ ...p, order_id: list[1], amount: o?.amount })) }); }
     const m = /\/v1\/orders\/(\w+)$/.exec(u);
-    return m && orders.has(m[1]) ? Response.json(orders.get(m[1])) : new Response('{}', { status: 404 });
+    return m && orders.has(m[1]) ? Response.json({ ...orders.get(m[1]), status: pays.has(m[1]) ? 'attempted' : 'created' }) : new Response('{}', { status: 404 });
   }));
   const store = new Map<string, string>();
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v), removeItem: (k: string) => void store.delete(k) });
@@ -124,6 +140,7 @@ describe('a plan bought from the page', () => {
   it('asks the difference to move a paper up a report level, and opens the higher level until the first pass ends', async () => {
     expect(await buy('rep', FILE, 'basic')).toBe(true);
     expect(opened.at(-1)).toMatchObject({ amount: PRICE.gst.charged ? 35_282 : 29_900, notes: { tool: 'report', level: 'basic' } });
+    expect(sent).toEqual(['paid-report']);
     expect(locked('rep', FILE, 'basic')).toBe(false);
     expect(locked('rep', FILE, 'professional')).toBe(true);
     const due = dueFor('rep', FILE, 'professional')!;
@@ -135,5 +152,57 @@ describe('a plan bought from the page', () => {
     expect(locked('rep', FILE, 'professional')).toBe(false);
     // Another borrower's paper is a new payment at the full price.
     expect(dueFor('rep', 'Project report - Mehta Foods.pdf', 'professional')!.price.total).toBe(PRICE.gst.charged ? 58_882 : 49_900);
+  });
+
+  it('finds a UPI payment again after the tab was reloaded, opens the paper once and never asks to pay twice (P1d)', async () => {
+    const DSCR = 'DSCR statement - Sharma Traders.pdf';
+    {
+      // The buyer taps Pay, the UPI app takes the screen and the bank has not answered when the tab comes back reloaded:
+      // the handler never ran, and nothing but the order kept in this browser says a payment began.
+      how = 'slow';
+      void buy('', DSCR);
+      await vi.waitFor(() => expect(opened).toHaveLength(1));
+      await vi.resetModules();   // the reload: this tab's memory is gone, the browser's storage stays
+      const page = await import('../site/src/pay');
+      expect(page.locked('', DSCR)).toBe(true);
+      expect(page.waitingFor('', DSCR)).toMatchObject({ name: 'Sharma Traders', state: 'checking', holds: true });
+      await page.recover();
+      expect(page.waitingFor('', DSCR)).toMatchObject({ state: 'waiting', holds: true });
+      // A tap on the gate while it waits checks the order again and opens no second one.
+      expect(await page.buy('', DSCR)).toBe(false);
+      expect(opened).toHaveLength(1);
+      // The bank confirms: the next look opens the paper, for the days from the payment itself.
+      pays.get(opened[0].id)![0].status = 'captured';
+      await page.recover();
+      expect(page.locked('', DSCR)).toBe(false);
+      expect(page.waiting('')).toEqual([]);
+      expect(page.foundHere('')).toEqual([{ tool: 'dscr', name: 'Sharma Traders', paper: 'sharma traders' }]);
+      const until = page.paidUntil('dscr', 'sharma traders')!;
+      expect(until).toBe(pays.get(opened[0].id)![0].created_at * 1000 + PRICE.days * 86_400_000);
+      // Looked for again, in this tab or after another reload: the same pass, and still one order.
+      await page.recover();
+      expect(page.paidUntil('dscr', 'sharma traders')).toBe(until);
+      expect(opened).toHaveLength(1);
+      // The first clean copy is the sale's download; a second file or a revised figure is not another.
+      expect([page.firstTake('', DSCR), page.firstTake('', DSCR)]).toEqual([true, false]);
+      // One order, one "paid" in the funnel, however often the payment was looked for.
+      expect(sent).toEqual(['paid-dscr']);
+    }
+  });
+
+  it('drops an order nobody tried when the payment window is shut, and keeps one whose payment was taken', async () => {
+    const CMA = 'CMA data - Sharma Traders.pdf';
+    how = 'shut';
+    expect(await buy('cma', CMA)).toBe(false);
+    expect(waiting('cma')).toEqual([]);
+    expect(localStorage.getItem('pay:cma:open')).toBeNull();
+    // Paid in the UPI app, the tab not reloaded but the callback lost: the next look finds it by its order.
+    how = 'left';
+    void buy('cma', CMA);
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    expect(waitingFor('cma', CMA)).toBeUndefined();   // its window is open in this tab: Razorpay answers that itself
+    expect(JSON.parse(localStorage.getItem('pay:cma:open')!)).toMatchObject([{ order: opened[1].id, paper: 'sharma traders', name: 'Sharma Traders' }]);
+    expect(firstTake('cma', CMA)).toBe(true);          // no payment held yet: nothing to mark
+    expect(recover).toBeTypeOf('function'); expect(foundHere('cma')).toEqual([]); expect(paidUntil('cma', 'sharma traders')).toBeUndefined();
   });
 });

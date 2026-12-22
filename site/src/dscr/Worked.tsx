@@ -65,6 +65,7 @@ import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 import { booksOpen, BY_YEAR, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, yearOpen, type Step, type StepId } from './steps';
+import { PayReturn } from '../PayReturn';
 // The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
 // case (FLOW2, UX-33), every fact in one place, each changed there; then the answer's own page, the last (UX-30.1). No
 // step before it shows a figure: the answer comes last.
@@ -714,6 +715,7 @@ export function DscrWorked() {
       head={<>
     <ToolTitle tool="dscr" id="dscr-title" focus title={N.title} />
     <ModeRow actions={<StartRow c={start} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} client={cf} offExample={() => ex.clear()} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    {!ex.on && <PayReturn pre="" class="mt-6" />}
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;

@@ -500,3 +500,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **The footing check reads the DSCR's text** (`engine/prove/footing.ts`): a line with no figure under the year table (a heading, the instalment said once) is no part of the last year's interest.
 - **The PDF prints an annexure's heading as "E Projected financial ratios…"**; "Annexure E · …" is the running head, outside the body's lines.
 - **vitest swallows `console.log` in a long test**: run a scratch test with `--disable-console-intercept`.
+- **A paper's watermark reads back letter-spaced** (`P R E V I E W`, `W O R K E D`): it runs up the right margin in spaced capitals, so a test looks for the spaced letters, never the word (`tests/paid-papers.test.ts`).
+- **The report prints "Specimen" on its cover when the name, activity and address are the example's**, paid or not: a test of a clean paid copy uses its own name (`isExample` in `site/src/report/document.ts`).
+- **Never run vitest with `--root /`**: it walks the whole disk and hangs. A scratch test goes in `tests/` under a throwaway name and is deleted after.
+- **Events go to `/api/e`**, as a `text/plain` beacon holding JSON (`{visit, ev: [...]}`); read `postDataBuffer()` in Playwright, since `postData()` is empty for a Blob.
+- **A branch preview cannot take a payment**: Pages previews have no `PUBLIC_API_URL` and the Worker deploys from `main` only. `npm run pay-walk` runs the Worker in process with a labelled stand-in for Razorpay's window.

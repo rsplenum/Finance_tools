@@ -15,6 +15,7 @@ import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept, useStart, type Start } from '../fields';
+import { PayReturn } from '../PayReturn';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -509,6 +510,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
       <StartRow c={start} client={example ? { ...cf, pick: (...p) => onReset(p) } : cf}
         example={<ExampleLink lib={LIB} onLoad={onLoad} row off={held.on || !!cf.client || !isBlank(s, way)} />} />
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} extraCount={countMore(more(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    {!example && <PayReturn pre="cma" class="mt-4" />}
     {!example && (
       <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     )}

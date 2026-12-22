@@ -11,6 +11,14 @@
  * D-BIZ-45 (Rahul, 05-12-2026): a higher report level for the same paper, while its first payment still opens it, costs
  * only the difference (engine/price.ts `upPriceOf`, worked twice). The page sends the pass it holds (`from`); its
  * signature, paper, level and days are checked here, and the new pass opens the higher level until the first one ends.
+ *
+ * P1d (live keys): a pass runs from the moment Razorpay took the payment, never from the moment it is asked for, so the
+ * same payment checked twice, or a hundred times, hands back the same pass and never a longer one. POST /pay/status
+ * {tool, order} is the way back for a buyer whose browser reloaded while a UPI app held the screen: no signature
+ * reached the page, so the order itself is read from Razorpay, and a pass is given only once Razorpay holds a captured
+ * payment on our order for that tool at the engine's sum; until then it answers "waiting" or "unpaid", never an error.
+ * A refunded payment opens nothing. Once price.json says `live`, only a live key takes a payment (`modeOf`): a test
+ * key left in place would open a clean paper for a test card. /health says which mode the key is, never the key.
  */
 import PRICE from '../../engine/data/price.json';
 import { priceOf, upPriceOf } from '../../engine/price';
@@ -19,10 +27,18 @@ export type PayEnv = Env & { RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: str
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
 
 const RZP = 'https://api.razorpay.com/v1';
+export const PAY_PATHS = ['/pay/order', '/pay/done', '/pay/status'] as const;
 
-export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/order' | '/pay/done'): Promise<Response> {
+/** Which Razorpay mode a key id is for, by Razorpay's own prefix; undefined for none or anything else. Never the key. */
+export const modeOf = (id: string | undefined): 'live' | 'test' | undefined =>
+  id?.startsWith('rzp_live_') ? 'live' : id?.startsWith('rzp_test_') ? 'test' : undefined;
+/** Whether these keys may take a payment: any pair while the site is not live (a review with `?pay=on`), only a live pair once it is. */
+export const keysReady = (id: string | undefined, secret: string | undefined, live: boolean = PRICE.live): boolean =>
+  !!id && !!secret && (!live || modeOf(id) === 'live');
+
+export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof PAY_PATHS)[number]): Promise<Response> {
   const id = env.RAZORPAY_KEY_ID, secret = env.RAZORPAY_KEY_SECRET;
-  if (!id || !secret) return json({ error: 'payment is not set up' }, 503);
+  if (!id || !secret || !keysReady(id, secret)) return json({ error: 'payment is not set up' }, 503);
   if (env.EVENTS_LIMIT && !(await env.EVENTS_LIMIT.limit({ key: `pay:${req.headers.get('cf-connecting-ip') ?? 'unknown'}` })).success)
     return json({ error: 'too many tries; wait a minute' }, 429);
   const body = await req.json().catch(() => undefined) as Record<string, unknown> | undefined;
@@ -33,7 +49,7 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
   let from: Claim | undefined, charge = price;
   if (body.from !== undefined) {
     from = await passOf(secret, body.from);
-    const up = from && from.tool === body.tool && from.level && (from.until > Date.now() || path === '/pay/done') && level ? upPriceOf(body.tool as string, from.level, level) : undefined;
+    const up = from && from.tool === body.tool && from.level && (from.until > Date.now() || path !== '/pay/order') && level ? upPriceOf(body.tool as string, from.level, level) : undefined;
     // Opened only while the first pass runs; a payment taken on that order is checked even if the pass ended meanwhile.
     if (!from || !up) return json({ error: 'that document cannot move up a level' }, 400);
     charge = up;
@@ -51,19 +67,43 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: '/pay/or
     return json({ order: o.id, amount: o.amount, currency: o.currency, key: id }, 200);
   }
 
-  const { order, payment, signature } = body;
-  if (![order, payment, signature].every((v) => typeof v === 'string' && /^[\w-]{1,128}$/.test(v as string))) return json({ error: 'bad payment' }, 400);
-  if (!timingSafeEqual(await hmac(secret, `${order}|${payment}`), signature as string)) return json({ error: 'the payment did not check' }, 400);
-  const r = await fetch(`${RZP}/orders/${order}`, { headers: auth });
-  if (!r.ok) return json({ error: 'the payment could not be checked' }, 502);
-  const o = await r.json() as { amount: number; notes?: { tool?: string; level?: string; from?: string; of?: string } };
+  const { order, payment, signature } = body, ref = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{1,128}$/.test(v);
+  if (!ref(order)) return json({ error: 'bad payment' }, 400);
+  if (path === '/pay/done') {
+    if (!ref(payment) || !ref(signature)) return json({ error: 'bad payment' }, 400);
+    if (!timingSafeEqual(await hmac(secret, `${order}|${payment}`), signature)) return json({ error: 'the payment did not check' }, 400);
+  }
+  // The order and its payments as Razorpay holds them, read with our own keys: nothing the browser says is taken on trust.
+  const [r, rp] = await Promise.all([fetch(`${RZP}/orders/${order}`, { headers: auth }), fetch(`${RZP}/orders/${order}/payments`, { headers: auth })]);
+  if (!r.ok || !rp.ok) return json({ error: 'the payment could not be checked' }, 502);
+  const o = await r.json() as Order, paid = (await rp.json() as { items?: Payment[] }).items ?? [];
   if (o.notes?.tool !== body.tool || o.notes?.level !== price.level || o.notes?.from !== from?.level || o.notes?.of !== from?.order || o.amount !== charge.total)
     return json({ error: 'the payment was for another document' }, 400);
-  // A level moved up opens until the first payment's end, never longer (D-BIZ-45).
-  const until = from ? from.until : Date.now() + PRICE.days * 86_400_000;
+  // With a signature, the payment Razorpay signed for; with none, the one it captured. Each must be on this order at its sum.
+  const ours = (p: Payment) => p.order_id === order && p.amount === charge.total && Number.isFinite(p.created_at);
+  const got = path === '/pay/done' ? paid.find((p) => p.id === payment && ours(p)) : paid.find((p) => p.status === 'captured' && ours(p));
+  if (got?.status === 'refunded') return json({ error: 'that payment was refunded' }, 400);
+  // Only a captured payment opens a paper (Razorpay: "Do not fulfil on authorized alone"): the money has then left the
+  // buyer for good. A signed payment not yet captured answers 409, and the page asks again by itself.
+  if (path === '/pay/done' && got?.status !== 'captured') return json({ error: 'the payment has not come through yet' }, 409);
+  if (!got) {
+    // Not paid yet is an answer, not a failure: a UPI app can hold a payment for some minutes before the bank says, and
+    // one the bank was silent on is marked failed and can still come through. "unpaid" is only an order nobody tried,
+    // or one whose payment went back.
+    const open = paid.some((p) => p.status === 'created' || p.status === 'authorized');
+    const back = paid.some((p) => p.status === 'refunded');
+    return json({ paid: false, state: open || (o.status === 'attempted' && !back) ? 'waiting' : 'unpaid' }, 200);
+  }
+  // The pass runs from the payment, so checking it again never makes it longer; a level moved up opens until the first
+  // payment's end, never longer (D-BIZ-45).
+  const until = from ? from.until : got.created_at * 1000 + PRICE.days * 86_400_000;
   const claim = btoa(JSON.stringify({ tool: body.tool, ...(price.level ? { level: price.level } : {}), until, order }));
-  return json({ pass: `${claim}.${await hmac(secret, claim)}`, tool: body.tool, until }, 200);
+  return json({ ...(path === '/pay/status' ? { paid: true, payment: got.id } : {}), pass: `${claim}.${await hmac(secret, claim)}`, tool: body.tool, until }, 200);
 }
+
+/** Razorpay's order and payment, the parts read here (its Orders API). Times are Unix seconds. */
+interface Order { amount: number; status?: 'created' | 'attempted' | 'paid'; notes?: { tool?: string; level?: string; from?: string; of?: string } }
+interface Payment { id: string; order_id: string; amount: number; status: string; created_at: number }
 
 interface Claim { tool: string; level?: string; until: number; order: string }
 /** A pass this Worker handed out, its signature checked; undefined for anything else. */
