@@ -184,6 +184,8 @@ function partYear(r: Report): { fy: string; months: number; dscr: number } | und
 
 /** The paper's own forms, on purpose: two places in lakh with the true minus (−), never 'about' (util `lakhCrore`); the unit is util's. */
 const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAKH).toFixed(2)}`;
+/** An amount as the report prints it in ₹ lakh, to two places: the one form, for the chapters here and the annexures' statements on paper (site/src/report/paper.ts). */
+export const lakhFigure = lk;
 const lakh = (v: number) => `₹${lk(v)} lakh`;
 const rupees = (v: number) => `${v < -0.5 ? '−' : ''}${inr(Math.round(Math.abs(v)))}`;
 const x2 = (v: number) => v.toFixed(2);
@@ -702,6 +704,10 @@ class Composer {
   monthly(): (Block | undefined)[] {
     const fy = this.months;
     if (!fy || 'blocked' in fy) return [this.para('lede.monthly'), this.para('withheld.monthly')];
+    // D-DOC-41 (Rahul, 22-12-2026): twelve months that print alike, each with cash left after the loans, say nothing the
+    // year's own figures do not, so the chapter is not printed; it prints wherever a month differs or runs short.
+    const alike = (k: 'sales' | 'costs' | 'left') => new Set(fy.months.map((m) => lk(m[k]))).size === 1;
+    if (alike('sales') && alike('costs') && alike('left') && !fy.short.length && fy.least.left >= 0.005 * LAKH) return [];
     const id = 'picture.months-cover', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const tid = 'table.months', tp = this.piece(tid) as Piece, t = (k: string) => this.say(tid, k) ?? [];
     const short = (ym: string) => { const [y, m] = ym.split('-').map(Number); return `${MONTHS[m - 1].slice(0, 3)} ${y}`; };

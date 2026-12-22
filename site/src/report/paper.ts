@@ -9,7 +9,8 @@
  * A picture that is drawn keeps every figure of its table on the drawing (each row's note carries what the bars do not),
  * so the working is never cut.
  */
-import type { Block as TreeBlock, Composed, Row as TreeRow, Span } from '../../../engine/report-compose';
+import { lakhFigure, type Block as TreeBlock, type Composed, type Row as TreeRow, type Span } from '../../../engine/report-compose';
+import { SET_IDS, ratioWords } from '../../../engine/ratio-set';
 import { inShort, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
 import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
@@ -40,6 +41,14 @@ export interface PaperMeta {
   /** What this paper was made from (REC1): the answers' fingerprint and the edition, printed once, after "What this report
    *  is" in the declaration's chapter. Never on the footer, which keeps the number, version and date (Rahul, 16-11-2026). */
   record?: string;
+  /** The proposed facilities' terms and the security (D-DOC-41): printed in the cost chapter, the proposal's one home on paper. */
+  facilities?: Block[];
+  /** What is read beside the DSCR (the interest service cover, how far from the benchmark): printed in the DSCR's chapter on paper. */
+  repay?: Block[];
+  /** The method's equations whole (engine/data/report.json), for the basis under the ratios: a ratio the data words there reads so. */
+  equations?: [string, string][];
+  /** The project return's equations (engine/data, `worth`), printed under its cash flows on paper. */
+  returnBasis?: [string, string][];
 }
 /** In place of a chapter the owners have not yet confirmed (WRITE1). */
 export const UNREAD_LINE = 'This chapter is printed once the owners have read it and confirmed it.';
@@ -71,7 +80,9 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
   const rows: Row[] = b.rows.map((r) => {
     // The ratios' names keep how each reads; what each means is said once, under its working in the ratios annexure.
     const said = (c: Span[] | undefined, i: number) => { if (b.name !== 'ratios' || i) return textOf(c); const p = partsOf(c); return [p[0], p[1], ...p.slice(3)].filter(Boolean).join(' · '); };
-    const cells = r.cells.map(said).map((c, i) => (r.kind === 'head' && !i ? headingOf(c) : c)), match = exact?.rows.find((x) => x.label === cells[0]);
+    // A count of days says its unit once, in the row's name (Stock days), never in every cell (CLAUDE.md 26; Rahul, 22-12-2026).
+    const bare = (t: string, i: number) => (b.name === 'ratios' && i ? t.replace(/^(\d[\d,]*) days$/, '$1') : t);
+    const cells = r.cells.map(said).map(bare).map((c, i) => (r.kind === 'head' && !i ? headingOf(c) : c)), match = exact?.rows.find((x) => x.label === cells[0]);
     return {
       cells: cells.map((text, i): Cell => {
         const n = i > 0 ? match?.n?.[i - 1] : undefined;
@@ -97,7 +108,7 @@ function drawn(b: Pic, c: Composed): Block[] | undefined {
   const levels = levelsIn(c), level = levels[0]?.level ?? '', whole = levels[1]?.level || level;
   const levelRow = (label: string, value: string, lvl: string, rowNote?: string): Chart['rows'][number] =>
     ({ label, values: [shown(value), shown(lvl)], texts: [value, `Benchmark ${lvl}`], ...(shown(value) < shown(lvl) ? { tight: true } : {}), ...(rowNote ? { note: rowNote } : {}) });
-  const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', rows } });
+  const levelChart = (rows: Chart['rows']): Block => ({ kind: 'chart', chart: { kind: 'level', title, unit: 'Times', decimals: 2, names: ['DSCR', 'Benchmark'], tightName: 'below the benchmark', rows } });
   const under = note ? [{ kind: 'text', text: note, small: true } as Block] : [];
   // UX-43.10: a picture whose head says lakh (the composer's `lk`) stays in the composer's own lakh figures, unless its
   // largest reaches a crore: then in crore, the unit said once in its head, its figures read back to rupees only to be
@@ -245,7 +256,101 @@ function blocksOf(b: TreeBlock, c: Composed, exact?: Record<string, ExactTable>)
   }
 }
 
-/** The paper: the tree's cover, At a glance on two pages (the case, then the findings, closed by its summary), each chapter and annex from a new page. */
+/** For the PDF and the Word copy alone, and for the Excel copy alone (doc.ts `paper`, `again`): a block already kept to
+ *  the other copy is left out, so a twin never falls out of both. */
+const onPaper = (bs: Block[]): Block[] => bs.filter((b) => !b.again).map((b) => ({ ...b, paper: true as const }));
+const inExcel = (bs: Block[]): Block[] => bs.filter((b) => !b.paper).map((b) => ({ ...b, again: true as const }));
+
+/** The annexures' unit on paper, and the one line that says so (Rahul, 22-12-2026, D-DOC-41). */
+const LAKH_HEAD = '₹ lakh';
+export const ROUNDING_NOTE = 'Annual statements are in ₹ lakh, rounded to two decimals; exact rupee totals are in the Excel workbook.';
+const RUPEES = /^[−-]?[\d,]+$/;
+/**
+ * A statement in ₹ lakh to two places, for the paper: each amount is the engine's exact figure behind its cell, or the
+ * rupees printed where the cell holds none, written shorter by the composer's own form (`lakhFigure`) and never worked
+ * anew; a ratio or a per cent stays as printed. The Excel copy keeps the statement in rupees.
+ */
+function inLakhs(t: Table): Table {
+  const cell = (c: Cell, i: number): Cell => {
+    if (!i) return c;
+    if (c.figure?.kind === 'amount') return { text: lakhFigure(c.figure.value) };
+    if (!c.figure && RUPEES.test(c.text)) return { text: lakhFigure(Number(c.text.replace(/,/g, '').replace('−', '-'))) };
+    return { text: c.text };
+  };
+  return { ...t, columns: t.columns.map((col, i) => (i ? col : { ...col, label: LAKH_HEAD })), rows: t.rows.map((r) => ({ ...r, cells: r.cells.map(cell) })) };
+}
+/** A statement in rupees as its two copies: the rupees for the Excel copy, the lakh for the paper. */
+const lakhTwin = (b: Block): Block[] => (b.kind === 'table' && b.table.columns[0]?.label === 'Rupees' && !b.again && !b.paper
+  ? [{ ...b, again: true as const }, { ...b, paper: true as const, table: inLakhs(b.table) }] : [b]);
+
+/** Each ratio's working as the engine's data words it for the report (engine/data/ratio-set.json, ratios.json), by its name. */
+const HOWS = new Map(SET_IDS.map((id) => { const w = ratioWords(id, 'report'); return [w.label, w.how.replace(/, at each year's end$/, '')] as [string, string]; }));
+
+/** What the chapters hand to the annexures (D-DOC-41): the ratios' one table on paper, each ratio's working under it, and the return's equations. */
+interface Moved { ratios: Block[]; hows: [string, string][]; returns?: [string, string][] }
+
+/**
+ * A strip of figures set as a table on paper (D-DOC-41): each figure's name, the figure and what it is read against on
+ * one line, where tiles one under another took a third of a page.
+ */
+const figuresTable = (blocks: Block[], title: string): Block[] => {
+  const items = blocks.flatMap((b) => (b.kind === 'figures' ? b.items : []));
+  if (!items.length) return blocks;
+  return [{ kind: 'heading', text: title }, { kind: 'table', table: { columns: [{ label: 'Particulars', wrap: 1 }, { label: 'Value', wrap: 1 }, { label: 'Remarks', wrap: 1.4 }],
+    rows: items.map((f) => ({ cells: [{ text: f.label }, { text: f.value }, { text: [f.level, f.note].filter(Boolean).join('; ') }] })) } },
+    ...blocks.filter((b) => b.kind !== 'figures' && b.kind !== 'heading')];
+};
+
+/** The heading over the cover's other readings, on paper. */
+const READINGS = 'Coverage readings';
+/**
+ * The cover's readings beside the chart they read (D-DOC-41): the chart of the DSCR by year and its line on the left, the
+ * readings on the right as names and what each reads, where the two one under the other took most of a page. The Excel
+ * copy keeps the chart and its line as they were.
+ */
+const besideChart = (blocks: Block[]): Block[] => {
+  const ci = blocks.findIndex((b) => b.kind === 'chart' && b.chart.kind === 'level' && !b.chart.rows.some((r) => r.group));
+  const hi = blocks.findIndex((b) => b.paper && b.kind === 'heading' && b.text === READINGS), table = blocks[hi + 1];
+  if (ci < 0 || hi < ci || table?.kind !== 'table') return blocks;
+  const line = blocks[ci + 1]?.kind === 'text' && (blocks[ci + 1] as Extract<Block, { kind: 'text' }>).small ? [blocks[ci + 1]] : [];
+  const drawn = [blocks[ci], ...line];
+  const read: Block = { kind: 'table', table: { columns: [{ label: 'Reading', wrap: 1 }, { label: 'Value', wrap: 1.4 }],
+    rows: table.table.rows.map((r) => ({ cells: [r.cells[0], { text: [r.cells[1]?.text, r.cells[2]?.text].filter(Boolean).join(', ') }] })) } };
+  // The chart's line of small words says what the chapter's opening lines said (the 1.25 and the 1.50): on paper once, there.
+  const side: Block = { kind: 'side', paper: true, split: 1, plain: [blocks[ci], { kind: 'heading', text: READINGS }, read] };
+  return blocks.flatMap((b, i): Block[] => (i === ci ? [side, ...inExcel(drawn)] : drawn.includes(b) || i === hi || i === hi + 1 ? [] : [b]));
+};
+
+/** Under the paper's table of ratios: where its figures come from and what its marks mean. */
+export const RATIOS_NOTE = 'Each ratio is worked from the projected statements in the annexures. Where lenders set a benchmark for a new loan it stands beside the ratio; a year that misses it is marked ↓ (↑ where the level is a most).';
+/**
+ * The paper's table of ratios: each ratio's name alone, on one line, and its benchmark in a column of its own (≥ 1.10).
+ * How each reads (Meets, Steady) stays on the page and in the Excel copy; a note a name carried goes into `notes`.
+ */
+const benchmarked = (t: Table, notes: string[]): Table => ({ ...t,
+  columns: [t.columns[0], { label: 'Benchmark' }, ...t.columns.slice(1)],
+  rows: t.rows.map((r) => {
+    if (r.cells.length <= 1) return r;
+    const [name, reading = '', ...rest] = (r.cells[0]?.text ?? '').split(' · ');
+    const m = /benchmark (at least|at most) (\S+)/.exec(reading);
+    for (const n of rest) if (!notes.includes(`${name}: ${n}`)) notes.push(`${name}: ${n}`);
+    return { ...r, cells: [{ ...r.cells[0], text: name }, { text: m ? `${m[1] === 'at least' ? '≥' : '≤'} ${m[2]}` : '' }, ...r.cells.slice(1)] };
+  }) });
+
+/** A strip of formulas: each name and its working on a line, in fine type. */
+const formulas = (label: string, pairs: [string, string][]): Block => ({ kind: 'table', table: { fine: true,
+  columns: [{ label, wrap: 1 }, { label: 'Basis of computation', wrap: 2.6 }], rows: pairs.map(([k, v]) => ({ cells: [{ text: k }, { text: v }] })) } });
+
+/** The guarantee fee's source on paper: the document and its date in one line, never its reading notes or a file's path. */
+const leanFee = (bs: Block[]): Block[] => bs.flatMap((b, i): Block[] => {
+  const fee = (x?: Block) => x?.kind === 'heading' && /^The guarantee fee: /.test(x.text);
+  if (fee(b)) return [];
+  if (b.kind === 'list' && fee(bs[i - 1])) return [{ kind: 'text', small: true, text: b.items.map((t) => (t.startsWith('Source: ') ? `Guarantee fee, source: ${t.slice(8).split(/ \(|: /)[0]}.` : t)).join(' ') }];
+  return [b];
+});
+
+/** The paper: the tree's cover with the contents at its foot, Project at a glance, the chapters run on from one fresh
+ *  page and the annexures from another (D-DOC-41: three breaks, each exhibit in one home). */
 export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const [front, ...coverRest] = c.cover;
   const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
@@ -256,12 +361,69 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const coverParas = coverRest.filter((b) => b.kind === 'para').map((b) => ({ kind: 'text', text: textOf((b as Extract<TreeBlock, { kind: 'para' }>).spans), small: true }) as Block);
   const contents = coverRest.find((b) => b.kind === 'list');
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
+  // D-DOC-41 (Rahul, 22-12-2026), each exhibit in one home on paper: the cost and the means of finance stand side by side
+  // in Project at a glance and the statements in the annexures, so a chapter prints only what those do not say. The
+  // Excel copy keeps every table where it was (`inExcel`), its sheets read alone.
+  const terms = meta.facilities ?? [], eq = new Map(meta.equations ?? []);
+  const moved: Moved = { ratios: [], hows: [], returns: meta.returnBasis };
+  const left = { terms: terms.length > 0, repay: (meta.repay ?? []).length > 0 };
+  const tableIn = (bs: Block[]) => bs.find((x): x is Extract<Block, { kind: 'table' }> => x.kind === 'table');
+  const placed = (ch: Composed['chapters'][number], b: TreeBlock): Block[] => {
+    const made = blocksOf(b, c, meta.exact), t = tableIn(made);
+    switch (('piece' in b && b.piece ? b.piece.split('@')[0] : '').replace(/^(table|picture)\./, '')) {
+      case 'money-in-out': {
+        // What the glance's two tables leave unsaid: what each cost rests on. The loan's terms follow it, unless the
+        // tree prints its own table of them further down (the Professional report's).
+        const upto = t ? t.table.rows.findIndex((r) => r.kind === 'head') : -1;
+        const rows = (t ? (upto < 0 ? t.table.rows : t.table.rows.slice(0, upto)) : []).filter((r) => !r.kind && r.cells[2]?.text);
+        const basis: Block[] = rows.length ? [{ kind: 'heading', text: 'Basis of cost estimates' },
+          { kind: 'table', table: { columns: [{ label: 'Particulars', wrap: 1 }, { label: 'Basis of estimate', wrap: 1.6 }], rows: rows.map((r) => ({ cells: [r.cells[0], r.cells[2]] })) } }] : [];
+        const own = ch.blocks.some((x) => x.kind === 'table' && x.name === 'facilities');
+        if (!own) left.terms = false;
+        return [...inExcel(made), ...onPaper(basis), ...(own ? [] : onPaper(terms))];
+      }
+      // The loan in a sentence is the facilities' block said again: the Excel copy's alone once that block prints.
+      case 'cost.loan': return terms.length ? inExcel(made) : made;
+      case 'facilities': {
+        left.terms = false;
+        const rest = terms.flatMap((x): Block[] => {
+          if (x.kind === 'heading') return [];
+          if (x.kind !== 'pairs') return [x];
+          const pairs = x.pairs.filter(([k]) => !/^(Term loan|Working-capital limit)/.test(k));
+          return pairs.length ? [{ ...x, pairs }] : [];
+        });
+        return [...made, ...onPaper(rest)];
+      }
+      case 'sales-profit': {
+        // The year's costs and profit are the statement of profit and loss, Annexure A: here, the capacity used and the sales.
+        const end = t ? t.table.rows.findIndex((r) => r.kind === 'total') : -1;
+        if (!t || end < 0) return made;
+        const rows = t.table.rows.slice(0, end + 1), capacity = rows.some((r) => /capacity/i.test(r.cells[0]?.text ?? ''));
+        return [...inExcel(made), ...onPaper([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }])];
+      }
+      case 'reading.dscr': left.repay = false; return [...made, ...onPaper(figuresTable(meta.repay ?? [], READINGS))];
+      // The basis of the projections: what, its value and its evidence share the width evenly, so no cell stands a word wide.
+      case 'assumptions': return made.map((x) => (x.kind === 'table' && x.table.columns.length === 3 ? { ...x, table: { ...x.table, columns: x.table.columns.map((col, i) => ({ ...col, wrap: i ? 1.25 : 1 })) } } : x));
+      // The working of the cover is Annexure D, whole; the chapter keeps the chart and its reading.
+      case 'cash-for-loan': return inExcel(made);
+      case 'ratios': {
+        // One table of ratios on paper, in its annexure, each ratio's working under it as the engine's data words it.
+        if (b.kind === 'table') for (const r of b.rows) {
+          const label = partsOf(r.cells[0])[0], how = eq.get(label) ?? eq.get(label.split(',')[0]) ?? HOWS.get(label);
+          if (r.kind !== 'head' && how) moved.hows.push([label, how]);
+        }
+        const notes: string[] = [];
+        moved.ratios.push(...onPaper(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: benchmarked(x.table, notes) }
+          : x.kind === 'text' && /Under its name/.test(x.text) ? { ...x, text: [RATIOS_NOTE, ...notes.map((n) => `${n}.`)].join(' ') } : x))));
+        return inExcel(made);
+      }
+      default: return made;
+    }
+  };
   // UX-46.4: a chapter with nothing to say from the answers is not printed: no page with only its title.
-  // The cost of the project runs on under the implementation programme, the two one break (§2); with no programme it opens its own page.
-  const flows = (id: string) => FLOWS.has(id) || (id === 'cost' && c.chapters.some((x) => x.id === 'timeline' && x.blocks.length > 0));
   const chapterParts: Part[] = c.chapters.filter((ch) => meta.unread?.includes(ch.id) || ch.blocks.length > 0 || (ch.id === 'what' && words.length > 0)).map((ch) => {
     const title = CHAPTER_TITLES[ch.id] ?? textOf(ch.title), annex = /^[A-Z]$/.test(ch.no), section = annex ? `Annex ${ch.no}. ${title}` : `${ch.no}. ${title}`;
-    const unread = meta.unread?.includes(ch.id), own = ch.blocks.flatMap((b) => blocksOf(b, c, meta.exact));
+    const unread = meta.unread?.includes(ch.id), own = besideChart(ch.blocks.flatMap((b) => placed(ch, b)));
     const blocks: Block[] = [{ kind: 'title', text: section, small: true }, ...(unread ? [{ kind: 'text', text: UNREAD_LINE } as Block] : own)];
     // The words the owners ticked as true are confirmed by that tick: they print even while the chapter's own words wait.
     if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: headingOf('In the owners’ own words') } as Block, ...words);
@@ -269,8 +431,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     // under its unread line while the chapter waits.
     const isRecord = (b: Block) => b.kind === 'heading' && b.text === 'What this report is', is = blocks.findIndex(isRecord);
     if (meta.record && (is >= 0 || own.some(isRecord))) blocks.splice(is >= 0 ? is + 2 : 2, 0, { kind: 'text', text: meta.record, small: true });
-    // §2: the short narrative chapters run on under the one before; the substantive ones and every annexure start a page.
-    return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks, ...(flows(ch.id) ? { flow: true } : {}) };
+    return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
   });
   // REV46: one At a glance on pages 1 and 2, the case then the findings; the tree's summary closes the findings with only
   // what it alone says, in its favour and to watch. Its request, first year, money and dial repeat the head's figures and
@@ -281,42 +442,58 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const ownWords: Block[] = observed.length ? [{ kind: 'heading', text: 'Key observations' }, { kind: 'list', items: observed }] : [];
   // The verdict in words straight under the benchmarks it reads, before the bars.
   const found = meta.findings ?? [], at = found.findIndex((b) => b.kind === 'tests') + 1;
+  // A report with no chapter to carry them (none composed yet) keeps the terms and the readings in the glance.
+  const stray = onPaper([...(left.terms ? terms : []), ...(left.repay ? meta.repay ?? [] : [])]);
+  // The findings join the glance on paper, one page under one title (`joins`); the Excel copy keeps them a sheet.
   const glance: Part[] = [
     { name: 'Project at a glance', section: 'Project at a glance', blocks: [{ kind: 'title', text: 'Project at a glance', small: true },
       ...(n ? [{ kind: 'box', title: `Provisional: ${n} still needed`, items: meta.needs } as Block] : []), ...(meta.glance ?? [])] },
-    { name: 'Financial summary', section: 'Financial summary', blocks: [{ kind: 'title', text: 'Financial summary', small: true },
-      ...found.slice(0, at), ...ownWords, ...found.slice(at)] },
+    { name: 'Financial summary', section: 'Financial summary', joins: true, blocks: [{ kind: 'title', text: 'Financial summary', small: true },
+      ...found.slice(0, at), ...ownWords, ...found.slice(at), ...stray] },
   ];
+  const heading = contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents';
+  // Three breaks only (D-DOC-41): after the cover, after Project at a glance and before the annexures. Every other part
+  // runs on under the one before.
+  let chapter = false, annexure = false;
+  const body = annexures(chapterParts, meta.more ?? [], moved).map((p): Part => {
+    const isAnnexure = /^Annexure /.test(p.name), first = isAnnexure ? !annexure : !chapter;
+    if (isAnnexure) annexure = true; else chapter = true;
+    const { flow: _flow, ...rest } = p;
+    return first ? rest : { ...rest, flow: true };
+  });
   return {
     title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
-    ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator,
+    ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator, compact: true,
     workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annexures A to C hold the exact figures in whole rupees. There are no formulas.',
     parts: [
       { name: 'Cover', blocks: [
         // The cover's key figures and particulars are set by the report (document.ts): Rahul, 22-12-2026, over D-UX-437.
-        { kind: 'cover', kicker: 'Detailed project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}) },
-        ...coverParas,
-        { kind: 'contents', title: contents?.kind === 'list' ? textOf(contents.title) || 'Contents' : 'Contents' },
+        // Its notes and the contents stand on the cover itself on paper; the Excel copy keeps them as its own rows.
+        { kind: 'cover', kicker: 'Detailed project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}),
+          notes: coverParas.flatMap((b) => (b.kind === 'text' ? [b.text] : [])), contents: heading },
+        ...inExcel(coverParas),
+        { kind: 'contents', title: heading, again: true },
       ] },
-      ...glance, ...annexures(chapterParts, meta.more ?? []),
+      ...glance, ...body,
     ],
   };
 }
 
-/** The narrative chapters that run on under the one before (§2); the rest start a page of their own. */
-const FLOWS = new Set(['people', 'what', 'buyers', 'unit', 'monthly', 'risks', 'assume', 'close']);
-
-/** The annexures in the order an issued report sets them, each its title and two lines on what it holds (§3B). */
+/** The annexures in the order an issued report sets them, each its title and two lines on what it holds (§3B): the
+ *  statements, the ratios read from them, then the working capital, the security and, last, the loan month by month. */
 const ANNEXURES = [
-  { key: 'pl', title: 'Projected statement of profit and loss', note: 'Income, costs and profit for each projected year, in rupees.' },
-  { key: 'bs', title: 'Projected balance sheet', note: 'Assets, liabilities and the owners’ funds at the end of each financial year, in rupees.' },
+  { key: 'pl', title: 'Projected statement of profit and loss', note: 'Income, costs and profit for each projected year.' },
+  { key: 'bs', title: 'Projected balance sheet', note: 'Assets, liabilities and the owners’ funds at the end of each financial year.' },
   { key: 'cf', title: 'Projected cash flow statement', note: 'Cash inflows and outflows for each year, with the closing cash balance.' },
   { key: 'ds', title: 'Debt service coverage computation', note: 'The cash available for debt service against the interest and instalments due each year, then the interest service cover.' },
-  { key: 'tl', title: 'Term loan repayment schedule', note: 'The term loan’s repayment year by year, then month by month from the first drawal to the last instalment.' },
+  { key: 'ra', title: 'Projected financial ratios and basis of computation', note: 'Each ratio for every projected year, the basis of its computation and the project return (IRR and NPV).' },
   { key: 'wc', title: 'Working-capital assessment', note: 'Working-capital requirement for each year, the promoters’ margin and the bank limit applied for.' },
-  { key: 'ra', title: 'Projected financial ratios and basis of computation', note: 'Computation of each ratio, the project return (IRR and NPV) and the basis of computation.' },
   { key: 'se', title: 'Security and net worth', note: 'Collateral offered in addition to the project assets, and the promoters’ net worth.' },
+  { key: 'tl', title: 'Term loan repayment schedule', note: 'The term loan’s repayment year by year, then month by month from the first drawal to the last instalment.' },
 ] as const;
+/** The annexures whose statements print in ₹ lakh on paper. */
+const IN_LAKH: readonly string[] = ['pl', 'bs', 'cf', 'ds', 'wc'];
+const RA_HEADS = ['Computation of each ratio', 'Project return (IRR and NPV)', 'Basis of computation'];
 type AnnexKey = (typeof ANNEXURES)[number]['key'];
 
 /** The heading that opens a group, the group it opens and what it prints as (undefined: the annexure's title says it). */
@@ -335,7 +512,7 @@ const STARTS: [RegExp, AnnexKey, string | undefined][] = [
  * whole: nothing is dropped but a heading that only repeats its annexure's title. Mentions of the old numbers in the
  * words (A.1, Annex A) are rewritten to the new letters.
  */
-function annexures(chapters: Part[], more: Part[]): Part[] {
+function annexures(chapters: Part[], more: Part[], moved: Moved): Part[] {
   const isA = (p: Part) => !!p.section?.startsWith('Annex A.'), at = chapters.findIndex(isA);
   const annexA = at >= 0 ? chapters[at] : undefined, rest = chapters.filter((p) => !isA(p));
   const groups = new Map<AnnexKey, Block[]>(), refs = new Map<string, AnnexKey>();
@@ -359,11 +536,51 @@ function annexures(chapters: Part[], more: Part[]): Part[] {
   // The loan's year-by-year chart reads the annual summary: it sits under it, not under the monthly heading.
   const tl = groups.get('tl'), mi = tl?.findIndex((b) => b.kind === 'heading' && b.text === 'Monthly loan amortisation') ?? -1;
   if (tl && mi >= 0 && tl[mi + 1]?.kind === 'chart') [tl[mi], tl[mi + 1]] = [tl[mi + 1], tl[mi]];
+  // D-DOC-41, D-DOC-27: where the loan prints month by month with each financial year's totals in it, those rows are the
+  // years' one home on paper; the chart of the years, the table of years and the heading over the months are the Excel copy's.
+  if (tl?.some((b) => b.paper && b.kind === 'table' && b.table.sets)) {
+    const ci = tl.findIndex((b) => b.kind === 'chart');
+    groups.set('tl', tl.map((b, i) => (!b.paper && (i <= ci || (b.kind === 'heading' && b.text === 'Monthly loan amortisation')) ? { ...b, again: true as const } : b)));
+  }
+  // A ratio's working is the Excel copy's (Rahul, 22-12-2026): the interest cover for each year stands in the table of
+  // ratios, its equation in the strip under it.
+  const ds = groups.get('ds'), ic = ds?.findIndex((b) => b.kind === 'heading' && b.text === 'Interest service coverage') ?? -1;
+  if (ds && ic >= 0) {
+    let end = ic + 1;
+    while (end < ds.length && ds[end].kind !== 'heading') end++;
+    groups.set('ds', [...ds.slice(0, ic), ...inExcel(ds.slice(ic, end).filter((b) => !b.paper)), ...ds.slice(end)]);
+  }
+  // The annual statements in ₹ lakh on paper, in rupees in the Excel copy.
+  for (const k of IN_LAKH) { const g = groups.get(k as AnnexKey); if (g) groups.set(k as AnnexKey, g.flatMap(lakhTwin)); }
+  // The ratios' annexure on paper: the one table of ratios, each one's working under it, then the project return with
+  // its own equations; the ratio-by-ratio workings are the Excel copy's (Rahul, 22-12-2026). The Excel copy's order stays.
+  const ra = groups.get('ra') ?? [];
+  if (ra.length || moved.ratios.length) {
+    const cut = (name: string): Block[] => {
+      const i = ra.findIndex((b) => b.kind === 'heading' && b.text === name);
+      if (i < 0) return [];
+      let j = i + 1;
+      while (j < ra.length && !(ra[j].kind === 'heading' && RA_HEADS.includes((ra[j] as Extract<Block, { kind: 'heading' }>).text))) j++;
+      return ra.slice(i, j);
+    };
+    const comp = cut(RA_HEADS[0]), ret = cut(RA_HEADS[1]), basis = cut(RA_HEADS[2]);
+    const k = basis.findIndex((b, i) => i > 0 && b.kind === 'heading'), head = k < 0 ? basis : basis.slice(0, k), tail = k < 0 ? [] : basis.slice(k);
+    const own = head.flatMap((b) => (b.kind === 'pairs' ? b.pairs : []));
+    const skip = new Set([...moved.hows, ...(ret.length ? moved.returns ?? [] : [])].map(([l]) => l));
+    const strip = [...moved.hows, ...own.filter(([l]) => !skip.has(l))];
+    const said: Block[] = strip.length ? [formulas('Ratio', strip), ...head.filter((b) => b.kind !== 'heading' && b.kind !== 'pairs')] : [];
+    const returns: Block[] = ret.length && moved.returns?.length ? [formulas('Project return', moved.returns)] : [];
+    groups.set('ra', [...moved.ratios, ...onPaper(said), ...inExcel(comp), ...ret, ...onPaper(returns), ...onPaper(leanFee(tail)), ...inExcel(basis)]);
+  }
   const letters = new Map<AnnexKey, string>();
+  let rounded = false;
   const made: Part[] = ANNEXURES.filter((a) => groups.get(a.key)?.length).map((a) => {
-    const letter = String.fromCharCode(65 + letters.size), section = `Annexure ${letter} · ${a.title}`;
+    const letter = String.fromCharCode(65 + letters.size), section = `Annexure ${letter} · ${a.title}`, blocks = groups.get(a.key)!;
     letters.set(a.key, letter);
-    return { name: `Annexure ${letter}`, section, blocks: [{ kind: 'title', text: section, small: true } as Block, { kind: 'text', text: a.note, small: true } as Block, ...groups.get(a.key)!] };
+    // The unit's one line, under the first statement it applies to.
+    const note: Block[] = !rounded && blocks.some((b) => b.paper && b.kind === 'table' && b.table.columns[0]?.label === LAKH_HEAD) ? [{ kind: 'text', text: ROUNDING_NOTE, small: true, paper: true }] : [];
+    if (note.length) rounded = true;
+    return { name: `Annexure ${letter}`, section, blocks: [{ kind: 'title', text: section, small: true } as Block, { kind: 'text', text: a.note, small: true, again: true } as Block, ...note, ...blocks] };
   });
   // The old annexes after A (the machines, the photographs) take the next letters.
   const olds = new Map<string, string>();

@@ -54,8 +54,8 @@ function units(t: string, font: Font): number {
 export const FLOOR = 10;
 let floor = FLOOR;
 export const pt = (size: number) => Math.max(floor, size);
-/** A table of many years may be set down to the brief's print floor of 8 pt, to keep its years in one table; nothing else goes under 10. */
-export const TABLE_FLOOR = 8;
+/** A table of many years may be set down to the table floor of 8.5 pt (Rahul, 22-12-2026), to keep its years in one table; nothing else goes under 10. */
+export const TABLE_FLOOR = 8.5;
 export function atTableFloor<T>(fn: () => T): T {
   const was = floor;
   floor = TABLE_FLOOR;

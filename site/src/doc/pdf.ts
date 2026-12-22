@@ -10,7 +10,7 @@ import { FACE_FILES } from './face-bytes';
 import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
+import { CONTENTS_NO, CONTENTS_PAGE, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -44,8 +44,18 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const on = L.contents.page, at = new Layout([L.pages[on]]), { ys, size, xs } = L.contents, w = L.contents.w ?? WIDTH;
     sections.forEach((x, i) => {
       // An annexure keeps its word in the contents ("Annexure E · Term loan repayment schedule"), its letter not set apart.
-      const page = String((starts.get(x) ?? 0) + 1), annexure = /^Annexure /.test(x.section as string), [no, words] = annexure ? ['', x.section as string] : numbered(x.section as string);
-      const x0 = xs?.[i] ?? LEFT, gap = 9 * 72 / 25.4, room = w - gap - 30;
+      const page = String((starts.get(x) ?? 0) + 1), annexure = /^Annexure /.test(x.section as string), [no, words] = annexure && !L.contents?.cover ? ['', x.section as string] : numbered(x.section as string);
+      const x0 = xs?.[i] ?? LEFT;
+      // On a cover's foot (D-DOC-41): the number, the name on as many lines as it takes, the page at the column's edge.
+      if (L.contents?.cover) {
+        const target = L.tops.get(x), lines = wrap(words, 'R', size, w - CONTENTS_NO - CONTENTS_PAGE), lh = L.contents.lh ?? size * 1.3;
+        if (no) at.text(x0, ys[i], no, 'S', size, TEAL);
+        lines.forEach((line, k) => at.text(x0 + CONTENTS_NO, ys[i] - k * lh, line, 'R', size));
+        at.right(x0 + w, ys[i], page, 'R', size, MUTED);
+        if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - (lines.length - 1) * lh - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
+        return;
+      }
+      const gap = 9 * 72 / 25.4, room = w - gap - 30;
       // Never cut short: a long line is set smaller, down to 8 pt, before it would be cut.
       let fit = size;
       while (fit > 8 && textWidth(words, 'R', fit) > room) fit -= 0.25;

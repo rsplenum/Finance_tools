@@ -12,7 +12,7 @@ export const CHAPTER_TITLES: Record<string, string> = {
   buyers: 'Market and pricing',
   unit: 'Operating arrangements',
   timeline: 'Implementation programme',
-  cost: 'Cost of project and means of finance',
+  cost: 'Basis of cost and proposed credit facilities',
   sales: 'Projected operating performance',
   repay: 'Debt service coverage and financial ratios',
   monthly: 'First-year monthly cash flow',
