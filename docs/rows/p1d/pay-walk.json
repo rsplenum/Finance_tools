@@ -15,7 +15,8 @@
     ],
     "orders": "no second order",
     "wide": [],
-    "errors": []
+    "errors": [],
+    "fails": []
   },
   {
     "tag": "390-dark",
@@ -33,7 +34,8 @@
     ],
     "orders": "no second order",
     "wide": [],
-    "errors": []
+    "errors": [],
+    "fails": []
   },
   {
     "tag": "1440-light",
@@ -51,7 +53,8 @@
     ],
     "orders": "no second order",
     "wide": [],
-    "errors": []
+    "errors": [],
+    "fails": []
   },
   {
     "tag": "1440-dark",
@@ -69,6 +72,7 @@
     ],
     "orders": "no second order",
     "wide": [],
-    "errors": []
+    "errors": [],
+    "fails": []
   }
 ]

@@ -705,8 +705,10 @@ const shapeOf = (x: unknown): string => Array.isArray(x) ? '[]'
  * was typed comes back after a reload, Back, a closed tab or another day, until Reset. The state holds inputs only, never results or documents
  * (D-UX-158, D-UX-160); a blank state, as after Reset, empties the draft. Put back after the page wakes, so the page served stays the blank one.
  */
+/** The key a tool's answers are kept under on the device: the page's first script reads it too (PayBack.astro). */
+export const draftKey = (tool: string) => `draft:${tool}:v${DRAFT_VERSION}`;
 export function useKept<T>(tool: string, s: T, set: (s: T) => void, blank: T, bring: (s: T) => T = (x) => x, held?: Held, off = false) {
-  const key = `draft:${tool}:v${DRAFT_VERSION}`, shape = shapeOf(blank), empty = JSON.stringify(blank);
+  const key = draftKey(tool), shape = shapeOf(blank), empty = JSON.stringify(blank);
   const ready = useRef(false);
   // One store, on the device; a draft a tab held before MODE1 moves over once.
   const store = () => localStorage;

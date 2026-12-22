@@ -87,12 +87,15 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
   // buyer for good. A signed payment not yet captured answers 409, and the page asks again by itself.
   if (path === '/pay/done' && got?.status !== 'captured') return json({ error: 'the payment has not come through yet' }, 409);
   if (!got) {
-    // Not paid yet is an answer, not a failure: a UPI app can hold a payment for some minutes before the bank says, and
-    // one the bank was silent on is marked failed and can still come through. "unpaid" is only an order nobody tried,
-    // or one whose payment went back.
-    const open = paid.some((p) => p.status === 'created' || p.status === 'authorized');
-    const back = paid.some((p) => p.status === 'refunded');
-    return json({ paid: false, state: open || (o.status === 'attempted' && !back) ? 'waiting' : 'unpaid' }, 200);
+    // Not paid yet is an answer, not a failure, and it is one of three (UX-79.3a). "waiting": a payment is in flight
+    // (created or authorized: a UPI app can hold one for some minutes before the bank says), or the order was tried and
+    // Razorpay lists no payment yet. "failed": every try on the order failed, none in flight, so the buyer may pay
+    // again at once; the page still asks about this order quietly, since a payment the bank was silent on can come
+    // through late. "unpaid": an order nobody tried, or one whose payment went back.
+    const has = (...s: string[]) => paid.some((p) => s.includes(p.status));
+    const state = has('created', 'authorized') ? 'waiting' : has('refunded') ? 'unpaid' : has('failed') ? 'failed'
+      : o.status === 'attempted' ? 'waiting' : 'unpaid';
+    return json({ paid: false, state }, 200);
   }
   // The pass runs from the payment, so checking it again never makes it longer; a level moved up opens until the first
   // payment's end, never longer (D-BIZ-45).

@@ -17,7 +17,7 @@ import { SOLD_BY, soldBy } from '../../../engine/sold-by';
 import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
-import { PayReturn } from '../PayReturn';
+import { PayReturn, toDownloads, usePayReturn } from '../PayReturn';
 import { Resume } from '../worked/Resume';
 import { useProWay } from '../worked/ProFields';
 import { FlowMark, type Flow } from '../worked/Flow';
@@ -453,6 +453,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
 
   // The step last open comes back with the answers saved on this device, as they are picked up (Carry on, MODE2).
   const backToStep = () => { const t = savedStep(); if (t) flip(t, false); };
+  // A buyer back from paying lands at the downloads, the kept answers restored (UX-79.1a); the payment's note on any
+  // other step has one button to the same place.
+  const toFiles = () => { flip('check'); void toDownloads(); };
+  usePayReturn('rep', held.on && !ex.on, held.go, () => flip('check'));
   // The paper: the document the PDF is written from (document.ts), a draft until the figures are checked.
   const [today, setToday] = useState('');
   // The sheet over the page holds the companion (a phone's "See the report") or the paper itself ("Open the full report").
@@ -663,7 +667,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       <ToolTitle tool="report" />
       {/* The two ways in, at the top of every step as in the other tools (UX-2.1), never after the questions. */}
       <ModeRow actions={<StartRow c={c} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} client={cf} offExample={() => ex.clear()} />}><FlowMark f={flow} /><ModeSwitch ways={MODE_WAYS} at={pro ? 'expert' : 'simple'} extraCount={(() => { const m = moreOf(extras, step as ExtraHead); return m.assumed + m.yours + m.optional; })()} onPick={toWay} /></ModeRow>
-      {!ex.on && <><ClientBand f={cf} /><PayReturn pre="rep" /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
+      {!ex.on && <><ClientBand f={cf} /><PayReturn pre="rep" onOpen={toFiles} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
     </div></div>}
   >
       <div class="builder-steps">

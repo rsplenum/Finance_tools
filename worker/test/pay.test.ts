@@ -143,17 +143,27 @@ describe('pay', () => {
     razorpay({ amount: 19900, notes: { tool: 'dscr' } }, []);
     expect((await call('/pay/done', body)).status).toBe(409);
   });
-  it('finds a payment again from its order alone, and says waiting or unpaid until Razorpay has captured it (P1d)', async () => {
+  it('finds a payment again from its order alone, and says waiting, failed or unpaid until Razorpay has captured it (P1d, UX-79.3a)', async () => {
     const ask = async (tool = 'dscr') => { const r = await call('/pay/status', { tool, order: 'order_1' }); return { status: r.status, ...(await r.json() as object) }; };
     // Nobody tried: the buyer closed the payment screen.
     razorpay({ amount: 19900, status: 'created', notes: { tool: 'dscr' } }, []);
     expect(await ask()).toEqual({ status: 200, paid: false, state: 'unpaid' });
-    // The UPI app has it, or the bank has not said yet, or the bank was silent and Razorpay marked the try failed.
+    // The UPI app has it, or the bank has not said yet, or the order was tried and Razorpay lists no payment yet.
     razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'created' }]);
     expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
     razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'authorized' }]);
     expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, []);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    // Failed (UX-79.3a): every try failed and none is in flight, so the buyer may pay again at once. One still in
+    // flight beside a failed one is waiting, never failed: a second window there would be a second debit.
     razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_1', status: 'failed' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'failed' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'failed' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'failed' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'created' }]);
+    expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'authorized' }]);
     expect(await ask()).toEqual({ status: 200, paid: false, state: 'waiting' });
     // A second try went through after a failed first: the captured one is the payment.
     razorpay({ amount: 19900, notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'captured' }]);

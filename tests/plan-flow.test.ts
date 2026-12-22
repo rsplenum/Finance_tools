@@ -6,6 +6,7 @@
  * the project report's Basic Rs. 299 and Professional Rs. 499, so moving up costs Rs. 200 = 20,000 paise (D-BIZ-45).
  * P1d: a paper's payment is also found again from its order alone, as after a phone reloads the tab on the way back
  * from a UPI app: Razorpay's list of an order's payments is faked by its documented shape (GET /v1/orders/:id/payments).
+ * UX-79.3: a payment the bank declined, and one the buyer says they cancelled, hold no gate: a new order opens at once.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PRICE from '../engine/data/price.json';
@@ -15,7 +16,7 @@ import { memoryMe, useMeStore } from '../site/src/account/local';
 import type { MadePasskey, UsedPasskey } from '../site/src/account/passkey';
 import { buyPlan, countPaper, forgetPlan, planHeld, refreshPlan } from '../site/src/account/plan';
 import { memoryBackend } from '../site/src/clients/store';
-import { buy, dueFor, firstTake, foundHere, locked, paidUntil, recover, waiting, waitingFor } from '../site/src/pay';
+import { buy, dueFor, firstTake, foundHere, locked, paidUntil, recover, returning, waiting, waitingFor } from '../site/src/pay';
 import { unmarked } from '../site/src/doc/firm';
 
 /** The funnel's events as the page sends them (events.ts), kept here to count: pay.ts sends "paid", once an order. */
@@ -40,9 +41,9 @@ const hmac = async (text: string) => {
 /**
  * Razorpay's checkout faked: open() pays at once and calls the page's handler with a signature our Worker can check.
  * `how` plays the phone: "left" takes the payment and never calls back (the tab was reloaded in the UPI app), "slow" the
- * same with the bank not yet answering, "shut" closes the window with nothing tried.
+ * same with the bank not yet answering, "fails" the same with the bank declining, "shut" closes the window with nothing tried.
  */
-let paid = 0, how: 'pays' | 'left' | 'slow' | 'shut' = 'pays';
+let paid = 0, how: 'pays' | 'left' | 'slow' | 'fails' | 'shut' = 'pays';
 const pays = new Map<string, { id: string; status: string; created_at: number }[]>();
 class Checkout {
   constructor(private o: Record<string, any>) {}
@@ -50,7 +51,7 @@ class Checkout {
   open() {
     if (how === 'shut') return void this.o.modal.ondismiss();
     const payment = `pay_${++paid}`;
-    pays.set(this.o.order_id, [{ id: payment, status: how === 'slow' ? 'created' : 'captured', created_at: Math.floor(Date.now() / 1000) }]);
+    pays.set(this.o.order_id, [{ id: payment, status: how === 'slow' ? 'created' : how === 'fails' ? 'failed' : 'captured', created_at: Math.floor(Date.now() / 1000) }]);
     if (how !== 'pays') return;
     void hmac(`${this.o.order_id}|${payment}`).then((s) => this.o.handler({ razorpay_order_id: this.o.order_id, razorpay_payment_id: payment, razorpay_signature: s }));
   }
@@ -188,6 +189,58 @@ describe('a plan bought from the page', () => {
       // One order, one "paid" in the funnel, however often the payment was looked for.
       expect(sent).toEqual(['paid-dscr']);
     }
+  });
+
+  it('lets a buyer pay again at once after a failed payment or one they say they cancelled, and still opens one that lands late (UX-79.3)', async () => {
+    const DSCR = 'DSCR statement - Sharma Traders.pdf';
+    expect(returning('')).toBe(false);   // nothing begun: the page opens at its first step
+    // The bank declines in the UPI app, and the tab comes back reloaded with only the order kept.
+    how = 'fails';
+    void buy('', DSCR);
+    await vi.waitFor(() => expect(opened).toHaveLength(1));
+    await vi.resetModules();
+    let page = await import('../site/src/pay');
+    expect(page.returning('')).toBe(true);   // a buyer coming back: the page opens at its downloads (UX-79.1a)
+    expect(page.waitingFor('', DSCR)).toMatchObject({ state: 'checking', holds: true, taken: false });
+    await page.recover();
+    // Failed: no quarter hour of waiting. The gate says so and its pay button is back at once.
+    expect(page.waiting('')).toEqual([]);
+    expect(page.failed('')).toEqual([{ name: 'Sharma Traders', paper: 'sharma traders', level: undefined }]);
+    expect(page.failedFor('', DSCR)).toBe(true);
+    expect(page.locked('', DSCR)).toBe(true);
+    // Pay again: a second order opens straight away. On this one the bank is slow, and the tab reloads again.
+    how = 'slow';
+    void page.buy('', DSCR);
+    await vi.waitFor(() => expect(opened).toHaveLength(2));
+    await vi.resetModules();
+    page = await import('../site/src/pay');
+    await page.recover();
+    expect(page.waitingFor('', DSCR)).toMatchObject({ state: 'waiting', holds: true, taken: false });
+    expect(page.failedFor('', DSCR)).toBe(false);   // a payment on its way is the newer word
+    expect(await page.buy('', DSCR)).toBe(false);   // the gate holds: no third order
+    expect(opened).toHaveLength(2);
+    // The buyer says they cancelled it before approving: the gate lets go, and stays let go at the next look, though
+    // Razorpay still lists the payment as begun.
+    page.giveUp('', 'sharma traders');
+    expect(page.waitingFor('', DSCR)).toBeUndefined();
+    await page.recover();
+    expect(page.waiting('')).toEqual([]);
+    expect(page.failedFor('', DSCR)).toBe(false);
+    // They may pay now: a third order opens (and is shut here with nothing tried, so it is dropped).
+    how = 'shut';
+    expect(await page.buy('', DSCR)).toBe(false);
+    expect(opened).toHaveLength(3);
+    // They had approved the second one after all, and the bank confirms late: the next tap opens the document from
+    // that payment, with no fourth order and one "paid" in the funnel.
+    pays.get(opened[1].id)![0].status = 'captured';
+    expect(await page.buy('', DSCR)).toBe(true);
+    expect(opened).toHaveLength(3);
+    expect(page.locked('', DSCR)).toBe(false);
+    expect(page.failed('')).toEqual([]);
+    expect(sent.filter((x) => x.startsWith('paid'))).toEqual(['paid-dscr']);
+    // Reloaded just after paying: still a buyer coming back, so the page opens at the downloads.
+    await vi.resetModules();
+    expect((await import('../site/src/pay')).returning('')).toBe(true);
   });
 
   it('drops an order nobody tried when the payment window is shut, and keeps one whose payment was taken', async () => {

@@ -1,14 +1,19 @@
 /**
  * The payment walk (P1d): a paid paper bought on a phone, with the tab reloaded while the UPI app holds the screen, at
- * 390 and 1440 px, light and dark. It drives the built site (PUBLIC_API_URL=https://api.test npm run build) against the
+ * 390 and 1440 px, light and dark; then a payment the bank declines and one the buyer cancelled (UX-79). It drives the built site (PUBLIC_API_URL=https://api.test npm run build) against the
  * Worker itself, run in this process, with two stand-ins: Razorpay's API (orders and their payments, by its documented
  * shapes) and Razorpay's payment window, which is theirs and cannot run without their keys. The stand-in window says on
- * its face that it is one. No money moves and no key is read. It is a tool, not a gate (D-TECH-141): Rahul reads its
- * screenshots by eye; the same path is held by tests/plan-flow.test.ts and worker/test/pay.test.ts.
+ * its face that it is one. No money moves and no key is read. Rahul reads its screenshots by eye; the same path is held
+ * by tests/plan-flow.test.ts and worker/test/pay.test.ts. It is also the browser's test of UX-79, and ends with exit 1
+ * when one of these fails: a buyer back from the UPI app lands at the downloads, the first step and "Where you left
+ * off" never drawn (on the DSCR, the project report and the CMA); no "Pay and download" once the document is paid for;
+ * a failed payment gives the pay button back at once; a payment the buyer cancelled gives it back after half a minute
+ * and one question, and still opens the document if it lands late.
  *
  *   npm run pay-walk                    screenshots and pay-walk.json to PAY_WALK_OUT (default: pay-walk/ under the temp folder)
  *
- * It prints, a width and scheme: the funnel's events in the order the page sent them, and any line wider than the screen.
+ * It prints, a width and scheme: the funnel's events in the order the page sent them, any line wider than the screen,
+ * and each check that failed.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,7 +24,7 @@ import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 
 const OUT = process.env.PAY_WALK_OUT || join(tmpdir(), 'pay-walk'), API = 'https://api.test', SECRET = 'a-stand-in-secret';
-const SEED = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8')).dscrExample;
+const SEEDS = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8')), SEED = SEEDS.dscrExample;
 await mkdir(OUT, { recursive: true });
 
 // The Worker as it ships, bundled to run here.
@@ -62,113 +67,224 @@ const WINDOW = `window.Razorpay = function (o) {
 const { BASE, server } = await serveDist();
 const browser = await launch();
 const report = [];
-for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) {
-  const tag = `${w}-${scheme}`, sent = [], visits = [], wide = [], errors = [];
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 2, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
-  const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
-  await ctx.route(`${API}/**`, async (route) => {
-    const q = route.request(), path = new URL(q.url()).pathname;
-    if (path === '/api/e') { try { const b = JSON.parse(q.postDataBuffer()?.toString('utf8') ?? '{}'); if (b.visit && !visits.includes(b.visit)) visits.push(b.visit); for (const e of b.ev ?? []) if (e.e === 'paper') sent.push(`${e.f} (page view ${visits.indexOf(b.visit) + 1})`); } catch { /* not a batch */ } return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': BASE } }); }
-    const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
-    await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
-  });
-  await ctx.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'text/javascript', body: WINDOW }));
-  const seed = structuredClone(SEED); seed.c.s.doc = { ...seed.c.s.doc, borrower: 'Sharma Traders' };
-  await ctx.addInitScript(([d]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed)]);
-  const page = await ctx.newPage();
-  page.on('pageerror', (e) => errors.push(String(e)));
-  // The bank's answer is set from here: "created" while it is slow, "captured" once it confirms.
-  await page.exposeFunction('__standinPaid', (order) => { pays.set(order, [{ id: `pay_standin${++n}`, status: 'created', created_at: Math.floor(Date.now() / 1000) }]); });
-  const confirm = () => { for (const p of pays.values()) p[0].status = 'captured'; };
-  const shot = async (name, el) => {
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    if (over > 0) wide.push(`${name}: ${over}px`);
-    if (el) await el.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(250);
-    await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) });
+
+/**
+ * Run in the page before its own scripts, on a load where a buyer comes back (the walk sets "walk:watch" first): every
+ * frame, it notes a first step drawn where a reader could see it: the count of questions left or "Where you left off".
+ */
+const WATCH = () => {
+  if (!localStorage.getItem('walk:watch')) return;
+  window.__flash = [];
+  const shown = (el) => !!el && el.checkVisibility({ visibilityProperty: true }) && el.getBoundingClientRect().height > 0;
+  const see = () => {
+    if (document.body) {
+      if (shown(document.querySelector('[data-testid="resume"]'))) window.__flash.push('Where you left off');
+      const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let t = w.nextNode(); t; t = w.nextNode()) if (/questions? left/i.test(t.nodeValue) && shown(t.parentElement)) { window.__flash.push(t.nodeValue.trim()); break; }
+    }
+    requestAnimationFrame(see);
   };
-  const toEnd = async () => {
-    const go = page.getByTestId('resume-go');
-    await go.waitFor({ timeout: 8000 }).catch(() => {});
-    if (await go.count() && await go.first().isVisible()) { await go.first().click(); await page.waitForTimeout(400); }
-    await page.evaluate(() => { for (const x of ['dscr-bar-answer', 'dscr-head-answer']) { const b = document.querySelector(`[data-testid="${x}"]`); if (b) { b.click(); return; } } });
-    await page.waitForTimeout(500);
+  see();
+};
+
+for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) {
+  const tag = `${w}-${scheme}`, sent = [], visits = [], wide = [], errors = [], fails = [];
+  const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
+  const seed = structuredClone(SEED); seed.c.s.doc = { ...seed.c.s.doc, borrower: 'Sharma Traders' };
+  const must = (ok, what) => { if (!ok) fails.push(what); };
+  /** A browser of its own: the built site, the Worker, the stand-in window. `bank()` is what the bank says of a payment made in it. */
+  const open = async (bank, count = false) => {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 2, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
+    await ctx.route(`${API}/**`, async (route) => {
+      const q = route.request(), path = new URL(q.url()).pathname;
+      if (path === '/api/e') {
+        if (count) try { const b = JSON.parse(q.postDataBuffer()?.toString('utf8') ?? '{}'); if (b.visit && !visits.includes(b.visit)) visits.push(b.visit); for (const e of b.ev ?? []) if (e.e === 'paper') sent.push(`${e.f} (page view ${visits.indexOf(b.visit) + 1})`); } catch { /* not a batch */ }
+        return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': BASE } });
+      }
+      const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
+      await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
+    });
+    await ctx.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'text/javascript', body: WINDOW }));
+    await ctx.addInitScript(([d, rep, cma]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('draft:report:v1', rep); localStorage.setItem('draft:cma:v1', cma); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed), JSON.stringify(SEEDS.reportExample), JSON.stringify(SEEDS.cmaK)]);
+    await ctx.addInitScript(WATCH);
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.exposeFunction('__standinPaid', (order) => { pays.set(order, [...(pays.get(order) ?? []), { id: `pay_standin${++n}`, status: bank(), created_at: Math.floor(Date.now() / 1000) }]); });
+    const shot = async (name, el) => {
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) wide.push(`${name}: ${over}px`);
+      if (el) await el.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(250);
+      await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) });
+    };
+    /** A first visit: "Carry on" with the kept answers, then the last step. */
+    const toEnd = async () => {
+      const go = page.getByTestId('resume-go');
+      await go.waitFor({ timeout: 8000 }).catch(() => {});
+      if (await go.count() && await go.first().isVisible()) { await go.first().click(); await page.waitForTimeout(400); }
+      await page.evaluate(() => { for (const x of ['dscr-bar-answer', 'dscr-head-answer']) { const b = document.querySelector(`[data-testid="${x}"]`); if (b) { b.click(); return; } } });
+      await page.waitForTimeout(500);
+    };
+    /** The phone's reload, the UPI app having held the screen. */
+    const reload = async () => { await page.evaluate(() => localStorage.setItem('walk:watch', '1')); await page.reload({ waitUntil: 'networkidle' }); };
+    /**
+     * UX-79.1a, after a load: the cover is off, the downloads stand in the screen with nothing tapped, and neither the
+     * count of questions left nor "Where you left off" was drawn in any frame on the way.
+     */
+    const landed = async (where) => {
+      await page.waitForFunction(() => !document.documentElement.hasAttribute('data-pay-back'), undefined, { timeout: 8000 }).catch(() => must(false, `${where}: the cover stayed on`));
+      await page.waitForTimeout(700);
+      const at = await page.evaluate(() => {
+        const el = [...document.querySelectorAll('[data-pay-at]')].find((x) => x.offsetParent !== null), r = el?.getBoundingClientRect();
+        const card = document.querySelector('[data-testid="resume"]');
+        return { there: !!el, inView: !!r && r.bottom > 0 && r.top < innerHeight, top: r ? Math.round(r.top) : null, card: !!card && card.checkVisibility({ visibilityProperty: true }), flash: [...new Set(window.__flash ?? ['not watched'])] };
+      });
+      must(at.there && at.inView, `${where}: the downloads are not in the screen (top ${at.top})`);
+      must(!at.card, `${where}: "Where you left off" shows`);
+      must(!at.flash.length, `${where}: the first step was drawn on the way: ${at.flash.join(' | ')}`);
+      await page.evaluate(() => localStorage.removeItem('walk:watch'));
+    };
+    const says = () => page.evaluate(() => document.body.innerText);
+    return { ctx, page, shot, toEnd, reload, landed, says };
   };
 
+  // 1. Paid in the UPI app, the bank slow, the tab reloaded on the way back.
+  let slow = 'created';
+  const a = await open(() => slow, true), { page } = a;
   await page.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
-  await toEnd();
+  await a.toEnd();
   const gate = page.getByTestId('pay');
   await gate.waitFor({ timeout: 8000 });
-  await shot('1-gate', gate);
+  must(/Pay and download/.test(await page.getByTestId('dscr-stack-says').innerText()), 'the gate shut: the preview does not say "Pay and download"');
+  await a.shot('1-gate', gate);
   // The free preview is looked at first, as a buyer would (a new tab; closed again).
   const peek = page.waitForEvent('popup', { timeout: 4000 }).catch(() => undefined);
   await page.getByTestId('pay-preview').click();
   await (await peek)?.close().catch(() => {});
   await page.getByTestId('pay-button').click();
   await page.locator('[data-standin]').waitFor();
-  await shot('2-window');
-  // Paid in the UPI app. The bank is slow, and the browser reloads the tab on the way back: the page's handler never runs.
+  await a.shot('2-window');
   await page.locator('[data-standin-pay]').click();
   await page.waitForTimeout(200);
   // The UPI app takes the screen first: the tab goes hidden, which is when the page sends what it has counted so far.
   const batch = page.waitForRequest((q) => new URL(q.url()).pathname === '/api/e', { timeout: 5000 });
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await batch;
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.getByTestId('pay-return').waitFor({ timeout: 8000 });
-  await page.getByTestId('pay-return-wait').filter({ hasText: /bank/i }).waitFor({ timeout: 8000 });
-  await shot('3-back-waiting', page.getByTestId('pay-return'));
-  await toEnd();
+  // Back, the tab reloaded: the buyer stands at the downloads, where the payment waits. Nothing is tapped.
+  await a.reload();
+  await a.landed('back, the bank slow');
   const wait = page.getByTestId('pay-wait');
   await wait.waitFor({ timeout: 8000 });
-  await shot('4-gate-waiting', wait);
+  await page.getByTestId('pay-wait').filter({ hasText: /bank/i }).waitFor({ timeout: 8000 });
+  must(!await page.getByTestId('pay-button').isVisible().catch(() => false), 'waiting: the pay button shows');
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: join(OUT, `${tag}-3-back-waiting.png`) });
   const before = orders.size;
-  // The bank confirms. Nothing is tapped: the page looks again by itself and opens the paper.
-  confirm();
+  // The bank confirms. Nothing is tapped: the page looks again by itself and opens the document.
+  slow = 'captured'; for (const p of pays.values()) for (const x of p) x.status = 'captured';
   const paid = page.getByTestId('paid');
   await paid.waitFor({ timeout: 40_000 });
-  await shot('5-open', paid);
+  must(!/Pay and download/.test(await a.says()), 'paid: the page still says "Pay and download"');
+  must(/Download the PDF, Excel or Word/.test(await page.getByTestId('dscr-stack-says').innerText()), 'paid: the preview does not point to the downloads');
+  await a.shot('4-open', paid);
   // The three files, taken clean; then the PDF again, and the page reloaded: one sale, one download, no second order.
   const files = [];
   for (const kind of ['pdf', 'xlsx', 'docx', 'pdf']) { const dl = page.waitForEvent('download', { timeout: 8000 }); await page.getByTestId(`download-${kind}`).first().click(); const got = await dl; files.push(got.suggestedFilename()); await got.cancel().catch(() => {}); }
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
-  await page.reload({ waitUntil: 'networkidle' });
-  await toEnd();
+  await a.reload();
+  await a.landed('reloaded just after paying');
   await paid.waitFor({ timeout: 8000 });
+  must(!/Pay and download/.test(await a.says()), 'paid and reloaded: the page says "Pay and download"');
   await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
   await page.waitForTimeout(600);
-  report.push({ tag, funnel: sent, files, orders: orders.size - before === 0 ? 'no second order' : `${orders.size - before} more order(s)`, wide, errors });
-  await ctx.close();
+  const more = orders.size - before;
+  must(more === 0, `${more} more order(s) after the first`);
+  // The same return on the other two paid tools, a payment begun a moment ago in this browser: their downloads, not their first step.
+  for (const [path, tool] of [['/project-report/', 'report'], ['/cma/', 'cma']]) {
+    await page.evaluate(([k]) => localStorage.setItem(k, JSON.stringify([{ order: 'order_none', paper: 'another business', name: 'Another business', at: Date.now() }])), [`pay:${tool}:open`]);
+    await page.evaluate(() => localStorage.setItem('walk:watch', '1'));
+    await page.goto(`${BASE}${path}?pay=on`, { waitUntil: 'networkidle' });
+    await a.landed(`back on ${path}`);
+  }
+  await a.ctx.close();
 
-  // The other return: the bank confirmed while the buyer was in the UPI app. The page says so where it reopens.
-  const again = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 2, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
-  await again.route(`${API}/**`, async (route) => {
-    const q = route.request(), path = new URL(q.url()).pathname;
-    if (path === '/api/e') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': BASE } });
-    const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
-    await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
-  });
-  await again.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'text/javascript', body: WINDOW }));
-  await again.addInitScript(([d]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed)]);
-  const p2 = await again.newPage();
-  await p2.exposeFunction('__standinPaid', (order) => { pays.set(order, [{ id: `pay_standin${++n}`, status: 'captured', created_at: Math.floor(Date.now() / 1000) }]); });
+  // 2. The bank confirmed while the buyer was in the UPI app: they land on the files. On another step, the payment's
+  //    note has one button back to them.
+  const b = await open(() => 'captured'), p2 = b.page;
   await p2.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
-  const go = p2.getByTestId('resume-go');
-  await go.waitFor({ timeout: 8000 }).catch(() => {});
-  if (await go.count() && await go.first().isVisible()) await go.first().click();
-  await p2.waitForTimeout(400);
-  await p2.evaluate(() => { for (const x of ['dscr-bar-answer', 'dscr-head-answer']) { const b = document.querySelector(`[data-testid="${x}"]`); if (b) { b.click(); return; } } });
+  await b.toEnd();
   await p2.getByTestId('pay-button').click();
   await p2.locator('[data-standin-pay]').click();
   await p2.waitForTimeout(200);
-  await p2.reload({ waitUntil: 'networkidle' });
-  await p2.getByTestId('pay-return-done').waitFor({ timeout: 8000 });
-  await p2.getByTestId('pay-return').scrollIntoViewIfNeeded();
+  await b.reload();
+  await b.landed('back, the bank quick');
+  await p2.getByTestId('paid').waitFor({ timeout: 8000 });
+  must(!/Pay and download/.test(await b.says()), 'back and paid: the page says "Pay and download"');
   await p2.waitForTimeout(250);
-  await p2.screenshot({ path: join(OUT, `${tag}-6-back-received.png`) });
-  await again.close();
+  await p2.screenshot({ path: join(OUT, `${tag}-5-back-received.png`) });
+  await p2.evaluate(() => { for (const x of ['dscr-bar-who', 'dscr-head-who']) { const el = document.querySelector(`[data-testid="${x}"]`); if (el) { el.click(); return; } } });
+  const openIt = p2.getByTestId('pay-return-open');
+  await openIt.waitFor({ timeout: 8000 }).catch(() => must(false, 'on another step: no "Open downloads" in the payment\'s note'));
+  if (await openIt.count()) {
+    await b.shot('6-other-step', p2.getByTestId('pay-return'));
+    await openIt.click();
+    await p2.waitForTimeout(900);
+    must(await p2.getByTestId('paid').isVisible() && await p2.getByTestId('paid').evaluate((el) => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }), '"Open downloads" did not bring the files into the screen');
+  }
+  await b.ctx.close();
+
+  // 3. The bank declines; then a payment the buyer cancelled in the UPI app, which Razorpay still lists as begun.
+  let bank = 'failed';
+  const c = await open(() => bank), p3 = c.page;
+  await p3.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
+  await c.toEnd();
+  await p3.getByTestId('pay-button').click();
+  await p3.locator('[data-standin-pay]').click();
+  await p3.waitForTimeout(200);
+  const t0 = Date.now();
+  await c.reload();
+  await c.landed('back, the payment failed');
+  await p3.getByTestId('pay-failed').waitFor({ timeout: 8000 }).catch(() => must(false, 'failed: no note at the gate'));
+  must(await p3.getByTestId('pay-button').isVisible().catch(() => false), 'failed: the pay button is not back');
+  must(!await p3.getByTestId('pay-wait').isVisible().catch(() => false), 'failed: the gate still waits');
+  must(Date.now() - t0 < 15_000, 'failed: the pay button took over 15 seconds');
+  await p3.waitForTimeout(250);
+  await p3.screenshot({ path: join(OUT, `${tag}-7-failed.png`) });
+  // Pay again, at once. This time the buyer backs out in the UPI app, and the tab reloads.
+  bank = 'created';
+  const had = orders.size;
+  await p3.getByTestId('pay-button').click();
+  await p3.locator('[data-standin-pay]').click();
+  await p3.waitForTimeout(200);
+  must(orders.size === had + 1, 'failed: Pay opened no new order');
+  await c.reload();
+  await c.landed('back, the payment cancelled');
+  await p3.getByTestId('pay-wait').waitFor({ timeout: 8000 });
+  must(!await p3.getByTestId('pay-button').isVisible().catch(() => false), 'cancelled: the pay button shows while the payment waits');
+  must(!await p3.getByTestId('pay-cancelled').isVisible().catch(() => false), 'cancelled: the way out shows at once');
+  // Half a minute on, the quiet way out; one question; then the pay button.
+  const out = p3.getByTestId('pay-cancelled');
+  await out.waitFor({ timeout: 40_000 }).catch(() => must(false, 'cancelled: no way out after half a minute'));
+  if (await out.count()) {
+    await c.shot('8-cancelled', p3.getByTestId('pay-wait'));
+    await out.click();
+    await p3.getByTestId('pay-sure').waitFor({ timeout: 4000 });
+    await c.shot('9-cancelled-sure', p3.getByTestId('pay-wait'));
+    await p3.getByTestId('pay-yes').click();
+    await p3.getByTestId('pay-button').waitFor({ timeout: 4000 }).catch(() => must(false, 'cancelled: the pay button is not back'));
+    must(!await p3.getByTestId('pay-wait').isVisible().catch(() => false), 'cancelled: the gate still waits');
+    // They had approved it after all, and the bank confirms: the next tap opens the document, with no new order.
+    const now = orders.size;
+    for (const p of pays.values()) for (const x of p) if (x.status === 'created') x.status = 'captured';
+    await p3.getByTestId('pay-button').click();
+    await p3.getByTestId('paid').waitFor({ timeout: 8000 }).catch(() => must(false, 'cancelled, then confirmed late: the document did not open'));
+    must(orders.size === now, 'cancelled, then confirmed late: a new order was opened');
+  }
+  await c.ctx.close();
+  report.push({ tag, funnel: sent, files, orders: more === 0 ? 'no second order' : `${more} more order(s)`, wide, errors, fails });
 }
 await browser.close(); server.close();
 await writeFile(join(OUT, 'pay-walk.json'), JSON.stringify(report, null, 2));
-for (const r of report) console.log(r.tag, '| funnel:', r.funnel.join(' → ') || 'none', '| files:', r.files.join(', '), '|', r.orders, '| wide:', r.wide.join(', ') || 'none', '| errors:', r.errors.length ? r.errors.join('; ').slice(0, 200) : 'none');
+for (const r of report) console.log(r.tag, '| funnel:', r.funnel.join(' → ') || 'none', '| files:', r.files.join(', '), '|', r.orders, '| wide:', r.wide.join(', ') || 'none', '| errors:', r.errors.length ? r.errors.join('; ').slice(0, 200) : 'none', '| failed:', r.fails.join('; ') || 'none');
 console.log(`screenshots: ${OUT}`);
+if (report.some((r) => r.fails.length || r.errors.length || r.wide.length)) process.exit(1);

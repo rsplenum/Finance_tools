@@ -15,7 +15,7 @@ import { useStepPop } from '../worked/Sheet';
 import { type HeadId, type YearId } from '../../../engine/cma';
 import { withoutGst } from '../../../engine/gst';
 import { BUTTON, LINK_BUTTON, STEP_HEAD, ToolTitle, CellInput, FILLED, HINT, TextField, afterDraw, goTo, keptDraft, useHeld, useKept, useStart, type Start } from '../fields';
-import { PayReturn } from '../PayReturn';
+import { PayReturn, toDownloads, usePayReturn } from '../PayReturn';
 import { Resume } from '../worked/Resume';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { useProWay } from '../worked/ProFields';
@@ -237,6 +237,10 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     woke.current = true;
     flip(openAt(stops, lefts));
   }, [s, way, past.length, held.on]);
+  // A buyer back from paying lands at the downloads, the kept answers restored (UX-79.1a): the last head, whatever the
+  // draft would have opened on. The payment's note on any other head has one button to the same place.
+  const toFiles = () => { flip(LAST); void toDownloads(); };
+  usePayReturn('cma', held.on && !example, () => { woke.current = true; held.go(); }, () => flip(LAST));
   // A book figure typed with no way chosen yet (Continue anyway past the first question) makes the way "typed", so its
   // boxes are checked, read back on the rail and counted, never left unchecked.
   useEffect(() => { if (!way && woke.current) { const w = keptWay('', s); if (w) setWay(w); } }, [s, way]);
@@ -510,7 +514,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
       <StartRow c={start} client={example ? { ...cf, pick: (...p) => onReset(p) } : cf}
         example={<ExampleLink lib={LIB} onLoad={onLoad} row off={held.on || !!cf.client || !isBlank(s, way)} />} />
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} extraCount={countMore(more(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
-    {!example && <PayReturn pre="cma" class="mt-4" />}
+    {!example && <PayReturn pre="cma" class="mt-4" onOpen={toFiles} />}
     {!example && (
       <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     )}
