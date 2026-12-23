@@ -5,7 +5,7 @@
  * "order|payment" with the key secret, Razorpay's documented check) and that the order was ours for that tool, then
  * hands back a pass for that tool's paper for the file's days; which borrower's paper it opens stays on the device. The files are still made in the browser (D-TECH-31: anyone
  * reading the page's code could make them; accepted at this price). Keys are Worker secrets (RAZORPAY_KEY_ID,
- * RAZORPAY_KEY_SECRET; test keys until Rahul goes live), never in the repo. Nothing about the borrower is sent or kept:
+ * RAZORPAY_KEY_SECRET; the live pair since 24-12-2026, with no IP whitelist, D-TECH-154), never in the repo. Nothing about the borrower is sent or kept:
  * the order carries the tool's name only.
  *
  * D-BIZ-45 (Rahul, 05-12-2026): a higher report level for the same paper, while its first payment still opens it, costs
