@@ -1,0 +1,78 @@
+[
+  {
+    "tag": "390-light",
+    "funnel": [
+      "preview-dscr (page view 1)",
+      "checkout-dscr (page view 1)",
+      "paid-dscr (page view 2)",
+      "download-dscr (page view 2)"
+    ],
+    "files": [
+      "DSCR statement - Sharma Traders.pdf",
+      "DSCR statement - Sharma Traders.xlsx",
+      "DSCR statement - Sharma Traders.docx",
+      "DSCR statement - Sharma Traders.pdf"
+    ],
+    "orders": "no second order",
+    "wide": [],
+    "errors": [],
+    "fails": []
+  },
+  {
+    "tag": "390-dark",
+    "funnel": [
+      "preview-dscr (page view 1)",
+      "checkout-dscr (page view 1)",
+      "paid-dscr (page view 2)",
+      "download-dscr (page view 2)"
+    ],
+    "files": [
+      "DSCR statement - Sharma Traders.pdf",
+      "DSCR statement - Sharma Traders.xlsx",
+      "DSCR statement - Sharma Traders.docx",
+      "DSCR statement - Sharma Traders.pdf"
+    ],
+    "orders": "no second order",
+    "wide": [],
+    "errors": [],
+    "fails": []
+  },
+  {
+    "tag": "1440-light",
+    "funnel": [
+      "preview-dscr (page view 1)",
+      "checkout-dscr (page view 1)",
+      "paid-dscr (page view 2)",
+      "download-dscr (page view 2)"
+    ],
+    "files": [
+      "DSCR statement - Sharma Traders.pdf",
+      "DSCR statement - Sharma Traders.xlsx",
+      "DSCR statement - Sharma Traders.docx",
+      "DSCR statement - Sharma Traders.pdf"
+    ],
+    "orders": "no second order",
+    "wide": [],
+    "errors": [],
+    "fails": []
+  },
+  {
+    "tag": "1440-dark",
+    "funnel": [
+      "preview-dscr (page view 1)",
+      "checkout-dscr (page view 1)",
+      "paid-dscr (page view 2)",
+      "download-dscr (page view 2)"
+    ],
+    "files": [
+      "DSCR statement - Sharma Traders.pdf",
+      "DSCR statement - Sharma Traders.xlsx",
+      "DSCR statement - Sharma Traders.docx",
+      "DSCR statement - Sharma Traders.pdf"
+    ],
+    "orders": "no second order",
+    "wide": [],
+    "errors": [],
+    "fails": []
+  }
+]

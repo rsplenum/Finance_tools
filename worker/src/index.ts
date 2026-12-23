@@ -3,7 +3,7 @@
  * to an AI that only points to where each figure is printed; the figures are still worked in the browser by the engine,
  * and the lines are never logged or stored. POST /draft (REP2, D-AI-02) drafts the project report's words from the
  * user's own inputs, checked on the page before they count. POST /e (UD1, D-TECH-37) stores which steps a visit used, never what was
- * typed, with a nightly cron deleting rows past 400 days. POST /account/* (SUBS7, worker/src/account.ts): passkey sign-in and the sealed workspace kept in step, shut on the live site until Rahul says. POST /pay/order and /pay/done (PAY1) open a Razorpay order for a paid paper and hand back its pass. GET /stats
+ * typed, with a nightly cron deleting rows past 400 days. POST /account/* (SUBS7, worker/src/account.ts): passkey sign-in and the sealed workspace kept in step, shut on the live site until Rahul says. POST /pay/order, /pay/done and /pay/status (PAY1, P1d) open a Razorpay order for a paid paper, hand back its pass, and find a payment again after a reload. GET /stats
  * (ANALYTICS1, stats.ts) hands Rahul's private page the counts as totals, behind the STATS_KEY secret. Every path
  * also answers under /api, so the site can call it at its own /api/* (docs/OWNER.md).
  */
@@ -11,7 +11,7 @@ import { events, prune } from './events';
 import { draft } from './draft';
 import { providerOf } from './ai';
 import { read, type ReadEnv } from './read';
-import { pay, type PayEnv } from './pay';
+import { pay, modeOf, keysReady, PAY_PATHS, type PayEnv } from './pay';
 import { account, pruneAccounts, ACCOUNT_PATHS, type AccountEnv } from './account';
 import { stats, type StatsEnv } from './stats';
 
@@ -27,10 +27,10 @@ export default {
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
       return ai(req, env, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }));
     }
-    if (pathname === '/pay/order' || pathname === '/pay/done') {
+    if ((PAY_PATHS as readonly string[]).includes(pathname)) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return json({ error: 'method not allowed' }, 405, { allow: 'POST', ...cors });
-      return pay(req, env as PayEnv, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }), pathname);
+      return pay(req, env as PayEnv, (body, status, headers = {}) => json(body, status, { ...cors, ...headers }), pathname as (typeof PAY_PATHS)[number]);
     }
     if ((ACCOUNT_PATHS as readonly string[]).includes(pathname)) {
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-methods': 'POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400' } });
@@ -52,8 +52,10 @@ export default {
     if (req.method !== 'GET' && req.method !== 'HEAD') return json({ error: 'method not allowed' }, 405, { allow: 'GET, HEAD' });
     // A missing binding is reported by name, never assumed present; `ai` names whose AI reads and drafts (READ1), or null
     // when no key is set, so a key saved on the wrong project shows here. Never the key itself.
-    const missing = BINDINGS.filter((b) => !env[b]);
-    return json({ ok: missing.length === 0, missing, ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, statsKey: !!(env as StatsEnv).STATS_KEY, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
+    // `pay`: which Razorpay mode the keys are for (P1d), "test" or "live" by the key id's prefix, null with none;
+    // `payReady`: whether they may take a payment as price.json stands (only a live pair once the site is live).
+    const missing = BINDINGS.filter((b) => !env[b]), rz = env as PayEnv;
+    return json({ ok: missing.length === 0, missing, pay: rz.RAZORPAY_KEY_SECRET ? modeOf(rz.RAZORPAY_KEY_ID) ?? null : null, payReady: keysReady(rz.RAZORPAY_KEY_ID, rz.RAZORPAY_KEY_SECRET), ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, statsKey: !!(env as StatsEnv).STATS_KEY, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
   },
   async scheduled(_event, env) {
     await prune(env);

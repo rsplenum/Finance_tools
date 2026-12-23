@@ -4,12 +4,23 @@
  * the downloadable report rather than exposed inline on screen.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { ComponentChildren } from 'preact';
+import { createContext, type ComponentChildren } from 'preact';
 import type { Block, Doc, Part } from '../doc/doc';
 import { Paper, sheetId, sheetOfPart, still } from '../Paper';
 import { useExampleOn } from '../LoadExample';
 import { BUTTON } from '../fields';
 import { Peek } from './Sheet';
+
+/**
+ * The downloads beside the pile say here whether they wait for a payment (UX-79.2): the line under the pile asks for one
+ * only while they do, never on a free tool, an example, or a document already paid for.
+ */
+export const Paywall = createContext<((shut: boolean) => void) | undefined>(undefined);
+export const STACK_SAYS = {
+  shows: 'Showing Cover, Table of contents, and At a glance.',
+  pay: 'Pay and download to open the full report.',
+  open: 'Download the PDF, Excel or Word for the full report.',
+};
 
 /** A chapter's tab: its name, the short form a narrow tab holds, the sheet it opens and its first page in the PDF. */
 export interface Chapter { name: string; short: string; part: string; sheet: number; page?: number }
@@ -101,6 +112,7 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
   children?: ComponentChildren;
 }) {
   const previewCap = previewOnly ? (only ?? 3) : undefined;
+  const [shut, setShut] = useState<boolean>();
   const chapters = useMemo(() => chaptersOf(doc, pages, previewCap), [doc, pages, previewCap]);
   // UXR1 D21: the pile opens on At a glance, the first page with something on it, never on the mostly blank cover.
   const [pick, setPick] = useState(() => Math.max(0, chapters.findIndex((c) => c.short === 'At a glance')));
@@ -190,10 +202,10 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
       <p data-testid={`${tid}-at`} class="text-sm text-ink"><span class="font-medium">{chapter.name}</span>{chapter.page ? <span class="text-ink-muted">, page {chapter.page}{total ? ` of ${total}` : ''}</span> : null}</p>
       {locked ? <p data-testid={`${tid}-locked`} class="text-sm text-ink-muted">Opens with the download</p>
         : <button type="button" data-testid={`${tid}-read`} class={`mt-1 ${BUTTON}`} onClick={() => openPart(chapter.part)}>Read this page</button>}
-      <p class="mt-2 text-xs text-ink-muted text-pretty">Showing Cover, Table of contents, and At a glance. Pay and download to open the full report.</p>
+      <p data-testid={`${tid}-says`} class="mt-2 text-xs text-ink-muted text-pretty">{STACK_SAYS.shows}{shut === undefined ? '' : ` ${shut ? STACK_SAYS.pay : STACK_SAYS.open}`}</p>
     </div>
     </div>
-    {children && <div class="stack-files">{children}</div>}
+    {children && <div class="stack-files"><Paywall.Provider value={setShut}>{children}</Paywall.Provider></div>}
     {!onRead && (
       <Peek dialogRef={dialogRef} tid={`${tid}-peek`} title="Report preview" paper={<Paper doc={doc} pages={pages} label="Report preview" only={only} />} />
     )}

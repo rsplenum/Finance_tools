@@ -1,5 +1,7 @@
 ---
 import Base from '../Base.astro';
+import PayBack from '../PayBack.astro';
+import { draftKey } from '../fields';
 import { CmaPage } from '../cma/Front';
 import { HUBS, hubLinks } from '../seo/catalog';
 
@@ -7,6 +9,7 @@ import { HUBS, hubLinks } from '../seo/catalog';
 const guides = hubLinks(HUBS.cma.path);
 ---
 <Base name="CMA data" title="CMA data format for a bank loan, Forms I to VI" description="CMA data in the bank’s format, Forms I to VI, from the profit and loss and balance sheets: the ratios and the working-capital limit by the turnover method." app look="new">
+  <PayBack slot="head" tool="cma" draft={draftKey('cma')} />
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
   <CmaPage client:load />
   </div>

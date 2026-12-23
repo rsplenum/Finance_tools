@@ -4,6 +4,7 @@
  * island's own, so the reading sits on the first phone screen with the picture, the facts and the next step.
  */
 import Base from '../Base.astro';
+import PayBack from '../PayBack.astro';
 import { DscrWorked } from '../dscr/Worked';
 import { HUBS, hubLinks } from '../seo/catalog';
 
@@ -11,6 +12,7 @@ import { HUBS, hubLinks } from '../seo/catalog';
 const guides = hubLinks(HUBS.dscr.path);
 ---
 <Base name="DSCR statement" title="DSCR calculator: year-wise DSCR for a term loan" description="A DSCR calculator for a term loan: the year-wise DSCR, the average and the lowest year, and the loan or tenure that meets the benchmark, as a statement for the bank." app look="new">
+  <PayBack slot="head" tool="dscr" draft="worked:dscr" />
   <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
     <DscrWorked client:load />
   </div>

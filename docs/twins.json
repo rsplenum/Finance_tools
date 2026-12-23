@@ -2565,6 +2565,11 @@
           "file": "site/src/report/CaseVerdict.tsx",
           "kind": "copy",
           "where": "every industry page: the pill's Misses glides to why it misses, or jumps under reduced motion, through still()"
+        },
+        {
+          "file": "site/src/PayBack.astro",
+          "kind": "copy",
+          "where": "a paid tool, for a buyer back from paying: one line, \"Opening your downloads…\", appears after half a second if the page is still restoring; it only appears, nothing moves"
         }
       ]
     },

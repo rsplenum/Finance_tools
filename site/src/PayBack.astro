@@ -1,0 +1,32 @@
+---
+/**
+ * UX-79.1a: the first paint of a paid tool for a buyer coming back from paying. The page is served blank, at its first
+ * step ("11 questions left"), and the tool restores the kept answers and opens the downloads only once its script has
+ * run (PayReturn.tsx, `usePayReturn`). So this small script, in the page's head, reads the same facts before anything
+ * is drawn: a payment to come back to (pay.ts, `returning`: one not yet checked, an order opened or a pass first kept
+ * in the last half hour) and kept answers. With both it marks `<html>`, the tool is covered until it stands at its
+ * downloads, and the first step is never seen. It reads this browser's storage only, and lifts by itself after six
+ * seconds, so a page whose script did not load still shows.
+ */
+import PRICE from '../../engine/data/price.json';
+import { PAY_WAIT } from './PayReturn';
+interface Props { tool: 'dscr' | 'report' | 'cma'; draft: string }
+const { tool, draft } = Astro.props;
+const boot = `(function(){try{var r=document.documentElement,n=Date.now(),t=${JSON.stringify(`pay:${tool}`)},` +
+  `g=function(k){try{var l=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(l)?l:[]}catch(e){return[]}},` +
+  `f=function(x){return!!x&&typeof x.at==='number'&&n-x.at<18e5};` +
+  `if((${JSON.stringify(PRICE.live)}||new URLSearchParams(location.search).get('pay')==='on')&&localStorage.getItem(${JSON.stringify(draft)})` +
+  `&&(g(t+':owed').length||g(t+':open').some(f)||g(t).some(f))){r.setAttribute('data-pay-back',${JSON.stringify(PAY_WAIT.back)});` +
+  `setTimeout(function(){r.removeAttribute('data-pay-back')},6000)}}catch(e){}})()`;
+---
+<script is:inline set:html={boot}></script>
+<style is:global>
+  html[data-pay-back] #main > * { visibility: hidden; }
+  html[data-pay-back] #main::before {
+    content: attr(data-pay-back);
+    position: fixed; inset: 40vh 0 auto; text-align: center;
+    color: var(--color-ink-muted); font-size: 1rem;
+    opacity: 0; animation: pay-back-in 0.2s 0.5s forwards;
+  }
+  @keyframes pay-back-in { to { opacity: 1; } }
+</style>

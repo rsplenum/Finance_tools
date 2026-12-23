@@ -33,3 +33,16 @@ The pay-per-paper gate is built (PAY1, `worker/src/pay.ts`; `?pay=on` shows it o
 2. ~~A session pays once in test mode on the preview with `?pay=on` and checks the paper opens.~~ Done (RZP1, 14-12-2026): Rahul paid in test mode on arthaganit.com/dscr/?pay=on, and the PDF opened.
 3. Before the first real charge: GST registration and the CA's word on the heading (PAY1's points 1 to 3). Then the live keys, and `live: true` in `price.json`, on Rahul's "go live".
 4. Then SUBS8, the yearly plans (`docs/rows/SUBS1.md`).
+
+## Going live: the order of steps (P1d, 22-12-2026)
+
+What P1d built, and why the real order comes after its merge: the Worker deploys only from `main`, and a branch preview has no Worker address, so no payment can run before the merge. Nothing changes for a visitor while `live` is false.
+
+1. **Rahul merges P1d.** The Worker then opens a paper only when Razorpay itself shows a captured payment for that order and sum, and answers `/api/pay/status` by order, so a phone that reloads after the UPI app finds its payment again.
+2. **Rahul, in Razorpay**: the account activated for live payments; Settings → Payment capture on **automatic** (the default). A payment left "authorized" is never opened: the page says the bank has not confirmed yet and keeps checking.
+3. **Rahul, in Cloudflare** → Worker `finance-tools-api` → Settings → Variables and Secrets: replace `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` with the **live** pair (type Secret). Never in the repo, a chat or a screenshot (rule 19). Check: `https://api.arthaganit.com/health` says `"pay":"live","payReady":true`. No webhook secret is needed: the Worker asks Razorpay, it is never called by it.
+4. **Rahul pays once, for real**: on his phone, `https://arthaganit.com/dscr/?pay=on`, an own case, ₹199 by UPI. Worth doing on the way back from the UPI app: reload the tab once. The page should say "Payment received" and open the PDF, Excel and Word with no second payment. Then one more download, and one more reload.
+5. **A session reads the funnel** (start prompt P1d-LIVE in `docs/HANDOFF.md`): the visit's rows in D1 and `/counts/`: preview, checkout started, paid, downloaded, each once.
+6. **Still Rahul's before the public switch** (step 3 above): GST registration and the CA's word on the heading. Then `live: true` in `engine/data/price.json` on his "go live". From then on the Worker refuses a test key (`payReady: false`), so a forgotten test pair can never take a visitor's money into a test account.
+
+A refund in Razorpay's dashboard closes the paper at the next check (`that payment was refunded`); the pass already in a browser runs to its date.

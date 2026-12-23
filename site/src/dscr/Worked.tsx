@@ -65,6 +65,7 @@ import { DscrTune } from './Tune';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
 import { canon, extrasOf, factShown, hiddenFacts, moreIn, skipOf, slotsOf, type HeadId, type Slot } from './heads';
 import { booksOpen, BY_YEAR, lastOfHead, LB_KEYS, PL_KEYS, stepLeft, stepOf, stepOfSlot, stepsOf, yearOpen, type Step, type StepId } from './steps';
+import { PayReturn, toDownloads, usePayReturn } from '../PayReturn';
 // The rail's stops (FLOW3, D-UX-433): the steps that ask, one question each, as this case's answers call for them; then Your
 // case (FLOW2, UX-33), every fact in one place, each changed there; then the answer's own page, the last (UX-30.1). No
 // step before it shows a figure: the answer comes last.
@@ -200,6 +201,11 @@ export function DscrWorked() {
   useEffect(() => { if (!marksReady.current) { marksReady.current = true; return; } if (!ex.on && !held) keepMarks('dscr', used && { used, before: past[past.length - 1] }); }, [used]);
   // Kept answers put aside by typing a new case: their marks go with them, never to come back on the new one (review MUST).
   const release = () => { if (held && !ex.on) keepMarks('dscr', undefined); setHeld(undefined); };
+  // Carry on: the kept answers back on the page, with the fix they were using and the way they were asked.
+  const carryOn = (h: Held) => {
+    const m = keptMarks<{ used: Fix; before?: Case }>('dscr');
+    setHeld(undefined); setOwnCase(h.c); if (m?.used) { setUsed(m.used); if (m.before) setPast([canon(m.before)]); } if (h.pro) setProWay(true); bump();
+  };
   // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
   const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
   const p = useMemo(() => previewOf(c.s), [c.s]);
@@ -262,6 +268,10 @@ export function DscrWorked() {
     setHead(id);
   };
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
+  // A buyer back from paying lands at the downloads, the kept answers restored (UX-79.1a); the payment's note on any
+  // other step has one button to the same place.
+  const toFiles = () => { flip(LAST); void toDownloads(); };
+  usePayReturn('', !!held && !ex.on, () => { if (held) carryOn(held); }, () => flip(LAST));
   // Leaving a step by the rail or Back keeps what was typed in it, as Continue does (nothing typed is lost).
   const keep = () => root.current?.querySelectorAll<HTMLButtonElement>(`[data-step="${head}"] [data-save]`).forEach((b) => b.click());
   const goHead = (id: Stop) => {
@@ -714,11 +724,11 @@ export function DscrWorked() {
       head={<>
     <ToolTitle tool="dscr" id="dscr-title" focus title={N.title} />
     <ModeRow actions={<StartRow c={start} example={<ExampleLink lib={LIB} onLoad={ex.load} row />} client={cf} offExample={() => ex.clear()} />}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={N.mode.label} extraCount={(() => { const st = steps.find((x) => x.id === head); if (!st) return 0; const m = moreIn(st.slots, extras); return m.assumed + m.yours + m.optional; })()} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
+    {!ex.on && <PayReturn pre="" class="mt-6" onOpen={toFiles} />}
     {held && !ex.on && <Resume c={held.c} p={previewOf(held.c.s)} r={readingOf(held.c, previewOf(held.c.s))}
       onGo={() => {
         const h = held;
-        const m = keptMarks<{ used: Fix; before?: Case }>('dscr');
-        setHeld(undefined); setOwnCase(h.c); if (m?.used) { setUsed(m.used); if (m.before) setPast([canon(m.before)]); } if (h.pro) setProWay(true); bump();
+        carryOn(h);
         // Carry on comes back to the next question: the step that asks it, or the answer once all are in.
         flip(stepsOf(h.c.s).find((x) => stepLeft(h.c, x) > 0)?.id ?? LAST);
       }}

@@ -7,10 +7,18 @@
  * while the file says `live` (Rahul's "go live"), or on a preview with `?pay=on` for review. Razorpay's checkout takes
  * the payment; the Worker (worker/src/pay.ts) opens the order at the engine's sum and checks the payment before it hands
  * back a pass. The pass and the name it opens stay in this browser: only the tool's name goes to our server.
+ *
+ * P1d, the way back from a UPI app: on a phone the buyer leaves this tab to pay, and the browser often reloads it on the
+ * way back, so Razorpay's answer never reaches the page. The order is therefore kept here before Razorpay opens
+ * (`Open`), and `recover()` asks the Worker about it by its order alone (/pay/status) when the page opens, comes back
+ * into view or comes back online, and again after a growing pause while a payment waits. A payment found this way opens
+ * the same pass; nobody is asked to pay twice for one paper. The funnel's "paid" is counted here, once an order.
  */
 import PRICE from '../../engine/data/price.json';
 import { isPaid, levelsOf, opens, priceOf, upPriceOf, type PaidTool, type PaperPrice } from '../../engine/price';
 import { planHeld } from './account/plan';
+import { track } from './events';
+import { paperName } from '../../worker/src/event-shape';
 
 /** Each Downloads' `pre` names its tool: the DSCR has none, the report "rep", the CMA "cma". Any other is free. */
 const TOOLS: Record<string, PaidTool> = { '': 'dscr', rep: 'report', cma: 'cma' };
@@ -37,14 +45,35 @@ export const paperKey = (name: string) => name.normalize('NFKC').toLowerCase().r
 
 const API = (import.meta.env.PUBLIC_API_URL ?? '').replace(/\/+$/, '');
 const KEY = (tool: string) => `pay:${tool}`;
-/** One paid paper on this device: the Worker's pass, and the name it opens (kept here only). */
-interface Held { pass: string; paper: string; name: string }
+/**
+ * One paid paper on this device: the Worker's pass, and the name it opens (kept here only); `got` once its clean copy was
+ * first taken; `at`, when the pass was first kept here, so a tab reloaded just after paying opens at its downloads.
+ */
+interface Held { pass: string; paper: string; name: string; got?: boolean; at?: number }
 /**
  * A payment Razorpay took whose check has not come back (the line dropped, or our server or Razorpay erred): its ids, kept
  * before the check, so the next tap checks it again and never opens a second payment (the review of PAY1).
  */
 interface Owed { order: string; payment: string; signature: string; paper: string; name: string; level?: string; from?: string }
 const OWED = (tool: string) => `pay:${tool}:owed`;
+/**
+ * An order opened at Razorpay whose answer has not reached this page (P1d): kept before Razorpay opens, so a tab the
+ * phone reloaded on the way back from a UPI app still knows what to ask about. `seen` is what Razorpay last said of it:
+ * "waiting" (a payment was tried and the bank has not said), "failed" (every try failed), "unpaid" (nobody tried); none
+ * while it has not been asked. `left`: the buyer said they cancelled it before approving (UX-79.3c). A failed or a left
+ * order holds no gate and shows as no payment on its way, but is still asked about when the page opens and before a new
+ * payment, since a bank can confirm late: its payment then opens the document all the same.
+ */
+interface Open { order: string; paper: string; name: string; at: number; level?: string; from?: string; seen?: 'waiting' | 'unpaid' | 'failed'; left?: true }
+/** An order asked about quietly: it failed, or the buyer said they cancelled it. */
+const quiet = (o: Open) => o.seen === 'failed' || !!o.left;
+const OPEN = (tool: string) => `pay:${tool}:open`;
+/** How long an order is asked about: a payment that was tried, for a day (a bank can be that late); one nobody tried, a quarter hour. */
+const TRIED_MS = 24 * 3_600_000, UNTRIED_MS = 15 * 60_000;
+/** How long after an order was opened, or a pass first kept, a reloaded tab opens at the downloads again (UX-79.1a). */
+const FRESH_MS = 30 * 60_000;
+/** Orders whose payment window is open in this tab now: Razorpay answers those itself. */
+const here = new Set<string>();
 
 // The browser's storage, which every tab shares, read afresh each time; this tab's own copy only once storage refuses
 // (a private window, a full disk), so a pass paid for here still opens the paper for this visit.
@@ -71,10 +100,78 @@ const held = (tool: string): Held[] =>
   read(KEY(tool)).filter((h): h is Held => !!h && typeof (h as Held).pass === 'string' && typeof (h as Held).paper === 'string');
 const owedOf = (tool: string): Owed[] =>
   read(OWED(tool)).filter((o): o is Owed => !!o && ['order', 'payment', 'signature', 'paper'].every((k) => typeof (o as Record<string, unknown>)[k] === 'string'));
+const opensOf = (tool: string): Open[] =>
+  read(OPEN(tool)).filter((o): o is Open => !!o && ['order', 'paper', 'name'].every((k) => typeof (o as Record<string, unknown>)[k] === 'string') && Number.isFinite((o as Open).at)
+    && Date.now() - (o as Open).at < ((o as Open).seen === 'unpaid' ? UNTRIED_MS : TRIED_MS));
+const setOpen = (tool: string, order: string, next?: Open) => write(OPEN(tool), [...opensOf(tool).filter((x) => x.order !== order), ...(next ? [next] : [])]);
+
+/** A payment made, or perhaps made, that this page is still finding: whose paper, and whether Razorpay has been asked yet. */
+export interface Waiting { tool: PaidTool; name: string; paper: string; level?: string; state: 'checking' | 'waiting';
+  /** True for the first quarter hour, while the gate holds its button back; after it the buyer may pay again, and the order is still asked about. */
+  holds: boolean;
+  /** Razorpay said it took this payment, and only our check of it is missing: the buyer cannot call it cancelled. */
+  taken: boolean }
+/**
+ * The payments still being found for a tool's papers: one Razorpay took whose check has not come back, and an order the
+ * buyer left for a UPI app. An order nobody tried is not one, nor one whose payment window is open in this tab, nor one
+ * that failed or that the buyer said they cancelled.
+ */
+export function waiting(pre: string): Waiting[] {
+  const tool = toolOf(pre);
+  if (!tool) return [];
+  const paid = (paper: string, level?: string) => !!paidUntil(tool, paper, level);
+  return [
+    ...owedOf(tool).map((o) => ({ tool, name: o.name, paper: o.paper, level: o.level, state: 'checking' as const, holds: true, taken: true })),
+    ...opensOf(tool).filter((o) => !here.has(o.order) && o.seen !== 'unpaid' && !quiet(o)).map((o) => ({ tool, name: o.name, paper: o.paper, level: o.level, state: o.seen ? 'waiting' as const : 'checking' as const, holds: Date.now() - o.at < UNTRIED_MS, taken: false })),
+  ].filter((w) => !paid(w.paper, w.level));
+}
+/** Whether a payment for this paper is still being found, so the gate waits for it and opens no second one. */
+export const waitingFor = (pre: string, file: string, level?: string): Waiting | undefined => {
+  const paper = paperKey(nameOf(file));
+  return paper ? waiting(pre).find((w) => w.paper === paper && w.level === level) : undefined;
+};
+/**
+ * The papers whose last payment failed (UX-79.3b): the newest order of each is one Razorpay says failed, nothing for it
+ * is on its way and it is not paid. The gate says so and shows its pay button at once; a new payment ends it.
+ */
+export function failed(pre: string): { name: string; paper: string; level?: string }[] {
+  const tool = toolOf(pre);
+  if (!tool) return [];
+  const newest = new Map<string, Open>(), id = (o: { paper: string; level?: string }) => `${o.paper}|${o.level ?? ''}`;
+  for (const o of opensOf(tool)) if ((newest.get(id(o))?.at ?? 0) <= o.at) newest.set(id(o), o);
+  const busy = new Set([...owedOf(tool), ...waiting(pre)].map(id));
+  return [...newest.values()].filter((o) => o.seen === 'failed' && !o.left && !busy.has(id(o)) && !paidUntil(tool, o.paper, o.level)).map((o) => ({ name: o.name, paper: o.paper, level: o.level }));
+}
+/** Whether this paper's last payment failed, so the gate says so beside its pay button. */
+export const failedFor = (pre: string, file: string, level?: string): boolean => {
+  const paper = paperKey(nameOf(file));
+  return !!paper && failed(pre).some((f) => f.paper === paper && f.level === level);
+};
+/**
+ * The buyer says they cancelled this paper's payment before approving it (UX-79.3c): its orders stop holding the gate,
+ * so they can pay now. Each is still asked about, and a payment that comes through after all opens the document. A
+ * payment Razorpay said it took is never let go this way.
+ */
+export function giveUp(pre: string, paper: string, level?: string) {
+  const tool = toolOf(pre);
+  if (!tool) return;
+  write(OPEN(tool), opensOf(tool).map((o) => (o.paper === paper && o.level === level && !here.has(o.order) && o.seen !== 'unpaid' ? { ...o, left: true as const } : o)));
+  changed();
+}
+/**
+ * Whether a buyer is coming back to a payment for this tool (UX-79.1a): one Razorpay took and we have not checked, an
+ * order opened in the last half hour, or a pass first kept in it. The page then opens at its downloads, the kept answers
+ * restored, in place of its first step.
+ */
+export function returning(pre: string): boolean {
+  const tool = toolOf(pre), fresh = (at?: number) => typeof at === 'number' && Date.now() - at < FRESH_MS;
+  return !!tool && gateOn() && (owedOf(tool).length > 0 || opensOf(tool).some((o) => fresh(o.at)) || held(tool).some((h) => fresh(h.at) && until(tool, h)));
+}
+
 /** Whether this paper was paid for but its check has not come back: the next tap checks it again and charges nothing. */
 export const owed = (tool: string, paper: string, level?: string): boolean => !!paper && owedOf(tool).some((o) => o.paper === paper && o.level === level);
-const claim = (h: Held): { tool?: string; level?: string; until?: number } => {
-  try { return JSON.parse(atob(h.pass.split('.')[0])) as { tool?: string; level?: string; until?: number }; } catch { return {}; }
+const claim = (h: Held): { tool?: string; level?: string; until?: number; order?: string } => {
+  try { return JSON.parse(atob(h.pass.split('.')[0])) as { tool?: string; level?: string; until?: number; order?: string }; } catch { return {}; }
 };
 const until = (tool: string, h: Held): number | undefined => {
   const c = claim(h);
@@ -153,12 +250,28 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return j;
 }
 
+/** Tells the page a payment's state changed: the gate, the note of a payment on its way, the report's pages (report/gate.ts). */
+const changed = () => { try { dispatchEvent(new Event('paid')); } catch { /* no window: a test */ } };
 function keep(tool: string, h: Held) {
+  // One order is one payment (ANALYTICS1): its pass handed back again, after a reload or a second check, is not a second.
+  const order = claim(h).order, again = held(tool).find((x) => claim(x).order === order);
+  if (!again) track('paper', paperName('paid', tool));
   // A pass for a higher level stands in for a lower one of the same paper; a lower one never drops a higher.
   const ls = levelsOf(tool), rank = (x: Held) => ls.indexOf(claim(x).level ?? '');
-  write(KEY(tool), [...held(tool).filter((x) => until(tool, x) && (x.paper !== h.paper || rank(x) > rank(h))), h]);
-  // The report's pages on the screen open with its paper (report/gate.ts); they listen for this.
-  dispatchEvent(new Event('paid'));
+  write(KEY(tool), [...held(tool).filter((x) => until(tool, x) && claim(x).order !== order && (x.paper !== h.paper || rank(x) > rank(h))), { ...h, ...(again?.got ? { got: true } : {}), at: again?.at ?? Date.now() }]);
+  changed();
+}
+/**
+ * Whether this is the first clean copy taken of a paid paper: the funnel's "downloaded" is counted once a payment, so a
+ * second file, a revised figure or a reload is not a second sale. True too when no payment opened it (a plan, no gate).
+ */
+export function firstTake(pre: string, file: string, level?: string): boolean {
+  const tool = toolOf(pre), paper = paperKey(nameOf(file));
+  const mine = tool && held(tool).find((h) => h.paper === paper && until(tool, h) && (level === undefined || opens(tool, claim(h).level, level)));
+  if (!tool || !mine) return true;
+  if (mine.got) return false;
+  write(KEY(tool), held(tool).map((h) => (h === mine || h.pass === mine.pass ? { ...h, got: true } : h)));
+  return true;
 }
 
 /** Has our server check a payment Razorpay took, and keeps its pass; on failure the ids stay for the next tap. */
@@ -176,27 +289,123 @@ async function check(tool: PaidTool, o: Owed): Promise<true> {
 }
 
 /**
+ * Asks our server what became of an order left open (P1d): true once Razorpay holds its payment, and the pass is kept.
+ * `closed`: the buyer shut the payment window in this tab, so an order nobody tried is dropped at once.
+ */
+async function ask(tool: PaidTool, o: Open, closed = false): Promise<boolean> {
+  let r: { paid?: boolean; pass?: string; state?: 'waiting' | 'unpaid' | 'failed' };
+  try {
+    r = await post<typeof r>('/pay/status', { tool, level: o.level, order: o.order, ...(o.from ? { from: o.from } : {}) });
+  } catch (e) {
+    // An order our server will never open (another paper's, a level that cannot move up) is not asked about again.
+    if ((e as { status?: number }).status === 400) { setOpen(tool, o.order); changed(); }
+    return false;
+  }
+  if (r.paid && typeof r.pass === 'string' && r.pass) {
+    setOpen(tool, o.order);
+    keep(tool, { pass: r.pass, paper: o.paper, name: o.name });
+    return true;
+  }
+  const seen = r.state === 'waiting' || r.state === 'failed' ? r.state : 'unpaid';
+  setOpen(tool, o.order, closed && seen === 'unpaid' ? undefined : { ...o, seen });
+  changed();
+  return false;
+}
+
+/** Payments found again in this page view, after the tab was reloaded or the line dropped: the note by "Carry on" names them. */
+const found: { tool: PaidTool; name: string; paper: string }[] = [];
+export const foundHere = (pre: string) => found.filter((p) => p.tool === toolOf(pre));
+let shown = 0;
+/** The downloads say a payment's state themselves while they are on the screen; the note elsewhere then stays away. */
+export const atDownloads = (n: 1 | -1) => { shown += n; changed(); };
+export const downloadsOn = () => shown > 0;
+
+let finding: Promise<void> | undefined;
+/**
+ * Finds every payment this browser is waiting on: a signed one is checked again, an open order asked about. One run at a
+ * time in this tab, and across tabs where the browser has locks, so a payment is never checked by two at once.
+ */
+export function recover(): Promise<void> {
+  const run = async () => {
+    for (const tool of new Set(Object.values(TOOLS))) {
+      const got = (o: { name: string; paper: string }) => { if (!found.some((p) => p.tool === tool && p.paper === o.paper)) found.push({ tool, name: o.name, paper: o.paper }); changed(); };
+      for (const o of owedOf(tool)) if (await check(tool, o).catch(() => false)) got(o);
+      for (const o of opensOf(tool)) if (!here.has(o.order) && await ask(tool, o)) got(o);
+    }
+  };
+  const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+  return (finding ??= (locks ? locks.request('pay-recover', run) as Promise<void> : run()).catch(() => {}).finally(() => { finding = undefined; }));
+}
+/**
+ * Whether a payment is on its way, so the page keeps looking after each pause. With `all`: whether any order is left to
+ * ask about at all, a failed or a cancelled one too, which is asked only when the page opens or comes back into view.
+ */
+const anyWaiting = (all = false) => [...new Set(Object.values(TOOLS))].some((t) => owedOf(t).length > 0 || opensOf(t).some((o) => !here.has(o.order) && (all || (o.seen !== 'unpaid' && !quiet(o)))));
+
+let watching = false, again: ReturnType<typeof setTimeout> | undefined, tries = 0;
+/** Seconds between looks while a payment waits: quick at first, when a UPI payment usually lands, then every half minute. */
+const PAUSES = [3, 5, 8, 13, 21, 30];
+/**
+ * Keeps looking for a payment on its way, from any page of a paid tool: now, whenever the tab comes back into view (the
+ * way back from a UPI app), is shown again from the browser's memory or comes back online, and after a pause while one
+ * still waits and the tab is in view. Safe to call from every part that shows a payment's state.
+ */
+export function watchPayments() {
+  if (watching || typeof document === 'undefined') return;
+  watching = true;
+  const look = (fresh: boolean) => {
+    clearTimeout(again);
+    if (fresh) tries = 0;
+    if (!anyWaiting(fresh)) return;
+    void recover().then(() => {
+      if (anyWaiting() && document.visibilityState === 'visible') again = setTimeout(() => look(false), PAUSES[Math.min(tries++, PAUSES.length - 1)] * 1000);
+    });
+  };
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(true); });
+  addEventListener('pageshow', () => look(true));
+  addEventListener('online', () => look(true));
+  // A payment begun in this tab that did not finish here starts the looking.
+  addEventListener('paid', () => { if (!again && anyWaiting()) look(true); });
+  look(true);
+}
+
+/**
  * Opens Razorpay's checkout for the paper named in `file`; resolves true once paid and checked, false when closed unpaid.
- * A payment for this paper already taken but not yet checked is checked again instead, with no new payment.
+ * A payment for this paper already taken but not yet checked is checked again instead, with no new payment; so is an
+ * order left for a UPI app, which is asked about first: only an order nobody tried, one that failed, or one the buyer
+ * said they cancelled gives way to a new one, and each of those is asked about once more before it does.
  */
 export async function buy(pre: string, file: string, level?: string): Promise<boolean> {
   const tool = toolOf(pre), name = nameOf(file), paper = paperKey(name), full = tool && priceOf(tool, level);
   if (!tool || !full || !paper) return false;
   const due = owedOf(tool).find((x) => x.paper === paper && x.level === level);
   if (due) return check(tool, due);
+  for (const left of opensOf(tool).filter((x) => x.paper === paper && x.level === level && !here.has(x.order))) {
+    if (await ask(tool, left)) return true;
+    if (waitingFor(pre, file, level)?.holds) return false;
+  }
   // A lower level of this paper paid and open: its pass goes with the order, which the Worker opens for the difference.
   const lower = lowerHeld(tool, paper, level), from = lower?.pass, price = (from && dueFor(pre, file, level)?.price) || full;
   const [Razorpay, o] = await Promise.all([loadCheckout(), post<{ order: string; amount: number; currency: string; key: string }>('/pay/order', { tool, level, ...(from ? { from } : {}) })]);
   if (o.amount !== price.total) throw new Error('The price did not match. Reload the page and try again.');
+  // The order is kept before Razorpay opens: if the phone reloads this tab on the way back from a UPI app, the page still
+  // knows which order to ask about (P1d). Only its id and the paper's name, here in this browser.
+  const left: Open = { order: o.order, paper, name, at: Date.now(), ...(level ? { level } : {}), ...(from ? { from } : {}) };
+  here.add(left.order);
+  setOpen(tool, left.order, left);
   return new Promise<boolean>((done, fail) => {
+    let answered = false;
     const r = new Razorpay({
       key: o.key, amount: o.amount, currency: o.currency, order_id: o.order, name: 'Arthaganit', description: price.what,
-      modal: { ondismiss: () => done(false) },
+      // Shut without Razorpay's answer: the order is asked about once, since a UPI payment can land after the window shuts.
+      modal: { ondismiss: () => { if (answered) return; here.delete(left.order); ask(tool, left, true).then(done, () => done(false)); } },
       handler: (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+        answered = true;
         // Razorpay has the money now: its ids are kept before the check, so a check that fails never costs a second payment.
         const due: Owed = { order: p.razorpay_order_id, payment: p.razorpay_payment_id, signature: p.razorpay_signature, paper, name, ...(level ? { level } : {}), ...(from ? { from } : {}) };
         write(OWED(tool), [...owedOf(tool).filter((x) => x.payment !== due.payment), due]);
-        check(tool, due).then(done, fail);
+        here.delete(left.order); setOpen(tool, left.order);
+        check(tool, due).then(done, (e) => { changed(); fail(e); });
       },
     });
     r.on('payment.failed', () => { /* Razorpay shows the failure and lets the borrower try again */ });
