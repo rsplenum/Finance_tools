@@ -1,0 +1,164 @@
+/**
+ * Voice 2, the issued paper (Rahul, 23-12-2026, D-UX-455; skill lender-documents "Two voices"). The website speaks to
+ * "you" in plain business English; a PDF, Word or Excel copy handed to a bank is in the third person and in the terms a
+ * banker and a chartered accountant already use: Term loan sought, Maximum eligible loan, Total interest, Opening
+ * balance. A builder writes its own lines in that voice; a line it shares with the screen (a row's name, a reason, a
+ * data file's sentence) keeps the screen's words in its source and is put into the paper's here, at print time, so the
+ * page never changes. No figure is read, worked or moved: only words between the figures.
+ *
+ * Applied by each short paper's builder (`issued`), never inside `briefed`: the project report takes the same voice in
+ * its own row. `tests/paper-voice.test.ts` reads every built paper for the folk phrases (`PAPER_VOICE`, scripts/slop.mjs).
+ */
+import type { Doc } from './doc';
+import { dmy } from '../dates';
+import { SITE_NAME } from '../site';
+
+/** The one line every issued paper carries at its foot, beside the page number: who prepared it and when, and no more. */
+export const preparedLine = (today: string) => `Prepared using ${SITE_NAME} · ${dmy(today)}`;
+
+/**
+ * The screen's words and the paper's, in the order they are tried. A pattern is as narrow as the phrase it replaces: a
+ * label is matched whole (`^…$`), a sentence by its own words, so a borrower's name or address passes untouched.
+ */
+export const VOICE: [RegExp, string][] = [
+  // The loan and its repayment.
+  [/^Loan (?:asked|applied for|wanted)$/, 'Term loan sought'],
+  [/^The loan wanted$/, 'Loan sought'],
+  [/\bThe loan (?:wanted|asked for), (?=₹)/g, 'The loan sought, '],
+  [/\bthe loan (?:wanted|asked for)\b/g, 'the loan sought'],
+  [/^First drawn$/, 'First disbursement'],
+  [/^Whole tenure$/, 'Total tenure'],
+  [/^When they fall$/, 'Repayment period'],
+  [/^Each instalment$/, 'Instalment'],
+  [/^Repaid$/, 'Principal'],
+  [/^The loan year by year: what is repaid and the interest$/, 'Principal repaid and interest, year-wise'],
+  [/, repaid \/ interest; beside each year, the balance at its end$/, ', principal / interest; closing balance beside each year'],
+  [/^The EMI$/, 'EMI'],
+  [/^The first tier’s EMI$/, 'EMI of the first tier'],
+  [/^The instalment$/, 'Instalment'],
+  [/^The first instalment$/, 'First instalment'],
+  [/^Paid$/, 'Payment'],
+  [/\bon the balance at the month['’]s start, at the yearly rate ÷ 12\b/, 'on the opening balance of the month, at the annual rate ÷ 12'],
+  [/: an instalment every quarter pays the quarter['’]s three months of interest\./, ': a quarterly instalment pays the interest of the three months of the quarter.'],
+  [/\broom = /, 'surplus = '],
+  [/(₹[\d,]+) counted\b/g, '$1 reckoned'],
+  [/(₹[\d,]+) kept\b/g, '$1 retained'],
+  [/(₹[\d,]+) running\b/g, '$1 existing'],
+  [/\bThe least income that leaves that after what is kept: /, 'Minimum income required, after the amount retained: '],
+  [/\bcounts in full when\b/g, 'is reckoned in full when'],
+  [/\bnothing up to (₹[\d,]+) of profit\b/, 'nil up to $1 of profit'],
+  [/^What it is for$/, 'Purpose of the loan'],
+  [/^For$/, 'Purpose'],
+  // The CMA's forms and the projections': Form V's lines and the notes under Form I.
+  [/^Turnover: net sales$/, 'Projected turnover (net sales)'],
+  [/^Working capital needed: ([\d.]+)% of it$/, 'Working-capital requirement: $1% of turnover'],
+  [/^The borrower’s margin: at least ([\d.]+)%$/, 'Minimum margin: $1% of turnover'],
+  [/^The need less the ([\d.]+)% margin$/, 'Requirement less the $1% margin'],
+  [/^The need less the net working capital$/, 'Requirement less net working capital'],
+  [/^The limit: the lower of the two$/, 'MPBF: the lower of the two'],
+  [/^The margin is short by$/, 'Shortfall in margin'],
+  [/^Fixed assets bought$/, 'Purchase of fixed assets'],
+  [/^Capital brought in$/, 'Capital introduced'],
+  [/^Interest cover: /, 'Interest coverage: '],
+  [/^Proposed: bank borrowing in the (\S+) balance sheet$/, 'Proposed: bank borrowings as per the $1 balance sheet'],
+  [/^The limit by the turnover method\b/, 'Limit by the turnover method'],
+  [/^Bank borrowing planned, /, 'Projected bank borrowings, '],
+  [/ = (₹[\d,]+) short; the limit is worked on the /, ' = shortfall of $1; the limit is assessed on the '],
+  [/^The projected balance sheet borrows (₹[\d,]+) from banks for working capital, (₹[\d,]+) more than the limit by the turnover method/, 'Projected bank borrowings for working capital, $1, exceed the limit by the turnover method by $2'],
+  [/, as the books show due$/, ', as due per the books'],
+  [/: sales grow ([\d.]+%) a year, more than ([\d.]+%), last year’s$/, ': sales are projected to grow $1 a year, against $2 in the last year'],
+  [/, so the limit is worked on the /, ', so the limit is assessed on the '],
+  [/; short by (₹)/, '; shortfall of $1'],
+  [/: the business needs (₹[\d,]+) more than the bank lends: a funding gap, shown as cash below nil/, ': the requirement exceeds the bank finance by $1: a funding gap, shown as a negative cash balance'],
+  [/^Lowest DSCR$/, 'Minimum DSCR'],
+  [/^Term loans repaid$/, 'Repayment of term loans'],
+  [/^Bank borrowing in the (\S+) balance sheet$/, 'Bank borrowings as per the $1 balance sheet'],
+  [/^Interest cover$/, 'Interest coverage'],
+  [/^Capital brought in this year: /, 'Capital introduced in the current year: '],
+  [/^Bank borrowing used: /, 'Bank borrowings availed: '],
+  [/\bWith the owners' loans paid back as given, counted with the instalments as a lender would/g, 'With promoters’ loans repaid as stated, reckoned with the instalments'],
+  [/\bthe DSCR worked again\. Loans already running keep their rate/, 'the DSCR recomputed. Existing loans retain their rate'],
+  [/\bcounted in the debt service, as a lender reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone/, 'reckoned in the debt service, to read the cover on all borrowings; the DSCR in chapter 1 reckons the term loans alone'],
+  [/\bmoratorium interest owed, paid in one sum at its end, not yet deducted for tax\b/, 'moratorium interest accrued, paid in a lump sum at its end, not yet allowed as a deduction'],
+  [/\bmoratorium interest owed, not yet paid\b/, 'moratorium interest accrued, not yet paid'],
+  [/\bmoratorium interest paid in the year, deducted then\b/, 'moratorium interest paid in the year, allowed as a deduction then'],
+  [/^Provisional: 1 still needed$/, 'Provisional: 1 particular awaited'],
+  [/^Provisional: (\d+) still needed$/, 'Provisional: $1 particulars awaited'],
+  [/^How repaid$/, 'Mode of repayment'],
+  [/^EMI every month$/, 'Equated monthly instalments (EMI)'],
+  [/^Interest in all$/, 'Total interest'],
+  [/^(?:Paid|Repaid) in all$/, 'Total repayment'],
+  [/\binterest in all\b/g, 'total interest'],
+  [/\b(?:re)?paid in all\b/g, 'total repayment'],
+  [/^Owed at the start$/, 'Opening balance'],
+  [/^Owed at the end$/, 'Closing balance'],
+  [/^Balance at (?:the )?start$/, 'Opening balance'],
+  [/^Balance at (?:the |year )?end$/, 'Closing balance'],
+  // The DSCR and its tests.
+  [/^The largest loan the business can repay$/, 'Maximum eligible loan'],
+  [/^(?:The )?[Ll]argest loan\b/, 'Maximum eligible loan'],
+  [/\b[Tt]he largest loan\b/g, 'the maximum eligible loan'],
+  [/\blargest loan\b/g, 'maximum eligible loan'],
+  [/^The years ahead$/, 'On projected cash flows'],
+  [/^Loan applied for: /, 'Term loan sought: '],
+  [/^The moratorium: no instalment$/, 'Moratorium: no instalment'],
+  [/\bInterest service cover \(ISCR\)/, 'Interest service coverage ratio (ISCR)'],
+  [/^([A-Z][^.]*), year by year$/, '$1, year-wise'],
+  [/^The borrower$/, 'Constitution of the borrower'],
+  [/^Not counted: /, 'Not reckoned: '],
+  [/^The DSCR runs from (FY \S+), from the books\./, 'The DSCR is computed from $1, as per books.'],
+  [/\bThe loan is drawn in\b/, 'The loan is disbursed in'],
+  [/\brepayment starts in\b/, 'repayment commences in'],
+  [/^From the books, (\S+): no year counts \(/, 'As per books, $1: no year is reckoned ('],
+  [/^Past years, from the books$/, 'Past years, as per books'],
+  [/^Actual DSCR, from the books: /, 'Actual DSCR, as per books: '],
+  [/^Term loans already running$/, 'Existing term loans'],
+  [/^To repay$/, 'Amount repayable'],
+  [/\bthe (₹[\d,]+) drawn and (₹[\d,]+) of interest added during the moratorium/, '$1 disbursed and $2 of interest capitalised during the moratorium'],
+  [/^Short in (\S+)$/, 'Shortfall in $1'],
+  [/\bbelow the cash ([\d.]+) needs\b/, 'below the cash required for a DSCR of $1'],
+  [/^PBDIT must rise by$/, 'Required rise in PBDIT'],
+  [/^Pro forma: the books with the new loan; under each year, its actual DSCR$/, 'Pro forma: books with the proposed loan; actual DSCR under each year'],
+  [/^Pro forma, with the new loan’s fullest twelve months \(/, 'Pro forma, with the proposed loan’s highest twelve-month debt service ('],
+  [/\) added to each past year’s debt service: /, ') added to that of each past year: '],
+  [/ The cash available stays as booked, with no tax saved on the new interest, so the DSCR is conservative\. Running loans count only as the books show them\./, ' Cash available is as per books, with no tax saving reckoned on the new interest; existing loans are reckoned as per books.'],
+  [/\+ moratorium interest owed, not yet paid\./, '+ moratorium interest accrued, not yet paid.'],
+  [/\+ interest added to the loan, not paid\./, '+ interest capitalised, not paid.'],
+  [/^Lowest year$/, 'Minimum DSCR'],
+  [/^Any one year$/, 'Minimum DSCR'],
+  [/^On average$/, 'Average DSCR'],
+  [/^lowest year, /, 'year of lowest DSCR, '],
+  [/\babove the cash ([\d.]+) needs\b/, 'above the cash required for a DSCR of $1'],
+  [/\bpast (years?) from the books$/, 'past $1 as per books'],
+  [/^Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them\.?/, 'Cash available is stated before the increase in working capital and replacement capital expenditure.'],
+  [/\s*It is shown as a figure, with no pass or fail\.?/, ''],
+  [/\bNone entered: every year is projected, so a lender will ask for the books behind this year’s figures\.?/, 'None furnished; every year is projected'],
+  [/^The five schedules of a full appraisal, and where each is$/, 'Schedules of a full appraisal'],
+  [/^Where it is$/, 'Reference'],
+  [/\bcash for the loan\b/g, 'cash available for debt service'],
+  [/\bwhat is due\b/g, 'debt service'],
+  [/^Due$/, 'Debt service'],
+  // The limit and the working capital.
+  [/^The benchmarks, in the worst year ahead$/, 'Projected ratios against benchmarks'],
+  [/^Worst year ahead$/, 'Least favourable year'],
+  [/^The business’s own$/, 'Net working capital'],
+  [/^The bank’s$/, 'Bank borrowing'],
+  [/^How the working-capital gap is met$/, 'Financing of the working-capital gap'],
+  [/, the net working capital from the business and the bank’s borrowing$/, ', net working capital and bank borrowing'],
+  [/\bWe are not linked to, paid by or endorsed by any of them\./, `${SITE_NAME} is not linked to, paid by or endorsed by any of them.`],
+  // A reader spoken to, or a figure vouched for: neither is a paper's to say.
+  [/\s*Every figure is worked out twice\.?/, ''],
+  [/; every figure worked out twice\b/, ''],
+];
+
+/** A line of the screen in the paper's voice. */
+export const voiceOf = (s: string): string => VOICE.reduce((t, [re, to]) => t.replace(re, to), s);
+
+const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
+const deep = (v: unknown): unknown => (typeof v === 'string' ? voiceOf(v) : Array.isArray(v) ? v.map(deep) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
+
+/** A whole paper in the paper's voice: every line of it, its figures, drawings and layout as they were. */
+export const voiced = (d: Doc): Doc => deep(d) as Doc;
+
+/** A builder whose paper is issued in Voice 2: what it builds, put through `voiced`. */
+export const issued = <A extends unknown[]>(f: (...a: A) => Doc | undefined) => (...a: A): Doc | undefined => { const d = f(...a); return d && voiced(d); };

@@ -235,7 +235,7 @@ type DocOf = NonNullable<ReturnType<typeof statementDoc>>;
 const partOf = (doc: DocOf | undefined, name: string) => doc?.parts.find((x) => x.name === name);
 const blocksOf = <K extends DocOf['parts'][number]['blocks'][number]['kind']>(doc: DocOf | undefined, kind: K) =>
   (doc?.parts.flatMap((x) => x.blocks) ?? []).filter((b): b is Extract<typeof b, { kind: K }> => b.kind === kind);
-const TWICE = 'every figure worked out twice';
+const PREPARED = 'Prepared using';
 /** A count of two to twelve in words, as a caption says it. */
 const said = (n: number, cap = false) => {
   const w = ['two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'][n - 2];
@@ -313,7 +313,7 @@ export const CMA_SCENE: ToolScene = (() => {
   // No assumption on the paper (D-DOC-36): its basis is the ratios and how each is worked out.
   const basis = partOf(doc, 'Ratios');
   if (!doc || title?.kind !== 'cover' || !title.sub || forms !== 6 || !basis
-    || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE)) throw new Error('The CMA scene\'s document lacks a part it shows.');
+    || !blocksOf(doc, 'signature').length || !doc.footer?.startsWith(PREPARED)) throw new Error('The CMA scene\'s document lacks a part it shows.');
   const what = 'current assets ÷ current liabilities', first = rows[0].label, last = rows.at(-1)?.label;
   return {
     id: 'cma', inputsLabel: 'The case\'s figures',
@@ -411,7 +411,7 @@ export const ESTIMATE_SCENE: ToolScene = (() => {
   const doc = planDoc(ESTIMATE_FIXED, planPreview(ESTIMATE_FIXED), todayIso()), title = doc?.parts[0].blocks.find((x) => x.kind === 'title');
   const diff = Math.abs(architectCheck(planInputOf(ESTIMATE_FIXED)).total - b.n.total), annex = partOf(doc, 'Detailed estimate');
   const words = blocksOf(doc, 'text').some((x) => x.text.startsWith('In words: Rupees'));
-  if (!doc || title?.kind !== 'title' || !annex || !words || !blocksOf(doc, 'signature').length || !doc.footer?.includes(TWICE) || !(diff < 0.5) || !b.range)
+  if (!doc || title?.kind !== 'title' || !annex || !words || !blocksOf(doc, 'signature').length || !doc.footer?.startsWith(PREPARED) || !(diff < 0.5) || !b.range)
     throw new Error('The estimate scene\'s document lacks a part it shows.');
   const items = b.range.of, where = b.summary.split(' · ').slice(1, 5).join(' · ');
   return {

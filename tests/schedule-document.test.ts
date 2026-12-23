@@ -22,7 +22,7 @@ describe('the repayment schedule paper', () => {
     expect(text).toMatch(/^Month \| Instalment/m);
     expect(text).toMatch(/^12 \| 12 \| 87,967 \| 880 \| 87,967 \| 88,847 \| 0$/m);
     expect(text).not.toMatch(/^Month \d/m);
-    expect(text).toContain('Every month');
+    expect(text).toContain('one instalment every month');
     // Page 1 (Rahul, 06-12-2026): each run of equal instalments on its own row, the last one settling the rupees.
     const first = scheduleDoc(a, '2026-11-26')!.parts[0].blocks;
     expect(first.some((b) => b.kind === 'chart')).toBe(false);
@@ -47,7 +47,7 @@ describe('the repayment schedule paper', () => {
     const doc = scheduleDoc(a, '2026-11-27')!, text = docText(doc);
     expect(text).toContain('₹2,00,000 with instalment 6, then the end kept, a smaller instalment');
     expect(text).toContain('13% a year from instalment 9');
-    expect(text).toContain('As a lender rounds');
+    expect(text).toContain('Rounding: Interest to the nearest rupee');
     const byYear = doc.parts.find((p) => p.name === 'By year')!.blocks.find((b) => b.kind === 'table') as { table: { columns: { label: string }[] } };
     expect(byYear.table.columns.map((c) => c.label)).toContain('Prepaid');
   });

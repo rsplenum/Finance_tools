@@ -57,7 +57,7 @@ describe('the estimate to download', () => {
   it('page 1: the borrower, the property, the rates\' basis, the abstract of cost and the total, signed', () => {
     expect(lines.slice(3, 9)).toEqual([
       'Asha Traders', 'Estimate of cost: new construction, built-up area 1,200 sq ft', 'Property: Plot 12, Example Nagar, Pune',
-      'Lender: Example Bank, Pune branch', 'Prepared on: 02-10-2026', 'Rates: Contractor’s quotation of 25-09-2026',
+      'Lender: Example Bank, Pune branch', 'Prepared on: 02-10-2026', 'Basis of rates: Contractor’s quotation of 25-09-2026',
     ]);
     expect(lines).toContain('1. Earthwork | 15,750');
     expect(lines).toContain('Total of the works | 20,24,150');

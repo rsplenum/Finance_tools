@@ -128,3 +128,13 @@ Choices made in the build, each one line to undo:
 - The Word copy cannot share a short tail or balance a closing page, and a schedule that starts a fresh page can leave the page before it short. Its glance shows the key ratios as a table where the PDF draws tiles.
 
 Against the memo's 10 and 11 pages, the restaurant prints 12 and Kiran 13. The restaurant's page 7 is half full because the annexures take a fresh page after the declaration. Kiran's thirteenth page is the schedule's last years: 88 months and eight year totals are more than the foot of page 12 holds in two sets at 8.5 pt.
+
+## Voice 2 on the six short papers (23-12-2026, Epic 1 Batch 1, D-UX-455)
+
+The six short papers in the words a banker and a CA use, third person, with "Prepared using Arthaganit · DD-MM-YYYY" at the foot (skill lender-documents, "Voice 2"). Pages as they print, in `before-after/voice2/`: the PDF (`dscr.jpg`, `cma.jpg`, `estimate.jpg`, `eligibility.jpg`, `schedule.jpg`, `projections.jpg`) and LibreOffice's print of the Word copy (the same names with `-word`).
+
+Measured on the sample cases, PDF and Word alike: the DSCR statement 6 pages, the CMA data 5, the estimate 3, the eligibility 3, the schedule 4, the projections 6. Of the 42 papers main builds, each keeps its page count but one DSCR case (the press with moratorium interest added, 8 pages to 7). LibreOffice's print of the six Excel copies shows no error value.
+
+Seen by eye and mended: "Repayment option" ran into "Maximum eligible loan" on the eligibility's options table (now "Option"); "Benchmark" stood 3 pt from "Least favourable projected year" on the projections' ratios (now "Least favourable year"). A year no longer breaks at its hyphen in a Word cell. The lines that read "Total repayment: ₹35,91,148 principal and interest" in a text dump are a tile's figure and the note under it, on two lines on paper.
+
+Seen and left, on main already (row PAPER-HEADS): in the Word copy "Instalments" breaks before its last letter on the eligibility's options table, and "(audited)" before its bracket on the CMA ratios.

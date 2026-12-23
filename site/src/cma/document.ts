@@ -5,6 +5,7 @@
  * the tables are the page's (model.ts), every figure the engine's.
  */
 import { briefed } from '../doc/brief';
+import { issued, preparedLine } from '../doc/voice';
 import { paperLine, type Block, type Cell, type Chart, type Doc, type Table } from '../doc/doc';
 import { forDocument, inShort, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -61,11 +62,11 @@ export function tableOf(v: ViewTable): Block[] {
 /** How each year's working-capital gap is met, as on the page (O2b): the borrower's own part and the bank's, a row a year. */
 const KIND_NAME = { audited: 'Audited', estimate: 'Estimate', projection: 'Projection' } as const;
 export const fundingChart = (v: Pick<CmaView, 'funding' | 'marginPct'>): Block => ({ kind: 'chart', chart: inShort(<Chart>{
-  title: 'How the working-capital gap is met', unit: '',
-  names: ['The business’s own', 'The bank’s'], tightName: `the ${v.marginPct}% margin short`,
+  title: 'Financing of the working-capital gap', unit: '',
+  names: ['Net working capital', 'Bank borrowing'], tightName: `shortfall in the ${v.marginPct}% margin`,
   // The kind of year named once above its first, never beside each (REP1: "(audited)" stood on three years and the table's head).
   rows: v.funding.map((y) => ({ label: y.year.replace(/ \([^()]*\)$/, ''), group: KIND_NAME[y.kind], values: [y.nwc, y.bank] as [number, number], texts: [y.texts.nwc, y.texts.bank] as [string, string], ...(y.short ? { tight: true } : {}) })),
-}, ', the net working capital from the business and the bank’s borrowing') });
+}, ', net working capital and bank borrowing') });
 
 /**
  * `ahead`: some figure of the years ahead is still the page's pencil (NEW3), so the paper says how they were carried; given
@@ -85,10 +86,10 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     { kind: 'facts', lines: facts },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
     // The limit against the borrowing planned and today's, drawn on one scale as on the page (O2b); the current ratio beside.
-    { kind: 'limits', limits: { title: 'The limit, against the borrowing planned and the limit today', unit: 'Rupees', setsName: 'Assessed limit',
+    { kind: 'limits', limits: { title: 'Assessed limit against projected bank borrowings and existing limit', unit: 'Rupees', setsName: 'Assessed limit',
       // The drawing's figure is short and says its unit (1.04 crore); the Word copy's table prints rupees in full under "Rupees", as Form I does (UX-78.1).
       rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), plain: inr(l.n), ...(l.main ? { sets: true } : {}) })) } },
-    ...(v.key[0]?.note ? [{ kind: 'text', text: `The limit is ${v.key[0].note}.`, small: true } as Block] : []),
+    ...(v.key[0]?.note ? [{ kind: 'text', text: `The assessed limit is ${v.key[0].note}.`, small: true } as Block] : []),
     ...(v.key[2] ? [{ kind: 'figures', items: [v.key[2]] } as Block] : []),
     ...table('form1'),
     ...(v.flags.length ? [{ kind: 'box', title: 'Key observations', items: v.flags } as Block] : []),
@@ -98,7 +99,7 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     title: `CMA data${name ? `, ${name}` : ''}`,
     header: `CMA data${name ? ` · ${name}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
+    footer: preparedLine(today),
     workbookNote: `Each cell holds the exact figure, in whole rupees. ${PROOFS_NOTE}`,
     ...(by || name ? { author: by || name } : {}),
     creator: SITE_NAME,
@@ -106,11 +107,11 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     parts: [
       { name: 'Summary', blocks: first },
       { name: 'Forms II and III', blocks: [{ kind: 'title', text: 'Forms II and III — Operating statement and balance sheet', small: true }, ...table('form2'), ...table('form3')] },
-      { name: 'Forms IV to VI', flow: true, blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, the limit and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
+      { name: 'Forms IV to VI', flow: true, blocks: [{ kind: 'title', text: 'Forms IV to VI — Working capital, MPBF and fund flow', small: true }, fundingChart(v), ...table('form4'), ...table('form5'), ...table('form6')] },
       // The title names the table: its own heading ("Ratios") under it said the same twice (UX-78.2).
       { name: 'Ratios', flow: true, blocks: [{ kind: 'title', text: 'Selected financial ratios', small: true }, ...table('ratios').filter((b) => b.kind !== 'heading'),
         // ISCR2 (D-POL-75): what the interest service cover counts, said once under the table; no pass or fail.
-        ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label}: the net profit with the depreciation and every interest added back, less the drawings or dividend, ÷ the term-loan and working-capital interest. ${DSCR_FILE.lender.iscr.level}.` } as Block] : []),
+        ...(v.tables.find((t) => t.id === 'ratios')?.rows.some((r) => r.label.startsWith(DSCR_FILE.lender.iscr.label)) ? [{ kind: 'text', small: true, text: `${DSCR_FILE.lender.iscr.label} = (net profit + depreciation + interest on term loans and working capital − drawings or dividend) ÷ interest on term loans and working capital.` } as Block] : []),
         { kind: 'heading', text: 'Assumed until changed' }, { kind: 'list', items: assumptionsFor(way).map((a) => `${a.what}: ${paperLine(a.shown)}.${paperLine(a.why) ? ` ${paperLine(a.why)}.` : ''}`) },
         ...(ahead ? [{ kind: 'heading', text: 'The years ahead, carried from the latest audited year until changed' } as Block,
           { kind: 'list', items: aheadRules(ahead === true ? undefined : ahead).map((r) => `${r.what}: ${paperLine(r.shown)}.${paperLine(r.why) ? ` ${paperLine(r.why)}.` : ''}`) } as Block] : []),
@@ -122,4 +123,4 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const cmaDoc = briefed(cmaDocWhole);
+export const cmaDoc = issued(briefed(cmaDocWhole));

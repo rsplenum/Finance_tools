@@ -131,7 +131,8 @@ export function proved(t: Table): Table {
  */
 function rollForward(t: Table): Table | undefined {
   const at = (re: RegExp) => t.columns.findIndex((c) => re.test(c.label));
-  const start = at(/^Balance at (the )?start/i), end = at(/^Balance at (the )?end/i), interest = at(/^Interest$/i), paid = at(/^Paid$/i);
+  // The page's heads, and the issued papers' (Voice 2: opening and closing balance, payment).
+  const start = at(/^(?:Balance at (?:the )?start|Opening balance)/i), end = at(/^(?:Balance at (?:the )?end|Closing balance)/i), interest = at(/^Interest$/i), paid = at(/^(?:Paid|Payment)$/i);
   if ([start, end, interest, paid].some((c) => c < 0)) return undefined;
   let before: number | undefined, any = false;
   const rows = t.rows.map((r, i): Row => {

@@ -22,9 +22,9 @@ A paper line reads the facts as the engine took them (`inputOf` for the project 
 
 Before changing a sentence or a figure on a paper, read its links: `docs/MAP.md` (written by `npm run twins` from a sweep of the repo) lists every file quoting each worked case's figure, reading each rule in `engine/data/` and quoting each sentence a test checks; the hook names them before the first edit. A sentence changed on the paper changes in every test quoting it, in the same commit.
 
-## Two voices: the site teaches, the paper is issued (Rahul, 22-12-2026)
+## Two voices: the site teaches, the paper is issued (Rahul, 22-12-2026; every word since 23-12-2026, D-UX-455)
 
-A guide or tool page speaks plainly to the reader; a PDF or Word paper is issued to a bank and carries the headings a banker and a CA expect. Never carry a page's conversational or promotional heading onto a paper.
+A guide or tool page speaks plainly to the reader; a PDF, Word or Excel paper is issued to a bank and carries the words a banker and a CA expect: its headings, and since D-UX-455 every label, row stub, column head, chart title, sentence and footer. Never carry a page's conversational or promotional words onto a paper.
 
 - **Project report** (use, never): Project at a glance (not "At a glance: the findings"); Promoter and enterprise, Project description (not "Why this project makes sense"); Products and services (not "What the business will sell"); Operating arrangements, Operating capacity (not "How the business will work"); Implementation programme (not "Timeline to launch"); Cost of project, Means of finance (not "Where the money goes / comes from"); Basis of cost and proposed credit facilities; Basis of financial projections (not "Our assumptions"); Break-even and project returns (not "When it turns profitable"); Projected statement of profit and loss; Projected balance sheet; Projected cash flow statement; Debt service coverage computation (not "Can it repay the loan?"); Term loan repayment schedule (not "Can it pay the EMI?"); Working-capital assessment, Projected financial ratios and basis of computation (not "Key numbers", "Health check").
 - **CMA data**: Form I — Particulars of existing / proposed limits; Form II — Operating statement; Form III — Analysis of balance sheet; Form IV — Comparative statement of current assets and current liabilities; Form V — Computation of maximum permissible bank finance (MPBF); Form VI — Fund flow statement.
@@ -41,6 +41,28 @@ A guide or tool page speaks plainly to the reader; a PDF or Word paper is issued
   - *Word.* The same blocks in the same order, the side-by-side tables and a two-column section for the schedule, flowing by Word's own rules: never promise it page for page.
 
 A heading renamed on a paper is renamed in every test and `docs/MAP.md` line that quotes it, in the same commit.
+
+### Voice 2: every word of an issued paper (Rahul, 23-12-2026, D-UX-455)
+
+Institutional Indian banking and CA English. The standard term is the plain language here, because the reader is a credit officer.
+
+- **Third person only**: never "you", "your", "we", "our". The borrower is "the borrower", "the firm", "the promoter".
+- **Verbs**: seeks, proposes, is assessed at, works out to, is repayable in. "Term loan sought ₹12,00,000 at 12% a year, repayable in 96 equated monthly instalments", never "asks a term loan".
+- **Terms** (use, never): Promoter’s contribution, Margin money (Your own money, Own money); Term loan sought (Loan asked, The loan you need); Cost of project, Means of finance (What the project costs, Where the money comes from); Cash available for debt service (Cash left to repay the loan, cash for the loan); Debt service (What is due to the bank, what is due); Maximum eligible loan (The largest loan); Year of lowest DSCR, Minimum DSCR (Worst year, Lowest year); Average DSCR (On average); Manufacturing, Trading, Services (Making goods, Buying and selling, My own skill); Current assets, Current liabilities (Owns, turning to cash within a year; Owes within a year); Interest during construction, Pre-operative interest (Interest before sales start); Process flow, Operations (The steps the work goes through); Total interest, Total repayment (Interest in all, Paid in all); Opening balance, Closing balance (Owed at the start, Owed at the end); "where the benchmark is a maximum" (where the level is a most); year-wise (year by year); Promoters’ IRR on every paper, "the discount rate at which the net present value of the promoters’ cash flows is nil".
+- **No tutorial**: never define the DSCR or explain basic accounting to a credit officer. The equation under "Basis of computation" stays.
+- **No reassurance**: the footer is `Prepared using Arthaganit · DD-MM-YYYY` (`preparedLine`) and the page number. Never "worked out twice", "only when both agree", "no pass or fail", "Made with Arthaganit on … from the figures entered".
+- **No "The answer" tag**: the chosen option is "(selected)", the CMA's figure "Assessed limit".
+- **Units**: the unit the activity sells by, never "piece" for a service (a hotel's room-night, a canteen's meal), said once in the column's head. One working table prints every amount to the paisa or none.
+
+**How a paper gets its voice** (`site/src/doc/voice.ts`): a string only the paper prints is written in Voice 2 at its source (each tool's `document.ts`). A string the screen also shows, or the project report also prints, keeps its source and is mapped as the paper is made: `VOICE` is the list of maps, `voiced(doc)` walks every block, and `issued(f)` wraps a paper's builder (each short paper exports `issued(briefed(…))`). The screen, the on-screen preview and the project report are untouched by it. A new shared string gets a map there, never a second copy of the sentence.
+
+**A longer label is looked at in a render:** the PDF never wraps a first column’s head, and it draws every head bolder than it measured it, so "Repayment option" printed over "Maximum eligible loan" with every text test green. `tests/paper-voice.test.ts` ("no head runs into the next column") now measures the short papers’ heads; the Word copy is still judged by eye (row PAPER-HEADS).
+
+**Two checkers read a paper by its labels, so a relabel can switch them off without a red test:** the Excel proofs (`site/src/doc/proofs.ts`, D-DOC-40) find a table's total, ratio or carried balance by its head and stub, and the caster (`engine/prove/footing.ts`, `tests/cast-papers.test.ts`) finds each sum by a label pattern. When a label changes, add the new label beside the old one there, then count: the formulas in each workbook and the label matches of each pattern, against `main`. A count that falls is a check lost.
+
+**The Word copy's years**: `run()` in `docx.ts` writes a financial year ("2027-28") with Word's non-breaking hyphen, so no narrow cell breaks it; `scripts/read-doc.mjs` reads it back as a hyphen.
+
+`tests/paper-voice.test.ts` reads all three copies of every short paper with the guards in `scripts/slop.mjs` (`paperVoiceHits`, `stackedPossessive`, `brokenWords`, `spaceBeforePoint`, `serviceUnitHit`, `mixedPaise`); `tests/no-disclaimers.test.ts` holds the reassurances. The project report is named `PENDING` in both until its own row converts it.
 
 ## What a lender document says
 

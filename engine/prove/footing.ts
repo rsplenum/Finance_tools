@@ -74,7 +74,7 @@ export function footings(text: string): Miss[] {
   const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
   const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|Repayment capacity$|Debt service coverage computation$/.test(t.title)), dscr = dscrs[0];
   const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
-  const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
+  const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year|Capitalised in the year|Accrued in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
   const sales = own.find((t) => /Sales by product/i.test(t.title));
 
   if (pl) {
@@ -270,8 +270,10 @@ function cmaForms(ts: Table[], miss: (t: Table, row: string, col: string | undef
   }
   const f5 = form('V');
   if (f5) {
-    const tu = at(f5, /^Turnover/), need = at(f5, /^Working capital needed/), mg = at(f5, /^The borrower’s margin/), nwc = at(f5, /^Net working capital$/);
-    const onM = at(f5, /^The need less the \d/), onN = at(f5, /^The need less the net working capital$/), lim = at(f5, /^The limit/), short = at(f5, /^The margin is short/);
+    // The page's rows, and the issued paper's (Voice 2: projected turnover, requirement, minimum margin, MPBF).
+    const TU = /^(?:Turnover|Projected turnover)/;
+    const tu = at(f5, TU), need = at(f5, /^(?:Working capital needed|Working-capital requirement)/), mg = at(f5, /^(?:The borrower’s margin|Minimum margin)/), nwc = at(f5, /^Net working capital$/);
+    const onM = at(f5, /^(?:The need|Requirement) less the \d/), onN = at(f5, /^(?:The need less the net working capital|Requirement less net working capital)$/), lim = at(f5, /^(?:The limit|MPBF)/), short = at(f5, /^(?:The margin is short|Shortfall in margin)/);
     // A share of the turnover, printed to the rupee: within half a rupee of the share worked on the printed turnover.
     const share = (row: number) => {
       const pct = row >= 0 ? +(/(\d+(\.\d+)?)%/.exec(f5.rows[row].label)?.[1] ?? NaN) : NaN;
@@ -285,7 +287,7 @@ function cmaForms(ts: Table[], miss: (t: Table, row: string, col: string | undef
     each(f5, onN, (k) => v(f5, need, k) - v(f5, nwc, k));
     each(f5, lim, (k) => Math.max(0, Math.min(v(f5, onM, k), v(f5, onN, k))));
     each(f5, short, (k) => Math.max(0, v(f5, mg, k) - v(f5, nwc, k)));
-    same(f2, /^Net sales/, f5, /^Turnover/, 'Turnover, against Form II');
+    same(f2, /^Net sales/, f5, TU, 'Turnover, against Form II');
     same(f4, /^Net working capital$/, f5, /^Net working capital$/, 'Net working capital, against Form IV');
   }
   const f6 = form('VI');

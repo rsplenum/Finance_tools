@@ -168,15 +168,15 @@ export const W = {
     pageOpen: 'This cash comes before stock and debtors grow and machinery is replaced.',
     page: 'Make the cash check',
     see: 'See the cash check',
-    paper: 'Chapter 2 sets it out year by year.',
+    paper: 'Chapter 2 sets it out year-wise.',
   },
   paper: {
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
-    noRunning: (wc: boolean) => `None entered: no vehicle, equipment, unsecured or related-party loan repaid in instalments. Working capital (cash credit, overdraft) is not a term loan: ${wc ? 'its interest is a cost on its own line' : 'none is entered'}.`,
-    audited: ['Audited years', 'None entered: every year is projected, so a lender will ask for the books behind this year’s figures.'] as const,
-    sign: 'The figures above are the borrower’s, for the borrower to sign; the working is from them.',
+    noRunning: (wc: boolean) => `Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. ${wc ? 'Interest on working capital (cash credit, overdraft) is shown separately' : 'No working-capital limit (cash credit, overdraft) is furnished'}.`,
+    audited: ['Audited years', 'None furnished; every year is projected.'] as const,
+    sign: 'The particulars above are furnished by the borrower; the computation is based on them.',
   },
   /** DSCR8 B1, C1: how far from the benchmark, the same words on page 1 of the paper and on the page in both modes. */
   reach: {

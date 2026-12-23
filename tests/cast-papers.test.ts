@@ -75,7 +75,7 @@ describe('the DSCR papers add up as printed', () => {
   it('the LLP, a moratorium paid in one sum: 16,68,393 reached from the interest owed, and a rupee moved there caught', () => {
     const t = dscrPaper(DSCR_EXAMPLES.find((e) => e.case.id === 'llp')!, VARIANTS['a moratorium paid in one sum at its end'])!;
     for (const l of ['2026-27 | 91,667 | 0 | 20,91,667', '2027-28 | 2,05,078 | 4,41,607 | 16,68,393',
-      'Year | Owed in the year | Paid in one sum | Still owed at year end', '2026-27 | 91,667 | 0 | 91,667', '2027-28 | 18,333 | 1,10,000 | 0']) expect(t.split('\n')).toContain(l);
+      'Year | Accrued in the year | Paid in a lump sum | Outstanding at year end', '2026-27 | 91,667 | 0 | 91,667', '2027-28 | 18,333 | 1,10,000 | 0']) expect(t.split('\n')).toContain(l);
     expect(footings(t)).toEqual([]);
     expect(footings(t.replace('2027-28 | 18,333 | 1,10,000 | 0', '2027-28 | 18,334 | 1,10,000 | 0')).length).toBeGreaterThan(0);
   });
@@ -101,7 +101,7 @@ describe('the CMA papers add up as printed', () => {
     for (const [from, to] of [
       ['Gross profit | 69,00,000', 'Gross profit | 69,00,001'],
       ['Total current liabilities | 84,00,000', 'Total current liabilities | 84,00,100'],
-      ['The limit: the lower of the two | 89,00,000', 'The limit: the lower of the two | 89,00,100'],
+      ['MPBF: the lower of the two | 89,00,000', 'MPBF: the lower of the two | 89,00,100'],
       ['Total long-term sources | 32,20,000', 'Total long-term sources | 32,20,100'],
     ]) {
       expect(t).toContain(from);

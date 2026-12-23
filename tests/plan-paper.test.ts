@@ -55,7 +55,7 @@ describe('the Pune flat: one floor', () => {
     expect(last.name).toBe('Plan');
     expect(last.flow).toBeUndefined();
     expect(lines).toContain('Annex 2. Plan of the rooms');
-    expect(lines).toContain('Drawn to a scale of 1:100 on A4, the way in at the foot. The scale bar under each plan holds at any print size.');
+    expect(lines).toContain('Drawn to a scale of 1:100 on A4, the entrance at the foot. The scale bar under each plan holds at any print size.');
     for (const x of ['Entrance', 'Lobby', 'Living and dining', 'Kitchen', '10 ft']) expect(lines).toContain(x);
   });
   it('holds no figure the page did not show, and only letters the PDF prints', () => {
@@ -91,11 +91,11 @@ describe('the Chennai house on four floors', () => {
     const entrance = sheet.floors.map((f) => f.marks.some((m) => m.t === 'text' && m.text === 'Entrance'));
     expect(entrance).toEqual([true, false, false, false]);
     expect(lines).toContain('Annex 3. Plan of the rooms');
-    expect(lines).toContain('Drawn to a scale of 1:100 on A4, floor by floor, the way in at the foot. The scale bar under each plan holds at any print size.');
+    expect(lines).toContain('Drawn to a scale of 1:100 on A4, floor by floor, the entrance at the foot. The scale bar under each plan holds at any print size.');
   });
   it('a rule the rooms could not keep is said under the plan, never only tinted', () => {
     if (!sheet.rules.length) return;
-    expect(lines.some((l) => /rules? could not be kept with these rooms/.test(l))).toBe(true);
+    expect(lines.some((l) => /planning rules? (?:is|are) not met with these rooms/.test(l))).toBe(true);
     for (const r of sheet.rules) expect(lines).toContain(r);
   });
   it('each floor on its own page in the PDF; the Word copy opens clean', async () => {
@@ -109,7 +109,7 @@ describe('a part of the home, and floors added', () => {
   it('a renovated kitchen: the kitchen shaded, the rest of the home faint, and the paper says so', () => {
     const { sheet, doc } = made({ ...EMPTY_PLAN, kind: 'renovate', home: 'flat', part: 'kitchen', city: 'pune', area: '1,000', bhk: '2', level: 2 });
     expect(sheet.part).toBe('The kitchen');
-    expect(docText(doc).split('\n')).toContain('Drawn to a scale of 1:100 on A4, the way in at the foot. The scale bar under each plan holds at any print size. The kitchen shaded, the rest of the home faint.');
+    expect(docText(doc).split('\n')).toContain('Drawn to a scale of 1:100 on A4, the entrance at the foot. The scale bar under each plan holds at any print size. The kitchen shaded, the rest of the home faint.');
   });
   it('a whole flat renovated says nothing of a part', () => {
     expect(made({ ...EMPTY_PLAN, kind: 'renovate', home: 'flat', city: 'pune', area: '1,000', bhk: '2', level: 2 }).sheet.part).toBeUndefined();
@@ -117,7 +117,7 @@ describe('a part of the home, and floors added', () => {
   it('a floor added on a house is reached by its stair: no way in from the road is drawn or said', () => {
     const { sheet, doc } = made({ ...EMPTY_PLAN, kind: 'extend', floors: 1, city: 'pune', area: '1,000', bhk: '2', level: 1 });
     expect(sheet.floors.some((f) => f.marks.some((m) => m.t === 'text' && m.text === 'Entrance'))).toBe(false);
-    expect(docText(doc)).not.toContain('the way in');
+    expect(docText(doc)).not.toContain('the entrance at the foot');
     expect(docText(doc).split('\n')).toContain('Drawn to a scale of 1:100 on A4. The scale bar under each plan holds at any print size.');
   });
 });

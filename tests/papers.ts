@@ -18,7 +18,9 @@ import { HEADS, type HeadId } from '../engine/cma';
 import { P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 import { ESTIMATE_EXAMPLES } from '../site/src/estimate/examples';
 import { planPreview } from '../site/src/estimate/plan-model';
-import { planDoc } from '../site/src/estimate/plan-document';
+import { billDoc, planDoc } from '../site/src/estimate/plan-document';
+import { estimateDoc } from '../site/src/estimate/document';
+import { EMPTY as ESTIMATE_EMPTY, preview as estimatePreview, type EstimateState } from '../site/src/estimate/model';
 import { planSheetOf } from '../site/src/estimate/plan-paper';
 import { layoutOf } from '../engine/layout';
 
@@ -37,6 +39,17 @@ const VARIANTS: Record<string, Variant> = {
   'drawings': (s) => { if (s.source !== 'plan') return false; s.borrower = 'proprietor'; s.drawings = '40,000'; return true; },
 };
 
+/** An estimate typed item by item (the /estimate/ page): a fictional house, two heads, one rate with paise. */
+const TYPED: EstimateState = {
+  ...ESTIMATE_EMPTY, kind: 'construction', area: '1,200', basis: 'Contractor’s quotation of 25-09-2026', gst: 'included', contingency: 'add', contingencyPct: '3',
+  doc: { borrower: 'Sample Traders', property: 'Plot 12, Example Nagar, Pune', lender: 'Example Bank, Pune branch', preparedBy: '' },
+  items: [
+    { head: 'earthwork', description: 'Excavation for foundations', quantity: '45', unit: 'cum', rate: '350.50' },
+    { head: 'rcc', description: 'RCC M20 in footings, columns, beams and slabs', quantity: '28', unit: 'cum', rate: '9,500' },
+    { head: 'flooring', description: 'Vitrified tiles', quantity: '1,100', unit: 'sqft', rate: '110' },
+  ],
+};
+
 export const papers = (): [string, Doc][] => {
   const out: [string, Doc | undefined][] = Object.values(samples(TODAY)).map((s) => [`sample ${s.id}`, s.doc]);
   for (const e of DSCR_EXAMPLES) for (const [v, f] of Object.entries(VARIANTS)) {
@@ -48,5 +61,8 @@ export const papers = (): [string, Doc][] => {
   // The estimate with its plan's annex (PLAN1), on the Pune flat.
   const flat = ESTIMATE_EXAMPLES[0].make(), fp = planPreview(flat), drawn = fp.view?.drawn;
   if (drawn) out.push(['estimate pune-flat with its plan', planDoc(flat, fp, TODAY, planSheetOf(layoutOf(drawn.plan.home), drawn.plan))]);
+  // The bill of quantities a contractor fills in, and the estimate typed item by item (/estimate/).
+  out.push(['estimate pune-flat bill of quantities', billDoc(flat, fp, TODAY)]);
+  out.push(['estimate typed', estimateDoc(TYPED, estimatePreview(TYPED), TODAY)]);
   return out.filter((x): x is [string, Doc] => !!x[1]);
 };

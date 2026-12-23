@@ -82,10 +82,10 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
     estimate: sample('estimate', 'construction-estimate', 'Construction estimate', planDoc(e, ep, today), planAllNeeds(e, ep),
       { heading: 'Detailed estimate', what: 'The detailed estimate, each piece of work with its quality level, quantity, rate and amount' }),
     cma: sample('cma', 'cma-data', 'CMA data', cmaDoc(c, cp, today), cmaNeeds(c, cp),
-      { heading: 'How the working-capital gap is met', what: 'How the working-capital gap is met, year by year, then Form IV, the current assets and liabilities' }),
+      { heading: 'Financing of the working-capital gap', what: 'How the working-capital gap is met, year by year, then Form IV, the current assets and liabilities' }),
     eligibility: sample('eligibility', 'loan-eligibility', 'Loan eligibility', eligibilityDoc(g, gp, today), [...gp.missing, ...gp.check.notes],
-      { heading: 'The income, and how much of each a lender counts', what: 'Each income and how much of it a lender counts, then how the largest loan is worked out' }),
+      { heading: 'Income reckoned for eligibility', what: 'Each income and how much of it a lender counts, then how the largest loan is worked out' }),
     schedule: sample('schedule', 'repayment-schedule', 'Repayment schedule', scheduleDoc(sd, today), 'needs' in sa ? sa.needs : [],
-      { heading: 'Every month', what: 'Each month’s instalment, its interest and principal, and what is still owed' }),
+      { heading: 'Month-wise schedule', what: 'Each month’s instalment, its interest and principal, and what is still owed' }),
   };
 }

@@ -39,7 +39,7 @@ export const LEGAL = ['/privacy/', '/terms/', '/not-advice/', '/refunds/', '/del
 
 /** Stock phrases of machine-written copy. Each says nothing a plain word would not (UX-50.4, docs/DESIGN.md "No AI slop"). */
 export const STOCK = [
-  'seamless', 'seamlessly', 'unlock', 'unlocks', 'empower', 'empowers', 'empowering', 'elevate', 'elevates', 'delve', 'leverage', 'leverages',
+  'seamless', 'seamlessly', 'unlock', 'unlocks', 'empower', 'empowers', 'empowering', 'elevate', 'elevates', 'delve',
   'robust', 'cutting-edge', 'game-changer', 'game-changing', 'in today’s', "in today's", 'look no further', 'whether you’re', "whether you're",
   'at your fingertips', 'hassle-free', 'effortless', 'effortlessly', 'streamline', 'streamlines', 'supercharge', 'revolutionise', 'revolutionize',
   'revolutionary', 'harness', 'tailored', 'peace of mind', 'world-class', 'best-in-class', 'one-stop', 'state-of-the-art', 'next-level',
@@ -50,21 +50,33 @@ export const STOCK = [
   // paper"): a loan document is a report, a statement, a schedule or a PDF; the business in a worked case is named as a business, never fictional nor a sample one (UX-65).
   'paper', 'papers', 'fictional', 'covers every angle', 'zero guesswork', 'ready in minutes', 'worked out in the open',
   'lives at this address', 'not given yet', 'it sets the tax', 'to weigh it', 'a lender weighs', 'weighs every', 'weighing ways',
-  'the most they can', 'start my own', 'may fall by', 'may fall to', 'may rise to', 'worth weighing',
+  'the most they can', 'start my own', 'worth weighing',
 ];
 const STOCK_RE = new RegExp(`(?<![\\p{L}-])(${STOCK.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})(?![\\p{L}\\p{N}-])`, 'giu');
 /** Paper the stuff a box is made of (a box maker's report: kraft paper, the paper dealer), plain words and never a document. */
 const PAPER_STUFF = /\b(?:kraft|waste|buying|for|printing and)\s+paper\b|\bpaper\s+(?:dealers?|stores?|prices?|costs?|mills?|reels?|board|plates?|cups?|bags?)\b/i;
 /** A seamless joint is the builder's word for one that does not show (a solid-surface counter), never the salesman's. */
 const TRADE = /^seamless\s+joints?\b/i;
+/**
+ * The two voices (Rahul, 23-12-2026, D-UX-455), which set aside part of UXR2: on the website "bank papers" is what a
+ * borrower calls the file a bank asks for, and passes ("paperwork" is its own word and never matched); an issued paper
+ * still says report, statement or document (`PAPER_VOICE`).
+ */
+const BANK_PAPERS = /\bbank\s+papers?\b/i;
+/** A specimen or a sample may say its business is fictional: that is the mark Rahul asks them to carry (CLAUDE.md, SEO standard 5). */
+const SPECIMEN = /\b(?:specimens?|samples?|worked examples?|demo(?:nstration)?|case stud(?:y|ies))\b/i;
+/** Leverage the ratio (TOL/TNW, "the leverage is high") is a banker's noun and passes; the corporate verb ("leverage your data") never does. */
+const LEVERAGE = /\b(?:to|can|could|will|would|should|may|we|you|they|and|helps?|lets?) leverag(?:e|es|ing)\b|\bleveraging\b|(?<!\b(?:the|its|their|this|that|a|of|financial|operating|total|high|low|higher|lower|and|or) )\bleverages? (?:the|our|your|its|their|this|that|these|those|an?|every|each|all)\b/i;
 /** The first stock phrase in a text, or none. A row's name ("PAPER1d") is not words: a letter or digit after a phrase means it is part of a longer name. */
 export const stockHit = (s) => {
   for (const m of s.matchAll(STOCK_RE)) {
     if (TRADE.test(s.slice(m.index))) continue;
     if (/^papers?$/i.test(m[1]) && PAPER_STUFF.test(s.slice(Math.max(0, m.index - 16), m.index + m[1].length + 9))) continue;
+    if (/^papers?$/i.test(m[1]) && BANK_PAPERS.test(s.slice(Math.max(0, m.index - 6), m.index + m[1].length))) continue;
+    if (/^fictional$/i.test(m[1]) && SPECIMEN.test(s.slice(Math.max(0, m.index - 80), m.index + 90))) continue;
     return m[1];
   }
-  return undefined;
+  return s.match(LEVERAGE)?.[0];
 };
 
 /** A comparison with, or a dig at, accountants and consultants: our users (D-BIZ-56, UX-50.8). */
@@ -146,6 +158,8 @@ const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|
 /** Someone's own words in curly quotes (Rahul's, a scheme's) are theirs, not ours: an idiom inside them passes. */
 const QUOTED = /“[^”]*”/g;
 
+/** The moratorium's first-use gloss on the website (the two voices, D-UX-455): "moratorium (a repayment holiday)" passes once a text; a second, or a holiday alone, is still the idiom. */
+const GLOSS = /\bmoratorium \(a repayment holiday\)/i;
 const NOT_UNDERSTOOD = /\bnot understood\b/i;
 /**
  * The rules that hold for any words a reader meets, wherever they sit (1, 2, 7 and 10): a stock phrase, a dig at
@@ -159,11 +173,116 @@ export const wordHits = (s, where, rs = RS) => {
   const dig = s.match(DIG);
   if (dig) v.push(`"${dig[0]}" in ${where}: never compare with or run down accountants and consultants, they are our users (D-BIZ-56, UX-50.8)`);
   if (rs.test(s)) v.push(`"Rs." in ${where}: write ₹, as the tools do (UX-50.7)`);
-  const own = s.replace(QUOTED, ' ');
+  const own = s.replace(QUOTED, ' ').replace(GLOSS, 'moratorium');
   for (const [re, say] of IDIOM) { const m = own.match(re); if (m && !(/sealed/i.test(m[0]) && SEAL_TRADE.test(own))) v.push(`"${m[0].trim()}" in ${where}: a house idiom, not a plain word; ${say} (O20, skill no-slop)`); }
   if (NOT_UNDERSTOOD.test(s)) v.push(`"Not understood" in ${where}: say which figure, its unit and an example (\`misread\` in site/src/words.ts, COPY4)`);
   return v;
 };
+
+/**
+ * Voice 2, the issued paper (Rahul, 23-12-2026, D-UX-455; skills no-slop and lender-documents "Two voices"): a PDF, Word
+ * or Excel copy handed to a bank speaks in the third person and in the terms a banker and a CA already use. Each rule is
+ * a folk phrase the website may keep and a paper never prints, with the term in its place. Read over every built paper
+ * by tests/paper-voice.test.ts; a paper not yet converted is named there, never here.
+ */
+export const PAPER_VOICE = [
+  [/\b(?:[Yy]ou|[Yy]ours?|[Yy]ourself|[Ww]e|[Oo]urs?|us)\b/, 'a paper is in the third person: the borrower, the applicant, the firm'],
+  [/\b(?:your )?own money\b/i, 'say Promoter’s contribution or Margin money'],
+  [/\bloan (?:asked|wanted)\b|\bthe loan you need\b|\basks? (?:for )?a (?:term )?loan\b/i, 'say Term loan sought; the borrower seeks or proposes'],
+  [/\bwhat the project costs\b|\bwhere the money (?:comes from|goes)\b/i, 'say Cost of project, Means of finance'],
+  [/\bcash left to repay\b|\bcash for the loan\b/i, 'say Cash available for debt service'],
+  [/\bwhat is due\b|\bwhat it must pay\b/i, 'say Debt service'],
+  [/\blargest loan\b/i, 'say Maximum eligible loan'],
+  [/\bworst year\b/i, 'say Year of lowest DSCR, or the least favourable year'],
+  [/\bmaking goods\b|\bbuying and selling\b|\bmy own skill\b/i, 'say Manufacturing, Trading, Services'],
+  [/\bowns, turning to cash\b|\bowes within a year\b/i, 'say Current assets, Current liabilities'],
+  [/\binterest before sales start\b/i, 'say Interest during construction or Pre-operative interest'],
+  [/\bthe steps the work goes through\b/i, 'say Process flow or Operations'],
+  [/\binterest in all\b|\b(?:re)?paid in all\b/i, 'say Total interest, Total repayment'],
+  [/\bowed at the (?:start|end)\b/i, 'say Opening balance, Closing balance'],
+  [/\bthe level is a most\b/i, 'say where the benchmark is a maximum'],
+  [/\bthe answer\b/i, 'say (selected), or Assessed limit'],
+  [/\bworked out twice\b|\bonly when both agree\b|\bno pass or fail\b|\bmade with arthaganit\b/i, 'a paper carries no reassurance: its footer is "Prepared using Arthaganit · DD-MM-YYYY"'],
+  [/\bThe DSCR\b[^.]{0,80}\bis the cash\b/, 'a paper defines no ratio for a credit officer'],
+  // The slop-reader's finds on the six short papers (23-12-2026), so none comes back.
+  [/\bis not a term loan\b|\bMinimum DSCR: the lowest DSCR\b|\brepays the same loan on its own basis\b|\bEMI is within its surplus\b/i, 'a paper explains nothing a credit officer knows, and adds no comfort'],
+  [/\bfullest (?:twelve|12) months\b|\ba new one where\b|\bthe tiers repay\b|\bexpected covering it\b|\bincome that leaves (?:this|that)\b|\bcharged on its own line\b|\bincome required to be reckoned\b/i, 'a phrase no banker writes: say it whole, in the bank’s words'],
+  [/\bShort of the benchmark:/, 'say Benchmark not met, or Benchmarks not met, and name them'],
+  [/\bsum repayable at the end\b|\bdeferred to the end\b/i, 'say Bullet repayment amount, Balloon portion'],
+  [/\bbank papers?\b|\bpaperwork\b/i, 'on a paper say report, statement or document'],
+];
+/** Every Voice 2 rule a line of an issued paper breaks, each said "<words>: <the term>". @param {string} s @returns {string[]} */
+export const paperVoiceHits = (s) => PAPER_VOICE.flatMap(([re, say]) => { const m = s.match(re); return m ? [`"${m[0]}": ${say}`] : []; });
+
+/** A contraction's 's is no possessive: "it's the firm's" has one, not two. */
+const CONTRACTION = /^(?:it|that|there|what|let|here|who|he|she|where|how|one)$/i;
+/**
+ * A possessive on a possessive ("the promoters’ flows’ value", "the firm’s owner’s share"): the reader must unpick two
+ * owners at once. Say "the value of the promoters’ cash flows". The first stack in a text, or none.
+ * @param {string} s @returns {string | undefined}
+ */
+export const stackedPossessive = (s) => {
+  for (const m of s.matchAll(/\b([\p{L}]+)(?:[’']s|s[’'])\s+[\p{L}-]+(?:[’']s\b|s[’'](?=[\s.,;:)]|$))/gu)) if (!CONTRACTION.test(m[1])) return m[0];
+  return undefined;
+};
+/** A dropped or wrong article that reads as a slip ("a most", "sanction loan", "in few"): [pattern, the words in its place]. */
+export const BROKEN = [
+  [/\b(?:is|are|as) a most\b/i, 'say a maximum'],
+  [/\bsanction loan\b/i, 'say sanctions a loan, or the sanctioned loan'],
+  [/\bin few\b/i, 'say in a few'],
+];
+/** The first broken-article slip in a text, said with its fix, or none. @param {string} s @returns {string | undefined} */
+export const brokenWords = (s) => { for (const [re, say] of BROKEN) { const m = s.match(re); if (m) return `"${m[0]}": ${say}`; } return undefined; };
+/**
+ * A space before a comma or a full stop in rendered text ("₹35,91,148 , the loan"): a slot that came out empty, or two
+ * strings joined carelessly. Only for text as a reader sees it (a paper's lines and cells): a script's template reads
+ * its slots as spaces. A decimal (" .5") and an ellipsis are not it. @param {string} s @returns {string | undefined}
+ */
+export const spaceBeforePoint = (s) => s.match(/[^\s|] +[,.](?=\s|$)/)?.[0];
+/** What a service sells is never a piece: a room-night, a meal, a visit, a job (the unit said once, in its column's head). */
+const SERVICE = /\b(?:services?|hotels?|lodg(?:e|ing)|guest ?house|restaurants?|cater(?:er|ing)|canteen|clinic|hospital|diagnostic|salon|parlour|transport|taxi|repairs?|coaching|tuition|consultan(?:t|cy)|laundry|tailoring|gym|studio)\b/i;
+/**
+ * The service-unit guard: "piece" as the unit of what a service business sells (a hotel's rooms, a canteen's meals).
+ * @param {string} activity the business's activity as the paper states it @param {string} text the paper's words
+ * @returns {string | undefined} the words that say it, or none
+ */
+export const serviceUnitHit = (activity, text) => (SERVICE.test(activity) ? text.match(/\b(?:per|a|each|every) piece\b|\bpieces?\b(?= (?:a|per|each) (?:day|month|year))|(?:^|\|)\s*pieces?\s*(?=\||$)|\b[\d,]+ pieces?\b/im)?.[0].trim() : undefined);
+/**
+ * Paise beside whole rupees in one column of a working table: "11,900.55" over "5,310" reads as two units. A column
+ * shows all its amounts to the paisa or none. @param {string[]} cells one column's amounts as printed @returns {boolean}
+ */
+export const mixedPaise = (cells) => {
+  const money = cells.map((c) => c.replace(/^[₹\s(−-]+|[)\s]+$/g, '')).filter((c) => /^\d[\d,]*(?:\.\d+)?$/.test(c));
+  return money.some((c) => /\.\d{2}$/.test(c)) && money.some((c) => !c.includes('.') && c !== '0');
+};
+/**
+ * A page count said on the site that the built sample does not have ("12 pages" beside a 13-page PDF): every "N pages"
+ * or "N-page" in a text against the count measured from the built file. @param {string} text @param {number} built
+ * @returns {string[]} each stale count as written
+ */
+export const stalePages = (text, built) => [...text.matchAll(/\b(\d{1,3})(?:\s+|-)pages?\b/gi)].filter((m) => Number(m[1]) !== built).map((m) => m[0]);
+/**
+ * The stale-count guard over the built site: a sample's own page (under `/samples/`, offering one built PDF: its text,
+ * title, description and structured data) and each row of `/samples/` that leads to one sample, against the pages that
+ * PDF has. A page offering several samples states no one count, and is read row by row.
+ * @param {{ path: string, html: string }[]} pages @param {Record<string, number>} built a PDF's address → its pages, measured from the file
+ * @returns {string[]}
+ */
+export function pageCountViolations(pages, built) {
+  const linked = (html) => [...new Set([...html.matchAll(/href="(\/samples\/[^"]+\.pdf)"/g)].map((m) => m[1]))].filter((h) => built[h] !== undefined);
+  const say = (path, pdf, hit) => `${path}: "${hit}" where the built sample ${pdf} has ${built[pdf]} page${built[pdf] === 1 ? '' : 's'}: bind the count to the built file`;
+  const own = new Map(pages.filter((p) => /^\/samples\/[^/]+\/$/.test(p.path)).flatMap((p) => { const l = linked(p.html); return l.length === 1 ? [[p.path, l[0]]] : []; }));
+  const v = [];
+  for (const p of pages) {
+    const pdf = own.get(p.path);
+    if (pdf) for (const hit of new Set(stalePages(p.html, built[pdf]))) v.push(say(p.path, pdf, hit));
+    if (p.path === '/samples/') for (const li of p.html.match(/<li\b[\s\S]*?<\/li>/gi) ?? []) {
+      const to = [...new Set([...linked(li), ...[...li.matchAll(/href="(\/samples\/[^"/]+\/)"/g)].flatMap((m) => (own.has(m[1]) ? [own.get(m[1])] : []))])];
+      if (to.length === 1) for (const hit of new Set(stalePages(li.replace(/<[^>]+>/g, ' '), built[to[0]]))) v.push(say(p.path, to[0], hit));
+    }
+  }
+  return v;
+}
 
 /** A heading that ends in a question mark (SLOP3): a report names its parts, it does not ask the reader. */
 export const QUESTION = /\?["'’”)]*\s*$/;
@@ -659,8 +778,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const c of chunks) { try { strings += scriptStrings(c.js).filter((x) => x.trim().split(/\s+/).length > 1).length; } catch { /* reported below */ } }
   const own = spawnSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout.split('\n').filter((f) => SOURCE.test(f));
   const asked = sourceQuestions(await Promise.all(own.map(async (file) => ({ file, text: await readFile(join(root, file), 'utf8') }))));
-  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked];
-  const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files`;
+  // Each built sample's pages, measured from its file by pdf.js, against every count the site states for it.
+  const samples = join(dist, 'samples'), built = {};
+  const { pdfPages } = await import('./read-doc.mjs');
+  for (const f of (await readdir(samples, { recursive: true }).catch(() => [])).filter((x) => x.endsWith('.pdf'))) built[`/samples/${f.split(sep).join('/')}`] = (await pdfPages(new Uint8Array(await readFile(join(samples, f))))).length;
+  const v = [...slopViolations(pages), ...bundleViolations(chunks), ...worker.v, ...asked, ...pageCountViolations(pages, built)];
+  const read = `${pages.length} pages, ${chunks.length} scripts (${strings} strings of two words or more), ${worker.read} replies of the Worker, the labels of ${own.length} source files, the page counts of ${Object.keys(built).length} built samples`;
   if (v.length) { console.error(`slop: ${v.length} finding${v.length === 1 ? '' : 's'} in ${read} (skill no-slop says how to fix each):\n- ${v.join('\n- ')}`); process.exit(1); }
   console.log(`slop: read ${read}; none reads as machine copy.`);
 }
