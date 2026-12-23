@@ -6,84 +6,84 @@
   "status": "Words only. A part prints only at the Professional level (engine/data/report/rules/levels.json).",
   "pieces": [
     {
-      "id": "lede.monthly", "v": 1, "rule": "ch.monthly",
-      "parts": { "text": "Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year." }
+      "id": "lede.monthly", "v": 2, "rule": "ch.monthly",
+      "parts": { "text": "Chapter 8 is by full years. This chapter sets out the first year month-wise from the commencement of sales in {start}: whether the cash of each month meets the debt service falling due in it and, where it does not, the cash to be held to bridge it. Sales and costs of the year are spread evenly over the months of sales; interest and instalments of each loan fall in the months of its schedule. Figures are before tax, which is paid annually." }
     },
     {
-      "id": "picture.months-cover", "v": 1, "rule": "ch.monthly",
+      "id": "picture.months-cover", "v": 2, "rule": "ch.monthly",
       "parts": {
         "title": [
-          { "when": "monthsShort", "text": "Some months’ cash falls short of what is due" },
-          { "text": "Each month’s cash meets what falls due" }
+          { "when": "monthsShort", "text": "Cash available falls short of debt service in some months" },
+          { "text": "Cash available covers debt service in every month" }
         ],
-        "note": "₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee|]. Due: each term loan’s interest and instalment in the month.",
+        "note": "₹ lakh. Cash available: profit before interest, depreciation and tax, less interest on the working-capital limit[guarantee? and the guarantee fee|]. Debt service: interest and instalment of each term loan in the month.",
         "head": "₹ lakh",
-        "cash": "Cash for the loans",
-        "due": "Due to the bank"
+        "cash": "Cash available",
+        "due": "Debt service"
       }
     },
     {
-      "id": "table.months", "v": 1, "rule": "ch.monthly",
+      "id": "table.months", "v": 2, "rule": "ch.monthly",
       "parts": {
-        "title": "The first year, month by month",
-        "note": "₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up.",
+        "title": "Monthly statement",
+        "note": "₹ lakh. Costs: materials and other variable costs, and fixed costs. Interest and fees: on the working-capital limit[guarantee?, the guarantee|] and each term loan. Surplus: the balance of the month after debt service; cumulative from the commencement of sales.",
         "head.month": "Month",
         "head.sales": "Sales",
         "head.costs": "Costs",
-        "head.pbdit": "Before interest",
+        "head.pbdit": "PBDIT",
         "head.finance": "Interest and fees",
-        "head.repaid": "Loan repaid",
-        "head.left": "Left",
-        "head.total": "Since the first sale",
-        "year": "The year"
+        "head.repaid": "Principal repaid",
+        "head.left": "Surplus",
+        "head.total": "Cumulative surplus",
+        "year": "Year"
       }
     },
     {
-      "id": "reading.monthly", "v": 1, "rule": "ch.monthly",
+      "id": "reading.monthly", "v": 2, "rule": "ch.monthly",
       "parts": {
         "text": [
-          { "when": "monthsTotalShort", "text": "Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}|the partners] must have that much in hand, or draw it from the limit, by then." },
-          { "when": "monthsShort", "text": "In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing." },
-          { "when": "monthsEven", "text": "Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}." },
-          { "text": "Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}." }
+          { "when": "monthsTotalShort", "text": "The cumulative surplus after debt service is lowest in {months.low.month}, at {months.low}. As it is negative, [one?{who} is|the partners are] to hold that amount in cash, or draw it from the limit, by then." },
+          { "when": "monthsShort", "text": "In {months.short.n} the cash of the month falls short of debt service ({months.short}), and the surplus of earlier months covers it: the cumulative surplus is never negative." },
+          { "when": "monthsEven", "text": "Cash available covers debt service in every month, and the surplus after debt service is the same each month, {months.least}." },
+          { "text": "Cash available covers debt service in every month; the lowest monthly surplus after debt service is {months.least}, in {months.least.month}." }
         ]
       }
     },
     {
-      "id": "withheld.monthly", "v": 1, "rule": "ch.monthly",
-      "parts": { "text": "The months are not printed: {months.why}" }
+      "id": "withheld.monthly", "v": 2, "rule": "ch.monthly",
+      "parts": { "text": "The monthly statement is not printed: {months.why}" }
     },
     {
-      "id": "table.milestones", "v": 1, "rule": "ch.timeline.milestones",
+      "id": "table.milestones", "v": 2, "rule": "ch.timeline.milestones",
       "parts": {
-        "title": "The dates that matter",
-        "head.when": "When",
-        "head.what": "What happens",
-        "drawn": "The loan is first drawn",
-        "start": "The first sale",
-        "first": "The first instalment",
-        "full": "The unit at its planned full use, {use.full}",
-        "last": "The term loan repaid in full",
-        "running": "A loan already running repaid in full"
+        "title": "Key milestones",
+        "head.when": "Timing",
+        "head.what": "Milestone",
+        "drawn": "First disbursement of term loan",
+        "start": "Commencement of sales",
+        "first": "First instalment",
+        "full": "Planned full utilisation, {use.full}",
+        "last": "Term loan repaid in full",
+        "running": "Existing term loan repaid in full"
       }
     },
     {
-      "id": "table.facilities", "v": 1, "rule": "ch.cost.facilities",
+      "id": "table.facilities", "v": 2, "rule": "ch.cost.facilities",
       "parts": {
-        "title": "Each loan and limit",
-        "head.what": "Loan or limit",
+        "title": "Proposed credit facilities",
+        "head.what": "Facility",
         "head.amount": "₹ lakh",
         "head.rate": "Rate a year",
-        "head.how": "How it is repaid",
-        "loan": "The new term loan",
+        "head.how": "Repayment",
+        "loan": "Proposed term loan",
         "loan.how": "{n} [monthly?monthly|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}|]",
-        "added": "Of which, interest added to it during the moratorium",
-        "wc": "The working-capital limit",
-        "wc.how": "Drawn as the unit needs it; renewed each year",
-        "running": "A loan already running",
-        "running.how": "As it runs today, until {running.end}",
-        "guarantee": "The guarantee on the loans ({guarantee.label})",
-        "guarantee.how": "A fee each year on what it guarantees, a finance cost"
+        "added": "Of which, interest capitalised during the moratorium",
+        "wc": "Working-capital limit",
+        "wc.how": "Drawn as required; renewed annually",
+        "running": "Existing term loan",
+        "running.how": "On its existing terms, until {running.end}",
+        "guarantee": "Guarantee cover on the loans ({guarantee.label})",
+        "guarantee.how": "Annual fee on the amount guaranteed, a finance cost"
       }
     }
   ]

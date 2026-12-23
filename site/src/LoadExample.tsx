@@ -18,7 +18,7 @@ export const EXAMPLE_MARK = 'Worked example: sample';
 /** Faint across every PDF page. */
 export const EXAMPLE_WATERMARK = 'WORKED EXAMPLE';
 /** The line each part of a marked paper opens with. */
-export const EXAMPLE_LINE = `${EXAMPLE_MARK}. Every figure is from a made-up case, to show what the document looks like.`;
+export const EXAMPLE_LINE = `${EXAMPLE_MARK}. The figures do not relate to any actual business.`;
 
 /** A tool's worked example as the page names it: the case, a line under the link, and the hint under each filled figure. */
 export interface ExampleCase {

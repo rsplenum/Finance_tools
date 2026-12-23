@@ -6,28 +6,28 @@
   "status": "Words only. A typed fact that is missing prints nothing and is listed among the report's needs.",
   "pieces": [
     {
-      "id": "fact.promoter", "v": 2, "rule": "ch.people",
-      "parts": { "role": "Role", "past": "In the trade", "brings": "Brings" }
+      "id": "fact.promoter", "v": 3, "rule": "ch.people",
+      "parts": { "role": "Role", "past": "Experience", "brings": "Contribution" }
     },
     {
-      "id": "promoters.share", "v": 2, "rule": "ch.people",
-      "parts": { "text": "[one?The proprietor brings|Together the partners bring] {promoter}, {promoter.pct} of what the project costs. The bank is asked for the rest as a term loan (Chapter 6)." }
+      "id": "promoters.share", "v": 3, "rule": "ch.people",
+      "parts": { "text": "[one?The proprietor contributes|The partners together contribute] {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6)." }
     },
     {
-      "id": "table.enterprise", "v": 2, "rule": "ch.people",
-      "parts": { "title": "The business" }
+      "id": "table.enterprise", "v": 3, "rule": "ch.people",
+      "parts": { "title": "Particulars of the enterprise" }
     },
     {
-      "id": "fact.privacy", "v": 2, "rule": "ch.people",
-      "parts": { "text": "Registration numbers, PAN and GSTIN are on the documents themselves and are not printed in this report." }
+      "id": "fact.privacy", "v": 3, "rule": "ch.people",
+      "parts": { "text": "Registration numbers, PAN and GSTIN appear on the enclosed documents and are not reproduced in this report." }
     },
     {
-      "id": "what.products", "v": 1, "rule": "ch.what",
-      "parts": { "text": "{name} will [do?offer|make and sell] {offer}: {products}, priced by the {unit}." }
+      "id": "what.products", "v": 2, "rule": "ch.what",
+      "parts": { "text": "{name} proposes to [do?offer|make and sell] {offer}: {products}." }
     },
     {
-      "id": "pack.trade", "v": 1, "rule": "pack", "when": ["pack"],
-      "parts": { "head": "The trade", "text": "{pack.trade}" }
+      "id": "pack.trade", "v": 2, "rule": "pack", "when": ["pack"],
+      "parts": { "head": "Line of activity", "text": "{pack.trade}" }
     },
     {
       "id": "why.this", "v": 2, "rule": "ch.why",
@@ -42,35 +42,35 @@
       "parts": { "head": "Timing", "text": "{why.now}" }
     },
     {
-      "id": "lede.buyers", "v": 2, "rule": "ch.buyers",
+      "id": "lede.buyers", "v": 3, "rule": "ch.buyers",
       "parts": { "text": [
-        { "when": "sellers", "text": "Who has said they will buy, how firmly, and how the price compares with what buyers pay today." },
-        { "text": "Who has said they will buy, and how firmly." }
+        { "when": "sellers", "text": "Buyers identified, the firmness of each commitment, and the proposed price against prevailing market prices." },
+        { "text": "Buyers identified and the firmness of each commitment." }
       ] }
     },
     {
-      "id": "picture.buyers-by-firmness", "v": 1, "rule": "ch.buyers",
+      "id": "picture.buyers-by-firmness", "v": 2, "rule": "ch.buyers",
       "parts": {
         "title": [
-          { "when": "written", "text": "{written.lead} put [do?their work|an order or intent] in writing; the rest are leads" },
-          { "text": "Who has said they will buy" }
+          { "when": "written", "text": "{written.lead} given a written commitment; the others are prospective buyers" },
+          { "text": "Buyers identified" }
         ],
-        "note": "As [one?{who} names|the partners name] them, at {date}. A written order or a letter can be shown to the lender; samples and enquiries are leads, not sales.",
-        "head.firm": "How firm",
+        "note": "As stated by [one?{who}|the partners], as at {date}. Written orders and letters of intent are available for verification; sample trials and enquiries carry no commitment.",
+        "head.firm": "Commitment",
         "head.who": "Buyer",
-        "head.said": "What they said",
+        "head.said": "Particulars",
         "head.date": "Dated",
         "order": "Written order",
-        "order.what": "A dated order, with a quantity",
+        "order.what": "Dated order with quantity",
         "letter": "Letter of intent",
-        "letter.what": "Signed, but no quantity is binding",
-        "trial": "Tried samples",
-        "trial.what": "Has tried the [do?service|product]; no promise yet",
-        "enquiry": "Enquiry only",
-        "enquiry.what": "Has asked; nothing more",
-        "none": "None yet",
+        "letter.what": "Signed; quantity not binding",
+        "trial": "Sample trial",
+        "trial.what": "[do?Service|Product] sampled; no commitment",
+        "enquiry": "Enquiry",
+        "enquiry.what": "Enquiry received; no commitment",
+        "none": "None as yet",
         "firmer": "Firmer",
-        "looser": "Looser"
+        "looser": "Less firm"
       },
       "data": { "firmness": ["order", "letter", "trial", "enquiry"], "written": ["order", "letter"] }
     },
@@ -83,15 +83,15 @@
       "parts": { "text": "{pack.terms}" }
     },
     {
-      "id": "picture.price-ladder", "v": 1, "rule": "ch.prices",
+      "id": "picture.price-ladder", "v": 2, "rule": "ch.prices",
       "parts": {
-        "title": "Where the price sits against what buyers pay today",
-        "note": "Price bands from [one?{who}’s|the partners’] own survey of who sells to these buyers today.",
-        "head.who": "Who sells to these buyers",
+        "title": "Proposed price against prevailing market prices",
+        "note": "Price bands as per [one?{who}’s|the partners’] survey of existing suppliers to these buyers.",
+        "head.who": "Existing supplier",
         "head.band": "Price",
-        "head.note": "How it sells",
-        "ours": "Our price: {product}",
-        "ours.price": "{price} a {unit}"
+        "head.note": "Remarks",
+        "ours": "Proposed price: {product}",
+        "ours.price": "{price} per {one}"
       }
     },
     {
@@ -99,69 +99,69 @@
       "parts": { "text": "{market}" }
     },
     {
-      "id": "market.limit", "v": 3, "rule": "ch.prices",
+      "id": "market.limit", "v": 4, "rule": "ch.prices",
       "parts": { "text": [
-        { "when": "buyers", "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above." },
-        { "text": "The report gives no figure for the size of the market or its growth: none could be backed by a source." }
+        { "when": "buyers", "text": "Market size and growth are not estimated. The sales projections rest on the buyers listed above." },
+        { "text": "Market size and growth are not estimated." }
       ] }
     },
     {
-      "id": "lede.unit", "v": 1, "rule": "ch.unit",
-      "parts": { "text": "The steps the work goes through, how much the unit can do, the site, what it buys and who does the work." }
+      "id": "lede.unit", "v": 2, "rule": "ch.unit",
+      "parts": { "text": "Process flow, installed capacity, the site, inputs and manpower." }
     },
     {
-      "id": "picture.process", "v": 1, "rule": "ch.unit",
+      "id": "picture.process", "v": 2, "rule": "ch.unit",
       "parts": {
         "title": [
-          { "when": "slowestSaid", "text": "The [do?work|product] goes through {steps.n} steps; {slowest} is the slowest" },
-          { "text": "The steps the [do?work|product] goes through" }
+          { "when": "slowestSaid", "text": "Process flow in {steps.n} steps; {slowest} is the slowest step" },
+          { "text": "Process flow" }
         ],
         "note": [
-          { "when": "slowestSaid", "text": "{slowest.why}. [one?The proprietor has|The partners have] confirmed the unit will run this way." },
-          { "text": "[one?The proprietor has|The partners have] confirmed the unit will run this way." }
+          { "when": "slowestSaid", "text": "{slowest.why}. [one?The proprietor has|The partners have] confirmed that the unit will operate on this basis." },
+          { "text": "[one?The proprietor has|The partners have] confirmed that the unit will operate on this basis." }
         ],
         "head.step": "Step",
-        "head.what": "What happens",
-        "slow": "Slowest step: sets the day’s output"
+        "head.what": "Operation",
+        "slow": "Slowest step: determines daily output"
       }
     },
     {
-      "id": "table.capacity", "v": 2, "rule": "ch.unit",
+      "id": "table.capacity", "v": 3, "rule": "ch.unit",
       "parts": {
-        "title": "How much it can do",
+        "title": "Installed capacity and utilisation",
         "head.what": "[do?Service|Product]",
-        "head.month": "At full capacity, a month",
+        "head.month": "Installed capacity a month",
         "note": [
-          { "when": ["years3", "full2"], "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the second (Chapter 7)." },
-          { "when": "years3", "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7)." },
-          { "text": "A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7)." }
+          { "when": ["years3", "full2"], "text": "Capacity utilisation is projected at {use.1} in the first year and {use.3} from the second year (Chapter 7)." },
+          { "when": "years3", "text": "Capacity utilisation is projected at {use.1} in the first year and {use.3} from the third year (Chapter 7)." },
+          { "text": "Capacity utilisation is projected at {use.1} in the first year (Chapter 7)." }
         ]
       }
     },
     {
-      "id": "table.operating", "v": 2, "rule": "ch.unit",
-      "parts": { "title": "How it runs" }
+      "id": "table.operating", "v": 3, "rule": "ch.unit",
+      "parts": { "title": "Operating particulars" }
     },
     {
       "id": "pack.usual", "v": 2, "rule": "pack", "when": ["pack"],
       "parts": { "text": "{pack.usual}" }
     },
     {
-      "id": "table.trade-papers", "v": 1, "rule": "pack", "when": ["pack"],
+      "id": "table.trade-papers", "v": 2, "rule": "pack", "when": ["pack"],
       "parts": {
-        "title": "What a [do?service|unit] of this kind needs before it [do?opens|sells]",
-        "note": "The usual documents for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service|unit] confirm it.",
+        "title": "Statutory registrations and licences",
+        "note": "Registrations and licences usually required for this line of activity under the rules cited; State and municipal requirements are to be confirmed with the offices concerned.",
         "head.what": "Document",
-        "head.why": "Why it is needed"
+        "head.why": "Purpose"
       }
     },
     {
-      "id": "table.site", "v": 2, "rule": "ch.site",
-      "parts": { "title": "The site" }
+      "id": "table.site", "v": 3, "rule": "ch.site",
+      "parts": { "title": "Location and site" }
     },
     {
-      "id": "table.inputs-people", "v": 2, "rule": "ch.inputs",
-      "parts": { "inputs": "What it buys, and from whom", "people": "Who does the work" }
+      "id": "table.inputs-people", "v": 3, "rule": "ch.inputs",
+      "parts": { "inputs": "Inputs and suppliers", "people": "Manpower" }
     }
   ]
 }

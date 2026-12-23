@@ -137,11 +137,11 @@ describe('the project report to download', () => {
         'E · Projected financial ratios and basis of computation', 'F · Working-capital assessment', 'G · Term loan repayment schedule'].map((x) => `Annexure ${x}`),
     ];
     const foot = 17 + listed.length;
-    expect(lines.slice(15, foot)).toEqual(['Prepared by the partners. Made using Arthaganit.', 'Contents', ...listed]);
+    expect(lines.slice(15, foot)).toEqual(['Prepared by the partners.', 'Contents', ...listed]);
     expect(lines.slice(foot, foot + 3)).toEqual(['Projection period: 2026-27 to 2030-31', expect.stringMatching(/^Report reference: No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1$/), 'Date: 2 October 2026']);
     // The Excel copy keeps the note and the contents as rows of its own, the financial summary's sheet among them.
-    expect(lines.slice(foot + 3, foot + 7)).toEqual(['Prepared by the partners. Made using Arthaganit.', 'Contents', 'Project at a glance', 'Financial summary']);
-    expect(doc.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 2 October 2026$/);
+    expect(lines.slice(foot + 3, foot + 7)).toEqual(['Prepared by the partners.', 'Contents', 'Project at a glance', 'Financial summary']);
+    expect(doc.footer).toBe('Prepared using Arthaganit · 02-10-2026');
     expect(doc.parts.map((x) => x.name).slice(0, 4)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise']);
     expect(doc.parts.map((x) => x.name).slice(-3)).toEqual(['Annexure F', 'Annexure G', 'Ratio Workings']);
     expect(doc.parts.at(-1)!.sheetOnly).toBe(true); // the Excel copy's alone (D-DOC-40)
@@ -156,8 +156,8 @@ describe('the project report to download', () => {
     const glance = at('Project at a glance'), findings = at('Financial summary');
     expect(glance).toContain('Project particulars');
     // The cost over the means of finance, one table of two columns (four split in the PDF's width).
-    expect(glance.some((l) => l.startsWith('The project | Amount'))).toBe(true);
-    expect(glance.filter((l) => /^(Cost of the project|Means of finance) \| $/.test(l))).toHaveLength(2);
+    expect(glance.some((l) => l.startsWith('Particulars | Amount'))).toBe(true);
+    expect(glance.filter((l) => /^(Cost of project|Means of finance) \| $/.test(l))).toHaveLength(2);
     // The verdict in words, from the tree's summary; the assumptions are Chapter 11's, not repeated here.
     expect(findings).toContain('Key observations');
     expect(findings).not.toContain('What is assumed');
@@ -212,26 +212,26 @@ describe('the project report to download', () => {
     const s = { ...R, doc: { ...R.doc, address: '' } }, d = reportDoc(s, preview(s), TODAY)!;
     expect(docStatus(s, preview(s))).toBe('1 detail for the cover page');
     const pages = await pdfPages(pdfOf(d, MADE));
-    expect(pages[0]).toContain('Provisional: 1 still needed');
+    expect(pages[0]).toContain('Provisional: 1 particular awaited');
     for (const page of pages.slice(1)) expect(page.split('\n')[0]).toMatch(/^Asha Packaging · Project report( · [^\n]+)? Provisional$/); // the chapter after the title (PDF-REDESIGN §2)
   });
   it('an empty page: the draft, Provisional, with what is still needed', async () => {
     const d = reportDoc(EMPTY, preview(EMPTY), TODAY)!;
     expect(d.mark).toBe('Provisional');
     const first = docText({ ...d, parts: [d.parts[0]] });
-    expect(first).toMatch(/Provisional: \d+ still needed/);
-    expect((await pdfPages(pdfOf(d, MADE)))[0]).toMatch(/Provisional: \d+ still needed/);
+    expect(first).toMatch(/Provisional: \d+ particulars awaited/);
+    expect((await pdfPages(pdfOf(d, MADE)))[0]).toMatch(/Provisional: \d+ particulars awaited/);
   });
 });
 
 describe('the PMEGP report to download', () => {
   const p = preview(P), doc = reportDoc(P, p, TODAY)!, text = docText(doc);
   it('names the scheme, the drivers and the rules used, with their source and date', () => {
-    expect(text).toContain('Scheme: PMEGP; general category; a village; manufacturing');
-    expect(text).toContain('₹200 a piece, roasted chana; ₹200 a piece, roasted peanuts');
+    expect(text).toContain('Scheme: PMEGP; general category; rural area; manufacturing activity');
+    expect(text).toContain('₹200 per piece, roasted chana; ₹200 per piece, roasted peanuts');
     expect(text).toContain('Sales by product');
-    expect(text).toContain('3 months from the first draw of the loan to the first sale');
-    expect(text).toContain('PMEGP: the rules used');
+    expect(text).toContain('3 months from first disbursement to commencement of sales');
+    expect(text).toContain('PMEGP: applicable provisions');
     expect(text).toContain('The guideline of 2023.');
     expect(text).not.toContain('verified at its source');
     expect(docStatus(P, p)).toBe('All questions answered');
@@ -255,9 +255,9 @@ describe('the Mudra report (SCH1)', () => {
     expect(row(p, 'pl', 'Less: guarantee fee (CGFMU)')?.values[0]).toBe('15,000');
     expect(row(p, 'finance', 'Term loan under Mudra (Tarun Plus), with no collateral')?.values).toEqual(['12,00,000']);
     expect(assumptionsOf(M).map((a) => a.id)).toContain('guaranteeFee');
-    expect(text).toContain('Scheme: Mudra; a Tarun loan taken and repaid');
-    expect(text).toContain('Mudra: the rules used');
-    expect(text).toContain('The guarantee fee: CGFMU');
+    expect(text).toContain('Scheme: Mudra; earlier Tarun loan availed and repaid');
+    expect(text).toContain('Mudra: applicable provisions');
+    expect(text).toContain('Guarantee fee: CGFMU');
   });
   it('says when the promoters\' most and Mudra\'s 20 lakh cannot fund the project, and stops above Tarun unticked', () => {
     expect(planOf({ ...M, promotersMost: '5 L' })?.mudraShort).toContain('On Mudra, ₹17,86,301 of the project is left unfunded.');
@@ -699,12 +699,14 @@ describe('sold by (OR6)', () => {
     expect([row(b, 'sales', 'Kg sold')?.values[0], row(b, 'sales', 'Price a kg')?.values[0]]).toEqual([row(a, 'sales', 'Pieces sold')?.values[0], row(a, 'sales', 'Price a piece')?.values[0]]);
     expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Sales, line 1: the price a kg');
     const pk = { ...P, products: P.products.map((p) => ({ ...p, unit: 'kg' })) };
-    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg a month of roasted chana; 1,500 kg a month of roasted peanuts');
-    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('₹200 a kg, roasted chana');
+    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg a month, roasted chana; 1,500 kg a month, roasted peanuts');
+    expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('₹200 per kg, roasted chana');
   });
-  it('every unit has its words, and an unknown or missing one is the piece', () => {
-    expect(SOLD_BY.map((u) => u.id)).toEqual(['piece', 'kg', 'tonne', 'litre', 'metre', 'sqft', 'hour', 'day', 'job', 'month']);
-    expect([soldBy().id, soldBy('furlong').id, soldBy('hour').per]).toEqual(['piece', 'piece', 'an hour']);
+  it('every unit has its words; a word the list lacks is kept, and a missing one is the piece', () => {
+    expect(SOLD_BY.map((u) => u.id)).toEqual(['piece', 'kg', 'tonne', 'litre', 'metre', 'sqft', 'hour', 'day', 'job', 'month', 'room night', 'meal', 'visit', 'appointment', 'order', 'trip']);
+    expect([soldBy().id, soldBy('hour').per, soldBy('12 x').id]).toEqual(['piece', 'an hour', 'piece']);
+    // A word the list lacks is kept as typed, with a regular plural (D-UX-455): a service never falls back to the piece.
+    expect([soldBy('plate').many, soldBy('plate').per, soldBy('Class').many, soldBy('delivery').many]).toEqual(['plates', 'a plate', 'classes', 'deliveries']);
   });
 });
 
@@ -802,10 +804,13 @@ describe('today\'s sales and a new line, on the page', () => {
     expect(assumptionsOf(run).map((a) => a.id)).toContain('runningOutside');
     expect(assumptionsOf(E).map((a) => a.id)).not.toContain('runningOutside');
     // An expansion's paper lists its own earnings among the money that meets the cost (it threw before, O3).
-    expect(docText(reportDoc(E5, preview(E5), TODAY)!)).toMatch(/The business’s own earnings \| /);
+    expect(docText(reportDoc(E5, preview(E5), TODAY)!)).toMatch(/Internal accruals of the existing business \| /);
     const text = docText(reportDoc(run, p, TODAY)!);
-    expect(text).toMatch(/Interest on loans already running \| 0\.37 \| 0\.13 /);
-    expect(text).toMatch(/Instalments of loans already running \| 2\.00 \| 2\.00 /);
+    expect(text).toMatch(/^Interest on existing term loans \| 0\.37 \| 0\.13 /m);
+    expect(text).toMatch(/^Principal, existing term loans \| 2\.00 \| 2\.00 /m);
+    // Annexures A and D say it in the same words (D-UX-455).
+    expect(text).toMatch(/^Less: interest on existing term loans \| 37,000 \| 13,000 /m);
+    expect(text).not.toMatch(/loans already running|the new term loan/);
     expect(preview({ ...run, running: undefined }).needs).toContain('Loans already running: none, or each by its terms');
   });
 });

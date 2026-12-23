@@ -47,10 +47,18 @@ const sumOf = (rows: Row[], k: number, sign: (r: Row) => number = () => 1) =>
 /**
  * Each tie a reader checks, and the misses. `cols`: the year columns (a DSCR's Total column is its own tie).
  */
-export function footings(text: string): Miss[] {
+export const footings = (text: string): Miss[] => casting(text).misses;
+
+/**
+ * The misses, and how many ties were read (`ties`): a tie is found by its table's title and its row's label, so a paper
+ * relabelled without this file loses ties with every test still green. Count them before and after a relabel.
+ */
+export function casting(text: string): { misses: Miss[]; ties: number } {
   const misses: Miss[] = [];
+  let ties = 0;
   const ts = tablesOf(text);
   const miss = (t: Table, row: string, col: string | undefined, printed: number | undefined, parts: number) => {
+    if (printed !== undefined) ties++;
     if (printed !== undefined && !close(printed, parts)) misses.push({ table: t.title, row, ...(col ? { col } : {}), printed, parts });
   };
   /** A total against the lines between `from` (exclusive) and it: "Less:" lines subtract, the rest add. */
@@ -73,14 +81,14 @@ export function footings(text: string): Miss[] {
   const own = ts.filter((t) => !/^Form [IVX]+(\.| —) /.test(t.title));
   const pl = own.find((t) => /profit and loss/i.test(t.title)), bs = own.find((t) => /balance sheet/i.test(t.title));
   const cf = own.find((t) => /cash flow/i.test(t.title)), dscrs = own.filter((t) => /\(DSCR\)|Repayment capacity$|Debt service coverage computation$/.test(t.title)), dscr = dscrs[0];
-  const cost = own.find((t) => /Cost of the project/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
+  const cost = own.find((t) => /Cost of the project|Cost of project$/i.test(t.title)), means = own.find((t) => /Means of finance/i.test(t.title));
   const sched = own.find((t) => t.cols[0] === 'Interest' && t.cols[1] === 'Principal'), added = own.find((t) => /^(Added to the loan|Owed in the year|Capitalised in the year|Accrued in the year)/.test(t.cols[0] ?? '')), wc = own.find((t) => /Working capital$/i.test(t.title));
   const sales = own.find((t) => /Sales by product/i.test(t.title));
 
   if (pl) {
     const sal = find(pl, /^Sales$/), pbdit = find(pl, /^Profit before interest/), pbt = find(pl, /^Profit before tax$/);
     const pft = find(pl, /^Profit for tax$/), pat = find(pl, /^Profit after tax$/), tax = find(pl, /^Less: tax$/);
-    const parts = pl.rows.slice(0, sal).filter((r) => /^(Today's|The new line's) sales$/.test(r.label) && r.v.length);
+    const parts = pl.rows.slice(0, sal).filter((r) => /^(Today's|The new line's) sales$|^Existing sales$|^Sales of the new line$/.test(r.label) && r.v.length);
     if (parts.length) pl.cols.forEach((c, k) => miss(pl, 'Sales', c, pl.rows[sal].v[k], sumOf(parts, k)));
     runTo(pl, sal, pbdit, (k) => pl.rows[sal].v[k] ?? 0);
     runTo(pl, pbdit, pbt, (k) => pl.rows[pbdit].v[k] ?? 0);
@@ -111,7 +119,7 @@ export function footings(text: string): Miss[] {
   }
   if (cf) {
     const ts1 = find(cf, /^Total sources$/), tu = find(cf, /^Total uses$/), net = find(cf, /^Net cash flow$/);
-    const op = find(cf, /^Cash at the start/), cl = find(cf, /^Cash at the end/);
+    const op = find(cf, /^Cash at the start|^Opening cash/), cl = find(cf, /^Cash at the end|^Closing cash/);
     runTo(cf, find(cf, /^Sources$/), ts1, () => 0);
     runTo(cf, find(cf, /^Uses$/), tu, () => 0);
     cf.cols.forEach((c, k) => {
@@ -157,10 +165,10 @@ export function footings(text: string): Miss[] {
         // A line with no figure under the last year (a heading, the instalment said once) is no part of its interest.
         for (let j = i + 1; j < sched.rows.length && !/^\d{4}-\d{2}$/.test(sched.rows[j].label); j++) if (sched.rows[j].v.length) of.push(sched.rows[j]);
         if (of.length > 1) miss(sched, `Interest of ${r.label}, its parts`, undefined, r.v[0], sumOf(of, 0));
-        before += of.filter((o) => /before sales/.test(o.label)).reduce((s, o) => s + (o.v[0] ?? 0), 0);
+        before += of.filter((o) => /before sales|during construction/.test(o.label)).reduce((s, o) => s + (o.v[0] ?? 0), 0);
       }
     }
-    const idc = rowOf(cost, /^Interest on the term loan before/);
+    const idc = rowOf(cost, /^Interest on the term loan before|^Interest during construction$/);
     if (idc && before) miss(sched, 'Interest before sales, against the cost of the project', undefined, idc.v[0], before);
   }
   if (added) {
@@ -182,7 +190,7 @@ export function footings(text: string): Miss[] {
     a.forEach((v, fy) => { if (b.has(fy)) miss(t, what, fy, b.get(fy), v); });
   if (pl && cf) same(byYear(pl, /^Profit after tax$/), byYear(cf, /^Profit after tax$/), 'Profit after tax, against the profit and loss', cf);
   if (pl && dscr) same(byYear(pl, /^Profit after tax$/), byYear(dscr, /^Profit after tax$/), 'Profit after tax, against the profit and loss', dscr);
-  if (bs && cf) same(byYear(bs, /^Cash and bank$/), byYear(cf, /^Cash at the end/), 'Cash at the end, against the balance sheet', cf);
+  if (bs && cf) same(byYear(bs, /^Cash and bank$/), byYear(cf, /^Cash at the end|^Closing cash/), 'Cash at the end, against the balance sheet', cf);
   if (bs && pl) {
     const pat = byYear(pl, /^Profit after tax$/), ret = byYear(bs, /^Profit retained$/), dep = byYear(pl, /^Less: depreciation$/), acc = byYear(bs, /^Less: depreciation to date$/);
     const ys = bs.cols;
@@ -196,7 +204,7 @@ export function footings(text: string): Miss[] {
     const tl = byYear(bs, /^Term loan$/);
     for (const r of sched.rows) if (tl.has(r.label)) miss(bs, 'Term loan, against the schedule’s balance', r.label, tl.get(r.label), r.v[2] ?? 0);
   }
-  return misses;
+  return { misses, ties };
 }
 
 /**

@@ -32,6 +32,7 @@ import { inr, LAKH } from './util';
 import { castReport } from './cast';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
+import { oneOf, soldBy } from './sold-by';
 import type { PackPhrase, TradePack } from './report-trades';
 
 /** How far two routes to one figure may part: `least` for figures a double holds to the paisa, and above about ₹10¹³
@@ -195,6 +196,12 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const monthName = (year: number, month: number) => `${MONTHS[month - 1]} ${year}`;
 const monthOf = (ym: string) => { const [y, m] = ym.split('-').map(Number); return monthName(y, m); };
 const lc1 = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+/** A line's unit in the words a paper takes (D-UX-455): how many ("room nights"), and one of it ("room night"). A line
+ *  named as its own unit ("Room nights", sold by the room night) says the unit once: `same`. */
+const unitOf = (q: { name?: string; unit?: string }) => {
+  const u = soldBy(q.unit), name = (q.name ?? '').trim().toLowerCase();
+  return { many: { t: 'typed' as const, s: u.many }, one: { t: 'typed' as const, s: oneOf(u) }, same: name === u.many || name === oneOf(u) };
+};
 const noDot = (s: string) => s.trim().replace(/[.。]+$/, '');
 
 /* ---------- The compiler ---------- */
@@ -383,13 +390,12 @@ class Composer {
       s[`${k.c.id}.short`] = sh ? fig(lakh(sh.need)) : undefined; s[`${k.c.id}.short.first`] = sh ? fig(sh.first) : undefined;
     }
     // The borrower's own words.
-    const ps = story.promoters, units = [...new Set((x.products ?? []).map((p) => p.unit).filter(Boolean))];
+    const ps = story.promoters;
     Object.assign(s, {
       name: typed(story.name), address: typed(story.address), oneLine: typed(story.oneLine), date: typed(story.report.date),
       'report.no': typed(story.report.no), 'report.v': fig(String(story.report.version)),
       'promoter.name': typed(ps[0]?.name), who: typed(ps[0]?.name.split(' ')[0]),
       past: ps.length && ps.every((p) => p.past.trim()) ? typed(ps.map((p) => lc1(noDot(p.past))).join('; ')) : undefined,
-      unit: units.length === 1 ? typed(units[0]) : undefined,
       products: (x.products ?? []).length ? typed(this.join((x.products ?? []).map((p) => lc1(p.name ?? '')))) : undefined,
       slowest: typed(story.slowest && lc1(story.slowest.step)), 'slowest.why': typed(story.slowest && noDot(story.slowest.why)),
       'risk.1': typed(story.risks[0] && noDot(story.risks[0].risk)),
@@ -621,7 +627,7 @@ class Composer {
     });
     const lad = 'picture.price-ladder', pl = this.piece(lad) as Piece, l = (k: string, e?: Extra) => this.say(lad, k, e) ?? [];
     const ours: Row[] = (this.x.products ?? []).map((q) => ({
-      kind: 'mark', cells: [l('ours', { product: { t: 'typed', s: q.name ?? '' } }), l('ours.price', { price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' } }), []],
+      kind: 'mark', cells: [l('ours', { product: { t: 'typed', s: q.name ?? '' } }), l('ours.price', { price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, one: unitOf(q).one }), []],
     }));
     // No buyer named is a fact still to write, never a table of "None yet" (rule 14); no seller named, no price ladder.
     if (!this.story.buyers.length) this.need(`${id}: {buyer.1}`);
@@ -645,7 +651,7 @@ class Composer {
     return [
       this.para('lede.unit'),
       steps.length ? { ...this.mark(p), kind: 'picture', name: 'process', title: s('title'), note: s('note'), head: [s('head.step'), s('head.what')], rows: steps } : undefined,
-      { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, typed(q.unit ?? '')]] })) },
+      { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, unitOf(q).many]] })) },
       this.facts('table.operating', this.say('table.operating', 'title'), this.story.ops),
       this.para('pack.usual'),
       this.packPapers(),
@@ -760,10 +766,10 @@ class Composer {
     const any = (k: keyof ReportYear) => ys.some((y) => Math.abs(y[k] as number) > 0.5);
     // Say it once (REP1): each measure a band, the products under it, so "Sales" or "Sold" is never said again for each
     // product; a product's name stands on three rows at most, one under each band.
-    const qs = this.x.products ?? [], e = (q: (typeof qs)[number]) => ({ name: { t: 'typed' as const, s: q.name ?? '' }, unit: { t: 'typed' as const, s: q.unit ?? '' } });
+    const qs = this.x.products ?? [], e = (q: (typeof qs)[number]) => ({ name: { t: 'typed' as const, s: q.name ?? '' }, many: unitOf(q).many, one: unitOf(q).one });
     const band = (k: string): Row => ({ kind: 'head', cells: [s(k), ...ys.map(() => [])] });
     const products: Row[] = qs.length ? [
-      band('head.sold'), ...qs.map((q, i): Row => ({ cells: [s('sold', e(q)), ...ys.map((y) => fig(inr(Math.round(y.products?.[i]?.units ?? 0))))] })),
+      band('head.sold'), ...qs.map((q, i): Row => ({ cells: [s(unitOf(q).same ? 'product.sales' : 'sold', e(q)), ...ys.map((y) => fig(inr(Math.round(y.products?.[i]?.units ?? 0))))] })),
       band('head.price'), ...qs.map((q, i): Row => ({ cells: [s('price', e(q)), ...ys.map((y) => fig(inr(y.products?.[i]?.price ?? 0, 2).replace(/\.00$/, '')))] })),
       band('head.sales'), ...qs.map((q, i): Row => ({ cells: [s('product.sales', e(q)), ...ys.map((y) => fig(lk(y.products?.[i]?.sales ?? 0)))] })),
     ] : [];
@@ -893,12 +899,12 @@ class Composer {
     const id = 'pack.risks', p = this.piece(id), rs = this.packRisks(this.trade.pack);
     if (!p || !rs.length) return undefined;
     for (const k of rs) if (digitIn(k.risk) || digitIn(k.sign)) throw new Error(`report-compose: the trade pack's risk "${k.risk}" has a figure in its words.`);
-    return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items: rs.map((k) => ({ spans: [{ t: 'text', s: `${k.risk}: ` }, ...(this.say(id, 'sign') ?? []), { t: 'text', s: ` ${lc1(k.sign)}.` }] })) };
+    return { ...this.mark(p), kind: 'list', title: this.say(id, 'title'), items: rs.map((k) => ({ spans: [{ t: 'text', s: `${k.risk}. ` }, ...(this.say(id, 'sign') ?? []), { t: 'text', s: ` ${lc1(k.sign)}.` }] })) };
   }
   assumptions(): (Block | undefined)[] {
     const { x, ys } = this, id = 'table.assumptions', p = this.piece(id) as Piece, s = (k: string, e?: Extra) => this.say(id, k, e);
     const products = x.products ?? [];
-    const each = (k: string, e: (q: NonNullable<ReportInput['products']>[number]) => Extra): Cell => products.flatMap((q, i) => [...(i ? [{ t: 'text', s: '; ' } as Span] : []), ...(s(k, e(q)) ?? [])]);
+    const each = (k: (q: NonNullable<ReportInput['products']>[number]) => string, e: (q: NonNullable<ReportInput['products']>[number]) => Extra): Cell => products.flatMap((q, i) => [...(i ? [{ t: 'text', s: '; ' } as Span] : []), ...(s(k(q), e(q)) ?? [])]);
     const use: Cell = [];
     ys.forEach((y, i) => {
       const u = y.utilisationPct, last = i === ys.length - 1 || ys.slice(i + 1).every((v) => v.utilisationPct === u);
@@ -914,9 +920,9 @@ class Composer {
     // table keeps the owners' own figures and papers, and an assumed part points there.
     const rows = [
       row('start', [this.slots.start as Span]),
-      row('capacity', each('capacity.value', (q) => ({ units: { t: 'fig', s: inr(q.unitsMonth ?? 0) }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
+      row('capacity', each((q) => (unitOf(q).same ? 'capacity.value.same' : 'capacity.value'), (q) => ({ units: { t: 'fig', s: inr(q.unitsMonth ?? 0) }, many: unitOf(q).many, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('use', use),
-      row('prices', each('prices.value', (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, unit: { t: 'typed', s: q.unit ?? '' }, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
+      row('prices', each((q) => (unitOf(q).same ? 'prices.value.same' : 'prices.value'), (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, one: unitOf(q).one, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
       row('rate', s('rate.value')),
       // §4.4: every fixed-asset head the cost holds, each with its amount, never the building and machines alone.

@@ -12,7 +12,7 @@
           "name": "Meera Patil",
           "role": "Partner · buying, the roasting line and quality",
           "past": "Twelve years buying pulses and groundnut for a trader at the Nashik market yards.",
-          "brings": "Her share of the promoters’ money, from savings"
+          "brings": "Her share of the promoters’ contribution, from savings"
         },
         {
           "name": "Suresh Jadhav",
@@ -260,13 +260,13 @@
         },
         {
           "risk": "Shops take longer to take up a new name",
-          "hits": "Use of the capacity in the first two years",
+          "hits": "Capacity utilisation in the first two years",
           "sign": "The wholesaler’s second month order below the first",
           "does": "Sell through the distributor; samples to shops on the delivery route"
         },
         {
           "risk": "The shed or the machines are late",
-          "hits": "The month sales start",
+          "hits": "Month of commencement of sales",
           "sign": "The shed not roofed by the end of January 2027",
           "does": "The maker holds the machines; the partners pay the interest meanwhile"
         },
@@ -285,7 +285,7 @@
       ],
       "respond": {
         "down": "Hold fixed costs; delay the second helper; the partners take no drawings in the first year",
-        "severe": "The partners put in more of their own money; the bank is told before an instalment is missed"
+        "severe": "The partners bring in additional funds; the lender is informed before any instalment falls overdue"
       },
       "open": [
         [
@@ -331,7 +331,7 @@
           "name": "Anil Kulkarni",
           "role": "Partner · the plant, buying paper and quality",
           "past": "Fourteen years running the corrugation line of a box plant in Pune.",
-          "brings": "His share of the promoters’ money, from savings"
+          "brings": "His share of the promoters’ contribution, from savings"
         },
         {
           "name": "Shabana Inamdar",
@@ -580,13 +580,13 @@
         },
         {
           "risk": "The auto-parts maker cuts its orders",
-          "hits": "Use of the capacity, and sales",
+          "hits": "Capacity utilisation and sales",
           "sign": "Its monthly schedule below the order for two months",
           "does": "Sell to the distributor and the enquiries in the area; no more than a third of sales to one buyer by the third year"
         },
         {
           "risk": "The shed or the machines are late",
-          "hits": "The month sales start",
+          "hits": "Month of commencement of sales",
           "sign": "The shed not roofed by the end of December 2026",
           "does": "The maker holds the machines; the partners pay the interest meanwhile"
         },
@@ -599,7 +599,7 @@
       ],
       "respond": {
         "down": "Hold fixed costs; run one shift only; the partners take no drawings in the first year",
-        "severe": "The partners put in more of their own money; the bank is told before an instalment is missed"
+        "severe": "The partners bring in additional funds; the lender is informed before any instalment falls overdue"
       },
       "open": [
         [
@@ -640,7 +640,7 @@
           "name": "Farida Shaikh",
           "role": "Proprietor · runs the unit, sales to hotels and hospitals",
           "past": "Ten years as housekeeping supervisor at a hotel in Indore, in charge of its linen and its outside laundry.",
-          "brings": "The promoters’ money, from savings and the sale of a plot"
+          "brings": "The promoters’ contribution, from savings and the sale of a plot"
         }
       ],
       "enterprise": [
@@ -866,13 +866,13 @@
       "risks": [
         {
           "risk": "One buyer stops sending linen",
-          "hits": "Use of the capacity; the two letters carry the first year",
+          "hits": "Capacity utilisation; the two letters carry the first year",
           "sign": "A buyer’s weekly weight falling for a month",
           "does": "Win the guest houses and one more hotel before the first sale; no buyer above half the work"
         },
         {
           "risk": "Hotels fill fewer rooms in the off season",
-          "hits": "Use of the capacity, month to month",
+          "hits": "Capacity utilisation, month to month",
           "sign": "Lower pickups from May to July",
           "does": "Hospital linen does not follow the season; seek a second hospital"
         },
@@ -884,7 +884,7 @@
         },
         {
           "risk": "Consent for waste water delayed",
-          "hits": "The month sales start",
+          "hits": "Month of commencement of sales",
           "sign": "No reply from the board by February 2027",
           "does": "Apply in December 2026, with the shed owner’s documents"
         },

@@ -220,13 +220,17 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export const monthWords = (ym: string) => { const [y, m] = ym.split('-').map(Number); return MONTHS[m - 1] ? `${MONTHS[m - 1]} ${y}` : ym; };
 export const rupees = (v: number) => inr(v);
 
+/** The ways a paper prints the number of instalments: bare, or with how the loan is repayable between the two words. */
+export const instalmentForms = (n: number | string | undefined): string[] =>
+  ['', 'equated monthly ', 'monthly ', 'stepped monthly ', 'quarterly '].map((how) => `${n} ${how}instalments`);
+
 /** A generated business's typed facts, from the inputs the engine was given (no form behind them). */
 export function factsOf(x: ReportInput): PaperFact[] {
   const l = x.loan, out: PaperFact[] = [
     { id: 'amount', label: 'The term loan', typed: rupees(l.amount ?? 0), forms: [rupees(l.amount ?? 0)], maker: 'typed' },
     { id: 'rate', label: 'Its rate, % a year', typed: String(l.ratePct), forms: [`${l.ratePct}%`], maker: 'typed' },
     { id: 'holiday', label: 'The holiday, in months', typed: String(l.moratoriumMonths ?? 0), forms: [`${l.moratoriumMonths ?? 0} months`], maker: 'typed' },
-    { id: 'instalments', label: 'The instalments', typed: String(l.instalments), forms: [`${l.instalments} instalments`], maker: 'typed' },
+    { id: 'instalments', label: 'The instalments', typed: String(l.instalments), forms: instalmentForms(l.instalments), maker: 'typed' },
   ];
   if (l.disbursed) out.push({ id: 'drawn', label: 'First drawn', typed: l.disbursed, forms: [monthWords(l.disbursed)], maker: 'typed' });
   return out;

@@ -210,6 +210,10 @@ export const PAPER_VOICE = [
   [/\bShort of the benchmark:/, 'say Benchmark not met, or Benchmarks not met, and name them'],
   [/\bsum repayable at the end\b|\bdeferred to the end\b/i, 'say Bullet repayment amount, Balloon portion'],
   [/\bbank papers?\b|\bpaperwork\b/i, 'on a paper say report, statement or document'],
+  // The slop-reader's finds on the project report (23-12-2026, VOICE2-REPORT), so none comes back.
+  [/\bthe first total is divided by the second\b|\bDSCR of (?:each|the) year is cash\b|\bcapital employed, the long-term funds\b|\bwhere each side is (?:computed|worked)\b/i, 'a paper teaches a credit officer no division and no ratio: give the equation'],
+  [/\bas none could be supported\b|\bevery line is a figure of\b/i, 'a paper does not vouch for itself: state the fact alone'],
+  [/\bcash (?:meets|falls short of) debt service\b/i, 'say Cash available covers, or falls short of, debt service'],
 ];
 /** Every Voice 2 rule a line of an issued paper breaks, each said "<words>: <the term>". @param {string} s @returns {string[]} */
 export const paperVoiceHits = (s) => PAPER_VOICE.flatMap(([re, say]) => { const m = s.match(re); return m ? [`"${m[0]}": ${say}`] : []; });

@@ -63,12 +63,12 @@ describe('the interest of a year with the first sale, split (SIM22c)', () => {
   const s = moradabadState(), p = preview(s), t = docText(reportDoc(s, p, '2026-12-05') as NonNullable<ReturnType<typeof reportDoc>>);
 
   it('prints the split under the year on the schedule, adding to the year’s figure', () => {
-    expect(t).toContain('2027-28 | 12,70,423 | 3,46,111 | 1,38,12,697\nOf which before sales, to the assets’ cost | 9,55,720 |  | \nOf which after, in the profit and loss | 3,14,703 |  | ');
-    expect(t).toContain('2026-27 | 4,24,764 | 0 | 1,41,58,808\nAll before sales, to the assets’ cost | 4,24,764 |  | ');
+    expect(t).toContain('2027-28 | 12,70,423 | 3,46,111 | 1,38,12,697\nOf which during construction, capitalised to fixed assets | 9,55,720 |  | \nOf which thereafter, charged to profit and loss | 3,14,703 |  | ');
+    expect(t).toContain('2026-27 | 4,24,764 | 0 | 1,41,58,808\nEntirely during construction, capitalised to fixed assets | 4,24,764 |  | ');
   });
 
   it('says under the means of finance that the promoters carry the interest before the first sale', () => {
-    expect(t).toContain('Within the promoters’ contribution: the interest on the term loan before the first sale | 13,80,484');
+    expect(t).toContain('Within promoters’ contribution: interest during construction | 13,80,484');
     const fin = p.view!.tables.find((x) => x.id === 'finance')!, total = fin.rows.findIndex((x) => x.kind === 'total');
     expect(fin.rows.findIndex((x) => x.label.startsWith('Within'))).toBeGreaterThan(total);
   });
@@ -88,7 +88,7 @@ describe('the DSCR over all borrowings below the level (D-POL-51)', () => {
   it('says its lowest year is below 1.25, beside the reading, once', () => {
     const s = moradabadState(), p = preview(s), t = docText(reportDoc(s, p, '2026-12-05') as NonNullable<ReturnType<typeof reportDoc>>);
     expect(p.readings?.allBelow).toBe('1.25');
-    const line = 'In 2035-36 it is below 1.25, the level the DSCR above is held to; the verdict rests on the DSCR above';
+    const line = 'In 2035-36 it is below 1.25, the benchmark applied to the DSCR above.';
     expect(t.split(line).length - 1).toBe(1);
   });
 

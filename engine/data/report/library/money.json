@@ -6,96 +6,96 @@
   "status": "Words only. A finding prints only when its condition holds on the engine's figures; none true, the plain title.",
   "pieces": [
     {
-      "id": "picture.timeline", "v": 1, "rule": "ch.timeline", "when": ["beforeSales"],
+      "id": "picture.timeline", "v": 2, "rule": "ch.timeline", "when": ["beforeSales"],
       "parts": {
-        "title": "{mor} months from the first draw of the loan to the first sale",
-        "note": "The loan’s dates are worked out by Arthaganit; the steps between are [one?{who}’s|the partners’] plan.",
-        "head.when": "When",
-        "head.what": "What happens",
-        "drawn": "Loan first drawn",
-        "sale": "[payFromSale?First sales; instalments begin|First sales]"
+        "title": "{mor} months from first disbursement to commencement of sales",
+        "note": "The loan dates follow from the repayment terms; the intermediate steps are as planned by [one?{who}|the partners].",
+        "head.when": "Timing",
+        "head.what": "Milestone",
+        "drawn": "First disbursement of term loan",
+        "sale": "[payFromSale?Commencement of sales; repayment begins|Commencement of sales]"
       }
     },
     {
-      "id": "timeline.reading", "v": 3, "rule": "ch.timeline",
+      "id": "timeline.reading", "v": 4, "rule": "ch.timeline",
       "parts": {
         "text": [
-          { "when": ["expansion", "beforeSales", "idcLump"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is owed on the loan until the moratorium ends, paid then in one sum, and counted in the cost of the project." },
-          { "when": ["expansion", "beforeSales", "idcAdded"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project." },
-          { "when": ["expansion", "beforeSales"], "text": "In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project." },
-          { "when": ["beforeSales", "idcLump"], "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is owed on the loan until the moratorium ends, paid then in one sum, and counted in the cost of the project." },
-          { "when": ["beforeSales", "idcAdded"], "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project." },
-          { "when": "beforeSales", "text": "In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}|the partners] and counted in the cost of the project." },
-          { "text": "Sales start in {start}, the month the loan is first drawn: there are no months without earnings." }
+          { "when": ["expansion", "beforeSales", "idcLump"], "text": "During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project." },
+          { "when": ["expansion", "beforeSales", "idcAdded"], "text": "During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project." },
+          { "when": ["expansion", "beforeSales"], "text": "During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is paid from the earnings of the existing business and included in the cost of project." },
+          { "when": ["beforeSales", "idcLump"], "text": "During this period the unit generates no revenue. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project." },
+          { "when": ["beforeSales", "idcAdded"], "text": "During this period the unit generates no revenue. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project." },
+          { "when": "beforeSales", "text": "During this period the unit generates no revenue. Interest during construction, {idc}, is paid by [one?{who}|the partners] and included in the cost of project." },
+          { "text": "Sales commence in {start}, the month of first disbursement; there is no pre-operative period." }
         ]
       }
     },
     {
-      "id": "picture.money-in-out", "v": 2, "rule": "ch.cost",
+      "id": "picture.money-in-out", "v": 3, "rule": "ch.cost",
       "parts": {
-        "title": "[one?The proprietor pays|The partners pay] {promoter.pct} of the cost; the bank is asked for the rest",
-        "uses": "What the money buys",
-        "funds": "Who pays",
+        "title": "[one?Promoter’s|Promoters’] contribution of {promoter.pct} of the cost of project; term loan sought for the balance",
+        "uses": "Cost of project",
+        "funds": "Means of finance",
         "head.amount": "₹ lakh",
-        "head.backs": "Evidence",
-        "building": [{ "when": "quote.building", "text": "On the {quote.building}" }, { "text": "[one?The proprietor’s|The partners’] own figure" }],
-        "machinery": [{ "when": "quote.machinery", "text": "On the {quote.machinery}" }, { "text": "[one?The proprietor’s|The partners’] own figure" }],
-        "idc": [{ "when": "idcLump", "text": "Before the first sale; owed on the loan, paid in one sum when the moratorium ends" }, { "when": "idcAdded", "text": "Before the first sale; added to the loan" }, { "when": "expansion", "text": "Before the new line’s first sale; paid from the business’s own earnings" }, { "text": "Before the first sale; paid by [one?{who}|the partners]" }],
-        "margin": "[one?The proprietor’s|The owners’] share of the money held in stock and owed by buyers",
-        "promoter": "[one?The proprietor|The partners]",
-        "promoter.note": "{promoter.pct} of the cost",
-        "loan": "Term loan from the bank",
-        "loan.note": "Repaid in {n} [monthly?monthly|quarterly] instalments",
-        "earnings": "The business’s own earnings",
-        "earnings.note": "The interest before the first sale, paid from today’s business",
+        "head.backs": "Basis",
+        "building": [{ "when": "quote.building", "text": "As per the {quote.building}" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
+        "machinery": [{ "when": "quote.machinery", "text": "As per the {quote.machinery}" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
+        "idc": [{ "when": "idcLump", "text": "Up to commencement of sales; accrued and paid in one sum at the end of the moratorium" }, { "when": "idcAdded", "text": "Up to commencement of sales; capitalised to the term loan" }, { "when": "expansion", "text": "Up to commencement of sales of the new line; paid from the earnings of the existing business" }, { "text": "Up to commencement of sales; paid by [one?{who}|the partners]" }],
+        "margin": "[one?Proprietor’s|Promoters’] margin on stock and receivables",
+        "promoter": "[one?Promoter’s contribution|Promoters’ contribution]",
+        "promoter.note": "{promoter.pct} of the cost of project",
+        "loan": "Term loan sought",
+        "loan.note": "Repayable in {n} [monthly?monthly|quarterly] instalments",
+        "earnings": "Internal accruals of the existing business",
+        "earnings.note": "Interest during construction, met from the existing business",
         "subsidy": "Capital subsidy",
         "unsecured": "Unsecured loans",
-        "own": "[one?The proprietor’s|The partners’] own figure",
-        "worked": "Worked out by Arthaganit",
-        "total": "Cost of the project, and the money that meets it"
+        "own": "[one?The proprietor’s|The partners’] estimate",
+        "worked": "As computed",
+        "total": "Cost of project and means of finance"
       }
     },
     {
-      "id": "cost.loan", "v": 2, "rule": "ch.cost",
-      "parts": { "text": "The term loan of {loan} is repaid in {n} [monthly?monthly|quarterly] instalments from {first}, the first of {instalment}, at {rate} a year." }
+      "id": "cost.loan", "v": 3, "rule": "ch.cost",
+      "parts": { "text": "The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
     },
     {
-      "id": "cost.wc", "v": 3, "rule": "ch.cost", "when": ["wc"],
+      "id": "cost.wc", "v": 4, "rule": "ch.cost", "when": ["wc"],
       "parts": { "text": [
-        { "when": "wcTyped", "text": "Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size is the borrower’s own. Worked out from the days of stock and credit in Chapter 11, the lower of the second method and the turnover method, it would be {wcWorked}." },
-        { "text": "Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11." }
+        { "when": "wcTyped", "text": "A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of the second method and the turnover method, the limit works out to {wcWorked}." },
+        { "text": "A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11." }
       ] }
     },
     {
-      "id": "lede.sales", "v": 1, "rule": "ch.sales",
-      "parts": { "text": "What the unit sells each year, what that costs, and what is left. Break-even is the level of sales at which the business makes neither a profit nor a loss." }
+      "id": "lede.sales", "v": 2, "rule": "ch.sales",
+      "parts": { "text": "Projected sales, costs and profit, year-wise, with the break-even level of sales." }
     },
     {
-      "id": "table.sales-profit", "v": 2, "rule": "ch.sales",
+      "id": "table.sales-profit", "v": 3, "rule": "ch.sales",
       "parts": {
         "title": [
-          { "when": ["profit1", "patGrows"], "text": "A profit from the first year, {fy.1}, growing as the unit fills" },
-          { "when": "profit1", "text": "A profit from the first year, {fy.1}" },
-          { "when": "profit2", "text": "A loss in the first year, {fy.1}; a profit from the second" },
-          { "text": "Sales and profit, year by year" }
+          { "when": ["profit1", "patGrows"], "text": "Net profit from the first year, {fy.1}, rising with capacity utilisation" },
+          { "when": "profit1", "text": "Net profit from the first year, {fy.1}" },
+          { "when": "profit2", "text": "Net loss in the first year, {fy.1}; net profit from the second year" },
+          { "text": "Sales and profit, year-wise" }
         ],
-        "note": "[pricesFlat?Prices are held where they are in every year|Prices rise by {price.growth} a year]; [fixedByYear?fixed costs as set for each year|fixed costs grow by {fixed.growth} a year].",
+        "note": "[pricesFlat?Selling prices are held constant throughout|Selling prices are escalated by {price.growth} a year]; [fixedByYear?fixed costs are as estimated for each year|fixed costs are escalated by {fixed.growth} a year].",
         "head": "₹ lakh, unless stated",
-        "use": "Share of capacity used",
-        "head.sold": "Sold",
-        "head.price": "Price",
+        "use": "Capacity utilisation",
+        "head.sold": "Quantity sold",
+        "head.price": "Selling price",
         "head.sales": "Sales by product",
-        "sold": "{name}, {unit}",
-        "price": "{name}, ₹ a {unit}",
+        "sold": "{name} ({many})",
+        "price": "{name} (₹ per {one})",
         "product.sales": "{name}",
         "sales": "Sales",
         "variable": "Variable costs (materials and others)",
-        "fixed": "Fixed costs: staff, rent, upkeep",
+        "fixed": "Fixed costs (salaries, rent, maintenance)",
         "pbdit": "Earnings before interest, depreciation and tax",
-        "tlInterest": "Interest on the term loan",
-        "tlInterestNew": "Interest on the new term loan",
-        "tlInterestRunning": "Interest on loans already running",
-        "wcInterest": "Interest on the working-capital limit",
+        "tlInterest": "Interest on term loan",
+        "tlInterestNew": "Interest on proposed term loan",
+        "tlInterestRunning": "Interest on existing term loans",
+        "wcInterest": "Interest on working-capital limit",
         "guaranteeFee": "Guarantee fee",
         "depreciation": "Depreciation",
         "preliminary": "Preliminary expenses written off",
@@ -105,88 +105,88 @@
       }
     },
     {
-      "id": "picture.sales-breakeven", "v": 1, "rule": "ch.sales",
+      "id": "picture.sales-breakeven", "v": 2, "rule": "ch.sales",
       "parts": {
         "title": [
-          { "when": "bepClearLater", "text": "The first year’s sales stop short of break-even; from the second year they clear it" },
-          { "when": ["bepAllClear", "bepFallsEach"], "text": "Sales clear break-even in every year, by more each year" },
-          { "when": "bepAllClear", "text": "Sales clear break-even in every year" },
-          { "text": "Sales against break-even, year by year" }
+          { "when": "bepClearLater", "text": "Sales below break-even in the first year and above it from the second year" },
+          { "when": ["bepAllClear", "bepFallsEach"], "text": "Sales above break-even in every year, with a widening margin" },
+          { "when": "bepAllClear", "text": "Sales above break-even in every year" },
+          { "text": "Sales against break-even, year-wise" }
         ],
-        "note": "Each year’s sales against the sales it needs to break even, and break-even as a share of that year’s sales.",
+        "note": "Sales of each year against break-even sales, and break-even as a percentage of that year’s sales.",
         "head": "₹ lakh, unless stated",
         "sales": "Sales",
-        "bepSales": "Sales needed to break even",
+        "bepSales": "Break-even sales",
         "bepPct": "Break-even, share of sales"
       }
     },
     {
-      "id": "worth.reading", "v": 2, "rule": "ch.sales", "when": ["irr"],
-      "parts": { "text": "Taken over the years of the loan, the project earns back its cost with a return of {irr.project} a year (its internal rate of return); the loan costs {rate}. A.7 gives the working." }
+      "id": "worth.reading", "v": 3, "rule": "ch.sales", "when": ["irr"],
+      "parts": { "text": "Over the loan period the project IRR is {irr.project} a year, against a cost of borrowing of {rate}. The computation is at A.7." }
     },
     {
-      "id": "lede.repay", "v": 1, "rule": "ch.repay",
-      "parts": { "text": "Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the cash just covers what is due; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan." }
+      "id": "lede.repay", "v": 2, "rule": "ch.repay",
+      "parts": { "text": "Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period." }
     },
     {
-      "id": "picture.cover-by-year", "v": 4, "rule": "ch.repay",
+      "id": "picture.cover-by-year", "v": 5, "rule": "ch.repay",
       "parts": {
         "title": [
-          { "when": ["reading.comfortable", "partLow"], "text": "The business covers what it owes the bank with headroom in every full year of sales" },
-          { "when": "reading.comfortable", "text": "The business covers what it owes the bank with headroom in every year" },
-          { "when": ["reading.tight", "partLow"], "text": "Enough to pay in every full year of sales; the room is thin in {dscr.low.fy}" },
-          { "when": "reading.tight", "text": "Enough to pay in every year; the room is thin in {dscr.low.fy}" },
-          { "text": "In {dscr.low.fy} the business cannot pay from its own cash" }
+          { "when": ["reading.comfortable", "partLow"], "text": "DSCR above the benchmark in every full year of sales" },
+          { "when": "reading.comfortable", "text": "DSCR above the benchmark in every year" },
+          { "when": ["reading.tight", "partLow"], "text": "Debt service is covered in every full year of sales; minimum DSCR in {dscr.low.fy}" },
+          { "when": "reading.tight", "text": "Debt service is covered in every year; minimum DSCR in {dscr.low.fy}" },
+          { "text": "Cash available for debt service falls short of debt service in {dscr.low.fy}" }
         ],
-        "note": "DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the cash just covers what is due.",
+        "note": "DSCR in times: each year against the single-year benchmark of {level.low}, and the average over the loan period against the benchmark of {level.avg}. At {just}, cash available for debt service equals debt service.",
         "head": "Times",
         "dscr": "DSCR",
-        "over": "Over the loan",
-        "part": "Over the loan without {dscr.part.fy}, the last part year"
+        "over": "Average",
+        "part": "Average excluding {dscr.part.fy}, the final part year"
       }
     },
     {
-      "id": "reading.dscr", "v": 5, "rule": "ch.repay",
+      "id": "reading.dscr", "v": 6, "rule": "ch.repay",
       "parts": {
         "text": [
-          { "when": ["reading.comfortable", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not tested against the benchmarks: lenders count the years from the first full year of sales. From then on, in every year the cash available covers what is due to the bank at least {dscr.low} times, above the {level.low} lenders usually look for. Over the whole loan, {dscr.first.fy} included, the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]" },
-          { "when": ["reading.tight", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not tested against the benchmarks: lenders count the years from the first full year of sales. From then on the business can pay in every year, with the lowest surplus in {dscr.low.fy}: {dscr.low} times what is due, [lowAbove?above|below] the {level.low} lenders usually look for in any one year. Over the whole loan, {dscr.first.fy} included, the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]" },
-          { "when": "reading.comfortable", "text": "In every year the cash available covers what is due to the bank at least {dscr.low} times, above the {level.low} lenders usually look for. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, the DSCR is {dscr.avg.part}; lenders look at both.]" },
-          { "when": ["reading.tight", "lowFirst"], "text": "The business can pay in every year, but the first year is thin: in {dscr.low.fy} the cash covers what is due {dscr.low} times, [lowAbove?above|below] the {level.low} lenders usually look for in any one year. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.][has.cases? Chapter 9 shows what happens if the first year goes worse.|]" },
-          { "when": "reading.tight", "text": "The business can pay in every year, with the lowest surplus in {dscr.low.fy}: {dscr.low} times what is due, [lowAbove?above|below] the {level.low} lenders usually look for in any one year. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]" },
-          { "text": "In {dscr.low.fy} the business does not leave enough cash to pay the bank: it covers what is due only {dscr.low} times. The gap must come from the owners, or the loan’s size or term must change before it is asked for." }
+          { "when": ["reading.comfortable", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": ["reading.tight", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": "reading.comfortable", "text": "The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]" },
+          { "when": ["reading.tight", "lowFirst"], "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.|]" },
+          { "when": "reading.tight", "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
+          { "text": "In {dscr.low.fy} cash available for debt service falls short of debt service: the DSCR is {dscr.low}. The shortfall is to be met by [one?the proprietor|the partners], or the loan amount or repayment period revised before the application is made." }
         ]
       }
     },
     {
-      "id": "table.cash-for-loan", "v": 2, "rule": "ch.repay",
+      "id": "table.cash-for-loan", "v": 3, "rule": "ch.repay",
       "parts": {
-        "title": "Where the cash for the loan comes from, and what is owed",
-        "note": "The cover each year is the first total divided by the second.",
+        "title": "Debt service coverage summary",
+        "note": "DSCR = cash available for debt service ÷ debt service, year-wise.",
         "head": "₹ lakh",
         "pat": "Profit after tax",
-        "depreciation": "add back depreciation, which is not paid out",
-        "preliminary": "add back preliminary expenses written off, which are not paid out",
-        "tlInterest": "add back interest on the term loan",
-        "tlInterestNew": "add back interest on the new term loan",
-        "tlInterestRunning": "add back interest on loans already running",
-        "other": "add back the rest, as the lender counts it",
-        "available": "Cash left to pay the loan",
-        "interest": "Interest on the term loan",
-        "principal": "Instalments of the loan",
-        "principalNew": "Instalments of the new loan",
-        "principalRunning": "Instalments of loans already running",
-        "service": "Owed to the bank in the year"
+        "depreciation": "Add: depreciation",
+        "preliminary": "Add: preliminary expenses written off",
+        "tlInterest": "Add: interest on term loan",
+        "tlInterestNew": "Add: interest on proposed term loan",
+        "tlInterestRunning": "Add: interest on existing term loans",
+        "other": "Add: other items reckoned by lenders",
+        "available": "Cash available for debt service",
+        "interest": "Interest on term loan",
+        "principal": "Principal instalments",
+        "principalNew": "Principal, proposed term loan",
+        "principalRunning": "Principal, existing term loans",
+        "service": "Debt service"
       }
     },
     {
-      "id": "table.ratios", "v": 1, "rule": "ch.repay.ratios",
+      "id": "table.ratios", "v": 2, "rule": "ch.repay.ratios",
       "parts": {
-        "title": "The ratios a lender checks, year by year",
-        "note": "Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a benchmark for a new loan, that benchmark; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last.",
+        "title": "Selected projected financial ratios",
+        "note": "Each ratio is computed from the statements in Annex A. Under its name: its trend and, where lenders set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last.",
         "head.what": "Ratio",
-        "least": "benchmark at least",
-        "most": "benchmark at most",
+        "least": "benchmark ≥",
+        "most": "benchmark ≤",
         "sep": ", ",
         "below": "↓",
         "above": "↑",
@@ -194,106 +194,106 @@
       }
     },
     {
-      "id": "lede.cases", "v": 2, "rule": "ch.cases",
-      "parts": { "text": "Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}|the partners] would do." }
+      "id": "lede.cases", "v": 3, "rule": "ch.cases",
+      "parts": { "text": "Each of the {cases.n} cases is recomputed in full: the change assumed, its effect on the DSCR and on cash, and the response proposed by [one?{who}|the partners]." }
     },
     {
-      "id": "picture.three-cases", "v": 2, "rule": "ch.cases",
+      "id": "picture.three-cases", "v": 3, "rule": "ch.cases",
       "parts": {
         "title": [
-          { "when": "severeSafe", "text": "The loan is paid in every year in all {cases.n} cases" },
-          { "when": "downSafe", "text": "Paid in every year in a downturn; not in a severe one" },
-          { "text": "The cover in each case, year by year" }
+          { "when": "severeSafe", "text": "Debt service is covered in every year in all {cases.n} cases" },
+          { "when": "downSafe", "text": "Debt service is covered in every year in the adverse case, but not in the severe case" },
+          { "text": "DSCR in each case, year-wise" }
         ],
         "note": [
-          { "when": "lateCases", "text": "DSCR, times, by year, in each case. A late start moves the last instalments into one more year." },
-          { "text": "DSCR, times, by year, in each case." }
+          { "when": "lateCases", "text": "DSCR in times, year-wise, in each case. A delayed start moves the last instalments into a further year." },
+          { "text": "DSCR in times, year-wise, in each case." }
         ],
         "head": "Times"
       }
     },
     {
-      "id": "table.cases", "v": 3, "rule": "ch.cases",
+      "id": "table.cases", "v": 4, "rule": "ch.cases",
       "parts": {
-        "head.case": "Case, and what changes",
+        "head.case": "Case and change assumed",
         "head.low": "Lowest year’s DSCR",
         "head.avg": "DSCR over the loan",
         "head.cash": "Cash at the lowest year end",
-        "head.do": "What [one?{who}|the partners] would do",
-        "base.why": "[one?As the proprietor plans it|As the partners plan it]",
-        "base.do": "As planned",
-        "short": "short, first in",
-        "without": "{avg} without {fy}",
-        "note": "Cash in ₹ lakh. Each case moves only what it names; the tax, the working capital and the cash all follow from it. How big each case is, is assumed for this kind of business (Chapter 11)."
+        "head.do": "Response proposed by [one?{who}|the partners]",
+        "base.why": "As projected",
+        "base.do": "No change",
+        "short": "deficit, first in",
+        "without": "{avg} excluding {fy}",
+        "note": "Cash in ₹ lakh. Each case changes only what it names; tax, working capital and cash follow from it. The size of each change is assumed for this line of activity (Chapter 11)."
       }
     },
     {
-      "id": "lede.annexA", "v": 1, "rule": "annex.a",
-      "parts": { "text": "The full statements, in rupees, year by year. Sales by product are in Chapter 7." }
+      "id": "lede.annexA", "v": 2, "rule": "annex.a",
+      "parts": { "text": "The projected statements in full, in rupees, year-wise. Sales by product are in Chapter 7." }
     },
     {
-      "id": "statement.pl-bs", "v": 2, "rule": "annex.a",
-      "parts": { "pl": "Profit and loss", "bs": "Balance sheet, at each year end" },
+      "id": "statement.pl-bs", "v": 3, "rule": "annex.a",
+      "parts": { "pl": "Projected statement of profit and loss", "bs": "Projected balance sheet, at each year end" },
       "data": { "pl": "A.1", "bs": "A.2" }
     },
     {
-      "id": "statement.cf-dscr", "v": 2, "rule": "annex.a",
-      "parts": { "cf": "Cash flow", "dscr": "Debt service coverage, as the lender calculates it" },
+      "id": "statement.cf-dscr", "v": 3, "rule": "annex.a",
+      "parts": { "cf": "Projected cash flow statement", "dscr": "Debt service coverage computation" },
       "data": { "cf": "A.3", "dscr": "A.4" }
     },
     {
-      "id": "statement.ratios-worked", "v": 6, "rule": "annex.a.ratios",
+      "id": "statement.ratios-worked", "v": 7, "rule": "annex.a.ratios",
       "parts": {
-        "title": "Key ratios, worked out",
-        "lede": "Each ratio is set out as a sum. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added.",
+        "title": "Computation of each ratio",
+        "lede": "Each ratio is computed from the projected statements, in rupees. A total may differ from the sum of its lines by a rupee on account of rounding.",
         "divided": "÷",
-        "usual.least": "Usual for a new loan: at least",
-        "usual.most": "Usual for a new loan: at most",
+        "usual.least": "Benchmark for a new loan: minimum",
+        "usual.most": "Benchmark for a new loan: maximum",
         "from": "Lines from",
-        "not": "Not counted",
+        "not": "Not reckoned",
         "bs": "the balance sheet, A.2",
         "pl": "profit and loss, A.1",
-        "a4": "A.4, where each side is built up",
+        "a4": "A.4, computation of numerator and denominator",
         "plbs": "profit and loss, A.1, and the balance sheet, A.2",
         "currentRatio": "Current ratio",
-        "currentRatio.what": "What the business owns that turns to cash within a year, against what it owes within a year.",
-        "currentRatio.top": "Owns, turning to cash within a year",
-        "currentRatio.bottom": "Owes within a year",
+        "currentRatio.what": "Current assets ÷ current liabilities.",
+        "currentRatio.top": "Current assets",
+        "currentRatio.bottom": "Current liabilities",
         "debtEquity": "Debt-equity",
-        "debtEquity.top": "Owed for longer than a year",
+        "debtEquity.top": "Long-term debt",
         "debtEquity.bottom": "Tangible net worth",
-        "debtEquity.what": "Long-term debt, for every rupee of tangible net worth (net worth less intangible assets).",
+        "debtEquity.what": "Long-term debt ÷ tangible net worth (net worth less intangible assets).",
         "tolTnw": "TOL/TNW",
         "tolTnw.bottom": "Tangible net worth",
-        "tolTnw.what": "Everything the business owes to others, for every rupee of tangible net worth (net worth less intangible assets).",
-        "tolTnw.top": "Owed to others",
+        "tolTnw.what": "Total outside liabilities ÷ tangible net worth (net worth less intangible assets).",
+        "tolTnw.top": "Total outside liabilities",
         "interestCover": "Interest cover",
-        "interestCover.what": "How many times the profit before interest and tax, after depreciation, pays the year’s interest.",
+        "interestCover.what": "Profit before interest and tax ÷ interest of the year.",
         "interestCover.top": "Profit before interest and tax",
-        "interestCover.bottom": "All interest",
+        "interestCover.bottom": "Total interest",
         "netMarginPct": "Net profit margin",
-        "netMarginPct.what": "What is left as profit after tax from each rupee of sales, as a per cent.",
+        "netMarginPct.what": "Profit after tax as a percentage of sales.",
         "facr": "Net fixed assets ÷ term loan",
-        "facr.what": "The building and machines, after wear, against the term loan still owed.",
+        "facr.what": "Net fixed assets ÷ term loan outstanding.",
         "facr.none": "Loan repaid",
         "grossMarginPct": "Gross margin",
-        "grossMarginPct.what": "Sales less variable costs, as a per cent of sales.",
-        "grossMarginPct.top": "Sales less the variable costs",
+        "grossMarginPct.what": "Sales less variable costs, as a percentage of sales.",
+        "grossMarginPct.top": "Sales less variable costs",
         "ebitdaMarginPct": "Operating margin (EBITDA)",
-        "ebitdaMarginPct.what": "EBITDA margin: profit before interest, depreciation and tax, as a share of sales, in per cent.",
+        "ebitdaMarginPct.what": "Profit before interest, depreciation and tax, as a percentage of sales.",
         "roce": "Return on capital employed (ROCE)",
-        "roce.what": "What the business earns before interest and tax on all the long-term money in it, the owners’ and the lenders’, as a per cent.",
+        "roce.what": "Profit before interest and tax as a percentage of capital employed.",
         "roce.top": "Profit before interest and tax",
         "roce.bottom": "Capital employed",
         "roe": "Return on equity (ROE)",
-        "roe.what": "What the owners earn after tax on the money they have in the business, as a per cent.",
+        "roe.what": "Profit after tax as a percentage of net worth.",
         "assetTurnover": "Asset turnover",
-        "assetTurnover.what": "The sales each rupee of assets brings in a year.",
+        "assetTurnover.what": "Annual sales ÷ total assets.",
         "pbdit": "Profit before interest, depreciation and tax", "fixed": "Fixed costs", "assets": "Total assets",
         "dscr": "Debt service coverage (DSCR)",
-        "dscr.what": "The cash the year leaves to pay the loan, against what the bank is owed that year.",
+        "dscr.what": "Cash available for debt service ÷ debt service.",
         "stock": "Stock", "debtors": "Debtors", "cash": "Cash and bank",
-        "wcLoan": "Working-capital loan", "creditors": "Creditors", "termLoan": "Term loan", "due12": "Term loan due within a year (the next year’s principal on the repayment schedule)", "-due12": "Less the term loan due within a year (the next year’s principal on the repayment schedule)", "netWorth": "Net worth", "-preliminaryLeft": "Less preliminary expenses not yet written off",
+        "wcLoan": "Working-capital limit", "creditors": "Creditors", "termLoan": "Term loan", "due12": "Term loan due within a year (the next year’s principal on the repayment schedule)", "-due12": "Less the term loan due within a year (the next year’s principal on the repayment schedule)", "netWorth": "Net worth", "-preliminaryLeft": "Less preliminary expenses not yet written off",
         "unsecured": "Unsecured loans", "pbt": "Profit before tax", "tlInterest": "Interest on the term loan",
         "wcInterest": "Interest on working capital", "guaranteeFee": "Guarantee fee", "pat": "Profit after tax", "sales": "Sales",
         "netBlock": "Net fixed assets", "available": "Cash available (A)", "service": "Debt service (B)"
@@ -317,8 +317,8 @@
       }
     },
     {
-      "id": "statement.wc-worth-repay", "v": 2, "rule": "annex.a",
-      "parts": { "wc": "Working capital", "worth": "The project’s return, discounted", "schedule": "Repayment of the term loan", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Owed at the year end", "worth.what": "Cash out and in", "worth.amount": "₹", "worth.irr": "Return a year on the project (internal rate of return)" },
+      "id": "statement.wc-worth-repay", "v": 3, "rule": "annex.a",
+      "parts": { "wc": "Working-capital assessment", "worth": "Project return (IRR and NPV)", "schedule": "Term loan repayment schedule", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Closing balance", "worth.what": "Cash outflow and inflow", "worth.amount": "₹", "worth.irr": "Project IRR, a year" },
       "data": { "wc": "A.6", "worth": "A.7", "schedule": "A.8" }
     }
   ]

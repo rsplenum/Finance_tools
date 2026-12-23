@@ -114,7 +114,7 @@ export function restaurantCase(c: Partial<RestaurantInputs> = {}): BusinessModel
     id: R.id, business: R.business, unit: `${n} seats, about ${n * v.turns} guests a day`, source: R.source, capital: { page: '', lines, total }, years, slips: [],
     leftOut: [{ line: 'Sales on delivery apps', amounts: [], why: S.why.leftOut }, { line: 'Rent deposit', amounts: [], why: S.why.deposit }],
     quoted: { page: '', irrPct: 0, bcr: 0, npw: 0, discountPct: 0 }, cover: { page: '', years: [] },
-    walk: walkOf(years, lines, { name: 'Meals', unit: 'guest', price: v.bill }, varPct, { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi'),
+    walk: walkOf(years, lines, { name: 'Meals', unit: 'meal', price: v.bill }, varPct, { marginPct: v.marginPct, ratePct: v.ratePct, years: v.years }, 6, 'emi'),
     jobs: staffOf(n).full, kind: 'service',
   };
 }

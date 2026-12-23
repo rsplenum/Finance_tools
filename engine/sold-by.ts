@@ -1,6 +1,8 @@
 /**
  * What a product or service is sold by (OR6, D-UX-203): its unit, and the words "how many a month" and "the price" take
- * for it. A word only: the unit changes no sum. A line with no unit is sold by the piece.
+ * for it. A word only: the unit changes no sum. A line with no unit is sold by the piece. A service is sold by what it
+ * does (a room night, a meal, a visit), never by the piece (Rahul, 23-12-2026, D-UX-455): the list holds the common ones,
+ * and a word the list lacks is kept as it is, with a regular plural.
  */
 export interface SoldBy { id: string; label: string; many: string; per: string; sold: string }
 
@@ -15,7 +17,25 @@ export const SOLD_BY: SoldBy[] = [
   { id: 'day', label: 'Day', many: 'days', per: 'a day', sold: 'Days sold' },
   { id: 'job', label: 'Job', many: 'jobs', per: 'a job', sold: 'Jobs done' },
   { id: 'month', label: 'Month (a monthly fee)', many: 'customers billed', per: 'a month', sold: 'Months billed' },
+  { id: 'room night', label: 'Room night', many: 'room nights', per: 'a room night', sold: 'Room nights sold' },
+  { id: 'meal', label: 'Meal', many: 'meals', per: 'a meal', sold: 'Meals served' },
+  { id: 'visit', label: 'Visit', many: 'visits', per: 'a visit', sold: 'Visits' },
+  { id: 'appointment', label: 'Appointment', many: 'appointments', per: 'an appointment', sold: 'Appointments' },
+  { id: 'order', label: 'Order', many: 'orders', per: 'an order', sold: 'Orders' },
+  { id: 'trip', label: 'Trip', many: 'trips', per: 'a trip', sold: 'Trips' },
 ];
 
-/** A line's unit by its id; the piece when none is given or the id is not known. */
-export const soldBy = (id?: string): SoldBy => SOLD_BY.find((u) => u.id === id) ?? SOLD_BY[0];
+const WORD = /^[a-z][a-z -]{0,23}$/;
+const plural = (w: string) => (/(?:s|x|z|ch|sh)$/.test(w) ? `${w}es` : /[^aeiou]y$/.test(w) ? `${w.slice(0, -1)}ies` : `${w}s`);
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+/** A unit the list lacks, in its own word: "plate" is plates, a plate. */
+const made = (w: string): SoldBy => ({ id: w, label: cap(w), many: plural(w), per: `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`, sold: `${cap(plural(w))} sold` });
+
+/** A line's unit by its id; a word the list lacks as it is; the piece when none is given or it is no word. */
+export const soldBy = (id?: string): SoldBy => {
+  const w = id?.trim().toLowerCase();
+  return SOLD_BY.find((u) => u.id === w) ?? (w && WORD.test(w) ? made(w) : SOLD_BY[0]);
+};
+
+/** One of the unit, without its article: "kg", "room night". */
+export const oneOf = (u: SoldBy): string => u.per.replace(/^an? /, '');

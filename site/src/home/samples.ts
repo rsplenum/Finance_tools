@@ -14,6 +14,7 @@ import { door } from '../dscr/home-case';
 import { preview as reportPreview } from '../report/model';
 import { allNeeds as reportNeeds, pageDoc as reportDoc, readAll } from '../report/document';
 import { issuedDoc } from '../doc/headings';
+import { voiced } from '../doc/voice';
 import { planPreview } from '../estimate/plan-model';
 import { planAllNeeds, planDoc } from '../estimate/plan-document';
 import { preview as cmaPreview } from '../cma/model';
@@ -77,7 +78,7 @@ export function samples(today = todayIso()): Record<SampleId, Sample> {
   const sa = answerOf(SAMPLE_SCHEDULE_CASE), sd = 'needs' in sa ? undefined : sa;
   return {
     dscr: sample('dscr', 'dscr-statement', 'DSCR statement', statementDoc(d, dp, today), dscrNeeds(d, dp)),
-    report: sample('report', 'project-report', 'Project report', issuedDoc(reportDoc(r, rp, today)), reportNeeds(r, rp),
+    report: sample('report', 'project-report', 'Project report', voiced(issuedDoc(reportDoc(r, rp, today)!)), reportNeeds(r, rp),
       { heading: 'Project at a glance', what: 'The project at a glance, each ratio against its benchmark, and the cash for the loan against what is due, year by year' }),
     estimate: sample('estimate', 'construction-estimate', 'Construction estimate', planDoc(e, ep, today), planAllNeeds(e, ep),
       { heading: 'Detailed estimate', what: 'The detailed estimate, each piece of work with its quality level, quantity, rate and amount' }),

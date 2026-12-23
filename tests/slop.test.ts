@@ -425,6 +425,14 @@ describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
     ['Short of the benchmark: Current ratio, TOL/TNW.', 'Benchmarks not met: Current ratio, TOL/TNW.'],
     ['Share deferred to the end: not furnished', 'Balloon portion: not furnished'],
     ['Sum repayable at the end: not furnished', 'Bullet repayment amount: not furnished'],
+    ['Each ratio is set out as a division, and the first total is divided by the second.', 'Each ratio is computed from the projected statements, in rupees.'],
+    ['The DSCR of each year is cash available for debt service divided by debt service.', 'DSCR = cash available for debt service ÷ debt service, year-wise.'],
+    ['Profit before interest and tax as a percentage of capital employed, the long-term funds of the promoters and the lenders.', 'Profit before interest and tax as a percentage of capital employed.'],
+    ['A.4, where each side is computed', 'A.4, computation of numerator and denominator'],
+    ['No estimate of market size or growth is given, as none could be supported by a source.', 'Market size and growth are not estimated.'],
+    ['Every line is a figure of the report.', 'Totals and ratios on this sheet are formulas.'],
+    ['Cash meets debt service in every month', 'Cash available covers debt service in every month'],
+    ['Cash falls short of debt service in some months', 'Cash available falls short of debt service in some months'],
   ];
   it.each(TABLE)('the paper-voice rule: "%s" fails and "%s" passes', (folk, term) => {
     expect(paperVoiceHits(folk).length).toBeGreaterThan(0);

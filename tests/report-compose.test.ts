@@ -38,7 +38,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$|cast$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$|cast$|sold-by$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
@@ -179,8 +179,8 @@ describe('each condition the words name goes both ways', () => {
     expect(r.without?.average).toBeCloseTo(byHand, 9);
     expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
     const t = plainText(composeReport(c) as Composed);
-    expect(t).toContain('Over the loan without 2033-34, the last part year');
-    expect(t).toContain('1.38 without 2033-34');
+    expect(t).toContain('Average DSCR excluding 2033-34, the final part year');
+    expect(t).toContain('1.38 excluding 2033-34');
   });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
@@ -207,9 +207,9 @@ describe('the figures, as printed: worked a second way by hand', () => {
     // ₹26 lakh drawn in November 2026 at 10.5% a year, five months before the first sale in April 2027.
     const idc = 2600000 * 0.105 / 12 * 5;
     expect(idc).toBeCloseTo(113750, 6);
-    expect(plainText(c)).toContain(`The interest due on the loan meanwhile, ₹${(idc / 1e5).toFixed(2)} lakh, is paid by Farida`);
+    expect(plainText(c)).toContain(`Interest during construction, ₹${(idc / 1e5).toFixed(2)} lakh, is paid by Farida`);
     // The owner brings what the loan does not: the cost less ₹26 lakh.
-    expect(plainText(c)).toContain(`brings ₹${((r.projectCost - 2600000) / 1e5).toFixed(2)} lakh, ${((1 - 2600000 / r.projectCost) * 100).toFixed(1)}% of the cost`);
+    expect(plainText(c)).toContain(`contributes ₹${((r.projectCost - 2600000) / 1e5).toFixed(2)} lakh, ${((1 - 2600000 / r.projectCost) * 100).toFixed(1)}% of the cost of project`);
   });
 
   it('the first instalment: its amount by the EMI formula, its month from the loan’s own months', () => {
@@ -217,7 +217,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
     expect(Math.round(emi)).toBe(48825);
     const first = months(L.input.loan as LoanTerms).find((m) => m.principal > 0)!;
     expect(first.month).toBe('2027-04');
-    expect(plainText(c)).toContain(`repaid in 72 monthly instalments from April 2027, the first of ₹48,825, at 10.5% a year`);
+    expect(plainText(c)).toContain(`carries interest at 10.5% a year and is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
   });
 
   it('the cash for the loan: what is added back leaves nothing over, and what is owed is interest and instalments', () => {
@@ -231,8 +231,8 @@ describe('the figures, as printed: worked a second way by hand', () => {
     // 1,13,750, is in the building's and plant's cost, not written off: nothing to write off in any year, so no such line.
     expect(r.years.every((y) => y.preliminary === 0)).toBe(true);
     expect(r.idc.assets).toBeCloseTo(113750, 6);
-    expect(t.rows.map((w) => [w.kind, text(w.cells[0])])).toEqual([[undefined, 'Profit after tax'], [undefined, 'add back depreciation, which is not paid out'],
-      [undefined, 'add back interest on the term loan'], ['total', 'Cash left to pay the loan'], [undefined, 'Interest on the term loan'], [undefined, 'Instalments of the loan'], ['total', 'Owed to the bank in the year']]);
+    expect(t.rows.map((w) => [w.kind, text(w.cells[0])])).toEqual([[undefined, 'Profit after tax'], [undefined, 'Add: depreciation'],
+      [undefined, 'Add: interest on term loan'], ['total', 'Cash available for debt service'], [undefined, 'Interest on term loan'], [undefined, 'Principal instalments'], ['total', 'Debt service']]);
   });
 
   it('A.5: each ratio’s lines add to its two sides as printed, and the ratio printed is the sum done again', () => {
@@ -301,7 +301,7 @@ describe('the stress cases, worked again by hand', () => {
     const t = chapter(specimen('laundry'), 'cases').blocks.find((b) => b.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const row = t.rows[2];
     expect(text(row.cells[1])).toBe(`${r.lowest!.dscr.toFixed(2)} ${r.lowest!.fy}`);
-    expect(text(row.cells[3])).toBe(`${(r.cashShort!.need / 1e5).toFixed(2)} short, first in ${r.cashShort!.first}`);
+    expect(text(row.cells[3])).toBe(`${(r.cashShort!.need / 1e5).toFixed(2)} deficit, first in ${r.cashShort!.first}`);
     expect(r.years.length).toBe(report(L).years.length + 1);
   });
 });
@@ -337,13 +337,13 @@ describe('the trade packs (LIB2)', () => {
     const risks = (c: Composed) => byPiece(c, 'pack.risks').flatMap((b) => (b.kind === 'list' ? b.items.map((i) => text(i.spans)) : []));
     expect(risks(specimen('snacks'))).toEqual([]);
     const box = risks(specimen('boxes'));
-    expect(box.map((t) => t.split(':')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
+    expect(box.map((t) => t.split('. Early indicator')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
     // Take the borrower's paper risk away: the pack's own comes back, with its first sign.
     const without = composeReport({ ...B, story: { ...B.story, risks: B.story.risks.filter((k) => !/paper/i.test(k.risk)) } }) as Composed;
-    expect(risks(without)[0]).toBe('Kraft paper costs more: the first sign is mills raising paper prices month after month.');
+    expect(risks(without)[0]).toBe('Kraft paper costs more. Early indicator: mills raising paper prices month after month.');
     // A pack's word is named only from the start of a word: "training" and "drain" do not name the rains (LIB2 review).
     const told = (risk: string) => composeReport({ ...B, story: { ...B.story, risks: [...B.story.risks, { ...B.story.risks[0], risk, hits: 'Output', sign: 'Slow work' }] } }) as Composed;
-    expect(risks(told('New hands need training; the drain by the shed blocks')).map((t) => t.split(':')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
+    expect(risks(told('New hands need training; the drain by the shed blocks')).map((t) => t.split('. Early indicator')[0])).toEqual(['Damp weakens stock and boxes in the rains']);
     expect(risks(told('Rains soften the stored paper'))).toEqual([]);
   });
 
@@ -391,10 +391,10 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
         expect(text(row('Current ratio').cells[j + 1]).replace('↓ ', '')).toMatch(new RegExp(`^${cr.toFixed(2)}`));
       });
       // Under each name, how it reads: the verdict, and the usual level where lenders set one.
-      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Near|Falls short)(, benchmark at (least|most) \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
+      for (const w of t.rows.filter((v) => !v.kind)) expect(lines(w.cells[0])[1]).toMatch(/^(Meets|Near|Falls short)(, benchmark [≥≤] \d+\.\d\d)$|^(Rising|Falling|Steady|Up and down|One year)$/);
       // CONV2: the term loan due within a year counts, so the verdict follows the case; the benchmark is said either way.
-      expect(lines(row('Current ratio').cells[0])[1]).toMatch(/, benchmark at least 1.10$/);
-      expect(lines(row('TOL/TNW').cells[0])[1]).toMatch(/, benchmark at most /);
+      expect(lines(row('Current ratio').cells[0])[1]).toMatch(/, benchmark ≥ 1\.10$/);
+      expect(lines(row('TOL/TNW').cells[0])[1]).toMatch(/, benchmark ≤ /);
       expect(plainText(c)).not.toMatch(/undefined|NaN/);
     }
     // The laundry's first full year (sales from April 2027), by hand: sales (9,000 × 38 + 4,000 × 48) × 12 × 60% =
@@ -407,9 +407,9 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
     // both under their levels, as the check reads them.
     const t = chapter(composeReport(L) as Composed, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
-    expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, benchmark at least 1.50');
+    expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, benchmark ≥ 1.50');
     expect(text(row('Interest cover').cells[1])).toBe('↓ 0.86');
-    expect(lines(row('DSCR').cells[0])[1]).toBe('Near, benchmark at least 1.25');
+    expect(lines(row('DSCR').cells[0])[1]).toBe('Near, benchmark ≥ 1.25');
     expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
     // 2028-29: the limit grows with the sales it funds (CONV3), its interest 21,567.75 × 70 ÷ 60 = 25,162.38; no tax, so
     // (10,53,360 − 25,162.38) ÷ 5,85,903.86 = 1.7549 (1.7610 with the limit flat).
@@ -485,8 +485,8 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   it.each(specimens)('%s: the better case is worked only at Professional, beside the worse ones', (_, c) => {
     const cases = (k: Composed) => chapter(k, 'cases').blocks.find((x) => x.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const names = (k: Composed) => cases(k).rows.map((w) => text(w.cells[0])).join('|');
-    expect(names(at(c, 'advanced'))).not.toMatch(/Better/);
-    expect(names(at(c, 'professional'))).toMatch(/Better/);
+    expect(names(at(c, 'advanced'))).not.toMatch(/Favourable case/);
+    expect(names(at(c, 'professional'))).toMatch(/Favourable case/);
     expect(cases(at(c, 'professional')).rows.length).toBe(cases(at(c, 'advanced')).rows.length + 1);
     expect(text(chapter(at(c, 'professional'), 'cases').title)).toMatch(/better and worse cases/);
     expect(text(chapter(at(c, 'advanced'), 'cases').title)).not.toMatch(/better/);
@@ -506,7 +506,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     expect(t.rows.at(-1)!.cells.slice(1, 7).map(text)).toEqual([fy.sum.sales, fy.sum.costs, fy.sum.pbdit, fy.sum.finance, fy.sum.repaid, fy.sum.left].map(lk));
     // A second way: the year's line adds up by its columns, as the months do.
     expect(Math.abs(fy.sum.sales - fy.sum.costs - fy.sum.finance - fy.sum.repaid - fy.sum.left)).toBeLessThan(0.01);
-    expect(text(byPiece(a, 'reading.monthly')[0].kind === 'para' ? (byPiece(a, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans : [])).toMatch(/^(Every month’s cash meets|In |Since the first sale)/);
+    expect(text(byPiece(a, 'reading.monthly')[0].kind === 'para' ? (byPiece(a, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans : [])).toMatch(/^(Cash available covers debt service in every month|In |The cumulative surplus)/);
   });
 
   it('the laundry with a fifth of its sales: months short, and the least in hand said with its month', () => {
@@ -516,17 +516,17 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     const said = text((byPiece(k, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans);
     expect(fy.lowest.total).toBeLessThan(0);
     expect(said).toContain(`${(Math.abs(fy.lowest.total) / 1e5).toFixed(2)}`);
-    expect(said).toMatch(/below nothing/);
-    expect(text((byPiece(k, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>).title)).toBe('Some months’ cash falls short of what is due');
+    expect(said).toMatch(/As it is negative/);
+    expect(text((byPiece(k, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>).title)).toBe('Cash available falls short of debt service in some months');
   });
 
   it('each loan and limit, and the dates that matter, from the report’s own terms', () => {
     const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
-    const loan = f.rows.find((w) => text(w.cells[0]) === 'The new term loan')!;
+    const loan = f.rows.find((w) => text(w.cells[0]) === 'Proposed term loan')!;
     expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
     expect(text(loan.cells[3])).toMatch(new RegExp(`^${L.input.loan.instalments} (monthly|quarterly) instalments from `));
     const d = byPiece(k, 'table.milestones')[0] as Extract<Block, { kind: 'table' | 'picture' }>, whats = d.rows.map((w) => text(w.cells[1]));
-    expect(whats[0]).toBe('The loan is first drawn');
-    expect(whats).toEqual(expect.arrayContaining(['The first sale', 'The first instalment', 'The term loan repaid in full']));
+    expect(whats[0]).toBe('First disbursement of term loan');
+    expect(whats).toEqual(expect.arrayContaining(['Commencement of sales', 'First instalment', 'Term loan repaid in full']));
   });
 });

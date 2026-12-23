@@ -10,9 +10,10 @@ import SEEDS from '../fixtures/drafts.json';
 import { inputOf, preview, type ReportState } from '../../site/src/report/model';
 import { reportDoc } from '../../site/src/report/document';
 import { docText } from '../../site/src/doc/doc';
+import { voiceOf } from '../../site/src/doc/voice';
 import { projectReport, type Report } from '../../engine/report';
 import { makeViable, type Viability } from '../../engine/viable';
-import { movesText, paperOf, type Paper, type PaperFact } from '../../engine/prove/paper';
+import { instalmentForms, movesText, paperOf, type Paper, type PaperFact } from '../../engine/prove/paper';
 
 /** The Moradabad case as Rahul left it on 03-12-2026 (docs/rows/SIM.md, SIM1a; invented, D-BIZ-43), typed into the
  * form: his slider moves typed as figures. The same state as `tests/part-first.test.ts`. */
@@ -35,7 +36,7 @@ export const MORADABAD_FACTS: PaperFact[] = [
   { id: 'rate', label: 'Its rate', typed: '9% a year', forms: ['9% a year'], maker: 'typed' },
   { id: 'drawn', label: 'First drawn', typed: '2026-12', forms: ['December 2026'], maker: 'typed' },
   { id: 'holiday', label: 'The holiday before the first instalment, in months', typed: '12', forms: ["12 months' moratorium", '12 months'], maker: 'typed' },
-  { id: 'instalments', label: 'The instalments', typed: '108', forms: ['108 instalments'], maker: 'typed' },
+  { id: 'instalments', label: 'The instalments', typed: '108', forms: instalmentForms(108), maker: 'typed' },
   { id: 'start', label: 'When sales start', typed: '2028-01', forms: ['January 2028', 'Jan 2028'], maker: 'typed' },
   { id: 'price', label: 'The price a tonne', typed: '25,000', forms: ['25,000'], maker: 'typed' },
   { id: 'units', label: 'Tonnes a month at full running', typed: '100', forms: ['100'], maker: 'typed' },
@@ -54,6 +55,9 @@ export function sitePaper(s: ReportState, name: string, facts: PaperFact[], toda
   const d = reportDoc(s, preview(s), today);
   if (!d) return { refused: 'no download' };
   const v = makeViable(x) as Viability;
-  const p = paperOf(x, r as Report, { name, facts, text: docText(d) }, v);
+  const q = paperOf(x, r as Report, { name, facts, text: docText(d) }, v);
+  // The download is the issued paper, which states the limit against its gap in the paper's voice (D-UX-455): the
+  // sentence the prover looks for is that one, the engine's figures as they stand. An unmapped sentence stays as it is.
+  const p = { ...q, ...(q.aboveGap ? { aboveGap: voiceOf(q.aboveGap) } : {}) };
   return { ...p, text: [p.text, ...movesText(p)].join('\n') };
 }

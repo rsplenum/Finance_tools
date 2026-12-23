@@ -376,7 +376,7 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
   it('a line at the top asks for supply and fixing with wastage and whether GST is included; a table a unit, the unit in its head (REP4)', () => {
     expect(text).toContain('The contractor is requested to quote a rate for supplying and fixing each item, inclusive of wastage');
     expect(text).toContain('to state whether the rates include GST');
-    expect(lines).toContain('No. | Item and specification | Where | Quantity (sq ft) | Rate | Amount | Make offered');
+    expect(lines).toContain('No. | Item and specification | Location | Quantity (sq ft) | Rate | Amount | Make offered');
     expect(lines).toContain('No. | Item and specification | Quantity | Unit | Rate | Amount | Make offered');
     expect(billFileName(s, 'xlsx')).toBe('Bill of quantities - Asha Rao.xlsx');
   });

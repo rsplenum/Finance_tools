@@ -80,7 +80,7 @@ describe('the write-up, read and never accepted', () => {
     expect(words.length).toBeGreaterThan(0);
     expect(text).not.toContain(UNREAD_LINE);
     expect(text).toContain(words[0].slice(0, 40));
-    expect(text.split('\n').filter((l) => l.startsWith('This version was made from the answers '))).toHaveLength(1);
+    expect(text.split('\n').filter((l) => l.startsWith('Version reference: particulars '))).toHaveLength(1);
     expect(docText(reportDoc(X, preview(X), TODAY)!)).not.toContain(UNREAD_LINE);
   });
   it('still prints the words the owners ticked as true', () => {
@@ -118,15 +118,15 @@ describe('a chapter’s gaps, said once and in place', () => {
   it('how firm, in the words of the buyers’ picture: a service’s trial is of the service', () => {
     const firm = (doing: boolean) => asksOf('buyers', [], doing).here.find((a) => a.path === 'buyers')!;
     const trial = (doing: boolean) => { const a = firm(doing); return a.kind === 'list' ? a.fields.find((f) => f.k === 'firm')!.choices!.find((c) => c.value === 'trial')!.label : ''; };
-    expect(trial(true)).toBe('Tried samples: Has tried the service; no promise yet');
-    expect(trial(false)).toBe('Tried samples: Has tried the product; no promise yet');
+    expect(trial(true)).toBe('Sample trial: Service sampled; no commitment');
+    expect(trial(false)).toBe('Sample trial: Product sampled; no commitment');
   });
 });
 
 describe('the proposal, as asked', () => {
   it('lowers only a first letter that is not an acronym', () => {
     const t = docText(reportDoc(OWN, preview(OWN), TODAY)!);
-    expect(t).toContain('instalments, EMI every month');
+    expect(t).toContain('equated monthly instalments (EMI)');
     expect(t).not.toContain('emi every month');
   });
 });
@@ -163,12 +163,12 @@ describe('nothing empty on the paper', () => {
     const buyers = chapter(S, 'buyers'), text = JSON.stringify(buyers.blocks);
     expect(buyers.blocks.some((b) => 'name' in b && (b.name === 'buyers-by-firmness' || b.name === 'price-ladder'))).toBe(false);
     expect(text).not.toContain('None yet');
-    expect(text).not.toContain('the buyers above');
+    expect(text).not.toContain('the buyers listed above');
     expect(text).not.toContain('how the price compares');
     expect(buyers.missing).toContain('picture.buyers-by-firmness: {buyer.1}');
     const one = { ...S, story: { buyers: [buyer('A highway hotel', 'trial')] } }, named = chapter(one, 'buyers');
     expect(named.blocks.some((b) => 'name' in b && b.name === 'buyers-by-firmness')).toBe(true);
-    expect(JSON.stringify(named.blocks)).toContain('the buyers above');
+    expect(JSON.stringify(named.blocks)).toContain('the buyers listed above');
     expect(named.missing ?? []).not.toContain('picture.buyers-by-firmness: {buyer.1}');
   });
 });

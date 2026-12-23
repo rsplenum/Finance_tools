@@ -10,6 +10,7 @@
  */
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { docText, type Doc } from '../site/src/doc/doc';
+import { voiceOf } from '../site/src/doc/voice';
 import { pageDoc, reportDoc } from '../site/src/report/document';
 import { reportExample } from '../site/src/report/example';
 import { inputOf, preview } from '../site/src/report/model';
@@ -119,9 +120,10 @@ describe('on the page, At a glance and the papers: the engine\'s figures, in wor
     const doc = reportDoc(s, p, TODAY)!, part = (name: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.section?.startsWith(name)) });
     // Rahul, 22-12-2026: At a glance's figures, then the financial summary's ratios, the ISCR among them.
     const glance = part('Project at a glance') + part('Financial summary');
-    expect(glance).toContain(ic.label);
-    expect(glance).toContain(`lowest, in ${ic.lowestYear}; ${ic.average} on average; no pass or fail`);
-    expect(glance).not.toContain(`${ic.label}, year by year`);
+    // The paper's name for it (Voice 2), the minimum and its year, the average; no reassurance beside it.
+    expect(voiceOf(ic.label)).toBe('Interest service coverage ratio (ISCR)');
+    expect(glance).toContain(`Interest service coverage ratio (ISCR): ${ic.lowest} minimum, in ${ic.lowestYear}; average ${ic.average}`);
+    expect(glance).not.toMatch(/no pass or fail|year by year/);
     // The years in the debt service annexure, under the interest service coverage.
     expect(part('Annexure D · Debt service coverage computation')).toContain('Interest service coverage');
     expect(part('Annexure D · Debt service coverage computation')).toMatch(/ISCR \(A ÷ B\) \| 5\.37 \|/);

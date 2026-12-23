@@ -192,7 +192,10 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(text).toContain('Cash available (A) | 4,00,392 | 4,22,624 | 4,45,488 | 4,73,072');
     expect(text).toContain('Debt service (B) | 3,41,000 | 5,02,000 | 4,54,000 | 2,09,000');
     expect(text).toContain('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26');
-    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? l.label : [l.label, ...l.values, l.total?.text].join(' | '));
+    // Each line of the page, in the paper's voice (the loan rows: the proposed term loan, existing term loans).
+    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? voiceOf(l.label) : [voiceOf(l.label), ...l.values, l.total?.text].join(' | '));
+    expect(lines.filter((l) => /^(Less|Add): interest on proposed term loan \| |^Principal, proposed term loan \| /.test(l))).toHaveLength(3);
+    expect(text).not.toMatch(/the new term loan|loans already running/);
     // The Total column, worked by hand: 4,00,392 + 4,22,624 + 4,45,488 + 4,73,072 = 17,41,576; 3,41,000 + 5,02,000 +
     // 4,54,000 + 2,09,000 = 15,06,000; 17,41,576 ÷ 15,06,000 = 1.1564, the average.
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
@@ -326,7 +329,7 @@ describe('the PDF, read back by pdf.js', () => {
   it('fictional case A, provisional: marked on every page, with what is still needed; the usual levels when no target is typed', async () => {
     const { doc, lines } = build(CASE_A);
     expect(lines.slice(5, 7)).toEqual(['DSCR statement', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30']);
-    expect(lines).toContain('Lender: Still needed');
+    expect(lines).toContain('Lender: Awaited');
     expect(lines).toContain('Status: Provisional: 2 particulars awaited');
     const box = lines.indexOf('Provisional: 2 particulars awaited');
     expect(lines.slice(box + 1, box + 3)).toEqual(["The borrower's name", 'The lender']);
@@ -390,7 +393,7 @@ describe('the Excel copy, read back by read-excel-file', () => {
     expect(row('Debt service (B)')).toEqual(['Debt service (B)', 341000, 502000, 454000, 209000, 1506000]);
     // The DSCR as the engine gave it, not rounded: 4,00,392 ÷ 3,41,000 and so on, and the average 17,41,576 ÷ 15,06,000.
     expect(row('DSCR (A ÷ B)')).toEqual(['DSCR (A ÷ B)', 400392 / 341000, 422624 / 502000, 445488 / 454000, 473072 / 209000, 1741576 / 1506000]);
-    for (const l of p.statement!.lines) if (l.n) expect(row(l.label)?.slice(1)).toEqual([...l.n, l.total?.n]);
+    for (const l of p.statement!.lines) if (l.n) expect(row(voiceOf(l.label))?.slice(1)).toEqual([...l.n, l.total?.n]);
     expect(sheetOf(book, 'Basis').flat()).toContain('• Debt service (B) = term-loan instalments (principal) + interest on term loans.');
     // The loan month by month: 42 months, April 2026 to September 2029; December 2026 as worked by hand above.
     const months = sheetOf(book, 'Repayment schedule');
@@ -445,7 +448,7 @@ describe('the Word copy, read back by mammoth', () => {
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
     // Past three Less:/Add: lines, each drawn as its sign (REP1, say it once; `signed` in doc.ts).
     const sign = (t: string) => t.replace(/^Less: /, '− ').replace(/^Add: /, '+ ');
-    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? l.label : [sign(l.label), ...l.values, l.total?.text].join(' | '));
+    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? voiceOf(l.label) : [sign(voiceOf(l.label)), ...l.values, l.total?.text].join(' | '));
     expect(lines).toContain('Average DSCR 1.16 total cash available ÷ total debt service | Minimum DSCR 0.84 in 2027-28');
     expect(lines).toContain('3. Basis of computation and assumptions');
     expect(lines).toContain('Month | No. | Interest | Principal | Balance');
@@ -519,7 +522,7 @@ describe('fictional case P: who the borrower is, loans already running and the n
   });
   it('carries the new lines of the statement, with the engine\'s figures', () => {
     expect(text).toContain('Add: extra income from the new asset | 1,80,000 | 3,60,000 | 3,60,000 | 3,60,000');
-    expect(text).toContain('EMIs on loans already running (interest and principal) | 4,80,000 | 4,35,000 | 3,00,000 | 3,00,000');
+    expect(text).toContain('EMIs on existing loans (interest and principal) | 4,80,000 | 4,35,000 | 3,00,000 | 3,00,000');
     expect(text).toContain('Less: tax | 40,560 | 1,26,464 | 1,70,768 | 2,20,350');
     expect(text).toContain('DSCR (A ÷ B) | 1.88 | 1.90 | 2.53 | 4.00');
     expect(lines).toContain('Debt service (B) = term-loan instalments (principal) + interest on term loans + existing EMIs (interest and principal).');
@@ -824,12 +827,12 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     expect(r.averages.map((a) => a.id)).toEqual(['all', 'last']);
   });
   it('chapter 2 carries the rate stress and the DSCR over all borrowings', () => {
-    for (const l of ['Rate 1 point higher | 1.80 | 1.30 | 2029-30', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30', 'Over all borrowings, working capital too | 1.70 | 1.30 | 2029-30']) expect(lines).toContain(l);
+    for (const l of ['Rate 1 point higher | 1.80 | 1.30 | 2029-30', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30', 'DSCR on all borrowings, including working capital | 1.70 | 1.30 | 2029-30']) expect(lines).toContain(l);
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1, 3).map((c) => c.figure?.value);
     const near = (got: (number | undefined)[], want: number[]) => want.forEach((w, i) => expect(got[i]).toBeCloseTo(w, 5));
     near(fig('Rate 1 point higher'), [1.801827, 1.298142]);
     near(fig('Rate 2 points higher'), [1.729115, 1.266238]);
-    near(fig('Over all borrowings, working capital too'), [1.698080, 1.295102]);
+    near(fig('DSCR on all borrowings, including working capital'), [1.698080, 1.295102]);
   });
   // DSCR8 B4 and DSCR8e (D-12) printed what the statement takes as given; D-DOC-36 (Rahul, 14-12-2026) keeps it on the page.
   it('chapter 3 holds the figures entered and, for the Excel copy, the five schedules; the moratorium\'s terms, the tax rule and what is taken as given stay on the page (D-DOC-36)', () => {
