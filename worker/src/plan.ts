@@ -11,7 +11,7 @@
  */
 import PRICE from '../../engine/data/price.json';
 import { isPlan, planPriceOf, type PlanId } from '../../engine/price';
-import { hmac, keysReady, timingSafeEqual } from './pay';
+import { hmac, keysReady, refused, timingSafeEqual } from './pay';
 
 export const PLAN_PATHS = ['/account/plan-order', '/account/plan-done', '/account/use'] as const;
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
@@ -118,7 +118,7 @@ export async function plan(path: typeof PLAN_PATHS[number], db: D1Database, acco
       method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
       body: JSON.stringify({ amount: price.total, currency: PRICE.currency, receipt: `plan-${price.plan}-${now}`, notes: { plan: price.plan, account } }),
     });
-    if (!r.ok) return json({ error: 'the payment could not start' }, 502);
+    if (!r.ok) return refused(json, 'the payment could not start', r);
     const o = await r.json() as { id: string; amount: number; currency: string };
     return json({ order: o.id, amount: o.amount, currency: o.currency, key: id, plan: price.plan, what: price.what }, 200);
   }
@@ -127,7 +127,7 @@ export async function plan(path: typeof PLAN_PATHS[number], db: D1Database, acco
   if (![order, payment, signature].every((v) => typeof v === 'string' && /^[\w-]{1,128}$/.test(v as string))) return json({ error: 'bad payment' }, 400);
   if (!timingSafeEqual(await hmac(secret, `${order}|${payment}`), signature as string)) return json({ error: 'the payment did not check' }, 400);
   const r = await fetch(`${RZP}/orders/${order}`, { headers: auth });
-  if (!r.ok) return json({ error: 'the payment could not be checked' }, 502);
+  if (!r.ok) return refused(json, 'the payment could not be checked', r);
   const o = await r.json() as { amount: number; notes?: { plan?: string; account?: string } };
   if (o.notes?.plan !== price.plan || o.notes?.account !== account || o.amount !== price.total) return json({ error: 'the payment was for another plan' }, 400);
   // Kept once a payment, however often the page sends it: a renewal starts where the plan it renews ends.
