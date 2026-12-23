@@ -48,6 +48,18 @@ describe('pay', () => {
     expect((await call('/pay/order', { tool: 'estimate' })).status).toBe(400);
     expect((await call('/pay/order', { tool: 'nope' })).status).toBe(400);
   });
+  it('says why Razorpay turned an order away: its status, code and words, and no key', async () => {
+    // Razorpay's own answer to a key it does not know (read from api.razorpay.com on 23-12-2026 with no key: 401, BAD_REQUEST_ERROR).
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: { code: 'BAD_REQUEST_ERROR', description: 'Authentication failed' } }, { status: 401 })));
+    const r = await call('/pay/order', { tool: 'dscr' }), text = await r.text();
+    expect(r.status).toBe(502);
+    expect(JSON.parse(text)).toEqual({ error: 'the payment could not start', razorpay: { status: 401, code: 'BAD_REQUEST_ERROR', says: 'Authentication failed' } });
+    expect(text).not.toContain(SECRET);
+    expect(text).not.toContain('rzp_test_x');
+    // An answer that is not Razorpay's JSON (a gateway's page) still says its status.
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('<html>', { status: 503 })));
+    expect(await (await call('/pay/order', { tool: 'dscr' })).json()).toEqual({ error: 'the payment could not start', razorpay: { status: 503 } });
+  });
   it('opens an order at the engine\'s sum, never the browser\'s', async () => {
     const f = vi.fn(async () => Response.json({ id: 'order_1', amount: 49900, currency: 'INR' }));
     vi.stubGlobal('fetch', f);

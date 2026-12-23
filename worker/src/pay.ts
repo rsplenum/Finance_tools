@@ -36,6 +36,19 @@ export const modeOf = (id: string | undefined): 'live' | 'test' | undefined =>
 export const keysReady = (id: string | undefined, secret: string | undefined, live: boolean = PRICE.live): boolean =>
   !!id && !!secret && (!live || modeOf(id) === 'live');
 
+/**
+ * Razorpay turned a call away: the 502, with Razorpay's own HTTP status, error code and words beside our error, so a
+ * payment that cannot start says why (401: the keys are refused; 400: a bad request; 429: too many calls) to whoever asks
+ * the route, with no look at the dashboard. Razorpay's error carries no key and nothing of ours is added; nothing is
+ * logged (tests/privacy.test.ts: only ai.ts logs), and the page shows the reader none of it (site/src/pay.ts `payProblem`).
+ */
+export async function refused(json: Reply, error: string, ...answers: Response[]): Promise<Response> {
+  const r = answers.find((x) => !x.ok) ?? answers[0]!;
+  const e = (await r.json().catch(() => undefined) as { error?: { code?: unknown; description?: unknown } } | undefined)?.error;
+  const text = (v: unknown, most: number) => (typeof v === 'string' ? v.slice(0, most) : undefined);
+  return json({ error, razorpay: { status: r.status, code: text(e?.code, 60), says: text(e?.description, 200) } }, 502);
+}
+
 export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof PAY_PATHS)[number]): Promise<Response> {
   const id = env.RAZORPAY_KEY_ID, secret = env.RAZORPAY_KEY_SECRET;
   if (!id || !secret || !keysReady(id, secret)) return json({ error: 'payment is not set up' }, 503);
@@ -62,7 +75,7 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
       method: 'POST', headers: { ...auth, 'content-type': 'application/json' },
       body: JSON.stringify({ amount: charge.total, currency: PRICE.currency, receipt: `${body.tool}-${Date.now()}`, notes: { tool: body.tool, ...(price.level ? { level: price.level } : {}), ...moved } }),
     });
-    if (!r.ok) return json({ error: 'the payment could not start' }, 502);
+    if (!r.ok) return refused(json, 'the payment could not start', r);
     const o = await r.json() as { id: string; amount: number; currency: string };
     return json({ order: o.id, amount: o.amount, currency: o.currency, key: id }, 200);
   }
@@ -75,7 +88,7 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
   }
   // The order and its payments as Razorpay holds them, read with our own keys: nothing the browser says is taken on trust.
   const [r, rp] = await Promise.all([fetch(`${RZP}/orders/${order}`, { headers: auth }), fetch(`${RZP}/orders/${order}/payments`, { headers: auth })]);
-  if (!r.ok || !rp.ok) return json({ error: 'the payment could not be checked' }, 502);
+  if (!r.ok || !rp.ok) return refused(json, 'the payment could not be checked', r, rp);
   const o = await r.json() as Order, paid = (await rp.json() as { items?: Payment[] }).items ?? [];
   if (o.notes?.tool !== body.tool || o.notes?.level !== price.level || o.notes?.from !== from?.level || o.notes?.of !== from?.order || o.amount !== charge.total)
     return json({ error: 'the payment was for another document' }, 400);
