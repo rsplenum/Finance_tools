@@ -9,7 +9,7 @@
  * (ProfilePage, @id /about/#rahul-sharma), which the tools' pages name by its @id alone. No bank or employer named.
  */
 import Base from '../Base.astro';
-import { MAKER, OPERATOR, READY, SITE_NAME } from '../site';
+import { MAKER, OPERATED_BY, READY, SITE_NAME } from '../site';
 import { FREE_SAID, HOW_MANY, LIVE } from '../prices';
 
 const STEPS = [
@@ -63,7 +63,7 @@ const data = {
       <div id={MAKER.id} class="scroll-mt-24" data-testid="about-maker">
         <h2 class="font-semibold text-ink">{MAKER.name}</h2>
         <p class="mt-2 text-sm text-ink-muted">{MAKER.credential} ({MAKER.body}), with {MAKER.years} of practical experience evaluating retail and business loan proposals against public Indian lending norms. Built {SITE_NAME} and its engine, and reviewed its calculations.</p>
-        <p class="mt-2 text-sm text-ink-muted" data-testid="about-run-by">The operator is {OPERATOR}.</p>
+        <p class="mt-2 text-sm text-ink-muted" data-testid="about-run-by">{OPERATED_BY}.</p>
         <p class="mt-2 text-sm text-ink-muted">Every calculation runs in your browser.</p>
         <p class="mt-2 text-sm text-ink-muted">Independent tool; not affiliated with any bank or lender. <a href="/contact/" class="text-link underline underline-offset-4">Contact</a></p>
       </div>

@@ -1,6 +1,6 @@
 /**
  * The private counts page (ANALYTICS1, `/counts/`): what it draws from the Worker's GET /stats, as plain data. Pure, no
- * DOM. Counts of page views only, never money: the shares here are visitors' steps against each other.
+ * DOM. Counts only, never money: page views for a preview and a download, orders for checkout and paid (ORDERS1).
  */
 import { PAPER_STEPS, type PaperStep } from '../../../worker/src/event-shape';
 import type { Funnel, Stats } from '../../../worker/src/stats-shape';
@@ -18,7 +18,9 @@ const OF: Partial<Record<PaperStep, { step: PaperStep; words: string }>> = { che
 export interface StepRow { step: PaperStep; words: string; n: number; rate?: string }
 export function funnelRows(f: Funnel): StepRow[] {
   return PAPER_STEPS.map((step) => {
-    const of = OF[step], s = of ? share(f[step], f[of.step]) : undefined;
+    // A share is said only of a larger count: a buyer whose browser sends no page view still has an order, so
+    // checkouts can pass the previews counted, and that is no share of them.
+    const of = OF[step], s = of && f[step] <= f[of.step] ? share(f[step], f[of.step]) : undefined;
     return { step, words: STEP_WORDS[step], n: f[step], ...(of && s !== undefined ? { rate: `${s}% ${of.words}` } : {}) };
   });
 }

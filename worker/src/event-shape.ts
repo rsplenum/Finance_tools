@@ -8,16 +8,23 @@
 /** The events: the page opened, a field changed (by its name), a closed part opened ("More options" among them), a
  * button tapped (by its name: "Make it viable", "Use this plan", Undo), the result shown (ready, provisional or blocked),
  * a download (its format, or print), an error shown (the field marked wrong, by name), leaving (the last step), and a
- * step of a paid paper (ANALYTICS1): its free preview opened, checkout started, paid, and the clean paper downloaded,
- * named `<step>-<tool>` (PAPER_STEPS, PAPER_TOOLS). */
+ * step of a paid paper (ANALYTICS1): its free preview opened and the clean paper downloaded, named `<step>-<tool>`
+ * (SENT_STEPS, PAPER_TOOLS). Checkout started and paid are never sent by a page: the Worker counts them from the order
+ * itself (ORDERS1, worker/src/orders.ts), so Do Not Track, a blocker or a UPI app cannot lose one or double it. */
 export const KINDS = ['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave', 'paper'] as const;
 export type Kind = (typeof KINDS)[number];
 
 /** A paid paper's funnel, in order, and the tools whose papers are paid (engine/price.ts `PaidTool`). */
 export const PAPER_STEPS = ['preview', 'checkout', 'paid', 'download'] as const;
+/** The steps a page may send; the other two are the Worker's own (ORDERS1). */
+export const SENT_STEPS = ['preview', 'download'] as const;
+export type SentStep = (typeof SENT_STEPS)[number];
 export const PAPER_TOOLS = ['dscr', 'report', 'cma'] as const;
 export type PaperStep = (typeof PAPER_STEPS)[number];
 export const paperName = (step: PaperStep, tool: string) => `${step}-${tool}`;
+/** An event the Worker counts itself and so never stores from a page: an order's "checkout" or "paid". A page built
+ * before ORDERS1 may still send one; its batch is taken and this event left out. */
+export const serverCounts = (ev: Ev) => ev.e === 'paper' && !SENT_STEPS.some((s) => ev.f?.startsWith(`${s}-`));
 const PAPER_NAMES = new Set<string>(PAPER_STEPS.flatMap((s) => PAPER_TOOLS.map((t) => paperName(s, t))));
 
 /** Screen width, in three bands only: an exact width helps tell one visitor from another. */
@@ -33,7 +40,8 @@ export const nameOk = (f: string) => /^[A-Za-z0-9_-]{1,48}$/.test(f) && !/\d{5}/
 export const PAGE = /^\/[a-z0-9/-]{0,60}$/;
 export const MAX_EVENTS = 50;
 export const MAX_BYTES = 16_384;
-const DAY = 86_400_000;
+/** The longest time since the page opened a batch may state: a day. A tab left open longer says a day (events.ts). */
+export const DAY = 86_400_000;
 
 /** The batch if every part of it has the shape above, else why not. Anything more than the shape is refused, not
  * dropped quietly, so a change on the site that sends more is seen. */

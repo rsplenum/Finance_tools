@@ -5,7 +5,9 @@ import { shape } from '../worker/src/stats-shape';
 import { isUnlisted, siteMapGroups } from '../site/src/seo/catalog';
 
 const stats = shape(7, '2026-12-14T00:00', [{ day: '2026-12-16', visits: 12, search: 5 }, { day: '2026-12-20', visits: 8, search: 3 }], [],
-  [{ name: 'preview-dscr', n: 40 }, { name: 'checkout-dscr', n: 12 }, { name: 'paid-dscr', n: 9 }, { name: 'download-dscr', n: 11 }, { name: 'preview-cma', n: 3 }]);
+  // ORDERS1: checkout and paid come from the orders table; an event a page sent under either name counts for nothing.
+  [{ name: 'preview-dscr', n: 40 }, { name: 'checkout-dscr', n: 99 }, { name: 'paid-dscr', n: 99 }, { name: 'download-dscr', n: 11 }, { name: 'preview-cma', n: 3 }],
+  [{ tool: 'dscr', checkout: 12, paid: 9 }, { tool: 'cma', checkout: 5, paid: 2 }]);
 
 describe('the counts page', () => {
   it('totals the days and fills every tool and step', () => {
@@ -26,6 +28,14 @@ describe('the counts page', () => {
     expect(share(2, 3)).toBe(67);
     expect(share(5, 0)).toBeUndefined();
     expect(funnelTop(stats)).toBe(40);
+    // Orders from browsers that sent no page view: 5 checkouts against 3 previews is no share of them; 2 of 5 = 40%.
+    expect(funnelRows(stats.paper.cma).map((r) => [r.step, r.n, r.rate])).toEqual([
+      ['preview', 3, undefined], ['checkout', 5, undefined], ['paid', 2, '40% of checkouts'], ['download', 0, undefined],
+    ]);
+    // No orders table on the server: zeros, and the page is told.
+    const none = shape(7, '2026-12-14T00:00', [], [], [{ name: 'preview-dscr', n: 4 }], null);
+    expect([stats.orders, none.orders]).toEqual([true, false]);
+    expect(none.paper.dscr).toEqual({ preview: 4, checkout: 0, paid: 0, download: 0 });
   });
 
   it('shows every day of the period, a day with no views as 0', () => {

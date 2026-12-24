@@ -21,7 +21,7 @@ import { stamped, TOOL_OF, provisional } from './record';
 import { activeFor } from './clients/active';
 import { firmReady, unmarked, type Firm } from './doc/firm';
 import { track } from './events';
-import { paperName, type PaperStep } from '../../worker/src/event-shape';
+import { paperName, type SentStep } from '../../worker/src/event-shape';
 
 const KINDS: [FileKind, string][] = [['pdf', 'Download PDF'], ['xlsx', 'Download Excel'], ['docx', 'Download Word']];
 
@@ -104,16 +104,16 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
 
   const now = () => new Date();
   // A paid paper's funnel (ANALYTICS1): each step counted by its tool's name alone, never the borrower's or a figure.
-  const step = (s: PaperStep) => { if (tool && !example) track('paper', paperName(s, tool)); };
+  const step = (s: SentStep) => { if (tool && !example) track('paper', paperName(s, tool)); };
   const pay = () => {
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
     // A payment on its way is only looked for again: "Check now" never opens a second payment window, not even when
     // the look finds the first one failed (the gate then says so, and the buyer taps Pay).
     if (holds && !due) { setPaying(true); setErr(''); void recover().finally(() => setPaying(false)); return; }
-    // "Checkout" is a payment begun, counted once: a tap that only checks one already made is not another. "Paid" is
-    // counted where the pass is kept (pay.ts), once an order, however the payment was found.
-    setPaying(true); setErr(''); if (!due && !holds) step('checkout');
+    // "Checkout started" and "paid" are not counted from this page (ORDERS1): our server counts each order once, when
+    // it opens it and when Razorpay holds its captured payment, whatever this browser sends or blocks.
+    setPaying(true); setErr('');
     buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
       .catch((e: unknown) => setErr(payProblem(e))).finally(() => setPaying(false));
   };

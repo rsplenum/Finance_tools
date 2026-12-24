@@ -17,8 +17,6 @@
 import PRICE from '../../engine/data/price.json';
 import { isPaid, levelsOf, opens, priceOf, upPriceOf, type PaidTool, type PaperPrice } from '../../engine/price';
 import { planHeld } from './account/plan';
-import { track } from './events';
-import { paperName } from '../../worker/src/event-shape';
 
 /** Each Downloads' `pre` names its tool: the DSCR has none, the report "rep", the CMA "cma". Any other is free. */
 const TOOLS: Record<string, PaidTool> = { '': 'dscr', rep: 'report', cma: 'cma' };
@@ -261,9 +259,8 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 /** Tells the page a payment's state changed: the gate, the note of a payment on its way, the report's pages (report/gate.ts). */
 const changed = () => { try { dispatchEvent(new Event('paid')); } catch { /* no window: a test */ } };
 function keep(tool: string, h: Held) {
-  // One order is one payment (ANALYTICS1): its pass handed back again, after a reload or a second check, is not a second.
+  // "Paid" is not counted from here (ORDERS1): our server counts an order's payment itself, once, by the order's number.
   const order = claim(h).order, again = held(tool).find((x) => claim(x).order === order);
-  if (!again) track('paper', paperName('paid', tool));
   // A pass for a higher level stands in for a lower one of the same paper; a lower one never drops a higher.
   const ls = levelsOf(tool), rank = (x: Held) => ls.indexOf(claim(x).level ?? '');
   write(KEY(tool), [...held(tool).filter((x) => until(tool, x) && claim(x).order !== order && (x.paper !== h.paper || rank(x) > rank(h))), { ...h, ...(again?.got ? { got: true } : {}), at: again?.at ?? Date.now() }]);

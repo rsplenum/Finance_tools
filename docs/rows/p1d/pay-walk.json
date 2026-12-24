@@ -3,10 +3,32 @@
     "tag": "390-light",
     "funnel": [
       "preview-dscr (page view 1)",
-      "checkout-dscr (page view 1)",
-      "paid-dscr (page view 2)",
       "download-dscr (page view 2)"
     ],
+    "server": {
+      "opened": 6,
+      "paid": 5,
+      "fromPrivateBrowser": [
+        {
+          "order_id": "order_standin11",
+          "tool": "dscr",
+          "level": null,
+          "amount": 19900,
+          "started": "2026-12-24T20:02",
+          "paid": "2026-12-24T20:02"
+        }
+      ],
+      "events": [
+        {
+          "name": "download-dscr",
+          "n": 1
+        },
+        {
+          "name": "preview-dscr",
+          "n": 1
+        }
+      ]
+    },
     "files": [
       "DSCR statement - Sharma Traders.pdf",
       "DSCR statement - Sharma Traders.xlsx",
@@ -22,10 +44,32 @@
     "tag": "390-dark",
     "funnel": [
       "preview-dscr (page view 1)",
-      "checkout-dscr (page view 1)",
-      "paid-dscr (page view 2)",
       "download-dscr (page view 2)"
     ],
+    "server": {
+      "opened": 6,
+      "paid": 5,
+      "fromPrivateBrowser": [
+        {
+          "order_id": "order_standin23",
+          "tool": "dscr",
+          "level": null,
+          "amount": 19900,
+          "started": "2026-12-24T20:04",
+          "paid": "2026-12-24T20:04"
+        }
+      ],
+      "events": [
+        {
+          "name": "download-dscr",
+          "n": 1
+        },
+        {
+          "name": "preview-dscr",
+          "n": 1
+        }
+      ]
+    },
     "files": [
       "DSCR statement - Sharma Traders.pdf",
       "DSCR statement - Sharma Traders.xlsx",
@@ -41,10 +85,32 @@
     "tag": "1440-light",
     "funnel": [
       "preview-dscr (page view 1)",
-      "checkout-dscr (page view 1)",
-      "paid-dscr (page view 2)",
       "download-dscr (page view 2)"
     ],
+    "server": {
+      "opened": 6,
+      "paid": 5,
+      "fromPrivateBrowser": [
+        {
+          "order_id": "order_standin35",
+          "tool": "dscr",
+          "level": null,
+          "amount": 19900,
+          "started": "2026-12-24T20:05",
+          "paid": "2026-12-24T20:05"
+        }
+      ],
+      "events": [
+        {
+          "name": "download-dscr",
+          "n": 1
+        },
+        {
+          "name": "preview-dscr",
+          "n": 1
+        }
+      ]
+    },
     "files": [
       "DSCR statement - Sharma Traders.pdf",
       "DSCR statement - Sharma Traders.xlsx",
@@ -60,10 +126,32 @@
     "tag": "1440-dark",
     "funnel": [
       "preview-dscr (page view 1)",
-      "checkout-dscr (page view 1)",
-      "paid-dscr (page view 2)",
       "download-dscr (page view 2)"
     ],
+    "server": {
+      "opened": 6,
+      "paid": 5,
+      "fromPrivateBrowser": [
+        {
+          "order_id": "order_standin47",
+          "tool": "dscr",
+          "level": null,
+          "amount": 19900,
+          "started": "2026-12-24T20:07",
+          "paid": "2026-12-24T20:07"
+        }
+      ],
+      "events": [
+        {
+          "name": "download-dscr",
+          "n": 1
+        },
+        {
+          "name": "preview-dscr",
+          "n": 1
+        }
+      ]
+    },
     "files": [
       "DSCR statement - Sharma Traders.pdf",
       "DSCR statement - Sharma Traders.xlsx",

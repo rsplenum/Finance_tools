@@ -23,6 +23,7 @@
 ## 2. Worker (DEP1, D-TECH-38)
 1. Done 19-10-2026: the D1 database `finance-tools` and the KV namespace `finance-tools`; their IDs are in `worker/wrangler.jsonc` (merged to `main` before step 3, or the first deploy fails).
 2. **The events table, once:** **Storage & databases** → **D1 SQL database** → `finance-tools` → **Console** → paste all of `worker/migrations/0001_events.sql` → **Execute**. It is `IF NOT EXISTS`, so a later `npx wrangler d1 migrations apply finance-tools --remote -c worker/wrangler.jsonc` (which a pasted run does not record) re-runs it harmlessly. Check: `SELECT name FROM sqlite_master WHERE type = 'table';` lists `events`.
+   - **2a. The orders table, once (ORDERS1, D-TECH-155):** the same console, paste all of `worker/migrations/0002_orders.sql`, **Execute**; or, from a cloud session on Rahul’s word, `npx wrangler d1 migrations apply finance-tools --remote -c worker/wrangler.jsonc`. It is `IF NOT EXISTS` too. Check: `https://api.arthaganit.com/health` says `"orders": true`. Until then payments still work, and `/counts/` says the table is missing and shows no checkout or payment.
 3. **Connect the Worker:** **Workers & Pages** → **Create application** → **GitHub** → the repository `rsplenum/Finance_tools`:
 
    | Field | Value |

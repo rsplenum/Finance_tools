@@ -149,7 +149,8 @@ describe('a plan bought from the page', () => {
   it('asks the difference to move a paper up a report level, and opens the higher level until the first pass ends', async () => {
     expect(await buy('rep', FILE, 'basic')).toBe(true);
     expect(opened.at(-1)).toMatchObject({ amount: PRICE.gst.charged ? 35_282 : 29_900, notes: { tool: 'report', level: 'basic' } });
-    expect(sent).toEqual(['paid-report']);
+    // ORDERS1 (UX-84.1): "checkout" and "paid" are the server's to count, by the order; the page sends neither.
+    expect(sent).toEqual([]);
     expect(locked('rep', FILE, 'basic')).toBe(false);
     expect(locked('rep', FILE, 'professional')).toBe(true);
     const due = dueFor('rep', FILE, 'professional')!;
@@ -194,8 +195,8 @@ describe('a plan bought from the page', () => {
       expect(opened).toHaveLength(1);
       // The first clean copy is the sale's download; a second file or a revised figure is not another.
       expect([page.firstTake('', DSCR), page.firstTake('', DSCR)]).toEqual([true, false]);
-      // One order, one "paid" in the funnel, however often the payment was looked for.
-      expect(sent).toEqual(['paid-dscr']);
+      // The page sends no "paid", however often the payment was looked for: the server counts the order (ORDERS1).
+      expect(sent).toEqual([]);
     }
   });
 
@@ -245,7 +246,7 @@ describe('a plan bought from the page', () => {
     expect(opened).toHaveLength(3);
     expect(page.locked('', DSCR)).toBe(false);
     expect(page.failed('')).toEqual([]);
-    expect(sent.filter((x) => x.startsWith('paid'))).toEqual(['paid-dscr']);
+    expect(sent.filter((x) => /^(paid|checkout)/.test(x))).toEqual([]);
     // Reloaded just after paying: still a buyer coming back, so the page opens at the downloads.
     await vi.resetModules();
     expect((await import('../site/src/pay')).returning('')).toBe(true);
@@ -266,7 +267,7 @@ describe('a plan bought from the page', () => {
     expect(opened).toHaveLength(NOT.length);
     expect(localStorage.getItem('pay:dscr')).toBeNull();
     expect(foundHere('')).toEqual([]);
-    expect(sent.filter((x) => x.startsWith('paid'))).toEqual([]);
+    expect(sent.filter((x) => /^(paid|checkout)/.test(x))).toEqual([]);
     // What each leaves at the gate: a payment begun or authorised waits, a failed one says so with its pay button back.
     expect([waitingFor('', file('Case 1'))?.state, waitingFor('', file('Case 2'))?.state, failedFor('', file('Case 3'))]).toEqual(['waiting', 'waiting', true]);
     // Looked for again, each still opens nothing.
@@ -295,7 +296,7 @@ describe('a plan bought from the page', () => {
     expect(page.locked('', F)).toBe(false);
     expect([page.firstTake('', F), page.firstTake('', F)]).toEqual([true, false]);
     expect(opened).toHaveLength(NOT.length + 1);
-    expect(sent.filter((x) => x.startsWith('paid'))).toEqual(['paid-dscr']);
+    expect(sent.filter((x) => /^(paid|checkout)/.test(x))).toEqual([]);
   });
 
   it('says another borrower’s payment only where this borrower’s document is unpaid (UX-83.2)', async () => {

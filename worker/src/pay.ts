@@ -19,9 +19,14 @@
  * payment on our order for that tool at the engine's sum; until then it answers "waiting" or "unpaid", never an error.
  * A refunded payment opens nothing. Once price.json says `live`, only a live key takes a payment (`modeOf`): a test
  * key left in place would open a clean paper for a test card. /health says which mode the key is, never the key.
+ *
+ * ORDERS1 (UX-84.1): each order is written to D1 here, once when it is opened and once when a captured payment is
+ * found on it, keyed by Razorpay's order number (orders.ts), so the counts of orders and payments need nothing from the
+ * buyer's browser. The row holds the tool, the level, the sum and the two times; nothing of the borrower.
  */
 import PRICE from '../../engine/data/price.json';
 import { priceOf, upPriceOf } from '../../engine/price';
+import { orderPaid, orderStarted, type OrderRow } from './orders';
 
 export type PayEnv = Env & { RAZORPAY_KEY_ID?: string; RAZORPAY_KEY_SECRET?: string };
 type Reply = (body: unknown, status: number, headers?: Record<string, string>) => Response;
@@ -69,6 +74,7 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
   }
   const moved = from ? { from: from.level!, of: from.order } : {};
   const auth = { authorization: `Basic ${btoa(`${id}:${secret}`)}` };
+  const row: Omit<OrderRow, 'order'> = { tool: body.tool as string, ...(price.level ? { level: price.level } : {}), amount: charge.total };
 
   if (path === '/pay/order') {
     const r = await fetch(`${RZP}/orders`, {
@@ -77,6 +83,8 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
     });
     if (!r.ok) return refused(json, 'the payment could not start', r);
     const o = await r.json() as { id: string; amount: number; currency: string };
+    // Checkout started, counted here and nowhere else: one row an order, by its number.
+    await orderStarted(env, { ...row, order: o.id });
     return json({ order: o.id, amount: o.amount, currency: o.currency, key: id }, 200);
   }
 
@@ -113,6 +121,9 @@ export async function pay(req: Request, env: PayEnv, json: Reply, path: (typeof 
   // The pass runs from the payment, so checking it again never makes it longer; a level moved up opens until the first
   // payment's end, never longer (D-BIZ-45).
   const until = from ? from.until : got.created_at * 1000 + PRICE.days * 86_400_000;
+  // Paid, counted here and nowhere else: set once on the order's row, at Razorpay's own time for the payment, however
+  // often and by whichever door the payment is checked.
+  await orderPaid(env, { ...row, order }, got.created_at);
   const claim = btoa(JSON.stringify({ tool: body.tool, ...(price.level ? { level: price.level } : {}), until, order }));
   return json({ ...(path === '/pay/status' ? { paid: true, payment: got.id } : {}), pass: `${claim}.${await hmac(secret, claim)}`, tool: body.tool, until }, 200);
 }

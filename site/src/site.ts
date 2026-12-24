@@ -100,6 +100,8 @@ export const GRIEVANCE_OFFICER = 'Gaurang Bhardwaj';
 export const RUN_BY = 'Neeti Pathak';
 /** The operator as Terms, Contact and About each say it, word for word: the name on the Razorpay account (Rahul, 24-12-2026, UX-83.5). */
 export const OPERATOR = `${SITE_NAME}, run by ${RUN_BY}`;
+/** The same two names as About's sentence (Rahul, 24-12-2026, UX-84.3). */
+export const OPERATED_BY = `${SITE_NAME} is operated by ${RUN_BY}`;
 export const TOWN = 'Moradabad, Uttar Pradesh';
 /**
  * Who checks the figures on the answer pages, and why a reader can trust them (Rahul, 17-12-2026, SEO15b point 5: "with
