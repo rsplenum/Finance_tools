@@ -96,6 +96,8 @@
    are drawn as the shell's chips. */
 .ps .mf .top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
 .ps .mf .top h1 { margin: 0 8px 0 0; flex: 1 0 auto; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+/* The tool in the words people search for, a small line over its name: one heading, read in that order (the live tool's `ToolTitle`). */
+.ps .mf .top h1 .search { display: block; margin-bottom: 2px; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--mut); }
 .ps .mf .top .row-pill { min-height: 0; height: 38px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--chip); color: var(--fg); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .ps .mf .top .row-pill:hover { background: var(--chip2); }
 .ps .mf .top .row-pill:disabled { opacity: .5; cursor: default; }

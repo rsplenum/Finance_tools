@@ -87,7 +87,7 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
     if (qs.length || id === 'loan') out.push({ id, kind: 'boxes', title, ask, why, qs, steps: [st.id] });
     if (aim && (id === 'purpose' || (id === 'loan' && input.loan !== 'home' && input.loan !== undefined))) {
       const afford: Question = { id: 'afford', step: 'newLoan', answered: (input.afford ?? 0) > 0, optional: true };
-      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the largest loan and the longest tenure.', qs: [...mind, afford], steps: ['newLoan'] });
+      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
     }
   }
   out.push({ id: 'answer', kind: 'answer', title: 'The report', ask: 'Your report', qs: [], steps: [] });
@@ -97,12 +97,12 @@ const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
   loan: () => ['Loan', 'The loan and its use'],
   purpose: () => ['The home', 'The kind of home'],
   who: () => ['Who applies', 'Applicants', 'Applying with someone lets their income count too.'],
-  running: () => ['EMIs now', 'EMIs paid now', 'Each loan running today, with the month it ends.'],
+  running: () => ['EMIs now', 'Existing EMIs', 'Each existing loan, with the month it ends.'],
   price: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : ['The purchase', 'The purchase']),
   lease: () => ['The lease', 'The lease'],
   property: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : i.loan === 'consumer' ? ['The purchase', 'The purchase'] : ['The property', 'The property']),
   newLoan: () => ['Interest, tenure', 'Interest and tenure'],
-  ways: () => ['Ways to repay', 'Ways to repay', 'Leave any of these blank: the report still shows each way to repay.'],
+  ways: () => ['Repayment', 'Repayment options', 'Leave any of these blank: the report still shows each repayment option.'],
 };
 
 const leftAt = (s: Stop) => [...s.qs, ...(s.also ?? [])].filter((q) => !q.optional && !q.answered).length;
@@ -328,9 +328,9 @@ function Grid({ p, s }: { p: SheetProps; s: Stop }) {
 function Room({ p }: { p: SheetProps }) {
   const e = p.e!;
   return <div class="box in" aria-live="polite">
-    <div class="row"><span>In hand income a month</span><span style={{ fontWeight: 600 }}>{rs(e.counted!)}</span></div>
+    <div class="row"><span>In-hand income a month</span><span style={{ fontWeight: 600 }}>{rs(e.counted!)}</span></div>
     {e.keep !== undefined && <div class="row"><span>Take-home kept aside</span><span style={{ fontWeight: 600 }}>{rs(e.keep)}</span></div>}
-    {(e.running ?? 0) > 0 && <div class="row"><span>EMIs paid now</span><span style={{ fontWeight: 600 }}>{rs(e.running!)}</span></div>}
+    {(e.running ?? 0) > 0 && <div class="row"><span>Existing EMIs</span><span style={{ fontWeight: 600 }}>{rs(e.running!)}</span></div>}
     {e.room !== undefined && <div class="row" style={{ paddingTop: '6px', borderTop: '1px solid var(--line)', fontWeight: 600 }}><span>Left for a new EMI</span><span>{rs(e.room)}</span></div>}
   </div>;
 }
@@ -412,7 +412,7 @@ const STRIP = 150;
 function GlancePage({ f, p }: { f: SheetFindings; p: SheetProps }) {
   const v = f.verdict, col = v?.tone === 'bad' ? 'var(--bad)' : v?.tone === 'warn' ? 'var(--warn)' : 'var(--good)', e = p.e;
   const whole = e?.counted && e.counted > 0 ? e.counted : 0, pct = (n?: number) => `${whole && n ? Math.max(0, Math.min(100, (n / whole) * 100)) : 0}%`;
-  const keys = whole ? [['var(--b2)', 'Take-home kept aside', e!.keep], ['var(--b3)', 'EMIs paid now', e!.running], ['var(--b1)', 'Left for a new EMI', e!.room]].filter(([, , n]) => (n as number | undefined) && (n as number) > 0) as [string, string, number][] : [];
+  const keys = whole ? [['var(--b2)', 'Take-home kept aside', e!.keep], ['var(--b3)', 'Existing EMIs', e!.running], ['var(--b1)', 'Left for a new EMI', e!.room]].filter(([, , n]) => (n as number | undefined) && (n as number) > 0) as [string, string, number][] : [];
   return <div data-testid="elig-glance" style={{ display: 'contents' }}>
     {v && <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}><span class="mut" style={{ fontStyle: 'italic' }}>{v.ask}</span>
       <span data-testid="elig-glance-most" style={{ fontSize: '46px', lineHeight: 1.1, fontWeight: 500, letterSpacing: '-0.02em' }}>{v.most?.value}</span>
@@ -457,6 +457,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
   const atEnd = cur.kind === 'answer';
   // At the report the middle column is one of three: the tuning, the loan that misses (one button), or the finishing.
   const tune = atEnd && t.on, short = atEnd && !!report && t.short && !tune;
+  const [full, setFull] = useState(false);
   const root = useRef<HTMLDivElement>(null), side = useRef<HTMLElement>(null), win = useRef<HTMLDivElement>(null), inner = useRef<HTMLDivElement>(null), grab = useRef<HTMLButtonElement>(null), dim = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null);
   // The strip is the phone's, while the questions or the tuning hold the screen; at the report the page stands whole.
   const strip = !atEnd || tune, now = useRef({ strip }); now.current.strip = strip;
@@ -520,7 +521,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
       {s.id === 'property' && p.e?.cap && <div data-testid="walk-cap" class="box" style={{ marginTop: '18px' }}>
         <span style={{ fontWeight: 600 }}>The most a lender can lend on it: {rs(p.e.cap.amount)}</span>
         <span class="hint">{p.e.cap.sets === 'rbi' && p.e.cap.rbi ? `RBI’s ${p.e.cap.rbi.pct}% of ${rs(p.e.cap.cost)}. Stamp duty and registration come on top.` : `${100 - p.e.cap.marginPct}% of ${rs(p.e.cap.cost)}, after the bank’s margin`}</span></div>}
-      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}>Add a running loan</button>}
+      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}>Add another loan</button>}
       {s.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}>Add a lump sum</button>}
     </>;
   };
@@ -624,15 +625,24 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
           {atEnd && <div class="in" style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
             {tune ? <Tune t={t} answer={answer} />
               : !report ? <div class="in">{answer}</div>
-              : short ? <div class="mf-desk" data-testid="elig-short" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '14px' }}>
-                <h3 class="h" style={{ fontSize: '23px', lineHeight: 1.25 }}>This loan needs a change</h3>
-                <button type="button" data-testid="elig-tuning" class="pill" onClick={t.start}>Make it fit</button>
-              </div>
               : <>
-                <button type="button" data-testid="elig-tuning" class="fine" onClick={t.start}>
+                {/* A loan that misses says so with its one fix; a loan that fits offers the tuning. Either way the whole
+                    answer is one tap away and the cover stays, as on the live tool. */}
+                {short ? <div class="mf-desk" data-testid="elig-short" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '14px' }}>
+                  <h3 class="h" style={{ fontSize: '23px', lineHeight: 1.25 }}>This loan needs a change</h3>
+                  <button type="button" data-testid="elig-tuning" class="pill" onClick={t.start}>Make it fit</button>
+                </div>
+                : <button type="button" data-testid="elig-tuning" class="fine" onClick={t.start}>
                   <span style={{ fontWeight: 600 }}>{verdict?.tone === 'bad' ? 'Make it fit' : 'Fine tuning'}</span><span style={{ flex: 1, fontSize: '15px', color: 'var(--mut)' }}>{verdict?.tone === 'bad' ? 'This loan needs a change' : 'Try another loan'}</span>
                   <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M2 4.5 7 9.5 12 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </button>
+                </button>}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                  <button type="button" data-testid="elig-answer-fold" class="fine" aria-expanded={full} onClick={() => setFull((f) => !f)}>
+                    <span style={{ fontWeight: 600 }}>The answer in full</span><span style={{ flex: 1, fontSize: '15px', color: 'var(--mut)' }}>Limits, EMIs, repayment options</span>
+                    <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" style={{ transform: full ? 'rotate(180deg)' : undefined, transition: 'transform .3s' }}><path d="M2 4.5 7 9.5 12 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </button>
+                  {full && <div class="in">{answer}</div>}
+                </div>
                 <CoverPick r={report} onPick={pickCover} />
               </>}
             {prev && !tune && <button type="button" data-testid="walk-back" class="pill soft" style={{ alignSelf: 'flex-start' }} onClick={() => go(prev.id)}>Back</button>}
@@ -668,7 +678,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
         {short && <button type="button" data-testid="elig-tuning-phone" class="mf-phone in pill big" onClick={t.start}>Make it fit</button>}
         {atEnd && report && !tune && <div class="in" data-testid="elig-report" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px', maxWidth: '100%' }}>
           <div role="group" aria-label="Show a page" class="views">{views.map((v) => <button key={v} type="button" data-testid={`elig-view-${v}`} aria-pressed={order[openAt] === v} onClick={() => report.onView(v)}>{label[v]}</button>)}</div>
-          {!short && !report.c.style && <button type="button" data-testid="elig-to-cover" class="mf-phone pill line" onClick={toPick}>Choose a cover</button>}
+          {!report.c.style && <button type="button" data-testid="elig-to-cover" class="mf-phone pill line" onClick={toPick}>Choose a cover</button>}
           <div style={{ maxWidth: '100%' }}>{report.downloads}</div>
         </div>}
       </aside>
