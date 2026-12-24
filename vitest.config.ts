@@ -5,5 +5,8 @@ import { exactCaseResolve } from './scripts/exact-case-vite.mjs';
 
 export default defineConfig({
   plugins: [exactCaseResolve()],
-  test: { exclude: [...configDefaults.exclude, '.claude/**'] },
+  // A test gets 30 s, not vitest's 5: one that builds a whole paper and reads it back takes 2 to 4 s alone and ran past
+  // 5 s when CI ran every file at once, a different test each time (PR #689, 24-12-2026). A wrong result still fails
+  // at once; only a test that hangs waits the 30 s.
+  test: { exclude: [...configDefaults.exclude, '.claude/**'], testTimeout: 30_000 },
 });

@@ -6,118 +6,120 @@
   "status": "Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the variable costs are the owners' estimate, with nothing said of how it was made.",
   "pieces": [
     {
-      "id": "lede.risks", "v": 1, "rule": "ch.risks",
-      "parts": { "text": "Each risk, what it would hit, the first sign that it is happening, and what is done about it." }
+      "id": "lede.risks", "v": 2, "rule": "ch.risks",
+      "parts": { "text": "Principal risks, with the early indicator and the mitigant of each." }
     },
     {
-      "id": "table.risks", "v": 3, "rule": "ch.risks",
-      "parts": { "head.risk": "Risk, and what it would hit", "head.sign": "First sign", "head.do": "What is done", "hits": "Hits:" }
+      "id": "table.risks", "v": 4, "rule": "ch.risks",
+      "parts": { "head.risk": "Risk and item affected", "head.sign": "Early indicator", "head.do": "Mitigant", "hits": "Affects:" }
     },
     {
-      "id": "pack.risks", "v": 1, "rule": "pack", "when": ["pack", "packRisks"],
-      "parts": { "title": "Other risks common in this trade", "sign": "the first sign is" }
+      "id": "pack.risks", "v": 2, "rule": "pack", "when": ["pack", "packRisks"],
+      "parts": { "title": "Other risks common to this line of activity", "sign": "Early indicator:" }
     },
     {
-      "id": "lede.assume", "v": 3, "rule": "ch.assume",
-      "parts": { "text": "Every figure in this report follows from these. Each says its value and its evidence: a document or [one?the proprietor’s|the partners’] own estimate." }
+      "id": "lede.assume", "v": 4, "rule": "ch.assume",
+      "parts": { "text": "The projections rest on the assumptions below, each with its value and its basis: a document or an estimate by [one?the proprietor|the partners]." }
     },
     {
-      "id": "table.assumptions", "v": 5, "rule": "ch.assume",
+      "id": "table.assumptions", "v": 6, "rule": "ch.assume",
       "parts": {
-        "head.what": "What",
+        "head.what": "Assumption",
         "head.value": "Value",
-        "head.backs": "Evidence",
-        "start": "When sales start",
-        "start.backs": "[one?The proprietor’s|The partners’] plan[has.timeline? (Chapter 5)|][payFromSale?; the first instalment falls in the same month|]",
+        "head.backs": "Basis",
+        "start": "Commencement of sales",
+        "start.backs": "[one?The proprietor’s|The partners’] plan[has.timeline? (Chapter 5)|][payFromSale?; the first instalment falls due in the same month|]",
         "capacity": "Installed capacity",
-        "capacity.value": "{units} {unit} a month of {product}",
+        "capacity.value": "{units} {many} a month, {product}",
+        "capacity.value.same": "{units} {many} a month",
         "capacity.backs": [
-          { "when": "quote.machinery", "text": "The line as quoted, on the {quote.machinery}" },
-          { "text": "[one?The proprietor’s|The partners’] own figure" }
+          { "when": "quote.machinery", "text": "The line as quoted, as per the {quote.machinery}" },
+          { "text": "[one?The proprietor’s|The partners’] estimate" }
         ],
-        "use": "Share of the capacity used",
+        "use": "Capacity utilisation",
         "use.in": "in",
         "use.from": "from",
         "use.backs": [
           { "when": "assumed.utilisation", "text": "Assumed" },
-          { "text": "[one?The proprietor’s|The partners’] own plan" }
+          { "text": "[one?The proprietor’s|The partners’] plan" }
         ],
-        "prices": "Prices",
-        "prices.value": "{price} a {unit}, {product}",
-        "prices.backs": "[one?The proprietor’s|The partners’] price[sellers?, set against what buyers pay today (Chapter 3)|]; [pricesFlat?held flat in every year|rising by {price.growth} a year]",
+        "prices": "Selling prices",
+        "prices.value": "{price} per {one}, {product}",
+        "prices.value.same": "{price} per {one}",
+        "prices.backs": "[one?The proprietor’s|The partners’] price[sellers?, set against prevailing market prices (Chapter 3)|]; [pricesFlat?held constant throughout|escalated by {price.growth} a year]",
         "variable": "Variable costs (materials and others)",
         "variable.value": "{var} of sales",
-        "variable.backs": "[one?The proprietor’s|The partners’] own estimate; not yet on quotations",
-        "fixed": "Fixed costs in a full first year",
-        "fixed.value": "[fixedByYear?{fixed}, then as set for each year|{fixed}, growing {fixed.growth} a year]",
+        "variable.backs": "[one?The proprietor’s|The partners’] estimate; quotations awaited",
+        "fixed": "Fixed costs, first full year",
+        "fixed.value": "[fixedByYear?{fixed}, then as estimated for each year|{fixed}, escalated by {fixed.growth} a year]",
         "fixed.backs": [
-          { "when": "assumed.simpleFixedGrowth", "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed" },
-          { "text": "[one?The proprietor’s|The partners’] own estimate: staff, rent, the fixed part of power, upkeep" }
+          { "when": "assumed.simpleFixedGrowth", "text": "[one?The proprietor’s|The partners’] estimate: salaries, rent, fixed power charges and maintenance. The escalation is assumed" },
+          { "text": "[one?The proprietor’s|The partners’] estimate: salaries, rent, fixed power charges and maintenance" }
         ],
-        "days": "Days of stock, of credit to buyers, of credit from suppliers",
-        "days.value": "{days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers",
+        "days": "Holding periods: stock, receivables and creditors",
+        "days.value": "Stock {days.stock}, receivables {days.debtors}, creditors {days.creditors}",
         "days.backs": [
           { "when": "assumed.days", "text": "Assumed" },
-          { "text": "[one?The proprietor’s|The partners’] own figures" }
+          { "text": "[one?The proprietor’s|The partners’] estimate" }
         ],
         "rate": "Interest rate",
         "rate.value": "{rate} a year",
-        "rate.backs": "[one?The proprietor’s|The partners’] own figure",
+        "rate.backs": "[one?The proprietor’s|The partners’] estimate",
         "assets": "Fixed assets",
         "assets.each": "{asset.label} {asset.amount}",
         "assets.backs": [
-          { "when": "quotes", "text": "On the {quote.building}; and on the {quote.machinery}" },
-          { "when": "quote.machinery", "text": "The machines on the {quote.machinery}; the building [one?the proprietor’s|the partners’] own figure" },
-          { "when": "quote.building", "text": "The building on the {quote.building}; the machines [one?the proprietor’s|the partners’] own figure" },
-          { "text": "[one?The proprietor’s|The partners’] own figures" }
+          { "when": "quotes", "text": "As per the {quote.building} and the {quote.machinery}" },
+          { "when": "quote.machinery", "text": "Machinery as per the {quote.machinery}; building on [one?the proprietor’s|the partners’] estimate" },
+          { "when": "quote.building", "text": "Building as per the {quote.building}; machinery on [one?the proprietor’s|the partners’] estimate" },
+          { "text": "[one?The proprietor’s|The partners’] estimate" }
         ],
-        "cases": "How far the cases in Chapter 9 move from the plan",
+        "cases": "Changes assumed in the cases of Chapter 9",
         "cases.value": "{case.label}: {case.says}",
-        "cases.backs": "Assumed: sizes chosen for this kind of business"
+        "cases.backs": "Assumed for this line of activity"
       }
     },
     {
-      "id": "close", "v": 4, "rule": "ch.close",
+      "id": "close", "v": 5, "rule": "ch.close",
       "parts": {
         "text": [
-          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with headroom in every full year of sales[has.cases?, and Chapter 9 shows how much room is left in a downturn|]." },
-          { "when": "reading.comfortable", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with headroom in every year[has.cases?, and Chapter 9 shows how much room is left in a downturn|]." },
-          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the lowest surplus in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find in a downturn|]." },
-          { "when": "reading.tight", "text": "[one?The proprietor asks|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the lowest surplus in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}|the partners] would need to find in a downturn|]." },
-          { "text": "[one?The proprietor asks|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much." }
+          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
+          { "when": "reading.comfortable", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
+          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
+          { "when": "reading.tight", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
+          { "text": "[one?The proprietor seeks|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in {dscr.low.fy}; the year and the shortfall are set out in the report." }
         ]
       }
     },
     {
-      "id": "table.open", "v": 2, "rule": "ch.close",
-      "parts": { "title": "Still to be done", "head.what": "What", "head.who": "Who", "head.by": "By when" }
+      "id": "table.open", "v": 3, "rule": "ch.close",
+      "parts": { "title": "Pending items", "head.what": "Pending item", "head.who": "Responsibility", "head.by": "Target date" }
     },
     {
-      "id": "table.papers", "v": 2, "rule": "ch.close",
-      "parts": { "title": "Documents with this report", "head.what": "Document", "head.date": "Dated" }
+      "id": "table.papers", "v": 3, "rule": "ch.close",
+      "parts": { "title": "Documents enclosed", "head.what": "Document", "head.date": "Dated" }
     },
     {
-      "id": "is-and-is-not", "v": 2, "rule": "ch.close",
+      "id": "is-and-is-not", "v": 3, "rule": "ch.close",
       "parts": {
-        "is.title": "What this report is",
-        "is": "[one?The proprietor’s|The partners’] own project report, made using Arthaganit. Arthaganit works out every figure from the facts [one?{who}|the partners] gave; the words are [one?{who}’s|the partners’] own or chosen for them, and confirmed by them."
+        "is.title": "Basis of preparation",
+        "is": "This project report is [one?the proprietor’s|the partners’], prepared using Arthaganit. Every figure is computed from the particulars furnished by [one?{who}|the partners]; the narrative is [one?{who}’s|the partners’], or selected for and confirmed by them."
       }
     },
     {
-      "id": "declaration", "v": 2, "rule": "ch.close",
+      "id": "declaration", "v": 3, "rule": "ch.close",
       "parts": {
         "title": "Declaration",
-        "text": "[one?I declare|We declare] that the facts in this report are true to the best of [one?my|our] knowledge, that the documents with it are true copies, and that [one?I|we] will tell the lender of any change before sanction.",
+        "text": "[one?The proprietor declares|The partners declare] that the facts in this report are true to the best of [one?the proprietor’s|their] knowledge, that the documents enclosed are true copies, and that the lender will be informed of any change before sanction.",
         "place": "Place and date"
       }
     },
     {
-      "id": "table.machines", "v": 2, "rule": "annex.b",
-      "parts": { "head.what": "Machine", "head.does": "What it does", "head.priced": "Priced on" }
+      "id": "table.machines", "v": 3, "rule": "annex.b",
+      "parts": { "head.what": "Machine", "head.does": "Function", "head.priced": "Basis of cost" }
     },
     {
-      "id": "photos", "v": 2, "rule": "annex.b",
-      "parts": { "title": "Photographs", "none": "To be added by the borrower" }
+      "id": "photos", "v": 3, "rule": "annex.b",
+      "parts": { "title": "Photographs", "none": "To be furnished by the borrower" }
     }
   ]
 }

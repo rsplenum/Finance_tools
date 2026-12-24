@@ -161,9 +161,9 @@ describe('the paper never says "every year" when the part year is under the leve
     expect(r.partFirst).toEqual({ fy: '2026-27', months: 3 });
     expect(part.dscr!).toBeLessThan(1.25);
     const text = plainText(composeReport(ci) as Composed);
-    expect(text).toContain(`2026-27 has 3 months of sales, so its ${part.dscr!.toFixed(2)} times what is due is shown, not tested against the benchmarks`);
-    expect(text).toContain('with headroom in every full year of sales');
-    expect(text).not.toMatch(/with room in every year|In every year the business earns/);
+    expect(text).toContain(`2026-27 has 3 months of sales; its DSCR of ${part.dscr!.toFixed(2)} is shown but not tested against the benchmarks, which apply from the first full year of sales.`);
+    expect(text).toContain('the DSCR is above the benchmark in every full year of sales');
+    expect(text).not.toMatch(/above the benchmark in every year|The DSCR is at least [\d.]+ in every year/);
   });
 
   test('the snacks: the part year above the level, so every year is true and is said', () => {
@@ -171,7 +171,7 @@ describe('the paper never says "every year" when the part year is under the leve
     expect(r.partFirst?.fy).toBe('2026-27');
     expect(r.years[0].dscr!).toBeGreaterThan(1.25);
     const text = plainText(composeReport(ci) as Composed);
-    expect(text).toContain('with headroom in every year');
-    expect(text).not.toContain('shown, not tested against the benchmarks');
+    expect(text).toContain('the DSCR is above the benchmark in every year');
+    expect(text).not.toContain('shown but not tested against the benchmarks');
   });
 });

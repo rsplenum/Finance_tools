@@ -98,7 +98,7 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
       ...(main && !pk ? [{ label: main.id === 'tiered' || main.id === 'ends' ? 'First EMI (monthly)' : main.retire ? 'EMI to retirement (monthly)' : 'EMI (monthly)', value: rs(main.first), note: `${span(main.instalments)} at ${i.ratePct}%` }] : []),
       ...(main?.retire ? [{ label: 'Repayable at retirement', value: rs(main.retire.prepaid), note: `${pct(main.retire.sharePct)} of the balance, from the benefits` },
         { label: 'EMI from pension (monthly)', value: rs(main.tiers[1].first), note: `for ${span(main.tiers[1].to - main.tiers[1].from + 1)}` }] : []),
-      { label: 'Income reckoned (monthly)', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
+      { label: 'Income counted (monthly)', value: rs(e.counted), note: e.hold ? 'after possession' : 'in the first month' },
       ...(e.room !== undefined ? [{ label: 'Surplus available for the EMI (monthly)', value: rs(e.room), note: `after ${rs(e.keep!)} retained${e.running ? ` and existing EMIs of ${rs(e.running)}` : ''}` }] : []),
     ] },
     ...(e.nothingCounts ? [{ kind: 'text' as const, text: nothingLine(e) }] : e.noIncome ? [{ kind: 'text' as const, text: NO_INCOME_LINE }] : e.noTenure ? [{ kind: 'text' as const, text: noTenureLine(e) }] : !main && e.noRoom ? [{ kind: 'text' as const, text: noRoomLine(e) }] : []),
@@ -135,16 +135,16 @@ function eligibilityDocWhole(i: EligInput, e: Eligibility, today: string): Doc |
     ...askedPlansBlocks(i, e),
   ] };
   const income: Part = { name: 'Income', flow: true, blocks: [
-    { kind: 'heading', text: 'Income reckoned for eligibility' },
+    { kind: 'heading', text: 'Income counted for eligibility' },
     // ELIG10: who each applicant is, as they said it (both optional), and the rule the ticks keep.
     ...i.applicants.flatMap((a, k) => { const who = [a.name?.trim(), a.does?.trim()].filter(Boolean).join(', '); return who ? [{ kind: 'text' as const, text: `${many > 1 ? `Applicant ${k + 1}` : 'The applicant'}: ${who}.` }] : []; }),
-    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Source of income', wrap: 12 }, { label: 'As stated' }, { label: 'Monthly' }, { label: 'Reckoned (monthly)' }, { label: 'Basis', wrap: 40 }],
+    { kind: 'table', table: { columns: [...(many > 1 ? [{ label: 'Applicant' }] : []), { label: 'Source of income', wrap: 12 }, { label: 'As stated' }, { label: 'Monthly' }, { label: 'Counted (monthly)' }, { label: 'Basis', wrap: 40 }],
       rows: e.lines.map((l) => ({ cells: [...(many > 1 ? [{ text: String(l.who) }] : []), { text: sourced(i, l) }, { text: `${rs(l.amount)} ${PER[l.period]}`, figure: { value: l.amount, kind: 'amount' as const, decimals: 0 } },
         money(l.monthly), money(l.counted), { text: lineWhy(l, booksYear(i)) }] })) } },
     // ELIG23 point 4: a tick only adds this line; an income counts the same without it.
     ...e.lines.filter((l) => l.vouched?.length).map((l) => ({ kind: 'text' as const, small: true, text: `${many > 1 ? `Applicant ${l.who}` : 'The applicant'} states that ${sourced(i, l)} is ${l.vouched!.join(' and ')}.` })),
     ...(e.stretches.length ? [{ kind: 'heading' as const, text: 'Surplus available for the EMI, month-wise' }, { kind: 'table' as const, table: {
-      columns: [{ label: 'Months' }, { label: 'Net income' }, { label: 'Retained' }, { label: 'Existing EMIs' }, { label: 'Surplus' }, ...(many > 1 ? [{ label: 'Applicants reckoned', wrap: 24 }] : [])],
+      columns: [{ label: 'Months' }, { label: 'Net income' }, { label: 'Retained' }, { label: 'Existing EMIs' }, { label: 'Surplus' }, ...(many > 1 ? [{ label: 'Applicants counted', wrap: 24 }] : [])],
       rows: e.stretches.map((x) => ({ cells: [{ text: `${Math.max(x.from, e.hold + 1)} to ${x.to}` }, money(x.income), money(x.keep), money(x.running), money(x.room), ...(many > 1 ? [{ text: whose(x.who, many) }] : [])] })),
     } }] : []),
     { kind: 'heading', text: 'Basis of computation' },

@@ -11,33 +11,31 @@ import { describe, expect, it } from 'vitest';
 import { docText, plainOf, type Block, type Doc, type Table } from '../site/src/doc/doc';
 import { pdfOf } from '../site/src/doc/pdf';
 import { measure } from '../site/src/doc/layout';
-import { textWidth } from '../site/src/doc/face';
+import { atTableFloor, textWidth } from '../site/src/doc/face';
 import { docxOf } from '../site/src/doc/docx';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { voiceOf, preparedLine } from '../site/src/doc/voice';
 // @ts-expect-error a plain ES module with no types
-import { brokenWords, mixedPaise, paperVoiceHits, serviceUnitHit, spaceBeforePoint, stackedPossessive } from '../scripts/slop.mjs';
+import { bareRoomNights, brokenWords, mixedPaise, paperVoiceHits, serviceUnitHit, spaceBeforePoint, stackedPossessive } from '../scripts/slop.mjs';
 import { docxLines, docxPart, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
 import { papers } from './papers';
+import { reportCases } from './report-cases';
+import { brokenHeads } from './word-heads';
 
-/**
- * Not yet in Voice 2: the project report, which takes it in its own row (Epic 1, Batch 2). Delete this pattern there and
- * every guard below reads the report too. Never add to it.
- */
-const PENDING = /^(?:sample report|report )/;
 const MADE = new Date('2026-12-14T10:00:00');
-const all = papers(), short = all.filter(([id]) => !PENDING.test(id));
+/** Every paper the tools make, and the project report's own cases: the sample, a restaurant and a hotel (tests/report-cases.ts). */
+const all = [...papers(), ...reportCases()], short = all;
 /** One of each short paper, read back from its three files. */
-const BUILT = ['sample dscr', 'sample cma', 'sample estimate', 'sample eligibility', 'sample schedule', 'projections P'];
+const BUILT = ['sample dscr', 'sample cma', 'sample estimate', 'sample eligibility', 'sample schedule', 'projections P', 'sample report', 'report kiran', 'report restaurant', 'report hotel'];
 
 const tablesOf = (d: Doc): Table[] => d.parts.flatMap((p) => p.blocks.flatMap(plainOf)).flatMap((b: Block) => (b.kind === 'table' ? [b.table] : []));
 const linesOf = (d: Doc) => docText(d).split('\n').filter((l) => l.trim());
 
-describe('every short paper is in the issued voice', () => {
-  it('reads the six short papers and their cases, and leaves only the project report for its own row', () => {
+describe('every paper is in the issued voice', () => {
+  it('reads the six short papers and their cases, and the project report at its three levels and in its own cases', () => {
     for (const id of BUILT) expect(short.map(([n]) => n), id).toContain(id);
     expect(short.length).toBeGreaterThan(30);
-    expect(all.filter(([id]) => PENDING.test(id)).map(([id]) => id).sort()).toEqual(['report advanced', 'report basic', 'report professional', 'sample report']);
+    expect(all.filter(([id]) => /^(?:sample report|report )/.test(id)).map(([id]) => id).sort()).toEqual(['report advanced', 'report basic', 'report hotel', 'report kiran', 'report professional', 'report restaurant', 'sample report']);
   });
   it('no line holds a folk phrase, a "you" or a reassurance', () => {
     const hits = short.flatMap(([id, d]) => linesOf(d).flatMap((l) => paperVoiceHits(l).map((h: string) => `${id}: ${h} in "${l.slice(0, 110)}"`)));
@@ -55,6 +53,14 @@ describe('every short paper is in the issued voice', () => {
     const hits = short.flatMap(([id, d]) => { const t = docText(d), a = t.match(/^(?:Activity|Nature of (?:activity|business)|Line of activity)[: |]+.*$/m)?.[0] ?? ''; const h = serviceUnitHit(a, t); return h ? [`${id}: ${h}`] : []; });
     expect(hits).toEqual([]);
   });
+  it('a hotel’s restaurant is counted per occupied room night on every line, never in bare room nights (UX-80.1)', () => {
+    const hits = short.flatMap(([id, d]) => linesOf(d).flatMap((l) => (bareRoomNights(l) ? [`${id}: ${bareRoomNights(l)} in "${l.slice(0, 110)}"`] : [])));
+    expect(hits).toEqual([]);
+    const hotel = docText(short.find(([id]) => id === 'report hotel')![1]);
+    expect(hotel).toMatch(/494 occupied room nights a month at ₹1,225/);
+    expect(hotel).toMatch(/₹ per occupied room night/);
+    expect(hotel).toMatch(/494 a month at ₹3,500/);
+  });
   it('a column shows its amounts to the paisa or in whole rupees, never both', () => {
     const hits = short.flatMap(([id, d]) => tablesOf(d).flatMap((t) => t.columns.flatMap((c, i) => {
       const cells = t.rows.map((r) => r.cells[i]).filter((x) => x?.figure?.kind === 'amount').map((x) => x.text);
@@ -67,7 +73,7 @@ describe('every short paper is in the issued voice', () => {
 
 describe.each(BUILT)('%s, as its three files read', (id) => {
   const doc = all.find(([n]) => n === id)?.[1] as Doc;
-  const bad = (lines: string[]) => [...new Set(lines.flatMap((l) => [...paperVoiceHits(l), stackedPossessive(l), brokenWords(l), spaceBeforePoint(l)].filter(Boolean).map((h) => `${h} in "${l.slice(0, 110)}"`)))];
+  const bad = (lines: string[]) => [...new Set(lines.flatMap((l) => [...paperVoiceHits(l), stackedPossessive(l), brokenWords(l), spaceBeforePoint(l), bareRoomNights(l)].filter(Boolean).map((h) => `${h} in "${l.slice(0, 110)}"`)))];
   it('the PDF', async () => {
     const lines = ((await pdfPages(pdfOf(doc, MADE))) as string[]).flatMap((p) => p.split('\n'));
     expect(lines.length).toBeGreaterThan(20);
@@ -79,7 +85,7 @@ describe.each(BUILT)('%s, as its three files read', (id) => {
     expect(lines.length).toBeGreaterThan(20);
     expect(foot).toContain('Prepared using Arthaganit');
     expect(bad([...lines, foot])).toEqual([]);
-  });
+  }, 30000);
   it('the Excel copy', async () => {
     const sheets = (await workbook(xlsxOf(doc, MADE))) as { sheet: string; data: unknown[][] }[];
     const lines = sheets.flatMap((s) => [s.sheet, ...s.data.map((r) => r.filter((c) => typeof c === 'string').join(' | '))]).filter((l) => l.trim());
@@ -93,9 +99,11 @@ describe.each(BUILT)('%s, as its three files read', (id) => {
 describe('no head runs into the next column', () => {
   /** A head is drawn bold in a column measured in the regular weight: half the 3 mm gutter takes that, and no more. */
   const SLACK = 4.25;
-  it('the first column’s head fits its column in every table of every short paper', () => {
+  /** A width as the table's writer measures it: a table's type may stand under the body's 10 pt floor (`atTableFloor`). */
+  const boldWidth = (x: string, size: number) => atTableFloor(() => textWidth(x, 'B', size));
+  it('the first column’s head fits its column in every table of every paper, on as many lines as it takes', () => {
     const hits = short.flatMap(([id, d]) => tablesOf(d).filter((t) => !t.sets).flatMap((t) => {
-      const m = measure(t), w = textWidth(t.columns[0].label, 'B', m.size);
+      const m = measure(t), w = Math.max(...m.keyHead.map((l) => boldWidth(l, m.size)));
       return w > m.keyW + SLACK ? [`${id}: "${t.columns[0].label}" is ${w.toFixed(0)} pt in a column of ${m.keyW.toFixed(0)} pt`] : [];
     }));
     expect([...new Set(hits)]).toEqual([]);
@@ -104,11 +112,10 @@ describe('no head runs into the next column', () => {
     // A figure's head is set to the right of a column measured in the regular weight plus a 3 mm gutter: bold, a long
     // head eats the gutter, and "Benchmark" ran into "Least favourable projected year" with 3 pt between them.
     const CLEAR = 3.5;
-    const tight = (t: Table) => {
-      const m = measure(t);
+    const tight = (t: Table, m = measure(t)) => {
       return t.columns.slice(1).flatMap((c, k) => {
         if (c.wrap) return [];
-        const w = Math.max(...m.heads[k].map((l) => textWidth(l, 'B', m.size)));
+        const w = Math.max(...m.heads[k].map((l) => boldWidth(l, m.size)));
         return w > m.colW[k] - CLEAR ? [`"${c.label}" is ${w.toFixed(1)} pt bold in a column of ${m.colW[k].toFixed(1)} pt`] : [];
       });
     };
@@ -116,15 +123,23 @@ describe('no head runs into the next column', () => {
     expect([...new Set(hits)]).toEqual([]);
     const ratios = tablesOf(all.find(([n]) => n === 'projections P')?.[1] as Doc).find((t) => t.columns[2]?.label === 'Least favourable year');
     expect(ratios).toBeDefined();
-    expect(tight({ ...ratios!, columns: ratios!.columns.map((c, j) => (j === 2 ? { ...c, label: 'Least favourable projected year' } : c)) })).toHaveLength(1);
+    // The head that collided: the writer now gives it its room (PAPER-HEADS), and the check still names the column
+    // as it was measured before, in the regular weight alone.
+    const long = { ...ratios!, columns: ratios!.columns.map((c, j) => (j === 2 ? { ...c, label: 'Least favourable projected year' } : c)) }, m = measure(long);
+    expect(tight(long, m)).toEqual([]);
+    const before = atTableFloor(() => Math.max(...m.heads[1].map((l) => textWidth(l, 'R', m.size)))) + 3 * (72 / 25.4);
+    expect(m.colW[1]).toBeGreaterThan(before);
+    expect(tight(long, { ...m, colW: m.colW.map((w, k) => (k === 1 ? before : w)) })).toHaveLength(1);
   });
-  it('the check finds the head that collided: "Repayment option" over the options compared', () => {
+  it('the head that collided, "Repayment option" over the options compared, now takes two lines', () => {
     const doc = all.find(([n]) => n === 'sample eligibility')?.[1] as Doc;
     const t = tablesOf(doc).find((x) => x.columns[0].label === 'Option' && x.columns[1]?.label === 'Maximum eligible loan');
     expect(t).toBeDefined();
     const long = { ...t!, columns: [{ ...t!.columns[0], label: 'Repayment option' }, ...t!.columns.slice(1)] }, m = measure(long);
-    expect(textWidth('Repayment option', 'B', m.size)).toBeGreaterThan(m.keyW + SLACK);
-    expect(textWidth('Option', 'B', measure(t!).size)).toBeLessThanOrEqual(measure(t!).keyW);
+    expect(boldWidth('Repayment option', m.size)).toBeGreaterThan(m.keyW + SLACK);
+    expect(m.keyHead).toEqual(['Repayment', 'option']);
+    expect(boldWidth('Option', measure(t!).size)).toBeLessThanOrEqual(measure(t!).keyW);
+    expect(measure(t!).keyHead).toEqual(['Option']);
   });
 });
 
@@ -134,7 +149,7 @@ describe('the print-time map', () => {
     expect(voiceOf('Interest in all')).toBe('Total interest');
     expect(voiceOf('Owed at the start')).toBe('Opening balance');
     expect(voiceOf('Largest loan, ₹')).toBe('Maximum eligible loan, ₹');
-    expect(voiceOf('Average 4.46; lowest 2.64, in 2027-28. It is shown as a figure, with no pass or fail.')).toBe('Average 4.46; lowest 2.64, in 2027-28.');
+    expect(voiceOf('Average 4.46; lowest 2.64, in 2027-28. It is shown as a figure, with no pass or fail.')).toBe('Average 4.46; minimum 2.64, in 2027-28.');
     expect(voiceOf('Example Traders')).toBe('Example Traders');
     expect(voiceOf('₹12,00,000')).toBe('₹12,00,000');
   });
@@ -155,7 +170,12 @@ describe.each(BUILT)('%s: a financial year never breaks at its hyphen in the Wor
     // Read back by another's reader, the year is the year the paper wrote.
     const { lines } = await docxLines(bytes), read = lines.join('\n');
     for (const y of new Set(years)) expect(read).toContain(y);
-  });
+  }, 30000);
+  // PAPER-HEADS: "Instalment" / "s" and "(audited" / ")" in LibreOffice's print of the Word copies. A head's widest
+  // word, bold, fits between its cell's margins with a point to spare (`tests/word-heads.ts`).
+  it('no head of the Word copy breaks inside a word', async () => {
+    expect(await brokenHeads(docxOf(doc, MADE))).toEqual([]);
+  }, 30000);
 });
 
 describe('the CMA data’s Word copy (PAPER-YEARS)', () => {

@@ -67,21 +67,27 @@ describe('the paper carries its record on every page', () => {
   };
 
   // What a paper was made from: printed once, in the declaration's chapter, never on the footer (Rahul, 16-11-2026).
-  const made = (d: { parts: { section?: string }[] }) => docText(d as never).match(/^This version was made from the answers ([0-9A-F-]{14}) with the rules and wording ([0-9A-F-]{14})\. /m)?.slice(1);
+  const made = (d: { parts: { section?: string }[] }) => docText(d as never).match(/^Version reference: particulars ([0-9A-F-]{14}); rules and wording ([0-9A-F-]{14})\. /m)?.slice(1);
+  // The number and the version: on the cover. The footer is the line every issued paper carries, on the version's date (D-UX-455).
+  const ref = (d: { parts: { section?: string }[] }) => docText(d as never).match(/^Report reference: (No\. FS-2026-[A-HJ-NP-Z2-9]{6}, version \d+)$/m)?.[1] ?? '';
 
   it('two versions of one report: the same number, version 2 after a change, version 1 remade as it was', () => {
     const a = own(), d1 = reportDoc(a.s, a.p, '2026-11-26')!;
-    expect(d1.footer).toMatch(/^Report no\. FS-2026-[A-HJ-NP-Z2-9]{6}, version 1 · 26 November 2026$/);
+    expect(ref(d1)).toMatch(/, version 1$/);
+    expect(docText(d1)).toContain('\nDate: 26 November 2026\n');
+    expect(d1.footer).toBe('Prepared using Arthaganit · 26-11-2026');
     expect(made(d1)).toHaveLength(2);
     expect(docText(d1).match(/[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}/g)).toHaveLength(2);
-    const no = d1.footer.match(/FS-2026-\w{6}/)![0];
-    expect(reportDoc(a.s, a.p, '2026-11-28')!.footer).toBe(d1.footer);
+    const no = ref(d1).match(/FS-2026-\w{6}/)![0];
+    const later = reportDoc(a.s, a.p, '2026-11-28')!;
+    expect([later.footer, ref(later)]).toEqual([d1.footer, ref(d1)]);
     const b = own(String(Number(a.s.loan.ratePct) + 0.5)), d2 = reportDoc(b.s, b.p, '2026-11-28')!;
-    expect(d2.footer).toBe(`Report no. ${no}, version 2 · 28 November 2026`);
+    expect([ref(d2), d2.footer]).toEqual([`No. ${no}, version 2`, 'Prepared using Arthaganit · 28-11-2026']);
+    expect(docText(d2)).toContain('\nDate: 28 November 2026\n');
     expect(made(d2)![0]).not.toBe(made(d1)![0]);
     expect(made(d2)![1]).toBe(made(d1)![1]);
     const again = reportDoc(a.s, a.p, '2026-12-10')!;
-    expect([again.footer, made(again)]).toEqual([d1.footer, made(d1)]);
+    expect([again.footer, ref(again), made(again)]).toEqual([d1.footer, ref(d1), made(d1)]);
     expect(recordOf('  Example   SPICE works ')?.versions).toHaveLength(2);
     // No word of the borrower's on the device, in any case of letters: the name too is kept only as a fingerprint (REC1 review).
     expect(store.get(RECORD_KEY)).not.toMatch(/spice|works|example|ahilyanagar|ratePct/i);
@@ -90,18 +96,19 @@ describe('the paper carries its record on every page', () => {
 
   it('the free preview (PAY1) is stamped as the paper would be, but keeps no version', () => {
     const a = own(), shown = reportDoc(a.s, a.p, '2026-11-26', true)!;
-    expect(shown.footer).toMatch(/version 1 · 26 November 2026$/);
+    expect([ref(shown).replace(/^.*, /, ''), shown.footer]).toEqual(['version 1', 'Prepared using Arthaganit · 26-11-2026']);
     expect(store.has(RECORD_KEY)).toBe(false);
     const d1 = reportDoc(a.s, a.p, '2026-11-26')!, b = own(String(Number(a.s.loan.ratePct) + 0.5));
     reportDoc(b.s, b.p, '2026-11-27', true);
     expect(recordOf('Example Spice Works')?.versions).toHaveLength(1);
-    expect(reportDoc(b.s, b.p, '2026-11-28')!.footer).toBe(`${d1.footer.split(',')[0]}, version 2 · 28 November 2026`);
+    const second = reportDoc(b.s, b.p, '2026-11-28')!;
+    expect([ref(second), second.footer]).toEqual([`${ref(d1).split(',')[0]}, version 2`, 'Prepared using Arthaganit · 28-11-2026']);
   });
 
   it('no storage: still stamped, version 1, nothing kept', () => {
     vi.stubGlobal('localStorage', undefined);
     const a = own(), d = reportDoc(a.s, a.p, '2026-11-26')!;
-    expect(d.footer).toMatch(/version 1 · 26 November 2026$/);
+    expect([ref(d).replace(/^.*, /, ''), d.footer]).toEqual(['version 1', 'Prepared using Arthaganit · 26-11-2026']);
     expect(made(d)).toHaveLength(2);
   });
 });

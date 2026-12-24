@@ -59,10 +59,11 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the worked example: complete, numbered and versioned, every chapter and Annex A in the tree’s order', () => {
     const { doc } = made(), sections = doc.parts.map((x) => x.section).filter(Boolean);
     expect(doc.mark).toBeUndefined();
-    expect(doc.footer).toBe('Report no. FS-2026-SNK-0001, version 1 · 15 October 2026');
-    // What the paper was made from, once, under "What this report is" in chapter 12; never on the footer (REC1 review).
+    expect(doc.footer).toBe('Prepared using Arthaganit · 15-10-2026');
+    // What the paper was made from, once, under "Basis of preparation" in chapter 12; never on the footer (REC1 review).
     const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
-    expect(close[close.indexOf('What this report is') + 2]).toMatch(/^This version was made from the answers [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4} with the rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
+    expect(close.indexOf('Basis of preparation')).toBeGreaterThan(-1);
+    expect(close[close.indexOf('Basis of preparation') + 2]).toMatch(/^Version reference: particulars [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}; rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
     expect(sections.slice(0, 3)).toEqual(['Project at a glance', 'Financial summary', '1. Promoter and enterprise']);
     expect(sections).toContain('12. Statutory approvals and declaration');
     expect(sections.filter((x) => x!.startsWith('Annexure '))).toEqual(['A · Projected statement of profit and loss', 'B · Projected balance sheet', 'C · Projected cash flow statement', 'D · Debt service coverage computation', 'E · Projected financial ratios and basis of computation', 'F · Working-capital assessment', 'G · Term loan repayment schedule', 'H · Machines and photographs'].map((x) => `Annexure ${x}`));
@@ -79,7 +80,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(ids).toEqual(expect.arrayContaining(['days', 'utilisation', 'wcUsed', 'drawings', 'tax']));
     const part = (start: string) => docText({ ...doc, parts: doc.parts.filter((x) => x.section?.startsWith(start)) });
     const ch11 = part('11. '), annex = part('Annex A, continued');
-    expect(ch11).toContain('Every figure in this report follows from these.');
+    expect(ch11).toContain('The projections rest on the assumptions below, each with its value and its basis');
     expect(ch11).not.toMatch(/listed in one place|Annex A, continued|Assumed \(|Assumed: none given|Fully used|None: the profits stay|Paid in the year it falls due|A common level|rarely runs full/);
     expect(ch11.match(/\| Assumed$/gm)).toHaveLength(2);
     for (const a of assumptionsOf(s, p.taxYears)) expect(docText(doc)).not.toContain(`${a.what}: ${a.shown}.`);
@@ -131,14 +132,15 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(a.n.average).toBeCloseTo(sum('available') / sum('service'), 6);
     expect([a.average, a.lowest, a.lowestYear]).toEqual(['2.71', '2.21', '2027-28']);
     const lines = docText(doc).split('\n'), old = docText(pageDoc(s, p, TODAY)!).split('\n');
-    for (const t of [lines, old]) {
-      expect(t).toContain('Headroom in 2027-28: about ₹4.87 lakh above the cash 1.25 needs');
+    // The paper in its own voice (D-UX-455); the page's paper keeps the website's words for the same figures.
+    for (const [t, needs, all] of [[lines, 'above the cash required for a DSCR of 1.25', 'DSCR on all borrowings, including working capital'], [old, 'above the cash 1.25 needs', 'Over all borrowings, working capital too']] as const) {
+      expect(t).toContain(`Headroom in 2027-28: about ₹4.87 lakh ${needs}`);
       expect(t).toContain('Profit can fall by: about ₹7.07 lakh 53.0%, in 2027-28');
       expect(t).toContain('Interest rate can rise by: more than 20.00 percentage points before a year falls to 1.25');
-      expect(t.find((l) => l.startsWith('Over all borrowings, working capital too: 2.71 on average, 2.21 in the lowest year, 2027-28. '))).toBeDefined();
+      expect(t.find((l) => l.startsWith(`${all}: average 2.71; minimum 2.21, in 2027-28. `))).toBeDefined();
     }
-    expect(lines.indexOf('How far from the benchmark')).toBeGreaterThan(lines.indexOf('Proposal'));
-    expect(lines.indexOf('How far from the benchmark')).toBeLessThan(lines.lastIndexOf('1. Promoter and enterprise'));
+    expect(lines.indexOf('Against the benchmark')).toBeGreaterThan(lines.indexOf('Proposal'));
+    expect(lines.indexOf('Against the benchmark')).toBeLessThan(lines.lastIndexOf('1. Promoter and enterprise'));
     expect(old[old.indexOf('6.2 How far from the benchmark') - 1]).toMatch(/^DSCR \(A ÷ B\) \| 2\.31 \| /);
   });
 
@@ -246,7 +248,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const years = byHand(), over = years.reduce((t, y) => t + y.available, 0) / years.reduce((t, y) => t + y.service, 0);
     expect(years.map((y) => y.available.toFixed(2))).toEqual(['1060357.64', '1279354.25', '1497660.22', '1428439.63', '1357455.16']);
     expect(over.toFixed(4)).toBe('2.8864');
-    expect(rows[rows.length - 1]).toBe('Over the loan: 2.89 | Benchmark 1.50');
+    expect(rows[rows.length - 1]).toBe('Average: 2.89 | Benchmark 1.50');
   });
 
   it('a borrower’s own report: no heading over an empty list or table; nothing listed as still to be written (REV46)', () => {
@@ -286,13 +288,15 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // 25,34,400 = 70.12% (70.3% while the holiday's interest was a preliminary expense, D-POL-47).
     expect(byHand()[0].bepPct.toFixed(1)).toBe('70.1');
     expect(all).toContain('70.1%');
-    for (const page of pages.slice(1)) expect(page).toMatch(/Report no\. FS-2026-SNK-0001, version 1/);
+    // The report's number and version on the cover; every page's foot is the one line all issued papers carry (D-UX-455).
+    expect(pages[0]).toMatch(/No\. FS-2026-SNK-0001, version 1/);
+    for (const page of pages.slice(1)) expect(page).toMatch(/Prepared using Arthaganit · 15-10-2026/);
     const bytes = xlsxOf(doc, MADE), book = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
     expect(book.map((x) => x.sheet)).toEqual(doc.parts.map((x) => x.name));
     const annex = book.find((x) => x.sheet === 'Annexure A')!.data, row = (label: string) => annex.find((r) => r[0] === label)?.filter((c) => c !== null);
     expect(row('Sales')?.[1]).toBe(7920000);
-    expect(typeof row('Use of the capacity')?.[1]).toBe('string'); // "60%" as printed, not a bare 60
+    expect(typeof row('Capacity utilisation')?.[1]).toBe('string'); // "60%" as printed, not a bare 60
     const { lines: word, messages } = await docxLines(docxOf(doc, MADE));
     expect(messages).toEqual([]);
     expect(word.some((l) => l.startsWith('Sales | 79.20'))).toBe(true);
@@ -323,10 +327,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const eight = sections.indexOf('8. Debt service coverage and financial ratios');
     expect(sections.slice(eight, eight + 2)).toEqual(['8. Debt service coverage and financial ratios', '9. Sensitivity analysis']);
     expect(docText(doc)).not.toContain('First-year monthly cash flow');
-    expect(lines.some((l) => l.startsWith('Better · sales 10% above the plan'))).toBe(true);
+    expect(lines.some((l) => l.startsWith('Favourable case · sales higher by 10%'))).toBe(true);
     expect(sections).toContain('12. Statutory approvals and declaration');
-    expect(lines).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a moratorium of six months');
-    expect(lines).toContain('October 2026 | The loan is first drawn');
+    expect(lines).toContain('Proposed term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a moratorium of six months');
+    expect(lines).toContain('October 2026 | First disbursement of term loan');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
     // The months that differ: ₹18,00,000 at 10% pays 18,00,000 × 10% ÷ 12 = 15,000 of interest a month while the
     // moratorium runs (0.15 lakh, April to June 2027), then the EMI of 38,244.68 (tests/report-example.test.ts; 0.38 lakh)
@@ -338,9 +342,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(dl).toContain('Apr 2027: 1.08 | 0.15');
     expect(dl).toContain('Jun 2027: 1.08 | 0.15');
     expect(dl).toContain('Jul 2027: 1.08 | 0.38');
-    expect(dl.find((l) => l.startsWith('The year | 79.20 | '))).toBeDefined();
-    expect(dl).toContain('The new term loan | 18.00 | 10% | 60 monthly instalments from July 2027, after a moratorium of nine months');
-    expect(dl).toContain('Every month’s cash meets what falls due; the least any month leaves after the loans is ₹0.70 lakh, in July 2027.');
+    expect(dl.find((l) => l.startsWith('Year | 79.20 | '))).toBeDefined();
+    expect(dl).toContain('Proposed term loan | 18.00 | 10% | 60 monthly instalments from July 2027, after a moratorium of nine months');
+    expect(dl).toContain('Cash available covers debt service in every month; the lowest monthly surplus after debt service is ₹0.70 lakh, in July 2027.');
     // Rule 12 at this level too, with the months and without: no figure the tree, the page or the user did not give.
     for (const x of [{ s, p, doc }, d]) {
       const sources = [JSON.stringify(composeReport({ ...treeInput(x.s, x.p, TODAY), level: 'professional' })), JSON.stringify(x.p), JSON.stringify(x.s), JSON.stringify(answerRows(x.s)), JSON.stringify(DATA), JSON.stringify(DEFAULTS), SITE_NAME, ...shortFigures(x.doc), ...lakhFigures(x.doc)].join('\n');
@@ -361,9 +365,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   // Rahul, 28-11-2026: an early choice rules out everything after it that it makes irrelevant. Each level walked: what it
   // leaves out is in none of its three files, nor on the page's paper, nor among the chapters the page asks to confirm.
   it('each level leaves out what it does not hold, in the PDF, Excel and Word copies and on the page', async () => {
-    // 'The new term loan' is the facilities table's row: the proposed facilities themselves print in the cost chapter at
+    // 'Proposed term loan' is the facilities table's row: the proposed facilities themselves print in the cost chapter at
     // every level (D-DOC-41). The months are walked on the case whose months differ (`dipped`).
-    const professionalOnly = ['First-year monthly cash flow', 'The new term loan', 'Key milestones', 'Better · sales'];
+    const professionalOnly = ['First-year monthly cash flow', 'Proposed term loan', 'Key milestones', 'Favourable case'];
     const notBasic = ['Operating arrangements', 'Implementation programme', 'Sensitivity'];
     const walk = { basic: { out: [...notBasic, ...professionalOnly], holds: ['Debt service coverage'] }, advanced: { out: professionalOnly, holds: notBasic }, professional: { out: [], holds: [...notBasic.filter((t) => t !== 'Sensitivity'), 'Sensitivity analysis', ...professionalOnly] } } as const;
     const ex = reportExample(), ratios = preview(ex).view!.tables.find((t) => t.id === 'ratios')!.title;

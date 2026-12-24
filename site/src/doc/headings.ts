@@ -68,7 +68,7 @@ export const HEADINGS: Record<string, string> = {
 };
 
 /** A table's first column as the paper heads it, where the library's words are a question or a phrase. */
-export const COLUMN_HEADS: Record<string, string> = { 'What the money buys': 'Particulars', 'Who pays': 'Source' };
+export const COLUMN_HEADS: Record<string, string> = { 'What the money buys': 'Particulars', 'Who pays': 'Source', 'Cost of project': 'Particulars', 'Means of finance': 'Source' };
 
 /** The paper's heading for a library one: mapped, or as it is. */
 export const headingOf = (t: string): string => HEADINGS[t] ?? t;

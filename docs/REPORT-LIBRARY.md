@@ -85,10 +85,10 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 
 | Case | What changes | In the report's words |
 |---|---|---|
-| As planned | nothing: the plan |  |
-| Better | sales +10%; materials -2 points of sales | sales {volume} above the plan, and materials {variable} less of sales |
-| Worse | sales -10%; materials +2 points of sales | sales {volume} lower and materials {variable} more of sales |
-| Much worse | sales -20%; materials +4 points of sales; sales start 3 months late | sales {volume} lower, materials {variable} more of sales, sales starting {late} late |
+| Base case | nothing: the plan |  |
+| Favourable case | sales +10%; materials -2 points of sales | sales higher by {volume} and material cost lower by {variable} of sales |
+| Adverse case | sales -10%; materials +2 points of sales | sales lower by {volume} and material cost higher by {variable} of sales |
+| Severe case | sales -20%; materials +4 points of sales; sales start 3 months late | sales lower by {volume}, material cost higher by {variable} of sales, and commencement of sales delayed by {late} |
 
 ### A unit that does a service: its stress cases
 
@@ -96,10 +96,10 @@ Dated 22-11-2026, assumed. Assumed: sizes chosen for this kind of business, to b
 
 | Case | What changes | In the report's words |
 |---|---|---|
-| As planned | nothing: the plan |  |
-| Better | sales +10%; materials -2 points of sales | work {volume} above the plan, and running costs {variable} less of sales |
-| Worse | sales -10%; materials +2 points of sales | work {volume} lower and running costs {variable} more of sales |
-| Much worse | sales -20%; sales start 3 months late; rate +1 points | work {volume} lower, the rates {rate} higher, the first work {late} late |
+| Base case | nothing: the plan |  |
+| Favourable case | sales +10%; materials -2 points of sales | revenue higher by {volume} and operating costs lower by {variable} of sales |
+| Adverse case | sales -10%; materials +2 points of sales | revenue lower by {volume} and operating costs higher by {variable} of sales |
+| Severe case | sales -20%; sales start 3 months late; rate +1 points | revenue lower by {volume}, interest rates higher by {rate}, and commencement of operations delayed by {late} |
 
 ## The trade packs
 
@@ -209,55 +209,55 @@ How units of each kind usually work, printed in Chapters 2, 3, 4 and 10 as gener
 
 `borrower.json`, dated 22-11-2026. Words only. A typed fact that is missing prints nothing and is listed among the report's needs. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 262–289), as Rahul read it (docs/REPORT-REVIEW.md §11). The borrower's own words print as typed, through slots.
 
-#### `fact.promoter` version 2
+#### `fact.promoter` version 3
 
 Rule `ch.people`.
 
 | Part | Words |
 |---|---|
 | `role` | Role |
-| `past` | In the trade |
-| `brings` | Brings |
+| `past` | Experience |
+| `brings` | Contribution |
 
-#### `promoters.share` version 2
-
-Rule `ch.people`.
-
-| Part | Words |
-|---|---|
-| `text` | [one?The proprietor brings\|Together the partners bring] {promoter}, {promoter.pct} of what the project costs. The bank is asked for the rest as a term loan (Chapter 6). |
-
-#### `table.enterprise` version 2
+#### `promoters.share` version 3
 
 Rule `ch.people`.
 
 | Part | Words |
 |---|---|
-| `title` | The business |
+| `text` | [one?The proprietor contributes\|The partners together contribute] {promoter}, {promoter.pct} of the cost of project. A term loan is sought for the balance (Chapter 6). |
 
-#### `fact.privacy` version 2
+#### `table.enterprise` version 3
 
 Rule `ch.people`.
 
 | Part | Words |
 |---|---|
-| `text` | Registration numbers, PAN and GSTIN are on the documents themselves and are not printed in this report. |
+| `title` | Particulars of the enterprise |
 
-#### `what.products` version 1
+#### `fact.privacy` version 3
+
+Rule `ch.people`.
+
+| Part | Words |
+|---|---|
+| `text` | Registration numbers, PAN and GSTIN appear on the enclosed documents and are not reproduced in this report. |
+
+#### `what.products` version 2
 
 Rule `ch.what`.
 
 | Part | Words |
 |---|---|
-| `text` | {name} will [do?offer\|make and sell] {offer}: {products}, priced by the {unit}. |
+| `text` | {name} proposes to [do?offer\|make and sell] {offer}: {products}. |
 
-#### `pack.trade` version 1
+#### `pack.trade` version 2
 
 Rule `pack`; only when `pack`.
 
 | Part | Words |
 |---|---|
-| `head` | The trade |
+| `head` | Line of activity |
 | `text` | {pack.trade} |
 
 #### `why.this` version 2
@@ -287,37 +287,37 @@ Rule `ch.why`.
 | `head` | Timing |
 | `text` | {why.now} |
 
-#### `lede.buyers` version 2
+#### `lede.buyers` version 3
 
 Rule `ch.buyers`.
 
 | Part | Words |
 |---|---|
-| `text` | when `sellers`: Who has said they will buy, how firmly, and how the price compares with what buyers pay today.<br>else: Who has said they will buy, and how firmly. |
+| `text` | when `sellers`: Buyers identified, the firmness of each commitment, and the proposed price against prevailing market prices.<br>else: Buyers identified and the firmness of each commitment. |
 
-#### `picture.buyers-by-firmness` version 1
+#### `picture.buyers-by-firmness` version 2
 
 Rule `ch.buyers`.
 
 | Part | Words |
 |---|---|
-| `title` | when `written`: {written.lead} put [do?their work\|an order or intent] in writing; the rest are leads<br>else: Who has said they will buy |
-| `note` | As [one?{who} names\|the partners name] them, at {date}. A written order or a letter can be shown to the lender; samples and enquiries are leads, not sales. |
-| `head.firm` | How firm |
+| `title` | when `written`: {written.lead} given a written commitment; the others are prospective buyers<br>else: Buyers identified |
+| `note` | As stated by [one?{who}\|the partners], as at {date}. Written orders and letters of intent are available for verification; sample trials and enquiries carry no commitment. |
+| `head.firm` | Commitment |
 | `head.who` | Buyer |
-| `head.said` | What they said |
+| `head.said` | Particulars |
 | `head.date` | Dated |
 | `order` | Written order |
-| `order.what` | A dated order, with a quantity |
+| `order.what` | Dated order with quantity |
 | `letter` | Letter of intent |
-| `letter.what` | Signed, but no quantity is binding |
-| `trial` | Tried samples |
-| `trial.what` | Has tried the [do?service\|product]; no promise yet |
-| `enquiry` | Enquiry only |
-| `enquiry.what` | Has asked; nothing more |
-| `none` | None yet |
+| `letter.what` | Signed; quantity not binding |
+| `trial` | Sample trial |
+| `trial.what` | [do?Service\|Product] sampled; no commitment |
+| `enquiry` | Enquiry |
+| `enquiry.what` | Enquiry received; no commitment |
+| `none` | None as yet |
 | `firmer` | Firmer |
-| `looser` | Looser |
+| `looser` | Less firm |
 
 Data: `{"firmness":["order","letter","trial","enquiry"],"written":["order","letter"]}`
 
@@ -337,19 +337,19 @@ Rule `pack`; only when `pack`.
 |---|---|
 | `text` | {pack.terms} |
 
-#### `picture.price-ladder` version 1
+#### `picture.price-ladder` version 2
 
 Rule `ch.prices`.
 
 | Part | Words |
 |---|---|
-| `title` | Where the price sits against what buyers pay today |
-| `note` | Price bands from [one?{who}’s\|the partners’] own survey of who sells to these buyers today. |
-| `head.who` | Who sells to these buyers |
+| `title` | Proposed price against prevailing market prices |
+| `note` | Price bands as per [one?{who}’s\|the partners’] survey of existing suppliers to these buyers. |
+| `head.who` | Existing supplier |
 | `head.band` | Price |
-| `head.note` | How it sells |
-| `ours` | Our price: {product} |
-| `ours.price` | {price} a {unit} |
+| `head.note` | Remarks |
+| `ours` | Proposed price: {product} |
+| `ours.price` | {price} per {one} |
 
 #### `market.reading` version 2
 
@@ -359,52 +359,59 @@ Rule `ch.prices`.
 |---|---|
 | `text` | {market} |
 
-#### `market.limit` version 3
+#### `market.limit` version 4
 
 Rule `ch.prices`.
 
 | Part | Words |
 |---|---|
-| `text` | when `buyers`: The report gives no figure for the size of the market or its growth: none could be backed by a source. What backs the sales is the buyers above.<br>else: The report gives no figure for the size of the market or its growth: none could be backed by a source. |
+| `text` | when `buyers`: Market size and growth are not estimated. The sales projections rest on the buyers listed above.<br>else: Market size and growth are not estimated. |
 
-#### `lede.unit` version 1
-
-Rule `ch.unit`.
-
-| Part | Words |
-|---|---|
-| `text` | The steps the work goes through, how much the unit can do, the site, what it buys and who does the work. |
-
-#### `picture.process` version 1
+#### `lede.unit` version 3
 
 Rule `ch.unit`.
 
 | Part | Words |
 |---|---|
-| `title` | when `slowestSaid`: The [do?work\|product] goes through {steps.n} steps; {slowest} is the slowest<br>else: The steps the [do?work\|product] goes through |
-| `note` | when `slowestSaid`: {slowest.why}. [one?The proprietor has\|The partners have] confirmed the unit will run this way.<br>else: [one?The proprietor has\|The partners have] confirmed the unit will run this way. |
+| `text` | {unit.parts}. |
+| `bare` | Installed capacity and projected utilisation. |
+| `process` | process flow |
+| `capacity` | installed capacity |
+| `ops` | operating particulars |
+| `site` | location |
+| `inputs` | inputs |
+| `people` | manpower |
+
+#### `picture.process` version 2
+
+Rule `ch.unit`.
+
+| Part | Words |
+|---|---|
+| `title` | when `slowestSaid`: Process flow in {steps.n} steps; {slowest} is the slowest step<br>else: Process flow |
+| `note` | when `slowestSaid`: {slowest.why}. [one?The proprietor has\|The partners have] confirmed that the unit will operate on this basis.<br>else: [one?The proprietor has\|The partners have] confirmed that the unit will operate on this basis. |
 | `head.step` | Step |
-| `head.what` | What happens |
-| `slow` | Slowest step: sets the day’s output |
+| `head.what` | Operation |
+| `slow` | Slowest step: determines daily output |
 
-#### `table.capacity` version 2
+#### `table.capacity` version 3
 
 Rule `ch.unit`.
 
 | Part | Words |
 |---|---|
-| `title` | How much it can do |
+| `title` | Installed capacity and utilisation |
 | `head.what` | [do?Service\|Product] |
-| `head.month` | At full capacity, a month |
-| `note` | when `years3` and `full2`: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the second (Chapter 7).<br>when `years3`: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year and {use.3} from the third (Chapter 7).<br>else: A new unit rarely runs full at once: the plan uses {use.1} of this in the first year (Chapter 7). |
+| `head.month` | Installed capacity a month |
+| `note` | when `years3` and `full2`: Capacity utilisation is projected at {use.1} in the first year and {use.3} from the second year (Chapter 7).<br>when `years3`: Capacity utilisation is projected at {use.1} in the first year and {use.3} from the third year (Chapter 7).<br>else: Capacity utilisation is projected at {use.1} in the first year (Chapter 7). |
 
-#### `table.operating` version 2
+#### `table.operating` version 3
 
 Rule `ch.unit`.
 
 | Part | Words |
 |---|---|
-| `title` | How it runs |
+| `title` | Operating particulars |
 
 #### `pack.usual` version 2
 
@@ -414,180 +421,182 @@ Rule `pack`; only when `pack`.
 |---|---|
 | `text` | {pack.usual} |
 
-#### `table.trade-papers` version 1
+#### `table.trade-papers` version 2
 
 Rule `pack`; only when `pack`.
 
 | Part | Words |
 |---|---|
-| `title` | What a [do?service\|unit] of this kind needs before it [do?opens\|sells] |
-| `note` | The usual documents for this trade, from the rules that set them; where a state or city sets its own, the offices for this [do?service\|unit] confirm it. |
+| `title` | Statutory registrations and licences |
+| `note` | Registrations and licences usually required for this line of activity under the rules cited; State and municipal requirements are to be confirmed with the offices concerned. |
 | `head.what` | Document |
-| `head.why` | Why it is needed |
+| `head.why` | Purpose |
 
-#### `table.site` version 2
+#### `table.site` version 3
 
 Rule `ch.site`.
 
 | Part | Words |
 |---|---|
-| `title` | The site |
+| `title` | Location and site |
 
-#### `table.inputs-people` version 2
+#### `table.inputs-people` version 3
 
 Rule `ch.inputs`.
 
 | Part | Words |
 |---|---|
-| `inputs` | What it buys, and from whom |
-| `people` | Who does the work |
+| `inputs` | Inputs and suppliers |
+| `people` | Manpower |
 
 ### The report's words: the risks, the assumptions, the close and Annex B (Chapters 10 to 12)
 
 `close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the variable costs are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
 
-#### `lede.risks` version 1
+#### `lede.risks` version 2
 
 Rule `ch.risks`.
 
 | Part | Words |
 |---|---|
-| `text` | Each risk, what it would hit, the first sign that it is happening, and what is done about it. |
+| `text` | Principal risks, with the early indicator and the mitigant of each. |
 
-#### `table.risks` version 3
+#### `table.risks` version 4
 
 Rule `ch.risks`.
 
 | Part | Words |
 |---|---|
-| `head.risk` | Risk, and what it would hit |
-| `head.sign` | First sign |
-| `head.do` | What is done |
-| `hits` | Hits: |
+| `head.risk` | Risk and item affected |
+| `head.sign` | Early indicator |
+| `head.do` | Mitigant |
+| `hits` | Affects: |
 
-#### `pack.risks` version 1
+#### `pack.risks` version 2
 
 Rule `pack`; only when `pack` and `packRisks`.
 
 | Part | Words |
 |---|---|
-| `title` | Other risks common in this trade |
-| `sign` | the first sign is |
+| `title` | Other risks common to this line of activity |
+| `sign` | Early indicator: |
 
-#### `lede.assume` version 3
-
-Rule `ch.assume`.
-
-| Part | Words |
-|---|---|
-| `text` | Every figure in this report follows from these. Each says its value and its evidence: a document or [one?the proprietor’s\|the partners’] own estimate. |
-
-#### `table.assumptions` version 5
+#### `lede.assume` version 4
 
 Rule `ch.assume`.
 
 | Part | Words |
 |---|---|
-| `head.what` | What |
+| `text` | The projections rest on the assumptions below, each with its value and its basis: a document or an estimate by [one?the proprietor\|the partners]. |
+
+#### `table.assumptions` version 6
+
+Rule `ch.assume`.
+
+| Part | Words |
+|---|---|
+| `head.what` | Assumption |
 | `head.value` | Value |
-| `head.backs` | Evidence |
-| `start` | When sales start |
-| `start.backs` | [one?The proprietor’s\|The partners’] plan[has.timeline? (Chapter 5)\|][payFromSale?; the first instalment falls in the same month\|] |
+| `head.backs` | Basis |
+| `start` | Commencement of sales |
+| `start.backs` | [one?The proprietor’s\|The partners’] plan[has.timeline? (Chapter 5)\|][payFromSale?; the first instalment falls due in the same month\|] |
 | `capacity` | Installed capacity |
-| `capacity.value` | {units} {unit} a month of {product} |
-| `capacity.backs` | when `quote.machinery`: The line as quoted, on the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] own figure |
-| `use` | Share of the capacity used |
+| `capacity.value` | {units} {many} a month, {product} |
+| `capacity.value.same` | {units} {many} a month |
+| `capacity.backs` | when `quote.machinery`: The line as quoted, as per the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] estimate |
+| `use` | Capacity utilisation |
 | `use.in` | in |
 | `use.from` | from |
-| `use.backs` | when `assumed.utilisation`: Assumed<br>else: [one?The proprietor’s\|The partners’] own plan |
-| `prices` | Prices |
-| `prices.value` | {price} a {unit}, {product} |
-| `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against what buyers pay today (Chapter 3)\|]; [pricesFlat?held flat in every year\|rising by {price.growth} a year] |
+| `use.backs` | when `assumed.utilisation`: Assumed<br>else: [one?The proprietor’s\|The partners’] plan |
+| `prices` | Selling prices |
+| `prices.value` | {price} per {one}, {product} |
+| `prices.value.same` | {price} per {one} |
+| `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against prevailing market prices (Chapter 3)\|]; [pricesFlat?held constant throughout\|escalated by {price.growth} a year] |
 | `variable` | Variable costs (materials and others) |
 | `variable.value` | {var} of sales |
-| `variable.backs` | [one?The proprietor’s\|The partners’] own estimate; not yet on quotations |
-| `fixed` | Fixed costs in a full first year |
-| `fixed.value` | [fixedByYear?{fixed}, then as set for each year\|{fixed}, growing {fixed.growth} a year] |
-| `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep. The growth is assumed<br>else: [one?The proprietor’s\|The partners’] own estimate: staff, rent, the fixed part of power, upkeep |
-| `days` | Days of stock, of credit to buyers, of credit from suppliers |
-| `days.value` | {days.stock} of stock, {days.debtors} to buyers, {days.creditors} from suppliers |
-| `days.backs` | when `assumed.days`: Assumed<br>else: [one?The proprietor’s\|The partners’] own figures |
+| `variable.backs` | [one?The proprietor’s\|The partners’] estimate; quotations awaited |
+| `fixed` | Fixed costs, first full year |
+| `fixed.value` | [fixedByYear?{fixed}, then as estimated for each year\|{fixed}, escalated by {fixed.growth} a year] |
+| `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance. The escalation is assumed<br>else: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance |
+| `days` | Holding periods: stock, receivables and creditors |
+| `days.value` | Stock {days.stock}, receivables {days.debtors}, creditors {days.creditors} |
+| `days.backs` | when `assumed.days`: Assumed<br>else: [one?The proprietor’s\|The partners’] estimate |
 | `rate` | Interest rate |
 | `rate.value` | {rate} a year |
-| `rate.backs` | [one?The proprietor’s\|The partners’] own figure |
+| `rate.backs` | [one?The proprietor’s\|The partners’] estimate |
 | `assets` | Fixed assets |
 | `assets.each` | {asset.label} {asset.amount} |
-| `assets.backs` | when `quotes`: On the {quote.building}; and on the {quote.machinery}<br>when `quote.machinery`: The machines on the {quote.machinery}; the building [one?the proprietor’s\|the partners’] own figure<br>when `quote.building`: The building on the {quote.building}; the machines [one?the proprietor’s\|the partners’] own figure<br>else: [one?The proprietor’s\|The partners’] own figures |
-| `cases` | How far the cases in Chapter 9 move from the plan |
+| `assets.backs` | when `quotes`: As per the {quote.building} and the {quote.machinery}<br>when `quote.machinery`: Machinery as per the {quote.machinery}; building on [one?the proprietor’s\|the partners’] estimate<br>when `quote.building`: Building as per the {quote.building}; machinery on [one?the proprietor’s\|the partners’] estimate<br>else: [one?The proprietor’s\|The partners’] estimate |
+| `cases` | Changes assumed in the cases of Chapter 9 |
 | `cases.value` | {case.label}: {case.says} |
-| `cases.backs` | Assumed: sizes chosen for this kind of business |
+| `cases.backs` | Assumed for this line of activity |
 
-#### `close` version 4
-
-Rule `ch.close`.
-
-| Part | Words |
-|---|---|
-| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with headroom in every full year of sales[has.cases?, and Chapter 9 shows how much room is left in a downturn\|].<br>when `reading.comfortable`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the business pays the bank with headroom in every year[has.cases?, and Chapter 9 shows how much room is left in a downturn\|].<br>when `reading.tight` and `partLow`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every full year of sales, with the lowest surplus in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find in a downturn\|].<br>when `reading.tight`: [one?The proprietor asks\|The partners ask] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On what the figures assume, the loan is paid in every year, with the lowest surplus in {dscr.low.fy}[has.cases?; Chapter 9 shows the money [one?{who}\|the partners] would need to find in a downturn\|].<br>else: [one?The proprietor asks\|The partners ask] a term loan of {loan} for a project costing {cost}. On what the figures assume, the cash falls short of what is owed in {dscr.low.fy}; the report shows where, and by how much. |
-
-#### `table.open` version 2
+#### `close` version 5
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `title` | Still to be done |
-| `head.what` | What |
-| `head.who` | Who |
-| `head.by` | By when |
+| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.comfortable`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.tight` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>when `reading.tight`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>else: [one?The proprietor seeks\|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in {dscr.low.fy}; the year and the shortfall are set out in the report. |
 
-#### `table.papers` version 2
+#### `table.open` version 3
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `title` | Documents with this report |
+| `title` | Pending items |
+| `head.what` | Pending item |
+| `head.who` | Responsibility |
+| `head.by` | Target date |
+
+#### `table.papers` version 3
+
+Rule `ch.close`.
+
+| Part | Words |
+|---|---|
+| `title` | Documents enclosed |
 | `head.what` | Document |
 | `head.date` | Dated |
 
-#### `is-and-is-not` version 2
+#### `is-and-is-not` version 3
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `is.title` | What this report is |
-| `is` | [one?The proprietor’s\|The partners’] own project report, made using Arthaganit. Arthaganit works out every figure from the facts [one?{who}\|the partners] gave; the words are [one?{who}’s\|the partners’] own or chosen for them, and confirmed by them. |
+| `is.title` | Basis of preparation |
+| `is` | This project report is [one?the proprietor’s\|the partners’], prepared using Arthaganit. Every figure is computed from the particulars furnished by [one?{who}\|the partners]; the narrative is [one?{who}’s\|the partners’], or selected for and confirmed by them. |
 
-#### `declaration` version 2
+#### `declaration` version 3
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
 | `title` | Declaration |
-| `text` | [one?I declare\|We declare] that the facts in this report are true to the best of [one?my\|our] knowledge, that the documents with it are true copies, and that [one?I\|we] will tell the lender of any change before sanction. |
+| `text` | [one?The proprietor declares\|The partners declare] that the facts in this report are true to the best of [one?the proprietor’s\|their] knowledge, that the documents enclosed are true copies, and that the lender will be informed of any change before sanction. |
 | `place` | Place and date |
 
-#### `table.machines` version 2
+#### `table.machines` version 3
 
 Rule `annex.b`.
 
 | Part | Words |
 |---|---|
 | `head.what` | Machine |
-| `head.does` | What it does |
-| `head.priced` | Priced on |
+| `head.does` | Function |
+| `head.priced` | Basis of cost |
 
-#### `photos` version 2
+#### `photos` version 3
 
 Rule `annex.b`.
 
 | Part | Words |
 |---|---|
 | `title` | Photographs |
-| `none` | To be added by the borrower |
+| `none` | To be furnished by the borrower |
 
 ### The report's words: the cover and the summary
 
@@ -616,20 +625,20 @@ Rule `summary`.
 
 Data: `{"count":["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"]}`
 
-#### `cover` version 3
+#### `cover` version 4
 
 Rule `cover`.
 
 | Part | Words |
 |---|---|
-| `request.label` | The request |
+| `request.label` | Proposal |
 | `request` | [wc?A term loan of {loan} and a working-capital limit of {wc}, for a project costing {cost}\|A term loan of {loan}, for a project costing {cost}] |
 | `who.label` | [one?Proprietor\|Partners] |
 | `date.label` | Date |
 | `report.label` | Report |
 | `report` | No. {report.no}, version {report.v} |
 | `specimen` | Specimen |
-| `foot` | Prepared by [one?the proprietor\|the partners]. Made using Arthaganit. |
+| `foot` | Prepared by [one?the proprietor\|the partners]. |
 
 #### `contents` version 3
 
@@ -641,7 +650,7 @@ Rule `cover`.
 | `summary` | Summary |
 | `annex` | Annex |
 
-#### `summary.request` version 2
+#### `summary.request` version 3
 
 Rule `summary`.
 
@@ -649,98 +658,98 @@ Rule `summary`.
 |---|---|
 | `kick` | Summary |
 | `title` | {oneLine}, at {address} |
-| `text` | {name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings\|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}. |
+| `text` | {name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes\|The partners contribute] {promoter}, {promoter.pct} of the cost of project. Sales commence in {start}. |
 
-#### `summary.size` version 3
+#### `summary.size` version 4
 
 Rule `summary`.
 
 | Part | Words |
 |---|---|
-| `title` | How big the business is in its first year |
-| `note` | Each cost is taken off the year’s sales in turn; what is left is the retained profit. Figures in ₹ lakh. |
+| `title` | First-year operating results |
+| `note` | Each cost is deducted from the year’s sales in turn; the balance is the profit retained. Figures in ₹ lakh. |
 | `head.what` | In {fy.1} |
 | `head.amount` | ₹ lakh |
 | `sales` | Sales |
-| `variable` | Materials and other costs |
+| `variable` | Materials and other variable costs |
 | `fixed` | Fixed costs |
 | `depreciation` | Depreciation |
-| `preliminary` | Preliminary write-off |
-| `tlInterest` | Term-loan interest |
-| `wcInterest` | Working-capital interest |
+| `preliminary` | Preliminary expenses written off |
+| `tlInterest` | Interest on term loan |
+| `wcInterest` | Interest on working capital |
 | `guaranteeFee` | Guarantee fee |
 | `tax` | Tax |
-| `end` | when `profit1`: Profit after tax, kept<br>else: Loss after tax: the costs use up all the sales; [one?the proprietor carries\|the partners carry] it |
+| `end` | when `profit1`: Profit after tax, retained<br>else: Loss after tax, borne by [one?the proprietor\|the partners] |
 
 Data: `{"peels":["variable","fixed","depreciation","preliminary","tlInterest","wcInterest","guaranteeFee","tax"]}`
 
-#### `summary.money` version 3
+#### `summary.money` version 4
 
 Rule `summary`.
 
 | Part | Words |
 |---|---|
-| `head.what` | The money |
+| `head.what` | Particulars |
 | `head.amount` | ₹ lakh |
-| `cost` | What the project costs |
-| `loan` | Term loan asked |
-| `promoter` | [one?The proprietor brings\|The partners bring] |
-| `wc` | Working-capital limit asked |
+| `cost` | Cost of project |
+| `loan` | Term loan sought |
+| `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
+| `wc` | Working-capital limit sought |
 
-#### `summary.repay` version 3
+#### `summary.repay` version 4
 
 Rule `summary`.
 
 | Part | Words |
 |---|---|
 | `kick` | Repayment capacity |
-| `low` | Lowest year, {dscr.low.fy} |
-| `avg` | Over the loan |
-| `part` | Over the loan without {dscr.part.fy}, the last part year |
-| `head.what` | Debt service cover |
+| `low` | Minimum DSCR, {dscr.low.fy} |
+| `avg` | Average DSCR |
+| `part` | Average DSCR excluding {dscr.part.fy}, the final part year |
+| `head.what` | Debt service coverage |
 | `head.is` | Times |
 | `head.usual` | Benchmark |
-| `note` | Dashes in the drawing: the benchmarks. |
+| `note` | Dashed lines: the benchmarks. |
 
-#### `summary.favour` version 3
+#### `summary.favour` version 4
 
 Rule `summary.favour`.
 
 | Part | Words |
 |---|---|
 | `title` | In its favour |
-| `low` | when `lowAbove` and `partLow`: From the first full year of sales, in every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}.<br>when `lowAbove`: In every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}. |
-| `severe` | when `severeSafe`: Even in the severe stress case, the business does not run out of cash in any year. |
-| `written` | when `written`: {written.lead} put it in writing: {written.names}. |
-| `trade` | [one?The proprietor knows\|The partners know] the trade: {past}. |
-| `bep` | when `bepFalls`: Break-even falls from {bep.1} of sales in the first year to {bep.3} by the third. |
-| `quotes` | when `quotes`: The building and the machines are priced on dated quotations. |
+| `low` | when `lowAbove` and `partLow`: From the first full year of sales, the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}.<br>when `lowAbove`: The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. |
+| `severe` | when `severeSafe`: In the severe case, the year-end cash balance remains positive in every year. |
+| `written` | when `written`: {written.lead} given a written order or letter of intent: {written.names}. |
+| `trade` | [one?The proprietor has\|The partners have] experience in the line of activity: {past}. |
+| `bep` | when `bepFalls`: Break-even falls from {bep.1} of sales in the first year to {bep.3} in the third year. |
+| `quotes` | when `quotes`: The building and the machinery are costed on dated quotations. |
 
 Data: `{"see":{"low":"repay","severe":"cases","written":"buyers","trade":"people","bep":"sales","quotes":"cost"},"most":5}`
 
-#### `summary.watch` version 2
+#### `summary.watch` version 3
 
 Rule `summary.watch`.
 
 | Part | Words |
 |---|---|
 | `title` | To watch |
-| `low` | when `!lowAbove`: In {dscr.low.fy} the cash available covers what is due to the bank {dscr.low} times, below the usual {level.low}. |
-| `bep` | when `bepOver`: The first year’s sales stop short of break-even, which needs {bep.1} of them: a loss [one?{who}\|the partners] must carry. |
-| `down` | when `downShort`: In a downturn, cash runs short by {down.short} in {down.short.first}. {respond.down}. |
-| `severe` | when `severeShort`: In a severe downturn, cash runs short by {severe.short} in {severe.short.first}. {respond.severe}.<br>else: In a severe downturn, the lowest DSCR falls to {severe.low} in {severe.low.fy}. |
-| `written` | The first year needs {use.1} of capacity sold; {written.few} put it in writing. |
+| `low` | when `!lowAbove`: In {dscr.low.fy} the DSCR is {dscr.low}, below the benchmark of {level.low}. |
+| `bep` | when `bepOver`: First-year sales are below break-even, which requires {bep.1} of them; the loss is to be borne by [one?{who}\|the partners]. |
+| `down` | when `downShort`: In the adverse case, cash falls short by {down.short} in {down.short.first}. {respond.down}. |
+| `severe` | when `severeShort`: In the severe case, cash falls short by {severe.short} in {severe.short.first}. {respond.severe}.<br>else: In the severe case, the minimum DSCR falls to {severe.low} in {severe.low.fy}. |
+| `written` | The first year requires sales at {use.1} of capacity; {written.few} given a written commitment. |
 | `risk` | {risk.1}. |
 
 Data: `{"see":{"low":"repay","bep":"sales","down":"cases","severe":"cases","written":"buyers","risk":"risks"},"most":5}`
 
-#### `summary.todo` version 2
+#### `summary.todo` version 3
 
 Rule `summary.todo`.
 
 | Part | Words |
 |---|---|
-| `title` | Still to be done |
+| `title` | Pending items |
 
 Data: `{"see":"close"}`
 
@@ -748,102 +757,102 @@ Data: `{"see":"close"}`
 
 `money.json`, dated 22-11-2026. Words only. A finding prints only when its condition holds on the engine's figures; none true, the plain title. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 291–332 and 371–421), as Rahul read it (docs/REPORT-REVIEW.md §11). Every figure fills a slot from the engine.
 
-#### `picture.timeline` version 1
+#### `picture.timeline` version 2
 
 Rule `ch.timeline`; only when `beforeSales`.
 
 | Part | Words |
 |---|---|
-| `title` | {mor} months from the first draw of the loan to the first sale |
-| `note` | The loan’s dates are worked out by Arthaganit; the steps between are [one?{who}’s\|the partners’] plan. |
-| `head.when` | When |
-| `head.what` | What happens |
-| `drawn` | Loan first drawn |
-| `sale` | [payFromSale?First sales; instalments begin\|First sales] |
+| `title` | {mor} months from first disbursement to commencement of sales |
+| `note` | The loan dates follow from the repayment terms; the intermediate steps are as planned by [one?{who}\|the partners]. |
+| `head.when` | Timing |
+| `head.what` | Milestone |
+| `drawn` | First disbursement of term loan |
+| `sale` | [payFromSale?Commencement of sales; repayment begins\|Commencement of sales] |
 
-#### `timeline.reading` version 3
+#### `timeline.reading` version 4
 
 Rule `ch.timeline`.
 
 | Part | Words |
 |---|---|
-| `text` | when `expansion` and `beforeSales` and `idcLump`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is owed on the loan until the moratorium ends, paid then in one sum, and counted in the cost of the project.<br>when `expansion` and `beforeSales` and `idcAdded`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `expansion` and `beforeSales`: In these months the new line earns nothing, while the business runs on. The interest due on the loan meanwhile, {idc}, is paid from the business’s own earnings and counted in the cost of the project.<br>when `beforeSales` and `idcLump`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is owed on the loan until the moratorium ends, paid then in one sum, and counted in the cost of the project.<br>when `beforeSales` and `idcAdded`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is added to the loan and counted in the cost of the project.<br>when `beforeSales`: In these months the unit earns nothing. The interest due on the loan meanwhile, {idc}, is paid by [one?{who}\|the partners] and counted in the cost of the project.<br>else: Sales start in {start}, the month the loan is first drawn: there are no months without earnings. |
+| `text` | when `expansion` and `beforeSales` and `idcLump`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `expansion` and `beforeSales` and `idcAdded`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `expansion` and `beforeSales`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is paid from the earnings of the existing business and included in the cost of project.<br>when `beforeSales` and `idcLump`: During this period the unit generates no revenue. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `beforeSales` and `idcAdded`: During this period the unit generates no revenue. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `beforeSales`: During this period the unit generates no revenue. Interest during construction, {idc}, is paid by [one?{who}\|the partners] and included in the cost of project.<br>else: Sales commence in {start}, the month of first disbursement; there is no pre-operative period. |
 
-#### `picture.money-in-out` version 2
+#### `picture.money-in-out` version 3
 
 Rule `ch.cost`.
 
 | Part | Words |
 |---|---|
-| `title` | [one?The proprietor pays\|The partners pay] {promoter.pct} of the cost; the bank is asked for the rest |
-| `uses` | What the money buys |
-| `funds` | Who pays |
+| `title` | [one?Promoter’s\|Promoters’] contribution of {promoter.pct} of the cost of project; term loan sought for the balance |
+| `uses` | Cost of project |
+| `funds` | Means of finance |
 | `head.amount` | ₹ lakh |
-| `head.backs` | Evidence |
-| `building` | when `quote.building`: On the {quote.building}<br>else: [one?The proprietor’s\|The partners’] own figure |
-| `machinery` | when `quote.machinery`: On the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] own figure |
-| `idc` | when `idcLump`: Before the first sale; owed on the loan, paid in one sum when the moratorium ends<br>when `idcAdded`: Before the first sale; added to the loan<br>when `expansion`: Before the new line’s first sale; paid from the business’s own earnings<br>else: Before the first sale; paid by [one?{who}\|the partners] |
-| `margin` | [one?The proprietor’s\|The owners’] share of the money held in stock and owed by buyers |
-| `promoter` | [one?The proprietor\|The partners] |
-| `promoter.note` | {promoter.pct} of the cost |
-| `loan` | Term loan from the bank |
-| `loan.note` | Repaid in {n} [monthly?monthly\|quarterly] instalments |
-| `earnings` | The business’s own earnings |
-| `earnings.note` | The interest before the first sale, paid from today’s business |
+| `head.backs` | Basis |
+| `building` | when `quote.building`: As per the {quote.building}<br>else: [one?The proprietor’s\|The partners’] estimate |
+| `machinery` | when `quote.machinery`: As per the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] estimate |
+| `idc` | when `idcLump`: Up to commencement of sales; accrued and paid in one sum at the end of the moratorium<br>when `idcAdded`: Up to commencement of sales; capitalised to the term loan<br>when `expansion`: Up to commencement of sales of the new line; paid from the earnings of the existing business<br>else: Up to commencement of sales; paid by [one?{who}\|the partners] |
+| `margin` | [one?Proprietor’s\|Promoters’] margin on stock and receivables |
+| `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
+| `promoter.note` | {promoter.pct} of the cost of project |
+| `loan` | Term loan sought |
+| `loan.note` | Repayable in {n} [monthly?monthly\|quarterly] instalments |
+| `earnings` | Internal accruals of the existing business |
+| `earnings.note` | Interest during construction, met from the existing business |
 | `subsidy` | Capital subsidy |
 | `unsecured` | Unsecured loans |
-| `own` | [one?The proprietor’s\|The partners’] own figure |
-| `worked` | Worked out by Arthaganit |
-| `total` | Cost of the project, and the money that meets it |
+| `own` | [one?The proprietor’s\|The partners’] estimate |
+| `worked` | As computed |
+| `total` | Cost of project and means of finance |
 
-#### `cost.loan` version 2
+#### `cost.loan` version 3
 
 Rule `ch.cost`.
 
 | Part | Words |
 |---|---|
-| `text` | The term loan of {loan} is repaid in {n} [monthly?monthly\|quarterly] instalments from {first}, the first of {instalment}, at {rate} a year. |
+| `text` | The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
 
-#### `cost.wc` version 3
+#### `cost.wc` version 4
 
 Rule `ch.cost`; only when `wc`.
 
 | Part | Words |
 |---|---|
-| `text` | when `wcTyped`: Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size is the borrower’s own. Worked out from the days of stock and credit in Chapter 11, the lower of the second method and the turnover method, it would be {wcWorked}.<br>else: Alongside, the bank is asked for a working-capital limit of {wc}: money the unit draws as it needs, to carry stock and to wait for buyers to pay. Its size follows from the days of stock and credit in Chapter 11. |
+| `text` | when `wcTyped`: A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of the second method and the turnover method, the limit works out to {wcWorked}.<br>else: A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. |
 
-#### `lede.sales` version 1
-
-Rule `ch.sales`.
-
-| Part | Words |
-|---|---|
-| `text` | What the unit sells each year, what that costs, and what is left. Break-even is the level of sales at which the business makes neither a profit nor a loss. |
-
-#### `table.sales-profit` version 2
+#### `lede.sales` version 2
 
 Rule `ch.sales`.
 
 | Part | Words |
 |---|---|
-| `title` | when `profit1` and `patGrows`: A profit from the first year, {fy.1}, growing as the unit fills<br>when `profit1`: A profit from the first year, {fy.1}<br>when `profit2`: A loss in the first year, {fy.1}; a profit from the second<br>else: Sales and profit, year by year |
-| `note` | [pricesFlat?Prices are held where they are in every year\|Prices rise by {price.growth} a year]; [fixedByYear?fixed costs as set for each year\|fixed costs grow by {fixed.growth} a year]. |
+| `text` | Projected sales, costs and profit, year-wise, with the break-even level of sales. |
+
+#### `table.sales-profit` version 3
+
+Rule `ch.sales`.
+
+| Part | Words |
+|---|---|
+| `title` | when `profit1` and `patGrows`: Net profit from the first year, {fy.1}, rising with capacity utilisation<br>when `profit1`: Net profit from the first year, {fy.1}<br>when `profit2`: Net loss in the first year, {fy.1}; net profit from the second year<br>else: Sales and profit, year-wise |
+| `note` | [pricesFlat?Selling prices are held constant throughout\|Selling prices are escalated by {price.growth} a year]; [fixedByYear?fixed costs are as estimated for each year\|fixed costs are escalated by {fixed.growth} a year]. |
 | `head` | ₹ lakh, unless stated |
-| `use` | Share of capacity used |
-| `head.sold` | Sold |
-| `head.price` | Price |
+| `use` | Capacity utilisation |
+| `head.sold` | Quantity sold |
+| `head.price` | Selling price |
 | `head.sales` | Sales by product |
-| `sold` | {name}, {unit} |
-| `price` | {name}, ₹ a {unit} |
+| `sold` | {name} ({many}) |
+| `price` | {name} (₹ per {one}) |
 | `product.sales` | {name} |
 | `sales` | Sales |
 | `variable` | Variable costs (materials and others) |
-| `fixed` | Fixed costs: staff, rent, upkeep |
+| `fixed` | Fixed costs (salaries, rent, maintenance) |
 | `pbdit` | Earnings before interest, depreciation and tax |
-| `tlInterest` | Interest on the term loan |
-| `tlInterestNew` | Interest on the new term loan |
-| `tlInterestRunning` | Interest on loans already running |
-| `wcInterest` | Interest on the working-capital limit |
+| `tlInterest` | Interest on term loan |
+| `tlInterestNew` | Interest on proposed term loan |
+| `tlInterestRunning` | Interest on existing term loans |
+| `wcInterest` | Interest on working-capital limit |
 | `guaranteeFee` | Guarantee fee |
 | `depreciation` | Depreciation |
 | `preliminary` | Preliminary expenses written off |
@@ -851,220 +860,220 @@ Rule `ch.sales`.
 | `tax` | Tax |
 | `pat` | Profit after tax |
 
-#### `picture.sales-breakeven` version 1
+#### `picture.sales-breakeven` version 2
 
 Rule `ch.sales`.
 
 | Part | Words |
 |---|---|
-| `title` | when `bepClearLater`: The first year’s sales stop short of break-even; from the second year they clear it<br>when `bepAllClear` and `bepFallsEach`: Sales clear break-even in every year, by more each year<br>when `bepAllClear`: Sales clear break-even in every year<br>else: Sales against break-even, year by year |
-| `note` | Each year’s sales against the sales it needs to break even, and break-even as a share of that year’s sales. |
+| `title` | when `bepClearLater`: Sales below break-even in the first year and above it from the second year<br>when `bepAllClear` and `bepFallsEach`: Sales above break-even in every year, with a widening margin<br>when `bepAllClear`: Sales above break-even in every year<br>else: Sales against break-even, year-wise |
+| `note` | Sales of each year against break-even sales, and break-even as a percentage of that year’s sales. |
 | `head` | ₹ lakh, unless stated |
 | `sales` | Sales |
-| `bepSales` | Sales needed to break even |
+| `bepSales` | Break-even sales |
 | `bepPct` | Break-even, share of sales |
 
-#### `worth.reading` version 2
+#### `worth.reading` version 3
 
 Rule `ch.sales`; only when `irr`.
 
 | Part | Words |
 |---|---|
-| `text` | Taken over the years of the loan, the project earns back its cost with a return of {irr.project} a year (its internal rate of return); the loan costs {rate}. A.7 gives the working. |
+| `text` | Over the loan period the project IRR is {irr.project} a year, against a cost of borrowing of {rate}. The computation is at A.7. |
 
-#### `lede.repay` version 1
-
-Rule `ch.repay`.
-
-| Part | Words |
-|---|---|
-| `text` | Lenders measure this with the debt service coverage ratio, the DSCR: the cash a year’s business leaves to pay the loan, divided by what the bank is owed that year in interest and instalments. At one the cash just covers what is due; lenders usually look for at least {level.low} in any one year and {level.avg} over the whole loan. |
-
-#### `picture.cover-by-year` version 4
+#### `lede.repay` version 2
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `title` | when `reading.comfortable` and `partLow`: The business covers what it owes the bank with headroom in every full year of sales<br>when `reading.comfortable`: The business covers what it owes the bank with headroom in every year<br>when `reading.tight` and `partLow`: Enough to pay in every full year of sales; the room is thin in {dscr.low.fy}<br>when `reading.tight`: Enough to pay in every year; the room is thin in {dscr.low.fy}<br>else: In {dscr.low.fy} the business cannot pay from its own cash |
-| `note` | DSCR, times: each year against what lenders usually look for in any one year ({level.low}), and over the whole loan against the usual {level.avg}. At {just} the cash just covers what is due. |
+| `text` | Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period. |
+
+#### `picture.cover-by-year` version 5
+
+Rule `ch.repay`.
+
+| Part | Words |
+|---|---|
+| `title` | when `reading.comfortable` and `partLow`: DSCR above the benchmark in every full year of sales<br>when `reading.comfortable`: DSCR above the benchmark in every year<br>when `reading.tight` and `partLow`: Debt service is covered in every full year of sales; minimum DSCR in {dscr.low.fy}<br>when `reading.tight`: Debt service is covered in every year; minimum DSCR in {dscr.low.fy}<br>else: Cash available for debt service falls short of debt service in {dscr.low.fy} |
+| `note` | DSCR in times: each year against the single-year benchmark of {level.low}, and the average over the loan period against the benchmark of {level.avg}. At {just}, cash available for debt service equals debt service. |
 | `head` | Times |
 | `dscr` | DSCR |
-| `over` | Over the loan |
-| `part` | Over the loan without {dscr.part.fy}, the last part year |
+| `over` | Average |
+| `part` | Average excluding {dscr.part.fy}, the final part year |
 
-#### `reading.dscr` version 5
-
-Rule `ch.repay`.
-
-| Part | Words |
-|---|---|
-| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not tested against the benchmarks: lenders count the years from the first full year of sales. From then on, in every year the cash available covers what is due to the bank at least {dscr.low} times, above the {level.low} lenders usually look for. Over the whole loan, {dscr.first.fy} included, the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales, so its {dscr.first} times what is due is shown, not tested against the benchmarks: lenders count the years from the first full year of sales. From then on the business can pay in every year, with the lowest surplus in {dscr.low.fy}: {dscr.low} times what is due, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan, {dscr.first.fy} included, the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]<br>when `reading.comfortable`: In every year the cash available covers what is due to the bank at least {dscr.low} times, above the {level.low} lenders usually look for. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, which counts a whole year’s cash against only the instalments that fall in it, the DSCR is {dscr.avg.part}; lenders look at both.]<br>when `reading.tight` and `lowFirst`: The business can pay in every year, but the first year is thin: in {dscr.low.fy} the cash covers what is due {dscr.low} times, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.][has.cases? Chapter 9 shows what happens if the first year goes worse.\|]<br>when `reading.tight`: The business can pay in every year, with the lowest surplus in {dscr.low.fy}: {dscr.low} times what is due, [lowAbove?above\|below] the {level.low} lenders usually look for in any one year. Over the whole loan the cash covers what is due {dscr.avg} times, against the usual {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the DSCR is {dscr.avg.part}; lenders look at both.]<br>else: In {dscr.low.fy} the business does not leave enough cash to pay the bank: it covers what is due only {dscr.low} times. The gap must come from the owners, or the loan’s size or term must change before it is asked for. |
-
-#### `table.cash-for-loan` version 2
+#### `reading.dscr` version 6
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `title` | Where the cash for the loan comes from, and what is owed |
-| `note` | The cover each year is the first total divided by the second. |
+| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.comfortable`: The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `lowFirst`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.\|]<br>when `reading.tight`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>else: In {dscr.low.fy} cash available for debt service falls short of debt service: the DSCR is {dscr.low}. The shortfall is to be met by [one?the proprietor\|the partners], or the loan amount or repayment period revised before the application is made. |
+
+#### `table.cash-for-loan` version 3
+
+Rule `ch.repay`.
+
+| Part | Words |
+|---|---|
+| `title` | Debt service coverage summary |
+| `note` | DSCR = cash available for debt service ÷ debt service, year-wise. |
 | `head` | ₹ lakh |
 | `pat` | Profit after tax |
-| `depreciation` | add back depreciation, which is not paid out |
-| `preliminary` | add back preliminary expenses written off, which are not paid out |
-| `tlInterest` | add back interest on the term loan |
-| `tlInterestNew` | add back interest on the new term loan |
-| `tlInterestRunning` | add back interest on loans already running |
-| `other` | add back the rest, as the lender counts it |
-| `available` | Cash left to pay the loan |
-| `interest` | Interest on the term loan |
-| `principal` | Instalments of the loan |
-| `principalNew` | Instalments of the new loan |
-| `principalRunning` | Instalments of loans already running |
-| `service` | Owed to the bank in the year |
+| `depreciation` | Add: depreciation |
+| `preliminary` | Add: preliminary expenses written off |
+| `tlInterest` | Add: interest on term loan |
+| `tlInterestNew` | Add: interest on proposed term loan |
+| `tlInterestRunning` | Add: interest on existing term loans |
+| `other` | Add: other adjustments |
+| `available` | Cash available for debt service |
+| `interest` | Interest on term loan |
+| `principal` | Principal instalments |
+| `principalNew` | Principal, proposed term loan |
+| `principalRunning` | Principal, existing term loans |
+| `service` | Debt service |
 
-#### `table.ratios` version 1
+#### `table.ratios` version 2
 
 Rule `ch.repay.ratios`.
 
 | Part | Words |
 |---|---|
-| `title` | The ratios a lender checks, year by year |
-| `note` | Each ratio is worked from the statements in Annex A. Under its name: how it reads and, where lenders set a benchmark for a new loan, that benchmark; a year that misses it is marked ↓ (↑ where the level is a most), and the ratio meets it only when every year does. The rest read how the ratio moves from the first full year to the last. |
+| `title` | Selected projected financial ratios |
+| `note` | Each ratio is computed from the statements in Annex A. Under its name: its trend and, where lenders set a benchmark for a new loan, that benchmark; a year short of it is marked ↓ (↑ where the benchmark is a maximum), and the benchmark is met only where every year meets it. For the other ratios the trend is from the first full year to the last. |
 | `head.what` | Ratio |
-| `least` | benchmark at least |
-| `most` | benchmark at most |
+| `least` | benchmark ≥ |
+| `most` | benchmark ≤ |
 | `sep` | ,  |
 | `below` | ↓ |
 | `above` | ↑ |
 | `none` | – |
 
-#### `lede.cases` version 2
+#### `lede.cases` version 3
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `text` | Each of the {cases.n} cases is worked again in full: what changes, what happens to the cover and the cash, and what [one?{who}\|the partners] would do. |
+| `text` | Each of the {cases.n} cases is recomputed in full: the change assumed, its effect on the DSCR and on cash, and the response proposed by [one?{who}\|the partners]. |
 
-#### `picture.three-cases` version 2
+#### `picture.three-cases` version 3
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `title` | when `severeSafe`: The loan is paid in every year in all {cases.n} cases<br>when `downSafe`: Paid in every year in a downturn; not in a severe one<br>else: The cover in each case, year by year |
-| `note` | when `lateCases`: DSCR, times, by year, in each case. A late start moves the last instalments into one more year.<br>else: DSCR, times, by year, in each case. |
+| `title` | when `severeSafe`: Debt service is covered in every year in all {cases.n} cases<br>when `downSafe`: Debt service is covered in every year in the adverse case, but not in the severe case<br>else: DSCR in each case, year-wise |
+| `note` | when `lateCases`: DSCR in times, year-wise, in each case. A delayed start moves the last instalments into a further year.<br>else: DSCR in times, year-wise, in each case. |
 | `head` | Times |
 
-#### `table.cases` version 3
+#### `table.cases` version 4
 
 Rule `ch.cases`.
 
 | Part | Words |
 |---|---|
-| `head.case` | Case, and what changes |
+| `head.case` | Case and change assumed |
 | `head.low` | Lowest year’s DSCR |
 | `head.avg` | DSCR over the loan |
 | `head.cash` | Cash at the lowest year end |
-| `head.do` | What [one?{who}\|the partners] would do |
-| `base.why` | [one?As the proprietor plans it\|As the partners plan it] |
-| `base.do` | As planned |
-| `short` | short, first in |
-| `without` | {avg} without {fy} |
-| `note` | Cash in ₹ lakh. Each case moves only what it names; the tax, the working capital and the cash all follow from it. How big each case is, is assumed for this kind of business (Chapter 11). |
+| `head.do` | Response proposed by [one?{who}\|the partners] |
+| `base.why` | As projected |
+| `base.do` | No change |
+| `short` | deficit, first in |
+| `without` | {avg} excluding {fy} |
+| `note` | Cash in ₹ lakh. Each case changes only what it names; tax, working capital and cash follow from it. The size of each change is assumed for this line of activity (Chapter 11). |
 
-#### `lede.annexA` version 1
-
-Rule `annex.a`.
-
-| Part | Words |
-|---|---|
-| `text` | The full statements, in rupees, year by year. Sales by product are in Chapter 7. |
-
-#### `statement.pl-bs` version 2
+#### `lede.annexA` version 2
 
 Rule `annex.a`.
 
 | Part | Words |
 |---|---|
-| `pl` | Profit and loss |
-| `bs` | Balance sheet, at each year end |
+| `text` | The projected statements in full, in rupees, year-wise. Sales by product are in Chapter 7. |
+
+#### `statement.pl-bs` version 3
+
+Rule `annex.a`.
+
+| Part | Words |
+|---|---|
+| `pl` | Projected statement of profit and loss |
+| `bs` | Projected balance sheet, at each year end |
 
 Data: `{"pl":"A.1","bs":"A.2"}`
 
-#### `statement.cf-dscr` version 2
+#### `statement.cf-dscr` version 3
 
 Rule `annex.a`.
 
 | Part | Words |
 |---|---|
-| `cf` | Cash flow |
-| `dscr` | Debt service coverage, as the lender calculates it |
+| `cf` | Projected cash flow statement |
+| `dscr` | Debt service coverage computation |
 
 Data: `{"cf":"A.3","dscr":"A.4"}`
 
-#### `statement.ratios-worked` version 6
+#### `statement.ratios-worked` version 7
 
 Rule `annex.a.ratios`.
 
 | Part | Words |
 |---|---|
-| `title` | Key ratios, worked out |
-| `lede` | Each ratio is set out as a sum. The lines above the ÷ are added; the lines below it are added; the top is divided by the bottom. Every line is copied from the statements, in rupees, so it can be found there. Rupees are rounded, so a total can differ by a rupee from its lines added. |
+| `title` | Computation of each ratio |
+| `lede` | Each ratio is computed from the projected statements, in rupees. A total may differ from the sum of its lines by a rupee on account of rounding. |
 | `divided` | ÷ |
-| `usual.least` | Usual for a new loan: at least |
-| `usual.most` | Usual for a new loan: at most |
+| `usual.least` | Benchmark for a new loan: minimum |
+| `usual.most` | Benchmark for a new loan: maximum |
 | `from` | Lines from |
 | `not` | Not counted |
 | `bs` | the balance sheet, A.2 |
 | `pl` | profit and loss, A.1 |
-| `a4` | A.4, where each side is built up |
+| `a4` | A.4, computation of numerator and denominator |
 | `plbs` | profit and loss, A.1, and the balance sheet, A.2 |
 | `currentRatio` | Current ratio |
-| `currentRatio.what` | What the business owns that turns to cash within a year, against what it owes within a year. |
-| `currentRatio.top` | Owns, turning to cash within a year |
-| `currentRatio.bottom` | Owes within a year |
+| `currentRatio.what` | Current assets ÷ current liabilities. |
+| `currentRatio.top` | Current assets |
+| `currentRatio.bottom` | Current liabilities |
 | `debtEquity` | Debt-equity |
-| `debtEquity.top` | Owed for longer than a year |
+| `debtEquity.top` | Long-term debt |
 | `debtEquity.bottom` | Tangible net worth |
-| `debtEquity.what` | Long-term debt, for every rupee of tangible net worth (net worth less intangible assets). |
+| `debtEquity.what` | Long-term debt ÷ tangible net worth (net worth less intangible assets). |
 | `tolTnw` | TOL/TNW |
 | `tolTnw.bottom` | Tangible net worth |
-| `tolTnw.what` | Everything the business owes to others, for every rupee of tangible net worth (net worth less intangible assets). |
-| `tolTnw.top` | Owed to others |
+| `tolTnw.what` | Total outside liabilities ÷ tangible net worth (net worth less intangible assets). |
+| `tolTnw.top` | Total outside liabilities |
 | `interestCover` | Interest cover |
-| `interestCover.what` | How many times the profit before interest and tax, after depreciation, pays the year’s interest. |
+| `interestCover.what` | Profit before interest and tax ÷ interest of the year. |
 | `interestCover.top` | Profit before interest and tax |
-| `interestCover.bottom` | All interest |
+| `interestCover.bottom` | Total interest |
 | `netMarginPct` | Net profit margin |
-| `netMarginPct.what` | What is left as profit after tax from each rupee of sales, as a per cent. |
+| `netMarginPct.what` | Profit after tax as a percentage of sales. |
 | `facr` | Net fixed assets ÷ term loan |
-| `facr.what` | The building and machines, after wear, against the term loan still owed. |
+| `facr.what` | Net fixed assets ÷ term loan outstanding. |
 | `facr.none` | Loan repaid |
 | `grossMarginPct` | Gross margin |
-| `grossMarginPct.what` | Sales less variable costs, as a per cent of sales. |
-| `grossMarginPct.top` | Sales less the variable costs |
+| `grossMarginPct.what` | Sales less variable costs, as a percentage of sales. |
+| `grossMarginPct.top` | Sales less variable costs |
 | `ebitdaMarginPct` | Operating margin (EBITDA) |
-| `ebitdaMarginPct.what` | EBITDA margin: profit before interest, depreciation and tax, as a share of sales, in per cent. |
+| `ebitdaMarginPct.what` | Profit before interest, depreciation and tax, as a percentage of sales. |
 | `roce` | Return on capital employed (ROCE) |
-| `roce.what` | What the business earns before interest and tax on all the long-term money in it, the owners’ and the lenders’, as a per cent. |
+| `roce.what` | Profit before interest and tax as a percentage of capital employed. |
 | `roce.top` | Profit before interest and tax |
 | `roce.bottom` | Capital employed |
 | `roe` | Return on equity (ROE) |
-| `roe.what` | What the owners earn after tax on the money they have in the business, as a per cent. |
+| `roe.what` | Profit after tax as a percentage of net worth. |
 | `assetTurnover` | Asset turnover |
-| `assetTurnover.what` | The sales each rupee of assets brings in a year. |
+| `assetTurnover.what` | Annual sales ÷ total assets. |
 | `pbdit` | Profit before interest, depreciation and tax |
 | `fixed` | Fixed costs |
 | `assets` | Total assets |
 | `dscr` | Debt service coverage (DSCR) |
-| `dscr.what` | The cash the year leaves to pay the loan, against what the bank is owed that year. |
+| `dscr.what` | Cash available for debt service ÷ debt service. |
 | `stock` | Stock |
 | `debtors` | Debtors |
 | `cash` | Cash and bank |
-| `wcLoan` | Working-capital loan |
+| `wcLoan` | Working-capital limit |
 | `creditors` | Creditors |
 | `termLoan` | Term loan |
 | `due12` | Term loan due within a year (the next year’s principal on the repayment schedule) |
@@ -1084,22 +1093,22 @@ Rule `annex.a.ratios`.
 
 Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors","due12"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan","-due12","unsecured"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan","-due12"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
 
-#### `statement.wc-worth-repay` version 2
+#### `statement.wc-worth-repay` version 3
 
 Rule `annex.a`.
 
 | Part | Words |
 |---|---|
-| `wc` | Working capital |
-| `worth` | The project’s return, discounted |
-| `schedule` | Repayment of the term loan |
+| `wc` | Working-capital assessment |
+| `worth` | Project return (IRR and NPV) |
+| `schedule` | Term loan repayment schedule |
 | `fy` | Year |
 | `interest` | Interest |
 | `principal` | Principal |
-| `closing` | Owed at the year end |
-| `worth.what` | Cash out and in |
+| `closing` | Closing balance |
+| `worth.what` | Cash outflow and inflow |
 | `worth.amount` | ₹ |
-| `worth.irr` | Return a year on the project (internal rate of return) |
+| `worth.irr` | Project IRR, a year |
 
 Data: `{"wc":"A.6","worth":"A.7","schedule":"A.8"}`
 
@@ -1107,93 +1116,93 @@ Data: `{"wc":"A.6","worth":"A.7","schedule":"A.8"}`
 
 `professional.json`, dated 28-11-2026. Words only. A part prints only at the Professional level (engine/data/report/rules/levels.json). Source: TIERS (docs/rows/TIERS.md): Rahul, 27-11-2026, “we do need templates for project reports, from basic to polished to sophisticated, whatever, to advanced”. The months are engine/report-month.ts's, worked twice. Every figure fills a slot from the engine.
 
-#### `lede.monthly` version 1
+#### `lede.monthly` version 2
 
 Rule `ch.monthly`.
 
 | Part | Words |
 |---|---|
-| `text` | Chapter 8 reads whole years. A lender also asks how the first year goes, month by month, from the first sale in {start}: whether each month’s own cash meets what falls due to the bank, and if not, how much must be in hand to carry it. Each month’s sales and costs are its year’s spread evenly over the months it sells; each loan’s interest and instalments fall in the months its schedule says. Before tax, which is paid by the year. |
+| `text` | Chapter 8 is by full years. This chapter sets out the first year month-wise from the commencement of sales in {start}: whether the cash of each month meets the debt service falling due in it and, where it does not, the cash to be held to bridge it. Sales and costs of the year are spread evenly over the months of sales; interest and instalments of each loan fall in the months of its schedule. Figures are before tax, which is paid annually. |
 
-#### `picture.months-cover` version 1
+#### `picture.months-cover` version 2
 
 Rule `ch.monthly`.
 
 | Part | Words |
 |---|---|
-| `title` | when `monthsShort`: Some months’ cash falls short of what is due<br>else: Each month’s cash meets what falls due |
-| `note` | ₹ lakh. Cash for the loans: profit before interest, depreciation and tax, less the interest on the working-capital limit[guarantee? and the guarantee fee\|]. Due: each term loan’s interest and instalment in the month. |
+| `title` | when `monthsShort`: Cash available falls short of debt service in some months<br>else: Cash available covers debt service in every month |
+| `note` | ₹ lakh. Cash available: profit before interest, depreciation and tax, less interest on the working-capital limit[guarantee? and the guarantee fee\|]. Debt service: interest and instalment of each term loan in the month. |
 | `head` | ₹ lakh |
-| `cash` | Cash for the loans |
-| `due` | Due to the bank |
+| `cash` | Cash available |
+| `due` | Debt service |
 
-#### `table.months` version 1
+#### `table.months` version 2
 
 Rule `ch.monthly`.
 
 | Part | Words |
 |---|---|
-| `title` | The first year, month by month |
-| `note` | ₹ lakh. Costs: materials and the like, and the fixed costs. Interest and fees: the working-capital limit’s[guarantee?, the guarantee’s\|] and each term loan’s. Left: what the month leaves after the loans; since the first sale, the months added up. |
+| `title` | Monthly statement |
+| `note` | ₹ lakh. Costs: materials and other variable costs, and fixed costs. Interest and fees: on the working-capital limit[guarantee?, the guarantee\|] and each term loan. Surplus: the balance of the month after debt service; cumulative from the commencement of sales. |
 | `head.month` | Month |
 | `head.sales` | Sales |
 | `head.costs` | Costs |
-| `head.pbdit` | Before interest |
+| `head.pbdit` | PBDIT |
 | `head.finance` | Interest and fees |
-| `head.repaid` | Loan repaid |
-| `head.left` | Left |
-| `head.total` | Since the first sale |
-| `year` | The year |
+| `head.repaid` | Principal repaid |
+| `head.left` | Surplus |
+| `head.total` | Cumulative surplus |
+| `year` | Year |
 
-#### `reading.monthly` version 1
-
-Rule `ch.monthly`.
-
-| Part | Words |
-|---|---|
-| `text` | when `monthsTotalShort`: Since the first sale, what is left after the loans is lowest in {months.low.month}, at {months.low}: below nothing, so [one?{who}\|the partners] must have that much in hand, or draw it from the limit, by then.<br>when `monthsShort`: In {months.short.n} the month’s own cash falls short of what is due ({months.short}), but what the months before left carries it: since the first sale, what is left never falls below nothing.<br>when `monthsEven`: Every month’s cash meets what falls due, and each month leaves the same after the loans, {months.least}.<br>else: Every month’s cash meets what falls due; the least any month leaves after the loans is {months.least}, in {months.least.month}. |
-
-#### `withheld.monthly` version 1
+#### `reading.monthly` version 2
 
 Rule `ch.monthly`.
 
 | Part | Words |
 |---|---|
-| `text` | The months are not printed: {months.why} |
+| `text` | when `monthsTotalShort`: The cumulative surplus after debt service is lowest in {months.low.month}, at {months.low}. As it is negative, [one?{who} is\|the partners are] to hold that amount in cash, or draw it from the limit, by then.<br>when `monthsShort`: In {months.short.n} the cash of the month falls short of debt service ({months.short}), and the surplus of earlier months covers it: the cumulative surplus is never negative.<br>when `monthsEven`: Cash available covers debt service in every month, and the surplus after debt service is the same each month, {months.least}.<br>else: Cash available covers debt service in every month; the lowest monthly surplus after debt service is {months.least}, in {months.least.month}. |
 
-#### `table.milestones` version 1
+#### `withheld.monthly` version 2
+
+Rule `ch.monthly`.
+
+| Part | Words |
+|---|---|
+| `text` | The monthly statement is not printed: {months.why} |
+
+#### `table.milestones` version 2
 
 Rule `ch.timeline.milestones`.
 
 | Part | Words |
 |---|---|
-| `title` | The dates that matter |
-| `head.when` | When |
-| `head.what` | What happens |
-| `drawn` | The loan is first drawn |
-| `start` | The first sale |
-| `first` | The first instalment |
-| `full` | The unit at its planned full use, {use.full} |
-| `last` | The term loan repaid in full |
-| `running` | A loan already running repaid in full |
+| `title` | Key milestones |
+| `head.when` | Timing |
+| `head.what` | Milestone |
+| `drawn` | First disbursement of term loan |
+| `start` | Commencement of sales |
+| `first` | First instalment |
+| `full` | Planned full utilisation, {use.full} |
+| `last` | Term loan repaid in full |
+| `running` | Existing term loan repaid in full |
 
-#### `table.facilities` version 1
+#### `table.facilities` version 3
 
 Rule `ch.cost.facilities`.
 
 | Part | Words |
 |---|---|
-| `title` | Each loan and limit |
-| `head.what` | Loan or limit |
+| `title` | Proposed credit facilities |
+| `head.what` | Facility |
 | `head.amount` | ₹ lakh |
-| `head.rate` | Rate a year |
-| `head.how` | How it is repaid |
-| `loan` | The new term loan |
+| `head.rate` | Rate p.a. |
+| `head.how` | Repayment |
+| `loan` | Proposed term loan |
 | `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}\|] |
-| `added` | Of which, interest added to it during the moratorium |
-| `wc` | The working-capital limit |
-| `wc.how` | Drawn as the unit needs it; renewed each year |
-| `running` | A loan already running |
-| `running.how` | As it runs today, until {running.end} |
-| `guarantee` | The guarantee on the loans ({guarantee.label}) |
-| `guarantee.how` | A fee each year on what it guarantees, a finance cost |
+| `added` | Of which, interest capitalised during the moratorium |
+| `wc` | Working-capital limit |
+| `wc.how` | Drawn as required; renewed annually |
+| `running` | Existing term loan |
+| `running.how` | On its existing terms, until {running.end} |
+| `guarantee` | Guarantee cover on the loans ({guarantee.label}) |
+| `guarantee.how` | Annual fee on the amount guaranteed, a finance cost |

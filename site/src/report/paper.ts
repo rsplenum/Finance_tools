@@ -20,8 +20,9 @@ import { CHAPTER_TITLES, COLUMN_HEADS, headingOf } from '../doc/headings';
 export interface ExactTable { rows: { label: string; n?: (number | undefined)[] }[]; kinds?: ('amount' | 'ratio')[] }
 
 export interface PaperMeta {
-  /** On every page, top left; the footer carries the version line. */
-  header: string; title: string; creator: string; author?: string;
+  /** On every page, top left; the footer is the one line every issued paper carries (`preparedLine`, D-UX-455): the
+   *  report's number and version stand on the cover, as its reference. */
+  header: string; title: string; footer: string; creator: string; author?: string;
   /** What the report still needs, the page's and the tree's: the paper says Provisional while any is left. */
   needs: string[];
   /** Annex A's tables by number (A.1 to A.4, A.6), with the engine's exact figures for the Excel copy. */
@@ -39,7 +40,7 @@ export interface PaperMeta {
    *  says it prints once confirmed, so the chapters after it keep theirs. */
   unread?: string[];
   /** What this paper was made from (REC1): the answers' fingerprint and the edition, printed once, after "What this report
-   *  is" in the declaration's chapter. Never on the footer, which keeps the number, version and date (Rahul, 16-11-2026). */
+   *  is" in the declaration's chapter. Never on the footer (Rahul, 16-11-2026). */
   record?: string;
   /** The proposed facilities' terms and the security (D-DOC-41): printed in the cost chapter, the proposal's one home on paper. */
   facilities?: Block[];
@@ -54,7 +55,7 @@ export interface PaperMeta {
   returnBasis?: [string, string][];
 }
 /** In place of a chapter the owners have not yet confirmed (WRITE1). */
-export const UNREAD_LINE = 'This chapter is printed once the owners have read it and confirmed it.';
+export const UNREAD_LINE = 'This chapter is printed on confirmation by the promoters.';
 
 /** A run of the tree's words as plain text; a break inside a cell or a line reads as a middle dot. */
 export const textOf = (spans: Span[] | undefined): string =>
@@ -79,7 +80,12 @@ const kindOf = (r: TreeRow): RowKind | undefined => (r.kind === 'head' ? 'head' 
 /** A table of the tree, its first column the names (a blank head stays blank: "Particulars" over each of five ratio tables on a page is a word said again, REP1); `exact` puts the engine's number behind each figure the page shows. */
 function tableOf(b: Pic, exact?: ExactTable): Table {
   const head = b.head.map(textOf), wide = head.length > 4;
-  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
+  // A column of words after the first (how a facility is repaid) is set as words: left-aligned, wrapped, with the room the
+  // figures leave, so the table runs the page's width. Unset, it stood as wide as its head and broke a sentence a word a
+  // line (UX-81.1). A column that holds a bare figure in any row is a figure column with a note (the cases' lowest cash).
+  const long = (i: number) => b.rows.some((r) => textOf(r.cells[i]).length > 24), figured = (i: number) => b.rows.some((r) => /^[−-]?\d[\d,.]*%?$/.test(textOf(r.cells[i])));
+  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 }
+    : head.length <= 3 ? (long(i) ? { label, wrap: 1 } : { label }) : long(i) && !figured(i) ? { label, wrap: 2 } : { label }));
   const rows: Row[] = b.rows.map((r) => {
     // The ratios' names keep how each reads; what each means is said once, under its working in the ratios annexure.
     const said = (c: Span[] | undefined, i: number) => { if (b.name !== 'ratios' || i) return textOf(c); const p = partsOf(c); return [p[0], p[1], ...p.slice(3)].filter(Boolean).join(' · '); };
@@ -269,8 +275,8 @@ const inExcel = (bs: Block[]): Block[] => bs.filter((b) => !b.paper).map((b) => 
 
 /** The Excel copy's sheet of ratio workings (D-DOC-40), and the line in the ratios' annexure that points to it. */
 export const WORKINGS = { name: 'Ratio Workings', title: 'Ratio workings',
-  note: 'Each total on this sheet is a formula that adds its lines, and each ratio a formula that divides its two sides. Every line is the report’s own figure.',
-  see: 'Each ratio is worked out line by line on the sheet Ratio Workings.' };
+  note: 'Totals and ratios on this sheet are formulas.',
+  see: 'The line-by-line computation of each ratio is on the sheet Ratio Workings.' };
 /**
  * A ratio's working as the sheet holds it: the engine's printed figures as numbers, each side's total a sum of its lines
  * and the ratio its top over its bottom, written as proofs (doc.ts, `Proof`) only where the printed figures bear them out.
@@ -363,7 +369,7 @@ const besideChart = (blocks: Block[]): Block[] => {
 };
 
 /** Under the paper's table of ratios: where its figures come from and what its marks mean. */
-export const RATIOS_NOTE = 'Each ratio is worked from the projected statements in the annexures. Where lenders set a benchmark for a new loan it stands beside the ratio; a year that misses it is marked ↓ (↑ where the level is a most).';
+export const RATIOS_NOTE = 'Each ratio is computed from the projected statements in the annexures. A benchmark commonly applied to a new loan is stated beside the ratio; a year short of it is marked ↓ (↑ where the benchmark is a maximum).';
 /**
  * The paper's table of ratios: each ratio's name alone, on one line, and its benchmark in a column of its own (≥ 1.10).
  * How each reads (Meets, Steady) stays on the page and in the Excel copy; a note a name carried goes into `notes`.
@@ -373,9 +379,9 @@ const benchmarked = (t: Table, notes: string[]): Table => ({ ...t,
   rows: t.rows.map((r) => {
     if (r.cells.length <= 1) return r;
     const [name, reading = '', ...rest] = (r.cells[0]?.text ?? '').split(' · ');
-    const m = /benchmark (at least|at most) (\S+)/.exec(reading);
+    const m = /benchmark (at least|at most|≥|≤) (\S+)/.exec(reading);
     for (const n of rest) if (!notes.includes(`${name}: ${n}`)) notes.push(`${name}: ${n}`);
-    return { ...r, cells: [{ ...r.cells[0], text: name }, { text: m ? `${m[1] === 'at least' ? '≥' : '≤'} ${m[2]}` : '' }, ...r.cells.slice(1)] };
+    return { ...r, cells: [{ ...r.cells[0], text: name }, { text: m ? `${m[1] === 'at least' || m[1] === '≥' ? '≥' : '≤'} ${m[2]}` : '' }, ...r.cells.slice(1)] };
   }) });
 
 /** A strip of formulas: each name and its working on a line, in fine type. */
@@ -385,7 +391,7 @@ const formulas = (label: string, pairs: [string, string][]): Block => ({ kind: '
 /** The guarantee fee's source is said where the guarantee is, with the proposed facilities (UX-76.4c, document.ts
  *  `feeSource`): on paper the basis keeps neither its heading nor its list. */
 const leanFee = (bs: Block[]): Block[] => bs.filter((b, i) => {
-  const fee = (x?: Block) => x?.kind === 'heading' && /^The guarantee fee: /.test(x.text);
+  const fee = (x?: Block) => x?.kind === 'heading' && /^Guarantee fee: /.test(x.text);
   return !fee(b) && !(b.kind === 'list' && fee(bs[i - 1]));
 });
 /** The project return's cash flows say their unit over the table, as every statement does (UX-76.4c). */
@@ -398,9 +404,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   const [front, ...coverRest] = c.cover;
   const facts = front?.kind === 'facts' ? front.rows.map(([k, v]) => [textOf(k), textOf(v)] as [string, string]) : [];
   const name = front?.kind === 'facts' ? textOf(front.title) : '';
-  const version =facts.find(([k]) => /^report$/i.test(k))?.[1] ?? '';
-  const date = facts.find(([k]) => /^date$/i.test(k))?.[1] ?? '';
-  const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'What is still needed is listed at the head of At a glance. The report is to be submitted once it is complete.' } : undefined;
+  const n = meta.needs.length, provisional = n ? { title: `Provisional: ${n} still needed`, text: 'The particulars awaited are listed at the head of Project at a glance. The report is to be submitted once it is complete.' } : undefined;
   const coverParas = coverRest.filter((b) => b.kind === 'para').map((b) => ({ kind: 'text', text: textOf((b as Extract<TreeBlock, { kind: 'para' }>).spans), small: true }) as Block);
   const contents = coverRest.find((b) => b.kind === 'list');
   const words: Block[] = (meta.words ?? []).flatMap(([label, text]): Block[] => [{ kind: 'heading', text: label }, { kind: 'text', text }]);
@@ -481,7 +485,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     if (ch.id === 'what' && words.length) blocks.push({ kind: 'heading', text: headingOf('In the owners’ own words') } as Block, ...words);
     // The record says how this paper was made, not what the owners say: it prints whether or not its chapter is confirmed,
     // under its unread line while the chapter waits.
-    const isRecord = (b: Block) => b.kind === 'heading' && b.text === 'What this report is', is = blocks.findIndex(isRecord);
+    const isRecord = (b: Block) => b.kind === 'heading' && b.text === 'Basis of preparation', is = blocks.findIndex(isRecord);
     if (meta.record && (is >= 0 || own.some(isRecord))) blocks.splice(is >= 0 ? is + 2 : 2, 0, { kind: 'text', text: meta.record, small: true });
     return { name: annex ? `Annex ${ch.no}` : `${ch.no} ${title}`.slice(0, 31), section, blocks };
   });
@@ -516,14 +520,14 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
     return { ...rest, ...(first ? {} : { flow: true }), ...(at === close && !n ? { ends: true as const } : {}) };
   });
   return {
-    title: meta.title, header: meta.header, footer: [version && `Report ${version.replace(/^No\. /, 'no. ')}`, date].filter(Boolean).join(' · '),
+    title: meta.title, header: meta.header, footer: meta.footer,
     ...(n ? { mark: 'Provisional' } : {}), ...(meta.author ? { author: meta.author } : {}), creator: meta.creator, compact: true,
     workbookNote: 'Each cell holds the report’s figure as printed; the statements in Annexures A to C hold the exact figures in whole rupees. ' + PROOFS_NOTE,
     parts: [
       { name: 'Cover', blocks: [
         // The cover's key figures and particulars are set by the report (document.ts): Rahul, 22-12-2026, over D-UX-437.
         // Its notes and the contents stand on the cover itself on paper; the Excel copy keeps them as its own rows.
-        { kind: 'cover', kicker: 'Detailed project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request/i.test(k)), ...(provisional ? { mark: provisional } : {}),
+        { kind: 'cover', kicker: 'Detailed project report', title: name || 'Project report', lines: [], facts: facts.filter(([k, v]) => v && !/request|proposal/i.test(k)), ...(provisional ? { mark: provisional } : {}),
           notes: coverParas.flatMap((b) => (b.kind === 'text' ? [b.text] : [])), contents: heading },
         ...inExcel(coverParas),
         { kind: 'contents', title: heading, again: true },
@@ -537,13 +541,13 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
  *  statements, the ratios read from them, then the working capital, the security and, last, the loan month by month. */
 const ANNEXURES = [
   { key: 'pl', title: 'Projected statement of profit and loss', note: 'Income, costs and profit for each projected year.' },
-  { key: 'bs', title: 'Projected balance sheet', note: 'Assets, liabilities and the owners’ funds at the end of each financial year.' },
+  { key: 'bs', title: 'Projected balance sheet', note: 'Assets, liabilities and net worth at the end of each financial year.' },
   { key: 'cf', title: 'Projected cash flow statement', note: 'Cash inflows and outflows for each year, with the closing cash balance.' },
-  { key: 'ds', title: 'Debt service coverage computation', note: 'The cash available for debt service against the interest and instalments due each year, then the interest service cover.' },
+  { key: 'ds', title: 'Debt service coverage computation', note: 'Cash available for debt service and debt service, year-wise, followed by the interest service coverage ratio.' },
   { key: 'ra', title: 'Projected financial ratios and basis of computation', note: 'Each ratio for every projected year, the basis of its computation and the project return (IRR and NPV).' },
-  { key: 'wc', title: 'Working-capital assessment', note: 'Working-capital requirement for each year, the promoters’ margin and the bank limit applied for.' },
+  { key: 'wc', title: 'Working-capital assessment', note: 'Working-capital requirement for each year, the promoters’ margin and the limit sought.' },
   { key: 'se', title: 'Security and net worth', note: 'Collateral offered in addition to the project assets, and the promoters’ net worth.' },
-  { key: 'tl', title: 'Term loan repayment schedule', note: 'The term loan’s repayment year by year, then month by month from the first drawal to the last instalment.' },
+  { key: 'tl', title: 'Term loan repayment schedule', note: 'Repayment of the term loan year-wise, then month-wise from first disbursement to the last instalment.' },
 ] as const;
 /** The annexures whose statements print in ₹ lakh on paper. */
 const IN_LAKH: readonly string[] = ['pl', 'bs', 'cf', 'ds', 'wc'];

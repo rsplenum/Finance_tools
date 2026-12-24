@@ -66,7 +66,7 @@ describe('a proprietor\'s drawings, asked (DRAW, D-POL-52)', () => {
     if (!('project' in a) || !('project' in b)) throw new Error('no worth');
     expect(b.project.flows.map((f) => Math.round(f.amount))).toEqual(a.project.flows.map((f) => Math.round(f.amount)));
     expect(b.promoters.flows.map((f) => Math.round(f.amount))).toEqual(a.promoters.flows.map((f) => Math.round(f.amount)));
-    expect(b.promoters.flows.filter((f) => /owner's drawings/.test(f.label))).toHaveLength(drew.years.length);
+    expect(b.promoters.flows.filter((f) => /proprietor’s drawings/.test(f.label))).toHaveLength(drew.years.length);
   });
 
   it('an expansion\'s owner draws all twelve months, today\'s business paying from the first', () => {
@@ -92,7 +92,7 @@ describe('on the page and the paper', () => {
   it('the paper says what was typed: the examiner\'s questions 4, 8 and 14 are quiet on a download with drawings', () => {
     const s = { ...moradabadState(), drawings: '25,000' }, p = sitePaper(s, 'Moradabad', MORADABAD_FACTS);
     if ('refused' in p) throw new Error(p.refused);
-    expect(p.text).toMatch(/The owner’s drawings[^\n]*₹25,000 a month, as entered/);
+    expect(p.text).toMatch(/^Proprietor’s drawings: ₹25,000 a month, as entered$/m);
     expect(ask(p).filter((q) => [4, 8, 14].includes(q.n))).toEqual([]);
   });
 });

@@ -357,8 +357,8 @@ export const REPORT_SCENE: ToolScene = (() => {
   const heads = [...blocksOf(doc, 'heading'), ...blocksOf(doc, 'title')].map((h) => h.text.replace(/^(?:\d+\.)+\d* /, '').replace(/^Annexure [A-Z] · /, '')), has = (h: string) => heads.includes(h);
   const twice = !!doc && /worked out twice/i.test(docText(doc));
   if (!doc || !cover?.sub || !period || !partOf(doc, 'Annex') || !blocksOf(doc, 'signature').length || !twice
-    || !['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].every(has))
-    throw new Error(`The report scene's document lacks a part it shows: ${[!cover?.sub && 'cover', !period && 'period', !partOf(doc, 'Annex') && 'annex', !blocksOf(doc, 'signature').length && 'signature', !twice && 'twice', ...['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Repayment of the term loan', 'How the figures are worked out'].filter((h) => !has(h))].filter(Boolean).join(', ')}.`);
+    || !['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Term loan repayment schedule', 'How the figures are worked out'].every(has))
+    throw new Error(`The report scene's document lacks a part it shows: ${[!cover?.sub && 'cover', !period && 'period', !partOf(doc, 'Annex') && 'annex', !blocksOf(doc, 'signature').length && 'signature', !twice && 'twice', ...['Projected profit and loss', 'Projected balance sheet, at each year end', 'Projected cash flow', 'Term loan repayment schedule', 'How the figures are worked out'].filter((h) => !has(h))].filter(Boolean).join(', ')}.`);
   const what = 'cash available ÷ debt service', c = REPORT_CASE.cost, typedCost = ['building', 'machinery', 'furniture', 'preliminary'] as const;
   const assets = typedCost.reduce((a, k) => a + (parseAmount(c[k]) ?? NaN), 0);
   return {

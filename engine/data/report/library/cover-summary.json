@@ -26,16 +26,16 @@
       "data": { "count": ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] }
     },
     {
-      "id": "cover", "v": 3, "rule": "cover",
+      "id": "cover", "v": 4, "rule": "cover",
       "parts": {
-        "request.label": "The request",
+        "request.label": "Proposal",
         "request": "[wc?A term loan of {loan} and a working-capital limit of {wc}, for a project costing {cost}|A term loan of {loan}, for a project costing {cost}]",
         "who.label": "[one?Proprietor|Partners]",
         "date.label": "Date",
         "report.label": "Report",
         "report": "No. {report.no}, version {report.v}",
         "specimen": "Specimen",
-        "foot": "Prepared by [one?the proprietor|the partners]. Made using Arthaganit."
+        "foot": "Prepared by [one?the proprietor|the partners]."
       }
     },
     {
@@ -43,93 +43,93 @@
       "parts": { "title": "Contents", "summary": "Summary", "annex": "Annex" }
     },
     {
-      "id": "summary.request", "v": 2, "rule": "summary",
+      "id": "summary.request", "v": 3, "rule": "summary",
       "parts": {
         "kick": "Summary",
         "title": "{oneLine}, at {address}",
-        "text": "{name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, brings|The partners bring] {promoter}, {promoter.pct} of the cost. Sales start in {start}."
+        "text": "{name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes|The partners contribute] {promoter}, {promoter.pct} of the cost of project. Sales commence in {start}."
       }
     },
     {
-      "id": "summary.size", "v": 3, "rule": "summary",
+      "id": "summary.size", "v": 4, "rule": "summary",
       "parts": {
-        "title": "How big the business is in its first year",
-        "note": "Each cost is taken off the year’s sales in turn; what is left is the retained profit. Figures in ₹ lakh.",
+        "title": "First-year operating results",
+        "note": "Each cost is deducted from the year’s sales in turn; the balance is the profit retained. Figures in ₹ lakh.",
         "head.what": "In {fy.1}",
         "head.amount": "₹ lakh",
         "sales": "Sales",
-        "variable": "Materials and other costs",
+        "variable": "Materials and other variable costs",
         "fixed": "Fixed costs",
         "depreciation": "Depreciation",
-        "preliminary": "Preliminary write-off",
-        "tlInterest": "Term-loan interest",
-        "wcInterest": "Working-capital interest",
+        "preliminary": "Preliminary expenses written off",
+        "tlInterest": "Interest on term loan",
+        "wcInterest": "Interest on working capital",
         "guaranteeFee": "Guarantee fee",
         "tax": "Tax",
         "end": [
-          { "when": "profit1", "text": "Profit after tax, kept" },
-          { "text": "Loss after tax: the costs use up all the sales; [one?the proprietor carries|the partners carry] it" }
+          { "when": "profit1", "text": "Profit after tax, retained" },
+          { "text": "Loss after tax, borne by [one?the proprietor|the partners]" }
         ]
       },
       "data": { "peels": ["variable", "fixed", "depreciation", "preliminary", "tlInterest", "wcInterest", "guaranteeFee", "tax"] }
     },
     {
-      "id": "summary.money", "v": 3, "rule": "summary",
+      "id": "summary.money", "v": 4, "rule": "summary",
       "parts": {
-        "head.what": "The money",
+        "head.what": "Particulars",
         "head.amount": "₹ lakh",
-        "cost": "What the project costs",
-        "loan": "Term loan asked",
-        "promoter": "[one?The proprietor brings|The partners bring]",
-        "wc": "Working-capital limit asked"
+        "cost": "Cost of project",
+        "loan": "Term loan sought",
+        "promoter": "[one?Promoter’s contribution|Promoters’ contribution]",
+        "wc": "Working-capital limit sought"
       }
     },
     {
-      "id": "summary.repay", "v": 3, "rule": "summary",
+      "id": "summary.repay", "v": 4, "rule": "summary",
       "parts": {
         "kick": "Repayment capacity",
-        "low": "Lowest year, {dscr.low.fy}",
-        "avg": "Over the loan",
-        "part": "Over the loan without {dscr.part.fy}, the last part year",
-        "head.what": "Debt service cover",
+        "low": "Minimum DSCR, {dscr.low.fy}",
+        "avg": "Average DSCR",
+        "part": "Average DSCR excluding {dscr.part.fy}, the final part year",
+        "head.what": "Debt service coverage",
         "head.is": "Times",
         "head.usual": "Benchmark",
-        "note": "Dashes in the drawing: the benchmarks."
+        "note": "Dashed lines: the benchmarks."
       }
     },
     {
-      "id": "summary.favour", "v": 3, "rule": "summary.favour",
+      "id": "summary.favour", "v": 4, "rule": "summary.favour",
       "parts": {
         "title": "In its favour",
-        "low": [{ "when": ["lowAbove", "partLow"], "text": "From the first full year of sales, in every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}." }, { "when": "lowAbove", "text": "In every year the cash available covers what is due to the bank at least {dscr.low} times, above the usual {level.low}." }],
-        "severe": [{ "when": "severeSafe", "text": "Even in the severe stress case, the business does not run out of cash in any year." }],
-        "written": [{ "when": "written", "text": "{written.lead} put it in writing: {written.names}." }],
-        "trade": "[one?The proprietor knows|The partners know] the trade: {past}.",
-        "bep": [{ "when": "bepFalls", "text": "Break-even falls from {bep.1} of sales in the first year to {bep.3} by the third." }],
-        "quotes": [{ "when": "quotes", "text": "The building and the machines are priced on dated quotations." }]
+        "low": [{ "when": ["lowAbove", "partLow"], "text": "From the first full year of sales, the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}." }, { "when": "lowAbove", "text": "The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}." }],
+        "severe": [{ "when": "severeSafe", "text": "In the severe case, the year-end cash balance remains positive in every year." }],
+        "written": [{ "when": "written", "text": "{written.lead} given a written order or letter of intent: {written.names}." }],
+        "trade": "[one?The proprietor has|The partners have] experience in the line of activity: {past}.",
+        "bep": [{ "when": "bepFalls", "text": "Break-even falls from {bep.1} of sales in the first year to {bep.3} in the third year." }],
+        "quotes": [{ "when": "quotes", "text": "The building and the machinery are costed on dated quotations." }]
       },
       "data": { "see": { "low": "repay", "severe": "cases", "written": "buyers", "trade": "people", "bep": "sales", "quotes": "cost" }, "most": 5 }
     },
     {
-      "id": "summary.watch", "v": 2, "rule": "summary.watch",
+      "id": "summary.watch", "v": 3, "rule": "summary.watch",
       "parts": {
         "title": "To watch",
-        "low": [{ "when": "!lowAbove", "text": "In {dscr.low.fy} the cash available covers what is due to the bank {dscr.low} times, below the usual {level.low}." }],
-        "bep": [{ "when": "bepOver", "text": "The first year’s sales stop short of break-even, which needs {bep.1} of them: a loss [one?{who}|the partners] must carry." }],
-        "down": [{ "when": "downShort", "text": "In a downturn, cash runs short by {down.short} in {down.short.first}. {respond.down}." }],
+        "low": [{ "when": "!lowAbove", "text": "In {dscr.low.fy} the DSCR is {dscr.low}, below the benchmark of {level.low}." }],
+        "bep": [{ "when": "bepOver", "text": "First-year sales are below break-even, which requires {bep.1} of them; the loss is to be borne by [one?{who}|the partners]." }],
+        "down": [{ "when": "downShort", "text": "In the adverse case, cash falls short by {down.short} in {down.short.first}. {respond.down}." }],
         "severe": [
-          { "when": "severeShort", "text": "In a severe downturn, cash runs short by {severe.short} in {severe.short.first}. {respond.severe}." },
-          { "text": "In a severe downturn, the lowest DSCR falls to {severe.low} in {severe.low.fy}." }
+          { "when": "severeShort", "text": "In the severe case, cash falls short by {severe.short} in {severe.short.first}. {respond.severe}." },
+          { "text": "In the severe case, the minimum DSCR falls to {severe.low} in {severe.low.fy}." }
         ],
-        "written": "The first year needs {use.1} of capacity sold; {written.few} put it in writing.",
+        "written": "The first year requires sales at {use.1} of capacity; {written.few} given a written commitment.",
         "risk": "{risk.1}."
       },
       "data": { "see": { "low": "repay", "bep": "sales", "down": "cases", "severe": "cases", "written": "buyers", "risk": "risks" }, "most": 5 }
     },
     {
-      "id": "summary.todo", "v": 2, "rule": "summary.todo",
+      "id": "summary.todo", "v": 3, "rule": "summary.todo",
       "parts": {
-        "title": "Still to be done"
+        "title": "Pending items"
       },
       "data": { "see": "close" }
     }

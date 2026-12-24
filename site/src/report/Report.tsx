@@ -842,7 +842,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
                 {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
                 <div class="mt-2 grid gap-4 @md:grid-cols-2">
                   {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="What it is" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
-                  {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS} onChange={(t) => update((x) => set('unit')(x, t))} />)}
+                  {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Sold by" value={u.id} options={UNIT_PICKS.some((o) => o.value === u.id) ? UNIT_PICKS : [...UNIT_PICKS, { value: u.id, label: u.label }]} onChange={(t) => update((x) => set('unit')(x, t))} />)}
                   {percent(`fld-product-${k}-units`, `${u.many.charAt(0).toUpperCase() + u.many.slice(1)} a month at full capacity`, pr.units, set('units'))}
                   {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
                 </div>

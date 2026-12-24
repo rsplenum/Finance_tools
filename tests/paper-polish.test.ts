@@ -154,7 +154,7 @@ describe('4. the DSCR statement as issued (UX-77.4)', () => {
   const num = (t: string) => Number(t.replace(/,/g, ''));
   it('(c) the interest service cover prints the statement’s own rupees, and its ratio is still theirs', async () => {
     const f = await read(PAPERS[1][0], () => llp().doc);
-    const cash = figures(f.pdf, 'Cash available (A)'), interest = figures(f.pdf, 'Interest on the new term');
+    const cash = figures(f.pdf, 'Cash available (A)'), interest = figures(f.pdf, 'Interest on proposed term');
     const a = figures(f.pdf, 'Cash before interest (A)'), b = figures(f.pdf, 'Interest charged (B)'), ratio = figures(f.pdf, 'ISCR (A ÷ B)');
     expect(a.length).toBe(6);
     // The statement's line carries its total last; the cover has none. Hand-read from the statement: 2,07,830 and 31,13,610.

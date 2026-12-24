@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { docText } from '../site/src/doc/doc';
 import { papers } from './papers';
+import { reportCases } from './report-cases';
 
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => {
   const p = join(d, n);
@@ -38,10 +39,14 @@ describe('no disclaimer on a tool or a paper', () => {
 
 /** The built papers, read as a lender reads them (COPY3, audit detector item 5): no field exemption, since the schedule and
  *  the report printed `status` and `source` notes that the file scan passed. */
+/** Every paper, built once as the file is read: built inside a test, the 2.6 s it takes alone ran past the 5 s a test
+ *  gets when CI runs every file at once (PR #689, 24-12-2026). */
+const BUILT = papers();
+
 describe('no disclaimer or internal note on a built paper', () => {
   const INTERNAL = [/\bClaude\b/, /\bRahul\b/, /\bRow [A-Z]/, /unverified/i, /\bD-[A-Z]+-\d+/];
   it('every paper the tools make reads clean', () => {
-    const hits = papers().flatMap(([name, doc]) => docText(doc).split('\n')
+    const hits = BUILT.flatMap(([name, doc]) => docText(doc).split('\n')
       .filter((line) => [...BANNED, ...INTERNAL].some((b) => b.test(line)))
       .map((line) => `${name}: ${line.slice(0, 120)}`));
     expect(hits).toEqual([]);
@@ -50,20 +55,18 @@ describe('no disclaimer or internal note on a built paper', () => {
 
 /**
  * No reassurance either (Rahul, 23-12-2026, D-UX-455): a paper that says its figures were "worked out twice", printed
- * "only when both agree" or shown "with no pass or fail" defends itself to a credit officer who never asked. The six
- * short papers print none; the project report is converted in its own row (Epic 1, Batch 2) and joins then.
+ * "only when both agree" or shown "with no pass or fail" defends itself to a credit officer who never asked. No
+ * paper prints one: the six short papers, and the project report at each level and in its own cases (tests/report-cases.ts).
  */
 describe('no reassurance on an issued paper', () => {
   const REASSURANCE = [/worked out twice/i, /only when both agree/i, /no pass or fail/i, /\bMade with Arthaganit\b/i];
-  /** Not yet in the issued voice: named here until Batch 2 converts it, never exempted by a field. */
-  const PENDING = /^(?:sample report|report )/;
-  const short = papers().filter(([name]) => !PENDING.test(name));
-  it('reads the six short papers and their cases', () => {
-    expect(short.length).toBeGreaterThanOrEqual(38);
-    for (const kind of ['dscr ', 'projections ', 'estimate ', 'sample cma', 'sample eligibility', 'sample schedule', 'sample dscr', 'sample estimate'])
+  const short = [...BUILT, ...reportCases()];
+  it('reads the six short papers and their cases, and the project report', () => {
+    expect(short.length).toBeGreaterThanOrEqual(45);
+    for (const kind of ['report ', 'sample report', 'dscr ', 'projections ', 'estimate ', 'sample cma', 'sample eligibility', 'sample schedule', 'sample dscr', 'sample estimate'])
       expect(short.some(([name]) => name.startsWith(kind)), kind).toBe(true);
   });
-  it('no short paper prints a reassurance, in its body or its footer', () => {
+  it('no paper prints a reassurance, in its body or its footer', () => {
     const hits = short.flatMap(([name, doc]) => [...docText(doc).split('\n'), doc.footer ?? '']
       .filter((line) => REASSURANCE.some((b) => b.test(line)))
       .map((line) => `${name}: ${line.slice(0, 120)}`));

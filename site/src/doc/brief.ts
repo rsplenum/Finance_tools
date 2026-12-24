@@ -26,7 +26,7 @@ export function brief(d: Doc): Doc {
       // The long notes under a table (the ISCR's definition, the stresses spelled out) go: the table says it.
       if (b.kind === 'list' && /^(Interest service cover \(ISCR\):|Rate 1 point higher)/.test(b.items[0] ?? '')) continue;
       if (how && b.kind === 'list') { const items = b.items.filter((i) => EQUATION.test(i)); if (items.length) out.push({ ...b, items }); continue; }
-      // Its words go but the equations, and the line that says each figure was worked out twice: a check, not an assumption.
+      // Its words go but the equations, and the line that carries the basis of the return (voice.ts cuts its first sentence on paper).
       if (how && b.kind === 'text' && (!EQUATION.test(b.text) || /^Source:/.test(b.text)) && !/worked out twice/.test(b.text)) continue;
       if (how && b.kind === 'pairs' && b.pairs.length > 6) {
         const pairs = b.pairs.filter(([k]) => KEEP.test(k));

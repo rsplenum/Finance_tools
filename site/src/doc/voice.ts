@@ -6,8 +6,8 @@
  * data file's sentence) keeps the screen's words in its source and is put into the paper's here, at print time, so the
  * page never changes. No figure is read, worked or moved: only words between the figures.
  *
- * Applied by each short paper's builder (`issued`), never inside `briefed`: the project report takes the same voice in
- * its own row. `tests/paper-voice.test.ts` reads every built paper for the folk phrases (`PAPER_VOICE`, scripts/slop.mjs).
+ * Applied by each paper's builder (`issued`), never inside `briefed`: the project report's too (row VOICE2-REPORT).
+ * `tests/paper-voice.test.ts` reads every built paper for the folk phrases (`PAPER_VOICE`, scripts/slop.mjs).
  */
 import type { Doc } from './doc';
 import { dmy } from '../dates';
@@ -41,11 +41,10 @@ export const VOICE: [RegExp, string][] = [
   [/\bon the balance at the month['’]s start, at the yearly rate ÷ 12\b/, 'on the opening balance of the month, at the annual rate ÷ 12'],
   [/: an instalment every quarter pays the quarter['’]s three months of interest\./, ': a quarterly instalment pays the interest of the three months of the quarter.'],
   [/\broom = /, 'surplus = '],
-  [/(₹[\d,]+) counted\b/g, '$1 reckoned'],
   [/(₹[\d,]+) kept\b/g, '$1 retained'],
   [/(₹[\d,]+) running\b/g, '$1 existing'],
   [/\bThe least income that leaves that after what is kept: /, 'Minimum income required, after the amount retained: '],
-  [/\bcounts in full when\b/g, 'is reckoned in full when'],
+  [/\bcounts in full when\b/g, 'is counted in full when'],
   [/\bnothing up to (₹[\d,]+) of profit\b/, 'nil up to $1 of profit'],
   [/^What it is for$/, 'Purpose of the loan'],
   [/^For$/, 'Purpose'],
@@ -76,9 +75,9 @@ export const VOICE: [RegExp, string][] = [
   [/^Interest cover$/, 'Interest coverage'],
   [/^Capital brought in this year: /, 'Capital introduced in the current year: '],
   [/^Bank borrowing used: /, 'Bank borrowings availed: '],
-  [/\bWith the owners' loans paid back as given, counted with the instalments as a lender would/g, 'With promoters’ loans repaid as stated, reckoned with the instalments'],
+  [/\bWith the owners' loans paid back as given, counted with the instalments as a lender would/g, 'With promoters’ loans repaid as stated, counted with the instalments'],
   [/\bthe DSCR worked again\. Loans already running keep their rate/, 'the DSCR recomputed. Existing loans retain their rate'],
-  [/\bcounted in the debt service, as a lender reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone/, 'reckoned in the debt service, to read the cover on all borrowings; the DSCR in chapter 1 reckons the term loans alone'],
+  [/\bcounted in the debt service, as a lender reading the cover of every borrowing does; the DSCR in chapter 1 counts the term loans alone/, 'included in the debt service, to read the cover on all borrowings; the DSCR in chapter 1 counts the term loans alone'],
   [/\bmoratorium interest owed, paid in one sum at its end, not yet deducted for tax\b/, 'moratorium interest accrued, paid in a lump sum at its end, not yet allowed as a deduction'],
   [/\bmoratorium interest owed, not yet paid\b/, 'moratorium interest accrued, not yet paid'],
   [/\bmoratorium interest paid in the year, deducted then\b/, 'moratorium interest paid in the year, allowed as a deduction then'],
@@ -105,14 +104,23 @@ export const VOICE: [RegExp, string][] = [
   [/\bInterest service cover \(ISCR\)/, 'Interest service coverage ratio (ISCR)'],
   [/^([A-Z][^.]*), year by year$/, '$1, year-wise'],
   [/^The borrower$/, 'Constitution of the borrower'],
-  [/^Not counted: /, 'Not reckoned: '],
   [/^The DSCR runs from (FY \S+), from the books\./, 'The DSCR is computed from $1, as per books.'],
   [/\bThe loan is drawn in\b/, 'The loan is disbursed in'],
   [/\brepayment starts in\b/, 'repayment commences in'],
-  [/^From the books, (\S+): no year counts \(/, 'As per books, $1: no year is reckoned ('],
+  [/^From the books, (\S+): no year counts \(/, 'As per books, $1: no year is counted ('],
   [/^Past years, from the books$/, 'Past years, as per books'],
+  // UX-80.6: a paper says "minimum" for a ratio's least year, as its tables do ("Minimum DSCR"); the screen keeps "lowest".
+  [/\b([Aa]verage [−-]?[\d.]+(?: \(actual [−-]?[\d.]+\))?[,;]) lowest (?=[−-]?\d)/g, '$1 minimum '],
   [/^Actual DSCR, from the books: /, 'Actual DSCR, as per books: '],
   [/^Term loans already running$/, 'Existing term loans'],
+  [/^Running loans, counted once: /, 'Existing loans, counted once: '],
+  [/^EMIs on loans already running \(interest and principal\)$/, 'EMIs on existing loans (interest and principal)'],
+  [/ The pro forma adds only the new loan\.$/, ' The pro forma adds only the proposed loan.'],
+  // A statement's loan rows, the same on every paper: the proposed term loan (or loans) and the existing ones.
+  [/^((?:Less|Add): interest|Interest) on the new term loan(s?)$/, '$1 on proposed term loan$2'],
+  [/^((?:Less|Add): interest|Interest) on loans already running$/, '$1 on existing term loans'],
+  [/^(?:Principal|Instalments) on the new term loan(s?)(?: \(principal\))?$/, 'Principal, proposed term loan$1'],
+  [/^(?:Principal|Instalments) on loans already running(?: \(principal\))?$/, 'Principal, existing term loans'],
   [/^To repay$/, 'Amount repayable'],
   [/\bthe (₹[\d,]+) drawn and (₹[\d,]+) of interest added during the moratorium/, '$1 disbursed and $2 of interest capitalised during the moratorium'],
   [/^Short in (\S+)$/, 'Shortfall in $1'],
@@ -121,7 +129,7 @@ export const VOICE: [RegExp, string][] = [
   [/^Pro forma: the books with the new loan; under each year, its actual DSCR$/, 'Pro forma: books with the proposed loan; actual DSCR under each year'],
   [/^Pro forma, with the new loan’s fullest twelve months \(/, 'Pro forma, with the proposed loan’s highest twelve-month debt service ('],
   [/\) added to each past year’s debt service: /, ') added to that of each past year: '],
-  [/ The cash available stays as booked, with no tax saved on the new interest, so the DSCR is conservative\. Running loans count only as the books show them\./, ' Cash available is as per books, with no tax saving reckoned on the new interest; existing loans are reckoned as per books.'],
+  [/ The cash available stays as booked, with no tax saved on the new interest, so the DSCR is conservative\. Running loans count only as the books show them\./, ' Cash available is as per books, with no tax saving counted on the new interest; existing loans are included as per books.'],
   [/\+ moratorium interest owed, not yet paid\./, '+ moratorium interest accrued, not yet paid.'],
   [/\+ interest added to the loan, not paid\./, '+ interest capitalised, not paid.'],
   [/^Lowest year$/, 'Minimum DSCR'],
@@ -145,9 +153,111 @@ export const VOICE: [RegExp, string][] = [
   [/^The bank’s$/, 'Bank borrowing'],
   [/^How the working-capital gap is met$/, 'Financing of the working-capital gap'],
   [/, the net working capital from the business and the bank’s borrowing$/, ', net working capital and bank borrowing'],
-  [/\bWe are not linked to, paid by or endorsed by any of them\./, `${SITE_NAME} is not linked to, paid by or endorsed by any of them.`],
+  [/\bWe are not linked to, paid by or endorsed by any of them\./, `${SITE_NAME} is not affiliated with, sponsored by, or endorsed by any of them.`],
+  // The project report (row VOICE2-REPORT). Its glance: the tiles and the particulars read back.
+  [/^Project cost$/, 'Cost of project'],
+  [/^Promoters’ share$/, 'Promoters’ contribution'],
+  [/^A year’s sales$/, 'Annual sales'],
+  [/\bProject return \(IRR\)/g, 'Project IRR'],
+  [/\bPromoters’ return \(IRR\)/g, 'Promoters’ IRR'],
+  [/\ba year, on own money\b/g, 'a year, on margin money'],
+  [/\bat ([\d.]+)%, term loan rate\b/g, 'discounted at $1%'],
+  [/\ba year, on project cost\b/g, 'a year, on cost of project'],
+  [/^The report is to$/, 'Purpose of report'],
+  [/^Start a new business$/, 'New enterprise'],
+  [/^Grow a business I already run$/, 'Expansion of an existing enterprise'],
+  [/^Something else$/, 'Other'],
+  [/^Kind of business$/, 'Nature of activity'],
+  [/^Making goods$/, 'Manufacturing'],
+  [/^A service$/, 'Services'],
+  [/^Buying and selling$/, 'Trading'],
+  [/^My own skill$/, 'Profession'],
+  [/^Business’s name$/, 'Name of enterprise'],
+  // A fact's name on page 2 keeps to one line: "Commencement of sales" is a hair wider than the names' column, and its
+  // second line sent three observations of the worked example over to page 3.
+  [/^Selling from$/, 'Sales commencement'],
+  [/^Sales in a full first year$/, 'Sales, first full year'],
+  [/^Fixed costs in a full first year$/, 'Fixed costs, first full year'],
+  [/^Today’s sales in a full first year$/, 'Existing sales, first full year'],
+  [/^Sales: growth a year$/, 'Growth in sales, a year'],
+  [/^Its ODOP product$/, 'ODOP product'],
+  [/^Where$/, 'Location'],
+  // The report's net present value and returns, the table the page calls the project's worth.
+  [/^The project’s worth, discounted$/, 'Net present value and internal rate of return'],
+  [/^Put in at the first draw$/, 'Outflow at first disbursement'],
+  [/^Left at the end of (\d{4}-\d\d), at book value$/, 'Residual value at the end of $1, at book value'],
+  [/^What it does$/, 'Activity'],
+  [/^A town or city$/, 'Urban area'],
+  [/^A village$/, 'Rural area'],
+  [/^How it is repaid$/, 'Mode of repayment'],
+  [/^Repayment after it$/, 'Repayment period after moratorium'],
+  [/^Collateral’s value$/, 'Value of collateral'],
+  [/^A CGTMSE guarantee$/, 'CGTMSE guarantee'],
+  [/^Neither$/, 'None'],
+  [/^Limit (?:asked|applied for)$/, 'Limit sought'],
+  [/^Working capital limit$/, 'Working-capital limit'],
+  [/^Work it out for me$/, 'As assessed'],
+  [/^I will type my own$/, 'As stated'],
+  [/^None needed$/, 'Not required'],
+  // Its draft, before the figures.
+  [/^Draft: it fills in as you answer$/, 'Draft'],
+  [/^Each answer goes into this report as you give it\. The figures are worked out once the questions are answered\.$/, 'The figures are computed once the particulars are complete.'],
+  [/^Worked out once the questions are answered\.$/, 'To be computed once the particulars are complete.'],
+  [/^No figures yet$/, 'Figures awaited'],
+  [/^Still needed: (\d+)$/, 'Particulars awaited: $1'],
+  [/^Still needed$/, 'Awaited'],
+  [/^Type the collateral’s value$/, 'Value of collateral awaited'],
+  // Its statements' rows and the notes under them.
+  [/^((?:\d+(?:\.\d+)*\.? )?)Cost of the project$/, '$1Cost of project'],
+  [/^Total cost of the project\b/, 'Total cost of project'],
+  [/^Interest on the term loan before sales start$/, 'Interest during construction'],
+  [/^Guarantee fee before sales start$/, 'Pre-operative guarantee fee'],
+  [/, (₹[\d,]+) of it before sales start\b/, ', $1 of it up to commencement of sales'],
+  [/^Interest before the first sale, added to the term loan$/, 'Interest during construction, capitalised to the term loan'],
+  [/^Interest before the first sale, paid from the business’s own earnings$/, 'Interest during construction, paid from internal accruals'],
+  [/^Within the promoters’ contribution: the interest on the term loan before the first sale$/, 'Within promoters’ contribution: interest during construction'],
+  [/^Besides, the promoters’ money kept in the business as cash at the start$/, 'In addition, promoters’ funds held as cash at commencement'],
+  [/^Of which before sales, to the assets’ cost$/, 'Of which during construction, capitalised to fixed assets'],
+  [/^Of which before sales, with the preliminary expenses$/, 'Of which during construction, to preliminary expenses'],
+  [/^Of which after, in the profit and loss$/, 'Of which thereafter, charged to profit and loss'],
+  [/^All before sales, to the assets’ cost$/, 'Entirely during construction, capitalised to fixed assets'],
+  [/^All before sales, with the preliminary expenses$/, 'Entirely during construction, to preliminary expenses'],
+  [/^Use of the capacity$/, 'Capacity utilisation'],
+  [/^The new line['’]s use$/, 'Capacity utilisation, new line'],
+  [/^Today['’]s sales$/, 'Existing sales'],
+  [/^The new line['’]s sales$/, 'Sales of the new line'],
+  [/^The owner['’]s drawings$/, 'Drawings'],
+  [/^(Less: |− )the owner['’]s drawings\b/, '$1drawings'],
+  [/^Term loan drawn$/, 'Term loan disbursed'],
+  [/^Cash at the start of the year$/, 'Opening cash and bank balance'],
+  [/^Cash at the end of the year$/, 'Closing cash and bank balance'],
+  [/^Worked out from the days, the limit would be (₹[\d,]+), the lower of ([\d.]+)% of stock and debtors less creditors, (₹[\d,]+), and ([\d.]+)% of a full first year['’]s sales, (₹[\d,]+)\./,
+    'Computed from the holding periods, the limit works out to $1, the lower of $2% of stock and debtors less creditors, $3, and $4% of the sales of the first full year, $5.'],
+  // D-POL-50: a limit far above the gap it funds, as the paper states it (the page's sentence is the engine's).
+  [/^Limit asked (₹[\d,]+) ÷ (₹[\d,]+), the gap it funds in a full year at (\d{4}-\d\d)['’]s rate \(stock and debtors less creditors\) = ([\d.]+) times\. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least (₹[\d,]+) − (₹[\d,]+) = (₹[\d,]+) in every year; it sits as cash and costs at least (₹[\d,]+) × ([\d.]+%) = (₹[\d,]+) a year in interest\. The limit asked stands, and no figure here changes\.$/,
+    'Limit sought $1 ÷ working-capital gap $2 (stock and debtors less creditors, annualised at the $3 level) = $4 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least $5 − $6 = $7 in every year, is held as cash and bears interest of at least $8 × $9 = $10 a year. The projections take the limit as sought.'],
+  [/^No year holds a gap to fund \(stock and debtors no more than creditors\), yet the limit asked is (.+?)\. Drawn in full, as this report takes it, all of it sits as cash and costs (.+?) a year in interest at ([\d.]+%)\. The limit asked stands, and no figure here changes\.$/,
+    'No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is $1. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of $2 a year at $3. The projections take the limit as sought.'],
+  [/ The limit typed is the same\.$/, ' The limit sought is the same.'],
+  [/ The limit applied for is the one typed, (₹[\d,]+)\.$/, ' The limit sought is as stated, $1.'],
+  [/^Worked out from the days, the limit would be the lower of the two\.$/, 'Computed from the holding periods, the limit is the lower of the two.'],
+  // Its ratios and their basis.
+  [/\bInterest service cover \(ISCR: /, 'Interest service coverage ratio (ISCR: '],
+  [/^Over all borrowings, working capital too\b/, 'DSCR on all borrowings, including working capital'],
+  [/ ÷ a full year['’]s (variable costs|sales) at the year['’]s rate\b/g, ' ÷ annualised $1'],
+  [/ at the year['’]s end\b/g, ' at year end'],
+  [/ on the project’s own assets\b/, ' on project assets'],
+  [/^Security cover: the project’s own assets reach ([\d.]+) without collateral\.$/, 'Security cover: project assets alone give a cover of $1, without collateral.'],
+  [/^Security cover: collateral with a market value of (₹[\d,]+) or more brings it to ([\d.]+)\.$/, 'Security cover: collateral of a market value of $1 or more raises the cover to $2.'],
+  [/^((?:\d+(?:\.\d+)*\.? )?)How far from the benchmark$/, '$1Against the benchmark'],
+  [/^Answer$/, 'Result'],
+  // Its record, a specimen's mark, and a source's file on our own shelf.
+  [/^This version was made from the answers (\S+) with the rules and wording (\S+?)\. The same answers and rules make the same report again; a changed answer makes a new version\.$/,
+    'Version reference: particulars $1; rules and wording $2. The same particulars and rules reproduce this report; a change in any particular produces a new version.'],
+  [/ \((?:docs\/inbox\/[^\s,)]+(?:, )?)+\)/g, ''],
   // A reader spoken to, or a figure vouched for: neither is a paper's to say.
-  [/\s*Every figure is worked out twice\.?/, ''],
+  [/^Every figure is worked out twice(?:, by two separate methods, and shown only when the two agree)?\.?\s*/, ''],
+  [/\s*Every figure is worked out twice(?:, by two separate methods, and shown only when the two agree)?\.?/, ''],
   [/; every figure worked out twice\b/, ''],
 ];
 
@@ -157,8 +267,12 @@ export const voiceOf = (s: string): string => VOICE.reduce((t, [re, to]) => t.re
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
 const deep = (v: unknown): unknown => (typeof v === 'string' ? voiceOf(v) : Array.isArray(v) ? v.map(deep) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
 
-/** A whole paper in the paper's voice: every line of it, its figures, drawings and layout as they were. */
-export const voiced = (d: Doc): Doc => deep(d) as Doc;
+/** A whole paper in the paper's voice: every line of it, its figures, drawings and layout as they were. A line of text
+ *  the voice leaves nothing of (a reassurance and no more) is not printed. */
+export const voiced = (d: Doc): Doc => {
+  const v = deep(d) as Doc;
+  return { ...v, parts: v.parts.map((p, i) => ({ ...p, blocks: p.blocks.filter((b, k) => !(b.kind === 'text' && !b.text.trim() && (d.parts[i].blocks[k] as { text?: string }).text?.trim())) })) };
+};
 
 /** A builder whose paper is issued in Voice 2: what it builds, put through `voiced`. */
 export const issued = <A extends unknown[]>(f: (...a: A) => Doc | undefined) => (...a: A): Doc | undefined => { const d = f(...a); return d && voiced(d); };

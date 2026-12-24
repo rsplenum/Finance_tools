@@ -66,12 +66,12 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
 
     const flow = of(doc, 'flow').drawing;
     expect(flow.steps.map((s) => s.name)).toEqual(['Raw grain in', 'Cleaning and grading', 'Roasting', 'Seasoning', 'Cooling', 'Packing']);
-    expect(flow.steps.filter((s) => s.mark)).toEqual([{ name: 'Roasting', does: 'Batch by batch, by heat and time', flag: 'Slowest step: sets the day’s output', mark: true }]);
+    expect(flow.steps.filter((s) => s.mark)).toEqual([{ name: 'Roasting', does: 'Batch by batch, by heat and time', flag: 'Slowest step: determines daily output', mark: true }]);
 
     const firm = of(doc, 'firmness').drawing;
-    expect(firm.axis).toEqual(['Firmer', 'Looser']);
-    expect(firm.levels.map((l) => [l.name, l.cards.length])).toEqual([['Written order', 1], ['Letter of intent', 1], ['Tried samples', 1], ['Enquiry only', 1]]);
-    expect(firm.levels[0]).toEqual({ name: 'Written order', means: 'A dated order, with a quantity', cards: [{ who: 'A wholesaler in Nashik city', said: 'Trial order of 300 kg a month for three months from the first sale', date: '02-11-2026' }] });
+    expect(firm.axis).toEqual(['Firmer', 'Less firm']);
+    expect(firm.levels.map((l) => [l.name, l.cards.length])).toEqual([['Written order', 1], ['Letter of intent', 1], ['Sample trial', 1], ['Enquiry', 1]]);
+    expect(firm.levels[0]).toEqual({ name: 'Written order', means: 'Dated order with quantity', cards: [{ who: 'A wholesaler in Nashik city', said: 'Trial order of 300 kg a month for three months from the first sale', date: '02-11-2026' }] });
 
     // Loan first drawn October 2026, first sales April 2027: seven months across, the draw and the sale as days.
     const time = of(doc, 'timeline').drawing;
@@ -83,9 +83,9 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
 
     const ladder = of(doc, 'bands').drawing;
     expect(ladder.rows.map((r) => [r.lo, r.hi, Boolean(r.open)])).toEqual([[160, 200, false], [240, 320, false], [400, 400, true]]);
-    expect(ladder.marks).toEqual([{ label: 'Our price: Roasted chana', text: '₹220 a kg', value: 220 }, { label: 'Our price: Roasted peanuts', text: '₹220 a kg', value: 220 }]);
+    expect(ladder.marks).toEqual([{ label: 'Proposed price: Roasted chana', text: '₹220 per kg', value: 220 }, { label: 'Proposed price: Roasted peanuts', text: '₹220 per kg', value: 220 }]);
 
-    expect(of(doc, 'frames').drawing.items).toEqual(['The plot at Example village', 'The roaster, from the maker’s brochure', 'Samples made by hand'].map((caption) => ({ caption, note: 'To be added by the borrower' })));
+    expect(of(doc, 'frames').drawing.items).toEqual(['The plot at Example village', 'The roaster, from the maker’s brochure', 'Samples made by hand'].map((caption) => ({ caption, note: 'To be furnished by the borrower' })));
   });
 
   it('every word of each table is on its drawing (nothing cut), and no figure is printed that the table does not print', () => {
@@ -94,23 +94,24 @@ describe('the drawings on the example’s paper (PAPER2b)', () => {
       expect(words(drawn).filter((w) => !words(plain).includes(w)).filter((w) => /\d/.test(w)), b.drawing.kind)
         .toEqual([]);
       // The timeline's header names its months short ("Oct"); its rows carry the "when" whole.
-      expect(words(plain).filter((w) => !words(drawn).includes(w)), b.drawing.kind).toEqual(b.drawing.kind === 'timeline' ? ['When', 'What', 'happens'] : b.drawing.kind === 'firmness' ? ['How', 'firm', 'Buyer', 'What', 'they', 'said', 'Dated'] : b.drawing.kind === 'bands' ? ['Who', 'sells', 'these', 'Price', 'How', 'it', 'sells'] : b.drawing.kind === 'flow' ? ['Step', 'What', 'happens'] : []);
+      expect(words(plain).filter((w) => !words(drawn).includes(w)), b.drawing.kind).toEqual(b.drawing.kind === 'timeline' ? ['Timing', 'Milestone'] : b.drawing.kind === 'firmness' ? ['Commitment', 'Buyer', 'Particulars'] : b.drawing.kind === 'bands' ? ['Existing', 'supplier', 'Price', 'Remarks'] : b.drawing.kind === 'flow' ? ['Step', 'Operation'] : []);
     }
   });
 
   it('the PDF draws them: every word of each table read back from its page; Word keeps the tables', async () => {
     const doc = made(), pages = await pdfPages(pdfOf(doc, MADE));
-    const pageOf = (t: string) => pages.find((p) => p.includes(t)) ?? '';
+    // A drawing's title may wrap on its page: found with the page's line ends read as spaces.
+    const pageOf = (t: string) => pages.find((p) => p.replace(/\s+/g, ' ').includes(t)) ?? '';
     const onPage = (b: DrawingBlock) => { const p = words(pageOf(b.drawing.title)); return words(drawingText(b.drawing).join(' ')).filter((w) => !p.includes(w)); };
     for (const b of drawings(doc)) expect(onPage(b), b.drawing.kind).toEqual([]);
-    expect(pageOf('Firmer')).toMatch(/Firmer Looser/);
-    expect(pageOf('Roasting').replace(/\n/g, ' ')).toContain('Slowest step: sets'); // the flag wraps in its box at 10 pt (INK1)
+    expect(pageOf('Firmer')).toMatch(/Firmer Less firm/);
+    expect(pageOf('Roasting').replace(/\n/g, ' ')).toContain('Slowest step: determines'); // the flag wraps in its box at 10 pt (INK1)
     const { lines } = await docxLines(docxOf(doc, MADE));
     // The buyers' table, its words wrapping in their column, fits the width whole (PAPER3: a table as wide as its columns).
-    expect(lines).toContain('Written order · A dated order, with a quantity | A wholesaler in Nashik city | Trial order of 300 kg a month for three months from the first sale | 02-11-2026');
-    expect(lines).toContain('October 2026 | Loan first drawn');
-    expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: sets the day’s output');
-    expect(lines).toContain('• The plot at Example village · To be added by the borrower');
+    expect(lines).toContain('Written order · Dated order with quantity | A wholesaler in Nashik city | Trial order of 300 kg a month for three months from the first sale | 02-11-2026');
+    expect(lines).toContain('October 2026 | First disbursement of term loan');
+    expect(lines).toContain('Roasting | Batch by batch, by heat and time · Slowest step: determines daily output');
+    expect(lines).toContain('• The plot at Example village · To be furnished by the borrower');
   }, 60_000); // builds and reads back a PDF and a Word copy: 4.5 s alone, over the default 5 s in a full run
 });
 
@@ -120,7 +121,7 @@ describe('a picture that cannot be read, or would not fit, prints as its table',
     chapters: [{ id: 'x', no: '5', title: [{ t: 'text', s: 'Chapter' }], blocks: [{ kind: 'picture', name, rule: 'r', piece: 'p@1', title: [{ t: 'text', s: 'The picture' }],
       head: head.map((s) => [{ t: 'text', s }]), rows: rows.map(([cells, kind]) => ({ ...(kind ? { kind } : {}), cells: cells.map((s) => [{ t: 'text', s }]) })) }] }],
   } as unknown as Composed);
-  const blocks = (c: Composed) => paperFromTree(c, { header: 'h', title: 't', creator: 'c', needs: [] }).parts.flatMap((p) => p.blocks);
+  const blocks = (c: Composed) => paperFromTree(c, { header: 'h', title: 't', footer: 'f', creator: 'c', needs: [] }).parts.flatMap((p) => p.blocks);
 
   it('a timeline whose first or last day does not read, or that runs past two years', () => {
     const rows = (first: string, last: string): [string[], string?][] => [[[first, 'Loan first drawn']], [['Month 2', 'Shed built']], [[last, 'First sales'], 'mark']];
@@ -169,11 +170,11 @@ describe('a borrower’s own paper: drawn only where the owners confirmed, and n
   });
 
   // PAPER3: a cover without a drawing opens page 1 under the header and footer, as the pre-design prints it; a drawn cover keeps its page bare.
-  it('every page carries the report number and version, the drawn pages too', async () => {
+  it('the cover carries the report number and version; every page after it, the drawn ones too, the line all issued papers carry', async () => {
     for (const doc of [made(readAll(OWN, preview(OWN))), made(reportExample())]) {
       const pages = await pdfPages(pdfOf(doc, MADE));
       expect(pages.length).toBeGreaterThan(10);
-      pages.forEach((p, i) => expect(p, `page ${i + 1}`).toMatch(i ? /Report no\. \S+, version \d+/ : /REPORT REFERENCE[^]*No\. \S+, version \d+/));
+      pages.forEach((p, i) => expect(p, `page ${i + 1}`).toMatch(i ? /Prepared using Arthaganit · \d\d-\d\d-\d{4}/ : /REPORT REFERENCE[^]*No\. \S+, version \d+/));
     }
   });
 });

@@ -74,7 +74,7 @@ describe('the sample report’s workbook, sheet by sheet', () => {
     const { found, book } = await read();
     const said = (sheet: string) => { const d = sheetOf(book, sheet), h = d.findIndex((r) => r[0] === CHECKS_HEAD); return h < 0 ? [] : d.slice(h + 1).map((r) => r[0]).filter((x) => typeof x === 'string' && /: /.test(x)); };
     expect(said('Annexure A')).toEqual(['Profit before interest, depreciation and tax: against its lines', 'Profit before tax: against its lines', 'Profit after tax: against its lines']);
-    expect(said('Annexure C')).toEqual(['Total sources: against its lines', 'Total uses: against its lines', 'Net cash flow: against total sources less total uses', 'Cash at the end: against cash at the start and the net cash flow', 'Cash at the start: against the cash at the end of the year before']);
+    expect(said('Annexure C')).toEqual(['Total sources: against its lines', 'Total uses: against its lines', 'Net cash flow: against total sources less total uses', 'Closing cash and bank balance: against the opening balance and net cash flow', 'Opening cash and bank balance: against the closing balance of the previous year']);
     expect(said('Annexure D').slice(0, 5)).toEqual(['Cash available (A): against its lines', 'Debt service (B): against its lines', 'DSCR: against A ÷ B', 'Cash available (A): against the sum of its years', 'Debt service (B): against the sum of its years']);
     // Cash at the start has no year before it in the first column: six checks, not seven.
     expect(found.filter((p) => p.sheet === 'Annexure C').length).toBe(4 * 7 + 6);
@@ -83,7 +83,7 @@ describe('the sample report’s workbook, sheet by sheet', () => {
 
   it('the repayment schedule: every month’s balance is the one before it, add interest, less paid', async () => {
     const { found, book } = await read(), g = sheetOf(book, 'Annexure G'), here = found.filter((p) => p.sheet === 'Annexure G');
-    const head = g.find((r) => r[0] === 'Month')!, end = head.indexOf('Balance at end'), start = head.indexOf('Balance at start'), interest = head.indexOf('Interest'), paid = head.indexOf('Paid');
+    const head = g.find((r) => r[0] === 'Month')!, end = head.indexOf('Closing balance'), start = head.indexOf('Opening balance'), interest = head.indexOf('Interest'), paid = head.indexOf('Payment');
     const months = g.filter((r) => typeof r[end] === 'number' && typeof r[paid] === 'number');
     // Four months of moratorium and 84 instalments.
     expect(months.length).toBe(88);

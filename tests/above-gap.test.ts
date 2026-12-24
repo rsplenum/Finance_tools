@@ -19,6 +19,7 @@ import DATA from '../engine/data/report.json';
 import { inputOf, preview, aboveGapView, type ReportState } from '../site/src/report/model';
 import { pageDoc, reportDoc } from '../site/src/report/document';
 import { docText, once as paperOf, sheet as excelOf } from '../site/src/doc/doc';
+import { voiceOf } from '../site/src/doc/voice';
 import { reportExample } from '../site/src/report/example';
 import { moradabadState } from './prove/site-paper';
 
@@ -90,7 +91,9 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     const s = moradabadState(), p = preview(s), a = p.aboveGap as NonNullable<typeof p.aboveGap>;
     const once = (t: string) => t.split(a.text).length - 1;
     const d = reportDoc(s, p, '2026-12-05'), page = pageDoc(s, p, '2026-12-05');
-    expect(d && once(docText(d))).toBe(1);
+    // The issued paper says it in its own voice; the page's paper keeps the page's sentence.
+    expect(d && docText(d).split(voiceOf(a.text)).length - 1).toBe(1);
+    expect(d && once(docText(d))).toBe(0);
     expect(page && once(docText(page))).toBe(1);
   });
 
@@ -101,19 +104,27 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
     expect(d.parts.some((x) => x.name === 'Project at a glance')).toBe(true);
     // D-DOC-41: the proposal's one home on paper is the cost chapter; the Excel copy keeps it on the glance's sheet.
     const paper = paperOf(d), excel = excelOf(d);
-    expect(t.split(a.text).length - 1).toBe(2);
-    expect(docText(paper).split(a.text).length - 1).toBe(1);
-    expect(docText(excel).split(a.text).length - 1).toBe(1);
+    // The paper states it in its own voice, the engine's figures as they stand: 1,00,00,000 ÷ 6,50,959 = 15.36;
+    // 1,00,00,000 − 6,50,959 = 93,49,041; 93,49,041 × 10% = 9,34,904 (the page's sentence, asserted above, holds the same).
+    const said = voiceOf(a.text);
+    expect(said).toBe('Limit sought ₹1,00,00,000 ÷ working-capital gap ₹6,50,959 (stock and debtors less creditors, annualised at the 2027-28 level) = 15.36 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least ₹1,00,00,000 − ₹6,50,959 = ₹93,49,041 in every year, is held as cash and bears interest of at least ₹93,49,041 × 10% = ₹9,34,904 a year. The projections take the limit as sought.');
+    expect(t).not.toContain(a.text);
+    expect(t.split(said).length - 1).toBe(2);
+    expect(docText(paper).split(said).length - 1).toBe(1);
+    expect(docText(excel).split(said).length - 1).toBe(1);
     const cost = docText({ ...paper, parts: paper.parts.filter((x) => /Basis of cost and proposed credit facilities/.test(x.section ?? '')) });
-    expect(cost.indexOf(a.text)).toBeGreaterThan(cost.indexOf('Working-capital limit applied for: ₹1,00,00,000'));
-    expect(cost.indexOf('Working-capital limit applied for: ₹1,00,00,000')).toBeGreaterThan(cost.indexOf('Proposed credit facilities'));
-    expect(docText({ ...paper, parts: paper.parts.filter((x) => x.name === 'Project at a glance') })).not.toContain(a.text);
+    expect(cost.indexOf(said)).toBeGreaterThan(cost.indexOf('Working-capital limit sought: ₹1,00,00,000'));
+    expect(cost.indexOf('Working-capital limit sought: ₹1,00,00,000')).toBeGreaterThan(cost.indexOf('Proposed credit facilities'));
+    expect(docText({ ...paper, parts: paper.parts.filter((x) => x.name === 'Project at a glance') })).not.toContain(said);
     const brief = docText({ ...excel, parts: excel.parts.filter((x) => x.name === 'Project at a glance') });
-    const at = brief.indexOf('Working-capital limit applied for: ₹1,00,00,000');
+    const at = brief.indexOf('Working-capital limit sought: ₹1,00,00,000');
     expect(at).toBeGreaterThan(-1);
-    expect(brief.indexOf('The working-capital limit against the gap it funds')).toBeGreaterThan(at);
-    expect(brief.indexOf(a.text)).toBeGreaterThan(at);
-    expect(brief).toContain(`Limit asked: 1,00,00,000 (${(a.times as number).toFixed(2)} times the gap)`);
+    expect(brief.indexOf('Working-capital limit against the working-capital gap')).toBeGreaterThan(at);
+    expect(brief.indexOf(said)).toBeGreaterThan(at);
+    expect(brief).toContain(`Limit sought: 1,00,00,000 (${(a.times as number).toFixed(2)} times the gap)`);
+    // No gap at all: the other sentence, the same voice.
+    expect(voiceOf('No year holds a gap to fund (stock and debtors no more than creditors), yet the limit asked is ₹50 lakh. Drawn in full, as this report takes it, all of it sits as cash and costs ₹4.5 lakh a year in interest at 9%. The limit asked stands, and no figure here changes.'))
+      .toBe('No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is ₹50 lakh. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of ₹4.5 lakh a year at 9%. The projections take the limit as sought.');
   });
 
   it('a limit within the level says nothing on the page or the paper', () => {

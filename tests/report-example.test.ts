@@ -97,11 +97,11 @@ describe('the project report’s worked example', () => {
     const s = reportExample(), text = JSON.stringify(paperDoc(s, preview(s), '2026-10-15'));
     expect(text).not.toMatch(/undefined|NaN/);
     // The limit is the engine's (₹3,77,556 in the hand working above), at the loan's rate as simple mode assumes.
-    expect(text).toContain('["Working-capital limit applied for","₹3,77,556 at 10% a year, the term loan’s rate"]');
+    expect(text).toContain('["Working-capital limit sought","₹3,77,556 at 10% a year, the rate of the term loan"]');
     // April 2027 is six months from October 2026, and the paper names both months beside the count (SIM1p point 5); ₹1 L
     // a month is ₹12,00,000 a year, growing 5% (defaults.json).
-    expect(text).toContain('["Months from the loan to the first sales","6: first drawn in October 2026, first sale in April 2027"]');
-    expect(text).toContain('["Fixed costs in a full first year","₹12,00,000, growing 5% a year"]');
+    expect(text).toContain('["Implementation period (months)","6: first disbursement in October 2026, commencement of sales in April 2027"]');
+    expect(text).toContain('["Fixed costs, first full year","₹12,00,000, growth of 5% a year"]');
   });
   it('passes every check and needs nothing more, whichever month it is opened in', () => {
     for (let m = 0; m < 24; m++) {

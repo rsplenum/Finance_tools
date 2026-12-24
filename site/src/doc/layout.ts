@@ -206,6 +206,16 @@ function noticeBox(L: Layout, title: string, items: string[], bullets = true) {
   L.y -= 6 * MM - 2;
 }
 
+/** Columns of the widths given, each widened to what it needs from what the others can spare, the last column first. */
+export function spread(needs: number[], widths: number[]): number[] {
+  const out = [...widths];
+  for (let i = 0; i < out.length; i++) for (let j = out.length - 1; j >= 0; j--) {
+    const short = needs[i] - out[i], spare = j === i ? 0 : Math.min(short, out[j] - needs[j]);
+    if (short > 0 && spare > 0) { out[i] += spare; out[j] -= spare; }
+  }
+  return out;
+}
+
 /**
  * The cover as a page of its own, set in type alone (Rahul, 22-12-2026): the kicker in spaced capitals, the title large in
  * the serif, its line under it and a navy rule; the key figures in a band of three under thin rules; what is still needed;
@@ -248,8 +258,11 @@ function fullCover(L: Layout, c: Cover, entries: string[] = []) {
   const meta = c.meta ?? [];
   const cols = 3, gap = 8 * MM, w = (L.w - gap * (cols - 1)) / cols, rows: [string, string][][] = [];
   for (let i = 0; i < meta.length; i += cols) rows.push(meta.slice(i, i + cols));
-  const cell = (v: string) => wrap(v, 'R', 9.5, w).length;
-  const heights = rows.map((r) => 4 * MM + 7 + 2 * MM + Math.max(...r.map(([, v]) => cell(v))) * 9.5 * 1.35 + 4 * MM);
+  // UX-80.5: a third each, unless a value needs more to stay on one line (a reference of wide letters left "1" alone on
+  // a second line): then its column takes what the others can spare.
+  const ws = spread([0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => (r[i] ? textWidth(r[i][1], 'R', 9.5) + 0.5 : 0)))), [w, w, w]);
+  const xs3 = ws.map((_, i) => L.x + ws.slice(0, i).reduce((a, b) => a + b + gap, 0));
+  const heights = rows.map((r) => 4 * MM + 7 + 2 * MM + Math.max(...r.map(([, v], i) => wrap(v, 'R', 9.5, ws[i]).length)) * 9.5 * 1.35 + 4 * MM);
   const foot = BOTTOM + heights.reduce((a, b) => a + b, 0);
   // The contents, quiet, in two columns just over the particulars (D-DOC-41): the chapters on the left, the annexures on
   // the right, each line a link drawn once every part's page is known (pdf.ts); a long name takes a second line.
@@ -274,7 +287,7 @@ function fullCover(L: Layout, c: Cover, entries: string[] = []) {
     let y = Math.min(L.y, foot);
     rows.forEach((r, k) => {
       r.forEach(([label, v], i) => {
-        const x = L.x + i * (w + gap);
+        const x = xs3[i], w = ws[i];
         L.hair(x, x + w, y, 0.5, RULE);
         cap(label, x, y - 4 * MM - 7, 7, MUTED);
         wrap(v, 'R', 9.5, w).forEach((line, j) => L.text(x, y - 4 * MM - 7 - 2 * MM - 9.5 - j * 9.5 * 1.35, line, 'R', 9.5));
@@ -606,6 +619,9 @@ const bold = (r: Row): Font => (r.kind === 'total' || r.kind === 'ratio' || r.ki
 const sum = (xs: number[]) => xs.reduce((a, x) => a + x, 0);
 /** The gutter before a column of figures, and before a column of words. */
 const GUTTER = 3 * MM, WORDS = 5 * MM, NOTE_W = 26 * MM;
+/** The air a bold head keeps before the column to its left, and how far a first column's head may run past its column
+ *  before it wraps: half the gutter (PAPER-HEADS; `tests/paper-voice.test.ts` holds both). */
+const HEAD_CLEAR = 3.6, KEY_SLACK = 4.25;
 
 /**
  * A table's measures: the first column's width, the others', and the groups of columns that fit the measure (the Word
@@ -654,14 +670,17 @@ function measureWith(t: Table, width: number, brk: boolean, size: number) {
   };
   const wraps = t.columns.some((c) => c.wrap);
   // Figures at their widest; a head on one line where the table fits, else broken at its words.
-  const figure = (head: (x: string) => number) => t.columns.slice(1).map((c, k) => (c.wrap ? 0 : GUTTER + Math.max(head(c.label), c.sub ? textWidth(c.sub, 'R', size) : 0, cellW(k + 1))));
+  // A head is drawn bold: its column keeps HEAD_CLEAR before it, whatever the regular weight measured (PAPER-HEADS).
+  const wordsBold = (x: string) => Math.max(0, ...x.split(' ').map((w) => textWidth(w, 'B', size)));
+  const figure = (head: (x: string) => number, drawn: (x: string) => number = (x) => textWidth(x, 'B', size)) => t.columns.slice(1).map((c, k) => (c.wrap ? 0
+    : Math.max(GUTTER + Math.max(head(c.label), c.sub ? textWidth(c.sub, 'R', size) : 0, cellW(k + 1)), HEAD_CLEAR + Math.max(drawn(c.label), c.sub ? textWidth(c.sub, 'B', size) : 0))));
   const labelMost = Math.max(textWidth(t.columns[0].label, 'R', size), cellW(0)) + 2;
   let colW = figure((x) => textWidth(x, 'R', size));
   let keyW = Math.min(72 * MM, Math.max(t.sets ? 0 : 30 * MM, labelMost));
   // Names that wrap give way before a head breaks: "Amount (₹)" stays on one line beside a long name (D-DOC-41).
   const yields = !!t.columns[0].wrap && !t.columns.slice(1).some((c) => c.wrap) && 34 * MM + sum(colW) <= width && labelMost <= 2 * (width - sum(colW)) - 4;
-  if (keyW + sum(colW) > width && !yields) colW = figure(words);
-  if (brk) colW = figure(words);
+  if (keyW + sum(colW) > width && !yields) colW = figure(words, wordsBold);
+  if (brk) colW = figure(words, wordsBold);
   if (wraps) {
     // Columns of words share what the others leave, never narrower than their longest word; the last at least 50 mm.
     const least = t.columns.slice(1).map((c, k) => (c.wrap ? WORDS + 2 + Math.max(40, ...body.map((r) => words(r.cells[k + 1]?.text ?? ''))) : 0));
@@ -676,7 +695,10 @@ function measureWith(t: Table, width: number, brk: boolean, size: number) {
     if (keyShare && shares) keyW = Math.max(keyWord, Math.min(Math.max(keyW, Math.min(labelMost, share)), pool - sum(least), share));
     const left = width - keyW - sum(colW);
     t.columns.slice(1).forEach((c, k) => { if (c.wrap) colW[k] = Math.max(least[k], (left * c.wrap) / shares); });
-    if (keyW + sum(colW) > width) keyW = Math.max(60, width - sum(colW));
+    // The shares add back to the width but for a float's last place: there the names keep their width, or a name that
+    // fitted to the point lost a hair and broke ("Working-capital / limit", UX-81.1).
+    const over = keyW + sum(colW) - width;
+    if (over > 0) keyW = Math.max(60, over < 1e-6 ? keyW : width - sum(colW));
     // Only the names wrap (the limits): they take the room they need, up to the measure, as the pre-design's full-width table gives them.
     if (!t.columns.slice(1).some((c) => c.wrap)) keyW = Math.max(keyW, Math.min(labelMost, width - sum(colW)));
   }
@@ -703,8 +725,11 @@ function measureWith(t: Table, width: number, brk: boolean, size: number) {
   }
   // A hair over the column: a head that set its column's width ("No." over two digits) must not break on a rounding.
   const heads = t.columns.slice(1).map((c, k) => wrap(c.label, 'R', size, Math.max(10, colW[k] - (c.wrap ? WORDS : GUTTER) + 0.01)));
-  const hasSub = t.columns.some((c) => c.sub), headerH = lh * (Math.max(1, ...heads.map((h) => h.length)) + (hasSub ? 1 : 0)) + 1.2 * MM + 1;
-  return { size, lh, pad, keyW, colW, groups, hasSub, headerH, heads, long };
+  // The first column's head, bold, on as many lines as its column asks (PAPER-HEADS): "₹ lakh unless otherwise stated"
+  // over seven years of figures ran into the first year. A head that is over by less than the gutter's half stays whole.
+  const keyHead = t.sets ? [t.columns[0].label] : wrap(t.columns[0].label, 'B', size, Math.max(10, keyW + KEY_SLACK));
+  const hasSub = t.columns.some((c) => c.sub), headerH = lh * Math.max(keyHead.length, Math.max(1, ...heads.map((h) => h.length)) + (hasSub ? 1 : 0)) + 1.2 * MM + 1;
+  return { size, lh, pad, keyW, colW, groups, hasSub, headerH, heads, keyHead, long };
 }
 
 /** A row's lines: its first cell's, and each column of words'. */
@@ -757,9 +782,9 @@ const rightsOf = (m: Measure, g: number[], x: number) => { const out: number[] =
 /** A table's header at the cursor: the heads in white on a navy band, at the foot of their cell, as an issued statement sets them. */
 function tableHead(L: Layout, t: Table, m: Measure, g: number[]) {
   const { size, lh, colW, hasSub } = m, rights = rightsOf(m, g, L.x), end = rights[rights.length - 1] ?? L.x + m.keyW;
-  const band = L.y, lines = Math.max(1, ...g.map((k) => m.heads[k].length)) + (hasSub ? 1 : 0), base = L.y - 1 * MM - lines * lh;
+  const band = L.y, lines = Math.max(m.keyHead.length, Math.max(1, ...g.map((k) => m.heads[k].length)) + (hasSub ? 1 : 0)), base = L.y - 1 * MM - lines * lh;
   L.shade(L.x - EDGE, band, end - L.x + 2 * EDGE, band - (base - 1.6 * MM), NAVY);
-  L.text(L.x, base + lh - size, t.columns[0].label, 'B', size, HEAD_INK);
+  m.keyHead.forEach((line, n) => L.text(L.x, base + lh - size + (m.keyHead.length - 1 - n) * lh, line, 'B', size, HEAD_INK));
   g.forEach((k, i) => {
     const c = t.columns[k + 1], hs = [...m.heads[k], ...(c.sub ? [c.sub] : [])];
     hs.forEach((line, n) => {
@@ -1198,7 +1223,9 @@ function rowHeightOf(L: Layout, row: Unit[], entries: string[], ink = false) {
   }));
 }
 
-function units(L: Layout, blocks: Block[], entries: string[], opened = false) {
+/** `after`: the block that follows these in their part, where only a part's opening is laid: a heading reads it for the
+ *  note that trails its table, as it will when the whole part is laid. */
+function units(L: Layout, blocks: Block[], entries: string[], opened = false, after?: Block) {
   const all = unitsOf(blocks);
   for (let i = 0; i < all.length;) {
     const u = all[i];
@@ -1246,7 +1273,7 @@ function units(L: Layout, blocks: Block[], entries: string[], opened = false) {
       const a = tall(u), b = all.slice(i + 1, last).reduce((t, x) => t + tall(x), 0) + inked;
       if (b < 12 * LH && L.y - a >= L.foot && L.y - a - b < L.foot) L.newPage();
     }
-    drawUnit(L, u, LEFT, WIDTH, entries, false, all[i + 1]?.blocks[0]);
+    drawUnit(L, u, LEFT, WIDTH, entries, false, all[i + 1]?.blocks[0] ?? after);
     i++;
   }
 }
@@ -1307,6 +1334,8 @@ function closing(doc: Doc, laid: ReturnType<typeof layOut>) {
 }
 function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number, number>) {
   const L = new Layout(), parts = doc.parts, sections = parts.filter((p) => p.section), starts = new Map<Part, number>(), broke = new Set<Part>(), full = new Set<Part>();
+  /** The parts kept to their page only by closing their gaps (`onePage`): at their usual gaps they run over. */
+  const tight = new Set<Part>();
   /** The pages before those that open on the last few lines of a part another follows (under six lines of them). */
   const stubs: number[] = [];
   L.lift = lift;
@@ -1387,14 +1416,14 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
         L.room(words >= 0 && t.pages.length === 1 ? t.top - t.y : (s.pages.length > 1 ? 3 * LH : s.top - s.y) + (words < 0 ? 0 : 6 * LH));
         // That height is the opening's own; a heading in it asks more room than it takes (its table whole, and what
         // trails the table), so by a point or two the title could stay and its heading and table go over, the title
-        // alone at the page's foot (UX-77). The opening is laid from this height as it will be: where any of it goes
-        // over, all of it does.
+        // alone at the page's foot (UX-77). The opening is laid from this height as it will be, the block after it in
+        // view (a note of a few lines under the table is kept with it): where any of it goes over, all of it does.
         if (L.y < L.top && words >= 0 && t.pages.length === 1) {
           const here = scratch();
           here.runsOn = L.runsOn;
           here.y = here.low = here.foot + (L.y - L.foot);
           if (open) block(here, open, next, entries);
-          units(here, opening, entries, !!open && open.kind === 'title');
+          units(here, opening, entries, !!open && open.kind === 'title', part.blocks[1 + opening.length]);
           if (here.pages.length > 1) L.newPage();
         }
       }
@@ -1420,13 +1449,14 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
     if (part.onePage && L.y >= L.top) {
       const fitsAt = (step: number) => { SNUG = step; const m = new Layout(); m.sectioned = L.sectioned; m.compact = L.compact; m.runsOn = L.runsOn; m.y = m.low = m.top = L.top; laid(m); return m.pages.length === 1; };
       SNUG = [0, 1, 2, 3].find(fitsAt) ?? 0;
+      if (SNUG) tight.add(part);
     }
     try { laid(L); } finally { SNUG = 0; }
     L.opening = undefined;
     const last = L.pages.length - 1;
     if (L.compact && next && !part.ends && last > (starts.get(part) ?? last) && L.y < L.top && L.top - L.y < 6 * LH) stubs.push(last - 1);
   });
-  return { L, sections, starts, broke, full, stubs };
+  return { L, sections, starts, broke, full, stubs, tight };
 }
 
 /** The contents' lines with the PDF page each starts on (the Word copy's contents field shows them until Word updates it). */
@@ -1437,15 +1467,16 @@ export function sectionPages(whole: Doc): [string, number][] {
 }
 
 /**
- * The parts the PDF starts on a page of their own: the Word copy breaks its pages before the same ones (PDF-REDESIGN §3).
- * A part that went over only because its page was full keeps its break while a later part starts a page by the paper's
- * own order (a first annexure, a schedule), so Word's pages stay near the PDF's up to there. After the last such part it
- * runs on: Word fills a page by its own rules, and a break there leaves the few lines Word carried over alone on a page.
+ * The parts the Word copy starts on a page of their own: those the paper's own order starts one before (the glance, the
+ * first chapter, the first annexure, a schedule that goes over whole). A part that went over in the PDF only because its
+ * page was full runs on in Word: Word fills a page by its own rules, a line or two longer than the PDF's, and a break
+ * set there left the few lines Word carried over alone on a page (VOICE2-REPORT: seven lines on page 6 of the worked
+ * report). The same after a part the PDF kept to its page only by closing its gaps (`onePage`): Word closes none, so
+ * the part runs over there, and the next part runs on under it.
  */
 export function breaksOf(whole: Doc): Set<number> {
-  const doc = once(whole), { broke, full } = lay(doc);
-  const last = doc.parts.reduce((at, p, i) => (broke.has(p) && !full.has(p) ? i : at), -1);
-  return new Set(doc.parts.flatMap((p, i) => (broke.has(p) && (!full.has(p) || i < last) ? [i] : [])));
+  const doc = once(whole), { broke, full, tight } = lay(doc);
+  return new Set(doc.parts.flatMap((p, i) => (broke.has(p) && !full.has(p) && !tight.has(doc.parts[i - 1]) ? [i] : [])));
 }
 
 /** Every part with the PDF page it starts on, and the pages in all, for a page that shows a paper page by page (B1-5). */

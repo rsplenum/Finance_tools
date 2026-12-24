@@ -35,7 +35,7 @@ function sum(t: Table, terms: Term[], col: number): number | undefined {
 /** A statement's ties that no run of lines shows: each named by its rows' own names, and written only where it holds. */
 const TIES: { of: RegExp; plus: RegExp[]; minus?: RegExp[]; says: string; always?: true }[] = [
   { of: /^Net cash flow$/, plus: [/^Total sources$/], minus: [/^Total uses$/], says: 'Net cash flow: against total sources less total uses' },
-  { of: /^Cash at the end/, plus: [/^Cash at the start/, /^Net cash flow$/], says: 'Cash at the end: against cash at the start and the net cash flow' },
+  { of: /^Cash at the end|^Closing cash/, plus: [/^Cash at the start|^Opening cash/, /^Net cash flow$/], says: 'Closing cash and bank balance: against the opening balance and net cash flow' },
   { of: /^Total assets$/, plus: [/^Total liabilities$/], says: 'Total assets: against total liabilities', always: true },
   { of: /^Profit after tax$/, plus: [/^Profit before tax$/], minus: [/^Less: tax$/], says: 'Profit after tax: against profit before tax less tax' },
 ];
@@ -86,7 +86,7 @@ export function proved(t: Table): Table {
     row(tie.says, against(of, [...plus.map((x) => ({ row: x, sign: 1 as const })), ...minus.map((x) => ({ row: x, sign: -1 as const }))]));
   }
   // Cash at the start of a year is the cash at the end of the year before.
-  const start = find(/^Cash at the start/), end = find(/^Cash at the end/);
+  const start = find(/^Cash at the start|^Opening cash/), end = find(/^Cash at the end|^Closing cash/);
   if (start >= 0 && end >= 0) {
     const cells = new Map<number, Proof>();
     cols.forEach((c, k) => {
@@ -94,7 +94,7 @@ export function proved(t: Table): Table {
       const before = cols[k - 1], a = value(t, { row: start }, c), b = value(t, { row: end }, before);
       if (finite(a) && finite(b) && Math.abs(a - b) < 0.5) cells.set(c, { of: { row: start }, terms: [{ row: end, col: before, sign: 1 }] });
     });
-    row('Cash at the start: against the cash at the end of the year before', cells);
+    row('Opening cash and bank balance: against the closing balance of the previous year', cells);
   }
 
   // A ratio named "(A ÷ B)" against the rows named (A) and (B) over it.

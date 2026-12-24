@@ -77,15 +77,15 @@ describe('(b) no working-capital limit: no MPBF working, and the glance says Non
     expect(text).not.toMatch(/MPBF|maximum permissible|Annexure F · Working-capital/i);
   });
   it('says None for the limit on the glance', () => {
-    expect(text).toMatch(/^Working capital limit: None$/m);
-    expect(text).toMatch(/^Working-capital limit applied for: None$/m);
+    expect(text).toMatch(/^Working-capital limit: None$/m);
+    expect(text).toMatch(/^Working-capital limit sought: None$/m);
   });
 });
 
 describe('(c) the capacity note names the year full use is first reached', () => {
-  const at = (utilisation: string) => docText(report({ ...reportExample(made), utilisation })).split('\n').find((l) => l.includes('rarely runs full at once')) ?? '';
-  it('full from the second year: "from the second"', () => expect(at('60, 100, 100, 100, 100')).toMatch(/from the second \(Chapter/));
-  it('full from the third year: "from the third"', () => expect(at('60, 80, 100, 100, 100')).toMatch(/from the third \(Chapter/));
+  const at = (utilisation: string) => docText(report({ ...reportExample(made), utilisation })).split('\n').find((l) => l.startsWith('Capacity utilisation is projected at ')) ?? '';
+  it('full from the second year: "from the second"', () => expect(at('60, 100, 100, 100, 100')).toMatch(/from the second year \(Chapter/));
+  it('full from the third year: "from the third"', () => expect(at('60, 80, 100, 100, 100')).toMatch(/from the third year \(Chapter/));
 });
 
 describe('(d) no banned heading on the PDF or the Word copy', () => {

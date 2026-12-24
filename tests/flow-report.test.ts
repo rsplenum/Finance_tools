@@ -50,18 +50,18 @@ describe('the project report: what each early choice rules out', () => {
     const s: ReportState = { ...EX(), scheme: 'mudra', collateral: '30 L' };
     expect(ruledOut(s).has('collateral')).toBe(true);
     expect(inputOf(s).collateral).toBeUndefined();
-    expect(paper(s)).not.toMatch(/Collateral, beside the project's assets: market value/);
+    expect(paper(s)).not.toMatch(/Collateral security/);
   });
 
   it('simple mode, no property backing the loan: no collateral counted or printed', () => {
     const s: ReportState = { ...EX(), security: 'neither', collateral: '30 L' };
     expect(ruledOut(s).has('collateral')).toBe(true);
     expect(inputOf(s).collateral).toBeUndefined();
-    expect(paper(s)).not.toMatch(/Collateral, beside the project's assets: market value/);
+    expect(paper(s)).not.toMatch(/Collateral security/);
     // With a property chosen it is counted: the rule, not a bug, takes it away.
     expect(inputOf({ ...s, security: 'property' }).collateral).toBe(3000000);
     // And printed, beside the project's assets (READ, ChatGPT's 8): the words the negations above look for.
-    expect(paper({ ...s, security: 'property' })).toMatch(/Collateral, beside the project's assets: market value/);
+    expect(paper({ ...s, security: 'property' })).toMatch(/Collateral security, in addition to project assets: market value/);
   });
 
   it('no moratorium: interest during the moratorium is neither counted nor listed as assumed', () => {
