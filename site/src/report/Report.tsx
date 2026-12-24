@@ -693,7 +693,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
         </>)}
         {stepOf('pmegp', <>
-          <p class={`mt-2 ${HINT}`}>Margin money is calculated under the scheme's 2023 guidelines: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>
+          <p class={`mt-2 ${HINT}`}>The margin money is calculated under the scheme's rules, the guidelines of 2023: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>
           <Choice name="fld-category" legend="Borrower category" options={CATEGORY_CHOICES} value={s.category}
             onChange={(category) => update((x) => ({ ...x, category }))} />
           <Choice name="fld-area" legend="Location of the unit" options={AREA_CHOICES} value={s.area} columns
@@ -721,9 +721,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         {stepOf('loan', <>
           <Group id="finance">
           {s.scheme === 'mudra' && <div data-testid="rep-mudra">
-            <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} for the term loan and the working-capital limit together. Each bank sets its own rate. Levels: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
+            <p class={`mt-2 ${HINT}`}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in total, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
             <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
-            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan for a fee of {CGFMU.ratePct}% a year. The projections count this fee as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
+            <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
             {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
           </div>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
@@ -812,7 +812,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
             <p class="sr-only">{beside}</p>
             <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} />
-              <p class="mt-2 text-ink">Your working-capital limit: ₹{tidyAmount(s.wcLimit)}.</p></div>
+              <p class="mt-2 text-ink">Yours, as entered: ₹{tidyAmount(s.wcLimit)}.</p></div>
           </div>}
           {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
             <AmountBars short unit={v.unit} rows={v.rows} />

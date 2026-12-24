@@ -40,3 +40,26 @@
 .ps .notes dl.hints > div { display: contents; }
 .ps .notes dl.hints dd { margin: 0; }
 @media (max-width: 480px) { .ps .notes dl.hints { grid-template-columns: minmax(0, 1fr); gap: 0; } .ps .notes dl.hints dd { margin-bottom: 8px; } }
+
+/* Bookmarks: a column beside the questions on a wide screen, one swiped row above them on a narrow one. */
+.ps .mf-rail.bm { display: flex; flex-direction: column; border-left: 1px solid var(--line); font-size: 15px; }
+.ps .mf-rail.bm button { min-height: 36px; margin-left: -1px; padding-left: 16px !important; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: 0; border-left: 2px solid var(--bar); background: none; }
+.ps .mf-rail.bm button small { font-size: 13px; font-weight: 400; white-space: nowrap; color: var(--mut); }
+@media (max-width: 1120px) {
+  .ps .mf-rail.bm { display: flex !important; grid-column: 1 / -1; flex-direction: row; gap: 2px; margin: 0 0 20px; border-left: 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .ps .mf-rail.bm::-webkit-scrollbar { display: none; }
+  .ps .mf-rail.bm[data-more] { mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+  .ps .mf-rail.bm button { flex: none; min-height: 44px; margin: 0 0 -1px; padding: 0 10px !important; border-left: 0; border-bottom: 2px solid var(--bar); white-space: nowrap; }
+}
+@media (max-width: 860px) { .ps .mf-rail.bm { order: -2; margin: 0 -16px; padding: 0 6px; } }
+
+/* A small action on a card: a soft pill, never an underlined word. */
+.ps .mf-act { height: 36px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 99px; background: none; font-size: 14px; font-weight: 600; }
+.ps .mf-act.quiet { border-color: var(--line); font-weight: 500; color: var(--mut); }
+
+/* Versions side by side: the name of each row stays put while the versions swipe. */
+.ps .mf-cmp { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.ps .mf-cmp table { width: 100%; border-collapse: collapse; font-size: 14.5px; font-variant-numeric: tabular-nums; }
+.ps .mf-cmp th, .ps .mf-cmp td { padding: 7px 12px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
+.ps .mf-cmp thead th { border-top: 0; font-weight: 600; color: var(--mut); }
+.ps .mf-cmp th:first-child { position: sticky; left: 0; text-align: left; background: var(--bg); font-weight: 400; }

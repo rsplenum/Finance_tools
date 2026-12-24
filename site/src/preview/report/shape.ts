@@ -2,7 +2,7 @@
  * The project report on the new desk: what is asked, in what order, and how each answer reads on the sheet. No figure is
  * worked here: every choice, default and limit is read from the live tool's model through `adapter.ts`.
  */
-import { inr as rupees } from '../../../../engine/util';
+import { monthText } from '../../worked/schedule';
 import { AG, type Ans, type F, type Pair } from './adapter';
 
 export type U = 'rs' | 'pc' | 'yr' | 'mo' | 'x' | 'text' | 'month' | 'pick' | 'day' | 'pcs' | 'unit';
@@ -20,7 +20,7 @@ export interface FieldDef {
   or?: string | (() => string); orT?: string;
 }
 export interface Shown { kept: unknown[]; tab: string; base: Ans | null; a: Ans }
-export interface Part { id: string; name: string; asks: string[][]; pro?: string[][]; when?: (f: F, st: Shown) => boolean; calc?: string[] }
+export interface Part { id: string; name: string; asks: string[][]; pro?: string[][]; when?: (f: F, st: Shown) => boolean }
 export interface ListDef { key: 'draws' | 'products' | 'cards'; gap: RegExp; one: string; add: string; none?: string; form: [string, string, U][] }
 
 const C = AG.choices;
@@ -39,12 +39,6 @@ export const PARTS: Part[] = [
   { id: 'sales', name: 'Products and sales', asks: [['salesby'], ['sales', 'salesgrowth'], ['#products'], ['sellfrom']], pro: [['use', 'pricegrowth'], ['plantsales', 'plantcost']] },
   { id: 'costs', name: 'Running costs', asks: [['costby'], ['variable', 'fixed'], ['v.materials', 'v.power', 'v.otherVariable'], ['x.wages', 'x.rent', 'x.repairs', 'x.insurance', 'x.admin']], pro: [['fixedgrowth', 'fixedyears']] },
   { id: 'bank', name: 'Benchmarks', asks: [], pro: [['m.dscrAverage', 'm.dscrLowest', 'm.interestCover', 'm.currentRatio'], ['m.tolTnw', 'm.debtEquity', 'm.facr', 'm.securityCover']] },
-  // Worked out by the engine. They join the sheet once the last answer is in.
-  { id: 'c.cost', name: 'Cost and means of finance', asks: [], calc: ['cost', 'finance'] }, { id: 'c.pl', name: 'Profit and loss', asks: [], calc: ['pl'] }, { id: 'c.bs', name: 'Balance sheet', asks: [], calc: ['bs'] },
-  { id: 'c.cf', name: 'Cash flow', asks: [], calc: ['cf'] }, { id: 'c.dscr', name: 'DSCR', asks: [], calc: ['dscr'] }, { id: 'c.repay', name: 'Repayment schedule', asks: [], calc: [] },
-  { id: 'c.wc', name: 'Working capital', asks: [], calc: ['wc'] }, { id: 'c.bep', name: 'Break-even', asks: [], calc: ['bep'] }, { id: 'c.checks', name: 'Ratios and benchmarks', asks: [], calc: [] },
-  { id: 'c.worth', name: 'Returns', asks: [], calc: [] }, { id: 'c.stress', name: 'Sensitivity analysis', asks: [], calc: [] },
-  { id: 'c.keep', name: 'Versions compared', asks: [], calc: [], when: (_f, st) => st.kept.length > 0 || (st.tab === 'keep' && !!st.base && st.base !== st.a) }, { id: 'c.assumed', name: 'Assumptions', asks: [], calc: [] },
 ];
 
 const cost = (id: string): FieldDef => ({ t: (f) => (AG.costHeads(f, true).find((x) => x[0] === `cost.${id}`) ?? ['', ''])[1], u: 'rs', when: (f, pro) => AG.costHeads(f, pro).some((x) => x[0] === `cost.${id}`), free: 1 });
@@ -116,12 +110,11 @@ export const LEVERS: { g: string; k: string; t?: string; more?: 1 }[] = [
 /** What each ratio sets against what, in a line. */
 export const PLAIN: Record<string, string> = { currentRatio: 'Stock, dues and cash against what is payable within a year', tolTnw: 'Everything owed against your own money', debtEquity: 'Long-term loans against your own money', dscrAverage: 'Cash earned against instalments and interest, over the loan', dscrLowest: 'The same, in the weakest year', interestCover: 'Profit against interest', facr: 'Machines and building against the loan left', securityCover: 'Security against the loans' };
 export const SAFE: Record<string, string> = { sales: 'Safe up to a fall of ', costs: 'Safe up to a rise of ', rate: 'Safe up to ' };
-export const TABS: Pair[] = [['change', 'Change it'], ['checks', 'Ratios'], ['stress', 'Sensitivity'], ['keep', 'Compare']];
+export const TABS: Pair[] = [['change', 'Fine-tuning'], ['stress', 'Sensitivity'], ['keep', 'Scenarios'], ['checks', 'Benchmarks']];
 export const TABS2: Pair[] = [['cover', 'Cover'], ['words', 'Words'], ['kind', 'Report type']];
 export const TITLE = 'Project report';
 
-const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-export const monthOut = (x?: string) => (x && /^\d{4}-\d{2}$/.test(x) ? `${MON[+x.slice(5) - 1]} ${x.slice(0, 4)}` : x ?? '');
+export const monthOut = (x?: string) => (x && /^\d{4}-\d{2}$/.test(x) ? monthText(x) : x ?? '');
 export const UNIT: Record<U, { pre?: string; post?: string }> = { rs: { pre: '₹' }, pc: { post: '%' }, yr: { post: 'years' }, mo: { post: 'months' }, x: {}, text: {}, month: {}, pick: {}, day: { post: 'days' }, pcs: { post: '%' }, unit: {} };
 export const tidyIn = (u: U, x: string) => { const t = x.trim(); if (u === 'rs') return AG.tidy(t); if (u === 'month') return AG.month(t) || t; if (u === 'pc' || u === 'yr' || u === 'mo' || u === 'x' || u === 'day') return t.replace(/[%a-zA-Z\s]+$/, ''); return t; };
 export const out = (u: U, x: string) => {
@@ -129,10 +122,8 @@ export const out = (u: U, x: string) => {
   if (u === 'pcs') return `${x.split(/[,\s]+/).filter(Boolean).join('%, ')}%`; if (u === 'mo') return x === '0' ? 'None' : `${x}${x === '1' ? ' month' : ' months'}`; if (u === 'month') return monthOut(x); return x;
 };
 export const base = (k: string) => { const o = FIELD[k]?.or; return typeof o === 'function' ? o() : o ?? ''; };
-/** A rupee figure as the engine's own formatter writes it; and the same in lakh for a table of years. */
-export const inr = (x: number) => `${x < -0.5 ? '−₹' : '₹'}${rupees(Math.abs(Math.round(x)))}`;
-export const whole = (x: number) => rupees(Math.round(x));
-export const lk = (x: number | null | undefined) => (x === null || x === undefined ? '' : Math.abs(x) < 500 ? '–' : x < 0 ? `(${rupees(-x / 1e5, 2)})` : rupees(x / 1e5, 2));
+/** A rupee figure, written by the site's one formatter (`money.ts`), as every live page writes it. */
+export { rupees as inr } from '../../money';
 export const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
 export const some = (o: object) => Object.values(o).some((x) => x);
 /** The keypad a box opens (tests/keypad.test.ts): a rupee amount, a month or words take the full keyboard, a rate or a count its pad. */

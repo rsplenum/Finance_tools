@@ -168,6 +168,16 @@
           "file": "site/src/report/Companion.tsx",
           "kind": "shared",
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the count of benchmarks met, in the verdict's own words"
+        },
+        {
+          "file": "site/src/preview/report/adapter.ts",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the count of benchmarks met, in the verdict's own words"
         }
       ],
       "skip": [
@@ -686,11 +696,6 @@
           "file": "site/src/preview/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
-        },
-        {
-          "file": "site/src/preview/report/shape.ts",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -992,6 +997,11 @@
           "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/paper.ts",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: an example's paper marked as the live page marks it"
         }
       ]
     },

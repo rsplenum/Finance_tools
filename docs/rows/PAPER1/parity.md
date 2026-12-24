@@ -24,6 +24,13 @@ Left, in this order:
 4. Both: the hard-coded colours (`shell.css:212,214`, `eligibility.css:62,78`, `view.tsx:73,86`, `Walk.tsx` dim, `cover.ts:11`: the first cover design is still brown, a cover and not a background); the eligibility’s start row on a phone (three pills stacked beside the title).
 5. The clients band and button were typechecked and mounted but not seen signed in: no account in this container.
 
+## State, 24-12-2026 (third session, Rahul’s UX-85 and UX-86)
+
+- **Report preview rebuilt to UX-85**: the answer sheet at the right while asking, the live tool’s real pages only at the report stage, one row of chapter chips with Download under it, the "Your Report" screen kept (Cover, Words, Report type).
+- **No figure of the preview’s own**: `preview/report/paper.ts` makes the paper from the live model; `tests/preview-parity.test.ts` holds preview and live equal for the nine examples. Items 1 to 3 of the list above are done.
+- **The seven rewordings are reverted**; live files change by two pure exports and by UX-86 (one printer for a DSCR, D-POL-85), which Rahul asked for.
+- **Left**: the eligibility preview is not rebuilt to UX-85 (it opens, unchanged); items 4 and 5 above; "Make the report anyway" on a failing case waits for Rahul’s word.
+
 ## Loan eligibility
 
 The live tool (`eligibility/Walk.tsx` with `eligibility/canvas.css`) already draws this canvas. The preview

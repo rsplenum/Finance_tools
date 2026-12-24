@@ -36,7 +36,7 @@ import { LENDER } from '../../../engine/lender';
 import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { apart, inr, lakhCrore, saidApart } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
-import type { CauseView } from '../worked/Mend';
+import { ratio as sidedText, type CauseView } from '../worked/Mend';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { fitted, ruledOut } from './choices';
@@ -729,7 +729,11 @@ export function worthTiles(w: Worth | { why: string }): { tiles: WorthTile[]; wh
 }
 
 /** The tables as printed from `r` (the cast report, row CAST); `exact`, the engine's own, for what the engine works again. */
-export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportView {
+export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Levels): ReportView {
+  // One reading a DSCR (Rahul, 24-12-2026): the table and the tiles print a year's ratio as the chart and the benchmark's
+  // row do, four places where two would put it on the wrong side of its benchmark.
+  const lowAt = levelFor('dscrLowest', 'fresh', lv), avgAt = levelFor('dscrAverage', 'fresh', lv);
+  const low = (v?: number) => (v === undefined || !Number.isFinite(v) ? ratio(v) : sidedText(v, lowAt)), avg = (v?: number) => (v === undefined || !Number.isFinite(v) ? ratio(v) : sidedText(v, avgAt));
   const w = x ? worthOf(exact, x) : undefined, worth = w && !('why' in w) ? w : undefined;
   const ys = r.years, years = ys.map((y) => y.fy), any = (f: (y: ReportYear) => number) => ys.some((y) => Math.abs(f(y)) > 0.005);
   const apart = any((y) => y.depreciation - y.taxDepreciation);
@@ -847,9 +851,9 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
         : [withTotal(line(ys, 'Principal', (y) => y.servicePrincipal), t?.figures.principalTL)]),
       withTotal(line(ys, runs ? 'Interest on term loans, paid' : 'Interest on the term loan, paid', (y) => y.serviceInterest), t?.figures.interestTL),
       withTotal({ ...line(ys, 'Debt service (B)', (y) => y.service, 'total'), id: 'service' }, t?.service),
-      withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => ratio(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, ratio(r.average)),
+      withTotal({ label: 'DSCR (A ÷ B)', values: ys.map((y) => low(y.dscr)), n: ys.map((y) => y.dscr), kind: 'ratio', fig: 'ratio' }, r.average, avg(r.average)),
       // D-POL-25: the average again without the last part year, which a lender reads beside it; its years are the ones before.
-      ...(r.without && t ? [withTotal({ label: `Average without ${r.without.fy}, the last part year`, values: ys.map(() => ''), n: ys.map(() => undefined), kind: 'ratio', fig: 'ratio' }, r.without.average, ratio(r.without.average))] : []),
+      ...(r.without && t ? [withTotal({ label: `Average without ${r.without.fy}, the last part year`, values: ys.map(() => ''), n: ys.map(() => undefined), kind: 'ratio', fig: 'ratio' }, r.without.average, avg(r.without.average))] : []),
     ],
   };
   const bep: ViewTable = {
@@ -918,9 +922,9 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r): ReportVie
       ...(sc ? [{ label: grantOf(sc).name, value: `₹${rupees(sc.subsidy)}`, note: `${sc.ratePct}% of ₹${rupees(sc.base)}${sc.capped ? `, held to ₹${rupees(sc.ceiling as number)}` : ''}, set off after ${sc.lockInYears} years` }] : []),
       ...(r.mudra ? [{ label: 'Mudra', value: r.mudra.level.label, note: `₹${rupees(r.mudra.total)} in all, the term loan and the limit; no collateral up to ₹${rupees(r.mudra.collateralFreeUpTo)}` }] : []),
       ...(g ? [{ label: `Guarantee fee (${g.id.toUpperCase()})`, value: `${g.ratePct}% a year`, note: `₹${rupees(g.total)} over the loan${g.beforeStart > 0.005 ? `, ₹${rupees(g.beforeStart)} of it before sales start` : ''}` }] : []),
-      ...(r.average !== undefined ? [{ label: 'Average DSCR', value: ratio(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),
-      ...(r.without ? [{ label: `Average DSCR without ${r.without.fy}`, value: ratio(r.without.average), note: 'the last part year left out: both must reach the benchmark', check: 'dscrAverage' }] : []),
-      ...(r.lowest ? [{ label: 'Lowest DSCR', value: ratio(r.lowest.dscr), note: `in ${r.lowest.fy}`, check: 'dscrLowest' }] : []),
+      ...(r.average !== undefined ? [{ label: 'Average DSCR', value: avg(r.average), note: 'cash for repayment over all years ÷ all repayments', check: 'dscrAverage' }] : []),
+      ...(r.without ? [{ label: `Average DSCR without ${r.without.fy}`, value: avg(r.without.average), note: 'the last part year left out: both must reach the benchmark', check: 'dscrAverage' }] : []),
+      ...(r.lowest ? [{ label: 'Lowest DSCR', value: low(r.lowest.dscr), note: `in ${r.lowest.fy}`, check: 'dscrLowest' }] : []),
       ...(worth?.project.irrPct !== undefined ? [{ label: 'The project’s return (IRR)', value: pct(worth.project.irrPct), note: `a year; worth ₹${rupees(Math.abs(worth.project.npv as number))} ${(worth.project.npv as number) >= 0 ? 'more' : 'less'} than its cost at ${worth.ratePct}%, the term loan’s rate` }] : []),
       ...(worth?.promoters.irrPct !== undefined ? [{ label: 'The promoters’ return (IRR)', value: pct(worth.promoters.irrPct), note: 'a year, on their own money' }] : []),
     ],
@@ -997,7 +1001,7 @@ export function preview(s0: ReportState): ReportPreview {
     ? `Security cover: the project’s own assets reach ${sc.level.toFixed(2)} without collateral.`
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
-    needs: open, view: viewOf(shown, x, r), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
+    needs: open, view: viewOf(shown, x, r, lv), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
     ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}),
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
@@ -1287,7 +1291,7 @@ export interface WorkView {
   change: WorkCard[]; changeNot: WorkCard[]; changeNone?: string;
 }
 /** A ratio to two places, or to four where two would contradict its verdict (1.2496 against 1.25). */
-const ratioText = (v: number, level: number) => { const t = v.toFixed(2); return groupRatio((+t >= level) === (v >= level - 1e-9) ? t : v.toFixed(4)); };
+export const ratioText = (v: number, level: number) => sidedText(v, level);
 const pctOf = (n: number) => `${+n.toFixed(2)}%`;
 const usesOf = (u?: number[]) => (u ?? []).map(pctOf).join(', ');
 const priceText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
@@ -1726,7 +1730,7 @@ export const applySolution = (s: ReportState, card: FixCard) => applyWay(s, { ch
  * level, and the cause of the weakest year in a line, its shortfall in rupees. Every figure is the engine's. */
 export interface MendView { count: string; bars: Bar[]; level: number; cause?: CauseView }
 let mended: { on: string; v: MendView | undefined } | undefined;
-/** A ratio cut, never rounded, to two places: 1.2496 reads 1.24 against a level of 1.25, never 1.25 (money-maths-checks). */
+/** Rupees of each ₹100 cut, never rounded up, to two places. */
 const cut2 = (n: number) => (Math.floor(n * 100 + 1e-9) / 100).toFixed(2);
 export function mendOf(s: ReportState): MendView | undefined {
   const on = JSON.stringify(s);
@@ -1748,7 +1752,7 @@ export function mendOf(s: ReportState): MendView | undefined {
         ...(c.kind === 'thin' ? [{ label: 'Available for the loan from each ₹100 of sales', value: `₹${cut2(c.keptPer100)}` }] : []),
         { label: 'Loan repayments', value: `₹${rupees(c.service)}` },
         ...(c.kind === 'heavy' ? [{ label: 'Repayments in an average year', value: `₹${rupees(c.serviceAverage)}` }] : []),
-        { label: 'DSCR (cash ÷ repayments due)', value: cut2(c.dscr), bad: true },
+        { label: 'DSCR (cash ÷ repayments due)', value: ratioText(c.dscr, c.level), bad: true },
         { label: 'The benchmark', value: `${c.level.toFixed(2)} or more` },
       ],
       short: { label: 'More cash needed that year', value: `₹${upRupees(c.short)}` },

@@ -15,6 +15,8 @@ import TAX from '../../../../engine/data/tax.json';
 import { carry } from '../../../../engine/capacity';
 import { SENSE } from '../../../../engine/sense';
 import { SOLVE } from '../../../../engine/solve';
+import { aboveMost, markAt, metOf, useAt, withstands, yearsIn } from '../../../../engine/tune-report';
+import { verdictWords } from '../../verdict';
 import type { Span } from '../../../../engine/report-compose';
 import { levelsOf } from '../../board-model';
 import { NEW_CARD, cardProblems, type LoanCard } from '../../dscr/worked';
@@ -29,7 +31,7 @@ import {
   ACTIVITY_CHOICES, AREA_CHOICES, ASSUMED_IN, BORROWER_CHOICES, CGTMSE, EMPTY, HOLIDAY_INTEREST_CHOICES, KIND_CHOICES, NO_PRODUCT, PURPOSE_CHOICES,
   REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, activityOf, amountOf, answerPending, applyCloser, applyWay, assumptionsOf, pendingOf, workView,
   canon, carryView, costLabel, drawnActivity, duesYearsOf, fixedMonthText, holidayAssumed, inputOf, plainOf, pmegpConditions,
-  pmfmeConditions, preview, repaymentView, simpleCostOf, solvedOf, tarunAsked, tidyAmount, viableOf, wcByOf, withPurpose,
+  pmfmeConditions, preview, ratioText, repaymentView, simpleCostOf, solvedOf, tarunAsked, tidyAmount, viableOf, wcByOf, withPurpose,
   type Kind, type Purpose, type ReportPreview, type ReportState, type Repayment, type Scheme, type Security, type WcBy,
 } from '../../report/model';
 
@@ -142,27 +144,28 @@ const today = () => { const d = new Date(), z = (n: number) => String(n).padStar
 const month = () => today().slice(0, 7);
 const plain = (t?: Span[]) => (t ?? []).map((x) => (x.t === 'br' ? ' ' : x.s)).join('');
 const levels = (s: ReportState) => levelsOf(s.benchmarks);
+/** A DSCR as the live report prints it against this case's own benchmark: two places, four where two would cross it. */
+const dscrText = (s: ReportState, x: number | null | undefined, id: 'dscrLowest' | 'dscrAverage') =>
+  (x === null || x === undefined ? '–' : ratioText(x, levels(s)[id] ?? LEVELS.ratios.find((r) => r.id === id)?.fresh ?? 0));
 const pairs = <V extends string>(xs: readonly { value: V; label: string }[]): Pair[] => xs.map((x) => [x.value || 'none', x.label]);
 const kindOf = (f: F) => ({ kind: (f.kind || undefined) as Kind | undefined });
 const worked = (s: ReportState): Report | undefined => { const r = projectReport(inputOf(s)); return 'needs' in r || 'blocked' in r ? undefined : r; };
 
 export interface RunCheck { pos: number; usual: string; id: string; label: string; level: string; worst: string; value: string; ok: boolean; wait: boolean; near: boolean; short: string; least: boolean }
-export interface RunRow { label: string; values: string[]; n: (number | undefined)[] | null; kind: string; text: boolean }
-export interface RunTable { title: string; first: string; columns: string[]; rows: RunRow[] }
 export interface Run {
   /** The live tool's own reading of the case, for the live parts mounted beside the sheet. */
   p: ReportPreview;
-  ready: boolean; needs: string[]; blocked: string | null; checks: RunCheck[]; pass: number; meets: boolean; runsOut: string | null;
+  ready: boolean; needs: string[]; blocked: string | null; checks: RunCheck[]; head: string; meets: boolean; runsOut: string | null;
   kpis: GlanceKpi[]; returns: GlanceReturn[]; years: string[]; due: { paid: string; month: string } | null; way: string;
-  tables: Record<string, RunTable>; bars: { fy: string; cash: number; dues: number; ratio: string; ok: boolean }[];
+  bars: { fy: string; cash: number; dues: number; ratio: string; ok: boolean }[];
   schedule: { count: number; years: { fy: string; interest: number; principal: number; closing: number }[] } | null;
   notes: string[]; bring: { now: number; over: number }; wc: number; moratorium: string; worth: [string, string, string][];
   room: { by: string; pct?: string; way: 'fall' | 'rise' } | null; roomYear: string; roomShort: boolean; assumed: { id: string; what: string; shown: string; why: string }[];
 }
-export interface Sum { loan: number; years: number | undefined; due: number | null; interest: number | null; bring: number; lowest: number | null; average: number | null; pass: number; n: number; ok: boolean }
+export interface Sum { loan: number; years: number | undefined; due: number | null; interest: number | null; bring: number; lowest: number | null; average: number | null; low: string; avg: string; pass: number; n: number; ok: boolean }
 export interface Way { id: string; title: string; lines: string[]; brings: string; a: Ans; asks: boolean }
 export interface Repay { id: string; label: string; first: string; then: string; interest: string; a: number; b: number; ok: boolean; best: boolean; now: boolean; why: string }
-export interface StressRow { id: string; label: string; lowest: number | null; average: number | null; misses: string[]; pass: number; cash: string; ok: boolean; unworked: string; holds: string; share: number }
+export interface StressRow { id: string; label: string; lowest: number | null; average: number | null; low: string; avg: string; misses: string[]; pass: number; cash: string; ok: boolean; unworked: string; holds: string; share: number }
 export interface ChapAsk { kind: 'text' | 'list'; path: string; label: string; hint: string; one: string; more: boolean; gap: boolean; fields: AskField[]; ask: Ask }
 export interface ChapBlock { kind: string; text: string; title: string; note: string; head: string[]; rows: { cells: string[]; kind: string }[] }
 export interface Chap { id: string; no: string; title: string; asks: ChapAsk[]; blocks: ChapBlock[] }
@@ -170,10 +173,8 @@ export interface Chap { id: string; no: string; title: string; asks: ChapAsk[]; 
 /** The whole report, with every check: the sheet's tables and the verdict. */
 function run(a: Ans): Run {
   const st = stOf(a), p = previewOf(st), v = !p.blocked ? p.view : undefined, r = v ? worked(st) : undefined;
-  const checks: RunCheck[] = (p.checks ?? []).map((c) => ({ pos: c.at === 'most' ? 100 - c.bar : c.bar, usual: (c as { byDefault?: string }).byDefault ?? '', id: c.id, label: c.label, level: c.level, worst: c.worst,
+  const checks: RunCheck[] = (p.checks ?? []).map((c) => ({ pos: markAt(c.bar, c.at), usual: (c as { byDefault?: string }).byDefault ?? '', id: c.id, label: c.label, level: c.level, worst: c.worst,
     value: c.value ?? '–', ok: c.verdict === 'meets', wait: c.verdict === 'wait', near: !!c.near, short: (c as { short?: string }).short ?? '', least: c.at === 'least' }));
-  const tables: Record<string, RunTable> = {};
-  for (const t of v?.tables ?? []) tables[t.id] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, n: w.n ?? null, kind: w.kind ?? '', text: w.fig === 'ratio' || w.values.some((x) => /%$/.test(x)) })) };
   const d = v?.tables.find((t) => t.id === 'dscr'), cash = d?.rows.find((w) => w.id === 'available'), dues = d?.rows.find((w) => w.id === 'service'), ratio = d?.rows.find((w) => w.kind === 'ratio' || w.fig === 'ratio');
   const least = levels(st).dscrLowest ?? LEVELS.ratios.find((x) => x.id === 'dscrLowest')?.fresh ?? 0;
   const bars = (d?.columns ?? []).map((fy, i) => { const c = cash?.n?.[i] ?? 0, u = dues?.n?.[i] ?? 0, n = ratio?.n?.[i]; return { fy, cash: c, dues: u, ratio: ratio?.values[i] ?? '', ok: n === undefined || n >= least - 1e-9 }; }).filter((b) => /^\d{4}-\d\d$/.test(b.fy));
@@ -183,13 +184,13 @@ function run(a: Ans): Run {
     ['Interest cover on every loan', rd?.iscr?.lowest, 'ISCR, lowest year'], ['DSCR with working capital', rd?.all?.lowest, 'Lowest year']] as [string, string | undefined, string][]).filter((x) => has(x[1])) as [string, string, string][];
   const most = amountOf(st.promotersMost), promoter = r?.finance.promoter ?? 0;
   return {
-    p, ready: !!v && !p.needs.length, needs: p.needs, blocked: p.blocked ?? null, checks, pass: checks.filter((c) => c.ok).length,
+    p, ready: !!v && !p.needs.length, needs: p.needs, blocked: p.blocked ?? null, checks, head: p.checks?.length ? verdictWords('benchmark', p.checks.length, p.checks.filter((c) => c.verdict === 'misses').length, p.checks.filter((c) => c.verdict === 'wait').length) : '',
     meets: !!checks.length && checks.every((c) => c.ok || c.wait) && !p.runsOut, runsOut: p.runsOut ?? null,
     kpis: glanceKpis(st, p), returns: v ? glanceReturns(p) ?? [] : [], years: v?.years ?? [],
-    due: first ? { paid: '₹' + first.paid, month: first.month } : null, way: st.loan.repayment ?? 'emi', tables, bars,
+    due: first ? { paid: '₹' + first.paid, month: first.month } : null, way: st.loan.repayment ?? 'emi', bars,
     schedule: p.schedule ? { count: p.schedule.count, years: p.schedule.years.map((y) => ({ fy: y.fy, interest: y.n.interest, principal: y.n.principal, closing: y.n.closing })) } : null,
     notes: [p.loses, p.short, p.beforeSale, checks.some((c) => c.id === 'securityCover' && !c.ok && !c.wait) ? p.collateralNote : undefined, p.ready, ...p.flags].filter((x): x is string => !!x),
-    bring: { now: promoter, over: most !== undefined && promoter > most + 1 ? promoter - most : 0 }, wc: inputOf(st).wcLimit ?? 0,
+    bring: { now: promoter, over: aboveMost(promoter, most) }, wc: inputOf(st).wcLimit ?? 0,
     moratorium: a.f.holiday || holidayAssumed(st) || '0', worth, room: rd?.breaks?.pbdit ?? null, roomYear: rd?.breaks?.fy ?? '', roomShort: !!rd?.breaks?.short,
     assumed: assumptionsOf(st, p.taxYears).map((o) => ({ id: o.id, what: (o as { what?: string }).what ?? '', shown: o.shown, why: (o as { reason?: string }).reason ?? '' })),
   };
@@ -204,7 +205,7 @@ function sum(a: Ans, worse = ''): Sum | null {
   if ('needs' in r || 'blocked' in r) return null;
   const d = diagnose(r, x, 'fresh', levels(st));
   return { loan: x.loan?.amount ?? 0, years: plainOf(a.f.years ?? ''), due: (r as { firstInstalment?: number }).firstInstalment ?? null, interest: (r as { loanInterest?: number }).loanInterest ?? null,
-    bring: r.finance.promoter, lowest: r.lowest?.dscr ?? null, average: r.average ?? null, pass: d.checks.length - d.misses.length, n: d.checks.length, ok: !d.misses.length && !r.cashShort };
+    bring: r.finance.promoter, lowest: r.lowest?.dscr ?? null, average: r.average ?? null, low: dscrText(st, r.lowest?.dscr, 'dscrLowest'), avg: dscrText(st, r.average, 'dscrAverage'), pass: metOf(d.checks.length, d.misses.length), n: d.checks.length, ok: !d.misses.length && !r.cashShort };
 }
 
 /** What is still to answer, by the answer's key: the page's own stops (limits.ts) and what each question needs. */
@@ -303,7 +304,7 @@ export const AG = {
   restore: (s: unknown): Ans | undefined => { try { const x = s as ReportState; return x && typeof x === 'object' && x.loan && x.cost && x.doc ? view(canon({ ...EMPTY, ...x })) : undefined; } catch { return undefined; } },
   /** The same case but for the words on its cover and the form of its report: what the figures turn on. */
   bare: (a: Ans): string => { const { doc: _d, cover: _c, level: _l, story: _s, words: _w, read: _r, scenarios: _n, ...rest } = stOf(a); return JSON.stringify(rest); },
-  run, meets, sum, problems, ways, words, needsAct, costHeads, runHeads, doing, preview: (a: Ans) => previewOf(stOf(a)),
+  run, meets, sum, problems, ways, words, needsAct, costHeads, runHeads, doing, preview: (a: Ans) => previewOf(stOf(a)), previewOf,
   now: month, today, month: (t: string) => parseMonth(t), tidy: tidyAmount, money: (t: string) => amountOf(t ?? ''), number: (t: string) => plainOf(t ?? ''),
   choices: { borrower: pairs(BORROWER_CHOICES), purpose: pairs(PURPOSE_CHOICES), kind: pairs(KIND_CHOICES), scheme: pairs(SCHEME_CHOICES), area: pairs(AREA_CHOICES), act: pairs(ACTIVITY_CHOICES),
     security: pairs(SECURITY_CHOICES), wcby: pairs(WC_CHOICES), way: pairs(REPAYMENT_CHOICES), holint: pairs(HOLIDAY_INTEREST_CHOICES), regime: REGIMES },
@@ -318,11 +319,13 @@ export const AG = {
   /** The figure a way just used still needs, in the live page's words; and its answer written in. */
   pending: (a: Ans): { label: string; hint: string } | null => { const st = stOf(a); return st.pending ? pendingOf(st)[st.pending] : null; },
   answer: (a: Ans, t: string): Ans => view(canon(answerPending(stOf(a), t).s)),
-  ranges: { rate: [LEVELS.rate.floorPct, SENSE.rate.usual[1]] as [number, number], holiday: SOLVE.moratoriumMostMonths, years: Math.round(LEVELS.term.longestMonths / 12) },
+  ranges: { rate: [LEVELS.rate.floorPct, SENSE.rate.usual[1]] as [number, number], holiday: SOLVE.moratoriumMostMonths, years: yearsIn(LEVELS.term.longestMonths) },
+  /** The benchmark this case is read against: its own where the reader set one, else the data file's. */
+  bench: (a: Ans, id: 'dscrLowest' | 'dscrAverage'): number => levels(stOf(a))[id] ?? LEVELS.ratios.find((r) => r.id === id)?.fresh ?? 0,
   ratios: LEVELS.ratios.map((r) => ({ id: r.id as string, label: r.label, base: r.fresh, least: r.at === 'least' })),
   mostUse: LEVELS.capacity.mostUsePct,
   /** A capacity list scaled so its first year reads `v`, each year held at the most a plan takes. */
-  useAt: (f: F, v: number): string => { const xs = (f.use || EMPTY.utilisation).split(/[,;]\s*/).map(Number).filter((n) => Number.isFinite(n) && n > 0), top = LEVELS.capacity.mostUsePct; return xs.length ? xs.map((n) => +Math.min(Math.max(top, n), n * (v / xs[0])).toFixed(1)).join(', ') : String(v); },
+  useAt: (f: F, v: number): string => { return useAt((f.use || EMPTY.utilisation).split(/[,;]\s*/).map(Number), v, LEVELS.capacity.mostUsePct).join(', '); },
   units: SOLD_BY.map((u): Pair => [u.id, u.label]), unitWord: (u: string) => soldBy(u),
   cardNeeds: (c: LoanCard) => cardProblems(c, month()), newCard: (): LoanCard => ({ ...NEW_CARD }),
   examples: REPORT_EXAMPLES.map((e) => ({ id: e.case.id ?? '', name: e.case.name, line: e.case.line, group: e.case.group ?? '' })),
@@ -337,8 +340,8 @@ export const AG = {
   stress: (a: Ans): StressRow[] => {
     const st = stOf(a), t = whatIfTable(inputOf(st), levels(st)), v = viableOf(st), n = LEVELS.ratios.length;
     return (t?.rows ?? []).map((r) => { const line = v?.meets ? v.lines.find((l) => l.id === r.id) : undefined;
-      return { id: r.id, label: r.label, lowest: r.lowest ?? null, average: r.average ?? null, misses: r.misses as string[], pass: n - r.misses.length, cash: r.cashShort ?? '', ok: !r.misses.length && !r.cashShort, unworked: r.unworked ?? '',
-        holds: line ? (line.at === undefined ? 'No headroom' : (line.move ?? '').replace(/^\+/, '')) : '', share: line?.at !== undefined && r.by ? Math.min(1, line.at / r.by) : 0 }; });
+      return { id: r.id, label: r.label, lowest: r.lowest ?? null, average: r.average ?? null, low: dscrText(st, r.lowest, 'dscrLowest'), avg: dscrText(st, r.average, 'dscrAverage'), misses: r.misses as string[], pass: metOf(n, r.misses.length), cash: r.cashShort ?? '', ok: !r.misses.length && !r.cashShort, unworked: r.unworked ?? '',
+        holds: line ? (line.at === undefined ? 'No headroom' : (line.move ?? '').replace(/^\+/, '')) : '', share: withstands(line?.at, r.by) }; });
   },
   /** How far sales can fall, costs rise and the rate climb, once every level meets (the live tool's own view). */
   room: (a: Ans) => { const v = viableOf(stOf(a)); return v?.meets ? v : undefined; },

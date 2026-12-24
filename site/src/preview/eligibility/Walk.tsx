@@ -655,17 +655,17 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
       <aside ref={side} aria-label="Your answers" class={`mf-side ${strip ? 'pin strip' : ''}`}>
         <div ref={dim} class="mf-phone" onClick={() => pile.settle(0)} aria-hidden="true" style={{ position: 'fixed', inset: 0, background: '#060912', opacity: 0, pointerEvents: 'none' }} />
         <div ref={page} data-testid="elig-pile" class="mf-page" style={{ position: 'relative', width: '100%', maxWidth: '480px' }}>
-          {[3, 2, 1].map((k, i) => <div key={k} aria-hidden="true" class="sheet turn" style={{ zIndex: 1, background: 'var(--stack)', pointerEvents: 'none', opacity: up ? 1 : 0, visibility: up ? 'visible' : 'hidden',
+          {[3, 2, 1].map((k, i) => <div key={k} aria-hidden="true" class="leaf turn" style={{ zIndex: 1, background: 'var(--stack)', pointerEvents: 'none', opacity: up ? 1 : 0, visibility: up ? 'visible' : 'hidden',
             transform: up ? `translate3d(${k * 4}px, ${k * 4}px, 0)` : `translate3d(${k * 4}px, 40px, 0)`, transitionDelay: `${up ? i * 50 : 0}ms` }} />)}
-          <div ref={win} data-testid="elig-page-info" class="sheet mf-win glide" style={{ zIndex: 2 }} {...(atEnd && report && !tune ? shown('info', 'Your details') : { role: 'region' as const, 'aria-label': 'Your answers', tabIndex: 0 })}>
+          <div ref={win} data-testid="elig-page-info" class="leaf mf-win glide" style={{ zIndex: 2 }} {...(atEnd && report && !tune ? shown('info', 'Your details') : { role: 'region' as const, 'aria-label': 'Your answers', tabIndex: 0 })}>
             <div ref={inner} class="sh"><Ledger p={p} stops={stops} onGo={seen} end={end} /></div>
           </div>
           <button ref={grab} type="button" class="mf-phone grab" data-testid="elig-grab" onClick={() => pile.settle(pile.p > 0 ? 0 : 1e6)} aria-label={pulled ? 'Close the report' : 'Open the report'} aria-expanded={pulled}
             style={{ position: 'absolute', left: '1px', right: '1px', top: 0, zIndex: 3, width: 'calc(100% - 2px)', height: '22px', padding: 0, border: 0, borderBottom: '1px solid var(--sline)', background: 'var(--paper)', touchAction: 'none', visibility: strip ? 'visible' : 'hidden' }}>
             <span style={{ display: 'block', width: '40px', height: '4px', margin: '7px auto 0', borderRadius: '9px', background: 'var(--edge)' }} /></button>
           {report && <>
-            <div data-testid="elig-page-glance" class="sheet turn mf-inner mf-glance" style={{ zIndex: 5, ...place('glance') }} {...shown('glance', 'At a glance')}>{findings && <GlancePage f={findings} p={p} />}</div>
-            <div data-testid="elig-page-toc" class="sheet turn mf-inner" style={{ zIndex: 6, ...place('toc') }} {...shown('toc', 'Contents')}>
+            <div data-testid="elig-page-glance" class="leaf turn mf-inner mf-glance" style={{ zIndex: 5, ...place('glance') }} {...shown('glance', 'At a glance')}>{findings && <GlancePage f={findings} p={p} />}</div>
+            <div data-testid="elig-page-toc" class="leaf turn mf-inner" style={{ zIndex: 6, ...place('toc') }} {...shown('toc', 'Contents')}>
               <span style={{ fontSize: '28px', lineHeight: 1.2, fontWeight: 500, letterSpacing: '-0.01em', paddingBottom: '22px' }}>Contents</span>
               {toc.map((r, i) => <button key={r.name} type="button" disabled={!r.go} onClick={() => r.go && report.onView(r.go)} style={{ display: 'grid', gridTemplateColumns: '26px minmax(0, 1fr) auto', alignItems: 'baseline', gap: '8px', width: '100%', minHeight: '46px', padding: '10px 0', border: 0,
                 borderTop: i ? '1px solid var(--pline)' : '1.5px solid var(--ink)', background: 'none', textAlign: 'left', fontSize: '16px', lineHeight: 1.5, cursor: r.go ? 'pointer' : 'default' }}>

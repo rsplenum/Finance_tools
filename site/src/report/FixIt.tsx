@@ -51,7 +51,7 @@ export function FixIt({ s, useFix, toField, auto, locks = [] }: { s: ReportState
       : f.plans.length ? <>
         <h4 class="mt-8 text-sub text-ink">{W.plans}</h4>
         <Ways class="mend-plans mt-3 grid gap-3" ways={f.plans.map((c) => ({ ...c, c,
-          art: <DscrBars small bars={c.bars} level={c.level} label={`With this plan, the DSCR by year: ${c.bars.map((b) => ratio(b.dscr)).join(', ')}`} /> }))} tid={FIX_TID} use={W.use} onUse={(w) => useFix(w.c)} onLeast={(w) => w.c.least && useFix(w.c.least.card)} />
+          art: <DscrBars small bars={c.bars} level={c.level} label={`With this plan, the DSCR by year: ${c.bars.map((b) => ratio(b.dscr, c.level)).join(', ')}`} /> }))} tid={FIX_TID} use={W.use} onUse={(w) => useFix(w.c)} onLeast={(w) => w.c.least && useFix(w.c.least.card)} />
       </> : <div data-testid="rep-fix-nearest" class="rounded-card border border-line bg-field px-4 py-3">
         <p class="font-medium text-ink">{W.fixNearest}</p>
         <p class="mt-1 text-sm text-ink">{W.fixNearestLead}</p>

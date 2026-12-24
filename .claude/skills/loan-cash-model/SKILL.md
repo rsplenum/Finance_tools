@@ -37,7 +37,7 @@ The two sources meet on one line: the latest audited year's term-loan service ag
 
 ## Readings must agree
 
-10. The largest loan, the verdict, every ratio and every sentence come from the **same checks** (`engine/*-check.ts`). If the largest loan exceeds the amount asked, no line may say the business earns too little (PR-2 point 2). Write a test for each pair that could contradict.
+10. The largest loan, the verdict, every ratio and every sentence come from the **same checks** (`engine/*-check.ts`). If the largest loan exceeds the amount asked, no line may say the business earns too little (PR-2 point 2). Write a test for each pair that could contradict. One figure also has one printed reading: a year’s DSCR on a chart, a tile, a table and the report goes through one printer (`ratio(n, level)` in `site/src/worked/Mend.tsx`, D-POL-85), never a second formatter beside it: the report’s chart cut 1.1154 to 1.11 while its tile rounded it to 1.12 (UX-86).
 
 ## Carry it across (do this every time)
 
