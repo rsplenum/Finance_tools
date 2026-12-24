@@ -1,0 +1,27 @@
+/*
+ * The project report preview's own rules, on top of the shared Desk and Live Paper shell (ui/paper-shell/shell.css).
+ * Everything sits under `.ps`, so the live site's pages are untouched.
+ */
+.ps .lift:hover { transform: translateY(-3px); }
+
+/* A live part mounted whole (the files, the sensitivity desk, the scenarios, a misfit, a band): the shell's own
+   resets for buttons and boxes step back, so the part wears the site's styles as it does on the live tool. */
+.ps .tw button, .ps .tw input, .ps .tw select, .ps .tw textarea { font: revert-layer; color: revert-layer; }
+.ps .tw button { cursor: revert-layer; }
+.ps .tw :focus-visible { outline: revert-layer; outline-offset: revert-layer; }
+.ps .tw { min-width: 0; max-width: 100%; }
+
+/* Where you left off: the kept answers, offered and never filled in unasked. */
+.ps .held { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 22px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.ps .held p { margin: 0; font-weight: 600; }
+.ps .held div { display: flex; gap: 8px; }
+.ps .held button { height: 40px; padding: 0 16px; border-radius: 99px; font-size: 15px; font-weight: 500; }
+.ps .held .in { border: 0; background: var(--pri); color: var(--onpri); animation: none; }
+.ps .held .out { border: 1px solid var(--edge); background: none; }
+.ps .bands { display: flex; flex-direction: column; gap: 10px; }
+
+/* The examples picker is as wide as the name it shows; a part's name on two lines keeps its own air in the rail;
+   a row of tabs never pushes the page wider than the screen. */
+.ps .exs { width: auto; max-width: min(100%, 250px); text-overflow: ellipsis; }
+.ps .mf-rail button { padding-top: 6px !important; padding-bottom: 6px !important; line-height: 1.3; }
+.ps [role="tablist"] { overflow-x: auto; scrollbar-width: none; }

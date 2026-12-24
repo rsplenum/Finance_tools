@@ -302,6 +302,11 @@
           "kind": "copy",
           "where": "every industry page: what fixes it, up to two sliders at the smallest value the engine found, each with Use this that sets it where it is tapped (engine/levers.ts)",
           "at": "Use this"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -485,6 +490,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ],
       "skip": [
@@ -645,6 +655,26 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "the eligibility walk: the Ways to repay step (its words only)"
+        },
+        {
+          "file": "site/src/pages/[preview]/index.astro",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the list of previews, `/_preview/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/shape.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -801,6 +831,16 @@
           "file": "site/src/report/document.ts",
           "kind": "shared",
           "where": "project report: the paper’s record printed on it (REC1)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -931,6 +971,11 @@
           "file": "site/src/guide/samples.ts",
           "kind": "shared",
           "where": "the sample documents (B1-5): each PDF marked as a worked example on every page"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ]
     },
@@ -1128,6 +1173,11 @@
           "file": "site/src/worked/PaperPages.tsx",
           "kind": "shared",
           "where": "the live sheet's last block on all seven shell tools (WS1, WS2): the paper's chapters with the page each starts on; See it opens the paper as it downloads in the shared Peek"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ],
       "skip": []
@@ -1343,6 +1393,21 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"holiday\" prints as \"moratorium\" on an issued paper"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/adapter.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/shape.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -1616,6 +1681,31 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "the eligibility walk: Simple and Professional ask through one walk; the third year, the ticks and the return total are Professional only (D-UX-449)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/adapter.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -2353,6 +2443,31 @@
           "kind": "copy",
           "where": "every industry page (dairy, poultry, restaurant): the h3 over the lender checks and over why it misses and what fixes it",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/pages/[preview]/index.astro",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the list of previews, `/_preview/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Tune.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -2586,6 +2701,26 @@
           "file": "site/src/PayBack.astro",
           "kind": "copy",
           "where": "a paid tool, for a buyer back from paying: one line, \"Opening your downloads…\", appears after half a second if the page is still restoring; it only appears, nothing moves"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/ui/paper-shell/desk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1): the desk’s shell, used by both previews"
+        },
+        {
+          "file": "site/src/ui/paper-shell/pull.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1): the desk’s shell, used by both previews"
+        },
+        {
+          "file": "site/src/ui/paper-shell/shell.css",
+          "kind": "copy",
+          "where": "Preview (PAPER1): the desk’s shell, used by both previews"
         }
       ]
     },
@@ -2900,6 +3035,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): the provisional box’s lines in the third person"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ]
     },
@@ -2989,6 +3129,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "the schedule: a tap on an answer in the case so far opens its own box (RAIL1)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ]
     },
@@ -3095,6 +3240,16 @@
           "file": "site/src/worked/ModuleShell.tsx",
           "kind": "shared",
           "where": "every tool in the shell (report, estimate, CMA, projections, schedule, DSCR): the line under the head that says the answers stay on this device (KEPT_LINE, or the tool’s own kept line)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ]
     },
@@ -3291,6 +3446,21 @@
           "file": "site/src/guide/FormatShowcase.astro",
           "kind": "copy",
           "where": "Archetype 3: the sheet tabs take the focus only on an arrow, Home or End pressed on a tab (the WAI-ARIA tabs pattern)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -3567,6 +3737,16 @@
           "file": "site/src/guide/workbench.tsx",
           "kind": "shared",
           "where": "the rule workbench (WB1): its typed boxes, through keypad"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -3657,6 +3837,11 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "shared",
           "where": "the eligibility walk from the canvas (ELIG23): the rail on the left is StepBar"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ],
       "skip": [
@@ -3758,6 +3943,26 @@
           "kind": "copy",
           "where": "project report: stressOf, the desk's three stresses worked by the engine's moved, with the score's count",
           "at": "stressOf"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/adapter.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/shape.ts",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -3935,6 +4140,16 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/eligibility/Walk.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ],
       "skip": [
@@ -4981,6 +5196,11 @@
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report: after What if"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         }
       ]
     },
@@ -5068,6 +5288,11 @@
           "file": "site/src/eligibility/Eligibility.tsx",
           "kind": "shared",
           "where": "eligibility: the empty answer card"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ]
     },
@@ -5169,6 +5394,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "Repayment schedule: `TellUs` under `schedule-blocked` (COPY4, P1-02)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         }
       ]
     },

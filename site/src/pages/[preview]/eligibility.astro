@@ -1,0 +1,14 @@
+---
+/**
+ * Loan eligibility on the Desk and Live Paper shell (PAPER1): a preview, kept out of search, the sitemap and the site
+ * map. The live tool at /eligibility/ is untouched; this page runs the same engine and makes the same papers.
+ * The folder is `[preview]` because Astro skips a folder whose name starts with `_`; its one value is `_preview`.
+ */
+import Base from '../../Base.astro';
+import { EligibilityPreview } from '../../preview/eligibility/EligibilityPreview';
+
+export const getStaticPaths = () => [{ params: { preview: '_preview' } }];
+---
+<Base name="Loan eligibility, preview" description="A preview of the loan eligibility tool in the new layout." look="new" unlisted>
+  <EligibilityPreview client:only="preact" />
+</Base>

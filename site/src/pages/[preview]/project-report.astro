@@ -1,0 +1,16 @@
+---
+/**
+ * The project report on the Desk and Live Paper shell (PAPER1): a preview, kept out of search, the sitemap and the
+ * site map. The live tool at /project-report/ is untouched; this page runs the same engine and makes the same papers.
+ * A buyer back from paying is met as on the live page (PayBack), with this preview's own kept answers.
+ */
+import Base from '../../Base.astro';
+import PayBack from '../../PayBack.astro';
+import { ReportPreview } from '../../preview/report/ReportPreview';
+
+export const getStaticPaths = () => [{ params: { preview: '_preview' } }];
+---
+<Base name="Project report, preview" description="A preview of the project report tool in the new layout." look="new" unlisted>
+  <PayBack slot="head" tool="report" draft="preview:report:v1" />
+  <ReportPreview client:only="preact" />
+</Base>
