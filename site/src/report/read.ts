@@ -44,11 +44,11 @@ const pairs = (path: string, label: string, one: string, what: string, detail: s
 export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], doing = false): ChapterAsks {
   switch (id) {
     case 'people': return {
-      here: [{ kind: 'list', path: 'promoters', label: 'The owners', one: 'an owner', fields: [
+      here: [{ kind: 'list', path: 'promoters', label: 'Promoters', one: 'a promoter', fields: [
         { k: 'name', label: 'Name' },
-        { k: 'role', label: 'Their part in the business', hint: 'For example: Partner, buying and quality' },
-        { k: 'past', label: 'What they have done before', long: true },
-        { k: 'brings', label: 'What they bring', hint: 'For example: their share of the money, from savings' },
+        { k: 'role', label: 'Role in the business', hint: 'For example: Partner, buying and quality' },
+        { k: 'past', label: 'Past experience', long: true },
+        { k: 'brings', label: 'Their contribution', hint: 'For example: their share of the margin money, from savings' },
       ] }],
       more: [pairs('enterprise', 'More about the business', 'a fact', 'What', 'As it stands', 'For example: Udyam registration. The numbers stay on the documents: they are not printed')],
     };
@@ -62,32 +62,32 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     };
     case 'buyers': return {
       here: [
-        { kind: 'list', path: 'buyers', label: 'Who has said they will buy', one: 'a buyer', fields: [
+        { kind: 'list', path: 'buyers', label: 'Confirmed buyers', one: 'a buyer', fields: [
           { k: 'who', label: 'Who', hint: 'A buyer the lender could ask: a firm, a shop, a hotel' },
           { k: 'firm', label: 'How firm', choices: firmChoices(doing) },
           { k: 'said', label: 'What they said or ordered' },
           { k: 'date', label: 'Dated', hint: 'The date on their order, letter or message' },
         ] },
-        { kind: 'text', path: 'market', label: 'What you know of your market', hint: 'Who buys this today, from whom, and where your price sits' },
+        { kind: 'text', path: 'market', label: 'Your market', hint: 'Who buys this today, from whom, and where your price sits' },
       ],
-      more: [{ kind: 'list', path: 'sellers', label: 'Who sells to these buyers today', one: 'a seller', fields: [
+      more: [{ kind: 'list', path: 'sellers', label: 'Existing suppliers to these buyers', one: 'a seller', fields: [
         { k: 'who', label: 'Who' }, { k: 'band', label: 'Their price', hint: 'For example: ₹160 to ₹200 a kg' }, { k: 'note', label: 'How they sell' },
       ] }],
     };
     case 'unit': return {
       here: [
-        pairs('steps', 'The steps the work goes through', 'a step', 'Step', 'What happens'),
+        pairs('steps', 'Process', 'a step', 'Step', 'What happens'),
         pairs('site', 'The site', 'a fact', 'What', 'As it stands', 'For example: Land, Building, Power, Water'),
-        pairs('inputs', 'What it buys, and from whom', 'an input', 'What', 'From whom'),
-        pairs('people', 'Who does the work', 'a role', 'Who', 'What they do'),
+        pairs('inputs', 'Inputs and suppliers', 'an input', 'What', 'From whom'),
+        pairs('people', 'Manpower', 'a role', 'Who', 'Role'),
       ],
       more: [
         { kind: 'text', path: 'slowest.step', label: 'The slowest step', hint: 'Its name as in the steps above' },
         { kind: 'text', path: 'slowest.why', label: 'Why it is the slowest' },
-        pairs('ops', 'How it runs', 'a fact', 'What', 'How', 'For example: Working, One shift of eight hours'),
+        pairs('ops', 'Operations', 'a fact', 'What', 'How', 'For example: Working, One shift of eight hours'),
       ],
     };
-    case 'timeline': return { here: [pairs('timetable', 'What happens before the first sale', 'a step', 'When', 'What')], more: [] };
+    case 'timeline': return { here: [pairs('timetable', 'Timeline to the first sale', 'a step', 'When', 'What')], more: [] };
     case 'cases': return {
       here: [
         ...cases.map((k): Ask => ({ kind: 'text', path: `cases.${k.id}`, label: `What would make things go ${k.label.toLowerCase()}` })),
@@ -98,8 +98,8 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     };
     case 'risks': return {
       here: [{ kind: 'list', path: 'risks', label: 'The risks you see', one: 'a risk', fields: [
-        { k: 'risk', label: 'The risk' }, { k: 'hits', label: 'What it would hit', hint: 'For example: sales, or what the materials cost' },
-        { k: 'sign', label: 'The first sign of it' }, { k: 'does', label: 'What is done about it' },
+        { k: 'risk', label: 'The risk' }, { k: 'hits', label: 'What it affects', hint: 'For example: sales, or what the materials cost' },
+        { k: 'sign', label: 'The first sign of it' }, { k: 'does', label: 'Mitigation' },
       ] }],
       more: [],
     };

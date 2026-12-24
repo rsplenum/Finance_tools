@@ -110,7 +110,7 @@ export function pastSizing(input: SizingInput): Sizing | Needs | Blocked {
   // share of the service, over the minimum's share of a rupee's instalments).
   for (const y of years) {
     const room = y.available - b * y.service, again = room > 0 && k2 > 0 ? Math.floor(room / (b * k2)) : 0;
-    if (Math.abs(again - y.most) > 1) return blocked(`the largest loan the books carry in ${y.fy}`);
+    if (Math.abs(again - y.most) > 1) return blocked(`the maximum eligible loan the books support in ${y.fy}`);
   }
   const tight = years.reduce((a, y) => (y.most < a.most ? y : a), years[0]);
   const books = tight.most, security = Math.floor((input.value as number) * (input.ltvPct as number) / 100);
@@ -118,7 +118,7 @@ export function pastSizing(input: SizingInput): Sizing | Needs | Blocked {
   const [by, amount] = options.reduce((a, o) => (o[1] < a[1] ? o : a));
   const dscrAt = years.map((y) => ({ fy: y.fy, dscr: y.available / (y.service + amount * k) }));
   // At the largest loan every year keeps the minimum (to the rounding of a rupee).
-  if (amount > 0 && dscrAt.some((d) => d.dscr < b - 1e-6)) return blocked('the DSCR at the largest loan');
+  if (amount > 0 && dscrAt.some((d) => d.dscr < b - 1e-6)) return blocked('the DSCR at the maximum eligible loan');
   const asked = input.asked;
   return {
     perRupee: k, years, books, security, ...(asked !== undefined ? { asked } : {}), amount, by, tightest: tight.fy, dscrAt,

@@ -91,27 +91,27 @@ export const KIND_WORDS: Record<Kind, { label: string; hint: string }> = {
 
 /** What each missing or wrong fact asks, in plain words, and the field it points to. */
 export const NEED_WORDS: Record<Need, [string, string]> = {
-  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest, a year', 'fld-rate'], tenure: ['The whole tenure, the moratorium inside it', 'fld-tenure'],
+  amount: ['The loan amount', 'fld-amount'], rate: ['The rate of interest, a year', 'fld-rate'], tenure: ['The total tenure, including the moratorium', 'fld-tenure'],
   holiday: ['The moratorium before the first instalment (0 for none)', 'fld-holiday'], holidayInterest: ['Whether the moratorium interest is paid or added to the loan', 'fld-holidayInterest'],
-  every: ['How often an instalment falls', 'fld-every'], kind: ['How the loan is repaid', 'fld-kind'],
+  every: ['How often an instalment falls', 'fld-every'], kind: ['The repayment method', 'fld-kind'],
   fit: ['A tenure that, after the moratorium, is a whole number of instalment periods', 'fld-tenure'],
   step: ['The yearly step, in %', 'fld-step'], tiers: ['Two tiers or more', 'fld-tier-0-count'],
   tierCount: ['Tiers whose instalments add up to all the instalments', 'fld-tier-0-count'], tierAmount: ['The EMI of each tier you set', 'fld-tier-0-amount'],
-  tierSet: ['Which tiers’ EMI you set', 'fld-tierSet'], tierSurplus: ['The surplus of each tier worked out, more than nil', 'fld-tier-0-surplus'],
-  tierFree: ['One tier left empty, to be worked out', 'fld-tier-0-amount'],
+  tierSet: ['Which tiers’ EMI you set', 'fld-tierSet'], tierSurplus: ['The surplus of each calculated tier, above zero', 'fld-tier-0-surplus'],
+  tierFree: ['One tier left empty, to be calculated', 'fld-tier-0-amount'],
   tierOver: ['A set EMI that leaves something for the other tiers: alone, it repays the whole loan', 'fld-tier-0-amount'],
   shares: ['A share for each year of repayment', 'fld-shares'], sharesSum: ['Shares that add up to 100%', 'fld-shares'],
   balloon: ['The balloon, less than the loan', 'fld-balloon'], runs: ['The agreed principal', 'fld-run-0-count'],
   runCount: ['Runs whose instalments add up to all the instalments', 'fld-run-0-count'], runPrincipal: ['The principal of each run but the last', 'fld-run-0-amount'],
   runsOver: ['Agreed principal no more than the loan', 'fld-run-0-amount'],
-  draws: ['Each later draw’s month, within the moratorium, and its share, the shares under 100%', 'fld-holiday'],
+  draws: ['Each later disbursement: its month, within the moratorium, and its share of the loan; the shares total less than 100%', 'fld-holiday'],
   endLump: ['A lump at the end, less than the loan, on an instalment that stays level', 'fld-kind'],
   prepay: ['Each lump sum’s instalment and amount, before the last instalment', 'fld-prepay-0-at'], rates: ['Each new rate’s instalment and rate', 'fld-rate-0-at'],
 };
 
 /** A need's words with the count it asks to meet, when the plan has it: "Tiers whose instalments add up to all 78". */
 export function needWords(n: Need, p: Plan): [string, string] {
-  const [t, to] = n === 'amount' && p.kind === 'tiered' ? ['The loan amount, or each tier’s surplus for the largest loan', 'fld-amount'] : NEED_WORDS[n];
+  const [t, to] = n === 'amount' && p.kind === 'tiered' ? ['The loan amount, or each tier’s surplus for the maximum loan', 'fld-amount'] : NEED_WORDS[n];
   // A tier's need points at its own box: the set EMI's (the last tier's when only the last is set), the first surplus wanting.
   const tiers = p.tiers ?? [], set = p.tierSet;
   if ((n === 'tierAmount' || n === 'tierOver') && set === 'last' && tiers.length) return [t, `fld-tier-${tiers.length - 1}-amount`];
@@ -208,9 +208,9 @@ export const TIER_SET_WORDS: Record<TierSet, string> = { every: 'Every tier but 
 /** The tier presets (UX-20.13), as offered: the largest loan clears the loan amount, so the tiers' surplus sizes it. */
 export type Preset = 'largest' | TierAim;
 export const PRESET_WORDS: Record<Preset, { label: string; hint: string }> = {
-  largest: { label: 'The largest loan', hint: 'Every tier pays its whole surplus' },
-  firstLow: { label: 'The lowest first EMI', hint: 'The later tiers pay their whole surplus' },
-  leastInterest: { label: 'The least interest', hint: 'The earlier tiers pay their whole surplus' },
+  largest: { label: 'Maximum loan', hint: 'Every tier pays its whole surplus' },
+  firstLow: { label: 'Lowest first EMI', hint: 'The later tiers pay their whole surplus' },
+  leastInterest: { label: 'Least interest', hint: 'The earlier tiers pay their whole surplus' },
 };
 /** Every tier typed with its instalments and a surplus: what a preset or a slider needs. */
 export const surplusesIn = (f: Facts) => f.tiers.every((t) => monthsOf(t.count) !== undefined && (t.surplus ?? '').trim() && (money(t.surplus as string) ?? 0) > 0);

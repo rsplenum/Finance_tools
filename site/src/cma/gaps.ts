@@ -72,7 +72,7 @@ export function typedNote(text: string, unit?: number): string | undefined {
   const v = parseAmount(text, false), word = unitWord(unit);
   if (v === undefined || !word || !(v > 0 && v < unit!)) return undefined;
   const t = text.trim();
-  return `₹${inr(v, Number.isInteger(v) ? 0 : 2)} as typed. The statement is in ${word}: for ${t} ${word}, type ${SHORT[unit!] ? `${t} ${SHORT[unit!]}` : `it in rupees`}.`;
+  return `₹${inr(v, Number.isInteger(v) ? 0 : 2)} as entered. The statement is in ${word}: for ${t} ${word}, type ${SHORT[unit!] ? `${t} ${SHORT[unit!]}` : `it in rupees`}.`;
 }
 
 /** The gaps in a few words: the heads named when every year lacks the same few, else how many. */

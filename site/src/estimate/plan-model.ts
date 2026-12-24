@@ -500,7 +500,7 @@ function whyOf(items: { label: string; note: Note }[]): WhyView {
     own: ids.includes('own'), reported: items.some((x) => x.note.status === 'reported'),
   };
 }
-const NOTE_LABELS = [['what', 'What it is'], ['cost', 'Why it costs what it does'], ['check', 'What to check']] as const;
+const NOTE_LABELS = [['what', 'The item'], ['cost', 'Cost drivers'], ['check', 'Points to check']] as const;
 const FAMILY_WHY = new Map([...NOTES].map(([id, n]) => [id, whyOf(NOTE_LABELS.map(([k, label]) => ({ label, note: n[k] })))]));
 const SECTION_WHY = new Map([...new Set(SPEND_SAVE.map((r) => r.section))].map((id) => [id, whyOf(SPEND_SAVE.filter((r) => r.section === id)
   .map((r) => ({ label: `${r.way === 'spend' ? 'Spend' : 'Save'} ${r.on ? `on ${r.on}` : 'here'}`, note: r })))]));

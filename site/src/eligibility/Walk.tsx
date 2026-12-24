@@ -86,7 +86,7 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
     if (qs.length || id === 'loan') out.push({ id, kind: 'boxes', title, ask, why, qs, steps: [st.id] });
     if (aim && (id === 'purpose' || (id === 'loan' && input.loan !== 'home' && input.loan !== undefined))) {
       const afford: Question = { id: 'afford', step: 'newLoan', answered: (input.afford ?? 0) > 0, optional: true };
-      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the largest loan and the longest tenure.', qs: [...mind, afford], steps: ['newLoan'] });
+      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
     }
   }
   out.push({ id: 'answer', kind: 'answer', title: 'The report', ask: 'Your report', qs: [], steps: [] });
@@ -96,12 +96,12 @@ const TITLES: Record<string, (i: EligInput) => [string, string, string?]> = {
   loan: () => ['Loan', 'The loan and its use'],
   purpose: () => ['The home', 'The kind of home'],
   who: () => ['Who applies', 'Applicants', 'Applying with someone lets their income count too.'],
-  running: () => ['EMIs now', 'EMIs paid now', 'Each loan running today, with the month it ends.'],
+  running: () => ['EMIs now', 'Existing EMIs', 'Each existing loan, with the month it ends.'],
   price: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : ['The purchase', 'The purchase']),
   lease: () => ['The lease', 'The lease'],
   property: (i) => (i.loan === 'vehicle' ? ['The vehicle', 'The vehicle'] : i.loan === 'consumer' ? ['The purchase', 'The purchase'] : ['The property', 'The property']),
   newLoan: () => ['Interest, tenure', 'Interest and tenure'],
-  ways: () => ['Ways to repay', 'Ways to repay', 'Leave any of these blank: the report still shows each way to repay.'],
+  ways: () => ['Repayment', 'Repayment options', 'Leave any of these blank: the report still shows each repayment option.'],
 };
 
 const leftAt = (s: Stop) => [...s.qs, ...(s.also ?? [])].filter((q) => !q.optional && !q.answered).length;
@@ -327,9 +327,9 @@ function Grid({ p, s }: { p: SheetProps; s: Stop }) {
 function Room({ p }: { p: SheetProps }) {
   const e = p.e!;
   return <div class="box in" aria-live="polite">
-    <div class="row"><span>In hand income a month</span><span style={{ fontWeight: 600 }}>{rs(e.counted!)}</span></div>
+    <div class="row"><span>In-hand income a month</span><span style={{ fontWeight: 600 }}>{rs(e.counted!)}</span></div>
     {e.keep !== undefined && <div class="row"><span>Take-home kept aside</span><span style={{ fontWeight: 600 }}>{rs(e.keep)}</span></div>}
-    {(e.running ?? 0) > 0 && <div class="row"><span>EMIs paid now</span><span style={{ fontWeight: 600 }}>{rs(e.running!)}</span></div>}
+    {(e.running ?? 0) > 0 && <div class="row"><span>Existing EMIs</span><span style={{ fontWeight: 600 }}>{rs(e.running!)}</span></div>}
     {e.room !== undefined && <div class="row" style={{ paddingTop: '6px', borderTop: '1px solid var(--line)', fontWeight: 600 }}><span>Left for a new EMI</span><span>{rs(e.room)}</span></div>}
   </div>;
 }
@@ -445,7 +445,7 @@ function usePull(on: boolean, refs: { win: { current: HTMLDivElement | null }; i
 function GlancePage({ f, p }: { f: SheetFindings; p: SheetProps }) {
   const v = f.verdict, col = v?.tone === 'bad' ? 'var(--bad)' : v?.tone === 'warn' ? 'var(--warn)' : 'var(--good)', e = p.e;
   const whole = e?.counted && e.counted > 0 ? e.counted : 0, pct = (n?: number) => `${whole && n ? Math.max(0, Math.min(100, (n / whole) * 100)) : 0}%`;
-  const keys = whole ? [['var(--b2)', 'Take-home kept aside', e!.keep], ['var(--b3)', 'EMIs paid now', e!.running], ['var(--b1)', 'Left for a new EMI', e!.room]].filter(([, , n]) => (n as number | undefined) && (n as number) > 0) as [string, string, number][] : [];
+  const keys = whole ? [['var(--b2)', 'Take-home kept aside', e!.keep], ['var(--b3)', 'Existing EMIs', e!.running], ['var(--b1)', 'Left for a new EMI', e!.room]].filter(([, , n]) => (n as number | undefined) && (n as number) > 0) as [string, string, number][] : [];
   return <div data-testid="elig-glance" style={{ display: 'contents' }}>
     {v && <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}><span class="mut" style={{ fontStyle: 'italic' }}>{v.ask}</span>
       <span style={{ fontSize: '46px', lineHeight: 1.1, fontWeight: 500, letterSpacing: '-0.02em' }}>{v.most?.value}</span>
@@ -533,7 +533,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
       {s.id === 'property' && p.e?.cap && <div data-testid="walk-cap" class="box" style={{ marginTop: '18px' }}>
         <span style={{ fontWeight: 600 }}>The most a lender can lend on it: {rs(p.e.cap.amount)}</span>
         <span class="hint">{p.e.cap.sets === 'rbi' && p.e.cap.rbi ? `RBI’s ${p.e.cap.rbi.pct}% of ${rs(p.e.cap.cost)}. Stamp duty and registration come on top.` : `${100 - p.e.cap.marginPct}% of ${rs(p.e.cap.cost)}, after the bank’s margin`}</span></div>}
-      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}>Add a running loan</button>}
+      {s.id === 'running' && p.input.anyRunning && <button type="button" data-testid="elig-add-loan" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.loans ??= []).push({}); })}>Add another loan</button>}
       {s.id === 'ways' && p.input.anyBullets && <button type="button" data-testid="elig-add-bullet" class="pill line" style={{ marginTop: '18px' }} onClick={() => p.edit((I) => { (I.bullets ??= []).push({}); })}>Add a lump sum</button>}
     </>;
   };

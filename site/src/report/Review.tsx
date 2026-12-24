@@ -24,10 +24,10 @@ const rs = (n: number) => `₹${inr(n)}`;
 const SAY = {
   noName: 'Your case',
   soFar: 'Total so far', costLeaves: 'Before the margin for working capital and the interest before sales, which the report adds.',
-  projectCost: 'Total cost of the project', finance: 'Means of finance', rest: 'You bring in the rest',
+  projectCost: 'Total cost of project', finance: 'Means of finance', rest: 'Your contribution: the balance',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', left: 'left for fixed costs, the loan and profit',
-  fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'The gap the days leave', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
+  fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'Working-capital gap from the days', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
@@ -117,9 +117,9 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     const finTot = finTable.rows.find((r) => r.kind === 'total')?.values[0];
     if (leftRows.length || rightRows.length) {
       sideTables = {
-        leftTitle: 'Cost of the project',
+        leftTitle: 'Cost of project',
         leftRows,
-        leftTotal: { label: 'Total cost of the project', amount: costTot ? `₹${costTot}` : rs(costNum ?? 0) },
+        leftTotal: { label: 'Total cost of project', amount: costTot ? `₹${costTot}` : rs(costNum ?? 0) },
         rightTitle: 'Means of finance',
         rightRows,
         rightTotal: { label: 'Total means of finance', amount: finTot ? `₹${finTot}` : rs(costNum ?? 0) },
@@ -286,9 +286,9 @@ function linesOf(p: ReviewProps, id: StepId): ReviewLine[] {
 /** RANGE1: a figure past its usual band, with its source; once confirmed, a quiet word. */
 const noteOf = (b: BandAsk) => ({ text: b.confirmed ? SAY.sure(b) : `${b.text} ${SAY.source(b)}`, quiet: !!b.confirmed, testid: 'review-band' });
 const BOX_NAME: Record<string, string> = {
-  'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days buyers take to pay', 'fld-days-creditors': 'Days you take to pay', 'fld-utilisation': 'Use of the capacity',
-  'fld-salesGrowth': 'Sales: growth a year', 'fld-priceGrowth': 'The price: growth a year', 'fld-fixedGrowth': 'Fixed costs: growth a year', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Working capital’s rate', 'fld-variablePct': 'The margin the costs leave',
-  'fld-cashAtStart': 'Your own money kept', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-years': 'Repayment after it',
+  'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days of debtors', 'fld-days-creditors': 'Days of creditors', 'fld-utilisation': 'Capacity utilisation',
+  'fld-salesGrowth': 'Sales growth a year', 'fld-priceGrowth': 'Price growth a year', 'fld-fixedGrowth': 'Fixed costs growth a year', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Interest rate on the limit', 'fld-variablePct': 'Margin after variable costs',
+  'fld-cashAtStart': 'Your own funds kept', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-years': 'Repayment period',
 };
 const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';
 

@@ -20,7 +20,7 @@ import { NAME_MOST, SCENARIOS_MOST, SIGNED_LEVERS, dropScenario, nameKept, newSc
 
 export const SC = {
   title: 'Scenarios',
-  lead: `Try the loan another way, up to ${SCENARIOS_MOST} side by side, each worked again in full. Your answers stay as typed.`,
+  lead: `Try the loan another way, up to ${SCENARIOS_MOST} side by side, each recalculated in full. Your answers stay as typed.`,
   add: 'Add a scenario',
   change: 'Change',
   remove: 'Remove',
@@ -37,7 +37,7 @@ export const SC = {
   fixLine: (labels: string[]) => `Needs a fix${labels.length ? `: ${labels.join(', ')}` : ''}`,
   fixRead: (labels: string[]) => `Fix ${labels.join(' and ')} to read it.`,
   instalment: 'Instalment',
-  interest: 'Interest over the loan',
+  interest: 'Total interest',
   typedWas: (t: string) => `as typed ${t}`,
   said: (v: ScenarioView) => `average ${v.average}${v.without ? ` without ${v.without}` : ''}${v.lowest?.fy ? `, lowest in ${v.lowest.fy}` : ''}${v.misses ? `; misses: ${v.misses}` : ''}`,
   key: (level: string) => `The line: ${level} for the lowest year. The large figure is each one's lowest year. A case marked ✕ falls short.`,

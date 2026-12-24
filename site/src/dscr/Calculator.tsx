@@ -114,8 +114,8 @@ function loanFields(s: State, update: Update, was: Was) {
     set,
     rate: <TextField id="fld-ratePct" label="Interest rate, % a year" unit="%" hint="Like 10.5." inputMode="decimal" value={l.ratePct}
       onCommit={(t) => set({ ratePct: t })} said={notUnderstood(l.ratePct, numberOf, misread.percent('the interest rate', '10.5'))} />,
-    drawn: <TextField id="fld-disbursed" type="month" label="Month the loan is first drawn" hint="Like 2026-04." value={l.disbursed}
-      onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, misread.month('the month the loan is first drawn'))} />,
+    drawn: <TextField id="fld-disbursed" type="month" label="Month of first disbursement" hint="Like 2026-04." value={l.disbursed}
+      onCommit={(t) => set({ disbursed: t })} said={notUnderstood(l.disbursed, parseMonth, misread.month('the month of first disbursement'))} />,
     repaid: <Choice name="fld-repayment" legend="Repayment method" value={l.repayment} onChange={(v) => set({ repayment: v })} options={[
       { value: 'emi', label: 'EMI every month', hint: 'The same amount each month, interest included.' },
       { value: 'monthly', label: 'Equal principal every month', hint: 'Interest on the balance on top, so the payment falls.' },
@@ -126,11 +126,11 @@ function loanFields(s: State, update: Update, was: Was) {
       hint="Interest only, no instalments; 0 if none." onCommit={(t) => set({ moratoriumMonths: t })}
       said={notUnderstood(l.moratoriumMonths, numberOf, misread.in('the moratorium', 'months', '6, or 0 if none'))} />,
     // The whole tenure, as the sanction letter gives it, the holiday inside it (DSCR row C, point 6); the engine works out the instalments.
-    tenure: <TextField id="fld-tenure" label="Whole tenure, months (moratorium included)" unit="months" inputMode="numeric" value={tenureText(l)}
+    tenure: <TextField id="fld-tenure" label="Total tenure, months (moratorium included)" unit="months" inputMode="numeric" value={tenureText(l)}
       hint={was('instalments') ?? (n !== undefined && l.repayment && l.tenure !== undefined
         ? `That is ${n} ${every} instalment${n === 1 ? '' : 's'}${(numberOf(l.moratoriumMonths) ?? 0) > 0 ? ' after the moratorium' : ''}.`
-        : 'Like 60 for five years. The moratorium counts inside it.')}
-      onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, misread.in('the whole tenure', 'months', '60'))} />,
+        : 'Like 60 for five years. It includes the moratorium.')}
+      onCommit={(t) => set({ tenure: t })} said={notUnderstood(tenureText(l), numberOf, misread.in('the total tenure', 'months', '60'))} />,
     holidayInterest: (numberOf(l.moratoriumMonths) ?? 0) > 0 && <div class="mt-4"><Pills id="fld-holiday-interest" legend="Interest during the moratorium" value={l.holidayInterest}
       options={NEW_HOLIDAY_PILLS} onChange={(holidayInterest) => set({ holidayInterest })} />
       {!l.holidayInterest && <p class={`mt-1 text-xs ${MUTED}`}>Not chosen: taken as paid each month, the usual way.</p>}</div>,
@@ -189,7 +189,7 @@ function RunLine({ run }: { run: NonNullable<ReturnType<typeof runOf>> }) {
 
 const HOW: Record<RowMode, string> = {
   grow: 'Grows each year', sales: 'Grows with sales', same: 'Same every year', fall: 'Falls each year (written-down value)', years: 'Each year', none: 'None',
-  emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By who the borrower is',
+  emi: 'EMIs a month', terms: 'By each loan’s terms', from: 'From the month it starts running', borrower: 'By type of borrower',
 };
 
 /**
@@ -331,7 +331,7 @@ function Cell({ id, label, value, onCommit, kind }: { id: string; label: string;
 
 const HOLIDAY_PILLS: [NonNullable<RunningTermsText['holidayInterest']>, string][] = [['paid', 'Paid each month'], ['added', 'Added to the loan']];
 /** A new loan's holiday may also owe its interest and pay it in one sum at the holiday's end (DSCR8 Q6, A8), here only. */
-const NEW_HOLIDAY_PILLS: [NonNullable<LoanText['holidayInterest']>, string][] = [...HOLIDAY_PILLS, ['lump', 'Paid in one sum at its end']];
+const NEW_HOLIDAY_PILLS: [NonNullable<LoanText['holidayInterest']>, string][] = [...HOLIDAY_PILLS, ['lump', 'Paid in a lump sum at its end']];
 const thisMonth = () => isoDate(new Date()).slice(0, 7);
 
 /**
@@ -345,23 +345,23 @@ function RunningTermsFields({ s, update }: { s: State; update: Update }) {
     return { ...x, runningTerms: all.map((l, k) => (k === i ? { ...l, ...patch } : l)) };
   });
   return <div data-testid="running-terms" class="mt-2 space-y-3">
-    <p class={`text-xs ${MUTED}`}>As in each loan’s sanction letter or statement. The page works out each year’s interest and principal from the month it was first drawn; years before your figures are left out.</p>
+    <p class={`text-xs ${MUTED}`}>As in each loan’s sanction letter or statement. The page calculates each year’s interest and principal from the month of first disbursement; years before your figures are left out.</p>
     {loans.map((l, i) => {
       const id = (f: string) => `fld-run-${f}-${i + 1}`, n = loans.length > 1 ? `Loan ${i + 1}: ` : '';
       return <div key={i} data-testid={`running-loan-${i + 1}`} class="rounded-md border border-edge p-3">
-        {loans.length > 1 && <p class="text-sm font-medium text-ink">Loan already running {i + 1}</p>}
-        <Pills id={id('by')} legend={`${n}What you know`} value={l.by} options={[['amount', 'The amount when taken'], ['balance', 'The balance now']]}
+        {loans.length > 1 && <p class="text-sm font-medium text-ink">Existing loan {i + 1}</p>}
+        <Pills id={id('by')} legend={`${n}What you know`} value={l.by} options={[['amount', 'The original loan amount'], ['balance', 'The outstanding balance']]}
           onChange={(by) => set(i, { by, ...(by === 'balance' ? { asOf: l.asOf ?? thisMonth() } : {}) })} />
         <div class="mt-2 grid gap-3 sm:grid-cols-2">
           {l.by && <Cell id={id('figure')} kind="amount" value={l.figure} onCommit={(t) => set(i, { figure: t, ...(l.by === 'balance' ? { asOf: thisMonth() } : {}) })}
-            label={l.by === 'balance' ? `${n}Balance at the start of ${monthText(l.asOf ?? thisMonth())}` : `${n}Amount when taken`} />}
+            label={l.by === 'balance' ? `${n}Balance at the start of ${monthText(l.asOf ?? thisMonth())}` : `${n}Original loan amount`} />}
           <Cell id={id('rate')} kind="number" label={`${n}Interest rate, % a year`} value={l.ratePct} onCommit={(t) => set(i, { ratePct: t })} />
-          <Cell id={id('start')} kind="month" label={`${n}Month first drawn`} value={l.start} onCommit={(t) => set(i, { start: t })} />
-          <Cell id={id('tenure')} kind="number" label={`${n}Whole tenure, months (moratorium included)`} value={l.tenure} onCommit={(t) => set(i, { tenure: t })} />
+          <Cell id={id('start')} kind="month" label={`${n}Month of first disbursement`} value={l.start} onCommit={(t) => set(i, { start: t })} />
+          <Cell id={id('tenure')} kind="number" label={`${n}Total tenure, months (moratorium included)`} value={l.tenure} onCommit={(t) => set(i, { tenure: t })} />
           <Cell id={id('holiday')} kind="number" label={`${n}Moratorium before the first instalment, months (0 if none)`} value={l.holiday} onCommit={(t) => set(i, { holiday: t })} />
         </div>
         <div class="mt-2 space-y-2">
-          <Pills id={id('repayment')} legend={`${n}How it is repaid`} value={l.repayment} onChange={(repayment) => set(i, { repayment })}
+          <Pills id={id('repayment')} legend={`${n}Repayment method`} value={l.repayment} onChange={(repayment) => set(i, { repayment })}
             options={[['emi', 'EMI every month'], ['monthly', 'Equal principal every month'], ['quarterly', 'Equal principal every quarter']]} />
           {(numberOf(l.holiday) ?? 0) > 0 && <Pills id={id('holiday-interest')} legend={`${n}Interest during the moratorium`} value={l.holidayInterest}
             options={HOLIDAY_PILLS} onChange={(holidayInterest) => set(i, { holidayInterest })} />}
@@ -369,7 +369,7 @@ function RunningTermsFields({ s, update }: { s: State; update: Update }) {
       </div>;
     })}
     <div class="flex flex-wrap gap-2">
-      <button type="button" data-testid="add-running" class={BUTTON} onClick={() => update((x) => ({ ...x, runningTerms: [...(x.runningTerms?.length ? x.runningTerms : [NO_RUNNING_TERMS]), NO_RUNNING_TERMS] }))}>Add another loan already running</button>
+      <button type="button" data-testid="add-running" class={BUTTON} onClick={() => update((x) => ({ ...x, runningTerms: [...(x.runningTerms?.length ? x.runningTerms : [NO_RUNNING_TERMS]), NO_RUNNING_TERMS] }))}>Add another existing loan</button>
       {loans.length > 1 && <button type="button" data-testid="remove-running" class={BUTTON} onClick={() => update((x) => ({ ...x, runningTerms: loans.slice(0, -1) }))}>Remove loan {loans.length}</button>}
     </div>
   </div>;
@@ -411,8 +411,8 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
   return <div class="mt-2">
     {titled && <p class="text-sm text-ink">{r.label}</p>}
     {mode === 'borrower' && <p data-testid="tax-by" class="mt-2 text-sm text-ink">{by
-      ? `Worked out each year for a ${by.label.charAt(0).toLowerCase()}${by.label.slice(1)}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
-      : 'Say who the borrower is, at the top of this section.'}</p>}
+      ? `Calculated each year for a ${by.label.charAt(0).toLowerCase()}${by.label.slice(1)}: ${BORROWER_CHOICES.find((b) => b.id === by.id)?.tax}.`
+      : 'Choose the type of borrower at the top of this section.'}</p>}
     {mode === 'borrower' && <Regime s={s} update={update} />}
     {mode === 'emi' && <RunningFields s={s} update={update} />}
     {mode === 'from' && <div class="mt-2 grid gap-3 sm:grid-cols-2">
@@ -433,7 +433,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
       {rateField(mode === 'grow' ? (r.key === 'pbdit' ? 'Sales growth, % a year' : 'Then grows by, % a year') : 'Then falls by, % a year')}
     </div>}
     {mode === 'sales' && <div class="mt-2 grid gap-3 sm:grid-cols-2">{cell(0, `In ${years[0]}`)}
-      <p data-testid={`sales-${r.key}`} class={`self-end text-xs ${MUTED}`}>Then grows {salesWords}: more sales need a bigger limit.</p></div>}
+      <p data-testid={`sales-${r.key}`} class={`self-end text-xs ${MUTED}`}>Then grows {salesWords}: more sales need a higher limit.</p></div>}
     {mode === 'years' && <div class="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-4">{years.map((fy, i) => cell(i, fy))}</div>}
     {worked.length > 1 && worked.every((v) => v !== undefined) && years.length > 1 && <YearSpark id={`readback-${r.key}`} years={years} values={worked as number[]} />}
     {steps.length > 0 && steps.every((v) => v !== undefined) && <YearSpark id={`readback-${r.key}`} years={years} values={steps as number[]} steps />}
@@ -564,8 +564,8 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
       ? <div data-testid="lender-cash-needs" class="mt-3 text-sm"><p class="font-medium">The cash check still needs</p><ul class="list-disc pl-5">{c.needs.map((n) => <li key={n}>{n}</li>)}</ul></div>
       : <div data-testid="lender-cash" class="mt-3 text-sm"><p class={c.rows.some((r) => r.short) ? 'text-bad' : ''}>{c.text}</p>
         <div class="mt-1 overflow-x-auto"><table class="min-w-full text-xs"><thead><tr class="text-ink-muted">
-          <th class="px-2 py-1 text-left">Year</th><th class={td}>Cash available</th><th class={td}>Working capital's growth</th><th class={td}>Replacement capex</th>
-          <th class={td}>Debt service</th><th class={td}>Cash left</th><th class={td}>Cover</th></tr></thead>
+          <th class="px-2 py-1 text-left">Year</th><th class={td}>Cash available</th><th class={td}>Increase in working capital</th><th class={td}>Replacement capex</th>
+          <th class={td}>Debt service</th><th class={td}>Net cash</th><th class={td}>Cover</th></tr></thead>
           <tbody>{c.rows.map((r) => <tr key={r.fy} class={r.short ? 'text-bad' : ''}><td class="px-2 py-1">{r.fy}</td><td class={td}>{r.available}</td>
             <td class={td}>{r.wc}</td><td class={td}>{r.capex}</td><td class={td}>{r.service}</td><td class={td}>{r.left}</td><td class={td}>{r.cover}</td></tr>)}</tbody></table></div>
       </div>)}
@@ -748,7 +748,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
     <div class="mt-3"><Pills id={`${pre}fld-lender-promoters-back`} legend={C.promoters.ask} value={back ? 'yes' : 'no'}
       options={[['no', C.promoters.no], ['yes', C.promoters.yes]]}
       onChange={(v) => { setBack(v === 'yes'); if (v === 'no' && filled(l.promoters)) set((x) => ({ ...x, promoters: [] })); }} /></div>
-    {back && <><p class={`mt-3 ${HINT}`}>{C.promoters.byYear}</p>{cells('promoters', 'Owners’ loans paid back in')}</>}
+    {back && <><p class={`mt-3 ${HINT}`}>{C.promoters.byYear}</p>{cells('promoters', 'Promoters’ loans repaid in')}</>}
   </div>;
   if (k === 'audited') {
     const aud = (key: keyof LenderText['audited'], label: string) => <TextField id={`${pre}fld-lender-audited-${key}`} label={label} unit="₹" inputMode="decimal" value={l.audited[key]} tidy={tidyAmount}
@@ -779,7 +779,7 @@ function LenderPart({ k, s, update, y, p, pre = '' }: { k: CheckId; s: State; up
   return <div>
     <p data-testid="lender-cash-why" class={HINT}>{LENDER.cashWhy}.</p>
     {fresh ? <p data-testid="lender-cash-fresh" class={`mt-3 ${HINT}`}>{C.cash.fresh}</p>
-      : <div class="mt-3"><Pills id={`${pre}fld-lender-wc-by`} legend="Money tied up in stock and unpaid bills (working capital)" value={wcByOf(l)}
+      : <div class="mt-3"><Pills id={`${pre}fld-lender-wc-by`} legend="Working capital (stock and debtors less creditors)" value={wcByOf(l)}
       options={[['books', 'From your last balance sheet'], ['pct', 'As a % of sales']]} onChange={(wcBy) => set((x) => ({ ...x, wcBy }))} /></div>}
     {byBooks
       ? <div class="mt-2 grid gap-3 sm:grid-cols-3">{book('stock')}{book('debtors')}{book('creditors')}</div>
@@ -863,7 +863,7 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
         <details id="doc-more" class="mt-4">
           <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
           <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
-            {field('activity', 'What the business does', 'Like makes auto parts for car makers.')}
+            {field('activity', 'What the business does', 'For example: makes auto parts for car makers.')}
             {field('address', 'Address', 'The business’s address.')}
             {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
             {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}

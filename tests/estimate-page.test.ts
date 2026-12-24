@@ -31,10 +31,10 @@ const E: EstimateState = {
 describe('the estimate page', () => {
   it('asks what the estimate is for, then each missing fact; a blank item card asks nothing', () => {
     expect(preview(EMPTY).needs).toEqual([
-      'What the estimate is for: new construction, or renovation or repair', 'At least one item, with its quantity and rate',
-      'GST: included in the rates, or the rate to add', 'Contingency: none, or a percentage', 'Where the rates come from (like a contractor’s quotation and its date)',
+      'Type of work: new construction, or renovation or repair', 'At least one item, with its quantity and rate',
+      'GST: included in the rates, or the rate to add', 'Contingency: none, or a percentage', 'Basis of rates (like a contractor’s quotation and its date)',
     ]);
-    expect(preview({ ...E, basis: '' }).needs).toEqual(['Where the rates come from (like a contractor’s quotation and its date)']);
+    expect(preview({ ...E, basis: '' }).needs).toEqual(['Basis of rates (like a contractor’s quotation and its date)']);
   });
   it('a head chosen sets its usual unit while the unit is empty', () => {
     const s = withHead({ ...EMPTY, kind: 'construction' }, 0, 'steel');

@@ -95,7 +95,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   const out: Viability = { diagnosis, meets: !missed.length };
   const cn = collateralNeeded(base, x, 'fresh', lv);
   if (cn !== undefined && (diagnosis.checks.find((c) => c.id === 'securityCover')?.meets !== true)) out.collateral = { ...(x.collateral !== undefined ? { now: x.collateral } : {}), needed: cn };
-  const none = (what: string) => `${what} alone meets none of the levels missed.`;
+  const none = (what: string) => `${what} alone does not meet any missed benchmark.`;
 
   // Sales: on the 0.1% grid, the least that meets every level higher sales can reach (k tenths of a per cent, the factor
   // 1 + k/1000); as typed and meeting, the most they can fall with every level still met. The ratios rise with sales while
@@ -194,7 +194,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   })));
   const ownAt = (a: number): ReportInput => ({ ...x, cashAtStart: a }), far = k0 + 2 * Math.ceil(closed) + 1;
   const tOwn = closed > 0 ? reach(run(ownAt(far))) : [];
-  if (!missed.some((id) => tOwn.includes(id))) out.ownNone = none('More of your own money');
+  if (!missed.some((id) => tOwn.includes(id))) out.ownNone = none('More margin money');
   else {
     const okO = (a: number) => meetsAll(tOwn)(run(ownAt(a)));
     let a = k0, b = far;
@@ -203,7 +203,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
       if (okO(m)) b = m; else a = m;
     }
     if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss the benchmarks again, because a weak year distorts the ratios.';
-    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not worked out: the two independent calculations of the money needed do not agree, so no figure is shown.';
+    else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not calculated: the two independent calculations of the money needed do not agree, so no figure is shown.';
     else out.own = { now: k0, needed: b, ...outcome(missed, run(ownAt(b)) as Run, run(ownAt(b - 1)), tOwn) };
   }
 
@@ -214,12 +214,12 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   const longer = (now: number, most: number, set: (v: number) => ReportInput, what: string): Longer | string => {
     if (room <= 0 || most <= now) return `The loan already runs ${termMonths(x)} months: none longer within ${longest}.`;
     const t = reach(run(set(most)));
-    if (!missed.some((id) => t.includes(id))) return `${what} within ${longest} months meets none of the levels missed.`;
+    if (!missed.some((id) => t.includes(id))) return `${what} within ${longest} months does not meet any missed benchmark.`;
     for (let v = now + 1; v <= most; v++) {
       const u = run(set(v));
       if (meetsAll(t)(u)) return { now, needed: v, ...outcome(missed, u as Run, run(set(v - 1)), t) };
     }
-    return `${what} within ${longest} months meets none of the levels missed.`;
+    return `${what} within ${longest} months does not meet any missed benchmark.`;
   };
   const mor = longer(m0, m0 + room, (v) => ({ ...x, loan: { ...x.loan, moratoriumMonths: v } }), 'A longer moratorium');
   if (typeof mor === 'string') out.moratoriumNone = mor; else out.moratorium = mor;

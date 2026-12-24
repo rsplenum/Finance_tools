@@ -6,13 +6,13 @@ export const W = {
   // The answer's question, above its figure in the DSCR's headline type (UX-19.4).
   asked: 'Estimated cost',
   lead: 'What a new house, a renovation or interiors will cost. Six questions.',
-  wait: 'Answer the six to see the estimate.',
+  wait: 'Answer the six questions to see the estimate.',
   mark: 'A planning estimate.',
   exact: 'Exact:',
   levels: 'Each level as a package, in ₹ lakh. Tap one to switch.',
   assumes: 'What the estimate assumes',
   owner: 'Owner’s name',
-  property: 'Property’s address',
+  property: 'Address of the property',
   lender: 'Lender',
   preparedBy: 'Prepared by',
   // A law line (D-UX-18, the Architects Act 1972): who may put a name to it stays said.

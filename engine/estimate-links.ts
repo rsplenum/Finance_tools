@@ -67,16 +67,16 @@ export function misfits(input: ArchitectInput, e: ArchitectEstimate): Misfit[] {
   if (input.heightM !== undefined) {
     if (input.heightM > top + EPS) {
       const riser = Math.round((h.floorToFloor / (2 * (R.house.stair.treads + 1))) * 1000);
-      out.push({ field: 'height', what: 'Ceiling height', why: `At ${m2(input.heightM)} m the stairs' risers come to ${riser} mm, above the Code's ${Math.round(R.house.stair.riserMax * 1000)} mm for a house; up to ${m2(top)} m fits.`, fits: { low, high: top, unit: 'm' }, take: { heightM: top }, takeText: `Take ${m2(top)} m` });
+      out.push({ field: 'height', what: 'Ceiling height', why: `At ${m2(input.heightM)} m the stairs' risers come to ${riser} mm, above the Code's ${Math.round(R.house.stair.riserMax * 1000)} mm for a house; up to ${m2(top)} m fits.`, fits: { low, high: top, unit: 'm' }, take: { heightM: top }, takeText: `Use ${m2(top)} m` });
     } else if (input.heightM < low - EPS) {
-      out.push({ field: 'height', what: 'Ceiling height', why: `${m2(input.heightM)} m is below the Code's ${m2(low)} m for a room to live in; ${m2(low)} to ${m2(top)} m fits.`, fits: { low, high: top, unit: 'm' }, take: { heightM: low }, takeText: `Take ${m2(low)} m` });
+      out.push({ field: 'height', what: 'Ceiling height', why: `${m2(input.heightM)} m is below the Code's ${m2(low)} m for a room to live in; ${m2(low)} to ${m2(top)} m fits.`, fits: { low, high: top, unit: 'm' }, take: { heightM: low }, takeText: `Use ${m2(low)} m` });
     }
   }
 
   // The lift: turned off where the house is as tall as the bye-laws ask a lift for.
   if (!h.added && input.lift === false) {
     const tall = h.floors * h.floorToFloor;
-    if (tall >= R.house.lift.atM - EPS) out.push({ field: 'lift', what: 'Lift', why: `${h.floors} floors of ${m2(h.floorToFloor)} m stand ${m2(tall)} m tall; the bye-laws ask for a lift from ${R.house.lift.atM} m.`, fits: { low: 1, high: 1, unit: 'lift' }, take: { lift: true }, takeText: 'Put the lift in' });
+    if (tall >= R.house.lift.atM - EPS) out.push({ field: 'lift', what: 'Lift', why: `${h.floors} floors of ${m2(h.floorToFloor)} m stand ${m2(tall)} m tall; the bye-laws ask for a lift from ${R.house.lift.atM} m.`, fits: { low: 1, high: 1, unit: 'lift' }, take: { lift: true }, takeText: 'Add the lift' });
   }
 
   // The steel: a typed figure outside the band for this many floors.
@@ -84,7 +84,7 @@ export function misfits(input: ArchitectInput, e: ArchitectEstimate): Misfit[] {
     const band = steelBand(h.floors);
     if (input.steel < band.low - EPS || input.steel > band.high + EPS) {
       const ruled = steelFor(h.floors), fix = ruled >= band.low - EPS && ruled <= band.high + EPS ? ruled : input.steel < band.low ? band.low : band.high;
-      out.push({ field: 'steel', what: 'Steel', why: `${input.steel} kg a sq ft is ${input.steel < band.low ? 'below' : 'above'} the ${band.low}–${band.high} kg that fits ${h.floors === 1 ? 'one floor' : `${h.floors} floors`}.`, fits: { low: band.low, high: band.high, unit: 'kg a sq ft' }, take: { steel: fix }, takeText: `Take ${fix} kg` });
+      out.push({ field: 'steel', what: 'Steel', why: `${input.steel} kg a sq ft is ${input.steel < band.low ? 'below' : 'above'} the ${band.low}–${band.high} kg that fits ${h.floors === 1 ? 'one floor' : `${h.floors} floors`}.`, fits: { low: band.low, high: band.high, unit: 'kg a sq ft' }, take: { steel: fix }, takeText: `Use ${fix} kg` });
     }
   }
 
@@ -96,7 +96,7 @@ export function misfits(input: ArchitectInput, e: ArchitectEstimate): Misfit[] {
       why: `Each floor is ${m2(h.l)} × ${m2(h.b)} m, more than the plot's ${m2(h.plot.l)} × ${m2(h.plot.b)} m${n ? `; on ${n} floors it fits` : ''}.`,
       fits: { low: Math.max(h.l, h.b), unit: 'm' },
       take: n ? { floors: n } : { plot: undefined },
-      takeText: n ? `Make it ${n} floors` : 'Take the usual plot',
+      takeText: n ? `Make it ${n} floors` : 'Use the usual plot',
     });
   }
   return out;

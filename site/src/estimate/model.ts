@@ -90,7 +90,7 @@ export interface EstimatePreview { needs: string[]; blocked?: string; view?: Est
 /** The estimate so far: what is still needed, or the estimate in words. */
 export function preview(s: EstimateState): EstimatePreview {
   const r = estimate(inputOf(s)), needs = 'needs' in r ? [...r.needs] : [];
-  if (!s.basis.trim()) needs.push('Where the rates come from (like a contractor’s quotation and its date)');
+  if (!s.basis.trim()) needs.push('Basis of rates (like a contractor’s quotation and its date)');
   if ('blocked' in r) return { needs, blocked: r.blocked, amounts: {} };
   if ('needs' in r) return { needs, amounts: {} };
   return { needs, view: viewOf(r), amounts: Object.fromEntries(r.items.map((it) => [it.index, rupees(it.amount)])) };
@@ -192,7 +192,7 @@ function checkLine(r: QuoteResult, unit: string): CheckLine {
   const by = r.how === 'words' ? `Matched by its words to ${name}. ` : r.how === 'picked' ? `Taken as ${name}. ` : '';
   const band = r.band ? `₹${money(r.band.low)}–${money(r.band.high)} ${UNIT_PER[unit] ?? `a ${unit}`}` : '';
   const at = levelsText(r);
-  const text = r.where === 'not-matched' ? 'Not matched to our list of rates: pick what it is to compare its rate.'
+  const text = r.where === 'not-matched' ? 'Not matched to our list of rates: pick the matching item to compare its rate.'
     : r.where === 'left-out' ? `${by}Left out of the quotation: no rate.`
     : r.where === 'other-unit' ? `${by}Not compared: our list of rates prices this by another unit.`
     : r.where === 'no-band' ? `${by}Not compared: our list has no rate at this level yet.`

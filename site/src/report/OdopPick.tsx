@@ -23,7 +23,7 @@ export function OdopPick(p: OdopPicked & { onPick: (v: OdopPicked) => void }) {
   if (typed) return <div data-testid="rep-odop-typed">
     <div class="mt-4 grid gap-4 @md:grid-cols-2">
       <TextField id="fld-district" label="Your district" value={p.district ?? ''} onCommit={(t) => p.onPick({ state: undefined, district: t, odopProduct: p.odopProduct })} />
-      <TextField id="fld-odop-product" label="Its ODOP product" value={p.odopProduct ?? ''} onCommit={(t) => p.onPick({ state: undefined, district: p.district, odopProduct: t })} />
+      <TextField id="fld-odop-product" label="ODOP product" value={p.odopProduct ?? ''} onCommit={(t) => p.onPick({ state: undefined, district: p.district, odopProduct: t })} />
     </div>
     <button type="button" data-testid="rep-odop-to-list" class={`mt-3 ${LINK_BUTTON}`} onClick={() => { setTyped(false); p.onPick({}); }}>Pick from the list instead</button>
   </div>;
@@ -33,7 +33,7 @@ export function OdopPick(p: OdopPicked & { onPick: (v: OdopPicked) => void }) {
     <div class="mt-4 grid gap-4 @md:grid-cols-2">
       <SelectField id="fld-odop-state" label="State or UT" value={p.state ?? ''} placeholder="Choose"
         options={ODOP_STATES.map((s) => ({ value: s, label: s }))} onChange={(state) => p.onPick({ state: state || undefined })} />
-      <SelectField id="fld-district" label="District" value={listed?.district ?? ''} placeholder={p.state ? `Choose, ${districts.length} in all` : 'Choose the state first'}
+      <SelectField id="fld-district" label="District" value={listed?.district ?? ''} placeholder={p.state ? `Choose from ${districts.length}` : 'Choose the state first'}
         options={districts.map((d) => ({ value: d.district, label: d.district }))} onChange={(district) => {
           const d = odopOf(p.state, district); p.onPick(d ? { state: d.state, district: d.district, odopProduct: d.product } : { state: p.state });
         }} />

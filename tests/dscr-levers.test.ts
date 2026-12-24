@@ -36,22 +36,22 @@ describe('case S on the front door', () => {
   it('each change alone', () => {
     const v = dscrViableOf(S)!;
     expect(v.lines.map((l) => [l.id, l.move, l.text])).toEqual([
-      ['cut', '₹2,88,771 less', 'A loan of ₹9,11,229, the largest on these terms, meets the benchmark: you bring the rest, or buy less.'],
+      ['cut', '₹2,88,771 less', 'A loan of ₹9,11,229, the maximum on these terms, meets the benchmark: you add the rest as margin money, or buy less.'],
       ['profit', '+31.7%', 'This year’s profit before interest, depreciation and tax of ₹5,92,606, every later year in proportion, meets the benchmark.'],
-      ['more', '+34 instalments', '94 monthly instalments, 7 years 10 months in all, meet the benchmark, if the lender agrees (at most 180 months).'],
+      ['more', '+34 instalments', '94 monthly instalments, 7 years 10 months in total, meet the benchmark, if the lender agrees (at most 180 months).'],
     ]);
   });
   it('the plan without the most: 34 more instalments; used, then undone', () => {
     const q = dscrPlanOf(S)!, b = dscrBoardOf(q, q.levers);
     expect([q.levers, q.cards.map((c) => c.id), b.works, b.steps, b.verdict]).toEqual([{ cut: 0, more: 34, profit: 0 }, ['cut', 'more', 'profit'], true,
-      ['94 monthly instalments, if the lender agrees: in all 5 years → 7 years 10 months.'], 'With these changes it meets the benchmark.']);
+      ['94 monthly instalments, if the lender agrees: total tenure 5 years → 7 years 10 months.'], 'With these changes it meets the benchmark.']);
     const u = applyDscrPlan(S, q.levers);
     expect([u.s.loan.instalments, u.s.loan.amount, u.changes]).toEqual(['94', '12,00,000', [{ key: 'instalments', label: 'Number of instalments', was: '60', now: '94' }]]);
     expect(undoDscrPlan(u.s, u.changes).loan.instalments).toBe('60');
   });
   it('with ₹1,00,000 of the borrower’s own: all of it, then 21 more', () => {
     const q = dscrPlanOf({ ...S, ownMost: '1 L' })!, b = dscrBoardOf(q, q.levers);
-    expect([q.levers, q.atLimit, b.own]).toEqual([{ cut: 100000, more: 21, profit: 0 }, 'At the limit: your money.', 'You bring in place of the loan: ₹1,00,000 ≤ ₹1,00,000, your maximum.']);
+    expect([q.levers, q.atLimit, b.own]).toEqual([{ cut: 100000, more: 21, profit: 0 }, 'At the limit: your margin money.', 'Margin money in place of the loan: ₹1,00,000 ≤ ₹1,00,000, your maximum.']);
     expect(applyDscrPlan(S, q.levers).s.loan).toMatchObject({ amount: '11,00,000', instalments: '81' });
   });
   it('the profit is shown, never written', () => {

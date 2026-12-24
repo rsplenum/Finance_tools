@@ -41,25 +41,25 @@ export const MEND_E = {
   /** The cause as a ledger (UX-41.1: never an equation in a sentence): a figure a row, the short under a rule. */
   cause: {
     head: (period: string) => `${period.replace(/^./, (x) => x.toUpperCase())}, the months with the lowest surplus`,
-    income: 'In hand income, a month', before: 'In hand income before, a month', running: 'Your running EMIs, a month',
+    income: 'In-hand income, a month', before: 'In-hand income before, a month', running: 'Your existing EMIs, a month',
     emi: 'The new EMI', takes: 'The EMIs would take of it', allows: 'The lender allows', short: 'Short of the EMI, a month',
     none: 'No income is counted in these months.',
-    why: { running: 'Your running EMIs take that surplus: without them it would fit.', exit: 'The income counted falls in these months.', thin: undefined },
+    why: { running: 'Your existing EMIs use up that surplus. Without them, the loan would be within your limit.', exit: 'The income counted falls in these months.', thin: undefined },
   },
   property: 'The loan is above what the property’s value allows, so a longer tenure or another repayment plan will not raise it.',
-  locks: { money: 'I cannot bring more money', terms: 'The loan’s terms stay as asked' } satisfies Record<EligLockId, string>,
-  plans: (n: number) => (n === 1 ? 'This one works.' : `Any of these ${n === 2 ? 'two' : 'three'} works, the least change first.`),
+  locks: { money: 'I cannot contribute more', terms: 'Loan terms stay as applied for' } satisfies Record<EligLockId, string>,
+  plans: (n: number) => (n === 1 ? 'This one works.' : `Any of these ${n === 2 ? 'two' : 'three'} works, smallest change first.`),
   none: 'With both held, no plan here makes it work. Change your case instead:',
-  head: { plan: 'Plan', loan: 'The loan', own: 'Your own money', over: 'Repay over', each: 'First EMI', extra: 'Interest in all', caption: 'Plans that work' },
+  head: { plan: 'Plan', loan: 'The loan', own: 'Margin money', over: 'Tenure', each: 'First EMI', extra: 'Total interest', caption: 'Plans that work' },
   use: 'Use this',
-  title_: { way: (id: WayId) => `Repay it another way: ${WAY_NAME[id]}`, longer: 'Repay over longer', smaller: 'Bring your own money' },
+  title_: { way: (id: WayId) => `Another repayment option: ${WAY_NAME[id]}`, longer: 'Longer tenure', smaller: 'Contribute more margin money' },
 };
 
 /** The room each stretch leaves, as columns as wide as their months, against the EMI's line; a short dashed to it. */
 export function RoomBars({ m }: { m: EligMend }) {
   const emi = m.bars[0]?.emi ?? 0, top = Math.max(emi, ...m.bars.map((b) => b.room)) * 1.12 || 1;
   const h = (n: number) => `${(Math.max(0, n) / top) * 100}%`;
-  const said = m.bars.map((b) => `${MEND_E.period(b.from, b.to)}: room ${rs(b.room)}${b.short > 0 ? `, ${rs(b.short)} short` : ''}`).join('; ');
+  const said = m.bars.map((b) => `${MEND_E.period(b.from, b.to)}: surplus ${rs(b.room)}${b.short > 0 ? `, ${rs(b.short)} short` : ''}`).join('; ');
   return <figure data-testid="elig-mend-chart" class="m-0 mt-4 max-w-xl">
     <figcaption class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">
       <span class="font-medium text-ink">{MEND_E.chart}</span>

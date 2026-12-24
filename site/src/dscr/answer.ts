@@ -51,7 +51,7 @@ const S = STORY;
 function planOf(o: OptionCard): PlanLine {
   const cell = (label: string): PlanCell => { const r = o.rows.find((x) => x.label === label); return { text: r?.now ?? '–', changed: Boolean(r?.was) }; };
   return { id: o.id, title: o.title, ...(o.more ? { more: o.more } : {}), extra: o.extra,
-    loan: cell('The loan'), own: cell('Your own money'), over: cell('Repay over'), each: cell('Each instalment'),
+    loan: cell('The loan'), own: cell('Margin money'), over: cell('Tenure'), each: cell('Each instalment'),
     ...(o.least ? { least: { line: o.least.line, use: N.options.useLeast(o.least.term) } } : {}), ...(o.note ? { note: o.note } : {}),
     ...(o.bars?.length && o.level !== undefined ? { bars: o.bars, level: o.level } : {}) };
 }

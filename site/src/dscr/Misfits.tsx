@@ -28,8 +28,8 @@ export function Misfits({ ms, update }: { ms: DscrMisfit[]; update: Update }) {
   const n = ms.length;
   return <div data-testid="dscr-misfits" class="mt-8 max-w-[44rem]">
     <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures no longer fits the rest' : `${n} of your figures no longer fit the rest`}</h3>
-    <p class="mt-1 text-sm text-ink-muted">The DSCR uses them as you set them. Take the fitting figure if you wish.</p>
+    <p class="mt-1 text-sm text-ink-muted">The DSCR uses them as you set them. Use the matching figure if you prefer.</p>
     {ms.map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
-    {n > 1 && <button type="button" data-testid="dscr-misfits-all" class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((s) => ms.reduce(takeMisfit, s))}>Take all {n}</button>}
+    {n > 1 && <button type="button" data-testid="dscr-misfits-all" class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((s) => ms.reduce(takeMisfit, s))}>Use all {n}</button>}
   </div>;
 }

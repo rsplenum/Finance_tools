@@ -20,8 +20,8 @@ import { HEADS, amountOf, columnsOf, inputOf, type CmaState } from './model';
 import { rupees as rs } from '../money';
 
 export const CASE_CHOICES = [
-  { value: 'fresh' as const, label: 'A fresh or enhanced limit', hint: 'A new limit, or more than the one now.' },
-  { value: 'renewal' as const, label: 'A renewal', hint: 'The same limit again.' },
+  { value: 'fresh' as const, label: 'A fresh or enhanced limit', hint: 'A new limit, or an increase in the existing one.' },
+  { value: 'renewal' as const, label: 'A renewal', hint: 'The existing limit, unchanged.' },
 ];
 export const COLLATERAL_HINT = `Property or deposits offered as security. Its realisable sale value, ${LEVELS.collateral.rsvPct}% of it, counts in the security cover.`;
 
@@ -37,7 +37,7 @@ const rowsOf = (ks: RatioCheck[], s: CmaState) => {
   return ks.map((k): CheckRow => {
     const r = rowOf(k, `over ${e} and ${p}`);
     if (k.own) return { ...r, worst: r.worst.replace('project’s', 'business’s') };
-    return r.verdict === 'wait' && k.id === 'securityCover' ? { ...r, worst: 'Waits for the collateral’s value, 0 if none: in Expert, under the limit' } : r;
+    return r.verdict === 'wait' && k.id === 'securityCover' ? { ...r, worst: 'Needs the collateral value, 0 if none: enter it in the Expert view, under the limit' } : r;
   });
 };
 
@@ -73,16 +73,16 @@ const none = { fixes: [], still: [] };
 /** The months more, with the years they make when they are whole years (D-POL-24): "+36 months (3 years)". */
 const monthsMore = (n: number) => `+${n} month${n === 1 ? '' : 's'}${n % 12 ? '' : ` (${n / 12} year${n === 12 ? '' : 's'})`}`;
 /** The fewest months that work, beside the whole years the lever was taken to (D-POL-24). */
-const fewestLine = (n: number, due: string) => `Fewest that work: ${n} months more, ${due} due within 12 months. Banks write a tenure in whole years.`;
+const fewestLine = (n: number, due: string) => `Minimum needed: ${n} months more, ${due} due within 12 months. Banks set the tenure in whole years.`;
 
 /** What the plan does with interest (CONV3b, D-POL-73): it moves with what is borrowed, at each year’s own rate, unless
  * no year of the books gives that rate. */
 function interestLine(x: CmaInput): string {
   const held = cmaInterestHeld(x), name = { wc: 'the bank borrowing’s', tl: 'the term loans’' } as const;
-  if (!held.length) return 'interest moving with what is borrowed, at each year’s rate in your books';
+  if (!held.length) return 'interest varying with the borrowing, at each year’s rate in your books';
   const kept = held.map((k) => name[k]).join(' and ');
-  return held.length === 2 ? 'interest as typed, since no year of your books gives its rate'
-    : `interest moving with what is borrowed at each year’s rate in your books, ${kept} interest as typed, since no year gives its rate`;
+  return held.length === 2 ? 'interest as entered, since no year of your books gives its rate'
+    : `interest varying with the borrowing at each year’s rate in your books, ${kept} interest as entered, since no year gives its rate`;
 }
 
 export function cmaViableOf(s: CmaState): ViableView | undefined {
@@ -94,13 +94,13 @@ export function cmaViableOf(s: CmaState): ViableView | undefined {
   if (v.meets) {
     if (sl) lines.push({ by: 'borrower', id: 'sales', head: 'Sales can fall', ...none, ...(sl.tenths < 0 ? {
       move: pct(sl.tenths), bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
-      text: `Sales in ${sl.fy} can fall ${pct(sl.tenths)}: ${rs(sl.now)} → ₹${upRupees(sl.needed)}, and every ratio still meets its level.`,
-    } : { text: 'Sales cannot fall at all before a ratio misses its level.' }) });
+      text: `Sales in ${sl.fy} can fall ${pct(sl.tenths)}: ${rs(sl.now)} → ₹${upRupees(sl.needed)}, and every ratio still meets its benchmark.`,
+    } : { text: 'Any fall in sales makes a ratio miss its benchmark.' }) });
   } else {
     lines.push(...boardLines(v, e));
   }
   return {
-    meets: v.meets, title: v.meets ? 'Every ratio meets the benchmarks: the room' : 'The levers: any one of these alone', lines, foot: FOOT(c, lv),
+    meets: v.meets, title: v.meets ? 'Headroom: every ratio meets the benchmarks' : 'The levers: any one of these alone', lines, foot: FOOT(c, lv),
   };
 }
 
@@ -110,7 +110,7 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
     text: `The promoters’ loans of ${rs(v.quasi.loans)} kept in the business till the bank is repaid, counted as the owners’ funds.` });
   else if (v.quasiNone) push({ id: 'quasi', head: HEAD.quasi, text: v.quasiNone, ...none });
   if (v.capital) push({ id: 'capital', head: HEAD.capital, move: `+${rs(v.capital.needed)}`, ...chips(v.capital),
-    text: `The promoters bring ${rs(v.capital.needed)} more as capital by the end of ${e}, the bank’s working-capital borrowing less by as much.` });
+    text: `The promoters bring ${rs(v.capital.needed)} more as capital by the end of ${e}, and the bank’s working-capital borrowing falls by the same amount.` });
   else if (v.capitalNone) push({ id: 'capital', head: HEAD.capital, text: v.capitalNone, ...none });
   const sl = v.sales;
   if (sl) push({ id: 'sales', head: HEAD.sales, move: `+${pct(sl.tenths)}`, ...chips(sl),
@@ -134,7 +134,7 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
 
 const HEAD: Record<CmaLeverId, string> = {
   quasi: 'The promoters’ loans kept in the business', capital: 'Capital brought in', sales: 'Higher sales in the projection',
-  months: 'A longer repayment', collateral: 'More collateral',
+  months: 'A longer tenure', collateral: 'More collateral',
 };
 export interface CmaCard { id: CmaLeverId; by: 'borrower' | 'lender'; head: string; toggle?: boolean }
 export interface CmaPlanView {
@@ -161,8 +161,8 @@ export function cmaPlanOf(s: CmaState, held: Partial<CmaLevers> = {}): CmaPlanVi
     x, c, lv, levers: q.levers, room, alone, fy: fyOf(s), ...(most !== undefined ? { most } : {}),
     ...(q.least ? { least: { months: q.least.months, line: fewestLine(q.least.months, rs(fig(withCmaLevers(x, { ...q.levers, months: q.least.months }), 'est').tlDue12)) } } : {}),
     cards: CMA_LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'months' ? 'lender' : 'borrower', head: HEAD[id], ...(id === 'quasi' ? { toggle: true } : {}) })),
-    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since their limit is not typed'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
-    ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ money' : 'the term')))}.` } : {}),
+    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since their maximum is not entered'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
+    ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ capital' : 'the tenure')))}.` } : {}),
   };
 }
 
@@ -177,7 +177,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
   const E = fig(x, 'est'), P = fig(x, 'proj'), E2 = fig(y, 'est'), P2 = fig(y, 'proj');
   // `fig`: the figure each slider sets, short, over its upright slider on the desk (UX-43c, REV43d), money in lakh.
   const moves: Record<CmaLeverId, BoardMove> = {
-    quasi: { move: l.quasi ? 'Counted' : 'As typed', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1,
+    quasi: { move: l.quasi ? 'Counted' : 'As entered', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1,
       fig: { n: l.quasi ? 'Yes' : 'No', unit: 'own funds' } },
     capital: { move: `+${rs(l.capital)}`, to: `Capital in ${e}: ${rs(E.capital)} → ${rs(E2.capital)}`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)), fig: lakhFig(E2.capital) },
     sales: { move: `+${pct(l.sales)}`, to: `Sales in ${p}: ${rs(P.sales)} → ${rs(P2.sales)}`, max: 1000, fig: lakhFig(P2.sales) },
@@ -185,10 +185,10 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
       fig: { n: l.months ? `+${l.months}` : '0', unit: l.months === 1 ? 'month' : 'months' } },
     collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had), fig: lakhFig(had + l.collateral) },
   };
-  for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As typed' }) };
+  for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As entered' }) };
   const step: Record<CmaLeverId, () => string> = {
     quasi: () => `The promoters’ loans (${rs(P.promoterLoans)} in ${p}) kept in the business till the bank is repaid, counted as the owners’ funds.`,
-    capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, the bank’s working-capital borrowing less by as much.`,
+    capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, and the bank’s working-capital borrowing falls by the same amount.`,
     sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with direct costs in proportion and stock, debtors and creditors at the same days.`,
     months: () => `Every term loan’s remaining repayment over ${l.months} months more, if the lender agrees. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
     collateral: () => `Collateral’s market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,

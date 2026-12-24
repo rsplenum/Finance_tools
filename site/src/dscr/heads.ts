@@ -12,9 +12,9 @@ import type { More } from '../worked/Assumed';
 export type HeadId = 'who' | 'business' | 'running' | 'loan' | 'lender';
 /** Each head: its id, its heading, and its short name on the rail. */
 export const HEADS: [HeadId, string, string][] = [
-  ['who', 'Who borrows', 'Who'],
+  ['who', 'Borrower', 'Who'],
   ['business', 'The business', 'Business'],
-  ['running', 'Loans running now', 'Loans'],
+  ['running', 'Existing loans', 'Loans'],
   ['loan', 'The new loan', 'New loan'],
   ['lender', 'The benchmark', 'Lender'], // "Benchmark" overruns a seventh of a 320 px phone; the rail says whose it is
 ];

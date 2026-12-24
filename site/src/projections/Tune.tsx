@@ -14,7 +14,7 @@ const NAME: Record<LeverId, string> = {
   capitalIn: 'Own capital', drawingsPct: 'Draw\u00adings', bankWc: 'Bank bor\u00adrow\u00ading', debtorDays: 'Debtor days', stockDays: 'Stock days', creditorDays: 'Cred\u00aditor days',
 };
 const HEAD: Record<LeverId, string> = {
-  capitalIn: 'More of the owners’ own money brought in this year', drawingsPct: 'A smaller share of each year’s profit drawn',
+  capitalIn: 'More capital brought in by the promoters this year', drawingsPct: 'A smaller share of each year’s profit drawn',
   bankWc: 'Less of the bank borrowing used', debtorDays: 'Debtors collected sooner', stockDays: 'Less stock held', creditorDays: 'Creditors paid later',
 };
 const DOWN = new Set<LeverId>(['drawingsPct', 'bankWc', 'debtorDays', 'stockDays']);
@@ -33,14 +33,14 @@ export function ProjTune({ s, use }: { s: ProjState; use: (changes: { id: LeverI
   const moved = d ? projUseOf(d, lv) : [];
   return <DeskFold testid="proj-tune" title="Try your own changes" sub="Move capital, drawings, bank borrowing and days, and watch every benchmark." open={open} onToggle={setOpen}>
     {d && b && <>
-      <p class={HINT}>Each slider moves one figure from where it stands, and the whole projection is worked again. Nothing changes until you use them.</p>
+      <p class={HINT}>Each slider moves one figure from where it stands, and the whole projection is recalculated. Nothing changes until you use them.</p>
       <Desk testid="proj-dock" pre="proj" head="Slide up for more, down for less." groups={[{ id: 'borrower', name: 'Yours to change', levers }]} />
       <Score pre="proj" checks={b.checks} line={b.line} ok={b.works} />
       {b.limit && <p data-testid="proj-plan-limit" class="mt-2 text-sm text-ink">The limit with these changes: <span class="font-semibold num">{b.limit}</span></p>}
       {b.steps.length > 0 && <ol data-testid="proj-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{t}</li>)}</ol>}
       <div class="mt-3 flex flex-wrap gap-2">
         {moved.length > 0 && <button type="button" data-testid="proj-plan-use" class={FILLED} onClick={() => { use(moved); setAt(undefined); setOpen(false); }}>Use these changes</button>}
-        {moved.length > 0 && <button type="button" data-testid="proj-plan-back" class={BUTTON} onClick={() => setAt(undefined)}>Back to as typed</button>}
+        {moved.length > 0 && <button type="button" data-testid="proj-plan-back" class={BUTTON} onClick={() => setAt(undefined)}>Reset to your figures</button>}
       </div>
     </>}
     {open && !d && <p class={HINT}>The sliders need the books and the sales first.</p>}

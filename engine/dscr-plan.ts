@@ -80,7 +80,7 @@ function fewestMore(c: DscrCase, l: DscrLevers, room: number): Alone & { best?: 
     if (n > bestAt + 1e-12) { best = k; bestAt = n; }
   }
   return room < 1 ? { none: `The repayment already runs ${LEVELS.term.longestMonths} months, the longest.`, best }
-    : { none: `Even ${room} more instalment${room === 1 ? '' : 's'}, the whole term ${LEVELS.term.longestMonths} months, miss the benchmark.`, best };
+    : { none: `Even ${room} more instalment${room === 1 ? '' : 's'}, a total tenure of ${LEVELS.term.longestMonths} months, miss the benchmark.`, best };
 }
 function nearnessAt(c: DscrCase, l: DscrLevers) { const r = runDscr(c, l); return 'statement' in r ? nearness(r.statement, c.target) : -Infinity; }
 

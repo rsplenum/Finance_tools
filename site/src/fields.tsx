@@ -94,7 +94,7 @@ export interface TextProps {
   class?: string;
 }
 /** The words of a Professional box, one set for every tool. */
-export const PRO_TAG = { assumed: 'Assumed', mine: 'Yours', back: 'Put it back', ours: 'Ours' };
+export const PRO_TAG = { assumed: 'Assumed', mine: 'Yours', back: 'Use default', ours: 'Ours' };
 
 
 /**
@@ -369,8 +369,8 @@ export const docLink = (boxes: [string, string][]) => (n: string) => {
 
 /** A figure not yet known (UX8, D-UX-106): "—", never 0, a link to the box that fills it when there is one. */
 export function Dash({ to, what, go }: { to?: string; what: string; /** The tool's own way to the box, when a head or a mode opens first. */ go?: (e: Event) => void }) {
-  if (!to) return <span aria-label={`${what}: still to answer`} class="text-ink-muted">—</span>;
-  return <a href={`#${to}`} onClick={go ?? goTo(to)} aria-label={`${what}: still to answer, to its box`}
+  if (!to) return <span aria-label={`${what}: not answered yet`} class="text-ink-muted">—</span>;
+  return <a href={`#${to}`} onClick={go ?? goTo(to)} aria-label={`${what}: not answered yet, go to its box`}
     class="inline-flex min-h-6 min-w-6 items-center text-link underline-offset-4 hover:underline">—</a>;
 }
 

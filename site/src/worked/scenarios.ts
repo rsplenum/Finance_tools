@@ -94,12 +94,12 @@ export function leverFix(sc: ScenarioText, k: LeverKey, most?: number): string {
  * 30-11-2026: costs 60% higher put the materials past the sales, and the plan was blamed): the lever is marked as one that
  * cannot be read, never the answers as typed. */
 export const LEVER_REFUSED: Record<LeverKey, string> = {
-  amount: 'type a smaller amount: the case cannot be worked with this one',
-  ratePct: 'type a lower rate: the case cannot be worked at this one',
+  amount: 'type a smaller amount: the case cannot be calculated with this one',
+  ratePct: 'type a lower rate: the case cannot be calculated at this one',
   tenure: 'type another tenure, as 84: the loan cannot be repaid over this one',
-  profitPct: 'type a smaller change: the case cannot be worked with this one',
-  salesPct: 'type a smaller change, as −10: the plan cannot be worked with this one',
-  costsPct: 'type a smaller rise: the case cannot be worked with this one',
+  profitPct: 'type a smaller change: the case cannot be calculated with this one',
+  salesPct: 'type a smaller change, as −10: the plan cannot be calculated with this one',
+  costsPct: 'type a smaller rise: the case cannot be calculated with this one',
 };
 /** A lever that cannot be read, and what to type instead. */
 export interface LeverBad { key: LeverKey; said: string }

@@ -94,18 +94,18 @@ describe('the write-up, read and never accepted', () => {
 describe('a chapter’s gaps, said once and in place', () => {
   const people = asksOf('people'), buyers = asksOf('buyers');
   it('an empty list is none yet; a record left out says why', () => {
-    expect(gapsOf(people.here, undefined, storyFrom(undefined))).toEqual(['The owners: none yet']);
+    expect(gapsOf(people.here, undefined, storyFrom(undefined))).toEqual(['Promoters: none yet']);
     const st = { buyers: [buyer('A hotel', '')] };
-    expect(gapsOf(buyers.here.filter((a) => a.path === 'buyers'), st, storyFrom(st))).toEqual(['Who has said they will buy: 1 buyer left out, as it lacks a name or how firm']);
+    expect(gapsOf(buyers.here.filter((a) => a.path === 'buyers'), st, storyFrom(st))).toEqual(['Confirmed buyers: 1 buyer left out, as it lacks a name or how firm']);
   });
   it('what a list holds, beside its name', () => {
     const st = { promoters: [owner('Asha Patil'), owner('Ravi Patil')] };
-    expect(heldOf(people.here[0], storyFrom(st))).toBe('2 owners');
+    expect(heldOf(people.here[0], storyFrom(st))).toBe('2 promoters');
     expect(heldOf(people.here[0], storyFrom(undefined))).toBe('None yet');
     const part = { promoters: [owner('Asha Patil'), owner('', 'Partner')] };
-    expect(heldOf(people.here[0], storyFrom(part), part)).toBe('1 owner, 1 to finish');
+    expect(heldOf(people.here[0], storyFrom(part), part)).toBe('1 promoter, 1 to finish');
     const none = { promoters: [owner('', 'Partner')] };
-    expect(heldOf(people.here[0], storyFrom(none), none)).toBe('1 owner to finish');
+    expect(heldOf(people.here[0], storyFrom(none), none)).toBe('1 promoter to finish');
     expect(heldOf(asksOf('what').here[0], storyFrom({ why: { this: 'Six years at a counter' } }))).toBe('Written');
   });
   it('a fact the words lack is not said again when an ask already holds it', () => {

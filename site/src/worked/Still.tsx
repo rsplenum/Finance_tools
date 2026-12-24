@@ -40,7 +40,7 @@ export function Taking({ pre, head = 'The answer', waits, needs, go, children }:
     {children !== undefined && children !== null ? <h2 id={`${pre}-taking-h`} class="text-sm text-ink-muted">{head}</h2>
       : <Headline q={head} id={`${pre}-taking-h`}>{waits}</Headline>}
     {children ?? <>
-      {needs && needs.length > 0 && <ul aria-label="Still to give" class="mt-4 flex flex-wrap gap-2">{needs.map((n) => <li key={n.label}>{go && n.id
+      {needs && needs.length > 0 && <ul aria-label="Still needed" class="mt-4 flex flex-wrap gap-2">{needs.map((n) => <li key={n.label}>{go && n.id
         ? <button type="button" data-testid={`${pre}-taking-need`} class={`${chip} hover:bg-ink/6`} onClick={() => go(n.id!)}>{n.label}</button>
         : <span class={chip}>{n.label}</span>}</li>)}</ul>}
     </>}

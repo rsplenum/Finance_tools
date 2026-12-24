@@ -26,7 +26,7 @@ import { Stop as EngineStop } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
 /** The engine's needs that no year's box answers, each with the box that does (EDGE1): the rest open their year's step from the count. */
-const CMA_FIX: [RegExp, string, string][] = [[/^The year now running/, 'fld-cma-year', 'the year'], [/limit you have now/, 'fld-cma-existing', 'the limit you have now'], [/collateral/i, 'fld-cma-collateral', 'the collateral']];
+const CMA_FIX: [RegExp, string, string][] = [[/^The current financial year/, 'fld-cma-year', 'the year'], [/Existing working-capital limit/, 'fld-cma-existing', 'the existing limit'], [/collateral/i, 'fld-cma-collateral', 'the collateral']];
 import { headInView } from '../worked/Rail';
 import { Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
@@ -365,8 +365,8 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
       {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={[
         { key: 'need', label: 'Working capital needed, 25% of sales', n: one.need, text: rs(one.need) },
-        { key: 'margin', label: 'Yours, 5% of sales', n: one.margin, text: rs(one.margin) },
-        { key: 'limit', label: 'The bank’s, the rest', n: one.limit, text: rs(one.limit), main: true },
+        { key: 'margin', label: 'Your margin, 5% of sales', n: one.margin, text: rs(one.margin) },
+        { key: 'limit', label: 'Bank finance, the rest', n: one.limit, text: rs(one.limit), main: true },
       ]} /></div>
     </Reading>
     : stopped ? <EngineStop testid="cma-stop" q={F.asked} needs={p.needs} blocked={p.blocked}
@@ -376,7 +376,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const cmaMissesCount = cmaLv?.checks?.filter((c) => c.verdict === 'misses').length ?? 0;
   const cmaKpis: SheetKpi[] = [
     { id: 'proj-sales', label: 'Projected sales', value: salesNow.trim() && !salesBad ? `₹${salesNow.trim()}` : undefined },
-    { id: 'last-sales', label: 'Last year sales', value: s.figures[LATEST].sales.trim() ? `₹${s.figures[LATEST].sales.trim()}` : undefined },
+    { id: 'last-sales', label: 'Last year’s sales', value: s.figures[LATEST].sales.trim() ? `₹${s.figures[LATEST].sales.trim()}` : undefined },
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${s.existingLimit.trim()}` : undefined },
   ];
   // WS2: the rail ends with the CMA's pages, the download's own (the same paper the Download below makes).
@@ -506,7 +506,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
         all: head === LAST,
         kpis: cmaKpis,
         findings: cmaFindings,
-        paper: cmaPaper && { doc: cmaPaper, what: 'the CMA', head: "The CMA's pages", tid: 'cma-sheet-pages' },
+        paper: cmaPaper && { doc: cmaPaper, what: 'the CMA', head: 'Pages of the CMA', tid: 'cma-sheet-pages' },
       }}
       head={<>
     <ToolTitle tool="cma" id="cma-title" focus title={F.question} />
@@ -516,7 +516,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     </>}><ModeSwitch ways={WAYS} at={pro ? 'pro' : 'simple'} label={F.modes} extraCount={countMore(more(head))} onPick={(m) => toWay(m === 'pro')} /></ModeRow>
     {!example && <PayReturn pre="cma" class="mt-4" onOpen={toFiles} />}
     {!example && (
-      <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Limit today ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
+      <Resume held={held} lines={keptCma && [keptCma.doc.name, keptCma.existingLimit.trim() ? `Existing limit ₹${keptCma.existingLimit}` : undefined]} class="mt-4" />
     )}
     <ClientBand f={cf} />
     </>}>

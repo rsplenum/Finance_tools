@@ -17,7 +17,7 @@ export const wordsOf = (s: ReportState): ReportWords => s.words ?? { notes: NO_N
 export function narrativeOf(s: ReportState): NarrativeInput {
   const label = <T,>(c: { value: T; label: string }[], v?: T) => c.find((o) => o.value === v)?.label ?? '';
   const scheme = s.scheme === 'pmegp'
-    ? [PMEGP.label, s.category && `${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category`, s.area && `in ${label(AREA_CHOICES, s.area).toLowerCase()}`].filter(Boolean).join(', ')
+    ? [PMEGP.label, s.category && `${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category`, s.area && `in ${s.area === 'rural' ? 'a rural area' : 'an urban area'}`].filter(Boolean).join(', ')
     : s.scheme === 'pmfme' ? [PMFME.label, s.district?.trim() && `${s.district.trim()} district${s.state ? ` in ${s.state}` : ''}`, s.odopProduct?.trim() && `its ODOP product ${s.odopProduct.trim()}`].filter(Boolean).join(', ')
     : s.scheme === 'mudra' ? 'Mudra, the Pradhan Mantri Mudra Yojana' : '';
   const g = guaranteeOf(s);
@@ -79,17 +79,17 @@ export const W = {
   // The verdict's question, above its word in the DSCR's headline type (UX-19.4).
   asked: 'Viability',
   lead: 'The report a lender asks for with a new term loan. Keep your costs and expected sales at hand.',
-  cost: 'Leave a head empty if there is none. The working-capital margin is added for you.',
-  promoters: 'The promoters bring in the rest.',
+  cost: 'Leave a head blank if it does not apply. The working-capital margin is added automatically.',
+  promoters: 'The balance is the promoters’ contribution.',
   // FLOW1: PMEGP's own condition (engine/data/report.json): only new units can apply.
-  noPmegp: 'PMEGP finances new units only, so an expansion is not offered it.',
-  pmegpSetAside: 'PMEGP finances new units only: it is set aside for an expansion, and the report goes ahead with no scheme. Choosing a new unit again brings it back.',
+  noPmegp: 'PMEGP finances new units only, so it is not available for an expansion.',
+  pmegpSetAside: 'PMEGP finances new units only: it is removed for an expansion, and the report continues with no scheme. Choosing a new unit again restores it.',
   holiday: 'The moratorium runs until then, unless you type another.',
   holidayTill: 'The loan’s moratorium runs until then.',
-  holidayOpen: 'Until the month you start selling, once that is given; or type the months.',
-  noConcession: 'None ticked: the fee is taken whole.',
-  salesByWhy: (grow: boolean) => (grow ? 'Today’s sales beside the new line, as the report is to grow a business.' : 'The usual for a new unit: what it sells, how many and at what price.'),
-  heads: 'A side with heads typed is added up from them.',
+  holidayOpen: 'Until the sales start month, once entered; or type the months.',
+  noConcession: 'None ticked: the full fee applies.',
+  salesByWhy: (grow: boolean) => (grow ? 'Today’s sales beside the new line, as the report is for an expansion.' : 'Usual for a new unit: each product, its monthly quantity and its price.'),
+  heads: 'Where heads are entered, the total is the sum of the heads.',
   pending: 'Answer this to finish the report.',
   // The Check step (CHECK1): one flow, each thing said once. The answer, why, the ways that make it work in one list
   // under one button's words, then the fine-tuning.
@@ -98,26 +98,26 @@ export const W = {
   workLead: 'Each way below meets every benchmark on its own. Pick one: it changes your answers, and you can undo it.',
   workLeadCash: 'Each way below keeps the cash from running out. Pick one: it changes your answers, and you can undo it.',
   workLeadBoth: 'Each way below meets every benchmark and keeps the cash from running out, on its own. Pick one: it changes your answers, and you can undo it.',
-  workWait: 'Working out the ways…',
-  workNone: 'No way can be worked out for these figures.',
-  keep: 'Keep the loan you asked for',
+  workWait: 'Finding the options…',
+  workNone: 'No option works for these figures.',
+  keep: 'Keep the loan applied for',
   less: 'Or change the loan', lessOnly: 'Change the loan',
-  repay: 'Repay another way',
+  repay: 'Change the repayment method',
   use: 'Use this',
   mix: 'A mix of smaller changes',
   mixAsk: 'Show mixes of smaller changes',
   mixLead: 'Several small changes together, where one large change is too much.',
   oneAlone: 'Or one change alone', plans: 'Plans that pass every check',
   mixOnly: 'No single change makes it work. These mixes do: each passes every check.',
-  fixWait: 'Working it out…',
-  fixNone: 'No plan can be worked out for these figures.',
+  fixWait: 'Calculating…',
+  fixNone: 'No plan works for these figures.',
   fixNearest: 'The nearest',
   fixNearestLead: 'No plan within the limits passes every check. The nearest still leaves these short; each button goes to the figure to change.',
   met: 'What it meets',
   cash: 'Not enough cash in hand',
   years: 'Year by year, against',
   tune: 'Fine-tune it yourself',
-  ways: 'Ways to repay',
+  ways: 'Repayment methods',
   room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
   docMiss: 'The lender’s copy shows the same figures.',
@@ -125,7 +125,7 @@ export const W = {
   adjust: 'Try your own changes',
   bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',
   sliders: 'Each slider moves one figure, from your figures as they stand. The score stays in view as you move them; nothing changes until you use it.',
-  most: 'Without it, the sliders take no limit.',
+  most: 'Without it, the sliders have no upper limit.',
 };
 
 /** Each ratio in two or three words, for the score under the sliders: one copy, in the shared words (REV43e). */
@@ -145,11 +145,11 @@ export const EXAMPLE = {
     'fld-borrower': 'From the partnership deed: a partnership or an LLP is a firm.',
     'fld-cost-building': 'The contractor’s quotation for the shed and civil work: type 6 L.',
     'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',
-    'fld-tl-amount': 'The project’s cost less the promoters’ own money, as the bank’s offer puts it: 18 L.',
+    'fld-tl-amount': 'The cost of project less the promoters’ contribution, as in the bank’s offer: 18 L.',
     'fld-tl-rate': 'The rate the bank has quoted, or the one you expect: type 10 for 10%.',
     'fld-years': 'The years to repay after the moratorium, as the bank has quoted or you expect: 5 here.',
     'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
-    'fld-wcBy': 'Left to the page: it works the limit out from the days of stock, debtors and creditors.',
+    'fld-wcBy': 'Calculated for you from the days of stock, debtors and creditors.',
     'fld-product-0-name': 'Each thing the business will sell, as its bills will name it.',
     'fld-product-0-unit': 'How it is billed: by the kg here.',
     'fld-product-0-units': 'A month’s output at full capacity, from the machine’s capacity in its quotation: 3,000 kg.',

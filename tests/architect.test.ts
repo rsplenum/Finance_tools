@@ -292,8 +292,8 @@ describe('E5b: a floor added on a house, 1,000 sq ft, 2 BHK, Pune, Basic, by han
   const ext = (x: Partial<ArchitectInput> = {}) => architect({ ...input, ...x }) as ArchitectEstimate;
   const e = ext();
   it('asks how many floors are added, one or two, and the built-up area being added; no plot and no flat or house', () => {
-    expect(architectNeeds({ kind: 'extend' } as ArchitectInput)).toEqual(['How many floors are being added', 'Which city', 'The built-up area being added', 'How many bedrooms', 'Which level']);
-    expect(architectNeeds({ ...input, floors: 3 })).toEqual(['How many floors are being added']);
+    expect(architectNeeds({ kind: 'extend' } as ArchitectInput)).toEqual(['Number of floors being added', 'City', 'The built-up area being added', 'Number of bedrooms', 'Level of finish']);
+    expect(architectNeeds({ ...input, floors: 3 })).toEqual(['Number of floors being added']);
     expect(architectNeeds({ ...input, floors: 2 })).toEqual([]);
   });
   it('the structure: 1,000 sq ft and the cabin 2.5 × 4.5 m = 11.25 sq m = 121.0940 sq ft, 1,121.0940 sq ft at a whole house\'s rules of thumb × (1 − 23.8095%) = × 0.761905: cement 0.4 × 0.761905 × 1,121.0940 = 341.67 bags, steel 3.5 × 0.761905 × 1,121.0940 = 2,989.58 kg, bricks 9 × 0.761905 × 1,121.0940 = 7,687.50; the labour on the whole 1,121.09 sq ft, less the foundation\'s line', () => {
@@ -340,8 +340,8 @@ describe('E5b: a floor added on a house, 1,000 sq ft, 2 BHK, Pune, Basic, by han
 
 describe('the estimate', () => {
   it('asks for what it needs, in order', () => {
-    expect(architectNeeds({})).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
-    expect(architectNeeds({ kind: 'build' })).toEqual(['How many floors', 'Which city', 'The built-up area of all floors', 'How many bedrooms', 'Which level']);
+    expect(architectNeeds({})).toEqual(['Type of work: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building', 'City', 'The carpet area', 'Number of bedrooms', 'Level of finish']);
+    expect(architectNeeds({ kind: 'build' })).toEqual(['Number of floors', 'City', 'The built-up area of all floors', 'Number of bedrooms', 'Level of finish']);
   });
   it('a house: its rooms inside, worked out as a flat\'s and flagged, with the lines for the whole of it named so', () => {
     const h = run({ property: 'house' }), f = run();
@@ -974,7 +974,7 @@ describe('EST-G4: a new house of five floors (G+4), 3,500 sq ft built up, 4 BHK,
     expect(JSON.stringify([e.flags, e.assumptions])).not.toMatch(/architect/i);
   });
   it('six floors are not built: the floors are asked again', () => {
-    expect(architectNeeds({ ...input, floors: 6 })).toEqual(['How many floors']);
+    expect(architectNeeds({ ...input, floors: 6 })).toEqual(['Number of floors']);
     expect(architectNeeds(input)).toEqual([]);
   });
   it('the second computation draws the tall house its own way and agrees line by line, at every level', () => {

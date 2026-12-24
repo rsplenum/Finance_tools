@@ -82,7 +82,7 @@ const written = (raw: string, mult?: number, own?: true) => {
  * among credits, a Less line), so "(5.00)" and "5.00 Dr" read alike (Orchestrator 22's walk of cb2725c).
  */
 const where = (a: ReadRef) => a.sheet === undefined ? `page ${a.page}, line ${a.line}: ${a.text}`
-  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${written(a.raw, a.mult, a.own)}${!!a.less !== !!numbersOf(a.raw)[0]?.negative ? ' (taken away)' : ''}`;
+  : `Sheet ‘${a.sheet}’, ${a.cell}: ${a.label ?? a.text}, ${written(a.raw, a.mult, a.own)}${!!a.less !== !!numbersOf(a.raw)[0]?.negative ? ' (deducted)' : ''}`;
 /** A figure of a line not matched: its units as the sheet gives them, and the rupees they make (2.00 lakh, ₹2,00,000). */
 const amountOf = (v: Unplaced['values'][number]) => v.mult && v.mult !== 1 ? `${written(v.raw, v.mult, v.own)} (${rupees(v.value)})` : rupees(v.value);
 const STATEMENT = { bs: 'balance sheet', pl: 'profit and loss account' } as const;
@@ -96,7 +96,7 @@ const CHIP = 'inline-flex min-h-11 items-center rounded-full border border-edge 
  * back in rupees with how to type it, and a figure the engine refuses says why at the box (Orchestrator 24's review).
  */
 /** Why a figure below nil is refused, at its box (the engine's `refuses`). */
-const BELOW = 'Not below nil: type it as a figure of 0 or more, without a minus or brackets.';
+const BELOW = 'Cannot be negative: type a figure of 0 or more, without a minus sign or brackets.';
 export function TypeOrNil({ id, label, fy, value, put, why, unit }: { id: string; label: string; fy: string; value: string; put: (t: string) => void; why?: Why; unit?: number }) {
   const note = why ? undefined : typedNote(value, unit);
   return <li class="py-2" data-why={why}>
@@ -259,7 +259,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
           </li>)}{y.checks.filter((c) => !c.none).map((c) => <li key={c.id} data-state={c.state}>
             {/* A check not run is marked apart from one that fails. */}
             {c.state === 'ties' ? '✓ ' : c.state === 'waits' ? '… ' : c.state === 'missing' ? '○ ' : '✗ '}{c.what}
-            {c.state === 'differs' && `: ${rupees(c.sum ?? 0)} added ≠ ${rupees(c.printed ?? 0)} printed, off by ${rupees(Math.abs(c.diff ?? 0))}. Look at these figures before ticking.`}
+            {c.state === 'differs' && `: ${rupees(c.sum ?? 0)} added ≠ ${rupees(c.printed ?? 0)} printed, off by ${rupees(Math.abs(c.diff ?? 0))}. Check these figures before ticking.`}
             {c.state === 'missing' && unseen(c)}
             {c.state === 'waits' && (said.length ? ': not checked yet.' : `: waits for ${holdsText(c.waits ?? [])}.`)}
           </li>)}</ul>
@@ -299,7 +299,7 @@ export function ReadStatement({ s, update, title = 'Or read your audited stateme
       {sr && lines.length > 0 && <details data-testid="read-unplaced" class="mt-4 rounded-control border border-line px-3 open:pb-3" open={fold ?? (!r.figures.length || lines.some((u) => u.waits && !(u.key in placed)))}
         onToggle={(e) => setFold((e.currentTarget as HTMLDetailsElement).open)}>
         <summary class="flex min-h-11 cursor-pointer items-center text-sm font-medium text-ink">{lines.length} line{lines.length > 1 ? 's' : ''} not matched to a head{lines.length > waiting ? `, ${lines.length - waiting} placed by you` : ''}{waiting ? `, ${waiting} pending` : ''}</summary>
-        <p class={HINT}>Each counts nowhere until you say where it goes.</p>
+        <p class={HINT}>None is counted until you choose where it goes.</p>
         <ul class="mt-2 divide-y divide-line">{lines.map((u, i) => <li key={u.key} data-testid={`read-line-${i}`} class="py-2 text-sm">
           <span class="font-medium text-ink">{u.label}</span>
           {u.values.map((v) => <span key={v.cell} class="block break-words text-ink-muted">Sheet ‘{u.sheet}’, {v.cell}: {v.fy}, {amountOf(v)}</span>)}

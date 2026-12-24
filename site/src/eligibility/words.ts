@@ -197,7 +197,7 @@ export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
   return `A lender counts none of the income given: ${list}. Add an income that bank entries, Form 26AS or an agreement prove.`;
 }
 /** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
-export const ELIG_STUCK = 'Every question is answered, yet the loan could not be worked out. Your answers are kept: check the new loan’s tenure and rate (months typed as years is a common slip), then try again.';
+export const ELIG_STUCK = 'Every question is answered, yet the loan could not be calculated. Your answers are kept: check the new loan’s tenure and rate (a common mistake is entering months as years), then try again.';
 
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');

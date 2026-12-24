@@ -11,7 +11,7 @@
       "value": "common",
       "shown": "Common term-loan DSCR",
       "why": "How chartered accountants and banks usually work it for term loans (docs/DSCR-RESEARCH.md)",
-      "reason": "How banks and chartered accountants usually work it for a term loan."
+      "reason": "The method banks and chartered accountants usually follow for a term loan."
     },
     {
       "id": "target",
@@ -32,7 +32,7 @@
       "shown": "31.2%, a firm's: 30% and the 4% cess, with its 12% surcharge above ₹1 crore of profit",
       "why": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F; engine/data/tax.json, firm), so the surcharge is added there (row CONV4, 12-12-2026). A proprietor pays less on a small profit, and more on each rupee above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%. Say who the borrower is to work out the tax for that borrower",
       "paper": "A firm or LLP pays 30% and the 4% cess, 31.2%, and above ₹1,00,00,000 of profit a 12% surcharge as well, 34.944%, with marginal relief just above the line (Part III of the First Schedule to the Finance Act, 2026, Paragraphs C and F), so the surcharge is added there. A proprietor pays less on a small profit, and more on each rupee above ₹50 lakh, where their surcharge starts; a company on the concessional rate pays 25.168%",
-      "reason": "A firm's rate, its surcharge above ₹1 crore: say who the borrower is for their own tax."
+      "reason": "A firm's rate, with its surcharge above ₹1 crore: choose the type of borrower to apply its own tax rate."
     },
     {
       "id": "proprietorTax",
@@ -104,15 +104,15 @@
       "why": "Give the interest on a cash credit or overdraft in Expert mode, if the business pays it",
       "paper": "No interest on a cash credit or overdraft was given",
       "brief": "None",
-      "reason": "The profit asked is before all interest; give a cash credit’s interest in Expert mode."
+      "reason": "The profit entered is before all interest; enter cash-credit interest in Expert mode."
     },
     {
       "id": "otherLoans",
-      "what": "Term loans already running",
+      "what": "Existing term loans",
       "value": 0,
       "shown": "None",
       "why": "Change it if EMIs are paid on other loans, vehicle, equipment, unsecured or related-party loans too: all of a proprietor's, business and personal; a firm's, LLP's or company's own loans only. Cash credit and overdraft are not term loans: their interest is a cost on its own line",
-      "reason": "None were given; add any loan whose EMI is already paid."
+      "reason": "None entered; add any loan with an EMI you are already paying."
     },
     {
       "id": "nonCash",
@@ -131,7 +131,7 @@
       "reason": "The business is running, so it has this year's figures.",
       "new": {
         "why": "A new business: its plan's figures are for the year the loan is paid out",
-        "reason": "A new business: the figures from its plan are for the year the loan is paid out.",
+        "reason": "A new business: the figures from its plan are for the year the loan is disbursed.",
         "decided": "Rahul's review of 28-11-2026 (FLOW1): a new business is never told it is running"
       }
     },
@@ -142,7 +142,7 @@
       "shown": "Drawn this month, repaid by EMI every month, with no moratorium",
       "why": "Most term loans are paid out at once and repaid by monthly EMI",
       "brief": "This month, by monthly EMI",
-      "reason": "Most term loans are paid out at once and repaid by monthly EMI."
+      "reason": "Most term loans are disbursed in one go and repaid by monthly EMI."
     },
     {
       "id": "promoters",
@@ -192,7 +192,7 @@
       "shown": "Something already in use: the moratorium interest is charged to profit in the years it falls in",
       "why": "Not entered, so the moratorium interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the moratorium, the law adds that interest to the asset's cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax during the moratorium's years: pick that under More options",
       "paper": "Not entered, so the moratorium interest is taken as a cost of the business in the years it falls in. When the loan buys an asset first put to use after the moratorium, the law adds that interest to the asset’s cost and allows it only through depreciation (section 36(1)(iii) of the 1961 Act, its proviso), which raises the tax in the years of the moratorium",
-      "brief": "Something already in use",
+      "brief": "An asset already in use",
       "reason": "Not entered, so the moratorium interest counts as a cost in the years it falls in.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q3): asked under More options, stated as an asset already in use when not answered"
     },
@@ -201,10 +201,10 @@
       "what": "How the loan is drawn",
       "value": "once",
       "shown": "Whole, in the month first drawn",
-      "why": "Not entered, so the whole loan is taken as drawn in its first month, with interest on all of it through the moratorium. A loan drawn in stages bears less interest during the moratorium: add its later draws under More options",
+      "why": "Not entered, so the whole loan is taken as disbursed in its first month, with interest on all of it through the moratorium. A loan disbursed in stages bears less interest during the moratorium: add its later disbursements under More options",
       "paper": "Not entered, so the whole loan is taken as drawn in its first month, with interest on all of it through the moratorium",
       "brief": "Whole, at once",
-      "reason": "Not entered, so the whole loan is taken as drawn in its first month.",
+      "reason": "Not entered, so the whole loan is taken as disbursed in its first month.",
       "decided": "Rahul, 29-11-2026 (DSCR8 Q5): draws in stages under More options, one draw the stated assumption"
     },
     {
@@ -237,7 +237,7 @@
       "shown": "None taken out: the whole profit after tax counts as cash for the loan",
       "why": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None is taken unless you type it under More options",
       "paper": "A proprietor lives on what the business makes, and money taken home cannot repay a loan; it comes off the cash available on its own line, never off the profit or the tax. None was given",
-      "brief": "None taken out",
+      "brief": "No drawings",
       "reason": "Most proprietors take drawings from the business, which lowers the cash for the loan; type it if you do.",
       "decided": "Rahul, D-POL-52 (asked of the user) and D-POL-54 (out of cash, never the profit); DRAW2, 05-12-2026"
     },
@@ -260,7 +260,7 @@
       "value": "as-booked",
       "shown": "The profit as the books give it: taxes, duties and the employer’s provident fund and gratuity dues paid by the return’s due date, and a firm’s partners’ interest and pay within the Act’s limits",
       "why": "A due still unpaid at the return’s date is deducted only in the year it is paid (Income-tax Act, 2025, section 37(2); the 1961 Act’s section 43B), and a firm deducts a partner’s interest only up to 12% simple and working partners’ pay only up to 90% of the first ₹6,00,000 of book profit (at least ₹3,00,000) and 60% of the rest (section 35(e); the 1961 Act’s section 40(b)). Either one unmet raises the tax, and lowers the cash left, from what is shown here",
-      "brief": "As the books give it",
+      "brief": "As per the books",
       "reason": "Most businesses pay their dues on time and pay partners within the limits; either one unmet raises the tax.",
       "decided": "Claude, for LAW1 (29-11-2026): T6 and T13 of docs/LAWS-DRAFT.md, said where no tool asks them yet; the 2025 Act's sections from the Bill as passed by the Lok Sabha (S1), the 1961 Act's to confirm",
       "partnersGiven": {

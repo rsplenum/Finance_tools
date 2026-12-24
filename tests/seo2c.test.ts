@@ -147,7 +147,7 @@ describe('eligibility by salary: ₹85,000 gross, ₹12,000 deducted, ₹8,000 E
     expect(cap).toBe(6000000);
     expect(Math.min(loan, cap)).toBe(4582000);
     expect(emiUp(4582000, c.ratePct, n)).toBe(35797);
-    expect(num(fact(x, /^Largest loan/))).toBe(4582000);
+    expect(num(fact(x, /^Maximum loan/))).toBe(4582000);
     expect(num(fact(x, /^EMI$/))).toBe(35797);
     expect(num(fact(x, /limit/))).toBe(6000000);
   });
@@ -178,7 +178,7 @@ describe('loan against property: ₹24 lakh profit, ₹1.5 lakh depreciation, �
     expect(cap).toBe(7200000);
     expect(emiUp(cap, c.ratePct, n)).toBe(77372);
     expect(num(fact(x, /^Loan the income can repay/))).toBe(10003000);
-    expect(num(fact(x, /^Largest loan/))).toBe(7200000);
+    expect(num(fact(x, /^Maximum loan/))).toBe(7200000);
     expect(num(fact(x, /^EMI$/))).toBe(77372);
   });
   it('the share on EMIs: (₹77,372 + ₹20,000) ÷ ₹1,77,500 = 54.9%', () => {

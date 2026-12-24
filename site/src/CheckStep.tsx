@@ -50,20 +50,20 @@ export function CheckStep({ pre, groups, benchmarks, to, state, confirm, onConfi
   pre: string; groups: CheckGroup[]; benchmarks: CheckLine[]; to: string; state: CheckState; confirm: string; onConfirm: () => void; railed?: boolean;
 }) {
   const list = <div class="mt-3 rounded-control bg-surface px-3">
-    {railed && <p data-testid={`${pre}-confirm-railed`} class={`hidden pt-3 lg:block ${HINT}`}>What you gave is in your answers, beside.</p>}
+    {railed && <p data-testid={`${pre}-confirm-railed`} class={`hidden pt-3 lg:block ${HINT}`}>Your answers are shown alongside.</p>}
     <ul class="divide-y divide-line">
       {groups.map((g) => <Row key={g.id} pre={pre} id={g.id} title={g.title} to={g.to} lines={g.lines} railed={railed} />)}
-      <Row pre={pre} id="benchmarks" title="The benchmarks it is judged against" to={to} lines={benchmarks} note={STANDARD} table />
+      <Row pre={pre} id="benchmarks" title="Benchmarks applied" to={to} lines={benchmarks} note={STANDARD} table />
     </ul>
   </div>;
   if (state === 'done') return <details id="check" data-testid={`${pre}-confirmed`} class="mt-10 border-t border-line pt-3">
-    <summary class={`min-h-11 cursor-pointer ${STATE} items-center text-ink`}><Tick />Checked: what you gave and the benchmarks</summary>
+    <summary class={`min-h-11 cursor-pointer ${STATE} items-center text-ink`}><Tick />Checked: your answers and the benchmarks</summary>
     {list}
   </details>;
   return <Section id="check" title="Check your figures">
     {state === 'lapsed'
       ? <p role="status" data-testid={`${pre}-confirm-lapsed`} class="mt-2 text-sm font-medium text-warn">Your figures changed since you checked them: check them again.</p>
-      : <p class={`max-w-prose ${HINT}`}>What you gave, and the benchmarks it is judged against. Change a line, or confirm them.</p>}
+      : <p class={`max-w-prose ${HINT}`}>Your answers, and the benchmarks applied to them. Change a line, or confirm.</p>}
     {list}
     <button type="button" data-testid={`${pre}-confirm`} class={`mt-4 ${FILLED}`} onClick={onConfirm}>{confirm}</button>
   </Section>;

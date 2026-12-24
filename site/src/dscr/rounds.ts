@@ -38,7 +38,7 @@ export function setupOf(s: State): Setup | undefined {
   return { c, typed, typedInterest: instalment(c, typed)?.interest };
 }
 
-const TITLES: Record<OptionId, string> = { longer: 'Repay over longer', own: 'Bring your own money', mix: 'Some of both' };
+const TITLES: Record<OptionId, string> = { longer: 'Longer tenure', own: 'Contribute more margin money', mix: 'Some of both' };
 /** A plan over whole years carries the shortest that works when that is not whole years (F-1 point 6): its terms and term, and a line. */
 export interface Least { terms: LinkTerms; term: string; line: string }
 /** `bars`: the plan's own DSCR by year against the lowest year's benchmark, for a small copy of the chart (MEND1b). */
@@ -52,8 +52,8 @@ export function optionsOf(u: Setup, most: number): OptionView[] {
     return {
       id: o.id, title: TITLES[o.id], terms: o.terms,
       lines: [
-        ['Repay over', termOf(u.c, o.terms.instalments)], ['The loan', rs(o.terms.amount)], ['Your own money', o.own ? rs(o.own) : 'None'],
-        ['Each instalment', i?.text.replace(/^EMI /, '') ?? '–'], ['Interest over the loan', rs(o.interest)], ['Total you pay out', rs(o.paidOut)],
+        ['Tenure', termOf(u.c, o.terms.instalments)], ['The loan', rs(o.terms.amount)], ['Margin money', o.own ? rs(o.own) : 'None'],
+        ['Each instalment', i?.text.replace(/^EMI /, '') ?? '–'], ['Total interest', rs(o.interest)], ['Total repayment', rs(o.paidOut)],
       ],
       more: u.typedInterest === undefined ? '' : `${rs(Math.abs(d))} ${d >= 0 ? 'more' : 'less'} interest than the loan as entered.`,
       // The same in a few words, for the plans' table (POL3): its column head says against what.
@@ -68,7 +68,7 @@ function leastOf(u: Setup, o: DscrOption, l: NonNullable<DscrOption['least']>): 
   const term = termOf(u.c, l.terms.instalments), i = instalment(u.c, l.terms);
   return {
     terms: l.terms, term,
-    line: `Shortest that works: ${term} at ${i?.text.replace(/^EMI /, '') ?? '–'}, ${rs(o.interest - l.interest)} less interest. Banks write a tenure in whole years.`,
+    line: `Shortest that works: ${term} at ${i?.text.replace(/^EMI /, '') ?? '–'}, ${rs(o.interest - l.interest)} less interest. Banks set the tenure in whole years.`,
   };
 }
 

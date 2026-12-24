@@ -191,7 +191,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
   };
   const more = a ? a.short : 0;
   /** The gap, and the whole down payment beside it when some cash is already typed (HLP1). */
-  const gap = a ? (at.down ? `Put down ${rs(more)} more (${rs(a.downNeeded)} total)` : `Put down ${rs(a.downNeeded)}`) : '';
+  const gap = a ? (at.down ? `Pay ${rs(more)} more as down payment (${rs(a.downNeeded)} total)` : `Pay ${rs(a.downNeeded)} as down payment`) : '';
   const dobLine = typed && !okDob && typed.length === 10 ? 'Check the date of birth: type it as dd-mm-yyyy, like 15-06-1985.'
     : age === undefined || end === undefined ? `Add your date of birth to see your age at the last EMI. For salaried borrowers, ${EXIT_AGE} is the usual retirement age.`
     : !past ? `At ${age}, your last EMI falls at ${end}, before ${EXIT_AGE}, the usual retirement age for salaried borrowers.`
@@ -204,7 +204,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
     : why === 'cash' ? ['Your cash covers the property value.', 'Lower Cash (G) to see the loan.']
     : why === 'emis' ? ['Existing EMIs use up your FOIR limit.', 'Lower Other EMIs (E), raise Pay (A), or raise FOIR (D).']
     : a.sets === 'salary' ? [`All your EMIs together may take ${at.foirPct}% of your salary (FOIR).`, more ? `${gap}, or raise salary, tenure or FOIR.` : dobLine]
-    : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value.`, more ? `${gap}; your salary alone would allow ${rs(a.bySalary)}.` : `So put down at least ${rs(a.downNeeded)}; your salary alone would allow ${rs(a.bySalary)}.`]
+    : a.sets === 'rbi' ? [`A bank may lend up to ${a.rbiPct}% of this home’s value.`, more ? `${gap}; your salary alone would allow ${rs(a.bySalary)}.` : `So pay at least ${rs(a.downNeeded)} as down payment; your salary alone would allow ${rs(a.bySalary)}.`]
     : a.sets === 'down' ? [`Your salary would allow up to ${rs(a.bySalary)}, RBI’s limit up to ${rs(a.byRbi)}.`, 'Lower Cash (G) to borrow more.']
     : ['No loan to take.', ''];
   /** The three walls, each bar to scale against the tallest; the one holding the loan lit (HLP2). */
@@ -324,7 +324,7 @@ export function HomeSliders({ presets, walk, id, how = true, address }: { preset
     </div>
 
     <div class="hs-next mt-6" data-testid="home-sliders-next">
-      <p class="text-ink text-pretty">Just answer a few questions and we will prepare a home loan eligibility report that you can take to the bank.</p>
+      <p class="text-ink text-pretty">Answer a few questions to get a home loan eligibility report you can take to the bank.</p>
       <div class="flex flex-wrap items-center gap-2">
         <a href={href} onClick={toWalk} data-testid="home-sliders-go" class="inline-flex min-h-11 flex-none items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">Prepare my report</a>
         {address && <button type="button" onClick={copy} data-testid="home-sliders-copy" class="inline-flex min-h-11 flex-none items-center rounded-full border border-line px-5 text-sm font-medium text-ink hover:border-ink">{copied ? 'Link copied' : 'Copy link to these figures'}</button>}

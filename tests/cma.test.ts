@@ -113,12 +113,12 @@ describe('CMA, case K worked outside the engine', () => {
 
 describe('CMA, what it asks and refuses', () => {
   it('asks the limit now, the estimate and the projection of an empty page', () => {
-    expect(cmaNeeds({ startYear: 2026, figures: {} })).toEqual(['The working-capital limit you have now (0 if none)',
+    expect(cmaNeeds({ startYear: 2026, figures: {} })).toEqual(['Existing working-capital limit (0 if none)',
       '2026-27 (estimate): 25 figures, the first Net sales (without GST)', '2027-28 (projection): 25 figures, the first Net sales (without GST)']);
   });
   it('asks the limit now and every figure of a year begun, never taking a blank as nil', () => {
     const x: CmaInput = { ...CASE_K, existingLimit: undefined, figures: { ...CASE_K.figures, est: { ...CASE_K.figures.est, tax: undefined } } };
-    expect(cmaNeeds(x)).toEqual(['The working-capital limit you have now (0 if none)', '2026-27 (estimate): Tax']);
+    expect(cmaNeeds(x)).toEqual(['Existing working-capital limit (0 if none)', '2026-27 (estimate): Tax']);
   });
   it('names a figure it could not read before the blanks of its year (design review 5, UX4)', () => {
     const x: CmaInput = { ...CASE_K, figures: { ...CASE_K.figures, est: { ...CASE_K.figures.est, sales: NaN, tax: undefined } } };

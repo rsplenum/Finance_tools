@@ -115,8 +115,8 @@ export function dscrExcel(): DscrExcel {
   const typedRow = (n: number, label: string, l: Line) => ({ n, cells: [{ value: label }, ...l.values.map((x) => ({ value: x })), { value: total(l), formula: `=SUM(B${n}:${L}${n})` }] });
   const formulaRow = (n: number, label: string, l: Line, f: (col: string) => string) => ({ n, cells: [{ value: label, head: true }, ...l.values.map((x, j) => ({ value: x, formula: f(cols[j + 1]) })), { value: total(l), formula: `=SUM(B${n}:${L}${n})` }] });
   const one = (re: RegExp, from: Line[]) => { const l = from.find((x) => re.test(x.label)); if (!l) throw new Error(`/dscr/excel/: no line ${re}`); return l; };
-  const dep = one(/depreciation/, pbtFrom), intNew = one(/interest on the new term loan/i, pbtFrom), intOld = one(/interest on loans already running/i, pbtFrom);
-  const prNew = one(/new term loan \(principal\)/, serviceLines), prOld = one(/already running \(principal\)/, serviceLines);
+  const dep = one(/depreciation/, pbtFrom), intNew = one(/interest on the new term loan/i, pbtFrom), intOld = one(/interest on existing (?:term )?loans/i, pbtFrom);
+  const prNew = one(/new term loan \(principal\)/, serviceLines), prOld = one(/existing loans \(principal\)/, serviceLines);
   if (pbtFrom.length !== 3 || adds.length !== 3 || serviceLines.length !== 4) throw new Error('/dscr/excel/: the statement has a line the sheet below does not lay out');
   const sheet: Sheet = { cols: [...cols, T], rows: [
     { n: 1, cells: [{ value: 'Year', head: true }, ...years.map((y) => ({ value: y, head: true })), { value: 'Total', head: true }] },

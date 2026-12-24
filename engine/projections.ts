@@ -147,26 +147,26 @@ const pastKind = (x: ProjInput): ProjKind => (x.audited ? 'audited' : 'unaudited
 export function projNeeds(x: ProjInput): string[] {
   const needs: string[] = [];
   if (x.audited === undefined) needs.push('Whether last year’s books are audited');
-  if (!(isNum(x.startYear) && x.startYear > 1990)) needs.push('The year now running');
+  if (!(isNum(x.startYear) && x.startYear > 1990)) needs.push('The current financial year');
   const fy = projYears(isNum(x.startYear) ? x.startYear : 2000), quasi = !!x.quasiEquity;
   if (x.audited !== undefined) for (const id of pastAsked(x)) needs.push(...yearNeeds(projYearName(fy[id], pastKind(x)), x.past[id] ?? {}, quasi));
   const L = x.past.last;
   if (whole(L) && !(L.sales > 0)) needs.push('Last year’s sales, above 0');
-  if (x.estSales !== undefined && !(isNum(x.estSales) && x.estSales > 0)) needs.push('This year’s sales expected, as a figure above 0, or left empty');
+  if (x.estSales !== undefined && !(isNum(x.estSales) && x.estSales > 0)) needs.push('This year’s expected sales, as a figure above 0, or left empty');
   if (!(isNum(x.growthPct) && x.growthPct > -100)) needs.push('Your growth rate for the years ahead');
-  if (!borrowerOf(x.borrower)) needs.push('Who runs the business: a proprietor, a firm or LLP, or a company');
+  if (!borrowerOf(x.borrower)) needs.push('Type of borrower: proprietor, firm or LLP, or company');
   needs.push(...partnersNeeds(AHEAD_IDS.map((id) => fy[id]), x.partners, x.borrower), ...duesNeeds(x.dues));
-  for (const [k, what] of [['tlRatePct', 'The term loans’ rate'], ['wcRatePct', 'The cash-credit rate']] as const)
+  for (const [k, what] of [['tlRatePct', 'Interest rate on term loans'], ['wcRatePct', 'The cash-credit rate']] as const)
     if (x[k] !== undefined && !(isNum(x[k]) && (x[k] as number) >= 0 && (x[k] as number) <= 60)) needs.push(`${what}, as a figure from 0 to 60 per cent`);
   if (x.tlEmi !== undefined && !(isNum(x.tlEmi) && x.tlEmi > 0)) needs.push('The monthly instalment on the term loans, as a figure above 0, or left empty');
   if (whole(L) && (x.audited === true || whole(x.past.before))) {
     const rates = ratesOf(x, L);
     if (L.termLoans > 0 && !(L.tlDue12 > 0) && x.tlEmi === undefined)
-      needs.push(`How the term loans are repaid: last year’s books show nothing due within 12 months against ${rs(L.termLoans)} owed; give the part due, or the monthly instalment under More options`);
+      needs.push(`Term loan repayment: last year’s books show nothing due within 12 months against ${rs(L.termLoans)} outstanding; enter the amount due, or the monthly instalment under More options`);
     if (isNum(rates.tl) && L.termLoans > 0 && isNum(x.tlEmi) && x.tlEmi > 0 && x.tlEmi <= (L.termLoans * rates.tl) / 1200 + 1e-9)
       needs.push(`A monthly instalment above the term loans’ interest of ${rs(r((L.termLoans * rates.tl) / 1200))} a month, or the instalment left empty`);
   }
-  if (x.existingLimit !== undefined && !(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('The limit you have now, as a figure of 0 or more');
+  if (x.existingLimit !== undefined && !(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('Existing working-capital limit, as a figure of 0 or more');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral’s market value, as a figure of 0 or more');
   for (const id of pastAsked({ audited: x.audited })) {
     const v = x.intangibles?.[id], f = x.past[id];
@@ -174,7 +174,7 @@ export function projNeeds(x: ProjInput): string[] {
     else if (isNum(v) && isNum(f?.netBlock) && isNum(f?.nonCurrent) && v > f.netBlock + f.nonCurrent + 1e-9)
       needs.push(`The intangible assets in ${projYearName(fy[id], pastKind(x))}, as a figure no more than the net block and other non-current assets that hold them, ${rs(f.netBlock + f.nonCurrent)}`);
   }
-  for (const [k, what] of [['capitalIn', 'The capital brought in'], ['bankWc', 'The bank borrowing'], ['debtorDays', 'The debtor days'], ['stockDays', 'The stock days'], ['creditorDays', 'The creditor days']] as const)
+  for (const [k, what] of [['capitalIn', 'The capital introduced'], ['bankWc', 'The bank borrowing'], ['debtorDays', 'The debtor days'], ['stockDays', 'The stock days'], ['creditorDays', 'The creditor days']] as const)
     if (x[k] !== undefined && !(isNum(x[k]) && (x[k] as number) >= 0)) needs.push(`${what}, as a figure of 0 or more`);
   if (x.drawingsPct !== undefined && !(isNum(x.drawingsPct) && x.drawingsPct >= 0 && x.drawingsPct <= 100)) needs.push('The drawings, as a share of profit from 0 to 100');
   return needs;
@@ -207,7 +207,7 @@ function loanSchedule(startYear: number, owed: number, ratePct: number, emi: num
     ...(n === 1 ? { kind: 'emi' as const } : { kind: 'tiered' as const, tiers: [{ count: n - 1, instalment: emi }, { count: 1 }] }),
   };
   const s = repaymentSchedule(plan);
-  if (!isSchedule(s)) return { blocked: 'The term loans’ schedule could not be worked, so no figures are shown.' };
+  if (!isSchedule(s)) return { blocked: 'The term loans’ schedule could not be calculated, so no figures are shown.' };
   return { years: new Map(s.years.map((y) => [y.year, y])), months: s.count };
 }
 
@@ -241,7 +241,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
   let b = L;
   // Each year's factor on last year's books: this year's growth, then the rate a year, by the one shared series (project.ts).
   const factors = series({ kind: 'grow', first: 1 + estG, pct: x.growthPct }, AHEAD_IDS.length, 'Your growth rate for the years ahead', fy.est);
-  if (!Array.isArray(factors)) return 'blocked' in factors ? factors : { blocked: 'The growth could not be worked, so no figures are shown.' };
+  if (!Array.isArray(factors)) return 'blocked' in factors ? factors : { blocked: 'The growth could not be calculated, so no figures are shown.' };
   for (const [i, id] of AHEAD_IDS.entries()) {
     const factor = factors[i];
     const f = {} as Figures;

@@ -81,7 +81,7 @@ describe('PMFME: the grant, worked by its rules', () => {
     expect(thin.scheme?.flags.some((f) => /least the scheme asks/.test(f))).toBe(true);
   });
   it('asks the machinery, refuses a second subsidy, and a loan no more than the grant', () => {
-    expect(reportNeeds({ ...CASE_F, cost: { building: 300000, furniture: 100000 } })).toContain('PMFME: the plant and machinery\'s cost, which its grant is worked on');
+    expect(reportNeeds({ ...CASE_F, cost: { building: 300000, furniture: 100000 } })).toContain('PMFME: cost of plant and machinery, on which the grant is calculated');
     expect(projectReport({ ...CASE_F, subsidy: 100000 })).toHaveProperty('needs');
     expect(projectReport({ ...CASE_F, loan: { ...CASE_F.loan, amount: 455000 } })).toHaveProperty('needs');
   });

@@ -87,9 +87,9 @@ const PENSION_TAX_WHY = PENSION_TAX.why;
 const taxWords = (e: Eligibility) => { const p = e.lines.find((l) => l.pension && l.pension.taxPct === undefined)?.pension; return p ? `${pctWords(p.ratePct)}%, the slabs` : undefined; };
 const NEED: Record<WayFact, string> = { stepPct: 'Give the rise a year', downPct: 'Give the fall a year', balloonPct: 'Give the share paid at the end', lump: 'Give the sum you will have' };
 const OUT: Record<NonNullable<CountedLine['out']>, string> = {
-  taxes: 'Give the municipal taxes for it to count', home: 'Say whether you own the home you live in', notHome: 'You do not live in a home you own',
-  build: 'Give the month of possession', deductions: 'Give the deductions', itr: 'Give the income tax for the year, below', all3: 'Say whether it came in each of the last three years', not3: 'Not in each of the last three years: it does not count',
-  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Say whether part is commuted', pensionBy: 'Say how the pension is given',
+  taxes: 'Give the municipal taxes for it to count', home: 'Choose whether you own the home you live in', notHome: 'You do not live in a home you own',
+  build: 'Give the month of possession', deductions: 'Give the deductions', itr: 'Give the income tax for the year, below', all3: 'Choose whether you received this income in each of the last three years', not3: 'Not in each of the last three years: it does not count',
+  profit: 'The profit it is added back to counts nothing', cash: 'Cash income never counts', retire: 'Give the retirement age', commute: 'Choose whether part of the pension is commuted', pensionBy: 'Choose how the pension figure is given',
   ticks: 'Tick both boxes on the income, if they are true of it', unticked: 'Not ticked both (documents prove it; it came in each of the last 3 years): it does not count', interestPaid: 'Give the interest paid on money borrowed',
   upkeep: 'Give the maintenance paid on the property',
 };
@@ -123,9 +123,9 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
     : s.keepBy === 'most' ? `The most kept, over ${rs(TAKE_HOME.upToYear)} a year`
     : s.keepBy === 'pension' ? PENSION_KEEP.shown : 'The rent’s share the EMI may not take';
   const rows: [string, number, string, string?][] = [
-    ['In hand income', s.income, 'bg-ink/10'],
+    ['In-hand income', s.income, 'bg-ink/10'],
     [loan === 'lrd' ? 'Less the rent kept back' : 'Less your take-home', s.keep, 'bg-ink/25', kept],
-    ...(s.running > 0 ? [['Less running EMIs', s.running, 'bg-ink/45'] as [string, number, string]] : []),
+    ...(s.running > 0 ? [['Less existing EMIs', s.running, 'bg-ink/45'] as [string, number, string]] : []),
     ['Less the new EMI', s.emi, 'bg-marigold'],
     ['Left over', s.left, 'bg-transparent border border-edge'],
   ];
@@ -142,7 +142,7 @@ function MonthWalk({ e, loan, onTakeHome }: { e: Eligibility; loan?: string; onT
 }
 
 /** Under the limits' bars, wherever they stand. */
-const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the most you can borrow.';
+const LIMITS_UNIT = 'Each is one limit on the loan. The lowest sets the maximum loan.';
 
 /** An answer page's start (SEO15, D-BIZ-69): the facts its address carries and the stated assumptions it takes, as answers
  * already given. The walk opens at the first step with a box left; Reset comes back to these facts; the draft is kept under
@@ -308,22 +308,22 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const answer = (() => {
     if (!input.loan) return <div data-testid="elig-empty"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">Pick a loan: the answer appears here as you type.</p>
-      <Outline shape="limit" says="The largest loan and what limits it, the surplus for the EMI tier by tier, and each way to repay." /></div>;
+      <Outline shape="limit" says="The maximum loan and what limits it, the surplus for the EMI tier by tier, and each repayment option." /></div>;
     if (!e) return firstOpen ? <p class="text-ink-muted">Keep going: the answer shows once there is enough.</p> : stuck('elig-stop');
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
-      <p class="mt-2 font-display text-xl text-ink text-balance">We work every figure twice, and this time the two did not agree.</p>
-      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So the loan is held back rather than shown wrong. Your answers are all kept. Check the tenure and the rate in “The new loan”: months typed as years is a common slip.</p>
+      <p class="mt-2 font-display text-xl text-ink text-balance">We calculate every figure twice, and this time the two did not agree.</p>
+      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. Check the tenure and the rate in “The new loan”: a common mistake is entering months as years.</p>
       <button type="button" class={`mt-4 ${BUTTON}`} onClick={() => setStop('newLoan')}>Check the new loan</button></div>;
     if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
-      <a href="/dscr/" class={`mt-3 ${LINK}`}>Work out the DSCR</a></div>;
+      <a href="/dscr/" class={`mt-3 ${LINK}`}>Calculate the DSCR</a></div>;
     if (input.loan === 'nce') return noCost(e);
     if (!main && !chips && !e.noRoom && !e.noTenure && !e.nothingCounts && !e.noIncome) return stuck('elig-stop');
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
-        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its facts and the rate are in. Still to give:'}</p>
+        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its details and the rate are entered. Still needed:'}</p>
       {chips}
     </div>;
     // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.
@@ -332,7 +332,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     const limits = [
       { key: 'income', label: 'Loan your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property', testid: 'elig-limit-income' },
       ...(cap ? [{ key: 'cap', label: `Limit from the property: ${cap.sets === 'rbi' ? `RBI’s ${cap.rbi!.pct}% of ${rs(cap.cost)}` : `${100 - cap.marginPct}% of ${rs(cap.cost)}`}`, n: cap.amount, main: e.limit === 'property', testid: 'elig-limit-cap' }] : []),
-      ...(e.wanted ? [{ key: 'wanted', label: 'Loan wanted', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
+      ...(e.wanted ? [{ key: 'wanted', label: 'Loan required', n: e.wanted.amount, testid: 'elig-limit-wanted' }] : []),
     ].map((b) => ({ ...b, text: rs(b.n) }));
     const ways = waysFor(input.loan).filter((id) => e.ways[id] || e.needs[id]);
     const asks = (id: string) => F.all.some((q) => q.id === id);
@@ -362,7 +362,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       ? { id, what: 'The EMI’s share of the rent', value: `${e.lease!.sharePct}% of the net rent`, reason: 'The usual share when the lender has not set its own.', why: LRD_SHARE.why, own: 'Lender practice, not a regulation.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('leaseShare'); } }
       : id === 'noRetire'
       ? { id, what: 'Retirement age, left blank', value: NO_RETIRE.shown, reason: 'A salary then counts as long as any other income.', why: NO_RETIRE.why, own: 'Our rule.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('retireAge'); } }
-      : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our reading, until you say another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
+      : { id, what: 'The year of the profit', value: fyLabel(e.profitYear!), reason: 'A running loan’s interest is added back for the last financial year ended.', own: 'Our assumption, until you choose another year.', to: 'elig-flow', go: (ev: Event) => { ev.preventDefault(); openQ('profitYear'); } });
     // A way in steps, each step one EMI (tiers, or part repaid at retirement: the ways `emiWords` reads step by step):
     // drawn as bars (EL-22); any other way says its first and last EMI.
     const stepped = main.tiers.length > 1 && (!!main.retire || main.id === 'tiered' || main.id === 'ends');
@@ -375,14 +375,14 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
         <EmiSteps steps={pick.tiers ? pick.tiers.map((t) => ({ emi: t.emi, months: t.to - t.from + 1 })) : [{ emi: pick.first, months: pick.months }]} />
         <dl data-testid="elig-asked-line" class="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <dt class="text-ink-muted">Interest rate</dt><dd class="text-right num text-ink">{input.ratePct}%</dd>
-          <dt class="text-ink-muted">Interest in all</dt><dd class="text-right num text-ink">{rs(pick.interest)}</dd>
+          <dt class="text-ink-muted">Total interest</dt><dd class="text-right num text-ink">{rs(pick.interest)}</dd>
         </dl>
         {pick.most && <p data-testid="elig-asked-most" class="mt-1 text-right text-sm font-medium text-warn">This plan costs the most interest.</p>}
         {/* COPY2 (P0-05): where the property caps the loan, the capped figure is the property's, and the income's own is said beside it. */}
         <p class="mt-3 text-sm text-ink-muted">{e.limit === 'property'
           ? <>The property allows up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>; your income supports up to <span class="num">{rs(e.carries ?? main.largest)}</span>.</>
           : <>Your income supports up to <b data-testid="elig-largest" class="font-semibold num text-ink">{rs(main.largest)}</b>.</>}</p>
-      </> : inSheet ? null : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}The largest {loan}</>}>
+      </> : inSheet ? null : <Headline level={3} answered q={<>{prov && <span data-testid="elig-provisional" class="mr-2 rounded-full bg-warn-tint px-2 py-0.5 text-[0.8em] font-medium text-warn">Provisional</span>}Maximum {loan}</>}>
         <b data-fig data-testid="elig-largest" class="num" style={chars(rs(main.largest))}>{rs(main.largest)}</b></Headline>}
       {/* EL-28 point 15: one line under the figure; the steps are drawn once, under "How you repay it". */}
       {!pick && !inSheet && <p data-testid="elig-largest-line" class="mt-3 text-ink-muted text-pretty">
@@ -419,13 +419,13 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
 
       {/* C (ELIG8, EL-14): the answer's way drawn large, what it pays a month against the room, and against one EMI. */}
       <section class={SEC} aria-labelledby="elig-room-h">
-        <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'How the largest loan is repaid' : 'How you repay it'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
+        <h3 id="elig-room-h" tabIndex={-1} class={H3}>{pick ? 'Repayment of the maximum loan' : 'Repayment of this loan'}<span class="font-sans text-base font-normal text-ink-muted"> · {mainRow ? rowName(mainRow) : WAY_NAME[main.id]}</span></h3>
         {main.retire && <p data-testid="elig-retire-line" class="mt-1 text-sm text-ink text-pretty">At retirement, month {main.retire.month}, {rs(main.retire.balance)} is left. Repaid then: {rs(main.retire.prepaid)}{main.retire.lump > 0 ? ` = ${rs(main.retire.fromBenefits)} from the retirement benefits + ${rs(main.retire.lump)}, the commuted pension’s lump sum` : ' from the retirement benefits'}{input.benefits ? (main.retire.byBenefits ? ', all they allow' : '') : ', so check they cover it'}; then {rs(main.tiers[1].first)} a month from the pension.</p>}
         {bulletNotes(main, e).map((t) => <p key={t} data-testid="elig-bullets-note" class="mt-1 text-sm text-bad text-pretty">{t}.</p>)}
         <div class="mt-4">{mainRow && <WayPicture r={mainRow} rows={rows} plan={repayPlan(main, e, many, 'page')} />}</div>
       </section>
       {(rows.length > 1 || needs.length > 0) && <section class={SEC} aria-labelledby="elig-ways-h">
-        <h3 id="elig-ways-h" class={H3}>Each way to repay</h3>
+        <h3 id="elig-ways-h" class={H3}>Repayment options</h3>
         <p class="mt-1 text-sm text-ink-muted text-pretty">Tap one to make it the answer{input.repay === undefined && e.counts ? `; till then, tiers when they add ${TIERS.mainFromPct}% or more` : ''}.</p>
         {rows.length > 1 && <WayList rows={rows} onPick={pickWay} note={(x) => (x.id === 'ends' && e.ends ? endsLine(e) : undefined)} />}
         {needs.length > 0 && <ul class="mt-3 grid gap-2 sm:grid-cols-2">{needs.map((id) => { const need = e.needs[id]; return <li key={id} data-way={id}><button type="button" data-testid="elig-way-need" onClick={() => need && openQ(need)}
@@ -439,7 +439,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       </section>}
 
       {r0 !== undefined && r !== undefined && <section data-testid="elig-rate-card" class={SEC} aria-labelledby="elig-rate-h">
-        <h3 id="elig-rate-h" class={H3}>The largest {loan} if the rate moves</h3>
+        <h3 id="elig-rate-h" class={H3}>Maximum {loan} if the rate moves</h3>
         <div class="mt-3 flex items-baseline justify-between gap-3">
           <label for="elig-rate" class="text-ink">Rate of interest</label>
           <output for="elig-rate" data-testid="elig-rate-value" class="text-lg font-semibold num text-ink">{r.toFixed(2)}%</output>
@@ -454,15 +454,15 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
             : <>
               {/* At the rate given the figure is the answer's, said once above (UX-32 §4, POL4): the card names it and
                   shows a figure of its own once the rate moves. */}
-              {r === r0 ? <p data-testid="elig-rate-given" class="text-ink-muted text-pretty">Move the rate to see the largest loan change.</p> : <>
-              <p class="text-sm text-ink-muted">The largest {loan} at {r.toFixed(2)}%</p>
+              {r === r0 ? <p data-testid="elig-rate-given" class="text-ink-muted text-pretty">Move the rate to see the maximum loan change.</p> : <>
+              <p class="text-sm text-ink-muted">Maximum {loan} at {r.toFixed(2)}%</p>
               <p class="mt-1 flex flex-wrap items-baseline gap-x-3"><span data-testid="elig-rate-largest" class="text-[2rem] leading-none font-semibold num text-ink">{rs(at.largest)}</span>
                 <span data-testid="elig-rate-change" class="font-medium num text-ink-muted">{sign(at.change, rs)}</span></p>
               {at.limit === 'property' && <p class="mt-1 text-sm text-ink-muted">The property is the limit.</p>}
               {/* At the rate given, its EMI and interest are the answer's, said above (EL-29): shown only once the rate moves. */}
               <dl class="mt-4 grid grid-cols-2 gap-x-4 text-sm">
                 <div><dt class="text-ink-muted">EMI</dt><dd data-testid="elig-rate-emi" class="font-medium num text-ink">{at.at.ways[at.way] ? emiWords(at.at.ways[at.way]!) : rs(at.first)}</dd></div>
-                <div><dt class="text-ink-muted">Interest in all</dt><dd data-testid="elig-rate-interest" class="font-medium num text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
+                <div><dt class="text-ink-muted">Total interest</dt><dd data-testid="elig-rate-interest" class="font-medium num text-ink">{inScale(at.interest, scaleOf(main.largest))}{r !== r0 && <span class="block font-normal text-ink-muted">{sign(at.interestChange, (n) => inScale(n, scaleOf(n)))}</span>}</dd></div>
               </dl></>}
             </>}
         </div>
@@ -499,7 +499,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
           const td = 'py-1.5 text-right num';
           return <table data-testid="elig-nce-rows" class="mt-2 w-full text-sm"><caption class="pb-1 text-right text-xs text-ink-muted">{IN_RUPEES}</caption><thead><tr class="text-left text-ink-muted"><th class="py-1 font-normal">Month</th><th class="py-1 text-right font-normal">Interest</th><th class="py-1 text-right font-normal">GST</th><th class="py-1 text-right font-normal">Paid</th></tr></thead>
             <tbody>{rows.map((x, k) => <tr key={x.k} class="border-t border-line"><td class="py-1.5">{x.k}</td><td class={td}>{whole(i.parts[k])}</td><td class={td}>{whole(g.parts[k])}</td><td class={td}>{whole(pd.parts[k])}</td></tr>)}</tbody>
-            <tfoot><tr data-testid="elig-nce-total" class="border-t-2 border-ink font-semibold text-ink"><th scope="row" class="py-1.5 text-left">In all</th><td class={td}>{whole(i.total)}</td><td class={td}>{whole(g.total)}</td><td class={td}>{whole(pd.total)}</td></tr></tfoot></table>;
+            <tfoot><tr data-testid="elig-nce-total" class="border-t-2 border-ink font-semibold text-ink"><th scope="row" class="py-1.5 text-left">Total</th><td class={td}>{whole(i.total)}</td><td class={td}>{whole(g.total)}</td><td class={td}>{whole(pd.total)}</td></tr></tfoot></table>;
         })()}</>}
     </div>;
   }
@@ -540,7 +540,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     const cap = e.cap, w = e.wanted, sets = e.limit === 'property' ? 'The property sets the limit' : 'Your income sets the limit';
     const first = main.tiers.length > 1 ? `First EMI ${rs(main.tiers[0].first)} a month` : `An EMI of ${rs(main.first)} a month`;
     return {
-      ask: `The largest ${loan}`, word: !w ? sets : w.fits ? 'The loan you want fits' : 'Less than you want',
+      ask: `Maximum ${loan}`, word: !w ? sets : w.fits ? 'The loan you want fits' : 'Less than you want',
       tone: !w || w.fits ? 'good' : 'bad',
       most: { label: `${first}, at ${input.ratePct}% over ${span(main.instalments)}`, value: rs(main.largest) },
       ...(w ? { asked: `You want ${rs(w.amount)}` } : {}),
@@ -554,7 +554,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   const eligLimits = eligVerdict && e && main ? [
     { key: 'income', label: 'Loan your income supports', n: e.limit === 'property' ? e.carries ?? main.largest : main.largest, main: e.limit !== 'property' },
     ...(e.cap ? [{ key: 'cap', label: `Limit from the property: ${e.cap.sets === 'rbi' ? `RBI’s ${e.cap.rbi!.pct}% of ${rs(e.cap.cost)}` : `${100 - e.cap.marginPct}% of ${rs(e.cap.cost)}`}`, n: e.cap.amount, main: e.limit === 'property' }] : []),
-    ...(e.wanted ? [{ key: 'wanted', label: 'Loan wanted', n: e.wanted.amount }] : []),
+    ...(e.wanted ? [{ key: 'wanted', label: 'Loan required', n: e.wanted.amount }] : []),
   ].map((b) => ({ ...b, text: rs(b.n), testid: `elig-sheet-limit-${b.key}` })) : [];
   const eligFindings: SheetFindings | undefined = ready && e ? {
     ...(eligVerdict ? { verdict: eligVerdict, glance: <AmountBars short unit={LIMITS_UNIT} rows={eligLimits} /> } : {}),
@@ -563,10 +563,10 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
       { id: 'total-int', label: 'Effective cost', value: rs(e.noCost.cost) },
       { id: 'months', label: 'Months', value: String(input.noCost?.months ?? '') },
     ] : main ? [
-      ...(eligVerdict ? [] : [{ id: 'largest', label: 'Largest loan', value: rs(main.largest), tone: 'good' as const },
+      ...(eligVerdict ? [] : [{ id: 'largest', label: 'Maximum loan', value: rs(main.largest), tone: 'good' as const },
         { id: 'emi', label: main.tiers.length > 1 ? 'First EMI' : 'Monthly EMI', value: rs(main.first) }]),
-      { id: 'counted', label: 'In hand income', value: e.counted !== undefined ? rs(e.counted) : undefined },
-      { id: 'room', label: 'EMI room', value: e.room !== undefined ? rs(e.room) : undefined },
+      { id: 'counted', label: 'In-hand income', value: e.counted !== undefined ? rs(e.counted) : undefined },
+      { id: 'room', label: 'Surplus for EMI', value: e.room !== undefined ? rs(e.room) : undefined },
     ] : [],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.
   } : undefined;

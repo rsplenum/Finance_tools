@@ -16,3 +16,11 @@ Read this when writing or changing what a page or a paper says.
 - **With Rahul, name a setting as their screen shows it.**
 - **Say it once.** What one place shows, another in view beside it does not repeat. (D-UX-237)
 - **The reader reads the words before the pages are rendered for Rahul.** Epic 1 Batch 1 (23-12-2026, PR #687): the six papers were rendered and their preview sheets made, then the `slop-reader` returned 18 findings (a term half-converted, "Short of the benchmark:", "Income of"; a lesson left in for a banker); the rewrites changed heads and lines on three papers, which were built, printed and looked at again. When a row changes what a paper or a page says, the reader’s pass comes before the render and the screenshots. A list of banned phrases finds only the folk words it names; the half-converted ones were found by reading.
+
+## A screen relabel across eight tools (VOICE1-SITE Batch 3, 24-12-2026)
+
+- **A label is also a key.** The engine’s "still needed" lines and many row labels are matched by their words: prefix tests (`startsWith`), regexes, the guides’ `last('form5', 'Requirement less…')` lookups, `docs/twins.json` signatures, the Excel proofs. A stale matcher fails quietly (a need with no box, a duplicate need, a guide’s figure gone). After a relabel: grep the old words in `site/src`, `engine`, `tests`, `scripts` and `docs/twins.json`, then run the whole suite and `npm run twins`.
+- **The 50-paper diff is the proof, and it is cheap**: `COUNTS_OUT=<folder>` on `tests/prove/paper-counts.run.test.ts` before the first edit and after every batch, then `diff -rq`. A map in `VOICE` written for one string can hit a label another paper already prints (narrow it with `^…$`), and a string that prints only in a case outside the 50 is not caught: hold those back.
+- **A bulk replace doubles words and reaches comments**: "Repayment schedule schedule", "investedvested", and a doc comment a test mirrors. Scan the changed lines for a doubled word, and read the reader’s findings before trusting a green run.
+- **A hero’s words stay one text node.** A comma in its own span reads "ratios ," to a crawler and a screen reader; letters drawn one by one come from CSS `attr()` on an `aria-hidden` layer, never from spans in the text.
+

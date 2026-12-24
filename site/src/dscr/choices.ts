@@ -40,7 +40,7 @@ export const DSCR_CHOICES: ChoiceRule[] = [
       { id: 'wc:books', what: 'Working capital from the last balance sheet, in the cash check' },
       { id: 'past', what: 'Past years from the books' },
       { id: 'lossesBefore', what: 'Losses carried in from earlier years, and its stated assumption' },
-      { id: 'sizing', what: 'The largest loan on the last audited years' },
+      { id: 'sizing', what: 'Maximum eligible loan on the last audited years' },
     ],
   },
 ];

@@ -42,7 +42,7 @@ describe('what the AI is given', () => {
   });
   it('PMEGP in words, and the products by name', () => {
     const x = narrativeOf({ ...R, scheme: 'pmegp', category: 'general', area: 'rural', salesBy: 'drivers', products: [{ name: 'Boxes', units: '1,000', price: '20' }, { name: ' ', units: '', price: '' }] });
-    expect(x.scheme).toBe('PMEGP (Prime Minister\'s Employment Generation Programme), general category, in a village');
+    expect(x.scheme).toBe('PMEGP (Prime Minister\'s Employment Generation Programme), general category, in a rural area');
     expect(x.products).toEqual(['Boxes']);
     expect(x.finance).toContain('PMEGP’s margin money, a subsidy held against the loan');
     expect(narrativeOf({ ...R, salesBy: 'expansion' }).stage).toBe('expansion');
