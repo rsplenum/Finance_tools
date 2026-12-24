@@ -12,6 +12,16 @@ export const gstSaid = (on: boolean) => (on
   ? `Each price is shown before GST, which is added at ${GST_PCT}%.`
   : 'Each price is all you pay: no GST is charged, as we are not registered for GST yet.');
 export const GST_SAID = gstSaid(GST_ON);
+/**
+ * The facts the policy pages share with checkout, each said once here (VOICE1-SITE, Batch 4): Refunds, Delivery, Prices,
+ * Terms and Privacy read these, never a sentence of their own, so they cannot drift from the pay box (Downloads.tsx),
+ * which `tests/price.test.ts` holds them to. GST in the pay box's own short words; what is free; and the free preview,
+ * in words that hold whether a preview shows the whole document or a part of it.
+ */
+export const gstShort = (on: boolean) => (on ? `GST added at ${GST_PCT}%` : 'No GST added');
+export const GST_SHORT = gstShort(GST_ON);
+export const FREE_SAID = 'Every calculator result and document preview is free, with no sign-up required.';
+export const PREVIEW_SAID = 'Every paid document has a free preview. Review it before you pay. Payment opens the full document as PDF, Excel and Word without the Preview mark.';
 /** The project report once for each level (PRICE2), lowest first; every other paper once; GST as the file has it, or `tax`. */
 export const papersAt = (tax?: Gst) => Object.keys(PRICE.papers).flatMap((t) => (levelsOf(t).length ? levelsOf(t).map((l) => priceOf(t, l, tax)) : [priceOf(t, undefined, tax)]))
   .filter((p): p is PaperPrice => !!p);

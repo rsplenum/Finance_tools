@@ -163,7 +163,7 @@ describe('every scheme page, read back from what it prints', () => {
   it('each year table’s DSCR is its cash over what is due, and the lowest year is marked', () => {
     for (const x of all) for (const b of x.blocks) {
       if (!b.table || b.table.head.at(-1) !== 'DSCR') continue;
-      const col = (h: string) => b.table!.head.indexOf(h), [ca, cs, cd] = [col('Cash for the loan'), col('Loan due'), col('DSCR')]; // a business page adds a column or two (SEO3)
+      const col = (h: string) => b.table!.head.indexOf(h), [ca, cs, cd] = [col('Cash available'), col('Debt service'), col('DSCR')]; // a business page adds a column or two (SEO3)
       expect([ca, cs].every((i) => i > 0), x.slug).toBe(true);
       const rows = b.table.rows.map((r) => ({ fy: r.cells[0], a: amount(r.cells[ca]), s: amount(r.cells[cs]), d: r.cells[cd], mark: r.kind === 'mark' }));
       for (const r of rows) if (r.s > 0) expect(Math.abs(r.a / r.s - Number(r.d)), `${x.slug} ${r.fy}`).toBeLessThan(0.006);

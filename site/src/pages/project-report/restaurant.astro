@@ -53,20 +53,20 @@ const data = { '@context': 'https://schema.org', '@graph': [
 
 // The restaurant's own chain, money first, the term last (D-UX-453): the fit-out, the guests, the kitchen, the rent and staff, the bill.
 const steps = [
-  { name: 'Fit-out', text: `Before the first guest, the place is fitted out: interiors, kitchen, cooling, tables. About ${F.sqftPerSeat} sq ft a seat, so ${S.seats} seats need about ${inr(areaOf(S.seats))} sq ft. This is the project cost.`, kit: 'Interiors, kitchen line, AC', icon: '<path d="M5 27V12l11-7 11 7v15"/><path d="M11 27v-8h10v8"/><path d="M5 27h22"/>' },
-  { name: 'Guests a day', text: `Seats times the guests each seat serves a day, lunch and dinner together: ${S.seats} seats at ${one(S.turns)} is ${one(d.guests)} guests a day. Lenders call it covers.`, kit: 'Lunch and dinner', icon: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="11" r="4"/><path d="M4 26c0-4 3-7 7-7s7 3 7 7M15 26c0-4 3-7 7-7s7 3 7 7"/>' },
-  { name: 'The kitchen', text: `Each bill first pays for what the kitchen bought: ${S.foodPct}% of sales at the start, then ${F.gasPct + F.otherPct}% more for gas, packing and card charges. This is the food cost.`, kit: 'Vegetables, grain, oil, gas', icon: '<path d="M6 16h20v4a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z"/><path d="M11 12c0-2 2-2 2-4M16 12c0-2 2-2 2-4M21 12c0-2 2-2 2-4"/>' },
-  { name: 'Rent and staff', text: `Rent of ₹${inr(Math.round(d.rentMonth))} a month and about one person for each ${F.seatsPerWorker} seats are due whether the tables fill or not. These are the fixed costs.`, kit: 'Rent, wages, power', icon: '<rect x="6" y="6" width="20" height="20" rx="2"/><path d="M6 12h20M12 6v6M20 6v6"/>' },
-  { name: 'The bill', text: `What each bill leaves after the kitchen, ₹${one(be.left)} on a ₹${inr(S.bill)} bill, pays the rent, staff and loan. ${one(be.withLoan)} guests a day pay all of it; that is the break-even.`, kit: 'Average bill', icon: '<path d="M9 4h14v24l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M13 10h6M13 14h6M13 18h4"/>' },
+  { name: 'Fit-out', text: `Before the first guest arrives, the restaurant is fitted out: interiors, kitchen, air-conditioning and tables. It needs about ${F.sqftPerSeat} sq ft per seat, so ${S.seats} seats need about ${inr(areaOf(S.seats))} sq ft. The project cost is this fit-out, a generator, a billing system and the interest until the first sale.`, kit: 'Interiors, kitchen line, AC', icon: '<path d="M5 27V12l11-7 11 7v15"/><path d="M11 27v-8h10v8"/><path d="M5 27h22"/>' },
+  { name: 'Guests a day', text: `Seats multiplied by the guests each seat serves in a day, lunch and dinner together: ${S.seats} seats at ${one(S.turns)} is ${one(d.guests)} guests a day, known as covers.`, kit: 'Lunch and dinner', icon: '<circle cx="11" cy="11" r="4"/><circle cx="22" cy="11" r="4"/><path d="M4 26c0-4 3-7 7-7s7 3 7 7M15 26c0-4 3-7 7-7s7 3 7 7"/>' },
+  { name: 'The kitchen', text: `Each bill first pays for the ingredients the kitchen bought: ${S.foodPct}% of sales at the starting figures, then ${F.gasPct + F.otherPct}% more for gas, packing and card charges. This is the food cost.`, kit: 'Vegetables, grain, oil, gas', icon: '<path d="M6 16h20v4a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z"/><path d="M11 12c0-2 2-2 2-4M16 12c0-2 2-2 2-4M21 12c0-2 2-2 2-4"/>' },
+  { name: 'Rent and staff', text: `Rent of ₹${inr(Math.round(d.rentMonth))} a month and about one staff member for every ${F.seatsPerWorker} seats must be paid whether the tables fill or not. These are the fixed costs.`, kit: 'Rent, wages, power', icon: '<rect x="6" y="6" width="20" height="20" rx="2"/><path d="M6 12h20M12 6v6M20 6v6"/>' },
+  { name: 'The bill', text: `What each bill leaves after the kitchen’s costs, ₹${one(be.left)} on a ₹${inr(S.bill)} bill, pays the rent, staff and loan instalments. ${one(be.withLoan)} guests a day cover all of it; that is the break-even.`, kit: 'Average bill', icon: '<path d="M9 4h14v24l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M13 10h6M13 14h6M13 18h4"/>' },
 ];
 const scale = {
   head: 'Restaurant project cost, loan & DSCR by seats',
   text: 'Tap a row to open that restaurant in the calculator.',
   testid: 'seat-table',
-  columns: [{ label: 'Seats' }, { label: 'Project cost' }, { label: 'Term loan' }, { label: 'Own money' }, { label: 'Monthly EMI' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
+  columns: [{ label: 'Seats' }, { label: 'Project cost' }, { label: 'Term loan' }, { label: 'Margin money' }, { label: 'Monthly EMI' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
   cells: Object.fromEntries(rows.map((r) => [String(r.seats), [r.cost, r.loan, r.own, r.emi, r.lowest, r.fit]])),
-  ...(smallLower ? { more: `A smaller place has a lower DSCR: the kitchen’s basic line, the generator, the billing system and the licences cost the same at 20 seats as at ${S.seats}, so each bill carries more of them.` } : {}),
-  note: `Every row is a restaurant at the starting figures: ${one(S.turns)} guests a day for each seat, a ₹${inr(S.bill)} average bill, food at ${S.foodPct}% of sales, rent at ₹${S.rentSqft} a sq ft a month, ${S.ratePct}% interest over ${S.years} years and a ${S.marginPct}% margin. The first year serves ${F.firstYearPct}% of the guests. The interest before the first sale is your own money too, so your share is more than ${S.marginPct}%. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+  ...(smallLower ? { more: `A smaller restaurant has a lower DSCR: the basic kitchen line, the generator, the billing system and the licences cost the same at 20 seats as at ${S.seats}, so each bill carries a larger share of them.` } : {}),
+  note: `Every row is a restaurant at the starting figures: ${one(S.turns)} guests a day per seat, a ₹${inr(S.bill)} average bill, food at ${S.foodPct}% of sales, rent at ₹${S.rentSqft} per sq ft a month, ${S.ratePct}% interest over ${S.years} years and a ${S.marginPct}% margin. The first year serves ${F.firstYearPct}% of the guests. Interest before the first sale also comes from your own funds, so your margin money is more than ${S.marginPct}%. The lowest DSCR is the weakest year’s, calculated as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
 };
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
@@ -76,7 +76,7 @@ const scale = {
     head={g.question}
     lead={g.lead}
     source={g.source}
-    mechanismText={`A restaurant’s staff, rent and power cost the same on a slow day as on a full one. So it needs a number of guests a day just to pay them, and more to pay the loan’s instalments too. A new place serves fewer guests in its first year while it finds its regulars, which is why lenders check the first year separately. At ${S.seats} seats on these figures, ${one(be.running)} guests a day pay the running costs and ${one(be.withLoan)} pay the instalments too.`}
+    mechanismText={`A restaurant’s staff, rent and power cost the same on a slow day as on a full one. So it needs a certain number of guests a day just to cover them, and more to cover the loan instalments too. A new restaurant serves fewer guests in its first year while it builds a regular clientele, which is why lenders check the first year separately. At ${S.seats} seats on these figures, ${one(be.running)} guests a day cover the running costs and ${one(be.withLoan)} cover the instalments too.`}
     scale={scale}
     schemesHead="Loan schemes that cover a restaurant"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
@@ -87,8 +87,8 @@ const scale = {
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="font-semibold text-ink">PMEGP</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{RESTAURANT_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmRow.para}). The project cost may not pass {lakh(ceiling.service)} for a service unit, against {lakh(ceiling.manufacturing)} for one that makes things.{pmegpSeats.length ? ` At these figures it fits ${list(pmegpSeats)} seats.` : ' Every restaurant in the table costs more than that at these figures, so PMEGP suits a smaller eatery.'}</p>
-          <p class="mt-2">Fixed capital (the fit-out, kitchen and furniture) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9). The table above checks each restaurant against both limits. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
+          <p>{RESTAURANT_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {pmRow.para}). The project cost must not exceed {lakh(ceiling.service)} for a service unit, against {lakh(ceiling.manufacturing)} for a manufacturing unit.{pmegpSeats.length ? ` At these figures it fits ${list(pmegpSeats)} seats.` : ' Every restaurant in the table costs more than that at these figures, so PMEGP suits a smaller eatery.'}</p>
+          <p class="mt-2">Fixed capital (the fit-out, kitchen and furniture) divided by the full-time jobs must not exceed {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9). The table above checks each restaurant against both limits. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
         </dd>
         <dt class="font-semibold text-ink">Mudra (PMMY)</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
@@ -96,7 +96,7 @@ const scale = {
         </dd>
         <dt class="font-semibold text-ink">Bank term loan</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{bankSeats.length ? `At ${list(bankSeats)} seats the loan is more than Mudra’s limit of ${lakh(mudra.mostInAll)}, so it is a bank’s own term loan. ` : ''}{RESTAURANT_SCHEMES.cgtmse.text}</p>
+          <p>{bankSeats.length ? `At ${list(bankSeats)} seats the loan exceeds Mudra’s limit of ${lakh(mudra.mostInAll)}, so it needs a bank’s own term loan. ` : ''}{RESTAURANT_SCHEMES.cgtmse.text}</p>
           <p class="mt-2">{F.why.deposit}</p>
         </dd>
       </dl>

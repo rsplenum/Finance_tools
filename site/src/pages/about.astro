@@ -10,12 +10,12 @@
  */
 import Base from '../Base.astro';
 import { MAKER, READY, RUN_BY, SITE_NAME } from '../site';
-import { HOW_MANY, LIVE } from '../prices';
+import { FREE_SAID, HOW_MANY, LIVE } from '../prices';
 
 const STEPS = [
-  { n: 1, h: 'Your figures', p: 'What you type is worked out in your browser, by fixed rules.' },
+  { n: 1, h: 'Your figures', p: 'Every figure is calculated in your browser, by fixed rules.' },
   { n: 2, h: 'Fixed rules', p: 'Each rule, rate and benchmark is kept in a file with its source and the date it was read.' },
-  { n: 3, h: 'Checked twice', p: 'Each tool is tested against worked cases whose figures were worked out a second way.' },
+  { n: 3, h: 'Checked twice', p: 'Each tool is tested against worked examples whose figures were calculated a second way.' },
   { n: 4, h: 'Your document', p: 'The same figures always give the same document, with every step shown.' },
 ];
 const data = {
@@ -25,7 +25,7 @@ const data = {
     hasCredential: { '@type': 'EducationalOccupationalCredential', name: MAKER.credential, recognizedBy: { '@type': 'Organization', name: MAKER.body, url: MAKER.bodyUrl } } },
 };
 ---
-<Base name="About" data={data} description={`What ${SITE_NAME} makes, for whom, and how its figures are worked out.`} look="new">
+<Base name="About" data={data} description={`What ${SITE_NAME} makes, for whom, and how its figures are calculated.`} look="new">
   <div class="mx-auto max-w-[64rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
     <header class="max-w-2xl">
       <p class="kicker text-ink-muted">About {SITE_NAME}</p>
@@ -58,7 +58,7 @@ const data = {
       </div>
       <div>
         <h2 class="font-semibold text-ink">How we earn</h2>
-        <p class="mt-2 text-sm text-ink-muted">The answer on every page is free. The final copy of {HOW_MANY} tools is paid{LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads; the tools and what they make never will. <a href="/pricing/" class="text-link underline underline-offset-4">Prices</a></p>
+        <p class="mt-2 text-sm text-ink-muted">{FREE_SAID} The final copy of {HOW_MANY} tools is paid{LIVE ? '' : ', once we start charging'}. In time our guide pages will carry Google’s ads; the tools and what they make never will. <a href="/pricing/" class="text-link underline underline-offset-4">Prices</a></p>
       </div>
       <div id={MAKER.id} class="scroll-mt-24" data-testid="about-maker">
         <h2 class="font-semibold text-ink">{MAKER.name}</h2>

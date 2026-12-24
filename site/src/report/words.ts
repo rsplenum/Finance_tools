@@ -88,7 +88,7 @@ export const W = {
   holidayTill: 'The loan’s moratorium runs until then.',
   holidayOpen: 'Until the sales start month, once entered; or type the months.',
   noConcession: 'None ticked: the full fee applies.',
-  salesByWhy: (grow: boolean) => (grow ? 'Today’s sales beside the new line, as the report is for an expansion.' : 'Usual for a new unit: each product, its monthly quantity and its price.'),
+  salesByWhy: (grow: boolean) => (grow ? 'Existing sales beside the new line, as the report is for an expansion.' : 'Usual for a new unit: each product, its monthly quantity and its price.'),
   heads: 'Where heads are entered, the total is the sum of the heads.',
   pending: 'Answer this to finish the report.',
   // The Check step (CHECK1): one flow, each thing said once. The answer, why, the ways that make it work in one list

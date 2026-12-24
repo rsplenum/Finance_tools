@@ -73,7 +73,7 @@ describe('the PMEGP list’s filter', () => {
     for (const c of b.filter!.chips) expect(c.count).toBe(b.table!.rows.filter((r) => r.tag === c.tag).length);
     expect(b.filter!.chips.map((c) => c.count)).toEqual([l.count.yes, l.count.condition, l.count.ask, l.count.no]);
     expect(b.filter!.chips.reduce((t, c) => t + c.count, 0)).toBe(b.table!.rows.length);
-    expect(b.filter!.also).toBe('Fixed capital ₹3,00,000 a worker, plains');
+    expect(b.filter!.also).toBe('Fixed capital ₹3,00,000 per worker, plains');
     expect(b.table!.rows.find((r) => r.cells[0] === 'Dairy farm')?.href).toBe('/project-report/dairy-farm/');
   });
 });

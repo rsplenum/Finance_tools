@@ -29,7 +29,7 @@ export default function CgtmseBench({ calc: c, who, go }: { calc: C; who: string
   const changed = JSON.stringify(s) !== JSON.stringify(start);
 
   const cover = read(s.cover), limit = read(s.limit), rate = num(s.rate), hold = num(s.hold), count = s.groups.filter(Boolean).length;
-  const missing = [cover === undefined && 'the loans covered', limit === undefined && 'the working-capital limit', rate === undefined && 'the interest rate', (hold === undefined || !Number.isInteger(hold)) && 'the months before the first EMI'].filter(Boolean) as string[];
+  const missing = [cover === undefined && 'the loans covered', limit === undefined && 'the working-capital limit', rate === undefined && 'the interest rate', (hold === undefined || !Number.isInteger(hold)) && 'the moratorium in months'].filter(Boolean) as string[];
   const why = missing.length ? `Still needed: ${missing.join(', ')}.`
     : cover! > TOP ? `CGTMSE covers at most ${rs(TOP)} for one unit.`
     : cover! <= limit! ? 'The working-capital limit is part of the loans covered: make it less than them, or nil.' : undefined;
@@ -64,12 +64,12 @@ export default function CgtmseBench({ calc: c, who, go }: { calc: C; who: string
         <MoreOptions what="the loan’s rate and dates" class="mt-2">
           <Typed id="cg-limit" label="Working-capital limit, part of the loans covered" value={s.limit} set={put('limit')} bad={limit === undefined} />
           <Typed id="cg-rate" label="Interest rate on the term loan" value={s.rate} set={put('rate')} unit="% a year" bad={rate === undefined} />
-          <Typed id="cg-hold" label="Months before the first EMI" value={s.hold} set={put('hold')} unit="months" bad={hold === undefined} hint={`Drawn in ${drawn}, as in the example.`} />
+          <Typed id="cg-hold" label="Moratorium" value={s.hold} set={put('hold')} unit="months" bad={hold === undefined} hint={`Disbursed in ${drawn}, as in the example.`} />
         </MoreOptions>
       </Controls>
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
-        {why ? <p class="text-ink">{why}</p> : !loan ? <p class="text-ink">Not worked out: check that the rate and the years are above nil.</p> : <>
+        {why ? <p class="text-ink">{why}</p> : !loan ? <p class="text-ink">Not calculated: check that the rate and the tenure are above nil.</p> : <>
           <Headline label="Fee a year" value={rate2(loan.fee.ratePct)} tone="plain"
             badge={`Slab ${slab + 1} of ${G.slabs.length}: up to ${lakhCrore(G.slabs[slab].upTo, { about: false })}`} />
           <SlabBar label="The slabs, by the loans covered" slabs={G.slabs.map((x) => ({ top: short(x.upTo), rate: rate2(x.ratePct) }))} at={{ slab, within }} />

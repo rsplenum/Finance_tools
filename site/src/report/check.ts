@@ -60,7 +60,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         return worked();
       case 'loan':
         if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', s.loan.ratePct, (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
-        if (l.label === 'Loan period') return { ...base, id: 'period', edit: { boxes: simple(s)
+        if (l.label === 'Loan tenure') return { ...base, id: 'period', edit: { boxes: simple(s)
           ? [box('sellFrom', 'Sales start month', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the moratorium', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
           : [box('moratorium', 'Moratorium before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
             box('instalments', 'Number of instalments', 'number', s.loan.instalments, (x, t) => ({ ...x, loan: { ...x.loan, instalments: t } }))] } };

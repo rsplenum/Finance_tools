@@ -237,6 +237,18 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['and the basis of computation.', 'Working-capital requirement for each year.', 'Collateral offered in addition to the project assets.', 'Other coverage measures'])};` }])).toEqual([]);
   });
+  it('finds Batch 4’s idioms (VOICE1-SITE) and passes the plain words in their place', () => {
+    for (const s of ['Owner’s margin of the limit', 'check that the rate and the years are above nil', 'until that first payment’s days end', 'not refunded, save in the cases above',
+      'What you type is calculated in your browser', 'No month without milk after Month 4', 'a higher price or lower costs must come first', 'so it falls under a bank’s own term loan',
+      'The owner’s own contribution is at least 5%', 'under the Income-tax Act, as read for the report', 'Egg sales buy each next flock', 'in interest on one EMI of ₹25,496',
+      'Ask the builder where their rate stops', 'Cost PMFME counts', 'Work the grant', 'Milk a day, a buffalo in milk', 'Flat rate, on the reducing balance',
+      'the instalments repaid in it fell due earlier', 'the owners’ share and the instalment', 'the cost and finance', 'Everything is calculated in your browser'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['Margin money of the limit', 'check that the rate and the tenure are above nil', 'until the first payment’s validity ends',
+      'Every figure is calculated in your browser', 'Milk sales every month after Month 4', 'raise the price or cut costs first', 'so it needs a bank’s own term loan', 'The owner contributes at least 5%',
+      'Egg sales pay for each next flock', 'in interest with a fixed EMI of ₹25,496', 'Ask the builder what the rate leaves out', 'Eligible project cost', 'Calculate the grant',
+      'Milk yield per buffalo in milk', 'Flat rate’s reducing-balance equivalent'])};` }])).toEqual([]);
+  });
   it('finds the poultry page’s idioms (row 13) and passes the plain words in their place', () => {
     for (const s of ['Money in less money out', 'the cash to carry one batch', 'the layout a bird and the prices'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);

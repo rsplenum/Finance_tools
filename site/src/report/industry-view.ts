@@ -38,12 +38,12 @@ const pct = (n: number) => `${n.toFixed(1)}%`;
 export const LOAN_SLIDERS = [
   { key: 'marginPct', label: 'Margin on funded items', min: 5, max: 50, step: 1, show: (n: number) => `${n}%`, spoken: (n: number) => `${n} percent of the items the loan funds`, fix: 1 },
   { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n: number) => `${n.toFixed(2)}%`, spoken: (n: number) => `${n} percent a year` },
-  { key: 'years', label: 'Years to repay', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years`, fix: 1 },
+  { key: 'years', label: 'Loan tenure', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years`, fix: 1 },
 ] as const;
 
 /** The farm's work in words (UX-69.3): the full-time workers, and a helper paid for the rest of a worker's month. */
 export function staffWords(w: { full: number; partPct: number }) {
-  const full = w.full ? `${w.full} ${w.full === 1 ? 'worker' : 'workers'}` : '', part = w.partPct ? `a helper paid for ${w.partPct}% of a month` : '';
+  const full = w.full ? `${w.full} ${w.full === 1 ? 'worker' : 'workers'}` : '', part = w.partPct ? `a part-time helper (paid for ${w.partPct}% of a month)` : '';
   const out = [full, part].filter(Boolean).join(' and ');
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
@@ -98,8 +98,8 @@ function valueOf(k: RatioCheck) {
 function whyOf(ks: RatioCheck[], short?: { first: string; need: number }): string[] {
   const out: string[] = [], missed = ks.filter((k) => k.meets === false), sunk = missed.filter(sunkOf);
   for (const k of missed) {
-    if (sunkOf(k)) { if (k === sunk[0]) out.push(`Net worth falls below nil${k.fy ? ` in ${k.fy}` : ''}, so ${sunk.map((x, i) => (i ? x.label.toLowerCase() : x.label)).join(' and ')} have no figure to read`); continue; }
-    if (deficitOf(k)) { out.push(`Current ratio: current assets fall below nil${k.fy ? ` in ${k.fy}` : ''}, as the cash runs out`); continue; }
+    if (sunkOf(k)) { if (k === sunk[0]) out.push(`Net worth turns negative${k.fy ? ` in ${k.fy}` : ''}, so ${sunk.map((x, i) => (i ? x.label.toLowerCase() : x.label)).join(' and ')} cannot be calculated`); continue; }
+    if (deficitOf(k)) { out.push(`Current ratio: current assets turn negative${k.fy ? ` in ${k.fy}` : ''}, as the cash runs out`); continue; }
     if (k.worst === undefined || !Number.isFinite(k.worst)) continue;
     out.push(`${k.label} is ${sidedRatio(k.worst, k.level, k.at)}, ${k.at === 'least' ? 'below' : 'above'} the ${two(k.level)} lenders ${k.at === 'least' ? 'ask for' : 'allow'}`);
   }
@@ -139,7 +139,7 @@ export function fixesOf<T extends object>(v: T, build: (v: T) => BusinessModel, 
       spoken: `${s.label} from ${s.show(f.from)} to ${s.show(f.value)}: ${effect.toLowerCase()}.` };
   });
   const price = usable.find((s) => s.fix === 1 && s.noun)?.noun;
-  const loss = now.loss ? `${subject} loses money in ${now.loss} even before the loan is repaid: a higher ${price ?? 'sale price'} or lower costs must come first` : undefined;
+  const loss = now.loss ? `${subject} runs at a loss in ${now.loss} even before any loan instalment: raise the ${price ?? 'sale price'} or cut costs first` : undefined;
   return { rows, ...(loss ? { loss } : {}) };
 }
 
@@ -158,15 +158,15 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     const dscr = r.years[i].dscr, below = level !== undefined && dscr !== undefined && dscr < level;
     return { key: y.fy, label: y.fy, cash: Math.max(0, y.available), due: y.service, cashText: rs(y.available), dueText: rs(y.service),
       ...(dscr !== undefined ? { ratio: sidedRatio(dscr, level) } : {}), ...(below ? { below: true } : {}),
-      spoken: `${y.fy}: cash for the loan ${rs(y.available)}, loan due ${rs(y.service)}${dscr !== undefined ? `, DSCR ${sidedRatio(dscr, level)}` : ''}${below ? ', below the benchmark' : ''}.` };
+      spoken: `${y.fy}: cash available ${rs(y.available)}, debt service ${rs(y.service)}${dscr !== undefined ? `, DSCR ${sidedRatio(dscr, level)}` : ''}${below ? ', below the benchmark' : ''}.` };
   });
   return {
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
     // UX-73.1: the project cost said as the sum it is, the term loan and own money; a cash credit limit sits apart, for working
     // capital, so no reader adds it into the cost. The sum is said only when the means of finance hold nothing else.
     own: `${[p.finance.interestAdded, p.finance.earnings, p.finance.subsidy, p.finance.unsecured].every((n) => Math.abs(n) < 0.5)
-      ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
-      : `Own money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)}, working capital, outside the project cost` : ''}`,
+      ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Margin money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
+      : `Margin money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)} for working capital, outside the project cost` : ''}`,
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: sidedRatio(r.lowest.dscr, low.level), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: sidedRatio(r.average, avg.level), meets: avg.meets !== false } } : {}),

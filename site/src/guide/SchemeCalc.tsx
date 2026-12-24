@@ -18,15 +18,15 @@ function Pmegp({ c, who }: { c: Extract<Calc, { kind: 'pmegp' }>; who: string })
   const n = read(cost), p = n === undefined ? undefined : pmegpSplit(n, category, area, activity);
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
-      <Box id="cost" label="Project cost PMEGP counts" value={cost} set={setCost} bad={n === undefined} />
+      <Box id="cost" label="Eligible project cost" value={cost} set={setCost} bad={n === undefined} />
       <Pick id="activity" label="Sector" value={activity} set={setActivity} options={[['manufacturing', 'Manufacturing'], ['service', 'Service or trading']]} />
-      <Pick id="category" label="Who applies" value={category} set={setCategory} options={[['general', 'General category'], ['special', 'Special category']]} />
-      <Pick id="area" label="Where" value={area} set={setArea} options={[['urban', 'Town'], ['rural', 'Village']]} />
+      <Pick id="category" label="Applicant category" value={category} set={setCategory} options={[['general', 'General category'], ['special', 'Special category']]} />
+      <Pick id="area" label="Location of the unit" value={area} set={setArea} options={[['urban', 'Urban area'], ['rural', 'Rural area']]} />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!p ? <p class="text-ink">{HELP}</p> : (<>
-        <Out items={[[`Margin money, ${p.ratePct}%`, rs(p.margin), true], [`Owner brings, at least ${p.ownPct}%`, rs(p.own)], ['Bank lends, at most', rs(p.loan)], ['Loan repaid after the set-off, at most', rs(p.repaid)]]} />
-        {p.capped && <p class="mt-4 text-sm text-ink-muted">The margin money is worked on {rs(p.ceiling)}, PMEGP’s most for this sector.</p>}
+        <Out items={[[`Margin money, ${p.ratePct}%`, rs(p.margin), true], [`Own contribution, at least ${p.ownPct}%`, rs(p.own)], ['Bank loan, at most', rs(p.loan)], ['Loan after subsidy, at most', rs(p.repaid)]]} />
+        {p.capped && <p class="mt-4 text-sm text-ink-muted">The margin money is calculated on {rs(p.ceiling)}, PMEGP’s maximum for this sector.</p>}
       </>)}
     </div>
   </Shell>);
@@ -39,12 +39,12 @@ function Pmfme({ c, who }: { c: Extract<Calc, { kind: 'pmfme' }>; who: string })
   return (<Shell kind={c.kind} who={who} changed={changed}>
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <Box id="machinery" label="Plant and machinery" value={m} set={setM} bad={mn === undefined} />
-      <Box id="building" label="Building for it" value={b} set={setB} bad={bn === undefined} />
+      <Box id="building" label="Building" value={b} set={setB} bad={bn === undefined} />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!p ? <p class="text-ink">{HELP}</p> : (<>
-        <Out items={[['PMFME grant', rs(p.grant), true], ['Building counted', rs(p.civil)], ['Cost PMFME counts', rs(p.base)]]} />
-        {p.capped && <p class="mt-4 text-sm text-ink-muted">{p.ratePct}% would be {rs(p.worked)}; the grant stops at {rs(p.ceiling)}.</p>}
+        <Out items={[['PMFME grant', rs(p.grant), true], ['Eligible building cost', rs(p.civil)], ['Eligible project cost', rs(p.base)]]} />
+        {p.capped && <p class="mt-4 text-sm text-ink-muted">{p.ratePct}% would be {rs(p.worked)}; the grant is capped at {rs(p.ceiling)}.</p>}
       </>)}
     </div>
   </Shell>);
@@ -62,7 +62,7 @@ function Mudra({ c, who }: { c: Extract<Calc, { kind: 'mudra' }>; who: string })
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!f ? <p class="text-ink">{HELP}</p> : (<>
         <Out items={[['Mudra level', f.level?.label ?? 'Above Mudra’s levels', true], ['Term loan and limit', rs(f.total)], ['Level runs up to', f.level ? rs(f.level.upTo) : `${rs(MUDRA_LEVELS[MUDRA_LEVELS.length - 1].upTo)} is the most`]]} />
-        {f.needsTarun && <p class="mt-4 text-sm text-ink-muted">Tarun Plus opens only to a borrower who has repaid a Tarun loan.</p>}
+        {f.needsTarun && <p class="mt-4 text-sm text-ink-muted">Tarun Plus is open only to a borrower who has repaid a Tarun loan.</p>}
       </>)}
     </div>
   </Shell>);

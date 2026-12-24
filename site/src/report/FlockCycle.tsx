@@ -79,10 +79,10 @@ export default function FlockCycle() {
     </div>
 
     <figcaption class="mt-4 space-y-3 text-sm">
-      <p class="text-ink-muted">Chicks, feed and vaccines only; labour, power and the EMI are not in the bars.</p>
+      <p class="text-ink-muted">The bars show chicks, feed and vaccines only; labour, power and the EMI are excluded.</p>
       {broiler
-        ? <p class="inline-flex rounded-xl border border-line bg-surface px-3 py-1 font-medium text-ink">{rs(t.money.out)} out for each batch, {rs(t.money.in)} back at its sale, about six weeks after the chicks</p>
-        : <p class="inline-flex rounded-xl bg-bad-tint px-3 py-1 font-medium text-bad">{rs(t.outBefore)} out in the {t.firstSale - 1} months before the first egg</p>}
+        ? <p class="inline-flex rounded-xl border border-line bg-surface px-3 py-1 font-medium text-ink">{rs(t.money.out)} spent on each batch, {rs(t.money.in)} received at its sale, about six weeks after the chicks arrive</p>
+        : <p class="inline-flex rounded-xl bg-bad-tint px-3 py-1 font-medium text-bad">{rs(t.outBefore)} spent in the {t.firstSale - 1} months before the first egg</p>}
     </figcaption>
   </figure>;
 }

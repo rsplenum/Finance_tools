@@ -18,7 +18,7 @@ export const RESTAURANT: IndustryPage = {
   business: RESTAURANT_BIZ.id,
   keyword: 'restaurant project report for bank loan',
   sectorDrivers: DRIVERS,
-  mechanismVisual: { head: 'Guests a day to pay the loan', component: 'site/src/report/GuestLine.tsx' },
+  mechanismVisual: { head: 'Guests a day to cover the instalments', component: 'site/src/report/GuestLine.tsx' },
   scalePresets: RESTAURANT_BIZ.seats.sizes.map((n) => ({ key: String(n), label: String(n), set: { seats: n } })),
   sizeHead: 'Seats',
   opensOn: String(RESTAURANT_BIZ.seats.default),

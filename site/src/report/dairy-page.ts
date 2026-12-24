@@ -17,9 +17,9 @@ export interface Slider extends FixSlider { key: Exclude<DairyKey, 'herd'>; spok
 /** How each of the dairy's own sliders reads; their ranges come from the industry contract (engine/data/industries/dairy-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   milkPrice: { show: (n) => `₹${n} a litre`, spoken: (n) => `${n} rupees a litre` },
-  litresDay: { show: (n) => `${n} litres`, spoken: (n) => `${n} litres` },
+  litresDay: { show: (n) => `${n} L/day`, spoken: (n) => `${n} litres a day` },
   animalCost: { show: (n) => rs(n), spoken: (n) => `${inr(n)} rupees` },
-  feedLactation: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a day` },
+  feedLactation: { show: (n) => `₹${n} a day`, spoken: (n) => `${n} rupees a day` },
 };
 /** The seven under the herd, in the order a dairy farmer thinks of them: the milk, the animals, the feed, then the loan. */
 export const DAIRY_SLIDERS: Slider[] = [

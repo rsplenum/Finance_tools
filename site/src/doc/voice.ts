@@ -178,7 +178,7 @@ export const VOICE: [RegExp, string][] = [
   [/^(?:Selling from|Sales start)$/, 'Sales commencement'],
   [/^Sales in a full first year$/, 'Sales, first full year'],
   [/^Fixed costs in a full first year$/, 'Fixed costs, first full year'],
-  [/^Today’s sales in a full first year$/, 'Existing sales, first full year'],
+  [/^Existing sales in a full first year$/, 'Existing sales, first full year'],
   [/^Sales:? growth a year$/, 'Growth in sales, a year'],
   [/^Its ODOP product$/, 'ODOP product'],
   [/^Where$/, 'Location'],
