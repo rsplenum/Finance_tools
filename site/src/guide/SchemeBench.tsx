@@ -17,6 +17,7 @@ import { CASES } from './report-cases';
 import { overOf, withOver, queryOf, readOver, reportHref, sameAnswer, type BenchId, type FieldKey, type Over } from '../report/carry';
 import { MoreOptions } from '../fields';
 import { rs } from './calc-parts';
+import { marginSum } from './Eq';
 import { Bench, Controls, Slider, Typed, Choice, Headline, Figures, Sum, SlabBar, MeetBar, CapBar, Go, useSnap, useQuery } from './workbench';
 
 type Snap = { key: string; set: Record<string, number | string> };
@@ -31,8 +32,6 @@ const PAGE: Record<BenchId, { ask: FieldKey[]; more: FieldKey[]; low: number; to
 const LABEL: Partial<Record<FieldKey, string>> = { machinery: 'Plant and machinery', building: 'Building', rate: 'Interest rate', years: 'Loan tenure' };
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-/** Rupees, with paise only where there are any (₹4,69,709.59): PMEGP's margin money sum alone, whose product would read a rupee off in whole rupees. */
-const paisa = (n: number) => `₹${inr(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2)}`;
 const amountOf = (v: string | undefined) => { const n = parseAmount(v ?? ''); return n !== undefined && n >= 0 ? n : undefined; };
 /** The engine's first need, as a sentence. */
 const said = (n: string) => `${n.replace(/^Mudra: /, '').replace(/^The term loan: /, 'The loan: ')}.`.replace(/\.\.$/, '.');
@@ -126,7 +125,7 @@ function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: 
     {meet('Margin money')}
     <Figures items={[['Loan after subsidy', rs(f.termLoan)], ['Own contribution', `${pct(f.promoterPct)} (at least ${pct(sc.ownMinPct)})`], lowest]} />
     <Notes r={exact} base={base} />
-    <Sum name="Margin money" op="×" terms={[pct(sc.ratePct), paisa(sc.base)]} result={paisa(sc.subsidy)} />
+    <Sum {...marginSum(sc)} />
   </>;
 
   if (id === 'mudra' && exact.mudra) {

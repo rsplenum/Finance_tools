@@ -14,6 +14,7 @@ import { read, type ReadEnv } from './read';
 import { pay, modeOf, keysReady, PAY_PATHS, type PayEnv } from './pay';
 import { account, pruneAccounts, ACCOUNT_PATHS, type AccountEnv } from './account';
 import { stats, type StatsEnv } from './stats';
+import { ordersReady } from './orders';
 
 const BINDINGS = ['DB', 'KV', 'EVENTS_LIMIT', 'ACCOUNTS', 'ACCOUNT_LIMIT', 'ACCOUNT_GUESS'] as const;
 
@@ -55,7 +56,8 @@ export default {
     // `pay`: which Razorpay mode the keys are for (P1d), "test" or "live" by the key id's prefix, null with none;
     // `payReady`: whether they may take a payment as price.json stands (only a live pair once the site is live).
     const missing = BINDINGS.filter((b) => !env[b]), rz = env as PayEnv;
-    return json({ ok: missing.length === 0, missing, pay: rz.RAZORPAY_KEY_SECRET ? modeOf(rz.RAZORPAY_KEY_ID) ?? null : null, payReady: keysReady(rz.RAZORPAY_KEY_ID, rz.RAZORPAY_KEY_SECRET), ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, statsKey: !!(env as StatsEnv).STATS_KEY, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
+    // `orders`: whether the table the Worker counts orders and payments in is there (ORDERS1, migration 0002).
+    return json({ ok: missing.length === 0, missing, orders: await ordersReady(env), pay: rz.RAZORPAY_KEY_SECRET ? modeOf(rz.RAZORPAY_KEY_ID) ?? null : null, payReady: keysReady(rz.RAZORPAY_KEY_ID, rz.RAZORPAY_KEY_SECRET), ai: providerOf(env) ?? null, capKey: !!(env as { CAP_SECRET?: string }).CAP_SECRET, statsKey: !!(env as StatsEnv).STATS_KEY, logSeal: !!(env as { LOG_SEAL?: string }).LOG_SEAL }, missing.length ? 503 : 200);
   },
   async scheduled(_event, env) {
     await prune(env);

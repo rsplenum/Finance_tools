@@ -743,7 +743,6 @@ export function PlanDownload({ s, p, update, bare, plan }: { s: PlanState; p: Pl
           ],
         })}
         pages={[]}
-        only={3}
         tid="est-stack"
       >
         <Downloads pre="pl" cards doc={(today) => planDoc(s, p, today, plan)} name={(kind) => planFileName(s, p, kind)} />

@@ -669,7 +669,6 @@ export function RepaySchedule() {
                 ],
               })}
               pages={[]}
-              only={3}
               tid="sched-stack"
             >
               <Downloads pre="schedule" cards doc={(today) => scheduleDoc(a, today)} name={(k) => fileName(a, k)} />

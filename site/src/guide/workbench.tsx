@@ -109,8 +109,8 @@ export function Figures({ items }: { items: [string, string][] }) {
 }
 
 /** The sum behind the headline, on the active case: a ledger or a strip, the same part as a guide's cards (Eq.tsx, UX-41). */
-export function Sum({ name, terms, op, result, as }: Equation) {
-  return <Eq e={{ name, terms, op, result, as }} class="mt-6 text-sm" />;
+export function Sum(e: Equation) {
+  return <Eq e={e} class="mt-6 text-sm" />;
 }
 
 /** Sales on one line: the part that only pays the fixed costs, and the margin of safety beyond it; past the sales, in the

@@ -59,5 +59,8 @@ describe('POST /e', () => {
     expect(runs[0][0]).toBe('DELETE FROM events WHERE at < ?');
     const days = (Date.now() - Date.parse(`${runs[0][1]}Z`)) / 86_400_000;
     expect(Math.round(days)).toBe(KEEP_DAYS);
+    // ORDERS1: the orders go at the same age, by the day each was opened.
+    expect(runs[1][0]).toBe('DELETE FROM orders WHERE started < ?');
+    expect(Math.round((Date.now() - Date.parse(`${runs[1][1]}Z`)) / 86_400_000)).toBe(KEEP_DAYS);
   });
 });

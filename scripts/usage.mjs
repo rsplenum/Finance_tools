@@ -30,13 +30,16 @@ const SQL = [
   `SELECT page, COUNT(*) n FROM events WHERE ${where} AND kind = 'open' AND came = 'search' GROUP BY page ORDER BY n DESC LIMIT 10`,
   `SELECT name, COUNT(DISTINCT visit) n FROM events WHERE ${where} AND kind = 'paper' GROUP BY name`,
 ].map((q) => q.replace(/\s+/g, ' ')).join('; ');
+// ORDERS1: checkouts and payments are the Worker's own orders (worker/src/orders.ts), one row an order, read apart so
+// that a database without the table (migration 0002 not yet applied) still gives the rest.
+const ORDERS = `SELECT tool, COUNT(*) checkout, COUNT(paid) paid FROM orders WHERE started >= '${since}' GROUP BY tool`;
 
 // --local reads the `wrangler dev` database through wrangler; the live one goes straight to the D1 API, so a session
 // whose token is a Network secret (the proxy adds the Bearer header, D-TECH-49) needs no wrangler login. Elsewhere
 // CLOUDFLARE_API_TOKEN, if set, is sent through curl's stdin, never on its command line.
 const local = process.argv.includes('--local');
 /** The result sets of these statements on the named database, or a stop with the reason. */
-function query(name, sql, count) {
+function query(name, sql, count, need = true) {
   let sets, why;
   if (local) {
     const r = spawnSync('npx', ['wrangler', 'd1', 'execute', name, '--local', '--json', '-c', 'worker/wrangler.jsonc', '--command', sql], { encoding: 'utf8' });
@@ -55,6 +58,7 @@ function query(name, sql, count) {
       else why = (j.errors ?? []).map((e) => `${e.code} ${e.message}`).join('; ');
     } catch { why = `${r.stdout}${r.stderr}`; }
   }
+  if (!sets && !need) return undefined;
   if (!sets) {
     console.error(`Could not read the database ${name} (${local ? 'local' : 'live'}). Is the Worker live with its D1, and the token allowed (docs/CLOUDFLARE.md §2)?`);
     console.error(String(why).trim().split('\n').filter((l) => !/WARNING|proxy/i.test(l)).slice(-5).join('\n'));
@@ -80,8 +84,11 @@ for (const p of funnel) {
 
 console.log(`Search landings: ${landings.map((x) => `${x.page} ${x.n}`).join(', ') || 'none'}.`);
 const step = (n) => paper.find((x) => x.name === n)?.n ?? 0;
+const orders = query('finance-tools', ORDERS, 1, false)?.[0];
+if (!orders) console.log('No orders table in this database yet (apply worker/migrations/0002_orders.sql): checkouts and payments show 0.');
+const order = (t) => orders?.find((x) => x.tool === t) ?? { checkout: 0, paid: 0 };
 for (const t of ['dscr', 'report', 'cma'])
-  console.log(`Paper ${t}: preview ${step(`preview-${t}`)}, checkout ${step(`checkout-${t}`)}, paid ${step(`paid-${t}`)}, downloaded ${step(`download-${t}`)} (page views).`);
+  console.log(`Paper ${t}: preview ${step(`preview-${t}`)}, downloaded ${step(`download-${t}`)} (page views); checkout ${order(t).checkout}, paid ${order(t).paid} (orders, counted on the server).`);
 
 // Accounts (ACCT2): each day's count from the bare log (made, signed in, recovered, refused, deleted), then what is held
 // against the ceiling. The log holds kinds and minutes only (worker/migrations-accounts/0002_safety.sql).

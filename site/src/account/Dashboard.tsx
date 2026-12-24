@@ -16,7 +16,7 @@ import { download } from '../download';
 import { BUTTON, FILLED, HINT, LINK, LINK_BUTTON } from '../fields';
 import { gateOn, loadCheckout, paidPapers } from '../pay';
 import { ADS_ON } from '../ads';
-import { LIVE, READS_SAID } from '../prices';
+import { LIVE, PAID_FILES, READS_SAID } from '../prices';
 import { addPasskey, deleteAccount, noteExport, removePasskey, shown, signOut, type Fresh, type MeShown } from './account';
 import {
   ByCode, Confirm, InStep, KINDS, Kept, Mark, NO_PASSKEYS, PASSKEY_SAID, Staged, StepWarnings, dayOf, deps, leaving, mb, stageTitle, stepLine,
@@ -201,7 +201,7 @@ function PlanPanel({ held, uses, read, made, busy, run, reload }: { held?: PlanH
       </div>}
     </dl>
     {held ? <>
-      <p class={`${HINT} mt-4 text-pretty`}>Every document’s PDF, Excel, Word and Print on the devices signed in here, without “Made with Arthaganit”{ADS_ON ? ', and no adverts' : ''}.{uses ? (byPass ? ' AI reads start again with the next 30 days paid for.' : ' AI reads start again on the 1st.') : ''}</p>
+      <p class={`${HINT} mt-4 text-pretty`}>Every document’s {PAID_FILES} on the devices signed in here, without “Made with Arthaganit”{ADS_ON ? ', and no adverts' : ''}.{uses ? (byPass ? ' AI reads start again with the next 30 days paid for.' : ' AI reads start again on the 1st.') : ''}</p>
       {can && renew && held.until - now < renew.remind * DAY && <div class="mt-4"><button type="button" data-testid="account-plan-renew" class={FILLED} disabled={!!busy} onClick={buy(renew.plan)}>
         {busy === `plan-${renew.plan}` ? 'Opening the payment…' : `Renew, ${priceLine(renew)} ${periodOf(renew)}`}</button></div>}
     </> : read && <div class={PART}>

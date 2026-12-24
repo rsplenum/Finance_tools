@@ -37,7 +37,7 @@ import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
 import { forDocument, once, type Doc } from '../doc/doc';
-import { Companion, SAMPLE } from './Companion';
+import { Companion } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
@@ -493,7 +493,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     keep={() => setUsed0([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
   const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
-  const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" only={SAMPLE} /></div>;
+  const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" preview /></div>;
   // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
   const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step));
   // One step a page in both ways: Professional differs in what it shows and assumes, never in the walk (D-UX-435).
@@ -626,7 +626,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   };
 
   // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself (shared, WS2).
-  const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", only: SAMPLE, onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
+  const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
   // GLANCE2 (ledger UX-61.2): the verdict written under the line in At a glance, from the same run the bar reads.
   const vd = figures && p.checks?.length ? verdictOf(p) : undefined;
   const sheetVerdict: SheetVerdict | undefined = vd && {
@@ -906,7 +906,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Facts s={s} update={update} pro={pro} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
-            stack={(files) => <Stack doc={paper} pages={pages} only={SAMPLE} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
+            stack={(files) => <Stack doc={paper} pages={pages} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
           </Result>
         </>)}
       </div>

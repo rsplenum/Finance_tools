@@ -8,12 +8,12 @@
  * paper costs its price alone: the DSCR Rs. 199, 19900 paise; again, 199 × (100 + 0) = 19900. The sums with GST above are
  * held by pricing with GST charged, as they come back once the flag is turned on.
  */
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PRICE from '../engine/data/price.json';
 import { GST_CHARGED, isPaid, levelsOf, opens, priceLine, priceOf, rupeesOf, sumLine } from '../engine/price';
 import LEVELS from '../engine/data/report/rules/levels.json';
-import { FREE_SAID, GST_SAID, GST_SHORT, PREVIEW_SAID, PRICE_LIST, READS_SAID, gstSaid, gstShort, papersAt, priceList } from '../site/src/prices';
+import { FREE_SAID, GST_SAID, GST_SHORT, PAID_FILES, PREVIEW_SAID, PRICE_LIST, READS_SAID, gstSaid, gstShort, papersAt, priceList } from '../site/src/prices';
 import { locked, nameOf, paperKey, toolOf } from '../site/src/pay';
 
 // With GST charged, as once the registration is done (the file's rate, 18%).
@@ -138,6 +138,17 @@ describe('the policy pages’ shared facts', () => {
     expect(PREVIEW_SAID).toBe('Every paid document has a free preview. Review it before you pay. Payment opens the full document as PDF, Excel and Word without the Preview mark.');
     expect(PREVIEW_SAID).not.toMatch(/same document|every page/);
     expect(FREE_SAID).toBe('Every calculator result and document preview is free, with no sign-up required.');
+  });
+  // UX-83.6 (Rahul, 24-12-2026): the files a payment opens are "PDF, Excel and Word" wherever they are listed; the print is the PDF's.
+  it('lists the files a payment opens one way, on every page and in the pay box', () => {
+    expect(PAID_FILES).toBe('PDF, Excel and Word');
+    expect(PREVIEW_SAID).toContain(`as ${PAID_FILES} without`);
+    const READ = ['pages/terms.astro', 'pages/refunds.astro', 'pages/pricing.astro', 'privacy.ts', 'Downloads.tsx', 'account/Dashboard.tsx'];
+    expect(READ.filter((f) => !/\bPAID_FILES\b/.test(src(f))), 'a page that does not read the one list').toEqual([]);
+    const all = (dir: string): string[] => readdirSync(`site/src/${dir}`).flatMap((e) => (statSync(`site/src/${dir}/${e}`).isDirectory() ? all(`${dir}/${e}`) : [`${dir}/${e}`]));
+    expect(all('.').length, 'the files read').toBeGreaterThan(200);
+    const own = /Word,? (and|or) Print|PDF, Excel, Word\b/;
+    expect(all('.').filter((f) => /\.(ts|tsx|astro)$/.test(f) && src(f).split('\n').some((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && own.test(l))), 'a file with a list of its own').toEqual([]);
   });
   it('says GST as the pay box does, from the one flag', () => {
     expect(GST_SHORT).toBe('No GST added');

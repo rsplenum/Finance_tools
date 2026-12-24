@@ -64,6 +64,9 @@ export class Layout {
     cover?: boolean; lh?: number };
   /** Each part's top: its page and the height its first line starts at (a bookmark's and a contents link's target). */
   tops = new Map<Part, { page: number; y: number }>();
+  /** Where each part's drawing begins: the page it was on when its turn came and how much was drawn on that page by
+   *  then. Everything drawn after is that part's or a later one's, so a free preview is cut exactly there (UX-83.1). */
+  begun = new Map<Part, { page: number; op: number }>();
   /** A document of numbered sections. */
   sectioned = false;
   /** The cover's accent: navy, or the firm's own colour when its look is on the paper (SUBS6), as fill and as stroke. */
@@ -889,8 +892,9 @@ function tableAt(L: Layout, t: Table) {
   L.sink = 0;
   groups.forEach((g, gi) => {
     const end = L.x + keyW + sum(g.map((k) => colW[k])), whole = groupHeight({ ...t, unit: gi ? undefined : t.unit }, L.w) + sink;
-    // UX-76.4d: the second table of years whole on the next page, under the heading it continues, never broken across two.
-    if (gi && t.whole && L.compact && whole <= L.top - L.foot && L.y - whole < L.foot && L.top - L.y >= (L.top - L.foot) / 2) {
+    // UX-76.4d, UX-83.4: a later table of years goes whole to the next page, under the heading it continues, never
+    // broken across two: on every paper of the compact grammar, where it fits a page and the page it leaves is half full.
+    if (gi && L.compact && whole <= L.top - L.foot && L.y - 3 * MM - whole < L.foot && L.top - L.y >= (L.top - L.foot) / 2) {
       L.newPage();
       if (L.heading) { L.text(L.x, L.y - LABEL, `${L.heading}, continued`, 'R', LABEL, MUTED); L.y -= LH10 + 1 * MM; }
     } else if (gi) L.y -= 3 * MM;
@@ -1434,6 +1438,7 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
     if (L.compact && L.pages.length > pagesBefore && part.blocks.some((b) => b.kind === 'table' && !!b.table.sets)) { broke.add(part); full.delete(part); }
     starts.set(part, L.pages.length - 1);
     L.tops.set(part, { page: L.pages.length - 1, y: L.y });
+    L.begun.set(part, { page: L.pages.length - 1, op: L.ops.length });
     L.opening = { part, starts };
     // Under the compact grammar a short spill is followed down its page by the next part too (the break gives way, above),
     // so a part's ending is kept from standing alone only before a signature's page end, a plan's sheet or the paper's end.

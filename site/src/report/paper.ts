@@ -469,7 +469,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
           if (r.kind !== 'head' && how) moved.hows.push([label, how]);
         }
         const notes: string[] = [];
-        moved.ratios.push(...paperOnly(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: { ...benchmarked(x.table, notes), whole: true } }
+        moved.ratios.push(...paperOnly(made.filter((x) => x.kind !== 'heading').map((x): Block => (x.kind === 'table' ? { ...x, table: benchmarked(x.table, notes) }
           : x.kind === 'text' && /Under its name/.test(x.text) ? { ...x, text: [RATIOS_NOTE, ...notes.map((n) => `${n}.`)].join(' ') } : x))));
         return inExcel(made);
       }

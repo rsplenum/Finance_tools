@@ -10,7 +10,7 @@
  * worked twice there) through prices.ts, never a price of this page's own (rule 12).
  */
 import Base from '../Base.astro';
-import { DAYS, GST_ON, GST_PCT, GST_SAID, GST_SHORT, LIVE, PAPERS, PLANS, PLAN_DAYS, PREVIEW_SAID, READS_SAID } from '../prices';
+import { DAYS, GST_ON, GST_PCT, GST_SAID, GST_SHORT, LIVE, PAID_FILES, PAPERS, PLANS, PLAN_DAYS, PREVIEW_SAID, READS_SAID } from '../prices';
 import { ADS_ON } from '../ads';
 import { PlanBuy } from '../PlanBuy';
 import { READY } from '../site';
@@ -42,7 +42,7 @@ const GIVES = [
 ];
 /** What a plan gives, said once under the plans (price.json `plansWhy`; D-BIZ-39, D-BIZ-40). */
 const PLAN_GIVES = [
-  { k: 'Every document', v: 'The DSCR statement, the project report at every level and CMA data, for any borrower, in PDF, Excel, Word and Print.' },
+  { k: 'Every document', v: `The DSCR statement, the project report at every level and CMA data, for any borrower, in ${PAID_FILES}.` },
   { k: 'Your documents', v: 'No “Made with Arthaganit” line at their foot.' },
   ...(ADS_ON ? [{ k: 'No adverts', v: 'On every page, in each browser you sign in on.' }] : []),
   { k: 'AI reads', v: `Figures read from a borrower’s statements: ${READS_SAID}.` },

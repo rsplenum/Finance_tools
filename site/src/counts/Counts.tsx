@@ -93,7 +93,8 @@ function Board({ s, names, live }: { s: Stats; names: Record<string, string>; li
 
     <section aria-labelledby="counts-paper-h" class={PART}>
       <h2 id="counts-paper-h" class={H2}>Paid documents</h2>
-      <p class="mt-2 max-w-prose text-sm text-ink-muted">Page views that reached each step.{live ? '' : ' Payments are not live yet, so downloads are free and checkout stays at zero.'} Downloads also count those opened under a Pro or Enterprise plan, which skip checkout.</p>
+      <p class="mt-2 max-w-prose text-sm text-ink-muted">Previews and downloads are counted only in browsers that allow it, like page views. Checkouts and payments are orders, counted on the server once each, whatever the browser allows.{live ? '' : ' Payments are not live yet, so downloads are free and checkout stays at zero.'} Downloads also count those opened under a Pro or Enterprise plan, which skip checkout.</p>
+      {!s.orders && <p class="mt-2 max-w-prose text-sm text-bad" data-testid="counts-no-orders">The server has no orders table yet, so checkouts and payments show zero. Apply migration 0002_orders.sql to the finance-tools database.</p>}
       <div class="mt-6 grid gap-x-10 gap-y-8 md:grid-cols-3">
         {PAPER_TOOLS.map((t) => <Funnel key={t} tool={t} s={s} />)}
       </div>

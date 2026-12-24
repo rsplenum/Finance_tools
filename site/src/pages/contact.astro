@@ -6,7 +6,7 @@
  * shown here alone (D-BIZ-07); the site names Arthaganit, no firm (D-BIZ-55).
  */
 import Base from '../Base.astro';
-import { CONTACT_EMAIL, GRIEVANCE_OFFICER, PHONE, POSTAL_ADDRESS, RUN_BY, SITE_NAME, TOWN } from '../site';
+import { CONTACT_EMAIL, GRIEVANCE_OFFICER, OPERATOR, PHONE, POSTAL_ADDRESS, SITE_NAME, TOWN } from '../site';
 
 const tel = PHONE.replace(/[^+\d]/g, '');
 const SEND = ['The tool, and the step the figure is on', 'What you typed', 'The figure you expected, and why'];
@@ -32,7 +32,7 @@ const button = 'mt-4 inline-flex min-h-11 max-w-full items-center self-start rou
       </li>}
       <li class={card}>
         <h2 class="text-sm font-medium text-ink-muted">Post</h2>
-        <address class="mt-1 not-italic text-ink">{SITE_NAME}, run by {RUN_BY}<br />{POSTAL_ADDRESS || TOWN}</address>
+        <address class="mt-1 not-italic text-ink">{OPERATOR}<br />{POSTAL_ADDRESS || TOWN}</address>
       </li>
     </ul>
     <p class="mt-4 text-sm text-ink-muted">We never ask for passwords, OTPs or bank details. We cannot say whether a lender will sanction your loan, or advise on a particular loan.</p>

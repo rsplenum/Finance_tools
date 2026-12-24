@@ -8,12 +8,21 @@
  * when one of these fails: a buyer back from the UPI app lands at the downloads, the first step and "Where you left
  * off" never drawn (on the DSCR, the project report and the CMA); no "Pay and download" once the document is paid for;
  * a failed payment gives the pay button back at once; a payment the buyer cancelled gives it back after half a minute
- * and one question, and still opens the document if it lands late.
+ * and one question, and still opens the document if it lands late; a buyer who leaves Razorpay's window after approving
+ * in the UPI app reads "Checking payment status…", then that the bank confirmed it (UX-83.0, UX-83.3); and the line that
+ * names other borrowers' paid documents never stands under a paid one (UX-83.2).
+ *
+ * ORDERS1 (UX-84.5): the Worker writes to a real database here (worker/test/d1.ts over the real migrations), and step 5
+ * is the phone that left no row on 23-12-2026: its browser sends Do Not Track and Global Privacy Control and its
+ * beacon to /api/e is blocked. Its order is still in the orders table once, with "checkout started" and "paid", and
+ * the same after two more reloads and five more checks. At the end of each width every order Razorpay's stand-in
+ * opened is matched against the table: one row each, "paid" only where a payment was captured, and no "checkout" or
+ * "paid" among the events the pages sent.
  *
  *   npm run pay-walk                    screenshots and pay-walk.json to PAY_WALK_OUT (default: pay-walk/ under the temp folder)
  *
- * It prints, a width and scheme: the funnel's events in the order the page sent them, any line wider than the screen,
- * and each check that failed.
+ * It prints, a width and scheme: the events the page sent in order, the orders the server counted, any line wider than
+ * the screen, and each check that failed.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -31,6 +40,10 @@ await mkdir(OUT, { recursive: true });
 const made = join(tmpdir(), `pay-walk-worker-${process.pid}.mjs`);
 await build({ entryPoints: [fileURLToPath(new URL('../worker/src/index.ts', import.meta.url))], bundle: true, format: 'esm', platform: 'node', external: ['cloudflare:*'], banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" }, outfile: made, logLevel: 'error' });
 const worker = (await import(`${made}?${Date.now()}`)).default;
+// The tests' D1 over the real migrations, so the Worker's own SQL writes the orders and the events here (ORDERS1).
+const madeDb = join(tmpdir(), `pay-walk-d1-${process.pid}.mjs`), MIGRATIONS = fileURLToPath(new URL('../worker/migrations', import.meta.url));
+await build({ entryPoints: [fileURLToPath(new URL('../worker/test/d1.ts', import.meta.url))], bundle: true, format: 'esm', platform: 'node', outfile: madeDb, logLevel: 'silent' });
+const { d1 } = await import(`${madeDb}?${Date.now()}`);
 
 // Razorpay's API, stood in for: an order, and the payments made against it.
 const orders = new Map(), pays = new Map();
@@ -89,24 +102,32 @@ const WATCH = () => {
 
 for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) {
   const tag = `${w}-${scheme}`, sent = [], visits = [], wide = [], errors = [], fails = [];
-  const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
+  const env = { DB: d1(MIGRATIONS), KV: {}, EVENTS_LIMIT: { limit: async () => ({ success: true }) }, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
+  const atStart = new Set(orders.keys()), sql = (q, ...a) => env.DB.raw.prepare(q).all(...a);
+  /** What a browser that asks not to be counted adds to every request. */
+  const SHY = { dnt: '1', 'sec-gpc': '1' };
+  let beacons = 0; // tries at /api/e from a browser that must send none
   const seed = structuredClone(SEED); seed.c.s.doc = { ...seed.c.s.doc, borrower: 'Sharma Traders' };
   const must = (ok, what) => { if (!ok) fails.push(what); };
+  let lag = 0; // how long our server takes over /pay/status, so a state that lasts a moment can be seen
   /** A browser of its own: the built site, the Worker, the stand-in window. `bank()` is what the bank says of a payment made in it. */
-  const open = async (bank, count = false) => {
+  const open = async (bank, count = false, shy = false) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 2, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
     await ctx.route(`${API}/**`, async (route) => {
       const q = route.request(), path = new URL(q.url()).pathname;
       if (path === '/api/e') {
         if (count) try { const b = JSON.parse(q.postDataBuffer()?.toString('utf8') ?? '{}'); if (b.visit && !visits.includes(b.visit)) visits.push(b.visit); for (const e of b.ev ?? []) if (e.e === 'paper') sent.push(`${e.f} (page view ${visits.indexOf(b.visit) + 1})`); } catch { /* not a batch */ }
-        return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': BASE } });
+        // A content blocker's answer to the beacon; the page's own gate should not have tried at all.
+        if (shy) { beacons++; return route.abort('blockedbyclient'); }
       }
-      const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
+      if (lag && path.endsWith('/pay/status')) await new Promise((ok) => setTimeout(ok, lag));
+      const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE, ...(shy ? SHY : {}) }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
       await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
     });
     await ctx.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'text/javascript', body: WINDOW }));
     await ctx.addInitScript(([d, rep, cma]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('draft:report:v1', rep); localStorage.setItem('draft:cma:v1', cma); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed), JSON.stringify(SEEDS.reportExample), JSON.stringify(SEEDS.cmaK)]);
     await ctx.addInitScript(WATCH);
+    if (shy) await ctx.addInitScript(() => { for (const [k, v] of [['doNotTrack', '1'], ['globalPrivacyControl', true]]) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.exposeFunction('__standinPaid', (order) => { pays.set(order, [...(pays.get(order) ?? []), { id: `pay_standin${++n}`, status: bank(), created_at: Math.floor(Date.now() / 1000) }]); });
@@ -206,6 +227,10 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
     await page.goto(`${BASE}${path}?pay=on`, { waitUntil: 'networkidle' });
     await a.landed(`back on ${path}`);
   }
+  // The tab goes away: the page sends the rest of what it counted, and the walk waits for it rather than race the close.
+  const last = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/e', { timeout: 5000 }).catch(() => {});
+  await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); });
+  await last;
   await a.ctx.close();
 
   // 2. The bank confirmed while the buyer was in the UPI app: they land on the files. On another step, the payment's
@@ -281,10 +306,84 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
     must(orders.size === now, 'cancelled, then confirmed late: a new order was opened');
   }
   await c.ctx.close();
-  report.push({ tag, funnel: sent, files, orders: more === 0 ? 'no second order' : `${more} more order(s)`, wide, errors, fails });
+
+  // 4. Rahul's payment of 23-12-2026 (UX-83.0, UX-83.3): approved in the UPI app while Razorpay's window gave up, and
+  //    the buyer left the window. The gate says it is checking, never "Opening the payment…"; the bank holds a captured
+  //    payment, so the document opens, with a line that says the bank confirmed it.
+  const d = await open(() => 'captured'), p4 = d.page;
+  await p4.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('pay-button').click();
+  await p4.locator('[data-standin-pay]').click();
+  await p4.waitForTimeout(200);
+  lag = 2500;
+  await p4.locator('[data-standin-close]').click();
+  await p4.locator('[data-testid="pay-button"][data-checking]').waitFor({ timeout: 1500 }).catch(() => must(false, 'left the window: the button does not say it is checking'));
+  const reads = await p4.getByTestId('pay-button').innerText().catch(() => '');
+  must(/Checking payment status/.test(reads), `left the window: the button reads "${reads}"`);
+  must(!/Opening the payment/.test(await d.says()), 'left the window: the page still says "Opening the payment"');
+  must(!await p4.getByTestId('pay-wait').isVisible().catch(() => false), 'left the window: the wait panel shows over the check');
+  await d.shot('10-exit-checking', p4.getByTestId('pay'));
+  await p4.getByTestId('confirmed').waitFor({ timeout: 8000 }).catch(() => must(false, 'left the window, the bank had the payment: no line says it was confirmed'));
+  lag = 0;
+  must(await p4.getByTestId('paid').isVisible().catch(() => false), 'left the window, the bank had the payment: the document did not open');
+  await d.shot('11-exit-confirmed', p4.getByTestId('confirmed'));
+  // A second borrower's document paid for in this browser: under "Paid for Sharma Traders" no line names the other.
+  await p4.evaluate(() => { const l = JSON.parse(localStorage.getItem('pay:dscr') ?? '[]'); localStorage.setItem('pay:dscr', JSON.stringify([...l, { ...l[0], paper: 'verma stores', name: 'Verma Stores' }])); });
+  await p4.reload({ waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('paid').waitFor({ timeout: 8000 }).catch(() => must(false, 'two borrowers: the paid document did not open after a reload'));
+  must(!await p4.getByTestId('paid-others').isVisible().catch(() => false), 'two borrowers: the other borrower is named under a paid document');
+  must(!await p4.getByTestId('confirmed').isVisible().catch(() => false), 'two borrowers: "confirmed by your bank" shows again after a reload');
+  await d.shot('12-two-paid', p4.getByTestId('paid'));
+  // A third borrower, unpaid: the gate names both paid documents.
+  await p4.evaluate(() => { const k = 'worked:dscr', s = JSON.parse(localStorage.getItem(k)); s.c.s.doc = { ...s.c.s.doc, borrower: 'Gupta Agencies' }; localStorage.setItem(k, JSON.stringify(s)); });
+  await p4.reload({ waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('pay-button').waitFor({ timeout: 8000 }).catch(() => must(false, 'a third borrower: no pay button'));
+  const named = await p4.getByTestId('paid-others').innerText().catch(() => '');
+  must(/Sharma Traders/.test(named) && /Verma Stores/.test(named), `a third borrower: the gate names "${named}"`);
+  await d.shot('13-third-unpaid', p4.getByTestId('pay'));
+  await d.ctx.close();
+
+  // 5. ORDERS1 (UX-84.5): the phone that left no row on 23-12-2026. Its browser sends Do Not Track and Global Privacy
+  //    Control, and its beacon is blocked. The order and its payment are counted all the same, once, and stay one row
+  //    through two more reloads and five more checks of the same order.
+  const e = await open(() => 'captured', false, true), p5 = e.page, had5 = new Set(orders.keys());
+  await p5.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
+  await e.toEnd();
+  must(await p5.evaluate(() => navigator.doNotTrack === '1' && navigator.globalPrivacyControl === true), 'private browser: the page does not see Do Not Track and Global Privacy Control');
+  await p5.getByTestId('pay-button').click();
+  await p5.locator('[data-standin-pay]').click();
+  await p5.waitForTimeout(200);
+  await e.reload();
+  await e.landed('private browser, back from the UPI app');
+  await p5.getByTestId('paid').waitFor({ timeout: 8000 }).catch(() => must(false, 'private browser: the document did not open'));
+  const mine = [...orders.keys()].filter((k) => !had5.has(k)), row = () => JSON.stringify(sql('SELECT * FROM orders WHERE order_id = ?', mine[0] ?? ''));
+  const first = row(), one = JSON.parse(first)[0];
+  must(mine.length === 1, `private browser: ${mine.length} orders opened, not one`);
+  must(JSON.parse(first).length === 1 && one?.tool === 'dscr' && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(one?.started ?? '') && /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(one?.paid ?? ''), `private browser: the server's row for the order is ${first}`);
+  for (const again of [1, 2]) {
+    await e.reload();
+    await p5.getByTestId('paid').waitFor({ timeout: 8000 }).catch(() => must(false, `private browser, reload ${again}: the paid document did not open`));
+  }
+  for (let i = 0; i < 5; i++) await worker.fetch(new Request(`${API}/api/pay/status`, { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE, ...SHY }, body: JSON.stringify({ tool: 'dscr', order: mine[0] }) }), env);
+  must(row() === first, `private browser: the order's row changed after reloads and checks: ${row()}`);
+  must(beacons === 0, `private browser: the page tried its beacon ${beacons} time(s) under Do Not Track`);
+  await e.ctx.close();
+
+  // Every order of this width, against what the server wrote: one row each, paid only where a payment was captured.
+  const opened = [...orders.keys()].filter((k) => !atStart.has(k)), table = sql('SELECT order_id, started, paid FROM orders');
+  const captured = opened.filter((o) => (pays.get(o) ?? []).some((p) => p.status === 'captured'));
+  must(table.length === opened.length && opened.every((o) => table.filter((r) => r.order_id === o && r.started).length === 1), `orders: ${opened.length} opened, ${table.length} row(s) on the server`);
+  must(table.filter((r) => r.paid).map((r) => r.order_id).sort().join() === captured.sort().join(), `orders: ${captured.length} captured, ${table.filter((r) => r.paid).length} marked paid on the server`);
+  const stray = sql(`SELECT name FROM events WHERE kind = 'paper' AND (name LIKE 'checkout-%' OR name LIKE 'paid-%')`);
+  must(stray.length === 0, `events: a page's own ${stray.map((r) => r.name).join(', ')} was stored`);
+  const counted = { opened: table.length, paid: table.filter((r) => r.paid).length, fromPrivateBrowser: JSON.parse(first), events: sql(`SELECT name, COUNT(DISTINCT visit) n FROM events WHERE kind = 'paper' GROUP BY name`) };
+  report.push({ tag, funnel: sent, server: counted, files, orders: more === 0 ? 'no second order' : `${more} more order(s)`, wide, errors, fails });
 }
 await browser.close(); server.close();
 await writeFile(join(OUT, 'pay-walk.json'), JSON.stringify(report, null, 2));
-for (const r of report) console.log(r.tag, '| funnel:', r.funnel.join(' → ') || 'none', '| files:', r.files.join(', '), '|', r.orders, '| wide:', r.wide.join(', ') || 'none', '| errors:', r.errors.length ? r.errors.join('; ').slice(0, 200) : 'none', '| failed:', r.fails.join('; ') || 'none');
+for (const r of report) console.log(r.tag, '| funnel:', r.funnel.join(' → ') || 'none', '| server: orders', r.server.opened, 'paid', r.server.paid, '| files:', r.files.join(', '), '|', r.orders, '| wide:', r.wide.join(', ') || 'none', '| errors:', r.errors.length ? r.errors.join('; ').slice(0, 200) : 'none', '| failed:', r.fails.join('; ') || 'none');
 console.log(`screenshots: ${OUT}`);
 if (report.some((r) => r.fails.length || r.errors.length || r.wide.length)) process.exit(1);
