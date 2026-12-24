@@ -4,13 +4,14 @@
  *   .ps      what both shells share: the colours, the page pile, the sheet, the phone strip, the fields, the slider, the motion
  *   .ps-a    the small-tool shell: a 136 px rail, the questions, a 480 px paper (loan eligibility, the repayment schedule)
  *   .ps-b    the big-module shell: a 168 px rail, the questions, a 600 px paper of sections and year tables (the project report)
- * Source: the two Claude Design references in docs/design-reference/tool-ui/. The colours are theirs, value for value.
+ * Source: the two Claude Design references in docs/design-reference/tool-ui/. The dark colours are theirs, value for value;
+ * the light ones are the site's own cool indigo family on a white paper, never the references' cream (Rahul, 24-12-2026).
  * The site's theme switch puts `.dark` on <html> and nothing for light, so light is the shell's own default.
  */
 @font-face { font-family: 'Figtree'; font-style: normal; font-weight: 300 900; font-display: swap; src: url('/fonts/figtree-latin.woff2') format('woff2'); }
 
 /* Light */
-.ps { --bg: #ece7db; --fg: #1a2036; --mut: #555a70; --line: #cfc7b4; --field: #fffdf8; --edge: #837d70; --chip: #e0d9c8; --chip2: #d5cdb9; --pri: #1a2036; --onpri: #fbf7ee; --hot: #2c46a8; --warn: #a3321f; --gold: #a85f00; --paper: #fffdf8; --ink: #1a2036; --pmut: #5c5c62; --pline: #ddd5c3; --stack: #f5f0e4; --sline: #cdc4ae; --edit: #2346b8; --good: #1f6b45; --bad: #a3321f; --b1: #24366f; --b2: #b8860b; --b3: #8a3b12; --b0: #e6dfcf; color-scheme: light; }
+.ps { --bg: #f3f4f8; --fg: #1a2036; --mut: #50566e; --line: #d9dce8; --field: #ffffff; --edge: #767c94; --chip: #e6e8f1; --chip2: #d8dbe9; --pri: #1a2036; --onpri: #ffffff; --hot: #2c46a8; --warn: #a3321f; --gold: #a85f00; --paper: #ffffff; --ink: #1a2036; --pmut: #565b70; --pline: #dfe2ec; --stack: #f9fafc; --sline: #cfd3e0; --edit: #2346b8; --good: #1f6b45; --bad: #a3321f; --b1: #24366f; --b2: #b8860b; --b3: #8a3b12; --b0: #e3e6ef; color-scheme: light; }
 /* Dark */
 .dark .ps { --bg: #0d1221; --fg: #f4f1ea; --mut: #bcc3dc; --line: #2f3757; --field: #151a30; --edge: #7780a3; --chip: #1b2138; --chip2: #262e4c; --pri: #f4efe4; --onpri: #12172a; --hot: #a9b8ff; --warn: #ffb4a6; --gold: #f6a935; --paper: #1a2038; --ink: #f3efe4; --pmut: #aab2cc; --pline: #39425f; --stack: #141a2e; --sline: #333c5b; --edit: #a9b8ff; --good: #7fdca4; --bad: #ff9d8c; --b1: #a9b8ff; --b2: #e6ab45; --b3: #e08a63; --b0: #343d5e; color-scheme: dark; }
 
@@ -39,7 +40,7 @@
 .ps .mut { color: var(--pmut); }
 .ps .sh { --c: 88px; padding: 32px 38px; font-size: 15.5px; line-height: 29px; }
 .ps .sh input, .ps .sh select { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-width: 0; height: 29px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; text-align: right; text-align-last: right; text-overflow: ellipsis; caret-color: var(--edit); transition: color .2s; }
-.ps .sh option { color: #1a2036; background: #fffdf8; }
+.ps .sh option { color: #1a2036; background: #ffffff; }
 .ps .sh input::placeholder { color: var(--pmut); opacity: 1; }
 .ps .sh input:hover, .ps .sh select:hover, .ps .sh input:focus, .ps .sh select:focus { color: var(--edit); }
 .ps .sh .nm { text-align: left; text-align-last: left; font-size: 17px; font-weight: 600; }
@@ -112,7 +113,7 @@
 .ps-a .plus:hover { background: var(--chip2); }
 .ps-a .addin { position: relative; display: inline-flex; align-items: center; height: 46px; padding: 0 20px; border-radius: 99px; font-weight: 600; font-size: 15px; }
 .ps-a .addin select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.ps-a .addin select option { color: #1a2036; background: #fffdf8; }
+.ps-a .addin select option { color: #1a2036; background: #ffffff; }
 .ps-a .addin:focus-within { outline: 2px solid var(--hot); outline-offset: 2px; }
 @media (max-width: 860px) {
   .ps-a .top { gap: 6px !important; padding-bottom: 22px !important; }
@@ -146,7 +147,7 @@
 .ps-b .mf-page { clip-path: none; }
 .ps-b .bk { --lab: 166px; --yc: 58px; --gc: 48px; padding: 18px 34px 40px; font-size: 15px; line-height: 28px; position: relative; }
 .ps-b .bk input, .ps-b .bk select { appearance: none; -webkit-appearance: none; display: block; width: 100%; min-width: 0; height: 28px; margin: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; text-align: right; text-align-last: right; text-overflow: ellipsis; caret-color: var(--edit); transition: color .2s; }
-.ps-b .bk option { color: #1a2036; background: #fffdf8; }
+.ps-b .bk option { color: #1a2036; background: #ffffff; }
 .ps-b .bk input:hover, .ps-b .bk select:hover, .ps-b .bk input:focus, .ps-b .bk select:focus { color: var(--edit) !important; }
 .ps-b .bk input::placeholder { color: var(--pmut); opacity: .8; }
 .ps-b .hd { position: sticky; top: 0; z-index: 4; display: flex; align-items: baseline; gap: 14px; width: calc(100% + 68px); min-height: 38px; margin: 0 -34px; padding: 5px 34px 4px; border: 0; background: var(--paper); color: inherit; text-align: left; font-size: 16px; }
