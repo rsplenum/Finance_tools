@@ -695,7 +695,10 @@ function measureWith(t: Table, width: number, brk: boolean, size: number) {
     if (keyShare && shares) keyW = Math.max(keyWord, Math.min(Math.max(keyW, Math.min(labelMost, share)), pool - sum(least), share));
     const left = width - keyW - sum(colW);
     t.columns.slice(1).forEach((c, k) => { if (c.wrap) colW[k] = Math.max(least[k], (left * c.wrap) / shares); });
-    if (keyW + sum(colW) > width) keyW = Math.max(60, width - sum(colW));
+    // The shares add back to the width but for a float's last place: there the names keep their width, or a name that
+    // fitted to the point lost a hair and broke ("Working-capital / limit", UX-81.1).
+    const over = keyW + sum(colW) - width;
+    if (over > 0) keyW = Math.max(60, over < 1e-6 ? keyW : width - sum(colW));
     // Only the names wrap (the limits): they take the room they need, up to the measure, as the pre-design's full-width table gives them.
     if (!t.columns.slice(1).some((c) => c.wrap)) keyW = Math.max(keyW, Math.min(labelMost, width - sum(colW)));
   }

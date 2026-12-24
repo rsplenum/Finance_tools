@@ -250,8 +250,8 @@
     ["Promoters’ contribution","cost of project − term loan − subsidy − unsecured loans"],
     ["DSCR","(profit after tax + depreciation + preliminary expenses written off + term-loan interest) ÷ (principal + term-loan interest)"],
     ["Average DSCR","total cash available for debt service ÷ total debt service, over the loan period"],
-    ["Break-even, share of sales","(fixed costs + depreciation + write-off + interest + guarantee fee) ÷ (sales − variable costs)"],
-    ["Cash break-even","(fixed costs + interest + guarantee fee) ÷ (sales − variable costs)"]
+    ["Break-even, share of sales","(fixed costs + depreciation + write-off + interest + guarantee fee) ÷ (sales − variable costs) × 100"],
+    ["Cash break-even","(fixed costs + interest + guarantee fee) ÷ (sales − variable costs) × 100"]
   ],
   "method": [
     "Sales are the capacity × its use × the price a unit (or the sales typed, growing by the percentage given), for the months after sales start in the first year; fixed costs likewise, growing by the percentage given; materials and other variable costs are the same share of sales every year.",

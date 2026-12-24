@@ -398,3 +398,43 @@ describe('the audit of 22-12-2026 (UX-76)', () => {
     expect(pages.reduce((n, p) => n + texts(p).filter((x) => /^Ratio (Benchmark )?\d{4}-\d{2}/.test(x)).length, 0)).toBe(2);
   }, 60_000);
 });
+
+describe('Rahul’s second look at the Professional paper (UX-81)', () => {
+  const PRO = 'the worked example, Professional, with a moratorium';
+  const texts = (p: Line[]) => body(p).map((l) => l.text);
+
+  it('sets how a facility is repaid as words across the page’s width, in the PDF and the Word copy (81.1)', async () => {
+    const { doc, pages, word, xml } = await files(PRO);
+    const t = doc.parts.flatMap((p) => p.blocks).flatMap((b) => (b.kind === 'table' ? [b.table] : [])).find((x: Table) => x.columns[0]?.label === 'Facility')!;
+    expect(t.columns.map((c) => c.label)).toEqual(['Facility', '₹ lakh', 'Rate p.a.', 'Repayment']);
+    // The PDF's measure: the table as wide as the page, the words holding over half of it and set to the left.
+    const m = measure(t, WIDTH);
+    expect(m.keyW + m.colW.reduce((a, x) => a + x, 0)).toBeCloseTo(WIDTH, 3);
+    expect(t.columns[3].wrap).toBeTruthy();
+    expect(m.colW[2]).toBeGreaterThan(WIDTH / 2);
+    // Read back: each facility opens on one line with its name whole, its figures and its first words; the sentence
+    // takes two lines at most, and no line is a word alone ("a").
+    const page = pages.map(texts).find((p) => p.includes('Facility ₹ lakh Rate p.a. Repayment'))!;
+    const from = page.indexOf('Facility ₹ lakh Rate p.a. Repayment'), rows = page.slice(from + 1, page.findIndex((x, i) => i > from && x.startsWith('Security')));
+    expect(rows[0]).toMatch(/^Proposed term loan [\d.,]+ [\d.]+% \d+ monthly instalments from \w+ \d{4}, after a moratorium/);
+    expect(rows.find((x) => x.startsWith('Working-capital limit '))).toMatch(/^Working-capital limit [\d.,]+ [\d.]+% Drawn as required; renewed annually$/);
+    expect(rows.length).toBeLessThanOrEqual(2 * t.rows.length);
+    expect(rows.filter((x) => x.length < 6)).toEqual([]);
+    // The Word copy: the same row; its grid as wide as the page, the names with room for the cell's margins (never
+    // "Proposed term / loan"), and the words still over half the width.
+    expect(word).toContain('Facility | ₹ lakh | Rate p.a. | Repayment');
+    const grid = [...xml.matchAll(/<w:tblGrid>((?:<w:gridCol w:w="\d+"\/>)+)<\/w:tblGrid>(?:(?!<w:tblGrid>).)*?<w:t[^>]*>Facility<\/w:t>/gs)].map((g) => [...g[1].matchAll(/w:w="(\d+)"/g)].map((x) => Number(x[1])))[0];
+    expect(grid).toHaveLength(4);
+    const all = grid.reduce((a, x) => a + x, 0);
+    expect(Math.abs(all - WIDTH * 20)).toBeLessThan(40);
+    expect(grid[0]).toBeGreaterThanOrEqual(Math.round(m.keyW * 20) + 100);
+    expect(grid[3]).toBeGreaterThan(all / 2);
+  }, 60_000);
+
+  it('says × 100 in both break-even formulas, as the other ratios stated in per cent do (81.2)', async () => {
+    const { word } = await files(PRO), basis = (name: string) => word.find((l) => l.startsWith(`${name} | (`))!;
+    expect(basis('Break-even, share of sales')).toMatch(/÷ \(sales − variable costs\) × 100$/);
+    expect(basis('Cash break-even, share of sales')).toMatch(/÷ \(sales − variable costs\) × 100$/);
+    for (const name of ['Gross margin', 'Net profit margin']) expect(word.find((l) => l.startsWith(`${name} | `) && /[÷]/.test(l))).toMatch(/× 100$/);
+  }, 60_000);
+});

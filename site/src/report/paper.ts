@@ -80,7 +80,12 @@ const kindOf = (r: TreeRow): RowKind | undefined => (r.kind === 'head' ? 'head' 
 /** A table of the tree, its first column the names (a blank head stays blank: "Particulars" over each of five ratio tables on a page is a word said again, REP1); `exact` puts the engine's number behind each figure the page shows. */
 function tableOf(b: Pic, exact?: ExactTable): Table {
   const head = b.head.map(textOf), wide = head.length > 4;
-  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 } : head.length <= 3 && b.rows.some((r) => textOf(r.cells[i]).length > 24) ? { label, wrap: 1 } : { label }));
+  // A column of words after the first (how a facility is repaid) is set as words: left-aligned, wrapped, with the room the
+  // figures leave, so the table runs the page's width. Unset, it stood as wide as its head and broke a sentence a word a
+  // line (UX-81.1). A column that holds a bare figure in any row is a figure column with a note (the cases' lowest cash).
+  const long = (i: number) => b.rows.some((r) => textOf(r.cells[i]).length > 24), figured = (i: number) => b.rows.some((r) => /^[−-]?\d[\d,.]*%?$/.test(textOf(r.cells[i])));
+  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 }
+    : head.length <= 3 ? (long(i) ? { label, wrap: 1 } : { label }) : long(i) && !figured(i) ? { label, wrap: 2 } : { label }));
   const rows: Row[] = b.rows.map((r) => {
     // The ratios' names keep how each reads; what each means is said once, under its working in the ratios annexure.
     const said = (c: Span[] | undefined, i: number) => { if (b.name !== 'ratios' || i) return textOf(c); const p = partsOf(c); return [p[0], p[1], ...p.slice(3)].filter(Boolean).join(' · '); };

@@ -68,12 +68,12 @@
       }
     },
     {
-      "id": "table.facilities", "v": 2, "rule": "ch.cost.facilities",
+      "id": "table.facilities", "v": 3, "rule": "ch.cost.facilities",
       "parts": {
         "title": "Proposed credit facilities",
         "head.what": "Facility",
         "head.amount": "₹ lakh",
-        "head.rate": "Rate a year",
+        "head.rate": "Rate p.a.",
         "head.how": "Repayment",
         "loan": "Proposed term loan",
         "loan.how": "{n} [monthly?monthly|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}|]",

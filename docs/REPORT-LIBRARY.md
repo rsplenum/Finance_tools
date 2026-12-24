@@ -1186,7 +1186,7 @@ Rule `ch.timeline.milestones`.
 | `last` | Term loan repaid in full |
 | `running` | Existing term loan repaid in full |
 
-#### `table.facilities` version 2
+#### `table.facilities` version 3
 
 Rule `ch.cost.facilities`.
 
@@ -1195,7 +1195,7 @@ Rule `ch.cost.facilities`.
 | `title` | Proposed credit facilities |
 | `head.what` | Facility |
 | `head.amount` | ₹ lakh |
-| `head.rate` | Rate a year |
+| `head.rate` | Rate p.a. |
 | `head.how` | Repayment |
 | `loan` | Proposed term loan |
 | `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}\|] |

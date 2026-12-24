@@ -37,11 +37,12 @@ function run(text: string, r: Run = {}): string {
 }
 /**
  * A run's words. A financial year ("2027-28") never breaks at its hyphen in a narrow cell (PAPER-YEARS): Word's own
- * non-breaking hyphen stands there, drawn with the font's hyphen, so no letter changes face.
+ * non-breaking hyphen stands there, drawn with the font's hyphen, so no letter changes face. A formula's multiplier
+ * ("… ÷ sales × 100") stays with the word before it, as the PDF breaks it: no "100" alone on a line (UX-81.2).
  */
 export const YEAR_HYPHEN = /(?<=\b\d{4})-(?=\d{2}\b)/;
 function words(text: string): string {
-  return text.split(YEAR_HYPHEN).map((t) => `<w:t xml:space="preserve">${xml(t)}</w:t>`).join('<w:noBreakHyphen/>');
+  return text.replace(/ × (?=\d)/g, '\u00a0×\u00a0').split(YEAR_HYPHEN).map((t) => `<w:t xml:space="preserve">${xml(t)}</w:t>`).join('<w:noBreakHyphen/>');
 }
 interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean }
 /** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment). */
@@ -110,6 +111,28 @@ function headRoom(t: Table, g: number[], ws: number[], pad: number, size: number
   return { widths, open };
 }
 
+/**
+ * UX-81.1: a sentence in a table's last column (how a facility is repaid) takes all the width the figures leave, so the
+ * table has no spare and the PDF's measure leaves Word's cell margins no room: a name that fitted to the point broke
+ * ("Proposed term / loan") and a head broke at its space ("Rate / p.a."). The names and the heads take what they lack
+ * from the sentence, which wraps anyway: the names their margins at most, the sentence never under three-quarters of
+ * its width. Only where that one column of words holds half the table: a table of several columns of words is set by
+ * its shares (the ways to repay), and one whose words stand in the middle (a bill of quantities) grew a page by it.
+ */
+function wordsYield(t: Table, g: number[], ws: number[], pad: number, size: number, open: boolean[]): number[] {
+  const cols = [t.columns[0], ...g.map((j) => t.columns[j + 1])];
+  const from = cols.length - 1, all = ws.reduce((x, y) => x + y, 0);
+  if (from < 2 || !cols[from].wrap || cols.slice(1, from).some((c) => c.wrap) || 2 * ws[from] < all) return ws;
+  const line = (x: string, bold: boolean) => atTableFloor(() => textWidth(x, bold ? 'B' : 'R', size));
+  const names = Math.max(0, ...t.rows.filter((r) => r.kind !== 'head').map((r) => line(r.cells[0]?.text ?? '', !!r.kind)));
+  const short = cols.map((c, k) => (k === from ? 0
+    : k ? Math.max(0, tw(line(c.label, true) + HEAD_AIR) + (open[k] ? pad : 2 * pad) - ws[k])
+      : Math.min(2 * pad + tw(HEAD_AIR), Math.max(0, tw(Math.max(names, line(c.label, true)) + HEAD_AIR) + 2 * pad - ws[0]))));
+  const lack = short.reduce((x, y) => x + y, 0), give = Math.min(lack, Math.floor(ws[from] / 4));
+  if (!give) return ws;
+  return ws.map((x, k) => (k === from ? x - give : x + Math.floor((short[k] * give) / lack)));
+}
+
 /** A table's cells for one column group: the head's, a row's, and a row of blanks, at these widths. */
 function cellsOf(t: Table, g: number[], widths: number[], size: number, open: boolean[] = []) {
   const all = widths.reduce((a, x) => a + x, 0);
@@ -165,7 +188,8 @@ function figuresTable(t: Table, width = WIDTH, m = measure(t, width), set = fals
     // As wide as its columns (PAPER3), as the PDF sets it.
     // A table that fills its width has no air to spare: its cells' margins come inside the PDF's gutter, so no figure wraps.
     const tight = set || (width - m.keyW - g.reduce((a, j) => a + m.colW[j], 0)) / (g.length + 1) < 2, pad = tight ? TIGHT : 100;
-    const { widths, open } = headRoom(t, g, widthsOf(m, g, width, set), pad, m.size, tw(width)), c = cellsOf(t, g, widths, size, open);
+    const roomy = headRoom(t, g, widthsOf(m, g, width, set), pad, m.size, tw(width)), open = roomy.open;
+    const widths = wordsYield(t, g, roomy.widths, pad, m.size, open), c = cellsOf(t, g, widths, size, open);
     if (gi) out.push(spacer(160));
     const rows = [row(c.head, { header: true }), ...t.rows.map((r) => row(c.body(r)))];
     out.push(table(widths, rows.map((r, i) => (keeps(i) ? held(r) : r)), pad));
