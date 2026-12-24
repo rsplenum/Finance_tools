@@ -43,7 +43,7 @@ export const PARTS: Part[] = [
   { id: 'c.cost', name: 'Cost and means of finance', asks: [], calc: ['cost', 'finance'] }, { id: 'c.pl', name: 'Profit and loss', asks: [], calc: ['pl'] }, { id: 'c.bs', name: 'Balance sheet', asks: [], calc: ['bs'] },
   { id: 'c.cf', name: 'Cash flow', asks: [], calc: ['cf'] }, { id: 'c.dscr', name: 'DSCR', asks: [], calc: ['dscr'] }, { id: 'c.repay', name: 'Repayment schedule', asks: [], calc: [] },
   { id: 'c.wc', name: 'Working capital', asks: [], calc: ['wc'] }, { id: 'c.bep', name: 'Break-even', asks: [], calc: ['bep'] }, { id: 'c.checks', name: 'Ratios and benchmarks', asks: [], calc: [] },
-  { id: 'c.worth', name: 'Returns', asks: [], calc: [] }, { id: 'c.stress', name: 'If things go worse', asks: [], calc: [] },
+  { id: 'c.worth', name: 'Returns', asks: [], calc: [] }, { id: 'c.stress', name: 'Sensitivity analysis', asks: [], calc: [] },
   { id: 'c.keep', name: 'Versions compared', asks: [], calc: [], when: (_f, st) => st.kept.length > 0 || (st.tab === 'keep' && !!st.base && st.base !== st.a) }, { id: 'c.assumed', name: 'Assumptions', asks: [], calc: [] },
 ];
 
