@@ -37,5 +37,13 @@ export const soldBy = (id?: string): SoldBy => {
   return SOLD_BY.find((u) => u.id === w) ?? (w && WORD.test(w) ? made(w) : SOLD_BY[0]);
 };
 
+/** A line's unit as an issued paper says it (Rahul, 24-12-2026, UX-80.1). A line billed by the room night that is not the
+ *  rooms' own line (a hotel's restaurant, its laundry, its spa) is counted by the occupied room night: "494 room nights"
+ *  under food reads as rooms let twice, and a banker must see the basis is spend per occupied room night. A word only. */
+export const paperSoldBy = (q: { name?: string; unit?: string }): SoldBy => {
+  const u = soldBy(q.unit), name = (q.name ?? '').trim().toLowerCase();
+  return u.id === 'room night' && name !== u.many && name !== oneOf(u) ? made('occupied room night') : u;
+};
+
 /** One of the unit, without its article: "kg", "room night". */
 export const oneOf = (u: SoldBy): string => u.per.replace(/^an? /, '');

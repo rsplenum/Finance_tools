@@ -206,6 +206,16 @@ function noticeBox(L: Layout, title: string, items: string[], bullets = true) {
   L.y -= 6 * MM - 2;
 }
 
+/** Columns of the widths given, each widened to what it needs from what the others can spare, the last column first. */
+export function spread(needs: number[], widths: number[]): number[] {
+  const out = [...widths];
+  for (let i = 0; i < out.length; i++) for (let j = out.length - 1; j >= 0; j--) {
+    const short = needs[i] - out[i], spare = j === i ? 0 : Math.min(short, out[j] - needs[j]);
+    if (short > 0 && spare > 0) { out[i] += spare; out[j] -= spare; }
+  }
+  return out;
+}
+
 /**
  * The cover as a page of its own, set in type alone (Rahul, 22-12-2026): the kicker in spaced capitals, the title large in
  * the serif, its line under it and a navy rule; the key figures in a band of three under thin rules; what is still needed;
@@ -248,8 +258,11 @@ function fullCover(L: Layout, c: Cover, entries: string[] = []) {
   const meta = c.meta ?? [];
   const cols = 3, gap = 8 * MM, w = (L.w - gap * (cols - 1)) / cols, rows: [string, string][][] = [];
   for (let i = 0; i < meta.length; i += cols) rows.push(meta.slice(i, i + cols));
-  const cell = (v: string) => wrap(v, 'R', 9.5, w).length;
-  const heights = rows.map((r) => 4 * MM + 7 + 2 * MM + Math.max(...r.map(([, v]) => cell(v))) * 9.5 * 1.35 + 4 * MM);
+  // UX-80.5: a third each, unless a value needs more to stay on one line (a reference of wide letters left "1" alone on
+  // a second line): then its column takes what the others can spare.
+  const ws = spread([0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => (r[i] ? textWidth(r[i][1], 'R', 9.5) + 0.5 : 0)))), [w, w, w]);
+  const xs3 = ws.map((_, i) => L.x + ws.slice(0, i).reduce((a, b) => a + b + gap, 0));
+  const heights = rows.map((r) => 4 * MM + 7 + 2 * MM + Math.max(...r.map(([, v], i) => wrap(v, 'R', 9.5, ws[i]).length)) * 9.5 * 1.35 + 4 * MM);
   const foot = BOTTOM + heights.reduce((a, b) => a + b, 0);
   // The contents, quiet, in two columns just over the particulars (D-DOC-41): the chapters on the left, the annexures on
   // the right, each line a link drawn once every part's page is known (pdf.ts); a long name takes a second line.
@@ -274,7 +287,7 @@ function fullCover(L: Layout, c: Cover, entries: string[] = []) {
     let y = Math.min(L.y, foot);
     rows.forEach((r, k) => {
       r.forEach(([label, v], i) => {
-        const x = L.x + i * (w + gap);
+        const x = xs3[i], w = ws[i];
         L.hair(x, x + w, y, 0.5, RULE);
         cap(label, x, y - 4 * MM - 7, 7, MUTED);
         wrap(v, 'R', 9.5, w).forEach((line, j) => L.text(x, y - 4 * MM - 7 - 2 * MM - 9.5 - j * 9.5 * 1.35, line, 'R', 9.5));

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, branchStrings, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -406,7 +406,7 @@ describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
     ['Step-up EMI (The answer)', 'Step-up EMI (selected)'],
     ['Made with Arthaganit on 14-12-2026 from the figures entered; every figure worked out twice.', 'Prepared using Arthaganit · 14-12-2026'],
     ['A figure is printed only when both agree.', 'Assessed limit against projected bank borrowings and existing limit'],
-    ['It is shown as a figure, with no pass or fail.', 'Average 4.46; lowest 2.64, in 2027-28.'],
+    ['It is shown as a figure, with no pass or fail.', 'Average 4.46; minimum 2.64, in 2027-28.'],
     ['The DSCR (debt service coverage ratio) is the cash a business has for each rupee due.', 'DSCR = cash available for debt service ÷ debt service.'],
     ['Keep the bank papers ready.', 'The statement is enclosed.'],
     ['We assess the limit at ₹62,00,000.', 'The limit is assessed at ₹62,00,000.'],
@@ -423,6 +423,8 @@ describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
     ['Each other option repays the same loan on its own basis, as set out above.', 'Maximum eligible loan and total interest, by repayment option'],
     ['Each tier’s EMI is within its surplus.', 'Each tier’s EMI is the lowest surplus in its months.'],
     ['Short of the benchmark: Current ratio, TOL/TNW.', 'Benchmarks not met: Current ratio, TOL/TNW.'],
+    ['Net worth less cash already reckoned', 'Net worth less cash already counted'],
+    ['Working-capital interest is reckoned in debt service.', 'Working-capital interest is included in debt service, as per the ready reckoner.'],
     ['Share deferred to the end: not furnished', 'Balloon portion: not furnished'],
     ['Sum repayable at the end: not furnished', 'Bullet repayment amount: not furnished'],
     ['Each ratio is set out as a division, and the first total is divided by the second.', 'Each ratio is computed from the projected statements, in rupees.'],
@@ -465,6 +467,13 @@ describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
     expect(serviceUnitHit('Services', 'Unit | piece')).toMatch(/piece/);
     expect(serviceUnitHit('Hotel and lodging', 'Product | Unit | Price\nRooms let | room-night | 2,500')).toBeUndefined();
     expect(serviceUnitHit('Manufacturing', 'Steel chairs | 1,200 pieces a month')).toBeUndefined();
+    // UX-80.1: a hotel's restaurant is counted per occupied room night, never in bare room nights.
+    expect(bareRoomNights('Restaurant, food and soft drinks | 494 room nights')).toBe('494 room nights');
+    expect(bareRoomNights('₹3,500 per room night; ₹1,225 per room night, restaurant, food and soft drinks')).toBe('per room night');
+    expect(bareRoomNights('Restaurant, food and soft drinks | 494 occupied room nights a month at ₹1,225')).toBeUndefined();
+    expect(bareRoomNights('₹3,500 per room night; ₹1,225 per occupied room night, restaurant, food and soft drinks')).toBeUndefined();
+    expect(bareRoomNights('Room nights | 494 room nights')).toBeUndefined();
+    expect(bareRoomNights('Example Hotel proposes to offer two services: room nights; and restaurant, food and soft drinks.')).toBeUndefined();
   });
   it('mixed paise and whole rupees in one column fail; all to the paisa, or none, pass', () => {
     expect(mixedPaise(['11,900.55', '5,310', '2,400.00'])).toBe(true);

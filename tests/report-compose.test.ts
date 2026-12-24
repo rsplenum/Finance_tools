@@ -113,6 +113,16 @@ describe('the words', () => {
     expect(c.missing).toContain('fact.promoter: {promoter.name}');
   });
 
+  it('chapter 3 opens by naming only what it holds: capacity alone, or each part entered, in order (UX-80.7)', () => {
+    const lede = (c: Composed) => text((byPiece(c, 'lede.unit')[0] as { spans: Span[] }).spans);
+    const bare = composeReport({ ...L, story: { ...L.story, steps: [], ops: [], site: [], inputs: [], people: [] } }) as Composed;
+    expect(lede(bare)).toBe('Installed capacity and projected utilisation.');
+    // The snacks unit enters every part: the list in the chapter's own order, a comma between and "and" before the last.
+    expect(lede(specimen('snacks'))).toBe('Process flow, installed capacity, operating particulars, location, inputs and manpower.');
+    const some = lede(composeReport({ ...L, story: { ...L.story, steps: [], ops: [], site: L.story.site.length ? L.story.site : [['Premises', 'Rented shed']], inputs: [], people: [] } }) as Composed);
+    expect(some).toBe('Installed capacity and location.');
+  });
+
   it('a typed fact that is missing drops the sentence that needs it, and is listed; it is never made up', () => {
     const c = composeReport({ ...L, story: { ...L.story, why: { ...L.story.why, now: ' ' }, promoters: [{ ...L.story.promoters[0], past: '' }] } }) as Composed;
     expect(c.missing).toEqual(expect.arrayContaining(['why.now.text: {why.now}', 'summary.favour.trade: {past}']));

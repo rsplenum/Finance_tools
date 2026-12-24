@@ -210,6 +210,8 @@ export const PAPER_VOICE = [
   [/\bShort of the benchmark:/, 'say Benchmark not met, or Benchmarks not met, and name them'],
   [/\bsum repayable at the end\b|\bdeferred to the end\b/i, 'say Bullet repayment amount, Balloon portion'],
   [/\bbank papers?\b|\bpaperwork\b/i, 'on a paper say report, statement or document'],
+  // Rahul, 24-12-2026 (UX-80.7): "reckon" and "reckoned" are archaic; a ready reckoner is a table and passes.
+  [/\breckon(?:s|ed|ing)?\b/i, 'say counted or included'],
   // The slop-reader's finds on the project report (23-12-2026, VOICE2-REPORT), so none comes back.
   [/\bthe first total is divided by the second\b|\bDSCR of (?:each|the) year is cash\b|\bcapital employed, the long-term funds\b|\bwhere each side is (?:computed|worked)\b/i, 'a paper teaches a credit officer no division and no ratio: give the equation'],
   [/\bas none could be supported\b|\bevery line is a figure of\b/i, 'a paper does not vouch for itself: state the fact alone'],
@@ -251,6 +253,13 @@ const SERVICE = /\b(?:services?|hotels?|lodg(?:e|ing)|guest ?house|restaurants?|
  * @returns {string | undefined} the words that say it, or none
  */
 export const serviceUnitHit = (activity, text) => (SERVICE.test(activity) ? text.match(/\b(?:per|a|each|every) piece\b|\bpieces?\b(?= (?:a|per|each) (?:day|month|year))|(?:^|\|)\s*pieces?\s*(?=\||$)|\b[\d,]+ pieces?\b/im)?.[0].trim() : undefined);
+/**
+ * A hotel's restaurant counted in bare "room nights" (Rahul, 24-12-2026, UX-80.1): food is sold for each occupied room
+ * night, and a banker must read that basis on the line itself. A line is a row or a sentence; its parts stand between
+ * semicolons. @param {string} line @returns {string | undefined} the count or price said in bare room nights, or none
+ */
+export const bareRoomNights = (line) => line.split(';').filter((s) => /\b(?:restaurant|food|meals?|F&B|beverages?|soft drinks)\b/i.test(s))
+  .map((s) => s.match(/(?:[\d,.]+|\bper|\ba|\beach)\s+room[- ]nights?\b/i)?.[0]).find(Boolean);
 /**
  * Paise beside whole rupees in one column of a working table: "11,900.55" over "5,310" reads as two units. A column
  * shows all its amounts to the paisa or none. @param {string[]} cells one column's amounts as printed @returns {boolean}

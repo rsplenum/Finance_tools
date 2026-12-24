@@ -367,13 +367,20 @@ Rule `ch.prices`.
 |---|---|
 | `text` | when `buyers`: Market size and growth are not estimated. The sales projections rest on the buyers listed above.<br>else: Market size and growth are not estimated. |
 
-#### `lede.unit` version 2
+#### `lede.unit` version 3
 
 Rule `ch.unit`.
 
 | Part | Words |
 |---|---|
-| `text` | Process flow, installed capacity, the site, inputs and manpower. |
+| `text` | {unit.parts}. |
+| `bare` | Installed capacity and projected utilisation. |
+| `process` | process flow |
+| `capacity` | installed capacity |
+| `ops` | operating particulars |
+| `site` | location |
+| `inputs` | inputs |
+| `people` | manpower |
 
 #### `picture.process` version 2
 
@@ -918,7 +925,7 @@ Rule `ch.repay`.
 | `tlInterest` | Add: interest on term loan |
 | `tlInterestNew` | Add: interest on proposed term loan |
 | `tlInterestRunning` | Add: interest on existing term loans |
-| `other` | Add: other items reckoned by lenders |
+| `other` | Add: other adjustments |
 | `available` | Cash available for debt service |
 | `interest` | Interest on term loan |
 | `principal` | Principal instalments |
@@ -1019,7 +1026,7 @@ Rule `annex.a.ratios`.
 | `usual.least` | Benchmark for a new loan: minimum |
 | `usual.most` | Benchmark for a new loan: maximum |
 | `from` | Lines from |
-| `not` | Not reckoned |
+| `not` | Not counted |
 | `bs` | the balance sheet, A.2 |
 | `pl` | profit and loss, A.1 |
 | `a4` | A.4, computation of numerator and denominator |

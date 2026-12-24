@@ -5,8 +5,8 @@
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
 import { once, plainOf, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
-import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, sectionPages, setMeasure } from './layout';
-import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
+import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, sectionPages, setMeasure, spread } from './layout';
+import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, officeAlt, tightLine } from './chart';
 import { zip } from './zip';
 import { atTableFloor, textWidth } from './face';
 import { planShapes, type PlanFloor } from './plan-sheet';
@@ -137,12 +137,30 @@ const WHOLE_ROWS = 8;
 /** Keep with next on every paragraph of a row, in the schema's order (after its style): Word holds the row with the one under it. */
 const held = (xml: string) => xml.replace(/<w:p>(?:<w:pPr>(<w:pStyle [^>]*\/>)?(?:<w:keepNext\/>)?)?/g,
   (m, style: string | undefined) => (m.startsWith('<w:p><w:pPr>') ? `<w:p><w:pPr>${style ?? ''}<w:keepNext/>` : '<w:p><w:pPr><w:keepNext/></w:pPr>'));
+/** A longer table opens with its head and this many rows, and closes with `TAIL_ROWS` together (UX-80.4). */
+const HEAD_ROWS = 5, TAIL_ROWS = 3;
+/** The rows a table may hold and still go over the page whole with the few closing lines under it (`closed`). */
+const CLOSE_ROWS = 16;
 /**
- * A table of figures. With `whole`, a short one stays on one page, as the PDF keeps it (D-DOC-41): each row keeps with the
- * one under it, so Word never carries one row of four over the page under a head of its own (VOICE2-REPORT).
+ * The table over a part's closing lines, tied to them (UX-80.3): a short one whole, a longer one by its last rows. When the
+ * close falls over the page it takes the table with it, as the PDF's short last page takes lines from the page before,
+ * so no declaration and no three-line list stands on a sheet of its own.
  */
-function figuresTable(t: Table, width = WIDTH, m = measure(t, width), set = false, whole = false): string {
-  const size = Math.round(m.size * 2), out: string[] = [], keep = whole && !set && t.rows.length <= WHOLE_ROWS;
+function closed(xml: string, t: Table): string {
+  if (t.rows.length <= CLOSE_ROWS) return held(xml);
+  const at = xml.lastIndexOf('<w:tr>');
+  return at < 0 ? xml : xml.slice(0, at) + held(xml.slice(at));
+}
+/**
+ * A table of figures. A short one stays on one page, as the PDF keeps it (D-DOC-41): each row keeps with the one under
+ * it, so Word never carries one row of four over the page under a head of its own (VOICE2-REPORT). A longer one opens
+ * with its head and five rows and closes with three (UX-80.4, Rahul 24-12-2026): no annexure starts with two rows at a
+ * page's foot, and none ends with one row over the page. In the two-column schedule (`set`) only the opening holds:
+ * its pieces fill both columns, and a piece kept whole would leave the first column short.
+ */
+function figuresTable(t: Table, width = WIDTH, m = measure(t, width), set = false): string {
+  const size = Math.round(m.size * 2), out: string[] = [], n = t.rows.length + 1, whole = !set && t.rows.length <= WHOLE_ROWS;
+  const keeps = (i: number) => i < n - 1 && (whole || i < HEAD_ROWS || (!set && i >= n - TAIL_ROWS));
   m.groups.forEach((g, gi) => {
     // As wide as its columns (PAPER3), as the PDF sets it.
     // A table that fills its width has no air to spare: its cells' margins come inside the PDF's gutter, so no figure wraps.
@@ -150,7 +168,7 @@ function figuresTable(t: Table, width = WIDTH, m = measure(t, width), set = fals
     const { widths, open } = headRoom(t, g, widthsOf(m, g, width, set), pad, m.size, tw(width)), c = cellsOf(t, g, widths, size, open);
     if (gi) out.push(spacer(160));
     const rows = [row(c.head, { header: true }), ...t.rows.map((r) => row(c.body(r)))];
-    out.push(table(widths, keep ? rows.map((r, i) => (i < rows.length - 1 ? held(r) : r)) : rows, pad));
+    out.push(table(widths, rows.map((r, i) => (keeps(i) ? held(r) : r)), pad));
   });
   return out.join('');
 }
@@ -206,6 +224,11 @@ function cover(c: Cover, navy = NAVY, entries: [string, number][] = []): string 
   if (c.figures?.length || c.meta?.length) {
     const meta = c.meta ?? [], third = Math.floor(TEXT_W / 3), rows: [string, string][][] = [];
     for (let i = 0; i < meta.length; i += 3) rows.push(meta.slice(i, i + 3));
+    // UX-80.5: three columns of a third each, unless a value needs more to stay on one line ("No. FS-2026-…, version 1"
+    // left its "1" alone on a second line): then that column takes what the others can spare, the last first. An eighth
+    // of air over the measure, since Word may set the line in another face than ours.
+    const needs = [0, 1, 2].map((i) => Math.max(0, ...rows.map((r) => tw(textWidth(r[i]?.[1] ?? '', 'R', SIZE / 2) * 1.125) + (i < 2 ? LABEL_GAP : 0))));
+    const thirds = spread(needs, [third, third, TEXT_W - 2 * third]);
     // The contents at the cover's foot (D-DOC-41), quiet, in two columns: the chapters, and the annexures beside them. Each
     // page number is a field on its part's bookmark, showing the PDF's page until Word works out its own.
     const listed = c.contents && entries.length > 0, cw = Math.floor((TEXT_W - tw(SIDE_GAP)) / 2), first = entries.findIndex(([e]) => /^Annexure /.test(e)), cut = first > 0 ? first : Math.ceil(entries.length / 2);
@@ -223,9 +246,9 @@ function cover(c: Cover, navy = NAVY, entries: [string, number][] = []): string 
       + (c.facts.length ? table([key, TEXT_W - key], c.facts.map(([k, v]) => row(cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
         + cell(para(run(v), { after: 40 }), { width: TEXT_W - key }))), 0) : '')
       + (listed ? spacer(700) + table([cw, TEXT_W - 2 * cw, cw], [row(column(c.contents!, 0, cut) + cell(para(''), { width: TEXT_W - 2 * cw }) + column(first > 0 ? 'Annexures' : '', cut, entries.length))], 0) + spacer(360) : spacer(1200))
-      + (rows.length ? table([third, third, TEXT_W - 2 * third], rows.map((r) => row([0, 1, 2].map((i) => cell(
+      + (rows.length ? table(thirds, rows.map((r) => row([0, 1, 2].map((i) => cell(
         para(run((r[i]?.[0] ?? '').toUpperCase(), { size: 14, bold: true, color: MUTED }), { after: 40 }) + para(run(r[i]?.[1] ?? ''), { after: 160, gap: i < 2 ? LABEL_GAP : 0 }),
-        { width: i < 2 ? third : TEXT_W - 2 * third })).join(''))), 0) : '')
+        { width: thirds[i] })).join(''))), 0) : '')
       + '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:br w:type="page"/></w:r></w:p>';
   }
   return para(run(c.kicker.toUpperCase(), { size: 16, bold: true, color: MUTED }), { after: 80 }) + para(run(c.title, { serif: true, bold: true, size: 56 }), { after: 60 })
@@ -250,7 +273,7 @@ function contents(title: string, entries: [string, number][]): string {
 function chart(c: Chart, k: number, width = WIDTH): string {
   // A chart of many rows is drawn shorter than the PDF's, so that it stays on the page with its heading (Word scales the bars);
   // beside a table (D-DOC-41) it is as tall as the PDF draws it there, a line a year.
-  const size = chartSize(c, width), w = size.w, h = width < WIDTH ? Math.min(size.h, 96 + c.rows.length * 17) : Math.min(size.h, 430), alt = `${c.title} (${c.unit}). ${c.rows.map((r) => `${r.label}: ${c.names[0]} ${r.texts[0]}, ${c.names[1]} ${r.texts[1]}`).join('; ')}.`;
+  const size = chartSize(c, width), w = size.w, h = width < WIDTH ? Math.min(size.h, 96 + c.rows.length * 17) : Math.min(size.h, c.kind === 'level' ? 480 : 430), alt = officeAlt(c);
   const tight = tightLine(c);
   return spacer(80, true) + `<w:p><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
     + `<wp:extent cx="${emu(w)}" cy="${emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${k + 1}" name="Chart ${k + 1}" descr="${xml(alt)}"/>`
@@ -378,7 +401,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
         + setPieces(b.table.rows).map((rows) => COLS(1) + figuresTable({ ...b.table, rows }, (WIDTH - SETS_GAP) / 2, sets, true) + COLS(2)).join('');
       // The unit stands over the table's own right edge, as tables are as wide as their columns (PAPER3).
       return spacer(80, true) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40, gap: Math.max(0, tw(width) - tableWidth(b.table, width)) }) : '')
-        + figuresTable(signed(b.table), width, undefined, false, width === WIDTH) + spacer(80);
+        + figuresTable(signed(b.table), width) + spacer(80);
     }
     case 'chart':
       return chart(b.chart, charts.push(b.chart) - 1, width);
@@ -477,11 +500,17 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     // no cover over it, the second part runs on, so a first page that runs over in Word leaves no few lines on a page of their own.
     const blocks = part.blocks.flatMap(flat), brk = (breaks.has(i) && !(doc.compact && !covered && i === 1)) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
     // The part under a cover's own page opens at the page's top, as every part on a new page does: no air over it.
+    const closes = blocks.reduce((at, b, k) => (['table', 'chart', 'side', 'limits', 'plan'].includes(b.kind) ? k + 1 : at), 0);
     const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && !!(over.figures?.length || over.meta?.length);
     const out = (i && !brk && !topped ? spacer(360) : '')
       + (brk && !['title', 'text'].includes(blocks[0]?.kind) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '')
       + blocks.map((b, k) => {
-        const x = block(b, !k && brk, entries, charts, accent);
+        const x0 = block(b, !k && brk, entries, charts, accent);
+        // UX-80.3: the paper's closing chapter is one block from the last table it holds: its title, its lines, the
+        // declaration and the place to sign go over the page together, so no four-line declaration stands alone on a sheet.
+        // The same for the paper's last part; and the table over either close goes with it (`closed`).
+        const closing0 = part.ends || (i === doc.parts.length - 1 && closes > 0 && blocks.length - closes <= 3);
+        const x = !closing0 ? x0 : k >= closes && k < blocks.length - 1 ? held(x0) : k === closes - 1 && closes < blocks.length && b.kind === 'table' && !b.table.sets ? closed(x0, b.table) : x0;
         // A line of words between a heading, or the chapter's own title, and its table belongs to both: it keeps with the
         // table, so Word never leaves the heading and that line at a page's foot with the table over the page (D-DOC-41).
         const lead = b.kind === 'text' && ['heading', 'title'].includes(blocks[k - 1]?.kind ?? '') && ['table', 'chart', 'side', 'limits'].includes(blocks[k + 1]?.kind ?? '');

@@ -112,7 +112,7 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   const end = monthsTo(drawn, last.fy);
   project.push({ label: 'Net fixed assets and margin for working capital, at book value', fy: last.fy, months: end, amount: last.netBlock + own(last) });
   // The promoters: their money in at the first draw, each year's net cash out to them, the net worth at the end less the
-  // cash already counted and the expenses still to be written off.
+  // cash already in the annual flows and the expenses still to be written off.
   const capital = ys[0].capital;
   const promoters: WorthFlow[] = [{ label: 'Promoters’ contribution', months: 0, amount: 0 - capital }];
   // A proprietor's drawings are money back to the promoter, beside the cash the year leaves in the business (DRAW).
@@ -120,7 +120,7 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   const left = last.netWorth - last.cash - last.preliminaryLeft;
   // The same end value from the balance sheet's other side: the assets kept less everything owed, the whole limit too.
   if (!money(left, last.netBlock + last.stock + last.debtors - last.creditors - last.wcLoan - last.termLoan - last.unsecured)) return { why: 'The two independent calculations do not agree on the promoters\' value at the end' };
-  promoters.push({ label: 'Net worth at book value, less cash already reckoned and preliminary expenses not yet written off', fy: last.fy, months: end, amount: left });
+  promoters.push({ label: 'Net worth at book value, less cash included in the annual flows and preliminary expenses not yet written off', fy: last.fy, months: end, amount: left });
   return {
     ratePct,
     project: viewOf(project, rate),

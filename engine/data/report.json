@@ -71,7 +71,7 @@
       ["Terminal value, end of the last year","net fixed assets + margin for working capital, at book value"],
       ["Net present value","sum of each cash flow ÷ (1 + rate)^(years from first disbursement)"],
       ["Project IRR","the discount rate at which the net present value of the project cash flows is nil"],
-      ["Promoters’ cash flows","− promoters’ contribution at first disbursement; + net cash flow of each year; + at the end, net worth − cash already reckoned − preliminary expenses not yet written off"],
+      ["Promoters’ cash flows","− promoters’ contribution at first disbursement; + net cash flow of each year; + at the end, net worth − cash included in the annual flows − preliminary expenses not yet written off"],
       ["Promoters’ IRR","the discount rate at which the net present value of the promoters’ cash flows is nil"]
     ],
     "method": [

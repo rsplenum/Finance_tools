@@ -106,8 +106,17 @@
       ] }
     },
     {
-      "id": "lede.unit", "v": 2, "rule": "ch.unit",
-      "parts": { "text": "Process flow, installed capacity, the site, inputs and manpower." }
+      "id": "lede.unit", "v": 3, "rule": "ch.unit",
+      "parts": {
+        "text": "{unit.parts}.",
+        "bare": "Installed capacity and projected utilisation.",
+        "process": "process flow",
+        "capacity": "installed capacity",
+        "ops": "operating particulars",
+        "site": "location",
+        "inputs": "inputs",
+        "people": "manpower"
+      }
     },
     {
       "id": "picture.process", "v": 2, "rule": "ch.unit",

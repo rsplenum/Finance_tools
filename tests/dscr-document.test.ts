@@ -406,7 +406,7 @@ describe('the Excel copy, read back by read-excel-file', () => {
     expect(lines).toContain('Years: 2026-27 to 2028-29');
     expect(lines).toContain('Profit after tax: 2026-27: ₹60,000; 2027-28: ₹80,000; 2028-29: ₹1,00,000');
     expect(lines).toContain('Other non-cash charges (amortisation, amounts written off): None');
-    expect(lines).toContain('Not reckoned: 2026-27 (no term-loan instalment).');
+    expect(lines).toContain('Not counted: 2026-27 (no term-loan instalment).');
     expect(lines.join('\n')).not.toMatch(/target/i);
     expect(lines).not.toContain('The loan');
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
@@ -572,7 +572,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(lines).toContain('Stress case | Average DSCR | Minimum DSCR | Year');
     expect(lines).toContain('Sales price 5% lower | 1.16 | 0.93 | 2026-27');
     expect(lines).toContain('Costs 10% higher | 1.00 | 0.73 | 2026-27');
-    expect(lines).toContain('With promoters’ loans repaid as stated, reckoned with the instalments | 1.28 | 0.97 | 2027-28');
+    expect(lines).toContain('With promoters’ loans repaid as stated, counted with the instalments | 1.28 | 0.97 | 2027-28');
     expect(lines).toContain("Promoters' loans repaid | 0 | 1,00,000 | 1,00,000 | 0");
     expect(lines).toContain("Debt service with them (B + promoters' loans) | 3,41,000 | 6,02,000 | 5,54,000 | 2,09,000");
     expect(lines).toContain('Net cash after debt service | −40,750 | −69,000 | 59,500 | 3,30,750');
@@ -709,9 +709,9 @@ describe('fictional case H: the past years from the books before the projected o
     expect(between).toContain('Cash available (A) | 11,40,000 | 19,50,000 | 10,50,000 | 30,90,000');
     expect(between).toContain('Debt service (B) | 6,00,000 | 13,00,000 | 1,50,000 | 19,00,000');
     expect(between).toContain('DSCR (A ÷ B) | 1.90 | 1.50 | 7.00 | 1.63');
-    expect(between).toContain('From the books, 2023-24 to 2025-26: average 1.63, lowest 1.50 in 2024-25. The other figures are for the projected years, 2026-27 to 2029-30.');
+    expect(between).toContain('From the books, 2023-24 to 2025-26: average 1.63, minimum 1.50 in 2024-25. The other figures are for the projected years, 2026-27 to 2029-30.');
     expect(between).toContain('The accounts do not split the finance cost for 2024-25: all of it is counted as interest on term loans, added back and in the debt service.');
-    expect(between).toContain('Not reckoned: 2025-26 (no term-loan instalment).');
+    expect(between).toContain('Not counted: 2025-26 (no term-loan instalment).');
     // The projected statement is case A's, unchanged.
     expect(lines.slice(projected)).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
   });
@@ -722,7 +722,7 @@ describe('fictional case H: the past years from the books before the projected o
   });
   it('the same past years in the PDF, the Excel copy (exact figures, no formula but the checks) and the Word copy', async () => {
     const pdf = (await pdfPages(pdfOf(doc, MADE))).join('\n'), word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['Past years, as per books', 'Projected years', 'lowest 1.50 in 2024-25']) {
+    for (const t of ['Past years, as per books', 'Projected years', 'minimum 1.50 in 2024-25']) {
       expect(pdf).toContain(t);
       expect(word).toContain(t);
     }

@@ -32,7 +32,7 @@ import { inr, LAKH } from './util';
 import { castReport } from './cast';
 import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-month';
 import { numberWordIn } from './words-check';
-import { oneOf, soldBy } from './sold-by';
+import { oneOf, paperSoldBy } from './sold-by';
 import type { PackPhrase, TradePack } from './report-trades';
 
 /** How far two routes to one figure may part: `least` for figures a double holds to the paisa, and above about ₹10¹³
@@ -199,7 +199,7 @@ const lc1 = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** A line's unit in the words a paper takes (D-UX-455): how many ("room nights"), and one of it ("room night"). A line
  *  named as its own unit ("Room nights", sold by the room night) says the unit once: `same`. */
 const unitOf = (q: { name?: string; unit?: string }) => {
-  const u = soldBy(q.unit), name = (q.name ?? '').trim().toLowerCase();
+  const u = paperSoldBy(q), name = (q.name ?? '').trim().toLowerCase();
   return { many: { t: 'typed' as const, s: u.many }, one: { t: 'typed' as const, s: oneOf(u) }, same: name === u.many || name === oneOf(u) };
 };
 const noDot = (s: string) => s.trim().replace(/[.。]+$/, '');
@@ -642,6 +642,20 @@ class Composer {
     if (!body.some(Boolean)) return [];
     return [this.para('lede.buyers'), ...body, this.para('market.limit')];
   }
+  /** Chapter 3's opening line names only what the chapter holds (UX-80.7a): with the capacity alone it says so, and never
+   *  promises a process flow, a site, inputs or manpower that were not entered. */
+  unitLede(process: boolean): Block | undefined {
+    const id = 'lede.unit', p = this.piece(id); if (!p) return undefined;
+    const { ops, site, inputs, people } = this.story;
+    const held = ([['process', process], ['capacity', true], ['ops', ops.length > 0], ['site', site.length > 0], ['inputs', inputs.length > 0], ['people', people.length > 0]] as [string, boolean][])
+      .filter(([, on]) => on).map(([k]) => this.say(id, k) ?? []);
+    if (held.length < 2) return this.para(id, 'bare');
+    const list = held.flatMap((n, i): Span[] => [...(i ? [{ t: 'text' as const, s: i === held.length - 1 ? ' and ' : ', ' }] : []), ...n]);
+    const [first] = list;
+    if (first && first.t !== 'br') list[0] = { ...first, s: first.s.charAt(0).toUpperCase() + first.s.slice(1) };
+    const spans = this.say(id, 'text', { 'unit.parts': list });
+    return spans && { ...this.mark(p), kind: 'para', spans };
+  }
   unit(): (Block | undefined)[] {
     const pid = 'picture.process', p = this.piece(pid) as Piece, s = (k: string) => this.say(pid, k) ?? [];
     const slow = this.story.slowest?.step.toLowerCase();
@@ -649,7 +663,7 @@ class Composer {
     const cid = 'table.capacity', cp = this.piece(cid) as Piece, c = (k: string) => this.say(cid, k) ?? [];
     const ip = 'table.inputs-people';
     return [
-      this.para('lede.unit'),
+      this.unitLede(steps.length > 0),
       steps.length ? { ...this.mark(p), kind: 'picture', name: 'process', title: s('title'), note: s('note'), head: [s('head.step'), s('head.what')], rows: steps } : undefined,
       { ...this.mark(cp), kind: 'table', title: c('title'), note: c('note'), head: [c('head.what'), c('head.month')], rows: (this.x.products ?? []).map((q) => ({ cells: [typedCell(q.name ?? ''), [fig(inr(q.unitsMonth ?? 0))[0], { t: 'text', s: ' ' }, unitOf(q).many]] })) },
       this.facts('table.operating', this.say('table.operating', 'title'), this.story.ops),

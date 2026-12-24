@@ -16,7 +16,7 @@ import { docxOf } from '../site/src/doc/docx';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { voiceOf, preparedLine } from '../site/src/doc/voice';
 // @ts-expect-error a plain ES module with no types
-import { brokenWords, mixedPaise, paperVoiceHits, serviceUnitHit, spaceBeforePoint, stackedPossessive } from '../scripts/slop.mjs';
+import { bareRoomNights, brokenWords, mixedPaise, paperVoiceHits, serviceUnitHit, spaceBeforePoint, stackedPossessive } from '../scripts/slop.mjs';
 import { docxLines, docxPart, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
 import { papers } from './papers';
 import { reportCases } from './report-cases';
@@ -53,6 +53,14 @@ describe('every paper is in the issued voice', () => {
     const hits = short.flatMap(([id, d]) => { const t = docText(d), a = t.match(/^(?:Activity|Nature of (?:activity|business)|Line of activity)[: |]+.*$/m)?.[0] ?? ''; const h = serviceUnitHit(a, t); return h ? [`${id}: ${h}`] : []; });
     expect(hits).toEqual([]);
   });
+  it('a hotel’s restaurant is counted per occupied room night on every line, never in bare room nights (UX-80.1)', () => {
+    const hits = short.flatMap(([id, d]) => linesOf(d).flatMap((l) => (bareRoomNights(l) ? [`${id}: ${bareRoomNights(l)} in "${l.slice(0, 110)}"`] : [])));
+    expect(hits).toEqual([]);
+    const hotel = docText(short.find(([id]) => id === 'report hotel')![1]);
+    expect(hotel).toMatch(/494 occupied room nights a month at ₹1,225/);
+    expect(hotel).toMatch(/₹ per occupied room night/);
+    expect(hotel).toMatch(/494 a month at ₹3,500/);
+  });
   it('a column shows its amounts to the paisa or in whole rupees, never both', () => {
     const hits = short.flatMap(([id, d]) => tablesOf(d).flatMap((t) => t.columns.flatMap((c, i) => {
       const cells = t.rows.map((r) => r.cells[i]).filter((x) => x?.figure?.kind === 'amount').map((x) => x.text);
@@ -65,7 +73,7 @@ describe('every paper is in the issued voice', () => {
 
 describe.each(BUILT)('%s, as its three files read', (id) => {
   const doc = all.find(([n]) => n === id)?.[1] as Doc;
-  const bad = (lines: string[]) => [...new Set(lines.flatMap((l) => [...paperVoiceHits(l), stackedPossessive(l), brokenWords(l), spaceBeforePoint(l)].filter(Boolean).map((h) => `${h} in "${l.slice(0, 110)}"`)))];
+  const bad = (lines: string[]) => [...new Set(lines.flatMap((l) => [...paperVoiceHits(l), stackedPossessive(l), brokenWords(l), spaceBeforePoint(l), bareRoomNights(l)].filter(Boolean).map((h) => `${h} in "${l.slice(0, 110)}"`)))];
   it('the PDF', async () => {
     const lines = ((await pdfPages(pdfOf(doc, MADE))) as string[]).flatMap((p) => p.split('\n'));
     expect(lines.length).toBeGreaterThan(20);
@@ -141,7 +149,7 @@ describe('the print-time map', () => {
     expect(voiceOf('Interest in all')).toBe('Total interest');
     expect(voiceOf('Owed at the start')).toBe('Opening balance');
     expect(voiceOf('Largest loan, ₹')).toBe('Maximum eligible loan, ₹');
-    expect(voiceOf('Average 4.46; lowest 2.64, in 2027-28. It is shown as a figure, with no pass or fail.')).toBe('Average 4.46; lowest 2.64, in 2027-28.');
+    expect(voiceOf('Average 4.46; lowest 2.64, in 2027-28. It is shown as a figure, with no pass or fail.')).toBe('Average 4.46; minimum 2.64, in 2027-28.');
     expect(voiceOf('Example Traders')).toBe('Example Traders');
     expect(voiceOf('₹12,00,000')).toBe('₹12,00,000');
   });

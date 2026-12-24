@@ -7,6 +7,13 @@ State at 23-12-2026: Epic 1 Batch 2 built, draft PR #689 for Rahul’s review, s
 - **Counted against main**: 7,379 formulas before and after, no tie lost, no error on LibreOffice’s recalculation of the 50 workbooks; only Kiran’s sample moved, 13 pages to 12. Word heads at risk: 40 in 37 papers on main, none now.
 - **Found and not mended** (rows in `docs/TODO.md`): GLANCE-FIT (`RUNS_ON`) and TAIL-ROWS (`SHORT`), both in `tests/report-grammar.test.ts`; WORD-FLOW, the Word copy’s page flow; PAPER-READ2, a second reader’s finds.
 - **Seen by eye**, every page of three cases, and by a second reader: `docs/paper-design/before-after/voice2-report/`.
+- **Rahul’s review of the rendered pages, UX-80 (24-12-2026), answered on the same PR**, rebased on main after #687 merged:
+  - *The hotel’s restaurant* is counted in occupied room nights on a paper (`paperSoldBy` in `engine/sold-by.ts`; guard `bareRoomNights` in `scripts/slop.mjs`). The screen keeps its words and no sum changed.
+  - *The Word and Excel level chart* (`chartXml`) is one bar a row, the benchmark once in the title, its height by its rows. `officeTitle` and `officeAlt` say what an Office chart draws, which is less than the PDF’s.
+  - *Word’s keep rules* (`docx.ts`): the last chapter’s close moves as one; `figuresTable` keeps a short table whole and a long one’s first five rows and last three; `closed` ties the table over a part’s closing lines to them, so a close that falls over the page takes the table with it. `tests/word-flow.test.ts` holds them. A keep rule moves every Word copy: print all 50 and count each page’s lines before and after (LibreOffice, four at a time, about four minutes).
+  - *The cover* (`spread` in `layout.ts`): a paper’s reference changes with its words, so its width does too; the PDF wrapped it on the hotel as soon as the words moved.
+  - *Words*: "reckon" is banned on a paper (`PAPER_VOICE`); "lowest" beside an average ratio prints "minimum" through `voice.ts`, never by changing the screen’s sentence (`tests/iscr2.test.ts` reads the screen); chapter 3’s opening line is built from what the chapter holds (`unitLede`).
+  - *Counted against the branch before*: 7,379 formulas, each recalculated by LibreOffice to the stored figure, no error; PDF pages the same on all 50; in Word, Kiran’s copy 13 pages to 12 and the worked example’s 18 to 19 at Professional and Advanced, 13 to 14 at Basic (its schedule no longer opens with four rows at a page’s foot).
 - **Next**: VOICE1-SITE (Batches 3 and 4), in `docs/TODO.md`.
 
 **Start prompt for VOICE1-SITE**, after Rahul’s word on Batches 1 and 2 (effort high; L, about 200 steps, one batch a session):

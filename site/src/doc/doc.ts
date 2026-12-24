@@ -58,7 +58,7 @@ export interface Chart {
   /**
    * 'level': a ratio a row against the level looked for (DSCR-D, SPEC4's "Repayment capacity"): `values` and `texts` are the
    * ratio and its level ("Usual level 1.25"). The PDF draws one bar a row, the level as a rule across it and the figure in
-   * a column of its own; the Word and Excel charts show the two as bars, the level's lighter.
+   * a column of its own; the Word and Excel charts draw the ratio alone, one bar a row, the level said in the title (UX-80.2).
    */
   kind?: 'level' | 'cover';
   /**

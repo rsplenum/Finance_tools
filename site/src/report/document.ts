@@ -20,7 +20,7 @@ import { GUARANTEES } from '../../../engine/guarantee';
 import { WORTH } from '../../../engine/worth';
 import { todayIso } from '../../../engine/review';
 import { BORROWERS } from '../../../engine/tax';
-import { soldBy } from '../../../engine/sold-by';
+import { paperSoldBy, soldBy } from '../../../engine/sold-by';
 import { bound, paperLine, HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Chart, type Doc, type Row, type Table, type Test } from '../doc/doc';
 import { RATIOS, levelFor } from '../../../engine/ratios';
 import { inSentence, levelsOf, partNote } from '../board-model';
@@ -214,7 +214,7 @@ function basis(s0: ReportState): [string, string][] {
   else {
     if (s.salesBy === 'expansion') pairs.push(['Existing sales, first full year', `${amount(s.sales)}, growth of ${tidyPlain(s.salesGrowth)}% a year`]);
     for (const pr of s.products) {
-      const u = soldBy(pr.unit);
+      const u = paperSoldBy(pr);
       pairs.push([`Sales: ${pr.name.trim()}`, `${tidyPlain(pr.units, true)} ${u.many} a month at full capacity, at ₹${tidyAmount(pr.price)} ${u.per}`]);
     }
     pairs.push(['Selling prices', `Increase of ${tidyPlain(s.priceGrowth)}% a year${s.salesBy === 'expansion' ? ', once the new line reaches full capacity' : ''}`]);
@@ -246,7 +246,7 @@ function readingBlocks(p: ReportPreview, no?: () => string, withIscr = true): Bl
   return [
     { kind: 'heading', text: `${no ? `${no()} ` : ''}How far from the benchmark` },
     ...(r.breaks ? [breakFigures(r.breaks)] : []),
-    ...(a ? [{ kind: 'text', text: `${a.label}: average ${a.average}; minimum ${a.lowest}, in ${a.lowestYear}. Working-capital interest is added back to cash available and reckoned in debt service; the DSCR above reckons the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the benchmark applied to the DSCR above.` : ''}` } as Block] : []),
+    ...(a ? [{ kind: 'text', text: `${a.label}: average ${a.average}; minimum ${a.lowest}, in ${a.lowestYear}. Working-capital interest is added back to cash available and included in debt service; the DSCR above counts the term loans alone.${r.allBelow ? ` In ${a.lowestYear} it is below ${r.allBelow}, the benchmark applied to the DSCR above.` : ''}` } as Block] : []),
     // ISCR2 (D-POL-75): the interest service cover beside the DSCR, year by year, as the DSCR's paper prints it.
     ...(ic ? iscrBlocks(ic) : []),
   ];
@@ -308,7 +308,7 @@ export function draftDoc(typedState: ReportState, p: ReportPreview, today: strin
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);
   const asked = [...(s.loan.amount.trim() ? [['Term loan sought', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.ratePct.trim() ? [['Interest rate', `${s.loan.ratePct.trim().replace(/%$/, '')}% a year`] as [string, string]] : [])];
-  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sales: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${soldBy(pr.unit).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${soldBy(pr.unit).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
+  const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sales: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${paperSoldBy(pr).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${paperSoldBy(pr).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
   return {
     ...headOf(s, today), mark: 'Draft',
     parts: [
@@ -499,8 +499,12 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   // §2, §4.3: the case's particulars under one heading, two to a line; a fact with nothing in it is left out, the lender's and
   // the report's own lines are the cover's on the download, and a security of neither kind is said as an issued report says it.
   const said = (k: string, v: string) => (/security/i.test(k) && /^neither$/i.test(v.trim()) ? 'No collateral specified' : v);
+  // UX-80.1: a line billed by another line's unit says what is counted on the paper ("494 occupied room nights a month"),
+  // so a hotel's restaurant never reads as rooms let a second time; the screen's read-back keeps its own words.
+  const basis = new Map(s.products.filter((pr) => pr.units.trim() && paperSoldBy(pr).id !== soldBy(pr.unit).id).map((pr) => [pr.name.trim(), paperSoldBy(pr).many] as [string, string]));
+  const counted = (k: string, v: string) => (download && basis.has(k) ? v.replace(/^(\S+) a month/, `$1 ${basis.get(k)} a month`) : v);
   const rows = glanceFacts(s, tables.length > 0, PROPOSED).filter(({ head }) => !(download && head === 'Lender and report')).flatMap(({ rows: r }) => r)
-    .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [download && k === 'Borrower' ? 'Constitution' : k, said(k, v)] as [string, string]);
+    .filter(([, v]) => !/^[—–-]?$/.test(v.trim())).map(([k, v]) => [download && k === 'Borrower' ? 'Constitution' : k, counted(k, said(k, v))] as [string, string]);
   const lines = (r: [string, string][]) => r.reduce<[string, string][][]>((out, x, i) => (i % 2 ? (out[out.length - 1].push(x), out) : [...out, [x]]), []);
   // The security is one of the facility's terms: on the download's paper it stands with them in the cost chapter (D-DOC-41),
   // so the particulars there leave it out; the Excel copy and the page keep it here.
