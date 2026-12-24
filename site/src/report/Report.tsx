@@ -82,7 +82,7 @@ import { withoutPencil } from './example';
 import { ClientBand, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
-  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
+  CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
@@ -144,7 +144,7 @@ const LINE_FACT: [string, string][] = [['name', 'name'], ['monthly capacity', 'u
  * of 3765fd9, W4: a term loan of ₹1000 Cr left the loan box silent and its step done, the need counted on Sales). */
 const SAID_AT = ['The term loan, subsidy and unsecured loans'];
 export const boxOf = (need: string): [string, string] | undefined => {
-  const m = /^(?:Product|New line, product) (\d+): (.*)$/.exec(need), fact = m && LINE_FACT.find(([w]) => m[2].startsWith(w));
+  const m = /^(?:Product|Service|Item|New (?:product|service|item)|New line, product) (\d+): (.*)$/.exec(need), fact = m && LINE_FACT.find(([w]) => m[2].startsWith(w));
   return fact ? [need, `fld-product-${Number((m as RegExpExecArray)[1]) - 1}-${fact[1]}`] : BOXES.find(([w]) => need.startsWith(w));
 };
 /** The document's own facts and their boxes, among the questions (D-UX-216); the report's words land on the download. */
@@ -580,9 +580,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       if (pr && u) {
         return (done) => (
           <div class="space-y-3">
-            <InlineText label={`${pr.name || 'Product'}: ${u.many} a month`} inputMode="decimal" value={pr.units}
+            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: ${u.many} a month`} inputMode="decimal" value={pr.units}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, units: t } : q)) }))} done={done} />
-            <InlineText label={`${pr.name || 'Product'}: price ${u.per}`} unit="₹" inputMode="decimal" value={pr.price}
+            <InlineText label={`${pr.name || `${lineWord(s)} ${idx + 1}`}: price ${u.per}`} unit="₹" inputMode="decimal" value={pr.price}
               onCommit={(t) => update((x) => ({ ...x, products: x.products.map((q, i) => (i === idx ? { ...q, price: t } : q)) }))} done={done} />
           </div>
         );
@@ -837,8 +837,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
               const u = soldBy(pr.unit);
               return <fieldset key={k} data-testid={`rep-product-${k}`} class="mt-4">
-                <legend class="font-medium text-ink">{s.salesBy === 'expansion' ? (s.products.length > 1 ? `The new line: product or service ${k + 1}` : 'The new line: product or service')
-                  : s.products.length > 1 ? `Product or service ${k + 1}` : 'Product or service'}</legend>
+                <legend class="font-medium text-ink">{s.salesBy === 'expansion' ? `New ${lineWord(s).toLowerCase()} ${k + 1}` : `${lineWord(s)} ${k + 1}`}</legend>
                 {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
                 <div class="mt-2 grid gap-4 @md:grid-cols-2">
                   {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="Name" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}

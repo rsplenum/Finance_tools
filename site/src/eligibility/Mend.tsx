@@ -11,7 +11,7 @@ import { ELIG_LOCK_IDS, eligPlansLeft, type EligCause, type EligLockId, type Eli
 import type { WayId } from '../../../engine/eligibility';
 import { Cause, Locks, type CauseView } from '../worked/Mend';
 import { Plans, type Plan } from '../worked/answer/parts';
-import { WAY_NAME, pct, span } from './words';
+import { WAY_NAME, paysDown, pct, span } from './words';
 
 /** The tightest stretch as rows, every figure the engine's. */
 export function eligCause(c: EligCause): CauseView {
@@ -50,9 +50,11 @@ export const MEND_E = {
   locks: { money: 'I cannot contribute more', terms: 'Loan terms stay as applied for' } satisfies Record<EligLockId, string>,
   plans: (n: number) => (n === 1 ? 'This one works.' : `Any of these ${n === 2 ? 'two' : 'three'} works, smallest change first.`),
   none: 'With both held, no plan here makes it work. Change your case instead:',
-  head: { plan: 'Plan', loan: 'The loan', own: 'Margin money', over: 'Tenure', each: 'First EMI', extra: 'Total interest', caption: 'Plans that work' },
+  head: { plan: 'Plan', loan: 'The loan', own: 'Down payment', over: 'Tenure', each: 'First EMI', extra: 'Total interest', caption: 'Plans that work' },
   use: 'Use this',
-  title_: { way: (id: WayId) => `Another repayment option: ${WAY_NAME[id]}`, longer: 'Longer tenure', smaller: 'Contribute more margin money' },
+  title_: { way: (id: WayId) => `Another repayment option: ${WAY_NAME[id]}`, longer: 'Longer tenure', smaller: 'Pay a larger down payment' },
+  /** A loan on a property already owned, or on its rent, buys nothing: no down payment to speak of (UX-82.2). */
+  owned: { own: 'Margin', smaller: 'Take a smaller loan' },
 };
 
 /** The room each stretch leaves, as columns as wide as their months, against the EMI's line; a short dashed to it. */
@@ -84,12 +86,13 @@ export function RoomBars({ m }: { m: EligMend }) {
 
 /** The check, under the answer, when the loan wanted misses a limit. `onUse` applies a plan; `rest` the questions that can
  * still close the gap (another applicant, a running loan closed), said after the plans. */
-export function EligCheck({ m, wanted, onUse, rest }: { m: EligMend; wanted: number; onUse: (p: EligPlan) => void; rest?: preact.ComponentChildren }) {
+export function EligCheck({ m, wanted, loan, onUse, rest }: { m: EligMend; wanted: number; loan?: string; onUse: (p: EligPlan) => void; rest?: preact.ComponentChildren }) {
   const [locks, setLocks] = useState<EligLockId[]>([]);
   const left = eligPlansLeft(m.plans, locks), c = m.cause;
   const cell = (text: string, changed: boolean) => ({ text, changed });
+  const down = paysDown(loan), head = down ? MEND_E.head : { ...MEND_E.head, own: MEND_E.owned.own };
   const rows: Plan[] = left.map((p) => ({
-    id: p.id, title: p.id === 'way' && p.way ? MEND_E.title_.way(p.way) : MEND_E.title_[p.id as Exclude<EligPlanId, 'way'>],
+    id: p.id, title: p.id === 'way' && p.way ? MEND_E.title_.way(p.way) : p.id === 'smaller' && !down ? MEND_E.owned.smaller : MEND_E.title_[p.id as Exclude<EligPlanId, 'way'>],
     loan: cell(rs(p.amount), p.amount !== wanted), own: cell(p.own ? rs(p.own) : 'None', p.own > 0), over: cell(span(p.months), p.id !== 'smaller'),
     each: cell(`${rs(p.first)} a month`, true), extra: rs(p.interest),
   }));
@@ -101,7 +104,7 @@ export function EligCheck({ m, wanted, onUse, rest }: { m: EligMend; wanted: num
     {m.misses.includes('property') && <p data-testid="elig-mend-property" class="mt-3 max-w-prose text-sm text-ink">{MEND_E.property}</p>}
     {m.plans.length > 0 && <Locks id="elig" words={MEND_E.locks} on={locks} set={(l) => setLocks(ELIG_LOCK_IDS.filter((x) => l.includes(x)))} />}
     {rows.length > 0 && <p class="mt-4 text-sm text-ink-muted">{MEND_E.plans(rows.length)}</p>}
-    {rows.length > 0 && <Plans plans={rows} use={MEND_E.use} head={MEND_E.head} onUse={(id) => { const p = left.find((x) => x.id === id); if (p) onUse(p); }} />}
+    {rows.length > 0 && <Plans plans={rows} use={MEND_E.use} head={head} onUse={(id) => { const p = left.find((x) => x.id === id); if (p) onUse(p); }} />}
     {m.plans.length > 0 && !rows.length && <p data-testid="elig-mend-none" class="mt-4 text-sm text-ink">{MEND_E.none}</p>}
     {rest}
   </div>;

@@ -269,6 +269,20 @@ export const costLabel = (s: { kind?: Kind }, h: { id: HeadId; label: string }) 
 export const activityOf = (s: { kind?: Kind; activity?: Activity }): Activity | undefined =>
   s.activity ?? (s.kind === 'making' ? 'manufacturing' : s.kind === 'service' ? 'service' : undefined);
 
+/** What a sales line with no name of its own is called (UX-82.1): a service business sells services, never "Product 1".
+ * Read from the kind of business, then from PMEGP's activity; neither said, it is an item. */
+export const lineWord = (s: { kind?: Kind; activity?: Activity }): 'Service' | 'Product' | 'Item' => {
+  const a = s.kind === 'profession' ? 'service' : s.kind === 'trading' ? 'trading' : activityOf(s);
+  return a === 'service' ? 'Service' : a ? 'Product' : 'Item';
+};
+/** The engine's need for a line ("Product 2: price a unit") in the line's word: "Service 2: price a visit"; a new line's, "New service 2: …". */
+export const lineNeed = (s: { kind?: Kind; activity?: Activity }, need: string): string => {
+  const w = lineWord(s), m = /^(Product|New line, product) (\d+): (.*)$/.exec(need);
+  if (!m) return need;
+  const of = w === 'Item' ? m[3] : m[3].replace('name of the product or service', `name of the ${w.toLowerCase()}`);
+  return `${m[1] === 'Product' ? w : `New ${w.toLowerCase()}`} ${m[2]}: ${of}`;
+};
+
 /** A name inside a sentence: its first letter small, unless it reads as an acronym (CNC parts, LED lamps). */
 const inWords = (t: string) => (/^\p{Lu}{2}/u.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 const joined = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
@@ -374,7 +388,7 @@ const LIMIT_NEED = 'The working-capital limit: calculated, your own figure, or n
 const LIMIT_WAITS = 'The working-capital limit calculated: it needs the sales, the costs and the days';
 /** The engine's needs as the page asks them: the limit's choice in both modes, simple mode's questions in its own. */
 export function needsWords(s: ReportState, needs: string[]): string[] {
-  const t = simpleTerms(s), by = wcByOf(s), words = needs.map((n) => (!n.startsWith('Working-capital limit applied for') || by === 'typed' ? n : by === 'worked' ? LIMIT_WAITS : LIMIT_NEED));
+  const t = simpleTerms(s), by = wcByOf(s), words = needs.map((n) => (!n.startsWith('Working-capital limit applied for') || by === 'typed' ? lineNeed(s, n) : by === 'worked' ? LIMIT_WAITS : LIMIT_NEED));
   if (!simple(s)) return words;
   // The holiday left empty is the months to the first sales, asked as the selling month; typed, it is its own box.
   const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Moratorium before the first instalment' : undefined];
@@ -1294,7 +1308,7 @@ export function workView(s: ReportState): WorkView | undefined {
   const unit = soldBy(s.products[0]?.unit), first = w.years[0], most = LEVELS.capacity.mostUsePct;
   const at85 = (c: Change) => (c.utilisationPct ? `, with capacity utilisation in every year: ${usesOf(x.utilisationPct)} → ${most}%` : '');
   const each = (c: Change, f: 'price' | 'unitsMonth') => (c.products ?? []).map((p, i) => {
-    const name = prods[i]?.name?.trim() || (prods.length > 1 ? `Product ${i + 1}` : ''), u = soldBy(prods[i]?.unit);
+    const name = prods[i]?.name?.trim() || (prods.length > 1 ? `${lineWord(s)} ${i + 1}` : ''), u = soldBy(prods[i]?.unit);
     const now = prods[i]?.[f] as number, to = p[f];
     return `${name ? `${name}: ` : ''}${f === 'price' ? `${priceText(now)} → ${priceText(to)} ${u.per}` : `${inr(now)} → ${inr(to)} ${u.many} a month at full capacity`}`;
   }).join('; ');
@@ -1927,7 +1941,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
     : [...(x.salesBy === 'expansion' ? [{ label: 'Today\'s sales in a full first year', value: rs(x.sales) }, { label: 'Today\'s sales growth a year', value: num(x.salesGrowthPct, '%') }] : []),
       ...(x.products ?? []).map((r, i) => {
       const u = soldBy(r.unit);
-      return { label: r.name?.trim() || `Product ${i + 1}`, value: `${num(r.unitsMonth, ` ${u.many}`)} a month at full capacity, at ${rs(r.price)} ${u.per}` };
+      return { label: r.name?.trim() || `${lineWord(s0)} ${i + 1}`, value: `${num(r.unitsMonth, ` ${u.many}`)} a month at full capacity, at ${rs(r.price)} ${u.per}` };
     }), ...(use ? [{ label: 'Capacity utilisation', value: byYear(use.values, v.years) }] : [])];
   const c = costsOf(x), fixedHeads = typedHeads(s.heads?.fixed).length > 0, month = simple(s) && !fixedHeads ? amountOf(s.fixedMonth ?? '') : undefined;
   const costs: CheckLine[] = [

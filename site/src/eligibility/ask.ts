@@ -13,7 +13,7 @@ import {
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
 import { checkedEligibility } from '../../../engine/eligibility-check';
-import { PER, REPAY_COUNT, WAY_NAME } from './words';
+import { PER, REPAY_COUNT, WAY_NAME, paysDown } from './words';
 import { picked, streamsWords, type StreamsValue } from './Streams';
 
 export type Kind = 'money' | 'num' | 'choice' | 'date' | 'month' | 'text' | 'streams' | 'emis';
@@ -313,7 +313,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
         () => I.asset?.value, (v) => { I.asset = { ...I.asset, value: v as number }; });
     }
     case 'plot': return money('The plot’s price', 'Plot’s price', () => I.asset?.plot, (v) => { I.asset = { ...I.asset, plot: v as number }; });
-    case 'margin': return num('Your margin or down payment', 'Margin or down payment', () => I.asset?.marginPct, (v) => { I.asset = { ...I.asset, marginPct: v as number }; }, '%', 'The share of the cost you pay; the lender lends the rest');
+    case 'margin': return num(paysDown(I.loan) ? 'Your down payment' : 'Your margin', paysDown(I.loan) ? 'Down payment' : 'Margin', () => I.asset?.marginPct, (v) => { I.asset = { ...I.asset, marginPct: v as number }; }, '%', 'The share of the cost you pay; the lender lends the rest');
     // Rahul, 06-12-2026: "must suggest maximum if nothing entered": the longest the engine allows, named, and taken when skipped.
     case 'years': {
       const m = checkedEligibility({ ...I, years: undefined, repay: undefined }).longest;

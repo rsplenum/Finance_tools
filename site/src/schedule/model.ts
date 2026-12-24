@@ -303,7 +303,7 @@ export function answerOf(f: Facts): Answer | { needs: Need[]; plan: Plan } {
   const instalments = st.length <= 4
     ? st.map((x, i) => `${shown(x.amount, exact)}${i === 0 ? ` a ${every}` : ''}${x.to > x.from || i === 0 ? ` for ${many(x.to - x.from + 1)}` : ''}`).join(', then ')
     : `${shown(s.first, exact)} at first, ${s.last < s.first ? 'falling' : 'changing'} to ${shown(s.last, exact)} at the last; the largest ${shown(s.largest, exact)}`;
-  const hero = largest !== undefined ? { label: 'The largest loan', figure: shown(largest, exact), per: 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `a ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
+  const hero = largest !== undefined ? { label: 'Maximum loan', figure: shown(largest, exact), per: 'that the tiers repay at the EMIs below' } : { label: kind === 'emi' ? 'The EMI' : kind === 'tiered' ? 'The first tier’s EMI' : st.length === 1 ? 'The instalment' : 'The first instalment', figure: shown(st[0]?.amount ?? s.first, exact), per: `a ${every}${st[0] ? ` for ${many(st[0].to - st[0].from + 1)}` : ''}` };
   const notes: string[] = [];
   if (s.count < s.planned) notes.push(`The loan is repaid after ${s.count} instalments, ${s.planned - s.count} before the tenure’s end.`);
   if (s.grows.length) notes.push(`In ${s.grows.length === 1 ? monthLabel(s, s.grows[0]) : `${s.grows.length} instalments from ${monthLabel(s, s.grows[0])}`}, the instalment is less than the interest, so the balance grows.`);

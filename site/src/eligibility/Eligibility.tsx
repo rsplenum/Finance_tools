@@ -39,7 +39,7 @@ import { fromLink, walkFrom, type HomeSliderIn } from '../../../engine/home-slid
 import { still } from '../still';
 import { leftIn, secId } from './Sheet';
 import { AskedPlansTable, WayList, WayPicture, emiWords, mapLine, rowName } from './Ways';
-import { PLAN_NAME, missingWord, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
+import { PLAN_NAME, missingShown, NO_INCOME_LINE, nothingLine, ELIG_STUCK, PER, booksYear, commuteNote, futureNote, tierTurn, itrNote, profitNote, rentNote, W, WAY_HOW, WAY_NAME, lineWhy, loanName, noRoomLine, noTenureLine, pct, span,  working, endsLine, bulletNotes, repayPlan } from './words';
 import { Stop, TellUs } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 
@@ -299,7 +299,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
     : pick && main ? `The ${rs(e.wanted!.amount)} you want: first EMI ${rs(pick.first)}`
     : main ? `${prov ? 'So far, the' : 'The'} largest ${loan} ${rs(main.largest)}` : '';
   const chips = (e?.missing.length ?? 0) > 0 && <ul data-testid="elig-missing" class="mt-3 flex flex-wrap gap-2">
-    {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{missingWord(m, input.loan)}</li>)}</ul>;
+    {e!.missing.map((m) => <li key={m} class="rounded-full border border-edge bg-field px-3 py-1 text-sm text-ink">{missingShown(m, input.loan)}</li>)}</ul>;
 
   // The engine stopped with no question left open (EDGE1, UX-49.1): said where the loan would show, with the box most
   // likely to settle it, never "Keep going" or "Still to give:" with nothing after it.
@@ -406,7 +406,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
           <ul class="mt-2 flex flex-wrap gap-2">{gap.map((g) => <li key={g.id}><button type="button" data-testid={`elig-gap-${g.id}`} class={BUTTON} onClick={g.go}>{g.label}</button></li>)}</ul>
         </div>;
         return mend ? <section data-testid="elig-fix" class="mt-8" aria-labelledby="elig-fix-h"><h3 id="elig-fix-h" class={H3}>{MEND_E.title}</h3>
-          <EligCheck m={mend} wanted={e.wanted!.amount} onUse={usePlan} rest={ask} /></section> : ask;
+          <EligCheck m={mend} wanted={e.wanted!.amount} loan={input.loan} onUse={usePlan} rest={ask} /></section> : ask;
       })()}
       {/* The loan wanted in the tiers, the schedule's presets (UX-22.10): the lowest first EMI and the least interest. */}
       {plans && plans.plans.length > 1 && <AskedPlansTable amount={e.wanted!.amount} plans={plans.plans} pick={plans.pick} matters={input.matters} onMatters={(m) => edit((I) => { I.matters = m; })} h3={H3} />}
@@ -527,7 +527,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
   </>;
   // The figure the case so far supports, for the rail: the engine's, marked while a box is left.
   const figure = !e?.check.ok ? undefined : input.loan === 'nce' ? (e.noCost ? { label: 'No-cost EMI', text: `${rs(e.noCost.emi)} a month`, prov } : undefined)
-    : main ? { label: `Largest ${loan}${prov ? ' so far' : ''}`, text: rs(main.largest), prov } : undefined;
+    : main ? { label: `Maximum ${loan}${prov ? ' so far' : ''}`, text: rs(main.largest), prov } : undefined;
   const eligKpis: SheetKpi[] = [
     { id: 'loan-type', label: 'Loan', value: input.loan ? loanRule(input.loan).label : undefined },
     { id: 'rate', label: 'Rate', value: input.ratePct !== undefined ? `${input.ratePct}%` : undefined },

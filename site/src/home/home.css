@@ -275,6 +275,14 @@ html:has([data-home]) { --page-w: 64rem; }
 @layer components {
   /* ---- The floating pill (HOME8b, ToolsPill.astro, pill.ts): the seven tools from anywhere on the reading ---- */
   .pill-dock { position: fixed; z-index: 40; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: none; flex-direction: column; align-items: center; gap: 0.625rem; width: max-content; max-width: calc(100vw - 2rem); }
+  /* Clear ground under the pill (UX-82.3, Rahul 24-12-2026: the pill sat over "by asking only a few simple questions"): the
+     page's own colour rises from the screen's foot to just over the pill and fades out above it, so a line of the reading
+     ends in a fade before the pill and never shows beside or behind it. It leaves with the pill. */
+  .pill-dock::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; translate: -50% 0; pointer-events: none;
+    bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom))); width: 100vw; height: calc(max(1rem, env(safe-area-inset-bottom)) + 6.5rem);
+    background: linear-gradient(to top, var(--canvas) 0, var(--canvas) 64%, transparent);
+  }
   .pill-dock[data-on] { display: flex; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0s; }
   .pill-dock[data-away] { translate: -50% 140%; opacity: 0; visibility: hidden; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0.45s; }
   .pill-btn {

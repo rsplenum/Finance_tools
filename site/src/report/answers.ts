@@ -9,7 +9,7 @@ import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
 import { stepOfBox } from './steps';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, tidyAmount, tidyPlain, type ReportState } from './model';
+import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -33,7 +33,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Today’s sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
       ...s.products.flatMap((p, k) => [
-        row(p.name.trim() || (s.products.length > 1 ? `Product ${k + 1}` : 'Product'), p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
+        row(p.name.trim() || `${lineWord(s)} ${k + 1}`, p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
       ]),
     ]);
   return {

@@ -104,7 +104,7 @@ export function tiles(): Tile[] {
   const s = answerOf(SAMPLE_SCHEDULE_CASE);
   if ('needs' in s || !s.view) return fail('schedule');
 
-  const eligFig = amount(way.largest, 'Largest home loan on two incomes');
+  const eligFig = amount(way.largest, 'Maximum home loan on two incomes');
   const schedFig = /^(₹[\d,]+)$/.exec(s.hero.figure);
   if (!schedFig) return fail('schedule');
 

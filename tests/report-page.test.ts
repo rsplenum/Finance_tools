@@ -12,13 +12,14 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { allNeeds, docStatus, fileName, readAll, reportDoc, treeInput } from '../site/src/report/document';
 import { composeReport } from '../engine/report-compose';
-import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
+import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, lineNeed, lineWord, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
 import { LOSS_LINES } from '../engine/tax';
 import { makePlan, withLevers } from '../engine/plan';
 import { REPORT_HOME } from '../site/src/report/home-case';
 import { answerRows } from '../site/src/report/answers';
+import { boxOf } from '../site/src/report/Report';
 import { F } from './fix.test';
 import SAMPLE from './fixtures/solve-part-year.json';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
@@ -689,6 +690,38 @@ describe('simple and expert modes', () => {
 
 // What a line is sold by (OR6, D-UX-203): the count, the price, the sales table and the document take its words, and the
 // figures stay those of the piece; a line kept from before the unit is sold by the piece.
+describe('a sales line with no name takes the business\'s word (UX-82.1)', () => {
+  // Rahul, 24-12-2026: "Service 1" when Services is selected, "Product 1" for Manufacturing and Trading, "Item 1" when the
+  // activity is unset. The need, its box, the read-back and the check's line say the same word.
+  const open = (s: ReportState) => ({ ...s, products: [{ name: '', units: '10,000', price: '' }, { name: '', units: '', price: '1,500' }] });
+  const words = (s: ReportState) => preview(open(s)).needs.filter((n) => /^\w+ \d+: /.test(n));
+  it('the need: Services against Manufacturing', () => {
+    expect(words({ ...FS, kind: 'service' })).toEqual(['Service 1: name of the service', 'Service 1: price a piece', 'Service 2: name of the service', 'Service 2: monthly capacity (pieces)']);
+    expect(words({ ...FS, kind: 'making' })).toEqual(['Product 1: name of the product', 'Product 1: price a piece', 'Product 2: name of the product', 'Product 2: monthly capacity (pieces)']);
+  });
+  it('Trading sells products, a profession sells services, PMEGP\'s activity is read when the kind is unsaid, and neither is an item', () => {
+    expect(words({ ...FS, kind: 'trading' })[0]).toBe('Product 1: name of the product');
+    expect(words({ ...FS, kind: 'profession' })[0]).toBe('Service 1: name of the service');
+    expect(words({ ...FS, activity: 'service' })[0]).toBe('Service 1: name of the service');
+    expect(words({ ...FS, activity: 'manufacturing' })[0]).toBe('Product 1: name of the product');
+    expect(words(FS)[0]).toBe('Item 1: name of the product or service');
+    expect([lineWord({ kind: 'service' }), lineWord({ kind: 'making' }), lineWord({ kind: 'trading' }), lineWord({})]).toEqual(['Service', 'Product', 'Product', 'Item']);
+  });
+  it('each need still lands on its line\'s box', () => {
+    for (const kind of ['service', 'making', undefined] as const) {
+      const boxes = words({ ...FS, kind }).map((n) => boxOf(n)?.[1]);
+      expect(boxes).toEqual(['fld-product-0-name', 'fld-product-0-price', 'fld-product-1-name', 'fld-product-1-units']);
+    }
+    expect(boxOf(lineNeed({ kind: 'service' }, 'New line, product 2: price a visit'))).toEqual(['New service 2: price a visit', 'fld-product-1-price']);
+  });
+  it('the read-back names an unnamed line the same way', () => {
+    const labels = (s: ReportState) => Object.values(answerRows(open(s))).flat().map((r) => r[0]).filter((l) => /^(Service|Product|Item) \d$/.test(l));
+    expect(labels({ ...FS, kind: 'service' })).toEqual(['Service 1', 'Service 2']);
+    expect(labels({ ...FS, kind: 'making' })).toEqual(['Product 1', 'Product 2']);
+    expect(labels(FS)).toEqual(['Item 1', 'Item 2']);
+  });
+});
+
 describe('sold by (OR6)', () => {
   it('a line sold by the kg: its words follow, its sums do not move', () => {
     const kg = { ...FS, products: FS.products.map((p) => ({ ...p, unit: 'kg' })) };
@@ -697,7 +730,7 @@ describe('sold by (OR6)', () => {
     expect(values(b).length).toBeGreaterThan(2);
     expect(values(b)).toEqual(values(a));
     expect([row(b, 'sales', 'Kg sold')?.values[0], row(b, 'sales', 'Price a kg')?.values[0]]).toEqual([row(a, 'sales', 'Pieces sold')?.values[0], row(a, 'sales', 'Price a piece')?.values[0]]);
-    expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Product 1: price a kg');
+    expect(preview({ ...kg, products: [{ ...kg.products[0], price: '' }] }).needs).toContain('Item 1: price a kg');
     const pk = { ...P, products: P.products.map((p) => ({ ...p, unit: 'kg' })) };
     expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('2,500 kg a month, roasted chana; 1,500 kg a month, roasted peanuts');
     expect(docText(reportDoc(pk, preview(pk), TODAY)!)).toContain('₹200 per kg, roasted chana');

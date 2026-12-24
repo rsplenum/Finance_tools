@@ -12,6 +12,10 @@ export const W = {
 
 /** UX-59.3: what is still to give, said for this loan: a vehicle's price is never "the property's value". */
 export const missingWord = (m: Missing, loan?: string) => m === 'value' && loan === 'vehicle' ? 'The vehicle’s price' : m === 'value' && loan === 'consumer' ? 'The price' : MISSING[m];
+/** A purchase is paid down (a home, a vehicle, goods); a loan on a property already owned, or on its rent, keeps a margin (UX-82.2). */
+export const paysDown = (loan?: string) => loan !== 'mortgage' && loan !== 'property' && loan !== 'lrd';
+/** The missing fact as the screen says it: the borrower's own share of a purchase is a down payment. The paper keeps `missingWord`. */
+export const missingShown = (m: Missing, loan?: string) => m === 'margin' ? (paysDown(loan) ? 'Your down payment' : 'Your margin') : missingWord(m, loan);
 export const MISSING: Record<Missing, string> = {
   loan: 'Which loan',
   purpose: 'What the home loan is for',
