@@ -1362,7 +1362,7 @@ function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: 
  * marigold tick at the longest lenders commonly allow a small business; each part named under it, the limits read after.
  * The months are the engine's (engine/repayment.ts); only their share of the strip is worked here.
  */
-function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeof periodParts>>; checks: { text: string; within: boolean }[] }) {
+export function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeof periodParts>>; checks: { text: string; within: boolean }[] }) {
   const top = Math.max(q.months, q.most) * 1.04, at = (m: number) => `${((m / top) * 100).toFixed(2)}%`;
   return <figure data-testid="rep-period" class="m-0 mt-3 max-w-xl text-sm text-ink">
     <p class="flex items-baseline justify-between gap-3"><span class="text-ink-muted">Loan tenure</span><span class="figure text-base">{q.inAll}</span></p>

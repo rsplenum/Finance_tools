@@ -1069,6 +1069,16 @@
           "file": "site/src/record.ts",
           "kind": "shared",
           "where": "every paper: the version it prints is the project’s, kept with what the paper said"
+        },
+        {
+          "file": "site/src/preview/report/live.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the client button and the band, the live part"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`: the client button and the band, the live part"
         }
       ],
       "skip": [
@@ -1424,6 +1434,11 @@
           "file": "site/src/preview/report/shape.ts",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/live.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the loan-period strip beside the loan step, the live part"
         }
       ],
       "skip": [
@@ -4884,6 +4899,11 @@
           "file": "engine/dscr-links.ts",
           "kind": "shared",
           "where": "the DSCR: linked fields, a tax rate in a misfit read to two places"
+        },
+        {
+          "file": "engine/tune-elig.ts",
+          "kind": "shared",
+          "where": "the eligibility preview's sliders: a rate to two places"
         }
       ],
       "skip": [
@@ -5275,6 +5295,11 @@
           "file": "site/src/fields.tsx",
           "kind": "shared",
           "where": "each tool: ToolTitle, the search words over the h1 (SEO7)"
+        },
+        {
+          "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`: the search line over the title"
         }
       ]
     },

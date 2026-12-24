@@ -28,6 +28,7 @@ import { carriedId } from '../../report/carry';
 import { AG, keyOfBox, type Ans, type Chap, type F, type Repay, type Run, type RunTable, type Story, type StressRow, type Sum, type Way } from './adapter';
 import { FIELD, HINT, LEVERS, LIST, MONTH, PARTS, PLAIN, RATIO, SAFE, TABS, TABS2, TITLE, UNIT, WAY, YES, base, heads, inr, lk, monthOut, out, padOf, plural, some, tidyIn, typed, whole,
   type ListDef, type Part, type U } from './shape';
+import { Cause, Clients, EndNotes, StepNotes } from './live';
 import { View } from './view';
 import './report.css';
 
@@ -50,7 +51,7 @@ interface St extends Core {
 type Evt = Event;
 const val = (e: Evt) => (e.currentTarget as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
 const FRESH = (): Core => ({ a: AG.blank(), s: 0, q: 0, seen: 0, pro: false, stage: 'ask', cover: null, trade: '', story: undefined, kept: [], worse: '' });
-const BLANK = AG.bare(AG.blank());
+const BLANK = AG.bare(AG.blank()), BLANK_ST = () => AG.st(AG.blank());
 const isBlank = (a: Ans) => AG.bare(a) === BLANK;
 const coreOf = (k: Snap): Core | undefined => {
   const a = AG.restore(k.st);
@@ -120,6 +121,8 @@ export class ReportPreview extends Desk<object, St> {
   parts(): Part[] { const f = this.state.a.f; return PARTS.filter((p) => !p.when || p.when(f, this.state)); }
   ok(k: string, f: F, pro: boolean): boolean {
     if (k[0] === '#') return k === '#products' ? !typed(f) : k === '#draws' ? (pro || !!this.state.a.draws.length) && f.holiday !== '0' : true;
+    // The Tarun question is asked only when the loan and the limit pass Tarun's ceiling, as the live tool asks it.
+    if (k === 'tarun' && !AG.asksTarun(this.state.a)) return false;
     const D = FIELD[k]; return !!D && (!D.when || D.when(f, pro)) && (!D.pro || pro || !!f[k]);
   }
   asks(p: Part): string[][] {
@@ -462,10 +465,13 @@ export class ReportPreview extends Desk<object, St> {
       pay: <PayHost kept={!!st.held} restore={this.carryOn} open={this.toFiles} />,
       misfits: stage === 'end' && misfits.length ? <div class="tw"><Misfits ms={misfits} update={this.update} /></div> : null,
       bands: stage === 'end' ? band(bands) : null,
+      notes: stage === 'end' && st.r && this.ran === a ? <EndNotes s={stp} p={st.r.p} update={this.update} /> : null,
+      cause: stage === 'end' && st.r?.ready && !st.r.meets && this.ran === a ? <Cause s={stp} /> : null,
+      clients: <Clients s={stp} set={this.update} blank={BLANK_ST} off={st.ex ? () => this.reset() : undefined} />,
       pend: { on: !!pend, t: pend?.label ?? '', hint: pend ? `${W.pending} ${pend.hint}` : '', v: st.card['~pend'] || '', change: (e: Evt) => { const t = val(e).slice(0, 40); this.setState((z) => ({ card: { ...z.card, '~pend': t } })); },
         go: () => this.answer(), key: (e: KeyboardEvent) => { if (e.key === 'Enter') this.answer(); } },
       q: { title: single ? this.nm(ask[0]) : part.name, hint: single ? str(FIELD[ask[0]].hint) : ask.some((k) => k === 'days.stock' || k === 'use') ? '' : HINT[part.id] || '', lab: single ? 'none' : 'block', facts: single ? facts.map((x) => ({ ...x, hint: '' })) : facts, isList: !!LL,
-        extra: <>{odop && <div class="tw"><OdopPick state={stp.state} district={stp.district} odopProduct={stp.odopProduct} onPick={(v) => this.update((x) => ({ ...x, state: v.state, district: v.district, odopProduct: v.odopProduct }))} /></div>}{band(inAsk)}</>,
+        extra: <><StepNotes keys={ask} s={stp} update={this.update} />{odop && <div class="tw"><OdopPick state={stp.state} district={stp.district} odopProduct={stp.odopProduct} onPick={(v) => this.update((x) => ({ ...x, state: v.state, district: v.district, odopProduct: v.odopProduct }))} /></div>}{band(inAsk)}</>,
         cards: LL ? this.rows(LL).map((c, i) => (LL.key === 'draws' ? { t: c.pct + '% of the loan', s: 'Drawn in ' + monthOut(c.month), drop: () => this.dropL(LL, i) }
           : { t: LL.key === 'cards' ? '₹' + AG.tidy(c.amount || '') + ' at ' + c.rate + '%' : c.name, s: LL.key === 'cards' ? c.tenure + ' months from ' + monthOut(c.taken) : `${c.units} ${AG.unitWord(c.unit).many} a month at ₹${AG.tidy(c.price || '')} ${AG.unitWord(c.unit).per}`, drop: () => this.dropL(LL, i) })) : [],
         form: LL ? LL.form.map(([k, t, u]) => ({ t, sel: u === 'unit', inp: u !== 'unit', mode: padOf(u), opts: u === 'unit' ? AG.units.map(([id, x]) => ({ id, t: x })) : [], cur: st.card[k] || AG.units[0][0], pick: (e: Evt) => { const v = val(e); this.setState((z) => ({ card: { ...z.card, [k]: v } })); },

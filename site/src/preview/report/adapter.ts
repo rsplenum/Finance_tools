@@ -150,6 +150,8 @@ export interface RunCheck { pos: number; usual: string; id: string; label: strin
 export interface RunRow { label: string; values: string[]; n: (number | undefined)[] | null; kind: string; text: boolean }
 export interface RunTable { title: string; first: string; columns: string[]; rows: RunRow[] }
 export interface Run {
+  /** The live tool's own reading of the case, for the live parts mounted beside the sheet. */
+  p: ReportPreview;
   ready: boolean; needs: string[]; blocked: string | null; checks: RunCheck[]; pass: number; meets: boolean; runsOut: string | null;
   kpis: GlanceKpi[]; returns: GlanceReturn[]; years: string[]; due: { paid: string; month: string } | null; way: string;
   tables: Record<string, RunTable>; bars: { fy: string; cash: number; dues: number; ratio: string; ok: boolean }[];
@@ -181,7 +183,7 @@ function run(a: Ans): Run {
     ['Interest cover on every loan', rd?.iscr?.lowest, 'ISCR, lowest year'], ['DSCR with working capital', rd?.all?.lowest, 'Lowest year']] as [string, string | undefined, string][]).filter((x) => has(x[1])) as [string, string, string][];
   const most = amountOf(st.promotersMost), promoter = r?.finance.promoter ?? 0;
   return {
-    ready: !!v && !p.needs.length, needs: p.needs, blocked: p.blocked ?? null, checks, pass: checks.filter((c) => c.ok).length,
+    p, ready: !!v && !p.needs.length, needs: p.needs, blocked: p.blocked ?? null, checks, pass: checks.filter((c) => c.ok).length,
     meets: !!checks.length && checks.every((c) => c.ok || c.wait) && !p.runsOut, runsOut: p.runsOut ?? null,
     kpis: glanceKpis(st, p), returns: v ? glanceReturns(p) ?? [] : [], years: v?.years ?? [],
     due: first ? { paid: '₹' + first.paid, month: first.month } : null, way: st.loan.repayment ?? 'emi', tables, bars,

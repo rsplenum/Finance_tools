@@ -4,9 +4,11 @@
  * value it is moved to, so nothing here is a figure of the answer.
  */
 
+import { LAKH, round2 } from './util';
+
 /** The sliders' steps and reach. `yearsReach` stands only where neither the case nor the loan's own rule gives a longest
  * tenure; the engine still answers, or refuses, each year asked. */
-export const TUNE = { loanStep: 10000, loanReach: 1.2, loanRound: 100000, rateReach: 3, rateStep: 0.05, emiStep: 500, emiRound: 1000, yearsReach: 40 } as const;
+export const TUNE = { loanStep: 10000, loanReach: 1.2, loanRound: LAKH, rateReach: 3, rateStep: 0.05, emiStep: 500, emiRound: 1000, yearsReach: 40 } as const;
 
 /** The existing EMIs of a case, in all, a month. */
 export const emisInAll = (emis: (number | undefined)[]): number => emis.reduce<number>((t, x) => t + (x ?? 0), 0);
@@ -42,4 +44,4 @@ export const yearsTop = (longestMonths: number | undefined, ruleYears: number | 
 export const affordTop = (afford: number, room: number): number => Math.max(afford * 2, Math.ceil(room / TUNE.emiRound) * TUNE.emiRound);
 
 /** A rate from the slider, to two places of a per cent. */
-export const rateOf = (v: number): number => Math.round(v * 100) / 100;
+export const rateOf = (v: number): number => round2(v);
