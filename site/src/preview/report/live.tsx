@@ -50,12 +50,12 @@ export function StepNotes({ keys, s, update }: { keys: string[]; s: ReportState;
       <dt class="font-medium">{c.label}</dt><dd>{c.hint}</dd>
     </div>)}</dl>}
     {on('scheme') && ruledOut(s).has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={HINT}>{W.noPmegp}</p>}
-    {on('pmegpok') && <p data-testid="rep-pmegp-rules" class={HINT}>The margin money is calculated under the scheme's rules, the guidelines of 2023: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>}
+    {on('pmegpok') && <p data-testid="rep-pmegp-rules" class={HINT}>Margin money is calculated under the scheme's 2023 guidelines: {sureLower(PMEGP as Marked)}. {overdueNote(REPORT_REVIEW_BY, todayIso())}</p>}
     {on('pmfmeok') && <p data-testid="rep-pmfme-notice" class="text-ink">{PMFME.notice}</p>}
     {mudra && <div data-testid="rep-mudra">
-      <p class={HINT}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} in total, the term loan and the working-capital limit together, at the bank's own rate: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
+      <p class={HINT}>Mudra lends up to ₹{tidyAmount(String(MUDRA.mostInAll))} for the term loan and the working-capital limit together. Each bank sets its own rate. Levels: {MUDRA.levels.map((v) => `${v.label} up to ₹${tidyAmount(String(v.upTo))}`).join(', ')}.</p>
       <p data-testid="rep-mudra-level" class="mt-2 font-medium text-ink">{mudraLine(s)}</p>
-      <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan, for a fee of {CGFMU.ratePct}% a year, in the projections as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
+      <p data-testid="rep-mudra-collateral" class={`mt-2 ${HINT}`}>No collateral needed up to ₹{tidyAmount(String(MUDRA.collateralFreeUpTo))}: {CGFMU.label.split(',')[0]} guarantees the loan for a fee of {CGFMU.ratePct}% a year. The projections count this fee as a finance cost. Apply on <a class="text-link underline underline-offset-4" href={MUDRA.apply.url} target="_blank" rel="noopener noreferrer">{MUDRA.apply.label}</a>.</p>
     </div>}
     {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'years' : 'term')))} />}
     {misfits.map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
@@ -67,7 +67,7 @@ export function StepNotes({ keys, s, update }: { keys: string[]; s: ReportState;
     {beside && bars && <div data-testid="rep-beside" class="mt-4 max-w-md">
       <p class="sr-only">{beside}</p>
       <div aria-hidden="true"><AmountBars short unit={bars.unit} rows={bars.rows} />
-        <p class="mt-2 text-ink">Yours, as entered: ₹{tidyAmount(s.wcLimit)}.</p></div>
+        <p class="mt-2 text-ink">Your working-capital limit: ₹{tidyAmount(s.wcLimit)}.</p></div>
     </div>}
     {gap && <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
       <AmountBars short unit={gap.unit} rows={gap.rows} />

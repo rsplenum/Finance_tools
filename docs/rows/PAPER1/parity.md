@@ -8,6 +8,22 @@ The template: `docs/design-reference/tool-ui/` (two Claude Design files; their l
 
 Done so far: the shell's light colours are the site's cool indigo family on a white paper (`ui/paper-shell/shell.css`).
 
+## State, 24-12-2026 (second session)
+
+Done, in the template’s design, light on white and cool grey:
+
+- **Eligibility** (commit 9dc86f72): merged with the live tool as it stands today (words, clients, the search line over the title), the whole answer under one fold, the cover picker also when the loan misses; the sliders’ sums are in `engine/tune-elig.ts` with ten hand-worked tests.
+- **Report** (commit 5fb4988b, `preview/report/live.tsx`): beside each step, what each choice means, the no-PMEGP note, PMEGP’s rules line and review notice, PMFME’s notice, Mudra’s levels, level line and apply link, the loan-period strip with the lender’s limits and each misfit, the hybrid security line, the working-capital bars, the line beside a typed limit and the above-gap flag. Under the verdict: the scheme’s figures and notes, loss, cash short, interest before sales, the add-interest offer, the collateral note and the flags (the “Fix first” item). Above Make it work: the count and the cause on the DSCR chart (`MendHead`). Saved clients (`useClientFor`, button and band). The Tarun question only when `tarunAsked`.
+- Seven sentences the reader marked are rewritten on the live tools and the previews alike; three are in `IDIOM` with a test.
+
+Left, in this order:
+
+1. Report: the real pages (`Stack`, `Paper`, `Peek`) in place of the statements drawn by the preview, and Rahul’s call on showing every statement free (below, “Fix first”).
+2. Report: live `Work` whole (the locks, `FixIt`, the least a way needs), `Tune`’s benchmarks table, sync of kept answers across devices; the “partly” rows of the table below not named above.
+3. Report: the figures the preview still makes itself (the list below) to the engine, as the eligibility’s were.
+4. Both: the hard-coded colours (`shell.css:212,214`, `eligibility.css:62,78`, `view.tsx:73,86`, `Walk.tsx` dim, `cover.ts:11`: the first cover design is still brown, a cover and not a background); the eligibility’s start row on a phone (three pills stacked beside the title).
+5. The clients band and button were typechecked and mounted but not seen signed in: no account in this container.
+
 ## Loan eligibility
 
 The live tool (`eligibility/Walk.tsx` with `eligibility/canvas.css`) already draws this canvas. The preview

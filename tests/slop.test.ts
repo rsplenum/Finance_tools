@@ -195,6 +195,12 @@ describe('question headings (SLOP3, O19)', () => {
 });
 
 describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
+  it('finds the previews\' three (PAPER1) and passes the plain words in their place', () => {
+    for (const s of ['Yours, as entered: ₹3,00,000.', 'So no loan figure is shown rather than a wrong one.', 'Calculated under the scheme’s rules, the guidelines of 2023.'])
+      expect(run('/x/', `<p>${s}</p>`).join(), s).toMatch(/house idiom/);
+    for (const s of ['Your working-capital limit: ₹3,00,000.', 'So no loan figure is shown.', 'Margin money is calculated under the scheme’s 2023 guidelines.'])
+      expect(run('/x/', `<p>${s}</p>`).join(), s).not.toMatch(/house idiom/);
+  });
   it('finds "in step" and "sealed", on a page and in a script', () => {
     expect(run('/account/', '<p>Keeping your clients in step on all your devices.</p>').join()).toMatch(/house idiom/);
     expect(run('/account/', '<p>Your clients, sealed.</p>').join()).toMatch(/encrypted/);

@@ -297,7 +297,7 @@ export function EligibilityPreview() {
     // EL-28 point 1: never a dead end. The check failing is ours, not the borrower's: said so, with what they can do now.
     if (!e.check.ok) return <div data-testid="elig-withheld"><p class="text-sm text-ink-muted">The answer</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">We calculate every figure twice, and this time the two did not agree.</p>
-      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown rather than a wrong one. Your answers are all kept. Check the tenure and the rate in “The new loan”: a common mistake is entering months as years.</p>
+      <p class="mt-2 max-w-prose text-pretty text-ink-muted">So no loan figure is shown. Your answers are all kept. Check the tenure and the rate in “The new loan”: a common mistake is entering months as years.</p>
       <button type="button" class={`mt-4 ${BUTTON}`} onClick={() => setStop('newLoan')}>Check the new loan</button></div>;
     if (e.dscr) return <div data-testid="elig-dscr"><p class="text-sm text-ink-muted">A business’s loan</p>
       <p class="mt-2 font-display text-xl text-ink text-balance">A loan for a business is sized by what the business earns against what it repays: its DSCR.</p>
@@ -307,7 +307,7 @@ export function EligibilityPreview() {
     if (!main) return <div data-testid="elig-notyet">
       <p class="text-sm text-ink-muted">The answer</p>
       <p data-testid={e.noRoom ? 'elig-noroom' : e.noTenure ? 'elig-notenure' : e.nothingCounts ? 'elig-nothing' : e.noIncome ? 'elig-noincome' : undefined} class="mt-2 text-ink text-pretty">
-        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'It shows once an income, its details and the rate are entered. Still needed:'}</p>
+        {e.noRoom ? noRoomLine(e, 'page') : e.noTenure ? noTenureLine(e) : e.nothingCounts ? nothingLine(e, 'page') : e.noIncome ? NO_INCOME_LINE : 'The maximum loan shows once an income, its details and the rate are entered. Still needed:'}</p>
       {chips}
     </div>;
     // What counts is drawn over the loan's own months (EL-29): an income lasting past the last EMI counts every month, never "to month 311" of a 300-month loan.

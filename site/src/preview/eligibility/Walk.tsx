@@ -87,7 +87,7 @@ export function canvasStops(steps: Step[], input: EligInput, many: number, shows
     if (qs.length || id === 'loan') out.push({ id, kind: 'boxes', title, ask, why, qs, steps: [st.id] });
     if (aim && (id === 'purpose' || (id === 'loan' && input.loan !== 'home' && input.loan !== undefined))) {
       const afford: Question = { id: 'afford', step: 'newLoan', answered: (input.afford ?? 0) > 0, optional: true };
-      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the answer then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
+      out.push({ id: 'mind', kind: 'boxes', title: 'In mind', ask: 'The loan you have in mind', why: 'All three can stay blank: the report then shows the maximum loan and tenure.', qs: [...mind, afford], steps: ['newLoan'] });
     }
   }
   out.push({ id: 'answer', kind: 'answer', title: 'The report', ask: 'Your report', qs: [], steps: [] });
