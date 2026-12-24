@@ -100,7 +100,7 @@ describe('case R at 70 lakh: each change alone, against every ratio', () => {
     expect(misses({ ...weak, loan: { ...weak.loan, amount: 935780 } })).toEqual(['interestCover']);
   });
   it('no smaller limit meets the current ratio: at nil it reads 0.998 (the header)', () => {
-    expect([v.wc, v.wcNone]).toEqual([undefined, 'A smaller working-capital limit alone meets none of the levels missed.']);
+    expect([v.wc, v.wcNone]).toEqual([undefined, 'A smaller working-capital limit alone does not meet any missed benchmark.']);
     expect(misses({ ...weak, wcLimit: 0 })).toContain('currentRatio');
   });
   it('the lender\'s: the fewest months of moratorium or instalments, within 180 months; what they break is named', () => {

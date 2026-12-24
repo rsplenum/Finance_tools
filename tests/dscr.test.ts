@@ -268,7 +268,7 @@ describe('fictional case P: a proprietor with existing EMIs and a new asset', ()
     expect(none.statement.rows[0]).toMatchObject({ fy: '2026-27', counted: false });
   });
   it('names a borrower it has no tax for, and asks for the new lines like any other', () => {
-    expect(planStatement([{ ...P[0], taxBy: 'trust' }, ...P.slice(1)], LOAN, COMMON)).toEqual({ needs: ['Who the borrower is, for the tax in 2026-27'] });
+    expect(planStatement([{ ...P[0], taxBy: 'trust' }, ...P.slice(1)], LOAN, COMMON)).toEqual({ needs: ['Type of borrower, for the tax in 2026-27'] });
     expect(planStatement([{ ...P[0], existingEmis: undefined, assetIncome: undefined }, ...P.slice(1)], LOAN, COMMON))
       .toEqual({ needs: ['Extra income from the new asset for 2026-27', 'Existing EMIs (interest and principal) for 2026-27'] });
   });

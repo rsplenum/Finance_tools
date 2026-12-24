@@ -37,7 +37,7 @@ const check = (text: string): Sense => ({ level: 'check', text });
 
 /** A whole number read from the box's text, or a decimal said as one (counts are never rounded silently). */
 function wholeOf(v: number, what: string): Sense | undefined {
-  if (v < 0) return wrong(`${what} cannot be below nil.`);
+  if (v < 0) return wrong(`${what} cannot be below zero.`);
   if (!Number.isInteger(v)) return wrong(`${what} is a whole number: type ${Math.floor(v)} or ${Math.ceil(v)}.`);
   return undefined;
 }
@@ -62,8 +62,8 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
 
   if (money) {
     if (Math.abs(v) >= D.most.value) return check(`${lakhCrore(v)} is past ₹10 lakh crore: check the zeros.`);
-    if (kind === 'positive' && v <= 0) return wrong(v === 0 ? 'A loan of nil: type the amount asked.' : 'This cannot be below nil.');
-    if (kind !== 'amount' && v < 0) return wrong('This cannot be below nil.');
+    if (kind === 'positive' && v <= 0) return wrong(v === 0 ? 'The loan amount cannot be zero: type the amount applied for.' : 'This cannot be below zero.');
+    if (kind !== 'amount' && v < 0) return wrong('This cannot be below zero.');
     if (kind !== 'amount' && v > 0 && v < D.smallBig.value)
       return check(`₹${n2(v)} is very small for this. If you meant ${n2(v)} lakh, type ${n2(v)} L; for crore, ${n2(v)} Cr.`);
     return undefined;
@@ -71,8 +71,8 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
   switch (kind) {
     case 'rate': {
       const [lo, hi] = D.rate.usual;
-      if (v < 0) return wrong('A rate cannot be below nil.');
-      if (v === 0) return check('A rate of nil: a loan with no interest. If that is so, leave it; if not, type the rate.');
+      if (v < 0) return wrong('A rate cannot be below zero.');
+      if (v === 0) return check('A rate of zero means a loan with no interest. If that is right, leave it; if not, type the rate.');
       if (v >= hi) {
         const s = dropped(v, lo, hi);
         return check(`${n2(v)}% a year is far above any lender's rate.${s !== undefined ? ` If you meant ${n2(s)}%, type ${n2(s)}.` : ' Check the figure.'}`);
@@ -86,20 +86,20 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
       if (v > D.growth.most) return check(`A rise of ${n2(v)}% a year more than doubles every year. Check it is a percentage, not the figure itself.`);
       return undefined;
     case 'share':
-      if (v < 0) return wrong('This cannot be below nil.');
+      if (v < 0) return wrong('This cannot be below zero.');
       if (v > D.share.most) return wrong(`A part cannot be more than the whole: type a figure up to ${D.share.most}.`);
       return undefined;
     case 'months': {
       const w = wholeOf(v, 'A tenure in months');
       if (w) return w;
-      if (v === 0) return wrong('A tenure of nil months: type how many months the loan runs.');
+      if (v === 0) return wrong('The tenure cannot be zero: type the tenure in months.');
       if (v > D.tenureMonths.most) return check(`${v} months is ${n2(v / 12)} years, longer than loans run. Check the figure.`);
       if (v < D.tenureMonths.few) return check(`${v} months is under a year. If you meant ${v} years, type ${v * 12}.`);
       return undefined;
     }
     case 'years':
-      if (v < 0) return wrong('A tenure cannot be below nil.');
-      if (v === 0) return wrong('A tenure of nil years: type how many years the loan runs.');
+      if (v < 0) return wrong('A tenure cannot be below zero.');
+      if (v === 0) return wrong('The tenure cannot be zero: type the tenure in years.');
       if (v > D.tenureYears.most) return check(`${n2(v)} years is longer than loans run. If you meant ${n2(v)} months, type ${n2(v / 12)}.`);
       return undefined;
     case 'holiday': {
@@ -111,7 +111,7 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
     case 'count':
       return wholeOf(v, 'This');
     case 'sqft':
-      if (v <= 0) return wrong('An area must be more than nil.');
+      if (v <= 0) return wrong('An area must be more than zero.');
       if (v < D.areaSqft.least) return check(`${n2(v)} sq ft is smaller than one room. If you meant ${n2(v)} sq m, that is ${inr(v * SQFT_PER_SQM)} sq ft: choose sq m.`);
       if (v > D.areaSqft.most) return check(`${inr(v)} sq ft is a large building, not a home. Check the zeros.`);
       return undefined;

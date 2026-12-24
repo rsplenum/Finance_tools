@@ -63,7 +63,7 @@ describe('a renovation', () => {
 describe('a missing fact is never assumed', () => {
   it('names what is needed and shows no figures', () => {
     expect(estimateNeeds({ items: [] })).toEqual([
-      'What the estimate is for: new construction, or renovation or repair', 'At least one item, with its quantity and rate',
+      'Type of work: new construction, or renovation or repair', 'At least one item, with its quantity and rate',
       'GST: included in the rates, or the rate to add', 'Contingency: none, or a percentage',
     ]);
     const r = estimate({ kind: 'construction', items: [{ head: 'rcc', description: 'RCC', quantity: 0, unit: 'cum' }, { head: '', description: '' }], gstPct: 'included', contingencyPct: 'none' }) as Needs;

@@ -96,7 +96,7 @@ export function dscrMisfits(c: LinkCase): DscrMisfit[] {
       const range = band.low === band.high ? pctText(band.low) : `${pctText(band.low)} to ${pctText(band.high)}`;
       out.push({
         field: 'tax', what: 'Tax rate',
-        why: `${pctText(off)} is ${off < band.low ? 'below' : 'above'} what a ${inLine(band.label)} pays: ${range}, surcharge and cess in.`,
+        why: `${pctText(off)} is ${off < band.low ? 'below' : 'above'} what a ${inLine(band.label)} pays: ${range}, including surcharge and cess.`,
         fits: { low: round2(band.low), high: round2(band.high), unit: '%' }, take: { tax: 'borrower' }, takeText: `Tax it as a ${inLine(band.label)}`,
       });
     }
@@ -109,7 +109,7 @@ export function dscrMisfits(c: LinkCase): DscrMisfit[] {
     out.push({
       field: 'holiday', what: 'Moratorium',
       why: `A moratorium of ${monthsText(h)} in ${monthsText(t)} leaves ${t - h > 0 ? monthsText(t - h) : 'no months'} to repay; a DSCR tests whole years of instalments, so up to ${monthsText(most)} fits.`,
-      fits: { low: 0, high: most, unit: 'months' }, take: { holiday: most }, takeText: most ? `Take ${monthsText(most)}` : 'No moratorium',
+      fits: { low: 0, high: most, unit: 'months' }, take: { holiday: most }, takeText: most ? `Use ${monthsText(most)}` : 'No moratorium',
     });
   }
   return out;

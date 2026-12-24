@@ -74,9 +74,9 @@ export function cmaExcel(startYear = startYearOf(new Date()), today = new Date()
     return { line, formula: `${named(x.label)} ÷ ${named(y.label)} × 365`, working: `${rs(x.text)} ÷ ${rs(y.text)} × 365 = ${z.text}`, parts: [x.n, y.n], result: z.n, op: 'days' };
   };
 
-  const need = last('form5', 'Working capital needed'), margin = last('form5', 'The borrower’s margin'), nwc = last('form5', 'Net working capital');
-  const lessMargin = last('form5', 'The need less the 5%'), lessNwc = last('form5', 'The need less the net'), limit = last('form5', 'The limit');
-  const shortRow = table('form5').rows.find((r) => r.label.startsWith('The margin is short'));
+  const need = last('form5', 'Working capital requirement'), margin = last('form5', 'The borrower’s margin'), nwc = last('form5', 'Net working capital');
+  const lessMargin = last('form5', 'Requirement less the 5%'), lessNwc = last('form5', 'Requirement less net'), limit = last('form5', 'The limit');
+  const shortRow = table('form5').rows.find((r) => r.label.startsWith('Shortfall in margin'));
   const short = shortRow ? { text: shortRow.values.at(-1) as string, n: shortRow.n?.at(-1) ?? 0 } : { text: '0', n: 0 };
   const sales = last('form5', 'Turnover');
 

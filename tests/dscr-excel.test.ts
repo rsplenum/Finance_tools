@@ -107,11 +107,11 @@ describe('/dscr/excel/: Ravi Auto Spares, the DSCR page’s own case', () => {
       for (const [label, f] of lines) expect(rowOf(rows, label).map((x, k) => near(x, k < ys.length ? f(ys[k]) : h.sum(f))), label).toEqual(Array(7).fill(true));
     };
     check(profit, [['Profit before interest', (y) => y.pbdit], ['Less: depreciation', () => 140000], ['Less: interest on the new', (y) => y.newI],
-      ['Less: interest on loans already', (y) => y.oldI], ['Profit before tax', (y) => y.pbt], ['Less: tax', (y) => y.tax], ['Profit after tax', (y) => y.pat]]);
+      ['Less: interest on existing loans', (y) => y.oldI], ['Profit before tax', (y) => y.pbt], ['Less: tax', (y) => y.tax], ['Profit after tax', (y) => y.pat]]);
     check(cash, [['Profit after tax', (y) => y.pat], ['Add: depreciation', () => 140000], ['Add: interest on the new', (y) => y.newI],
-      ['Add: interest on loans already', (y) => y.oldI], ['Cash available (A)', (y) => y.cash]]);
-    check(service, [['Instalments on the new', (y) => y.newP], ['Instalments on loans already', (y) => y.oldP], ['Interest on the new', (y) => y.newI],
-      ['Interest on loans already', (y) => y.oldI], ['Debt service (B)', (y) => y.service]]);
+      ['Add: interest on existing loans', (y) => y.oldI], ['Cash available (A)', (y) => y.cash]]);
+    check(service, [['Instalments on the new', (y) => y.newP], ['Instalments on existing loans', (y) => y.oldP], ['Interest on the new', (y) => y.newI],
+      ['Interest on existing loans', (y) => y.oldI], ['Debt service (B)', (y) => y.service]]);
     expect(rowOf(service, 'DSCR')).toEqual([...ys.map((y) => y.dscr.toFixed(2)), h.average.toFixed(2)]);
     expect([ys[1].dscr.toFixed(2), h.average.toFixed(2)]).toEqual(['1.79', '2.28']);
     // The shared hand route of the guides gives the same three answers.

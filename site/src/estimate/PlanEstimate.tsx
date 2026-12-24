@@ -76,12 +76,12 @@ export function toTyped(e: Event) {
 }
 
 /** The question each of the engine's needs is answered in, by its first words (engine/architect.ts). */
-const ASKED: [string, string][] = [['What the work', 'fld-work'], ['How many floors', 'fld-floors'], ['Flat or house', 'fld-home'], ['Which city', 'fld-city'],
-  ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['How many bedrooms', 'fld-bhk'], ['Which level', 'fld-level'],
-  ['The shed', 'fld-carpet'], ['A shed floor', 'fld-carpet'], ['How many workers', 'fld-workers'], ['How many basements', 'fld-basements'], ['Basements from', 'fld-basements'], ['Workers from', 'fld-workers'], ['A height to the eaves', 'fld-height'], ['A width from', 'fld-width'],
+const ASKED: [string, string][] = [['Type of work', 'fld-work'], ['Number of floors', 'fld-floors'], ['Flat or house', 'fld-home'], ['City', 'fld-city'],
+  ['The built-up', 'fld-carpet'], ['The carpet', 'fld-carpet'], ['Number of bedrooms', 'fld-bhk'], ['Level of finish', 'fld-level'],
+  ['The shed', 'fld-carpet'], ['A shed floor', 'fld-carpet'], ['Number of workers', 'fld-workers'], ['Number of basements', 'fld-basements'], ['Basements from', 'fld-basements'], ['Workers from', 'fld-workers'], ['A height to the eaves', 'fld-height'], ['A width from', 'fld-width'],
   ['Car spaces from', 'fld-cars'], ['Columns from', 'fld-bay'], ['Stairs from', 'fld-stairs'], ['Glass from', 'fld-glass'], ['Common areas from', 'fld-commons'], ['Each side of the plot', 'fld-plot-l'], ['A plot of at least', 'fld-plot-l'],
   // The checks between answers (EDGE1, UX-49.1): each opens the box whose answer settles it, so no stop is a dead end.
-  ['A larger built-up area', 'fld-carpet'], ['A built-up area of at least', 'fld-carpet'], ['Floors from', 'fld-floors'], ['What it holds', 'fld-holds'],
+  ['A larger built-up area', 'fld-carpet'], ['A built-up area of at least', 'fld-carpet'], ['Floors from', 'fld-floors'], ['Use of the building', 'fld-holds'],
   ['A ceiling height', 'fld-height'], ['A floor-to-floor height', 'fld-height'], ['The lift', 'fld-lift'], ['Steel from', 'fld-steel'], ['One part with', 'fld-work'],
   ['Each side of a room', 'rooms'], ['A room', 'rooms'], ['Bathrooms from', 'rooms'], ['The balcony', 'rooms'], ['The added rooms', 'rooms']];
 export const askedIn = (need: string) => ASKED.find(([w]) => need.startsWith(w))?.[1];
@@ -98,7 +98,7 @@ export function Question({ id, s, update, toLevel, quiet }: { id: AskId; s: Plan
       <Choice name="fld-work" legend="Type of work" quiet={quiet} options={WORK_CHOICES} value={s.part ? undefined : s.kind} columns onChange={(k) => update((x) => withKind(x, k))} />
       {/* One part of a renovation on its own, a quiet row under the four kinds: the same question, so one name (D-UX-276). */}
       <fieldset id="fld-part" class="mt-3 min-w-0">
-        <legend class={`text-sm ${MUTED}`}>Or just one part</legend>
+        <legend class={`text-sm ${MUTED}`}>Or one part only</legend>
         <div class="mt-1.5 flex flex-wrap gap-2">
           {PART_CHOICES.map((c) => <label key={c.value} for={`fld-work-${c.value}`} class={CHIP}>
             <input type="radio" id={`fld-work-${c.value}`} name="fld-work" value={c.value} checked={s.part === c.value} onChange={() => update((x) => withPart(x, c.value))} class={RADIO} />
@@ -413,7 +413,7 @@ function Drawer({ s, l, d, groups, setGroup, update }: { s: PlanState; l: LineVi
     </fieldset>
     {l.chosen && <button type="button" data-testid="pl-item-reset" class={`mt-2 ${BUTTON}`} onClick={() => update((st) => withItem(st, l.key, null, undefined, `${l.room}, ${l.name.toLowerCase()}: back to the level’s item`))}>Back to the level’s item</button>}
     <details class="mt-2" open>
-      <summary class={`cursor-pointer text-sm font-medium ${INK}`}>How we worked this out</summary>
+      <summary class={`cursor-pointer text-sm font-medium ${INK}`}>How this is calculated</summary>
       <ul data-testid="pl-how" class={`mt-1 list-disc space-y-0.5 pl-5 text-sm ${INK}`}>
         <li>Quantity: {d.how.quantity}</li>
         <li>Rate: {d.how.rate.join('; ')}</li>
@@ -504,7 +504,7 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
    * the attached bathrooms are Expert's. */
   simple?: boolean }) {
   const unit = sideUnit(s.unit);
-  const levels = [{ value: '', label: 'As the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
+  const levels = [{ value: '', label: 'Same as the sections' }, ...LEVEL_CHOICES.map((l) => ({ value: l.value, label: l.label }))];
   // Each field is named by its room for a screen reader; on screen the room's name is the heading above.
   const named = (r: RoomView, what: string) => <><span class="sr-only">{r.name}, </span>{what}</>;
   const side = (r: RoomView, which: 'l' | 'b') => <TextField id={`fld-room-${r.id}-${which}`} class="w-24" label={named(r, `${which === 'l' ? 'Length' : 'Breadth'}, ${unit}`)} inputMode="decimal"
@@ -518,12 +518,12 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
       </div>;
   // Simple: a row a room, its area, and a × to take it out; one cue for the list, never a button's words on every row.
   if (simple) return <div id="pl-rooms" data-testid="pl-rooms">
-    {v.rooms.some((r) => r.out) && <p class={`text-sm ${MUTED}`}>Tap × to take out a room you do not have. Undo brings it back.</p>}
+    {v.rooms.some((r) => r.out) && <p class={`text-sm ${MUTED}`}>Tap × to remove a room you do not have. Undo restores it.</p>}
     <ul class="mt-2 divide-y divide-line">
       {v.rooms.map((r) => <li key={r.id} data-testid={`pl-room-${r.id}`} class="flex min-h-12 items-center gap-3 py-1">
         <span class={`min-w-0 flex-1 ${INK}`}>{r.name}</span>
         <span data-testid={`pl-room-size-${r.id}`} class={`text-sm num ${MUTED}`}>{r.area}</span>
-        {r.out ? <button type="button" data-testid={`pl-room-out-${r.id}`} aria-label={`Take out ${r.name}`} title={`Take out ${r.name}`}
+        {r.out ? <button type="button" data-testid={`pl-room-out-${r.id}`} aria-label={`Remove ${r.name}`} title={`Remove ${r.name}`}
           class="grid size-11 shrink-0 place-items-center rounded-full text-lg text-ink-muted hover:bg-ink/6 hover:text-ink"
           onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>
           <span aria-hidden="true">×</span></button> : <span class="size-11 shrink-0" />}
@@ -558,8 +558,8 @@ export function Rooms({ s, v, update, simple }: { s: PlanState; v: PlanView; upd
                 onChange={(ev) => update((x) => withAttached(x, r.id, (ev.currentTarget as HTMLInputElement).checked, r.name))} />
               <span><span class="sr-only">{r.name}: </span>Attached bathroom</span>
             </label> : <span />}
-            {r.out && <button type="button" data-testid={`pl-room-out-${r.id}`} class={BUTTON} aria-label={`Take out ${r.name}`}
-              onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>× Take out</button>}
+            {r.out && <button type="button" data-testid={`pl-room-out-${r.id}`} class={BUTTON} aria-label={`Remove ${r.name}`}
+              onClick={() => update((x) => (r.id.startsWith('bedroom-') ? withBedroomTakenOut(x, r.id, r.name) : r.id.startsWith('bath-') ? withBathTakenOut(x, r.id, r.name) : r.id === 'balcony' ? withBalcony(x, false) : withExtra(x, r.id as ExtraKind, false)))}>× Remove</button>}
           </div>}
           {/* A size typed and a level of the room's own, behind one line (R1): open when either is set. */}
           {!simple && <details data-testid={`pl-room-more-${r.id}`} class="mt-2" open={r.typed || !!r.bad || r.level !== null}>
@@ -651,7 +651,7 @@ export function HomeBoxes({ s, v, update, why }: { s: PlanState; v?: PlanView; u
     {s.kind === 'build' && <div class="mt-8"><ProSlot id="pl-sewer" mine={s.sewer} reason={why('Water')} onBack={() => update((x) => withSewer(x, false))}>
       <label for="fld-sewer" class="flex min-h-6 items-center gap-2 text-base text-ink">
         <input type="checkbox" id="fld-sewer" checked={s.sewer} onChange={(e) => update((x) => withSewer(x, (e.currentTarget as HTMLInputElement).checked))} class="h-4 w-4 accent-ink" />
-        The city's sewer reaches my plot
+        A city sewer line reaches my plot
       </label>
     </ProSlot></div>}
   </>;
@@ -684,7 +684,7 @@ export function Misfits({ v, update, testid = 'pl-misfits', all = false }: { v?:
     <h3 class="text-base font-semibold text-ink">{n === 1 ? 'One of your figures is outside the usual rules' : `${n} of your figures are outside the usual rules`}</h3>
     <p class="mt-1 text-sm text-ink-muted">The estimate uses them as entered. Your city’s bye-laws and whoever draws the plan decide; take the usual figure if you wish.</p>
     {v.misfits.map((m) => <div key={m.field}><p class="mt-3 text-sm font-medium text-ink">{m.what}</p><MisfitNote m={m} update={update} /></div>)}
-    {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Take all {n} usual figures</button>}
+    {all && n > 1 && <button type="button" data-testid={`${testid}-all`} class={`mt-4 ${LINK_BUTTON}`} onClick={() => update((x) => v.misfits.reduce((y, m) => withTake(y, m.take), x))}>Use all {n} usual figures</button>}
   </div>;
 }
 

@@ -361,7 +361,7 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
 /** What is missing, in the order the page asks it. */
 export function reportNeeds(x: ReportInput): string[] {
   const needs: string[] = [];
-  if (!borrowerOf(x.taxBy)) needs.push('Who the borrower is: we need this to work out the tax');
+  if (!borrowerOf(x.taxBy)) needs.push('Type of borrower: sets the tax rate');
   const heads = HEADS.filter((h) => h.id !== 'preliminary' && h.id !== 'land');
   for (const h of HEADS) if (x.cost[h.id] !== undefined && !(isNum(x.cost[h.id]) && (x.cost[h.id] as number) >= 0)) needs.push(`Cost of the project: ${h.label.toLowerCase()}, a figure of 0 or more`);
   if (!heads.some((h) => (x.cost[h.id] ?? 0) > 0)) needs.push('Cost of the project: at least one fixed asset other than land');
@@ -382,7 +382,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (x.salesBy === 'typed') {
     if (!isNum(x.sales)) needs.push('Sales in a full first year');
     else if (!(x.sales > 0)) needs.push('Sales in a full first year, above 0');
-    if (!isNum(x.salesGrowthPct)) needs.push('Sales: growth a year (%)');
+    if (!isNum(x.salesGrowthPct)) needs.push('Sales growth a year (%)');
   }
   if (expansion) {
     if (!(isNum(x.sales) && x.sales >= 0)) needs.push('Today\'s sales in a full first year, 0 or more');
@@ -390,29 +390,29 @@ export function reportNeeds(x: ReportInput): string[] {
   }
   if (x.salesBy !== 'typed') {
     // An expansion asks the same of its new line, in the line's words.
-    const sold = expansion ? 'The new line, product' : 'Sales, line';
+    const sold = expansion ? 'New line, product' : 'Product';
     if (x.products) {
       if (!x.products.length) needs.push(expansion ? 'The new line: at least one product or service' : 'Sales: at least one product or service');
       x.products.forEach((p, k) => {
-        if (!p.name?.trim()) needs.push(`${sold} ${k + 1}: what is sold`);
+        if (!p.name?.trim()) needs.push(`${sold} ${k + 1}: name of the product or service`);
         // In the line's own unit (OR6) once it has one: "how many kg a month", "the price a kg".
         const u = p.unit ? soldBy(p.unit) : undefined;
-        if (!(isNum(p.unitsMonth) && p.unitsMonth > 0)) needs.push(`${sold} ${k + 1}: how many ${u ? `${u.many} ` : ''}a month at full capacity`);
-        if (!(isNum(p.price) && p.price > 0)) needs.push(`${sold} ${k + 1}: the price ${u ? u.per : 'a unit'}`);
+        if (!(isNum(p.unitsMonth) && p.unitsMonth > 0)) needs.push(`${sold} ${k + 1}: monthly capacity${u ? ` (${u.many})` : ''}`);
+        if (!(isNum(p.price) && p.price > 0)) needs.push(`${sold} ${k + 1}: price ${u ? u.per : 'a unit'}`);
       });
     } else {
       if (!(isNum(x.capacity) && x.capacity > 0)) needs.push(expansion ? 'The new line: the units it can make or serve in a year' : 'Capacity: the units the business can make or serve in a year');
       if (!(isNum(x.price) && x.price > 0)) needs.push(expansion ? 'The new line: its price a unit' : 'Price a unit');
     }
     const u = x.utilisationPct ?? [];
-    if (!u.length || !u.every((p) => isNum(p) && p >= 0 && p <= 100)) needs.push(expansion ? 'The new line: its use by year (%), each 0 to 100' : 'Use of the capacity by year (%), each 0 to 100');
-    if (!isNum(x.priceGrowthPct)) needs.push(expansion ? 'The new line: its price\'s growth a year once full (%)' : 'The price: growth a year (%)');
+    if (!u.length || !u.every((p) => isNum(p) && p >= 0 && p <= 100)) needs.push(expansion ? 'The new line: capacity utilisation by year (%), each 0 to 100' : 'Capacity utilisation by year (%), each 0 to 100');
+    if (!isNum(x.priceGrowthPct)) needs.push(expansion ? 'The new line: price growth a year once at full capacity (%)' : 'The price: growth a year (%)');
   }
-  if (!(isNum(x.monthsToStart) && Number.isInteger(x.monthsToStart) && x.monthsToStart >= 0)) needs.push('Months from the loan to the first sales (0 if at once)');
+  if (!(isNum(x.monthsToStart) && Number.isInteger(x.monthsToStart) && x.monthsToStart >= 0)) needs.push('Months from first disbursement to the start of sales (0 if sales start at once)');
   if (x.scheme?.id === 'mudra' && isNum(l.amount) && isNum(x.wcLimit)) {
     const total = l.amount + x.wcLimit, most = MUDRA.mostInAll, tarun = (MUDRA.levels.find((v) => v.id === 'tarun') as MudraLevel).upTo;
-    if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the most Mudra lends in all, = ₹${inr(total - most)} over. Lower them by ₹${inr(total - most)}, the promoters bringing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
-    else if (total > tarun && !x.scheme.tarunRepaid) { const [loans, cap] = saidApart(total, tarun); needs.push(`Mudra: the loans come to ${loans}, more than ${cap}, Tarun's most. Tarun Plus, up to ${lakhCrore(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ${cap}`); }
+    if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the maximum Mudra lends in total, = ₹${inr(total - most)} over. Reduce them by ₹${inr(total - most)}, with the promoters contributing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
+    else if (total > tarun && !x.scheme.tarunRepaid) { const [loans, cap] = saidApart(total, tarun); needs.push(`Mudra: the loans come to ${loans}, more than ${cap}, Tarun's limit. Tarun Plus, up to ${lakhCrore(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ${cap}`); }
   }
   if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
   const g = x.guarantee;
@@ -420,7 +420,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && g.ratePct === undefined && isNum(l.amount) && isNum(x.wcLimit) && cgtmseRate(l.amount + x.wcLimit, 0) === undefined) {
     const most = GUARANTEES.cgtmse.slabs[GUARANTEES.cgtmse.slabs.length - 1].upTo;
-    { const [loans, cap] = saidApart(l.amount + x.wcLimit, most); needs.push(`CGTMSE: the loans come to ${loans}, more than ${cap}, the most it guarantees in all; untick it`); }
+    { const [loans, cap] = saidApart(l.amount + x.wcLimit, most); needs.push(`CGTMSE: the loans come to ${loans}, more than ${cap}, the maximum it guarantees in total; untick it`); }
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
   if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
@@ -432,7 +432,7 @@ export function reportNeeds(x: ReportInput): string[] {
     if (!sc.activity || !(sc.activity in PMEGP.ceiling)) needs.push('PMEGP: manufacturing or a service');
   }
   // PMFME (ODOP1): its grant is on the plant and machinery and the civil work for it, so it needs the machinery's cost.
-  if (x.scheme?.id === 'pmfme' && !((x.cost.machinery ?? 0) > 0)) needs.push('PMFME: the plant and machinery\'s cost, which its grant is worked on');
+  if (x.scheme?.id === 'pmfme' && !((x.cost.machinery ?? 0) > 0)) needs.push('PMFME: cost of plant and machinery, on which the grant is calculated');
   for (const side of ['variable', 'fixed'] as const) for (const h of COST_HEADS[side]) {
     const v = (x.costHeads?.[side] as Record<string, number | undefined> | undefined)?.[h.id];
     if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`Costs by head: ${h.label.toLowerCase()}, a figure of 0 or more`);
@@ -441,13 +441,13 @@ export function reportNeeds(x: ReportInput): string[] {
   if (!(isNum(c.variablePct) && c.variablePct >= 0)) needs.push('Materials and other variable costs, as a share of sales (%), 0 or more');
   if (!isNum(c.fixedCosts)) needs.push('Fixed costs in a full first year');
   if (x.fixedShape) { if (!x.fixedShape.length || x.fixedShape.some((f) => !(isNum(f) && f >= 0))) needs.push('Fixed costs by year, each a figure of 0 or more'); }
-  else if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs: growth a year (%)');
+  else if (!isNum(x.fixedGrowthPct)) needs.push('Fixed costs growth a year (%)');
   // REVIEW1 (D-UX-438): a fall of all of it or more leaves nothing, and from there the sums turn over.
-  for (const [v, what] of [[x.salesGrowthPct, x.salesBy === 'expansion' ? 'Today\'s sales: growth' : 'Sales: growth'], [x.priceGrowthPct, x.salesBy === 'expansion' ? 'The new line: its price\'s growth' : 'The price: growth'], [x.fixedGrowthPct, 'Fixed costs: growth']] as const)
+  for (const [v, what] of [[x.salesGrowthPct, x.salesBy === 'expansion' ? 'Today\'s sales: growth' : 'Sales growth'], [x.priceGrowthPct, x.salesBy === 'expansion' ? 'The new line: price growth' : 'The price: growth'], [x.fixedGrowthPct, 'Fixed costs growth']] as const)
     if (isNum(v) && v <= -100) needs.push(`${what} a year (%), above −100`);
   const d = x.days ?? {};
   for (const k of ['stock', 'debtors', 'creditors'] as const) if (!(isNum(d[k]) && (d[k] as number) >= 0 && (d[k] as number) <= 365)) needs.push(`Days of ${k}, 0 to 365`);
-  if (!(isNum(x.wcLimit) && x.wcLimit >= 0)) needs.push('The working-capital limit you will ask for (0 if none)');
+  if (!(isNum(x.wcLimit) && x.wcLimit >= 0)) needs.push('Working-capital limit applied for (0 if none)');
   if (isNum(x.wcLimit) && x.wcLimit > 0 && !isNum(x.wcRatePct)) needs.push('The working-capital limit: its interest rate');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral\'s market value: a figure of 0 or more');
   if (x.standingStock !== undefined && !(isNum(x.standingStock.amount) && x.standingStock.amount >= 0)) needs.push('Stock kept every year: a figure in ₹, 0 or more');
@@ -455,7 +455,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (x.taxBy === 'proprietor' && !(isNum(x.drawingsMonth) && x.drawingsMonth >= 0)) needs.push(DRAWINGS_NEED);
   if (x.salesBy === 'expansion') {
     if (!Array.isArray(x.running)) needs.push(RUNNING_NEED);
-    else x.running.forEach((r, i) => needs.push(...runningNeeds(r).map((t) => `Loan already running ${i + 1}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`)));
+    else x.running.forEach((r, i) => needs.push(...runningNeeds(r).map((t) => `Existing loan ${i + 1}: ${t.charAt(0).toLowerCase()}${t.slice(1)}`)));
   }
   return needs;
 }
@@ -466,9 +466,9 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 /** A month written like 2027-01 in words: January 2027. */
 const monthWords = (ym: string) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 /** An expansion's question on its loans already running, unanswered (O3). */
-export const RUNNING_NEED = 'Loans already running: none, or each by its terms';
+export const RUNNING_NEED = 'Existing loans: none, or the terms of each';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
-export const DRAWINGS_NEED = 'Drawings: what you take from the business a month (0 if none)';
+export const DRAWINGS_NEED = 'Drawings: what you withdraw from the business a month (0 if none)';
 
 /** The financial year of the first sales, the report's first year (TAX1: a loss carried in arose before it), once the month
  * the loan is first drawn and the months to the first sales are typed; undefined before. */
@@ -488,7 +488,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const at = monthAfter(x.loan.disbursed as string, x.monthsToStart as number);
   const start = `${at.year}-${String(at.month).padStart(2, '0')}`, startFy = salesFyOf(x) as string;
   const fys = when.years.filter((fy) => fy >= startFy), n = fys.length, first = fys[0];
-  if (!n || !isFy(first)) return { needs: ['Months from the loan to the first sales: sales would start after the loan is repaid'] };
+  if (!n || !isFy(first)) return { needs: ['Months from first disbursement to the start of sales: sales would start after the loan is repaid'] };
   // PROVE1: a holiday that ends a year or more before the first sale leaves an instalment in a year with no sales, which
   // the report cannot set against anything. Said in plain words on the holiday's box, with its two cures: a holiday to the
   // first sale (as a holiday left blank takes), or the first sale by the first instalment. Never assumed away (CLAUDE.md 14).
@@ -550,7 +550,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   let scheme: SchemeResult | undefined;
   const sanctioned = x.loan.amount as number;
   if (x.scheme?.id === 'pmegp') {
-    if (x.subsidy) return { needs: ['A capital subsidy beside PMEGP: PMEGP\'s margin money is worked out, so leave the capital subsidy empty'] };
+    if (x.subsidy) return { needs: ['Capital subsidy with PMEGP: PMEGP\'s margin money is calculated for you, so leave the capital subsidy empty'] };
     const sc = x.scheme as Required<PmegpInput>, ratePct = PMEGP.subsidyPct[sc.category][sc.area], ceiling = PMEGP.ceiling[sc.activity];
     const pc = fixedAssets - cost.land + prelim + marginMoney + limit, base = pc > ceiling ? ceiling : pc, subsidy = (ratePct / 100) * base;
     if (!money(subsidy, pmegpCheck(pc, ratePct, ceiling))) return blocked('the PMEGP margin money');
@@ -563,7 +563,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // other assets left out. It sits in the bank's account for the loan for three years and is then set off, as PMEGP's
   // margin money is, so the loan is repaid on what is left (engine/data/report.json `schemes.pmfme`). Worked twice.
   if (x.scheme?.id === 'pmfme') {
-    if (x.subsidy) return { needs: ['A capital subsidy beside PMFME: PMFME\'s grant is worked out, so leave the capital subsidy empty'] };
+    if (x.subsidy) return { needs: ['Capital subsidy with PMFME: PMFME\'s grant is calculated for you, so leave the capital subsidy empty'] };
     const m = cost.machinery, c = cost.building, cap = PMFME.civilMaxPct / 100, most = (cap * m) / (1 - cap), allowed = Math.min(c, most);
     const base = m + allowed, ratePct = PMFME.subsidyPct, ceiling = PMFME.ceiling, worked = (ratePct / 100) * base, subsidy = worked > ceiling ? ceiling : worked;
     if (!money(subsidy, pmfmeCheck(m, c, ratePct, PMFME.civilMaxPct, ceiling))) return blocked('the PMFME grant');

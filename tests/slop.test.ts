@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, flowText, pointSpaces, splitWord, branchStrings, bareRoomNights, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -181,7 +181,7 @@ describe('question headings (SLOP3, O19)', () => {
   // SLOP5 (D-UX-446; Rahul, 15-12-2026: "yes, drop the question marks from field labels too").
   it('finds a field label and a yes-or-no choice put as a question', () => {
     expect(scriptQuestions('const a = { label: "Interest rate?", choice: "Do you own the place?" };')).toEqual(['Interest rate?', 'Do you own the place?']);
-    expect(scriptQuestions('const x = <TextField label="How many basements?" />;')).toEqual(['How many basements?']);
+    expect(scriptQuestions('const x = <TextField label="Number of basements?" />;')).toEqual(['Number of basements?']);
     expect(scriptQuestions('const x = <label>Drawn in stages?<input /></label>;')).toEqual(['Drawn in stages?']);
     expect(scriptQuestions("const d: Def = choice('An annual bonus?', 'Annual bonus', yn);", { ts: true })).toEqual(['An annual bonus?']);
     expect(run('/x/', '<label for="a">Do you own the place?</label><input id="a">').join()).toMatch(/is a question/);
@@ -224,6 +224,13 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['then rests for about 150 days', 'one batch in milk while the other rests', 'The table reads a dairy as a unit that makes things.'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['then is dry for about 150 days', 'one batch in milk while the other is dry', 'The table treats a dairy as a unit that makes things.', 'The case rests on the owner’s figures'])};` }])).toEqual([]);
+  });
+  it('finds the tools’ folk stand-ins (VOICE1-SITE) and passes the plain words in their place', () => {
+    for (const s of ['The project’s cost stops it, not the repaying: this loan covers it.', 'Sales cannot fall at all before a ratio misses its benchmark.', 'A smaller loan, with the shortfall from you', 'The debts are large against what the promoters have invested.',
+      'Who signs the loan documents: a person, a firm or a company.', 'Depreciation at the rates in law', 'Leave it blank to use it', 'The figures are calculated as typed: is 181 months right?', 'The rest you pay yourself: a down payment.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['The limit here is the cost of project, not your repayment capacity.', 'Any fall in sales makes a ratio miss its benchmark.', 'A smaller loan: you contribute the shortfall as margin money',
+      'Debt is high compared with the promoters’ capital.', 'The borrower: an individual, a firm or a company.', 'Depreciation at the statutory rates', 'Leave this blank to use the maximum', 'The figures are calculated as entered: is 181 months right?', 'The rest is your down payment.'])};` }])).toEqual([]);
   });
   it('finds the papers’ annexure idioms (PR #683) and passes the bank’s terms in their place', () => {
     for (const s of ['then the method behind the figures.', 'The working capital each year calls for.', 'The collateral offered beside the project’s own assets.', 'Coverage readings'])
@@ -461,6 +468,22 @@ describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
     expect(spaceBeforePoint('Total repayment: ₹35,91,148 , the loan and its interest')).toBe('8 ,');
     expect(spaceBeforePoint('The DSCR is 1.53 .')).toBe('3 .');
     expect(spaceBeforePoint('Total repayment: ₹35,91,148, the loan and its interest. A margin of .5 points | . | 1,200')).toBeUndefined();
+  });
+  it('a page: a mark parted from its word by a tag and a line break fails; set against its word, or after a link, it passes', () => {
+    // The home's seven parts as they were built: a drawing and a line break between "Cash flow" and its comma, the dial's figure and the split letters in the text.
+    const was = '<p><span class="part"><span class="p-flow">Cash flow</span><svg><path d="M0 5" /></svg>\n ,</span> <span class="part">ratios<span aria-hidden="true"><b>1.36×</b></span>\n ,</span> <span class="part"><span class="sr-only">projections</span><span aria-hidden="true"><span>p</span><span>r</span><span>o</span><span>j</span><span>e</span><span>c</span><span>t</span></span>\n ,</span></p>';
+    const now = '<p><span class="part"><span class="p-flow">Cash flow,</span><svg><path d="M0 5" /></svg></span> <span class="part">ratios,<span aria-hidden="true"><b data-ch="1.36×"></b></span></span> <span class="part"><span class="sr-only">projections,</span><span aria-hidden="true"><span data-ch="p"></span><span data-ch="r"></span></span></span> and <span>estimates.</span></p>';
+    expect(pointSpaces(was)).toEqual(['flow ,', 'ratios1.36× ,', 'projectionsproject ,']);
+    expect(run('/', was).filter((m) => /space before a comma|split into letters/.test(m))).toHaveLength(4);
+    expect(flowText(now)).toBe('| Cash flow, ratios, projections, and estimates. |');
+    expect(pointSpaces(now)).toEqual([]);
+    expect(run('/', now).filter((m) => /space before a comma|split into letters/.test(m))).toEqual([]);
+    // A link or bold before the mark is one flow; a table's cells are parted; a decimal is no full stop.
+    expect(pointSpaces('<p>Read the <a href="/dscr/">DSCR guide</a>. A <strong>term loan</strong>, then .5 points.</p><table><tr><td>Sales</td><td>.</td></tr></table>')).toEqual([]);
+    expect(splitWord('The form reads C M A f o r m s here')).toBe('C M A f o r m s');
+    expect(splitWord('Form A B of the CMA; plan a b c; I owe a sum')).toBeUndefined();
+    expect(splitWord('A sheet with columns A B C D E F G H and rows')).toBeUndefined();
+    expect(splitWord('columns A B C D E then p r o j e c t')).toBe('p r o j e c t');
   });
   it('the service-unit guard: a service never sells by the piece, a maker may', () => {
     expect(serviceUnitHit('Hotel and lodging', 'Rooms | 40 pieces a day | ₹2,500 per piece')).toBe('40 pieces');

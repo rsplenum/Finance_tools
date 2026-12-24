@@ -105,6 +105,6 @@ describe('the page with a part (D-UX-276)', () => {
     expect(view(withKind(k, 'renovate')).summary.replace(/ /g, ' ')).toBe('Repair or renovate · Flat · Pune · 850 sq ft · 2 BHK · Standard');
   });
   it('a part asks nothing more', () => {
-    expect(planNeeds(withPart({ ...EMPTY_PLAN }, 'bathrooms'))).toEqual(['Flat or house', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
+    expect(planNeeds(withPart({ ...EMPTY_PLAN }, 'bathrooms'))).toEqual(['Flat or house', 'City', 'The carpet area', 'Number of bedrooms', 'Level of finish']);
   });
 });

@@ -38,9 +38,9 @@ export function glanceKpis(s: ReportState, p: ReportPreview): GlanceKpi[] {
   return [
     { id: 'cost', label: 'Project cost', value: costNum !== undefined ? rs(costNum) : undefined, sub: costNum !== undefined ? 'Total outlay' : undefined },
     { id: 'loan', label: 'Term loan', value: loanNum !== undefined ? rs(loanNum) : undefined, sub: rate },
-    { id: 'own', label: 'Promoters’ share', value: ownNum !== undefined ? rs(ownNum) : undefined, sub: ownPct ? `${ownPct} margin` : undefined },
+    { id: 'own', label: 'Promoters’ contribution', value: ownNum !== undefined ? rs(ownNum) : undefined, sub: ownPct ? `${ownPct} margin` : undefined },
     { id: 'wc', label: 'Working capital limit', value: none ? 'None' : wcNum !== undefined ? rs(wcNum) : undefined, sub: !none && s.wcRate.trim() ? `${s.wcRate.trim()}% p.a.` : undefined },
-    { id: 'sales', label: 'A year’s sales', value: salesNum !== undefined ? rs(salesNum) : undefined, sub: salesSub },
+    { id: 'sales', label: 'Annual sales', value: salesNum !== undefined ? rs(salesNum) : undefined, sub: salesSub },
   ];
 }
 
@@ -69,7 +69,7 @@ export function glanceReturns(p: ReportPreview): GlanceReturn[] | undefined {
   if (!r) return undefined;
   return [
     { id: 'irr', label: 'Project return (IRR)', value: r.projectIrr ?? '—', sub: 'a year, on project cost' },
-    { id: 'own', label: 'Promoters’ return (IRR)', value: r.promotersIrr ?? '—', sub: 'a year, on own money' },
+    { id: 'own', label: 'Promoters’ return (IRR)', value: r.promotersIrr ?? '—', sub: 'a year, on margin money' },
     { id: 'npv', label: 'Net present value (NPV)', value: r.npv ?? '—', sub: `at ${r.ratePct}%, term loan rate` },
   ];
 }

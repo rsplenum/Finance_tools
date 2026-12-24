@@ -89,7 +89,7 @@ describe('the levers together, in the owner’s order', () => {
   });
   it('at ₹2,50,000 of profit: the nearest repayment, then the profit for the rest', () => {
     const weak = { ...CASE_S, proj: proj(250000) }, v = dscrViable(weak) as DscrViability, p = makeDscrPlan(weak) as DscrPlan;
-    expect(v.more.none).toBe('Even 120 more instalments, the whole term 180 months, miss the benchmark.');
+    expect(v.more.none).toBe('Even 120 more instalments, a total tenure of 180 months, miss the benchmark.');
     expect([p.levers, p.works]).toEqual([{ cut: 0, more: 120, profit: 72232 }, true]);
     expect(at(weak, { more: 120, profit: 72231 }).without?.average).toBeLessThan(1.5);
   });

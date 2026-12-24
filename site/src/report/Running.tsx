@@ -13,9 +13,9 @@ export function RunningLoans({ running, kept, onDone }: { running?: LoanCard[]; 
   const [open, setOpen] = useState(running === undefined);
   const asking = open || running === undefined;
   return <section id="fld-running" tabIndex={-1} data-testid="rep-running" aria-labelledby="fld-running-h" class="mt-4 grid gap-3 @md:col-span-2">
-    <h3 id="fld-running-h" class="text-base font-semibold text-ink">Loans already running</h3>
+    <h3 id="fld-running-h" class="text-base font-semibold text-ink">Existing loans</h3>
     {asking ? <>
-      <p class="text-sm text-ink-muted">Each term loan the business is repaying today, by its terms: its interest goes in the profit, set against tax, and its instalments in the DSCR until it ends.
+      <p class="text-sm text-ink-muted">Each term loan the business is repaying today, on its own terms: its interest is charged to profit before tax, and its instalments count in the DSCR until it ends.
         {kept?.trim() ? ` You gave ₹${kept} a year of instalments before; give each loan here instead.` : ''}</p>
       <LoansAsk cards={running ?? []} now={thisMonth()} label="Keep these loans" onDone={(cards) => { setOpen(false); onDone(cards); }} />
     </> : <p data-testid="rep-running-read" class="flex flex-wrap items-center gap-x-2 text-ink">

@@ -299,7 +299,7 @@ describe('a note outside the rules, drawn (MODE1c)', () => {
 
   it('marks the steel typed against the band for its floors', () => {
     const t = texts(at('steel').drawn!.typed);
-    expect(t.some((s) => s.startsWith('7 kg typed'))).toBe(true);
+    expect(t.some((s) => s.startsWith('7 kg entered'))).toBe(true);
     expect(t.some((s) => s.startsWith('5.25 kg'))).toBe(true); // the engine's usual for a house of five floors
   });
 });

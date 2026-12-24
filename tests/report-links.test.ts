@@ -27,7 +27,7 @@ describe('the report link map', () => {
     // before the first sale. The fitting holiday is 6, the months to the first sale.
     const [m] = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 6, monthsEach: 1, repaymentMonths: 60 });
     expect(m.field).toBe('holiday');
-    expect(m.why).toBe('A moratorium of 3 months ends before your first sale, 6 months after the loan is drawn: 3 instalments fall before any sales.');
+    expect(m.why).toBe('A moratorium of 3 months ends before your first sale, 6 months after the first disbursement: 3 instalments fall before any sales.');
     expect(m.take).toEqual({ holiday: 6 });
     expect(beforeSale(3, 6, 'monthly')).toBe(3);
     expect(beforeSale(6, 6, 'monthly')).toBe(0);
@@ -52,7 +52,7 @@ describe('the report link map', () => {
     expect(m.alt).toEqual({ take: { toStart: 3 }, takeText: 'Or start selling in April 2027, with the first instalment' });
     expect(beforeSale(3, 3, 'monthly')).toBe(0);
     const [q] = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 6, monthsEach: 3, repaymentMonths: 60 });
-    expect(q.alt).toEqual({ take: { toStart: 5 }, takeText: 'Or start selling 5 months after the loan is drawn' });
+    expect(q.alt).toEqual({ take: { toStart: 5 }, takeText: 'Or start sales 5 months after the first disbursement' });
     expect(beforeSale(3, 5, 'quarterly')).toBe(0);
   });
 

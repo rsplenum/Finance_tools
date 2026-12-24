@@ -42,7 +42,7 @@ describe('the DSCR misfits', () => {
     expect(m.field).toBe('tax');
     expect(m.take).toEqual({ tax: 'borrower' });
     expect(m.fits).toEqual({ low: 31.2, high: 34.94, unit: '%' });
-    expect(m.why).toBe('25.17% is below what a partnership firm or LLP pays: 31.2% to 34.94%, surcharge and cess in.');
+    expect(m.why).toBe('25.17% is below what a partnership firm or LLP pays: 31.2% to 34.94%, including surcharge and cess.');
     expect(m.takeText).toBe('Tax it as a partnership firm or LLP');
   });
 
@@ -63,7 +63,7 @@ describe('the DSCR misfits', () => {
     expect(m.field).toBe('holiday');
     expect(m.take).toEqual({ holiday: 24 });
     expect(m.fits).toEqual({ low: 0, high: 24, unit: 'months' });
-    expect(m.takeText).toBe('Take 24 months');
+    expect(m.takeText).toBe('Use 24 months');
     // Exactly a year left fits.
     expect(dscrMisfits({ tenureMonths: 36, holidayMonths: 24 })).toEqual([]);
     // A tenure of a year or less fits no holiday at all.
@@ -88,7 +88,7 @@ describe('on the page: the links read from the case, and each tap', async () => 
     expect(firm.modes.taxPct).toBe('borrower');
     expect(misfitsOf(firm)).toEqual([]);
     // A firm pays 31.2% to 34.944% (30%, the 12% surcharge above ₹1 crore, 4% cess): 25% typed is below it.
-    expect(misfitsOf(own)[0].why).toBe('25% is below what a partnership firm or LLP pays: 31.2% to 34.94%, surcharge and cess in.');
+    expect(misfitsOf(own)[0].why).toBe('25% is below what a partnership firm or LLP pays: 31.2% to 34.94%, including surcharge and cess.');
     const taken = takeMisfit(own, misfitsOf(own)[0]);
     expect(taken.modes.taxPct).toBe('borrower');
     expect(misfitsOf(taken)).toEqual([]);

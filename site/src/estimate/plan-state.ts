@@ -93,7 +93,7 @@ export const HOLDS_CHOICES: { value: Holds; label: string; hint: string }[] = HO
 export const PART_CHOICES: { value: Part; label: string }[] = PARTS.map((x) => ({ value: x.id, label: x.label }));
 export const HOME_CHOICES: { value: Home; label: string; hint?: string }[] = [
   { value: 'flat', label: 'Flat' },
-  { value: 'house', label: 'House', hint: 'The rooms inside, worked out as for a flat' },
+  { value: 'house', label: 'House', hint: 'The rooms inside, planned as for a flat' },
 ];
 export const FLOOR_CHOICES = FLOORS.map((f) => ({ value: String(f.n), label: f.label, hint: f.n === 1 ? 'One storey' : `${f.n} storeys${lifted(f.n) ? ', with a lift' : ''}` }));
 /** An extension's floors (E5b), asked in the same place. */
@@ -181,7 +181,7 @@ export function plotSense(u: AreaUnit): SenseAt {
     const m = n * METRES[u];
     if (m <= 0) return { level: 'wrong', text: `A side is more than 0. Type at least ${lo} ${unit}.` };
     if (m < PLOT_SIDE.min - 1e-9) return { level: 'wrong', text: `Narrower than a stair and its walls. Type at least ${lo} ${unit}${u === 'sqm' ? '' : `, or switch to sq m if you meant ${qtyText(n)} m`}.` };
-    if (m > PLOT_SIDE.max + 1e-9) return { level: 'wrong', text: `Past ${qtyText(hi)} ${unit} a side. Check the figure${u === 'sqm' ? '' : `; if it is in inches, ${qtyText(n / 12)} ft`}.` };
+    if (m > PLOT_SIDE.max + 1e-9) return { level: 'wrong', text: `More than ${qtyText(hi)} ${unit} a side. Check the figure${u === 'sqm' ? '' : `; if it is in inches, ${qtyText(n / 12)} ft`}.` };
     return undefined;
   };
 }
@@ -239,8 +239,8 @@ export function planNeeds(s: PlanState): string[] {
   if (!s.home && !builds(s.kind) && s.kind !== 'factory' && s.kind !== 'commercial') needs.splice(s.kind ? 0 : 1, 0, 'Flat or house');
   // A building's basements are asked like its floors (UX-48.2): each is a whole floor dug below, never taken from the parking unasked.
   if (s.kind === 'commercial' && typeof basementsOf(s.basements) !== 'number') {
-    const at = needs.indexOf('Which level');
-    needs.splice(at < 0 ? needs.length : at, 0, basementsOf(s.basements) === null ? `Basements from 0 to ${R.commercial.basement.max}, a whole number` : 'How many basements');
+    const at = needs.indexOf('Level of finish');
+    needs.splice(at < 0 ? needs.length : at, 0, basementsOf(s.basements) === null ? `Basements from 0 to ${R.commercial.basement.max}, a whole number` : 'Number of basements');
   }
   return needs;
 }
@@ -350,7 +350,7 @@ function shedInput(s: PlanState): Pick<ArchitectInput, 'workers' | 'widthM'> {
 export function shedSaid(s: PlanState): { area?: string; workers?: string; height?: string; width?: string } {
   const sqm = shedSqm(s), w = plainOf(s.workers ?? ''), F = R.factory, out: { area?: string; workers?: string; height?: string; width?: string } = {};
   if (sqm > 0 && sqm < SHED_LEAST_SQM - 1e-9) out.area = `A shed floor of at least ${SHED_LEAST_SQM} sq m (${Math.ceil(SHED_LEAST_SQM / 0.3048 / 0.3048)} sq ft).`;
-  else if (sqm > SHED_MOST_SQM + 1e-9) out.area = `A shed floor of at most ${inr(SHED_MOST_SQM)} sq m (${inr(Math.floor(SHED_MOST_SQM / 0.3048 / 0.3048))} sq ft): a larger works, a shed at a time.`;
+  else if (sqm > SHED_MOST_SQM + 1e-9) out.area = `A shed floor of at most ${inr(SHED_MOST_SQM)} sq m (${inr(Math.floor(SHED_MOST_SQM / 0.3048 / 0.3048))} sq ft): for a larger factory, estimate one shed at a time.`;
   if (w === null || (typeof w === 'number' && !(Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max))) out.workers = `Type a whole number of workers from ${WORKERS.min} to ${inr(WORKERS.max)}, like 60.`;
   if (eaveOf(s.height) === null) out.height = `Type a height from ${F.eave.min} to ${F.eave.max} metres, like 7. Until then the estimate uses ${RULE_EAVE} m.`;
   if (shedWidthOf(s) === null) out.width = `Type a width from ${F.plan.minW}${sqm > 0 ? ` to ${inr(Math.floor((sqm / F.plan.minW) * 100) / 100, 2)}` : ''} metres. Until then the shed is laid out twice as long as wide.`;
@@ -359,7 +359,7 @@ export function shedSaid(s: PlanState): { area?: string; workers?: string; heigh
 /** A commercial building's floors above the ground as typed (EST10). */
 export const withStoreys = (s: PlanState, text: string): PlanState => noted(s, { ...s, storeys: text }, `Floors to ${text.trim()}`);
 /** What a commercial building holds (EST10). */
-export const withHolds = (s: PlanState, holds: Holds): PlanState => noted(s, { ...s, holds }, `It holds ${HOLDS.find((h) => h.id === holds)?.label.toLowerCase() ?? holds}`);
+export const withHolds = (s: PlanState, holds: Holds): PlanState => noted(s, { ...s, holds }, `Use of the building: ${HOLDS.find((h) => h.id === holds)?.label.toLowerCase() ?? holds}`);
 /** A commercial building's basements as typed (EST10, UX-48.2): a question of its own, like the floors. */
 export const withBasements = (s: PlanState, text: string): PlanState => noted(s, { ...s, basements: text }, `Basements to ${text.trim()}`);
 /** The floor-to-floor height the rule takes, in metres (EST10). */
@@ -558,7 +558,7 @@ export function withBedroomAdded(s: PlanState): PlanState {
 export function withBedroomTakenOut(s: PlanState, id: string, name: string): PlanState {
   const i = BHK_ORDER.indexOf(s.bhk as Bhk), k = Number(id.replace('bedroom-', ''));
   if (i <= 0 || !(k >= 1)) return s;
-  return noted(s, withBhk(moveRooms(s, without('bedroom', k)), BHK_ORDER[i - 1]), `${name} taken out, now ${bhkLabel(BHK_ORDER[i - 1])}`);
+  return noted(s, withBhk(moveRooms(s, without('bedroom', k)), BHK_ORDER[i - 1]), `${name} removed, now ${bhkLabel(BHK_ORDER[i - 1])}`);
 }
 /** + Bathroom (R2): a common bathroom more; the other rooms share what is left. */
 export function withBathAdded(s: PlanState): PlanState {
@@ -569,7 +569,7 @@ export function withBathAdded(s: PlanState): PlanState {
 export function withBathTakenOut(s: PlanState, id: string, name: string): PlanState {
   const baths = bathList(s), k = Number(id.replace('bath-', ''));
   if (baths.length <= BATHS.min || !(k >= 1 && k <= baths.length)) return s;
-  return noted(s, canon({ ...moveRooms(s, without('bath', k)), baths: baths.filter((_, i) => i !== k - 1) }), `${name} taken out`);
+  return noted(s, canon({ ...moveRooms(s, without('bath', k)), baths: baths.filter((_, i) => i !== k - 1) }), `${name} removed`);
 }
 /**
  * Attached bathroom on a bedroom (R2): on, the first common bathroom opens into the bedroom instead, or a new one is added
@@ -592,12 +592,12 @@ export function withExtra(s: PlanState, kind: ExtraKind, on: boolean): PlanState
   if (on === now.includes(kind)) return s;
   const extras = on ? EXTRAS.filter((k) => k === kind || now.includes(k)) : now.filter((k) => k !== kind);
   const { extras: _, ...rest } = on ? s : moveRooms(s, (id) => (id === kind ? null : id));
-  return noted(s, extras.length ? { ...rest, extras } : rest, on ? `${name} added` : `${name} taken out`);
+  return noted(s, extras.length ? { ...rest, extras } : rest, on ? `${name} added` : `${name} removed`);
 }
 /** × on the balcony, or + Balcony to put it back (R2). */
 export function withBalcony(s: PlanState, on: boolean): PlanState {
   const { balcony: _, ...rest } = s;
-  return noted(s, on ? rest : { ...s, balcony: false }, on ? 'The balcony put back' : 'The balcony taken out');
+  return noted(s, on ? rest : { ...s, balcony: false }, on ? 'The balcony restored' : 'The balcony removed');
 }
 
 /** A room's own level, or null for the sections' levels again. */

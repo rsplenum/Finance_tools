@@ -43,7 +43,7 @@ export const isBlank = (it: Item) => !it.description.trim() && it.quantity === u
 /** What is missing, in the order it is asked; empty when the estimate can be worked out. */
 export function estimateNeeds(input: EstimateInput): string[] {
   const needs: string[] = [];
-  if (!input.kind) needs.push('What the estimate is for: new construction, or renovation or repair');
+  if (!input.kind) needs.push('Type of work: new construction, or renovation or repair');
   const heads = input.kind ? KINDS[input.kind].heads.map((h) => h.id) : [];
   const items = input.items.filter((it) => !isBlank(it));
   if (!items.length) needs.push('At least one item, with its quantity and rate');
@@ -51,7 +51,7 @@ export function estimateNeeds(input: EstimateInput): string[] {
     if (isBlank(it)) return;
     const n = `Item ${i + 1}`;
     if (input.kind && !heads.includes(it.head)) needs.push(`${n}: its head`);
-    if (!it.description.trim()) needs.push(`${n}: what it is`);
+    if (!it.description.trim()) needs.push(`${n}: description`);
     if (!isNum(it.quantity) || it.quantity <= 0) needs.push(`${n}: the quantity, more than 0`);
     if (!it.unit?.trim()) needs.push(`${n}: the unit`);
     if (!isNum(it.rate) || it.rate < 0) needs.push(`${n}: the rate`);

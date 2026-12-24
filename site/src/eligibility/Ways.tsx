@@ -123,7 +123,7 @@ export function WantedTiersCards({ amount, aims, months, h3 }: { amount: number;
   </section>;
 }
 
-const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'Largest loan' }, { v: 'interest', label: 'Least interest' }, { v: 'first', label: 'Lowest first EMI' }];
+const MATTERS: { v: Matters; label: string }[] = [{ v: 'loan', label: 'Maximum loan' }, { v: 'interest', label: 'Least interest' }, { v: 'first', label: 'Lowest first EMI' }];
 
 /** The loan asked, one table of its plans judged on the first EMI and the interest in all (EL-19, EL-21; Rahul,
  * 08-12-2026: the answer follows what matters most; the lowest first EMI is offered, and said to cost the most interest).
@@ -134,7 +134,7 @@ export function AskedPlansTable({ amount, plans, pick, matters, onMatters, h3 }:
     <div role="group" aria-labelledby="elig-wanted-tiers-h" class="mt-3 inline-flex max-w-full rounded-full bg-ink/6 p-0.5">{MATTERS.map((m) => { const on = (matters ?? 'loan') === m.v; return <button key={m.v} type="button" data-testid={`elig-matters-${m.v}`} aria-pressed={on}
       class={`min-h-11 whitespace-nowrap rounded-full px-3 text-sm sm:px-4 sm:text-base lg:min-h-10 ${on ? 'bg-ink font-medium text-canvas' : 'text-ink hover:bg-ink/6'}`} onClick={() => onMatters(m.v)}>{m.label}</button>; })}</div>
     <table data-testid="elig-plans" class="mt-4 w-full text-sm">
-      <thead><tr class="text-ink-muted"><th scope="col" class="py-1 text-left font-normal">Plan</th><th scope="col" class="py-1 text-right font-normal">First EMI</th><th scope="col" class="py-1 pl-3 text-right font-normal">Interest in all</th></tr></thead>
+      <thead><tr class="text-ink-muted"><th scope="col" class="py-1 text-left font-normal">Plan</th><th scope="col" class="py-1 text-right font-normal">First EMI</th><th scope="col" class="py-1 pl-3 text-right font-normal">Total interest</th></tr></thead>
       <tbody>{plans.map((x) => { const on = x.key === pick.key; return <tr key={x.key} data-aim={x.key} data-picked={on ? '' : undefined} class={`border-t border-line align-top ${on ? 'bg-ink/6' : ''}`}>
         <th scope="row" class="py-2 pl-2 pr-2 text-left font-normal"><span class={on ? 'font-semibold text-ink' : 'text-ink'}>{PLAN_NAME[x.key]}</span>
           <span class="block text-ink-muted">{span(x.months)}{on ? ', shown here' : ''}</span>
@@ -167,7 +167,7 @@ export function WayList({ rows, onPick, note }: { rows: WayRow[]; onPick: (r: Wa
           class={`w-full rounded-card border px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-focus ${r.main ? 'border-ink bg-field ring-1 ring-ink' : 'border-line bg-field hover:bg-ink/6'}`}>
           <span class="flex items-baseline justify-between gap-3">
             <span class="font-medium text-ink">{rowName(r)}{r.main && <span class="ml-1.5 text-sm font-normal text-ink-muted">· the answer</span>}</span>
-            <span class="font-semibold num text-ink"><span class="sr-only">, largest loan </span>{rs(r.way.largest)}</span></span>
+            <span class="font-semibold num text-ink"><span class="sr-only">, maximum loan </span>{rs(r.way.largest)}</span></span>
           <span class="mt-2 block w-36"><Shape w={r.way} months={months} top={top} h="h-6" on={r.main} /></span>
           {/* What it repays in all is cut (EL-29): the cost line under it carries the trade-off against one EMI. */}
           <span class="mt-1.5 block text-sm num text-ink-muted">

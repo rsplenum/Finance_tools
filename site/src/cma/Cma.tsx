@@ -55,7 +55,7 @@ const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 /** A figure of the books typed that the engine cannot read: kept as typed, flagged (D-UX-438). */
 export const cellBad = bad;
 /** The limit today as typed, when it cannot be taken: what is wrong and what to type, under its box and on its line in the review. */
-export const existingProblem = (t: string): string | undefined => { const n = amountOf(t); return !t.trim() ? undefined : n === undefined ? misread.amount('today’s limit', '70,00,000 or 70 L') : n < 0 ? fault('Type today’s limit as 0 or more.') : undefined; };
+export const existingProblem = (t: string): string | undefined => { const n = amountOf(t); return !t.trim() ? undefined : n === undefined ? misread.amount('the existing limit', '70,00,000 or 70 L') : n < 0 ? fault('Type the existing limit as 0 or more.') : undefined; };
 
 /** The limit held today, from all banks: the one figure of the limit head Simple asks too. */
 export function ExistingBox({ s, update, onNone }: { s: CmaState; update: Update; onNone?: () => void }) {
@@ -70,7 +70,7 @@ export function ExistingBox({ s, update, onNone }: { s: CmaState; update: Update
 
 /** Fresh or enhanced, or a renewal: it sets the lender's levels (MV4). Expert's, off Simple's path (rule 17). */
 export function CaseBox({ s, update }: { s: CmaState; update: Update }) {
-  return <Choice name="fld-cma-case" legend="The limit you ask for" options={CASE_CHOICES} value={s.loanCase || undefined} columns
+  return <Choice name="fld-cma-case" legend="Limit applied for" options={CASE_CHOICES} value={s.loanCase || undefined} columns
     onChange={(loanCase) => update((x) => ({ ...x, loanCase }))} />;
 }
 
@@ -124,8 +124,8 @@ export function QuasiBox({ s, update, was }: { s: CmaState; update: Update; was:
 /** The collateral's market value, for the security cover. */
 export function CollateralBox({ s, update, was }: { s: CmaState; update: Update; was: Was }) {
   return <div class="max-w-sm">
-    <TextField id="fld-cma-collateral" label="Collateral’s market value (0 if none)" hint={was('fld-cma-collateral') ?? COLLATERAL_HINT} unit="₹" inputMode="decimal" value={s.collateral}
-      tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? misread.amount('the collateral’s value', '50,00,000 or 50 L') : undefined}
+    <TextField id="fld-cma-collateral" label="Market value of collateral (0 if none)" hint={was('fld-cma-collateral') ?? COLLATERAL_HINT} unit="₹" inputMode="decimal" value={s.collateral}
+      tidy={tidyAmount} invalid={bad(s.collateral)} said={bad(s.collateral) ? misread.amount('the collateral value', '50,00,000 or 50 L') : undefined}
       onCommit={(collateral) => update((x) => ({ ...x, collateral }))} />
   </div>;
 }
@@ -318,7 +318,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
   /** What the reading above already says (CUT1, say it once): the limit and today's, in its bars; this card then leaves them out. */
   said?: ('limit' | 'today')[] }) {
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
-  const outline = [`Limit by the turnover method, ${last}`, 'Limit you have today', `Current ratio, ${last}`];
+  const outline = [`Limit by the turnover method, ${last}`, 'Existing limit', `Current ratio, ${last}`];
   const now = amountOf(s.existingLimit);
   // The verdict is the card's first line (UXR6, UXR1's S17), so at 1280 px it is above the fold; the levels under it.
   const lv = v && !p.blocked ? levelsOf(s) : undefined, checks = lv?.checks;
@@ -331,7 +331,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
     {!inSheet && <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {lv?.checks && <Verdict second q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
-        text={lv.misses ? `${gap ? `The bank borrowing planned is ${gap} more than the limit. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
+        text={lv.misses ? `${gap ? `Proposed bank borrowing is ${gap} more than the assessed limit. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
       {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
       {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
       {/* All answered and the answer above: the step bar says so once (CUT1); the card says only what is still to do. */}
@@ -356,7 +356,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
       {v && !p.blocked && <p class="mt-3"><a href="#download" data-testid="cma-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>}
     </div>}
     {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
-      <p class="font-medium text-ink">The plan is used: these figures above changed.</p>
+      <p class="font-medium text-ink">Plan applied: these figures above have changed.</p>
       <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" data-testid="cma-undo" class={BUTTON} onClick={undo}>Undo</button>
@@ -419,7 +419,7 @@ export function Lead({ v }: { v: NonNullable<CmaPreview['view']> }) {
   return <>
     <Funding years={v.funding} pct={v.marginPct} />
     {v.flags.length > 0 && <div class="mt-8">
-      <h3 class="text-sub text-ink">To look at</h3>
+      <h3 class="text-sub text-ink">Points to check</h3>
       <ul data-testid="cma-flags" class="mt-1 max-w-prose list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{v.flags.map((f) => <li key={f}>{f}</li>)}</ul>
     </div>}
   </>;

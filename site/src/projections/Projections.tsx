@@ -75,8 +75,8 @@ const toMore = (id: string) => (e: Event) => { e.preventDefault(); toPro?.();
   look(); };
 const bad = (t: string) => !!t.trim() && amountOf(t) === undefined;
 /** What to type, said under the box and on its line in the review (REVIEW3). */
-const NAMED = { estSales: 'the sales expected this year', growth: 'the growth', tlRate: 'the term loans’ rate', wcRate: 'the cash-credit rate',
-  tlEmi: 'the monthly instalment', intangibles: 'the intangible assets', existing: 'today’s limit', collateral: 'the collateral’s value' };
+const NAMED = { estSales: 'the sales expected this year', growth: 'the growth', tlRate: 'the term loan rate', wcRate: 'the cash-credit rate',
+  tlEmi: 'the monthly instalment', intangibles: 'the intangible assets', existing: 'the existing limit', collateral: 'the collateral value' };
 const FIX = { amount: (what: string) => misread.amount(what, '2,75,00,000 or 2.75 Cr'), pct: (what: string) => misread.percent(what, '10'),
   cells: (heads: string[]) => misread.amount(heads.join(', ').toLowerCase(), '2,75,00,000 or 2.75 Cr') };
 const badPct = (t: string) => !!t.trim() && !/^\s*-?\d+(\.\d+)?\s*%?\s*$/.test(t);
@@ -263,7 +263,7 @@ export function ProjectionsPage() {
   const at = Math.max(0, steps.indexOf(step));
 
   const projKpis: SheetKpi[] = [
-    { id: 'last', label: 'Last sales', value: s.books.last.sales.trim() ? `₹${tidyAmount(s.books.last.sales)}` : undefined },
+    { id: 'last', label: 'Last year’s sales', value: s.books.last.sales.trim() ? `₹${tidyAmount(s.books.last.sales)}` : undefined },
     { id: 'est', label: 'This year est.', value: s.estSales.trim() ? `₹${tidyAmount(s.estSales)}` : undefined },
     { id: 'growth', label: 'Growth', value: s.growth.trim() ? `${s.growth.replace(/%/g, '').trim()}%` : undefined },
     { id: 'limit', label: 'Existing limit', value: s.existingLimit.trim() ? `₹${tidyAmount(s.existingLimit)}` : undefined },
@@ -344,7 +344,7 @@ export function ProjectionsPage() {
         all: step === 'result',
         kpis: projKpis,
         findings: projFindings,
-        paper: projPaper && { doc: projPaper, what: 'the projections', head: "The projections' pages", tid: 'proj-sheet-pages' },
+        paper: projPaper && { doc: projPaper, what: 'the projections', head: 'Pages of the projections', tid: 'proj-sheet-pages' },
       }}
       head={<>
       <ToolTitle tool="projections" />
@@ -524,17 +524,17 @@ function sumsOf(id: string, s: ProjState, v: ProjPreview['view'], more: (id: str
  * options, or the books themselves (`first`, the first box of them left; else how they are given). */
 function needGo(n: string, s: ProjState, first?: string): { to: string; onClick?: (e: Event) => void } {
   if (n.startsWith('Whether')) return { to: 'fld-proj-audited' };
-  if (n.startsWith('Who runs')) return { to: 'fld-proj-borrower' };
+  if (n.startsWith('Type of borrower')) return { to: 'fld-proj-borrower' };
   // A figure typed and kept that the engine cannot read goes to its own box, never to the books (REVIEW3).
   if (/growth rate/.test(n)) return { to: 'fld-proj-growth' };
-  if (n.startsWith('This year’s sales')) return { to: 'fld-proj-est' };
+  if (n.startsWith('This year’s')) return { to: 'fld-proj-est' };
   if (n.startsWith('How the term loans')) return { to: 'fld-proj-last-tlDue12' };
   if (n.startsWith('Last year’s sales')) return { to: 'fld-proj-last-sales' };
-  const more = n.startsWith('The term loans’ rate') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
+  const more = n.startsWith('Interest rate on term loans') ? 'fld-proj-tlRate' : n.startsWith('The cash-credit rate') ? 'fld-proj-wcRate'
     : n.startsWith('The dues unpaid') ? 'fld-proj-dues-amount' : n.startsWith('The year the unpaid dues are for') ? 'fld-proj-dues-owed' : n.startsWith('The year the unpaid dues are paid') ? 'fld-proj-dues-paid'
     : n.startsWith('The partners’') ? 'fld-proj-partners-pay' : n.startsWith('The interest to partners') ? 'fld-proj-partners-interest' : n.startsWith('The rate of interest to partners') ? 'fld-proj-partners-rate'
-    : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('The limit you have now') ? 'fld-proj-existing'
-    : n.startsWith('The collateral') ? 'fld-proj-collateral' : n.startsWith('The year') ? 'fld-proj-year' : undefined;
+    : /instalment/.test(n) ? 'fld-proj-tlEmi' : n.startsWith('The intangible') ? 'fld-proj-intangibles-last' : n.startsWith('Existing working-capital limit') ? 'fld-proj-existing'
+    : n.startsWith('The collateral') ? 'fld-proj-collateral' : /^The (current financial )?year/.test(n) ? 'fld-proj-year' : undefined;
   return more ? { to: more, onClick: toMore(more) } : { to: first ?? (s.way || s.audited ? 'fld-proj-last-sales' : 'fld-proj-way') };
 }
 

@@ -74,7 +74,7 @@ const stopsOf = (s: State): [Stop, string, string][] => [...stepsOf(s).map((x): 
   ['case', N.yourCase.title, N.yourCase.short], ['answer', N.form.answer, N.form.answerShort]];
 const LAST = 'answer' as const;
 /** A box's label inside its step, where the step's heading already asks the question; the whole question in the sheet. */
-const SHORT: Partial<Record<FactId, string>> = { profit: 'Profit', depreciation: 'Depreciation', interest: 'Working-capital interest', growth: 'Sales grow', amount: 'Amount', rate: 'Interest rate' };
+const SHORT: Partial<Record<FactId, string>> = { profit: 'Profit', depreciation: 'Depreciation', interest: 'Working-capital interest', growth: 'Sales growth', amount: 'Amount', rate: 'Interest rate' };
 /** Continue's words: once, and after it has named the empty boxes. */
 
 /** The cases to load (UX-8.5): Asha Traders first, then each kind of loan and borrower (examples.ts). */
@@ -346,7 +346,7 @@ export function DscrWorked() {
   const hero = r.hero;
   const sheetVerdict: SheetVerdict | undefined = !stuck && !needs && whole && r.state !== 'wait' ? {
     ask: story.can.q, word: story.can.word.replace(/\.$/, ''), tone: r.state === 'carries' ? 'good' : 'bad',
-    ...(hero && hero.most !== undefined ? { most: { label: `${hero.who.charAt(0).toUpperCase()}${hero.who.slice(1)} ${hero.lead}`, value: hero.figure }, asked: `You asked ₹${money(hero.asked)}` } : {}),
+    ...(hero && hero.most !== undefined ? { most: { label: `${hero.who.charAt(0).toUpperCase()}${hero.who.slice(1)} ${hero.lead}`, value: hero.figure }, asked: `You applied for ₹${money(hero.asked)}` } : {}),
     testid: 'dscr-verdict',
   } : undefined;
 
@@ -676,7 +676,7 @@ export function DscrWorked() {
   const loanYears = shownFact('years');
   const dscrKpis: SheetKpi[] = [
     { id: 'borrower', label: 'Borrower', value: c.s.borrower ? BORROWER_CHOICES.find((b) => b.id === c.s.borrower)?.label : undefined },
-    { id: 'loan', label: 'Loan asked', value: shownFact('amount') ? rupee(shownFact('amount')!) : (loanAmt && loanAmt !== '—' ? rupee(loanAmt) : undefined) },
+    { id: 'loan', label: 'Loan amount', value: shownFact('amount') ? rupee(shownFact('amount')!) : (loanAmt && loanAmt !== '—' ? rupee(loanAmt) : undefined) },
     { id: 'rate', label: 'Rate', value: loanRate ? pct(loanRate) : undefined },
     { id: 'tenure', label: 'Tenure', value: loanYears },
   ];
@@ -689,7 +689,7 @@ export function DscrWorked() {
     kpis: [
       { id: 'avg', label: 'Avg DSCR', value: p.average, tone: p.verdict?.rows?.find((x) => x.id === 'average')?.ok === false ? 'bad' : 'good' },
       { id: 'low', label: 'Lowest DSCR', value: p.lowest, sub: p.lowestYear, tone: p.verdict?.rows?.find((x) => x.id === 'minimum')?.ok === false ? 'bad' : 'good' },
-      ...(sheetVerdict?.most ? [] : [{ id: 'max', label: 'Largest loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined }]),
+      ...(sheetVerdict?.most ? [] : [{ id: 'max', label: 'Maximum loan', value: maxLoanAmt !== undefined ? `₹${inr(maxLoanAmt)}` : undefined }]),
       { id: 'target', label: 'Benchmark', value: `≥ ${target.minimum}` },
     ],
     // UXR1 B8: the paper is shown once, in the preview at the end (opening on its At a glance), never again in the rail.

@@ -281,7 +281,7 @@ function cmaForms(ts: Table[], miss: (t: Table, row: string, col: string | undef
     // The page's rows, and the issued paper's (Voice 2: projected turnover, requirement, minimum margin, MPBF).
     const TU = /^(?:Turnover|Projected turnover)/;
     const tu = at(f5, TU), need = at(f5, /^(?:Working capital needed|Working-capital requirement)/), mg = at(f5, /^(?:The borrower’s margin|Minimum margin)/), nwc = at(f5, /^Net working capital$/);
-    const onM = at(f5, /^(?:The need|Requirement) less the \d/), onN = at(f5, /^(?:The need less the net working capital|Requirement less net working capital)$/), lim = at(f5, /^(?:The limit|MPBF)/), short = at(f5, /^(?:The margin is short|Shortfall in margin)/);
+    const onM = at(f5, /^(?:The need|Requirement) less the \d/), onN = at(f5, /^(?:Requirement less net working capital|Requirement less net working capital)$/), lim = at(f5, /^(?:The limit|MPBF)/), short = at(f5, /^(?:The margin is short|Shortfall in margin)/);
     // A share of the turnover, printed to the rupee: within half a rupee of the share worked on the printed turnover.
     const share = (row: number) => {
       const pct = row >= 0 ? +(/(\d+(\.\d+)?)%/.exec(f5.rows[row].label)?.[1] ?? NaN) : NaN;

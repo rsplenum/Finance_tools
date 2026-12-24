@@ -82,7 +82,7 @@ describe('D-POL-50: a limit far above the gap it funds', () => {
 
   it('the page says it where the limit is asked: the two bars and one line, the engine\'s figures', () => {
     const p = preview(moradabadState()), v = aboveGapView(p.aboveGap as NonNullable<typeof p.aboveGap>);
-    expect(v.rows.map((r) => [r.label, r.text])).toEqual([['The limit you ask for', '₹50,00,000'], ['Stock and debtors less creditors, a full year at 2027-28’s rate', '₹20,95,890']]);
+    expect(v.rows.map((r) => [r.label, r.text])).toEqual([['Limit applied for', '₹50,00,000'], ['Stock and debtors less creditors, a full year at 2027-28’s rate', '₹20,95,890']]);
     expect(v.unit).toBe('The limit is 2.39 times the gap it funds in a full first year, and moves with that gap each year.');
     expect(v.line).toBe('At least ₹29,04,110 of it is more than the business holds, in every year. Drawn in full, as the report takes it, that part sits as cash and costs at least ₹2,61,370 a year in interest at 9%. Your limit stands; the report says this once.');
   });

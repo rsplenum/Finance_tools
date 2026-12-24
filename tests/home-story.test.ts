@@ -65,7 +65,7 @@ describe('the DSCR as typed', () => {
 describe('the DSCR with the longer repayment', () => {
   it('34 more EMIs, in the engine words of Make it viable', () => {
     expect(STORY_FIX.move).toBe('+34 instalments');
-    expect(STORY_FIX.text).toBe('94 monthly instalments, 7 years 10 months in all, meet the benchmark, if the lender agrees (at most 180 months).');
+    expect(STORY_FIX.text).toBe('94 monthly instalments, 7 years 10 months in total, meet the benchmark, if the lender agrees (at most 180 months).');
   });
   it('meets both levels, as worked by hand and by the second computation', () => {
     expect([STORY_LONGER.average, STORY_LONGER.lowest, STORY_LONGER.lowestYear, STORY_LONGER.meets]).toEqual(['1.61', '1.34', '2033-34', true]);

@@ -218,7 +218,7 @@ function propertyGuide(): Guide {
       { label: 'Rate and tenure', value: `${c.ratePct}%, ${c.years} years` },
     ],
     answer: [
-      { label: 'Largest loan', value: rs(f.largest) },
+      { label: 'Maximum loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: 'Loan the income can repay', value: rs(f.carries) },
       { label: 'In hand income a month', value: rs(f.counted) },
@@ -268,7 +268,7 @@ function salaryGuide(): Guide {
       { label: 'Lender’s margin', value: pct(c.marginPct) },
     ],
     answer: [
-      { label: 'Largest loan', value: rs(f.largest) },
+      { label: 'Maximum loan', value: rs(f.largest) },
       { label: 'EMI', value: rs(f.emi) },
       { label: `Tenure, ${f.months} instalments`, value: yearsOf(f.months) },
       { label: 'In hand income', value: rs(f.counted) },

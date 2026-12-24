@@ -42,11 +42,11 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
     const worked = (): SumLine => ({ ...base, worked: true, ...(/^Total/.test(l.label) ? { total: true } : {}) });
     switch (g.id) {
       case 'business':
-        if (l.label === 'Who the borrower is') return { ...base, id: 'borrower', edit: { pick: { key: 'borrower', label: l.label, options: BORROWER_CHOICES, value: s.borrower ?? '', set: (x, v) => ({ ...x, borrower: v }) } } };
-        if (l.label === 'A government scheme') return { ...base, id: 'scheme', edit: { pick: { key: 'scheme', label: l.label, options: SCHEME_CHOICES, value: s.scheme, set: (x, v) => ({ ...x, scheme: v as Scheme }) } } };
-        if (l.label === 'What backs the loan') return { ...base, id: 'security', ...(simple(s) && s.scheme !== 'mudra'
+        if (l.label === 'Type of borrower') return { ...base, id: 'borrower', edit: { pick: { key: 'borrower', label: l.label, options: BORROWER_CHOICES, value: s.borrower ?? '', set: (x, v) => ({ ...x, borrower: v }) } } };
+        if (l.label === 'Government scheme') return { ...base, id: 'scheme', edit: { pick: { key: 'scheme', label: l.label, options: SCHEME_CHOICES, value: s.scheme, set: (x, v) => ({ ...x, scheme: v as Scheme }) } } };
+        if (l.label === 'Security for the loan') return { ...base, id: 'security', ...(simple(s) && s.scheme !== 'mudra'
           ? { edit: { pick: { key: 'security', label: l.label, options: SECURITY_CHOICES.map(({ value, label }) => ({ value, label })), value: s.security ?? '', set: (x, v) => ({ ...x, security: v as ReportState['security'] }) } } } : {}) };
-        if (l.label === 'The collateral’s market value') return { ...base, id: 'collateral', edit: { boxes: [box('collateral', l.label, 'amount', s.collateral, (x, t) => ({ ...x, collateral: t }))] } };
+        if (l.label === 'Market value of collateral') return { ...base, id: 'collateral', edit: { boxes: [box('collateral', l.label, 'amount', s.collateral, (x, t) => ({ ...x, collateral: t }))] } };
         return base;
       case 'cost': {
         const head = HEAD_OF.get(l.label);
@@ -61,21 +61,21 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
       case 'loan':
         if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', s.loan.ratePct, (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
         if (l.label === 'Loan period') return { ...base, id: 'period', edit: { boxes: simple(s)
-          ? [box('sellFrom', 'Sales start in', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the moratorium', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
+          ? [box('sellFrom', 'Sales start month', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the moratorium', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
           : [box('moratorium', 'Moratorium before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
             box('instalments', 'Number of instalments', 'number', s.loan.instalments, (x, t) => ({ ...x, loan: { ...x.loan, instalments: t } }))] } };
-        if (l.label === 'How it is repaid') return { ...base, id: 'repayment', edit: { pick: { key: 'repayment', label: l.label, options: REPAYMENT_CHOICES, value: s.loan.repayment ?? (simple(s) ? 'emi' : ''),
+        if (l.label === 'Repayment method') return { ...base, id: 'repayment', edit: { pick: { key: 'repayment', label: l.label, options: REPAYMENT_CHOICES, value: s.loan.repayment ?? (simple(s) ? 'emi' : ''),
           set: (x, v) => ({ ...x, loan: { ...x.loan, repayment: v as Repayment } }) } } };
         return base;
       case 'sales': {
-        if (l.label === 'Use of the capacity') return { ...base, id: 'utilisation', edit: { boxes: [box('utilisation', 'Use of the capacity by year (%)', 'text', s.utilisation, (x, t) => ({ ...x, utilisation: t }), '%')] } };
+        if (l.label === 'Capacity utilisation') return { ...base, id: 'utilisation', edit: { boxes: [box('utilisation', 'Capacity utilisation by year (%)', 'text', s.utilisation, (x, t) => ({ ...x, utilisation: t }), '%')] } };
         if (l.label === 'Sales in a full first year' || l.label === 'Today\'s sales in a full first year') return { ...base, id: 'sales', edit: { boxes: [box('sales', l.label, 'amount', s.sales, (x, t) => ({ ...x, sales: t }))] } };
         if (/growth a year$/.test(l.label)) return { ...base, id: 'salesGrowth', edit: { boxes: [box('salesGrowth', l.label, 'percent', s.salesGrowth, (x, t) => ({ ...x, salesGrowth: t }), '%')] } };
         // A product's line: the count and the price, in the order checkOf lists them after today's sales.
         const k = i - (s.salesBy === 'expansion' ? 2 : 0), pr = s.products[k];
         if (!pr || s.salesBy === 'typed') return base;
         const u = soldBy(pr.unit), at = (f: 'units' | 'price') => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, j) => (j === k ? { ...q, [f]: t } : q)) });
-        return { ...base, id: `product-${k}`, edit: { boxes: [box(`product-${k}-units`, `${l.label}: ${u.many} a month at full capacity`, 'number', pr.units, at('units'), u.many),
+        return { ...base, id: `product-${k}`, edit: { boxes: [box(`product-${k}-units`, `${l.label}: monthly capacity (${u.many})`, 'number', pr.units, at('units'), u.many),
           box(`product-${k}-price`, `${l.label}: price ${u.per}`, 'amount', pr.price, at('price'), u.per)] } };
       }
       case 'costs':
@@ -90,13 +90,13 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (/growth a year$/.test(l.label)) return { ...base, id: 'fixedGrowth', edit: { boxes: [box('fixedGrowth', l.label, 'percent', s.fixedGrowth, (x, t) => ({ ...x, fixedGrowth: t }), '%')] } };
         return base;
       case 'wc':
-        if (l.label === 'The working-capital limit') return { ...base, id: 'wcLimit', edit: { pick: { key: 'wcBy', label: 'The working-capital limit',
-          options: [{ value: 'worked', label: 'Worked out' }, { value: 'typed', label: 'My own' }, { value: 'none', label: 'None' }], value: wcByOf(s) ?? '', set: (x, v) => ({ ...x, wcBy: v as ReportState['wcBy'] }) },
-          ...(wcByOf(s) === 'typed' ? { boxes: [box('wcLimit', 'The limit you will ask for', 'amount', s.wcLimit, (x, t) => ({ ...x, wcLimit: t }))] } : {}) } };
-        if (l.label === 'Its interest rate') return { ...base, id: 'wcRate', edit: { boxes: [{ ...box('wcRate', 'The limit’s interest rate', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% a year'), ...(s.mode === 'simple' ? { blank: 'Blank: the term loan’s rate.' } : {}) }] } };
+        if (l.label === 'Working-capital limit') return { ...base, id: 'wcLimit', edit: { pick: { key: 'wcBy', label: 'Working-capital limit',
+          options: [{ value: 'worked', label: 'Calculated' }, { value: 'typed', label: 'My own' }, { value: 'none', label: 'None' }], value: wcByOf(s) ?? '', set: (x, v) => ({ ...x, wcBy: v as ReportState['wcBy'] }) },
+          ...(wcByOf(s) === 'typed' ? { boxes: [box('wcLimit', 'Limit applied for', 'amount', s.wcLimit, (x, t) => ({ ...x, wcLimit: t }))] } : {}) } };
+        if (l.label === 'Interest rate on the limit') return { ...base, id: 'wcRate', edit: { boxes: [{ ...box('wcRate', 'Interest rate on the limit', 'percent', s.wcRate, (x, t) => ({ ...x, wcRate: t }), '% a year'), ...(s.mode === 'simple' ? { blank: 'Blank: the term loan’s rate.' } : {}) }] } };
         return base;
       case 'document': {
-        const f = l.label === 'Business’s name' ? 'name' : l.label === 'What the business does' ? 'activity' : l.label === 'Business’s address' ? 'address'
+        const f = l.label === 'Business name' ? 'name' : l.label === 'Business activity' ? 'activity' : l.label === 'Business address' ? 'address'
           : l.label === 'Lender' ? 'lender' : l.label === 'Prepared by' ? 'preparedBy' : undefined;
         return f ? { ...base, id: `doc-${f}`, edit: { boxes: [box(`doc-${f}`, l.label, 'text', s.doc[f], (x, t) => ({ ...x, doc: { ...x.doc, [f]: t } }))] } } : base;
       }

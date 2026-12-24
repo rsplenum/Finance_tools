@@ -91,7 +91,7 @@ export function reportBands(x: ReportInput, kind: BandKind | undefined): BandFla
     if (b.id === 'use') {
       const u = (x.utilisationPct ?? []).slice(0, b.years === 'first' ? 1 : undefined);
       const k = u.findIndex((v) => isNum(v) && v >= 0 && v <= 100 && past(b, v));
-      if (k >= 0) flag(k === 0 ? 'First year’s use' : `Year ${k + 1}’s use`, u[k], `Is ${pct(u[k])} right?`);
+      if (k >= 0) flag(k === 0 ? 'First-year utilisation' : `Year ${k + 1} utilisation`, u[k], `Is ${pct(u[k])} right?`);
     } else if (b.id === 'margin') {
       const v = costsOf(x).variablePct;
       if (!isNum(v) || v < 0 || v >= 100) continue;

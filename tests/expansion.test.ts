@@ -54,7 +54,7 @@ describe('fictional case E, today\'s sales and a new line', () => {
   it('asks today\'s sales and the line in the line\'s words', () => {
     const needs = reportNeeds({ ...LINE, sales: undefined, salesGrowthPct: undefined, capacity: undefined, price: undefined, utilisationPct: [], priceGrowthPct: undefined });
     expect(needs).toEqual(expect.arrayContaining(['Today\'s sales in a full first year, 0 or more', 'Today\'s sales: growth a year (%)', 'The new line: the units it can make or serve in a year',
-      'The new line: its price a unit', 'The new line: its use by year (%), each 0 to 100', 'The new line: its price\'s growth a year once full (%)']));
+      'The new line: its price a unit', 'The new line: capacity utilisation by year (%), each 0 to 100', 'The new line: price growth a year once at full capacity (%)']));
     expect(reportNeeds({ ...LINE, sales: 0 })).toEqual([]);
   });
 });

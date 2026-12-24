@@ -30,7 +30,7 @@ const view = (s: PlanState) => planPreview(s).view!;
 
 describe('the six questions', () => {
   it('nothing answered: the six, in the order asked', () => {
-    expect(planNeeds(EMPTY_PLAN)).toEqual(['What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building', 'Flat or house', 'Which city', 'The carpet area', 'How many bedrooms', 'Which level']);
+    expect(planNeeds(EMPTY_PLAN)).toEqual(['Type of work: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building', 'Flat or house', 'City', 'The carpet area', 'Number of bedrooms', 'Level of finish']);
     expect(planPreview({ ...FLAT, home: undefined }).needs).toEqual(['Flat or house']);
   });
   it('a carpet area not understood is asked again; one in sq m is the engine\'s too', () => {
@@ -188,7 +188,7 @@ describe('UX8 on the page: the headline as precise as the estimate, one rule for
 describe('a new house on the page (D-UX-23)', () => {
   const HOUSE: PlanState = { ...EMPTY_PLAN, kind: 'build', floors: 2, city: 'pune', area: '2,000', bhk: '3', level: 1, doc: { owner: 'Asha Rao', property: 'Plot 12, Example Layout, Pune', lender: '', preparedBy: '' } };
   it('asks how many floors instead of flat or house, and the built-up area of all floors: still six questions', () => {
-    expect(planNeeds({ ...EMPTY_PLAN, kind: 'build' })).toEqual(['How many floors', 'Which city', 'The built-up area of all floors', 'How many bedrooms', 'Which level']);
+    expect(planNeeds({ ...EMPTY_PLAN, kind: 'build' })).toEqual(['Number of floors', 'City', 'The built-up area of all floors', 'Number of bedrooms', 'Level of finish']);
     expect(areaLabel('build')).toBe('Built-up area of all floors');
     expect(inputOf(HOUSE)).toMatchObject({ kind: 'build', property: 'house', floors: 2, area: 2000 });
   });
@@ -257,7 +257,7 @@ describe('a new house on the page (D-UX-23)', () => {
 describe('E5b on the page: a floor added on a house', () => {
   const EXT: PlanState = { ...EMPTY_PLAN, kind: 'extend', floors: 1, city: 'pune', area: '1,000', bhk: '2', level: 1, doc: { owner: 'Asha Rao', property: 'House 7, Example Colony, Pune', lender: '', preparedBy: '' } };
   it('asks how many floors are being added, one or two, and the built-up area being added: still six questions; a third floor from a new house is cleared', () => {
-    expect(planNeeds({ ...EMPTY_PLAN, kind: 'extend' })).toEqual(['How many floors are being added', 'Which city', 'The built-up area being added', 'How many bedrooms', 'Which level']);
+    expect(planNeeds({ ...EMPTY_PLAN, kind: 'extend' })).toEqual(['Number of floors being added', 'City', 'The built-up area being added', 'Number of bedrooms', 'Level of finish']);
     expect([areaLabel('extend'), floorsQuestion('extend').legend, floorsQuestion('extend').options.map((o) => o.label)]).toEqual(['Built-up area being added', 'Floors to add', ['One floor', 'Two floors']]);
     expect(inputOf(EXT)).toMatchObject({ kind: 'extend', property: 'house', floors: 1, area: 1000 });
     expect([withKind({ ...EXT, kind: 'build', floors: 3 }, 'extend').floors, withKind({ ...EXT, kind: 'build', floors: 2 }, 'extend').floors]).toEqual([undefined, 2]);
@@ -537,7 +537,7 @@ describe('R2 on the page: rooms by buttons', () => {
     expect(v.rooms.find((r) => r.id === 'bath-1')).toMatchObject({ name: 'Bathroom (attached)', out: false });
     const none = withBalcony(s, false);
     expect([inputOf(none).balcony, view(none).rooms.some((r) => r.id === 'balcony'), view(none).add]).toEqual([false, false, { bedroom: true, bath: true, balcony: true, extras: ADDED }]);
-    expect(view(none).change?.text).toBe(`The balcony taken out: ${by(none, s)}`);
+    expect(view(none).change?.text).toBe(`The balcony removed: ${by(none, s)}`);
     const back = withAttached(withBalcony(none, true), 'bedroom-1', false, 'Bedroom');
     expect([back.baths, back.balcony, view(back).change?.text]).toEqual([undefined, undefined, `Bedroom's bathroom made common: ${by(back, withBalcony(none, true))}`]);
   });
@@ -548,7 +548,7 @@ describe('R2 on the page: rooms by buttons', () => {
     // size, 5.1% smaller; taken out again, 632.5 / 600, 5.4% larger.
     expect(view(s).change?.text).toMatch(/^A bathroom added: the other rooms 5\.1% smaller, ₹[\d,]+ (more|less)$/);
     const out = withBathTakenOut(s, 'bath-3', 'Bathroom 3');
-    expect([out.baths, view(out).change?.text]).toEqual([undefined, `Bathroom 3 taken out: the other rooms 5.4% larger, ${by(out, s)}`]);
+    expect([out.baths, view(out).change?.text]).toEqual([undefined, `Bathroom 3 removed: the other rooms 5.4% larger, ${by(out, s)}`]);
   });
   it('× on a bathroom moves the later ones up, with their own words, sizes, levels and items; one bathroom is always kept', () => {
     const three: PlanState = { ...FLAT, bhk: '3', area: '1,200', roomWords: { 'bath-3': 'spacious' }, roomLevels: { 'bath-2': 4, 'bath-3': 5 }, items: { 'bath-3:wc:count': 'x' }, brands: { 'bath-2:wc:count': 'Jaquar' } };
@@ -564,7 +564,7 @@ describe('R2 on the page: rooms by buttons', () => {
     const three: PlanState = { ...up, roomWords: { 'bedroom-3': 'compact' }, baths: ['bedroom-1', 'bedroom-2', 'bedroom-3'], rooms: { 'bedroom-2': { l: '12', b: '10' } } };
     const s = withBedroomTakenOut(three, 'bedroom-2', 'Bedroom 2');
     expect([s.bhk, s.roomWords, s.baths, s.rooms]).toEqual(['2', { 'bedroom-2': 'compact' }, ['bedroom-1', null, 'bedroom-2'], {}]);
-    expect(view(s).change?.text).toBe(`Bedroom 2 taken out, now 2 BHK: ${by(s, three)}`);
+    expect(view(s).change?.text).toBe(`Bedroom 2 removed, now 2 BHK: ${by(s, three)}`);
     expect(withBedroomAdded({ ...FLAT, bhk: '5' }).bhk).toBe('5');
     const rk = withBedroomTakenOut({ ...FLAT, bhk: '1' }, 'bedroom-1', 'Bedroom');
     expect([rk.bhk, view(rk).rooms.find((r) => r.id === 'bedroom-1')?.out]).toEqual(['1RK', false]);
@@ -597,7 +597,7 @@ describe('R2b on the page: + Pooja room, + Study, + Utility and + Store room, ea
     // others 692 / 642 of their size, 7.8% larger.
     const s: PlanState = { ...withExtra(withExtra(FLAT, 'pooja', true), 'utility', true), roomWords: { pooja: 'spacious' }, roomLevels: { pooja: 4 }, items: { 'pooja:cladding:cladding': 'x', 'utility:utility-tap:one': 'y' } };
     const out = withExtra(s, 'pooja', false);
-    expect([out.extras, out.roomWords, out.roomLevels, out.items, view(out).change?.text]).toEqual([['utility'], {}, {}, { 'utility:utility-tap:one': 'y' }, `Pooja room taken out: the other rooms 7.8% larger, ${by(out, s)}`]);
+    expect([out.extras, out.roomWords, out.roomLevels, out.items, view(out).change?.text]).toEqual([['utility'], {}, {}, { 'utility:utility-tap:one': 'y' }, `Pooja room removed: the other rooms 7.8% larger, ${by(out, s)}`]);
     expect('extras' in withExtra(out, 'utility', false)).toBe(false);
   });
 });
@@ -631,7 +631,7 @@ describe('T1 on the page: a line\'s and a section\'s Why?, never in the answer o
   const notesOf = (family: string) => (['what', 'cost', 'check'] as const).map((k) => NOTES.get(family)![k]);
   it('a line whose family has notes: what it is, why it costs what it does, what to check, then their sources, each linked, prevailing prices never listed as one (E2, SRC1)', () => {
     const l = section(v, 'wardrobes').lines.find((x) => x.key === 'bedroom-1:wardrobe:wardrobe')!;
-    expect(l.why!.items).toEqual(notesOf('wardrobe').map((n, i) => ({ label: ['What it is', 'Why it costs what it does', 'What to check'][i], text: n.text })));
+    expect(l.why!.items).toEqual(notesOf('wardrobe').map((n, i) => ({ label: ['The item', 'Cost drivers', 'Points to check'][i], text: n.text })));
     expect(l.why!.sources.map((x) => x.id)).toEqual([...new Set(notesOf('wardrobe').flatMap((n) => n.src))].filter((x) => x !== 'own' && SOURCE[x]?.class !== 'P'));
     expect(l.why!.sources.every((x) => x.url.startsWith('https://') && x.what.length > 0)).toBe(true);
     expect(l.why).toMatchObject({ own: true, reported: true });
@@ -662,6 +662,6 @@ describe('T1 on the page: a line\'s and a section\'s Why?, never in the answer o
   it('the documents stay as they are: no note, label or rule in the PDF, the Excel or the Word', () => {
     const text = docText(planDoc(HOUSE, planPreview(HOUSE), TODAY)!);
     for (const n of [...NOTES.values()].flatMap((x) => [x.what, x.cost, x.check]).concat(SPEND_SAVE)) expect(text).not.toContain(n.text);
-    expect(text).not.toMatch(/What it is|Why it costs|What to check|Where to spend/);
+    expect(text).not.toMatch(/The item|Why it costs|Points to check|Where to spend/);
   });
 });

@@ -51,7 +51,7 @@ export const REPORT_CHOICES: ReportRule[] = [
     rulesOut: [{ id: 'drawings', what: 'The owner’s drawings a month: a proprietor’s question' }],
   },
   {
-    choice: 'kind', when: 'Buying and selling', holds: (s) => s.kind === 'trading',
+    choice: 'kind', when: 'Trading', holds: (s) => s.kind === 'trading',
     rulesOut: [
       { id: 'machinery', what: 'Plant and machinery, on the page and in the report: a shop is fit-out, not machines' },
       { id: 'plant', what: 'A larger plant among the ways to make it work' },

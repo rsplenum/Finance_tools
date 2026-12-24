@@ -319,12 +319,12 @@ function flatSection(e: ArchitectEstimate, room: Room, ft: boolean, at?: number)
     // A person between the door and the window, where the room leaves them room.
     ...(wx - dx - dw >= 0.6 ? [person(dx + dw + (wx - dx - dw) / 2, Y(0), 1.7)] : []),
     { t: 'path', d: `M${n3(ox)} ${n3(Y(min))}L${n3(ox + W)} ${n3(Y(min))}`, c: 'dash' },
-    { t: 'text', x: ox + W - 3 / px, y: H >= min ? Y(min) + 1.15 * f : Y(min) - 0.4 * f, s: f, text: `${len(min, ft)}, the Code’s least`, c: 'muted', a: 'end' },
+    { t: 'text', x: ox + W - 3 / px, y: H >= min ? Y(min) + 1.15 * f : Y(min) - 0.4 * f, s: f, text: `${len(min, ft)}, the Code minimum`, c: 'muted', a: 'end' },
     ...dim(ox + W + wall + 10 / px, Y(0), Y(H), [len(H, ft), 'ceiling'], 1, px, true),
     ...dim(ox - wall - 10 / px, Y(0), Y(dh), [len(dh, ft), 'door'], -1, px),
     { t: 'text', x: wx + ww / 2, y: Y(ws) + 1.2 * f, s: f, text: `sill ${len(ws, ft)}`, c: 'muted', a: 'middle' },
   ];
-  return { w: L + W + wall + Rt, h: oy + slab + 10 / px, px, marks, label: `A cut through the ${room.name.toLowerCase()}: the ceiling ${len(H, ft)} high, the Code’s least ${len(min, ft)}; doors ${len(dh, ft)} high; windows from ${len(ws, ft)} up.` };
+  return { w: L + W + wall + Rt, h: oy + slab + 10 / px, px, marks, label: `A cut through the ${room.name.toLowerCase()}: the ceiling ${len(H, ft)} high, the Code minimum ${len(min, ft)}; doors ${len(dh, ft)} high; windows from ${len(ws, ft)} up.` };
 }
 
 const FLOOR_NAME = ['Ground floor', 'First floor', 'Second floor', 'Third floor', 'Fourth floor'];
@@ -492,12 +492,12 @@ function steelDrawing(typed: number, usual: number, floors: number): Drawing {
   for (let k = 0; k <= maxK; k++) marks.push({ t: 'text', x: X(k), y: axis + 4 / px + 1.1 * f, s: f, text: String(k), c: 'muted', a: 'middle' });
   marks.push({ t: 'text', x: X(maxK), y: axis + 4 / px + 2.4 * f, s: f, text: 'kg a sq ft', c: 'muted', a: 'end' });
   marks.push({ t: 'path', d: `M${n3(X(typed))} ${n3(top - 24 / px)}V${n3(axis)}`, c: 'bad' },
-    { t: 'text', x: X(typed), y: top - 28 / px, s: 1.1 * f, text: `${typed} kg typed`, c: 'warn', a: typed > maxK * 0.7 ? 'end' : typed < maxK * 0.3 ? 'start' : 'middle', b: true },
+    { t: 'text', x: X(typed), y: top - 28 / px, s: 1.1 * f, text: `${typed} kg entered`, c: 'warn', a: typed > maxK * 0.7 ? 'end' : typed < maxK * 0.3 ? 'start' : 'middle', b: true },
     { t: 'path', d: `M${n3(X(usual))} ${n3(top)}V${n3(bottom)}`, c: 'wall' });
   const h = axis + 4 / px + 3.8 * f + 6 / px;
   marks.push({ t: 'text', x: X(usual), y: h - 4 / px, s: f, text: `${usual} kg, the usual`, c: 'text', a: usual > maxK * 0.7 ? 'end' : 'middle', b: true });
   return { w: maxK + 2 * L, h, px, marks,
-    label: `Steel a sq ft: ${typed} kg typed, ${usual} kg the usual; ${bands.map((b) => `${b.low}–${b.high} kg ${b.upTo !== undefined ? `up to ${b.upTo} floors` : 'from more floors'}`).join(', ')}; this house has ${floors}.` };
+    label: `Steel a sq ft: ${typed} kg entered, ${usual} kg the usual; ${bands.map((b) => `${b.low}–${b.high} kg ${b.upTo !== undefined ? `up to ${b.upTo} floors` : 'from more floors'}`).join(', ')}; this house has ${floors}.` };
 }
 
 /** A note's drawing: as typed and, beside it at the same scale, with the usual figure; the steel is one chart. */
@@ -512,7 +512,7 @@ export function misfitDrawn(field: 'height' | 'lift' | 'steel' | 'plot', e: Arch
   if (!h || !hu) return undefined;
   if (field === 'plot') {
     const at = Math.min(plotDrawing(e, ft).px, plotDrawing(u, ft).px);
-    return { typed: plotDrawing(e, ft, at), usual: plotDrawing(u, ft, at), words: { typed: 'As typed', usual: hu.floors !== h.floors ? `On ${hu.floors} floors` : 'The usual plot' } };
+    return { typed: plotDrawing(e, ft, at), usual: plotDrawing(u, ft, at), words: { typed: 'As entered', usual: hu.floors !== h.floors ? `On ${hu.floors} floors` : 'The usual plot' } };
   }
   if (field === 'lift' || field === 'height') ft = false;
   if (field === 'lift') {

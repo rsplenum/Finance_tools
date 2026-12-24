@@ -46,7 +46,7 @@ describe('misfits', () => {
     expect(s.fits).toEqual({ low: 3.5, high: 6, unit: 'kg a sq ft' });
     // The rule for 3 floors (3.5) fits the band, so it is the fix.
     expect(s.take).toEqual({ steel: 3.5 });
-    expect(s.takeText).toBe('Take 3.5 kg');
+    expect(s.takeText).toBe('Use 3.5 kg');
   });
 
   it('takes the rule for five floors when typed steel is too high', () => {
@@ -88,7 +88,7 @@ describe('misfits', () => {
   it('offers the usual plot when no number of floors fits', () => {
     const [p] = of({ area: 600, areaUnit: 'sqm', floors: 5, plot: { l: 8, b: 8 } });
     expect(p.take).toEqual({ plot: undefined });
-    expect(p.takeText).toBe('Take the usual plot');
+    expect(p.takeText).toBe('Use the usual plot');
   });
 });
 

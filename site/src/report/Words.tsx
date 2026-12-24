@@ -93,11 +93,11 @@ export function Words({ s, update }: { s: ReportState; update: Update }) {
     <div class="mt-4 flex flex-wrap items-center gap-2">
       <button type="button" data-testid="rep-words-draft" class={BUTTON} disabled={!can || busy} onClick={go}>
         {busy ? 'Drafting…' : w.ai ? 'Draft again' : 'Draft the words'}</button>
-      {!can && <span class="text-sm text-ink-muted">Type the business’s name and what it does above first.</span>}
+      {!can && <span class="text-sm text-ink-muted">Type the business name and activity above first.</span>}
     </div>
     {error && <p data-testid="rep-words-error" role="status" class="mt-2 text-sm text-warn">{error}</p>}
     {w.draft && <>
-      <p data-testid="rep-words-by" class="mt-4 text-sm font-medium text-ink">{w.ai ? 'Draft by AI from your answers: read every line and change what is not right.' : 'Your own words: a box left empty stays out.'}</p>
+      <p data-testid="rep-words-by" class="mt-4 text-sm font-medium text-ink">{w.ai ? 'Draft by AI from your answers: read every line and change what is not right.' : 'Your own words: an empty box is left out.'}</p>
       {dropped.length > 0 && <div data-testid="rep-words-dropped" class="mt-2 text-sm text-ink-muted">
         <p>{dropped.length === 1 ? '1 sentence was' : `${dropped.length} sentences were`} left out:</p>
         <ul class="mt-1 list-disc space-y-0.5 pl-5">{dropped.map((d, k) => <li key={k}>“{d.sentence}”: {d.why}.</li>)}</ul>

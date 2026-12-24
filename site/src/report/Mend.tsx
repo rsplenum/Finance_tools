@@ -11,9 +11,9 @@ export { DscrBars, ratio };
 
 /** The locks in the borrower's words (engine/mend.ts LOCKS holds the moves each one stops). */
 export const LOCK_WORDS: Record<LockId, string> = {
-  money: 'I cannot bring more money',
-  sales: 'Sales stay as typed',
-  terms: 'The loan’s terms stay as asked',
+  money: 'I cannot contribute more',
+  sales: 'Sales stay as entered',
+  terms: 'Loan terms stay as applied for',
 };
 /** The sliders each lock hides (engine/plan.ts's levers): held at the figures as typed. */
 export const LOCK_LEVERS: Record<LockId, string[]> = { money: ['promoters', 'unsecured', 'wc'], sales: ['sales'], terms: ['moratorium', 'instalments'] };

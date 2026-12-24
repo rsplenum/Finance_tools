@@ -40,8 +40,8 @@ describe('what asks, and what never does', () => {
   });
   it('the first year’s use above the factories’ own asks; at or under it, or a later year, never', () => {
     const [f] = reportBands({ ...CASE_R, utilisationPct: [90, 90, 90] }, 'making');
-    expect(f.eq).toBe('First year’s use 90% > usual 74.8 to 75.5%');
-    expect(f.text).toBe(`First year’s use 90% > usual 74.8 to 75.5%. ${BANDS.bands[0].says} Is 90% right?`);
+    expect(f.eq).toBe('First-year utilisation 90% > usual 74.8 to 75.5%');
+    expect(f.text).toBe(`First-year utilisation 90% > usual 74.8 to 75.5%. ${BANDS.bands[0].says} Is 90% right?`);
     expect(ids({ ...CASE_R, utilisationPct: [75.6] }, 'making')).toEqual(['use']);
     expect(ids({ ...CASE_R, utilisationPct: [75.5, 95] }, 'making')).toEqual([]);
     expect(ids({ ...CASE_R, utilisationPct: [90] }, 'service')).toEqual([]); // the survey is of factories only

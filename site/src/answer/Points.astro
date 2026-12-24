@@ -12,7 +12,7 @@ interface Props { loan: number; price: number; down: number; ltvPct: number; ext
 const { loan, price, down, ltvPct, extra = [] } = Astro.props;
 const [b1, b2, b3] = RBI_LTV.bands;
 const points = [
-  `Banks lend at most ${b1.pct}% of the home’s value for a loan up to ${lakhCrore(b1.upTo!)}, ${b2.pct}% up to ${lakhCrore(b2.upTo!)} and ${b3.pct}% above that (RBI). The rest you pay yourself: for ${lakhCrore(loan)}, a home of ${rs(price)} or more, with ${rs(down)} of your own at ${ltvPct}%.`,
+  `Banks lend at most ${b1.pct}% of the home’s value for a loan up to ${lakhCrore(b1.upTo!)}, ${b2.pct}% up to ${lakhCrore(b2.upTo!)} and ${b3.pct}% above that (RBI). The rest is your down payment: a loan of ${lakhCrore(loan)} needs a home of ${rs(price)} or more and a down payment of ${rs(down)}, at ${ltvPct}%.`,
   'Stamp duty, registration and other charges are not part of the home’s value, so the bank does not lend for them. Keep that money aside too.',
   'FOIR is the share of your in-hand salary that all your EMIs together may take. Each bank sets its own, often higher for a higher salary.',
   'A car loan, a personal loan or a card EMI comes out of the same share, so each one lowers the home loan you can get.',

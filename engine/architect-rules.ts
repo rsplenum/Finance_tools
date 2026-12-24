@@ -152,14 +152,14 @@ const indian = (n: number) => String(n).replace(/(\d)(?=(\d\d)+\d$)/g, '$1,');
 /** What a factory shed still needs (EST9): the city, its floor area, its workers and the level; its height and width only when given. */
 function shedNeeds(input: ArchitectInput): string[] {
   const needs: string[] = [], F = R.factory, sqm = isNum(input.area) ? (input.areaUnit === 'sqm' ? input.area : input.area / SQFT_PER_SQM) : NaN;
-  if (!input.city) needs.push('Which city');
+  if (!input.city) needs.push('City');
   if (!(sqm > 0)) needs.push('The shed\'s floor area');
   else if (sqm < SHED_LEAST_SQM - 1e-9) needs.push(input.areaUnit === 'sqm' ? `A shed floor of at least ${SHED_LEAST_SQM} sq m` : `A shed floor of at least ${Math.ceil(SHED_LEAST_SQM * SQFT_PER_SQM)} sq ft`);
   else if (sqm > SHED_MOST_SQM + 1e-9) needs.push(input.areaUnit === 'sqm' ? `A shed floor of at most ${indian(SHED_MOST_SQM)} sq m` : `A shed floor of at most ${indian(Math.floor(SHED_MOST_SQM * SQFT_PER_SQM))} sq ft`);
   const w = input.workers;
-  if (w === undefined) needs.push('How many workers');
+  if (w === undefined) needs.push('Number of workers');
   else if (!(isNum(w) && Number.isInteger(w) && w >= WORKERS.min && w <= WORKERS.max)) needs.push(`Workers from ${WORKERS.min} to ${String(WORKERS.max).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}, a whole number`);
-  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Which level');
+  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Level of finish');
   if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= F.eave.min && input.heightM <= F.eave.max)) needs.push(`A height to the eaves from ${F.eave.min} to ${F.eave.max} m`);
   if (input.widthM !== undefined && sqm > 0) {
     const most = sqm / F.plan.minW;
@@ -172,15 +172,15 @@ function shedNeeds(input: ArchitectInput): string[] {
 function blockNeeds(input: ArchitectInput): string[] {
   const needs: string[] = [], C = R.commercial, sqm = isNum(input.area) ? (input.areaUnit === 'sqm' ? input.area : input.area / SQFT_PER_SQM) : NaN;
   const n = input.floors, nOk = isNum(n) && Number.isInteger(n) && n >= C.floors.min && n <= C.floors.max;
-  if (!input.city) needs.push('Which city');
+  if (!input.city) needs.push('City');
   if (!(sqm > 0)) needs.push('The built-up area of all floors above the ground');
-  if (!nOk) needs.push(n === undefined ? 'How many floors' : `Floors from ${C.floors.min} to ${C.floors.max}, a whole number`);
+  if (!nOk) needs.push(n === undefined ? 'Number of floors' : `Floors from ${C.floors.min} to ${C.floors.max}, a whole number`);
   if (sqm > 0 && nOk && sqm / (n as number) < C.least.plate - 1e-9) {
     const least = C.least.plate * (n as number);
     needs.push(input.areaUnit === 'sqm' ? `A built-up area of at least ${least} sq m for ${n} floors` : `A built-up area of at least ${Math.ceil(least * SQFT_PER_SQM).toLocaleString('en-IN')} sq ft for ${n} floors`);
   }
-  if (!input.holds || !HOLDS.some((h) => h.id === input.holds)) needs.push('What it holds: shops, offices or both');
-  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Which level');
+  if (!input.holds || !HOLDS.some((h) => h.id === input.holds)) needs.push('Use of the building: shops, offices or both');
+  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Level of finish');
   if (input.heightM !== undefined && !(isNum(input.heightM) && input.heightM >= C.storey.min && input.heightM <= C.storey.max)) needs.push(`A floor-to-floor height from ${C.storey.min} to ${C.storey.max} m`);
   if (input.basements !== undefined && !(isNum(input.basements) && Number.isInteger(input.basements) && input.basements >= 0 && input.basements <= C.basement.max)) needs.push(`Basements from 0 to ${C.basement.max}, a whole number`);
   if (input.lift !== undefined && typeof input.lift !== 'boolean') needs.push('The lift: in or out');
@@ -204,14 +204,14 @@ export function architectNeeds(input: ArchitectInput): string[] {
   const needs: string[] = [];
   const build = builds(input.kind), extend = input.kind === 'extend', most = extend ? Math.max(...R.house.extension.floors) : FLOORS.length;
   const floorsOk = isNum(input.floors) && Number.isInteger(input.floors) && input.floors >= 1 && input.floors <= most;
-  if (!input.kind || !(input.kind in R.kinds)) needs.push('What the work is: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building');
+  if (!input.kind || !(input.kind in R.kinds)) needs.push('Type of work: build a new house, add a floor or rooms, repair or renovate, interiors, a factory shed or a commercial building');
   if (input.part !== undefined && !partOf(input)) needs.push(`One part with repair or renovate: ${PARTS.map((x) => x.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}`);
-  if (build && !floorsOk) needs.push(extend ? 'How many floors are being added' : 'How many floors');
-  if (!input.city) needs.push('Which city');
+  if (build && !floorsOk) needs.push(extend ? 'Number of floors being added' : 'Number of floors');
+  if (!input.city) needs.push('City');
   const areaOk = isNum(input.area) && input.area > 0;
   if (!areaOk) needs.push(extend ? 'The built-up area being added' : build ? 'The built-up area of all floors' : 'The carpet area');
-  if (!input.bhk || !(input.bhk in R.programmes)) needs.push('How many bedrooms');
-  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Which level');
+  if (!input.bhk || !(input.bhk in R.programmes)) needs.push('Number of bedrooms');
+  if (!input.level || !(input.level >= 1 && input.level <= 5)) needs.push('Level of finish');
   const heightOk = input.heightM === undefined || (input.heightM >= 2 && input.heightM <= 6);
   if (!heightOk) needs.push('A ceiling height from 2 to 6 m');
   const side = (x: unknown) => isNum(x) && x >= ROOM_SIDE.min && x <= ROOM_SIDE.max;

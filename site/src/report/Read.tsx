@@ -122,7 +122,7 @@ function ChapterRead({ ch }: { ch: Chapter }) {
  */
 export function Read({ s, p, update }: { s: ReportState; p: ReportPreview; update: Update }) {
   const c = treeOf(s, p);
-  if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The write-up shows here, as it will print, once the figures are worked out.</p>;
+  if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The write-up shows here, as it will print, once the figures are calculated.</p>;
   const example = isExample(s), given = storyFrom(s.story);
   // Only the chapters the level chosen prints (TIERS), and only those with something to say (UX-46.4).
   const printed = c.chapters.filter((ch) => isRead(ch.id) && printedAt(s)(ch));

@@ -15,7 +15,7 @@ const CASE_P: ReportInput = {
   capacity: 50000, price: 200, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 70, fixedCosts: 1200000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 300000, wcRatePct: 11, scheme: { id: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing', confirmed: true },
 };
-// Fictional case E with a loan already running (tests/expansion.test.ts): today's business of 70,00,000 growing 10%,
+// Fictional case E with an existing loan (tests/expansion.test.ts): today's business of 70,00,000 growing 10%,
 // a new line of 5,00,000 units at 25 from October 2026, and 12,00,000 at 12% drawn April 2025, 36 equal instalments.
 const LINE: ReportInput = { ...CASE_R, salesBy: 'expansion', sales: 7000000, salesGrowthPct: 10, capacity: 500000, price: 25, utilisationPct: [55, 70, 85], priceGrowthPct: 5, monthsToStart: 6,
   running: [{ amount: 1200000, ratePct: 12, start: '2025-04', tenureMonths: 36, holidayMonths: 0, frequency: 'monthly', style: 'equal-principal' }] };

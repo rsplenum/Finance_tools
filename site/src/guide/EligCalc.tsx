@@ -15,7 +15,7 @@ const NONE = 'These figures give no loan. Type amounts as 85,000 or 1.2 L, and t
 function Result({ f, what }: { f?: LoanFit; what: string }) {
   if (!f) return <p class="text-ink">{NONE}</p>;
   return (<>
-    <Out items={[['Largest loan', rs(f.largest), true], ['EMI', rs(f.emi)], ['Tenure', years(f.months)]]} />
+    <Out items={[['Maximum loan', rs(f.largest), true], ['EMI', rs(f.emi)], ['Tenure', years(f.months)]]} />
     <p class="mt-4 text-sm text-ink-muted">{f.limit === 'property' ? `The ${what}’s limit, ${rs(f.cap)}, sets the loan; the income would repay ${rs(f.carries)}.` : `The income sets the loan; the ${what}’s limit is ${rs(f.cap)}.`}</p>
   </>);
 }

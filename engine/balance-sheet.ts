@@ -63,7 +63,7 @@ const ownsOf = (f: Figures): Owns => ({ netBlock: f.netBlock, nonCurrent: f.nonC
 export function balanceSheetOf(p: Projection): BalanceSheet | Blocked {
   const at = (id: AheadId) => p.years.find((y) => y.id === id);
   const est = at('est');
-  if (!est) return { blocked: 'The year now running is missing from the projection, so no balance sheet is shown.' };
+  if (!est) return { blocked: 'The current financial year is missing from the projection, so no balance sheet is shown.' };
   const years: BsYear[] = [];
   let b = est.f;
   for (const id of AHEAD_IDS.slice(1)) {

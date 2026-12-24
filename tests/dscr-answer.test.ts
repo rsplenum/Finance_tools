@@ -22,7 +22,7 @@ function gap(c: Case, fy: string): number {
 describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a year', () => {
   const { p, s } = tell(example);
   it('says yes, the most it carries beside what was asked', () => {
-    expect(s.can).toEqual({ q: 'Repayment capacity', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you asked for.' });
+    expect(s.can).toEqual({ q: 'Repayment capacity', word: 'Yes.', a: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh you applied for.' });
   });
   it('why: the lowest year’s cash above the benchmark, the engine’s figure and this file’s the same', () => {
     expect(gap(example, '2027-28')).toBe(71873); // 4,72,273 − 1.25 × 3,20,320
@@ -36,7 +36,7 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
     expect(emi.toFixed(2)).toBe('26693.34');
     expect(s.why!.loan).toEqual([
       { id: 'instalment', label: 'EMI', value: '₹26,693 a month' },
-      { id: 'total-interest', label: 'Interest over the loan', value: rs(Math.round(emi * n - P)) }]);
+      { id: 'total-interest', label: 'Total interest', value: rs(Math.round(emi * n - P)) }]);
     expect(s.why!.loan![1].value).toBe('₹4,01,600');
   });
   it('the years are the statement’s, each with the engine’s ratio; a part year says its own count', () => {
@@ -90,8 +90,8 @@ describe('the example carries: ₹12 lakh at 12% over 5 years on ₹6 lakh a yea
 describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 5 years', () => {
   const short: Case = { s: door('60'), mine: [] }, { p, s } = tell(short);
   it('says not as asked, why not in rupees, and the plans by their count', () => {
-    expect(s.can.word).toBe('Not as asked.');
-    expect(s.can.a).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh you asked for.');
+    expect(s.can.word).toBe('Not the full amount.');
+    expect(s.can.a).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh you applied for.');
     expect(gap(short, '2030-31')).toBe(-79164); // 3,21,236 − 1.25 × 3,20,320
     expect(s.why!.a).toBe('In the lowest year, 2030-31, the cash is about ₹79,164 short of the lender’s benchmark.');
     expect(s.why!.q).toBe('Where it falls short');
@@ -107,7 +107,7 @@ describe('it falls short: ₹4,50,000 a year, no growth; ₹12 lakh at 12% over 
     const most = p.one?.amount ?? p.largest?.amount ?? 0, own = s.fix!.plans.find((x) => x.id === 'own')!;
     expect(most).toBeGreaterThan(910000); expect(most).toBeLessThan(920000);
     expect(own.loan.text).toBe('₹9,10,000');
-    expect(own.note).toBe('₹9,10,000: the largest loan your figures support is about ₹9.11 lakh, taken down to a whole ₹10,000.');
+    expect(own.note).toBe('₹9,10,000: the maximum loan your figures support is about ₹9.11 lakh, rounded down to a whole ₹10,000.');
     // A plan whose loan is not the largest says nothing of it.
     expect(s.fix!.plans.filter((x) => x.id !== 'own').every((x) => !x.note || x.loan.text === '₹9,10,000')).toBe(true);
   });

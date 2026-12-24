@@ -49,7 +49,7 @@ export interface FirstYear {
 
 const LINES = ['sales', 'variable', 'fixed', 'pbdit', 'wcInterest', 'guaranteeFee', 'tlInterest', 'tlPrincipal', 'runningInterest', 'runningPrincipal', 'costs', 'finance', 'repaid', 'cash', 'due', 'left'] as const;
 const close = (a: number, b: number) => Math.abs(a - b) <= 0.01 + 1e-9 * Math.max(Math.abs(a), Math.abs(b));
-const blocked = (what: string): Blocked => ({ blocked: `The first year month by month: ${what} worked two ways differ, so it is withheld.` });
+const blocked = (what: string): Blocked => ({ blocked: `The first year month by month: ${what} calculated two ways differ, so it is not shown.` });
 const addMonths = (ym: string, k: number) => { const [y, m] = ym.split('-').map(Number), d = new Date(Date.UTC(y, m - 1 + k, 1)); return d.toISOString().slice(0, 7); };
 const fyOfMonth = (ym: string) => { const [y, m] = ym.split('-').map(Number); return fyOf(y, m); };
 
@@ -134,7 +134,7 @@ export function firstYearMonthly(x: ReportInput, r: Report): FirstYear | Blocked
     if (!close(charged, y.tlInterestNew) || !close(principal, y.principal)) return blocked(`the term loan's months of ${fy} against its year`);
     if (runs.length) {
       const ri = monthsOf(fy).reduce((t, ym) => t + runs.reduce((q, m) => q + at(m, ym).charged, 0), 0), rp = monthsOf(fy).reduce((t, ym) => t + runs.reduce((q, m) => q + at(m, ym).principal, 0), 0);
-      if (!close(ri, y.tlInterestRunning) || !close(rp, y.principalRunning)) return blocked(`the running loans' months of ${fy} against its year`);
+      if (!close(ri, y.tlInterestRunning) || !close(rp, y.principalRunning)) return blocked(`the existing loans' months of ${fy} against its year`);
     }
   }
 

@@ -100,7 +100,7 @@ describe('the cash check (fictional case L)', () => {
   it('asks what it needs', () => {
     const p = planStatement(CASE, LOAN, COMMON) as Plan;
     expect(cashCheck(p, EXTRA.map((e) => ({ ...e, capex: undefined })), undefined, undefined)).toMatchObject({
-      needs: expect.arrayContaining(['Working capital needed, as a % of sales', 'Replacement capex for 2026-27 (none, or how much)']),
+      needs: expect.arrayContaining(['Working capital needed, as a % of sales', 'Replacement capex for 2026-27 (0 if none)']),
     });
   });
 });
@@ -117,7 +117,7 @@ describe('working capital from the last balance sheet (fictional case L, DSCR ro
   });
   it('asks for what is missing, and for the % when creditors are more than stock and debtors', () => {
     expect(wcPctFrom({ stock: 240000, debtors: 300000 }, undefined)).toEqual({
-      needs: ['Money you owed suppliers then (creditors)', "The last audited year's sales, for working capital as a % of them"],
+      needs: ['Creditors at the end of that year (money you owed suppliers)', "The last audited year's sales, for working capital as a % of them"],
     });
     expect(wcPctFrom({ stock: 100000, debtors: 100000, creditors: 300000 }, 2200000)).toEqual({
       needs: ['Creditors are more than stock and debtors: type the working capital needed as a % of sales (0 if none)'],
@@ -183,7 +183,7 @@ describe('on the page: the lines beside the DSCR, from the front door (fictional
     expect(byPct.wcWorked).toBeUndefined();
     // Creditors left blank: asked, with nothing worked.
     const half = preview({ ...A2, lender: { ...books, wcBy: 'books', books: { stock: '6 L', debtors: '8 L' } } }).lender!;
-    expect(half.cash).toEqual({ needs: ['Money you owed suppliers then (creditors)'] });
+    expect(half.cash).toEqual({ needs: ['Creditors at the end of that year (money you owed suppliers)'] });
   });
   it("promoters' loans repaid leave the assumptions and show their own line against the target", () => {
     const p = preview({ ...A2, lender: { ...NO_LENDER, promoters: ['', '1 L'] } });

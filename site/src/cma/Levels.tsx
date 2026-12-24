@@ -19,7 +19,7 @@ import { benchmarkFields, withBenchmark, type ViableView } from '../board-model'
 type Update = (f: (s: CmaState) => CmaState) => void;
 const MUTED = 'text-ink-muted';
 // The desk's two-word names (REV43d, as the report's dock, UX-43c.3): the promoters' loans are "Quasi capital" by Rahul's word (UX-63.3, in place of REV43d's "Self loan").
-const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Quasi capital', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer term' };
+const DOCK_NAME: Record<CmaLeverId, string> = { quasi: 'Quasi capital', capital: 'Own capital', sales: 'Sales', collateral: 'Colla\u00adteral', months: 'Longer tenure' };
 const MONEY = new Set<CmaLeverId>(['capital', 'collateral']);
 
 export function Levels({ s, update, use, rows = true }: { s: CmaState; update: Update; use: (l: CmaLevers) => void;
@@ -91,16 +91,16 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       {open ? 'Close' : misses ? 'Make it viable' : 'Sensitivity to sales'}</button>
     {v && !plan && <div data-testid="cma-viable-box" tabIndex={-1} class="mt-2">
       <p class="font-medium text-ink">{v.title}</p>
-      {group('borrower', v.meets ? 'The room' : 'Your changes')}
+      {group('borrower', v.meets ? 'Headroom' : 'Your changes')}
       {group('lender', 'The lender’s, if it agrees')}
       <p class={`mt-2 ${HINT}`}>{v.foot}</p>
     </div>}
     {v && plan && b && <div data-testid="cma-plan" tabIndex={-1} class="mt-6 border-t-2 border-ink pt-4">
       <h3 class="text-sub text-ink">The plan: the levers together</h3>
-      <p class={HINT}>The engine’s plan, your changes first and the lender’s last. The sliders change none of the figures above until you use the plan.</p>
-      <TextField id="fld-cma-promotersMost" class="mt-3" label="The most the promoters can bring as capital, if known" hint="Without it, no more of their money is assumed."
+      <p class={HINT}>The suggested plan lists the changes you control first and the ones the lender must agree to last. The sliders change none of the figures above until you use the plan.</p>
+      <TextField id="fld-cma-promotersMost" class="mt-3" label="Maximum capital the promoters can bring in, if known" hint="Without it, no further capital from them is assumed."
         unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad}
-        said={bad ? misread.amount('the most the promoters can bring', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
+        said={bad ? misread.amount('the promoters’ maximum capital', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
       {desk()}
       {least && <div class="mt-2 flex flex-wrap items-center gap-x-3">
         <p data-testid="cma-least-months" class="text-sm text-ink-muted">{least.line}</p>
@@ -118,8 +118,8 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       <div class="mt-3 flex flex-wrap gap-2">
         {/* Offered only once the plan meets every level (RC-2): a plan that still misses is moved on, never used. */}
         {b.works && b.steps.length > 0 && <button type="button" data-testid="cma-plan-use" class={FILLED} onClick={() => use(lv)}>Use this plan</button>}
-        {touched.length > 0 && <button type="button" data-testid="cma-plan-rest" class={BUTTON} onClick={() => replan(touched, lv)}>Work out the rest</button>}
-        {(touched.length > 0 || !sameCmaLevers(lv, plan.levers)) && <button type="button" data-testid="cma-plan-back" class={BUTTON} onClick={() => replan([], CMA_AS_TYPED)}>Back to the engine’s plan</button>}
+        {touched.length > 0 && <button type="button" data-testid="cma-plan-rest" class={BUTTON} onClick={() => replan(touched, lv)}>Calculate the rest</button>}
+        {(touched.length > 0 || !sameCmaLevers(lv, plan.levers)) && <button type="button" data-testid="cma-plan-back" class={BUTTON} onClick={() => replan([], CMA_AS_TYPED)}>Back to the suggested plan</button>}
       </div>
       <p class={HINT}>{v.foot}</p>
     </div>}

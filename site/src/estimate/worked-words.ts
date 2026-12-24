@@ -6,7 +6,7 @@ export const E = {
   lead: 'Six questions, then the cost, room by room.',
   simple: 'Simple',
   pro: 'Expert',
-  modes: 'How to see it',
+  modes: 'View',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The form in heads (MODE4b), the DSCR's rail (MODE4). */
   heads: { work: 'The work', where: 'Where', home: 'The home', finish: 'The finish', rooms: 'The rooms', cost: 'Your estimate' } as Record<string, string>,
@@ -17,7 +17,7 @@ export const E = {
     where: { q: 'Location', why: 'Rates differ city to city.' },
     home: { q: 'Size and layout', why: 'The rooms are laid out from its area and bedrooms.' },
     finish: { q: 'Level of finish', why: 'Every level is priced; the estimate shows all five side by side.' },
-    rooms: { q: 'Your rooms, as we have them', why: 'Laid out from your bedrooms. Take out a room you do not have, or add one.' },
+    rooms: { q: 'Rooms in this plan', why: 'Laid out from your bedrooms. Remove a room you do not have, or add one.' },
   } as Record<string, { q: string; why: string }>,
   /** A factory shed's own words for its steps (EST9). */
   shed: {
@@ -45,11 +45,11 @@ export const E = {
   about: 'About',
   perSqft: (rate: string, per: string) => `₹${rate} a sq ft of ${per}.`,
   /** The two ways to change the cost, beside it: how much work, how good. */
-  extent: 'How much work',
-  levels: 'How good',
+  extent: 'Extent of work',
+  levels: 'Level of finish',
   extentAsk: 'Extent of work',
   /** The parts of the work people ask for alone (UX-27), under the four tiers. */
-  extentJust: 'Or a part alone',
+  extentJust: 'Or one part only',
   /** The reading's words when a part of the work alone is taken (UX-27): the part, then the level. */
   partAt: (part: string, level: string) => `${part} at ${level}`,
   extentWhy: 'The usual work for this kind; take less or more.',
@@ -61,17 +61,17 @@ export const E = {
   downloadTitle: 'Your estimate as PDF, Excel or Word',
   undo: 'Undo',
   /** Each question by a short name, for what is still needed. */
-  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'What it holds', basements: 'Basements' } as Record<string, string>,
-  wait: 'Working it out',
+  named: { work: 'The work', floors: 'Floors', home: 'Flat or house', city: 'City', area: 'Area', bhk: 'Bedrooms', level: 'Level', rooms: 'Rooms', workers: 'Workers', holds: 'Use of the building', basements: 'Basements' } as Record<string, string>,
+  wait: 'Calculating',
   still: 'Still to answer',
   typed: 'Check a contractor’s quotation',
   budgetSheet: 'Fit my budget',
   budgetAsk: 'Your budget for the work',
   budgetHint: 'In rupees, like 12 lakh or 12,00,000.',
   budgetBad: 'Type an amount, like 12 lakh.',
-  budgetSee: 'See the ways',
+  budgetSee: 'See the options',
   fits: (left: string) => `Within your budget, with ${left} to spare.`,
-  overBy: (by: string) => `Over your budget by ${by}. Pick one way:`,
+  overBy: (by: string) => `Over your budget by ${by}. Choose one option:`,
   none: 'No level or choice reaches this budget for this home. A smaller area, or one part of the work at a time, may.',
   /** A shed or a building is never a home (EST9b). */
   kindNone: { factory: 'No level or choice reaches this budget for this shed. A smaller floor, or less of the work, may.', commercial: 'No level or choice reaches this budget for this building. A smaller area, or less of the work, may.' } as Record<string, string>,
@@ -81,7 +81,7 @@ export const E = {
     bathrooms: 'No level or choice reaches this budget for the bathrooms. Fewer or smaller bathrooms may.',
     paint: 'No level or choice reaches this budget for the painting. A smaller area may.',
   },
-  take: 'Take this', taken: 'Taken. Undo',
+  take: 'Use this', taken: 'In use. Undo',
   way: {
     level: (level: string) => `Everything at ${level}`,
     levelWhy: 'One package, a level lower. Your own item choices are set aside.',

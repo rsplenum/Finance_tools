@@ -125,7 +125,7 @@ describe('What a commercial building still needs, said where it is typed', () =>
   it('asks its floors and what it holds, never a bedroom', () => {
     const n = needs({ kind: 'commercial', city: 'pune', area: 10000, areaUnit: 'sqft', level: 3 } as ArchitectInput);
     expect(n.some((x) => /floors/i.test(x))).toBe(true);
-    expect(n.some((x) => /holds/i.test(x))).toBe(true);
+    expect(n.some((x) => /use of the building/i.test(x))).toBe(true);
     expect(n.some((x) => /bedroom/i.test(x))).toBe(false);
   });
   it('names a floor too small instead of pricing it', () => {
@@ -136,9 +136,9 @@ describe('What a commercial building still needs, said where it is typed', () =>
     const s: PlanState = { ...EMPTY_PLAN, kind: 'commercial', city: 'pune', area: '10000', storeys: '4', holds: 'both', basements: '2', level: 3 };
     expect(planNeeds(s)).toEqual([]);
     // Basements are asked like the floors, never taken from the parking unasked; a count it cannot take is named.
-    expect(planNeeds({ ...s, basements: undefined })).toEqual(['How many basements']);
+    expect(planNeeds({ ...s, basements: undefined })).toEqual(['Number of basements']);
     expect(planNeeds({ ...s, basements: '5' })).toEqual(['Basements from 0 to 3, a whole number']);
-    expect(planNeeds({ ...s, basements: undefined, level: undefined })).toEqual(['How many basements', 'Which level']);
+    expect(planNeeds({ ...s, basements: undefined, level: undefined })).toEqual(['Number of basements', 'Level of finish']);
     expect(inputOf(s)).toMatchObject({ kind: 'commercial', floors: 4, holds: 'both' });
     expect(inputOf(s)).not.toHaveProperty('bhk');
     expect(blockSaid({ ...s, storeys: '25' }).floors).toMatch(/1 to 20/);

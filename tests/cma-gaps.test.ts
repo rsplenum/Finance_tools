@@ -89,9 +89,9 @@ describe('Orchestrator 24\'s review of 48932ab', () => {
   });
   it('a bare figure beside a statement in lakh is said back in rupees, with how to type it in lakh', () => {
     // 18 typed beside a statement read in lakh stored ₹18 (the MUST); 18 L is 18,00,000 (engine/parse.ts).
-    expect(typedNote('18', 1e5)).toBe('₹18 as typed. The statement is in lakh: for 18 lakh, type 18 L.');
-    expect(typedNote('2.5', 1e7)).toBe('₹2.50 as typed. The statement is in crore: for 2.5 crore, type 2.5 Cr.');
-    expect(typedNote('500', 1e6)).toBe('₹500 as typed. The statement is in million: for 500 million, type it in rupees.');
+    expect(typedNote('18', 1e5)).toBe('₹18 as entered. The statement is in lakh: for 18 lakh, type 18 L.');
+    expect(typedNote('2.5', 1e7)).toBe('₹2.50 as entered. The statement is in crore: for 2.5 crore, type 2.5 Cr.');
+    expect(typedNote('500', 1e6)).toBe('₹500 as entered. The statement is in million: for 500 million, type it in rupees.');
     // Nothing to say: a figure with its unit, nil, a figure of a lakh or more, below nil, not read, or a statement in rupees.
     expect(['18 L', '0', '1,00,000', '18,00,000', '-5', 'about 5'].map((t) => typedNote(t, 1e5))).toEqual(Array(6).fill(undefined));
     expect([typedNote('18', 1), typedNote('18', undefined)]).toEqual([undefined, undefined]);

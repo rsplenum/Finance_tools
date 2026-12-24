@@ -39,7 +39,7 @@ describe('the shared rule, both ways', () => {
   it('asks what is missing, and takes nothing until whole', () => {
     expect(duesNeeds(undefined)).toEqual([]);
     expect(duesNeeds({ amount: 2 * L })).toEqual(['The year the unpaid dues are for', 'The year the unpaid dues are paid']);
-    expect(duesNeeds({ amount: 0, owed: '2026-27', paid: '2027-28' })).toEqual(['The dues unpaid at the return’s date, as a figure above nil']);
+    expect(duesNeeds({ amount: 0, owed: '2026-27', paid: '2027-28' })).toEqual(['The dues unpaid at the return’s date, as a figure above 0']);
     expect(duesNeeds({ amount: 2 * L, owed: '2027-28', paid: '2026-27' })).toEqual(['The year the unpaid dues are paid, after the year they are for']);
     for (const half of [{ amount: 2 * L, owed: '2026-27' }, { amount: 2 * L, owed: '2027-28', paid: '2027-28' }, { amount: NaN, owed: '2026-27', paid: '2027-28' }])
       expect(FYS.map((fy) => duesAddBack(fy, half))).toEqual([0, 0, 0]);

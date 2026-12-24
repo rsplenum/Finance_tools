@@ -108,7 +108,7 @@ describe('What a factory shed still needs, said where it is typed', () => {
   const needs = (i: ArchitectInput) => (architect(i) as { needs?: string[] }).needs ?? [];
   it('asks the workers and never a bedroom', () => {
     const n = needs({ kind: 'factory', city: 'bengaluru', area: 20000, areaUnit: 'sqft', level: 3 } as ArchitectInput);
-    expect(n.join(' ')).toMatch(/How many workers/);
+    expect(n.join(' ')).toMatch(/Number of workers/);
     expect(n.join(' ')).not.toMatch(/bedroom/i);
   });
   it('names a floor too small and a count of workers out of range', () => {

@@ -69,6 +69,6 @@ describe('the report takes the picked district', () => {
     expect(inputOf(base).scheme).toEqual({ id: 'pmfme', state: 'Uttar Pradesh', district: 'Moradabad', odopProduct: 'Honey', odop: true, confirmed: true });
     const rows = Object.values(answerRows(base)).flat();
     expect(rows.find((r) => r[0] === 'District')?.slice(1)).toEqual(['Moradabad, Uttar Pradesh', 'fld-odop-state']);
-    expect(rows.find((r) => r[0] === 'Its ODOP product')?.[1]).toBe('Honey');
+    expect(rows.find((r) => r[0] === 'ODOP product')?.[1]).toBe('Honey');
   });
 });

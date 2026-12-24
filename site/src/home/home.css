@@ -78,6 +78,8 @@ html:has([data-home]) { --page-w: 64rem; }
 .p-gauge svg { width: 1.9em; height: 1.9em; rotate: -90deg; }
 .g-track { fill: none; stroke: oklch(1 0 0 / 0.16); stroke-width: 5; }
 .g-arc { fill: none; stroke: var(--t-marigold); stroke-width: 5; stroke-linecap: round; stroke-dasharray: var(--g) 2; stroke-dashoffset: 0; transition: stroke-dashoffset 1.1s cubic-bezier(0.2, 0.9, 0.25, 1) 0.25s; }
+/* What is drawn but is no part of the sentence (the dial's figure, a letter of a split word, its comma) is CSS content, so the page's text never holds it. */
+.read [data-ch]::before { content: attr(data-ch); }
 .p-gauge b { font-weight: 600; font-size: 1.2em; transition: opacity 0.3s ease 1s; }
 [data-reading] .p-ratio:not([data-lit]) .p-gauge { scale: 0.8; opacity: 0.2; transition-duration: 0.2s; }
 [data-reading] .p-ratio:not([data-lit]) .g-arc { stroke-dashoffset: var(--g); transition: none; }
@@ -273,6 +275,14 @@ html:has([data-home]) { --page-w: 64rem; }
 @layer components {
   /* ---- The floating pill (HOME8b, ToolsPill.astro, pill.ts): the seven tools from anywhere on the reading ---- */
   .pill-dock { position: fixed; z-index: 40; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); translate: -50% 0; display: none; flex-direction: column; align-items: center; gap: 0.625rem; width: max-content; max-width: calc(100vw - 2rem); }
+  /* Clear ground under the pill (UX-82.3, Rahul 24-12-2026: the pill sat over "by asking only a few simple questions"): the
+     page's own colour rises from the screen's foot to just over the pill and fades out above it, so a line of the reading
+     ends in a fade before the pill and never shows beside or behind it. It leaves with the pill. */
+  .pill-dock::before {
+    content: ''; position: absolute; z-index: -1; left: 50%; translate: -50% 0; pointer-events: none;
+    bottom: calc(-1 * max(1rem, env(safe-area-inset-bottom))); width: 100vw; height: calc(max(1rem, env(safe-area-inset-bottom)) + 6.5rem);
+    background: linear-gradient(to top, var(--canvas) 0, var(--canvas) 64%, transparent);
+  }
   .pill-dock[data-on] { display: flex; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0s; }
   .pill-dock[data-away] { translate: -50% 140%; opacity: 0; visibility: hidden; transition: translate 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease, visibility 0s linear 0.45s; }
   .pill-btn {
