@@ -644,7 +644,6 @@ function Download({ s, p, update }: { s: ProjState; p: ProjPreview; update: Upda
           ],
         })}
         pages={[]}
-        only={3}
         tid="proj-stack"
       >
         <Downloads pre="proj" cards doc={(today) => projDoc(s, p, today)} name={(kind) => fileName(s, p, kind)} />

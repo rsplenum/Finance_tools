@@ -1,7 +1,7 @@
 /**
  * PAY1: the gate at a paper's downloads (D-BIZ-29; Rahul's prices of 27-11-2026 in engine/data/price.json, worked by
  * engine/price.ts). The answer on the page and a watermarked preview of the paper stay free; the clean paper's PDF,
- * Excel, Word and Print open with one payment, for that borrower's paper on this device for the file's days, so its
+ * Excel and Word (and the print, which is the PDF's) open with one payment, for that borrower's paper on this device for the file's days, so its
  * figures can be revised and it downloaded again. A paper is its tool and the borrower's name on it (from the file's
  * name, the one place every tool already says it); a paper for another borrower is a new payment. The gate is shut only
  * while the file says `live` (Rahul's "go live"), or on a preview with `?pay=on` for review. Razorpay's checkout takes
@@ -186,6 +186,14 @@ export function paidPapers(tool: string): { name: string; paper: string; until: 
  * Until when this paper is open on this device (ms), or undefined. For the report, at `level`: a pass opens the level paid
  * and those below it (price.json `up`); with no level asked (its pages on the screen, report/gate.ts), any level paid.
  */
+/**
+ * What the downloads say of the payments held in this browser for a tool (UX-83.2): this borrower's own, or, only while
+ * this borrower's document is unpaid, the other borrowers'. Under "Paid for A" a line on B answers nothing.
+ */
+export function paidSaid(tool: string, paper: string): { mine?: ReturnType<typeof paidPapers>[number]; others: ReturnType<typeof paidPapers> } {
+  const held = paidPapers(tool), mine = held.find((h) => h.paper === paper);
+  return { mine, others: mine ? [] : held.filter((h) => h.paper !== paper) };
+}
 export const paidUntil = (tool: string, paper: string, level?: string): number | undefined =>
   paper ? paidPapers(tool).find((p) => p.paper === paper && (level === undefined || opens(tool, p.level, level)))?.until : undefined;
 
@@ -312,9 +320,21 @@ async function ask(tool: PaidTool, o: Open, closed = false): Promise<boolean> {
   return false;
 }
 
-/** Payments found again in this page view, after the tab was reloaded or the line dropped: the note by "Carry on" names them. */
+/**
+ * Payments found again in this page view, after the tab was reloaded, the line dropped or the payment window was shut
+ * before the bank answered (UX-83.3b): the note by "Carry on" names them, and the downloads say the bank confirmed.
+ */
 const found: { tool: PaidTool; name: string; paper: string }[] = [];
 export const foundHere = (pre: string) => found.filter((p) => p.tool === toolOf(pre));
+const find = (tool: PaidTool, o: { name: string; paper: string }) => { if (!found.some((p) => p.tool === tool && p.paper === o.paper)) found.push({ tool, name: o.name, paper: o.paper }); changed(); };
+/** Papers whose payment window was just shut in this tab, while our server is asked what became of the order (UX-83.3a). */
+const closing = new Set<string>();
+const closeKey = (tool: string, paper: string, level?: string) => `${tool}|${paper}|${level ?? ''}`;
+/** Whether this paper's payment window was shut a moment ago and its order is being asked about: the gate says so. */
+export const checkingFor = (pre: string, file: string, level?: string): boolean => {
+  const tool = toolOf(pre), paper = paperKey(nameOf(file));
+  return !!tool && !!paper && closing.has(closeKey(tool, paper, level));
+};
 let shown = 0;
 /** The downloads say a payment's state themselves while they are on the screen; the note elsewhere then stays away. */
 export const atDownloads = (n: 1 | -1) => { shown += n; changed(); };
@@ -328,7 +348,7 @@ let finding: Promise<void> | undefined;
 export function recover(): Promise<void> {
   const run = async () => {
     for (const tool of new Set(Object.values(TOOLS))) {
-      const got = (o: { name: string; paper: string }) => { if (!found.some((p) => p.tool === tool && p.paper === o.paper)) found.push({ tool, name: o.name, paper: o.paper }); changed(); };
+      const got = (o: { name: string; paper: string }) => find(tool, o);
       for (const o of owedOf(tool)) if (await check(tool, o).catch(() => false)) got(o);
       for (const o of opensOf(tool)) if (!here.has(o.order) && await ask(tool, o)) got(o);
     }
@@ -397,8 +417,15 @@ export async function buy(pre: string, file: string, level?: string): Promise<bo
     let answered = false;
     const r = new Razorpay({
       key: o.key, amount: o.amount, currency: o.currency, order_id: o.order, name: 'Arthaganit', description: price.what,
-      // Shut without Razorpay's answer: the order is asked about once, since a UPI payment can land after the window shuts.
-      modal: { ondismiss: () => { if (answered) return; here.delete(left.order); ask(tool, left, true).then(done, () => done(false)); } },
+      // Shut without Razorpay's answer: the order is asked about once, since a UPI payment can land after the window
+      // shuts. The gate says it is checking from the moment the window shuts (UX-83.3a); a payment found this way is
+      // one the bank confirmed after the window gave up, and the downloads say so (UX-83.3b).
+      modal: { ondismiss: () => {
+        if (answered) return;
+        const k = closeKey(tool, paper, level);
+        closing.add(k); changed();
+        void ask(tool, left, true).catch(() => false).then((ok) => { here.delete(left.order); closing.delete(k); if (ok) find(tool, left); else changed(); done(ok); });
+      } },
       handler: (p: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
         answered = true;
         // Razorpay has the money now: its ids are kept before the check, so a check that fails never costs a second payment.

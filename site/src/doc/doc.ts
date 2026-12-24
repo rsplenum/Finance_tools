@@ -41,10 +41,7 @@ export interface Table { columns: Column[]; rows: Row[]; size?: 'small'; unit?: 
   key?: number;
   /** A long, narrow table (a loan month by month) set as two sets of its columns on a page, read down the left set and
    *  then down the right, its header over each; one set where two would print under the table floor (D-DOC-41). */
-  sets?: 2;
-  /** Where its years print as two tables (nine or ten years), the second goes whole to the next page rather than break
-   *  across two, when the page it leaves is at least half full (a report's ratios, UX-76.4d). */
-  whole?: true }
+  sets?: 2 }
 
 /** A figure in a shaded strip: its name, the figure, the level the lender looks for (in bold) and a note under it. */
 export interface KeyFigure { label: string; value: string; level?: string; note?: string }
@@ -305,6 +302,9 @@ export interface Doc {
   /** Across every page of the PDF, faint, over what is drawn (a free preview, PAY1: "PREVIEW"). The Excel and Word copies
    * never carry one: only the clean paper is made in those. */
   watermark?: string;
+  /** A free preview (PAY1, UX-83.1): the PDF holds only the pages of the parts `freeParts` counts, as the paid paper
+   *  prints them, then one page that says which pages open after payment. */
+  preview?: true;
   /** At the foot of every page, beside the page number. */
   footer: string;
   /** The firm's look (SUBS6, firm.ts): its name, address line, colour and logo at the top of every page, in all three copies. */
@@ -318,6 +318,43 @@ export interface Doc {
   compact?: true;
   parts: Part[];
 }
+
+/**
+ * How many of a paper's first parts a free preview shows (UX-83.1): the cover with its contents, and the first part that
+ * says something (At a glance, a summary). Every part after them opens with payment: the statements, the ratios, the
+ * schedules. One rule for the PDF (pdf.ts) and for the pile on the page (Paper.tsx, Stack.tsx).
+ */
+export function freeParts(doc: Doc): number {
+  const bare = (p?: Part) => !!p && p.blocks.every((b) => b.kind === 'cover' || b.kind === 'contents');
+  return Math.min(doc.parts.length, bare(doc.parts[0]) ? 2 : 1);
+}
+/** The paper as the page's preview pile shows it: the first part behind payment starts a sheet of its own, so no line of
+ *  it shares a sheet with the preview. `free` counts the parts shown. (The PDF keeps the paid paper's own pages and
+ *  stops where that part begins: pdf.ts.) */
+export function fenced(doc: Doc): { doc: Doc; free: number } {
+  const free = freeParts(doc), next = doc.parts[free];
+  if (!next) return { doc, free };
+  const own: Part = { ...next };
+  delete own.flow;
+  return { doc: { ...doc, parts: doc.parts.map((p, i) => (i === free ? own : p)) }, free };
+}
+/** What a part is called where a preview lists it: its line in the contents, else its own title, else its name. */
+export function partTitle(p: Part): string {
+  const t = p.blocks.find((b) => b.kind === 'title');
+  return p.section ?? (t?.kind === 'title' ? t.text : p.name);
+}
+/** What a payment opens: one sentence, said by the site's pages (prices.ts) and on a preview's last page. */
+/** The files a payment opens, as every page, the pay box and the preview's closing page say them (Rahul, 24-12-2026, UX-83.6): the print is the PDF's. */
+export const PAID_FILES = 'PDF, Excel and Word';
+export const PREVIEW_OPENS = `Payment opens the full document as ${PAID_FILES} without the Preview mark.`;
+/** A free preview's last page (UX-83.1): how much of the paper it showed, and where the rest is. */
+export const PREVIEW_END = {
+  title: 'End of the free preview',
+  /** `part`: the last page shown stops where the first part behind payment begins on it. */
+  shown: (shown: number, of: number, part = false) => part ? (shown === 1 ? `This preview shows the first part of page 1 of ${of}.` : `This preview shows ${shown === 2 ? 'page 1' : `pages 1 to ${shown - 1}`} and the first part of page ${shown} of ${of}.`) : (shown === 1 ? `This preview shows page 1 of ${of}.` : `This preview shows pages 1 to ${shown} of ${of}.`),
+  rest: (from: number, of: number) => `The full statements, ratios and schedules are on ${from === of ? `page ${of}, which opens` : `pages ${from} to ${of}, which open`} after payment.`,
+  opens: PREVIEW_OPENS,
+};
 
 /** What a chart says beside a row's name: the tight year's name, then its own note ("2 of 4 instalments"). */
 export const noteOf = (c: Chart, r: Chart['rows'][number]) => [r.tight && !tightInKey(c) ? c.tightName : '', r.note ?? ''].filter(Boolean).join(', ');

@@ -16,8 +16,6 @@ export interface SheetPaper {
   what: string;
   /** The pop-up's title; the button's noun when absent. */
   title?: string;
-  /** The first so many sheets shown in full, the rest saying they open with the download (Paper's `only`). */
-  only?: number;
   /** Opens the tool's own view of the paper instead of this part's pop-up (the report's). */
   onOpen?: () => void;
   tid: string;
@@ -56,6 +54,6 @@ export function usePaperPeek(paper: SheetPaper | undefined) {
   const open = () => { setShown(true); requestAnimationFrame(() => { if (!ref.current?.open) ref.current?.showModal(); }); };
   // Mounted only while open: the phone's sheet holds a second copy of the rail, and two dialogs would share their ids.
   const dialog = paper && !paper.onOpen && shown ? <Peek dialogRef={ref} tid={`${paper.tid}-peek`} title={paper.title ?? cap(paper.what)} onClose={() => setShown(false)}
-    paper={<Paper doc={paper.doc} label={paper.title ?? cap(paper.what)} only={paper.only ?? 3} bare />} /> : null;
+    paper={<Paper doc={paper.doc} label={paper.title ?? cap(paper.what)} preview bare />} /> : null;
   return { open, dialog };
 }

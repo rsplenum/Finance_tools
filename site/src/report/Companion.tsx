@@ -5,8 +5,8 @@
  * 1024 px; on a phone behind "See the report". Every figure is the engine's (companion.ts).
  */
 import type { ComponentChildren } from 'preact';
-import type { Doc } from '../doc/doc';
-import { Paper, sheetCount } from '../Paper';
+import { fenced, type Doc } from '../doc/doc';
+import { Paper, freeSheets, sheetCount } from '../Paper';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
@@ -15,11 +15,10 @@ import type { CarryView, ReportPreview, ReportState } from './model';
 import { levelFor } from '../../../engine/ratios';
 import { levelsOf } from '../board-model';
 
-/** The report sample while the pages are locked (Rahul's review of the check, 16-11-2026): its first three pages, the
- * cover, the contents and the report at a glance, real; the rest open with the download. */
-export const SAMPLE = 3;
+/** The report sample while the pages are locked (Rahul's review of the check, 16-11-2026): the cover, the contents and
+ * the report at a glance, real; the rest open with the download. The count is the paper's own (`freeSheets`, UX-83.1). */
 export const SAMPLE_WORDS = 'View report sample';
-export const lockedWords = (n: number) => (n > SAMPLE ? `Pages 1 to ${SAMPLE} show here. The other ${n - SAMPLE} open with the download.` : 'Every page shows here.');
+export const lockedWords = (n: number, shown: number) => (n > shown ? `${shown === 1 ? 'Page 1 shows' : `Pages 1 to ${shown} show`} here. ${n - shown === 1 ? 'The last page opens' : `The other ${n - shown} pages open`} with the download.` : 'Every page shows here.');
 
 export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, onOpen, sheet, check }: {
   s: ReportState; p: ReportPreview; cv?: CarryView; left: Record<StepKey, number>; ok: boolean; step: StepKey; go: (id: StepKey) => void;
@@ -38,7 +37,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
     {head}
     <div class="mt-3">{check.answer}</div>
   </div>;
-  const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), n = sheetCount(paper);
+  const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), shown = freeSheets(paper), n = sheetCount(fenced(paper).doc);
   return <div data-testid="rep-companion" class="companion">
     {head}
     <Reading r={r} testid="rep-reading" class="mt-3 border-b border-line pb-3" />
@@ -60,11 +59,11 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
     <h3 class="mt-4 text-sm font-semibold text-ink">The pages</h3>
     {/* Small pictures of the pages, a mouse's way in; the button below is everyone's. */}
     <div data-testid="rep-thumbs" class="thumbs mt-2 cursor-zoom-in" data-locked={open ? undefined : ''} aria-hidden="true" onClick={onOpen}>
-      <Paper doc={paper} pages={pages} label="" bare only={open ? undefined : SAMPLE} />
+      <Paper doc={paper} pages={pages} label="" bare preview={!open} />
     </div>
     {/* Locked (before PAY1): the sample's three pages are real (Rahul's review of the check, 16-11-2026: the cover, the
         contents and the report at a glance), the rest blank until the download. */}
-    {!open && <p data-testid="rep-locked" class="mt-2 text-sm text-ink-muted">{lockedWords(n)}</p>}
+    {!open && <p data-testid="rep-locked" class="mt-2 text-sm text-ink-muted">{lockedWords(n, shown)}</p>}
     <button type="button" data-testid="rep-open-paper" class={`mt-3 ${FILLED}`} onClick={onOpen}>{open ? 'Open the full report' : SAMPLE_WORDS}</button>
   </div>;
 }

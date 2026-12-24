@@ -5,8 +5,8 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createContext, type ComponentChildren } from 'preact';
-import type { Block, Doc, Part } from '../doc/doc';
-import { Paper, sheetId, sheetOfPart, still } from '../Paper';
+import { fenced, type Block, type Doc, type Part } from '../doc/doc';
+import { Paper, freeSheets, sheetId, sheetOfPart, still } from '../Paper';
 import { useExampleOn } from '../LoadExample';
 import { BUTTON } from '../fields';
 import { Peek } from './Sheet';
@@ -17,7 +17,8 @@ import { Peek } from './Sheet';
  */
 export const Paywall = createContext<((shut: boolean) => void) | undefined>(undefined);
 export const STACK_SAYS = {
-  shows: 'Showing Cover, Table of contents, and At a glance.',
+  /** The pages the pile shows, by their tabs' names: said from the tabs, so the line and the tabs never differ (UX-83.3d). */
+  shows: (names: string[]) => `Showing ${names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] ?? 'the first page'}.`,
   pay: 'Pay and download to open the full report.',
   open: 'Download the PDF, Excel or Word for the full report.',
 };
@@ -62,15 +63,25 @@ export function previewStackDoc(
   };
 }
 
+/** A paper's first page of findings, whatever its part is called: its narrow tab reads "At a glance". */
+const LEAD = /at a glance|summary|estimate|schedule|eligibility/i;
+/** A tab's name in the line under the pile. */
+const said = (c: Chapter) => (c.short === 'Contents' ? 'Table of contents' : c.short === 'At a glance' || c.short === 'Cover' ? c.short : c.name);
+
 /** The chapters a stack's tabs name, in the paper's order: Cover, Table of contents, At a glance, then sections. */
 export function chaptersOf(doc: Doc, pages: [string, number][], previewLimit?: number): Chapter[] {
   const at = sheetOfPart(doc), out: Chapter[] = [], page = new Map(pages);
   const first = doc.parts[0];
   if (first) {
     out.push({ name: 'Cover', short: 'Cover', part: first.name, sheet: 0, page: 1 });
-    if (at.has(`${first.name} 2`)) {
-      out.push({ name: 'Table of contents', short: 'Contents', part: `${first.name} 2`, sheet: at.get(`${first.name} 2`)!, page: 2 });
-    }
+    // The cover's part runs on to a second sheet: the contents alone (a report), or the page itself with the contents
+    // at its foot (the DSCR statement's At a glance). The tab says which (UX-83.3d): never "Contents" over a glance.
+    // The contents print on the page before the first chapter's: at the cover's foot (page 1) or on a page of their own.
+    const after1 = doc.parts.filter((p) => p !== first && p.section).map((p) => page.get(p.section as string)).find((n) => n !== undefined);
+    const second = at.get(`${first.name} 2`), after = first.blocks.slice(first.blocks.findIndex((b) => b.kind === 'cover') + 1);
+    if (second !== undefined) out.push(after.every((b) => b.kind === 'contents')
+      ? { name: 'Table of contents', short: 'Contents', part: `${first.name} 2`, sheet: second, page: Math.max(1, (after1 ?? 3) - 1) }
+      : { name: first.name, short: LEAD.test(first.name) ? 'At a glance' : first.name, part: `${first.name} 2`, sheet: second, page: 1 });
   }
   for (const p of doc.parts) {
     if (!p.section || p === first) continue;
@@ -78,7 +89,7 @@ export function chaptersOf(doc: Doc, pages: [string, number][], previewLimit?: n
     if (previewLimit !== undefined && (sheet >= previewLimit || out.some((c) => c.sheet === sheet))) continue;
     if (!m && out.some((c) => c.sheet === sheet)) continue;
     const name = m ? m[2] : p.section.split('.')[0];
-    const isGlance = sheet === 2 || /at a glance|summary|estimate|schedule|eligibility/i.test(p.name);
+    const isGlance = LEAD.test(p.name);
     out.push({
       name: m ? `${m[1]}. ${name}` : name,
       short: isGlance ? 'At a glance' : m ? m[1] : name,
@@ -97,9 +108,9 @@ const see = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* a conven
 const FAN = [0, -1.4, 1.1];
 const rest = (d: number) => `translate(${Math.min(d, 8) * 0.55}%, ${Math.min(d, 8) * 0.5}%) rotate(${FAN[d] ?? 0}deg)`;
 
-export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOnly = true, children }: {
+export function Stack({ doc: whole, pages = [], only: asked, total, onRead, tid, previewOnly = true, children }: {
   doc: Doc; pages?: [string, number][];
-  /** Number of unlocked preview sheets (Cover, Table of contents, At a glance = 3). */
+  /** Without `previewOnly`: the number of unlocked sheets. A preview counts its own (`freeSheets`). */
   only?: number;
   /** The PDF's page count, said under the pile. */
   total?: number;
@@ -111,7 +122,11 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
   /** The downloads, beside the pile. */
   children?: ComponentChildren;
 }) {
-  const previewCap = previewOnly ? (only ?? 3) : undefined;
+  // UX-83.1: the pile shows what the free preview PDF holds, no more: the sheets of the paper's free parts, with the
+  // first part behind payment on a sheet of its own, locked.
+  const doc = useMemo(() => (previewOnly ? fenced(whole).doc : whole), [whole, previewOnly]);
+  const only = previewOnly ? freeSheets(doc) : asked;
+  const previewCap = previewOnly ? only : undefined;
   const [shut, setShut] = useState<boolean>();
   const chapters = useMemo(() => chaptersOf(doc, pages, previewCap), [doc, pages, previewCap]);
   // UXR1 D21: the pile opens on At a glance, the first page with something on it, never on the mostly blank cover.
@@ -202,7 +217,7 @@ export function Stack({ doc, pages = [], only = 3, total, onRead, tid, previewOn
       <p data-testid={`${tid}-at`} class="text-sm text-ink"><span class="font-medium">{chapter.name}</span>{chapter.page ? <span class="text-ink-muted">, page {chapter.page}{total ? ` of ${total}` : ''}</span> : null}</p>
       {locked ? <p data-testid={`${tid}-locked`} class="text-sm text-ink-muted">Opens with the download</p>
         : <button type="button" data-testid={`${tid}-read`} class={`mt-1 ${BUTTON}`} onClick={() => openPart(chapter.part)}>Read this page</button>}
-      <p data-testid={`${tid}-says`} class="mt-2 text-xs text-ink-muted text-pretty">{STACK_SAYS.shows}{shut === undefined ? '' : ` ${shut ? STACK_SAYS.pay : STACK_SAYS.open}`}</p>
+      <p data-testid={`${tid}-says`} class="mt-2 text-xs text-ink-muted text-pretty">{STACK_SAYS.shows(chapters.filter((c) => only === undefined || c.sheet < only).map(said))}{shut === undefined ? '' : ` ${shut ? STACK_SAYS.pay : STACK_SAYS.open}`}</p>
     </div>
     </div>
     {children && <div class="stack-files"><Paywall.Provider value={setShut}>{children}</Paywall.Provider></div>}

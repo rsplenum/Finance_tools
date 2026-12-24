@@ -6,7 +6,7 @@
  */
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { fenced, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
@@ -230,13 +230,24 @@ export function sheetOfPart(doc: Doc): Map<string, number> {
   return at;
 }
 
+/** The sheets a free preview shows (UX-83.1): those of the parts `freeParts` counts, the first part behind payment on a
+ *  sheet of its own (`fenced`), as the preview PDF has it on a page of its own. */
+export function freeSheets(doc: Doc): number {
+  const { doc: d, free } = fenced(doc), next = d.parts[free], all = sheetsOf(d).length;
+  return next ? sheetOfPart(d).get(next.name) ?? all : all;
+}
+
 /** `pages`: each section's page in the PDF, for the contents; `label` names the region for a screen reader; `only`: the
  * first so many sheets, while the pages are locked, the rest blank sheets that say they open with the download
  * (Rahul's review of NEW2: no page past the first is there to copy); `bare`: no ids, for a second copy on the page (the
  * small pictures beside the paper itself). */
-export function Paper({ doc, pages, label, only, bare, cut }: { doc: Doc; pages?: [string, number][]; label: string; only?: number; bare?: boolean;
+export function Paper({ doc: whole, pages, label, only: asked, bare, cut, preview }: { doc: Doc; pages?: [string, number][]; label: string; only?: number; bare?: boolean;
+  /** The free preview of a paper behind payment (UX-83.1): the sheets of its free parts, as the preview PDF holds
+   *  them, and no line of the first part behind payment under them. Counts the sheets itself; `only` is not read. */
+  preview?: boolean;
   /** Only the sheets shown, no blank ones after them: the sample's small pictures on the check page. */
   cut?: boolean }) {
+  const doc = preview ? fenced(whole).doc : whole, only = preview ? freeSheets(doc) : asked;
   const all = sheetsOf(doc), locked = only === undefined || cut ? 0 : Math.max(0, all.length - only);
   return <div role="group" aria-label={label} class="sheets">
     {all.slice(0, only).map((sh, n) => <div key={n} class="sheet paper shadow-paper">

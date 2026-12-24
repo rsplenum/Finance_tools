@@ -8,7 +8,9 @@
  * when one of these fails: a buyer back from the UPI app lands at the downloads, the first step and "Where you left
  * off" never drawn (on the DSCR, the project report and the CMA); no "Pay and download" once the document is paid for;
  * a failed payment gives the pay button back at once; a payment the buyer cancelled gives it back after half a minute
- * and one question, and still opens the document if it lands late.
+ * and one question, and still opens the document if it lands late; a buyer who leaves Razorpay's window after approving
+ * in the UPI app reads "Checking payment status…", then that the bank confirmed it (UX-83.0, UX-83.3); and the line that
+ * names other borrowers' paid documents never stands under a paid one (UX-83.2).
  *
  *   npm run pay-walk                    screenshots and pay-walk.json to PAY_WALK_OUT (default: pay-walk/ under the temp folder)
  *
@@ -92,6 +94,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
   const env = { DB: {}, KV: {}, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
   const seed = structuredClone(SEED); seed.c.s.doc = { ...seed.c.s.doc, borrower: 'Sharma Traders' };
   const must = (ok, what) => { if (!ok) fails.push(what); };
+  let lag = 0; // how long our server takes over /pay/status, so a state that lasts a moment can be seen
   /** A browser of its own: the built site, the Worker, the stand-in window. `bank()` is what the bank says of a payment made in it. */
   const open = async (bank, count = false) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, colorScheme: scheme, deviceScaleFactor: 2, ...(w < 500 ? { isMobile: true, hasTouch: true } : {}) });
@@ -101,6 +104,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
         if (count) try { const b = JSON.parse(q.postDataBuffer()?.toString('utf8') ?? '{}'); if (b.visit && !visits.includes(b.visit)) visits.push(b.visit); for (const e of b.ev ?? []) if (e.e === 'paper') sent.push(`${e.f} (page view ${visits.indexOf(b.visit) + 1})`); } catch { /* not a batch */ }
         return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': BASE } });
       }
+      if (lag && path.endsWith('/pay/status')) await new Promise((ok) => setTimeout(ok, lag));
       const r = await worker.fetch(new Request(q.url(), { method: q.method(), headers: { ...q.headers(), origin: BASE }, body: q.method() === 'POST' ? q.postData() : undefined }), env);
       await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
     });
@@ -281,6 +285,45 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
     must(orders.size === now, 'cancelled, then confirmed late: a new order was opened');
   }
   await c.ctx.close();
+
+  // 4. Rahul's payment of 23-12-2026 (UX-83.0, UX-83.3): approved in the UPI app while Razorpay's window gave up, and
+  //    the buyer left the window. The gate says it is checking, never "Opening the payment…"; the bank holds a captured
+  //    payment, so the document opens, with a line that says the bank confirmed it.
+  const d = await open(() => 'captured'), p4 = d.page;
+  await p4.goto(`${BASE}/dscr/?pay=on`, { waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('pay-button').click();
+  await p4.locator('[data-standin-pay]').click();
+  await p4.waitForTimeout(200);
+  lag = 2500;
+  await p4.locator('[data-standin-close]').click();
+  await p4.locator('[data-testid="pay-button"][data-checking]').waitFor({ timeout: 1500 }).catch(() => must(false, 'left the window: the button does not say it is checking'));
+  const reads = await p4.getByTestId('pay-button').innerText().catch(() => '');
+  must(/Checking payment status/.test(reads), `left the window: the button reads "${reads}"`);
+  must(!/Opening the payment/.test(await d.says()), 'left the window: the page still says "Opening the payment"');
+  must(!await p4.getByTestId('pay-wait').isVisible().catch(() => false), 'left the window: the wait panel shows over the check');
+  await d.shot('10-exit-checking', p4.getByTestId('pay'));
+  await p4.getByTestId('confirmed').waitFor({ timeout: 8000 }).catch(() => must(false, 'left the window, the bank had the payment: no line says it was confirmed'));
+  lag = 0;
+  must(await p4.getByTestId('paid').isVisible().catch(() => false), 'left the window, the bank had the payment: the document did not open');
+  await d.shot('11-exit-confirmed', p4.getByTestId('confirmed'));
+  // A second borrower's document paid for in this browser: under "Paid for Sharma Traders" no line names the other.
+  await p4.evaluate(() => { const l = JSON.parse(localStorage.getItem('pay:dscr') ?? '[]'); localStorage.setItem('pay:dscr', JSON.stringify([...l, { ...l[0], paper: 'verma stores', name: 'Verma Stores' }])); });
+  await p4.reload({ waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('paid').waitFor({ timeout: 8000 }).catch(() => must(false, 'two borrowers: the paid document did not open after a reload'));
+  must(!await p4.getByTestId('paid-others').isVisible().catch(() => false), 'two borrowers: the other borrower is named under a paid document');
+  must(!await p4.getByTestId('confirmed').isVisible().catch(() => false), 'two borrowers: "confirmed by your bank" shows again after a reload');
+  await d.shot('12-two-paid', p4.getByTestId('paid'));
+  // A third borrower, unpaid: the gate names both paid documents.
+  await p4.evaluate(() => { const k = 'worked:dscr', s = JSON.parse(localStorage.getItem(k)); s.c.s.doc = { ...s.c.s.doc, borrower: 'Gupta Agencies' }; localStorage.setItem(k, JSON.stringify(s)); });
+  await p4.reload({ waitUntil: 'networkidle' });
+  await d.toEnd();
+  await p4.getByTestId('pay-button').waitFor({ timeout: 8000 }).catch(() => must(false, 'a third borrower: no pay button'));
+  const named = await p4.getByTestId('paid-others').innerText().catch(() => '');
+  must(/Sharma Traders/.test(named) && /Verma Stores/.test(named), `a third borrower: the gate names "${named}"`);
+  await d.shot('13-third-unpaid', p4.getByTestId('pay'));
+  await d.ctx.close();
   report.push({ tag, funnel: sent, files, orders: more === 0 ? 'no second order' : `${more} more order(s)`, wide, errors, fails });
 }
 await browser.close(); server.close();

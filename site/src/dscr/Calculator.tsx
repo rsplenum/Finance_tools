@@ -887,7 +887,6 @@ export function DownloadSection({ s, p: page, update, asked = [], bare, cased }:
             ],
           })}
           pages={[]}
-          only={3}
           tid="dscr-stack"
         >
           <Downloads pre="" cards doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />

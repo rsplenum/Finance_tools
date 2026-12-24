@@ -474,7 +474,6 @@ export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPrev
             ],
           })}
           pages={[]}
-          only={3}
           tid="cma-stack"
         >
           <Downloads pre="cma" cards doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />
