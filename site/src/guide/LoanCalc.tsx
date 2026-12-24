@@ -42,13 +42,13 @@ function Ways({ c, who }: { c: Extract<Calc, { kind: 'ways' }>; who: string }) {
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <Box id="amount" label="Loan" value={a} set={setA} bad={an === undefined} />
       <Box id="years" label="Tenure" value={y} set={setY} bad={yn === undefined} unit="years" />
-      <Box id="rate" label="Rate on the balance" value={r} set={setR} bad={rn === undefined} unit="%" />
+      <Box id="rate" label="Rate on the reducing balance" value={r} set={setR} bad={rn === undefined} unit="%" />
       <Box id="flat" label="Flat rate" value={f} set={setF} bad={fn === undefined} unit="%" />
     </div>
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!w ? <p class="text-ink">Type the loan as 12 L or 12,00,000, the rates as 10 and 5.5, and the tenure in years.</p> : (
         <Out items={[['EMI', rs(w.emi.emi), true], ['Equal principal', `${rs(w.principal.first)} to ${rs(w.principal.last)}`], ['Flat-rate EMI', rs(w.flat.emi)],
-          ['Interest, one EMI', rs(w.emi.interest)], ['Interest, equal principal', rs(w.principal.interest)], ['Flat rate on the balance', `${w.flat.onBalancePct.toFixed(2)}%`]]} />
+          ['Interest, one EMI', rs(w.emi.interest)], ['Interest, equal principal', rs(w.principal.interest)], ['Flat rate’s reducing-balance equivalent', `${w.flat.onBalancePct.toFixed(2)}%`]]} />
       )}
     </div>
   </Shell>);

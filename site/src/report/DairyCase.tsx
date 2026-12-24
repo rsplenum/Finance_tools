@@ -88,7 +88,7 @@ export default function DairyCase(p: { month: string }) {
     </div>
 
     <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
-      {!view ? <p class="text-ink">Not worked out: {(out as { reason: string }).reason}</p> : <>
+      {!view ? <p class="text-ink">Not calculated: {(out as { reason: string }).reason}</p> : <>
         <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
           {view.lowest && <div>
             <p class="text-sm text-ink-muted">Lowest DSCR, {view.lowest.fy}</p>
@@ -99,9 +99,9 @@ export default function DairyCase(p: { month: string }) {
             <p data-fig class="text-3xl leading-none font-semibold text-ink tabular-nums">{view.average.dscr}</p>
           </div>}
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
-            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
+            <dt class="text-ink-muted">Project cost</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
             <dt class="pl-3 text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
-            <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
+            <dt class="pl-3 text-ink-muted">Margin money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
           </dl>
         </div>

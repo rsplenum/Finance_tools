@@ -10,7 +10,7 @@
  */
 import PRICE from '../../engine/data/price.json';
 import { periodOf, priceLine, type PaperPrice } from '../../engine/price';
-import { GST_SAID, LIVE, PAPERS, PLANS } from './prices';
+import { FREE_SAID, GST_SAID, LIVE, PAPERS, PLANS } from './prices';
 import { CONTACT_EMAIL, MAKER, READY, SITE_NAME, type Tool } from './site';
 
 /** Which paid document each tool page makes (price.json `papers`); a tool not named here has no paid document. */
@@ -52,7 +52,7 @@ function offer(name: string, url: string, paise: number, charged = false) {
 /** A tool's offers: the free use; once paid downloads are live, each paid document's price as well. */
 export function offersOf(path: string, url: string, live = LIVE, papers: PaperPrice[] = PAPERS) {
   const paper = PAPER_OF[path], priced = live && paper ? papers.filter((p) => p.tool === paper) : [];
-  const free = offer(priced.length ? 'The answer and a marked preview of the document' : 'Every figure and every download', url, 0);
+  const free = offer(priced.length ? 'The calculator result and the document preview' : 'Every figure and every download', url, 0);
   return [free, ...priced.map((p) => offer(p.what, url, p.price, p.charged))];
 }
 
@@ -126,7 +126,7 @@ export function llmsTxt({ site, tools = READY, guides, samples, live = LIVE, pap
     '## Prices',
     '',
     live
-      ? `The answer and a marked preview of every document are free, with no sign-up. The final copy of the ${names(paid)} is paid:`
+      ? `${FREE_SAID} The final copy of the ${names(paid)} is paid:`
       : `Every tool and every download is free today. Once paid downloads start, the final copy of the ${names(paid)} will cost:`,
     '',
     ...papers.map((p) => `- ${p.what}: ${priceLine(p)}`),

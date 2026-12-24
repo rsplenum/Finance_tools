@@ -90,6 +90,28 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // VOICE1-SITE Batch 4 slop-reader (24-12-2026): folk stand-ins left on the policies, the scheme guides and the industry workbenches.
+  [/\bOwner’s margin\b/, 'say Margin money'],
+  [/\brate and the years\b/i, 'say the rate and the tenure'],
+  [/\bpayment’s days end\b/i, 'say the payment’s validity ends'],
+  [/\bsave in the cases\b/i, 'say except in the cases'],
+  [/\bWhat you type is calculated\b/i, 'say the figures are calculated'],
+  [/\bNo month without milk\b/i, 'say milk sales every month'],
+  [/\bcosts must come first\b/i, 'say raise the price or cut costs first'],
+  [/\bfalls under a bank’s own\b/i, 'say it needs a bank’s own term loan'],
+  [/\bowner’s own contribution\b/i, 'say the owner contributes'],
+  [/\bas read for the\b/i, 'name the Act and stop'],
+  [/\bsales buy each\b/i, 'say sales pay for each'],
+  [/\bin interest on one EMI\b/i, 'say interest with a fixed EMI'],
+  [/\bwhere their rate stops\b/i, 'say what the rate leaves out'],
+  [/\bCost PMFME counts\b/i, 'say Eligible project cost'],
+  [/\bWork the grant\b/i, 'say Calculate the grant'],
+  [/\ba day, a (buffalo|hen)\b/i, 'say the yield or the feed per buffalo or per hen'],
+  [/\bFlat rate,? on the reducing balance\b/i, 'say the flat rate’s reducing-balance equivalent'],
+  [/\brepaid in it fell due\b/i, 'say the principal due in the year is read from the previous year’s balance sheet'],
+  [/\bowners’ share\b/i, 'name the figure: margin money'],
+  [/\bthe cost and finance\b/i, 'say the project cost and means of finance'],
+  [/\bEverything is calculated\b/i, 'say every figure is calculated'],
   // VOICE1-SITE slop-reader (24-12-2026): folk stand-ins left on the tools' screens.
   [/\bnot the repaying\b/i, 'say repayment capacity'],
   [/\bcannot fall at all before\b/i, 'say any fall in sales makes a ratio miss its benchmark'],

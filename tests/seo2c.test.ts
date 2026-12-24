@@ -91,7 +91,7 @@ describe('EMI, equal principal or a flat rate: ₹12 lakh at 10% over 5 years', 
     let lo = 0, hi = 0.05;
     for (let i = 0; i < 200; i++) { const q = (lo + hi) / 2; ((flat * (1 - (1 + q) ** -n)) / q > c.amount ? (lo = q) : (hi = q)); }
     expect(((lo + hi) / 2 * 1200).toFixed(2)).toBe('10.01');
-    expect(fact(x, /^Flat rate on the balance/)).toBe('10.01%');
+    expect(fact(x, /^Flat rate’s reducing-balance equivalent/)).toBe('10.01%');
   });
 });
 
@@ -139,7 +139,7 @@ describe('eligibility by salary: ₹85,000 gross, ₹12,000 deducted, ₹8,000 E
   const income = c.gross - c.deductions, room = income - keep(income) - c.running, n = (c.retireAge - c.age) * 12;
   it('income ₹73,000, kept ₹29,200, room ₹35,800, 336 instalments', () => {
     expect([income, keep(income), room, n]).toEqual([73000, 29200, 35800, 336]);
-    expect(num(fact(x, /^In hand income/))).toBe(73000);
+    expect(num(fact(x, /^In-hand income/))).toBe(73000);
     expect(fact(x, /^Tenure/)).toBe('28 years');
   });
   it('the room repays ₹45,82,000, below the flat’s limit of 80% of ₹75 lakh; its EMI ₹35,797', () => {
@@ -170,7 +170,7 @@ describe('loan against property: ₹24 lakh profit, ₹1.5 lakh depreciation, �
   const income = (c.profit + c.depreciation - c.tax) / 12, room = income - keep(income) - c.running, n = c.years * 12;
   it('income ₹1,77,500 a month, ₹50,000 kept, room ₹1,07,500', () => {
     expect([income, keep(income), room]).toEqual([177500, 50000, 107500]);
-    expect(num(fact(x, /^In hand income/))).toBe(177500);
+    expect(num(fact(x, /^In-hand income/))).toBe(177500);
   });
   it('the income repays ₹1,00,03,000 over 15 years; the property, 60% of ₹1.2 crore, holds it to ₹72 lakh at ₹77,372', () => {
     const loan = repays(room, c.ratePct, n), cap = c.value * (1 - c.marginPct / 100);
@@ -211,7 +211,7 @@ describe('CMA data: Om Plastics’ books, the year ahead ₹3.8 crore of sales',
     expect(gap).toBe(95);
     expect(limit.toFixed(1)).toBe('49.9');
     expect(num(fact(x, /^Limit by turnover/))).toBe(Math.round(limit * L));
-    expect(num(fact(x, /^Asked above the limit/))).toBe(Math.round((at('bankWc') - limit) * L));
+    expect(num(fact(x, /^Short of the requested limit/))).toBe(Math.round((at('bankWc') - limit) * L));
     expect(fact(x, /^Current ratio/)).toBe((ca / cl).toFixed(2));
   });
   it('outside debt to net worth 1.45, and the DSCR 3.81', () => {

@@ -24,3 +24,11 @@ Read this when writing or changing what a page or a paper says.
 - **A bulk replace doubles words and reaches comments**: "Repayment schedule schedule", "investedvested", and a doc comment a test mirrors. Scan the changed lines for a doubled word, and read the reader’s findings before trusting a green run.
 - **A hero’s words stay one text node.** A comma in its own span reads "ratios ," to a crawler and a screen reader; letters drawn one by one come from CSS `attr()` on an `aria-hidden` layer, never from spans in the text.
 
+
+## Policies, schemes, industries and older guides in Voice 1 (VOICE1-SITE Batch 4, 24-12-2026)
+
+- **Workers on separate files drift on a shared label.** Three workers each chose a word for the same idea ("Loan to repay", "Loan after subsidy", "Bank loan"; "Loan period", "Loan tenure"). Give every worker the one glossary before they start, and grep the idea across all their files when they return.
+- **A constant shared by pages can say a fact twice on one page.** `PREVIEW_SAID` landed on Terms beside the page’s own sentence on previews. After putting a shared line on a page, read the page for the same fact in its own words.
+- **A check may read a phrase as a mark.** `scripts/thin.mjs` knows a guide’s calculator by "Change any figure"; rewording it to "Change any of them" failed the hotel and restaurant pages. Grep `scripts/` for a phrase before rewording it.
+- **Whole rupees can break a working.** A line such as `35% × ₹13,42,027.40 = ₹4,69,709.59` cannot simply lose its paise: the rounded factors no longer give the rounded product. Cast the parts (`castWithTotal` in `engine/cast.ts`) or leave the paise and ask Rahul.
+- **A new ban pattern is tried on the whole built site first.** "interest on one EMI" also matched a row of the cases page; the pattern became "in interest on one EMI".

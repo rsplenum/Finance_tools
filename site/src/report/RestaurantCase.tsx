@@ -14,7 +14,7 @@ import { rangeFill, useSnap } from '../guide/workbench';
 import { CaseChecks, CasePill, CaseYears, CaseVerdict, useFixes } from './CaseVerdict';
 import { fixesOf } from './industry-view';
 
-const SOURCE = 'Starting figures are illustrative 2026 ones. Change any figure to match the place’s own rent, menu and quotations.';
+const SOURCE = 'Starting figures are illustrative for 2026. Change any figure to match the restaurant’s own rent, menu and quotations.';
 const same = (a: RestaurantInputs, b: RestaurantInputs) => (Object.keys(a) as (keyof RestaurantInputs)[]).every((k) => a[k] === b[k]);
 const seatsOf = (n: number) => `${n} seats`;
 
@@ -86,7 +86,7 @@ export default function RestaurantCase(p: { month: string }) {
     </div>
 
     <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
-      {!view ? <p class="text-ink">Not worked out: {(out as { reason: string }).reason}</p> : <>
+      {!view ? <p class="text-ink">Not calculated: {(out as { reason: string }).reason}</p> : <>
         <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
           {view.lowest && <div>
             <p class="text-sm text-ink-muted">Lowest DSCR, {view.lowest.fy}</p>
@@ -98,9 +98,9 @@ export default function RestaurantCase(p: { month: string }) {
           </div>}
           {/* UX-73.1: the project cost above the two parts that add to it. No cash credit: guests pay at the table. */}
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
-            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
+            <dt class="text-ink-muted">Project cost</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
             <dt class="pl-3 text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
-            <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
+            <dt class="pl-3 text-ink-muted">Margin money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
           </dl>
         </div>

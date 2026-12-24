@@ -76,7 +76,7 @@ export function dscrViableOf(s: State): ViableView | undefined {
     said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the maximum on these terms, meets the benchmark: you add the rest as margin money, or buy less.`),
     said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'For reference only: a plan never changes the profit, which is what the business earns.' },
       (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in proportion, meets the benchmark.`),
-    said(v.more, { id: 'more', by: 'lender', head: 'A longer repayment' },
+    said(v.more, { id: 'more', by: 'lender', head: 'A longer tenure' },
       (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in total, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
   ].map((l) => ({ ...l, ...moveOf(c, l.id as DscrLeverId, v) }));
   return { meets: v.meets, title: v.meets ? 'It meets the benchmark' : 'Make it viable: each change alone', lines, foot: FOOT };
@@ -104,7 +104,7 @@ export function dscrPlanOf(s: State, held: Partial<DscrLevers> = {}): DscrPlanVi
   if (!('levers' in q) || !('cut' in alone)) return undefined;
   const cards: DscrCard[] = [
     { id: 'cut', by: 'borrower', head: 'A smaller loan' },
-    ...(q.room >= 1 ? [{ id: 'more', by: 'lender', head: 'A longer repayment' } as const] : []),
+    ...(q.room >= 1 ? [{ id: 'more', by: 'lender', head: 'A longer tenure' } as const] : []),
     ...((c.proj[0]?.pbdit ?? 0) > 0 ? [{ id: 'profit', by: 'borrower', head: 'A higher profit (for reference only)' } as const] : []),
   ];
   return {

@@ -25,23 +25,23 @@ export default function GuestLine() {
     { key: 'settled', label: 'From the second year', n: g.settled },
   ];
   const marks = [
-    ...(g.running !== undefined ? [{ key: 'running', label: 'Pays the running costs', n: g.running, look: 'border-ink/50 border-dashed' }] : []),
-    ...(g.withLoan !== undefined ? [{ key: 'loan', label: 'Pays the instalments too', n: g.withLoan, look: 'border-ink' }] : []),
+    ...(g.running !== undefined ? [{ key: 'running', label: 'Covers the running costs', n: g.running, look: 'border-ink/50 border-dashed' }] : []),
+    ...(g.withLoan !== undefined ? [{ key: 'loan', label: 'Covers the instalments too', n: g.withLoan, look: 'border-ink' }] : []),
   ];
   const short = (n: number) => g.withLoan !== undefined && n < g.withLoan;
-  const parts = [...g.split, ...(g.left > 0 ? [{ key: 'left', label: 'Left after the loan', pct: g.left }] : [])];
+  const parts = [...g.split, ...(g.left > 0 ? [{ key: 'left', label: 'Surplus after instalments', pct: g.left }] : [])];
 
   return <figure class="mt-6 max-w-3xl" data-testid="guest-line">
     <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
-      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>Guests a day that pay the instalments</span>
-      {bars.some((b) => short(b.n)) && <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad/60"></span>More guests a day to pay the instalments</span>}
+      <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-marigold"></span>Guests a day that cover the instalments</span>
+      {bars.some((b) => short(b.n)) && <span class="inline-flex items-center gap-2"><span class="h-3 w-5 rounded-sm bg-bad/60"></span>More guests needed to cover the instalments</span>}
     </div>
 
     <div class="relative mt-4">
       <ol class="space-y-4">
         {bars.map((b) => <li key={b.key}>
           <p class="flex items-baseline justify-between gap-3 text-sm"><span class="text-ink">{b.label}</span><span class="font-semibold text-ink tabular-nums">{one(b.n)} guests a day</span></p>
-          <div class="mt-1 h-5 rounded-sm bg-ink/6" role="img" aria-label={`${b.label}: ${one(b.n)} guests a day${g.withLoan !== undefined ? `, ${short(b.n) ? 'short of' : 'enough for'} the ${one(g.withLoan)} that pay the instalments` : ''}.`}>
+          <div class="mt-1 h-5 rounded-sm bg-ink/6" role="img" aria-label={`${b.label}: ${one(b.n)} guests a day${g.withLoan !== undefined ? `, ${short(b.n) ? 'short of' : 'enough for'} the ${one(g.withLoan)} that cover the instalments` : ''}.`}>
             <div class={`h-full rounded-sm ${short(b.n) ? 'bg-bad/60' : 'bg-marigold'}`} style={{ width: at(b.n, g.top) }}></div>
           </div>
         </li>)}
@@ -58,14 +58,14 @@ export default function GuestLine() {
     </figcaption>
 
     <div class="mt-8">
-      <p class="text-base font-medium text-ink">Where ₹100 of sales go, from the second year</p>
+      <p class="text-base font-medium text-ink">Each ₹100 of sales, from the second year</p>
       <div class="mt-2 flex h-6 overflow-hidden rounded-sm" role="img" aria-label={`${parts.map((p) => `${p.label} ₹${one(p.pct)}`).join(', ')}${g.left <= 0 ? `; short by ₹${one(-g.left)} of each ₹100` : ''}.`}>
         {parts.map((p) => <span key={p.key} class={LOOK[p.key]} style={{ width: `${Math.max(0, p.pct)}%` }}></span>)}
       </div>
       <ul class="mt-3 grid grid-cols-2 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-3" aria-hidden="true">
         {parts.map((p) => <li key={p.key} class="flex items-center gap-2"><span class={`h-3 w-3 shrink-0 rounded-sm ${LOOK[p.key]}`}></span><span class="text-ink-muted">{p.label}</span><span class="ml-auto font-medium text-ink tabular-nums">₹{one(p.pct)}</span></li>)}
       </ul>
-      {g.left <= 0 && <p class="mt-2 text-sm font-medium text-bad">After the costs and the instalments, each ₹100 of sales is ₹{one(-g.left)} short.</p>}
+      {g.left <= 0 && <p class="mt-2 text-sm font-medium text-bad">After costs and instalments, each ₹100 of sales falls ₹{one(-g.left)} short.</p>}
     </div>
   </figure>;
 }

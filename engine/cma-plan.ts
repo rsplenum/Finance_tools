@@ -449,7 +449,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
   else if (room < 1) out.monthsNone = `The term loans’ remaining tenure is already ${longest} months or more.`;
   else {
     const m = monthsStep((n) => lever({ months: n }), room, missed, kept);
-    if (!m) out.monthsNone = `A longer repayment within ${longest} months does not meet any missed benchmark without losing one already met.`;
+    if (!m) out.monthsNone = `A longer tenure within ${longest} months does not meet any missed benchmark without losing one already met.`;
     else {
       const due = (u: Run) => (u.x.figures.est as Figures).tlDue12, w = wholeMonths((n) => lever({ months: n }), room, m);
       out.months = w ? { needed: w.m, dueNow: E.tlDue12, due: due(w.u), room, ...outcome(w.u), least: { needed: m.m, due: due(m.u) } }

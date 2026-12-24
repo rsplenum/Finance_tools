@@ -31,7 +31,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
   const f = factsOf(s), l = s.loan, fixed = fixedMonthText(s);
   const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales growth a year', figure(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([
-      ...(s.salesBy === 'expansion' ? [row('Today’s sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
+      ...(s.salesBy === 'expansion' ? [row('Existing sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
       ...s.products.flatMap((p, k) => [
         row(p.name.trim() || `${lineWord(s)} ${k + 1}`, p.units.trim() && p.price.trim() ? `${tidyPlain(p.units, true)} a month at ₹${tidyAmount(p.price.trim())}` : p.units.trim() ? `${tidyPlain(p.units, true)} a month` : rupees(p.price), `fld-product-${k}-${p.units.trim() ? 'units' : 'price'}`),
       ]),

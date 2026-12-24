@@ -450,7 +450,7 @@ export function EligibilityTool({ given }: { given?: Given } = {}) {
         <p aria-hidden="true" class="flex justify-between text-sm text-ink-muted num"><span>{Math.max(0, r0 - 3).toFixed(2)}%</span><span>{r0.toFixed(2)}% given</span><span>{(r0 + 3).toFixed(2)}%</span></p>
         <div data-testid="elig-rate-out" aria-live="polite" class="mt-4">
           {!at ? <p class="text-ink-muted">No loan at this rate.</p>
-            : !atOk ? <><p data-testid="elig-rate-withheld" class="text-bad">Withheld: the two independent calculations do not agree at this rate.</p><TellUs class="mt-1 text-sm text-ink" /></>
+            : !atOk ? <><p data-testid="elig-rate-withheld" class="text-bad">Not shown: the two independent calculations do not agree at this rate.</p><TellUs class="mt-1 text-sm text-ink" /></>
             : <>
               {/* At the rate given the figure is the answer's, said once above (UX-32 §4, POL4): the card names it and
                   shows a figure of its own once the rate moves. */}

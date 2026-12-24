@@ -61,7 +61,7 @@ import EqCard from './EqCard.astro';
     </nav>
 
     <header class="mt-8 max-w-2xl">
-      <p class="kicker text-ink-muted">A worked case</p>
+      <p class="kicker text-ink-muted">Worked example</p>
       <h1 class="mt-3 text-section text-ink">{g.question}</h1>
       <Reviewer />
       {g.scheme && <p class="mt-4 text-lead text-ink">{g.scheme}</p>}
@@ -69,7 +69,7 @@ import EqCard from './EqCard.astro';
     </header>
 
     {g.notes.length > 0 && (
-      <aside aria-label="Not settled yet" class="mt-8 max-w-3xl rounded-card border border-line border-l-4 border-l-ink p-4 sm:p-5">
+      <aside aria-label="Notes" class="mt-8 max-w-3xl rounded-card border border-line border-l-4 border-l-ink p-4 sm:p-5">
         {g.notes.map((n, i) => <p class={`text-sm text-ink ${i ? 'mt-2' : ''}`}>{n}</p>)}
       </aside>
     )}
@@ -183,7 +183,7 @@ import EqCard from './EqCard.astro';
 
     {!g.bench && <section aria-labelledby="own" class="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-card border border-line p-5 sm:p-6">
       <div class="max-w-xl">
-        <h2 id="own" class="text-title font-semibold text-ink">Work your own case</h2>
+        <h2 id="own" class="text-title font-semibold text-ink">Use your own figures</h2>
         <p class="mt-1 text-sm text-ink-muted">{g.own.text}</p>
       </div>
       <a href={g.own.href} class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-medium text-canvas">{g.own.cta}</a>

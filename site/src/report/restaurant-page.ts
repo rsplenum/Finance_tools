@@ -17,7 +17,7 @@ const one = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 export interface Slider extends FixSlider { key: Exclude<RestaurantKey, 'seats'>; spoken: (n: number) => string }
 /** How each of the place's own sliders reads; their ranges come from the industry contract (engine/data/industries/restaurant.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
-  turns: { show: (n) => one(n), spoken: (n) => `${one(n)} guests a day for each seat` },
+  turns: { show: (n) => one(n), spoken: (n) => `${one(n)} guests a day per seat` },
   bill: { show: (n) => `₹${inr(n)}`, spoken: (n) => `${n} rupees a guest` },
   foodPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent of sales` },
   rentSqft: { show: (n) => `₹${n}`, spoken: (n) => `${n} rupees a square foot a month` },
@@ -51,7 +51,7 @@ export function restaurantView(v: RestaurantInputs, today: Date): RestaurantView
     seats: `${staffWords(staffOf(v.seats))}; about ${inr(areaOf(v.seats))} sq ft`,
     turns: `${one(d.guests)} guests a day, ${one((d.guests * RESTAURANT_FACTS.firstYearPct) / 100)} in the first year`,
     bill: `Sales a day: ${rs(d.sales)}`,
-    foodPct: `₹${one(Math.round(s.food * 10) / 10)} of each ₹100 goes to the kitchen’s food`,
+    foodPct: `Food takes ₹${one(Math.round(s.food * 10) / 10)} of each ₹100 of sales`,
     rentSqft: `Rent ${rs(d.rentMonth)} a month, ${one(Math.round(d.rentPct * 10) / 10)}% of sales`,
   };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };

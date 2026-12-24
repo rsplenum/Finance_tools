@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from 'preact/hooks';
 import { projectReport, type Report } from '../../../engine/report';
-import { castReport } from '../../../engine/cast';
+import { castReport, castWithTotal } from '../../../engine/cast';
 import { MUDRA_LEVELS } from '../../../engine/guide-schemes';
 import { inr, lakhCrore } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
@@ -28,10 +28,10 @@ const PAGE: Record<BenchId, { ask: FieldKey[]; more: FieldKey[]; low: number; to
   odop: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 100000, top: 6000000 },
   msme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 500000, top: 50000000 },
 };
-const LABEL: Partial<Record<FieldKey, string>> = { machinery: 'Plant and machinery', building: 'Building', rate: 'Interest rate', years: 'Years to repay' };
+const LABEL: Partial<Record<FieldKey, string>> = { machinery: 'Plant and machinery', building: 'Building', rate: 'Interest rate', years: 'Loan tenure' };
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
-/** Rupees, with paise only where there are any (₹12,00,000, ₹10,28,571.43). */
+/** Rupees, with paise only where there are any (₹4,69,709.59): PMEGP's margin money sum alone, whose product would read a rupee off in whole rupees. */
 const paisa = (n: number) => `₹${inr(n, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2)}`;
 const amountOf = (v: string | undefined) => { const n = parseAmount(v ?? ''); return n !== undefined && n >= 0 ? n : undefined; };
 /** The engine's first need, as a sentence. */
@@ -59,7 +59,7 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
 
   const m = amountOf(o.machinery);
   const amount = (k: FieldKey, label: string, hint?: string) => <Typed id={`sb-${k}`} label={label} value={o[k] ?? ''} set={put(k)} bad={amountOf(o[k]) === undefined && !(k === 'limit' && !o[k]?.trim())} hint={hint} blank={k === 'limit'} />;
-  const limitHint = 'Leave it blank and the report works the limit out from the sales.';
+  const limitHint = 'Leave it blank and the report calculates the limit from the sales.';
   const machinery = (
     <>
       <Slider id="sb-m" label={LABEL.machinery!} shown={m === undefined ? 'Not set' : rs(m)} spoken={m === undefined ? 'not set' : lakhCrore(m)} value={m ?? p.low} min={p.low} max={p.top} log
@@ -75,9 +75,9 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
       case 'limit': return amount('limit', 'Working-capital limit', limitHint);
       case 'rate': return <Typed id="sb-rate" label={LABEL.rate!} value={o.rate ?? ''} set={put('rate')} unit="% a year" />;
       case 'years': return <Typed id="sb-years" label={LABEL.years!} value={o.years ?? ''} set={put('years')} unit="years" hint="From the first sales." />;
-      case 'category': return <Choice id="sb-cat" label="Who applies" value={o.category ?? 'general'} set={put('category')} items={[['special', 'Special category'], ['general', 'General']]} hint="Special category: women, SC, ST, OBC, minorities, ex-servicemen, people with disability, and the North-East, hill and border areas." />;
-      case 'area': return <Choice id="sb-area" label="Where the unit is" value={o.area ?? 'urban'} set={put('area')} items={[['rural', 'Village'], ['urban', 'Town']]} />;
-      case 'activity': return <Choice id="sb-act" label="The work" value={o.activity ?? 'manufacturing'} set={put('activity')} items={[['manufacturing', 'Manufacturing'], ['service', 'Service']]} />;
+      case 'category': return <Choice id="sb-cat" label="Applicant category" value={o.category ?? 'general'} set={put('category')} items={[['special', 'Special category'], ['general', 'General']]} hint="Special category: women, SC, ST, OBC, minorities, ex-servicemen, people with disability, and the North-East, hill and border areas." />;
+      case 'area': return <Choice id="sb-area" label="Location of the unit" value={o.area ?? 'urban'} set={put('area')} items={[['rural', 'Rural area'], ['urban', 'Urban area']]} />;
+      case 'activity': return <Choice id="sb-act" label="Activity" value={o.activity ?? 'manufacturing'} set={put('activity')} items={[['manufacturing', 'Manufacturing'], ['service', 'Service']]} />;
       case 'tarun': return tarunAsked(withOver(CASES[id], o)) ? <Choice id="sb-tarun" label="Has repaid a Tarun loan before" value={o.tarun ?? 'no'} set={put('tarun')} items={[['no', 'No'], ['yes', 'Yes']]} hint="Needed for Tarun Plus, above ₹10 lakh." /> : null;
       default: return null;
     }
@@ -87,7 +87,7 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
     <Bench>
       <Controls who={who} changed={changed} reset={() => setO(start)}>
         {p.ask.map((k) => <div key={k}>{control(k)}</div>)}
-        <MoreOptions what={id === 'pmegp' ? 'the work, the rate and the years' : 'the rate and the years'} class="mt-2">
+        <MoreOptions what={id === 'pmegp' ? 'the activity, the rate and the tenure' : 'the rate and the tenure'} class="mt-2">
           {p.more.map((k) => <div key={k}>{control(k)}</div>)}
         </MoreOptions>
       </Controls>
@@ -112,19 +112,19 @@ function Notes({ r, base }: { r: Report; base?: Report }) {
 function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: Report; printed: Report }; base?: Report }) {
   const f = printed.finance, sc = exact.scheme, low = exact.lowest;
   const lowest: [string, string] = ['Lowest DSCR', low ? `${ratio(low.dscr)} in ${low.fy}` : 'Not counted'];
-  const meet = (grant: string, own = 'Owner') => (
-    <MeetBar label={`How the ${rs(printed.projectCost)} cost is met`} parts={[
+  const meet = (grant: string, own = 'Own contribution') => (
+    <MeetBar label={`Means of finance for the ${rs(printed.projectCost)} project cost`} parts={[
       { name: own, value: f.promoter, shown: rs(f.promoter), tone: 'own' },
       ...(f.subsidy ? [{ name: grant, value: f.subsidy, shown: rs(f.subsidy), tone: 'gift' as const }] : []),
       ...(f.unsecured ? [{ name: 'Unsecured loans', value: f.unsecured, shown: rs(f.unsecured), tone: 'own' as const }] : []),
-      { name: f.subsidy ? 'Loan repaid' : 'Term loan', value: f.termLoan, shown: rs(f.termLoan), tone: 'loan' },
+      { name: f.subsidy ? 'Loan after subsidy' : 'Term loan', value: f.termLoan, shown: rs(f.termLoan), tone: 'loan' },
     ]} />
   );
 
   if (id === 'pmegp' && sc) return <>
-    <Headline label="PMEGP margin money" value={rs(f.subsidy)} tone="plain" badge={sc.cost > sc.ceiling ? `${pct(sc.ratePct)} of ${rs(sc.ceiling)}, PMEGP’s most` : `${pct(sc.ratePct)} of the ${rs(Math.round(sc.base))} PMEGP counts`} />
+    <Headline label="PMEGP margin money" value={rs(f.subsidy)} tone="plain" badge={sc.cost > sc.ceiling ? `${pct(sc.ratePct)} of ${rs(sc.ceiling)}, PMEGP’s maximum` : `${pct(sc.ratePct)} of the ${rs(Math.round(sc.base))} eligible project cost`} />
     {meet('Margin money')}
-    <Figures items={[['Loan repaid', rs(f.termLoan)], ['Owner brings', `${pct(f.promoterPct)} (at least ${pct(sc.ownMinPct)})`], lowest]} />
+    <Figures items={[['Loan after subsidy', rs(f.termLoan)], ['Own contribution', `${pct(f.promoterPct)} (at least ${pct(sc.ownMinPct)})`], lowest]} />
     <Notes r={exact} base={base} />
     <Sum name="Margin money" op="×" terms={[pct(sc.ratePct), paisa(sc.base)]} result={paisa(sc.subsidy)} />
   </>;
@@ -135,31 +135,32 @@ function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: 
     return <>
       <Headline label="Mudra level" value={mu.level.label} tone="plain" badge={`${rs(mu.total)}, up to ${lakhCrore(mu.level.upTo, { about: false })}`} />
       <SlabBar label="Mudra’s levels, by the term loan and the limit together" slabs={MUDRA_LEVELS.map((v) => ({ top: short(v.upTo), rate: v.label }))} at={{ slab: k, within }} />
-      <Figures items={[['Working-capital limit', rs(printed.wcLimit)], ['Owner brings', `${rs(f.promoter)} (${pct(f.promoterPct)})`], lowest]} />
+      <Figures items={[['Working-capital limit', rs(printed.wcLimit)], ['Margin money', `${rs(f.promoter)} (${pct(f.promoterPct)})`], lowest]} />
       <Sum name="Mudra loan" op="+" terms={[`term loan ${rs(exact.loanTerms.amount as number)}`, `limit ${rs(printed.wcLimit)}`]} result={rs(mu.total)} />
     </>;
   }
 
   if ((id === 'pmfme' || id === 'odop') && sc?.civil) {
-    const c = sc.civil, over = c.building > c.allowed + 0.005;
+    // Whole rupees throughout, as the page's summary prints them: the two parts are cast to the rupee so the sum adds up as printed.
+    const c = sc.civil, over = c.building > c.allowed + 0.005, cost = castWithTotal([c.machinery, c.allowed]), before = rs(Math.round(sc.worked ?? 0));
     return <>
-      <Headline label="PMFME grant" value={rs(f.subsidy)} tone="plain" badge={sc.capped ? `At the ${rs(sc.ceiling)} cap` : `${pct(sc.ratePct)} of the ${rs(Math.round(sc.base))} PMFME counts`} />
+      <Headline label="PMFME grant" value={rs(f.subsidy)} tone="plain" badge={sc.capped ? `At the ${rs(sc.ceiling)} cap` : `${pct(sc.ratePct)} of the ${rs(cost.total)} eligible project cost`} />
       {id === 'pmfme'
-        ? <CapBar label={`${pct(sc.ratePct)} of the cost PMFME counts, against its cap`} worked={sc.worked ?? f.subsidy} cap={sc.ceiling} capText={`Cap ${rs(sc.ceiling)}`}
-            paidText={`Paid ${rs(f.subsidy)}`} cutText={`${paisa(sc.worked ?? 0)} worked, cut to the cap`} />
-        : <CapBar label='The building against the most PMFME counts' worked={c.building} cap={c.most} capText={`Most ${rs(Math.round(c.most))}`}
-            paidText={`Building counted ${rs(Math.round(c.allowed))}`} cutText={`${rs(c.building)} typed`} />}
-      <Figures items={[['Cost PMFME counts', rs(Math.round(sc.base))], ['Loan repaid', rs(f.termLoan)], lowest]} />
+        ? <CapBar label={`${pct(sc.ratePct)} of the eligible project cost, against the cap`} worked={sc.worked ?? f.subsidy} cap={sc.ceiling} capText={`Cap ${rs(sc.ceiling)}`}
+            paidText={`Paid ${rs(f.subsidy)}`} cutText={`${before} before the cap`} />
+        : <CapBar label='The building against the maximum PMFME allows' worked={c.building} cap={c.most} capText={`Maximum ${rs(Math.round(c.most))}`}
+            paidText={`Eligible building cost ${rs(cost.parts[1])}`} cutText={`${rs(c.building)} entered`} />}
+      <Figures items={[['Eligible project cost', rs(cost.total)], ['Loan after subsidy', rs(f.termLoan)], lowest]} />
       <Notes r={exact} base={base} />
-      <Sum name="Cost PMFME counts" op="+" terms={[`machinery ${rs(c.machinery)}`, `building ${over ? 'counted ' : ''}${paisa(c.allowed)}`]} result={paisa(sc.base)} />
-      <Sum name="Grant" op="×" terms={[pct(sc.ratePct), paisa(sc.base)]} result={sc.capped ? `${paisa(sc.worked ?? 0)}, capped at ${rs(sc.ceiling)}` : paisa(sc.subsidy)} />
+      <Sum name="Eligible project cost" op="+" terms={[`machinery ${rs(cost.parts[0])}`, `${over ? 'eligible building cost' : 'building'} ${rs(cost.parts[1])}`]} result={rs(cost.total)} />
+      <Sum name="Grant" op="×" terms={[pct(sc.ratePct), rs(cost.total)]} result={sc.capped ? `${before}, capped at ${rs(sc.ceiling)}` : rs(Math.round(sc.subsidy))} />
     </>;
   }
 
   return <>
     <Headline label="Lowest DSCR" value={ratio(low?.dscr)} tone={exact.cashShort ? 'bad' : 'plain'} badge={exact.cashShort ? `Cash runs short in ${exact.cashShort.first}` : low ? `In ${low.fy}, the lowest year` : 'No year counted'} />
     {meet('', 'Partners')}
-    <Figures items={[['Cost of the project', rs(printed.projectCost)], ['Monthly instalment', rs(printed.firstInstalment)], ['Average DSCR', ratio(exact.average)]]} />
+    <Figures items={[['Project cost', rs(printed.projectCost)], ['Monthly instalment', rs(printed.firstInstalment)], ['Average DSCR', ratio(exact.average)]]} />
     <Sum name="Partners’ share" op="÷" terms={[rs(f.promoter), rs(f.total)]} result={pct(f.promoterPct)} />
   </>;
 }

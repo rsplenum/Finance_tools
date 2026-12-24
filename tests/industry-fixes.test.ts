@@ -60,7 +60,7 @@ describe('what fixes it, each value the engine asked again', () => {
   it('a farm that loses money before any instalment is told so, and offered only its prices and costs', () => {
     const v = { ...poultryStart('layer'), eggPrice: 3, feedGrams: 140, feedPrice: 45 };
     const f = fixesOf(v, hen, POULTRY_SLIDERS.layer, today, 'The farm');
-    expect(f.loss).toMatch(/^The farm loses money in \d{4}-\d{2} even before the loan is repaid: a higher egg price or lower costs must come first$/);
+    expect(f.loss).toMatch(/^The farm runs at a loss in \d{4}-\d{2} even before any loan instalment: raise the egg price or cut costs first$/);
     expect(f.rows.every((r) => r.key === 'eggPrice' || r.key === 'feedPrice')).toBe(true);
   });
 });
@@ -78,8 +78,8 @@ describe('why it misses, and a sunk check said in words', () => {
     expect(row('debtEquity')).toMatchObject({ value: 'Negative net worth', meets: false });
     expect(row('currentRatio')).toMatchObject({ value: 'Cash deficit', meets: false });
     expect(c.checks.some((k) => k.value === 'None')).toBe(false);
-    expect(c.why.filter((w) => w.startsWith('Net worth falls below nil'))).toHaveLength(1);
-    expect(c.why.some((w) => /so TOL\/TNW and debt-equity have no figure to read$/.test(w))).toBe(true);
+    expect(c.why.filter((w) => w.startsWith('Net worth turns negative'))).toHaveLength(1);
+    expect(c.why.some((w) => /so TOL\/TNW and debt-equity cannot be calculated$/.test(w))).toBe(true);
     expect(c.why.at(-1)).toMatch(/^Cash falls short by up to ₹[\d,]+, first in \d{4}-\d{2}$/);
   });
 });

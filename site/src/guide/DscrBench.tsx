@@ -13,7 +13,7 @@ import { YearChart } from '../worked/YearChart';
 import { MoreOptions } from '../fields';
 import { Bench, Controls, Slider, Typed, Go, useSnap, useQuery } from './workbench';
 
-const NAMES = { cash: 'Cash for the loan', due: 'Loan due', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
+const NAMES = { cash: 'Cash available', due: 'Debt service', mark: (t: string) => `Cash needed for a DSCR of ${t}`, unit: 'Each year of the loan, in rupees' };
 const money = (v: string) => parseAmount(v);
 const rate = (v: string) => { const n = Number(v.replace(/[%\s]/g, '')); return v.trim() !== '' && Number.isFinite(n) ? n : undefined; };
 
@@ -83,7 +83,7 @@ function CaseBench({ id, who, cta, profitLabel }: { id: DscrGuideId; who: string
         <Controls who={who} changed={changed} reset={() => setO(start)}>
           <Typed id="db-amount" label="Loan asked" value={o.amount} set={put('amount')} bad={!(money(o.amount)! > 0)} />
           <Typed id="db-rate" label="Interest rate" value={o.rate} set={put('rate')} unit="% a year" bad={rate(o.rate) === undefined} />
-          <Slider id="db-years" label="Years to repay" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={20} set={(n) => put('years')(String(Math.round(n)))} />
+          <Slider id="db-years" label="Loan tenure" shown={`${years} ${years === 1 ? 'year' : 'years'}`} spoken={`${years} years`} value={years} min={1} max={20} set={(n) => put('years')(String(Math.round(n)))} />
           <Typed id="db-profit" label={profitLabel} value={o.profit} set={put('profit')} bad={money(o.profit) === undefined}
             hint={plan ? 'The first year’s, from the plan.' : 'From the latest audited accounts.'} />
           <MoreOptions what="how fast the profit grows" class="mt-2">

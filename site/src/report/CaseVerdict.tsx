@@ -67,7 +67,7 @@ export function CaseVerdict({ view, fixes, fresh, apply }: { view: CaseView; fix
               <span class={r.clears ? 'text-good' : 'text-ink-muted'}>{r.effect}</span>
             </li>)}
           </ul>}
-          {!fixes.loss && fixes.rows.length === 0 && <p class="text-ink-muted">No single slider within its range clears every check; try two together.</p>}
+          {!fixes.loss && fixes.rows.length === 0 && <p class="text-ink-muted">No single slider clears every benchmark within its range; try moving two together.</p>}
         </>}
       </div>
     </section>}
@@ -140,7 +140,7 @@ export function CaseYears({ view, testid }: { view: CaseView; testid: string }) 
       <table class="mt-1 w-full max-w-md text-sm tabular-nums">
         <thead><tr class="text-left text-ink-muted">
           <th scope="col" class="py-1.5 pr-3 font-medium">Year</th><th scope="col" class="py-1.5 pr-3 text-right font-medium">Cash available</th>
-          <th scope="col" class="py-1.5 pr-3 text-right font-medium">Repayments due</th><th scope="col" class="py-1.5 text-right font-medium">DSCR</th>
+          <th scope="col" class="py-1.5 pr-3 text-right font-medium">Debt service</th><th scope="col" class="py-1.5 text-right font-medium">DSCR</th>
         </tr></thead>
         <tbody>{view.years.map((r) => <tr key={r.key} class="border-t border-line">
           <th scope="row" class="py-1.5 pr-3 text-left font-normal whitespace-nowrap text-ink">{r.label}</th>

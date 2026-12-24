@@ -37,8 +37,8 @@ function MethodBar({ title, base, limit, own, nwc, short, scale, note }: { title
         {hatched > 0 && <div class="h-full border-l border-bad bg-bad-tint" style={{ width: w(hatched), backgroundImage: HATCH }} />}
       </div>
       <p class="mt-1.5 flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
-        <span><span class="text-ink-muted">Bank lends </span><span class="font-medium text-ink">{whole(limit)}</span></span>
-        <span><span class="text-ink-muted">Owner brings </span><span class="font-medium text-ink">{whole(own)}</span></span>
+        <span><span class="text-ink-muted">Bank finance </span><span class="font-medium text-ink">{whole(limit)}</span></span>
+        <span><span class="text-ink-muted">Margin money </span><span class="font-medium text-ink">{whole(own)}</span></span>
         {short > 0 && <span class="font-medium text-bad">{whole(short)} short of the margin</span>}
         {short <= 0 && nwc > 0 && <span class="text-ink-muted">covered by net working capital</span>}
       </p>
@@ -85,7 +85,7 @@ export default function CcLimitBench({ calc: c, who, rows, go }: { calc: C; who:
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type an amount such as 12 L, 1.2 Cr or 12,00,000.</p>
-          : !l || !t || !m || !lead ? <p class="text-ink">Not worked out: the net working capital is more than the current assets, or the sales or current assets are nil. Check those figures.</p> : <>
+          : !l || !t || !m || !lead ? <p class="text-ink">Not calculated: the net working capital is more than the current assets, or the sales or current assets are nil. Check those figures.</p> : <>
           <Headline label={above ? 'Cash credit limit by the second method' : 'Cash credit limit by the turnover method'} value={whole(lead.limit)}
             tone={lead.short > 0 ? 'bad' : 'good'}
             badge={lead.short > 0 ? `Net working capital ${whole(lead.short)} short of the ${leadMargin}% margin` : `Net working capital covers the ${leadMargin}% margin`} />

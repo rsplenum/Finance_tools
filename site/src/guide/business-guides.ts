@@ -59,21 +59,21 @@ function dairyGuide(m: BusinessModel): Guide {
     who: { name: 'A dairy of 10 buffaloes', line: `${m.unit}, six months apart.` },
     facts: [
       { label: 'Buffaloes', value: `${herd.animals}, at ${rs(herd.animalCost)} each` },
-      { label: 'Milk a day, a buffalo in milk', value: `${herd.litres} litres` },
-      { label: 'Price of milk', value: `${rs(w.product.price)} a litre` },
-      { label: 'Feed a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
+      { label: 'Milk yield per buffalo in milk', value: `${herd.litres} litres a day` },
+      { label: 'Milk price', value: `${rs(w.product.price)} a litre` },
+      { label: 'Feed cost a day', value: `${rs(herd.feed.lactation)} in milk, ${rs(herd.feed.dry)} when dry` },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
-      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Project cost', value: rs(printed.projectCost) },
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],
     blocks: [],
     calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
-    source: `The herd’s cycle and the farm’s layout: ${m.source.by}, ${m.source.title}. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    source: `The herd’s cycle and the farm’s layout: ${m.source.by}, ${m.source.title}. Every figure on this page is calculated by the project report, for a loan disbursed in ${monthName(terms.disbursed as string)}.`,
     own: { text: 'The project report opens with this dairy filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
   };
 }
@@ -99,29 +99,29 @@ function poultryGuide(m: BusinessModel): Guide {
     title: 'Poultry farm project report: cost, loan and DSCR for 1,000 to 20,000 birds',
     description: `A ${kind} at ${m.source.prices} prices: a ${rs(printed.finance.termLoan)} loan, an EMI of ${rs(Math.round(exact.firstInstalment))} and a lowest DSCR of ${ratio(exact.lowest?.dscr)}. Switch to broilers, pick 1,000 to 20,000 birds and see every lender check.`,
     lead: f.kind === 'layer'
-      ? `A layer farm feeds its chicks for five months before the first egg. The egg money buys each next flock, so the money in the first flock stays tied up. The sheds and cages take a term loan; that flock takes a cash credit limit. At ${birds} hens the term loan is ${rs(printed.finance.termLoan)}, the limit ${rs(printed.wcLimit)}, and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`
+      ? `A layer farm feeds chicks for five months before the first egg. Egg sales pay for each next flock, so the first flock’s cost stays tied up. Sheds and cages take a term loan; the flock takes a cash credit limit. At ${birds} hens the term loan is ${rs(printed.finance.termLoan)}, the limit ${rs(printed.wcLimit)}, and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`
       : `A broiler farm pays for chicks, feed and vaccines, then sells the batch about six weeks later. With two weeks to clean the shed, that is six batches a year, and the margin on them repays the loan. At ${birds} birds a batch the loan is ${rs(printed.finance.termLoan)} and the weakest year’s cash covers its instalments ${ratio(exact.lowest?.dscr)} times.`,
     notes: [],
     who: { name: `A ${kind}`, line: `${m.unit}.` },
     facts: [
       { label: 'Birds', value: birds },
-      { label: f.kind === 'layer' ? 'Price of an egg' : 'Price of a live bird, a kg', value: rs(w.product.price) },
+      { label: f.kind === 'layer' ? 'Egg price' : 'Live bird price a kg', value: rs(w.product.price) },
       { label: 'Margin on funded items', value: pct(w.marginPct) },
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
       ...(w.cashCredit ? [{ label: 'Cash credit limit', value: `${rs(w.cashCredit.limit)} at ${pct(w.cashCredit.ratePct)} a year, for the first flock` }] : []),
     ],
     answer: [
-      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Project cost', value: rs(printed.projectCost) },
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
       // UX-73.1: the cost's two parts together, the cash credit limit said apart from it.
-      { label: 'Own money', value: rs(printed.finance.promoter) },
+      { label: 'Margin money', value: rs(printed.finance.promoter) },
       ...(printed.wcLimit > 0.5 ? [{ label: 'Cash credit limit (working capital, outside the project cost)', value: rs(printed.wcLimit) }] : []),
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],
     blocks: [],
     calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
-    source: `The flock’s cycle, the space and equipment for each bird and the prices are ${m.source.prices} figures for you to replace with local quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    source: `The flock’s cycle, the space and equipment for each bird and the prices are ${m.source.prices} figures for you to replace with local quotations. Every figure on this page is calculated by the project report, for a loan disbursed in ${monthName(terms.disbursed as string)}.`,
     own: { text: 'The project report opens with this poultry farm filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
   };
 }
@@ -144,15 +144,15 @@ function restaurantGuide(m: BusinessModel): Guide {
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
-      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Project cost', value: rs(printed.projectCost) },
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
-      { label: 'Own money', value: rs(printed.finance.promoter) },
+      { label: 'Margin money', value: rs(printed.finance.promoter) },
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],
     blocks: [],
     calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: w.product.price, unit: w.product.unit, many: u.many },
-    source: `The space for each seat, the fit-out, the kitchen and the running costs are ${m.source.prices} figures for you to replace with the place’s own quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    source: `The space for each seat, the fit-out, the kitchen and the running costs are ${m.source.prices} figures for you to replace with the restaurant’s own quotations. Every figure on this page is calculated by the project report, for a loan disbursed in ${monthName(terms.disbursed as string)}.`,
     own: { text: 'The project report opens with this restaurant filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
   };
 }
@@ -177,15 +177,15 @@ function hotelGuide(m: BusinessModel): Guide {
       { label: 'Term loan', value: `${rs(w.loan)} at ${pct(w.ratePct)} a year, ${terms.instalments} monthly instalments` },
     ],
     answer: [
-      { label: 'Cost of the project', value: rs(printed.projectCost) },
+      { label: 'Project cost', value: rs(printed.projectCost) },
       { label: 'Term loan', value: rs(printed.finance.termLoan) },
-      { label: 'Own money', value: rs(printed.finance.promoter) },
+      { label: 'Margin money', value: rs(printed.finance.promoter) },
       { label: 'Average DSCR', value: ratio(exact.average) },
       { label: `Lowest DSCR${exact.lowest ? `, ${exact.lowest.fy}` : ''}`, value: ratio(exact.lowest?.dscr) },
     ],
     blocks: [],
     calc: { kind: 'breakeven', sales: Math.round(y1.sales), variablePct: Number(s.variablePct), fixed: parts.total, price: night, unit: w.product.unit, many: u.many },
-    source: `The space for each room, the building, the interiors, the furnishing and the running costs are ${m.source.prices} figures for you to replace with the hotel’s own quotes. Every figure on this page is worked by the project report’s engine, on a loan drawn in ${monthName(terms.disbursed as string)}.`,
+    source: `The space for each room, the building, the interiors, the furnishing and the running costs are ${m.source.prices} figures for you to replace with the hotel’s own quotations. Every figure on this page is calculated by the project report, for a loan disbursed in ${monthName(terms.disbursed as string)}.`,
     own: { text: 'The project report opens with this hotel filled in, at the figures you set here.', href: `/project-report/?example=${m.id}`, cta: 'Make the report' },
   };
 }

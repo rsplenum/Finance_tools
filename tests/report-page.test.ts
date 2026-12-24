@@ -354,7 +354,7 @@ describe('the lender\'s levels and make it viable, in words', () => {
     expect(named({ ...x, loan: { ...x.loan, amount: 935780 } }, 'interestCover')).toEqual([true, '2026-27']);
     expect([named({ ...x, sales: (x.sales as number) * 1.303 }, 'currentRatio')[0], named({ ...x, loan: { ...x.loan, amount: 935779 } }, 'interestCover')[0]]).toEqual([false, false]);
     expect(v?.lines.map((l) => [l.head, l.move])).toEqual([['Higher sales', '+30.3%'], ['A smaller term loan', '₹15,64,221 less'], ['A smaller working-capital limit', undefined],
-      ['More margin money', '+₹6,94,139'], ['A longer moratorium', expect.stringMatching(/^\+\d+ months?$/)], ['A longer repayment', expect.stringMatching(/^\+\d+ instalments?$/)]]);
+      ['More margin money', '+₹6,94,139'], ['A longer moratorium', expect.stringMatching(/^\+\d+ months?$/)], ['A longer tenure', expect.stringMatching(/^\+\d+ instalments?$/)]]);
     expect(v?.lines[0].bars).toEqual({ now: expect.closeTo(7000000, 6), to: expect.closeTo(9121000, 6), nowText: '₹70,00,000', toText: '₹91,21,000' });
     expect([v?.lines[0].reach, v?.lines[2].fixes, v?.lines[2].still]).toEqual([undefined, [], []]);
     expect([v?.lines[3].fixes, v?.lines[3].bars?.to]).toEqual([['current ratio'], 694139]);
@@ -385,9 +385,9 @@ describe('the lender\'s levels and make it viable, in words', () => {
   it('reads the loan period back in all, and names one past 180 months (D-UX-174)', () => {
     // 12 months' holiday and 170 monthly instalments: 182 months, 15 years 2 months; the instalments 14 years 2 months.
     expect(periodLine({ ...R, loan: { ...R.loan, moratoriumMonths: '12', instalments: '170' } })).toEqual({
-      text: 'Loan period: 15 years 2 months in total: a moratorium of 12 months, then 14 years 2 months of instalments.',
+      text: 'Loan tenure: 15 years 2 months (a moratorium of 12 months, then 14 years 2 months of instalments).',
       checks: [{ within: false, by: 'msme', text: 'Longer than the 180 months lenders commonly allow a small business: a shorter moratorium or repayment brings it within.' }] });
-    expect(periodLine(R)?.text).toBe('Loan period: 5 years in total: no moratorium, 5 years of instalments.');
+    expect(periodLine(R)?.text).toBe('Loan tenure: 5 years (no moratorium, 5 years of instalments).');
     expect(periodLine({ ...R, loan: { ...R.loan, instalments: '' } })).toBeUndefined();
   });
 });
@@ -549,9 +549,9 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
   // current ratio, which a longer repayment eases; 84 and 76, ₹83,333 less, and ₹77,92,400 over 72 before.)
   it('a longer repayment in whole years, the fewest beside it with its own button (case R at 77 L)', () => {
     const w = workView({ ...R, sales: '77 L' })!, c = w.change.find((k) => k.id === 'instalments')!;
-    expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer repayment',
-      'Instalments: 60 → 108, a term of 9 years, if the lender agrees.',
-      'Shortest that works: 107 instalments, a term of 8 years 11 months, ₹10,417 less interest. Banks set the tenure in whole years.',
+    expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer tenure',
+      'Instalments: 60 → 108, a tenure of 9 years, if the lender agrees.',
+      'Shortest that works: 107 instalments, a tenure of 8 years 11 months, ₹10,417 less interest. Banks set the tenure in whole years.',
       'Use 107 instalments', { instalments: 107 }]);
     expect((2500000 * 0.1 / 12) * (108 - 107) / 2).toBeCloseTo(10416.67, 2);
     expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales in a full first year: ₹77,00,000 → ₹79,00,200; instalments: 60 → 96, if the lender agrees.');
@@ -759,7 +759,7 @@ describe('check and confirm (OR8)', () => {
     expect(g.cost).toEqual(table('cost'));
     expect(g.cost.at(-1)).toBe('Total cost of the project: ₹30,63,904'); // the sum of the lines as printed (row CAST)
     expect(g.finance).toEqual(table('finance'));
-    expect(g.loan).toEqual(['Interest rate: 10% a year', 'Loan period: 4 years 6 months in total: a moratorium of 6 months, then 4 years of instalments', 'Repayment method: Equal principal every month']);
+    expect(g.loan).toEqual(['Interest rate: 10% a year', 'Loan tenure: 4 years 6 months (a moratorium of 6 months, then 4 years of instalments)', 'Repayment method: Equal principal every month']);
     expect(g.sales).toEqual(['Roasted chana: 2,500 pieces a month at full capacity, at ₹200 a piece', 'Roasted peanuts: 1,500 pieces a month at full capacity, at ₹200 a piece',
       'Capacity utilisation: 60% in 2026-27, 70% in 2027-28, 80% from 2028-29']);
     expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹12,00,000 in a full first year', 'Fixed costs growth a year: 5%']);
@@ -908,11 +908,11 @@ describe('Fix it for me on the page (FIX1)', () => {
     // Least strain first (MEND1, D-UX-176): each move's share of its way's room, added up (engine/solve.ts `strain`).
     // Since D-POL-58 (FIND2) the part year's DSCR sets none of them: no plan moves the holiday any more.
     expect(v.plans.map((c) => [c.id, c.title, c.lines, c.passes, c.counts])).toEqual([
-      ['balanced', 'Balanced', ['Your own funds kept in the business: none → ₹10,52,000', 'Instalments: 72 → 78, a term of 7 years', 'Capacity utilisation by year: 50%, 65%, 80% → 55.4%, 70.4%, 85%'],
+      ['balanced', 'Balanced', ['Your own funds kept in the business: none → ₹10,52,000', 'Instalments: 72 → 78, a tenure of 7 years', 'Capacity utilisation by year: 50%, 65%, 80% → 55.4%, 70.4%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['earnMore', 'Earn more', ['Instalments: 72 → 78, a term of 7 years', 'Capacity utilisation by year: 50%, 65%, 80% → 64.3%, 79.3%, 85%'],
+      ['earnMore', 'Earn more', ['Instalments: 72 → 78, a tenure of 7 years', 'Capacity utilisation by year: 50%, 65%, 80% → 64.3%, 79.3%, 85%'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.'],
-      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹49,45,000', 'Your own funds kept in the business: none → ₹3,00,000', 'Instalments: 72 → 84, a term of 7 years 6 months'],
+      ['borrowLess', 'Borrow less', ['Term loan: ₹75,00,000 → ₹49,45,000', 'Your own funds kept in the business: none → ₹3,00,000', 'Instalments: 72 → 84, a tenure of 7 years 6 months'],
         'Passes all 8 checks, and cash never runs out', 'Before: 4 of 8. Now: 8 of 8.']]);
     // By hand: Balanced 75,00,000 × 11% × 7/12 = 4,81,250 of interest, 49,041.10 of margin at 55.4% and 10,52,000 kept:
     // 11,01,041.10; Earn more's debtors at 64.3%, 23,78,219.18, pass the limit by 3,78,219.18, all of it margin; Borrow
@@ -957,7 +957,7 @@ describe('Fix it for me on the page (FIX1)', () => {
     expect([sales27, (sales27 * 45) / 365 - 2000000].map((n) => n.toFixed(2))).toEqual(['16321200.00', '12202.74']);
     expect(9700000 + 481250 + (sales27 * 45) / 365 - 2000000 - 7500000 - 2681250).toBeCloseTo(12202.74, 2);
     expect(solvedOf({ ...SM, promotersMost: '27 L' })?.plans.map((c) => [c.id, c.lines, c.brings])).toEqual([['earnMore',
-      ['Moratorium before the first instalment: 6 months → 8 months', 'Instalments: 72 → 126, a term of 11 years 2 months', 'Capacity utilisation by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%',
+      ['Moratorium before the first instalment: 6 months → 8 months', 'Instalments: 72 → 126, a tenure of 11 years 2 months', 'Capacity utilisation by year: 50%, 65%, 80% → 53.6%, 68.6%, 83.6%',
         'Price: ₹250 → ₹253.75', 'Prices rise a year: 0% → 0.2%'],
       'You contribute ₹12,203 more.']]);
     const none = solvedOf({ ...SM, variablePct: '97' })!;

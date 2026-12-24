@@ -174,7 +174,7 @@ describe('the scheme lines answer the scheme search', () => {
     expect([S.pmegp.subsidyPct.general.urban, S.pmegp.subsidyPct.special.rural]).toEqual([15, 35]);
     expect(line).toContain('₹50,00,000 in manufacturing');
     expect(line).toContain('₹20,00,000 in a service');
-    expect(line).toContain('5% or 10%');
+    expect(line).toContain('at least 5% in a special category or 10% otherwise');
     expect(g.pmegp.title.startsWith('PMEGP scheme')).toBe(true);
   });
   it('Mudra: up to ₹20 lakh, each level with its ceiling', () => {

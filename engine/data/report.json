@@ -174,7 +174,7 @@
       ],
       "ours": "The instalments are worked on the loan less the grant, as the grant clears that part of the loan when it is set off; ask the bank how it fixes them and whether interest runs on the grant's part in the meantime.",
       "conditions": [
-        { "text": "The unit processes food: it makes something to eat or drink from farm, dairy, fish or meat produce.", "guideline": "A micro food processing enterprise (PMFME guidelines, para 4.2)." },
+        { "text": "The unit is a food processing unit, making food or drink from farm, dairy, fish or meat produce.", "guideline": "A micro food processing enterprise (PMFME guidelines, para 4.2)." },
         { "text": "The loan buys plant and machinery; the building is technical civil work for it, under 30% of the eligible cost.", "guideline": "Eligible project cost: plant and machinery and technical civil work under 30% of it (FAQ of 09-09-2025)." },
         { "text": "Only one person in the family takes PMFME's grant.", "guideline": "Only one person from a family is eligible (FAQ of 09-09-2025, Q.9)." },
         { "text": "The owner is at least 18 years old.", "guideline": "The applicant is above 18 years of age (PMFME guidelines, para 4.2)." },
