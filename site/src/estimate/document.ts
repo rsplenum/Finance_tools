@@ -4,7 +4,9 @@
  * worked out. Built from the page's state and preview only: every figure is the engine's, and none is computed here.
  */
 import { briefed } from '../doc/brief';
+import { issued, preparedLine } from '../doc/voice';
 import { KINDS, METHOD } from '../../../engine/estimate';
+import { inr } from '../../../engine/util';
 import type { Block, Cell, Doc, Figure, Table } from '../doc/doc';
 import { forDocument, PROOFS_NOTE } from '../doc/doc';
 import { ALL_ANSWERED } from '../verdict';
@@ -41,6 +43,8 @@ const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const ok = onPaper;
 const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cell =>
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
+/** A paper's rate column, all to the paisa where one rate has paise, else all in whole rupees. */
+const rateCell = (rates: number[]) => { const d = rates.some((r) => !Number.isInteger(r)) ? 2 : 0; return (n: number): Cell => cell(inr(n, d), n); };
 
 /** The document, or undefined while the page shows no estimate. `today` as 2026-10-02. */
 function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): Doc | undefined {
@@ -48,9 +52,9 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
   if (!v || p.blocked || !s.kind) return undefined;
   const f = s.doc, needs = allNeeds(s, p), borrower = ok(f.borrower), by = ok(f.preparedBy), area = plainOf(s.area);
   const what = `${KINDS[s.kind].label}${area ? `, built-up area ${quantityText(area)} sq ft` : ''}`;
-  const facts: [string, string][][] = [[['Property', ok(f.property) || 'Still needed']], [['Lender', ok(f.lender) || 'Not given'], ['Prepared on', dmy(today)]]];
+  const facts: [string, string][][] = [[['Property', ok(f.property) || 'Awaited']], [['Lender', ok(f.lender) || 'Not stated'], ['Prepared on', dmy(today)]]];
   if (by) facts.push([['Prepared by', by]]);
-  facts.push([['Rates', s.basis.trim()]]);
+  facts.push([['Basis of rates', s.basis.trim()]]);
 
   const abstract: Table = {
     columns: [{ label: 'Abstract of cost' }, { label: 'Rupees' }],
@@ -71,11 +75,12 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
   ] });
   blocks.push({ kind: 'signature', lines: [`For ${by || 'the engineer or architect'}`, '', 'Signature and seal', 'Date:', 'Place:'] });
 
+  const rate = rateCell(v.heads.flatMap((h) => h.items.map((it) => it.n.rate)));
   const detail: Table = {
     columns: [{ label: 'Item' }, { label: 'Quantity' }, { label: 'Unit' }, { label: 'Rate' }, { label: 'Amount' }],
     rows: v.heads.flatMap((h) => [
       { kind: 'head' as const, cells: [{ text: `${h.no}. ${h.label}` }] },
-      ...h.items.map((it) => ({ cells: [{ text: `${it.no} ${it.description}` }, cell(it.quantity, it.n.quantity, 'quantity'), { text: it.unit }, cell(it.rate, it.n.rate), cell(it.amount, it.n.amount)] })),
+      ...h.items.map((it) => ({ cells: [{ text: `${it.no} ${it.description}` }, cell(it.quantity, it.n.quantity, 'quantity'), { text: it.unit }, rate(it.n.rate), cell(it.amount, it.n.amount)] })),
       { kind: 'total' as const, cells: [{ text: `Total of ${h.label.toLowerCase()}` }, { text: '' }, { text: '' }, { text: '' }, cell(h.amount, h.n)] },
     ]),
   };
@@ -83,7 +88,7 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
     title: `Estimate of cost${borrower ? `, ${borrower}` : ''}`,
     header: `Estimate of cost${borrower ? ` · ${borrower}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the quantities and rates entered; every figure worked out twice.`,
+    footer: preparedLine(today),
     workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || borrower ? { author: by || borrower } : {}),
     creator: SITE_NAME,
@@ -91,9 +96,9 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
       { name: 'Estimate', blocks },
       { name: 'Detailed estimate', blocks: [
         { kind: 'title', text: 'Annex 1. Detailed estimate', small: true },
-        { kind: 'text', text: 'In rupees; amounts rounded, totals from the exact figures.', small: true },
+        { kind: 'text', text: 'In rupees; amounts are rounded and totals are computed on the exact figures.', small: true },
         { kind: 'table', table: detail },
-        { kind: 'heading', text: 'How the totals are worked out' },
+        { kind: 'heading', text: 'Basis of computation' },
         { kind: 'list', items: METHOD },
       ] },
     ],
@@ -101,4 +106,4 @@ function estimateDocWhole(s: EstimateState, p: EstimatePreview, today: string): 
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const estimateDoc = briefed(estimateDocWhole);
+export const estimateDoc = issued(briefed(estimateDocWhole));

@@ -35,7 +35,7 @@ describe('CMA document, case K', () => {
     expect(text).not.toMatch(/DSCR|benchmark|viable/i);
   });
   it('gives the limit by the turnover method for the estimate and the projection (Form V)', () => {
-    const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'The limit: the lower of the two')!;
+    const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'MPBF: the lower of the two')!;
     expect(limit.cells.slice(1).map((c) => c.figure?.value)).toEqual([8900000, 10400000]);
   });
   // NEW3 review (27-11-2026) said how the years ahead were carried while some were in pencil; D-DOC-36 keeps that on the page.

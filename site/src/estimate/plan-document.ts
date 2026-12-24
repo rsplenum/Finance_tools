@@ -7,12 +7,14 @@
  * is the engine's, and none is computed here. The flags, the five-level strip, the change from the package and the sources stay on the page.
  */
 import { briefed } from '../doc/brief';
+import { issued, preparedLine } from '../doc/voice';
 import type { Block, Cell, Chart, Doc, Figure, Table } from '../doc/doc';
 import { forDocument, PROOFS_NOTE } from '../doc/doc';
 import { measure } from '../doc/layout';
 import { ALL_ANSWERED } from '../verdict';
 import { onPaper, textNeed } from '../ids';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site';
+import { inr } from '../../../engine/util';
 import { statusText, type PlanFacts, type PlanState } from './plan-state';
 import type { PlanPreview } from './plan-model';
 import type { PlanSheet } from '../doc/plan-sheet';
@@ -74,6 +76,8 @@ const brandNotice = (named: boolean, text = BRAND_NOTICE): Block[] => (named ? [
 const LETTERS = 'ABCDEFGHIJ';
 const cell = (text: string, value: number, kind: Figure['kind'] = 'amount'): Cell =>
   ({ text, figure: { value, kind, decimals: (text.split('.')[1] ?? '').length } });
+/** A paper's rate column, all to the paisa where one rate has paise, else all in whole rupees (never 5,310 under 11,900.55). */
+const rateCell = (rates: number[]) => { const d = rates.some((r) => !Number.isInteger(r)) ? 2 : 0; return (n: number): Cell => cell(inr(n, d), n); };
 
 /** The document, or undefined while the page shows no estimate. `today` as 2026-10-03. */
 /** `plan`: a home's rooms as drawn (plan-paper.ts), for the plan's annex on a page of its own (PLAN1); none for a shed, a
@@ -108,20 +112,20 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
   blocks.push({ kind: 'table', table: abstract });
   blocks.push({ kind: 'text', text: `In words: ${v.words}` });
   blocks.push({ kind: 'text', text: `Cost per sq ft: ₹${v.perSqft} of ${v.perName.toLowerCase()}` });
-  if (v.split) blocks.push({ kind: 'table', table: { columns: [{ label: 'Of the total' }, { label: 'Rupees' }], rows: v.split.map((x) => ({ cells: [{ text: x.label }, cell(x.amount, x.n)] })) } });
+  if (v.split) blocks.push({ kind: 'table', table: { columns: [{ label: 'Break-up of the total' }, { label: 'Rupees' }], rows: v.split.map((x) => ({ cells: [{ text: x.label }, cell(x.amount, x.n)] })) } });
   // A new house: its stages for a construction loan are an annex of their own, so page 1 stays the signed abstract.
-  if (v.stages) blocks.push({ kind: 'text', text: `The stages of construction, for ${v.loan === 'extension' ? 'an extension' : 'a construction'} loan's payments, are in Annex 2.` });
+  if (v.stages) blocks.push({ kind: 'text', text: `The stages of construction, for disbursement of the ${v.loan === 'extension' ? 'extension' : 'construction'} loan, are in Annex 2.` });
   blocks.push({ kind: 'signature', lines: [`For ${by || 'the engineer or architect who adopts this estimate'}`, '', 'Signature and seal', 'Name and registration number:', 'Date:', 'Place:'] });
 
   // Annex 1 as one table across the page: each item once (D-UX-36), never split into column groups that repeat it.
   const detailWith = (most: number): Table => {
-    const units = unitColumns(v.abstract.flatMap((x) => x.lines), most), gap = Array.from({ length: units.blank + 1 }, () => ({ text: '' }));
+    const units = unitColumns(v.abstract.flatMap((x) => x.lines), most), rate = rateCell(v.abstract.flatMap((x) => x.lines.map((l) => l.n.rate))), gap = Array.from({ length: units.blank + 1 }, () => ({ text: '' }));
     return {
       columns: [{ label: 'Item' }, ...units.columns, { label: 'Rate' }, { label: 'Amount' }],
       rows: [
         ...v.abstract.flatMap((x) => [
           { kind: 'head' as const, cells: [{ text: `${x.no}. ${x.name}` }] },
-          ...x.lines.map((l) => ({ cells: [{ text: `${l.no} ${l.item}` }, ...units.cells(l), cell(l.rate, l.n.rate), cell(l.amount, l.n.amount)] })),
+          ...x.lines.map((l) => ({ cells: [{ text: `${l.no} ${l.item}` }, ...units.cells(l), rate(l.n.rate), cell(l.amount, l.n.amount)] })),
           { kind: 'total' as const, cells: [{ text: `Total of ${x.name.toLowerCase()}` }, ...gap, cell(x.amount, x.n)] },
         ]),
         { kind: 'ratio' as const, cells: [{ text: 'Total estimated cost' }, ...gap, cell(v.total, v.n.total)] },
@@ -134,7 +138,7 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
 
   // A new house's stages (E5): what each covers, its amount, its share of the total and the share by its end.
   const stages: Table | undefined = v.stages && {
-    columns: [{ label: 'Stage' }, { label: 'Rupees' }, { label: 'Share' }, { label: 'By then' }],
+    columns: [{ label: 'Stage' }, { label: 'Rupees' }, { label: 'Share' }, { label: 'Cumulative' }],
     rows: [
       ...v.stages.map((x) => ({ cells: [{ text: x.name }, cell(x.amount, x.n), { text: x.share }, { text: x.upTo }] })),
       { kind: 'total' as const, cells: [{ text: 'Total estimated cost' }, cell(v.total, v.n.total), { text: '100%' }, { text: '' }] },
@@ -146,7 +150,7 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
     title: `${v.title}${owner ? `, ${owner}` : ''}`,
     header: `Planning estimate${owner ? ` · ${owner}` : ''}`,
     ...(needs.length ? { mark: 'Provisional' } : {}),
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the answers given; every figure worked out twice.`,
+    footer: preparedLine(today),
     workbookNote: `Each cell holds the exact figure, shown in whole rupees. ${PROOFS_NOTE}`,
     ...(by || owner ? { author: by || owner } : {}),
     creator: SITE_NAME,
@@ -154,7 +158,7 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
       { name: 'Estimate', blocks },
       { name: 'Detailed estimate', blocks: [
         { kind: 'title', text: 'Annex 1. Detailed estimate', small: true },
-        { kind: 'text', text: 'In rupees. Each item once, its quantity in every room added up; the rate is for one unit of its quantity’s column, with fixing, wastage and the city’s labour. Where each item goes, and its specification, are in the bill of quantities.', small: true },
+        { kind: 'text', text: 'In rupees. Each item is stated once, with its quantity across all rooms; the rate is per unit of the quantity column and includes fixing, wastage and labour at the city’s rates. Locations and specifications are in the bill of quantities.', small: true },
         ...brandNotice(branded(v)),
         { kind: 'table', table: detail },
       ] },
@@ -164,8 +168,8 @@ function planDocWhole(s: PlanState, p: PlanPreview, today: string, plan?: PlanSh
         { kind: 'title' as const, text: 'Annex 2. Stages of construction', small: true },
         // The same picture as the page (O2): each stage's share and the share paid by its end, climbing to the whole.
         { kind: 'chart' as const, chart: <Chart>{
-          title: 'How the money goes out, stage by stage', unit: 'Per cent of the total, this stage / paid by its end',
-          names: ['This stage', 'Paid by its end'], tightName: '', decimals: 1,
+          title: 'Stage-wise cost', unit: 'Per cent of the total, stage / cumulative',
+          names: ['Stage', 'Cumulative'], tightName: '', decimals: 1,
           rows: (v.stages ?? []).map((x) => ({ label: x.name, values: [x.part * 100, x.by * 100] as [number, number], texts: [x.share, x.upTo] as [string, string] })),
         } },
         { kind: 'table' as const, table: stages },
@@ -228,12 +232,12 @@ function billDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefi
     return [{ kind: 'text' as const, text: `${LETTERS[i]}. ${one ? `Items in ${g[0]}` : heads.length ? 'Items in other units' : 'Items'}`, small: true }, { kind: 'table' as const, table }];
   });
   const close: Table = {
-    columns: [{ label: 'The quote' }, { label: 'Rupees' }],
+    columns: [{ label: 'Summary of quotation' }, { label: 'Rupees' }],
     rows: [
       ...groups.map((_, i) => ({ cells: [{ text: `Total of table ${LETTERS[i]}` }, { text: '' }] })),
       { kind: 'total' as const, cells: [{ text: 'Total of all tables' }, { text: '' }] },
       { cells: [{ text: 'GST, if not included in the rates' }, { text: '' }] },
-      { kind: 'ratio' as const, cells: [{ text: 'Total quoted, with GST' }, { text: '' }] },
+      { kind: 'ratio' as const, cells: [{ text: 'Total quoted, including GST' }, { text: '' }] },
     ],
     size: 'small',
   };
@@ -241,16 +245,16 @@ function billDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefi
   return {
     title: `Bill of quantities${owner ? `, ${owner}` : ''}`,
     header: `Bill of quantities${owner ? ` · ${owner}` : ''}`,
-    footer: `Made with ${SITE_NAME} on ${dmy(today)}: the quantities worked out from the answers given; the rates and amounts are the contractor's.`,
-    workbookNote: 'The quantities are the exact figures worked out on the page; Rate, Amount and Make offered are for the contractor to fill in.',
+    footer: preparedLine(today),
+    workbookNote: 'The quantities are the exact figures of the estimate; Rate, Amount and Make offered are for the contractor to fill in.',
     ...(owner ? { author: owner } : {}),
     creator: SITE_NAME,
     parts: [{ name: 'Bill of quantities', blocks: [
       { kind: 'title', text: 'Bill of quantities', sub: `For quotations: ${v.title.toLowerCase()}, ${dmy(today)}.` },
       { kind: 'facts', lines: facts },
-      { kind: 'text', text: `Please quote a rate for supplying and fixing each item, with its wastage, and the amount for its quantity, and say whether your rates include GST. ${billBranded(v) ? 'Where brands are named, any make of the same quality will do: write the make you offer.' : 'Write the make you offer.'} Leave a line blank if you do not quote for it.` },
+      { kind: 'text', text: `The contractor is requested to quote a rate for supplying and fixing each item, inclusive of wastage, and the amount for its quantity, and to state whether the rates include GST. ${billBranded(v) ? 'Where brands are named, any make of equivalent quality is acceptable; the make offered is to be stated.' : 'The make offered is to be stated.'} An item not quoted for is to be left blank.` },
       ...brandNotice(billBranded(v), BRAND_NOTICE_SHORT),
-      { kind: 'text', text: `The quantities are planned from the floor area and the rooms, not measured on site: check them when you visit.${anyWhere ? ` Where names the rooms once, for the lines under it; a section that names none is for the whole ${home}, or for the room it is named after.` : ''}`, small: true },
+      { kind: 'text', text: `The quantities are estimated from the floor area and the rooms, not measured on site; the contractor is to verify them at site.${anyWhere ? ` The column “Where” names the rooms once, for the lines under it; a section that names none applies to the whole ${home}, or to the room it is named after.` : ''}`, small: true },
       ...tables,
       { kind: 'table', table: close },
       { kind: 'signature', lines: ['Quoted by', '', 'Name of the contractor or firm:', 'GSTIN, if registered:', 'Signature and date:', 'Rates valid until:'] },
@@ -259,10 +263,10 @@ function billDocWhole(s: PlanState, p: PlanPreview, today: string): Doc | undefi
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const planDoc = briefed(planDocWhole);
+export const planDoc = issued(briefed(planDocWhole));
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const billDoc = briefed(billDocWhole);
+export const billDoc = issued(briefed(billDocWhole));
 
 /**
  * The plan's annex, from a new page (PLAN1): each floor drawn to one scale, the road or the lobby at the foot with the way
@@ -273,10 +277,10 @@ function planPart(plan: PlanSheet, no: number): Doc['parts'][number] {
   const many = plan.floors.length > 1, n = plan.rules.length, way = plan.floors.some((f) => f.marks.some((m) => m.t === 'text' && m.text === 'Entrance'));
   return { name: 'Plan', blocks: [
     { kind: 'title', text: `Annex ${no}. Plan of the rooms`, small: true },
-    { kind: 'text', text: `Drawn to a scale of 1:${plan.scale} on A4${many ? ', floor by floor' : ''}${way ? ', the way in at the foot' : ''}. The scale bar under each plan holds at any print size.${plan.part ? ` ${plan.part} shaded, the rest of the home faint.` : ''}` },
+    { kind: 'text', text: `Drawn to a scale of 1:${plan.scale} on A4${many ? ', floor by floor' : ''}${way ? ', the entrance at the foot' : ''}. The scale bar under each plan holds at any print size.${plan.part ? ` ${plan.part} shaded, the rest of the home faint.` : ''}` },
     { kind: 'plan', plan },
     ...(n ? [
-      { kind: 'text' as const, text: n === 1 ? 'One rule could not be kept with these rooms; the room it is about is tinted:' : `${n} rules could not be kept with these rooms; the rooms they are about are tinted:` },
+      { kind: 'text' as const, text: n === 1 ? 'One planning rule is not met with these rooms; the room concerned is tinted:' : `${n} planning rules are not met with these rooms; the rooms concerned are tinted:` },
       { kind: 'list' as const, items: plan.rules },
     ] : []),
   ] };

@@ -33,7 +33,15 @@ interface Run { serif?: boolean; bold?: boolean; size?: number; color?: string; 
 /** A run of text; its properties in the schema's order (face, bold, colour, letter spacing, size). */
 function run(text: string, r: Run = {}): string {
   const props = `${r.serif ? '<w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/>' : ''}${r.bold ? '<w:b/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
-  return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(text)}</w:t></w:r>`;
+  return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}${words(text)}</w:r>`;
+}
+/**
+ * A run's words. A financial year ("2027-28") never breaks at its hyphen in a narrow cell (PAPER-YEARS): Word's own
+ * non-breaking hyphen stands there, drawn with the font's hyphen, so no letter changes face.
+ */
+export const YEAR_HYPHEN = /(?<=\b\d{4})-(?=\d{2}\b)/;
+function words(text: string): string {
+  return text.split(YEAR_HYPHEN).map((t) => `<w:t xml:space="preserve">${xml(t)}</w:t>`).join('<w:noBreakHyphen/>');
 }
 interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean }
 /** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment). */

@@ -330,7 +330,8 @@
         "\\bYearChart\\b",
         "\\bYearCard\\b",
         "\\bYearByYear\\b",
-        "[Yy]ear by year"
+        "[Yy]ear by year",
+        "[Yy]ear-wise"
       ],
       "places": [
         {
@@ -479,6 +480,11 @@
           "file": "site/src/report/CaseVerdict.tsx",
           "kind": "shared",
           "where": "every industry page (dairy, poultry, restaurant, hotel; UX-74, PR #682): CaseYears, the DSCR a column a year with the benchmark dashed and the yearly figures on a tap, one copy the four pages call"
+        },
+        {
+          "file": "site/src/doc/voice.ts",
+          "kind": "shared",
+          "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
         }
       ],
       "skip": [
@@ -505,6 +511,10 @@
         {
           "file": "site/src/report/paper.ts",
           "why": "the paper’s heading names only (headings.ts) and the chapter table printing them (paper.ts): words on the PDF, no year-by-year view"
+        },
+        {
+          "file": "site/src/pages/dscr.astro",
+          "why": "the DSCR page’s title and description name the year-wise DSCR in words; the year cards and the chart are the calculator’s"
         }
       ]
     },
@@ -527,7 +537,8 @@
         "function Schedule\\b",
         "loan.s life",
         "[Rr]epayment schedule",
-        "[Ww]ays? to repay"
+        "[Ww]ays? to repay",
+        "[Rr]epayment options?"
       ],
       "places": [
         {
@@ -1327,6 +1338,11 @@
           "file": "site/src/guide/CgtmseBench.tsx",
           "kind": "copy",
           "where": "the CGTMSE workbench: years of EMIs and the months before the first, under More options"
+        },
+        {
+          "file": "site/src/doc/voice.ts",
+          "kind": "shared",
+          "where": "the papers’ print-time words (D-UX-455): a screen’s \"holiday\" prints as \"moratorium\" on an issued paper"
         }
       ],
       "skip": [
@@ -2879,6 +2895,11 @@
           "file": "site/src/guide/BsBench.tsx",
           "kind": "copy",
           "where": "the projected balance sheet workbench: the engine’s needs in one line when it holds the years back"
+        },
+        {
+          "file": "site/src/doc/voice.ts",
+          "kind": "shared",
+          "where": "the papers’ print-time words (D-UX-455): the provisional box’s lines in the third person"
         }
       ]
     },

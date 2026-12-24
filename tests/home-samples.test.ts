@@ -61,11 +61,11 @@ describe('the sample papers', () => {
     const h = dscrByHand();
     expect([h.emi.toFixed(4), h.lowest.fy, h.lowest.dscr.toFixed(6), h.average.toFixed(6)]).toEqual(['19503.4097', '2033-34', '1.359173', '1.600236']);
     const first = (await read('dscr'))[0];
-    expect(first).toContain('Loan asked ₹12,00,000 at 12% a year, 96 instalments, EMI every month');
-    expect(first).toContain(`lowest year, ${h.lowest.fy}`);
+    expect(first).toContain('Term loan sought ₹12,00,000 at 12% a year, repayable in 96 equated monthly instalments');
+    expect(first).toContain(`year of lowest DSCR, ${h.lowest.fy}`);
     expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
     // Both meet: said once beside the title (REP1), each tile its benchmark under it (PAPER3).
-    expect(first).toContain('The benchmarks tested Each against the benchmark\n');
+    expect(first).toContain('DSCR against benchmarks Each against the benchmark\n');
     expect(first).toContain('≥ 1.25 ≥ 1.50');
   });
 
@@ -116,11 +116,11 @@ describe('the sample papers', () => {
     expect(all).toMatch(/^1 to 77 77 44,359$/m);
     expect(all).toMatch(/^78 1 44,255$/m);
     // The holiday named once over its months (REP1, say it once), then the instalments from month 7.
-    expect(all).toMatch(/^The moratorium: no instalment\n1 25,00,000 21,875 0 21,875 25,00,000$/m);
+    expect(all).toMatch(/^Moratorium: no instalment\n1 25,00,000 21,875 0 21,875 25,00,000$/m);
     expect(all).toMatch(/^Instalments\n7 1 25,00,000 21,875 22,484 44,359 24,77,516$/m);
     // The interest over the loan from what is paid: the holiday's 6 × 21,875, then 77 × 44,359 + 44,255 less the loan.
     const interest = 6 * 21_875 + 77 * 44_359 + 44_255 - L;
-    expect(all).toContain(`Over the loan 78 ${interest.toLocaleString('en-IN')}`);
+    expect(all).toContain(`Total 78 ${interest.toLocaleString('en-IN')}`);
   });
 
   it('the estimate: its total the second computation\'s', async () => {

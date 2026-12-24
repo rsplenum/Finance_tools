@@ -26,6 +26,7 @@ import { SC, Scenarios, lineOf } from '../site/src/worked/Scenarios';
 import { WhatIf } from '../site/src/report/CheckPage';
 import { testsOf } from '../site/src/dscr/answer';
 import { statementDoc } from '../site/src/dscr/document';
+import { voiceOf } from '../site/src/doc/voice';
 import { h as el } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 
@@ -882,8 +883,10 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
     const doc = statementDoc(owners, preview(owners), '2026-11-30')!;
     const rows = doc.parts.find((x) => x.name === 'Sensitivity')!.blocks.flatMap((b) => (b.kind === 'table' ? b.table.rows : []));
     const all = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), line!];
+    // The paper prints each line's name in its issued voice (D-UX-455): the row is found by that.
+    expect(all.filter((x) => x.without).length).toBeGreaterThan(0);
     for (const l of all.filter((x) => x.without)) {
-      expect(rows.find((x) => x.cells[0].text === l.label)?.cells[1].text, l.label).toBe(`${l.without!.average} without ${l.without!.fy}`);
+      expect(rows.find((x) => x.cells[0].text === voiceOf(l.label))?.cells[1].text, l.label).toBe(`${l.without!.average} without ${l.without!.fy}`);
     }
   });
 

@@ -21,6 +21,7 @@ import {
 import { boxRules } from '../site/src/estimate/plan-state';
 import { billDoc, billFileName, planDoc, planDocStatus, planFileName } from '../site/src/estimate/plan-document';
 import { BRAND_NOTICE, BRAND_NOTICE_SHORT, SITE_NAME } from '../site/src/site';
+import { voiceOf } from '../site/src/doc/voice';
 import { docxLines, formulaParts, pdfPages, workbook } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-10-03', MADE = new Date('2026-10-03T10:00:00Z');
@@ -216,7 +217,7 @@ describe('a new house on the page (D-UX-23)', () => {
     const lines = docText(planDoc(HOUSE, planPreview(HOUSE), TODAY)!).split('\n');
     for (const x of st) expect(lines, x.name).toContain(`${x.name} | ${x.amount} | ${x.share} | ${x.upTo}`);
     expect(lines).toContain(`Total estimated cost | ${v.total} | 100% | `);
-    expect(lines).toContain('The stages of construction, for a construction loan\'s payments, are in Annex 2.');
+    expect(lines).toContain('The stages of construction, for disbursement of the construction loan, are in Annex 2.');
     const annex = lines.indexOf('Annex 2. Stages of construction');
     expect(annex).toBeGreaterThan(lines.indexOf('Annex 1. Detailed estimate'));
     expect(lines.indexOf('Foundation and plinth | ' + st[0].amount + ' | ' + st[0].share + ' | ' + st[0].upTo)).toBeGreaterThan(annex);
@@ -275,7 +276,7 @@ describe('E5b on the page: a floor added on a house', () => {
     expect(st.map((x) => x.name)).toEqual(['Old terrace taken up', 'The new floor\'s roof slab', 'Walls and plaster', 'Finishing', 'Overhead tank']);
     expect(st.reduce((t, x) => t + x.n, 0)).toBeCloseTo(v.n.total, 2);
     const lines = docText(planDoc(EXT, planPreview(EXT), TODAY)!).split('\n');
-    for (const want of ['Estimate of cost of an extension', 'The stages of construction, for an extension loan\'s payments, are in Annex 2.', 'Annex 2. Stages of construction'])
+    for (const want of ['Estimate of cost of an extension', 'The stages of construction, for disbursement of the extension loan, are in Annex 2.', 'Annex 2. Stages of construction'])
       expect(lines, want).toContain(want);
     expect(lines.join(' ')).not.toMatch(/lender’s own schedule/);
   });
@@ -326,7 +327,8 @@ describe('the planning estimate to download', () => {
   it('holds no figure the page did not show or the user did not type, and only letters the PDF prints', () => {
     const sources = [JSON.stringify(p), JSON.stringify(s), '03-10-2026', SITE_NAME].join('\n'), figures = docText(doc).match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.length).toBeGreaterThan(200);
-    expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
+    // A rate column prints every rate to the paisa once one rate has paise (the paper-voice guard): 1,261 on the page is 1,261.00 there.
+    expect(figures.filter((f) => !sources.includes(f) && !sources.includes(f.replace(/\.00$/, '')))).toEqual([]);
     expect(docText(doc).split('\n').filter((l) => !printable(l))).toEqual([]);
   });
   it('the PDF, the Excel copy and the Word copy read back the same', async () => {
@@ -346,16 +348,16 @@ describe('the planning estimate to download', () => {
     expect(word).toContain(`Total estimated cost | ${p.view!.total}`);
   });
   it('no brand named, no brand notice; a brand chosen is named on its line, with the notice word for word in Annex 1 and in each copy (D-BIZ-03, D-BIZ-05)', async () => {
-    expect(docText(doc)).not.toContain(BRAND_NOTICE);
+    expect(docText(doc)).not.toContain(voiceOf(BRAND_NOTICE));
     const line = p.view!.sections.flatMap((x) => x.lines).find((l) => l.item.startsWith('Double-charge vitrified tiles') && l.room === 'Living and dining')!;
     const t: PlanState = { ...s, brands: { [line.key]: 'Kajaria' } }, d = planDoc(t, planPreview(t), TODAY)!;
     // The branded room's tiles are an item of their own, the brand on it: 303.03 sq ft.
     expect(docText(d).split('\n').find((l) => l.includes('Double-charge vitrified tiles') && l.includes('Kajaria'))).toMatch(/, Kajaria \|[ |]* 303 \|/); // 303.03 sq ft, printed whole
-    expect(d.parts[1].blocks).toContainEqual({ kind: 'text', text: BRAND_NOTICE });
-    expect(d.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === BRAND_NOTICE)).map((x) => x.name)).toEqual(['Detailed estimate']);
-    expect((await pdfPages(pdfOf(d, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE);
-    expect((await workbook(xlsxOf(d, MADE))).some((x) => x.data.some((r) => r.includes(BRAND_NOTICE)))).toBe(true);
-    expect((await docxLines(docxOf(d, MADE))).lines).toContain(BRAND_NOTICE);
+    expect(d.parts[1].blocks).toContainEqual({ kind: 'text', text: voiceOf(BRAND_NOTICE) });
+    expect(d.parts.filter((x) => x.blocks.some((b) => b.kind === 'text' && b.text === voiceOf(BRAND_NOTICE))).map((x) => x.name)).toEqual(['Detailed estimate']);
+    expect((await pdfPages(pdfOf(d, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(voiceOf(BRAND_NOTICE));
+    expect((await workbook(xlsxOf(d, MADE))).some((x) => x.data.some((r) => r.includes(voiceOf(BRAND_NOTICE))))).toBe(true);
+    expect((await docxLines(docxOf(d, MADE))).lines).toContain(voiceOf(BRAND_NOTICE));
   });
   it('provisional while the owner\'s name is missing, and said on every page', async () => {
     const t = { ...s, doc: { ...s.doc, owner: '' } }, d = planDoc(t, planPreview(t), TODAY)!;
@@ -372,8 +374,8 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
   const tiles = v.sections.flatMap((x) => x.lines).filter((l) => l.item.startsWith('Double-charge vitrified tiles') && l.key.endsWith(':floor:floor-skirting'));
   const floor = lines.find((l) => /^\d+\.\d+ \| Double-charge vitrified tiles/.test(l))!;
   it('a line at the top asks for supply and fixing with wastage and whether GST is included; a table a unit, the unit in its head (REP4)', () => {
-    expect(text).toContain('Please quote a rate for supplying and fixing each item, with its wastage');
-    expect(text).toContain('say whether your rates include GST');
+    expect(text).toContain('The contractor is requested to quote a rate for supplying and fixing each item, inclusive of wastage');
+    expect(text).toContain('to state whether the rates include GST');
     expect(lines).toContain('No. | Item and specification | Where | Quantity (sq ft) | Rate | Amount | Make offered');
     expect(lines).toContain('No. | Item and specification | Quantity | Unit | Rate | Amount | Make offered');
     expect(billFileName(s, 'xlsx')).toBe('Bill of quantities - Asha Rao.xlsx');
@@ -392,7 +394,7 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
     for (const x of ['| Basic |', 'Level', '111.65', '33,833', v.total]) expect(text).not.toContain(x);
     const tables = lines.filter((l) => /^ \| Total of table [A-Z] \|[ |]*$/.test(l));
     expect(tables.length).toBeGreaterThan(1);
-    for (const x of [...tables.map((l) => l.split(' | ')[1]), 'Total of all tables', 'GST, if not included in the rates', 'Total quoted, with GST']) expect(lines).toContain(`${x} | `);
+    for (const x of [...tables.map((l) => l.split(' | ')[1]), 'Total of all tables', 'GST, if not included in the rates', 'Total quoted, including GST']) expect(lines).toContain(`${x} | `);
     const sources = [JSON.stringify(p), JSON.stringify(s), '03-10-2026', SITE_NAME].join('\n'), figures = text.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
     expect(lines.filter((l) => !printable(l))).toEqual([]);
@@ -412,11 +414,11 @@ describe('the bill of quantities to download (E4a, D-UX-36)', () => {
     expect(word.some((l) => l.includes('Double-charge vitrified tiles') && l.includes('Every room but the bathrooms'))).toBe(true);
   });
   it('the brand notice\'s first two sentences, as the bill names brands but none of our prices, in each copy (D-BIZ-05)', async () => {
-    expect(text).toContain(BRAND_NOTICE_SHORT);
-    expect(text).not.toContain(BRAND_NOTICE);
-    expect((await pdfPages(pdfOf(doc, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(BRAND_NOTICE_SHORT);
-    expect((await workbook(xlsxOf(doc, MADE))).some((x) => x.data.some((r) => r.includes(BRAND_NOTICE_SHORT)))).toBe(true);
-    expect((await docxLines(docxOf(doc, MADE))).lines).toContain(BRAND_NOTICE_SHORT);
+    expect(text).toContain(voiceOf(BRAND_NOTICE_SHORT));
+    expect(text).not.toContain(voiceOf(BRAND_NOTICE));
+    expect((await pdfPages(pdfOf(doc, MADE))).join('\n').replace(/\s+/g, ' ')).toContain(voiceOf(BRAND_NOTICE_SHORT));
+    expect((await workbook(xlsxOf(doc, MADE))).some((x) => x.data.some((r) => r.includes(voiceOf(BRAND_NOTICE_SHORT))))).toBe(true);
+    expect((await docxLines(docxOf(doc, MADE))).lines).toContain(voiceOf(BRAND_NOTICE_SHORT));
   });
 });
 

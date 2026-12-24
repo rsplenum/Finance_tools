@@ -127,10 +127,10 @@ describe('on the page, At a glance and the papers: the engine\'s figures, in wor
     expect(part('Annexure D · Debt service coverage computation')).toMatch(/ISCR \(A ÷ B\) \| 5\.37 \|/);
   });
 
-  test('the CMA: a row of its ratios, and once under them what it counts, with no pass or fail', () => {
+  test('the CMA: a row of its ratios, and once under them what it counts, as a figure alone', () => {
     const s = { ...exampleState(emptyState(2026)), doc: { name: 'K Steel Furniture Pvt Ltd', preparedBy: '' } }, d = cmaDoc(s, cmaPreview(s), '2026-10-11') as Doc, text = docText(d);
-    expect(text).toMatch(/Interest service cover \(ISCR\): cash before interest ÷ interest \| 2\.88 \| 2\.91 \| 3\.04 \| 3\.12 \| 3\.08/);
-    expect(text).toContain('It is shown as a figure, with no pass or fail.');
-    expect(text).toContain('Interest cover: profit before interest and tax ÷ interest');
+    expect(text).toMatch(/Interest service coverage ratio \(ISCR\): cash before interest ÷ interest \| 2\.88 \| 2\.91 \| 3\.04 \| 3\.12 \| 3\.08/);
+    expect(text).not.toMatch(/no pass or fail/);
+    expect(text).toContain('Interest coverage: profit before interest and tax ÷ interest');
   });
 });

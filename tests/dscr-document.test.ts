@@ -13,6 +13,7 @@ import { levelFor } from '../engine/ratios';
 import { HOLIDAY_BAND, docText, type Doc, type Row } from '../site/src/doc/doc';
 import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
+import { voiceOf } from '../site/src/doc/voice';
 import { printable } from '../site/src/doc/face';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { crc32, zip } from '../site/src/doc/zip';
@@ -83,7 +84,7 @@ const figuresIn = (t: string) => t.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
 
 // The months under the holiday band (REP1: the holiday named once over its months), up to the next band or year.
 const underHoliday = (lines: string[]) => lines.flatMap((l, i) => {
-  if (l !== HOLIDAY_BAND) return [];
+  if (l !== voiceOf(HOLIDAY_BAND)) return []; // the band as the issued paper words it
   const end = lines.findIndex((x, j) => j > i && !x.includes(' | '));
   return lines.slice(i + 1, end < 0 ? undefined : end);
 });
@@ -132,26 +133,26 @@ describe('fictional case A′, complete: the statement for the lender', () => {
   it('opens at a glance: who asks and for what, the status, the benchmarks tested with the answer against each, each year against its benchmark, the debt it can service, the questions', () => {
     expect(lines.slice(3, 27)).toEqual([
       'DSCR statement', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender: Example Bank, Pune branch', 'Prepared on: 30-09-2026',
-      'Loan asked: ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
+      'Term loan sought: ₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal',
       // Rahul's point 2 (PAPER1f): the two benchmarks the user set, each with the answer. By hand: lowest 0.84 < 1.25,
       // average 1.16 < 1.50, so both fall short.
-      'The benchmarks tested',
+      'DSCR against benchmarks',
       'Under each figure, its benchmark',
-      'Any one year (lowest year, 2027-28): 0.84 ≥ 1.25 Falls short',
+      'Minimum DSCR (year of lowest DSCR, 2027-28): 0.84 ≥ 1.25 Falls short',
       // DSCR8 B1, Q4 open: the first part year's average shown beside, never tested. By hand: (17,41,576 − 4,00,392) ÷
       // (15,06,000 − 3,41,000) = 13,41,184 ÷ 11,65,000 = 1.151; without both, 8,68,112 ÷ 9,56,000 = 0.908.
-      'On average (total cash available ÷ total debt service; 0.98 without 2029-30, the last part year): 1.16 ≥ 1.50 Falls short',
+      'Average DSCR (total cash available ÷ total debt service; 0.98 without 2029-30, the last part year): 1.16 ≥ 1.50 Falls short',
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR at the row's end, every
       // counted year below the benchmark marked. By hand: 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
-      'Year by year: cash for the loan, what is due, and the DSCR', '₹ lakh, cash / due', 'Cash available | Due',
+      'Cash available for debt service, debt service and DSCR, year-wise', '₹ lakh', 'Cash available | Debt service',
       '2026-27 (below the benchmark, part year, 2 of 4 instalments): 4.00 | 3.41 | DSCR 1.17', '2027-28 (below the benchmark): 4.23 | 5.02 | DSCR 0.84',
       '2028-29 (below the benchmark): 4.45 | 4.54 | DSCR 0.98', '2029-30 (part year, 2 of 4 instalments): 4.73 | 2.09 | DSCR 2.26',
       // DSCR8 B1: how far from the benchmark in the lowest year. By hand: 1.25 × 5,02,000 − 4,22,624 = 2,04,876 short; the
       // PBDIT to find before tax at 31.2%, 2,04,876 ÷ 0.688 = 2,97,785, 54.1% of 2027-28's 5,50,000.
-      'Short in 2027-28: about ₹2.05 lakh below the cash 1.25 needs', 'PBDIT must rise by: about ₹2.98 lakh 54.1% more, in 2027-28',
+      'Shortfall in 2027-28: about ₹2.05 lakh below the cash required for a DSCR of 1.25', 'Required rise in PBDIT: about ₹2.98 lakh 54.1% more, in 2027-28',
       // Rahul's point 14: how much debt it can service, the one limit, against what is asked.
-      'The largest loan the business can repay', 'Largest loan, ₹', 'The years ahead: ₹7,61,539', 'Loan applied for: ₹12,00,000',
-      'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.',
+      'Maximum eligible loan', 'Maximum eligible loan, ₹', 'On projected cash flows: ₹7,61,539', 'Term loan sought: ₹12,00,000',
+      'Cash available is stated before the increase in working capital and replacement capital expenditure. Each test is against the benchmark shown with it.',
     ]);
     expect(p.one!.limits).toHaveLength(1);
     // The engine's limit (tests/dscr.test.ts holds its second computation); the document only writes it in rupees.
@@ -170,15 +171,15 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(lines.slice(contents + 1, contents + 5)).toEqual(['1. Debt service coverage computation', '2. Sensitivity analysis', '3. Basis of computation and assumptions', '4. Term loan repayment schedule']);
     expect(doc.header).toBe('DSCR statement · Asha Traders');
     expect(doc.mark).toBeUndefined();
-    expect(text).not.toMatch(/provisional|still needed/i);
+    expect(text).not.toMatch(/provisional|still needed|particulars awaited/i);
   });
   it('gives the average and the lowest year again under the working; no verdict, and the largest loan, the fewest instalments and the target stay on the page', () => {
     const at = (l: string) => lines.lastIndexOf(l);
     expect(lines).toContain('Average DSCR: 1.16 total cash available ÷ total debt service');
-    expect(lines).toContain('Lowest year: 0.84 in 2027-28');
+    expect(lines).toContain('Minimum DSCR: 0.84 in 2027-28');
     expect(at('Average DSCR: 1.16 total cash available ÷ total debt service')).toBeGreaterThan(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16'));
     expect(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16')).toBeGreaterThan(at('1. Debt service coverage computation'));
-    expect(at('For Asha Traders')).toBeGreaterThan(at('Lowest year: 0.84 in 2027-28'));
+    expect(at('For Asha Traders')).toBeGreaterThan(at('Minimum DSCR: 0.84 in 2027-28'));
     for (const t of [p.verdict?.text, p.largest?.text, p.fewest?.text]) {
       expect(t).toBeTruthy();
       expect(text).not.toContain(t);
@@ -204,7 +205,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(lines).toContain('DSCR for a year = cash available for debt service ÷ debt service in that year.');
     expect(lines).toContain('Cash available (A) = profit after tax + depreciation + other non-cash charges (amortisation, amounts written off) + interest on term loans.');
     expect(lines).toContain('Debt service (B) = term-loan instalments (principal) + interest on term loans.');
-    expect(lines).toContain('The average: total cash available ÷ total debt service. The lowest year is the lowest DSCR among the years counted.');
+    expect(lines).toContain('Average DSCR: total cash available ÷ total debt service.');
     for (const x of ['Common term-loan DSCR.', 'Years counted: years with a term-loan instalment.', 'Source: ']) expect(lines.some((l) => l.startsWith(x)), x).toBe(false);
     expect(text).not.toMatch(/checked|could not be opened|summaries|docs\//i);
     expect(text).not.toContain('How the figures are built');
@@ -219,10 +220,10 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(sourceForLender(PRESETS[1].source)).toMatch(/^RBI circular DOR\.No\.BP\.BC\/13\/21\.04\.048\/2020-21 of 7 September 2020: .*period of the loan$/);
   });
   it('lists the facts entered once, and not the page\'s assumptions (D-DOC-36)', () => {
-    expect(lines).toContain('Amount: ₹12,00,000');
-    expect(lines).toContain('Repaid: Equal principal every quarter');
+    expect(lines).toContain('Loan amount: ₹12,00,000');
+    expect(lines).toContain('Mode of repayment: Equal quarterly instalments of principal');
     expect(lines).toContain('Instalments: 12 quarterly');
-    expect(lines).toContain('Each instalment: Principal ₹1,00,000 a quarter, and interest on the balance every month.');
+    expect(lines).toContain('Instalment: Principal ₹1,00,000 a quarter, and interest on the balance every month.');
     expect(lines).toContain('Profit before interest, depreciation and tax: ₹5,00,000 in 2026-27, then growing 10% a year: the sales growth given, with the margin as in 2026-27');
     expect(lines).toContain('Depreciation: ₹1,50,000 every year');
     expect(lines).toContain('Tax rate (%): 31.2% every year');
@@ -231,7 +232,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(p.assumed).toHaveLength(12);
     for (const h of [`Assumed until changed, as set on ${ASSUMED_SET}`, 'Taken as given']) expect(lines).not.toContain(h);
     for (const a of p.assumed) expect(lines.some((l) => l.startsWith(`${a.what}: ${a.shown}.`)), a.what).toBe(false);
-    expect(lines.filter((l) => /^(Extra income from the new asset|(Term l|L)oans already running|Other non-cash charges[^:]*):/.test(l))).toEqual([]);
+    expect(lines.filter((l) => /^(Extra income from the new asset|Existing term loans|(Term l|L)oans already running|Other non-cash charges[^:]*):/.test(l))).toEqual([]);
     expect(lines).not.toContain(TARGET_ASSUMED);
     for (const t of ['The figures: ', 'Tax: On the profit after all interest', 'What a DSCR leaves out: ']) expect(lines.some((l) => l.startsWith(t)), t).toBe(false);
     expect(text).not.toMatch(/docs\/|\.json|D-[A-Z]+-\d/);
@@ -262,22 +263,22 @@ describe('the PDF, read back by pdf.js', () => {
     const first = pages[0].split('\n');
     expect(first.slice(0, 5)).toEqual([
       'DSCR STATEMENT', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender Example Bank, Pune branch Prepared on 30-09-2026',
-      'Loan asked ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
+      'Term loan sought ₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal',
     ]);
-    // The benchmarks tested, two tiles side by side, each with its answer beside its benchmark.
-    const tests = first.indexOf('The benchmarks tested 2 of 2 fall short of the benchmark');
-    expect(first.slice(tests, tests + 7)).toEqual(['The benchmarks tested 2 of 2 fall short of the benchmark', 'Any one year On average', 'lowest year, 2027-28 total cash available ÷ total debt',
+    // DSCR against benchmarks, two tiles side by side, each with its answer beside its benchmark.
+    const tests = first.indexOf('DSCR against benchmarks 2 of 2 fall short of the benchmark');
+    expect(first.slice(tests, tests + 7)).toEqual(['DSCR against benchmarks 2 of 2 fall short of the benchmark', 'Minimum DSCR Average DSCR', 'year of lowest DSCR, 2027-28 total cash available ÷ total debt',
       'service; 0.98 without 2029-30,', 'the last part year', '0.84 1.16', '≥ 1.25 Falls short ≥ 1.50 Falls short']);
     // A row a year, as the pre-design draws them (PAPER3): the year, its cash and what is due in lakh, the DSCR, then the
     // dot on its scale; a note wraps under its year, never cut (F-1 point 1). The unit sits beside the title where it fits.
-    const pic = first.indexOf('Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due') - 1;
-    expect(first.slice(pic + 1, pic + 13)).toEqual(['Year by year: cash for the loan, what is due, and the DSCR ₹ lakh, cash / due', 'Year Cash available Due DSCR 0 1.25 2.5',
+    const pic = first.indexOf('Cash available for debt service, debt service and DSCR, year-wise ₹ lakh');
+    expect(first.slice(pic, pic + 12)).toEqual(['Cash available for debt service, debt service and DSCR, year-wise ₹ lakh', 'Year Cash available Debt service DSCR 0 1.25 2.5',
       '2026-27 4.00 3.41 1.17', 'part year, 2 of 4 instalments', 'below the benchmark', '2027-28 4.23 5.02 0.84', 'below the benchmark',
-      '2028-29 4.45 4.54 0.98', 'below the benchmark', '2029-30 4.73 2.09 2.26', 'part year, 2 of 4 instalments', 'Short in 2027-28 PBDIT must rise by']);
+      '2028-29 4.45 4.54 0.98', 'below the benchmark', '2029-30 4.73 2.09 2.26', 'part year, 2 of 4 instalments', 'Shortfall in 2027-28 Required rise in PBDIT']);
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit beside the amount asked.
-    expect(first.slice(pic + 12, pic + 17)).toEqual(['Short in 2027-28 PBDIT must rise by', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash 1.25 54.1% more, in', 'needs 2027-28']);
-    expect(first.slice(pic + 17, pic + 22)).toEqual(['The largest loan the business can repay', 'The years ahead Loan applied for', '₹7,61,539 ₹12,00,000',
-      'Cash available is counted before stock and debtors grow and machinery is replaced: no cash', 'check is made of them. Each test is against the benchmark shown with it.']);
+    expect(first.slice(pic + 11, pic + 16)).toEqual(['Shortfall in 2027-28 Required rise in PBDIT', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash required 54.1% more, in', 'for a DSCR of 1.25 2027-28']);
+    expect(first.slice(pic + 16, pic + 21)).toEqual(['Maximum eligible loan', 'On projected cash flows Term loan sought', '₹7,61,539 ₹12,00,000',
+      'Cash available is stated before the increase in working capital and replacement capital', 'expenditure. Each test is against the benchmark shown with it.']);
     // The contents close page 1 in two columns (D-DOC-41), each chapter's number hanging, its words and its page.
     const contents = first.indexOf('Contents');
     expect(first.slice(contents, contents + 3)).toEqual(['Contents', '01 Debt service coverage computation 2 03 Basis of computation and assumptions 4', '02 Sensitivity analysis 3 04 Term loan repayment schedule 4']);
@@ -285,7 +286,7 @@ describe('the PDF, read back by pdf.js', () => {
     // Chapter 1 opens page 2: the loan, then the statement whole, the DSCR its last line.
     const second = pages[1].split('\n');
     expect(second.slice(0, 2)).toEqual(['DSCR statement · Asha Traders · 1 Debt service coverage computation', '01 Debt service coverage computation']);
-    expect(second).toContain('Amount ₹12,00,000 Interest rate 12% a year');
+    expect(second).toContain('Loan amount ₹12,00,000 Rate of interest 12% a year');
     expect(second).toContain('Rupees 2026-27 2027-28 2028-29 2029-30 Total');
     expect(second).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
     const dscr = second.indexOf('DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16');
@@ -296,12 +297,12 @@ describe('the PDF, read back by pdf.js', () => {
     // that says where it is; chapter 2 runs on under them.
     const third = pages[2].split('\n');
     expect(third[0]).toBe('DSCR statement · Asha Traders · 1 Debt service coverage computation · Continued');
-    const under = third.indexOf('Average DSCR Lowest year');
+    const under = third.indexOf('Average DSCR Minimum DSCR');
     expect(under).toBe(1);
-    expect(third.slice(under, under + 4)).toEqual(['Average DSCR Lowest year', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service']);
+    expect(third.slice(under, under + 4)).toEqual(['Average DSCR Minimum DSCR', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service']);
     // DSCR8 B6: the borrower signs the figures; INK1: as a CA signs, the date and place at the left, the signatory at the right.
-    const sign = third.indexOf('The figures above are the borrower’s, for the borrower to sign; the working is from them.');
-    expect(third.slice(sign, sign + 5)).toEqual(['The figures above are the borrower’s, for the borrower to sign; the working is from them.', 'For Asha Traders', 'Date:', 'Authorised signatory', 'Place:']);
+    const sign = third.indexOf('The particulars above are furnished by the borrower; the computation is based on them.');
+    expect(third.slice(sign, sign + 5)).toEqual(['The particulars above are furnished by the borrower; the computation is based on them.', 'For Asha Traders', 'Date:', 'Authorised signatory', 'Place:']);
     expect(third[sign + 5]).toBe('02 Sensitivity analysis');
     expect(pages[3].split('\n')[1]).toBe('03 Basis of computation and assumptions');
     expect(pages.join('\n')).not.toContain('Taken as given'); // D-DOC-36: no paper prints the assumptions
@@ -326,18 +327,18 @@ describe('the PDF, read back by pdf.js', () => {
     const { doc, lines } = build(CASE_A);
     expect(lines.slice(5, 7)).toEqual(['DSCR statement', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30']);
     expect(lines).toContain('Lender: Still needed');
-    expect(lines).toContain('Status: Provisional: 2 still needed');
-    const box = lines.indexOf('Provisional: 2 still needed');
+    expect(lines).toContain('Status: Provisional: 2 particulars awaited');
+    const box = lines.indexOf('Provisional: 2 particulars awaited');
     expect(lines.slice(box + 1, box + 3)).toEqual(["The borrower's name", 'The lender']);
     // No target typed: the lender's usual levels, from engine/data/ratios.json, named as such, with no answer against them
     // (the answer is against the user's own benchmarks only) and no year marked.
     expect(lines.find((l) => l.startsWith('2027-28: ') && l.endsWith('| DSCR 1.16'))).toBeTruthy();
-    expect(lines).not.toContain('The benchmarks tested');
+    expect(lines).not.toContain('DSCR against benchmarks');
     expect(lines.join('\n')).not.toMatch(/Meets|Falls short|below the benchmark/);
     expect(lines.find((l) => l.startsWith('In its lowest year'))).toContain(`Lenders usually look for ${levelFor('dscrLowest', 'fresh').toFixed(2)} in any one year and ${levelFor('dscrAverage', 'fresh').toFixed(2)} on average.`);
     // Under the working, the strip as before, without the levels.
     expect(lines).toContain('Average DSCR: 1.45 total cash available ÷ total debt service');
-    expect(lines).toContain('Lowest year: 1.16 in 2027-28');
+    expect(lines).toContain('Minimum DSCR: 1.16 in 2027-28');
     // The page still asks for a target (for its verdict); the document is complete without one.
     expect(preview(CASE_A).needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
     expect(docStatus(CASE_A, preview(CASE_A))).toBe('2 details for the cover page');
@@ -379,7 +380,7 @@ describe('the Excel copy, read back by read-excel-file', () => {
     const glance = sheetOf(book, 'At a glance'), g = (l: string) => rowOf(glance, l);
     expect(glance.slice(1, 3).map((r) => r[0])).toEqual(['Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30']);
     expect(g('Lender')?.slice(0, 2)).toEqual(['Lender', 'Example Bank, Pune branch']);
-    expect(g('Loan asked')).toEqual(['Loan asked', '₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter']);
+    expect(g('Term loan sought')).toEqual(['Term loan sought', '₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal']);
     expect(g('Status')).toBeUndefined();
     expect(doc.workbookNote).toBe('Each cell holds the exact figure, shown in whole rupees. Every formula works on figures already in this workbook: a total from its lines, a ratio from its two sides, a balance carried forward.');
     expect(glance.flat()).toContain(doc.workbookNote);
@@ -402,7 +403,7 @@ describe('the Excel copy, read back by read-excel-file', () => {
     expect(lines).toContain('Years: 2026-27 to 2028-29');
     expect(lines).toContain('Profit after tax: 2026-27: ₹60,000; 2027-28: ₹80,000; 2028-29: ₹1,00,000');
     expect(lines).toContain('Other non-cash charges (amortisation, amounts written off): None');
-    expect(lines).toContain('Not counted: 2026-27 (no term-loan instalment).');
+    expect(lines).toContain('Not reckoned: 2026-27 (no term-loan instalment).');
     expect(lines.join('\n')).not.toMatch(/target/i);
     expect(lines).not.toContain('The loan');
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
@@ -431,21 +432,21 @@ describe('the Word copy, read back by mammoth', () => {
     expect(messages).toEqual([]);
     expect(lines.slice(0, 22)).toEqual([
       'DSCR STATEMENT', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender | Example Bank, Pune branch | Prepared on | 30-09-2026',
-      'Loan asked | ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
-      'The benchmarks tested', 'Tested | DSCR | Benchmark | Answer',
-      'Any one year, lowest year, 2027-28 | 0.84 | ≥ 1.25 | Falls short', 'On average, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | ≥ 1.50 | Falls short',
+      'Term loan sought | ₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal',
+      'DSCR against benchmarks', 'Tested | DSCR | Benchmark | Answer',
+      'Minimum DSCR, year of lowest DSCR, 2027-28 | 0.84 | ≥ 1.25 | Falls short', 'Average DSCR, total cash available ÷ total debt service; 0.98 without 2029-30, the last part year | 1.16 | ≥ 1.50 | Falls short',
       'In red: 2026-27, 2027-28 and 2028-29, below the benchmark.',
-      'Short in 2027-28 about ₹2.05 lakh below the cash 1.25 needs | PBDIT must rise by about ₹2.98 lakh 54.1% more, in 2027-28',
-      'The largest loan the business can repay', 'Largest loan, ₹', 'Limit | Largest loan', 'The years ahead | ₹7,61,539', 'Loan applied for: ₹12,00,000',
-      'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.',
+      'Shortfall in 2027-28 about ₹2.05 lakh below the cash required for a DSCR of 1.25 | Required rise in PBDIT about ₹2.98 lakh 54.1% more, in 2027-28',
+      'Maximum eligible loan', 'Maximum eligible loan, ₹', 'Limit | Maximum eligible loan', 'On projected cash flows | ₹7,61,539', 'Term loan sought: ₹12,00,000',
+      'Cash available is stated before the increase in working capital and replacement capital expenditure. Each test is against the benchmark shown with it.',
       'Contents', '1. Debt service coverage computation 2', '2. Sensitivity analysis 3', '3. Basis of computation and assumptions 4', '4. Term loan repayment schedule 4', // the PDF's pages (D-DOC-41: a chapter runs on)
     ]);
-    expect(lines).toContain('Amount | ₹12,00,000 | Interest rate | 12% a year');
+    expect(lines).toContain('Loan amount | ₹12,00,000 | Rate of interest | 12% a year');
     expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
     // Past three Less:/Add: lines, each drawn as its sign (REP1, say it once; `signed` in doc.ts).
     const sign = (t: string) => t.replace(/^Less: /, '− ').replace(/^Add: /, '+ ');
     for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? l.label : [sign(l.label), ...l.values, l.total?.text].join(' | '));
-    expect(lines).toContain('Average DSCR 1.16 total cash available ÷ total debt service | Lowest year 0.84 in 2027-28');
+    expect(lines).toContain('Average DSCR 1.16 total cash available ÷ total debt service | Minimum DSCR 0.84 in 2027-28');
     expect(lines).toContain('3. Basis of computation and assumptions');
     expect(lines).toContain('Month | No. | Interest | Principal | Balance');
     expect(lines).toContain('Dec 2026 | 1 | 12,000 | 1,00,000 | 11,00,000');
@@ -455,12 +456,12 @@ describe('the Word copy, read back by mammoth', () => {
     expect(await zipPart(bytes, 'word/document.xml')).toMatch(/<w:pStyle w:val="Heading1"\/>/);
     // The header and footer on every page: the borrower, and the page number as Word counts it.
     expect(await docxPart(bytes, 'word/header1.xml')).toBe('DSCR statement · Asha Traders');
-    expect(await docxPart(bytes, 'word/footer1.xml')).toMatch(/^Made with .+ every figure worked out twice\.\tPage \{PAGE\}1 of \{NUMPAGES\}1$/);
+    expect(await docxPart(bytes, 'word/footer1.xml')).toMatch(/^Prepared using Arthaganit · 30-09-2026\tPage \{PAGE\}1 of \{NUMPAGES\}1$/);
   });
   it('fictional case A, provisional: "Provisional" in the header of every page, and what is still needed', async () => {
     const { doc } = build(CASE_A), bytes = docxOf(doc, MADE), { lines } = await docxLines(bytes);
     expect(await docxPart(bytes, 'word/header1.xml')).toBe('DSCR statement\tProvisional');
-    expect(lines).toContain("Provisional: 2 still needed • The borrower's name • The lender");
+    expect(lines).toContain("Provisional: 2 particulars awaited • The borrower's name • The lender");
   });
   it('holds no figure the page did not already show or the user did not type', async () => {
     const { p, doc } = build(A2), { lines } = await docxLines(docxOf(doc, MADE));
@@ -488,7 +489,7 @@ describe('one document, three files', () => {
     const cells = (await workbook(xlsxOf(doc, MADE))).flatMap((x: Sheet) => x.data.flat()).filter((c: unknown): c is string => typeof c === 'string');
     // The PDF hangs a chapter's number in the margin, without its point (PAPER3).
     const where = (t: string) => [pdf.includes(t.replace(/^(\d+)\. /, '$1 ')), cells.some((c) => c.includes(t)), word.includes(t)];
-    for (const t of ['Asha Traders', 'Example Bank, Pune branch', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', '₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter'])
+    for (const t of ['Asha Traders', 'Example Bank, Pune branch', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', '₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal'])
       expect(where(t)).toEqual([true, true, true]);
     for (const t of ['Debt service (B) = term-loan instalments (principal) + interest on term loans.', '2. Sensitivity analysis', '3. Basis of computation and assumptions', '4. Term loan repayment schedule', 'Authorised signatory']) expect(where(t)).toEqual([true, true, true]);
     const doc2: Doc = { ...doc, parts: doc.parts.slice(0, 2) };
@@ -509,10 +510,10 @@ describe('fictional case P: who the borrower is, loans already running and the n
     expect(figures.filter((f) => !sources.includes(f))).toEqual([]);
   });
   it('says who the borrower is, how the tax and the EMIs were given, and the new asset', () => {
-    expect(lines).toContain('The borrower: Proprietor');
-    expect(lines).toContain("Term loans already running: EMIs of ₹25,000 a month, running on; ₹15,000 a month, the last in December 2027. All of the proprietor's EMIs, business and personal: one cash flow pays them");
+    expect(lines).toContain('Constitution of the borrower: Proprietor');
+    expect(lines).toContain("Existing term loans: EMIs of ₹25,000 a month, running on; ₹15,000 a month, the last in December 2027. All of the proprietor's EMIs, business and personal: one cash flow pays them");
     expect(lines).toContain('Extra income from the new asset: ₹3,60,000 a year from October 2026');
-    expect(lines).toContain('Tax rate (%): Worked out for a proprietor: slab rates of 5% to 30% with 4% cess, nothing up to ₹12,00,000 of profit');
+    expect(lines).toContain('Tax rate (%): slab rates of 5% to 30% with 4% cess, nil up to ₹12,00,000 of profit, as applicable to a proprietor');
     // The figure entered names how the tax was worked out; the assumption behind it stays on the page (D-DOC-36).
     expect(lines.some((l) => l.startsWith("A proprietor's tax: The new regime's slab rates"))).toBe(false);
   });
@@ -555,7 +556,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   const { p, doc, text, lines } = build(CASE_AL);
   it('puts it in chapter 2, "Sensitivity", after the statement, which points to it', () => {
     expect(doc.parts.map((x) => x.name)).toEqual(['At a glance', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
-    expect(lines).toContain('Chapter 2, Sensitivity, tests this DSCR as a lender may; it does not change it.');
+    expect(lines).toContain('The sensitivity of this DSCR is tested in chapter 2.');
     expect(lines.filter((l) => l === '2. Sensitivity analysis')).toHaveLength(2);
     expect(lines.filter((l) => /^\d\. /.test(l)).slice(0, 4)).toEqual(['1. Debt service coverage computation', '2. Sensitivity analysis', '3. Basis of computation and assumptions', '4. Term loan repayment schedule']);
     // Without a lender's test or a new loan (own yearly figures, nothing to stress), no section and no pointer; a new
@@ -565,27 +566,27 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(own.text).not.toMatch(/sensitivity/i);
   });
   it('shows each test as the page does, with the figures worked by hand above', () => {
-    expect(lines).toContain('Test | Average | Lowest year | In');
+    expect(lines).toContain('Stress case | Average DSCR | Minimum DSCR | Year');
     expect(lines).toContain('Sales price 5% lower | 1.16 | 0.93 | 2026-27');
     expect(lines).toContain('Costs 10% higher | 1.00 | 0.73 | 2026-27');
-    expect(lines).toContain("With the owners' loans paid back as given, counted with the instalments as a lender would | 1.28 | 0.97 | 2027-28");
+    expect(lines).toContain('With promoters’ loans repaid as stated, reckoned with the instalments | 1.28 | 0.97 | 2027-28');
     expect(lines).toContain("Promoters' loans repaid | 0 | 1,00,000 | 1,00,000 | 0");
     expect(lines).toContain("Debt service with them (B + promoters' loans) | 3,41,000 | 6,02,000 | 5,54,000 | 2,09,000");
-    expect(lines).toContain('Cash left | −40,750 | −69,000 | 59,500 | 3,30,750');
+    expect(lines).toContain('Net cash after debt service | −40,750 | −69,000 | 59,500 | 3,30,750');
     expect(lines).toContain('Cover: (A less working capital and capex) ÷ B | 0.88 | 0.86 | 1.13 | 2.58');
     expect(lines).toContain('Profit before tax | 2,10,000 | ');
     expect(lines).toContain('Cash accrual (profit after tax + depreciation) | 3,10,000 | ');
     expect(lines).toContain('Margin (that profit ÷ sales) | 20.0% | 20.0%');
     expect(lines).toContain('Sales growth into 2026-27: +13.6%.');
-    expect(text).toContain('In the lowest year the cash does not cover the debt service: Sales price 5% lower; Costs 10% higher;');
-    expect(text).toContain('A sensitivity analysis: the DSCR in chapter 1 tested under harder cases.');
+    expect(text).toContain('In the year of lowest DSCR, cash available does not cover the debt service: Sales price 5% lower; Costs 10% higher;');
+    expect(text).toContain('The DSCR of chapter 1 under stressed assumptions.');
     // The Excel copy's figures are the engine's, exact: the hand fractions above.
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1).map((c) => c.figure?.value);
     expect(fig('Sales price 5% lower')[0]).toBeCloseTo(1740250 / 1506000, 10);
     expect(fig('Sales price 5% lower')[1]).toBeCloseTo(316500 / 341000, 10);
     expect(fig('Costs 10% higher')[0]).toBeCloseTo(1507750 / 1506000, 10);
     expect(fig('Costs 10% higher')[1]).toBeCloseTo(250000 / 341000, 10);
-    expect(fig('Cash left')).toEqual([-40750, -69000, 59500, 330750]);
+    expect(fig('Net cash after debt service')).toEqual([-40750, -69000, 59500, 330750]);
     expect(fig('Cover: (A less working capital and capex) ÷ B')).toEqual([300250 / 341000, 433000 / 502000, 513500 / 454000, 539750 / 209000]);
   });
   // Rahul, 29-11-2026, listed it once in chapter 3 with a pointer from chapter 2; D-DOC-36 (14-12-2026) keeps it on the page.
@@ -604,14 +605,14 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   });
   it('the PDF and the Word copy: the sensitivity analysis runs on under the signed statement', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
-    expect(pages[2]).toContain('Chapter 2, Sensitivity, tests this DSCR as a lender may; it does not change it.');
+    expect(pages[2]).toContain('The sensitivity of this DSCR is tested in chapter 2.');
     expect(pages[2]).toMatch(/Authorised signatory/);
     const third = pages[2].split('\n');
     expect(third.indexOf('02 Sensitivity analysis')).toBeGreaterThan(third.indexOf('Authorised signatory'));
     expect(pages[2]).toContain('Sales price 5% lower 1.16 0.93 2026-27');
     // The cash check runs on to the page after, under the running head that says so, its heading over its table (D-DOC-41).
-    expect(pages[3].split('\n').slice(0, 2)).toEqual(['DSCR statement · Asha Traders · 2 Sensitivity analysis · Continued', "Promoters' loans repaid, year by year"]);
-    expect(pages[3]).toContain('Cash left −40,750 −69,000 59,500 3,30,750');
+    expect(pages[3].split('\n').slice(0, 2)).toEqual(['DSCR statement · Asha Traders · 2 Sensitivity analysis · Continued', 'Promoters’ loans repaid, year-wise']);
+    expect(pages[3]).toContain('Net cash after debt service −40,750 −69,000 59,500 3,30,750');
     expect(all).not.toMatch(/redone/);
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
     expect(word).toContain('2. Sensitivity analysis');
@@ -625,7 +626,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     const contents = lines.indexOf('Contents'), at = lines.findIndex((l) => l.startsWith(line.text));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(contents);
-    expect(lines[at]).toContain(`${line.text} Chapter 2 sets it out year by year.`);
+    expect(lines[at]).toContain(`${line.text} Chapter 2 sets it out year-wise.`);
     expect(text).not.toContain('no cash check of those is made');
   });
   it('the answer on the page carries the same line, short in red, with a way to see the check (DSCR8 C3, D-12 points 6, 25)', () => {
@@ -639,7 +640,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   it('the Excel copy: the Sensitivity sheet after the statement, its figures as numbers and no formula but the checks (D-DOC-40)', async () => {
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(book.map((x) => x.sheet)).toEqual(['At a glance', 'DSCR statement', 'Sensitivity', 'Basis', 'Repayment schedule']);
-    expect(rowOf(sheetOf(book, 'Sensitivity'), 'Cash left')).toEqual(['Cash left', -40750, -69000, 59500, 330750]);
+    expect(rowOf(sheetOf(book, 'Sensitivity'), 'Net cash after debt service')).toEqual(['Net cash after debt service', -40750, -69000, 59500, 330750]);
     expect(await formulaParts(bytes)).toEqual([]);
   });
 });
@@ -653,7 +654,7 @@ describe('the address and the purpose in the header (D2); no GSTIN (D-DOC-34)', 
     expect(build(A2).text).not.toMatch(/Address|Purpose|GSTIN/);
     const head = (await pdfPages(pdfOf(doc, MADE)))[0].split('\n').slice(3, 7);
     expect(head).toEqual([
-      'Lender Example Bank, Pune branch Prepared on 30-09-2026', 'Loan asked ₹12,00,000 at 12% a year, 12 instalments, equal principal every quarter',
+      'Lender Example Bank, Pune branch Prepared on 30-09-2026', 'Term loan sought ₹12,00,000 at 12% a year, repayable in 12 quarterly instalments of equal principal',
       'Address 12 MIDC Road, Bhosari, Pune 411026', 'Purpose A new CNC machine',
     ]);
   });
@@ -696,8 +697,8 @@ const WITH_H: State = { ...CASE_A, doc: FACTS, past: { count: 3, cells: {
 describe('fictional case H: the past years from the books before the projected ones (DSCR row B)', () => {
   const { p, doc, text, lines } = build(WITH_H);
   it('the past years as their own table, said to be from the books, then the projected years', () => {
-    expect(lines).toContain('Debt service coverage ratio (DSCR), 2026-27 to 2029-30, after 3 past years from the books');
-    const past = lines.indexOf('Past years, from the books'), projected = lines.indexOf('Projected years');
+    expect(lines).toContain('Debt service coverage ratio (DSCR), 2026-27 to 2029-30, after 3 past years as per books');
+    const past = lines.indexOf('Past years, as per books'), projected = lines.indexOf('Projected years');
     expect(past).toBeGreaterThan(0);
     expect(projected).toBeGreaterThan(past);
     const between = lines.slice(past, projected);
@@ -707,7 +708,7 @@ describe('fictional case H: the past years from the books before the projected o
     expect(between).toContain('DSCR (A ÷ B) | 1.90 | 1.50 | 7.00 | 1.63');
     expect(between).toContain('From the books, 2023-24 to 2025-26: average 1.63, lowest 1.50 in 2024-25. The other figures are for the projected years, 2026-27 to 2029-30.');
     expect(between).toContain('The accounts do not split the finance cost for 2024-25: all of it is counted as interest on term loans, added back and in the debt service.');
-    expect(between).toContain('Not counted: 2025-26 (no term-loan instalment).');
+    expect(between).toContain('Not reckoned: 2025-26 (no term-loan instalment).');
     // The projected statement is case A's, unchanged.
     expect(lines.slice(projected)).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
   });
@@ -718,7 +719,7 @@ describe('fictional case H: the past years from the books before the projected o
   });
   it('the same past years in the PDF, the Excel copy (exact figures, no formula but the checks) and the Word copy', async () => {
     const pdf = (await pdfPages(pdfOf(doc, MADE))).join('\n'), word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['Past years, from the books', 'Projected years', 'lowest 1.50 in 2024-25']) {
+    for (const t of ['Past years, as per books', 'Projected years', 'lowest 1.50 in 2024-25']) {
       expect(pdf).toContain(t);
       expect(word).toContain(t);
     }
@@ -736,17 +737,17 @@ describe('fictional case H: the past years from the books before the projected o
 // above): lowest 4,10,250… 5,83,000 ÷ 5,02,000 = 1.16 in 2027-28, below 1.25; average 1.45, below 1.50: both fall short.
 describe('fictional case H then A, benchmarks typed: page 1 states the tests, the answers and the debt it can service, in every file', () => {
   const s: State = { ...WITH_H, target: { average: '1.5', minimum: '1.25' } }, { p, doc, lines } = build(s);
-  const said = ['The benchmarks tested', 'The largest loan the business can repay', 'Loan applied for: ₹12,00,000', 'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them. Each test is against the benchmark shown with it.'];
+  const said = ['DSCR against benchmarks', 'Maximum eligible loan', 'Term loan sought: ₹12,00,000', 'Cash available is stated before the increase in working capital and replacement capital expenditure. Each test is against the benchmark shown with it.'];
   it('in the text, before the contents', () => {
     const contents = lines.indexOf('Contents');
-    for (const l of [...said, 'Any one year (lowest year, 2027-28): 1.16 ≥ 1.25 Falls short',
-      'On average (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 ≥ 1.50 Falls short',
+    for (const l of [...said, 'Minimum DSCR (year of lowest DSCR, 2027-28): 1.16 ≥ 1.25 Falls short',
+      'Average DSCR (total cash available ÷ total debt service; 1.23 without 2029-30, the last part year): 1.45 ≥ 1.50 Falls short',
       // DSCR8 B1, by hand from case A's cash above (21,86,500 in all): the first part year counts (Q4, D-POL-30), its averages (without 2026-27
       // 17,76,250 ÷ 11,65,000 = 1.525; without both, 11,86,500 ÷ 9,56,000 = 1.241) off the paper. Short in 2027-28: 1.25 × 5,02,000 − 5,83,000 = 44,500, PBDIT 44,500 ÷ 0.75 = 59,333,
       // 7.9% of 7,50,000. Tax: 2026-27's profit before tax 1,59,000 needs 16,000 less tax, (39,750 − 16,000) ÷ 1,59,000 = 14.9%,
       // below 2027-28's (1,17,000 − 44,500) ÷ 4,68,000 = 15.5%, so 2026-27 binds.
-      'Short in 2027-28: ₹44,500 below the cash 1.25 needs', 'PBDIT must rise by: about ₹59,333 7.9% more, in 2027-28', 'Tax rate must fall to: 14.9% 2026-27 reaches 1.25 first',
-      'The years ahead: ₹9,76,352']) {
+      'Shortfall in 2027-28: ₹44,500 below the cash required for a DSCR of 1.25', 'Required rise in PBDIT: about ₹59,333 7.9% more, in 2027-28', 'Tax rate must fall to: 14.9% 2026-27 reaches 1.25 first',
+      'On projected cash flows: ₹9,76,352']) {
       expect(lines.indexOf(l)).toBeGreaterThan(0);
       expect(lines.indexOf(l)).toBeLessThan(contents);
     }
@@ -762,16 +763,16 @@ describe('fictional case H then A, benchmarks typed: page 1 states the tests, th
   it('at the head of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula but the checks', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), word = (await docxLines(docxOf(doc, MADE))).lines;
     // Three past years and the largest loan, its two figures as tiles, fit page 1 (PAPER3: the pre-design's rows a year and its 17 mm top).
-    for (const t of ['The benchmarks tested', '1.16 1.45', '≥ 1.25 Falls short ≥ 1.50 Falls short']) expect(pages[0]).toContain(t);
-    for (const t of ['The largest loan the business can repay', 'The years ahead Loan applied for\n₹9,76,352 ₹12,00,000']) expect(pages[0]).toContain(t);
-    for (const t of [...said, 'Any one year, lowest year, 2027-28 | 1.16 | ≥ 1.25 | Falls short', 'The years ahead | ₹9,76,352']) expect(word).toContain(t);
+    for (const t of ['DSCR against benchmarks', '1.16 1.45', '≥ 1.25 Falls short ≥ 1.50 Falls short']) expect(pages[0]).toContain(t);
+    for (const t of ['Maximum eligible loan', 'On projected cash flows Term loan sought\n₹9,76,352 ₹12,00,000']) expect(pages[0]).toContain(t);
+    for (const t of [...said, 'Minimum DSCR, year of lowest DSCR, 2027-28 | 1.16 | ≥ 1.25 | Falls short', 'On projected cash flows | ₹9,76,352']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), glance = sheetOf(await workbook(bytes), 'At a glance');
     expect(await formulaParts(bytes)).toEqual([]);
     expect(rowOf(glance, 'Tested')).toEqual(['Tested', 'DSCR', 'Benchmark', 'Answer']);
-    const one = rowOf(glance, 'Any one year, lowest year, 2027-28')!;
+    const one = rowOf(glance, 'Minimum DSCR, year of lowest DSCR, 2027-28')!;
     expect(one[1]).toBeCloseTo(5_83_000 / 5_02_000, 9);
     expect(one.slice(2)).toEqual([1.25, 'Falls short']);
-    expect(rowOf(glance, 'The years ahead')?.slice(0, 2)).toEqual(['The years ahead', 976352]);
+    expect(rowOf(glance, 'On projected cash flows')?.slice(0, 2)).toEqual(['On projected cash flows', 976352]);
   });
 });
 
@@ -793,10 +794,10 @@ const TRIPADI: State = {
 
 describe('Tripadi Enterprises, a moratorium with its interest added: page 1 reads the headroom, the break points and the averages (DSCR8 B1, B6, B7)', () => {
   const { p, doc, text, lines } = build(TRIPADI);
-  const said = ['To repay: ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added during the moratorium',
-    'Headroom in 2028-29: about ₹7.14 lakh above the cash 1.25 needs', 'Profit can fall by: about ₹9.54 lakh 7.9%, in 2028-29',
+  const said = ['Amount repayable: ₹4,61,91,465: ₹4,22,30,000 disbursed and ₹39,61,465 of interest capitalised during the moratorium',
+    'Headroom in 2028-29: about ₹7.14 lakh above the cash required for a DSCR of 1.25', 'Profit can fall by: about ₹9.54 lakh 7.9%, in 2028-29',
     'Interest rate can rise by: 2.37 points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
-    'On average (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
+    'Average DSCR (total cash available ÷ total debt service; 1.75 without 2036-37, the last part year): 1.88 ≥ 1.50'];
   it('in the text, before the contents, each figure the hand script\'s', () => {
     const contents = lines.indexOf('Contents');
     for (const l of said) {
@@ -832,14 +833,14 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
   });
   // DSCR8 B4 and DSCR8e (D-12) printed what the statement takes as given; D-DOC-36 (Rahul, 14-12-2026) keeps it on the page.
   it('chapter 3 holds the figures entered and, for the Excel copy, the five schedules; the moratorium\'s terms, the tax rule and what is taken as given stay on the page (D-DOC-36)', () => {
-    expect(lines).toContain('Audited years: None entered: every year is projected, so a lender will ask for the books behind this year’s figures.');
+    expect(lines).toContain('Audited years: None furnished; every year is projected.');
     expect(lines).toContain('Profit before interest, depreciation and tax: ₹1,00,00,000 in 2026-27, then growing 10% a year: the sales growth given, with the margin as in 2026-27');
     for (const t of ['Taken as given', 'Interest during the moratorium: Charged at each month’s end', 'Interest added, for tax: ', 'Interest on working capital: A cost before', 'The tax rate: The rate entered',
       'Accounting framework: ', 'Who the borrower is: ', 'The working-capital limit: ', 'Depreciation: The borrower’s own figure'])
       expect(lines.some((l) => l.startsWith(t)), t).toBe(false);
-    const at = lines.indexOf('The five schedules of a full appraisal, and where each is');
+    const at = lines.indexOf('Schedules of a full appraisal');
     expect(at).toBeGreaterThan(lines.indexOf('3. Basis of computation and assumptions', lines.indexOf('3. Basis of computation and assumptions') + 1));
-    expect(lines.slice(at + 1, at + 7)).toEqual(['Schedule | Where it is',
+    expect(lines.slice(at + 1, at + 7)).toEqual(['Schedule | Reference',
       'Operating projections: sales, each cost and the PBDIT they give | The project report; here the PBDIT is the borrower’s own figure',
       'Financial statements: profit and loss account and balance sheet | The project report, and the CMA’s operating statement and balance sheet',
       'Working capital and cash flow | The CMA’s working-capital forms, and the project report’s cash flow',
@@ -856,13 +857,13 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
   });
   it('no running loan, said by the user: "term loans", and cash credit set apart (DSCR8 B3, D-12 points 21, 24)', () => {
     const said = build({ ...TRIPADI, asked: [...(TRIPADI.asked ?? []), 'otherLoans'] }).lines;
-    expect(said).toContain('Term loans already running: None entered: no vehicle, equipment, unsecured or related-party loan repaid in instalments. Working capital (cash credit, overdraft) is not a term loan: its interest is a cost on its own line.');
+    expect(said).toContain('Existing term loans: Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. Interest on working capital (cash credit, overdraft) is shown separately.');
     const none = build({ ...TRIPADI, asked: [...(TRIPADI.asked ?? []), 'otherLoans'], modes: { ...TRIPADI.modes, interestOther: 'none' } }).lines;
-    expect(none).toContain('Term loans already running: None entered: no vehicle, equipment, unsecured or related-party loan repaid in instalments. Working capital (cash credit, overdraft) is not a term loan: none is entered.');
+    expect(none).toContain('Existing term loans: Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. No working-capital limit (cash credit, overdraft) is furnished.');
   });
   it('page 1 says no cash check of working capital and capex is made (DSCR8 C3)', () => {
     expect(p.cashLine).toEqual({ text: 'Cash available is counted before stock and debtors grow and machinery is replaced: no cash check is made of them.', checked: false });
-    const at = lines.findIndex((l) => l.startsWith(p.cashLine!.text));
+    const at = lines.findIndex((l) => l.startsWith('Cash available is stated before the increase in working capital and replacement capital expenditure.'));
     expect(at).toBeGreaterThan(0);
     expect(at).toBeLessThan(lines.indexOf('Contents'));
   });
@@ -870,11 +871,11 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
     expect(readingOf({ s: TRIPADI, mine: [] }, p).hero?.cash).toEqual({ text: W.cashLine.pageOpen, checked: false });
   });
   it('chapter 4 shows the moratorium: its months marked, and the added interest by year, figures from the hand script (DSCR8 B5)', () => {
-    const at = lines.indexOf('Interest added during the moratorium');
+    const at = lines.indexOf('Interest capitalised during the moratorium');
     expect(at).toBeGreaterThan(0);
     expect(lines.slice(at + 1, at + 6)).toEqual([
-      "Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.",
-      'Year | Added to the loan | Repaid in the year | Still owed at year end',
+      'Dec 2026 to Nov 2027: the interest of each month is capitalised and none is serviced. The instalments repay it first, earliest first; it is allowed as a deduction only on repayment.',
+      'Year | Capitalised in the year | Repaid in the year | Outstanding at year end',
       '2026-27 | 12,81,224 | 0 | 12,81,224', '2027-28 | 26,80,241 | 11,29,147 | 28,32,318', '2028-29 | 0 | 28,32,318 | 0']);
     const holiday = underHoliday(lines);
     expect(holiday).toHaveLength(12);
@@ -888,7 +889,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: page 1 read
   });
   it('page 1 of the PDF holds the tests and the stresses, and the Word and Excel copies say the same', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), first = pages[0];
-    for (const t of ['To repay ₹4,61,91,465: the ₹4,22,30,000 drawn and ₹39,61,465 of interest added during the\nmoratorium',
+    for (const t of ['Amount repayable ₹4,61,91,465: ₹4,22,30,000 disbursed and ₹39,61,465 of interest capitalised during the\nmoratorium',
       // Four tiles to a row (PAPER3), the fifth under them; a rounded figure's "about" over it (UXR2b).
       'Headroom in 2028-29 Profit can fall by Interest rate can rise by Tax rate can rise to', 'about about', '₹7.14 lakh ₹9.54 lakh 2.37 points 35.0%',
       'Depreciation can fall to\nnil\n2028-29 still 1.31']) expect(first).toContain(t);
@@ -921,7 +922,7 @@ describe('Tripadi repaid by the quarter: the moratorium is the 12 months asked, 
     expect(lines.find((l) => l.startsWith('Feb 2028 | 1 | 4,61,91,465 | 3,46,436 | '))).toBeDefined();
     // The page's slider reads the same marks (site/src/dscr/Schedule.tsx).
     expect(months.filter((m) => m.holiday).map((m) => m.month)).toEqual(holiday.map((l) => l.split(' | ')[0]));
-    expect(lines).toContain("Dec 2026 to Nov 2027: each month's interest is added to the loan, none paid. The instalments repay it first, earliest first, and tax deducts it only then.");
+    expect(lines).toContain('Dec 2026 to Nov 2027: the interest of each month is capitalised and none is serviced. The instalments repay it first, earliest first; it is allowed as a deduction only on repayment.');
   });
   it('interest paid as it falls: the same 12 months marked, the two after them paying their interest', () => {
     const { lines } = quarterly('paid'), holiday = underHoliday(lines);
@@ -939,20 +940,20 @@ describe('Tripadi with the moratorium\'s interest paid in one sum at its end: ne
     expect(lines).not.toContain('Interest added during the moratorium');
     // CAST3: the interest owed has its own table, so each balance casts as printed; 4 and 8 months × 3,16,725 owed by
     // year, the 12 paid in one sum in Nov 2027 (2027-28), nothing owed after.
-    const at = lines.indexOf('Interest owed during the moratorium');
+    const at = lines.indexOf('Interest accrued during the moratorium');
     expect(at).toBeGreaterThan(0);
     expect(lines.slice(at + 1, at + 5)).toEqual([
-      "Dec 2026 to Nov 2027: each month's interest is owed and bears none. It is all paid in one sum in the moratorium's last month, and deducted for tax then.",
-      'Year | Owed in the year | Paid in one sum | Still owed at year end',
+      'Dec 2026 to Nov 2027: the interest of each month accrues and bears no interest. It is paid in a lump sum in the last month of the moratorium and is allowed as a deduction in that year.',
+      'Year | Accrued in the year | Paid in a lump sum | Outstanding at year end',
       '2026-27 | 12,66,900 | 0 | 12,66,900', '2027-28 | 25,33,800 | 38,00,700 | 0']);
-    expect(lines).toContain('In whole rupees: each balance is last year’s, plus the moratorium interest owed in the year (the table under it), less the principal printed; ratios use the exact figures.');
-    expect(lines.filter((l) => /added to the loan/.test(l))).toEqual([]);
+    expect(lines).toContain('In whole rupees. Each closing balance is the previous year’s, plus the moratorium interest accrued in the year (the table below), less the principal shown; ratios are computed on the exact figures.');
+    expect(lines.filter((l) => /added to the loan|capitalised/.test(l))).toEqual([]);
     // Its own words: owed in the holiday, a cost then (4 and 8 months × 3,16,725 = 12,66,900 and 25,33,800), deducted
     // for tax when the one sum is paid in Nov 2027 (12 × 3,16,725 = 38,00,700).
-    expect(lines.find((l) => l.startsWith('Add: moratorium interest owed, paid in one sum at its end, not yet deducted for tax | 12,66,900 | 25,33,800 |'))).toBeDefined();
-    expect(lines.find((l) => l.startsWith('Less: moratorium interest paid in the year, deducted then | 0 | 38,00,700 |'))).toBeDefined();
-    expect(lines.find((l) => l.startsWith('Add: moratorium interest owed, not yet paid | 12,66,900 | 25,33,800 |'))).toBeDefined();
-    expect(lines.some((l) => l.startsWith('Cash available (A) = ') && l.includes('moratorium interest owed, not yet paid'))).toBe(true);
+    expect(lines.find((l) => l.startsWith('Add: moratorium interest accrued, paid in a lump sum at its end, not yet allowed as a deduction | 12,66,900 | 25,33,800 |'))).toBeDefined();
+    expect(lines.find((l) => l.startsWith('Less: moratorium interest paid in the year, allowed as a deduction then | 0 | 38,00,700 |'))).toBeDefined();
+    expect(lines.find((l) => l.startsWith('Add: moratorium interest accrued, not yet paid | 12,66,900 | 25,33,800 |'))).toBeDefined();
+    expect(lines.some((l) => l.startsWith('Cash available (A) = ') && l.includes('moratorium interest accrued, not yet paid'))).toBe(true);
     expect(p.schedule?.lump).toBe(true);
     const nov = lines.find((l) => l.startsWith('Nov 2027 |  | '))!;
     expect(nov.endsWith('| 3,16,725 | 38,00,700 | 38,00,700 | 4,22,30,000')).toBe(true);
@@ -960,7 +961,7 @@ describe('Tripadi with the moratorium\'s interest paid in one sum at its end: ne
   });
   it('page 1 and the page give no sum to repay with interest added; chapter 1 says the one sum', () => {
     expect(p.reach && typeof p.reach !== 'string' ? p.reach.loan : undefined).toBeUndefined();
-    expect(lines.filter((l) => l.startsWith('To repay'))).toEqual([]);
-    expect(lines.some((l) => l.includes('12 months, interest paid in one sum at its end'))).toBe(true);
+    expect(lines.filter((l) => l.startsWith('Amount repayable'))).toEqual([]);
+    expect(lines.some((l) => l.includes('12 months, interest paid in a lump sum at its end'))).toBe(true);
   });
 });

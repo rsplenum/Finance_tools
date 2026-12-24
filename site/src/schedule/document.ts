@@ -5,6 +5,7 @@
  * alone, no bars; then how it is worked. Every figure is the engine's (engine/schedule.ts), only formatted here.
  */
 import { briefed } from '../doc/brief';
+import { issued, preparedLine } from '../doc/voice';
 import { HOLIDAY_BAND, INSTALMENTS_BAND, type Block, type Cell, type Doc, type Row } from '../doc/doc';
 import { SITE_NAME } from '../site';
 import DATA from '../../../engine/data/schedule.json';
@@ -40,20 +41,20 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
   if (!a || a.blocked.length) return undefined;
   const { s, plan } = a, exact = Boolean(plan.exact), every = EVERY_WORD[plan.every as 1];
   const facts: [string, string][] = [
-    ['Loan', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the largest the tiers repay' : ''}`], ['Rate of interest', `${plan.ratePct}% a year`],
-    ['Whole tenure', `${plan.tenureMonths} months, the moratorium inside it`],
-    ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, its interest ${plan.holidayInterest === 'added' ? 'added to the loan' : 'paid each month'}` : 'None'],
-    ['How repaid', `${KIND_WORDS[a.kind].label}, an instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest paid every month' : ''}`],
+    ['Loan amount', `₹${inr(plan.amount as number)}${a.largest !== undefined ? ', the maximum repayable in tiers' : ''}`], ['Rate of interest', `${plan.ratePct}% a year`],
+    ['Total tenure', `${plan.tenureMonths} months, including any moratorium`],
+    ['Moratorium', plan.holidayMonths ? `${plan.holidayMonths} months, interest ${plan.holidayInterest === 'added' ? 'capitalised' : 'serviced monthly'}` : 'None'],
+    ['Mode of repayment', `${KIND_WORDS[a.kind].label}, one instalment every ${every}${plan.interestMonthly && every !== 'month' && !isLevel(a.kind) ? ', interest serviced monthly' : ''}`],
     ...termsOf(plan),
     ...(plan.start ? [['First month of interest', monthLabel(s, 1)] as [string, string]] : []),
     ...(a.vsEmi ? [['Against an EMI', a.vsEmi.text] as [string, string]] : []),
     ...(a.saves ? [['Prepayments', a.saves] as [string, string]] : []),
-    ['Figures', exact ? 'To the paisa, unrounded' : 'As a lender rounds: interest to the rupee, the instalment up to the next rupee'],
+    ['Rounding', exact ? 'To the paisa, unrounded' : 'Interest to the nearest rupee; the instalment rounded up to the next rupee'],
   ];
   // With a prepayment, the year's prepaid beside its repaid, so each year's balance follows from the one before.
   const years: Row[] = s.years.map((y) => ({ cells: [{ text: y.year.replace(/^Year (\d+)$/, '$1') }, { text: String(y.instalments), figure: { value: y.instalments, kind: 'count', decimals: 0 } },
     amount(y.principal, exact), ...(s.prepaid ? [amount(y.prepaid ?? 0, exact)] : []), amount(y.interest, exact), amount(y.closing, exact)] }));
-  years.push({ kind: 'total', cells: [{ text: 'Over the loan' }, { text: String(s.count), figure: { value: s.count, kind: 'count', decimals: 0 } },
+  years.push({ kind: 'total', cells: [{ text: 'Total' }, { text: String(s.count), figure: { value: s.count, kind: 'count', decimals: 0 } },
     { text: '' }, ...(s.prepaid ? [amount(s.prepaid, exact)] : []), amount(s.interest, exact), { text: '' }] });
   // Say it once (REP1): the holiday named in a band over its months, never "Holiday" on each; the instalments where they start.
   const held = (k: number) => k <= (plan.holidayMonths ?? 0);
@@ -77,41 +78,41 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
     ...(surplus ? [x.n.surplus === undefined ? { text: '' } : amount(x.n.surplus, exact), x.n.over === undefined ? { text: '' } : amount(x.n.over, exact)] : [])] }));
   const tierBlocks: Block[] = t ? [
     { kind: 'tiers', tiers: tierDrawingOf(t) },
-    { kind: 'table', table: { unit: 'Rupees', rows: tierRows, columns: [{ label: 'Tier', wrap: 1 }, { label: 'Instalments', wrap: 1 }, { label: 'How many' }, { label: 'EMI' },
-      { label: 'How', wrap: 1 }, ...(surplus ? [{ label: 'Surplus' }, { label: 'Above the surplus' }] : [])] } },
+    { kind: 'table', table: { unit: 'Rupees', rows: tierRows, columns: [{ label: 'Tier', wrap: 1 }, { label: 'Instalments', wrap: 1 }, { label: 'Number' }, { label: 'EMI' },
+      { label: 'Basis', wrap: 1 }, ...(surplus ? [{ label: 'Surplus' }, { label: 'Above the surplus' }] : [])] } },
     ...(t.say ? [{ kind: 'text', text: t.say } as Block] : []), ...(t.shortfall ? [{ kind: 'text', text: t.shortfall } as Block] : []),
     { kind: 'text', text: t.rounding, small: true },
   ] : [];
   const runsBlocks: Block[] = s.stretches.length > 1 && s.stretches.length <= 12
-    ? [{ kind: 'heading', text: 'The instalments' }, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment', wrap: 1 }, { label: 'How many' }, { label: 'Each' }], rows: runs } }]
-    : [{ kind: 'text', text: `The instalments: ${a.instalments}.` }];
+    ? [{ kind: 'heading', text: 'Instalments' }, { kind: 'table', table: { unit: 'Rupees', columns: [{ label: 'Instalment no.', wrap: 1 }, { label: 'Number' }, { label: 'Amount' }], rows: runs } }]
+    : [{ kind: 'text', text: `Instalments: ${a.instalments}.` }];
   const blocks: Block[] = [
     { kind: 'title', text: 'Repayment schedule', sub: `${rupee(plan.amount)} at ${plan.ratePct}% a year, ${a.kind === 'emi' ? 'by EMI' : KIND_WORDS[a.kind].label.toLowerCase()}, over ${plan.tenureMonths} months` },
     { kind: 'figures', items: [
       { label: a.hero.label, value: a.hero.figure, note: a.hero.per },
-      { label: 'Interest over the loan', value: money(s.interest) },
-      { label: s.prepaid ? 'Paid in instalments' : 'Paid in all', value: money(s.paid), note: s.prepaid ? `and ${money(s.prepaid)} prepaid` : 'the loan and its interest' },
-      plan.start ? { label: 'Last instalment', value: monthLabel(s, lastK), note: `${s.count} ${s.count === 1 ? every : every1} of repaying` }
-        : { label: 'Repaid over', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month moratorium` } : {}) },
+      { label: 'Total interest', value: money(s.interest) },
+      { label: s.prepaid ? 'Paid in instalments' : 'Total repayment', value: money(s.paid), note: s.prepaid ? `and ${money(s.prepaid)} prepaid` : 'principal and interest' },
+      plan.start ? { label: 'Last instalment', value: monthLabel(s, lastK), note: `${s.count} ${s.count === 1 ? every : every1} of repayment` }
+        : { label: 'Repayment period', value: `${s.count} ${s.count === 1 ? every : every1}`, ...(plan.holidayMonths ? { note: `after a ${plan.holidayMonths}-month moratorium` } : {}) },
     ] },
     ...tierBlocks, ...(t && !moved ? [] : runsBlocks),
-    { kind: 'limits', drawn: true, limits: { title: 'The loan against the interest it costs', unit: 'Rupees', setsName: '',
-      rows: [{ label: 'The loan', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Interest', value: s.interest, text: money(s.interest) }] } },
-    { kind: 'heading', text: 'The loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },
+    { kind: 'limits', drawn: true, limits: { title: 'Principal and total interest', unit: 'Rupees', setsName: '',
+      rows: [{ label: 'Principal', value: plan.amount as number, text: rupee(plan.amount) }, { label: 'Total interest', value: s.interest, text: money(s.interest) }] } },
+    { kind: 'heading', text: 'Terms of the loan' }, { kind: 'facts', lines: [facts.slice(0, 2), ...facts.slice(2).map((f) => [f])] },
     ...a.notes.map((t): Block => ({ kind: 'text', text: t, small: true })),
   ];
   return {
     title: 'Repayment schedule', header: `Repayment schedule · ${KIND_WORDS[a.kind].label}`,
-    footer: `Made with ${SITE_NAME} on ${dmy(today)} from the figures entered; every figure worked out twice.`,
+    footer: preparedLine(today),
     creator: SITE_NAME,
     parts: [
-      { name: 'Schedule', section: '1. The loan and its life', blocks },
-      { name: 'By year', section: '2. Year by year', blocks: [{ kind: 'heading', text: 'Year by year' }, { kind: 'table', table: {
-        unit: 'Rupees', columns: [{ label: 'Year', wrap: 1 }, { label: 'Instalments' }, { label: 'Repaid' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Interest' }, { label: 'Balance at the end' }], rows: years } }] },
-      { name: 'By month', section: '3. Every month', blocks: [{ kind: 'heading', text: 'Every month' }, { kind: 'table', table: {
+      { name: 'Schedule', section: '1. Terms and summary', blocks },
+      { name: 'By year', section: '2. Year-wise schedule', blocks: [{ kind: 'heading', text: 'Year-wise schedule' }, { kind: 'table', table: {
+        unit: 'Rupees', columns: [{ label: 'Year', wrap: 1 }, { label: 'Instalments' }, { label: 'Principal' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Interest' }, { label: 'Closing balance' }], rows: years } }] },
+      { name: 'By month', section: '3. Month-wise schedule', blocks: [{ kind: 'heading', text: 'Month-wise schedule' }, { kind: 'table', table: {
         unit: 'Rupees', size: 'small', freeze: 1, rows: months,
-        columns: [{ label: 'Month', wrap: 1 }, { label: 'Instalment' }, { label: 'Owed at the start' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Paid' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Owed at the end' }] } }] },
-      { name: 'How', section: '4. How it is worked', flow: true, blocks: [{ kind: 'heading', text: 'How it is worked' },
+        columns: [{ label: 'Month', wrap: 1 }, { label: 'Instalment' }, { label: 'Opening balance' }, { label: 'Interest' }, { label: 'Principal' }, { label: 'Paid' }, ...(s.prepaid ? [{ label: 'Prepaid' }] : []), { label: 'Closing balance' }] } }] },
+      { name: 'How', section: '4. Basis of computation', flow: true, blocks: [{ kind: 'heading', text: 'Basis of computation' },
         ...DATA.conventions.map((t): Block => ({ kind: 'text', text: t, small: true })),
         { kind: 'text', small: true, text: `Conventions as at ${dmy(DATA.date)}.` }] },
     ],
@@ -119,4 +120,4 @@ function scheduleDocWhole(a: Answer | undefined, today: string): Doc | undefined
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const scheduleDoc = briefed(scheduleDocWhole);
+export const scheduleDoc = issued(briefed(scheduleDocWhole));

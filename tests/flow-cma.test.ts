@@ -259,10 +259,10 @@ describe('Projections: no term loan, so the DSCR and FACR are not counted', () =
     expect(v.verdict).not.toMatch(/not read yet/i);
   });
 
-  it('the papers say "Not counted" too', () => {
+  it('the papers say "Not applicable"', () => {
     const d = projDoc({ ...s, doc: { name: 'Sample Metals', lender: '', preparedBy: '' } }, projPreview(s), '2026-11-28')!;
     const cells = d.parts.flatMap((p) => p.blocks).flatMap((b) => (b.kind === 'table' ? b.table.rows : [])).flatMap((r) => r.cells.map((c) => c.text));
-    expect(cells.filter((t) => t === 'Not counted').length).toBeGreaterThanOrEqual(3);
+    expect(cells.filter((t) => t === 'Not applicable').length).toBeGreaterThanOrEqual(3);
     expect(cells).not.toContain('Not read yet');
   });
 });

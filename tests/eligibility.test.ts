@@ -660,12 +660,12 @@ describe('ELIG1 paper', async () => {
     // The plan picked under "what matters most", from the engine's plans (askedPlans); 30,00,000's lowest first EMI is
     // 9,823, below its month's interest (hand-worked in the F4 test above): the balance grows for months 1 to 132.
     const i: EligInput = { ...F4, wanted: 3000000, matters: 'first' }, t = onlyEngine(i);
-    for (const f of ['The ₹30,00,000 wanted: at the lowest first EMI', 'Tiers, lowest first EMI', 'Picked', '₹9,823', 'The balance grows for 11 years at first',
+    for (const f of ['Loan sought of ₹30,00,000: lowest first EMI', 'Tiers, lowest first EMI', 'Selected', '₹9,823', 'The balance grows for 11 years at first',
       'The first EMI is below the month’s interest: the balance grows for 11 years, then falls.', '1 to 132']) expect(t).toContain(f);
-    expect(t).not.toContain('wanted, in tiers');
+    expect(t).not.toContain('sought, in tiers');
     // No pick: one EMI is shown, the plans beside it; the most interest named.
     const none = onlyEngine({ ...F4, wanted: 8000000 });
-    expect(none).toContain('The ₹80,00,000 wanted: its plans');
+    expect(none).toContain('Loan sought of ₹80,00,000: repayment options');
     expect(none).toContain('Most interest');
     expect(none).not.toContain('balance grows');
     // A salary less its deductions and its share of the ITR's tax (they hold none), with its source named (EL-19).
@@ -681,7 +681,7 @@ describe('ELIG1 paper', async () => {
 
   it('S1: the one EMI leads, and tiers are offered with what they add', () => {
     const t = onlyEngine(S1);
-    expect(t).toContain('With tiered repayment you could borrow ₹55,000 more');
+    expect(t).toContain('Tiered repayment: additional eligibility of ₹55,000');
     expect(t).toContain('₹71,28,000');
     expect(t).toContain('₹19,000');
   });
@@ -703,26 +703,26 @@ describe('ELIG1 paper', async () => {
 
   it('R1 (ELIG3, EL-15): the limits with the one that holds it, what is paid and when, and what we asked', () => {
     const t = onlyEngine(R1);
-    for (const f of ['The limits on the loan', 'What the property allows: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Does not fit',
-      'What is paid, and when', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'Facts stated by the applicant', 'What it is for | For | A ready flat from a builder']) expect(t).toContain(f);
+    for (const f of ['Limits on the loan amount', 'Loan-to-value ceiling: RBI’s 75% of ₹5,00,00,000', '₹3,75,00,000', 'Sets the limit', 'Exceeds eligibility',
+      'Repayment plan', 'Tier 2 | 181 to 300 | ₹59,999 a month | 10 years, from applicant 1’s business profit.', 'Particulars stated by the applicant', 'Purpose of the loan | Purpose | A ready flat from a builder']) expect(t).toContain(f);
   });
 
   it('EL-13: one EMI or a count of tiers, each option\u2019s loan and interest; the tiers at a loan\u2019s end only when picked', () => {
     // Figures from tests/eligibility-twin.test.ts (T3, F5), worked again there in exact fractions over every cut.
     const t = onlyEngine(T3);
-    for (const f of ['Each way to repay: what it gives, and what it costs', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '| +23.96 |', 'Three tiers by exit age (the answer) | ₹1,01,94,000', '| +26.64 |', '₹1,03,20,837']) expect(t).toContain(f);
+    for (const f of ['Repayment options compared', 'One EMI | ₹75,30,000', 'Two tiers by exit age | ₹99,26,000', '| +23.96 |', 'Three tiers by exit age (selected) | ₹1,01,94,000', '| +26.64 |', '₹1,03,20,837']) expect(t).toContain(f);
     // Against one EMI in two columns, the scale named once in their heads (REP1, say it once; INK1b); each signed bare
     // figure the engine's, in that scale, the loan's then the interest's.
     for (const h of ['More loan', 'More interest']) expect(t).toContain(h);
     expect(t).toContain('₹ lakh');
     const sign = (n: number) => `${n > 0 ? '+' : '−'}${figureIn(Math.abs(n), { unit: 'lakh', places: 2 })}`;
     for (const r of wayRows(checkedEligibility(T3))) if (r.vs) expect(t).toContain(`| ${sign(r.vs.loan)} | ${sign(r.vs.interest)}`);
-    expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (the answer, as picked)');
-    expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (the answer, as picked)');
+    expect(onlyEngine({ ...T3, repay: 2 })).toContain('Two tiers by exit age (selected by the applicant)');
+    expect(onlyEngine({ ...T3, repay: 1 })).toContain('One EMI (selected by the applicant)');
     const ends = 'Tiers at a running loan\u2019s end support';
     expect(onlyEngine(F5)).not.toContain(ends);
     const picked = onlyEngine({ ...F5, repay: 'ends' });
-    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (the answer, as picked)']) expect(picked).toContain(f);
+    for (const f of [ends + ' ₹81,98,000: ₹6,20,000 more than tiers by exit age', 'Tiers at a running loan\u2019s end (selected by the applicant)']) expect(picked).toContain(f);
   });
 
   it('is marked provisional while a fact is missing', () => {
@@ -792,8 +792,8 @@ describe('ELIG5: part repaid at retirement, for an old-scheme pension (Rahul, 01
     const { eligibilityDoc } = await import('../site/src/eligibility/document');
     const { docText } = await import('../site/src/doc/doc');
     const t = docText(eligibilityDoc(G1, checkedEligibility(G1), '2026-12-01')!);
-    for (const f of ['₹1,21,13,000', 'EMI a month to retirement', '₹1,10,000', 'Repaid at retirement', '₹54,83,198', 'EMI a month from the pension', '₹53,996',
-      'At retirement, month 41, ₹1,09,66,395 is left. Repaid then: ₹54,83,198', 'check that the gratuity', 'Part repaid at retirement (the answer)']) expect(t).toContain(f);
+    for (const f of ['₹1,21,13,000', 'EMI to retirement (monthly)', '₹1,10,000', 'Repayable at retirement', '₹54,83,198', 'EMI from pension (monthly)', '₹53,996',
+      'At retirement, month 41, the balance is ₹1,09,66,395. Repayable then: ₹54,83,198', 'provided the gratuity, provident fund and leave encashment expected are sufficient to cover it', 'Part repaid at retirement (selected)']) expect(t).toContain(f);
   });
 });
 
@@ -1141,7 +1141,7 @@ describe('ELIG8: each way to repay one row, against one EMI', () => {
     const { docText } = await import('../site/src/doc/doc');
     const e = checkedEligibility({ ...T3, repay: 'principal' });
     expect([e.check.notes, e.main, e.chosen]).toEqual([[], 'principal', true]);
-    expect(docText(eligibilityDoc({ ...T3, repay: 'principal' }, e, '2026-11-27')!)).toContain('Equal principal (the answer, as picked)');
+    expect(docText(eligibilityDoc({ ...T3, repay: 'principal' }, e, '2026-11-27')!)).toContain('Equal principal (selected by the applicant)');
   });
 });
 
@@ -1452,10 +1452,10 @@ describe('COPY2 (P0-05): the limit named is the one that holds the loan', async 
     expect([e.limit, e.wanted?.fits, f.limit, f.wanted?.fits]).toEqual(['property', true, 'income', true]);
     const said = (i: EligInput, x: typeof e) => `${docText(eligibilityDoc(i, x, '2026-12-14')!)} ${working(i, x, 'home loan').join(' ')}`;
     const capped = said(held, e), open = said(free, f);
-    expect(capped).toMatch(/fits inside the ₹75,00,000 the property allows/);
+    expect(capped).toMatch(/is within the ₹75,00,000 permitted on the property/);
     expect(capped).toMatch(/₹75,00,000, the most the property allows/);
     expect(capped).not.toMatch(/₹75,00,000 the income supports|₹75,00,000, the most the income supports/);
-    expect(open).toMatch(/fits inside the ₹[\d,]+ the income supports/);
+    expect(open).toMatch(/is within the ₹[\d,]+ supported by the income/);
     expect(open).toMatch(/₹[\d,]+, the most the income supports/);
     expect(open).not.toMatch(/the ₹[\d,]+ the property allows|the most the property allows/);
   });

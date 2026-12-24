@@ -103,7 +103,7 @@ export async function workbook(bytes) {
   return readExcelFile(Buffer.from(bytes));
 }
 
-const plain = (h) => h.replace(/<\/p>\s*<p>/g, ' ').replace(/<[^>]+>/g, '')
+const plain = (h) => h.replace(/<\/p>\s*<p>/g, ' ').replace(/<[^>]+>/g, '').replace(/\u2011/g, '-')
   .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
 /**
@@ -124,8 +124,8 @@ export async function docxLines(bytes) {
 export async function docxPart(bytes, name) {
   const zip = await JSZip.loadAsync(Buffer.from(bytes)), x = await zip.file(name)?.async('string');
   if (x === undefined) return undefined;
-  return [...x.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:instrText[^>]*>([^<]*)<\/w:instrText>|<w:tab\/>/g)]
-    .map((m) => (m[1] ?? (m[2] !== undefined ? `{${m[2].trim()}}` : '\t'))).join('');
+  return [...x.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:instrText[^>]*>([^<]*)<\/w:instrText>|<w:tab\/>|<w:noBreakHyphen\/>/g)]
+    .map((m) => (m[1] ?? (m[2] !== undefined ? `{${m[2].trim()}}` : m[0] === '<w:tab/>' ? '\t' : '-'))).join('');
 }
 
 /** One part of a zipped file (an Excel or Word copy) as text, or undefined. */

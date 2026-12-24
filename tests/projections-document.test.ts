@@ -61,7 +61,7 @@ describe('projections document, case P', () => {
   it('the same words in the PDF, the Word copy and the workbook', async () => {
     const pdf = (await pdfPages(pdfOf(d, MADE))).join('\n'), word = (await docxLines(docxOf(d, MADE))).lines.join('\n');
     const cells = JSON.stringify(await workbook(xlsxOf(d, MADE)));
-    for (const t of ['Sample Metals', 'The benchmarks, in the worst year ahead', 'Assessed by the turnover method for', 'Authorised signatory'])
+    for (const t of ['Sample Metals', 'Projected ratios against benchmarks', 'Assessed by the turnover method for', 'Authorised signatory'])
       expect([pdf.includes(t), cells.includes(t), word.includes(t)]).toEqual([true, true, true]);
     // The PDF wraps the limit's name in its column of 72 mm (PAPER3): its year read back after the figure.
     expect(pdf).toMatch(/\nAssessed by the turnover method for [\d,]+\n2027-28\n/);
@@ -78,8 +78,8 @@ describe('projections document, case Q: two benchmarks missed, met by the capita
     const used = { ...Q, levers: { ...Q.levers, capitalIn: fix.value } }, w = preview(used).view!;
     expect(w.misses).toBe(0);
     const d = projDoc(used, preview(used), '2026-11-27') as Doc;
-    const box = d.parts[0].blocks.find((b) => b.kind === 'box' && b.title === 'Changes made to meet the benchmarks') as { items: string[] };
-    expect(box.items).toEqual(['Capital brought in this year: ₹6,79,510']);
+    const box = d.parts[0].blocks.find((b) => b.kind === 'box' && b.title === 'Adjustments made to meet the benchmarks') as { items: string[] };
+    expect(box.items).toEqual(['Capital introduced in the current year: ₹6,79,510']);
   });
 });
 

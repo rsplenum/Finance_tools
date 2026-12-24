@@ -135,7 +135,7 @@ describe('4. the DSCR statement as issued (UX-77.4)', () => {
       for (const h of ['The questions this statement answers', 'Your case', 'How DSCR is worked out']) expect(lines.some((l) => l.replace(/^\d{2}\s+/, '') === h), h).toBe(false);
       expect(lines.join('\n')).not.toContain('The five schedules of a full appraisal');
     }
-    expect(f.cells).toContain('The five schedules of a full appraisal, and where each is');
+    expect(f.cells).toContain('Schedules of a full appraisal');
   }, 120_000);
 
   it('(b) says nothing of sizing on three audited years with one entered, and no note twice', async () => {
@@ -203,12 +203,12 @@ describe('6. the labels of the audit after the merge (UX-78)', () => {
   }, 120_000);
 
   it('(1) the Word copy prints rupees in full under “Rupees”, as Form I under it does; the PDF’s short figure says its own unit', async () => {
-    const f = await read(K, caseK), at = f.word.indexOf('The limit, against the borrowing planned and the limit today');
-    expect(f.word.slice(at + 1, at + 6)).toEqual(['Rupees', 'Limit | Amount | ', 'The limit by the turnover method, 2027-28 | 1,04,00,000 | Assessed limit',
-      'Bank borrowing planned, 2027-28 | 95,00,000 | ', 'Existing working-capital limit | 70,00,000 | ']);
+    const f = await read(K, caseK), at = f.word.indexOf('Assessed limit against projected bank borrowings and existing limit');
+    expect(f.word.slice(at + 1, at + 6)).toEqual(['Rupees', 'Limit | Amount | ', 'Limit by the turnover method, 2027-28 | 1,04,00,000 | Assessed limit',
+      'Projected bank borrowings, 2027-28 | 95,00,000 | ', 'Existing working-capital limit | 70,00,000 | ']);
     // No short figure in the whole Word copy: every amount stands under a head that says rupees.
     expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l))).toEqual([]);
-    expect(f.pdf).toContain('The limit by the turnover method, 2027-28 1.04 crore Assessed limit');
+    expect(f.pdf).toContain('Limit by the turnover method, 2027-28 1.04 crore Assessed limit');
     // The Excel copy holds the same three as numbers, under the same head.
     const summary = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Summary')!.data;
     const head = summary.findIndex((r) => r[0] === 'Limit' && r[1] === 'Amount');
@@ -231,7 +231,7 @@ describe('6. the labels of the audit after the merge (UX-78)', () => {
     const f = await read(PAPERS[1][0], () => llp().doc);
     for (const [copy, lines] of [['pdf', f.pdf], ['word', f.word], ['excel', f.cells]] as const) {
       const all = lines.join(' ').replace(/\s+/g, ' ');
-      expect(all, copy).toContain('Worked out for a partnership firm or LLP:');
+      expect(all, copy).toContain('as applicable to a partnership firm or LLP');
       expect(all, copy).not.toMatch(/\bllp\b/);
     }
   }, 120_000);

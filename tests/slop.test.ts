@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error a plain ES module with no types
-import { KNOWN, SOURCE, addedStrings, branchStrings, bundleViolations, isWords, newWords, scriptQuestions, scriptStrings, sourceQuestions, slopViolations, sourceStrings, workerViolations } from '../scripts/slop.mjs';
+import { KNOWN, PAPER_VOICE, SOURCE, addedStrings, branchStrings, brokenWords, bundleViolations, isWords, mixedPaise, newWords, pageCountViolations, paperVoiceHits, scriptQuestions, scriptStrings, serviceUnitHit, sourceQuestions, slopViolations, sourceStrings, spaceBeforePoint, stackedPossessive, stalePages, stockHit, wordHits, workerViolations } from '../scripts/slop.mjs';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -340,5 +340,145 @@ describe('the words a branch adds', () => {
       const marked = newWords(dir);
       expect([marked.code, /stock phrase/.test(marked.out)]).toEqual([1, true]);
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+// The two voices (Rahul, 23-12-2026, D-UX-455). Each rule changed or added here has a bad case that fails and the
+// domain's own words that pass, so no rule is loosened only to get green.
+describe('the two voices: what the website may now say (D-UX-455)', () => {
+  it('passes a forecast that a figure may fall or rise, once listed as stock, and still finds the stock beside it', () => {
+    expect(run('/x/', '<p>Sales may fall by 10% in a weak year, the DSCR may fall to 1.31 and the rate may rise to 12%.</p>')).toEqual([]);
+    expect(run('/x/', '<p>Sales may fall by 10%, so unlock a robust plan.</p>')[0]).toMatch(/"unlock" in its text/);
+  });
+  it('passes leverage the ratio, a banker’s noun, and still finds leverage the corporate verb', () => {
+    for (const s of ['The leverage is high: total outside liabilities are four times the net worth.', 'A lender reads leverage as TOL/TNW, and a higher leverage as more risk.', 'Financial leverage and operating leverage rise together.'])
+      expect([s, stockHit(s)]).toEqual([s, undefined]);
+    for (const s of ['Leverage your data to grow faster.', 'We leverage the latest tools.', 'It helps you leverage your savings.', 'Leveraging our platform, borrowers apply sooner.'])
+      expect(stockHit(s)).toMatch(/leverag/i);
+    expect(run('/x/', '<p>We leverage the latest tools.</p>')[0]).toMatch(/stock phrase/);
+    expect(run('/x/', '<p>The leverage is 4.2 against a benchmark of 4.0.</p>')).toEqual([]);
+  });
+  it('passes "bank papers" and "paperwork" on the website (UXR2, set aside in part), and still finds a paper for a document', () => {
+    expect(run('/x/', '<p>Keep the bank papers ready before the visit. The paperwork takes a week.</p>')).toEqual([]);
+    expect(run('/x/', '<p>Download the paper.</p>')[0]).toMatch(/"paper" in its text/);
+    expect(run('/x/', '<p>The papers a lender asks for.</p>')[0]).toMatch(/"papers" in its text/);
+  });
+  it('passes "fictional" beside a specimen, a sample or a worked example, and still finds a fictional business in running prose', () => {
+    expect(run('/x/', '<p>The specimen PDF shows a fictional business, Example Traders.</p>')).toEqual([]);
+    expect(run('/x/', '<p>A sample report for a fictional dairy farm.</p>')).toEqual([]);
+    expect(run('/x/', '<p>A fictional snack maker borrows ₹10 lakh.</p>')[0]).toMatch(/"fictional" in its text/);
+  });
+  it('passes the moratorium’s first-use gloss once, and still finds a second gloss or a holiday alone', () => {
+    expect(wordHits('A moratorium (a repayment holiday) of six months defers the first instalment.', 'x')).toEqual([]);
+    expect(wordHits('A moratorium (a repayment holiday) of six months. Later, the moratorium (a repayment holiday) ends.', 'x').join()).toMatch(/"holiday".*say moratorium/);
+    expect(wordHits('The bank gives a repayment holiday of six months.', 'x').join()).toMatch(/"holiday".*say moratorium/);
+    expect(wordHits('Closed on a bank holiday', 'x')).toEqual([]);
+  });
+});
+
+describe('Voice 2: the guards an issued paper is read with (D-UX-455)', () => {
+  // Each folk phrase of Rahul's table beside the banker's term for it: the first fails, the second passes.
+  const TABLE: [string, string][] = [
+    ['Your own money: ₹3,00,000', 'Promoter’s contribution: ₹3,00,000'],
+    ['Own money', 'Margin money'],
+    ['Loan asked', 'Term loan sought'],
+    ['The loan you need', 'Term loan sought'],
+    ['The firm asks a term loan of ₹12,00,000.', 'The firm seeks a term loan of ₹12,00,000, repayable in 96 equated monthly instalments.'],
+    ['What the project costs', 'Cost of project'],
+    ['Where the money comes from', 'Means of finance'],
+    ['Cash left to repay the loan', 'Cash available for debt service'],
+    ['Year by year: cash for the loan, what is due, and the DSCR', 'Cash available for debt service, debt service and DSCR, year-wise'],
+    ['What is due to the bank', 'Debt service'],
+    ['The largest loan', 'Maximum eligible loan'],
+    ['Worst year', 'Year of lowest DSCR'],
+    ['Making goods', 'Manufacturing'],
+    ['Buying and selling', 'Trading'],
+    ['My own skill', 'Services'],
+    ['Owns, turning to cash within a year', 'Current assets'],
+    ['Owes within a year', 'Current liabilities'],
+    ['Interest before sales start', 'Interest during construction'],
+    ['The steps the work goes through', 'Process flow'],
+    ['Interest in all', 'Total interest'],
+    ['Paid in all', 'Total repayment'],
+    ['Owed at the start', 'Opening balance'],
+    ['Owed at the end', 'Closing balance'],
+    ['where the level is a most', 'where the benchmark is a maximum'],
+    ['Step-up EMI (The answer)', 'Step-up EMI (selected)'],
+    ['Made with Arthaganit on 14-12-2026 from the figures entered; every figure worked out twice.', 'Prepared using Arthaganit · 14-12-2026'],
+    ['A figure is printed only when both agree.', 'Assessed limit against projected bank borrowings and existing limit'],
+    ['It is shown as a figure, with no pass or fail.', 'Average 4.46; lowest 2.64, in 2027-28.'],
+    ['The DSCR (debt service coverage ratio) is the cash a business has for each rupee due.', 'DSCR = cash available for debt service ÷ debt service.'],
+    ['Keep the bank papers ready.', 'The statement is enclosed.'],
+    ['We assess the limit at ₹62,00,000.', 'The limit is assessed at ₹62,00,000.'],
+    ['Figures as you entered them.', 'Figures as furnished by the borrower.'],
+    ['with the debt service of the proposed loan’s fullest twelve months', 'with the proposed loan’s highest twelve-month debt service'],
+    ['in 2 tiers, a new one where each applicant’s income stops', 'in 2 tiers. A new tier begins where each applicant’s income stops.'],
+    ['₹25,00,000, the maximum the tiers repay', '₹25,00,000, the maximum repayable in tiers'],
+    ['subject to the gratuity expected covering it', 'provided the gratuity expected is sufficient to cover it'],
+    ['Minimum income that leaves this after the amount retained: ₹2,46,948', 'Minimum income required, after the amount retained: ₹2,46,948'],
+    ['its interest is charged on its own line', 'Interest on working capital is shown separately'],
+    ['Income required to be reckoned: ₹2,46,948 a month', 'Minimum income required: ₹2,46,948 a month'],
+    ['Working capital (cash credit, overdraft) is not a term loan', 'Interest on working capital (cash credit, overdraft) is shown separately'],
+    ['Minimum DSCR: the lowest DSCR among the years reckoned.', 'Minimum DSCR (year of lowest DSCR, 2033-34): 1.36'],
+    ['Each other option repays the same loan on its own basis, as set out above.', 'Maximum eligible loan and total interest, by repayment option'],
+    ['Each tier’s EMI is within its surplus.', 'Each tier’s EMI is the lowest surplus in its months.'],
+    ['Short of the benchmark: Current ratio, TOL/TNW.', 'Benchmarks not met: Current ratio, TOL/TNW.'],
+    ['Share deferred to the end: not furnished', 'Balloon portion: not furnished'],
+    ['Sum repayable at the end: not furnished', 'Bullet repayment amount: not furnished'],
+  ];
+  it.each(TABLE)('the paper-voice rule: "%s" fails and "%s" passes', (folk, term) => {
+    expect(paperVoiceHits(folk).length).toBeGreaterThan(0);
+    expect(paperVoiceHits(term)).toEqual([]);
+  });
+  it('every paper-voice rule is met by a bad case of the table, and a name or an amount is left alone', () => {
+    const unmet = (PAPER_VOICE as [RegExp, string][]).filter(([re]) => !TABLE.some(([folk]) => re.test(folk))).map(([, say]) => say);
+    expect(unmet).toEqual([]);
+    for (const s of ['Example Traders', '₹12,00,000', 'USD 1,000', 'Youth Dairy Farm', 'Wellness Clinic', 'Short of the benchmark of 1.25']) expect([s, paperVoiceHits(s)]).toEqual([s, []]);
+  });
+  it('stacked possessives: one owner on another fails, one owner at a time passes', () => {
+    expect(stackedPossessive('the net present value of the promoters’ flows’ is nil')).toBe('promoters’ flows’');
+    expect(stackedPossessive('the firm’s owner’s share')).toBe('firm’s owner’s');
+    for (const s of ['the discount rate at which the net present value of the promoters’ cash flows is nil', "It's the firm's first year.", 'Promoters’ IRR and the lender’s benchmark'])
+      expect([s, stackedPossessive(s)]).toEqual([s, undefined]);
+  });
+  it('broken articles: "a most", "sanction loan" and "in few" fail, the whole phrase passes', () => {
+    expect(brokenWords('where the level is a most')).toMatch(/"is a most": say a maximum/);
+    expect(brokenWords('The bank may sanction loan within a week.')).toMatch(/"sanction loan"/);
+    expect(brokenWords('The limit is renewed in few days.')).toMatch(/"in few": say in a few/);
+    expect(brokenWords('where the benchmark is a maximum; the bank sanctions a loan in a few days; at most 75% of the cost')).toBeUndefined();
+  });
+  it('a space before a comma or a full stop fails in rendered text; a decimal, a cell’s edge and a figure pass', () => {
+    expect(spaceBeforePoint('Total repayment: ₹35,91,148 , the loan and its interest')).toBe('8 ,');
+    expect(spaceBeforePoint('The DSCR is 1.53 .')).toBe('3 .');
+    expect(spaceBeforePoint('Total repayment: ₹35,91,148, the loan and its interest. A margin of .5 points | . | 1,200')).toBeUndefined();
+  });
+  it('the service-unit guard: a service never sells by the piece, a maker may', () => {
+    expect(serviceUnitHit('Hotel and lodging', 'Rooms | 40 pieces a day | ₹2,500 per piece')).toBe('40 pieces');
+    expect(serviceUnitHit('Services', 'Unit | piece')).toMatch(/piece/);
+    expect(serviceUnitHit('Hotel and lodging', 'Product | Unit | Price\nRooms let | room-night | 2,500')).toBeUndefined();
+    expect(serviceUnitHit('Manufacturing', 'Steel chairs | 1,200 pieces a month')).toBeUndefined();
+  });
+  it('mixed paise and whole rupees in one column fail; all to the paisa, or none, pass', () => {
+    expect(mixedPaise(['11,900.55', '5,310', '2,400.00'])).toBe(true);
+    expect(mixedPaise(['11,900.55', '5,310.00', '2,400.00'])).toBe(false);
+    expect(mixedPaise(['11,900', '5,310', '0'])).toBe(false);
+    // A nil, a dash and a head are no amounts.
+    expect(mixedPaise(['11,900.55', '0', '—', 'Rate'])).toBe(false);
+  });
+  it('a stale "N pages" fails against the built count; the measured count passes', () => {
+    expect(stalePages('A 12-page sample report; see all 12 pages.', 13)).toEqual(['12-page', '12 pages']);
+    expect(stalePages('The 13-page sample; all 13 pages.', 13)).toEqual([]);
+  });
+  it('reads the built site’s counts: a sample’s own page and its row on /samples/, each against the PDF it offers', () => {
+    const built = { '/samples/project-report/kiran-packaging-sample.pdf': 13, '/samples/cma-data.pdf': 5 };
+    const own = (n: number) => ({ path: '/samples/project-report/', html: `<title>A sample project report, ${n} pages as a PDF</title><main><a href="/samples/project-report/kiran-packaging-sample.pdf">Download</a><h3>Contents, ${n} pages</h3></main>` });
+    const index = (n: number) => ({ path: '/samples/', html: `<main><ul><li><a href="/samples/project-report/">Sample project report</a><p>${n} pages</p></li><li><a href="/samples/cma-data.pdf">CMA data</a><p>5 pages</p></li></ul></main>` });
+    expect(pageCountViolations([own(13), index(13)], built)).toEqual([]);
+    const v = pageCountViolations([own(12), index(12)], built);
+    expect(v).toHaveLength(2);
+    expect(v[0]).toMatch(/^\/samples\/project-report\/: "12 pages" where the built sample \/samples\/project-report\/kiran-packaging-sample\.pdf has 13 pages/);
+    expect(v[1]).toMatch(/^\/samples\/: "12 pages"/);
+    // A page offering several samples states no one count: a guide that says "2 pages" of something else is not read.
+    expect(pageCountViolations([{ path: '/pricing/', html: '<main><a href="/samples/cma-data.pdf">a</a><a href="/samples/project-report/kiran-packaging-sample.pdf">b</a><p>2 pages</p></main>' }], built)).toEqual([]);
   });
 });
