@@ -6,7 +6,7 @@
  * opens this borrower's paper on this device for its days. Once paid, a tap makes the file at once as before. Each paper
  * made carries its number and version (SUBS3, record.ts), kept under the client's project while the tool is for one.
  */
-import type { Doc } from './doc/doc';
+import { PAID_FILES, type Doc } from './doc/doc';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { planPriceOf, priceLine, rupeesOf, type PaperPrice } from '../../engine/price';
 import { isoDate, openPdf, save, warm, type FileKind } from './download';
@@ -184,7 +184,7 @@ function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, close
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
     </div>
     {up ? <p data-testid={`${id}-up`} class="mt-1 text-sm text-ink">You paid for the {LEVEL_WHAT[up.level]?.what.split(', ').pop() ?? 'lower'} level of this report: this level costs only the difference, and opens until {day(up.until)}, when that payment ends.</p>
-      : <p class="mt-1 text-sm text-ink">One payment opens this document's PDF, Excel, Word and Print in this browser for {DAYS} days: change a figure and download again, free.</p>}
+      : <p class="mt-1 text-sm text-ink">One payment opens this document's {PAID_FILES} in this browser for {DAYS} days: change a figure and download again, free.</p>}
     {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
       <div class={row}><dt class="text-ink-muted">{price.what}</dt><dd>₹{rupeesOf(price.price)}</dd></div>
       <div class={row}><dt class="text-ink-muted">GST at {price.pct}%</dt><dd>₹{rupeesOf(price.gst)}</dd></div>

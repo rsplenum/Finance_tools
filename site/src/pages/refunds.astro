@@ -1,6 +1,6 @@
 ---
 import Policy from '../Policy.astro';
-import { DAYS, GST_ON, GST_SAID, HOW_MANY, LIVE, PLAN_DAYS, PLAN_LIST, PREVIEW_SAID, PRICE_LIST } from '../prices';
+import { DAYS, GST_ON, GST_SAID, HOW_MANY, LIVE, PLAN_DAYS, PAID_FILES, PLAN_LIST, PREVIEW_SAID, PRICE_LIST } from '../prices';
 // PAY1: the prices from the engine (prices.ts), each plus GST once GST is charged (GST1: none until the firm is
 // registered); one payment opens one borrower's paper for DAYS days, and a plan (SUBS8, SUBS11) every paper for its days. COPY6
 // (D-BIZ-63): no line says anything stays free, and each refund case is said once, in the one list.
@@ -10,7 +10,7 @@ const sections = [
   ] }]),
   { h: 'What is paid', p: [
     `${HOW_MANY.charAt(0).toUpperCase()}${HOW_MANY.slice(1)} documents are paid: ${PRICE_LIST}. ${GST_SAID}`,
-    `One payment opens one borrower’s document in the browser you paid in, for ${DAYS} days: its PDF, Excel, Word and Print, downloaded again as often as you need while you change its figures.`,
+    `One payment opens one borrower’s document as ${PAID_FILES}, for ${DAYS} days, in the browser you paid in. You can change its figures and download it again as often as you need.`,
     `Or a plan: ${PLAN_LIST}. It opens every paid document, for any borrower, on each device signed in to its account, from the day it is paid: ${PLAN_DAYS}.`,
   ] },
   { h: 'Cancelling', p: [

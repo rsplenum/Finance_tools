@@ -19,6 +19,7 @@ import { businessGuides } from './business-guides';
 import { ccLimitGuide } from './cc-limit';
 import { wcCycleGuide } from './wc-cycle';
 import { bsProjectedGuide } from './bs-projected';
+import { marginSum } from './Eq';
 
 export interface Fact { label: string; value: string }
 /** A row of a table. `href`: its first cell links to a page of its own (the dairy on the PMEGP list). `tag`: what a filter
@@ -53,7 +54,7 @@ export type EqOp = '+' | '×' | '−' | '÷';
 export interface Term { label: string; value: string; op?: EqOp }
 /** An equation drawn by Eq.tsx: a sum or difference as a ledger, `lower` as the lower of its terms, a product or quotient as one
  * strip. A term may be one string, 'stock ₹31,56,164', split into words and figure there. `as`: a strip's few words under its result. */
-export interface Equation { name: string; terms: (string | Term)[]; op: EqOp | 'lower'; result: string; as?: string }
+export interface Equation { name: string; terms: (string | Term)[]; op: EqOp | 'lower'; result: string; as?: string; /** A strip whose figures are rounded: "≈" stands before its result. */ about?: true }
 /** `filter`: chips by `tag` and a search box over the table, live in the browser (the PMEGP list). */
 export interface Block { head: string; steps?: import('./walk').Step[]; text?: string[]; list?: string[]; table?: Table; equations?: Equation[]; filter?: { chips: { tag: string; label: string; count: number }[]; also?: string } }
 export type Calc =
@@ -208,7 +209,7 @@ function pmegpGuide(): Guide {
     blocks: [
       { head: 'The margin money', equations: [
         { name: 'Eligible project cost', op: '+', terms: [`building ${rs(cast.parts[0])}`, `machinery ${rs(cast.parts[1])}`, `working-capital margin ${rs(cast.parts[2])}`, `bank’s working-capital limit ${rs(cast.parts[3])}`], result: rs(cast.total) },
-        { name: 'Margin money', op: '×', terms: [pct(sc.ratePct), paisa(sc.base)], result: paisa(sc.subsidy) },
+        marginSum(sc),
         { name: 'Loan after subsidy', op: '−', terms: [`loan sanctioned ${rs(sc.sanctioned)}`, `margin money ${rs(sc.subsidy)}`], result: rs(f.termLoan) },
       ], text: [
         'The eligible project cost leaves out land and includes the working capital. The bank holds the margin money as a deposit for three years; the deposit earns no interest, and no interest is charged on that part of the loan. Once the unit is verified, the deposit is adjusted against the loan. The report charges interest and repayment only on the balance.',

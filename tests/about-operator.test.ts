@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { RUN_BY } from '../site/src/site';
+import { OPERATOR, RUN_BY } from '../site/src/site';
 import { businessGuides } from '../site/src/guide/business-guides';
 import { GUIDE_MONTH } from '../site/src/guide/cases';
 import { herdRows } from '../site/src/report/dairy-page';
@@ -11,8 +11,16 @@ const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const
 describe('who runs the site, on About (Rahul, 19-12-2026, D-BIZ-79)', () => {
   it('names Neeti Pathak as the operator beside the reviewer, and no firm anywhere on the site', () => {
     expect(RUN_BY).toBe('Neeti Pathak');
-    expect(readFileSync('site/src/pages/about.astro', 'utf8')).toContain('{SITE_NAME} is run by {RUN_BY}; {MAKER.name} reviews the engine’s calculations.');
+    expect(readFileSync('site/src/pages/about.astro', 'utf8')).toContain('>The operator is {OPERATOR}.</p>');
     expect(files('site/src').filter((f) => /Tripadi/i.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+  // UX-83.5 (Rahul, 24-12-2026): the name on the Razorpay account, word for word on the three pages a payment review reads.
+  it('says the operator in one line, the same on Terms, Contact and About', () => {
+    expect(OPERATOR).toBe('Arthaganit, run by Neeti Pathak');
+    const pages = ['terms', 'contact', 'about'].map((p) => [p, readFileSync(`site/src/pages/${p}.astro`, 'utf8')] as const);
+    expect(pages.filter(([, s]) => !/[{$]\{?OPERATOR\}/.test(s)).map(([p]) => p), 'a page that does not read the one line').toEqual([]);
+    // None spells the operator in words of its own.
+    expect(pages.filter(([, s]) => /RUN_BY|run by|Neeti/.test(s)).map(([p]) => p), 'a page with an operator line of its own').toEqual([]);
   });
 });
 

@@ -6,7 +6,7 @@
  */
 import type { Section } from './policy';
 import PRICE from '../../engine/data/price.json';
-import { FREE_SAID } from './prices';
+import { FREE_SAID, PAID_FILES } from './prices';
 import ACCOUNTS from '../../engine/data/accounts.json';
 
 /** The Worker's own numbers (worker/src/events.ts KEEP_DAYS, worker/src/caps.ts CAP_DAYS), copied here as the site does
@@ -84,7 +84,7 @@ export const privacySections = (counting: boolean, ads = false, accounts = ACCOU
     'We ask nothing else, and the counts above name no one. Choosing an AI read is your consent to send it. You may stop at any time by typing instead. Nothing of it is kept, so there is nothing to withdraw.',
   ] },
   { h: 'Payments', src: ['site/src/pay.ts', 'worker/src/pay.ts', 'engine/data/price.json', 'site/src/account/plan.ts', 'worker/src/plan.ts', 'worker/migrations-accounts/0004_plans.sql'], p: [
-    `${FREE_SAID} The final copy’s files (PDF, Excel, Word and Print) are paid on the DSCR, the project report and the CMA. When you pay, our server tells Razorpay only which tool’s document it is (for the project report, its level) and its price; nothing you typed into the tool goes with it, not even the borrower’s name. To move a project report up a level, your browser sends the pass for the level paid too, so our server charges only the difference.`,
+    `${FREE_SAID} The final copy’s files (${PAID_FILES}) are paid on the DSCR, the project report and the CMA. When you pay, our server tells Razorpay only which tool’s document it is (for the project report, its level) and its price; nothing you typed into the tool goes with it, not even the borrower’s name. To move a project report up a level, your browser sends the pass for the level paid too, so our server charges only the difference.`,
     'You pay in Razorpay’s own window. Your phone number, email and UPI, card or bank details go to Razorpay, an Indian payment company, under its own privacy policy; we never see your card or bank details. Razorpay keeps a record of the payment, which we can see in our account with it; our own server keeps nothing of it.',
     `Your browser then keeps a pass on your device that opens that document’s files for ${PRICE.days} days: the tool (and the project report’s level), the day it ends and the order’s number, with the borrower’s name beside it so it opens that borrower’s document only. The name stays on your device: our server never sees it. Until our server has checked a payment, your browser also keeps Razorpay’s numbers for it, so a check that fails is tried again without a second payment. A private window forgets all of this when you close it.`,
     'A plan, Monthly, Pro or Enterprise, belongs to an account. When you buy one, our server tells Razorpay only which plan it is, its price and the account’s random number, never a name. Beside the account it keeps which plan, what was paid, Razorpay’s order and payment numbers, when it was paid and the days it runs; and for each month of it, how many documents were made and AI reads used under it: two counts, never what they were. All of it goes when you delete the account; Razorpay keeps its own record of the payment.',
