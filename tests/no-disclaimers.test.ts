@@ -39,10 +39,14 @@ describe('no disclaimer on a tool or a paper', () => {
 
 /** The built papers, read as a lender reads them (COPY3, audit detector item 5): no field exemption, since the schedule and
  *  the report printed `status` and `source` notes that the file scan passed. */
+/** Every paper, built once as the file is read: built inside a test, the 2.6 s it takes alone ran past the 5 s a test
+ *  gets when CI runs every file at once (PR #689, 24-12-2026). */
+const BUILT = papers();
+
 describe('no disclaimer or internal note on a built paper', () => {
   const INTERNAL = [/\bClaude\b/, /\bRahul\b/, /\bRow [A-Z]/, /unverified/i, /\bD-[A-Z]+-\d+/];
   it('every paper the tools make reads clean', () => {
-    const hits = papers().flatMap(([name, doc]) => docText(doc).split('\n')
+    const hits = BUILT.flatMap(([name, doc]) => docText(doc).split('\n')
       .filter((line) => [...BANNED, ...INTERNAL].some((b) => b.test(line)))
       .map((line) => `${name}: ${line.slice(0, 120)}`));
     expect(hits).toEqual([]);
@@ -56,7 +60,7 @@ describe('no disclaimer or internal note on a built paper', () => {
  */
 describe('no reassurance on an issued paper', () => {
   const REASSURANCE = [/worked out twice/i, /only when both agree/i, /no pass or fail/i, /\bMade with Arthaganit\b/i];
-  const short = [...papers(), ...reportCases()];
+  const short = [...BUILT, ...reportCases()];
   it('reads the six short papers and their cases, and the project report', () => {
     expect(short.length).toBeGreaterThanOrEqual(45);
     for (const kind of ['report ', 'sample report', 'dscr ', 'projections ', 'estimate ', 'sample cma', 'sample eligibility', 'sample schedule', 'sample dscr', 'sample estimate'])
