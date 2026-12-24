@@ -76,7 +76,7 @@ function instalment(p: Preview): Fact {
   const t = p.loanLine?.instalment ?? '', m = t.match(/^(.*?)\s*(₹.*)$/);
   return m ? { label: m[1] ? cap(m[1]) : 'Instalment', value: m[2] } : { label: 'Instalment', value: '—' };
 }
-const largest = (p: Preview): Fact => ({ label: 'Largest loan that meets both', value: p.largest?.most !== undefined ? `₹${inr(p.largest.most)}` : '—' });
+const largest = (p: Preview): Fact => ({ label: 'Maximum loan that meets both', value: p.largest?.most !== undefined ? `₹${inr(p.largest.most)}` : '—' });
 const lowCell = (p: Whole, name = 'Lowest year'): Fact => ({ label: `${name}, ${p.lowestYear}`, value: p.lowest });
 const other = (s: State) => { const p = previewOf(s); return whole(p) ? p : undefined; };
 const dash = (t?: string) => t ?? '—';
@@ -139,7 +139,7 @@ export function yearsTable(id: DscrGuideId, name: string): YearsTable {
     cells: [String(y), instalment(p).value.replace(/ a month$/, ''), p.average, oneFy ? p.lowest : `${p.lowest} in ${p.lowestYear}`, ...(misses ? [missOf(p)] : [])] }));
   const each = instalment(runs[0]?.p ?? ({} as Preview)).label;
   return {
-    head: ['Years to repay', `${each} a month`, 'Average DSCR', oneFy ? `Lowest year, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
+    head: ['Loan tenure (years)', `${each} a month`, 'Average DSCR', oneFy ? `Lowest year, ${oneFy}` : 'Lowest year', ...(misses ? ['Benchmark missed'] : [])],
     rows, note: misses ? `Where nothing is missed, ${name} meets both benchmarks, ${AVERAGE_TEXT} on average and ${LEVEL_TEXT} in the lowest year.` : `${name} meets both benchmarks on every row.`,
   };
 }

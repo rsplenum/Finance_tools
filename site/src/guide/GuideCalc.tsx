@@ -32,7 +32,7 @@ export default function GuideCalc({ fy, start, show, who }: { fy: string; start:
   return (
     <div class="rounded-card border border-line p-5 sm:p-6" data-calc>
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="try" class="text-title font-semibold text-ink">Work one year</h2>
+        <h2 id="try" class="text-title font-semibold text-ink">Calculate one year</h2>
         <p class="text-sm text-ink-muted">{changed ? 'Your figures' : `The example: ${who}, ${fy}. Change any figure.`}</p>
       </div>
       <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">

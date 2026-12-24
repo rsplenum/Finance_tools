@@ -4,7 +4,7 @@
  * language is these files' work. Figures, and the sentences the model builds around them, are never written here.
  */
 export const SHARED = {
-  how: 'How this is worked out',
+  how: 'How this is calculated',
   assumed: 'What we assumed',
   fixed: 'These stay as they are for now',
   whyThese: 'Why these',
@@ -21,7 +21,7 @@ export const SHARED = {
   ownAll: 'Each is our own assumption, until you change it.',
   /** Where a tool's assumptions are its own, set on the date its data file gives. */
   ownSet: (date: string) => `Our own assumption, not from a published source; set ${date}.`,
-  twice: 'Every figure is worked out twice in your browser and shown only when both agree.',
+  twice: 'Every figure is calculated twice in your browser and shown only when both agree.',
   rounded: 'Tables are in whole rupees, each total the sum of the lines printed; ratios use the exact figures.',
   files: 'PDF, Excel and Word, made in your browser.',
   wait: 'PDF, Excel and Word, once the figures are in.',
@@ -33,7 +33,7 @@ export const SHARED = {
   preparedBy: 'If not the borrower.',
   /** Who runs the business, which sets the tax (LAW1: one question, one set of words, in every tool that asks it). */
   borrower: 'Constitution of the business',
-  borrowerHint: 'We need this to work out the tax on each year’s profit.',
+  borrowerHint: 'Sets the tax rate on each year’s profit.',
   /** A firm’s partners’ pay and interest (LAW1b, T13; Rahul, 29-11-2026: "ask them"), the same three boxes in every tool. */
   partners: 'A firm’s partners, each year',
   partnersHint: (pct: number) => `The tax allows partners’ interest up to ${pct}% a year and their pay within a limit on the profit; the rest is taxed. Left blank, both are taken as within the limits.`,

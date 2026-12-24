@@ -144,6 +144,6 @@ describe('the page: More options (C2)', () => {
     expect(drawn.needs).toEqual([]);
     expect(ids(drawn)).not.toContain('oneDraw');
     const half = preview({ ...base, loan: { ...base.loan, draws: [{ month: '2027-01', pct: '' }] } });
-    expect(half.needs.join(' ')).toMatch(/later draw/);
+    expect(half.needs.join(' ')).toMatch(/later disbursement/);
   });
 });

@@ -137,7 +137,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(printed.proposed)], n: [r.proposed] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
       // P1-24: above the turnover method's line the lender sets the maximum permissible bank finance (MPBF) by the gap method.
-      ...(r.aboveLine ? [{ label: `The need is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
+      ...(r.aboveLine ? [{ label: `The requirement is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
     ],
   };
   const formII: ViewTable = {
@@ -200,11 +200,11 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   const formV: ViewTable = {
     id: 'form5', title: 'Form V. The limit by the turnover method', first: 'Rupees', columns: r.turnover.map((x) => yearName(x.fy, ys.find((y) => y.fy === x.fy)?.kind as YearKind)),
     rows: [
-      t.line('Turnover: net sales', (x) => x.turnover), t.line(`Working capital needed: ${T.needPct}% of it`, (x) => x.need),
+      t.line('Turnover: net sales', (x) => x.turnover), t.line(`Working capital requirement: ${T.needPct}% of turnover`, (x) => x.need),
       t.line(`The borrower’s margin: at least ${T.marginPct}%`, (x) => x.margin), t.line('Net working capital', (x) => x.nwc),
-      t.line(`The need less the ${T.marginPct}% margin`, (x) => x.onMargin), t.line('The need less the net working capital', (x) => x.onNwc),
+      t.line(`Requirement less the ${T.marginPct}% margin`, (x) => x.onMargin), t.line('Requirement less net working capital', (x) => x.onNwc),
       t.line('The limit: the lower of the two', (x) => x.limit, 'total'),
-      ...(r.turnover.some((x) => x.short > 0) ? [t.line('The margin is short by', (x) => x.short)] : []),
+      ...(r.turnover.some((x) => x.short > 0) ? [t.line('Shortfall in margin', (x) => x.short)] : []),
     ],
   };
   // A line shows when a year has it, exact or as printed: a rupee the cast moved into it is part of the total printed (CAST2).
@@ -275,13 +275,13 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     }),
     marginPct: TURNOVER.marginPct,
     ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
-    ...(s?.loanCase ? {} : { ratiosWait: 'Each reads against its benchmark once you say whether the limit is fresh or enhanced, or a renewal (above).' }),
+    ...(s?.loanCase ? {} : { ratiosWait: 'Each is compared with its benchmark once you choose whether the limit is fresh or enhanced, or a renewal (above).' }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     // A difference in its own unit, never ₹0.16 crore under a crore headline.
     ...(r.over ? { over: inScale(r.over, scaleOf(r.over)) } : {}),
     limits: [
       { key: 'limit', label: `The limit by the turnover method, ${last.fy}`, n: r.limit, text: at(r.limit), main: true },
-      { key: 'proposed', label: `Bank borrowing planned, ${last.fy}`, n: r.proposed, text: at(r.proposed) },
+      { key: 'proposed', label: `Proposed bank borrowing, ${last.fy}`, n: r.proposed, text: at(r.proposed) },
       { key: 'today', label: 'Existing working-capital limit', n: r.existingLimit, text: at(r.existingLimit) },
     ],
   };

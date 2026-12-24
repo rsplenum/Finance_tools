@@ -384,8 +384,8 @@ export function optionsFor(s: State, p: Preview): OptionCard[] {
   const u = setupOf(s);
   if (!u) return [];
   const was: Record<string, string> = {
-    'Repay over': termOf(u.c, u.typed.instalments), 'The loan': rs(u.typed.amount), 'Your own money': 'None',
-    'Each instalment': p.loanLine?.instalment.replace(/^EMI /, '') ?? '', 'Interest over the loan': p.loanLine?.totalInterest ?? '',
+    'Tenure': termOf(u.c, u.typed.instalments), 'The loan': rs(u.typed.amount), 'Margin money': 'None',
+    'Each instalment': p.loanLine?.instalment.replace(/^EMI /, '') ?? '', 'Total interest': p.loanLine?.totalInterest ?? '',
   };
   // The answer names the largest loan exactly (about ₹9.11 lakh); a plan writes it in whole steps (₹9,10,000), and says so.
   const most = p.one?.amount ?? p.largest?.amount;
@@ -393,7 +393,7 @@ export function optionsFor(s: State, p: Preview): OptionCard[] {
   return optionsOf(u, u.typed.amount).map((o) => ({
     id: o.id, title: o.title, terms: o.terms, more: o.more, extra: o.extra, ...(o.least ? { least: o.least } : {}), bars: o.bars, ...(o.level !== undefined ? { level: o.level } : {}),
     ...(under(o.terms.amount) ? { note: under(o.terms.amount) } : {}),
-    rows: o.lines.filter(([label]) => label !== 'Total you pay out').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
+    rows: o.lines.filter(([label]) => label !== 'Total repayment').map(([label, now]) => ({ label, now, ...(was[label] && was[label] !== now ? { was: was[label] } : {}) })),
   }));
 }
 export const applyOption = (c: Case, o: { terms: LinkTerms }): Case => {
@@ -480,7 +480,7 @@ export function cardProblems(c: LoanCard, now: string): { at: CardField; text: s
   const W = N.loans.need, out: { at: CardField; text: string }[] = [], a = amountOf(c.amount), r = numberOf(c.rate);
   const n = numberOf(c.tenure), h = c.holiday.trim() ? numberOf(c.holiday) : 0;
   if (!c.amount.trim()) out.push({ at: 'amount', text: W.amount });
-  else if (a === undefined) out.push({ at: 'amount', text: N.sheet.notMoney('the amount taken') });
+  else if (a === undefined) out.push({ at: 'amount', text: N.sheet.notMoney('the original loan amount') });
   else if (a <= 0) out.push({ at: 'amount', text: W.amountZero });
   else if (a > AMOUNT_RANGE[1]) out.push({ at: 'amount', text: N.sheet.tooLarge });
   if (!c.rate.trim()) out.push({ at: 'rate', text: W.rate });

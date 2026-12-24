@@ -498,7 +498,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   const tables = again(sideBySide(v));
   // §2, §4.3: the case's particulars under one heading, two to a line; a fact with nothing in it is left out, the lender's and
   // the report's own lines are the cover's on the download, and a security of neither kind is said as an issued report says it.
-  const said = (k: string, v: string) => (/security/i.test(k) && /^neither$/i.test(v.trim()) ? 'No collateral specified' : v);
+  const said = (k: string, v: string) => (/security/i.test(k) && /^(?:neither|no collateral)$/i.test(v.trim()) ? 'No collateral specified' : v);
   // UX-80.1: a line billed by another line's unit says what is counted on the paper ("494 occupied room nights a month"),
   // so a hotel's restaurant never reads as rooms let a second time; the screen's read-back keeps its own words.
   const basis = new Map(s.products.filter((pr) => pr.units.trim() && paperSoldBy(pr).id !== soldBy(pr.unit).id).map((pr) => [pr.name.trim(), paperSoldBy(pr).many] as [string, string]));

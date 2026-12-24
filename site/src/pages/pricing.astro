@@ -10,7 +10,7 @@
  * worked twice there) through prices.ts, never a price of this page's own (rule 12).
  */
 import Base from '../Base.astro';
-import { DAYS, GST_ON, GST_PCT, GST_SAID, LIVE, PAPERS, PLANS, PLAN_DAYS, READS_SAID } from '../prices';
+import { DAYS, GST_ON, GST_PCT, GST_SAID, GST_SHORT, LIVE, PAPERS, PLANS, PLAN_DAYS, PREVIEW_SAID, READS_SAID } from '../prices';
 import { ADS_ON } from '../ads';
 import { PlanBuy } from '../PlanBuy';
 import { READY } from '../site';
@@ -36,9 +36,9 @@ const sub = LIVE
   : `Once paid downloads start, the final copy of the three below will cost what is shown. ${GST_SAID}`;
 const GIVES = [
   { k: 'One borrower', v: 'A payment opens one borrower’s document, in the browser you paid in.' },
-  { k: 'Every format', v: 'Its PDF, Excel, Word and Print, without the “Preview” mark.' },
+  { k: 'Preview first', v: PREVIEW_SAID },
   { k: `${DAYS} days`, v: 'Change its figures and download it again as often as you need, at no further cost.' },
-  { k: 'Nothing renews', v: 'A payment is for one document, and a plan for its days: nothing renews by itself.' },
+  { k: 'Nothing renews', v: 'A payment covers one document, and a plan covers a fixed period. Nothing renews automatically.' },
 ];
 /** What a plan gives, said once under the plans (price.json `plansWhy`; D-BIZ-39, D-BIZ-40). */
 const PLAN_GIVES = [
@@ -51,7 +51,7 @@ const PLAN_GIVES = [
 const plansSub = `${LIVE ? 'A plan gives' : 'Once paid downloads start, a plan gives'} anyone who makes documents for many borrowers every document, at every level, for 30 days or a year.`;
 const W = 480;
 ---
-<Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay.' : 'What each document and each plan costs on Arthaganit, with no GST added.'} look="new">
+<Base name="Prices" description={GST_ON ? 'What each document and each plan costs on Arthaganit, with GST and the sum to pay.' : `What each document and each plan costs on Arthaganit. ${GST_SHORT}.`} look="new">
   <div class="mx-auto max-w-[72rem] px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
     <header class="max-w-2xl">
       <p class="kicker text-ink-muted">Prices</p>

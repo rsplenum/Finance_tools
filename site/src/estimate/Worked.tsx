@@ -103,7 +103,7 @@ const ONE: HeadId[] = ['work', 'where', 'finish'];
 const roomsSaid = (v: PlanView): string => assumedRows(v).find((r) => r.what === 'Rooms')?.value ?? `${v.rooms.length} rooms`;
 /** A box the engine's stop points to, in the words of "Change …" (EDGE1): the six questions' and Expert's own. */
 const BOX_NAME: Record<string, string> = { 'fld-work': 'the work', 'fld-floors': 'the floors', 'fld-home': 'flat or house', 'fld-city': 'the city', 'fld-bhk': 'the bedrooms',
-  'fld-level': 'the level', 'fld-workers': 'the workers', 'fld-holds': 'what it holds', 'fld-basements': 'the basements', 'fld-height': 'the height', 'fld-width': 'the width',
+  'fld-level': 'the level', 'fld-workers': 'the workers', 'fld-holds': 'the use of the building', 'fld-basements': 'the basements', 'fld-height': 'the height', 'fld-width': 'the width',
   'fld-lift': 'the lift', 'fld-steel': 'the steel', 'fld-plot-l': 'the plot', 'fld-cars': 'the car spaces', 'fld-bay': 'the columns', 'fld-stairs': 'the stairs',
   'fld-glass': 'the glass', 'fld-commons': 'the common areas', rooms: 'the rooms' };
 const BOX: Record<AskId, string> = { work: 'fld-work', floors: 'fld-floors', home: 'fld-home', city: 'fld-city', area: 'fld-carpet', bhk: 'fld-bhk', level: 'fld-level', workers: 'fld-workers', holds: 'fld-holds', basements: 'fld-basements' };
@@ -405,7 +405,7 @@ export function EstimateWorked() {
         endWord: E.form.end,
         all: head === LAST,
         findings: estVerdict && { verdict: estVerdict },
-        paper: estPaper && { doc: estPaper, what: 'the estimate', head: "The estimate's pages", tid: 'est-sheet-pages' },
+        paper: estPaper && { doc: estPaper, what: 'the estimate', head: 'Pages of the estimate', tid: 'est-sheet-pages' },
       }}
       head={<>
     <ToolTitle tool="estimate" id="est-title" focus title={E.title} />

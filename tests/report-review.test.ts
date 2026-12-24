@@ -68,7 +68,7 @@ describe('reportNeeds refuses what the limits flag', () => {
   it('a rate below 0, a moratorium below 0, growth of −100% or less', () => {
     expect(needs({ loan: { ratePct: -1 } })).toContain('The term loan: its interest rate, 0% or more');
     expect(needs({ loan: { moratoriumMonths: -3 } })).toContain('The term loan: the moratorium in months (0 if none)');
-    expect(needs({ fixedGrowthPct: -100 })).toContain('Fixed costs: growth a year (%), above −100');
-    expect(needs({ salesBy: 'typed', salesGrowthPct: -150 })).toContain('Sales: growth a year (%), above −100');
+    expect(needs({ fixedGrowthPct: -100 })).toContain('Fixed costs growth a year (%), above −100');
+    expect(needs({ salesBy: 'typed', salesGrowthPct: -150 })).toContain('Sales growth a year (%), above −100');
   });
 });

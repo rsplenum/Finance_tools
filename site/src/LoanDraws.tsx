@@ -10,11 +10,11 @@ import { misread } from './words';
 export interface DrawText { month: string; pct: string }
 
 export const DRAW_WORDS = {
-  draws: 'Drawn in stages',
-  once: 'Taken as drawn whole in the month first drawn. Add a later draw if it comes in stages.',
-  rest: 'The first draw is what the later ones leave.',
-  month: (n: number) => `Month of draw ${n}`, monthHint: 'Within the moratorium, like 2026-08.', pct: 'Share of the loan, %',
-  add: 'Add a later draw', remove: 'Remove the last draw',
+  draws: 'Disbursed in stages',
+  once: 'Taken as disbursed in full in the first month. Add a later disbursement if it comes in stages.',
+  rest: 'The first disbursement is the balance after the later ones.',
+  month: (n: number) => `Month of disbursement ${n}`, monthHint: 'Within the moratorium, like 2026-08.', pct: 'Share of the loan, %',
+  add: 'Add a later disbursement', remove: 'Remove the last disbursement',
 };
 
 const pctOf = (t: string) => (t.trim() ? parseAmount(t.replace(/%\s*$/, ''), false) : undefined);
@@ -30,9 +30,9 @@ export function LoanDraws({ draws = [], onChange, class: cls = 'mt-4' }: { draws
     <p class={`mt-1 ${HINT}`}>{draws.length ? D.rest : D.once}</p>
     {draws.map((d, i) => <div key={i} class="mt-3 grid items-end gap-3 sm:grid-cols-2">
       <TextField id={`fld-draw-month-${i + 1}`} type="month" label={D.month(i + 2)} hint={D.monthHint} value={d.month}
-        onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, misread.month('the month of this draw', '2026-08 or Aug 2026'))} />
+        onCommit={setDraw(i, 'month')} said={notUnderstood(d.month, parseMonth, misread.month('the month of this disbursement', '2026-08 or Aug 2026'))} />
       <TextField id={`fld-draw-pct-${i + 1}`} label={D.pct} unit="%" inputMode="decimal" value={d.pct}
-        onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, pctOf, misread.percent('this draw’s share of the loan', '40'))} />
+        onCommit={setDraw(i, 'pct')} said={notUnderstood(d.pct, pctOf, misread.percent('this disbursement’s share of the loan', '40'))} />
     </div>)}
     <div class="mt-3 flex flex-wrap gap-2">
       <button type="button" data-testid="add-draw" class={BUTTON} onClick={() => onChange([...draws, { month: '', pct: '' }])}>{D.add}</button>

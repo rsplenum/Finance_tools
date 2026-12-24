@@ -14,7 +14,7 @@ const study: Study = { worlds: 1000, deep: 50, reach: {}, extremes: [], findings
   f('breaks', 'the CMA: a sentence holding "₹-" at flags[].text', 400),
   f('refuses', 'the report withholds: The two ways of working this out do not agree on FY, so no figures are shown.', 9, 9),
   f('refuses', 'the report asks for: Days of stock, # to #', 300, 0),
-  f('refuses', 'the report asks for: Months from the loan to the first sales: sales would start after the loan is repaid', 20, 12),
+  f('refuses', 'the report asks for: Months from first disbursement to the start of sales: sales would start after the loan is repaid', 20, 12),
   f('silent', 'the report answers with this past any end we could think of, and says nothing of it: the repayment holiday', 5),
   f('asks', '4. As typed, as printed', 7, 0, 'the rate typed 10.5 is printed 10'),
   f('asks', '2. A part year carries its own months of each cost', 7),

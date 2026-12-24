@@ -26,7 +26,7 @@
  * = 435)) = 0.775% × 44,79,16,666.67 = 34,71,354.17; in all 2,52,73,437.50 (2027-28 62,17,187.50, 2028-29 99,15,625,
  * 2029-30 91,40,625). EMI: 30 × 7,98,488.51 + 9,68,750 = 2,49,23,405.30.
  *
- * The cash available, by hand too (`byHand` below, first principles, never the engine; SIM1p, D-POL-47). Sales start in
+ * The cash available, by hand too (`byHand` below, first principles, never the engine; SIM1p, D-POL-47). Sales start month
  * May 2027 (one month after the loan), so 2027-28 has 11 months. Each year: sales 10,000 × ₹1,500 × use (60%, 70%, 80%,
  * 80%) × its months; PBDIT 40% of them less the fixed costs × 1.05^k × months/12; working-capital interest 53,00,000 ×
  * 9.3% × months/12, the limit moving with the use as the gap it funds does (CONV3, D-POL-72: × 70/60, then × 80/60). April's interest, 1,93,750, goes into the assets by cost: building 50,00,000 + 32,291.67, machinery

@@ -9,6 +9,10 @@
  *   FOIR needed (20,000 + 49,237) ÷ 1,00,000 = 69.24%; allowed (1,00,000 − 40,000) ÷ 1,00,000 = 60%; 9.24% of 1,00,000 = 9,237.
  *   The smaller loan: 40,000 × a(180) = 40,61,992 → the engine's largest, the rest own money.
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import { D } from '../site/src/eligibility/ask';
+import { missingShown } from '../site/src/eligibility/words';
+import { MEND_E } from '../site/src/eligibility/Mend';
 import { describe, expect, it } from 'vitest';
 import { eligibility, type EligInput, type Stretch } from '../engine/eligibility';
 import { ELIG_LOCKS, eligCauseOf, eligMendOf, eligPlansLeft } from '../engine/mend-elig';
@@ -67,5 +71,29 @@ describe('MEND1c: the eligibility check', () => {
     expect(c.before).toEqual({ from: 1, to: 100, income: 100000 });
     expect(c.short).toBe(10000);
     expect(eligCauseOf([s(1, 240, 100000)], 40000)).toBeUndefined();
+  });
+});
+
+describe('a retail loan’s own money is a down payment (UX-82.2)', () => {
+  it('the missing fact and the question say down payment on a purchase, margin on a loan against a property owned', () => {
+    expect(['home', 'vehicle', 'consumer', undefined].map((l) => missingShown('margin', l))).toEqual(Array(4).fill('Your down payment'));
+    expect(['mortgage', 'property', 'lrd'].map((l) => missingShown('margin', l))).toEqual(Array(3).fill('Your margin'));
+    expect(missingShown('value', 'vehicle')).toBe('The vehicle’s price');
+    const q = (loan: string) => { const d = D({ id: 'margin' } as never, { loan, today: '2026-12-24', applicants: [] } as never, '2026-12-24'); return [d.label, d.short]; };
+    expect(q('home')).toEqual(['Your down payment', 'Down payment']);
+    expect(q('lrd')).toEqual(['Your margin', 'Margin']);
+  });
+  // Rahul, 24-12-2026: "On retail personal and home loan screens, replace Margin money with Down payment (keeping Margin
+  // money strictly for business project and working-capital tools)." The papers keep their own words (`document.ts`).
+  it('the plans table and its smaller-loan plan say down payment', () => {
+    expect([MEND_E.head.own, MEND_E.title_.smaller]).toEqual(['Down payment', 'Pay a larger down payment']);
+    expect(MEND_E.owned).toEqual({ own: 'Margin', smaller: 'Take a smaller loan' });
+  });
+  it('no eligibility, home-loan or repayment-schedule screen says margin money', () => {
+    const root = 'site/src/';
+    const files = [...['eligibility', 'schedule', 'answer'].flatMap((d) => readdirSync(`${root}${d}`).filter((f) => /\.(tsx?|astro)$/.test(f) && f !== 'document.ts').map((f) => `${d}/${f}`)),
+      'pages/home-loan/index.astro', 'pages/eligibility.astro', 'pages/repayment-schedule.astro'];
+    expect(files.length).toBeGreaterThan(15);
+    expect(files.filter((f) => /margin money/i.test(readFileSync(`${root}${f}`, 'utf8')))).toEqual([]);
   });
 });

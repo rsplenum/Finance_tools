@@ -67,7 +67,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     // The answer drawn (Rahul's fifth review, point 2): the one figure large, the amount asked beside it.
     expect(r.hero).toMatchObject({ figure: '₹13.69 lakh' });
     expect({ ...r, hero: undefined }).toEqual({
-      hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh asked.',
+      hero: undefined, state: 'carries', text: 'Your business can support up to about ₹13.69 lakh > ₹12 lakh applied for.',
       banker: 'Banks call this the DSCR: 1.83 on average, 1.47 in the lowest year. Lenders often ask for 1.50 and 1.25.',
     });
   });
@@ -87,7 +87,7 @@ describe('the example (a firm: ₹6 lakh a year, growing 5%; ₹12 lakh at 12% o
     // Every fact is asked, none assumed: working-capital interest, the loans running and the holiday too (points 10, 11, 14).
     // The example has no audited year and is not sized, so its sentence leaves both out (they show once given).
     expect(f.filter((x) => x.kind === 'open').map((x) => x.id)).toEqual(PLAN_WALK.filter((id) => id !== 'fy'));
-    expect(markOf(c)).toBe('Still needed: who borrows, the audited year, the profit, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
+    expect(markOf(c)).toBe('Still needed: the type of borrower, the audited year, the profit, the growth, working-capital interest, depreciation, existing loans, the loan, the rate, the years and the repayment terms.');
     expect(nextOf(c, readingOf(c, p), 0)).toEqual({ kind: 'own', label: 'Use your own figures' });
     expect(unansweredNeeds(c)).toHaveLength(11); // the twelve but the sizing, which the reading does not rest on
   });
@@ -99,8 +99,8 @@ describe('a figure from the first fact (rule 14, D-UX-358)', () => {
     expect(factText(one.s, 'profit')).toBe('5,00,000');
     const r = readingOf(one, previewOf(one.s));
     expect(r.text.startsWith('Your business can support')).toBe(true);
-    expect(markOf(one)).toBe('Still needed: who borrows, the audited year, the growth, working-capital interest, depreciation, loans running, the loan, the rate, the years and how it is repaid.');
-    expect(nextOf(one, r, 0)).toEqual({ kind: 'continue', label: 'Next: who borrows' });
+    expect(markOf(one)).toBe('Still needed: the type of borrower, the audited year, the growth, working-capital interest, depreciation, existing loans, the loan, the rate, the years and the repayment terms.');
+    expect(nextOf(one, r, 0)).toEqual({ kind: 'continue', label: 'Next: the type of borrower' });
     expect(factsOf(one).find((x) => x.id === 'profit')!.spoken).toBe('Profit before interest, depreciation and tax, latest audited year: ₹5 lakh, yours');
   });
   it('every fact the borrower’s: no mark, the paper next, nothing listed for the paper', () => {
@@ -117,7 +117,7 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     const r = readingOf(s, ps);
     expect(r.state).toBe('short');
     // The average without 2031-32, the last part year, binds: ₹9,11,229 (tests/dscr-plan.test.ts, worked by hand).
-    expect(r.text).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh asked.');
+    expect(r.text).toBe('Your business can support about ₹9.11 lakh < ₹12 lakh applied for.');
   });
   it('whole options that work, as was → becomes; one applied meets, and its facts become the borrower’s', () => {
     const o = optionsFor(s.s, ps);
@@ -126,8 +126,8 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
     // Whole years, as banks write a tenure (F-1 point 6): 8 years, EMI 19,503.41 by closed form (₹19,503 on screen, POL3); the shortest that works,
     // 94 EMIs (93 miss the average without 2034-35, D-POL-25), beside it: EMI 19,751.65 (₹19,752 on screen), its interest 6,56,655.35 against
     // 6,72,327.33, ₹15,672 less (closed form).
-    expect(o[1].rows.find((x) => x.label === 'Repay over')).toEqual({ label: 'Repay over', was: '5 years', now: '8 years' });
-    expect(o[1].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 a month, ₹15,672 less interest. Banks write a tenure in whole years.');
+    expect(o[1].rows.find((x) => x.label === 'Tenure')).toEqual({ label: 'Tenure', was: '5 years', now: '8 years' });
+    expect(o[1].least?.line).toBe('Shortest that works: 7 years 10 months at ₹19,752 a month, ₹15,672 less interest. Banks set the tenure in whole years.');
     expect(o[1].least?.terms.instalments).toBe(94);
     expect(nextOf(s, readingOf(s, ps), o.length)).toEqual({ kind: 'options', label: 'See ways to make it work' });
     for (const x of o) {
@@ -140,8 +140,8 @@ describe('when it falls short: the home page’s case S (₹4,50,000 a year, no 
 
 describe('odd input is said back and never taken', () => {
   it.each([
-    ['amount', '-5', 'Type a figure of 0 or more.'], ['amount', '0', 'Type the loan you want, more than 0.'],
-    ['amount', '9'.repeat(20), 'That is more than this page takes. Check the figure.'], ['profit', 'lots', 'Type the profit in rupees, for example 6 L, 1.2 Cr or 6,00,000.'],
+    ['amount', '-5', 'Type a figure of 0 or more.'], ['amount', '0', 'Type the loan amount, more than 0.'],
+    ['amount', '9'.repeat(20), 'That is more than this page accepts. Check the figure.'], ['profit', 'lots', 'Type the profit in rupees, for example 6 L, 1.2 Cr or 6,00,000.'],
     ['rate', '0', 'Type a number from 0.01 to 40.'], ['years', '', 'Type a figure to go on.'], ['emis', '', undefined], ['growth', '-3', undefined],
   ] as const)('%s "%s"', (id, t, want) => expect(factProblem(id, t)).toBe(want));
   it('a loss: as it stands it cannot support the loan', () => {
@@ -177,7 +177,7 @@ describe('the profit in its parts (Rahul, 21-11-2026)', () => {
   });
 });
 
-describe('a loan already running, at its minimum (Rahul, 22-11-2026, point 13)', () => {
+describe('an existing loan, at its minimum (Rahul, 22-11-2026, point 13)', () => {
   // Fictional: ₹20,00,000 taken in April 2024 at 12% over 60 months, no holiday, repaid by EMI (the stated assumption).
   // The engine lays the first EMI in the month taken (April 2024) and the last in March 2029; in November 2026, 31 are
   // paid and 29 left. Worked by hand in closed form (not the engine's months): EMI = PMT(1%, 60, 20,00,000) = 44,488.90;

@@ -151,7 +151,7 @@ function eligibility(f: Extract<FilmData, { id: 'eligibility' }>): string {
     out.push(text(xa + 8, base - h + 20, t.text, { fill: C.ground, size: 13, weight: 600 }, { a: 'up', d: d + 0.2 }));
     out.push(text(xa + 8, base + 18, `months ${t.from}–${t.to}`, { size: 12 }));
   });
-  out.push(text(x0, 54, 'Largest loan', { fill: C.ink, size: 15, weight: 700 }, { a: 'up', d: 1.4 }));
+  out.push(text(x0, 54, 'Maximum loan', { fill: C.ink, size: 15, weight: 700 }, { a: 'up', d: 1.4 }));
   out.push(text(x0, 82, f.largest, { fill: C.ink, size: 34, num: true, word: false }, { a: 'up', d: 1.5 }));
   return out.join('');
 }

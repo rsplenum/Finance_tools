@@ -14,7 +14,7 @@ describe('the edges', () => {
   it('a moratorium is odd only past the longest whole loan', () => {
     expect(RATIOS.term.longestMonths).toBe(180);
     expect(oddHoliday(180)).toBeUndefined();
-    expect(oddHoliday(181)?.text).toBe('Moratorium of 181 months is more than 180 months, the longest lenders commonly allow a whole loan, moratorium included. The figures are worked as typed: is 181 months right?');
+    expect(oddHoliday(181)?.text).toBe('Moratorium of 181 months is more than 180 months, the longest tenure lenders commonly allow for a whole loan, moratorium included. The figures are calculated as entered: is 181 months right?');
     expect(oddHoliday(480, 'New term loan 2')?.text).toMatch(/^New term loan 2: moratorium of 480 months is more than 180 months/);
     expect(oddHoliday(undefined)).toBeUndefined();
   });

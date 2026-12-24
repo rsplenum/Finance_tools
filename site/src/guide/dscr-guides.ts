@@ -77,7 +77,7 @@ const notCounted = (p: Preview) => (p.notCounted ? ` ${p.notCounted}` : '');
 
 function formula(): Made {
   const c = running(MACHINE, GUIDE_MONTH), p = preview(c.s), v = p.statement, eq = equationOf(p, p.lowestYear);
-  const runP = byLabel(v, /^Instalments on loans already running/)[0], last = runP ? v.years.filter((_, i) => (runP.n?.[i] ?? 0) > 0).pop() : undefined;
+  const runP = byLabel(v, /^Instalments on existing loans/)[0], last = runP ? v.years.filter((_, i) => (runP.n?.[i] ?? 0) > 0).pop() : undefined;
   const ic = p.lender?.iscr;
   return {
     slug: 'formula', question: 'The DSCR formula',

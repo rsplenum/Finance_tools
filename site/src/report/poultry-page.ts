@@ -18,7 +18,7 @@ export interface Slider extends FixSlider { key: Exclude<PoultryKey, 'kind' | 'b
 /** How each of the farm's own sliders reads; their ranges come from the industry contract (engine/data/industries/poultry-farm.ts). */
 const SHOWN: Record<string, Pick<Slider, 'show' | 'spoken'>> = {
   salePrice: { show: (n) => `₹${n} a kg`, spoken: (n) => `${n} rupees a kilo` },
-  fcr: { show: (n) => `${n.toFixed(2)} kg`, spoken: (n) => `${n} kilos of feed for a kilo of bird` },
+  fcr: { show: (n) => `${n.toFixed(2)} kg`, spoken: (n) => `${n} kilos of feed per kilo of live weight` },
   eggPrice: { show: (n) => `₹${n.toFixed(2)}`, spoken: (n) => `${n} rupees an egg` },
   feedGrams: { show: (n) => `${n} grams`, spoken: (n) => `${n} grams a day` },
   mortalityPct: { show: (n) => `${n}%`, spoken: (n) => `${n} percent` },
@@ -56,8 +56,8 @@ export function poultryView(v: PoultryInputs, today: Date): PoultryView | { reas
   if ('reason' in c) return c;
   const hired = staffWords(labourOf(v.kind, v.birds));
   const under: Partial<Record<PoultryKey, string>> = v.kind === 'broiler'
-    ? { birds: `${hired}; ${POULTRY_FACTS.broiler.batchesAYear} batches a year`, fcr: `Feed a batch: ${kg(broilerBatch(v).feedKg)}`, feedPrice: `A batch’s chicks, feed and vaccines: ${rs(broilerBatch(v).cost)}` }
-    : { birds: `${hired}; the next flock raised in its own shed`, feedGrams: `Feed a month, the flock: ${kg(layerMonth(v).feedKg)}`, chickPrice: `Raising a flock to its first egg: ${rs(layerRearing(v).total)}` };
+    ? { birds: `${hired}; ${POULTRY_FACTS.broiler.batchesAYear} batches a year`, fcr: `Feed per batch: ${kg(broilerBatch(v).feedKg)}`, feedPrice: `Chicks, feed and vaccines per batch: ${rs(broilerBatch(v).cost)}` }
+    : { birds: `${hired}; the next flock raised in its own shed`, feedGrams: `Monthly feed for the flock: ${kg(layerMonth(v).feedKg)}`, chickPrice: `Cost of raising a flock to its first egg: ${rs(layerRearing(v).total)}` };
   return { ...c, under: { ...under, marginPct: c.own }, query: queryOf(v) };
 }
 

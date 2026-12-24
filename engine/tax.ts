@@ -208,7 +208,7 @@ export function duesAddBack(fy: string, d?: Dues): number {
 export function duesNeeds(d?: Dues): string[] {
   if (!d) return [];
   const out: string[] = [];
-  if (!(Number.isFinite(d.amount) && d.amount > 0)) out.push('The dues unpaid at the return’s date, as a figure above nil');
+  if (!(Number.isFinite(d.amount) && d.amount > 0)) out.push('The dues unpaid at the return’s date, as a figure above 0');
   if (!d.owed) out.push('The year the unpaid dues are for');
   if (!d.paid) out.push('The year the unpaid dues are paid');
   else if (d.owed && d.paid !== DUES_LATER && d.paid <= d.owed) out.push('The year the unpaid dues are paid, after the year they are for');

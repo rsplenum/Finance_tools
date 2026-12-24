@@ -304,6 +304,11 @@
           "at": "Use this"
         },
         {
+          "file": "site/src/estimate/worked-words.ts",
+          "kind": "copy",
+          "where": "the estimate: a fix’s button, \"Use this\" and its undo (matched on its words)"
+        },
+        {
           "file": "site/src/preview/report/view.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
@@ -548,7 +553,8 @@
         "loan.s life",
         "[Rr]epayment schedule",
         "[Ww]ays? to repay",
-        "[Rr]epayment options?"
+        "[Rr]epayment options?",
+        "[Rr]epayment methods\\b"
       ],
       "places": [
         {
@@ -655,6 +661,16 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "the eligibility walk: the Ways to repay step (its words only)"
+        },
+        {
+          "file": "site/src/eligibility/Mend.tsx",
+          "kind": "copy",
+          "where": "the eligibility: a fix that offers another repayment option, by its name (matched on its words)"
+        },
+        {
+          "file": "site/src/report/companion.ts",
+          "kind": "copy",
+          "where": "the project report: the preview’s list of chapters names the repayment schedule (matched on its words)"
         },
         {
           "file": "site/src/pages/[preview]/index.astro",

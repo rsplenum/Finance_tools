@@ -10,7 +10,7 @@ import type { PlanPreview } from './plan-model';
 
 export type Work = typeof import('./plan-model');
 /** The counter's words while the working loads. */
-export const WORKING = 'Working it out';
+export const WORKING = 'Calculating';
 export const LOAD_FAILED = 'The rates did not load: check the connection, then reload the page. Your answers are kept.';
 
 let work: Work | undefined, failed = false, loading: Promise<Work> | undefined;

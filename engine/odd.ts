@@ -23,7 +23,7 @@ const monthsText = (n: number) => `${inr(n, Number.isInteger(n) ? 0 : 2)} month$
 export function oddHoliday(months: number | undefined, who?: string): Odd | undefined {
   const most = RATIOS.term.longestMonths;
   if (typeof months !== 'number' || !Number.isFinite(months) || months <= most) return undefined;
-  return { id: 'holiday', text: `${who ? `${who}: moratorium` : 'Moratorium'} of ${monthsText(months)} is more than ${monthsText(most)}, the longest lenders commonly allow a whole loan, moratorium included. The figures are worked as typed: is ${monthsText(months)} right?` };
+  return { id: 'holiday', text: `${who ? `${who}: moratorium` : 'Moratorium'} of ${monthsText(months)} is more than ${monthsText(most)}, the longest tenure lenders commonly allow for a whole loan, moratorium included. The figures are calculated as entered: is ${monthsText(months)} right?` };
 }
 
 /** A working-capital limit above a full first year's sales (`fy`, the first year with twelve months of sales). */
@@ -32,5 +32,5 @@ export function oddLimit(limit: number, sales: number | undefined, fy: string | 
   if (!(limit > 0) || typeof sales !== 'number' || !(sales > 0) || !fy || limit <= sales * times) return undefined;
   // Money in a sentence in lakh or crore (UXR2b), the two read apart however close.
   const [asked, year] = saidApart(limit, sales);
-  return { id: 'limit', text: `Working-capital limit of ${asked} is more than ${year}, a full first year’s sales (${fy}). A limit is drawn against stock and debtors, a part of a year’s sales. The figures are worked as typed: is ${asked} right?` };
+  return { id: 'limit', text: `Working-capital limit of ${asked} is more than ${year}, a full first year’s sales (${fy}). A limit is drawn against stock and debtors, which are only part of a year’s sales. The figures are calculated as entered: is ${asked} right?` };
 }

@@ -80,8 +80,8 @@ export default function HerdYear() {
           })}
 
           <li>
-            <p class="mb-1 text-sm font-medium text-ink">Daily milk flowing</p>
-            <div class="grid h-12 items-end" style={COLS} role="img" aria-label={`Milk a day, month by month: ${t.litres.map((l, i) => `month ${i + 1} ${L(l)}`).join(', ')}.`}>
+            <p class="mb-1 text-sm font-medium text-ink">Daily milk, whole herd</p>
+            <div class="grid h-12 items-end" style={COLS} role="img" aria-label={`Daily milk, month by month: ${t.litres.map((l, i) => `month ${i + 1} ${L(l)}`).join(', ')}.`}>
               {t.litres.map((l, i) => <span key={i} class={`mx-px rounded-t-sm ${l ? 'bg-marigold/60' : 'h-px bg-bad'}`} style={l ? { height: `${(l / t.high) * 100}%` } : undefined}></span>)}
             </div>
           </li>
@@ -96,7 +96,7 @@ export default function HerdYear() {
       <p class="text-ink-muted">{flow}.</p>
       {together && t.dryMonths.length > 0
         ? <p class="inline-flex rounded-xl bg-bad-tint px-3 py-1 font-medium text-bad">0 L/day · {firstGap} dry {firstGap === 1 ? 'month' : 'months'} with EMI still due</p>
-        : t.dryAfterBought === 0 && <p class="inline-flex rounded-xl bg-good-tint px-3 py-1 font-medium text-good">0 zero-milk months after Month {wait} · Cash flows every month</p>}
+        : t.dryAfterBought === 0 && <p class="inline-flex rounded-xl bg-good-tint px-3 py-1 font-medium text-good">Milk sales every month after Month {wait}</p>}
     </figcaption>
   </figure>;
 }

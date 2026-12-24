@@ -129,14 +129,14 @@ export interface BenchmarkField { id: RatioId; label: string; hint: string; valu
 export const benchmarkFields = (c: Case | undefined, t: BenchmarkText = {}): BenchmarkField[] => LEVELS.ratios.map((d) => {
   const id = d.id as RatioId, value = t[id] ?? '';
   return { id, label: d.label, value, byDefault: d[c ?? 'fresh'].toFixed(2), hint: d.at === 'least' ? 'At least this.' : 'At most this.',
-    ...(value.trim() && benchmarkOf(value) === undefined ? { error: fault(`Type the ${figureOf(d.label)} as a number above nil, for example 1.25, or Reset for the default.`) } : {}) };
+    ...(value.trim() && benchmarkOf(value) === undefined ? { error: fault(`Type the ${figureOf(d.label)} as a number above 0, for example 1.25, or Reset for the default.`) } : {}) };
 });
 /** The line under the heading once a benchmark is changed: which, and a looser one's warning. */
 export function benchmarksNote(checks: RatioCheck[]): string | undefined {
   const own = checks.filter((k) => k.byDefault !== undefined), loose = own.filter(looser);
   if (!own.length) return undefined;
   return `Your benchmarks for ${listed(own.map((k) => inSentence(k.label)))}, in place of the defaults.${loose.length
-    ? ` Looser than the default for ${listed(loose.map((k) => inSentence(k.label)))}: a pass here is one a bank may not give.` : ''}`;
+    ? ` Looser than the default for ${listed(loose.map((k) => inSentence(k.label)))}: a bank may not accept a pass at this level.` : ''}`;
 }
 
 /** A figure the business must reach, shown rounded up so it never reads below what meets: rupees, or a percentage to 0.1. */

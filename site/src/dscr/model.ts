@@ -359,7 +359,7 @@ const complete = (d?: Partial<Definition>): d is Definition => !!d && OPTION_KEY
 export function startNeeds(s: State): string[] {
   const needs: string[] = [];
   if (!s.source) needs.push('Where the yearly figures come from');
-  if (!s.method) needs.push('How DSCR is worked out');
+  if (!s.method) needs.push('How the DSCR is calculated');
   if (s.method === 'choose') for (const k of OPTION_KEYS) if (!s.choice[k]) needs.push(`Choose: ${OPTIONS[k].question}`);
   return needs;
 }
@@ -387,7 +387,7 @@ const OPTIONAL: RowMode[] = ['none', 'same', 'years'];
 /** Loans already running: none, their EMIs a month, each loan's terms, or a CA's interest and instalments a year. */
 const RUNNING: RowMode[] = ['none', 'emi', 'terms', 'same', 'years'];
 /** Titles of the blocks of rows answered together. */
-export const GROUP_TITLES: Record<string, string> = { otherLoans: 'Loans already running' };
+export const GROUP_TITLES: Record<string, string> = { otherLoans: 'Existing loans' };
 export const titleOf = (r: RowDef) => GROUP_TITLES[r.modeKey] ?? r.label;
 
 /**
@@ -457,7 +457,7 @@ export const drawingsNeeds = (s: State): string[] => (Number.isNaN(drawingsOfSta
 const drawingsIn = (s: State) => { const d = drawingsOfState(s); return d !== undefined && d > 0 ? { drawings: d } : {}; };
 
 /** Asked when the tax is to be worked out by who the borrower is, and that is not yet answered. */
-export const BORROWER_NEED = 'Who the borrower is: we need this to work out the tax';
+export const BORROWER_NEED = 'Type of borrower: sets the tax rate';
 
 /** A loan already running, read: an EMI not understood is missing; a last month typed but not understood is passed on to be asked again. */
 export const runningLoan = (t: RunningText): RunningLoan =>
@@ -466,7 +466,7 @@ export const runningLoan = (t: RunningText): RunningLoan =>
 /** A row's figure for each year: typed, or worked out by the engine from one or two answers. */
 export function rowValues(s: State, r: RowDef, years: string[]): RowValues {
   const n = years.length, mode = modeOf(s, r), missing: (number | undefined)[] = Array(n).fill(undefined);
-  if (!mode) return { values: missing, needs: [`${titleOf(r)}: none, or how much`] };
+  if (!mode) return { values: missing, needs: [`${titleOf(r)}: none, or the amount`] };
   if (mode === 'none' || mode === 'terms' || (r.only && !r.only.includes(mode))) return { values: Array(n).fill(0), needs: [] };
   // The tax then comes from who the borrower is (`taxBy`), not from a rate.
   if (mode === 'borrower') return { values: missing, needs: borrowerOf(s.borrower) ? [] : [BORROWER_NEED] };
@@ -526,7 +526,7 @@ export function takeMisfit(s: State, m: DscrMisfit): State {
 /** How often a loan's instalments fall, from the one answer for how it is repaid. */
 const frequencyOf = (r?: Repayment): Frequency | undefined => (r === 'quarterly' ? 'quarterly' : r ? 'monthly' : undefined);
 /** The tenure's own words (as a running loan's, `RUNNING_TENURE` in engine/dscr.ts). */
-export const TENURE_LABEL = 'Whole tenure in months, the moratorium inside it';
+export const TENURE_LABEL = 'Total tenure in months, including the moratorium';
 
 /**
  * The instalments a loan is repaid in: from the whole tenure typed, worked by the engine once the holiday and how often
@@ -639,7 +639,7 @@ export function loanInput(s: State): LoanInput {
 /** What the page asks of a loan already running beyond the engine: the holiday's interest, when it has a holiday. */
 export function runningPageNeeds(s: State): string[] {
   return runningTermsOf(s).flatMap((t, i) => ((numberOf(t.holiday) ?? 0) > 0 && !t.holidayInterest
-    ? [`Loan already running ${i + 1}: interest during the moratorium (paid each month, or added to the loan)`] : []));
+    ? [`Existing loan ${i + 1}: interest during the moratorium (paid each month, or added to the loan)`] : []));
 }
 
 /** The one question for how the loan is repaid replaces the engine's two lines for it. */
@@ -1114,7 +1114,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
     const [n, r] = c === 'interestTL' ? ['interestNew', 'interestRunning'] as const : ['principalNew', 'principalRunning'] as const;
     const name = (who: string) => (c === 'interestTL' ? `${add}interest on ${who}` : `${add}instalments on ${who} (principal)`);
     const cap = (x: string) => (add ? x : x.charAt(0).toUpperCase() + x.slice(1));
-    return [{ label: cap(name(newName)), ...sp(n) }, ...(running ? [{ label: cap(name('loans already running')), ...sp(r) }] : [])];
+    return [{ label: cap(name(newName)), ...sp(n) }, ...(running ? [{ label: cap(name('existing loans')), ...sp(r) }] : [])];
   };
   if (profit) {
     const pc = (k: Exclude<keyof ProfitYear, 'fy'>) => amounts(profit.map((y) => y[k]), profitTotal?.[k], shown?.profit?.map((y) => y[k]), shown?.profitTotal?.[k]);
@@ -1124,7 +1124,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
       ...(profit.some((y) => y.assetIncome !== 0) ? [{ label: 'Add: extra income from the new asset', ...pc('assetIncome'), id: 'asset' } as Line] : []),
       { label: 'Less: depreciation', ...pc('depreciation') },
       { label: 'Less: other non-cash charges', ...pc('nonCash') },
-      ...(split ? [{ label: `Less: interest on ${newName}`, ...pc('interestNew') }, ...(running ? [{ label: 'Less: interest on loans already running', ...pc('interestRunning') }] : [])]
+      ...(split ? [{ label: `Less: interest on ${newName}`, ...pc('interestNew') }, ...(running ? [{ label: 'Less: interest on existing loans', ...pc('interestRunning') }] : [])]
         : [{ label: 'Less: interest on term loans', ...pc('interestTL') }]),
       { label: 'Less: interest on working capital', ...pc('interestOther') },
       { label: 'Profit before tax', ...pc('pbt'), kind: 'total', id: 'pbt' },
@@ -1164,7 +1164,7 @@ function statementView(st: Statement, t: Target, def: Definition, parts: YearFig
     { label: 'Cash available (A)', ...amounts(st.rows.map((r) => r.available), sums?.available, shown?.statement.rows.map((r) => r.available), shownSums?.available), kind: 'total', id: 'available' },
     { label: 'Debt service', values: [], kind: 'head' },
     ...service.flatMap((c): Line[] => (termLines(c, '').length ? termLines(c, '')
-      : [{ label: c === 'existingEmis' && profit ? 'EMIs on loans already running (interest and principal)' : COMPONENTS[c], ...figure(c), ...(c === 'existingEmis' ? { id: 'emis' as const } : {}) }])),
+      : [{ label: c === 'existingEmis' && profit ? 'EMIs on existing loans (interest and principal)' : COMPONENTS[c], ...figure(c), ...(c === 'existingEmis' ? { id: 'emis' as const } : {}) }])),
     { label: 'Debt service (B)', ...amounts(st.rows.map((r) => r.service), sums?.service, shown?.statement.rows.map((r) => r.service), shownSums?.service), kind: 'total', id: 'service' },
     {
       label: 'DSCR (A ÷ B)', values: st.rows.map((r) => (r.dscr === undefined ? '—' : ratioText(r.dscr, r.counted ? t.minimum : undefined))), n: st.rows.map((r) => r.dscr),
@@ -1193,7 +1193,7 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
   if ('needs' in r) {
     const own = [SIZING_LABELS.value, SIZING_LABELS.ltvPct, SIZING_AUDITED];
     v.needs = r.needs.filter((n) => own.some((o) => n.startsWith(o)));
-    p.needs.push(...v.needs.map((n) => `Largest loan on the books: ${lower(n)}`));
+    p.needs.push(...v.needs.map((n) => `Maximum eligible loan on the books: ${lower(n)}`));
     return;
   }
   if ('blocked' in r) { v.blocked = r.blocked; return; }
@@ -1203,7 +1203,7 @@ function sizingInto(p: Preview, s: State, def: Definition, projected: string[]) 
     books: rs(r.books), security: rs(r.security), ...(r.asked !== undefined ? { asked: rs(r.asked) } : {}), amount: rs(r.amount), by: r.by,
     ltv: `${ltv}%`,
     ...(r.dscrAsked ? { atAsked: r.dscrAsked.map((d) => ({ fy: d.fy, dscr: d.dscr.toFixed(2), meets: d.dscr >= r.minimum - 1e-9, ...(isNear(d.dscr, r.minimum, 'least') ? { near: true } : {}) })) } : {}), n: { books: r.books, security: r.security, ...(r.asked !== undefined ? { asked: r.asked } : {}), amount: r.amount, perRupee: r.perRupee },
-    line: `Largest loan on the last audited years = lowest of (${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
+    line: `Maximum eligible loan on the last audited years = lowest of (${rs(r.books)} that keeps each of ${span(r.years.map((y) => y.fy))} at a DSCR of `
       + `${v.minimum} or more with this loan's instalments in it, ${rs(r.security)} on the security at ${ltv}% of its value`
       + `${r.asked !== undefined ? `, ${rs(r.asked)} applied for` : ''}) = ${rs(r.amount)}.`,
   });
@@ -1244,7 +1244,7 @@ function pastInto(p: Preview, s: State, def: Definition, t: Target, projected: s
   const latest = r.years.find((x) => x.fy === s.latestFy) ?? r.years[r.years.length - 1];
   const rc = ahead && latest ? reconcileRunning({ fy: latest.fy, interestTL: latest.interestTL ?? 0, principalTL: latest.principalTL ?? 0 }, ahead) : undefined;
   if (rc) v.reconcile = rc.reading === 'none'
-    ? `Your books for FY ${rc.fy} show ${rs(rc.books)} paid on term loans (interest ${rs(rc.booksInterest)}, principal ${rs(rc.booksPrincipal)}). No running loan is entered, so the years ahead count none of it. If any of those loans still run, add them as loans you are already repaying.`
+    ? `Your books for FY ${rc.fy} show ${rs(rc.books)} paid on term loans (interest ${rs(rc.booksInterest)}, principal ${rs(rc.booksPrincipal)}). No existing loan is entered, so the years ahead count none of it. If any of those loans are still being repaid, add them as existing loans.`
     : `Running loans, counted once: FY ${rc.fy} counts them as the books show them, ${rs(rc.books)}; from FY ${rc.aheadFy} they are counted from the terms given, ${rs(rc.ahead)} that year. The pro forma adds only the new loan.`;
   const head = `From the books, ${span(years)}`, tail = projected.length ? `The other figures are for the projected years, ${span(projected)}.` : '';
   if (st.average !== undefined && st.minimum) {
@@ -1411,7 +1411,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
   const [mostSaid, askedSaid] = 'amount' in most ? (amount !== undefined ? saidApart(most.amount, amount) : [lakhCrore(most.amount), '']) : ['', ''];
   if ('amount' in most) p.largest = {
     // What the business can carry, beside the loan asked (CAP1): the same sentence as the report's, no new box.
-    text: `The largest loan your business can repay is ${mostSaid}.${amount !== undefined ? ` You asked ${askedSaid}.` : ''} What sets it: ${limitedBy(most.limitedBy)}.`,
+    text: `The maximum loan your business can repay is ${mostSaid}.${amount !== undefined ? ` You applied for ${askedSaid}.` : ''} Limited by: ${limitedBy(most.limitedBy)}.`,
     ...(most.amount !== amount ? { amount: most.amount } : {}), most: most.amount, asked: amount, limit: limitedBy(most.limitedBy),
   };
   else if ('none' in most) p.largest = { text: most.none };
@@ -1583,9 +1583,9 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
 
 /** The levers the DSCR offers a scenario: the loan's amount, rate and whole tenure, and the profit. */
 export const DSCR_LEVERS: ScenariosView['levers'] = [
-  { key: 'amount', label: 'Loan', hint: 'The amount asked, as 40 L or 40,00,000', unit: '₹' },
+  { key: 'amount', label: 'Loan', hint: 'The loan amount, as 40 L or 40,00,000', unit: '₹' },
   { key: 'ratePct', label: 'Rate', hint: '% a year', unit: '%' },
-  { key: 'tenure', label: 'Tenure', hint: 'Whole tenure in months, the moratorium inside it', unit: 'months' },
+  { key: 'tenure', label: 'Tenure', hint: 'Total tenure in months, including the moratorium', unit: 'months' },
   { key: 'profitPct', label: 'Profit', hint: 'Profit before interest, depreciation and tax, every year: % higher, or a minus for lower; lower makes a loss larger', unit: '%' },
 ];
 
@@ -1798,12 +1798,12 @@ export function barText(p: Preview): string {
 /** "All questions answered", or "All questions answered, on 7 assumptions" while any still holds. */
 /** The front door's needs by the labels it shows, in its order, each linked to its field (design review 5, UX4). */
 export const FRONT: [RegExp, string, string][] = [
-  [/^Who the borrower is/, 'Borrower', 'fld-fd-borrower'],
+  [/^Type of borrower/, 'Borrower', 'fld-fd-borrower'],
   [/^(This year’s profit|Profit before interest, depreciation and tax (in|for) )/, 'This year’s profit before interest, depreciation and tax', 'fld-fd-profit'],
   [/^(Growth in sales|Profit before interest, depreciation and tax: growth)/, 'Growth in sales a year (%)', 'fld-fd-growth'],
   [/^Loan amount$/, 'Loan amount', 'fld-fd-amount'],
   [/^Interest rate/, 'Interest rate (% a year)', 'fld-fd-rate'],
-  [/^(Number of instalments$|Whole tenure in months)/, 'Repayment period', 'fld-fd-years'],
+  [/^(Number of instalments$|Total tenure in months)/, 'Repayment period', 'fld-fd-years'],
 ];
 export const frontAt = (n: string, first?: string) => FRONT.findIndex(([m], i) => m.test(n) && (i !== 1 || !first || !/\d{4}-\d{2}$/.test(n) || n.endsWith(first)));
 /** On the front door every missing fact shows at once: the profit and its growth before the loan's dates give the years. */

@@ -18,7 +18,7 @@ import { fixesOf } from './industry-view';
 
 /** Why sheds and cages take a term loan and the first flock a cash credit limit (UX-72.1): the loan lasts as long as what it buys. */
 const LF = POULTRY_FACTS.layer;
-const SPLIT_WHY = `Sheds and cages last for years, so a term loan repays them over years. A flock lasts ${LF.rearMonths + LF.layMonths} months, from chick to spent hen, and its egg money buys the next one, so the farm always has its money in one flock: a cash credit limit funds that, not the term loan.`;
+const SPLIT_WHY = `Sheds and cages last for years, so a term loan funds them and is repaid over years. A flock lasts ${LF.rearMonths + LF.layMonths} months, from chick to spent hen, and its egg sales pay for the next one. The farm therefore always has funds tied up in one flock, which a cash credit limit finances, not the term loan.`;
 
 const SOURCE = 'Starting prices are illustrative 2026 figures. Change any figure to match your local rates and quotations.';
 const same = (a: PoultryInputs, b: PoultryInputs) => (Object.keys(a) as (keyof PoultryInputs)[]).every((k) => a[k] === b[k]);
@@ -105,7 +105,7 @@ export default function PoultryCase(p: { month: string }) {
     </div>
 
     <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
-      {!view ? <p class="text-ink">Not worked out: {(out as { reason: string }).reason}</p> : <>
+      {!view ? <p class="text-ink">Not calculated: {(out as { reason: string }).reason}</p> : <>
         <div class="flex flex-wrap items-end gap-x-8 gap-y-3">
           {view.lowest && <div>
             <p class="text-sm text-ink-muted">Lowest DSCR, {view.lowest.fy}</p>
@@ -117,12 +117,12 @@ export default function PoultryCase(p: { month: string }) {
           </div>}
           {/* UX-73.1: the project cost above the two parts that add to it; a cash credit limit below a hairline, apart from the cost. */}
           <dl class="grid grid-cols-[auto_auto] gap-x-4 gap-y-0.5 text-sm">
-            <dt class="text-ink-muted">Cost of the project</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
+            <dt class="text-ink-muted">Project cost</dt><dd data-fig class="m-0 text-right font-medium text-ink tabular-nums">{view.cost}</dd>
             <dt class="pl-3 text-ink-muted">Term loan</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.loan}</dd>
-            <dt class="pl-3 text-ink-muted">Own money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
+            <dt class="pl-3 text-ink-muted">Margin money</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.ownMoney}</dd>
             <dt class="text-ink-muted">Monthly EMI</dt><dd data-fig class="m-0 text-right text-ink tabular-nums">{view.emi}</dd>
             {view.cashCredit && <>
-              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">Working capital, outside the project cost</span></dt>
+              <dt class="mt-1.5 border-t border-line pt-1.5 text-ink-muted">Cash credit limit<span class="block text-xs">For working capital, outside the project cost</span></dt>
               <dd data-fig class="m-0 mt-1.5 border-t border-line pt-1.5 text-right text-ink tabular-nums">{view.cashCredit}</dd>
             </>}
           </dl>

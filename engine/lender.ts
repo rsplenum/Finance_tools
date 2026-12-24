@@ -381,7 +381,7 @@ export function cashCheck(p: Plan, extra: LenderYear[], wcPct: number | undefine
   for (const r of rows) {
     const e = by.get(r.fy);
     if (!isNum(e?.sales)) needs.push(`Sales for ${r.fy}`);
-    if (!isNum(e?.capex)) needs.push(`Replacement capex for ${r.fy} (none, or how much)`);
+    if (!isNum(e?.capex)) needs.push(`Replacement capex for ${r.fy} (0 if none)`);
     else if (e.capex < 0) needs.push(`Replacement capex for ${r.fy}, as zero or more`);
   }
   if (needs.length) return { needs };
@@ -405,8 +405,8 @@ export function cashCheck(p: Plan, extra: LenderYear[], wcPct: number | undefine
 export interface WcBooks { stock?: number; debtors?: number; creditors?: number }
 export const WC_BOOKS_LABELS: Record<keyof WcBooks, string> = {
   stock: 'Stock at the end of the last audited year',
-  debtors: 'Money customers owed you then (debtors)',
-  creditors: 'Money you owed suppliers then (creditors)',
+  debtors: 'Debtors at the end of that year (money customers owed you)',
+  creditors: 'Creditors at the end of that year (money you owed suppliers)',
 };
 /**
  * Working capital as a % of sales, worked from what the borrower knows (DSCR row C, point 7): the last balance sheet's

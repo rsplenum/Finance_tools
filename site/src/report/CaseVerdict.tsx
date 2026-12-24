@@ -57,7 +57,7 @@ export function CaseVerdict({ view, fixes, fresh, apply }: { view: CaseView; fix
       </ul>
       <h3 class="mt-4 font-semibold text-ink">What fixes it</h3>
       <div aria-busy={!fresh || !fixes} class={`mt-1.5 transition-opacity ${fresh ? '' : 'opacity-60'}`}>
-        {!fixes ? <p class="text-ink-muted">Working out the smallest change…</p> : <>
+        {!fixes ? <p class="text-ink-muted">Calculating the smallest change…</p> : <>
           {fixes.loss && <p class="text-ink">{fixes.loss}.</p>}
           {fixes.rows.length > 0 && <ul class={`grid gap-2 ${fixes.loss ? 'mt-2' : ''}`}>
             {fixes.rows.map((r) => <li key={r.key} class="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-0.5 rounded-lg bg-canvas px-3 py-2">
@@ -67,7 +67,7 @@ export function CaseVerdict({ view, fixes, fresh, apply }: { view: CaseView; fix
               <span class={r.clears ? 'text-good' : 'text-ink-muted'}>{r.effect}</span>
             </li>)}
           </ul>}
-          {!fixes.loss && fixes.rows.length === 0 && <p class="text-ink-muted">No single slider within its range clears every check; try two together.</p>}
+          {!fixes.loss && fixes.rows.length === 0 && <p class="text-ink-muted">No single slider clears every benchmark within its range; try moving two together.</p>}
         </>}
       </div>
     </section>}
@@ -139,8 +139,8 @@ export function CaseYears({ view, testid }: { view: CaseView; testid: string }) 
       </summary>
       <table class="mt-1 w-full max-w-md text-sm tabular-nums">
         <thead><tr class="text-left text-ink-muted">
-          <th scope="col" class="py-1.5 pr-3 font-medium">Year</th><th scope="col" class="py-1.5 pr-3 text-right font-medium">Cash for the loan</th>
-          <th scope="col" class="py-1.5 pr-3 text-right font-medium">Loan due</th><th scope="col" class="py-1.5 text-right font-medium">DSCR</th>
+          <th scope="col" class="py-1.5 pr-3 font-medium">Year</th><th scope="col" class="py-1.5 pr-3 text-right font-medium">Cash available</th>
+          <th scope="col" class="py-1.5 pr-3 text-right font-medium">Debt service</th><th scope="col" class="py-1.5 text-right font-medium">DSCR</th>
         </tr></thead>
         <tbody>{view.years.map((r) => <tr key={r.key} class="border-t border-line">
           <th scope="row" class="py-1.5 pr-3 text-left font-normal whitespace-nowrap text-ink">{r.label}</th>

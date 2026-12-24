@@ -29,7 +29,7 @@ const NEW: LoanInput = { amount: 1000000, ratePct: 12, disbursed: '2026-04', mor
 const RUNNING: RunningTerms = { amount: 600000, ratePct: 12, start: '2025-04', tenureMonths: 36, holidayMonths: 0, frequency: 'monthly', style: 'equal-principal' };
 const run = (loan: LoanInput, p = proj()) => planStatement(p, loan, COMMON) as Plan;
 
-describe('case R: a loan already running, by its terms', () => {
+describe('case R: an existing loan, by its terms', () => {
   const plan = run({ ...NEW, alongside: { running: [RUNNING] } });
   const row = (fy: string) => plan.statement.rows.find((r) => r.fy === fy);
 
@@ -92,8 +92,8 @@ describe('more than one new term loan (point 2)', () => {
 
 describe('what a running loan needs', () => {
   it('asks for each term, never assumes one', () => {
-    expect(runningNeeds({})).toEqual(expect.arrayContaining(['The amount when taken, or the balance today', 'Interest rate (% a year)', 'Month it was first drawn (like 2024-04)']));
-    expect(runningNeeds({ ...RUNNING, balance: 1 })).toContain('The amount when taken or the balance today, not both');
+    expect(runningNeeds({})).toEqual(expect.arrayContaining(['Original loan amount, or outstanding balance today', 'Interest rate (% a year)', 'Month of first disbursement (like 2024-04)']));
+    expect(runningNeeds({ ...RUNNING, balance: 1 })).toContain('Original loan amount or outstanding balance today, not both');
     const { amount: _, ...rest } = RUNNING;
     expect(runningNeeds({ ...rest, balance: 100, asOf: '2028-06' })[0]).toMatch(/repaid by now/);
     expect(runningNeeds({ ...RUNNING, tenureMonths: 35, frequency: 'quarterly' })[0]).toMatch(/whole quarters/);
@@ -115,27 +115,27 @@ describe('the page: case R typed, the running loan under More options by its ter
     const p = preview(PAGE_R);
     expect(p.needs).toEqual([]);
     expect(line(p, 'Less: interest on the new term loan')?.values.slice(0, 2)).toEqual(['1,09,000', '85,000']);
-    expect(line(p, 'Less: interest on loans already running')?.values.slice(0, 3)).toEqual(['37,000', '13,000', '0']);
-    expect(line(p, 'Add: interest on loans already running')?.values.slice(0, 2)).toEqual(['37,000', '13,000']);
-    expect(line(p, 'Instalments on loans already running (principal)')?.values.slice(0, 3)).toEqual(['2,00,000', '2,00,000', '0']);
+    expect(line(p, 'Less: interest on existing loans')?.values.slice(0, 3)).toEqual(['37,000', '13,000', '0']);
+    expect(line(p, 'Add: interest on existing loans')?.values.slice(0, 2)).toEqual(['37,000', '13,000']);
+    expect(line(p, 'Instalments on existing loans (principal)')?.values.slice(0, 3)).toEqual(['2,00,000', '2,00,000', '0']);
     expect(line(p, 'Instalments on the new term loan (principal)')?.values[0]).toBe('2,00,000');
     expect(line(p, 'dscr')?.n?.[0]).toBeCloseTo(1.303114, 6);
     expect(line(p, 'dscr')?.n?.[1]).toBeCloseTo(1.404618, 6);
     // Each split line's Total is the engine's, and the two make up the term loans' total.
     const t = (l: string) => line(p, l)?.total?.n ?? NaN;
-    expect(t('Interest on the new term loan') + t('Interest on loans already running')).toBeCloseTo(109000 + 85000 + 61000 + 37000 + 13000 + 37000 + 13000, 2);
+    expect(t('Interest on the new term loan') + t('Interest on existing loans')).toBeCloseTo(109000 + 85000 + 61000 + 37000 + 13000 + 37000 + 13000, 2);
   });
 
   it('asks the moratorium interest of a running loan with a moratorium, and never assumes it', () => {
     const p = preview({ ...PAGE_R, runningTerms: [{ ...PAGE_R.runningTerms![0], tenure: '39', holiday: '3' }] });
-    expect(p.needs).toContain('Loan already running 1: interest during the moratorium (paid each month, or added to the loan)');
+    expect(p.needs).toContain('Existing loan 1: interest during the moratorium (paid each month, or added to the loan)');
     expect(p.statement).toBeUndefined();
   });
 
   it('counts a second new term loan, and says "new term loans"', () => {
     const p = preview({ ...PAGE_R, modes: { ...PAGE_R.modes, otherLoans: 'none' }, newLoans: [{ ...PAGE_R.loan, amount: '5 L' }] });
     expect(line(p, 'Less: interest on the new term loans')?.values[0]).toBe('1,63,500');
-    expect(line(p, 'Less: interest on loans already running')).toBeUndefined();
+    expect(line(p, 'Less: interest on existing loans')).toBeUndefined();
     expect(loanInput({ ...PAGE_R, newLoans: [{ ...PAGE_R.loan, amount: '5 L' }] }).alongside?.loans?.[0].amount).toBe(500000);
   });
 

@@ -18,17 +18,17 @@ export interface Step {
 }
 
 const ALL: Step[] = [
-  { id: 'project', name: 'The project', short: 'Project', q: 'Project', why: 'It decides what the report asks next.' },
-  { id: 'kind', name: 'What it does', short: 'Does', q: 'Line of business', why: 'It names the costs asked next.' },
-  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Borrower', why: 'We need this to work out the tax.' },
-  { id: 'scheme', name: 'A scheme', short: 'Scheme', q: 'Government scheme', why: 'A scheme changes your own share and what backs the loan.' },
-  { id: 'pmegp', name: 'For PMEGP', short: 'PMEGP', q: 'Applicant details for PMEGP.', why: 'The scheme’s share and your own depend on these.' },
-  { id: 'pmfme', name: 'For PMFME', short: 'PMFME', q: 'For PMFME, your district and its product.', why: 'PMFME backs each district’s One District One Product first.' },
-  { id: 'cost', name: 'The cost', short: 'Cost', q: 'Cost of project', why: 'From the quotes you have. Leave a head empty if there is none; the working-capital margin is added for you.' },
-  { id: 'loan', name: 'The loan', short: 'Loan', q: 'Loan amount and rate', why: 'You bring in the rest of the cost.' },
+  { id: 'project', name: 'Project', short: 'Project', q: 'Project', why: 'Decides the questions that follow.' },
+  { id: 'kind', name: 'Activity', short: 'Activity', q: 'Nature of activity', why: 'Sets the cost heads asked next.' },
+  { id: 'who', name: 'Borrower', short: 'Borrower', q: 'Type of borrower', why: 'Sets the tax rate.' },
+  { id: 'scheme', name: 'Scheme', short: 'Scheme', q: 'Government scheme', why: 'A scheme changes your contribution and the security for the loan.' },
+  { id: 'pmegp', name: 'PMEGP details', short: 'PMEGP', q: 'Applicant details for PMEGP', why: 'The PMEGP subsidy and your own contribution depend on these.' },
+  { id: 'pmfme', name: 'PMFME details', short: 'PMFME', q: 'District and ODOP product for PMFME', why: 'PMFME backs each district’s One District One Product first.' },
+  { id: 'cost', name: 'Cost of project', short: 'Cost', q: 'Cost of project', why: 'From your quotations. Leave a head blank if it does not apply; the working-capital margin is added automatically.' },
+  { id: 'loan', name: 'Means of finance', short: 'Loan', q: 'Loan amount and rate', why: 'The balance of the cost is your contribution.' },
   { id: 'security', name: 'Security', short: 'Security', q: 'Collateral security' },
   { id: 'wc', name: 'Working capital', short: 'Working', q: 'Working capital', why: 'The money held in stock and in what buyers owe you.' },
-  { id: 'sales', name: 'What you sell', short: 'Sales', q: 'Products and sales', why: 'One line for each product or service.' },
+  { id: 'sales', name: 'Products and services', short: 'Sales', q: 'Products and sales', why: 'One line for each product or service.' },
   { id: 'costs', name: 'Running costs', short: 'Costs', q: 'Running costs', why: 'Materials as a share of sales, and the overheads each month.' },
   { id: 'check', name: 'Your report', short: 'Report', q: 'Your report' },
 ];

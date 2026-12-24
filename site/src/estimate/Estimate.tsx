@@ -52,7 +52,7 @@ export function EstimateCalculator() {
       {/* A walk, not a wall (UX-38.2; smooth-flow 2): the rates, GST and contingency, and the estimate, once an item has an
           amount; the download once the estimate shows figures. Nothing shows before it is true. */}
       {priced && <><Section id="rates" title="Rates, GST and contingency">
-        <TextField id="fld-basis" class="mt-4" label="Where the rates come from" hint="Lenders ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
+        <TextField id="fld-basis" class="mt-4" label="Basis of rates" hint="Lenders ask for it. Like “Contractor’s quotation of 25-09-2026” or “PWD schedule of rates 2025-26”."
           value={s.basis} onCommit={(basis) => update((x) => ({ ...x, basis }))} />
         <Choice name="fld-gst" legend="GST" columns value={s.gst} onChange={(gst) => update((x) => ({ ...x, gst }))}
           options={[{ value: 'included', label: 'The rates include GST' }, { value: 'add', label: 'Add GST to the rates' }]} />
@@ -88,7 +88,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
           <div class="mt-2 grid gap-3 items-start sm:grid-cols-2">
             <SelectField id={`fld-item-${n}-head`} label="Head" value={it.head} placeholder="Choose a head" options={heads.map((h) => ({ value: h.id, label: h.label }))}
               onChange={(h) => update((x) => withHead(x, i, h))} />
-            <TextField id={`fld-item-${n}-description`} label="What it is" value={it.description} placeholder={head ? `like ${head.example}` : undefined}
+            <TextField id={`fld-item-${n}-description`} label="Description" value={it.description} placeholder={head ? `like ${head.example}` : undefined}
               onCommit={(description) => set(i, { description })} />
             <TextField id={`fld-item-${n}-quantity`} label="Quantity" inputMode="decimal" value={it.quantity} invalid={bad(it.quantity, plainOf)}
               said={bad(it.quantity, plainOf) ? misread.number('the quantity', '45 or 12.5') : undefined} onCommit={(quantity) => set(i, { quantity })} />
@@ -99,7 +99,7 @@ function Items({ s, update, p, q }: { s: EstimateState; update: Update; p: Estim
               {p.amounts[i] ? `₹${p.amounts[i]}` : '—'}</span></p>
           </div>
           {q?.lines[i] && <p data-testid={`item-${n}-check`} class={`mt-3 text-sm ${q.lines[i].flagged ? 'font-medium text-warn' : MUTED}`}>{q.lines[i].text}</p>}
-          {q && !it.from && (q.lines[i]?.where === 'not-matched' || it.pick) && <SelectField id={`fld-item-${n}-pick`} class="mt-2 max-w-sm" label="What it is in our list of rates"
+          {q && !it.from && (q.lines[i]?.where === 'not-matched' || it.pick) && <SelectField id={`fld-item-${n}-pick`} class="mt-2 max-w-sm" label="Matching item in our list of rates"
             value={it.pick ?? ''} placeholder="Choose one" options={FAMILY_CHOICES} onChange={(pick) => set(i, { pick: pick || undefined })} />}
         </li>;
       })}
@@ -116,7 +116,7 @@ function FromBill({ s, update }: { s: EstimateState; update: Update }) {
   const [said, setSaid] = useState('');
   const go = () => {
     const typed = s.items.some((it) => it.description.trim() || it.quantity.trim() || it.rate.trim());
-    if (typed && !window.confirm('Replace the items typed so far with the bill’s lines?')) return;
+    if (typed && !window.confirm('Replace the items entered so far with the bill’s lines?')) return;
     const next = fromBill(s, sharedPlan());
     if (typeof next === 'string') { setSaid(next); return; }
     setSaid('');
@@ -194,7 +194,7 @@ function Download({ s, p, update }: { s: EstimateState; p: EstimatePreview; upda
     <p class={`mt-2 ${HINT}`}>A PDF for the lender, an Excel copy and a Word copy to edit, made in your browser from the figures above.</p>
     <div class="mt-4 grid gap-4 sm:grid-cols-2">
       {field('borrower', 'Borrower’s name')}
-      {field('property', 'Property’s address')}
+      {field('property', 'Address of the property')}
       {field('lender', 'Lender', 'The bank or finance company, and the branch, if known.')}
       {field('preparedBy', 'Prepared by', 'The engineer or architect, with registration number, if any.')}
     </div>

@@ -101,7 +101,7 @@ export function salesRound(approx: number, base: number, top: number, bottom: nu
 export function projectAhead(x: CmaInput, sales?: number): Ahead | Needs | Blocked {
   const given = AUDITED.filter((id) => whole(x.figures[id]));
   const from = given.at(-1);
-  if (!from) return { needs: ['The latest audited year’s profit and loss and balance sheet, whole'] };
+  if (!from) return { needs: ['The latest audited year’s profit and loss and balance sheet, in full'] };
   const L = x.figures[from] as Figures;
   const liab = (f: Figures) => f.capital + f.reserves + f.promoterLoans + f.termLoans + f.bankWc + f.creditors + f.otherCl;
   const asset = (f: Figures) => f.netBlock + f.nonCurrent + f.stock + f.debtors + f.cash + f.otherCa;

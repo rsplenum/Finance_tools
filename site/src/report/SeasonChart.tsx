@@ -34,7 +34,7 @@ export default function SeasonChart() {
         </label>)}
       </div>
       <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ink-muted" aria-hidden="true">
-        <span class="inline-flex items-center gap-2"><span class="h-3 w-4 rounded-sm bg-marigold"></span>Pays the EMI</span>
+        <span class="inline-flex items-center gap-2"><span class="h-3 w-4 rounded-sm bg-marigold"></span>Covers the EMI</span>
         <span class="inline-flex items-center gap-2"><span class="h-3 w-4 rounded-sm bg-bad/55"></span>Short of the EMI</span>
       </div>
     </div>
@@ -60,26 +60,26 @@ export default function SeasonChart() {
     </ol>
 
     <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-1 text-sm">
-      {s.withLoan !== undefined && <li class="inline-flex items-center gap-2"><span class="w-5 border-t-2 border-ink" aria-hidden="true"></span><span class="text-ink-muted">Break-even, pays the costs and the EMI:</span><b class="tabular-nums text-ink">{pctWords(s.withLoan)}</b></li>}
-      {s.running !== undefined && <li class="inline-flex items-center gap-2"><span class="w-5 border-t-2 border-dashed border-ink/45" aria-hidden="true"></span><span class="text-ink-muted">Pays the running costs alone:</span><b class="tabular-nums text-ink">{pctWords(s.running)}</b></li>}
+      {s.withLoan !== undefined && <li class="inline-flex items-center gap-2"><span class="w-5 border-t-2 border-ink" aria-hidden="true"></span><span class="text-ink-muted">Break-even, covers the costs and the EMI:</span><b class="tabular-nums text-ink">{pctWords(s.withLoan)}</b></li>}
+      {s.running !== undefined && <li class="inline-flex items-center gap-2"><span class="w-5 border-t-2 border-dashed border-ink/45" aria-hidden="true"></span><span class="text-ink-muted">Covers the running costs alone:</span><b class="tabular-nums text-ink">{pctWords(s.running)}</b></li>}
     </ul>
 
     <dl data-season-readout class="mt-6 grid max-w-2xl gap-x-8 gap-y-4 sm:grid-cols-3">
       <div><dt class="text-sm text-ink-muted">Peak month</dt><dd class="m-0 mt-0.5 font-semibold text-ink tabular-nums">{FULL[s.peak.month]}, {pctWords(s.peak.occupancyPct)}</dd></div>
       <div><dt class="text-sm text-ink-muted">Leanest month</dt><dd class="m-0 mt-0.5 font-semibold text-ink tabular-nums">{FULL[s.lean.month]}, {pctWords(s.lean.occupancyPct)}</dd></div>
       <div>
-        <dt class="text-sm text-ink-muted">Cash to hold for the lean months</dt>
+        <dt class="text-sm text-ink-muted">Cash reserve for the lean months</dt>
         <dd class={`m-0 mt-0.5 font-semibold tabular-nums ${s.need > 0 ? 'text-bad' : 'text-ink'}`}>{s.need > 0 ? rs(s.need) : 'None'}</dd>
       </div>
     </dl>
     <p class="mt-2 max-w-prose text-sm text-ink-muted">
       {s.need > 0
-        ? `${s.short} ${s.short === 1 ? 'month falls' : 'months fall'} below the break-even line, ${s.from === s.to ? FULL[s.from!] : `${FULL[s.from!]} to ${FULL[s.to!]}`}. Together they fall ${rs(s.need)} short of the costs and the EMI, so the hotel keeps that much cash aside from its busy months.`
+        ? `${s.short} ${s.short === 1 ? 'month falls' : 'months fall'} below the break-even line, ${s.from === s.to ? FULL[s.from!] : `${FULL[s.from!]} to ${FULL[s.to!]}`}. Together they fall ${rs(s.need)} short of the costs and the EMI, so the hotel must set aside that much cash from its busy months.`
         : `No month falls short. The leanest, ${FULL[s.lean.month]}, still leaves ${rs(s.lean.cash)} after the costs and the EMI.`}
     </p>
 
     <figcaption class="mt-2 max-w-prose text-sm text-ink-muted">
-      {s.rooms} rooms, {s.kind === 'owned' ? 'owned building' : 'leased building'}, {year}; before tax. Each month’s occupancy is the year’s average times its season.
+      {s.rooms} rooms, {s.kind === 'owned' ? 'owned building' : 'leased building'}, {year}; before tax. Each month’s occupancy is the annual average multiplied by its seasonal factor.
     </figcaption>
   </figure>;
 }

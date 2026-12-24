@@ -70,7 +70,7 @@ export function Cases({ lines, level, keyText, large = false, testid }: {
             {(x.meets !== undefined || x.saidShort) && (x.meets && !x.saidShort
               ? <span class="sr-only">; {verdictWords('benchmark', 1, 0)}</span>
               : <span class="text-bad"><span class="sr-only">; </span><Mark ok={false} small /><span class="sr-only">{verdictWords('benchmark', 1, 1)}</span></span>)}
-            {x.pending ? <span class="figure text-[1.75rem] text-ink-muted"><span aria-hidden="true">—</span><span class="sr-only">not worked out yet</span></span>
+            {x.pending ? <span class="figure text-[1.75rem] text-ink-muted"><span aria-hidden="true">—</span><span class="sr-only">not calculated yet</span></span>
               : <span class={`figure text-[1.75rem] ${x.short ? 'text-bad' : 'text-ink'}`}><span class="sr-only">lowest </span>{x.text}</span>}
           </span>
           {x.side && <span class="mt-1 text-xs whitespace-nowrap text-ink-muted num">{x.side}</span>}

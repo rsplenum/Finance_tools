@@ -8,11 +8,12 @@
  * paper costs its price alone: the DSCR Rs. 199, 19900 paise; again, 199 × (100 + 0) = 19900. The sums with GST above are
  * held by pricing with GST charged, as they come back once the flag is turned on.
  */
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import PRICE from '../engine/data/price.json';
 import { GST_CHARGED, isPaid, levelsOf, opens, priceLine, priceOf, rupeesOf, sumLine } from '../engine/price';
 import LEVELS from '../engine/data/report/rules/levels.json';
-import { GST_SAID, PRICE_LIST, READS_SAID, gstSaid, papersAt, priceList } from '../site/src/prices';
+import { FREE_SAID, GST_SAID, GST_SHORT, PREVIEW_SAID, PRICE_LIST, READS_SAID, gstSaid, gstShort, papersAt, priceList } from '../site/src/prices';
 import { locked, nameOf, paperKey, toolOf } from '../site/src/pay';
 
 // With GST charged, as once the registration is done (the file's rate, 18%).
@@ -124,5 +125,34 @@ describe('a paper is its tool and the borrower named on it (PAY1)', () => {
     expect(paperKey('राम  ट्रेडर्स.')).toBe(paperKey('राम ट्रेडर्स'));
     expect(paperKey('Rene\u0301e Traders')).toBe(paperKey('Renée Traders'));
     expect(paperKey('Renée Traders')).toBe('renée traders');
+  });
+});
+
+// VOICE1-SITE, Batch 4: the facts the policy pages share with checkout are said once, in prices.ts. A page that says the
+// GST status, what is free or the free preview in a sentence of its own drifts from the pay box, as Refunds did ("the
+// same document, marked Preview on every page", which a preview of a part of the document would make false).
+describe('the policy pages’ shared facts', () => {
+  const src = (f: string) => readFileSync(`site/src/${f}`, 'utf8');
+  const PAGES = ['pages/refunds.astro', 'pages/delivery.astro', 'pages/pricing.astro', 'pages/terms.astro', 'privacy.ts'];
+  it('says the preview in words that hold for a whole preview and a part of one', () => {
+    expect(PREVIEW_SAID).toBe('Every paid document has a free preview. Review it before you pay. Payment opens the full document as PDF, Excel and Word without the Preview mark.');
+    expect(PREVIEW_SAID).not.toMatch(/same document|every page/);
+    expect(FREE_SAID).toBe('Every calculator result and document preview is free, with no sign-up required.');
+  });
+  it('says GST as the pay box does, from the one flag', () => {
+    expect(GST_SHORT).toBe('No GST added');
+    expect(gstShort(true)).toBe('GST added at 18%');
+    const box = src('Downloads.tsx');
+    expect(box).toContain(`{price.charged ? '' : '${gstShort(false)} · '}`);
+    expect(box).toContain('See the free preview');
+    expect(box).toContain("watermark: 'PREVIEW'");
+  });
+  it('is read by Refunds, Delivery, Prices, Terms and Privacy, none with a sentence of its own', () => {
+    const own = /has a free preview|marked (“Preview”|as one|preview)|Preview” mark|no GST|GST is (charged|added)|not registered for GST/i;
+    const offenders = PAGES.flatMap((f) => src(f).split('\n').filter((l) => !/^\s*(\/\/|\*|\/\*)/.test(l) && own.test(l)).map((l) => `${f}: ${l.trim().slice(0, 90)}`));
+    expect(offenders).toEqual([]);
+    for (const f of ['pages/refunds.astro', 'pages/delivery.astro', 'pages/pricing.astro']) expect(src(f), f).toMatch(/\bPREVIEW_SAID\b/);
+    for (const f of ['pages/refunds.astro', 'pages/delivery.astro', 'pages/pricing.astro', 'pages/terms.astro']) expect(src(f), f).toMatch(/\bGST_SAID\b/);
+    for (const f of ['pages/terms.astro', 'privacy.ts']) expect(src(f), f).toMatch(/\bFREE_SAID\b/);
   });
 });

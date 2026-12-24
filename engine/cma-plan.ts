@@ -396,7 +396,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
   const out: CmaViability = { diagnosis: d, meets: !missed.length };
   const outcome = (u: Run): CmaOutcome => ({ fixes: missed.filter((id) => u.met.has(id)), still: u.d.misses });
   const lever = (l: Partial<CmaLevers>) => runOf(withCmaLevers(x, { ...CMA_AS_TYPED, ...l }), c, lv, x);
-  const none = (what: string) => `${what} alone meets none of the levels missed.`;
+  const none = (what: string) => `${what} alone does not meet any missed benchmark.`;
   const P = x.figures.proj as Figures, E = x.figures.est as Figures;
 
   const sc = d.checks.find((k) => k.id === 'securityCover');
@@ -428,7 +428,7 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
 
   // Capital: every ratio rises with it or stays, so the least to the rupee that meets what the most could reach.
   const far = lever({ capital: 1e11 }), target = far ? [...far.met] : [];
-  if (!missed.some((id) => target.includes(id))) out.capitalNone = none('Capital brought in');
+  if (!missed.some((id) => target.includes(id))) out.capitalNone = none('Capital introduced');
   else {
     const ok = (n: number) => meetsAll(target)(lever({ capital: n }));
     let hi = 1;
@@ -446,10 +446,10 @@ export function cmaViable(x: CmaInput, c: Case, lv?: Levels): CmaViability | Nee
 
   const room = monthsRoom(x), longest = DATA.term.longestMonths;
   if (monthsLeft(E) === undefined && monthsLeft(P) === undefined) out.monthsNone = 'No term loan falls due within 12 months to spread.';
-  else if (room < 1) out.monthsNone = `What the term loans have left already runs to ${longest} months or more.`;
+  else if (room < 1) out.monthsNone = `The term loans’ remaining tenure is already ${longest} months or more.`;
   else {
     const m = monthsStep((n) => lever({ months: n }), room, missed, kept);
-    if (!m) out.monthsNone = `A longer repayment within ${longest} months meets none of the levels missed without losing one met.`;
+    if (!m) out.monthsNone = `A longer tenure within ${longest} months does not meet any missed benchmark without losing one already met.`;
     else {
       const due = (u: Run) => (u.x.figures.est as Figures).tlDue12, w = wholeMonths((n) => lever({ months: n }), room, m);
       out.months = w ? { needed: w.m, dueNow: E.tlDue12, due: due(w.u), room, ...outcome(w.u), least: { needed: m.m, due: due(m.u) } }

@@ -76,16 +76,16 @@ export const LLP: Running = {
 };
 
 const RUN_HINTS = {
-  borrower: 'Who signs the loan documents: a person, a firm or a company. We need this to work out the tax.',
+  borrower: 'The borrower: an individual, a firm or a company. The tax rate depends on this.',
   fy: 'The latest year whose accounts are audited: the year on the audit report.',
   sizing: 'Lenders size some loans on the last three audited years. Not here: No.',
   books: 'Each line from the audited profit and loss account and its notes: the finance cost split into the term loans’ and the cash credit’s.',
   ahead: 'How much profit grows a year from here, from the business’s own plan. Type 8 for 8%.',
-  emis: 'Each loan already running, one card each, from its sanction letter: the amount, the rate, the month taken and the months.',
-  amount: 'The loan asked, from the bank’s quote. Type 24 L or 24,00,000.',
+  emis: 'Each existing loan, one card each, from its sanction letter: the amount, the rate, the month of disbursement and the tenure in months.',
+  amount: 'The loan amount, from the bank’s quote. Type 24 L or 24,00,000.',
   rate: 'The yearly rate on the bank’s quote. Type 9.5 for 9.5%.',
-  years: 'The term on the quote, counting any moratorium.',
-  repayment: 'From the bank’s letter: the month it is drawn and how it is repaid. Here, EMIs from this month.',
+  years: 'The tenure on the quote, including any moratorium.',
+  repayment: 'From the bank’s letter: the month of disbursement and the repayment method. Here, EMIs from this month.',
 };
 
 export interface DscrExample { case: ExampleCase; make: (month: string) => Case }
@@ -114,8 +114,8 @@ export const DSCR_EXAMPLES: DscrExample[] = [
         borrower: 'A company: it pays the company rate, here the concessional one most small companies choose.',
         books: 'From the audited accounts of 2025-26: no loans yet, so no finance cost.',
         ahead: 'Six more patients a day, from the clinic’s own plan: 6% a year. Type 6.',
-        emis: 'No loans running: None.',
-        amount: 'The loan asked against the floor, from the bank’s quote. Type 1.2 Cr.',
+        emis: 'No existing loans: None.',
+        amount: 'The loan against the floor, from the bank’s quote. Type 1.2 Cr.',
         rate: 'The yearly rate on the bank’s quote. Type 9 for 9%.',
       },
     },
@@ -123,15 +123,15 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'firm', group: 'By who borrows', name: 'Sharma Brothers',
-      line: 'A partnership firm trading in hardware, with a cash credit and a loan running, borrowing ₹30 lakh for a godown',
+      id: 'firm', group: 'By type of borrower', name: 'Sharma Brothers',
+      line: 'A partnership firm trading in hardware, with a cash credit and an existing loan, borrowing ₹30 lakh for a godown',
       hints: {
         ...RUN_HINTS,
         borrower: 'A partnership firm: it pays 30% and the cess on its profit.',
         books: 'From the audited accounts of 2025-26: the cash credit’s interest and the van loan’s, apart.',
         ahead: 'From the firm’s plan: 5% a year. Type 5.',
         emis: 'The van loan of October 2024: ₹8 lakh at 9% over 60 months, from its sanction letter.',
-        amount: 'The loan asked for the godown, from the bank’s quote. Type 30 L.',
+        amount: 'The loan for the godown, from the bank’s quote. Type 30 L.',
         rate: 'The yearly rate on the bank’s quote. Type 10.5 for 10.5%.',
       },
     },
@@ -139,15 +139,15 @@ export const DSCR_EXAMPLES: DscrExample[] = [
   },
   {
     case: {
-      id: 'llp', group: 'By who borrows', name: 'Tarang Consulting LLP',
+      id: 'llp', group: 'By type of borrower', name: 'Tarang Consulting LLP',
       line: 'A services LLP borrowing ₹20 lakh to fit out an office, six months before the first EMI',
       hints: {
         ...RUN_HINTS,
         borrower: 'A limited liability partnership is taxed as a firm: pick “Partnership firm or LLP”.',
         books: 'From the audited accounts of 2025-26: no loans yet, so no finance cost.',
         ahead: 'From the LLP’s plan: 10% a year. Type 10.',
-        emis: 'No loans running: None.',
-        amount: 'The loan asked for the fit-out, from the bank’s quote. Type 20 L.',
+        emis: 'No existing loans: None.',
+        amount: 'The loan for the fit-out, from the bank’s quote. Type 20 L.',
         rate: 'The yearly rate on the bank’s quote. Type 11 for 11%.',
         years: 'Five years on the quote, the six months’ moratorium inside them; its interest is paid each month.',
       },
@@ -163,8 +163,8 @@ export const DSCR_EXAMPLES: DscrExample[] = [
         borrower: 'A partnership firm: it pays 30% and the cess on its profit.',
         books: 'From the audited accounts of 2025-26: no loans yet, so no finance cost.',
         ahead: 'From the firm’s plan: 5% a year. Type 5.',
-        emis: 'No loans running: None.',
-        amount: 'The loan asked for the press, from the bank’s quote. Type 40 L.',
+        emis: 'No existing loans: None.',
+        amount: 'The loan for the press, from the bank’s quote. Type 40 L.',
         rate: 'The yearly rate on the bank’s quote. Type 11 for 11%.',
         years: 'Five years on the quote, no moratorium.',
       },

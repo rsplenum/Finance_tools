@@ -207,7 +207,7 @@ describe('projections: the inputs that failed before PROJ1b', () => {
 
   it('asks how the term loans are repaid when the books show nothing due, and keeps the result back', () => {
     const x = { ...CASE_P, past: { last: { ...P_LAST, tlDue12: 0 } } };
-    expect(projNeeds(x)).toEqual(['How the term loans are repaid: last year’s books show nothing due within 12 months against ₹24,00,000 owed; give the part due, or the monthly instalment under More options']);
+    expect(projNeeds(x)).toEqual(['Term loan repayment: last year’s books show nothing due within 12 months against ₹24,00,000 outstanding; enter the amount due, or the monthly instalment under More options']);
     expect('needs' in project(x)).toBe(true);
     // The instalment answers it: the loans then follow their schedule.
     expect(ok({ ...x, tlEmi: 40000 }).loans).toEqual({ by: 'schedule', emi: 40000, months: 84 });
@@ -444,7 +444,7 @@ describe('projections: the smaller points of PROJ1b', () => {
     for (const id of AHEAD_IDS) expect(yearOf(t, id).f).toEqual(yearOf(p, id).f);
   });
 
-  it('borrows this year up to the limit you have now when it is given (case P at 3 Cr, 50 L now)', () => {
+  it('borrows this year up to the existing limit when it is given (case P at 3 Cr, 50 L now)', () => {
     // By hand (hand5.py): without the limit, this year keeps last year's 35,00,000 and leaves 15,61,432 to find. With 50 L
     // now, this year borrows 50,00,000: interest 10% on the average (35 L + 50 L) ÷ 2 = 4,25,000, profit 28,20,000, tax by
     // the slabs 4,43,040, and 76,912 left to find; next year at its own limit, 50,90,650.
@@ -521,7 +521,7 @@ describe('projections: what is asked', () => {
 
   it('never assumes a growth rate or who runs the business', () => {
     expect(projNeeds({ ...CASE_P, growthPct: undefined })).toEqual(['Your growth rate for the years ahead']);
-    expect(projNeeds({ ...CASE_P, borrower: undefined })).toEqual(['Who runs the business: a proprietor, a firm or LLP, or a company']);
+    expect(projNeeds({ ...CASE_P, borrower: undefined })).toEqual(['Type of borrower: proprietor, firm or LLP, or company']);
   });
 
   it('needs no cash-credit rate when no year ahead borrows from the bank (FIND3, Fa87f)', () => {

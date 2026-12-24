@@ -14,7 +14,7 @@ import type { ComponentChildren } from 'preact';
 export const ModeRow = ({ children, actions, class: cls = 'mb-2 sm:mt-1 sm:mb-4' }: { children: ComponentChildren; actions?: ComponentChildren; class?: string }) =>
   <div data-mode-row class={`${cls} flex flex-wrap items-center gap-x-1.5 gap-y-2 sm:gap-x-3`}>{children}{actions}</div>;
 
-export function ModeSwitch<M extends string>({ ways, at, onPick, label = 'How much to ask', tight, extraCount }: {
+export function ModeSwitch<M extends string>({ ways, at, onPick, label = 'Mode', tight, extraCount }: {
   ways: readonly (readonly [M, string])[]; at: M; onPick: (m: M) => void; label?: string;
   /** On a phone's question screen, where the box and Next must stay above the keyboard: a shorter pill, the same switch. */
   tight?: boolean;

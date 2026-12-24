@@ -24,7 +24,7 @@ export default function BreakEvenBench({ calc: c, who, go }: { calc: C; who: str
   const changed = KEYS.some((k) => s[k] !== start[k]);
 
   const sales = read(s.sales), cash = read(s.cash), dep = read(s.dep), price = read(s.price);
-  const missing = [sales === undefined && 'the sales in a year', cash === undefined && 'the fixed costs paid out', dep === undefined && 'the depreciation', price === undefined && `the price of one ${c.unit}`].filter(Boolean) as string[];
+  const missing = [sales === undefined && 'the sales in a year', cash === undefined && 'the fixed costs paid in cash', dep === undefined && 'the depreciation', price === undefined && `the price of one ${c.unit}`].filter(Boolean) as string[];
   const b = missing.length ? undefined : breakEven({ sales: sales!, contribution: (sales! * (100 - s.vc)) / 100, fixed: cash! + dep!, cashFixed: cash!, price: price! });
 
   // The table's rows set the variable cost on the example's other figures; the row is marked while those stand.
@@ -44,14 +44,14 @@ export default function BreakEvenBench({ calc: c, who, go }: { calc: C; who: str
         <Typed id="be-sales" label="Sales in a year" value={s.sales} set={put('sales')} bad={sales === undefined} />
         <Slider id="be-vc" label="Variable costs" shown={`${s.vc}% of sales`} spoken={`${s.vc} percent of sales`} value={s.vc} min={30} max={95} set={(n) => put('vc')(Math.round(n))}
           hint="Raw material, packing and power: the costs that rise with each sale." />
-        <Typed id="be-cash" label="Fixed costs paid out" value={s.cash} set={put('cash')} bad={cash === undefined} hint="Rent, wages and interest, a year." />
-        <Typed id="be-dep" label="Depreciation" value={s.dep} set={put('dep')} bad={dep === undefined} hint="Paid for once, when the machines were bought; nothing goes out now." />
+        <Typed id="be-cash" label="Fixed costs paid in cash" value={s.cash} set={put('cash')} bad={cash === undefined} hint="Rent, wages and interest for the year." />
+        <Typed id="be-dep" label="Depreciation" value={s.dep} set={put('dep')} bad={dep === undefined} hint="A non-cash cost: the machines were paid for when they were bought." />
         <Typed id="be-price" label={`Price of one ${c.unit}`} value={s.price} set={put('price')} bad={price === undefined} />
       </Controls>
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
         {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type an amount such as 12 L, 1.2 Cr or 12,00,000.</p>
-          : !b ? <p class="text-ink">Not worked out: with variable costs at {s.vc}% and these fixed costs, check that each figure is above nil.</p> : <>
+          : !b ? <p class="text-ink">Not calculated: every figure must be above nil. Check the variable costs ({s.vc}%) and the fixed costs.</p> : <>
           <Headline label="Break-even sales" value={rs(Math.round(b.bepSales))} tone={b.safety >= 0 ? 'good' : 'bad'}
             badge={b.safety >= 0 ? `Breaks even at ${pct(b.bepPct)} of sales` : 'Sales fall short of break-even'} />
           <SplitBar sales={sales!} bep={b.bepSales} bepText={`Break-even ${rs(Math.round(b.bepSales))} of ${rs(Math.round(sales!))} sales`}

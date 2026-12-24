@@ -36,7 +36,7 @@ export function chartRows(p: ReportPreview, level?: number): BarRow[] {
     const x = d.n![i], tight = level !== undefined && due > 0 && x !== undefined && Number.isFinite(x) && x < level, note = due ? undefined : 'nothing due';
     return [{
       key: fy, label: fy, a: cash, b: due, aText: inLakh(cash), bText: inLakh(due), ...(tight ? { tight } : {}), ...(note ? { note } : {}),
-      spoken: `${fy}: cash for the loan ${rupees(cash)}, due ${rupees(due)}${tight ? `, below the benchmark ${level}` : ''}${note ? `, ${note}` : ''}`,
+      spoken: `${fy}: cash available ${rupees(cash)}, repayments due ${rupees(due)}${tight ? `, below the benchmark ${level}` : ''}${note ? `, ${note}` : ''}`,
     }];
   });
 }
@@ -78,14 +78,14 @@ export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');
   const items: Omit<OutlineItem, 'state' | 'here'>[] = [
     { part: PARTS.cover, title: 'Cover', step: 'check', text: inStep('Your report', own) },
-    { part: PARTS.glance, title: 'At a glance', step: 'check', text: figured(before) },
+    { part: PARTS.glance, title: 'Project at a glance', step: 'check', text: figured(before) },
     // The chapters of words, drafted from the answers and read on the report (UX-43.13): nothing to accept.
-    { part: PARTS.business, title: 'The business', step: 'check', text: figured(before) },
-    { part: PARTS.cost, title: 'Cost and finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', money) },
-    { part: PARTS.basis, title: 'Basis of the figures', step: 'sales', text: left.sales ? inStep('Sales', 1) : inStep('Costs', left.costs ?? 0) },
-    { part: PARTS.statements, title: 'Statements', step: 'check', text: figured(before) },
+    { part: PARTS.business, title: 'Promoter and enterprise', step: 'check', text: figured(before) },
+    { part: PARTS.cost, title: 'Cost and means of finance', step: 'cost', text: left.cost ? inStep('Cost', 1) : inStep('Loan', money) },
+    { part: PARTS.basis, title: 'Basis of projections', step: 'sales', text: left.sales ? inStep('Sales', 1) : inStep('Costs', left.costs ?? 0) },
+    { part: PARTS.statements, title: 'Financial statements', step: 'check', text: figured(before) },
     { part: PARTS.ratios, title: 'DSCR and ratios', step: 'check', text: figured(before) },
-    { part: PARTS.repayment, title: 'Repayment', step: 'loan', text: figured(before) },
+    { part: PARTS.repayment, title: 'Repayment schedule', step: 'loan', text: figured(before) },
   ];
   // "You are here" once: at the first section the step in hand fills; on the report, its glance, where the page opens.
   const at = step === 'check' ? items.findIndex((x) => x.part === PARTS.glance) : items.findIndex((x) => x.step === step);

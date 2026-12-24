@@ -129,9 +129,9 @@ export function yearsGiven(x: CmaInput): YearId[] {
 /** What is missing or cannot be right, year by year, in the order the page asks it. */
 export function cmaNeeds(x: CmaInput): string[] {
   const needs: string[] = [];
-  if (!(isNum(x.startYear) && x.startYear > 1990)) needs.push('The year now running');
+  if (!(isNum(x.startYear) && x.startYear > 1990)) needs.push('The current financial year');
   const fy = fyLabels(isNum(x.startYear) ? x.startYear : 2000);
-  if (!(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('The working-capital limit you have now (0 if none)');
+  if (!(isNum(x.existingLimit) && x.existingLimit >= 0)) needs.push('Existing working-capital limit (0 if none)');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral’s market value, as a figure of 0 or more');
   for (const id of yearsGiven(x)) {
     const y = YEARS.find((t) => t.id === id) as (typeof YEARS)[number];

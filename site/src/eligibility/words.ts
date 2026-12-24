@@ -12,6 +12,10 @@ export const W = {
 
 /** UX-59.3: what is still to give, said for this loan: a vehicle's price is never "the property's value". */
 export const missingWord = (m: Missing, loan?: string) => m === 'value' && loan === 'vehicle' ? 'The vehicle’s price' : m === 'value' && loan === 'consumer' ? 'The price' : MISSING[m];
+/** A purchase is paid down (a home, a vehicle, goods); a loan on a property already owned, or on its rent, keeps a margin (UX-82.2). */
+export const paysDown = (loan?: string) => loan !== 'mortgage' && loan !== 'property' && loan !== 'lrd';
+/** The missing fact as the screen says it: the borrower's own share of a purchase is a down payment. The paper keeps `missingWord`. */
+export const missingShown = (m: Missing, loan?: string) => m === 'margin' ? (paysDown(loan) ? 'Your down payment' : 'Your margin') : missingWord(m, loan);
 export const MISSING: Record<Missing, string> = {
   loan: 'Which loan',
   purpose: 'What the home loan is for',
@@ -197,7 +201,7 @@ export function nothingLine(e: Eligibility, v: Voice = 'paper'): string {
   return `A lender counts none of the income given: ${list}. Add an income that bank entries, Form 26AS or an agreement prove.`;
 }
 /** Every question answered, and still no figure (EDGE1): said where the loan would show, never a wait. */
-export const ELIG_STUCK = 'Every question is answered, yet the loan could not be worked out. Your answers are kept: check the new loan’s tenure and rate (months typed as years is a common slip), then try again.';
+export const ELIG_STUCK = 'Every question is answered, yet the loan could not be calculated. Your answers are kept: check the new loan’s tenure and rate (a common mistake is entering months as years), then try again.';
 
 /** Where each tier starts: by exit age, or also where a running loan ends (EL-9). */
 export const tierWhere = (w: Way) => (w.id === 'ends' ? 'an applicant’s income stops or a running loan ends' : 'each applicant’s income stops');

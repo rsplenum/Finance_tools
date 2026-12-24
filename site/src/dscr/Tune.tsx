@@ -35,7 +35,7 @@ export function DscrTune({ s, change }: { s: State; change: (f: (x: State) => St
       <p data-testid="dscr-plan-limits" class={HINT}>{plan.limits}</p>
       <div class="mt-3 flex flex-wrap gap-2">
         {writes && <button type="button" data-testid="dscr-plan-use" class={FILLED} onClick={() => { change((x) => applyDscrPlan(x, lv).s); setOpen(false); }}>Use these changes</button>}
-        {!sameDscrLevers(lv, DSCR_AS_TYPED) && <button type="button" data-testid="dscr-plan-back" class={BUTTON} onClick={() => setAt(undefined)}>Back to as typed</button>}
+        {!sameDscrLevers(lv, DSCR_AS_TYPED) && <button type="button" data-testid="dscr-plan-back" class={BUTTON} onClick={() => setAt(undefined)}>Back to your figures</button>}
       </div>
     </>}
     {open && !plan && <p class={HINT}>The sliders need every figure of the loan and the years first.</p>}

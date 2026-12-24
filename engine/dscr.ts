@@ -177,10 +177,10 @@ export const HOLIDAY_INTEREST_LABEL = 'Interest during the moratorium (paid each
 export const LOAN_LABELS: Record<Exclude<keyof LoanTerms, 'holidayInterest' | 'alongside' | 'draws' | 'purpose'>, string> = {
   amount: 'Loan amount',
   ratePct: 'Interest rate (% a year)',
-  disbursed: 'Month the loan is drawn (like 2026-04)',
+  disbursed: 'Month of first disbursement (like 2026-04)',
   moratoriumMonths: 'Moratorium before the first instalment, in months (0 if none)',
   instalments: 'Number of instalments',
-  frequency: 'How often instalments fall due (monthly or quarterly)',
+  frequency: 'Instalment frequency (monthly or quarterly)',
   style: 'Instalment type (equal instalments of principal, EMI, or stepped)',
 };
 
@@ -241,7 +241,7 @@ function projectionNeeds(proj: ProjectionYear[], def: Definition): string[] {
     if (k === 'leaseRentals' && def.leases !== 'yes') continue;
     // Who the borrower is sets the tax in place of a rate.
     if (k === 'taxPct' && p.taxBy !== undefined) {
-      if (!borrowerOf(p.taxBy)) needs.push(`Who the borrower is, for the tax in ${p.fy}`);
+      if (!borrowerOf(p.taxBy)) needs.push(`Type of borrower, for the tax in ${p.fy}`);
       needs.push(...partnersNeeds([p.fy], p.partners, p.taxBy));
       continue;
     }
@@ -266,20 +266,20 @@ export function loanNeeds(l: LoanInput): string[] {
   else if (!Number.isInteger(l.instalments) || l.instalments < 1) needs.push(`${L.instalments}, a whole number, one or more`);
   if (l.frequency !== 'monthly' && l.frequency !== 'quarterly') needs.push(L.frequency);
   if (l.style !== 'equal-principal' && l.style !== 'emi' && l.style !== 'stepped') needs.push(L.style);
-  else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is worked monthly only), or equal instalments of principal');
-  else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is worked monthly only), or equal instalments of principal');
+  else if (l.style === 'emi' && l.frequency === 'quarterly') needs.push('Monthly instalments for an EMI (it is calculated monthly only), or equal instalments of principal');
+  else if (l.style === 'stepped' && l.frequency === 'quarterly') needs.push('Monthly instalments for a stepped repayment (it is calculated monthly only), or equal instalments of principal');
   needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `${L.ratePct}, ${MOST.ratePct}% a year at most` : `${L.instalments}, ${MOST.tenureMonths / 12} years at most with the moratorium`));
   if (l.holidayInterest !== undefined && l.holidayInterest !== 'paid' && l.holidayInterest !== 'added' && l.holidayInterest !== 'lump') needs.push(HOLIDAY_INTEREST_LABEL);
   if (l.purpose !== undefined && l.purpose !== 'in-use' && l.purpose !== 'new-asset') needs.push(PURPOSE_LABEL);
   if (l.draws?.length) needs.push(...drawNeeds(l));
   (l.alongside?.loans ?? []).forEach((o, i) => needs.push(...loanNeeds({ ...o, alongside: undefined }).map((n) => `New term loan ${i + 2}: ${lowerFirst(n)}`)));
-  (l.alongside?.running ?? []).forEach((r, i) => needs.push(...runningNeeds(r).map((n) => `Loan already running ${i + 1}: ${lowerFirst(n)}`)));
+  (l.alongside?.running ?? []).forEach((r, i) => needs.push(...runningNeeds(r).map((n) => `Existing loan ${i + 1}: ${lowerFirst(n)}`)));
   return needs;
 }
 /** Draws in stages (DSCR8c, A8): each later draw's month after the first and inside the holiday, its share above zero,
  * the shares under 100% (the first draw is the rest); worked by the schedule engine, so monthly interest and repayment. */
-export const DRAWS_LABEL = 'Each later draw: its month, after the first draw and within the moratorium, and its share, the shares under 100%';
-export const PURPOSE_LABEL = 'What the loan buys: an asset already in use, or one first put to use when the moratorium ends';
+export const DRAWS_LABEL = 'Each later disbursement: its month, after the first disbursement and within the moratorium, and its share of the loan; the shares total less than 100%';
+export const PURPOSE_LABEL = 'Asset financed: already in use, or first put to use when the moratorium ends';
 export function drawNeeds(l: LoanInput): string[] {
   const d = l.draws as LoanDraw[], m = l.moratoriumMonths, start = l.disbursed;
   if (!isNum(m) || typeof start !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(start)) return [];
@@ -292,21 +292,21 @@ const lowerFirst = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
 
 /** What a loan already running needs, given by its terms (DSCR row A, point 3). */
 export const RUNNING_LABELS = {
-  amount: 'The amount when taken, or the balance today',
+  amount: 'Original loan amount, or outstanding balance today',
   ratePct: 'Interest rate (% a year)',
-  start: 'Month it was first drawn (like 2024-04)',
-  tenureMonths: 'Whole tenure in months, the moratorium inside it',
+  start: 'Month of first disbursement (like 2024-04)',
+  tenureMonths: 'Total tenure in months, including the moratorium',
   holidayMonths: 'Moratorium before its first instalment, in months (0 if none)',
-  style: 'How it is repaid (EMI, or equal principal every month or quarter)',
+  style: 'Repayment method (EMI, or equal principal every month or quarter)',
 };
 const isMonth = (t: unknown): t is string => typeof t === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(t);
 
 export function runningNeeds(r: Partial<RunningTerms>): string[] {
   const needs: string[] = [], L = RUNNING_LABELS, hasA = isNum(r.amount), hasB = isNum(r.balance);
   if (!hasA && !hasB) needs.push(L.amount);
-  else if (hasA && hasB) needs.push('The amount when taken or the balance today, not both');
-  else if (hasA && (r.amount as number) <= 0) needs.push('The amount when taken, above zero');
-  else if (hasB && (r.balance as number) <= 0) needs.push('The balance today, above zero: a loan repaid is no longer running');
+  else if (hasA && hasB) needs.push('Original loan amount or outstanding balance today, not both');
+  else if (hasA && (r.amount as number) <= 0) needs.push('Original loan amount, above zero');
+  else if (hasB && (r.balance as number) <= 0) needs.push('Outstanding balance today, above zero: a loan fully repaid is not an existing loan');
   if (!isNum(r.ratePct)) needs.push(L.ratePct); else if (r.ratePct < 0) needs.push(`${L.ratePct}, zero or more`);
   if (!isMonth(r.start)) needs.push(L.start);
   const whole = (v: unknown, least: number): v is number => isNum(v) && Number.isInteger(v) && v >= least;
@@ -552,7 +552,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   if (needs.length) return { needs };
   const check = runningCheck(loan.alongside?.running ?? []);
   const off = [own, ...extra].map((t, i) => scheduleDisagrees(news[i], scheduleCheck(t))).find(Boolean)
-    || (runningTerms.some((t, i) => !money(t.amount, check[i].amount)) ? 'a loan already running' : '')
+    || (runningTerms.some((t, i) => !money(t.amount, check[i].amount)) ? 'an existing loan' : '')
     || runningTerms.map((_, i) => scheduleDisagrees(runs[i], scheduleCheck(check[i]))).find(Boolean);
   if (off) return blocked(off);
   const newBy = sumByFy(news), runBy = sumByFy(runs);
@@ -609,7 +609,7 @@ function plan(all: ProjectionYear[], loan: LoanTerms, def: Definition, start?: s
   const where = disagreement(statement, pc) || totalsOff(statement, def, DATA, PLAN_SERVICE, more)
     || profit.map((x, i) => (money(x.pbt, pc.rows[i]?.pbt ?? NaN) && money(x.released, pc.rows[i]?.released ?? NaN) && money(x.tax, pc.rows[i]?.tax ?? NaN) ? '' : `the tax in ${x.fy}`)).find(Boolean)
     || losses.map((x, i) => (money(x.taxable, pc.rows[i]?.taxable ?? NaN) && money(x.carried, pc.rows[i]?.carried ?? NaN) && money(x.lapsed, pc.rows[i]?.lapsed ?? NaN) ? '' : `the loss carried forward in ${x.fy}`)).find(Boolean)
-    || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the loans already running in ${x.fy}`)).find(Boolean)
+    || split.map((x, i) => (money(x.interestRunning, pc.rows[i]?.interestRunning ?? NaN) && money(x.principalRunning, pc.rows[i]?.principalRunning ?? NaN) ? '' : `the existing loans in ${x.fy}`)).find(Boolean)
     || profitTotalOff(profitTotal, statement, pc) || splitTotalOff(splitTotal, statement);
   // PROVE1 (rule 16): a holiday past the longest whole loan is said once beside the answer, never refused (engine/odd.ts).
   const odd = [own, ...extra].map((l, i) => oddHoliday(l.moratoriumMonths, extra.length ? `New term loan ${i + 1}` : undefined)).filter((o): o is Odd => !!o);

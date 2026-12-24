@@ -226,8 +226,8 @@ async function makeCma(day: string): Promise<CmaSample> {
   };
   const f1 = form('form1'), formI = f1.rows.find((x) => x.kind === 'total' && x.label.startsWith('Assessed by the turnover method'));
   if (!formI?.n?.[0]) throw new Error(`${at0}: Form I has no assessed limit`);
-  const sales = line(f5, 'Turnover'), need = line(f5, 'Working capital needed'), lessMargin = line(f5, 'The need less the 5% margin'), lessNwc = line(f5, 'The need less the net working capital');
-  const limit = line(f5, 'The limit: the lower'), short = line(f5, 'The margin is short by');
+  const sales = line(f5, 'Turnover'), need = line(f5, 'Working capital requirement'), lessMargin = line(f5, 'Requirement less the 5% margin'), lessNwc = line(f5, 'Requirement less net working capital');
+  const limit = line(f5, 'The limit: the lower'), short = line(f5, 'Shortfall in margin');
   const paper = paperMap(doc, CMA_FILE, doc.parts.map((x) => x.name));
 
   return {

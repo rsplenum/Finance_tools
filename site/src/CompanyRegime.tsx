@@ -6,7 +6,7 @@ import { COMPANY_REGULAR } from '../../engine/tax';
 
 export const REGIME_WORDS = {
   legend: 'The company’s tax regime',
-  concessional: 'Concessional, section 200', concessionalHint: 'About 25.17% in all, with no deductions; taken when not said.',
+  concessional: 'Concessional, section 200', concessionalHint: 'About 25.17% in total, with no deductions; assumed when not chosen.',
 };
 
 /** The choice, shown only while the borrower is a company; `value` undefined is the concessional regime. */

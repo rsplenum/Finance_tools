@@ -90,6 +90,38 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // VOICE1-SITE Batch 4 slop-reader (24-12-2026): folk stand-ins left on the policies, the scheme guides and the industry workbenches.
+  [/\bOwner’s margin\b/, 'say Margin money'],
+  [/\brate and the years\b/i, 'say the rate and the tenure'],
+  [/\bpayment’s days end\b/i, 'say the payment’s validity ends'],
+  [/\bsave in the cases\b/i, 'say except in the cases'],
+  [/\bWhat you type is calculated\b/i, 'say the figures are calculated'],
+  [/\bNo month without milk\b/i, 'say milk sales every month'],
+  [/\bcosts must come first\b/i, 'say raise the price or cut costs first'],
+  [/\bfalls under a bank’s own\b/i, 'say it needs a bank’s own term loan'],
+  [/\bowner’s own contribution\b/i, 'say the owner contributes'],
+  [/\bas read for the\b/i, 'name the Act and stop'],
+  [/\bsales buy each\b/i, 'say sales pay for each'],
+  [/\bin interest on one EMI\b/i, 'say interest with a fixed EMI'],
+  [/\bwhere their rate stops\b/i, 'say what the rate leaves out'],
+  [/\bCost PMFME counts\b/i, 'say Eligible project cost'],
+  [/\bWork the grant\b/i, 'say Calculate the grant'],
+  [/\ba day, a (buffalo|hen)\b/i, 'say the yield or the feed per buffalo or per hen'],
+  [/\bFlat rate,? on the reducing balance\b/i, 'say the flat rate’s reducing-balance equivalent'],
+  [/\brepaid in it fell due\b/i, 'say the principal due in the year is read from the previous year’s balance sheet'],
+  [/\bowners’ share\b/i, 'name the figure: margin money'],
+  [/\bthe cost and finance\b/i, 'say the project cost and means of finance'],
+  [/\bEverything is calculated\b/i, 'say every figure is calculated'],
+  // VOICE1-SITE slop-reader (24-12-2026): folk stand-ins left on the tools' screens.
+  [/\bnot the repaying\b/i, 'say repayment capacity'],
+  [/\bcannot fall at all before\b/i, 'say any fall in sales makes a ratio miss its benchmark'],
+  [/\bshortfall from you\b/i, 'say you contribute the shortfall as margin money'],
+  [/\bwhat the promoters have invested\b/i, 'say the promoters’ capital'],
+  [/\bwho signs the loan\b/i, 'say the borrower'],
+  [/\brates in law\b/i, 'say the statutory rates'],
+  [/\bblank to use it\b/i, 'say leave this blank to use the maximum'],
+  [/\bcalculated as typed\b/i, 'say calculated as entered'],
+  [/\bthe rest you pay yourself\b/i, 'say the rest is your down payment'],
   // PR #683 slop-reader (22-12-2026): the papers' annexure notes in a bank's terms.
   [/\bthe method behind the figures\b/i, 'say the basis of computation'],
   [/\bcoverage readings\b/i, 'say other coverage measures'],
@@ -245,6 +277,24 @@ export const brokenWords = (s) => { for (const [re, say] of BROKEN) { const m = 
  * its slots as spaces. A decimal (" .5") and an ellipsis are not it. @param {string} s @returns {string | undefined}
  */
 export const spaceBeforePoint = (s) => s.match(/[^\s|] +[,.](?=\s|$)/)?.[0];
+/**
+ * A page's text as a browser or a search crawler joins it: an inline tag (a span, a link, bold) adds no space, any other
+ * tag parts the words, and a drawing (svg) is no text. So "ratios<span>…</span> ," reads "ratios ,", which is the fault,
+ * and "the <a>guide</a>." reads "the guide.", which is none (VOICE1-SITE, 24-12-2026; the home's seven parts).
+ */
+const INLINE_TAG = /<\/?(?:a|abbr|b|bdi|bdo|cite|code|data|dfn|em|i|kbd|label|mark|q|s|samp|small|span|strong|sub|sup|time|u|var|wbr)\b[^>]*>/gi;
+export const flowText = (html) => html.replace(/<(script|style|svg|template)\b[\s\S]*?<\/\1>/gi, '').replace(/<!--[\s\S]*?-->/g, '').replace(INLINE_TAG, '').replace(/<[^>]+>/g, ' | ')
+  .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&#x27;/g, "'").replace(/\s+/g, ' ').trim();
+/** Each space before a comma or a full stop in a page's flowing text, with the words round it. @returns {string[]} */
+export const pointSpaces = (html) => [...flowText(html).matchAll(/[^\s|]+ +[,.](?=\s|$)/g)].map((m) => m[0]);
+/**
+ * A word split into letters in a page's text ("p r o j e c t i o n s"): letters set one a tag for an animation, which a
+ * reader that parts every tag reads as so many words. Draw them from an attribute (CSS content) and keep the word whole.
+ * A sheet's column letters in their order (A B C D E) are no word.
+ * @param {string} s a page's text, a space at every tag @returns {string | undefined}
+ */
+export const splitWord = (s) => [...s.matchAll(/(?:^|[\s(“"'])((?:\p{L} ){4,}\p{L})(?=[\s,.;:)”"']|$)/gu)].map((m) => m[1])
+  .find((run) => !'abcdefghijklmnopqrstuvwxyz'.includes(run.replace(/ /g, '').toLowerCase()));
 /** What a service sells is never a piece: a room-night, a meal, a visit, a job (the unit said once, in its column's head). */
 const SERVICE = /\b(?:services?|hotels?|lodg(?:e|ing)|guest ?house|restaurants?|cater(?:er|ing)|canteen|clinic|hospital|diagnostic|salon|parlour|transport|taxi|repairs?|coaching|tuition|consultan(?:t|cy)|laundry|tailoring|gym|studio)\b/i;
 /**
@@ -357,6 +407,10 @@ export function slopViolations(pages) {
     for (const [where, s] of [['its text', body], ['its title or description', head], ['its Open Graph fields', ogOf(html)], ['its labels (aria-label, title, alt, placeholder)', labels]]) {
       for (const h of wordHits(s, where)) v.push(`${path}: ${h}`);
     }
+    // Punctuation as a reader and a crawler meet it: no space before a comma or a full stop, no word split into letters.
+    for (const h of [...new Set(pointSpaces(main))].slice(0, 5)) v.push(`${path}: a space before a comma or a full stop ("${cut(h, 40)}"): set the mark against its word, with no tag or line break between`);
+    const letters = splitWord(body);
+    if (letters) v.push(`${path}: a word split into letters in the page's text ("${cut(letters, 40)}"): draw the letters from an attribute and keep the word whole`);
     if (path === '/pricing/' && CA.test(body + ' ' + labels)) v.push(`${path}: names a chartered accountant: Prices never compares with what a CA charges (D-BIZ-56, UX-50.8)`);
     // The header, menu and footer, read once a build: the same on every page, so said once, on the first page that has it.
     const chrome = chromeOf(html);

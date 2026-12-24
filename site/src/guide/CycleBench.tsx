@@ -122,8 +122,8 @@ export default function CycleBench({ calc: c, who, rows, go }: { calc: C; who: s
       </Controls>
 
       <div aria-live="polite" class="min-w-0 lg:sticky lg:top-6">
-        {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type the sales as 2.4 Cr or 2,40,00,000, the cost as a share of sales such as 80, and each count of days such as 45.</p>
-          : !cy ? <p class="text-ink">Not worked out: the sales must be above nil, the cost of sales at most 100% and each count of days nil or more. Check those figures.</p> : <>
+        {missing.length ? <p class="text-ink">Still needed: {missing.join(', ')}. Type the sales as 2.4 Cr or 2,40,00,000, the cost as a share of sales such as 80, and each number of days such as 45.</p>
+          : !cy ? <p class="text-ink">Not calculated: the sales must be above nil, the cost of sales at most 100% and no number of days below nil. Check those figures.</p> : <>
           <Headline label={frees ? 'Cash freed by supplier credit' : 'Cash tied up in trade'} value={whole(Math.abs(cy.tied))} tone="plain"
             badge={cy.days < 0 ? `Customers pay ${dayWords(-cy.days)} before suppliers are paid` : `${dayWords(cy.days)} cash cycle`} />
           <Timeline stock={x!.stockDays} debtors={x!.debtorDays} creditors={x!.creditorDays} tiedUp={cy.tied > 0} />

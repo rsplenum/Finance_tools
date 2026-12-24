@@ -30,7 +30,7 @@ export const LB_KEYS = ['interestTL', 'interestOther', 'principalTL'] as const s
 const BUSINESS = ['margin', 'depreciation', 'interest', 'asset', 'nonCash', 'losses'];
 
 const ALL: Step[] = [
-  { id: 'who', name: 'Who borrows', short: 'Who', q: 'Borrower', why: 'We need this to work out the tax.', facts: ['borrower'], slots: ['tax', 'partners', 'drawings'] },
+  { id: 'who', name: 'Borrower', short: 'Who', q: 'Type of borrower', why: 'Sets the tax rate.', facts: ['borrower'], slots: ['tax', 'partners', 'drawings'] },
   { id: 'fy', name: 'Audited year', short: 'Year', q: 'Latest audited year', why: 'The year ahead and the years before count from it.', facts: ['fy'], slots: ['start'] },
   { id: 'sizing', name: 'Years that size it', short: 'Sizing', q: 'Years used to size the loan', why: 'Some lenders test the last three audited years too, often for a home loan to a company.', facts: ['sizing'], slots: [] },
   { id: 'pl', name: 'Profit and tax', short: 'Profit', q: 'Audited profit and loss', why: 'From the profit and loss account. 0 if none.', facts: [], slots: [], keys: PL_KEYS },
@@ -38,9 +38,9 @@ const ALL: Step[] = [
   { id: 'ahead', name: 'The year ahead', short: 'Ahead', q: 'Year-ahead estimate', why: 'The years after grow from here.', facts: ['ahead'], slots: BUSINESS },
   { id: 'plan', name: 'This year’s plan', short: 'Plan', q: 'Profit before interest, depreciation and tax', why: 'This year’s plan, with what it says of depreciation and working-capital interest.', facts: ['profit', 'depreciation', 'interest'], slots: [] },
   { id: 'growth', name: 'Growth', short: 'Growth', q: 'Sales growth each year', why: 'Profit grows with sales. 0 if none.', facts: ['growth'], slots: BUSINESS },
-  { id: 'running', name: 'Loans running', short: 'Loans', q: 'Existing term loans', why: 'One card for each loan, from its statement.', facts: ['emis'], slots: [] },
+  { id: 'running', name: 'Existing loans', short: 'Loans', q: 'Existing term loans', why: 'One card for each loan, from its statement.', facts: ['emis'], slots: [] },
   { id: 'loan', name: 'The new loan', short: 'New loan', q: 'Loan amount and terms', why: 'As the bank’s letter has them.', facts: ['amount', 'rate', 'years'], slots: [] },
-  { id: 'repay', name: 'How it is repaid', short: 'Repaid', q: 'Drawdown and repayment', why: 'From the bank’s letter.', facts: ['repayment'], slots: ['drawn', 'target', 'method', 'promoters'] },
+  { id: 'repay', name: 'Repayment terms', short: 'Repaid', q: 'Disbursement and repayment', why: 'From the bank’s letter.', facts: ['repayment'], slots: ['drawn', 'target', 'method', 'promoters'] },
 ];
 
 /** The year not yet answered: the walk's figures are the plan's (as the examples have them), but the bar is not (D20). */

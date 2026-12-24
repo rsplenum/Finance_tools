@@ -73,11 +73,11 @@ export function dscrViableOf(s: State): ViableView | undefined {
     x.needed !== undefined && x.needed > 0 ? { ...line, text: text(x.needed), fixes: miss, still: [] }
       : { id: line.id, by: line.by, head: line.head, text: x.needed === 0 ? 'Meets the benchmark as typed.' : x.none ?? 'No answer.', fixes: [], still: x.needed === 0 ? [] : miss };
   const lines = [
-    said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the largest on these terms, meets the benchmark: you bring the rest, or buy less.`),
-    said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'Shown only: a plan never writes the profit, which is what the business earns.' },
+    said(v.cut, { id: 'cut', by: 'borrower', head: 'A smaller loan' }, (k) => `A loan of ${rs(a - k)}, the maximum on these terms, meets the benchmark: you add the rest as margin money, or buy less.`),
+    said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'For reference only: a plan never changes the profit, which is what the business earns.' },
       (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in proportion, meets the benchmark.`),
-    said(v.more, { id: 'more', by: 'lender', head: 'A longer repayment' },
-      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in all, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
+    said(v.more, { id: 'more', by: 'lender', head: 'A longer tenure' },
+      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in total, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
   ].map((l) => ({ ...l, ...moveOf(c, l.id as DscrLeverId, v) }));
   return { meets: v.meets, title: v.meets ? 'It meets the benchmark' : 'Make it viable: each change alone', lines, foot: FOOT };
 
@@ -104,13 +104,13 @@ export function dscrPlanOf(s: State, held: Partial<DscrLevers> = {}): DscrPlanVi
   if (!('levers' in q) || !('cut' in alone)) return undefined;
   const cards: DscrCard[] = [
     { id: 'cut', by: 'borrower', head: 'A smaller loan' },
-    ...(q.room >= 1 ? [{ id: 'more', by: 'lender', head: 'A longer repayment' } as const] : []),
-    ...((c.proj[0]?.pbdit ?? 0) > 0 ? [{ id: 'profit', by: 'borrower', head: 'A higher profit (shown, never written)' } as const] : []),
+    ...(q.room >= 1 ? [{ id: 'more', by: 'lender', head: 'A longer tenure' } as const] : []),
+    ...((c.proj[0]?.pbdit ?? 0) > 0 ? [{ id: 'profit', by: 'borrower', head: 'A higher profit (for reference only)' } as const] : []),
   ];
   return {
     c, levers: q.levers, cards, room: q.room, alone, ...(most !== undefined ? { most } : {}),
-    limits: `The limits kept: ${most !== undefined ? `you bring at most ${rs(most)} in place of the loan` : 'no more of your own money, since your maximum contribution is not entered'}; the whole repayment within ${LEVELS.term.longestMonths} months; the interest rate as typed; the profit as typed, a higher one only shown.`,
-    ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'cut' ? 'your money' : 'the term')))}.` } : {}),
+    limits: `The limits kept: ${most !== undefined ? `at most ${rs(most)} of margin money in place of the loan` : 'no more margin money, since your maximum contribution is not entered'}; the total tenure within ${LEVELS.term.longestMonths} months; the interest rate as typed; the profit as typed, a higher one for reference only.`,
+    ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'cut' ? 'your margin money' : 'the tenure')))}.` } : {}),
   };
 }
 
@@ -124,20 +124,20 @@ export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   const c = q.c, a = c.loan.amount, n = c.loan.instalments, p = c.proj[0]?.pbdit ?? 0;
   const moves: Record<DscrLeverId, BoardMove> = {
     cut: { move: l.cut ? `${rs(l.cut)} less` : 'As typed', to: `Loan: ${rs(a)} → ${rs(a - l.cut)}`, max: Math.max(0, Math.floor(a) - 1, l.cut), fig: lakhFig(a - l.cut) },
-    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}`, max: Math.max(q.room, l.more),
-      fig: { n: `${n + l.more}`, unit: 'in all' } },
+    more: { move: l.more ? `+${l.more} ${unit(l.more)}` : 'As typed', to: `${n + l.more} ${freq(c)} instalments, total tenure ${termText(months(c, 0))} → ${termText(months(c, l.more))}`, max: Math.max(q.room, l.more),
+      fig: { n: `${n + l.more}`, unit: 'in total' } },
     profit: {
       move: l.profit ? `+${upPct((l.profit / p) * 100)}%` : 'As typed', to: `This year’s profit: ${rs(p)} → ${rs(p + l.profit)}`,
       max: Math.max(Math.ceil(p), 2 * (q.alone.profit.needed ?? 0), l.profit), fig: lakhFig(p + l.profit),
     },
   };
   const steps = [
-    l.cut && `Loan = ${rs(a)} − ${rs(l.cut)} = ${rs(a - l.cut)}: you bring the rest, or buy less.`,
-    l.more && `${n + l.more} ${freq(c)} instalments, if the lender agrees: in all ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
+    l.cut && `Loan = ${rs(a)} − ${rs(l.cut)} = ${rs(a - l.cut)}: you add the rest as margin money, or buy less.`,
+    l.more && `${n + l.more} ${freq(c)} instalments, if the lender agrees: total tenure ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
     l.profit && `This year’s profit before interest, depreciation and tax, ${upPct((l.profit / p) * 100)}% higher: ${rs(p)} → ${rs(p + l.profit)}, every later year in proportion: shown only, never written.`,
   ].filter((x): x is string => !!x);
   const r = runDscr(c, l), over = q.most !== undefined && l.cut > q.most + 1e-6;
-  const own = l.cut ? `You bring in place of the loan: ${rs(l.cut)}${q.most === undefined ? '' : over
+  const own = l.cut ? `Margin money in place of the loan: ${rs(l.cut)}${q.most === undefined ? '' : over
     ? ` > ${rs(q.most)}, your maximum: ${rs(Math.round(l.cut) - Math.round(q.most))} over` : ` ≤ ${rs(q.most)}, your maximum`}.` : undefined;
   if (!('statement' in r)) {
     const why = 'blocked' in r ? r.blocked : `No figures with these changes: ${r.needs.join('; ')}.`;

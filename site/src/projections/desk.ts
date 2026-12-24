@@ -42,7 +42,7 @@ export function projBoardOf(d: ProjDesk, l: ProjLevers): ProjBoard {
     const g = d.ranges[id] as Range, k = l[id] ?? 0, n = g.at(k);
     // Capital may go to ten times the assets (projections.json); the slider stops at the assets of the year, or more if moved there.
     const max = id === 'capitalIn' ? Math.max(k, Math.min(g.steps, Math.max(1000000, Math.ceil(first.assets)))) : g.steps;
-    moves[id] = { move: k ? leverText(id, n) : 'As typed', to: LEVER_WORDS[id].used(n), max, fig: figOf(id, n) };
+    moves[id] = { move: k ? leverText(id, n) : 'As entered', to: LEVER_WORDS[id].used(n), max, fig: figOf(id, n) };
   }
   const steps = moved.map((id) => `${LEVER_WORDS[id].fix(y[id] as number, (d.ranges[id] as Range).now)}.`);
   const r = project(y);

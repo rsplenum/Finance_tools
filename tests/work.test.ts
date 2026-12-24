@@ -316,7 +316,7 @@ describe('the promoters\' money kept in the business, and an expansion\'s loans 
     // Never for a new unit; and blank is never read as none in an expansion (CLAUDE.md 14).
     expect((projectReport({ ...R, running: [RUNNING] }) as Report).years[0].dscr).toBe((projectReport(R) as Report).years[0].dscr);
     expect((projectReport(line) as { needs: string[] }).needs).toEqual([RUNNING_NEED]);
-    expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Loan already running 1: interest rate (% a year)']);
+    expect((projectReport({ ...line, running: [{ ...RUNNING, ratePct: undefined }] }) as { needs: string[] }).needs).toEqual(['Existing loan 1: interest rate (% a year)']);
   });
 });
 

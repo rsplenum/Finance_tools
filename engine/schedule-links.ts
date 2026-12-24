@@ -66,7 +66,7 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
       field: 'tenure', what: 'Tenure',
       why: `After the moratorium${H ? ` of ${months(H)}` : ''}, ${months(T - H)} do not split into instalments every ${EVERY_WORDS[e]}.`,
       fits: k >= 1 ? `${months(low)} or ${months(high)}` : months(high),
-      take: { tenure: to }, takeText: `Take ${months(to)}`,
+      take: { tenure: to }, takeText: `Use ${months(to)}`,
     });
   }
   const n = base && T > H && (T - H) % e === 0 ? count({ tenureMonths: T, holidayMonths: H, every: e as Plan['every'] }) : undefined;
@@ -80,7 +80,7 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
         field: 'shares', what: 'Each year’s share',
         why: `Shares are typed for ${s.length} year${s.length === 1 ? '' : 's'}; the instalments now run over ${y} year${y === 1 ? '' : 's'}.`,
         fits: `a share for each of ${y} year${y === 1 ? '' : 's'}, adding to 100%`,
-        take: { shares: evenShares(y) }, takeText: y === 1 ? 'Take 100% in the one year' : `Take ${evenShares(y).join(', ')}`,
+        take: { shares: evenShares(y) }, takeText: y === 1 ? 'Use 100% in the one year' : `Use ${evenShares(y).join(', ')}`,
       });
     }
   }
@@ -96,7 +96,7 @@ export function scheduleMisfits(p: Plan): ScheduleMisfit[] {
       field, what,
       why: `The ${one}s’ instalments add up to ${sum}; the tenure has ${n}.`,
       fits: `counts adding up to ${n}`,
-      ...(last >= 1 ? { take: { lastCount: last }, takeText: `Take ${instalments(last)} for the last ${one}` } : {}),
+      ...(last >= 1 ? { take: { lastCount: last }, takeText: `Use ${instalments(last)} for the last ${one}` } : {}),
     });
   };
   if (p.kind === 'tiered') counted('tiers', 'The tiers', p.tiers, 'tier');

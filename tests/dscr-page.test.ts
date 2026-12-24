@@ -18,7 +18,7 @@ const line = (p: Preview, key: string) => p.statement?.lines.find((l) => l.id ==
 describe('the start questions come first', () => {
   it('asks nothing else until where the figures come from and the method are answered', () => {
     const p = preview(START);
-    expect([p.started, p.needs]).toEqual([false, ['Where the yearly figures come from', 'How DSCR is worked out']]);
+    expect([p.started, p.needs]).toEqual([false, ['Where the yearly figures come from', 'How the DSCR is calculated']]);
     expect(preview({ ...START, source: 'own', method: 'choose', choice: { interest: 'none' } }).needs).toEqual([
       'Choose: Are lease rentals added back and counted as debt service?',
       'Choose: Which years count towards the average and the lowest year?',
@@ -70,7 +70,7 @@ describe('fictional case A from the loan terms', () => {
     // the largest loan is the one that average sets, ₹9,76,352 (tests/dscr.test.ts, worked by hand), below the lowest
     // year's ₹11,59,646.
     const without = N.tiles.without('the average', '2029-30');
-    expect(p.largest).toEqual({ text: `The largest loan your business can repay is about ₹9.76 lakh. You asked ₹12 lakh. What sets it: ${without}.`, amount: 976352,
+    expect(p.largest).toEqual({ text: `The maximum loan your business can repay is about ₹9.76 lakh. You applied for ₹12 lakh. Limited by: ${without}.`, amount: 976352,
       most: 976352, asked: 1200000, limit: without });
     // More instalments add interest, which pulls the average further below 1.50 within these four years.
     expect(p.fewest).toEqual({ text: 'Even 14 instalments, the most the projections cover (to 2029-30), miss the benchmark: the average is below the benchmark. Add later years to try a longer repayment.' });
@@ -85,7 +85,7 @@ describe('fictional case A from the loan terms', () => {
     expect(p.verdict).toMatchObject({ meets: true, missed: 0, text: 'Meets both benchmarks: the lowest year 1.42 ≥ 1.20; the average 1.77 ≥ 1.50, and 1.50 without 2029-30, the last part year.',
       head: 'Meets both benchmarks', rows: [{ id: 'minimum', fy: '2027-28', text: '1.42', ok: true }, { id: 'average', text: '1.77', ok: true, without: { fy: '2029-30', text: '1.50' } }] });
     const without = N.tiles.without('the average', '2029-30');
-    expect(p.largest).toEqual({ text: `The largest loan your business can repay is about ₹9.76 lakh. You asked about ₹9.76 lakh. What sets it: ${without}.`,
+    expect(p.largest).toEqual({ text: `The maximum loan your business can repay is about ₹9.76 lakh. You applied for about ₹9.76 lakh. Limited by: ${without}.`,
       most: 976352, asked: 976352, limit: without });
     expect(preview({ ...CASE_A, loan: { ...CASE_A.loan, amount: '11,59,646' }, target: TARGETS }).verdict?.text)
       .toBe('Misses 1 of 2 benchmarks: the average 1.50 ≥ 1.50, but 1.27 without 2029-30, the last part year.');
@@ -117,15 +117,15 @@ describe('what is still needed', () => {
   it('lists the loan terms first, and no years until the loan says which', () => {
     const p = preview({ ...START, source: 'plan', method: 'common' });
     expect(p.needs).toEqual([
-      'Loan amount', 'Interest rate (% a year)', 'Month the loan is drawn (like 2026-04)', 'Moratorium before the first instalment, in months (0 if none)',
-      'Whole tenure in months, the moratorium inside it', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
+      'Loan amount', 'Interest rate (% a year)', 'Month of first disbursement (like 2026-04)', 'Moratorium before the first instalment, in months (0 if none)',
+      'Total tenure in months, including the moratorium', 'How the loan is repaid (EMI, equal principal every month or quarter, or stepped)',
       'A benchmark DSCR for the average, the lowest year, or both',
     ]);
   });
   it('on the front door, lists every missing fact at once by the label it shows, in its order (design review 5, UX4)', () => {
     const s = frontDoor('2026-10'), p = withFrontNeeds(s, preview(s), yearsOf(s).years[0]);
     expect(p.needs.slice(0, 4)).toEqual(['This year’s profit before interest, depreciation and tax', 'Growth in sales a year (%)', 'Loan amount', 'Interest rate (% a year)']);
-    expect(p.needs).toContain('Whole tenure in months, the moratorium inside it');
+    expect(p.needs).toContain('Total tenure in months, including the moratorium');
   });
   it('groups a figure missing in several years into one line', () => {
     const cells = { ...CASE_A.cells, depreciation: [], pbdit: ['5,00,000', '', '8,00,000', 'lots'] };
@@ -221,7 +221,7 @@ describe('one answer for several questions', () => {
     expect(line(p, 'tax')).toEqual(['40,017', '1,17,786', '1,47,485', '1,61,327']);
   });
   it('asks who the borrower is when the tax is to be worked out by it', () => {
-    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Who the borrower is: we need this to work out the tax', 'A benchmark DSCR for the average, the lowest year, or both']);
+    expect(preview({ ...CASE_A, modes: { ...CASE_A.modes, taxPct: 'borrower' } }).needs).toEqual(['Type of borrower: sets the tax rate', 'A benchmark DSCR for the average, the lowest year, or both']);
   });
 });
 
@@ -278,8 +278,8 @@ describe('a few answers instead of every year (the owner: "that is the job it is
     const p = preview({ ...SHORT, rates: {}, modes: { otherLoans: 'none', interestOther: 'same' } });
     expect(p.needs).toEqual([
       'Profit before interest, depreciation and tax: growth a year (%)',
-      'Other non-cash charges: none, or how much',
-      'Who the borrower is: we need this to work out the tax',
+      'Other non-cash charges: none, or the amount',
+      'Type of borrower: sets the tax rate',
       'A benchmark DSCR for the average, the lowest year, or both',
     ].filter((n) => !n.startsWith('A benchmark')));
   });
@@ -416,7 +416,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     const nought = preview({ ...s, drawings: '0' });
     expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
     // Misread: asked again, never taken as none (rule 14).
-    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Drawings: what you take from the business a month'))).toBe(true);
+    expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Drawings a month'))).toBe(true);
     // A firm or a company has no drawings here: what was typed is not counted (its partners' are asked apart).
     const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' });
     expect([line(firm, 'drawings'), firm.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual([undefined, false]);
@@ -436,7 +436,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     // 20,000 a month running on and 15,000 a month to June 2027: 4,20,000, then 2,40,000 + 45,000 = 2,85,000, then 2,40,000.
     // 2026-27: cash 4,00,392 (the 31.2% assumed) against 3,41,000 + 4,20,000 = 7,61,000: 0.53.
     const s: State = { ...A2, modes: { ...A2.modes, otherLoans: 'emi' }, running: [{ emi: '20,000', last: '' }, { emi: 'about 15', last: '2027-06' }] };
-    expect(preview(s).needs).toEqual(['Loans already running: the EMI a month of loan 2']);
+    expect(preview(s).needs).toEqual(['Existing loans: the EMI a month of loan 2']);
     const p = preview({ ...s, running: [{ emi: '20,000', last: '' }, { emi: '15,000', last: 'Jun 2027' }] });
     expect(line(p, 'emis')).toEqual(['4,20,000', '2,85,000', '2,40,000', '2,40,000']);
     expect(line(p, 'service')).toEqual(['7,61,000', '7,87,000', '6,94,000', '4,49,000']);

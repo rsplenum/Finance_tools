@@ -675,7 +675,7 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
     // engine's reason, with no verdict and no "Meets".
     const html = renderToString(el(WhatIf, { s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } } }));
     const at = html.indexOf('data-testid="rep-st-plan-count"'), line = html.slice(at, html.indexOf('</p>', at));
-    expect(line).toContain(`Not worked out: ${need}`);
+    expect(line).toContain(`Not calculated: ${need}`);
     expect(line).not.toContain('Meets');
     expect(html).not.toContain('data-testid="rep-st-plan-chip-');
   });

@@ -52,20 +52,20 @@ const data = { '@context': 'https://schema.org', '@graph': [
 const steps = [
   { name: 'Chicks', text: 'Day-old chicks from a hatchery, one for each bird the shed holds.', kit: 'Brooders to keep them warm', icon: '<ellipse cx="16" cy="19" rx="8" ry="7"/><circle cx="20" cy="11" r="4"/><path d="M24 11l3 1-3 1"/><path d="M13 26v2M18 26v2"/>' },
   { name: 'House', text: 'Broilers on the floor of an open shed; layers in cages, with a separate grower shed for the next flock.', kit: 'Shed, cages, grower shed', icon: '<path d="M4 15 16 6l12 9"/><path d="M7 13v13h18V13"/><path d="M11 18h10M11 22h10"/>' },
-  { name: 'Feed', text: 'Feed is the largest cost: measured in kilos for each kilo of bird, or grams a day for each hen.', kit: 'Feeders and drinkers', icon: '<path d="M8 10h16l-2 16H10z"/><path d="M8 10c0-3 4-5 8-5s8 2 8 5"/><path d="M12 15h8"/>' },
-  { name: 'Grow or lay', text: `Broilers grow to about ${BR.weightKg} kg in six weeks. Layers lay from month ${L.rearMonths + 1}, about ${L.layRatePct} eggs a day for each 100 hens.`, kit: 'Egg trays, weighing scale', icon: '<ellipse cx="16" cy="17" rx="7" ry="9"/><path d="M12 14c1-3 3-4 4-4"/>' },
-  { name: 'Sell', text: `A broiler batch is sold live by the kilo to a trader. Eggs go every day; spent hens are sold at the end of the ${L.layMonths} months.`, kit: 'Crates to the trader', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
-  { name: 'Care', text: `Vaccines and medicine for each chick; one hired worker for each ${inr(BR.birdsPerWorker)} broilers or ${inr(L.birdsPerWorker)} layers, power and water.`, kit: 'Vaccines, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
+  { name: 'Feed', text: 'Feed is the largest cost, measured in kilos per kilo of live weight for broilers, or grams per hen a day for layers.', kit: 'Feeders and drinkers', icon: '<path d="M8 10h16l-2 16H10z"/><path d="M8 10c0-3 4-5 8-5s8 2 8 5"/><path d="M12 15h8"/>' },
+  { name: 'Grow or lay', text: `Broilers grow to about ${BR.weightKg} kg in six weeks. Layers lay from month ${L.rearMonths + 1}, about ${L.layRatePct} eggs a day for every 100 hens.`, kit: 'Egg trays, weighing scale', icon: '<ellipse cx="16" cy="17" rx="7" ry="9"/><path d="M12 14c1-3 3-4 4-4"/>' },
+  { name: 'Sell', text: `A broiler batch is sold live by the kilo to a trader. Eggs are sold every day; spent hens are sold at the end of the ${L.layMonths} months.`, kit: 'Crates to the trader', icon: '<circle cx="16" cy="16" r="11"/><path d="M12 11h8M12 15h8M12 11c5 0 5 8 0 8l7 5"/>' },
+  { name: 'Care', text: `Vaccines and medicine for each chick; one hired worker for every ${inr(BR.birdsPerWorker)} broilers or ${inr(L.birdsPerWorker)} layers; power and water.`, kit: 'Vaccines, the vet', icon: '<path d="M16 27s-10-6-10-13a5 5 0 0 1 10-2 5 5 0 0 1 10 2c0 7-10 13-10 13z"/><path d="M16 13v7M12.5 16.5h7"/>' },
 ];
 // The table by flock size (IndustryWorkbench): one row a preset of POULTRY_FARM, its cells from the report engine, for the kind the page opens on.
 const scale = {
   head: `Poultry farm project cost, loan & DSCR by flock size (${KIND_LABEL[S.kind].toLowerCase()}s)`,
   text: 'Tap a row to open that flock in the calculator.',
   testid: 'flock-table',
-  columns: [{ label: 'Flock size' }, { label: 'Project cost' }, { label: 'Term loan' }, { label: 'Own money' }, { label: 'Cash credit limit' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
+  columns: [{ label: 'Flock size' }, { label: 'Project cost' }, { label: 'Term loan' }, { label: 'Margin money' }, { label: 'Cash credit limit' }, { label: 'Lowest DSCR', strong: true }, { label: 'Typical scheme fit', align: 'left' as const }],
   cells: Object.fromEntries(rows.map((r) => [String(r.birds), [r.cost, r.loan, r.own, r.cashCredit, r.lowest, r.fit]])),
   ...(falls ? { more: `The lowest DSCR falls from ${low(5000)} at 5,000 birds to ${low(10000)} at 10,000 and ${low(20000)} at 20,000: the larger profit moves into higher income-tax slabs.` } : {}),
-  note: `Every row is a layer farm at the starting figures: eggs at ₹${S.eggPrice} each, ${S.feedGrams} grams of feed a hen a day at ₹${S.feedPrice} a kg, ${S.mortalityPct}% of hens lost, chicks at ₹${S.chickPrice}, ${S.ratePct}% interest over ${S.years} years. The term loan funds the sheds, cages and equipment, and a cash credit limit funds the first flock, each with a ${S.marginPct}% margin. The interest before the first sale and the rest of the working capital are your own money, so your share is more than ${S.marginPct}%. One worker for each ${inr(L.birdsPerWorker)} layers, with a part-time helper on a smaller flock. The lowest DSCR is the weakest year’s, worked as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
+  note: `Every row is a layer farm at the starting figures: eggs at ₹${S.eggPrice} each, ${S.feedGrams} grams of feed per hen a day at ₹${S.feedPrice} a kg, ${S.mortalityPct}% mortality, chicks at ₹${S.chickPrice}, ${S.ratePct}% interest over ${S.years} years. The term loan funds the sheds, cages and equipment, and a cash credit limit funds the first flock, each with a ${S.marginPct}% margin. Interest before the first sale and the rest of the working capital come from your own funds, so your margin money is more than ${S.marginPct}%. One worker for every ${inr(L.birdsPerWorker)} layers, with a part-time helper on a smaller flock. The lowest DSCR is the weakest year’s, calculated as in <a href="/dscr/formula/" class="text-link underline underline-offset-4">the DSCR formula</a>.`,
 };
 ---
 <Base name={g.question} title={g.title} description={g.description} guide look="new" data={data}>
@@ -75,7 +75,7 @@ const scale = {
     head={g.question}
     lead={g.lead}
     source={g.source}
-    mechanismText={`A layer chick is raised for ${L.rearMonths} months before it lays, lays for ${L.layMonths} months, and is sold as a spent hen. The money for those first ${L.rearMonths} months goes out before any egg comes in. A broiler batch is bought as day-old chicks and sold about six weeks later, so each batch’s chicks and feed are paid before its sale. With two weeks to clean the shed, that is ${BR.batchesAYear} batches a year.`}
+    mechanismText={`A layer chick is raised for ${L.rearMonths} months before it lays, lays for ${L.layMonths} months, and is sold as a spent hen. The cost of those first ${L.rearMonths} months is paid before any egg is sold. A broiler batch is bought as day-old chicks and sold about six weeks later, so each batch’s chicks and feed are paid for before its sale. With two weeks to clean the shed, that is ${BR.batchesAYear} batches a year.`}
     scale={scale}
     schemesHead="Loan schemes that cover a poultry farm"
     report={{ text: `${g.own!.text} Add your name, place and dates, then download it as PDF, Word or Excel.`, href: g.own!.href, cta: g.own!.cta }}
@@ -86,7 +86,7 @@ const scale = {
       <dl class="mt-6 grid max-w-4xl gap-x-10 gap-y-6 md:grid-cols-[12rem_minmax(0,1fr)]">
         <dt class="font-semibold text-ink">PMEGP</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{POULTRY_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {layerRow.para}{broilerRow.para === layerRow.para ? ', layers and broilers alike' : `; broilers: para ${broilerRow.para}`}). Fixed capital (the sheds, cages and equipment) divided by the full-time jobs may not pass {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9).</p>
+          <p>{POULTRY_SCHEMES.pmegp.text} (MoMSME O.M. of 07-12-2023, para {layerRow.para}{broilerRow.para === layerRow.para ? ', layers and broilers alike' : `; broilers: para ${broilerRow.para}`}). Fixed capital (the sheds, cages and equipment) divided by the full-time jobs must not exceed {lakh(PMEGP.perWorker.plains)} a worker in the plains or {lakh(PMEGP.perWorker.hills)} in the hills (para 9).</p>
           <p class="mt-2">The table above checks every flock against this limit: where the sheds and cages call for more full-time workers than the farm hires, it shows the jobs needed to qualify.</p>
           <p class="mt-2">{POULTRY_SCHEMES.pmegp.sector}: {lakh(ceiling.manufacturing)} and {lakh(ceiling.service)}. The table treats a poultry farm as a manufacturing unit. It adds the project cost and the cash credit limit and checks the total against the {lakh(ceiling.manufacturing)} ceiling, because PMEGP counts working capital in the project cost. See the <a href="/project-report/pmegp/" class="text-link underline underline-offset-4">PMEGP project report</a> and <a href="/project-report/pmegp/list/" class="text-link underline underline-offset-4">the businesses PMEGP allows</a>.</p>
         </dd>
@@ -96,7 +96,7 @@ const scale = {
         </dd>
         <dt class="font-semibold text-ink">Bank agri term loan</dt>
         <dd class="m-0 max-w-prose text-ink-muted">
-          <p>{bankWords ? `At ${bankWords} layers the loan is more than Mudra’s limit of ${lakh(mudra.mostInAll)}, so it is a bank’s own agricultural term loan. ` : ''}{POULTRY_SCHEMES.cgtmse.text}</p>
+          <p>{bankWords ? `At ${bankWords} layers the loan exceeds Mudra’s limit of ${lakh(mudra.mostInAll)}, so it needs a bank’s own agricultural term loan. ` : ''}{POULTRY_SCHEMES.cgtmse.text}</p>
         </dd>
       </dl>
     </Fragment>

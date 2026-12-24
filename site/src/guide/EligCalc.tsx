@@ -10,12 +10,12 @@ import type { Calc } from './report-guides';
 import { Box, Out, Shell, rs, read, num } from './calc-parts';
 
 const years = (m: number) => `${Math.floor(m / 12)} years${m % 12 ? ` ${m % 12} months` : ''}`;
-const NONE = 'These figures give no loan. Type amounts as 85,000 or 1.2 L, and the ages, rate and margin as numbers. The income must be more than the EMIs already running.';
+const NONE = 'These figures give no loan. Type amounts as 85,000 or 1.2 L, and the ages, rate and margin as numbers. The income must be more than the existing EMIs.';
 
 function Result({ f, what }: { f?: LoanFit; what: string }) {
   if (!f) return <p class="text-ink">{NONE}</p>;
   return (<>
-    <Out items={[['Largest loan', rs(f.largest), true], ['EMI', rs(f.emi)], ['Tenure', years(f.months)]]} />
+    <Out items={[['Maximum loan', rs(f.largest), true], ['EMI', rs(f.emi)], ['Tenure', years(f.months)]]} />
     <p class="mt-4 text-sm text-ink-muted">{f.limit === 'property' ? `The ${what}’s limit, ${rs(f.cap)}, sets the loan; the income would repay ${rs(f.carries)}.` : `The income sets the loan; the ${what}’s limit is ${rs(f.cap)}.`}</p>
   </>);
 }
@@ -31,7 +31,7 @@ function Salary({ c, who }: { c: Extract<Calc, { kind: 'elig-salary' }>; who: st
     <div class="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
       <Box id="gross" label="Gross salary a month" value={v[0]} set={set(0)} bad={g === undefined} />
       <Box id="deductions" label="Deductions on the salary slip" value={v[1]} set={set(1)} bad={d === undefined} />
-      <Box id="running" label="EMIs running a month" value={v[2]} set={set(2)} bad={run === undefined} />
+      <Box id="running" label="Existing EMIs a month" value={v[2]} set={set(2)} bad={run === undefined} />
       <Box id="rate" label="Rate a year" value={v[5]} set={set(5)} bad={rate === undefined} unit="%" />
       <Box id="age" label="Age" value={v[3]} set={set(3)} bad={age === undefined} unit="years" />
       <Box id="retire" label="Retirement age" value={v[4]} set={set(4)} bad={ret === undefined} unit="years" />
@@ -54,7 +54,7 @@ function Property({ c, who }: { c: Extract<Calc, { kind: 'elig-lap' }>; who: str
       <Box id="profit" label="Profit, last return" value={v[0]} set={set(0)} bad={p === undefined} />
       <Box id="depreciation" label="Depreciation" value={v[1]} set={set(1)} bad={dep === undefined} />
       <Box id="tax" label="Income tax" value={v[2]} set={set(2)} bad={tax === undefined} />
-      <Box id="running" label="EMIs running a month" value={v[3]} set={set(3)} bad={run === undefined} />
+      <Box id="running" label="Existing EMIs a month" value={v[3]} set={set(3)} bad={run === undefined} />
       <Box id="age" label="Age" value={v[4]} set={set(4)} bad={age === undefined} unit="years" />
       <Box id="rate" label="Rate a year" value={v[5]} set={set(5)} bad={rate === undefined} unit="%" />
       <Box id="years" label="Tenure" value={v[6]} set={set(6)} bad={yrs === undefined} unit="years" />
