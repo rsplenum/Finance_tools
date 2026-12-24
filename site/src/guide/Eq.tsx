@@ -11,6 +11,19 @@
  * Every figure comes in as text from the engine (CLAUDE.md 12); nothing is worked out here.
  */
 import type { Equation, EqOp, Term } from './report-guides';
+import { inr } from '../../../engine/util';
+
+const rs = (n: number) => `₹${inr(n)}`, pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
+const whole = (n: number) => Math.abs(n - Math.round(n)) < 0.005;
+/**
+ * PMEGP's margin money as its sum, in whole rupees like every other rupee on the page (Rahul, 24-12-2026, UX-83.7): the
+ * rate on the eligible project cost. Where either figure carries paise the engine's exact figures are each rounded, so
+ * the sum says "≈" and that it is rounded, never "=" over a product that reads a rupee off.
+ */
+export function marginSum(sc: { ratePct: number; base: number; subsidy: number }): Equation {
+  const rounded = !whole(sc.base) || !whole(sc.subsidy);
+  return { name: 'Margin money', op: '×', terms: [pct(sc.ratePct), rs(sc.base)], result: rs(sc.subsidy), ...(rounded ? { about: true as const, as: '(rounded from exact figures)' } : {}) };
+}
 
 const SAY: Record<EqOp, string> = { '+': 'plus', '×': 'times', '−': 'minus', '÷': 'divided by' };
 
@@ -43,7 +56,7 @@ export function spoken(e: Equation): string {
   const ts = e.terms.map(termOf);
   if (e.op === 'lower') return `${e.name} is the lower of ${ts.map((t) => `${t.label} ${t.value}`.trim()).join(' and ')}, which is ${e.result}`;
   const said = ts.map((t, i) => { const s = signOf(e, t, i); return `${s ? `${SAY[s]} ` : ''}${t.label ? `${t.label} ` : ''}${t.value}`; }).join(' ');
-  return `${e.name} equals ${said}, which is ${e.result}`;
+  return e.about ? `${e.name} is ${said}, which is about ${e.result} ${e.as ?? ''}`.trim() : `${e.name} equals ${said}, which is ${e.result}`;
 }
 
 export function Eq({ e, class: cls = '' }: { e: Equation; class?: string }) {
@@ -59,7 +72,7 @@ export function Eq({ e, class: cls = '' }: { e: Equation; class?: string }) {
             <span class="eq-term"><span class="eq-val">{t.value}</span>{t.label && <span class="eq-sub text-ink-muted">{cap(t.label)}</span>}</span>
           </span>); })}
         <span class="eq-group">
-          <span class="op text-ink-muted" aria-hidden="true">=</span>
+          <span class="op text-ink-muted" aria-hidden="true">{e.about ? '≈' : '='}</span>
           <span class="eq-term"><strong class="eq-val" data-fig>{e.result}</strong>{e.as && <span class="eq-sub text-ink-muted">{e.as}</span>}</span>
         </span>
       </p>

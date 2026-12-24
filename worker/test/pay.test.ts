@@ -188,6 +188,24 @@ describe('pay', () => {
     expect((await call('/pay/status', { tool: 'dscr', order: 'order 1; drop' })).status).toBe(400);
     expect((await call('/pay/status', { tool: 'dscr' })).status).toBe(400);
   });
+  it('mints no pass for an order whose payment is not captured, by either door, in any state (UX-83.0)', async () => {
+    // The live payment of 23-12-2026 opened its document after Razorpay's window said "Payment could not be completed":
+    // Razorpay held a captured payment. Every other state of the order and of its payment must open nothing.
+    const signed = { tool: 'dscr', order: 'order_1', payment: 'pay_1', signature: await sign('order_1', 'pay_1') };
+    const orders = ['created', 'attempted', 'paid'], payments = ['created', 'authorized', 'failed', 'refunded'], minted: string[] = [];
+    for (const o of orders) for (const pays of [[], ...payments.map((p) => [{ id: 'pay_1', status: p }]), [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'authorized' }]]) {
+      razorpay({ amount: 19900, status: o, notes: { tool: 'dscr' } }, pays);
+      for (const [door, body] of [['/pay/done', signed], ['/pay/status', { tool: 'dscr', order: 'order_1' }]] as const) {
+        const r = await call(door, body), j = await r.json() as Record<string, unknown>;
+        if (j.pass !== undefined || j.until !== undefined || j.paid === true) minted.push(`${door} order ${o}, payments ${pays.map((p) => p.status).join('+') || 'none'}`);
+      }
+    }
+    expect(minted).toEqual([]);
+    // The same order with a captured payment is the one case that opens, so the cases above test the right thing.
+    razorpay({ amount: 19900, status: 'attempted', notes: { tool: 'dscr' } }, [{ id: 'pay_0', status: 'failed' }, { id: 'pay_1', status: 'captured' }]);
+    expect(await (await call('/pay/status', { tool: 'dscr', order: 'order_1' })).json()).toMatchObject({ paid: true, payment: 'pay_1', until: ENDS });
+    expect(await (await call('/pay/done', signed)).json()).toMatchObject({ until: ENDS });
+  });
   it('takes a payment on a test key only while the site is not live, and says the mode, never the key (P1d)', async () => {
     expect([modeOf('rzp_live_abc'), modeOf('rzp_test_abc'), modeOf('abc'), modeOf(undefined)]).toEqual(['live', 'test', undefined, undefined]);
     expect(keysReady('rzp_test_x', SECRET, false)).toBe(true);

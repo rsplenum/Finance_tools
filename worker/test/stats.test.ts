@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import worker from '../src/index';
 import { check } from '../src/event-shape';
-import { d1 } from './d1';
+import { d1, type FakeD1 } from './d1';
 
 const SITE = 'https://arthaganit.com', KEY = 'a-long-private-key-for-the-counts';
 const limiter = { limit: async () => ({ success: true }) };
@@ -35,7 +35,7 @@ describe('GET /stats', () => {
     expect(r.headers.get('access-control-allow-headers')).toBe('authorization');
   });
 
-  it('counts search landings and each paper step by page views, from what POST /e stored', async () => {
+  it('counts search landings, previews and downloads by page views, from what POST /e stored, and never a page’s own "checkout" or "paid"', async () => {
     const env = envOf();
     // Three views of a DSCR guide from a search (two on phones), one from elsewhere; a tool page reached from the guide,
     // whose visit previews, starts checkout and pays; another that previews only; a CMA download under a plan.
@@ -65,9 +65,13 @@ describe('GET /stats', () => {
       { page: '/dscr/', visits: 2, search: 1, phone: 1 },
       { page: '/cma/', visits: 1, search: 0, phone: 0 },
     ]);
-    // The second preview in one view counts once.
+    // The second preview in one view counts once. ORDERS1: the "checkout" and "paid" that visit 5's page sent (a page
+    // built before the server counted orders) are not stored, so with no order opened both read 0.
+    expect(s.orders).toBe(true);
+    expect((env.DB as unknown as FakeD1).raw.prepare(`SELECT name FROM events WHERE kind = 'paper' ORDER BY rowid`).all().map((r) => (r as { name: string }).name))
+      .toEqual(['preview-dscr', 'preview-dscr', 'download-dscr', 'preview-dscr', 'download-cma']);
     expect(s.paper).toEqual({
-      dscr: { preview: 2, checkout: 1, paid: 1, download: 1 },
+      dscr: { preview: 2, checkout: 0, paid: 0, download: 1 },
       report: { preview: 0, checkout: 0, paid: 0, download: 0 },
       cma: { preview: 0, checkout: 0, paid: 0, download: 1 },
     });

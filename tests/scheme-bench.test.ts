@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { CASES, caseReport, reportGuides, ruleBenchProblems, type Guide } from '../site/src/guide/report-guides';
 import { overOf, withOver, queryOf, readOver, reportHref, carriedId, carriedCase, sameAnswer, type CaseId } from '../site/src/report/carry';
 import { parseAmount } from '../engine/parse';
+import { marginSum, spoken } from '../site/src/guide/Eq';
 
 const guide = (slug: string) => reportGuides().find((g) => g.slug === slug) as Guide;
 const SLUGS: [string, CaseId][] = [['pmegp', 'pmegp'], ['mudra', 'mudra'], ['pmfme', 'pmfme'], ['odop', 'odop'], ['msme-loan', 'msme']];
@@ -35,6 +36,22 @@ describe('the five scheme workbenches', () => {
     expect(hand).toEqual([469710, 335507, 335507, 201304]);
     expect(rows.map((r) => rupees(r.cells[3]))).toEqual(hand);
     expect(rows.map((r) => r.cells[2])).toEqual(['5%', '5%', '10%', '10%']);
+  });
+
+  // UX-83.7 (Rahul, 24-12-2026): the working prints whole rupees and says it is rounded, never paise beside a page of whole rupees.
+  it('PMEGP: the working prints 35% × ₹13,42,027 ≈ ₹4,69,710, marked as rounded, with no paise on the page', () => {
+    const sc = caseReport(CASES.pmegp).exact.scheme!;
+    // By hand, a second way: the two exact figures, each rounded on its own (the product of the rounded cost reads ₹4,69,709).
+    expect([Math.round(1342027.4), Math.round(0.35 * 1342027.4), Math.round(0.35 * 1342027)]).toEqual([1342027, 469710, 469709]);
+    const sum = marginSum(sc);
+    expect(sum).toEqual({ name: 'Margin money', op: '×', terms: ['35%', '₹13,42,027'], result: '₹4,69,710', about: true, as: '(rounded from exact figures)' });
+    expect(spoken(sum)).toBe('Margin money is 35% times ₹13,42,027, which is about ₹4,69,710 (rounded from exact figures)');
+    // A cost in whole rupees whose margin money is whole too stays an equation.
+    expect(marginSum({ ratePct: 25, base: 1000000, subsidy: 250000 })).toEqual({ name: 'Margin money', op: '×', terms: ['25%', '₹10,00,000'], result: '₹2,50,000' });
+    const eqs = guide('pmegp').blocks.flatMap((b) => b.equations ?? []);
+    expect(eqs.find((e) => e.name === 'Margin money')).toEqual(sum);
+    const figures = eqs.flatMap((e) => [...e.terms.map((t) => (typeof t === 'string' ? t : t.value)), e.result]);
+    expect(figures.filter((f) => /\d\.\d{2}\b/.test(f)), 'a figure with paise').toEqual([]);
   });
 
   it('PMFME: the building counted is 30 ÷ 70 of the machinery, the grant 35% of the cost counted, at most ₹10 lakh', () => {

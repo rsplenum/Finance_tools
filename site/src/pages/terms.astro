@@ -1,12 +1,12 @@
 ---
 import Policy from '../Policy.astro';
-import { COURTS } from '../site';
-import { DAYS, FREE_SAID, GST_ON, GST_SAID, HOW_MANY, LIVE, PLAN_DAYS, PLAN_LIST, PRICE_LIST, READS_SAID } from '../prices';
+import { COURTS, OPERATOR } from '../site';
+import { DAYS, FREE_SAID, GST_ON, GST_SAID, HOW_MANY, LIVE, PLAN_DAYS, PLAN_LIST, PRICE_LIST, PAID_FILES, READS_SAID } from '../prices';
 import { ADS_ON } from '../ads';
 import ACCOUNTS from '../../../engine/data/accounts.json';
 const sections = [
   { h: 'Agreement', p: [
-    `These terms are between you and Arthaganit. By using this site you agree to these terms; if you do not, please do not use it.`,
+    `These terms are between you and ${OPERATOR}. By using this site you agree to these terms; if you do not, please do not use it.`,
   ] },
   { h: 'The tools', p: [
     'The tools prepare DSCR statements, CMA data, construction estimates, loan eligibility, repayment schedules and project reports from the figures you type, using rules and rates from public sources, each shown with its source and date.',
@@ -14,7 +14,7 @@ const sections = [
   ] },
   { h: 'Payment', p: [
     `The prices: ${PRICE_LIST}. ${GST_SAID} ${GST_ON ? 'The sum to pay, with its GST, is shown before you pay.' : 'The sum to pay is shown before you pay.'} A price can change; you pay the one shown when you pay.`,
-    `One payment opens one borrower’s document in the browser you paid in, for ${DAYS} days: its PDF, Excel, Word and Print. During those days you may change its figures and download it again as often as you need, at no extra cost. The document is known by the borrower’s name on it, so a document for another borrower, or under another name, is a new payment. To move a project report up a level while its first payment still opens it, you pay only the difference, and the higher level opens until the first payment’s validity ends.`,
+    `One payment opens one borrower’s document in the browser you paid in, for ${DAYS} days: its ${PAID_FILES}. During those days you may change its figures and download it again as often as you need, at no extra cost. The document is known by the borrower’s name on it, so a document for another borrower, or under another name, is a new payment. To move a project report up a level while its first payment still opens it, you pay only the difference, and the higher level opens until the first payment’s validity ends.`,
     // SUBS8 (D-BIZ-39), SUBS11 (D-BIZ-58): a plan for 30 days or a year, from the engine's sums (prices.ts); what it keeps is the privacy page's.
     `Or a plan: ${PLAN_LIST}. A plan belongs to an account, so it needs one. It opens every paid document, at every level and for any borrower, on each device signed in to the account, from the day it is paid (${PLAN_DAYS}), with no “Made with Arthaganit” line at their foot${ADS_ON ? ' and no adverts' : ''}.`,
     `A plan includes AI reads of statements: ${READS_SAID}. Once they are used, the free daily reads remain. A plan does not renew automatically: renewed before it ends, the next 30 days or year starts when the old one ends, and another plan can be bought once the one held ends.`,

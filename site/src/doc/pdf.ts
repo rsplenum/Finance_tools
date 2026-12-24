@@ -4,13 +4,13 @@
  * navy spine, a running header naming the chapter (PDF-REDESIGN), with bookmarks for its parts, links from the contents to them, and
  * its title shown in the reader's title bar. Pure: bytes in memory, no DOM. Loaded only at the download (download.ts).
  */
-import { once, type Doc, type Part } from './doc';
+import { freeParts, once, partTitle, PREVIEW_END, type Doc, type Part } from './doc';
 import { CHARS, GLYPHS, METRICS, ADVANCES } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, WIDTH, num, numbered } from './layout';
+import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -36,8 +36,15 @@ function toUnicode(chars: string, glyphs: number[]): string {
 
 /** The document as a PDF file. */
 export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
-  const doc = once(whole);
-  const { L, sections, starts } = lay(doc);
+  // A free preview (UX-83.1): the whole paper is laid, so its pages, their numbers and the contents are the paid paper's
+  // own; only the pages before the first part behind payment are written, then one page that says where the rest is.
+  const doc = once(whole), { L, sections, starts } = lay(doc);
+  const behind = whole.preview ? doc.parts.slice(freeParts(doc)).filter((p) => L.begun.has(p)) : [];
+  // Where the first part behind payment begins. Nothing of it is written: a page it shares with the preview keeps only
+  // what was drawn before it, and the pages after are left out of the file.
+  const from = behind.length ? L.begun.get(behind[0]) : undefined, partial = !!from && from.op > 0 && L.tops.get(behind[0])?.page === from.page;
+  const keep = from ? from.page + (from.op > 0 ? 1 : 0) : L.pages.length;
+  if (from && from.op > 0) L.pages[from.page] = L.pages[from.page].slice(0, from.op);
   // The contents' lines: each section's number in teal, its words and the page it starts on; each line a link to its part.
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();
   if (L.contents) {
@@ -52,7 +59,7 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
         if (no) at.text(x0, ys[i], no, 'S', size, TEAL);
         lines.forEach((line, k) => at.text(x0 + CONTENTS_NO, ys[i] - k * lh, line, 'R', size));
         at.right(x0 + w, ys[i], page, 'R', size, MUTED);
-        if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - (lines.length - 1) * lh - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
+        if (target && target.page < keep) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - (lines.length - 1) * lh - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
         return;
       }
       const gap = 9 * 72 / 25.4, room = w - gap - 30;
@@ -63,7 +70,7 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
       at.text(x0 + gap, ys[i], words, 'R', fit);
       at.right(x0 + w, ys[i], page, 'R', size, MUTED);
       const target = L.tops.get(x);
-      if (target) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
+      if (target && target.page < keep) links.set(on, [...(links.get(on) ?? []), { rect: [x0, ys[i] - size * 0.35, x0 + w, ys[i] + size * 0.95], ...target }]);
     });
   }
   // What every page carries but a cover: the header (cut to one line before its mark), the footer and the page number. A
@@ -107,12 +114,39 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     if (!bare && up) at.right(LEFT + WIDTH, PAGE_H - 42, head, 'R', 8, MUTED);
     at.ops.push(`${colour} RG 0.8 w ${num(LEFT)} ${num(PAGE_H - 49)} m ${num(LEFT + WIDTH)} ${num(PAGE_H - 49)} l S`);
   };
-  L.pages.forEach((ops, i) => {
-    const at = new Layout([ops]);
+  // A preview's last page: how many pages it showed, then each part behind payment with the page it starts on, set as
+  // the contents are, and what a payment opens. No page number: it is no page of the paper.
+  const shown = L.pages.slice(0, keep);
+  if (keep < n) {
+    const ops: string[] = [], at = new Layout([ops]), listed = behind.filter((p) => !sections.length || p.section);
+    let y = TOP - 30;
+    at.text(LEFT, y, PREVIEW_END.title, 'S', TYPE.chapter);
+    y -= 12; at.rule(LEFT, LEFT + WIDTH, y, 0.8, 0.6); y -= 26;
+    for (const line of [PREVIEW_END.shown(keep, n, partial), PREVIEW_END.rest((L.tops.get(behind[0])?.page ?? keep) + 1, n)].flatMap((t) => wrap(t, 'R', TYPE.body, WIDTH))) { at.text(LEFT, y, line, 'R', TYPE.body); y -= 16; }
+    y -= 14;
+    for (const p of listed) {
+      const said = partTitle(p), [no, words] = sections.length && !/^Annexure /.test(said) ? numbered(said) : ['', said], x0 = LEFT + (sections.length ? CONTENTS_NO : 0);
+      const lines = wrap(words, 'R', TYPE.body, WIDTH - (x0 - LEFT) - CONTENTS_PAGE);
+      if (no) at.text(LEFT, y, no, 'S', TYPE.body, TEAL);
+      lines.forEach((line, k) => at.text(x0, y - k * 15, line, 'R', TYPE.body));
+      at.right(LEFT + WIDTH, y, String((L.tops.get(p)?.page ?? 0) + 1), 'R', TYPE.body, MUTED);
+      y -= lines.length * 15 + 7;
+    }
+    y -= 14;
+    for (const line of wrap(PREVIEW_END.opens, 'B', TYPE.body, WIDTH)) { at.text(LEFT, y, line, 'B', TYPE.body); y -= 16; }
+    shown.push(ops);
+  }
+  shown.forEach((ops, i) => {
+    const at = new Layout([ops]), last = i >= keep;
     // The page: warm off-white under everything, the navy spine down its left edge over everything.
     ops.unshift(`q ${PAPER} 0 0 ${num(PAGE_W)} ${num(PAGE_H)} re f Q`);
     ops.push(`q ${NAVY} 0 0 ${num(SPINE)} ${num(PAGE_H)} re f Q`);
     if (doc.watermark) at.watermark(doc.watermark);
+    if (last) {
+      if (firm) band(at, false, head); else { at.text(LEFT, PAGE_H - 32, head, 'R', 10, MUTED); if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); }
+      foot.forEach((line, k) => at.text(LEFT, FOOT_Y - k * 12, line, 'R', FOOT_SIZE, MUTED));
+      return;
+    }
     // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
     if (L.bare.has(i)) { if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
     if (firm) band(at, false, headOf(i));
@@ -147,10 +181,10 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // The firm's logo, a JPEG as it is (firm.ts): one image every page draws.
   const image = firm?.logo && (() => { const l = firm.logo!, b = atob(l.jpeg);
     return put(take(), `<< /Type /XObject /Subtype /Image /Width ${l.w} /Height ${l.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${b.length} >>\nstream\n${b}\nendstream`); })();
-  const pageNos = L.pages.map(() => take());
+  const pageNos = shown.map(() => take());
   // A link's or a bookmark's target: the part's page, scrolled to a little above its first line.
   const dest = (t: { page: number; y: number }) => `[${pageNos[t.page]} 0 R /XYZ 0 ${num(Math.min(PAGE_H, t.y + (t.y >= TOP ? 36 : 14)))} null]`;
-  L.pages.forEach((ops, i) => {
+  shown.forEach((ops, i) => {
     const content = ops.join('\n'), stream = put(take(), `<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
     const annots = (links.get(i) ?? []).map((l) => put(take(), `<< /Type /Annot /Subtype /Link /Rect [${l.rect.map(num).join(' ')}] /Border [0 0 0] /Dest ${dest(l)} >>`));
     put(pageNos[i], `<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] /Resources << /Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R >>${image ? ` /XObject << /Logo ${image} 0 R >>` : ''}${doc.watermark ? ' /ExtGState << /WM << /Type /ExtGState /ca 0.28 >> >>' : ''} >> /Contents ${stream} 0 R${annots.length ? ` /Annots [${annots.map((a) => `${a} 0 R`).join(' ')}]` : ''} >>`);
@@ -159,12 +193,12 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const marks: { title: string; page: number; y: number }[] = [];
   const first = doc.parts[0], firstTop = first && L.tops.get(first);
   if (first && firstTop && !first.section && sections.length) marks.push({ title: first.name, ...firstTop });
-  for (const x of sections) { const t = L.tops.get(x); if (t) marks.push({ title: x.section as string, ...t }); }
+  for (const x of sections) { const t = L.tops.get(x); if (t && t.page < keep) marks.push({ title: x.section as string, ...t }); }
   const items = marks.map(() => take());
   marks.forEach((m, i) => put(items[i], `<< /Title ${utf16(m.title)} /Parent ${outlines} 0 R${i ? ` /Prev ${items[i - 1]} 0 R` : ''}${i < items.length - 1 ? ` /Next ${items[i + 1]} 0 R` : ''} /Dest ${dest(m)} >>`));
   put(outlines, items.length ? `<< /Type /Outlines /First ${items[0]} 0 R /Last ${items[items.length - 1]} 0 R /Count ${items.length} >>` : '<< /Type /Outlines /Count 0 >>');
   put(catalog, `<< /Type /Catalog /Pages ${pages} 0 R /Outlines ${outlines} 0 R${items.length ? ' /PageMode /UseOutlines' : ''} /ViewerPreferences << /DisplayDocTitle true >> /Lang (en-IN) >>`);
-  put(pages, `<< /Type /Pages /Kids [${pageNos.map((k) => `${k} 0 R`).join(' ')}] /Count ${n} >>`);
+  put(pages, `<< /Type /Pages /Kids [${pageNos.map((k) => `${k} 0 R`).join(' ')}] /Count ${shown.length} >>`);
   put(info, `<< /Title ${utf16(doc.title)}${doc.author ? ` /Author ${utf16(doc.author)}` : ''} /Creator ${utf16(doc.creator)} /Producer ${utf16(doc.creator)} /CreationDate (${pdfDate(made)}) >>`);
 
   // Every character above is below 256 (the font files are bytes as characters), so a character is a byte and the

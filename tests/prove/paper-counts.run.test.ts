@@ -43,10 +43,14 @@ describe.skipIf(!OUT)('every paper, counted', () => {
       writeFileSync(join(dir, 'word.txt'), `${word.join('\n')}\n=== header ===\n${head}\n=== footer ===\n${foot}\n`);
       writeFileSync(join(dir, 'xlsx.txt'), sheets.map((s) => `=== ${s.sheet} ===\n${s.data.map((r) => r.map((c) => (c === null || c === undefined ? '' : String(c))).join(' | ')).join('\n')}`).join('\n'));
       writeFileSync(join(dir, 'formulas.txt'), fs.map((f) => `${f.sheet}!${f.cell} ${f.kind ?? 'NO PROOF'} =${f.formula}${f.why ? `  <-- ${f.why}` : ''}`).join('\n'));
+      // UX-83.1: the free preview of the same paper, as "See the free preview" opens it.
+      const free = pdfOf({ ...doc, preview: true, watermark: 'PREVIEW', mark: doc.mark ? `Preview · ${doc.mark}` : 'Preview' }, DAY), freePages = (await pdfLines(free)) as Line[][];
+      writeFileSync(join(dir, 'preview.txt'), freePages.map((p, i) => `=== page ${i + 1} ===\n${p.map((l) => l.text).join('\n')}`).join('\n'));
+      writeFileSync(join(dir, 'preview.pdf'), free);
       writeFileSync(join(dir, 'paper.pdf'), pdf); writeFileSync(join(dir, 'paper.docx'), docx); writeFileSync(join(dir, 'paper.xlsx'), xlsx);
       const by = (k: string) => fs.filter((f) => f.kind === k).length;
       counts[name] = {
-        pages: pages.length, fills: pages.map((p) => Math.round(fill(p) * 100)), footer: doc.footer,
+        pages: pages.length, preview: freePages.length, fills: pages.map((p) => Math.round(fill(p) * 100)), footer: doc.footer,
         formulas: fs.length, checks: by('check'), totals: by('total'), ratios: by('ratio'), strays: fs.filter((f) => f.why).length,
         sheets: sheets.length, ties: cast.ties, misses: cast.misses.length, tiesOnPaper: castOnce.ties,
         figures: (text.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).length,

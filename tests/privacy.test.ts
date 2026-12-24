@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { KINDS, WIDTHS } from '../worker/src/event-shape';
+import { KINDS, SENT_STEPS, WIDTHS } from '../worker/src/event-shape';
 import { ANSWER_DAYS, CAP_DAYS, DRAFT_SENDS, KEEP_DAYS, privacySections } from '../site/src/privacy';
 import { LOG_DAYS } from '../engine/account';
 
@@ -52,8 +52,25 @@ describe('the privacy page against the code', () => {
     expect([...WIDTHS]).toEqual(['phone', 'tablet', 'desktop']);
     expect([...KINDS]).toEqual(['open', 'field', 'more', 'tap', 'result', 'download', 'error', 'leave', 'paper']);
     // ANALYTICS1: a paid paper's steps go by the tool's name alone; the page lists them.
-    expect(text).toMatch(/for a paid document, whether its free preview was opened, checkout started, it was paid for and downloaded, by the tool’s name alone/);
+    expect(text).toMatch(/for a paid document, whether its free preview was opened and its files downloaded, noting only which tool it was/);
+    // ORDERS1 (UX-84.1): checkout and paid are never a page's to send, and the page says who is left out.
+    expect([...SENT_STEPS]).toEqual(['preview', 'download']);
+    expect(read('site/src/events.ts')).toMatch(/globalPrivacyControl \|\| navigator\.doNotTrack === '1'/);
+    expect(text).toMatch(/A browser that sends Do Not Track or Global Privacy Control is left out of these counts\./);
     expect(read('worker/src/events.ts')).not.toMatch(/user-agent/i);
+  });
+  it('lists what the server keeps of an order, and no more (ORDERS1)', () => {
+    // First-party order accounting on a payment the buyer began: the tool, the level, the sum and two times, by Razorpay's order number.
+    const cols = [...read('worker/migrations/0002_orders.sql').matchAll(/^\s+(\w+)\s+(?:TEXT|INTEGER)/gm)].map((m) => m[1]);
+    expect(cols).toEqual(['order_id', 'tool', 'level', 'amount', 'started', 'paid']);
+    const src = read('worker/src/orders.ts');
+    for (const m of src.matchAll(/INSERT INTO orders \(([^)]+)\)/g)) expect(m[1].split(', ').every((c) => cols.includes(c)), m[1]).toBe(true);
+    expect(src).not.toMatch(/user-agent|cf-connecting-ip|headers|console\./i);
+    expect(read('worker/src/events.ts')).toMatch(/await pruneOrders\(env, KEEP_DAYS\)/);
+    expect(text).toMatch(/Our own server keeps one line for each order: Razorpay’s order number, the tool \(and the project report’s level\), the amount, the minute the order was opened and the minute it was paid\./);
+    expect(text).toMatch(/we keep it for every order, including orders from a browser that sends Do Not Track or Global Privacy Control/);
+    expect(text).toContain(`It is deleted after ${KEEP_DAYS} days.`);
+    expect(text).not.toMatch(/our own server keeps nothing of it/);
   });
   it('sets no cookie and keeps in the browser only the three choices and the answers it names', () => {
     for (const f of [...site, ...worker]) expect(read(f), f).not.toMatch(/document\.cookie|set-cookie/i);

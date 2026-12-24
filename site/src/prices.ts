@@ -4,6 +4,7 @@
  * plans, Monthly, Pro and Enterprise (SUBS8, SUBS11, D-BIZ-39). The Terms, Refunds and Prices pages read these, never a price of their own.
  */
 import PRICE from '../../engine/data/price.json';
+import { PAID_FILES, PREVIEW_OPENS } from './doc/doc';
 import { GST_CHARGED, PLAN_IDS, levelsOf, periodOf, planPriceOf, priceLine, priceOf, rupeesOf, type Gst, type PaperPrice, type PlanPrice } from '../../engine/price';
 
 export const LIVE = PRICE.live, DAYS = PRICE.days, GST_PCT = PRICE.gst.pct, GST_ON = GST_CHARGED;
@@ -21,7 +22,8 @@ export const GST_SAID = gstSaid(GST_ON);
 export const gstShort = (on: boolean) => (on ? `GST added at ${GST_PCT}%` : 'No GST added');
 export const GST_SHORT = gstShort(GST_ON);
 export const FREE_SAID = 'Every calculator result and document preview is free, with no sign-up required.';
-export const PREVIEW_SAID = 'Every paid document has a free preview. Review it before you pay. Payment opens the full document as PDF, Excel and Word without the Preview mark.';
+export { PAID_FILES };
+export const PREVIEW_SAID = `Every paid document has a free preview. Review it before you pay. ${PREVIEW_OPENS}`;
 /** The project report once for each level (PRICE2), lowest first; every other paper once; GST as the file has it, or `tax`. */
 export const papersAt = (tax?: Gst) => Object.keys(PRICE.papers).flatMap((t) => (levelsOf(t).length ? levelsOf(t).map((l) => priceOf(t, l, tax)) : [priceOf(t, undefined, tax)]))
   .filter((p): p is PaperPrice => !!p);

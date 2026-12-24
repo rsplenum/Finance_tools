@@ -1,8 +1,9 @@
 /**
  * GET /stats (ANALYTICS1, SEO11; D-TECH-37): the interaction counts read back for Rahul's private page (`/counts/` on the
  * site), as totals only: page views a day and how many came from a search, each page's views and search landings, and
- * each paid paper's funnel (free preview, checkout started, paid, downloaded) in page views that reached each step. No
- * row, visit tag or time of a single visit leaves: what is stored holds nothing that names anyone, and this hands back
+ * each paid paper's funnel: free preview and downloaded in page views that reached the step, checkout started and paid
+ * in orders, which the Worker counts itself (ORDERS1, orders.ts), one row an order. No
+ * row, visit tag, order number or time of a single visit leaves: what is stored holds nothing that names anyone, and this hands back
  * less than that. Open only with the Worker secret STATS_KEY sent as a Bearer token (`wrangler secret put STATS_KEY`);
  * without the secret it answers 503, and tries are capped per address by the guess limiter, as signing in is.
  */
@@ -22,6 +23,8 @@ const SQL = [
      WHERE at >= ?1 AND kind = 'open' GROUP BY page ORDER BY search DESC, visits DESC, page LIMIT ${LANDINGS}`,
   `SELECT name, COUNT(DISTINCT visit) n FROM events WHERE at >= ?1 AND kind = 'paper' GROUP BY name`,
 ];
+/** Orders opened in the period, and how many of them are paid: each order once, by its row (ORDERS1). */
+const ORDERS = 'SELECT tool, COUNT(*) checkout, COUNT(paid) paid FROM orders WHERE started >= ?1 GROUP BY tool';
 
 /** The key as sent, checked against STATS_KEY in time that does not depend on where they differ, nor on its length. */
 async function keyOk(env: StatsEnv, req: Request): Promise<boolean> {
@@ -42,5 +45,7 @@ export async function stats(req: Request, env: StatsEnv, json: Reply): Promise<R
   const since = `${new Date(Date.now() - (days - 1) * 86_400_000).toISOString().slice(0, 10)}T00:00`;
   const sets = await env.DB.batch(SQL.map((q) => env.DB.prepare(q.replace(/\s+/g, ' ')).bind(since)));
   const [daily, landings, paper] = sets.map((s) => (s.results ?? []) as never[]);
-  return json(shape(days, since, daily, landings, paper), 200);
+  // On its own, so a server whose orders table is not there yet (migration 0002) still answers, and says so.
+  const orders = await env.DB.prepare(ORDERS).bind(since).all().then((r) => (r.results ?? []) as never[], () => null);
+  return json(shape(days, since, daily, landings, paper, orders), 200);
 }

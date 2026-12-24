@@ -14,6 +14,10 @@ import { downloadsOn, failed, foundHere, giveUp, recover, returning, waiting, wa
 /** What a payment on its way is said to be, here and in the gate at the downloads (Downloads.tsx). */
 export const PAY_WAIT = {
   checking: 'Checking your payment…',
+  /** On the gate's button from the moment the payment window shuts, until our server has asked Razorpay (UX-83.3a). */
+  status: 'Checking payment status…',
+  /** A payment found after the payment window was shut or the tab reloaded: the bank confirmed it late (UX-83.3b). */
+  confirmed: 'Payment confirmed by your bank — your downloads are ready.',
   waiting: 'Your bank has not confirmed the payment yet.',
   rest: 'This page keeps checking. No need to pay again. The downloads open once the bank confirms.',
   unchecked: 'Payment not checked yet.',
@@ -22,7 +26,7 @@ export const PAY_WAIT = {
   busy: 'Checking…',
   done: (name: string) => `Payment received for ${name}.`,
   open: 'Open downloads',
-  failed: 'That payment did not go through. No money was taken — you can try again.',
+  failed: 'That payment did not go through. No payment was collected; if your bank debited you, it reverses automatically. You can try again.',
   retry: 'Try again',
   cancelled: 'I cancelled before paying',
   sure: 'Pay again only if you did not approve this payment in your UPI or bank app. A payment you approved is on its way, and a second one would be charged as well.',

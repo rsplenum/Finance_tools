@@ -5,7 +5,7 @@
  * nor when the browser asks not to be tracked (Global Privacy Control or Do Not Track). No cookie, no storage: the
  * visit's tag lives in this tab's memory only. The shape and its checks: worker/src/event-shape.ts.
  */
-import { MAX_EVENTS, nameOk, type Batch, type Ev, type Kind } from '../../worker/src/event-shape';
+import { DAY, MAX_EVENTS, nameOk, type Batch, type Ev, type Kind } from '../../worker/src/event-shape';
 
 declare global { interface Window { __EVENTS__?: string } interface Navigator { globalPrivacyControl?: boolean } }
 
@@ -25,6 +25,9 @@ export function nameOf(el: Element | null): string | undefined {
   return nameOk(raw) ? raw : undefined;
 }
 
+/** Milliseconds since the page opened as a batch may state them: whole, never negative, never more than a day. */
+export const sinceOpen = (ms: number) => Math.min(DAY, Math.max(0, Math.round(ms)));
+
 let queue: Ev[] = [];
 let url: string | undefined;
 let batch: Omit<Batch, 'ev'>;
@@ -36,7 +39,9 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 /** Adds an event; a name that is not fit to send drops the event, never the check. */
 export function track(e: Kind, f?: string) {
   if (!url || (f !== undefined && !nameOk(f))) return;
-  const ev: Ev = { e, t: Math.max(0, Math.round(performance.now() - opened)) };
+  // A tab open for more than a day (a phone keeps one for weeks) says a day: the Worker refuses a longer time, and with
+  // it the whole batch (UX-84.0).
+  const ev: Ev = { e, t: sinceOpen(performance.now() - opened) };
   if (f !== undefined) ev.f = f;
   queue.push(ev);
   if (e !== 'leave') { last = (f ? `${e}-${f}` : e).slice(0, 48); left = false; }
