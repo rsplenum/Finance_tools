@@ -21,7 +21,10 @@
 
 /* A picker is as wide as its longest choice, its arrow in room of its own, and never cuts a name short (UX-87.5, UX-88.5); a part's name on two lines keeps its own air in the rail;
    a row of tabs never pushes the page wider than the screen. */
-.ps .exs { flex: none; width: auto; max-width: 100%; padding: 0 30px 0 14px; appearance: none; text-overflow: clip; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px; background-size: 5px 5px; background-repeat: no-repeat; }
+/* A picker is as wide as its longest name, or as the name it shows where the browser can (UX-89.4). The page loads the
+   shell's sheet after this one, so what the report sets differently from the shell is said as `.ps.ps-b`: it wins
+   whichever comes last. */
+.ps.ps-b .exs { flex: none; width: auto; min-width: 0; max-width: 100%; field-sizing: content; padding: 0 32px 0 14px; appearance: none; text-overflow: ellipsis; background-color: var(--chip); background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: calc(100% - 17px) 17px, calc(100% - 12px) 17px; background-size: 5px 5px; background-repeat: no-repeat; }
 .ps .mf-rail button { padding-top: 6px !important; padding-bottom: 6px !important; line-height: 1.3; }
 .ps [role="tablist"] { overflow-x: auto; scrollbar-width: none; }
 
@@ -54,7 +57,19 @@
 
 /* A small action on a card: a soft pill, never an underlined word. */
 .ps .mf-act { height: 36px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 99px; background: none; font-size: 14px; font-weight: 600; }
+.ps .mf-act { white-space: nowrap; }
 .ps .mf-act.quiet { border-color: var(--line); font-weight: 500; color: var(--mut); }
+.ps .mf-act.quiet:hover:not(:disabled) { border-color: var(--edge); color: var(--fg); }
+.ps .mf-act:disabled { opacity: .45; }
+
+/* The way of asking, the example on screen, and the two steps back. */
+.ps .mf-top { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 12px 8px; padding-bottom: 26px; }
+.ps .mf-top .exs { order: 3; }
+.ps .mf-top[hidden] { display: none; }
+.ps .mf-modes { flex: none; display: flex; padding: 3px; border-radius: 99px; background: var(--chip); }
+.ps .mf-tools { flex: none; display: flex; gap: 8px; }
+/* On a phone the picker has a line of its own, so the longest name an example can have is read whole. */
+@media (max-width: 860px) { .ps .mf-top { padding-bottom: 20px; } }
 
 /* Versions side by side: the name of each row stays put while the versions swipe. */
 .ps .mf-cmp { max-width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
@@ -65,18 +80,22 @@
 
 /* ---- UX-87: the live tool's instruments in four tabs and one page of the report at a time ---- */
 
-/* Calm only: a 200 ms fade; nothing at all under reduced motion. Only a cover picked flies (UX-88.3). */
+/* Calm only: a 200 ms fade; nothing at all under reduced motion. Only a cover picked flies (UX-88.3).
+   One page at a time (UX-89.2): the page left is gone at once and the next fades in over plain paper, so two are never
+   on screen together. Nothing here is a transition: a transition on the way out is what laid one page over another. */
 @keyframes repIn { from { opacity: 0; } }
-.ps-b .in { animation: repIn .2s ease both; }
-.ps-b .turn { transition: opacity .2s ease, visibility .2s; transform: none !important; }
-@media (prefers-reduced-motion: reduce) { .ps-b .in, .ps .mf-real .sheets > .sheet { animation: none !important; } .ps-b .turn { transition: none; } }
+.ps.ps-b .in { animation: repIn .2s ease both; }
+.ps.ps-b .turn { transition: none; transform: none; will-change: auto; }
+.ps.ps-b .turn.on { animation: repIn .18s ease; }
+.ps.ps-b .mf-rep .mf-page { background: var(--paper); }
+@media (prefers-reduced-motion: reduce) { .ps.ps-b :is(.in, .turn.on, .mf-peek, .mf-strip, .mf-mid), .ps .mf-real .sheets > .sheet { animation: none !important; } }
 
 /* The summary header: the verdict, the largest loan the case carries and the eight benchmarks, in view while the
    instruments are worked. On a phone it stands in the strip at the top. */
 .ps .ins-status { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 22px; padding: 10px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .ps .ins-status-say { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
 .ps .ins-work { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
-.ps .ins-most { margin: 0; padding-left: 14px; border-left: 1px solid var(--edge); font-size: 15px; line-height: 1.3; color: var(--mut); }
+.ps .ins-most { margin: 0; font-size: 15px; line-height: 1.3; color: var(--mut); }
 .ps .ins-most strong { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
 .ps .ins-segs { flex: 0 0 136px; display: flex; gap: 3px; }
 .ps .ins-segs span { flex: 1; height: 8px; }
@@ -101,8 +120,19 @@
 /* The live pane: the sheet or one page of the report, each from its top. */
 .ps-b .mf-side { position: sticky; top: 20px; z-index: 2; min-width: 0; }
 .ps .mf-ovh { display: none; }
-.ps .mf-real { scroll-snap-type: none; }
+/* Every page stands in the same frame of the same paper, a short one with plain paper under it, so nothing jumps from
+   one to the next and no shadow falls inside it. */
+.ps.ps-b .mf-real { scroll-snap-type: none; background: var(--paper); border: 1px solid var(--sline); }
+.ps.ps-b .mf-real .sheets { padding: 0; }
+.ps.ps-b .mf-real .sheets > .sheet { min-height: calc(var(--ph) - 2px); background: none; border: 0; box-shadow: none; }
 .ps .mf-real .sheets > .sheet { display: none; animation: repIn .2s ease both; }
+/* A page enlarged: twice as wide, moved with a finger or the scrollbars. */
+.ps.ps-b .mf-real.big { overflow: auto; touch-action: pan-x pan-y; }
+.ps .mf-real.big .sheets { width: 200%; }
+/* Download in the middle, the page's enlarger at the row's end, under the arrow that turns it. */
+.ps .mf-act2 { position: relative; display: flex; justify-content: center; align-items: center; width: 100%; }
+.ps .mf-act2:empty { display: none; }
+.ps .mf-act2 > .mf-step { position: absolute; right: 0; }
 .ps .mf-turn { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
 .ps .mf-turn .mf-chips { flex: 1 1 auto; min-width: 0; }
 .ps .mf-step { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 99px; background: none; }
@@ -115,7 +145,20 @@
 /* Your details: a part's name, what it still needs, and every answer under it, open (UX-88.1). */
 .ps-b div.hd h2 { flex: 1; min-width: 0; margin: 0; font: inherit; }
 .ps .hd-left { flex: none; min-height: 28px; margin: 0 -8px 0 0; padding: 0 8px; border: 0; border-radius: 6px; background: none; color: var(--edit); font-size: 14px; white-space: nowrap; }
+.ps .mf-blanks { display: flex; justify-content: center; padding: 18px 0 22px; }
 .ps .hd-left:hover { background: color-mix(in srgb, var(--edit) 10%, transparent); }
+
+/* A chapter behind payment opens as a chapter does: its number and name at the head of the page, what it holds at the
+   foot, and one line saying what opens it, over the one button under the page (UX-89.6). */
+.ps .mf-lock { position: absolute; inset: 0; display: flex; flex-direction: column; overflow: hidden auto; padding: clamp(28px, 9cqw, 48px) clamp(24px, 8cqw, 44px) clamp(22px, 6cqw, 36px); background: var(--paper); color: var(--ink); }
+.ps .mf-lock-t { padding-bottom: 28px; }
+.ps .mf-lock-t span { display: block; margin: 0 0 14px -3px; font-size: 64px; line-height: 1; font-weight: 300; letter-spacing: -.03em; color: var(--pmut); }
+.ps .mf-lock-t h2 { margin: 0; font-size: clamp(22px, 6cqw, 28px); line-height: 1.2; font-weight: 600; letter-spacing: -.01em; text-wrap: balance; }
+/* The chapter's own page with its figures left out: each table it holds by name, on the ruled lines it will fill. */
+.ps .mf-lock ul { flex: 1 0 auto; display: flex; flex-direction: column; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.ps .mf-lock li { flex: 1 0 auto; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.4; font-weight: 500; }
+.ps .mf-lock li::after { content: ''; flex: 1 0 24px; max-height: 168px; border-top: 1px solid var(--pmut); background: repeating-linear-gradient(transparent 0 23px, var(--pline) 23px 24px); }
+.ps .mf-lock p { display: flex; align-items: center; gap: 8px; margin: auto 0 0; padding-top: 20px; font-size: 14px; color: var(--pmut); }
 
 /* Choose a cover: the three as they will print, each with its name, and the grains one flies over in (UX-88.3). */
 .ps .mf-cov { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
@@ -146,15 +189,30 @@
    footer (UX-88.2). The strip and the whole screen it opens to are one box; only its height differs. */
 .ps .mf-peek { width: 100%; }
 .ps .mf-peek > .mf-page { margin-inline: auto; }
+/* A repayment card's button keeps its room from the line above it, and the mixer's result sits on the page's own ground. */
+.ps.ps-b .way-card > :has(+ button) { padding-bottom: 12px; }
+.ps.ps-b .score { background: var(--bg); }
+/* A slider's name takes the room between it and its neighbours, so no word breaks inside itself. */
+.ps.ps-b [data-testid='scenario-add'] { margin-top: 14px; }
+.ps.ps-b .fader-name { margin-inline: -3px; font-size: 12px; overflow-wrap: normal; }
+@media (max-width: 380px) { .ps.ps-b .fader-val small { font-size: 11px; letter-spacing: -0.03em; } }
 /* The strip leaves the flow and comes back without the browser moving the page to make up for it. */
 @media (max-width: 860px) { :root:has(.ps-b .mf-lid) { overflow-anchor: none; } }
 .ps .mf-lid, .ps .mf-strip { display: none; }
+/* Until a cover is chosen the strip's small page says what the plain title page says, at a size it can be read at. */
+.ps .mf-mini { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; padding: 20px 5px 0; border: 1px solid var(--sline); border-radius: 2px; overflow: hidden; background: var(--paper); color: var(--ink); text-align: center; }
+.ps .mf-mini b { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; font-size: 8.5px; line-height: 1.2; font-weight: 600; overflow-wrap: anywhere; }
+.ps .mf-mini i { flex: none; width: 16px; height: 1px; margin: 6px 0; background: currentColor; }
+.ps .mf-mini span { font-size: 6.5px; line-height: 1.2; color: var(--pmut); }
+/* What the opened screen stands on: opaque from its first frame to its last, past every edge of the window, so the work
+   behind it never shows round it, under a browser's own bars or while it is pulled (UX-89.2). */
+.mf-veil { position: fixed; inset: -25vh 0; z-index: 69; background: var(--bg); touch-action: none; }
 @media (max-width: 860px) {
   .ps { --ins-foot: 77px; }
   .ps .ins-status { position: static; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0; gap: 6px 12px; background: none; }
   .ps .ins-work { font-size: 16px; }
-  .ps .ins-status-say { flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 0; }
-  .ps .ins-most { padding-left: 0; border-left: 0; font-size: 13.5px; }
+  .ps .ins-status-say { flex: 1 1 0; flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+  .ps .ins-most { font-size: 13.5px; }
   .ps .ins-most strong { font-size: 14.5px; }
   .ps .ins-segs { order: 3; flex: 1 0 100%; }
   .ps .ins-segs span { height: 6px; }
@@ -172,29 +230,39 @@
   .ps.ps-b .mf-side:not(.ov) { --peek: 72px; }
   .ps.ps-b .mf-side.mf-rep:not(.ov) { --peek: 88px; --ph: 88px !important; }
   .ps.ps-b .mf-side:not(.ov) .mf-page { --slot: 72px; width: 100%; max-width: none !important; }
+  .ps.ps-b .mf-side:not(.ov) .mf-real { overflow: hidden; }
   .ps.ps-b .mf-side:not(.ov) .mf-win { border-width: 0 0 1px; border-radius: 0; overflow: hidden; }
-  .ps.ps-b .mf-side.mf-rep:not(.ov) { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; padding: 8px 0 8px 16px; }
+  .ps.ps-b .mf-side.mf-rep:not(.ov) { display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; padding: 12px 0 20px 16px; }
   .ps.ps-b .mf-side.mf-rep:not(.ov) .mf-win { border-width: 1px; }
   .ps .mf-side:not(.ov) .mf-under { display: none; }
-  .ps .mf-strip { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px 14px; }
+  .ps .mf-strip { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 16px 22px; }
+  .ps.ps-b .mf-side:not(.ov) > :is(.mf-peek, .mf-strip) { animation: repIn .2s ease; }
+  .ps.ps-b .mf-mid:not([inert]) { animation: repIn .2s ease; }
 
   .ps.ps-b .mf-side.ov { --slot: calc(100dvh - 84px); position: fixed !important; inset: 0 0 auto; z-index: 70 !important; height: 100dvh; margin: 0; padding: 0 12px; border-bottom: 0; overflow: hidden auto; overscroll-behavior: contain; }
   .ps.ps-b .mf-side.mf-rep.ov:has(.mf-one > p) { --ph: calc(100dvh - 244px) !important; }
   .ps.ps-b .mf-side.ov .mf-peek { height: auto; }
-  .ps .mf-ovh { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 17px; }
+  .ps .mf-ovh { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 17px; touch-action: none; }
   .ps .mf-side.ov .mf-under { flex: none; padding-top: 12px; }
 
   /* The grip: the whole strip answers a tap; its lower edge is what a finger pulls. */
-  .ps .mf-lid { display: grid; place-items: end center; position: absolute; inset: 0; z-index: 30; padding: 0 0 1px; border: 0; background: none; color: var(--mut); touch-action: none; }
-  .ps .mf-side.ov .mf-lid { position: sticky; inset: auto auto 0; flex: none; width: 100%; height: 26px; margin-top: auto; background: var(--bg); }
-  .ps .mf-side.ov .mf-lid svg { transform: rotate(180deg); }
+  .ps .mf-lid { display: grid; place-items: end center; position: absolute; inset: 0; z-index: 30; padding: 0 0 7px; border: 0; background: none; touch-action: none; }
+  .ps .mf-grab { display: block; width: 36px; height: 4px; border-radius: 99px; background: var(--edge); }
+  .ps .mf-side.ov .mf-lid { position: sticky; inset: auto auto 0; flex: none; box-sizing: content-box; width: 100%; height: 26px; margin-top: auto; padding: 0 0 env(safe-area-inset-bottom, 0px); place-items: center; background: var(--bg); }
 }
 
 /* The page, its chapters and the download fit one screen: the page gives up height before the button leaves it. */
 .ps .mf-pg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ps-b .mf-rep { gap: 14px; }
+@media (min-width: 861px) {
+  .ps.ps-b .mf-rep { gap: 14px; }
+  /* On a desktop the sheet is as long as what it holds, up to the window it stands in, and scrolls inside itself past
+     that: its last rows and the button for the empty fields are always a scroll away. */
+  .ps.ps-b .mf-side:not(.mf-rep) .mf-win { position: relative; max-height: calc(100vh - 132px); scrollbar-width: thin; scrollbar-color: var(--pline) transparent; }
+}
 @media (min-width: 861px) { .ps.ps-b .rep { --ph: clamp(440px, calc(100vh - 204px), 735px); } }
 /* On a phone the report is its own full screen: the page takes the height the chips and the button leave. */
 @media (max-width: 860px) { .ps.ps-b .rep, .ps.ps-b .rep.wd { --ph: calc(100dvh - 204px) !important; } }
 /* A changed figure on the sheet fades in where it stands: no wipe across it (UX-87.3). */
 .ps.ps-b .w { animation: repIn .2s ease both; }
+/* rows fade into the paper as they pass under the result, never cut mid-letter */
+.ps.ps-b [data-k='res'] { box-shadow: 0 -8px 10px 2px var(--paper); clip-path: inset(-24px 0 0 0); }

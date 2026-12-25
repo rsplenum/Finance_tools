@@ -52,6 +52,15 @@ These set aside the three lines above on Download, Motion and Phone.
 - **Download**: one button (`preview/report/one.tsx`), no pop-up. Report type and Format are inline on "Your report". An example is always free, so `Pay and download` shows only on a visitor’s own case while payment is on.
 - **Left**: the eligibility preview, not rebuilt; the live tool’s `freeParts` line, as before.
 
+## State, 25-12-2026 (sixth session, Rahul’s UX-89: a craft pass from a 390 px video)
+
+- **CSS order**: the shell’s sheet loads after `report.css`, so equal rules there lose. Every rule that must win starts `.ps.ps-b`.
+- **Pages**: one at a time, no fade out; one frame (`.mf-real`) for every length; a magnifier doubles the width.
+- **Your details**: `Block.blank` hides an empty row until "Show empty fields" (`blanks`); on the desktop the sheet scrolls inside the window.
+- **Examples**: read whole (`gate`); Meera’s two missing answers come from `EXAMPLE_FACTS` in `adapter.ts`.
+- **Locked chapter**: `insideOf` in `paper.ts` names the tables it holds, never a figure; `tests/preview-parity.test.ts`.
+- **Not tested**: an iPhone itself. Chromium at 360, 390 and 1440 px, and WebKitGTK at 360 and 390 px, were.
+
 ## Loan eligibility
 
 The live tool (`eligibility/Walk.tsx` with `eligibility/canvas.css`) already draws this canvas. The preview

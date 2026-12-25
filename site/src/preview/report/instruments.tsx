@@ -46,7 +46,7 @@ function FineTune({ s, base, on, update }: { s: ReportState; base: string; on: b
     const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by).map((c): DeskLever => ({ id: c.id, head: c.head, short: DOCK_NAME[c.id],
       m: b.moves[c.id], value: lv[c.id], set: (n: number) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
     const yours = group('borrower'), tl = yours.findIndex((x) => x.id === 'promoters');
-    if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Contribution', m: b.own, down: false });
+    if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Contri\u00adbution', m: b.own, down: false });
     const theirs = group('lender');
     return yours.length + theirs.length > 0 ? <Desk testid="rep-dock" head="Slide up for more, down for less."
       groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} /> : null;

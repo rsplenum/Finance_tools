@@ -17,8 +17,8 @@ import { fileName, paperDoc, reportDoc } from '../site/src/report/document';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
 import { markExample } from '../site/src/LoadExample';
 import { sectionPages } from '../site/src/doc/layout';
-import { AG } from '../site/src/preview/report/adapter';
-import { caseOf, dressOf, paperOf } from '../site/src/preview/report/paper';
+import { AG, EXAMPLE_FACTS } from '../site/src/preview/report/adapter';
+import { caseOf, dressOf, insideOf, paperOf } from '../site/src/preview/report/paper';
 
 const TODAY = '2026-10-15';
 
@@ -33,8 +33,8 @@ describe('the preview and the live project report make one paper', () => {
 
   for (const e of REPORT_EXAMPLES) {
     it(`${e.case.id}: the same state, on-screen paper, pages, file name and download`, () => {
-      // Live, as Report.tsx builds it.
-      const s = canon(e.make(new Date())), p = preview(s), ok = !!p.view && !p.blocked;
+      // Live, as Report.tsx builds it, with the two answers the live example leaves out where it does (UX-89.3).
+      const s = canon({ ...e.make(new Date()), ...EXAMPLE_FACTS[e.case.id ?? ''] }), p = preview(s), ok = !!p.view && !p.blocked;
       const d = paperDoc(s, p, TODAY), m = ok || d.mark ? d : { ...d, mark: 'Draft' }, live = markExample(m);
 
       // The preview, by its own code.
@@ -51,6 +51,32 @@ describe('the preview and the live project report make one paper', () => {
       expect(reportDoc(ps, pp, TODAY, false)).toEqual(reportDoc(s, p, TODAY, false));
     });
   }
+
+  // Rahul, 25-12-2026 (UX-89.3): Meera Foods showed a dash for its purpose and its type of business.
+  for (const e of REPORT_EXAMPLES) it(`${e.case.id}: says its purpose and its type of business`, () => {
+    const st = AG.st(AG.example(e.case.id ?? '')!);
+    expect(st.purpose).toBeTruthy();
+    expect(st.kind).toBeTruthy();
+  });
+
+  it('fills in only what a live example leaves out, never over an answer it gives', () => {
+    for (const [id, facts] of Object.entries(EXAMPLE_FACTS)) {
+      const live = canon(REPORT_EXAMPLES.find((e) => e.case.id === id)!.make(new Date()));
+      for (const k of Object.keys(facts) as (keyof typeof facts)[]) expect([id, k, live[k] || undefined]).toEqual([id, k, undefined]);
+    }
+  });
+
+  // UX-89.6: a locked chapter lists what it holds, so no chapter's card can stand empty.
+  it('names what every chapter holds, at most five lines, in no figures', () => {
+    for (const e of REPORT_EXAMPLES) {
+      const a = AG.example(e.case.id ?? '')!, ps = caseOf(AG.st(a), dressOf(a.st), () => AG.tradeGuess(a));
+      for (const part of paperOf(ps, AG.previewOf(ps), AG.today(), true).doc.parts) {
+        const inside = insideOf(part);
+        expect([part.name, inside.length > 0 && inside.length <= 5]).toEqual([part.name, true]);
+        expect(inside.filter((x) => x.includes('₹'))).toEqual([]);
+      }
+    }
+  });
 
   it('reads the live page as it builds its paper today', () => {
     // If this line moves in Report.tsx, `paperOf` (site/src/preview/report/paper.ts) and the live route above move with it.

@@ -298,6 +298,13 @@ function words(a: Ans, story: Story): Chap[] {
 const REGIMES = ((TAX as unknown as { companyRegular?: { rates?: { id: string; label: string }[] } }).companyRegular?.rates ?? []).map((r): Pair => [r.id, r.label]);
 const doing = (a: Ans) => a.f.activity || drawnActivity(stOf(a)) || '';
 
+/**
+ * The live example of a new unit leaves these two facts unsaid, though its own story says both: a new business, and a
+ * making one. Filled here so that its details read whole (UX-89.3); words only, no figure moves. One line in
+ * `report/example.ts` would say it on the live page too, which is Rahul's to decide.
+ */
+export const EXAMPLE_FACTS: Record<string, Pick<ReportState, 'purpose' | 'kind'>> = { meera: { purpose: 'new', kind: 'making' } };
+
 export const AG = {
   view, norm, st: stOf, canon: (s: ReportState) => view(canon(s)), blank: (): Ans => view({ ...EMPTY, mode: 'simple' }),
   /** A case kept on the device, read back: the page's own canonical way; undefined when it is not a case. */
@@ -330,7 +337,7 @@ export const AG = {
   cardNeeds: (c: LoanCard) => cardProblems(c, month()), newCard: (): LoanCard => ({ ...NEW_CARD }),
   examples: REPORT_EXAMPLES.map((e) => ({ id: e.case.id ?? '', name: e.case.name, line: e.case.line, group: e.case.group ?? '' })),
   /** A case by its id, as the live page opens it: the library's own, or one carried in from a guide (`guide-<id>`). */
-  example: (id: string): Ans | undefined => { const g = carriedId(id); if (g) return view(canon(carriedCase(g, location.search, new Date()))); const e = REPORT_EXAMPLES.find((x) => x.case.id === id); return e ? view(canon(e.make(new Date()))) : undefined; },
+  example: (id: string): Ans | undefined => { const g = carriedId(id); if (g) return view(canon(carriedCase(g, location.search, new Date()))); const e = REPORT_EXAMPLES.find((x) => x.case.id === id); return e ? view(canon({ ...e.make(new Date()), ...EXAMPLE_FACTS[id] })) : undefined; },
   exampleCase: (id: string) => REPORT_EXAMPLES.find((x) => x.case.id === id)?.case,
   largest: (a: Ans): number => { const st = stOf(a), most = amountOf(st.promotersMost), c = carry(inputOf(st), { levels: levels(st), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}) }); return 'needs' in c || 'blocked' in c ? 0 : c.carries; },
   levels: (a: Ans, story: Story): LevelView[] => { const st = { ...stOf(a), story }; return reportLevels(st, preview(st), today()) ?? []; },

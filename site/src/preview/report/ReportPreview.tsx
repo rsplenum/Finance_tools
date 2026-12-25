@@ -10,7 +10,7 @@ import { ExampleScope } from '../../LoadExample';
 import { Paper, sheetCount, sheetOfPart } from '../../Paper';
 import type { Doc } from '../../doc/doc';
 import type { Chapter } from '../../worked/Stack';
-import { caseOf, dressOf, paperOf, type Made } from './paper';
+import { caseOf, dressOf, insideOf, paperOf, type Made } from './paper';
 import { paperOpen } from '../../report/gate';
 import { PayReturn, usePayReturn } from '../../PayReturn';
 import { InAppNote } from '../../fields';
@@ -49,6 +49,10 @@ interface St extends Core {
   open: boolean; ph: boolean; ed: { id: string; t: string } | null; card: F; tried: boolean; said: string; base: Ans | null; way: string;
   view: string; chip: string; pg: number; flying: boolean; kind: FileWay; paid: number; ready: boolean; r: Run | null; rf: F | null; most: number; w: Way[]; lv: LevelView[]; wd: Chap[];
   room: ReturnType<typeof AG.room>; tab: string; tab2: string; chap: string; moreQ: boolean;
+  /** Your details shows the answers there are; the fields still empty stand in their places only when asked for (UX-89.3). */
+  blanks: boolean;
+  /** A page of the report at twice its width, read by moving it, where an A4 page's own type is too small to read. */
+  big: boolean;
   /** The worked example on screen, by its id; the reader's own case from before it; the kept draft, offered and not yet taken. */
   ex: string; own: Core | null; held: Snap | null;
 }
@@ -71,7 +75,7 @@ interface Bits { v: string; focus: H; change: H; blur: () => void }
 interface Mini extends Bits { t: string; pre: string; post: string; wd: string }
 interface Item { drop: () => void; name: string; named: boolean; nameT: string; amtT: string; nf: Partial<Bits>; nw: string; amt: Bits; mini: Mini[] }
 interface Block { fact: boolean; sel: boolean; inp: boolean; txt: boolean; list: boolean; say: boolean; w: number; opts: { id: string; t: string }[]; items: Item[];
-  unit: string; v: string; t: string; k: string; cls: string; long?: boolean; mode: 'text' | 'decimal' | 'numeric'; change?: H; focus?: H; blur?: () => void }
+  unit: string; v: string; t: string; k: string; cls: string; blank?: boolean; long?: boolean; mode: 'text' | 'decimal' | 'numeric'; change?: H; focus?: H; blur?: () => void }
 interface Res { t: string; col: string; bar: boolean; segs: { c: string }[]; facts: { k: string; v: string; al: string }[] }
 interface Opt { t: string; on: boolean; line: string; bg: string; go: () => void }
 
@@ -92,7 +96,7 @@ export class ReportPreview extends Desk<object, St> {
     super();
     const k = keep.read<Snap>(DRAFT), held = k && k.st && coreOf(k) && !isBlank(coreOf(k)!.a) ? k : null;
     this.state = { ...FRESH(), open: false, ph: this.phone(), ed: null, card: {}, tried: false, said: '', base: null, way: '', view: 'info', chip: '', pg: 0, flying: false, kind: 'pdf', paid: 0, ready: false, r: null, rf: null, most: 0, w: [],
-      lv: [], wd: [], room: undefined, tab: 'change', tab2: 'cover', chap: '', moreQ: false, ex: '', own: null, held };
+      lv: [], wd: [], room: undefined, tab: 'change', tab2: 'cover', chap: '', moreQ: false, blanks: false, big: false, ex: '', own: null, held };
   }
   componentDidMount() {
     // As the live tool: `?example=<id>` opens that case, an industry page's own figures and a guide's carried ones with it.
@@ -101,7 +105,7 @@ export class ReportPreview extends Desk<object, St> {
     whenLettered(() => { this.fonts = 1; });
     this.tick = window.setInterval(() => this.beat(), 50); this.watchDesk(); addEventListener('paid', this.paidNow); addEventListener('keydown', this.esc);
   }
-  componentWillUnmount() { removeEventListener('paid', this.paidNow); removeEventListener('keydown', this.esc); document.documentElement.style.overflow = ''; clearInterval(this.tick); this.halt(); super.componentWillUnmount(); }
+  componentWillUnmount() { removeEventListener('paid', this.paidNow); removeEventListener('keydown', this.esc); for (const el of [document.documentElement, document.body]) el.style.overflow = ''; clearInterval(this.tick); this.halt(); super.componentWillUnmount(); }
   protected relay() { this.sig = ''; this.endFlight(); const ph = this.phone(); if (ph !== this.state.ph) this.setState({ ph, open: false }); }
   private halt() { this.clear(); this.endFlight(); }
 
@@ -179,13 +183,13 @@ export class ReportPreview extends Desk<object, St> {
   load(id: string) {
     const a = AG.example(id); if (!a) return;
     this.halt(); this.mark();
-    this.setState((s) => ({ ...FRESH(), a, ...dressOf(a.st), ex: id, own: s.ex ? s.own : pickCore(s), held: null, tab: 'change', tab2: 'cover', chap: '', open1: '', pro: s.pro, stage: 'end', base: null, way: '', seen: 99, ed: null, card: {}, view: 'glance', rise: false, ready: false }));
+    this.setState((s) => ({ ...FRESH(), a, ...dressOf(a.st), ex: id, own: s.ex ? s.own : pickCore(s), held: null, tab: 'change', tab2: 'cover', chap: '', open1: '', pro: s.pro, stage: 'end', base: null, way: '', seen: 99, blanks: false, big: false, ed: null, card: {}, view: 'glance', rise: false, ready: false }));
     this.touched = 0; this.fresh = true; this.up();
   }
   /** Start again: the first screen, empty. With an example on screen, back to the reader's own answers if there are any. */
   reset() {
     this.halt(); this.mark(); const c = this.coverRef.current; if (c) c.width = 0;
-    this.setState((s) => ({ ...(s.ex && s.own && !isBlank(s.own.a) ? s.own : FRESH()), pro: s.pro, ex: '', own: null, held: null, r: null, rf: null, w: [], ed: null, card: {}, base: null, way: '', rise: false, ready: false, view: 'glance' }));
+    this.setState((s) => ({ ...(s.ex && s.own && !isBlank(s.own.a) ? s.own : FRESH()), pro: s.pro, ex: '', own: null, held: null, r: null, rf: null, w: [], blanks: false, big: false, ed: null, card: {}, base: null, way: '', rise: false, ready: false, view: 'glance' }));
     this.touched = 0; this.fresh = true;
   }
   /** Carry on with the kept answers, or start fresh and remove them from the device (the live tool's card, its words). */
@@ -217,15 +221,25 @@ export class ReportPreview extends Desk<object, St> {
     if (was.pg !== st.pg || was.view !== st.view || was.chip !== st.chip) showPressed(this.swipes.row?.el ?? null, !this.still());
     if (was.s !== st.s || was.stage !== st.stage) showPressed(this.swipes.rail?.el ?? null, !this.still());
     if (this.flight && (st.view !== 'cover' || st.stage !== 'report' || was.open !== st.open)) this.endFlight();
-    if (was.open !== st.open) this.opened();
+    if (was.open !== st.open) { this.opened(); if (st.open) showPressed(this.swipes.row?.el ?? null, false); }
     this.fit();
+    if (!was.blanks && st.blanks) this.firstBlank();
+  }
+  /** A page enlarged from its top left, where its reading starts, and put back whole. */
+  private enlarge() { this.setState((s) => ({ big: !s.big }), () => { const el = this.realRef.current; if (el) el.scrollLeft = 0; }); }
+  /** The empty fields asked for: the first of them comes into the sheet's view, and takes the keys where there are keys. */
+  private firstBlank() {
+    const w = this.winRef.current, el = w?.querySelector<HTMLElement>('[data-blank]'); if (!w || !el) return;
+    w.scrollTo({ top: w.scrollTop + el.getBoundingClientRect().top - w.getBoundingClientRect().top - w.clientHeight / 3, behavior: this.still() ? 'auto' : 'smooth' });
+    if (!this.state.ph) el.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true });
   }
   /** A long answer on the sheet wraps to as many lines as it needs; none is cut short (UX-87.2). */
   private fit() { this.winRef.current?.querySelectorAll<HTMLTextAreaElement>('textarea.fit').forEach((t) => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }); }
   /** The paper as the pages show it: whole once paid for, else the free preview with the first paid part on a sheet of its own (UX-87.2). */
   private gated: { M: Made; whole: boolean; doc: Doc; at: Map<string, number>; n: number; free: number; C: Chapter[] } | null = null;
   gate() {
-    const M = this.paper(), whole = this.state.paid >= 0 && paperOpen(M.file);
+    // An example is free to download, so every chapter of it reads here too (UX-89.6).
+    const M = this.paper(), whole = !!this.state.ex || (this.state.paid >= 0 && paperOpen(M.file));
     if (this.gated && this.gated.M === M && this.gated.whole === whole) return this.gated;
     const doc = whole ? M.doc : M.shown, at = sheetOfPart(doc), n = sheetCount(doc), next = M.doc.parts[M.free], free = whole || !next ? Infinity : at.get(next.name) ?? Infinity;
     const toc = !!M.doc.parts[0]?.blocks.some((b) => b.kind === 'contents');
@@ -255,7 +269,7 @@ export class ReportPreview extends Desk<object, St> {
   }
   /** A swipe left or right on the page turns it; up and down still scroll a long page. */
   private sw: { x: number; y: number } | null = null;
-  swipe = { onTouchStart: (e: TouchEvent) => { const p = e.touches[0]; this.sw = this.state.stage !== 'report' || e.touches.length !== 1 || (e.target as HTMLElement).closest('table, input[type=range]') || e.target === document.activeElement ? null : { x: p.clientX, y: p.clientY }; },
+  swipe = { onTouchStart: (e: TouchEvent) => { const p = e.touches[0]; this.sw = this.state.stage !== 'report' || this.state.big || e.touches.length !== 1 || (e.target as HTMLElement).closest('table, input[type=range]') || e.target === document.activeElement ? null : { x: p.clientX, y: p.clientY }; },
     onTouchEnd: (e: TouchEvent) => { const s = this.sw, p = e.changedTouches[0]; this.sw = null; if (!s || !p) return; const dx = p.clientX - s.x, dy = p.clientY - s.y; if (Math.abs(dx) > 56 && Math.abs(dx) > 2 * Math.abs(dy)) this.stepPage(dx < 0 ? 1 : -1); },
     onTouchCancel: () => { this.sw = null; } };
   /** From the answer, back to the last question asked. */
@@ -337,7 +351,7 @@ export class ReportPreview extends Desk<object, St> {
   /** The strip opened or shut: the page behind keeps its place and stands still, and focus goes in and comes back. */
   private opened() {
     const { open, ph } = this.state, s = this.sideRef.current, mid = this.midEl(); this.sig = ''; if (!s || !mid) return;
-    document.documentElement.style.overflow = open ? 'hidden' : '';
+    for (const el of [document.documentElement, document.body]) el.style.overflow = open ? 'hidden' : '';
     if (open) {
       mid.style.marginTop = Math.max(0, this.under - mid.getBoundingClientRect().top - scrollY) + 'px'; scrollTo({ top: this.y, behavior: 'instant' });
       for (const el of [s, this.winRef.current, this.realRef.current]) if (el) el.scrollTop = 0;
@@ -413,7 +427,7 @@ export class ReportPreview extends Desk<object, St> {
       const G = LIST[k];
       if (G) {
         const X = this.rows(G);
-        if (!X.length) { if (G.key === 'draws') { if (pro) L.push({ ...nil, fact: true, txt: true, k: 'draws', t: 'Drawn in stages', v: 'No' }); return; } L.push({ ...nil, fact: true, txt: true, k: G.key, t: G.key === 'cards' ? 'Loans running' : 'Products', v: a.noLoans && G.key === 'cards' ? 'None' : '–' }); return; }
+        if (!X.length) { if (G.key === 'draws') { if (pro) L.push({ ...nil, fact: true, txt: true, k: 'draws', t: 'Drawn in stages', v: 'No' }); return; } const none = a.noLoans && G.key === 'cards'; L.push({ ...nil, fact: true, txt: true, blank: !none, k: G.key, t: G.key === 'cards' ? 'Loans running' : 'Products', v: none ? 'None' : 'Not given' }); return; }
         const lab = (q: string) => G.form.find((x) => x[0] === q)?.[1] ?? q;
         L.push({ ...nil, list: true, k: G.key, items: X.map((c, i): Item => {
           const mk = (q: string, pre: string, post: string, u: U): Mini => { const g = this.fieldL(G, i, q, u); return { ...g, t: lab(q), pre, post, wd: Math.max(1, String(g.v).length) * (u === 'month' || u === 'text' ? 1.05 : 1) + 0.2 + 'ch' }; };
@@ -424,10 +438,11 @@ export class ReportPreview extends Desk<object, St> {
         }) });
         return;
       }
-      const D = FIELD[k], z: Block = { ...nil, fact: true, k, t: this.nm(k, true), cls: f[k] ? '' : 'as' };
+      // Nothing given and nothing assumed is a blank; the one being typed in is never taken away from under the hand.
+      const D = FIELD[k], blank = !f[k] && !base(k) && !D.orT && this.state.ed?.id !== 's' + k, z: Block = { ...nil, fact: true, k, t: this.nm(k, true), cls: f[k] ? '' : 'as', blank };
       if (D.u === 'pick') {
         const o = D.opts?.(f, a) ?? [], cur = f[k] || base(k), has = o.some((x) => x[0] === cur);
-        L.push({ ...z, sel: true, v: has ? cur : '~', opts: [...(has ? [] : [{ id: '~', t: '–' }]), ...o.map(([id, t]) => ({ id, t }))], change: (e) => { this.mark(); this.setF(k, val(e) === '~' ? '' : val(e)); } });
+        L.push({ ...z, sel: true, blank: !has, v: has ? cur : '~', opts: [...(has ? [] : [{ id: '~', t: 'Choose' }]), ...o.map(([id, t]) => ({ id, t }))], change: (e) => { this.mark(); this.setF(k, val(e) === '~' ? '' : val(e)); } });
       } else L.push({ ...z, inp: true, long: D.u === 'text', mode: padOf(D.u), ...this.fieldF(k, 's') });
     });
     return L;
@@ -470,12 +485,16 @@ export class ReportPreview extends Desk<object, St> {
     })();
     const need = P.flatMap((p, si) => this.asks(p).map((x, qi) => ({ x, si, qi, p, k: this.keysIn(x) })).filter((z) => z.k.length).map((z) => ({ t: LIST[z.x[0]] ? z.p.name : FIELD[z.k[0]] ? this.nm(z.k[0], true) : z.p.name, s: z.p.name, go: () => this.goto(z.si, z.qi) })));
     const live = !need.length && stage === 'end' && (done || !!st.base);
-    const show = rep ? st.view : 'info', at = Object.fromEntries(['cover', 'pages', 'words', 'info'].map((id) => { const on = id === show || (rep && st.flying && id === 'pages'); return [id, { vis: on ? 'visible' : 'hidden', op: on ? 1 : 0 }]; })) as Record<string, { vis: string; op: number }>;
+    // The report's strip on a phone is always its cover, whichever page was read last: that page is kept for the next opening (UX-89.1).
+    const show = !rep ? 'info' : peek ? (st.cover ? 'cover' : 'pages') : st.view, shownPg = rep && peek ? 0 : st.pg;
+    const at = Object.fromEntries(['cover', 'pages', 'words', 'info'].map((id) => { const on = id === show || (rep && st.flying && id === 'pages'); return [id, { vis: on ? 'visible' : 'hidden', op: on ? 1 : 0, on: rep && !peek && id === show ? ' on' : '' }]; })) as Record<string, { vis: string; op: number; on: string }>;
     const level = f.level || DEFAULT_LEVEL, paid = gateOn(), single = ask.length === 1 && facts.length === 1 && !odop;
     // The report's own pages, the live tool's, one in view at a time: the cover, the contents and At a glance to read, the rest open with the download.
     const G2 = rep ? this.gate() : null, M = G2?.M ?? null, whole = !!G2?.whole, order = G2 ? this.order() : [], cur = order.findIndex((o) => o.view === st.view && (o.view === 'info' || o.pg === st.pg));
     const C = G2?.C ?? [], sheetOf = (c: Chapter) => G2?.at.get(c.part) ?? c.sheet, shut = (c: Chapter) => !!G2 && sheetOf(c) >= G2.free;
     const here = st.view === 'cover' ? C[0] : st.view !== 'pages' ? undefined : C.find((c) => c.part === st.chip && sheetOf(c) === st.pg) ?? C.find((c) => sheetOf(c) === st.pg) ?? [...C].reverse().find((c) => sheetOf(c) < st.pg);
+    // A chapter behind payment: its number, its name and what it holds, read from the paper itself (UX-89.6).
+    const lock = G2 && M && here && st.view === 'pages' && !peek && st.pg >= G2.free ? { k: here.part, no: /^(\d+)\./.exec(here.name)?.[1] ?? '', t: here.name.replace(/^\d+\.\s*/, ''), items: insideOf(M.doc.parts.find((x) => x.name === here.part)) } : null;
     // A numbered chapter is its number, and only the glance its name: two chapters that share a page never share a label.
     const short = (c: Chapter) => (/at a glance/i.test(c.name) ? 'At a glance' : /^(\d+)\./.exec(c.name)?.[1] ?? c.short);
     const chip = (t: string, tip: string, on: boolean, go: () => void, lock = false) => ({ t, tip, on, go, bg: on ? 'var(--pri)' : 'transparent', col: on ? 'var(--onpri)' : lock ? 'var(--mut)' : 'var(--fg)', wide: t.length > 2 });
@@ -484,6 +503,9 @@ export class ReportPreview extends Desk<object, St> {
     const turns = M ? [...leaves.slice(0, after + 1), det, ...leaves.slice(after + 1)] : [];
     const stp = this.st(), misfits = stage === 'end' ? reportMisfitsOf(stp) : [], bands = [...bandsByBox(stp).values()].filter((b) => !b.confirmed).map((b) => ({ b, k: keyOfBox(b.box) ?? '' })), pend = stage === 'end' ? AG.pending(a) : null, exName = AG.examples.find((e) => e.id === st.ex)?.name;
     const band = (L: typeof bands) => (L.length ? <div class="tw bands">{L.map(({ b }) => <AskBand key={b.key} b={b} onYes={() => this.update((x) => confirmBand(x, b))} />)}</div> : null);
+    // Your details reads as what the case says: a row for each answer, and one quiet button for the fields still empty (UX-89.3).
+    const all = new Map(P.filter(touched).map((p) => [p, this.blocks(p)])), hidden = [...all.values()].flat().some((b) => b.blank);
+    const rows = new Map([...all].map(([p, L]) => [p, st.blanks ? L : L.filter((b) => !b.blank)]));
     const inAsk = bands.filter(({ k }) => ask.includes(k) || (!!list && LIST[list].gap.test(k)));
     return {
       rootRef: this.rootRef, sideRef: this.sideRef, pageRef: this.pageRef, winRef: this.winRef, inRef: this.inRef, coverRef: this.coverRef, pickRef: this.pickRef,
@@ -491,7 +513,7 @@ export class ReportPreview extends Desk<object, St> {
       rootCls: 'mf' + (rep ? ' rep' : '') + (rep && st.tab2 === 'words' ? ' wd' : ''), rowH: phone ? 'calc(29px - 2px)' : '29px', sideW: '600px',
       modes: ([['Simple', false], ['Expert', true]] as const).map(([t, v]) => ({ t, on: pro === v, bg: pro === v ? 'var(--pri)' : 'transparent', col: pro === v ? 'var(--onpri)' : 'var(--fg)', go: () => { this.setState({ pro: v, q: 0 }); this.fresh = true; } })),
       exs: [{ id: '', t: st.ex ? 'Example' + (exName ? ': ' + exName : '') : 'Examples' }, ...AG.examples.filter((e) => e.id !== st.ex).map((e) => ({ id: e.id, t: e.name }))], pickEx: (e: Evt) => { if (val(e)) this.load(val(e)); },
-      chips: [{ t: 'Undo', op: this.past.length ? 1 : 0.45, go: () => this.undo() }, { t: st.ex ? 'Clear the example' : 'Start again', op: 1, go: () => this.reset() }], topShow: rep && phone ? 'none' : 'flex',
+      canUndo: this.past.length > 0, undo: () => this.undo(), clear: { t: st.ex ? 'Clear' : 'Start again', tip: st.ex ? 'Clear the example' : 'Start again', go: () => this.reset() }, topOn: !(rep && phone),
       rail: [...P.filter((p) => this.asks(p).length).map((p) => ({ t: p.name, left: touched(p) && left(p) ? left(p) + ' left' : '', on: stage === 'ask' && p === part, go: () => this.goto(idx(p), 0) })), { t: 'The answer', left: '', on: stage === 'end', go: () => this.finish() }, ...(rep ? [{ t: 'Your report', left: '', on: true, go: () => {} }] : [])]
         .map((x) => ({ ...x, bar: x.on ? 'var(--hot)' : 'transparent', col: x.on ? 'var(--fg)' : 'var(--mut)', w: x.on ? 600 : 400 })),
       asking: stage === 'ask', ended: stage === 'end', rep,
@@ -524,15 +546,16 @@ export class ReportPreview extends Desk<object, St> {
       ways: st.w.map((o) => ({ t: o.title || o.lines[0], sub: [...o.lines.filter((x) => x !== o.title), o.brings].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. ') + '.', on: st.way === o.id, line: mine(st.way === o.id), bg: st.way === o.id ? 'var(--chip)' : 'var(--field)', tick: st.way === o.id ? 1 : 0, go: () => this.take(o) })),
       changed: !!st.base && st.base !== a, unTune: () => { if (st.base) { this.setState({ a: st.base, base: null, way: '' }); this.touched = 0; } },
       make: () => { if (done) this.report(); }, meets: !!R?.meets, makeT: 'Your report', makeAnyT: 'Make the report with these figures', canMake: done,
-      slot: rep ? 'var(--ph)' : 'var(--slot)', winH: rep ? 'var(--ph)' : 'var(--slot)', winCls: 'leaf mf-win',
+      slot: rep ? 'var(--ph)' : 'var(--slot)', winH: rep ? 'var(--ph)' : 'var(--slot)', winCls: 'leaf mf-win' + (rep ? ' turn' + at.info.on : ''),
       sideCls: 'mf-side' + (rep ? ' mf-rep' : ' pin') + (st.open ? ' ov' : ''), barIn: phone ? (st.open ? '' : 'strip') : stage === 'end' ? 'mid' : '', pageW: rep ? '520px' : '100%',
       // Every part stands open with every answer in it, read back and changed where it shows (UX-88.1); one not reached yet is its name alone.
-      parts: P.filter((p) => (this.asks(p).length || !!this.sumOf(p))).map((p) => {
-        const i = idx(p), t = touched(p), n2 = t ? left(p) : 0;
-        return { id: p.id, t: p.name, w: t ? 600 : 400, col: t ? 'var(--ink)' : 'var(--pmut)', blocks: t ? this.blocks(p) : [], left: n2 ? n2 + ' left' : '', go: () => this.goto(i, Math.max(0, this.asks(p).findIndex((x) => this.keysIn(x).length))) };
+      parts: P.filter((p) => (this.asks(p).length || !!this.sumOf(p))).map((p) => ({ p, t: touched(p), n2: touched(p) ? left(p) : 0, L: touched(p) ? rows.get(p) ?? [] : [] })).filter((x) => !x.t || x.n2 || x.L.length).map(({ p, t, n2, L }) => {
+        const i = idx(p);
+        return { id: p.id, t: p.name, w: t ? 600 : 400, col: t ? 'var(--ink)' : 'var(--pmut)', blocks: L, left: n2 ? n2 + ' left' : '', go: () => this.goto(i, Math.max(0, this.asks(p).findIndex((x) => this.keysIn(x).length))) };
       }),
-      res, showRes: !rep && !peek,
-      at, paper: M && G2 ? <div class="tw"><Paper doc={G2.doc} pages={M.pages} label="Your project report" only={whole || !isFinite(G2.free) ? undefined : G2.free} /></div> : null, realRef: this.realRef,
+      blanks: hidden && !peek ? { t: st.blanks ? 'Hide empty fields' : 'Show empty fields', on: st.blanks, go: () => this.setState({ blanks: !st.blanks }) } : null,
+      res, showRes: !rep && !peek, lock, mini: rep && peek && !st.cover ? (f.name || '').trim() || TITLE : '',
+      at, paper: M && G2 ? <div class="tw"><Paper doc={G2.doc} pages={M.pages} label="Your project report" only={whole || !isFinite(G2.free) ? undefined : G2.free} cut /></div> : null, realRef: this.realRef,
       tabs2: TABS2.map(([id, t]) => ({ t, on: st.tab2 === id, go: () => this.go2(id), line: st.tab2 === id ? 'var(--hot)' : 'transparent', col: st.tab2 === id ? 'var(--fg)' : 'var(--mut)', w: st.tab2 === id ? 600 : 500 })), isCover: rep && st.tab2 === 'cover', isWords: rep && st.tab2 === 'words', isKind: rep && st.tab2 === 'kind',
       trade: { v: st.trade || AG.tradeGuess(a), opts: AG.trades.map((x) => ({ id: x.id, t: x.label })), change: (e: Evt) => this.setState({ trade: val(e), held: null }) },
       chaps: st.wd.map((c) => {
@@ -568,7 +591,8 @@ export class ReportPreview extends Desk<object, St> {
       coverAlt: 'Cover: ' + (f.name || TITLE), tuneAgain: () => this.finish(),
       turns, rowRef: this.rowOf('row'), railRef: this.rowOf('rail'), ready: rep, airRef: this.airRef,
       pgPrev: () => this.stepPage(-1), pgNext: () => this.stepPage(1), canPrev: cur > 0, canNext: cur >= 0 && cur < order.length - 1, pageSay: cur >= 0 ? `Page ${cur + 1} of ${order.length}` : '', swipe: this.swipe,
-      only: `.ps .mf-real .sheets > .sheet:nth-child(${st.pg + 1}) { display: block; }`,
+      big: rep && !peek && st.view === 'pages' && !lock ? { on: st.big, t: st.big ? 'Fit the page' : 'Enlarge the page', go: () => this.enlarge() } : null,
+      only: `.ps .mf-real .sheets > .sheet:nth-child(${shownPg + 1}) { display: block; }`,
       open: st.open, phone, peek, tapLid: this.tapLid, shutSide: this.close, closeRef: this.closeRef, lidRef: this.lidRef, sideT: rep ? 'Your report' : 'Your details', lidT: st.open ? 'Close' : rep ? 'Open your report' : 'Open your details',
       backUp: () => (rep ? this.finish() : this.lastAsk()),
     };
