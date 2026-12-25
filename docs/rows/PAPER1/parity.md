@@ -40,7 +40,7 @@ Left, in this order:
 - **Phone**: bookmark row, status bar with `View sheet` / `View report`, tabs, a `Back` and `Your report` footer; the sheet or report opens as a full screen with Close.
 - **A case that misses** shows its fixes and no main button; "Make the report with these figures" is a quiet button under the panels.
 - **Live files**: four more pure exports in `report/Report.tsx` (`verdictOf`, `Ways`, `DOCK_NAME`, the lever names). Nothing a live visitor sees changes.
-- **Left**: the eligibility preview’s pull-down strip on a phone (its cover no longer flies); the live tool’s `freeParts` still locks At a glance for an example, which waits for Rahul’s word.
+- **Left**: the eligibility preview’s pull-down strip on a phone (its cover no longer flies); the live tool’s `freeParts`, fixed since (UX-90).
 
 ## State, 25-12-2026 (fifth session, Rahul’s UX-88: five fixes on top of 85e2a3bb)
 
@@ -50,7 +50,7 @@ These set aside the three lines above on Download, Motion and Phone.
 - **Phone**: a strip stays at the top (72 px of the sheet, 88 px of the report) and opens to the full screen by a tap or a pull. The page is held in place under it (`lift`, `glide`, `opened` in `ReportPreview.tsx`).
 - **Covers**: drawn again whenever a canvas is new or changes width (`sig`, `beat`); picking one flies its grains (`flyCover` in `ui/paper-shell/cover.ts`), and the overlay is emptied on landing.
 - **Download**: one button (`preview/report/one.tsx`), no pop-up. Report type and Format are inline on "Your report". An example is always free, so `Pay and download` shows only on a visitor’s own case while payment is on.
-- **Left**: the eligibility preview, not rebuilt; the live tool’s `freeParts` line, as before.
+- **Left**: the eligibility preview, not rebuilt; the live tool’s `freeParts`, fixed since (UX-90).
 
 ## State, 25-12-2026 (sixth session, Rahul’s UX-89: a craft pass from a 390 px video)
 
@@ -163,3 +163,8 @@ Figures the preview makes itself (each to move to the engine or the live helpers
 2. Report: draw the notes; mount the live parts listed; export and mount `Answer`, `Work`, `Tune`, `Ways`, `Facts`, `PeriodStrip`; the scheme notes; clients; the real pages.
 3. Move every figure listed above to the engine.
 4. The walk at 390 and 1440 px, light and dark, empty, half-filled, whole and extreme; then `npm run ship`.
+
+## State, 25-12-2026 (UX-90, one fix to the live tool)
+
+- An example’s At a glance is open in the live report’s free preview, as a borrower’s own is. `freeOf` in `preview/report/paper.ts` and the `toc` line in `ReportPreview.tsx` were ways round the same fault and are gone; both pages read `fenced` and `chaptersOf`.
+- Before and after: `live-example-390.png`, `live-example-1440.png`.

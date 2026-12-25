@@ -31,6 +31,12 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-90 (25-12-2026), Rahul: "Show the glance in an example's free preview"** (the live project report; draft PR #693; D-UX-456; skill `lender-documents`).
+
+| # | The point, in Rahul's words | Answer |
+|---|---|---|
+| UX-90.1 | "Show the glance in an example's free preview" | Done, waits for Rahul's eye. **Again**: UX-83.1 set the rule (cover, contents, At a glance), and an example fell outside it. The example's line stood between the cover and the contents, so `freeParts` took the cover for the first part that says something: the pile opened on the cover, named two tabs "Cover", said "Showing Cover and Cover", and locked the glance; the preview PDF, whose cover says the line in its notes, showed it. The line is now marked `stamp`, and `isFront` (`doc.ts`) passes over it in the count and in the tabs' names (`Stack.tsx`). Reaches: the pile, the reader, the small pages and their caption, at every level, all nine examples; a borrower's own report, the PDF and the other tools stay as they were, since only the project report puts the line on its pages on screen. The new page's own two ways round it (`freeOf`, `toc`) are gone. `tests/example-preview.test.ts` |
+
 **UX-89 (25-12-2026), Rahul's craft and bug-fix pass on PAPER1 (draft PR #693, `/_preview/project-report/` only), on top of commit `00ce6862`, from a 390 px video on their own phone: "log these findings, and fix every single one at the root cause … Do NOT touch `/_preview/eligibility/` in this session—focus 100% on making `/_preview/project-report/` feel world-class first."** Locked by them: the three panes and the phone's strip, our own design system, the `engine/` wiring, UX-86's rounding, the four tabs, flat `Your details`, the covers with their flight, one-tap Download; live routes, the sitemap and `engine/` untouched.
 
 | # | Point | Status | Reaches |

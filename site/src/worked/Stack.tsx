@@ -5,7 +5,7 @@
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createContext, type ComponentChildren } from 'preact';
-import { fenced, type Block, type Doc, type Part } from '../doc/doc';
+import { fenced, isFront, type Block, type Doc, type Part } from '../doc/doc';
 import { Paper, freeSheets, sheetId, sheetOfPart, still } from '../Paper';
 import { useExampleOn } from '../LoadExample';
 import { BUTTON } from '../fields';
@@ -79,7 +79,7 @@ export function chaptersOf(doc: Doc, pages: [string, number][], previewLimit?: n
     // The contents print on the page before the first chapter's: at the cover's foot (page 1) or on a page of their own.
     const after1 = doc.parts.filter((p) => p !== first && p.section).map((p) => page.get(p.section as string)).find((n) => n !== undefined);
     const second = at.get(`${first.name} 2`), after = first.blocks.slice(first.blocks.findIndex((b) => b.kind === 'cover') + 1);
-    if (second !== undefined) out.push(after.every((b) => b.kind === 'contents')
+    if (second !== undefined) out.push(after.every(isFront)
       ? { name: 'Table of contents', short: 'Contents', part: `${first.name} 2`, sheet: second, page: Math.max(1, (after1 ?? 3) - 1) }
       : { name: first.name, short: LEAD.test(first.name) ? 'At a glance' : first.name, part: `${first.name} 2`, sheet: second, page: 1 });
   }

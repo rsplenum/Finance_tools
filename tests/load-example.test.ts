@@ -88,8 +88,8 @@ const blocksOf = (d: Doc) => d.parts.flatMap((p) => p.blocks.map((b) => JSON.str
 describe('a paper made while the example is loaded', () => {
   const c = exampleLoaded(MONTH), p = previewOf(c.s), doc = statementDoc(c.s, p, TODAY)!, marked = markExample(doc);
   it('keeps every block of the paper, with one line atop each part', () => {
-    const line = JSON.stringify({ kind: 'text', text: EXAMPLE_LINE });
-    expect(blocksOf(marked).filter((b) => b !== line && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
+    const line = JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true });
+    expect(blocksOf(marked).filter((b) => b !== line && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true, again: true }))).toEqual(blocksOf(doc));
     expect(marked.parts.every((x) => x.blocks.some((b) => b.kind === 'text' && b.text === EXAMPLE_LINE))).toBe(true);
     expect(marked.mark).toBe(doc.mark ? `${EXAMPLE_MARK} · ${doc.mark}` : EXAMPLE_MARK);
   });
@@ -143,7 +143,7 @@ describe('the project report’s worked example, loaded', () => {
   });
   it('its report, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {
     const s = reportExample(new Date()), p = reportPreview(s), doc = reportDoc(s, p, '2026-10-15')!, marked = markExample(doc);
-    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
+    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true, again: true }))).toEqual(blocksOf(doc));
     const pages = await pdfPages(pdfOf(marked, MADE));
     expect(pages.length).toBeGreaterThan(10);
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).toContain(EXAMPLE_MARK);
@@ -171,7 +171,7 @@ describe('the estimate’s worked example, loaded', () => {
   });
   it('its planning estimate, made while loaded: the mark on every PDF page, every sheet and every Word header', async () => {
     const doc = planDoc(s, p, TODAY)!, marked = markExample(doc);
-    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, again: true }))).toEqual(blocksOf(doc));
+    expect(blocksOf(marked).filter((b) => b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true }) && b !== JSON.stringify({ kind: 'text', text: EXAMPLE_LINE, stamp: true, again: true }))).toEqual(blocksOf(doc));
     const pages = await pdfPages(pdfOf(marked, MADE));
     expect(pages.length).toBeGreaterThan(1);
     for (const [i, t] of pages.entries()) expect(t, `page ${i + 1}`).toContain(EXAMPLE_MARK);

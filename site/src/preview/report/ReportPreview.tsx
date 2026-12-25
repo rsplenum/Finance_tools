@@ -242,10 +242,7 @@ export class ReportPreview extends Desk<object, St> {
     const M = this.paper(), whole = !!this.state.ex || (this.state.paid >= 0 && paperOpen(M.file));
     if (this.gated && this.gated.M === M && this.gated.whole === whole) return this.gated;
     const doc = whole ? M.doc : M.shown, at = sheetOfPart(doc), n = sheetCount(doc), next = M.doc.parts[M.free], free = whole || !next ? Infinity : at.get(next.name) ?? Infinity;
-    const toc = !!M.doc.parts[0]?.blocks.some((b) => b.kind === 'contents');
-    // An example's second sheet carries its example line above the contents: it is still the contents.
-    const C = M.chaps.map((c, i): Chapter => (i === 1 && toc && c.short === 'Cover' ? { ...c, name: 'Table of contents', short: 'Contents' } : c));
-    return (this.gated = { M, whole, doc, at, n, free, C });
+    return (this.gated = { M, whole, doc, at, n, free, C: M.chaps });
   }
   /** The pages in reading order, one in view at a time: the cover, the contents, the reader's own details, then each
    *  open page; behind payment, one closed page for each chapter. */
