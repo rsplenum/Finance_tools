@@ -2,7 +2,6 @@
  * The project report preview's own rules, on top of the shared Desk and Live Paper shell (ui/paper-shell/shell.css).
  * Everything sits under `.ps`, so the live site's pages are untouched.
  */
-.ps .lift:hover { transform: translateY(-3px); }
 
 /* A live part mounted whole (the files, the sensitivity desk, the scenarios, a misfit, a band): the shell's own
    resets for buttons and boxes step back, so the part wears the site's styles as it does on the live tool. */
@@ -20,9 +19,9 @@
 .ps .held .out { border: 1px solid var(--edge); background: none; }
 .ps .bands { display: flex; flex-direction: column; gap: 10px; }
 
-/* The examples picker is as wide as the name it shows; a part's name on two lines keeps its own air in the rail;
+/* The examples picker is as wide as the name it shows and never cuts it short (UX-87.5); a part's name on two lines keeps its own air in the rail;
    a row of tabs never pushes the page wider than the screen. */
-.ps .exs { width: auto; max-width: min(100%, 250px); text-overflow: ellipsis; }
+.ps .exs { width: auto; max-width: 100%; text-overflow: clip; }
 .ps .mf-rail button { padding-top: 6px !important; padding-bottom: 6px !important; line-height: 1.3; }
 .ps [role="tablist"] { overflow-x: auto; scrollbar-width: none; }
 
@@ -63,3 +62,103 @@
 .ps .mf-cmp th, .ps .mf-cmp td { padding: 7px 12px; text-align: right; white-space: nowrap; border-top: 1px solid var(--line); }
 .ps .mf-cmp thead th { border-top: 0; font-weight: 600; color: var(--mut); }
 .ps .mf-cmp th:first-child { position: sticky; left: 0; text-align: left; background: var(--bg); font-weight: 400; }
+
+/* ---- UX-87: the live tool's instruments in four tabs, one page of the report at a time, and nothing that flies ---- */
+
+/* Calm only: a 200 ms fade. No slide, no flight, no clip; nothing at all under reduced motion. */
+@keyframes repIn { from { opacity: 0; } }
+.ps-b .in { animation: repIn .2s ease both; }
+.ps-b .turn { transition: opacity .2s ease, visibility .2s; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .ps-b .in, .ps .mf-real .sheets > .sheet, .ps dialog.mf-dl[open] { animation: none !important; } .ps-b .turn { transition: none; } }
+
+/* The summary header: the verdict, the largest loan the case carries and the eight benchmarks, in view while the
+   instruments are worked. On a phone it is the compact bar that also opens the sheet or the report. */
+.ps .ins-status { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 22px; padding: 10px 0 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.ps .ins-status-say { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 14px; }
+.ps .ins-work { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.ps .ins-most { margin: 0; padding-left: 14px; border-left: 1px solid var(--edge); font-size: 15px; line-height: 1.3; color: var(--mut); }
+.ps .ins-most strong { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fg); }
+.ps .ins-segs { flex: 0 0 136px; display: flex; gap: 3px; }
+.ps .ins-segs span { flex: 1; height: 8px; }
+.ps .ins-view { display: none; flex: none; }
+.ps .ins-status.only-ph, .ps .mf-foot.only-ph { display: none; }
+
+/* The four tabs and what each holds: the live tool's own parts, in the site's own styles. */
+.ps .ins { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ps .ins-tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--line); }
+.ps .ins-tab { flex: none; height: 44px; padding: 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; white-space: nowrap; font-size: 15px; font-weight: 500; color: var(--mut); }
+.ps .ins-tab[aria-selected="true"] { border-bottom-color: var(--fg); font-weight: 600; color: var(--fg); }
+.ps .ins-panel[hidden] { display: none; }
+.ps #ins-keep > section { margin-top: 0; padding-top: 0; border-top: 0; }
+.ps #ins-keep > section > :is(h2, h3):first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ps .ins-fine { display: flex; flex-direction: column; gap: 16px; }
+.ps .ins-part { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
+
+/* Back, and the one way on. */
+.ps .mf-foot { display: flex; align-items: center; gap: 10px; }
+.ps .mf-back { height: 50px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--chip); font-weight: 500; }
+.ps .mf-go { height: 50px; padding: 0 26px; border: 0; border-radius: 99px; background: var(--pri); color: var(--onpri); font-weight: 600; white-space: nowrap; }
+.ps .mf-mine { height: 50px; padding: 0 10px; border: 0; background: none; font-weight: 500; white-space: nowrap; }
+
+/* The live pane: the sheet or one page of the report, each from its top. */
+.ps-b .mf-side { position: sticky; top: 20px; z-index: 2; min-width: 0; }
+.ps .mf-ovh { display: none; }
+.ps .mf-real { scroll-snap-type: none; }
+.ps .mf-real .sheets > .sheet { display: none; animation: repIn .2s ease both; }
+.ps .mf-turn { display: flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
+.ps .mf-turn .mf-chips { flex: 1 1 auto; min-width: 0; }
+.ps .mf-step { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 99px; background: none; }
+.ps .mf-step:disabled { opacity: .35; }
+.ps .mf-pg { margin: 0; font-size: 13px; color: var(--mut); }
+.ps .bk textarea.fit.nml { text-align: left; }
+.ps .bk textarea.fit:hover, .ps .bk textarea.fit:focus { color: var(--edit); }
+.ps .bk textarea.fit { display: block; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: inherit; font: inherit; line-height: var(--rh); text-align: right; caret-color: var(--edit); }
+
+/* One place to download: the report type and the formats, in a drawer. */
+.ps dialog.mf-dl { position: fixed; inset: 0 0 0 auto; width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line); background: var(--bg); color: var(--fg); overflow: hidden auto; overscroll-behavior: contain; }
+.ps dialog.mf-dl::backdrop { background: rgb(6 9 18 / .5); }
+.ps dialog.mf-dl[open] { animation: repIn .2s ease both; }
+.ps .mf-dl-in { display: flex; flex-direction: column; gap: 14px; padding: 0 24px 32px; }
+.ps .mf-dl-h { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; background: var(--bg); }
+.ps .mf-dl h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.ps .mf-dl h3 { margin: 8px 0 0; font-size: 17px; font-weight: 600; }
+.ps .mf-kinds { display: flex; flex-direction: column; gap: 10px; }
+.ps .mf-kinds button { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 16px; text-align: left; border: 1px solid var(--line); border-radius: 10px; }
+.ps .mf-kind { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ps .mf-kind-t { font-weight: 600; }
+.ps .mf-kind-t span { font-weight: 400; color: var(--mut); }
+.ps .mf-kind-s { font-size: 14px; color: var(--mut); }
+.ps .mf-files { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+.ps .mf-files p { margin: 0 0 8px; font-size: 15px; color: var(--mut); }
+
+/* A phone: the bookmarks, the compact bar, the work, the footer. The sheet and the report open as a screen of their own. */
+@media (max-width: 860px) {
+  .ps { --ins-foot: 77px; }
+  .ps .ins-status, .ps .ins-status.only-ph { display: flex; margin: 0 -16px 18px; padding: 8px 16px 10px; gap: 6px 12px; }
+  .ps .mf-foot.only-ph { display: flex; }
+  .ps .ins-work { font-size: 16px; }
+  .ps .ins-status-say { flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 0; }
+  .ps .ins-most { padding-left: 0; border-left: 0; font-size: 13.5px; }
+  .ps .ins-most strong { font-size: 14.5px; }
+  .ps .ins-segs span { height: 6px; }
+  .ps .ins-view { display: inline-flex; align-items: center; }
+  .ps .ins-segs { order: 3; flex: 1 0 100%; }
+  .ps .ins-tabs { gap: 16px; }
+  .ps .ins-tab { font-size: 14.5px; }
+  .ps .mf-foot .mf-go { flex: 1; }
+  .ps .tune { display: none !important; }
+  .ps.ps-b .mf-side { display: none !important; }
+  .ps.ps-b .mf-side.ov { display: flex !important; flex-direction: column; align-items: stretch; gap: 10px; position: fixed !important; inset: 0; z-index: 70 !important; width: auto; margin: 0; padding: 0 12px 12px; background: var(--bg); overflow: hidden auto; overscroll-behavior: contain; }
+  .ps .mf-ovh { position: sticky; top: 0; z-index: 9; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; background: var(--bg); font-size: 17px; }
+  .ps dialog.mf-dl { width: 100vw; border-left: 0; }
+  .ps .mf-dl-in { padding: 0 16px 28px; }
+}
+
+/* The page, its chapters and the download fit one screen: the page gives up height before the button leaves it. */
+.ps .mf-pg { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.ps-b .mf-rep { gap: 14px; }
+@media (min-width: 861px) { .ps.ps-b .rep { --ph: clamp(440px, calc(100vh - 204px), 735px); } }
+/* On a phone the report is its own full screen: the page takes the height the chips and the button leave. */
+@media (max-width: 860px) { .ps.ps-b .rep, .ps.ps-b .rep.wd { --ph: calc(100dvh - 204px) !important; } }
+/* A changed figure on the sheet fades in where it stands: no wipe across it (UX-87.3). */
+.ps.ps-b .w { animation: repIn .2s ease both; }

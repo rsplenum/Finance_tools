@@ -90,6 +90,8 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // PAPER1 slop-reader (25-12-2026, UX-87): a name for the answer’s four tabs.
+  [/\bWays to work on\b/i, 'say what the tabs do: Change and test the answer'],
   // VOICE1-SITE Batch 4 slop-reader (24-12-2026): folk stand-ins left on the policies, the scheme guides and the industry workbenches.
   [/\bOwner’s margin\b/, 'say Margin money'],
   [/\brate and the years\b/i, 'say the rate and the tenure'],

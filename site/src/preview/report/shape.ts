@@ -111,7 +111,7 @@ export const LEVERS: { g: string; k: string; t?: string; more?: 1 }[] = [
 export const PLAIN: Record<string, string> = { currentRatio: 'Stock, dues and cash against what is payable within a year', tolTnw: 'Everything owed against your own money', debtEquity: 'Long-term loans against your own money', dscrAverage: 'Cash earned against instalments and interest, over the loan', dscrLowest: 'The same, in the weakest year', interestCover: 'Profit against interest', facr: 'Machines and building against the loan left', securityCover: 'Security against the loans' };
 export const SAFE: Record<string, string> = { sales: 'Safe up to a fall of ', costs: 'Safe up to a rise of ', rate: 'Safe up to ' };
 export const TABS: Pair[] = [['change', 'Fine-tuning'], ['stress', 'Sensitivity'], ['keep', 'Scenarios'], ['checks', 'Benchmarks']];
-export const TABS2: Pair[] = [['cover', 'Cover'], ['words', 'Words'], ['kind', 'Report type']];
+export const TABS2: Pair[] = [['cover', 'Cover'], ['words', 'Words']];
 export const TITLE = 'Project report';
 
 export const monthOut = (x?: string) => (x && /^\d{4}-\d{2}$/.test(x) ? monthText(x) : x ?? '');

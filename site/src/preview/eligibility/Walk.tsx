@@ -540,7 +540,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     : figure ? <div data-testid="walk-glance" style={{ paddingTop: '14px' }}><span class="rule" /><label style={{ display: 'flex', gap: '14px', paddingTop: '6px' }}><span class="mut w" style={{ flex: 'none', fontStyle: 'italic' }}>{figure.label}</span><span class="w" style={{ flex: 1, textAlign: 'right', fontWeight: 600 }}>{figure.text}</span></label></div> : undefined;
 
   // The cover on the page is the shell's drawing, on a canvas: the one tapped, or the plain one where only the cover's
-  // words are given. A tapped thumbnail flies to the page in grains (`flyCover`) and the page turns to it as it lands.
+  // words are given. A tapped thumbnail shows on the page at once: no flight, no grains (UX-87.3).
   const coverId: CoverStyle | undefined = report && hasCover(report.c) ? report.c.style ?? 'minimal' : undefined;
   const air = useRef<HTMLCanvasElement>(null), sheet = useRef<HTMLCanvasElement>(null), from = useRef<HTMLElement>();
   const [fly, setFly] = useState<CoverStyle>(), flying = useRef(false);
@@ -556,7 +556,7 @@ export function Walk({ p, stops, cur, untouched, onGo, back, figure, top, title,
     const land = () => { flying.current = false; wipe(); setFly(undefined); report.onView('cover'); };
     if (!R || !pg || !out || !a || !f) { land(); return; }
     if (isPhone()) side.current?.scrollIntoView({ block: 'start', behavior: isStill() ? 'auto' : 'smooth' });
-    const stop = flyCover({ root: R, from: f, page: pg, out, air: a, id: fly, says: report.says, still: isStill(), land });
+    const stop = flyCover({ root: R, from: f, page: pg, out, air: a, id: fly, says: report.says, still: true, land });
     return () => { stop(); wipe(); };
   }, [fly]);
   const pickCover = (id: CoverStyle, el: HTMLElement) => {

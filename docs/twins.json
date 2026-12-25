@@ -170,11 +170,6 @@
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
         },
         {
-          "file": "site/src/preview/report/ReportPreview.tsx",
-          "kind": "shared",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the count of benchmarks met, in the verdict's own words"
-        },
-        {
           "file": "site/src/preview/report/adapter.ts",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: the count of benchmarks met, in the verdict's own words"
@@ -322,6 +317,11 @@
           "file": "site/src/preview/report/view.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -1214,6 +1214,16 @@
           "file": "site/src/preview/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
+        },
+        {
+          "file": "site/src/preview/report/ReportPreview.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the one download drawer, a native dialog, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/view.tsx",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: the one download drawer, a native dialog, `/_preview/project-report/`"
         }
       ],
       "skip": []
@@ -2509,6 +2519,11 @@
           "file": "site/src/preview/report/view.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -2762,6 +2777,11 @@
           "file": "site/src/ui/paper-shell/shell.css",
           "kind": "copy",
           "where": "Preview (PAPER1): the desk’s shell, used by both previews"
+        },
+        {
+          "file": "site/src/preview/report/report.css",
+          "kind": "copy",
+          "where": "Preview (PAPER1), unlisted: a 200 ms fade and nothing else, still under reduced motion, `/_preview/project-report/`"
         }
       ]
     },
@@ -3502,6 +3522,11 @@
           "file": "site/src/preview/report/ReportPreview.tsx",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -3623,6 +3648,11 @@
           "file": "site/src/worked/Levels.tsx",
           "kind": "shared",
           "where": "the benchmark bars on paper: a year kept whole through the part (keepYears from fields.tsx)"
+        },
+        {
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ]
     },
@@ -3788,6 +3818,11 @@
           "file": "site/src/preview/report/view.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -3986,11 +4021,6 @@
           "at": "stressOf"
         },
         {
-          "file": "site/src/preview/report/ReportPreview.tsx",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
-        },
-        {
           "file": "site/src/preview/report/adapter.ts",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
@@ -4001,9 +4031,9 @@
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
         },
         {
-          "file": "site/src/preview/report/view.tsx",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -5244,9 +5274,9 @@
           "where": "project report: after What if"
         },
         {
-          "file": "site/src/preview/report/ReportPreview.tsx",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+          "file": "site/src/preview/report/instruments.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
         }
       ]
     },

@@ -31,6 +31,17 @@ Left, in this order:
 - **The seven rewordings are reverted**; live files change by two pure exports and by UX-86 (one printer for a DSCR, D-POL-85), which Rahul asked for.
 - **Left**: the eligibility preview is not rebuilt to UX-85 (it opens, unchanged); items 4 and 5 above; "Make the report anyway" on a failing case waits for Rahul’s word.
 
+## State, 25-12-2026 (fourth session, Rahul’s UX-87: the fusion)
+
+- **The centre is the live tool’s own instruments** in four tabs, mounted by `preview/report/instruments.tsx`: Fine-tune (the mixer board, the promoters’ maximum, the eight benchmarks, the repayment cards), Sensitivity (the three stress sliders, the eight benchmarks, one change at a time), Scenarios (the live builder and its cards), Benchmarks (the live table and its pickers). The demo’s widgets are deleted.
+- **The right pane**: the inline-editable sheet while asking; at the report one page in view, never a stack. Cover, Contents, Your details and At a glance open; the rest lock until the download.
+- **One Download**, under the chips, opens one drawer: report type, then the four formats.
+- **Motion**: a 200 ms fade and nothing else. The grain flight, the pile and the pull-down strip are gone from this preview.
+- **Phone**: bookmark row, status bar with `View sheet` / `View report`, tabs, a `Back` and `Your report` footer; the sheet or report opens as a full screen with Close.
+- **A case that misses** shows its fixes and no main button; "Make the report with these figures" is a quiet button under the panels.
+- **Live files**: four more pure exports in `report/Report.tsx` (`verdictOf`, `Ways`, `DOCK_NAME`, the lever names). Nothing a live visitor sees changes.
+- **Left**: the eligibility preview’s pull-down strip on a phone (its cover no longer flies); the live tool’s `freeParts` still locks At a glance for an example, which waits for Rahul’s word.
+
 ## Loan eligibility
 
 The live tool (`eligibility/Walk.tsx` with `eligibility/canvas.css`) already draws this canvas. The preview
