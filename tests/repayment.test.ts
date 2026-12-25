@@ -46,11 +46,13 @@
  */
 import { describe, it, expect } from 'vitest';
 import { F } from './fix.test';
+import { withEmis } from '../engine/loan';
 import { compareRepayments, periodOf } from '../engine/repayment';
 import type { ReportInput } from '../engine/report';
 
-const G = (fixedCosts: number, loan: Partial<ReportInput['loan']> = {}): ReportInput =>
-  ({ ...F, fixedCosts, cashAtStart: 4000000, loan: { ...F.loan, disbursed: '2027-04', amount: 25000000, moratoriumMonths: 6, instalments: 36, ...loan } });
+/** `emis` instalments after the moratorium (36 unless said), so the total tenure is the two together (PR-02). */
+const G = (fixedCosts: number, loan: Partial<ReportInput['loan']> = {}, emis = 36): ReportInput =>
+  withEmis({ ...F, fixedCosts, cashAtStart: 4000000, loan: { ...F.loan, disbursed: '2027-04', amount: 25000000, moratoriumMonths: 6, ...loan } }, emis);
 const BY_HAND = {
   'equal-principal': { interest: 4746875.0, first: 888194.44, last: 699826.39, service: 9915625.0 },
   emi: { interest: 4908086.34, first: 798488.51, last: 798488.51, service: 9581862.11 },
@@ -192,11 +194,11 @@ describe('the repayment compared (OR5)', () => {
   });
 
   it('has one way for quarterly instalments (EMI and stepped are monthly only), and no stepped one for a year of them', () => {
-    const q = compareRepayments(G(32000000, { frequency: 'quarterly', instalments: 12, style: 'equal-principal' }))!;
+    const q = compareRepayments(G(32000000, { frequency: 'quarterly', style: 'equal-principal' }, 12))!;
     expect(q.noStep).toBe('quarterly');
     expect(q.ways.map((k) => k.style)).toEqual(['equal-principal']);
     expect(q.now.style).toBe('equal-principal');
-    const short = compareRepayments(G(32000000, { instalments: 12 }))!;
+    const short = compareRepayments(G(32000000, {}, 12))!;
     expect(short.noStep).toBe('short');
     expect(short.ways.map((k) => k.style)).toEqual(['equal-principal', 'emi']);
   });
@@ -206,16 +208,16 @@ describe('the loan period read back (D-UX-174)', () => {
   it('adds the moratorium to the repayment and checks the whole against 180 months', () => {
     expect(periodOf(G(0))).toEqual({ holiday: 6, repayment: 36, months: 42, inAll: { years: 3, months: 6 },
       limits: [{ on: 'whole', most: 180, months: 42, within: true, by: 'msme' }] });
-    const long = periodOf(G(0, { moratoriumMonths: 12, instalments: 172 }))!;
+    const long = periodOf(G(0, { moratoriumMonths: 12 }, 172))!;
     expect([long.months, long.inAll, long.limits[0].within]).toEqual([184, { years: 15, months: 4 }, false]);
     expect(periodOf(G(0, { moratoriumMonths: undefined }))).toBeUndefined();
   });
 
   it('under PMEGP, checks the repayment after the moratorium against 3 to 7 years (guideline 8-4)', () => {
-    const pm = (loan: Partial<ReportInput['loan']>) => periodOf({ ...G(0, loan), scheme: { id: 'pmegp', category: 'general', area: 'urban', activity: 'manufacturing' } })!.limits[0];
-    expect(pm({ instalments: 84 })).toEqual({ on: 'repayment', least: 36, most: 84, months: 84, within: true, by: 'pmegp' });
-    expect(pm({ instalments: 24 }).within).toBe(false);
-    expect(pm({ instalments: 85 }).within).toBe(false);
-    expect(pm({ instalments: 28, frequency: 'quarterly' })).toMatchObject({ months: 84, within: true });
+    const pm = (emis: number, loan: Partial<ReportInput['loan']> = {}) => periodOf({ ...G(0, loan, emis), scheme: { id: 'pmegp', category: 'general', area: 'urban', activity: 'manufacturing' } })!.limits[0];
+    expect(pm(84)).toEqual({ on: 'repayment', least: 36, most: 84, months: 84, within: true, by: 'pmegp' });
+    expect(pm(24).within).toBe(false);
+    expect(pm(85).within).toBe(false);
+    expect(pm(28, { frequency: 'quarterly' })).toMatchObject({ months: 84, within: true });
   });
 });

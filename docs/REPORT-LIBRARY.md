@@ -778,7 +778,7 @@ Rule `ch.timeline`.
 |---|---|
 | `text` | when `expansion` and `beforeSales` and `idcLump`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `expansion` and `beforeSales` and `idcAdded`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `expansion` and `beforeSales`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is paid from the earnings of the existing business and included in the cost of project.<br>when `beforeSales` and `idcLump`: During this period the unit generates no revenue. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `beforeSales` and `idcAdded`: During this period the unit generates no revenue. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `beforeSales`: During this period the unit generates no revenue. Interest during construction, {idc}, is paid by [one?{who}\|the partners] and included in the cost of project.<br>else: Sales commence in {start}, the month of first disbursement; there is no pre-operative period. |
 
-#### `picture.money-in-out` version 3
+#### `picture.money-in-out` version 4
 
 Rule `ch.cost`.
 
@@ -793,6 +793,9 @@ Rule `ch.cost`.
 | `machinery` | when `quote.machinery`: As per the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] estimate |
 | `idc` | when `idcLump`: Up to commencement of sales; accrued and paid in one sum at the end of the moratorium<br>when `idcAdded`: Up to commencement of sales; capitalised to the term loan<br>when `expansion`: Up to commencement of sales of the new line; paid from the earnings of the existing business<br>else: Up to commencement of sales; paid by [one?{who}\|the partners] |
 | `margin` | [one?Proprietor’s\|Promoters’] margin on stock and receivables |
+| `wc` | First full year’s stock and receivables less creditors, the whole requirement |
+| `wcLoan` | Working-capital loan (cash credit) |
+| `wcLoan.note` | Revolving facility, renewed annually |
 | `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
 | `promoter.note` | {promoter.pct} of the cost of project |
 | `loan` | Term loan sought |
@@ -813,13 +816,13 @@ Rule `ch.cost`.
 |---|---|
 | `text` | The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
 
-#### `cost.wc` version 4
+#### `cost.wc` version 6
 
 Rule `ch.cost`; only when `wc`.
 
 | Part | Words |
 |---|---|
-| `text` | when `wcTyped`: A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of the second method and the turnover method, the limit works out to {wcWorked}.<br>else: A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. |
+| `text` | when `composite`: The composite loan includes a working-capital limit of {wc}, assessed on the holding periods in Chapter 11. The whole working-capital requirement forms part of the cost of project. The total credit exposure, term loan and working-capital limit together, is {exposure}.<br>when `wcTyped`: A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of {wcShare} of the working-capital requirement and the turnover method, the limit works out to {wcWorked}. The total credit exposure, term loan and working-capital limit together, is {exposure}.<br>else: A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. The total credit exposure, term loan and working-capital limit together, is {exposure}. |
 
 #### `lede.sales` version 2
 
@@ -1186,7 +1189,7 @@ Rule `ch.timeline.milestones`.
 | `last` | Term loan repaid in full |
 | `running` | Existing term loan repaid in full |
 
-#### `table.facilities` version 3
+#### `table.facilities` version 4
 
 Rule `ch.cost.facilities`.
 
@@ -1202,6 +1205,7 @@ Rule `ch.cost.facilities`.
 | `added` | Of which, interest capitalised during the moratorium |
 | `wc` | Working-capital limit |
 | `wc.how` | Drawn as required; renewed annually |
+| `exposure` | Total credit exposure |
 | `running` | Existing term loan |
 | `running.how` | On its existing terms, until {running.end} |
 | `guarantee` | Guarantee cover on the loans ({guarantee.label}) |

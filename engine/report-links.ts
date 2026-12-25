@@ -6,8 +6,8 @@
  * that puts a fitting value in, and lists them on Your report. A misfit is a note, never enforced (UX-39.6): the report is
  * worked from the terms as they stand. Nothing here works out a figure of the report.
  *
- * The map: the month drawn and the first sale set the holiday; the scheme sets the repayment's band; the holiday and the
- * repayment together meet the longest a lender commonly allows. A holiday left blank follows the first sale by itself, so
+ * The map: the month drawn and the first sale set the holiday; the scheme sets the repayment's band; the total tenure, the
+ * holiday inside it (PR-02), meets the longest a lender commonly allows. A holiday left blank follows the first sale by itself, so
  * nothing is flagged; a flag rises only where the borrower's own figure stays behind: a holiday typed that ends before the
  * first sale, a PMEGP repayment outside 3 to 7 years, a loan longer in all than the longest.
  */
@@ -15,15 +15,15 @@ import { PMEGP_REPAYMENT } from './repayment';
 import RATIOS from './data/ratios.json';
 
 /** A term that follows others. */
-export type ReportLinkField = 'holiday' | 'years' | 'term';
+export type ReportLinkField = 'holiday' | 'tenure' | 'term';
 
 /** For each answer, the terms that follow it. */
-export const REPORT_LINKS: Record<'drawn' | 'sellFrom' | 'scheme' | 'holiday' | 'years', ReportLinkField[]> = {
+export const REPORT_LINKS: Record<'drawn' | 'sellFrom' | 'scheme' | 'holiday' | 'tenure', ReportLinkField[]> = {
   drawn: ['holiday'],
   sellFrom: ['holiday'],
-  scheme: ['years'],
-  holiday: ['term'],
-  years: ['years', 'term'],
+  scheme: ['tenure'],
+  holiday: ['tenure'],
+  tenure: ['tenure', 'term'],
 };
 
 /** What the links read of a case, in months: the holiday (typed or as it follows the first sale), the months from the
@@ -47,8 +47,8 @@ export interface ReportMisfit {
   what: string;
   why: string;
   fits: { low: number; high?: number; unit: 'months' | 'years' };
-  /** The fix: a holiday of so many months, or a repayment of so many years after it; none when no repayment fits. */
-  take?: { holiday: number } | { years: number };
+  /** The fix: a holiday, or a total tenure with the holiday inside it, of so many months; none when none fits. */
+  take?: { holiday: number } | { tenure: number };
   takeText?: string;
   /** A second cure (PROVE1): the first sale moved to the month of the first instalment, so many months after the drawing. */
   alt?: { take: { toStart: number }; takeText: string };
@@ -56,7 +56,7 @@ export interface ReportMisfit {
 
 const monthsText = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 const yearsText = (n: number) => `${n} year${n === 1 ? '' : 's'}`;
-/** Months as years, to two places at most, as the years box shows them. */
+/** Months as years, to two places at most. */
 const asYears = (m: number) => +(m / 12).toFixed(2);
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** The month so many months after one written like 2026-07, in words: January 2027. */
@@ -90,24 +90,24 @@ export function reportMisfits(c: ReportLinkCase): ReportMisfit[] {
     if (r < least * 12 || r > most * 12) {
       const to = r < least * 12 ? least : most;
       out.push({
-        field: 'years', what: 'Repayment',
+        field: 'tenure', what: 'Total loan tenure',
         why: `PMEGP repays over ${least} to ${most} years after the moratorium; ${yearsText(asYears(r))} is ${r < least * 12 ? 'shorter' : 'longer'}.`,
-        fits: { low: least, high: most, unit: 'years' }, take: { years: to }, takeText: `Use ${yearsText(to)}`,
+        fits: { low: least, high: most, unit: 'years' }, take: { tenure: (h ?? 0) + to * 12 }, takeText: `Use a total tenure of ${monthsText((h ?? 0) + to * 12)}`,
       });
     }
   }
 
-  // The holiday and the repayment together, against the longest lenders commonly allow a small business (`ratios.json` term).
+  // The total tenure, the holiday inside it, against the longest lenders commonly allow a small business (`ratios.json` term).
   const longest = RATIOS.term.longestMonths;
   if (h !== undefined && r !== undefined && h + r > longest) {
-    // The years that fit are worked from the holiday that fits, so taking both lands within the longest (MODE3c review).
-    const room = Math.floor((longest - (holidayOff ? (t as number) : h)) / 12), band = c.pmegp ? Math.min(room, PMEGP_REPAYMENT.mostYears) : room;
-    const fits = c.pmegp ? band >= PMEGP_REPAYMENT.leastYears : band >= 1;
+    // The holiday that fits leaves its instalments inside the longest, so taking both lands within it (MODE3c review).
+    const kept = holidayOff ? (t as number) : h, most = c.pmegp ? Math.min(longest, kept + PMEGP_REPAYMENT.mostYears * 12) : longest;
+    const least = kept + (c.pmegp ? PMEGP_REPAYMENT.leastYears * 12 : RATIOS.term.shortestMonths), fits = most >= least;
     out.push({
-      field: 'term', what: 'Loan tenure',
-      why: `A moratorium of ${monthsText(h)} and ${yearsText(asYears(r))} of instalments run ${monthsText(h + r)}, past the ${longest} lenders commonly allow a small business.`,
-      fits: { low: c.pmegp ? PMEGP_REPAYMENT.leastYears : 1, high: Math.max(band, 0), unit: 'years' },
-      ...(fits ? { take: { years: band }, takeText: `Repay over ${yearsText(band)}` } : {}),
+      field: 'term', what: 'Total loan tenure',
+      why: `A total tenure of ${monthsText(h + r)} is longer than the ${longest} lenders commonly allow a small business.`,
+      fits: { low: Math.min(least, most), high: most, unit: 'months' },
+      ...(fits ? { take: { tenure: most }, takeText: `Use ${monthsText(most)}` } : {}),
     });
   }
   return out;

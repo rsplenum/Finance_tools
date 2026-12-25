@@ -797,7 +797,7 @@ interface ReportInput {
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
-  loan: LoanInput;
+  loan: TenureLoan;
   subsidy?: number;
   unsecured?: number;
   /** Sales by the capacity (units a year) × its use (% by year of sales, the last repeating) × the price a unit, growing
@@ -869,7 +869,7 @@ type HeadId =
   | 'contingency' // Contingency on fixed assets
   | 'preliminary' // Preliminary and pre-operative expenses;
 
-type LoanInput = { [K in keyof LoanTerms]?: LoanTerms[K] };
+type TenureLoan = { [K in keyof Omit<LoanTerms, 'instalments'>]?: LoanTerms[K] } & { tenureMonths?: number };
 
 interface LoanTerms {
   amount: number;
@@ -999,7 +999,7 @@ Ids ending `.<fy>` or `.<year>` repeat for each year (e.g. `dscr.2027-28`, `curr
       "ratePct": 10.5,
       "disbursed": "2026-07",
       "moratoriumMonths": 6,
-      "instalments": 72,
+      "tenureMonths": 78,
       "frequency": "monthly",
       "style": "emi"
     },

@@ -119,24 +119,25 @@ describe('a paper made while the example is loaded', () => {
 
 /**
  * The project report's example, Meera Foods (site/src/report/example.ts, D-UX-342), as the page loads it: its figures are
- * worked by hand, by a second route, in tests/report-example.test.ts (opened on 15-10-2026: cost ₹29,63,403, DSCR 2.90 on
- * average, 66,53,572.09 ÷ 22,94,680.83 since SIM1p put the interest before sales in the assets' cost, and 2.31 at its
- * lowest); loaded, the engine gives the very same.
+ * worked by hand, by a second route, in tests/report-example.test.ts (opened on 15-10-2026: cost ₹28,52,740, DSCR 2.87 on
+ * average, 65,76,316.28 ÷ 22,94,680.83, and 2.29 at its lowest); loaded, the engine gives the very same.
  */
 describe('the project report’s worked example, loaded', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
   afterEach(() => { vi.useRealTimers(); });
   it('gives the tested figures and needs nothing more', () => {
     const s = reportExample(new Date()), p = reportPreview(s);
-    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹29,63,403', 'Average DSCR: 2.89', 'Lowest DSCR: 2.31']);
+    expect(p.view!.key.slice(0, 3).map((k) => `${k.label}: ${k.value}`)).toEqual(['Cost of the project: ₹28,52,740', 'Average DSCR: 2.87', 'Lowest DSCR: 2.29']);
     expect([p.misses, p.blocked, reportNeeds(s, p)]).toEqual([undefined, undefined, []]);
   });
   it('quotes in each hint the very figure the case holds', () => {
     const s = reportExample(new Date());
     const pairs: [string, string][] = [['fld-cost-building', s.cost.building], ['fld-cost-machinery', s.cost.machinery], ['fld-tl-amount', s.loan.amount],
-      ['fld-tl-rate', s.loan.ratePct], ['fld-years', s.years ?? ''], ['fld-product-0-units', s.products[0].units], ['fld-product-0-price', s.products[0].price],
+      ['fld-tl-rate', s.loan.ratePct], ['fld-product-0-units', s.products[0].units], ['fld-product-0-price', s.products[0].price],
       ['fld-product-1-units', s.products[1].units], ['fld-product-1-price', s.products[1].price], ['fld-variablePct', s.variablePct], ['fld-fixedMonth', s.fixedMonth ?? '']];
     for (const [id, v] of pairs) { expect(v, id).not.toBe(''); expect(REPORT.hints[id], id).toContain(v); }
+    // The tenure follows the day it is opened (the months to the first sale, then the EMIs), so its hint gives no figure.
+    expect(REPORT.hints['fld-tenure']).not.toMatch(/\d/);
     expect(REPORT.name).toBe(s.doc.name);
     expect(REPORT.line).toContain(REPORT.name);
     expect(JSON.stringify(REPORT)).not.toMatch(/architect/i);

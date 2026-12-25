@@ -9,8 +9,8 @@
 // capacity; variable costs 68% of sales; fixed costs ₹1,00,000 a month, up 5% a year. Interest for the six months before
 // sales, 18,00,000 × 10% × 6 ÷ 12 = 90,000, goes into the building and plant by their cost (6 : 20); depreciation on the
 // written-down value, 15% on the plant, 10% on the building. Debtors 30 days of sales, stock and creditors 30 days of the
-// variable costs; the limit 75% of stock and debtors less the creditors, its interest at the loan's 10%; the margin for
-// working capital is the first year's gap less its limit. Tax on a firm, 30% and 4% cess, 31.2%. EMI interest month by month.
+// variable costs; the limit 75% of the gap (stock and debtors less the creditors), its interest at the loan's 10%;
+// the margin for working capital the other 25% of the first year's gap (D-POL-86). Tax on a firm, 30% and 4% cess, 31.2%. EMI interest month by month.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportExcel, REPORT_HREF, XLSX_HREF } from '../site/src/guide/report-excel';
 import { formatProblems } from '../site/src/guide/format-showcase';
@@ -31,7 +31,7 @@ function secondRoute() {
     plant *= 0.85; building *= 0.90;
     let interest = 0;
     for (let m = 0; m < 12; m++) { const i = balance * r; interest += i; balance -= emi - i; }
-    const debtors = sales * 30 / 365, stock = variable * 30 / 365, creditors = variable * 30 / 365, limit = 0.75 * (debtors + stock) - creditors;
+    const debtors = sales * 30 / 365, stock = variable * 30 / 365, creditors = variable * 30 / 365, limit = 0.75 * (debtors + stock - creditors);
     const wcInterest = limit * 0.1, pbt = pbdit - dep - interest - wcInterest, tax = pbt * 0.312, pat = pbt - tax;
     const cash = pat + dep + interest, service = emi * 12;
     return { use, sales, variable, fixed, pbdit, dep, interest, wcInterest, pbt, tax, pat, cash, principal: service - interest, service, dscr: cash / service, gap: debtors + stock - creditors, limit };
@@ -100,8 +100,8 @@ describe('/project-report/excel/: Meera Foods, the report’s worked example', (
     for (const [label, f] of dlines) expect(rowOf(dscr, label).map((x, k) => near(x, k < 5 ? f(ys[k]) : sumOf(f))), label).toEqual(Array(6).fill(true));
     const average = sumOf((y) => y.cash) / sumOf((y) => y.service);
     expect(rowOf(dscr, 'DSCR')).toEqual([...ys.map((y) => y.dscr.toFixed(2)), average.toFixed(2)]);
-    // As worked by hand in tests/report-example.test.ts: 2.31 in the first year, 2.89 over the loan.
-    expect([ys[0].dscr.toFixed(2), average.toFixed(2)]).toEqual(['2.31', '2.89']);
+    // As worked by hand in tests/report-example.test.ts: 2.29 in the first year, 2.87 over the loan.
+    expect([ys[0].dscr.toFixed(2), average.toFixed(2)]).toEqual(['2.29', '2.87']);
   });
 
   it('its prose and its picture say the engine’s figures, the same as the second route', () => {
@@ -109,15 +109,15 @@ describe('/project-report/excel/: Meera Foods, the report’s worked example', (
     const rs = (n: number) => `₹${Math.round(n).toLocaleString('en-IN')}`;
     expect(c.typed).toEqual({ building: '₹6,00,000', machinery: '₹20,00,000', loan: '₹18,00,000', ratePct: '10', years: '5', sellFrom: 'April 2027', products: 'roasted chana and roasted peanuts' });
     expect([c.name, c.place, c.fy]).toEqual(['Meera Foods', 'Nashik', '2027-28']);
-    expect(c.totals).toEqual({ cost: rs(h.cost), loan: '₹18,00,000', own: rs(h.own), ownPct: `${((h.own / h.cost) * 100).toFixed(2)}%`, average: '2.89', lowest: '2.31', lowestFy: '2027-28' });
-    expect(c.totals.cost).toBe('₹29,63,403');
+    expect(c.totals).toEqual({ cost: rs(h.cost), loan: '₹18,00,000', own: rs(h.own), ownPct: `${((h.own / h.cost) * 100).toFixed(2)}%`, average: '2.87', lowest: '2.29', lowestFy: '2027-28' });
+    expect(c.totals.cost).toBe('₹28,52,740');
     expect(c.cover.map((y) => y.dscr)).toEqual(h.years.map((y) => y.dscr.toFixed(2)));
     expect(c.cover.map((y, k) => [near(String(y.cash), h.years[k].cash), near(String(y.due), h.years[k].service)])).toEqual(Array(5).fill([true, true]));
     // The formulas read as their totals' names, in the figures the sheets print.
     const f = c.formulas.flatMap((g) => g.items.map((x) => `${x.line} = ${x.formula} = ${x.working}`));
-    expect(f).toContain('Promoters’ contribution = Total cost of the project − Term loan = ₹29,63,403 − ₹18,00,000 = ₹11,63,403');
-    expect(f).toContain('DSCR = Cash available ÷ Debt service = ₹10,60,357 ÷ ₹4,58,937 = 2.31');
-    expect(f).toContain('Average DSCR = Cash available ÷ Debt service = ₹66,23,267 ÷ ₹22,94,681 = 2.89');
+    expect(f).toContain('Promoters’ contribution = Total cost of the project − Term loan = ₹28,52,740 − ₹18,00,000 = ₹10,52,740');
+    expect(f).toContain('DSCR = Cash available ÷ Debt service = ₹10,52,744 ÷ ₹4,58,937 = 2.29'); // the cast's rupee: ₹2,92,083 + ₹1,66,854, 4,58,936.17 by hand
+    expect(f).toContain('Average DSCR = Cash available ÷ Debt service = ₹65,76,316 ÷ ₹22,94,681 = 2.87');
     expect(f.join('\n')).not.toMatch(/undefined|NaN|Less:|Add:/);
   });
 

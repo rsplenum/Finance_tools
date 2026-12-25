@@ -11,6 +11,7 @@
  * The page's side (the boxes drawn, the toggle, the reload) is Rahul's to see by eye (the site check went, D-TECH-141).
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { emisOf } from '../engine/loan';
 import { moreWords } from '../site/src/worked/Assumed';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
 import { extrasOf, moreOf, proOnly } from '../site/src/report/extras';
@@ -46,8 +47,9 @@ describe('the report: one form, two ways (MODE3)', () => {
     const kept = canon(OLD);
     expect(inputOf(kept)).toEqual(inputOf(OLD));
     // What was typed is still typed: the holiday of 6 months was the reader's (the sales start after 3), the limit's rate too.
+    // Its 48 instalments after the 6 months are a total tenure of 54 months (PR-02).
     // The month drawn was this month, which is what is assumed: typing the assumption is not a change.
-    expect([kept.loan.moratoriumMonths, kept.wcRate, kept.loan.repayment, kept.years, kept.fixedMonth, kept.sellFrom, kept.loan.disbursed]).toEqual(['6', '11', 'monthly', '4', '1,00,000', '2027-01', '']);
+    expect([kept.loan.moratoriumMonths, kept.wcRate, kept.loan.repayment, kept.tenure, kept.fixedMonth, kept.sellFrom, kept.loan.disbursed]).toEqual(['6', '11', 'monthly', '54', '1,00,000', '2027-01', '']);
     // Another month is the reader's own, and is kept: drawn in August, selling three months on.
     const aug = canon({ ...OLD, loan: { ...OLD.loan, disbursed: 'Aug 2026' } });
     expect([aug.loan.disbursed, aug.sellFrom, inputOf(aug)]).toEqual(['Aug 2026', '2026-11', inputOf({ ...OLD, loan: { ...OLD.loan, disbursed: 'Aug 2026' } })]);
@@ -61,12 +63,12 @@ describe('the report: one form, two ways (MODE3)', () => {
     expect(inputOf({ ...odd, fixedMonth: '90,000', fixed: '' }).fixedCosts).toBe(1080000);
   });
   it('A: a quarterly loan\'s years are four instalments a year', () => {
-    // 5 years × 4 = 20 instalments, never 60 (5 × 12).
+    // 5 years × 4 = 20 instalments, never 60 (5 × 12); both run 60 months after the moratorium.
     const q: ReportState = { ...S, years: '5', loan: { ...S.loan, repayment: 'quarterly' } };
-    expect(inputOf(q).loan.instalments).toBe(20);
-    expect(inputOf({ ...S, years: '5' }).loan.instalments).toBe(60);
-    // And back: 20 quarterly instalments typed the old way read as 5 years.
-    expect(canon({ ...OLD, loan: { ...OLD.loan, instalments: '20', repayment: 'quarterly' } }).years).toBe('5');
+    expect(emisOf(inputOf(q).loan)).toBe(20);
+    expect(emisOf(inputOf({ ...S, years: '5' }).loan)).toBe(60);
+    // And back: 20 quarterly instalments typed the old way, after 6 months, read as a total tenure of 66 months.
+    expect(canon({ ...OLD, loan: { ...OLD.loan, instalments: '20', repayment: 'quarterly' } }).tenure).toBe('66');
   });
 
   it('B: a blank Professional box shows what the engine uses', () => {
@@ -100,22 +102,23 @@ describe('the report: one form, two ways (MODE3)', () => {
   it('D: each head\'s line counts the boxes Professional adds', () => {
     const list = extrasOf(S);
     expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
-    const heads = ['who', 'cost', 'loan', 'security', 'wc', 'sales', 'costs', 'words'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
+    const heads = ['who', 'cost', 'loan', 'security', 'sales', 'costs', 'words'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
     for (const h of heads) expect(more[h].assumed + more[h].yours + more[h].optional, h).toBe(list.filter((e) => e.head === h).length);
     // A firm that makes goods, a new unit, the limit worked out, nothing backing the loan beyond the project.
     expect(more).toEqual({
-      who: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length, yours: 0, optional: 0 },
-      // DSCR8f: the later draws inside the holiday, optional under the loan.
-      loan: { assumed: 6, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 }, wc: { assumed: 4, yours: 0, optional: 0 },
+      // The working capital is asked inside the cost of the project (PR-06): the limit's rate and the three days, four more.
+      who: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length + 4, yours: 0, optional: 0 },
+      // DSCR8f: the later draws inside the holiday, optional under the loan. The seventh is the bank's required margin (PR-10).
+      loan: { assumed: 7, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 },
       sales: { assumed: 3, yours: 0, optional: 0 }, costs: { assumed: 1, yours: 0, optional: 2 },
       words: { assumed: 0, yours: 0, optional: 2 },   // the lender and who prepared it, on the cover, with the write-up (POL7)
     });
-    expect(moreWords(more.loan)).toBe('6 filled for you, 2 optional');
+    expect(moreWords(more.loan)).toBe('7 filled for you, 2 optional');
     expect(moreWords({ assumed: 9, yours: 1, optional: 1 })).toBe('9 filled for you, 1 yours, 1 optional');
     expect(moreWords({ assumed: 0, yours: 0, optional: 0 })).toBeUndefined();
     // A link to a box only Professional shows turns Professional on first; a question both ways ask does not.
     expect(['fld-days-stock', 'fld-tl-repayment-monthly', 'fld-rep-lender', 'fld-cost-land', 'fld-concession-0'].map((id) => proOnly(S, id))).toEqual([true, true, true, true, true]);
-    expect(['fld-tl-amount', 'fld-years', 'fld-sellFrom', 'fld-fixedMonth', 'fld-security-neither', 'fld-rep-name'].map((id) => proOnly(S, id))).toEqual([false, false, false, false, false, false]);
+    expect(['fld-tl-amount', 'fld-tenure', 'fld-sellFrom', 'fld-fixedMonth', 'fld-security-neither', 'fld-rep-name'].map((id) => proOnly(S, id))).toEqual([false, false, false, false, false, false]);
   });
   it('D: an early choice takes its boxes out of the count', () => {
     const ids = (s: ReportState) => extrasOf(s).map((e) => e.id);

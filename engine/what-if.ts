@@ -9,6 +9,7 @@ import DATA from './data/report.json';
 import { diagnose, levelFor, type Case as Kind, type Levels, type RatioId } from './ratios';
 import { allBorrowings, breakPoints, iscr, type BreakPoints, type Iscr, type Summary } from './lender';
 import type { Blocked, Needs } from './dscr';
+import { withHoliday } from './loan';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import { scaled } from './viable';
 
@@ -99,7 +100,7 @@ export function worse(x: ReportInput, c: WorseCase): ReportInput {
     y = { ...y, loan: { ...y.loan, ratePct: (y.loan.ratePct as number) + c.ratePts }, ...(wc ? { wcRatePct: (y.wcRatePct as number) + c.ratePts } : {}) };
   }
   if (c.lateMonths) {
-    y = { ...y, monthsToStart: (y.monthsToStart ?? 0) + c.lateMonths, loan: { ...y.loan, moratoriumMonths: (y.loan.moratoriumMonths ?? 0) + c.lateMonths } };
+    y = { ...withHoliday(y, (y.loan.moratoriumMonths ?? 0) + c.lateMonths), monthsToStart: (y.monthsToStart ?? 0) + c.lateMonths };
   }
   return y;
 }

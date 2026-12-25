@@ -7,6 +7,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { emisOf, termsOf, withEmis, withHoliday } from '../engine/loan';
 import STANDARD from '../engine/data/report/rules/standard.json';
 import SERVICE from '../engine/data/report/rules/service.json';
 import { CONDITION_IDS, FACTORY_WORDS, LIBRARY, composeReport, conditionsOf, digitIn, plainText, type Block, type ComposeInput, type Composed, type Span } from '../engine/report-compose';
@@ -137,14 +138,14 @@ describe('each condition the words name goes both ways', () => {
     S, L, B,
     // A snacks firm already selling, adding the line (D-UX-251 (a)): the packs' expansion variants.
     expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } },
-    quarterly: { ...S, input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal', frequency: 'quarterly' } } },
+    quarterly: { ...S, input: withEmis({ ...S.input, loan: { ...S.input.loan, style: 'equal-principal' as const, frequency: 'quarterly' as const } }, emisOf(S.input.loan)!) },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
     // DSCR8f: the holiday's interest paid in one sum when the holiday ends after the first sale.
-    lump: { ...L, input: { ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump', moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 6 } } },
+    lump: { ...L, input: withHoliday({ ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump' as const } }, (L.input.loan.moratoriumMonths ?? 0) + 6) },
     noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
-    holidayLonger: { ...L, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: (L.input.loan.moratoriumMonths ?? 0) + 3 } } },
+    holidayLonger: { ...L, input: withHoliday(L.input, (L.input.loan.moratoriumMonths ?? 0) + 3) },
     costsRise: { ...L, input: { ...L.input, fixedGrowthPct: 15 } },
     // SEO3: fixed costs set for each year (a herd's dry feed), in place of their growth.
     fixedByYear: { ...L, input: { ...L.input, fixedShape: [1, 1.2, 1.2, 1.1] } },
@@ -153,9 +154,9 @@ describe('each condition the words name goes both ways', () => {
     fullSecond: { ...L, input: { ...L.input, utilisationPct: [60, 100, 100, 100, 100] } },
     noReturn: { ...L, input: worse(L.input, { volumePct: -80 }) },
     // D-POL-25: a 73rd instalment falls alone in 2033-34, a last part year; with 10% less sold, the average meets 1.50
-    // only through it (1.5548 with it, 1.3879 without).
-    part: { ...L, input: { ...L.input, loan: { ...L.input.loan, instalments: 73 } } },
-    partShort: { ...L, input: worse({ ...L.input, loan: { ...L.input.loan, instalments: 73 } }, { volumePct: -10 }) },
+    // only through it (1.5353 with it, 1.3715 without).
+    part: { ...L, input: withEmis(L.input, 73) },
+    partShort: { ...L, input: worse(withEmis(L.input, 73), { volumePct: -10 }) },
     bare: {
       ...L, trade: { rules: { ...L.trade.rules, cases: L.trade.rules.cases.map((k) => ({ ...k, lateMonths: undefined })) } },
       story: { ...L.story, buyers: L.story.buyers.map((b) => ({ ...b, firm: 'trial' as const })), machines: [], quotes: {}, slowest: undefined },
@@ -167,6 +168,8 @@ describe('each condition the words name goes both ways', () => {
     professional: { ...L, level: 'professional' },
     professionalShort: { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) },
     guaranteed: { ...L, level: 'professional', input: { ...L.input, guarantee: { cgtmse: true, concessions: 0 } } },
+    // PR-01: a Mudra loan is composite, the whole working-capital requirement in the cost and the limit in the means.
+    composite: { ...L, input: { ...L.input, loan: { ...L.input.loan, amount: 1500000 }, scheme: { id: 'mudra', tarunRepaid: true } } },
     // Equal principal: each month's interest falls, so the months differ.
     professionalUneven: { ...S, level: 'professional', input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal' } } },
   };
@@ -185,12 +188,12 @@ describe('each condition the words name goes both ways', () => {
     // By hand from the report's own rows: the years counted before 2033-34, cash available over debt service.
     const used = r.years.filter((y) => y.counted), rest = used.slice(0, -1);
     const byHand = rest.reduce((t, y) => t + y.available, 0) / rest.reduce((t, y) => t + y.service, 0);
-    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5436', '1.3786']); // 1.5548 and 1.3879 with the limit flat, before CONV3
+    expect([used.at(-1)?.fy, r.without?.fy, (r.average as number).toFixed(4), byHand.toFixed(4)]).toEqual(['2033-34', '2033-34', '1.5353', '1.3715']); // the limit at 75% of the requirement (D-POL-86); 1.5436 and 1.3786 before it
     expect(r.without?.average).toBeCloseTo(byHand, 9);
     expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
     const t = plainText(composeReport(c) as Composed);
     expect(t).toContain('Average DSCR excluding 2033-34, the final part year');
-    expect(t).toContain('1.38 excluding 2033-34');
+    expect(t).toContain('1.37 excluding 2033-34');
   });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
@@ -225,7 +228,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
   it('the first instalment: its amount by the EMI formula, its month from the loan’s own months', () => {
     const i = 0.105 / 12, n = 72, emi = 2600000 * i * (1 + i) ** n / ((1 + i) ** n - 1);
     expect(Math.round(emi)).toBe(48825);
-    const first = months(L.input.loan as LoanTerms).find((m) => m.principal > 0)!;
+    const first = months(termsOf(L.input.loan) as LoanTerms).find((m) => m.principal > 0)!;
     expect(first.month).toBe('2027-04');
     expect(plainText(c)).toContain(`carries interest at 10.5% a year and is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
   });
@@ -305,7 +308,7 @@ describe('the stress cases, worked again by hand', () => {
   it('Chapter 9 prints the report worked again from the case’s facts, set by hand', () => {
     const byHand = {
       ...L.input, products: L.input.products?.map((p) => ({ ...p, unitsMonth: (p.unitsMonth as number) * 0.8 })),
-      loan: { ...L.input.loan, ratePct: 11.5, moratoriumMonths: 8 }, wcRatePct: (L.input.wcRatePct as number) + 1, monthsToStart: 8,
+      loan: { ...withHoliday(L.input, 8).loan, ratePct: 11.5 }, wcRatePct: (L.input.wcRatePct as number) + 1, monthsToStart: 8,
     };
     const r = projectReport(byHand) as Report;
     const t = chapter(specimen('laundry'), 'cases').blocks.find((b) => b.piece.startsWith('table.cases')) as Extract<Block, { kind: 'table' | 'picture' }>;
@@ -411,18 +414,19 @@ describe('chapter 8’s ratios, year by year (RATIOS)', () => {
     // 38,44,800, PBDIT 38,44,800 × 60% − 15,60,000 = 7,46,880; the interest before sales, 1,13,750, in the cost of the
     // building and plant, 4 and 30 of 34 lakh (SIM1p): 4,13,382.35 and 31,00,367.65, depreciation 41,338.24 + 4,65,055.15 =
     // 5,06,393.38, nothing written off; term loan interest month by month on the EMI of 48,825.32, 2,57,493.53; the limit's
-    // 2,05,407.12 × 10.5% = 21,567.75. Profit before tax 7,46,880 − 5,06,393.38 − 2,57,493.53 − 21,567.75 = −38,574.66;
-    // interest cover (−38,574.66 + 2,79,061.28) ÷ 2,79,061.28 = 0.8618 (0.84 when the 1,13,750 was written off over five
-    // years beside 4,90,000 of depreciation), and a DSCR of (7,46,880 − 21,567.75) ÷ (12 × 48,825.32) = 1.24, no tax:
+    // 2,37,008.22 (75% of the requirement, 30 days of the sales: 3,16,010.96) × 10.5% = 24,885.86. Profit before tax
+    // 7,46,880 − 5,06,393.38 − 2,57,493.53 − 24,885.86 = −41,892.77;
+    // interest cover (−41,892.77 + 2,82,379.39) ÷ 2,82,379.39 = 0.8516 (0.84 when the 1,13,750 was written off over five
+    // years beside 4,90,000 of depreciation), and a DSCR of (7,46,880 − 24,885.86) ÷ (12 × 48,825.32) = 1.23, no tax:
     // both under their levels, as the check reads them.
     const t = chapter(composeReport(L) as Composed, 'repay').blocks.find((b) => b.piece.startsWith('table.ratios@')) as Extract<Block, { kind: 'table' | 'picture' }>;
     const row = (label: string) => t.rows.find((w) => text(w.cells[0]).startsWith(`${label} `))!;
     expect(lines(row('Interest cover').cells[0])[1]).toBe('Falls short, benchmark ≥ 1.50');
-    expect(text(row('Interest cover').cells[1])).toBe('↓ 0.86');
+    expect(text(row('Interest cover').cells[1])).toBe('↓ 0.85');
     expect(lines(row('DSCR').cells[0])[1]).toBe('Near, benchmark ≥ 1.25');
-    expect(text(row('DSCR').cells[1])).toBe('↓ 1.24');
-    // 2028-29: the limit grows with the sales it funds (CONV3), its interest 21,567.75 × 70 ÷ 60 = 25,162.38; no tax, so
-    // (10,53,360 − 25,162.38) ÷ 5,85,903.86 = 1.7549 (1.7610 with the limit flat).
+    expect(text(row('DSCR').cells[1])).toBe('↓ 1.23');
+    // 2028-29: the limit grows with the sales it funds (CONV3), its interest 24,885.86 × 70 ÷ 60 = 29,033.51; no tax, so
+    // (10,53,360 − 29,033.51) ÷ 5,85,903.86 = 1.7483 (1.7549 on the limit before D-POL-86).
     expect(text(row('DSCR').cells[2])).toBe('1.75');
   });
   it('a year with its term loan repaid shows a dash and says why', () => {
@@ -534,7 +538,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
     const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
     const loan = f.rows.find((w) => text(w.cells[0]) === 'Proposed term loan')!;
     expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
-    expect(text(loan.cells[3])).toMatch(new RegExp(`^${L.input.loan.instalments} (monthly|quarterly) instalments from `));
+    expect(text(loan.cells[3])).toMatch(new RegExp(`^${emisOf(L.input.loan)} (monthly|quarterly) instalments from `));
     const d = byPiece(k, 'table.milestones')[0] as Extract<Block, { kind: 'table' | 'picture' }>, whats = d.rows.map((w) => text(w.cells[1]));
     expect(whats[0]).toBe('First disbursement of term loan');
     expect(whats).toEqual(expect.arrayContaining(['Commencement of sales', 'First instalment', 'Term loan repaid in full']));

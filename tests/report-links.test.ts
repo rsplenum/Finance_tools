@@ -19,7 +19,7 @@ const beforeSale = (h: number, t: number, frequency: 'monthly' | 'quarterly') =>
 describe('the report link map', () => {
   it('names what follows what', () => {
     expect(REPORT_LINKS.sellFrom).toEqual(['holiday']);
-    expect(REPORT_LINKS.years).toEqual(['years', 'term']);
+    expect(REPORT_LINKS.tenure).toEqual(['tenure', 'term']);
   });
 
   it('flags a typed moratorium that ends before the first sale, with the fitting one', () => {
@@ -61,18 +61,18 @@ describe('the report link map', () => {
   });
 
   it("holds PMEGP's repayment to 3 to 7 years after the moratorium", () => {
-    // 10 years is past 7: take 7. 2 years is short of 3: take 3. 5 years fits.
-    expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 120, pmegp: true })[0]).toMatchObject({ field: 'years', take: { years: 7 },
+    // 10 years is past 7: take 7, 6 + 84 = 90 months door to door. 2 years is short of 3: take 3, 6 + 36 = 42. 5 years fits.
+    expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 120, pmegp: true })[0]).toMatchObject({ field: 'tenure', take: { tenure: 90 }, takeText: 'Use a total tenure of 90 months',
       why: 'PMEGP repays over 3 to 7 years after the moratorium; 10 years is longer.' });
-    expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 24, pmegp: true })[0]).toMatchObject({ field: 'years', take: { years: 3 } });
+    expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 24, pmegp: true })[0]).toMatchObject({ field: 'tenure', take: { tenure: 42 } });
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 60, pmegp: true })).toEqual([]);
     expect(reportMisfits({ holidayMonths: 6, repaymentMonths: 120 })).toEqual([]);
   });
 
   it('holds the whole loan to the longest, 180 months', () => {
-    // A holiday of 24 and 14 years (168): 192 months. The room after the holiday is 156 months, 13 whole years.
+    // A holiday of 24 and 14 years (168): 192 months door to door, so the longest, 180, is what fits (PR-02).
     const [m] = reportMisfits({ holidayMonths: 24, repaymentMonths: 168 });
-    expect(m).toMatchObject({ field: 'term', take: { years: 13 }, takeText: 'Repay over 13 years' });
+    expect(m).toMatchObject({ field: 'term', take: { tenure: 180 }, takeText: 'Use 180 months' });
     expect(reportMisfits({ holidayMonths: 12, repaymentMonths: 168 })).toEqual([]);
     // A holiday that leaves less than a year: nothing to take.
     expect(reportMisfits({ holidayMonths: 175, repaymentMonths: 12 })[0].take).toBeUndefined();
@@ -86,11 +86,11 @@ describe('the report link map', () => {
     expect(reportMisfits({ holidayMonths: 0, holidayTyped: true, toStartMonths: 4, monthsEach: 1, repaymentMonths: 3 })[0].why).toMatch(/all 3 instalments fall/);
   });
 
-  it('works the years that fit from the moratorium that fits, so Take all lands within 180 (the review)', () => {
-    // Holiday 3 typed, the first sale 13 months on, 15 years: 3 + 180 = 183. The holiday's take is 13, so the years that
-    // fit are (180 − 13) ÷ 12 = 13.9, 13 whole: 13 + 156 = 169 ≤ 180 (14 would give 13 + 168 = 181, still past).
+  it('works the tenure that fits, the moratorium inside it, so Take all lands within 180 (the review)', () => {
+    // Holiday 3 typed, the first sale 13 months on, 15 years: 3 + 180 = 183. The holiday's take is 13, inside a tenure of
+    // 180: 13 months of moratorium and 167 of instalments, never 13 + 180 = 193 (PR-02).
     const ms = reportMisfits({ holidayMonths: 3, holidayTyped: true, toStartMonths: 13, monthsEach: 1, repaymentMonths: 180 });
-    expect(ms.map((m) => m.take)).toEqual([{ holiday: 13 }, { years: 13 }]);
+    expect(ms.map((m) => m.take)).toEqual([{ holiday: 13 }, { tenure: 180 }]);
     expect(reportMisfits({ holidayMonths: 13, holidayTyped: true, toStartMonths: 13, monthsEach: 1, repaymentMonths: 13 * 12 })).toEqual([]);
   });
 });
@@ -115,12 +115,13 @@ describe('the misfits on the page', () => {
     expect(reportMisfitsOf(t)).toEqual([]);
   });
 
-  it('takes the years into their box', () => {
+  it('takes the tenure into its box', () => {
     const long = { ...S, loan: { ...S.loan, moratoriumMonths: '' }, years: '16' };
     const [m] = reportMisfitsOf(long);
-    // The holiday follows the sale, 6 months; 180 − 6 = 174 months, 14 whole years.
-    expect(m).toMatchObject({ field: 'term', take: { years: 14 } });
-    expect(takeReportMisfit(long, m).years).toBe('14');
+    // The holiday follows the sale, 6 months, and 16 years after it make 198 months: 180 door to door is what fits.
+    expect(m).toMatchObject({ field: 'term', take: { tenure: 180 } });
+    expect(takeReportMisfit(long, m)).toMatchObject({ tenure: '180', years: undefined });
+    expect(reportMisfitsOf(takeReportMisfit(long, m))).toEqual([]);
   });
 });
 

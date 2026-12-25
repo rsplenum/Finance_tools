@@ -32,7 +32,7 @@ import { collateralNeeded, diagnose } from '../engine/ratios';
 import { makeViable, type Viability } from '../engine/viable';
 
 const CASE_M: ReportInput = { taxBy: 'firm', cost: { machinery: 800000, furniture: 100000, preliminary: 50000 },
-  loan: { amount: 800000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 800000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
   capacity: 30000, price: 100, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 65, fixedCosts: 300000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 200000, wcRatePct: 11, scheme: { id: 'mudra' } };
 const CGTMSE_M: ReportInput = { ...CASE_M, scheme: undefined, guarantee: { cgtmse: true, concessions: 1 } };
@@ -96,8 +96,10 @@ describe('Mudra: the level and the guarantee fee by CGFMU', () => {
   it('says when the promoters\' most and Mudra\'s 20 L cannot fund the project (D-UX-111)', () => {
     expect(mudraShort(report(CASE_M), 0)).toBeUndefined();
     const big = { ...CASE_M, cost: { machinery: 3000000 }, scheme: { id: 'mudra' as const, tarunRepaid: true } }, r = report(big);
-    // The term loan can be at most 20 L less the 2 L limit: 18 L; the rest beyond the promoters' 5 L is short.
-    expect(mudraShort(r, 500000)).toBeCloseTo(r.projectCost - 500000 - 1800000, 6);
+    // Composite (D-POL-86): the cost holds the whole working capital, the 2 L limit funds its part, and the term loan can be at
+    // most 20 L less the 2 L: 18 L. So Mudra funds 20 L of the cost, and the rest beyond the promoters' 5 L is short.
+    expect(r.finance.wcLoan).toBe(200000);
+    expect(mudraShort(r, 500000)).toBeCloseTo(r.projectCost - 500000 - 2000000, 6);
     expect(mudraShort(report({ ...CASE_M, scheme: undefined }), 0)).toBeUndefined();
   });
 });
@@ -145,7 +147,7 @@ describe('CGTMSE when ticked', () => {
   it('under PMEGP, the margin money counts in the outstanding until it is set off after 3 years', () => {
     // CASE_P's loans: 24 L sanctioned, 3 L limit: 27 L in all, so 0.55%. The loan repaid is 24 L less the margin money.
     const x: ReportInput = { taxBy: 'firm', cost: { land: 200000, building: 600000, machinery: 2000000, preliminary: 50000 },
-      loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+      loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
       capacity: 50000, price: 200, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 70, fixedCosts: 1200000, fixedGrowthPct: 5,
       days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 300000, wcRatePct: 11,
       scheme: { id: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing', confirmed: true }, guarantee: { cgtmse: true } };

@@ -35,7 +35,9 @@
 import DATA from './data/solve.json';
 import type { Blocked, Needs } from './dscr';
 import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Levels, type RatioId } from './ratios';
+import { emisOf, withEmis, withHoliday } from './loan';
 import { projectReport, type Report, type ReportInput } from './report';
+import { operatingOf } from './operating';
 
 export const SOLVE = DATA;
 export const MOVE_IDS = ['loan', 'cash', 'wc', 'moratorium', 'instalments', 'use', 'price', 'priceGrowth', 'sales'] as const;
@@ -62,7 +64,8 @@ export interface Solution {
    * interest over the loan it saves. */
   least?: { moves: Move[]; input: ReportInput; interestLess: number };
 }
-export interface Solved { base: { report: Report; diagnosis: Diagnosis; score: number }; plans: Solution[] }
+/** `waits`: the first full year loses money before the loan (PR-22, D-POL-88), so no mix is searched until it does not. */
+export interface Solved { base: { report: Report; diagnosis: Diagnosis; score: number }; plans: Solution[]; waits?: true }
 export interface SolveInput { levels?: Levels; promotersMost?: number;
   /** Moves the borrower has locked (MEND1): never moved by any plan. */
   locked?: MoveId[] }
@@ -96,10 +99,10 @@ export function axes(x: ReportInput, base: Report): Axis[] {
     const wc = rupees(x.wcLimit, -1);
     add('wc', 0, wc.most(Math.floor(x.wcLimit / RUPEES) * RUPEES), wc.at, (y, k) => { y.wcLimit = wc.at(k); });
   }
-  const each = x.loan.frequency === 'quarterly' ? 3 : 1, m0 = x.loan.moratoriumMonths as number, n0 = x.loan.instalments as number;
+  const each = x.loan.frequency === 'quarterly' ? 3 : 1, m0 = x.loan.moratoriumMonths as number, n0 = emisOf(x.loan) as number;
   const room = Math.max(0, LEVELS.term.longestMonths - termMonths(x));
-  add('moratorium', -Math.floor(m0 / each), Math.floor(Math.max(0, Math.min(room, DATA.moratoriumMostMonths - m0)) / each), (k) => m0 + k * each, (y, k) => { y.loan.moratoriumMonths = m0 + k * each; });
-  add('instalments', -(n0 - 1), Math.floor(room / each), (k) => n0 + k, (y, k) => { y.loan.instalments = n0 + k; });
+  add('moratorium', -Math.floor(m0 / each), Math.floor(Math.max(0, Math.min(room, DATA.moratoriumMostMonths - m0)) / each), (k) => m0 + k * each, (y, k) => { y.loan = withHoliday(y, m0 + k * each).loan; });
+  add('instalments', -Math.max(0, n0 - LEVELS.term.shortestMonths / each), Math.floor(room / each), (k) => n0 + k, (y, k) => { y.loan = withEmis(y, n0 + k).loan; });
   if (x.salesBy !== 'typed' && x.utilisationPct?.length) {
     const most = LEVELS.capacity.mostUsePct, u = x.utilisationPct, low = u.filter((p) => p < most);
     const uses = (k: number) => u.map((p) => (p >= most ? p : Math.min(most, round(p + k / 10, 1))));
@@ -142,6 +145,7 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
   const works = (u: Run) => !u.d.misses.length && !u.r.cashShort;
   const start: Run = { y: x, r: first, d: d0, score: base.score };
   if (works(start)) return { base, plans: [] };
+  if (operatingOf(x)?.state === 'deficit') return { base, plans: [], waits: true };
   const locked = new Set(o.locked ?? []), all = axes(x, first).filter((a) => !locked.has(a.id)), longest = LEVELS.term.longestMonths, now = first.finance.promoter + first.finance.kept;
   const memo = new Map<string, Run | undefined>();
   let runs = 0, left = 0;
@@ -220,7 +224,7 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
     const ii = all.findIndex((a) => a.id === 'instalments');
     if (works(cur) && ii >= 0 && ks[ii] !== 0 && termMonths(cur.y) % 12) {
       // Longer: the whole years above, nearest first; shorter: those below, nearest first.
-      const each = cur.y.loan.frequency === 'quarterly' ? 3 : 1, n = cur.y.loan.instalments as number, h = cur.y.loan.moratoriumMonths as number;
+      const each = cur.y.loan.frequency === 'quarterly' ? 3 : 1, n = emisOf(cur.y.loan) as number, h = cur.y.loan.moratoriumMonths as number;
       const counts = ks[ii] > 0 ? wholeYearCounts(h, each, n, n + Math.floor((longest - termMonths(cur.y)) / each)) : wholeYearCounts(h, each, n + all[ii].lo - ks[ii], n).reverse();
       const tries = counts.map((c) => moved(ks, ii, ks[ii] + c - n)).filter((k) => k[ii] <= all[ii].hi && k[ii] >= all[ii].lo);
       left = Math.max(left, 0) + tries.length;

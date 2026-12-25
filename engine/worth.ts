@@ -99,8 +99,9 @@ export function worthOf(r: Report, x: ReportInput): Worth | { why: string } {
   // counted only up to the gap. A limit above the gap is the bank's money held as cash, never the project's inflow, and
   // creditors above stock and debtors are the suppliers' money, which the business does hold (SIM22b (e), D-POL-17).
   const own = (y: (typeof ys)[number]) => { const gap = y.stock + y.debtors - y.creditors; return gap - Math.min(y.wcLoan, Math.max(0, gap)); };
-  // The project: its cost without the loan's own costs before sales start (in the cost as preliminary expenses).
-  const fee = r.guarantee?.beforeStart ?? 0, outlay = r.projectCost - r.interestBeforeStart - fee;
+  // The project: its cost without the loan's own costs before sales start (in the cost as preliminary expenses), and
+  // without the bank's limit a composite loan's cost holds (PR-01): the limit is taken off each year's gap below.
+  const fee = r.guarantee?.beforeStart ?? 0, outlay = r.projectCost - r.finance.wcLoan - r.interestBeforeStart - fee;
   if (!money(outlay, r.fixedAssets + (x.cost.preliminary ?? 0) + r.marginMoney)) return { why: 'The two independent calculations do not agree on the project\'s cost' };
   const project: WorthFlow[] = [{ label: 'Cost of project, excluding interest during construction and guarantee fee', months: 0, amount: -outlay }];
   ys.forEach((y, k) => {

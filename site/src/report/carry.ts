@@ -5,14 +5,14 @@
  * address carries amounts as plain digits and drops anything that does not read as its kind. The workbench works its
  * figures with the report's engine on the same state, so the page and the report agree to the rupee.
  */
-import type { ReportState } from './model';
+import { tenureText, withTenure, type ReportState } from './model';
 import { exampleSellFrom } from './example';
 import { CASES } from '../guide/report-cases';
 import type { ExampleCase } from '../LoadExample';
 import { parseAmount } from '../../../engine/parse';
 import { inr } from '../../../engine/util';
 
-type Kind = 'amount' | 'rate' | 'years' | readonly string[];
+type Kind = 'amount' | 'rate' | 'months' | 'years' | readonly string[];
 interface Field { kind: Kind; get: (s: ReportState) => string; put: (s: ReportState, v: string) => ReportState }
 
 /** The answers a workbench may change, by the key the address carries. */
@@ -23,7 +23,10 @@ export const FIELDS = {
   /** Blank: the report works the limit out from the sales; typed: the limit asked for. */
   limit: { kind: 'amount', get: (s) => (s.wcBy === 'typed' ? s.wcLimit ?? '' : ''), put: (s, v) => (v.trim() ? { ...s, wcBy: 'typed', wcLimit: v } : { ...s, wcBy: 'worked', wcLimit: '' }) },
   rate: { kind: 'rate', get: (s) => s.loan.ratePct, put: (s, v) => ({ ...s, loan: { ...s.loan, ratePct: v } }) },
-  years: { kind: 'years', get: (s) => s.years ?? '', put: (s, v) => ({ ...s, years: v }) },
+  /** The total tenure in months, the moratorium inside it (PR-02). */
+  tenure: { kind: 'months', get: tenureText, put: withTenure },
+  /** An address shared before PR-02 carried the years after the moratorium: still read, never written. */
+  years: { kind: 'years', get: () => '', put: (s, v) => (v ? { ...s, tenure: '', years: v } : s) },
   category: { kind: ['general', 'special'], get: (s) => s.category ?? '', put: (s, v) => ({ ...s, category: v as ReportState['category'] }) },
   area: { kind: ['urban', 'rural'], get: (s) => s.area ?? '', put: (s, v) => ({ ...s, area: v as ReportState['area'] }) },
   /** Mudra's Tarun Plus opens only to a borrower who has repaid a Tarun loan. */
@@ -44,7 +47,8 @@ function plain(k: FieldKey, v: string): string | undefined {
   if (kind === 'amount') { const n = amountOf(v); return n === undefined ? undefined : String(n); }
   const n = Number(v.replace(/[%\s]/g, ''));
   if (v.trim() === '' || !Number.isFinite(n) || n <= 0) return undefined;
-  return kind === 'years' ? (Number.isInteger(n) && n <= 30 ? String(n) : undefined) : n < 50 ? String(n) : undefined;
+  if (kind === 'months' || kind === 'years') return Number.isInteger(n) && n <= (kind === 'months' ? 360 : 30) ? String(n) : undefined;
+  return n < 50 ? String(n) : undefined;
 }
 /** A carried value as the report's box shows it: an amount with its commas. */
 const shown = (k: FieldKey, v: string) => (FIELDS[k].kind === 'amount' ? inr(Number(v), Number.isInteger(Number(v)) ? 0 : 2) : v);

@@ -1,6 +1,6 @@
 # Cases: every file
 
-Run 2026-12-14. ✅ matches: 2 · ⚠️ differs: 10 · • no expectation: 5.
+Run 2026-12-25. ✅ matches: 2 · ⚠️ differs: 10 · • no expectation: 5.
 
 | file | cases | result |
 |---|---:|---|

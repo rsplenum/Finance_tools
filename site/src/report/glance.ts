@@ -7,7 +7,7 @@ import { inr } from '../../../engine/util';
 import { reviewSums } from '../../../engine/report-review';
 import { answerRows } from './answers';
 import { stepsOf } from './steps';
-import { inputOf, wcByOf, type ReportPreview, type ReportState, type ViewTable } from './model';
+import { inputOf, rateText, wcByOf, type ReportPreview, type ReportState, type ViewTable } from './model';
 
 export interface GlanceKpi { id: 'cost' | 'loan' | 'own' | 'wc' | 'sales'; label: string; value?: string; sub?: string }
 
@@ -34,7 +34,7 @@ export function glanceKpis(s: ReportState, p: ReportPreview): GlanceKpi[] {
   const firstSales = pl?.rows.find((r) => r.label === 'Sales')?.n?.[0];
   const salesNum = firstSales ?? sums.sales?.year;
   const salesSub = firstSales !== undefined ? (pl?.columns[0] ? `${pl.columns[0]}, the first year` : 'The first year') : sums.sales ? 'At full capacity' : undefined;
-  const rate = s.loan.ratePct.trim() ? `${s.loan.ratePct.trim()}% p.a.` : undefined;
+  const rate = s.loan.amount.trim() || s.loan.ratePct.trim() ? `${rateText(s)}% p.a.` : undefined;
   return [
     { id: 'cost', label: 'Project cost', value: costNum !== undefined ? rs(costNum) : undefined, sub: costNum !== undefined ? 'Total outlay' : undefined },
     { id: 'loan', label: 'Term loan', value: loanNum !== undefined ? rs(loanNum) : undefined, sub: rate },

@@ -115,21 +115,21 @@ describe("PAPER2's much-worse case: the tax's loss of 2027-28, its full year's d
     expect([y28.fy, y29.fy]).toEqual(['2027-28', '2028-29']);
     expect(much.idc.assets).toBeCloseTo(135000, 2);
     expect([y28.depreciation, y28.taxDepreciation]).toEqual([expect.closeTo(284019.23, 2), expect.closeTo(378692.31, 2)]);
-    expect(y28.pbt).toBeCloseTo(-9665.24, 2);
-    expect(y28.taxProfit).toBeCloseTo(-104338.31, 2);
+    expect(y28.pbt).toBeCloseTo(-17964.96, 2); // the limit at 75% of the requirement, 4,88,219.18 (D-POL-86): its nine months' interest 36,616.44
+    expect(y28.taxProfit).toBeCloseTo(-112638.04, 2);
     expect(y28.tax).toBe(0);
     expect([y29.depreciation, y29.taxDepreciation]).toEqual([expect.closeTo(338456.25, 2), expect.closeTo(325044.23, 2)]);
-    expect(y29.pbt).toBeCloseTo(283052.76, 2);
-    expect(y29.taxProfit).toBeCloseTo(296464.78, 2);
-    expect(y29.tax).toBeCloseTo(59943.46, 2);
+    expect(y29.pbt).toBeCloseTo(270142.08, 2);
+    expect(y29.taxProfit).toBeCloseTo(283554.09, 2);
+    expect(y29.tax).toBeCloseTo(53325.81, 2);
     const [l28, l29] = much.plan.losses!;
-    expect([l28.lossDepreciation, l28.lossBusiness, l28.carried]).toEqual([expect.closeTo(104338.31, 2), 0, expect.closeTo(104338.31, 2)]);
-    expect([l29.brought, l29.setOffDepreciation, l29.taxable, l29.carried]).toEqual([expect.closeTo(104338.31, 2), expect.closeTo(104338.31, 2), expect.closeTo(192126.47, 2), 0]);
+    expect([l28.lossDepreciation, l28.lossBusiness, l28.carried]).toEqual([expect.closeTo(112638.04, 2), 0, expect.closeTo(112638.04, 2)]);
+    expect([l29.brought, l29.setOffDepreciation, l29.taxable, l29.carried]).toEqual([expect.closeTo(112638.04, 2), expect.closeTo(112638.04, 2), expect.closeTo(170916.06, 2), 0]);
     const row = much.plan.statement.rows[1];
-    expect(row.available).toBeCloseTo(705768.32, 2);
+    expect(row.available).toBeCloseTo(699475.29, 2);
     expect(row.service).toBeCloseTo(458936.17, 2);
-    expect(row.dscr!).toBeCloseTo(1.537835, 6);
-    expect(much.average).toBeCloseTo(1.7026224, 6);
+    expect(row.dscr!).toBeCloseTo(1.524123, 6);
+    expect(much.average).toBeCloseTo(1.6785673, 6);
   });
 
   it("works the same figures a second way: the tax's profit from the books' and the two depreciations, and the cash from its parts", () => {
@@ -144,11 +144,11 @@ describe("PAPER2's much-worse case: the tax's loss of 2027-28, its full year's d
     expect(y29.tax).toBeCloseTo(tax, 6);
     const row = much.plan.statement.rows[1];
     expect(row.available).toBeCloseTo(y29.pbt - tax + y29.depreciation + y29.preliminary + y29.tlInterest, 6);
-    // Without the set-off the whole of the tax's profit would be taxed: lower by the tax on the loss, 1.4669 and 1.6884 over the loan.
+    // Without the set-off the whole of the tax's profit would be taxed: lower by the tax on the loss, 1.4475 and 1.6633 over the loan.
     const before = row.available - -taxProfit(y28) * rate;
-    expect(before / row.service!).toBeCloseTo(1.466903, 6);
+    expect(before / row.service!).toBeCloseTo(1.447548, 6);
     const t = much.plan.statement.total!;
-    expect((t.available + taxProfit(y28) * rate) / t.service).toBeCloseTo(1.688436, 6);
+    expect((t.available + taxProfit(y28) * rate) / t.service).toBeCloseTo(1.663252, 6);
   });
 
   it('works every year a third way, from the typed facts alone, in a loop that never calls the engine', () => {
@@ -173,25 +173,24 @@ describe("PAPER2's much-worse case: the tax's loss of 2027-28, its full year's d
     const memo = pl.rows.filter((r) => r.memo);
     expect(memo.every((r) => !r.kind)).toBe(true);
     const taxed = pl.rows.find((r) => r.label === LOSS_LINES.taxable)!;
-    expect(taxed.values.slice(0, 2)).toEqual(['0', '1,92,126']);
-    expect(pl.rows.find((r) => r.label === LOSS_LINES.carried)!.values.slice(0, 2)).toEqual(['1,04,338', '0']);
+    expect(taxed.values.slice(0, 2)).toEqual(['0', '1,70,916']);
+    expect(pl.rows.find((r) => r.label === LOSS_LINES.carried)!.values.slice(0, 2)).toEqual(['1,12,638', '0']);
   });
 
   // The run as typed, sales from April 2027, twelve months in 2027-28: the holiday's 6 × 15,000 = 90,000 goes into the
   // building and plant, 6,20,769.23 and 20,69,230.77, a year's depreciation 62,076.92 + 3,10,384.62 = 3,72,461.54 in the
   // books and the tax alike (a full first year; it was 3,60,000 with 18,000 of the 90,000 written off). PBDIT 79,20,000 ×
-  // 32% − 12,00,000 = 13,34,400, less 3,72,461.54, term-loan interest 1,66,853.55 and working capital 37,755.62: profit
-  // before tax 7,57,329.29, tax at 31.2% 2,36,286.74 (1,728.00 more than the 2,34,558.74 before: 5,538.46 less charged).
-  // Over the loan 66,53,572.09 ÷ 22,94,680.83 = 2.8996 (it was 2.9054); with CONV3's growing limit 66,23,266.91 ÷
-  // 22,94,680.83 = 2.8864 (tests/report-example.test.ts works it); the third test works it again.
+  // 32% − 12,00,000 = 13,34,400, less 3,72,461.54, term-loan interest 1,66,853.55 and working capital 48,821.92 (the limit
+  // 4,88,219.18 at 10%): profit before tax 7,46,262.99, tax at 31.2% 2,32,834.05. Over the loan 65,76,316.28 ÷ 22,94,680.83
+  // = 2.8659 (tests/report-example.test.ts works it); the third test works it again.
   it('leaves a run with no loss as it was: no loss lines, each year taxed on its own profit, the books and the tax depreciating alike', () => {
     expect(base.plan.losses).toBeUndefined();
     expect(base.years.every((y) => Math.abs(y.depreciation - y.taxDepreciation) < 1e-6)).toBe(true);
     expect(base.years[0].depreciation).toBeCloseTo(372461.54, 2);
-    expect(base.years[0].pbt).toBeCloseTo(757329.29, 2);
+    expect(base.years[0].pbt).toBeCloseTo(746262.99, 2);
     expect(base.years[0].tax).toBeCloseTo(base.years[0].pbt * 0.312, 6);
-    expect(base.years[0].tax).toBeCloseTo(236286.74, 2);
-    expect(base.average).toBeCloseTo(2.886356, 6);
+    expect(base.years[0].tax).toBeCloseTo(232834.05, 2);
+    expect(base.average).toBeCloseTo(2.865896, 6);
     expect(viewOf(base).tables.find((t) => t.id === 'pl')!.rows.some((r) => r.memo)).toBe(false);
   });
 });

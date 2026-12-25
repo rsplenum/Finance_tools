@@ -71,9 +71,10 @@ import { Read } from './Read';
 import { RunningLoans } from './Running';
 import { LossesBoxes } from '../Losses';
 import { W as DSCR_WORDS } from '../dscr/words';
-import { salesFyOf } from '../../../engine/report';
+import { isComposite, salesFyOf } from '../../../engine/report';
 import { FixIt } from './FixIt';
 import { LOCK_LEVERS, Locks, MendHead } from './Mend';
+import { Cause } from '../worked/Mend';
 import type { LockId } from '../../../engine/mend';
 import { Ratios, WhatIf } from './CheckPage';
 import { Scenarios } from '../worked/Scenarios';
@@ -83,12 +84,14 @@ import { ClientBand, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
 } from './model';
-import { drawnActivity, factsOf, mendOf, reportMisfitsOf } from './model';
+import { contributionView, drawnActivity, factsOf, loanShareView, marginAssumed, mendOf, rateText, reportMisfitsOf, wcAskView } from './model';
+import { LoanShare } from './LoanShare';
+import { GOING_RATE } from '../../../engine/loan-share';
 import { MisfitNote, Misfits } from './Misfits';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
@@ -100,18 +103,18 @@ const bad = (t: string, read: (t: string) => unknown) => !!t.trim() && read(t) =
 // COPY4: a misread box names its figure, its unit and an example, through the shared words (site/src/words.ts).
 const notUnderstood = (t: string, read: (t: string) => unknown, line: string) => (bad(t, read) ? line : undefined);
 const FIG: Record<string, string> = { 'fld-feeRate': 'the guarantee fee', 'fld-collateral': 'the collateral’s value', 'fld-tl-amount': 'the term loan',
-  'fld-tl-rate': 'the interest rate', 'fld-years': 'the repayment period', 'fld-subsidy': 'the subsidy', 'fld-unsecured': 'the unsecured loans',
-  'fld-cashAtStart': 'your own funds in the business', 'fld-wcLimit': 'the working-capital limit', 'fld-standing': 'the stock kept every year', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
+  'fld-tl-rate': 'the interest rate', 'fld-bankMargin': 'the bank’s margin', 'fld-tenure': 'the total loan tenure', 'fld-subsidy': 'the subsidy', 'fld-unsecured': 'the unsecured loans',
+  'fld-cashAtStart': 'the additional cash buffer', 'fld-wcLimit': 'the working-capital limit', 'fld-standing': 'the stock kept every year', 'fld-wcRate': 'the interest rate', 'fld-sales': 'the sales',
   'fld-salesGrowth': 'the growth', 'fld-priceGrowth': 'the price growth', 'fld-variablePct': 'the variable costs', 'fld-fixedMonth': 'the fixed costs',
   'fld-drawings': 'the drawings a month', 'fld-fixedGrowth': 'the growth' };
 const figOf = (id: string) => FIG[id] ?? 'this figure';
-const numberLine = (id: string, unit?: string) => (unit === '%' ? misread.percent(figOf(id), '10') : unit === 'years' ? misread.in(figOf(id), 'years', '7') : misread.number(figOf(id), '10'));
+const numberLine = (id: string, unit?: string) => (unit === '%' ? misread.percent(figOf(id), '10') : unit === 'months' ? misread.in(figOf(id), 'months', '84') : misread.number(figOf(id), '10'));
 /** A control that removes itself hands the focus on, after the render (WCAG 2.4.3; docs/DESIGN.md, Focus). */
 const focusNext = (sel: string) => afterDraw(() => document.querySelector<HTMLElement>(sel)?.focus());
 // The box that changes an assumption, if one does (review finding 8); one only Professional shows turns Professional on first.
 const ASSUMED_BOX: Record<string, string> = {
   days: 'fld-days-stock', utilisation: 'fld-utilisation', price: 'fld-priceGrowth', simpleCost: 'fld-cost-land', simpleFunds: 'fld-unsecured', simpleDrawn: 'fld-tl-disbursed',
-  simpleMoratorium: 'fld-tl-moratorium', simpleRepaid: 'fld-tl-repayment', holidayInterest: 'fld-tl-holiday-interest', simpleFixedGrowth: 'fld-fixedGrowth', simpleWcRate: 'fld-wcRate',
+  goingRate: 'fld-tl-rate', simpleMoratorium: 'fld-tl-moratorium', simpleRepaid: 'fld-tl-repayment', holidayInterest: 'fld-tl-holiday-interest', simpleFixedGrowth: 'fld-fixedGrowth', simpleWcRate: 'fld-wcRate',
   // MODE2b: the fee's rate, its scheme's and other loans' under the guarantee are each changed by the sanction letter's rate.
   guaranteeFee: 'fld-feeRate', cgtmseRate: 'fld-feeRate', cgtmseOther: 'fld-feeRate',
 };
@@ -119,17 +122,17 @@ const ASSUMED_BOXES = new Set(Object.values(ASSUMED_BOX));
 /** The box each of the engine's needs is typed in, by the first words of the need (engine/report.ts, and model.ts's words
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
-  ['Sales start month', 'fld-sellFrom'], ['Repayment period after the moratorium', 'fld-years'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['Security for the loan', 'fld-security'],
+  ['Sales start month', 'fld-sellFrom'], ['Total loan tenure', 'fld-tenure'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['Security for the loan', 'fld-security'],
   ['The working-capital limit: calculated', 'fld-wcBy'], ['The working-capital limit calculated', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
   ['Type of borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
   ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
-  ['The term loan: the number', 'fld-years'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
+  ['The term loan: its total tenure', 'fld-tenure'], ['The term loan: a total tenure', 'fld-tenure'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
   ['Unsecured', 'fld-unsecured'], ['Sales in', 'fld-sales'], ['Sales: growth', 'fld-salesGrowth'], ['Sales growth', 'fld-salesGrowth'], ['Capacity utilisation', 'fld-utilisation'], ['The price: growth', 'fld-priceGrowth'],
   ['Today\'s sales in', 'fld-sales'], ['Today\'s sales: growth', 'fld-salesGrowth'], ['The new line: capacity utilisation', 'fld-utilisation'], ['The new line: price growth', 'fld-priceGrowth'],
   ['Months from', 'fld-sellFrom'], ['PMEGP: the borrower', 'fld-category'], ['PMEGP: a town', 'fld-area'], ['PMEGP: manufacturing', 'fld-activity'],
   ['Materials', 'fld-variablePct'], ['Fixed costs in', 'fld-fixedMonth'], ['Fixed costs: growth', 'fld-fixedGrowth'], ['Fixed costs growth', 'fld-fixedGrowth'], ['Fixed costs by year', 'fld-fixedYears'], ['Days of stock', 'fld-days-stock'],
   ['Days of debtors', 'fld-days-debtors'], ['Days of creditors', 'fld-days-creditors'], ['Working-capital limit applied for', 'fld-wcLimit'],
-  ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['Your own money kept', 'fld-cashAtStart'], ['Existing loans', 'fld-running'], ['Existing loan', 'fld-running'],
+  ['The working-capital limit: its', 'fld-wcRate'], ['The collateral', 'fld-collateral'], ['The additional cash buffer', 'fld-cashAtStart'], ['Existing loans', 'fld-running'], ['Existing loan', 'fld-running'],
   ['The year the business loss', 'fld-losses-fy'], ['The business loss brought', 'fld-losses-business'], ['The unabsorbed depreciation brought', 'fld-losses-depreciation'],
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
@@ -313,7 +316,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // TAX1: the first year of sales, before which a loss carried in arose (the losses box under Expert).
   const salesFy = useMemo(() => (s.salesBy === 'expansion' ? salesFyOf(inputOf(s)) : undefined), [s]);
 
-  const period = useMemo(() => periodLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
+  const period = useMemo(() => periodLine(s), [s]), tenure = useMemo(() => tenureLine(s), [s]), parts = useMemo(() => periodParts(s), [s]), misfits = useMemo(() => reportMisfitsOf(s), [s]);
   // Only the borrower's own case is kept: nothing done in the example is written to the draft. A draft kept the old
   // Professional way is carried over as it is read (`canon`).
   // Kept answers wait on the Carry on card (MODE2): the form opens blank until the reader picks them up.
@@ -398,7 +401,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, numberLine(id, unit)) ?? lims.get(id)} ask={id === 'fld-variablePct' ? undefined : ask(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
   // one with nothing assumed for it (optional) carries the accent alone.
-  const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true }, OPTIONAL: Partial<TextProps> = { class: 'pro-slot' };
+  const PRO: Partial<TextProps> = { pro: true }, PRO0: Partial<TextProps> = { pro: true, byDefault: '0', keepBlank: true };
   const tick = (id: string, label: string, on: boolean, set: (x: ReportState, v: boolean) => ReportState, hint?: string) =>
     <label class="mt-4 flex items-start gap-2 text-ink">
       <input id={id} type="checkbox" class="mt-1" checked={on} onChange={(e) => { const v = (e.currentTarget as HTMLInputElement).checked; update((x) => set(x, v)); }} />
@@ -409,7 +412,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // The schemes this case may take: PMEGP not for an expansion, PMFME only for a unit that makes goods (ODOP1).
   const schemes = SCHEME_CHOICES.filter((o) => !o.value || o.value === 'mudra' || !out.has(`scheme:${o.value}`));
   const g = guaranteeOf(fs);
-  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), askedCost = simpleCostOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s),
+  const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), askedCost = simpleCostOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s), wcSum = wcAskView(s), composite = isComposite(inputOf(s)),
+    share = loanShareView(s), ownSum = contributionView(s, p.view && !p.blocked ? p.view : undefined),
     barsSaid = wbars && (worked ?? `${wbars.unit} ${wbars.rows.map((b) => `${b.label}: ${b.text}`).join("; ")}.`);
   const sum = (testid: string, text: string) => <p data-testid={testid} class="mt-2 self-end text-ink @md:col-span-1">{text}</p>;
   const hybridBack = p.hybrid && <p data-testid="rep-hybrid" aria-live="polite" class="mt-2 text-sm text-ink">{p.hybrid}</p>;
@@ -515,7 +519,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     return pop.place(id, <section data-step={id} hidden={id !== step && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
       <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : STEP_HEAD}>{st.q}</h2>
       {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
-      {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'wc' || id === 'sales' || id === 'costs') && more(id)}
+      {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'sales' || id === 'costs') && more(id)}
       {body}
     </section>);
   };
@@ -552,21 +556,21 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       if (h) return (done) => <InlineText box={box} label={costLabel(s, h)} unit="₹" inputMode="decimal" value={s.cost[h.id]} onCommit={(t) => update((x) => ({ ...x, cost: { ...x.cost, [h.id]: t } }))} done={done} />;
     }
     if (box === 'fld-tl-amount') return (done) => <InlineText box={box} label="Term loan" unit="₹" inputMode="decimal" value={s.loan.amount} onCommit={(amount) => update((x) => ({ ...x, loan: { ...x.loan, amount } }))} done={done} />;
-    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
-    if (box === 'fld-years') return (done) => <InlineText box={box} label="Repayment period after moratorium" unit="years" inputMode="decimal" value={s.years ?? ''} onCommit={(years) => update((x) => ({ ...x, years }))} done={done} />;
+    if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
+    if (box === 'fld-tenure') return (done) => <InlineText box={box} label="Total loan tenure (including moratorium)" unit="months" inputMode="numeric" value={tenureText(s)} onCommit={(tenure) => update((x) => withTenure(x, tenure))} done={done} />;
     if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Moratorium before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
     if (box === 'fld-tl-disbursed') return (done) => <InlineText label="First disbursement (YYYY-MM)" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
     if (box === 'fld-tl-repayment' || box.startsWith('fld-tl-repayment-')) return (done) => <InlineChoice label="Repayment method" value={s.loan.repayment ?? ASSUMED_IN.repayment} options={REPAYMENT_CHOICES} onPick={(rep) => update((x) => ({ ...x, loan: { ...x.loan, repayment: rep === ASSUMED_IN.repayment ? undefined : (rep as Repayment) } }))} done={done} />;
     if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest during the moratorium" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
     if (box === 'fld-subsidy') return (done) => <InlineText label="Capital subsidy" unit="₹" inputMode="decimal" value={s.subsidy} onCommit={(subsidy) => update((x) => ({ ...x, subsidy }))} done={done} />;
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
-    if (box === 'fld-cashAtStart') return (done) => <InlineText label="Your own funds kept" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
+    if (box === 'fld-cashAtStart') return (done) => <InlineText label="Additional cash buffer kept in business" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
     if (box.startsWith('fld-security-')) return (done) => <InlineChoice label="Security" value={s.security} options={SECURITY_CHOICES} onPick={(sec) => update((x) => ({ ...x, security: sec as Security }))} done={done} />;
     if (box === 'fld-collateral') return (done) => <InlineText label="Market value of collateral" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
     if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
     if (box === 'fld-wcLimit') return (done) => <InlineText label="Working-capital limit" unit="₹" inputMode="decimal" value={s.wcLimit} onCommit={(wcLimit) => update((x) => ({ ...x, wcLimit }))} done={done} />;
-    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={s.loan.ratePct.trim() || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
+    if (box === 'fld-wcRate') return (done) => <InlineText box={box} label="Interest rate on the limit (% a year)" unit="%" inputMode="decimal" value={s.wcRate} placeholder={rateText(s) || undefined} onCommit={(wcRate) => update((x) => ({ ...x, wcRate }))} done={done} />;
     const dayMatch = /^fld-days-(stock|debtors|creditors)$/.exec(box);
     if (dayMatch) {
       const k = dayMatch[1] as 'stock' | 'debtors' | 'creditors';
@@ -629,17 +633,20 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
   // GLANCE2 (ledger UX-61.2): the verdict written under the line in At a glance, from the same run the bar reads.
   const vd = figures && p.checks?.length ? verdictOf(p) : undefined;
+  // PR-22: the year's own shortfall is said first; where every benchmark is met all the same, it is a note and stops nothing.
+  const yearLine = p.loses ? undefined : p.operating?.line, yearStops = !!yearLine && (p.operating?.state === 'deficit' || !!p.misses);
+  const sheetNote = [cv?.keepReady ?? p.ready, yearStops ? undefined : yearLine].filter(Boolean).join(' ');
   const sheetVerdict: SheetVerdict | undefined = vd && {
     ask: W.asked, word: wordHead(vd.work), tone: vd.work.startsWith('Does not') ? 'bad' : vd.tone === 'good' ? 'good' : 'warn',
-    ...(cv?.most ? { most: cv.most } : {}), ...(cv ? { asked: cv.askedSaid } : {}), ...(cv?.keepReady || p.ready ? { note: cv?.keepReady ?? p.ready } : {}),
+    ...(cv?.most ? { most: cv.most } : {}), ...(cv ? { asked: cv.askedSaid } : {}), ...(sheetNote ? { note: sheetNote } : {}),
     // Said once (walk-and-space 6): each cause with what it falls short by; Make it work no longer repeats them.
-    stops: [...(p.loses ? [p.loses] : []), ...heldOf(p.checks ?? []).map((h) => {
-      const by = h.rows.filter((c) => c.short).map((c) => `${h.head.toLowerCase().includes(c.label.toLowerCase()) ? '' : `${c.label} `}${(c.short ?? '').charAt(0).toLowerCase()}${(c.short ?? '').slice(1)}`);
-      return `${h.head}: ${by.length ? by.join('; ') : `${h.text.charAt(0).toLowerCase()}${h.text.slice(1)}`}`;
+    stops: [...(p.loses ? [p.loses] : []), ...(yearStops ? [yearLine as string] : []), ...heldOf(p.checks ?? []).map((h) => {
+      const by = h.rows.filter((c) => c.short).map((c) => `${h.head.toLowerCase().includes(c.label.toLowerCase()) ? '' : `${c.label} `}${(c.short ?? '').charAt(0).toLowerCase()}${(c.short ?? '').slice(1).replace(/\.$/, '')}`);
+      return `${h.head}: ${by.length ? `${by.join('; ')}.` : `${h.text.charAt(0).toLowerCase()}${h.text.slice(1)}`}`;
     })],
     testid: 'rep-glance-verdict',
   };
-  const builtSheet = buildReportSheet({
+  const builtSheet = buildReportSheet({ ...(p.operating ? { alert: p.operating.line, alertBad: p.operating.state === 'deficit', ...(p.operating.brief ? { alertBrief: p.operating.brief } : {}) } : {}),
     s, p, pro, steps, at, left, total: leftAll, end: step === 'check', rows, toRow, onGo: (i) => go(steps[i].id), limits: lims, bands,
     inlineFor,
     inlineAssumedFor,
@@ -712,12 +719,48 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <ul data-testid="rep-pmfme-conditions" class="mt-2 list-disc space-y-1 pl-5 text-ink">{pmfmeConditions().map((c) => <li key={c}>{c}</li>)}</ul>
           {tick('fld-pmfme-confirmed', 'All of these apply to my project', !!s.pmfmeConfirmed, (x, pmfmeConfirmed) => ({ ...x, pmfmeConfirmed }))}
         </>)}
-        {stepOf('cost', <Group id="cost">
+        {stepOf('cost', <><Group id="cost">
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
               h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : h.id === 'building' && fs.scheme === 'pmfme' ? PMFME_CIVIL : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
           </div>
-        </Group>)}
+        </Group>
+          {/* PR-06: the working capital is part of the cost, so it is asked here and its sum shown here, never in a step of its own. */}
+          <Group id="wc" title="Working capital">
+          <p class={`mt-1 max-w-prose ${HINT}`}>{composite ? W.wcWhole : W.wcMargin}</p>
+          <Choice name="fld-wcBy" legend={composite ? 'Working-capital loan (cash credit)' : 'Working-capital limit (cash credit)'} quiet options={WC_CHOICES} value={by} columns
+            onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
+          <ExampleHint id="fld-wcBy" class="mt-1" />
+          {wbars && by === 'worked' && wbars.rows.some((r) => r.key === 'turnover' && r.main) ? <div data-testid="rep-worked" class="mt-3 max-w-md">
+            <p class="sr-only">{barsSaid}</p>
+            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} /></div>
+          </div> : worked && !wcSum && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
+          <div class="mt-4 grid gap-4 @md:grid-cols-2">
+            {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit applied for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
+            {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
+            {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
+            {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+              { pro: true, byDefault: rateText(s), keepBlank: true })}
+          </div>
+          {/* BAL1: the three days side by side, never two and one alone under them. */}
+          {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
+            {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
+              {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
+            </Fragment>)}
+          </div>}
+          {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
+          {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
+            <p class="sr-only">{beside}</p>
+            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} />
+              <p class="mt-2 text-ink">Yours, as entered: ₹{tidyAmount(s.wcLimit)}.</p></div>
+          </div>}
+          {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
+            <AmountBars short unit={v.unit} rows={v.rows} />
+            <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
+          </div>; })()}
+          <div role="status" aria-live="polite">{wcSum && <Cause c={wcSum} id="rep-wc" plain />}</div>
+          </Group>
+        </>)}
         {stepOf('loan', <>
           <Group id="finance">
           {s.scheme === 'mudra' && <div data-testid="rep-mudra">
@@ -727,15 +770,20 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {tarunAsked(s) && tick('fld-tarun', 'The borrower has taken and repaid a Tarun loan', !!s.tarunRepaid, (x, tarunRepaid) => ({ ...x, tarunRepaid }), `Only then Tarun Plus, above ₹${tidyAmount(String(MUDRA.levels[MUDRA.levels.length - 2].upTo))}.`)}
           </div>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
-            {amount('fld-tl-amount', 'Term loan amount', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))}
-            {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%')}
-            {/* The repayment after the holiday, in years, both ways (MODE3): its instalments follow from how it is repaid. */}
-            {percent('fld-years', 'Repayment period after the moratorium (years)', s.years ?? '', (x, years) => ({ ...x, years }), 'years')}
+            {amount('fld-tl-amount', 'Term loan amount', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }), undefined, share ? { below: <LoanShare v={share} /> } : {})}
+            {percent('fld-tl-rate', 'Interest rate (% a year)', s.loan.ratePct, (x, ratePct) => ({ ...x, loan: { ...x.loan, ratePct } }), '%', String(GOING_RATE.pct), W.goingRate, { suggested: true, keepBlank: true })}
+            {/* PR-02 (D-POL-87): the whole tenure, the moratorium inside it, as a sanction letter states it; its instalments follow. */}
+            {percent('fld-tenure', 'Total loan tenure (including moratorium)', tenureText(s), withTenure, 'months', undefined, tenure ?? 'From the first disbursement to the last instalment.')}
+            {pro && percent('fld-bankMargin', 'Bank’s required margin %', s.bankMargin ?? '', (x, bankMargin) => ({ ...x, bankMargin }), '%', marginAssumed(s), W.bankMargin, { pro: true, keepBlank: true })}
             {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
             {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
-            {pro && amount('fld-cashAtStart', 'Your own funds kept in the business, if any', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
-              'Opening cash, over and above your contribution to the project.', OPTIONAL)}
+            {/* PR-11: cash beyond the project margin, never part of the promoter's contribution. */}
+            {pro && amount('fld-cashAtStart', 'Additional cash buffer kept in business (over and above project margin)', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
+              undefined, PRO0)}
           </div>
+          {/* PR-11: the promoter's contribution as the sum it is, the same figure as page 2, the balance sheet and the cash flow. */}
+          <div data-testid="rep-own" role="status" aria-live="polite">{ownSum && <><Cause c={ownSum} id="rep-own" plain />
+            {ownSum.over && <p data-testid="rep-own-over" class="mt-2 max-w-prose text-warn">{W.ownOver}</p>}</>}</div>
           {pro && s.salesBy === 'expansion' && <div id="rep-running" class="mt-4 pro-slot"><RunningLoans running={s.running} kept={s.existingEmis} onDone={(cards) => update((x) => ({ ...x, running: cards }))} /></div>}
           {/* TAX1: an expansion's losses carried in from its last return, the DSCR's own boxes; blank, none is taken (the assumption says so). */}
           {pro && s.salesBy === 'expansion' && salesFy && <fieldset id="rep-losses" data-testid="rep-losses" class="mt-6 pro-slot">
@@ -754,7 +802,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               said={notUnderstood(s.loan.moratoriumMonths, plainOf, misread.in('the moratorium', 'months', '6, or 0 if none'))} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} />
           </div>}
           {/* A limit a misfit names is said once, in the misfit with its tap (MODE3c); the strip keeps the rest. */}
-          {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'years' : 'term')))} />}
+          {period && parts && <PeriodStrip parts={parts} checks={period.checks.filter((c) => c.within || !misfits.some((m) => m.field === (c.by === 'pmegp' ? 'tenure' : 'term')))} />}
           {misfits.map((m) => <MisfitNote key={m.field} m={m} update={update} />)}
           {/* A choice Professional adds stands at what is assumed until another is picked; picking the assumed one keeps nothing. */}
           {pro && <ProSlot id="fld-tl-repayment" mine={!!s.loan.repayment && s.loan.repayment !== ASSUMED_IN.repayment} reason={reasonOf('simpleRepaid')}
@@ -787,38 +835,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </ProSlot>}
           {pro && g && feeBox}
         </>)}
-        {stepOf('wc', <Group id="wc">
-          <Choice name="fld-wcBy" legend="Working-capital limit (cash credit)" quiet options={WC_CHOICES} value={by} columns
-            onChange={(wcBy) => update((x) => ({ ...x, wcBy }))} />
-          <ExampleHint id="fld-wcBy" class="mt-1" />
-          {wbars && by === 'worked' ? <div data-testid="rep-worked" class="mt-3 max-w-md">
-            <p class="sr-only">{barsSaid}</p>
-            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} /></div>
-          </div> : worked && <p data-testid="rep-worked" class="mt-2 text-ink">{worked}</p>}
-          <div class="mt-4 grid gap-4 @md:grid-cols-2">
-            {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit applied for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
-            {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
-            {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
-            {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
-              { pro: true, byDefault: s.loan.ratePct.trim() || undefined, keepBlank: true })}
-          </div>
-          {/* BAL1: the three days side by side, never two and one alone under them. */}
-          {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
-            {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
-              {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
-            </Fragment>)}
-          </div>}
-          {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
-          {beside && wbars && <div data-testid="rep-beside" class="mt-4 max-w-md">
-            <p class="sr-only">{beside}</p>
-            <div aria-hidden="true"><AmountBars short unit={wbars.unit} rows={wbars.rows} />
-              <p class="mt-2 text-ink">Yours, as entered: ₹{tidyAmount(s.wcLimit)}.</p></div>
-          </div>}
-          {p.aboveGap && (() => { const v = aboveGapView(p.aboveGap); return <div data-testid="rep-above-gap-flag" class="mt-4 max-w-md">
-            <AmountBars short unit={v.unit} rows={v.rows} />
-            <p data-testid="rep-above-gap-line" class="mt-2 text-ink">{v.line}</p>
-          </div>; })()}
-        </Group>)}
         {stepOf('sales', <Group id="operations">
           {pro && <ProSlot id="fld-salesBy" mine={s.salesBy !== ASSUMED_IN.salesBy(s)} reason={W.salesByWhy(s.purpose === 'grow')} onBack={() => update((x) => ({ ...x, salesBy: ASSUMED_IN.salesBy(x) }))}>
             <Choice name="fld-salesBy" legend="Sales based on" options={SALES_BY} value={s.salesBy} columns
@@ -880,6 +896,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               value={s.fixedYears ?? ''} ask={ask('fld-fixedYears')} onCommit={(fixedYears) => update((x) => ({ ...x, fixedYears }))} />}
           </div>
           {/* RANGE1: the margin the costs leave, set against the usual for this kind of business: one ask under both boxes. */}
+          {/* PR-22 (D-POL-88): costs above sales, or too little left for the loan's EMIs, said here as soon as the costs are in. */}
+          <div data-testid="rep-operating" role="status" aria-live="polite">{p.operating && <div class="mt-5 max-w-xl">
+            <p data-testid="rep-operating-line" class={`text-sm font-medium ${p.operating.state === 'deficit' ? 'text-bad' : 'text-warn'}`}>{p.operating.line}</p>
+            <Cause c={p.operating.ledger} id="rep-operating" plain />
+          </div>}</div>
           {ask('fld-variablePct') && <div data-testid="rep-margin-ask" aria-live="polite" class="mt-3 max-w-[40rem] text-sm text-warn">{ask('fld-variablePct')}</div>}
           {pro && <fieldset id="rep-heads" class="mt-6 pro-slot">
             <legend class="font-medium text-ink">Costs by head, if you have them</legend>
@@ -1093,29 +1114,37 @@ const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${i
  * (D-UX-352), none marked best (D-UX-229). First the ways that keep the loan as asked, then those that change it, then
  * the mixes of smaller changes (FixIt). "Use this" writes a way into the answers, with an undo; a way's question (the
  * plant's sales, the larger plant's cost) is asked once it is used, at the top of the step (D-UX-252 (1)). */
-function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, locks, setLocks }: {
+function Work({ s, p, w, waiting, repay: repay0, useWay, useRepay, useFix, toField, locks, setLocks }: {
   s: ReportState; p: ReportPreview; w?: WorkView; waiting: boolean; repay?: RepayRow; useWay: (c: WorkCard) => void; useRepay: (r: RepayRow) => void;
   useFix: (c: FixCard) => void; toField: (id: string) => (e: Event) => void;
   locks: LockId[]; setLocks: (l: LockId[]) => void;
 }) {
   // MEND1: the count and the cause on the DSCR chart first (one run of the report), then whole plans worked at once.
   const mend = useMemo(() => mendOf(s), [s]);
+  // PR-22 (D-POL-88): while the first full year loses money before the loan, only that year's own figures are offered: no
+  // plan of the loan's, no way to repay.
+  const loss = p.operating?.state === 'deficit', repay = loss ? undefined : repay0;
   const keep = w?.keep ?? [], change = w?.change ?? [], single = keep.length + change.length + (repay ? 1 : 0), kept = keep.length > 0 || !!repay;
+  const firstStep = keep.length > 0 && keep.every((c) => c.first);
+  const head = firstStep ? W.firstStep : loss ? W.yearFirst : W.oneAlone;
+  const lead = firstStep ? W.firstStepLead : loss ? W.yearLead : p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash;
   // Each way on Make it work's card (TWIN2); a repayment taken to whole years has the fewest beside it (D-POL-24).
-  const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, text: c.text, notes: c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
+  const ways = (cs: WorkCard[]) => cs.map((c) => ({ id: c.key, title: c.head, ...(c.lines ? { lines: c.lines } : { text: c.text }),
+    notes: c.first && c.still.length ? [...c.notes, `Still not met: ${listed(c.still.map(inSentence))}.`] : c.notes, ...(c.ask ? { ask: c.ask.note } : {}), ...(c.least ? { least: c.least } : {}), c }));
   const list = (cs: WorkCard[], testid: string, children?: ComponentChildren) => <WayList ways={ways(cs)} tid={WORK_TID} use={W.use} testid={testid} class="mt-2"
     onUse={(w) => useWay(w.c)} onLeast={(w) => w.c.least && useWay({ ...w.c, change: w.c.least.change })}>{children}</WayList>;
   return <section id="make-it-work" data-testid="rep-work" tabIndex={-1} aria-labelledby="make-it-work-h" class="mt-8">
     <h3 id="make-it-work-h" class="text-sub text-ink">{W.work}</h3>
     {mend && <MendHead v={mend} />}
-    <Locks on={locks} set={setLocks} />
-    <FixIt s={s} useFix={useFix} toField={toField} auto locks={locks} />
+    {!loss && <Locks on={locks} set={setLocks} />}
+    {!loss && <FixIt s={s} useFix={useFix} toField={toField} auto locks={locks} />}
     {waiting ? <p data-testid="rep-work-wait" role="status" class={`mt-2 ${HINT}`}>{W.workWait}</p> : <>
+      {w?.unmet && <p data-testid="rep-work-unmet" class="mt-6 max-w-prose text-sm text-ink">{w.unmet}</p>}
       {!w && <p data-testid="rep-work-wait" class={`mt-2 ${HINT}`}>{W.workNone}</p>}
-      {single > 0 && <h4 data-testid="rep-work-one-h" class="mt-10 text-sub text-ink">{W.oneAlone}</h4>}
-      {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{p.misses ? (p.short ? W.workLeadBoth : W.workLead) : W.workLeadCash}</p>}
+      {single > 0 && <h4 data-testid="rep-work-one-h" class="mt-10 text-sub text-ink">{head}</h4>}
+      {single > 0 && <p data-testid="rep-work-lead" class="mt-1 text-sm text-ink">{lead}</p>}
       {kept && <>
-        <h5 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h5>
+        {!loss && <h5 data-testid="rep-work-keep-h" class="mt-4 font-medium text-ink">{W.keep}</h5>}
         {list(keep, 'rep-work-keep', repay && <WayCard w={{ id: 'repay', title: W.repay, text: `${repay.label}: interest over the loan ${repay.interest}; ${repay.instalments}.` }}
           tid={WORK_TID} use={W.use} onUse={() => useRepay(repay)} />)}
       </>}
@@ -1375,7 +1404,7 @@ function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeo
       <span class="absolute -inset-y-1 w-0.5 bg-marigold" style={{ left: at(q.most) }} />
     </div>
     <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
-      {q.holiday > 0 && <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink/25" />Holiday {q.holidayText}</span>}
+      {q.holiday > 0 && <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink/25" />Moratorium {q.holidayText}</span>}
       <span class="inline-flex items-center gap-1.5"><span class="inline-block size-2.5 rounded-[2px] bg-ink" />{q.repaid} of instalments</span>
       <span class="inline-flex items-center gap-1.5"><span class="inline-block h-3 w-0.5 bg-marigold" />The longest lenders commonly allow</span>
     </p>

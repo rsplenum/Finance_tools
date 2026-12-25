@@ -180,6 +180,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 
 **What the page assumes until you change it**
 
+- **The term loan's interest rate**: 9.36% a year. RBI's repo rate, 6.00%, plus 3.36 points, the average that banks added to it on new MSME loans; type the rate your bank quotes.
 - **The rest of the cost of the project**: None: no land, furniture, other fixed assets, contingency or preliminary expenses. Type them in Expert if the project has them.
 - **Other funds**: No capital subsidy and no unsecured loans. Type them in Expert if the project has them.
 - **The term loan**: First drawn this month. The usual for a term loan; type the month in Expert.
@@ -216,7 +217,7 @@ Working capital: The second method of lending (Tandon Committee): the bank finan
 - Sales are the capacity × its use × the price a unit (or the sales typed, growing by the percentage given), for the months after sales start in the first year; fixed costs likewise, growing by the percentage given; materials and other variable costs are the same share of sales every year.
 - Profit before interest, depreciation and tax is sales less variable and fixed costs. Depreciation is on the written-down value; preliminary expenses are written off in five equal parts.
 - Interest on the term loan is from its repayment schedule; interest on working capital is the limit × its rate. Tax is worked out by who the borrower is.
-- Stock, debtors and creditors are the days given of a full year's figures at that year's rate, even in a first year of a few months. The margin for working capital, part of the cost of the project, is what the first year's stock and debtors need beyond the creditors and the bank's limit.
+- Stock, debtors and creditors are computed from their holding periods on a full year's figures at that year's rate, even where the first year has only a few months. The working-capital requirement is the first year's stock and debtors less its creditors. The promoters bring as margin, within the cost of the project, the higher of 25% of the requirement and the requirement less the bank's limit. On a composite loan (PMEGP, Mudra) the whole requirement is part of the cost of the project, and the bank's limit is among the means of finance.
 - The promoters bring in the cost of the project less the term loan, any subsidy and any unsecured loans.
 - Cash in hand is what the cash flow leaves; the balance sheet must balance with it, or no figures are shown.
 - DSCR is the common term-loan DSCR: (profit after tax + depreciation + preliminary expenses written off + interest on the term loan) ÷ (principal + interest on the term loan); the average is the totals' ratio.

@@ -5,7 +5,7 @@
  * as the report prints it (engine/cast.ts), and worked again by hand in tests/seo2b-plus.test.ts. The cases are made up
  * (no real firm, no bank, no PAN or GSTIN); their loans are drawn from GUIDE_MONTH so the pages hold still between builds.
  */
-import { inputOf, type ReportState } from '../report/model';
+import { inputOf, rateText, type ReportState } from '../report/model';
 import { CASES, EMI_CASE, BIZ_CASE, WC_CASE } from './report-cases';
 import { withOver, reportHref, type CaseId, type BenchId, type Over } from '../report/carry';
 import { projectReport, PMEGP, PMFME, MUDRA, type Report } from '../../../engine/report';
@@ -156,6 +156,7 @@ const financeRows = (printed: Report, grant: string): Row[] => {
     { cells: [grant.startsWith('PMEGP') ? 'Own contribution' : 'Margin money', rs(f.promoter)] },
     ...(f.subsidy ? [{ cells: [grant, rs(f.subsidy)] }] : []),
     { cells: [f.subsidy ? 'Term loan after subsidy' : 'Term loan', rs(f.termLoan)] },
+    ...(f.wcLoan ? [{ cells: ['Working-capital loan', rs(f.wcLoan)] }] : []),   // a composite scheme's alone (PR-01)
     ...(f.unsecured ? [{ cells: ['Unsecured loans', rs(f.unsecured)] }] : []),
     { cells: ['Total', rs(f.total)], kind: 'total' as const },
   ];
@@ -163,7 +164,7 @@ const financeRows = (printed: Report, grant: string): Row[] => {
 const lowestFact = (r: Report): Fact => ({ label: `Lowest DSCR${r.lowest ? `, ${r.lowest.fy}` : ''}`, value: ratio(r.lowest?.dscr) });
 const termsFacts = (s: ReportState, exact: Report): Fact[] => [
   { label: 'Term loan applied for', value: rs(exact.loanTerms.amount as number + (exact.scheme?.subsidy ?? 0)) },
-  { label: 'Rate', value: `${s.loan.ratePct}% a year` },
+  { label: 'Rate', value: `${rateText(s)}% a year` },
   { label: 'Repayment', value: `${exact.loanTerms.instalments} monthly instalments, after a ${exact.loanTerms.moratoriumMonths}-month moratorium` },
 ];
 const PLURAL: Record<string, string> = { piece: 'pieces', order: 'orders', box: 'boxes', kg: 'kg' };
@@ -180,7 +181,7 @@ const reportSource = (who: string) => `${who}’s loan is disbursed in ${monthNa
 
 function pmegpGuide(): Guide {
   const s = CASES.pmegp, { exact, printed } = caseReport(s), sc = exact.scheme!;
-  const parts = [exact.cost.find((c) => c.id === 'building')!.amount, exact.cost.find((c) => c.id === 'machinery')!.amount, exact.cost.find((c) => c.id === 'margin')!.amount, exact.wcLimit];
+  const parts = [exact.cost.find((c) => c.id === 'building')!.amount, exact.cost.find((c) => c.id === 'machinery')!.amount, exact.cost.find((c) => c.id === 'wc')!.amount];
   const cast = castWithTotal(parts), f = printed.finance;
   const rates = PMEGP.subsidyPct;
   return {
@@ -208,7 +209,7 @@ function pmegpGuide(): Guide {
     ],
     blocks: [
       { head: 'The margin money', equations: [
-        { name: 'Eligible project cost', op: '+', terms: [`building ${rs(cast.parts[0])}`, `machinery ${rs(cast.parts[1])}`, `working-capital margin ${rs(cast.parts[2])}`, `bank’s working-capital limit ${rs(cast.parts[3])}`], result: rs(cast.total) },
+        { name: 'Eligible project cost', op: '+', terms: [`building ${rs(cast.parts[0])}`, `machinery ${rs(cast.parts[1])}`, `working capital in full ${rs(cast.parts[2])}`], result: rs(cast.total) },
         marginSum(sc),
         { name: 'Loan after subsidy', op: '−', terms: [`loan sanctioned ${rs(sc.sanctioned)}`, `margin money ${rs(sc.subsidy)}`], result: rs(f.termLoan) },
       ], text: [

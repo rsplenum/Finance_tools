@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "table.facilities", "v": 3, "rule": "ch.cost.facilities",
+      "id": "table.facilities", "v": 4, "rule": "ch.cost.facilities",
       "parts": {
         "title": "Proposed credit facilities",
         "head.what": "Facility",
@@ -80,6 +80,7 @@
         "added": "Of which, interest capitalised during the moratorium",
         "wc": "Working-capital limit",
         "wc.how": "Drawn as required; renewed annually",
+        "exposure": "Total credit exposure",
         "running": "Existing term loan",
         "running.how": "On its existing terms, until {running.end}",
         "guarantee": "Guarantee cover on the loans ({guarantee.label})",

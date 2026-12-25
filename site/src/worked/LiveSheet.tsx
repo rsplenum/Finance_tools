@@ -109,6 +109,9 @@ export interface LiveSheetProps {
   /** The tool's own head over its steps and findings (the report's "Operations, facility and viability"); none when its steps are the heads (REV46). */
   section?: string;
   preparedText?: string;
+  /** PR-22: one plain warning under the title while the case is still being asked (the costs exceed the sales); once the
+   * verdict is written it says the whole of it, far down the sheet, so only `alertBrief` stays here. `alertBad` in red, else amber. */
+  alert?: string; alertBad?: boolean; alertBrief?: string;
   label: string;
   tid: (id: string) => string;
   left: number;
@@ -717,6 +720,7 @@ export function LiveSheet(p: LiveSheetProps) {
 
           <div class="ls-rule-strong" aria-hidden="true" />
         </header>
+        {(hasFindings ? p.alertBrief : p.alert) && <p class="ls-alert" data-bad={p.alertBad ? '' : undefined} data-testid={`${p.leftTid}-alert${inSheet ? '-sheet' : ''}`}>{yearsIn((hasFindings ? p.alertBrief : p.alert) as string)}</p>}
 
         {/* Stage 2: the key figures while the questions are asked; at the end they follow what was collected (WS1). */}
         {!hasFindings && keyFigures}

@@ -77,8 +77,8 @@ describe('the five scheme workbenches', () => {
     const rows = guide('mudra').bench!.table.rows;
     expect(rows.map((r) => r.cells[0])).toEqual(['Shishu', 'Kishor', 'Tarun', 'Tarun Plus']);
     for (const r of rows) expect(rupees(r.cells[3])).toBe(rupees(r.cells[1]) + rupees(r.cells[2]));
-    // Sana's own: ₹5,50,000 and the limit the report works from the sales, ₹74,098 (the guide's own figure).
-    expect(rows[2].cells.slice(1, 4)).toEqual(['₹5,50,000', '₹74,098', '₹6,24,098']);
+    // Sana's own: ₹5,50,000 and the limit the report works, ₹83,885: 75% of a requirement of ₹1,11,847 (the guide's own figure).
+    expect(rows[2].cells.slice(1, 4)).toEqual(['₹5,50,000', '₹83,885', '₹6,33,885']);
   });
 
   it('MSME loan: each row’s instalment is the closed-form EMI over seven years at 10.25%', () => {

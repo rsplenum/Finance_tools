@@ -10,9 +10,11 @@
  *   under it, all counted. Eligible cost 10 L + 3 L = 13 L; 35% of it = 4,55,000, under the 10 L most.
  *   The loan less the grant: 11 L − 4,55,000 = 6,45,000, repaid 6,45,000 ÷ 48 = 13,437.50 a month from April 2027:
  *   1,61,250 a year, the balance 6,45,000; 4,83,750; 3,22,500; 1,61,250; nil.
- *   Means of finance: the margin money is the engine's (21,917.81); the project cost 14,71,917.81 + interest before the
- *   first sale 16,125 (6,45,000 × 10% × 3/12) = 14,88,042.81 = loan 6,45,000 + grant 4,55,000 + the owner's 3,88,042.81.
- *   The owner's share of PMFME's project cost: (3,88,042.81 − 16,125) ÷ 14,71,917.81 = 25.27%, above the 10% asked.
+ *   Means of finance: the working capital needed is 30 days of 27 L of sales, 2,21,917.81 (stock and creditors are
+ *   equal), its margin 25%, 55,479.45 (D-POL-86; the 2 L limit asked leaves less, 21,917.81); the project cost 14,50,000 +
+ *   55,479.45 = 15,05,479.45, + interest before the first sale 16,125 (6,45,000 × 10% × 3/12) = 15,21,604.45 = loan 6,45,000 +
+ *   grant 4,55,000 + the owner's 4,21,604.45.
+ *   The owner's share of PMFME's project cost: (4,21,604.45 − 16,125) ÷ 15,05,479.45 = 26.93%, above the 10% asked.
  *   Tax (CONV1, s.39): the grant comes off the machinery and the building only, by cost: 4,55,000 × 10/13 = 3,50,000 and
  *   × 3/13 = 1,05,000. Under 180 days in 2026-27, half the year's rate: 3,50,000 × 15% × ½ + 1,05,000 × 10% × ½ = 31,500
  *   less tax depreciation; 2027-28: 3,23,750 × 15% + 99,750 × 10% = 58,537.50 less. The books keep the whole cost.
@@ -30,7 +32,7 @@ import { fitted, ruledOut } from '../site/src/report/choices';
 import { EMPTY, grantOf, inputOf, type ReportState } from '../site/src/report/model';
 
 const CASE_F: ReportInput = { taxBy: 'firm', cost: { machinery: 1000000, building: 300000, furniture: 100000, preliminary: 50000 },
-  loan: { amount: 1100000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 1100000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
   capacity: 30000, price: 150, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 65, fixedCosts: 300000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 200000, wcRatePct: 11, scheme: { id: 'pmfme', district: 'Nashik', odopProduct: 'Grapes', odop: true, confirmed: true } };
 const BIG: ReportInput = { ...CASE_F, cost: { ...CASE_F.cost, machinery: 2400000, building: 1200000 }, loan: { ...CASE_F.loan, amount: 3000000 } };
@@ -52,9 +54,9 @@ describe('PMFME: the grant, worked by its rules', () => {
     expect(sc?.flags).toContain('35% of the eligible cost about ₹34.29 lakh is more than ₹10 lakh, PMFME\'s most a unit: the grant is ₹10 lakh.');
     expect(sc?.flags.some((f) => f.startsWith('The building ₹12 lakh is more than the civil work PMFME counts'))).toBe(true);
   });
-  it('the means of finance: the loan less the grant, the owner the rest; 25.27% of PMFME\'s cost', () => {
+  it('the means of finance: the loan less the grant, the owner the rest; 26.93% of PMFME\'s cost', () => {
     const r = report(CASE_F), f = r.finance;
-    expect(two([f.termLoan, f.subsidy, f.promoter, r.projectCost, r.scheme?.cost, r.scheme?.ownPct])).toEqual(['645000.00', '455000.00', '388042.81', '1488042.81', '1471917.81', '25.27']);
+    expect(two([f.termLoan, f.subsidy, f.promoter, r.projectCost, r.scheme?.cost, r.scheme?.ownPct])).toEqual(['645000.00', '455000.00', '421604.45', '1521604.45', '1505479.45', '26.93']);
     expect(f.termLoan + f.subsidy + f.promoter).toBeCloseTo(r.projectCost, 6);
     expect(r.scheme?.sanctioned).toBe(1100000);
     expect(r.years.map((y) => y.termLoan.toFixed(2))).toEqual(['645000.00', '483750.00', '322500.00', '161250.00', '0.00']);

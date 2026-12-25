@@ -73,7 +73,7 @@ export interface ProjectionYear {
    * taken home cannot repay a loan. None: nothing taken. */
   drawings?: number;
 }
-export type LoanInput = { [K in keyof LoanTerms]?: LoanTerms[K] };
+export type LoanInput = { [K in keyof LoanTerms]?: LoanTerms[K] } & { /** A tenure is turned into instalments first (`termsOf`), never read here. */ tenureMonths?: never };
 export interface Target { average?: number; minimum?: number }
 
 export interface Row { fy: string; available: number; service: number; counted: boolean; dscr?: number }

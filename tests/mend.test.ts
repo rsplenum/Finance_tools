@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import FX from './fixtures/solve-part-year.json';
+import { withEmis } from '../engine/loan';
 import { diagnose } from '../engine/ratios';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { solve, type Solved } from '../engine/solve';
@@ -18,10 +19,10 @@ import { CASE_R } from './report.test';
 
 const S = FX.input as ReportInput;
 const H: ReportInput = { ...S, variablePct: 60, fixedCosts: 2400000, utilisationPct: [55, 65, 75] };
-const G: ReportInput = { ...H, utilisationPct: [55, 42, 75], loan: { ...H.loan, instalments: 132 } };
+const G: ReportInput = withEmis({ ...H, utilisationPct: [55, 42, 75] }, 132);
 const CASES: [string, ReportInput][] = [
   ['R at 70 L', { ...CASE_R, sales: 7000000 }],
-  ['R at 72 L, a moratorium of 6', { ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6 } }],
+  ['R at 72 L, a moratorium of 6', { ...CASE_R, sales: 7200000, loan: { ...CASE_R.loan, moratoriumMonths: 6, tenureMonths: 66 } }],
   ['R at 75 L', { ...CASE_R, sales: 7500000 }],
   ['Sample Metals', S],
   ['Sample Metals G', G],

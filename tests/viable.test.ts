@@ -36,7 +36,7 @@ import { CASE_R } from './report.test';
 
 export const P: ReportInput = {
   taxBy: 'firm', cost: { land: 200000, building: 600000, machinery: 2000000, preliminary: 50000 },
-  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
   capacity: 50000, price: 150, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 70, fixedCosts: 1200000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 300000, wcRatePct: 11, scheme: { id: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing' },
 };
@@ -47,7 +47,7 @@ describe('case R at 70 lakh: the diagnosis', () => {
   const v = makeViable(weak) as Viability, d = v.diagnosis;
   it('each ratio in its worst year, against a fresh loan\'s level', () => {
     expect(d.checks.map((c) => [c.id, c.worst?.toFixed(4), c.fy, c.meets])).toEqual([
-      ['currentRatio', '0.5948', '2026-27', false], ['tolTnw', expect.any(String), '2026-27', true], ['debtEquity', expect.any(String), '2026-27', true],
+      ['currentRatio', '0.6446', '2026-27', false], ['tolTnw', expect.any(String), '2026-27', true], ['debtEquity', expect.any(String), '2026-27', true],
       ['dscrAverage', expect.any(String), undefined, false], ['dscrLowest', '0.8183', '2026-27', false], ['interestCover', '0.7445', '2026-27', false],
       ['facr', '1.3900', '2026-27', true], ['securityCover', '1.4917', '2026-27', true],
     ]);
@@ -61,17 +61,18 @@ describe('case R at 70 lakh: the diagnosis', () => {
 // The shortfall in rupees in each missed ratio's worst year (MV2b), by hand from the year-1 figures above: the lowest DSCR
 // needs 1.25 × 7,27,083.33 = 9,08,854.17 available, 3,13,854.17 more; interest cover 1.50 × 2,82,083.33 = 4,23,125 of
 // profit before interest and tax against 2,10,000, 2,13,125 more; the current ratio 1.10 × 13,73,972.60 = 15,11,369.86 of
-// current assets against 8,17,231.74 (unrounded 8,17,231.735), 6,94,138.13 more.
-// With a 20 lakh limit and collateral of 3 lakh: no margin, the promoters 8,00,000; working-capital interest 2,20,000,
+// current assets. The promoters' margin is 25% of the requirement, 5,75,342.47 (D-POL-86): 1,43,835.62, 68,493.15 more
+// than the 75,342.47 the limit leaves, and it stands as cash: 8,17,231.74 + 68,493.15 = 8,85,724.88, 6,25,644.98 short.
+// With a 20 lakh limit and collateral of 3 lakh: the same margin, the promoters 9,43,835.62; working-capital interest 2,20,000,
 // profit before tax 24,50,000 − 18,00,000 − 4,20,000 − 20,000 − 2,27,083.33 − 2,20,000 = −2,37,083.33, net worth
-// 5,62,916.67, tangible 4,82,916.67 (80,000 of the preliminary not yet written off). TOL 20,00,000 + 20,00,000 +
-// 3,73,972.60 = 43,73,972.60, so TOL/TNW 9.0574; at 5 it needs a tangible net worth of 8,74,794.52, 3,91,877.85 more. Security 27,80,000 + 3,73,972.60 + 5,75,342.47 + 2,70,000 (90% of 3 lakh) = 39,99,315.07
+// 7,06,752.28, tangible 6,26,752.28 (80,000 of the preliminary not yet written off). TOL 20,00,000 + 20,00,000 +
+// 3,73,972.60 = 43,73,972.60, so TOL/TNW 6.9788; at 5 it needs a tangible net worth of 8,74,794.52, 2,48,042.24 more. Security 27,80,000 + 3,73,972.60 + 5,75,342.47 + 2,70,000 (90% of 3 lakh) = 39,99,315.07
 // against 1.20 × 40,00,000 = 48,00,000: 8,00,684.93 more.
 describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
   const short = (x: ReportInput) => Object.fromEntries(diagnose(projectReport(x) as Report, x).checks.filter((c) => c.meets === false).map((c) => [c.id, [c.short?.amount.toFixed(2), c.short?.of]]));
   it('the cash for the loan, the profit and the current assets', () => {
     expect(short(weak)).toEqual({
-      currentRatio: ['694138.13', 'currentAssets'], dscrAverage: [expect.any(String), 'cash'], dscrLowest: ['313854.17', 'cash'], interestCover: ['213125.00', 'profit'],
+      currentRatio: ['625644.98', 'currentAssets'], dscrAverage: [expect.any(String), 'cash'], dscrLowest: ['313854.17', 'cash'], interestCover: ['213125.00', 'profit'],
     });
   });
   it('the average DSCR\'s over the loan: with that much more cash in total it reads 1.50 exactly', () => {
@@ -81,7 +82,7 @@ describe('case R at 70 lakh: the shortfall in rupees in the worst year', () => {
   });
   it('the net worth and the security, with a 20 lakh limit and collateral of 3 lakh', () => {
     const s = short({ ...weak, wcLimit: 2000000, collateral: 300000 });
-    expect([s.tolTnw, s.securityCover]).toEqual([['391877.85', 'netWorth'], ['800684.93', 'security']]);
+    expect([s.tolTnw, s.securityCover]).toEqual([['248042.24', 'netWorth'], ['800684.93', 'security']]);
   });
 });
 
@@ -105,7 +106,7 @@ describe('case R at 70 lakh: each change alone, against every ratio', () => {
   });
   it('the lender\'s: the fewest months of moratorium or instalments, within 180 months; what they break is named', () => {
     const m = v.moratorium as NonNullable<Viability['moratorium']>, n = v.instalments as NonNullable<Viability['instalments']>;
-    const at = (mo: number, ins: number) => misses({ ...weak, loan: { ...weak.loan, moratoriumMonths: mo, instalments: ins } });
+    const at = (mo: number, ins: number) => misses({ ...weak, loan: { ...weak.loan, moratoriumMonths: mo, tenureMonths: mo + ins } });
     expect([m.fixes, m.still]).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest'], ['interestCover', 'facr']]);
     expect(at(m.needed, 60)).toEqual(m.still);
     expect(at(m.needed - 1, 60).length).toBeGreaterThan(m.still.length);
@@ -115,7 +116,7 @@ describe('case R at 70 lakh: each change alone, against every ratio', () => {
     expect(m.needed + 60 <= 180 && n.needed <= 180).toBe(true);
   });
   it('no longer loan past 180 months', () => {
-    const w = makeViable({ ...weak, loan: { ...weak.loan, moratoriumMonths: 12, instalments: 168 } }) as Viability;
+    const w = makeViable({ ...weak, loan: { ...weak.loan, moratoriumMonths: 12, tenureMonths: 180 } }) as Viability;
     expect([w.moratoriumNone, w.instalmentsNone]).toEqual(['The loan already runs 180 months: none longer within 180.', 'The loan already runs 180 months: none longer within 180.']);
   });
 });
@@ -250,15 +251,17 @@ describe('more of your own money (PROVE6)', () => {
     }));
     expect(Math.ceil(need)).toBe(14870956);
     expect([misses({ ...x, cashAtStart: 14870956 }), misses({ ...x, cashAtStart: 14870955 })]).toEqual([[], ['tolTnw']]);
-    const cash = (makeWork(x) as Work).keep.find((w) => w.id === 'cash');
-    expect(cash?.change.cashAtStart).toBe(14871000);
+    // Make it work never proposes it: 1,48,71,000 kept as cash beside a term loan of 35 lakh is no plan a lender would
+    // read (PR-22, D-POL-88: at most the loan's own amount), so it stands among what does not do it alone.
+    const w = makeWork(x) as Work;
+    expect([w.keep.find((k) => k.id === 'cash'), w.not.some((k) => k.id === 'cash')]).toEqual([undefined, true]);
   });
   it('is said to mend only what money can: case R at 70 lakh keeps its DSCR and interest cover short', () => {
     const v = makeViable(weak) as Viability;
     expect(v.own?.fixes).toEqual(['currentRatio']);
     expect(v.own?.still).toEqual(expect.arrayContaining(['dscrLowest', 'interestCover']));
-    // Year 1 by hand (above): 1.10 × 13,73,972.60 − 8,17,231.74 = 6,94,138.12, to the rupee above 6,94,139; the later
+    // Year 1 by hand (above): 1.10 × 13,73,972.60 − 8,85,724.88 = 6,25,644.98, to the rupee above 6,25,645; the later
     // years need less, so year 1 sets it.
-    expect([v.own?.needed, v.own?.setBy]).toEqual([694139, [{ id: 'currentRatio', fy: '2026-27' }]]);
+    expect([v.own?.needed, v.own?.setBy]).toEqual([625645, [{ id: 'currentRatio', fy: '2026-27' }]]);
   });
 });

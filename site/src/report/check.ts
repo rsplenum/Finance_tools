@@ -7,8 +7,9 @@
 import { HEADS } from '../../../engine/report';
 import { soldBy } from '../../../engine/sold-by';
 import {
-  BORROWER_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, checkOf, wcByOf,
+  BORROWER_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, checkOf, tenureText, wcByOf, withTenure,
   type ReportPreview, type ReportState, type Repayment, type Scheme,
+  rateText,
 } from './model';
 
 export type BoxKind = 'amount' | 'percent' | 'number' | 'text' | 'month';
@@ -59,11 +60,11 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (/^Unsecured/.test(l.label)) return { ...base, id: 'unsecured', edit: { boxes: [box('unsecured', l.label, 'amount', s.unsecured, (x, t) => ({ ...x, unsecured: t }))] } };
         return worked();
       case 'loan':
-        if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', s.loan.ratePct, (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
+        if (l.label === 'Interest rate') return { ...base, id: 'rate', edit: { boxes: [box('rate', 'Interest rate', 'percent', rateText(s), (x, t) => ({ ...x, loan: { ...x.loan, ratePct: t } }), '% a year')] } };
         if (l.label === 'Loan tenure') return { ...base, id: 'period', edit: { boxes: simple(s)
-          ? [box('sellFrom', 'Sales start month', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('years', 'Years to repay after the moratorium', 'number', s.years ?? '', (x, t) => ({ ...x, years: t }), 'years')]
+          ? [box('sellFrom', 'Sales start month', 'month', s.sellFrom ?? '', (x, t) => ({ ...x, sellFrom: t })), box('tenure', 'Total loan tenure (including moratorium)', 'number', tenureText(s), withTenure, 'months')]
           : [box('moratorium', 'Moratorium before the first instalment', 'number', s.loan.moratoriumMonths, (x, t) => ({ ...x, loan: { ...x.loan, moratoriumMonths: t } }), 'months'),
-            box('instalments', 'Number of instalments', 'number', s.loan.instalments, (x, t) => ({ ...x, loan: { ...x.loan, instalments: t } }))] } };
+            box('tenure', 'Total loan tenure (including moratorium)', 'number', tenureText(s), withTenure, 'months')] } };
         if (l.label === 'Repayment method') return { ...base, id: 'repayment', edit: { pick: { key: 'repayment', label: l.label, options: REPAYMENT_CHOICES, value: s.loan.repayment ?? (simple(s) ? 'emi' : ''),
           set: (x, v) => ({ ...x, loan: { ...x.loan, repayment: v as Repayment } }) } } };
         return base;

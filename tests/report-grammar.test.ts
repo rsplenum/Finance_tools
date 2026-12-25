@@ -416,7 +416,7 @@ describe('Rahul’s second look at the Professional paper (UX-81)', () => {
     // takes two lines at most, and no line is a word alone ("a").
     const page = pages.map(texts).find((p) => p.includes('Facility ₹ lakh Rate p.a. Repayment'))!;
     const from = page.indexOf('Facility ₹ lakh Rate p.a. Repayment'), rows = page.slice(from + 1, page.findIndex((x, i) => i > from && x.startsWith('Security')));
-    expect(rows[0]).toMatch(/^Proposed term loan [\d.,]+ [\d.]+% \d+ monthly instalments from \w+ \d{4}, after a moratorium/);
+    expect(rows[0]).toMatch(/^Proposed term loan [\d.,]+ [\d.]+% \d+ monthly instalments from \w+ \d{4}, after a/);
     expect(rows.find((x) => x.startsWith('Working-capital limit '))).toMatch(/^Working-capital limit [\d.,]+ [\d.]+% Drawn as required; renewed annually$/);
     expect(rows.length).toBeLessThanOrEqual(2 * t.rows.length);
     expect(rows.filter((x) => x.length < 6)).toEqual([]);

@@ -9,7 +9,7 @@ import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
 import { stepOfBox } from './steps';
-import { AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
+import { rateText, tenureText, AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -50,9 +50,9 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       ...(s.scheme === 'pmfme' ? [row('District', [s.district?.trim(), s.state].filter(Boolean).join(', ') || undefined, s.state ? 'fld-odop-state' : 'fld-district'), row('ODOP product', s.odopProduct?.trim() || undefined, s.state ? 'fld-odop-state' : 'fld-odop-product')] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
       row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
-      row('Interest rate', figure(l.ratePct, '% a year'), 'fld-tl-rate'),
+      row('Interest rate', l.ratePct.trim() ? figure(l.ratePct, '% a year') : l.amount.trim() ? `${rateText(s)}% a year, suggested` : undefined, 'fld-tl-rate'),
       row('Moratorium', figure(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
-      row('Repayment period after moratorium', figure(s.years, ' years'), 'fld-years'),
+      row('Total loan tenure (including moratorium)', figure(tenureText(s), ' months'), 'fld-tenure'),
       row('Repayment method', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
       row('Security', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
       row('Value of collateral', rupees(s.collateral), 'fld-collateral'),

@@ -8,6 +8,7 @@
  */
 import { leastWhole } from './util';
 import { collateralNeeded, diagnose, judgedYears, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
+import { emisOf, withEmis, withHoliday } from './loan';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
 
@@ -194,7 +195,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   })));
   const ownAt = (a: number): ReportInput => ({ ...x, cashAtStart: a }), far = k0 + 2 * Math.ceil(closed) + 1;
   const tOwn = closed > 0 ? reach(run(ownAt(far))) : [];
-  if (!missed.some((id) => tOwn.includes(id))) out.ownNone = none('More margin money');
+  if (!missed.some((id) => tOwn.includes(id))) out.ownNone = none('A larger cash buffer');
   else {
     const okO = (a: number) => meetsAll(tOwn)(run(ownAt(a)));
     let a = k0, b = far;
@@ -209,7 +210,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
 
   // The lender's: a longer moratorium, or more instalments, the whole term at most the longest (the moratorium in it).
   // The fewest that meet every level the longest can reach, tried one by one.
-  const longest = LEVELS.term.longestMonths, n0 = x.loan.instalments as number, m0 = x.loan.moratoriumMonths as number;
+  const longest = LEVELS.term.longestMonths, n0 = emisOf(x.loan) as number, m0 = x.loan.moratoriumMonths as number;
   const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, step = 12 / perYear, room = longest - termMonths(x);
   const longer = (now: number, most: number, set: (v: number) => ReportInput, what: string): Longer | string => {
     if (room <= 0 || most <= now) return `The loan already runs ${termMonths(x)} months: none longer within ${longest}.`;
@@ -221,9 +222,9 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     }
     return `${what} within ${longest} months does not meet any missed benchmark.`;
   };
-  const mor = longer(m0, m0 + room, (v) => ({ ...x, loan: { ...x.loan, moratoriumMonths: v } }), 'A longer moratorium');
+  const mor = longer(m0, m0 + room, (v) => withHoliday(x, v), 'A longer moratorium');
   if (typeof mor === 'string') out.moratoriumNone = mor; else out.moratorium = mor;
-  const ins = longer(n0, n0 + Math.floor(room / step), (v) => ({ ...x, loan: { ...x.loan, instalments: v } }), 'A longer tenure');
+  const ins = longer(n0, n0 + Math.floor(room / step), (v) => withEmis(x, v), 'A longer tenure');
   if (typeof ins === 'string') out.instalmentsNone = ins; else out.instalments = { ...ins, perYear };
   return out;
 }

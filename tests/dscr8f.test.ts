@@ -12,7 +12,7 @@ import { CASE_R } from './report.test';
 
 const r = 0.1 / 12, AMOUNT = 2500000, EACH = AMOUNT / 60;
 // The NEW case of tests/idc.test.ts: drawn 2026-04, sales from 2026-07, a holiday of three months to the first sale.
-const NEW: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 3 } };
+const NEW: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 3, tenureMonths: 63 } };
 const run = (x: ReportInput) => projectReport(x) as Report;
 const withLoan = (l: Partial<ReportInput['loan']>) => run({ ...NEW, loan: { ...NEW.loan, ...l } });
 
@@ -43,7 +43,7 @@ describe('a moratorium interest paid in one sum at its end (A8)', () => {
   });
 
   it('paid after the first sale, the loan carries what is owed at the sale and the business pays it all in the sum', () => {
-    const lump = withLoan({ holidayInterest: 'lump', moratoriumMonths: 6 });
+    const lump = withLoan({ holidayInterest: 'lump', moratoriumMonths: 6, tenureMonths: 66 });
     // By hand: April to June owed before the sale, ₹62,500, funds the cost on the loan; July to September owed after it,
     // ₹62,500 more; the sum in September is ₹1,25,000. No interest on what is owed.
     expect(lump.idc.way).toBe('lump');
@@ -66,7 +66,7 @@ describe('a moratorium interest paid in one sum at its end (A8)', () => {
   });
 
   it('the page and the paper say the sum, never “added to the loan”', () => {
-    const lump = withLoan({ holidayInterest: 'lump', moratoriumMonths: 6 });
+    const lump = withLoan({ holidayInterest: 'lump', moratoriumMonths: 6, tenureMonths: 66 });
     const cost = viewOf(lump).tables.find((t) => t.id === 'pl');
     const labels = cost?.rows.map((x) => x.label).join(' | ') ?? '';
     expect(labels).toContain('moratorium interest owed on the loan');
@@ -96,7 +96,7 @@ describe('a loan drawn in stages (A8)', () => {
   });
 
   it('a draw outside the moratorium is asked again, never taken', () => {
-    const d = projectReport({ ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, draws: [{ month: '2027-06', pct: 40 }] } });
+    const d = projectReport({ ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, tenureMonths: 66, draws: [{ month: '2027-06', pct: 40 }] } });
     expect('needs' in d && d.needs.some((n) => n.startsWith('The term loan: '))).toBe(true);
   });
 });

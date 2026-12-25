@@ -14,7 +14,7 @@ import type { More } from '../worked/Assumed';
 import { ruledOut } from './choices';
 import { ASSUMED_IN, EMPTY, HEADS, guaranteeOf, simpleCostOf, wcByOf, type ReportState } from './model';
 
-export type ExtraHead = 'who' | 'cost' | 'loan' | 'security' | 'wc' | 'sales' | 'costs' | 'words';
+export type ExtraHead = 'who' | 'cost' | 'loan' | 'security' | 'sales' | 'costs' | 'words';
 export interface Extra { id: string; head: ExtraHead; kind: 'assumed' | 'optional'; mine: boolean }
 
 const has = (t?: string) => !!t?.trim();
@@ -34,6 +34,7 @@ export function extrasOf(s: ReportState): Extra[] {
   if (!out.has('subsidy')) add('loan', 'fld-subsidy', has(s.subsidy));
   add('loan', 'fld-unsecured', has(s.unsecured));
   add('loan', 'fld-cashAtStart', has(s.cashAtStart), 'optional');
+  add('loan', 'fld-bankMargin', has(s.bankMargin));
   if (s.salesBy === 'expansion') add('loan', 'rep-running', s.running !== undefined, 'optional');
   add('loan', 'fld-tl-disbursed', has(s.loan.disbursed));
   add('loan', 'fld-tl-moratorium', has(s.loan.moratoriumMonths));
@@ -42,8 +43,8 @@ export function extrasOf(s: ReportState): Extra[] {
   if (!out.has('holidayInterest')) add('loan', 'fld-draws', !!s.loan.draws?.length, 'optional');
   if (g === 'cgtmse') add('security', 'fld-concessions', (s.concessions ?? []).some(Boolean));
   if (g) add(s.scheme === 'mudra' ? 'loan' : 'security', 'fld-feeRate', has(s.feeRate));
-  if (by !== 'none' && by !== undefined && !out.has('wcRate')) add('wc', 'fld-wcRate', has(s.wcRate));
-  for (const k of ['stock', 'debtors', 'creditors'] as const) add('wc', `fld-days-${k}`, s.days[k] !== EMPTY.days[k]);
+  if (by !== 'none' && by !== undefined && !out.has('wcRate')) add('cost', 'fld-wcRate', has(s.wcRate));
+  for (const k of ['stock', 'debtors', 'creditors'] as const) add('cost', `fld-days-${k}`, s.days[k] !== EMPTY.days[k]);
   // Sales and costs.
   add('sales', 'fld-salesBy', s.salesBy !== ASSUMED_IN.salesBy(s));
   if (s.salesBy !== 'typed') {

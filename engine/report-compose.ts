@@ -25,7 +25,7 @@ import { projectReport, workedLimit, type Report, type ReportInput, type ReportY
 import REPORT_DATA from './data/report.json';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
-import { monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
+import { emisOf, monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
 import { inr, LAKH } from './util';
@@ -163,7 +163,7 @@ const CONDITIONS = [
   'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
   'pricesFlat', 'fixedByYear', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'full2', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow', 'composite',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -262,6 +262,7 @@ class Composer {
       do: trade.rules.kind === 'do',
       wc: r.wcLimit > 0.5,
       // SIM22e: a limit the borrower typed, not the one the days work out (D-UX-112): chapter 6 says whose size it is.
+      composite: r.finance.wcLoan > 0.5,
       wcTyped: r.wcLimit > 0.5 && !!workedLimit(x) && Math.abs(r.wcLimit - (workedLimit(x) as { limit: number }).limit) >= 1,
       beforeSales: (x.monthsToStart ?? 0) > 0,
       idcAdded: r.idc.way === 'added' || (r.finance.interestAdded > 0.005 && r.idc.way !== 'lump'),
@@ -355,7 +356,7 @@ class Composer {
     const low = r.lowest as { dscr: number; fy: string };
     Object.assign(s, {
       cost: fig(lakh(sh.projectCost)), loan: fig(lakh(sh.finance.termLoan)), promoter: fig(lakh(sh.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
-      wc: r.wcLimit > 0.5 ? fig(lakh(sh.wcLimit)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, rate: fig(pct(x.loan.ratePct as number)), n: fig(String(x.loan.instalments)),
+      wc: r.wcLimit > 0.5 ? fig(lakh(sh.wcLimit)) : undefined, exposure: r.wcLimit > 0.5 ? fig(lakh(r.exposure.total)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, wcShare: fig(pct(100 - r.workingCapital.marginPct)), rate: fig(pct(x.loan.ratePct as number)), n: fig(String(emisOf(x.loan))),
       mor: fig(String(x.monthsToStart ?? 0)), drawn: fig(monthOf(x.loan.disbursed as string)), start: fig(monthOf(r.start)),
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(idcShown)),
@@ -710,7 +711,7 @@ class Composer {
     const rows: Row[] = [
       { cells: [s('loan'), fig(lk(f.termLoan + f.interestAdded)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
       ...(f.interestAdded > 0.005 ? [{ cells: [s('added'), fig(lk(f.interestAdded)), [], []] }] : []),
-      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }] : []),
+      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }, { kind: 'total' as const, cells: [s('exposure'), fig(lk(r.exposure.total + f.interestAdded)), [], []] }] : []),
       ...(x.salesBy === 'expansion' ? ((x.running ?? []) as RunningTerms[]) : []).map((t): Row => {
         const end = lastOf(runningLoanTerms(t));
         return { cells: [s('running'), fig(lk((t.balance ?? t.amount) as number)), fig(pct(t.ratePct)), end ? s('running.how', { 'running.end': { t: 'fig', s: monthOf(end) } }) : []] };
@@ -749,13 +750,14 @@ class Composer {
   }
   costs(): (Block | undefined)[] {
     const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
-    const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' ? s(c) : c === 'fee' ? s('worked') : s('own'));
+    const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' || c === 'wc' ? s(c) : c === 'fee' ? s('worked') : s('own'));
     const f = r.finance, loan = f.termLoan + f.interestAdded;
     const funds: [string, number, Cell][] = [
       ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
       // An expansion pays the interest before its first sale from its own earnings (engine/report.ts `earnings`).
       ...(f.earnings > 0.5 ? [['earnings', f.earnings, s('earnings.note')] as [string, number, Cell]] : []),
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
+      ...(f.wcLoan > 0.5 ? [['wcLoan', f.wcLoan, s('wcLoan.note')] as [string, number, Cell]] : []),
     ];
     const sum = funds.reduce((t, [, v]) => t + v, 0);
     if (Math.abs(sum - r.projectCost) > slack(r.projectCost, 1)) throw new Error(`report-compose: the money that meets the cost (${sum}) is not the cost of the project (${r.projectCost}).`);

@@ -174,17 +174,19 @@ function make(r: Report): Report | undefined {
   c.cost.forEach((l, i) => { l.amount = costP[i]; });
   c.projectCost = sum(costP);
   const fin = c.finance, fx = r.finance;
-  fin.termLoan = rupee(fx.termLoan); fin.interestAdded = rupee(fx.interestAdded); fin.earnings = rupee(fx.earnings); fin.subsidy = rupee(fx.subsidy); fin.unsecured = rupee(fx.unsecured); fin.kept = rupee(fx.kept);
+  fin.termLoan = rupee(fx.termLoan); fin.wcLoan = rupee(fx.wcLoan); fin.interestAdded = rupee(fx.interestAdded); fin.earnings = rupee(fx.earnings); fin.subsidy = rupee(fx.subsidy); fin.unsecured = rupee(fx.unsecured); fin.kept = rupee(fx.kept);
   if (Math.abs(fx.total - r.projectCost) < 0.01) {
-    fin.total = c.projectCost; fin.promoter = fin.total - fin.termLoan - fin.interestAdded - fin.earnings - fin.subsidy - fin.unsecured;
+    fin.total = c.projectCost; fin.promoter = fin.total - fin.termLoan - fin.wcLoan - fin.interestAdded - fin.earnings - fin.subsidy - fin.unsecured;
   } else { fin.total = rupee(fx.total); fin.promoter = rupee(fx.promoter); }
+  // PR-11: the capital brought in is its parts as printed, so page 2, the balance sheet and the cash flow say one figure.
+  fin.capital = fin.promoter + fin.earnings + fin.kept;
   if (Math.abs(r.idc.promoters - r.idc.total) < 0.01) c.idc.promoters = beforeAll; else c.idc.promoters = rupee(r.idc.promoters);
   const firstOf = (key: 'capital' | 'fixedAssets', exact: number, printed: number) => {
     if (Math.abs(ys[0].flow[key] - exact) >= 0.01) return;
     const later = runCast(f(key).slice(1), exact);
     flow[key] = [printed, ...later];
   };
-  firstOf('capital', fx.promoter, fin.promoter);
+  firstOf('capital', fx.capital, fin.capital);
   const assetsX = ys[0].flow.fixedAssets, pick = subsetTo(r.cost.map((l) => l.amount), assetsX);
   if (pick) firstOf('fixedAssets', assetsX, sum(pick.map((i) => costP[i])));
 

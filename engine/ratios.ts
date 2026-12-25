@@ -6,7 +6,7 @@
  */
 import DATA from './data/ratios.json';
 import { testedAverage } from './dscr';
-import { monthsFrom } from './loan';
+import { emisOf, monthsFrom, withHoliday } from './loan';
 import { isNear, NEAR_PCT, levelFor, type Case, type Levels, type RatioId } from './ratio-set';
 import { projectReport, type Report, type ReportInput, type ReportYear } from './report';
 
@@ -72,7 +72,7 @@ export interface Diagnosis {
 const EPS = 1e-9;
 
 /** The whole term in months: the moratorium and the instalments, monthly or quarterly. */
-export const termMonths = (x: ReportInput) => (x.loan.moratoriumMonths as number) + (x.loan.instalments as number) * (x.loan.frequency === 'quarterly' ? 3 : 1);
+export const termMonths = (x: ReportInput) => (x.loan.moratoriumMonths as number) + (emisOf(x.loan) as number) * (x.loan.frequency === 'quarterly' ? 3 : 1);
 /**
  * The instalment counts from `from` to `last` whose whole term, the holiday inside it, is a whole number of years, fewest
  * first (D-POL-24): banks write a tenure in whole years. `each` is the months between instalments. A longer whole term
@@ -245,7 +245,7 @@ export function partCure(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
   if (!first || first.fy !== p.fy) return out;
   const each = x.loan.frequency === 'quarterly' ? 3 : 1, m0 = x.loan.moratoriumMonths ?? 0;
   const april = `${Number(p.fy.slice(0, 4)) + 1}-04`, shift = Math.ceil(monthsFrom(first.month, april) / each) * each, to = m0 + shift;
-  const t: ReportInput = { ...x, loan: { ...x.loan, moratoriumMonths: to } };
+  const t = withHoliday(x, to);
   if (termMonths(t) > DATA.term.longestMonths) return out;
   const run = projectReport(t);
   if ('needs' in run || 'blocked' in run) return out;

@@ -23,11 +23,11 @@ type Row = [string, string, string?, string?];
 const rs = (n: number) => `₹${inr(n)}`;
 const SAY = {
   noName: 'Your case',
-  soFar: 'Total so far', costLeaves: 'Before the margin for working capital and the interest before sales, which the report adds.',
+  soFar: 'Total so far', costLeaves: 'The report adds working capital and the interest due before the first sale.', costLeavesIdc: 'The report adds the interest due before the first sale.',
   projectCost: 'Total cost of project', finance: 'Means of finance', rest: 'Your contribution: the balance',
   loanShare: (p: number) => `The loan is ${p.toFixed(0)}% of the cost so far.`, salesYear: 'Sales in a full year', aYear: 'a year',
   per100: 'Of each ₹100 of sales', left: 'left for fixed costs, the loan and profit',
-  fixed: 'Fixed costs', aMonth: 'a month', wcGap: 'Working-capital gap from the days', wcTurn: 'By the turnover method', wc: 'The limit, the lower of the two',
+  fixed: 'Fixed costs', aMonth: 'a month', wcNeed: 'Working-capital requirement, a full first year', wcLimit: 'Not in the cost of project: working-capital limit (cash credit)', exposure: 'Total credit exposure: term loan and working-capital limit',
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
@@ -57,6 +57,8 @@ export interface ReviewProps {
 
 
 export interface ReportReviewExtras {
+  /** PR-22: the first full year loses money before the loan, or leaves too little for it, said while the case is asked. */
+  alert?: string; alertBad?: boolean; alertBrief?: string;
   verdict?: { head: string; work: string; text: string; tone: 'good' | 'warn' | 'bad' };
   glance?: ComponentChildren;
 }
@@ -138,6 +140,8 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
         ...(inline ? { inline } : {}),
       });
     }
+    // PR-06: the working capital, a part of the cost as soon as its facts are in.
+    for (const l of sums.cost?.lines ?? []) if (l.id === 'margin' || l.id === 'wc') leftRows.push({ key: 'cost-wc', label: l.label, amount: rs(l.amount) });
     if (ownNum !== undefined && sums.cost) {
       const pct = sums.cost.total > 0 ? ((ownNum / sums.cost.total) * 100).toFixed(0) : '0';
       rightRows.push({ key: 'promoters', label: `Promoters’ contribution (${pct}%)`, amount: rs(ownNum) });
@@ -146,6 +150,10 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
       const boxKey = finKeyFor(l.label);
       const inline = boxKey ? p.inlineFor?.(boxKey) : undefined;
       rightRows.push({ key: boxKey ?? l.label, label: l.label, amount: rs(l.amount), ...(inline ? { inline } : {}) });
+    }
+    if (sums.exposure) {
+      if (!sums.wcAsk?.composite) rightRows.push({ key: 'fin-wc', label: SAY.wcLimit, amount: rs(sums.exposure.wcLimit), memo: true });
+      rightRows.push({ key: 'fin-exposure', label: SAY.exposure, amount: rs(sums.exposure.total), memo: true });
     }
     if (leftRows.length || rightRows.length) {
       sideTables = {
@@ -166,7 +174,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
   const chapters: SheetSection[] = p.steps.map((st) => {
     const lines = linesOf(p, st.id), salesShown = st.id === 'sales' && !!sums.sales;
     const showsSums = !sideTables || (st.id !== 'cost' && st.id !== 'loan');
-    const key = keyOf(st.id, lines, sums, view), keySaid = !!key && (said.has(key) || (showsSums && ((st.id === 'cost' && !!sums.cost) || (st.id === 'sales' && !!sums.sales) || (st.id === 'wc' && !!sums.wc))));
+    const key = keyOf(st.id, lines, sums, view), keySaid = !!key && (said.has(key) || (showsSums && ((st.id === 'cost' && !!sums.cost) || (st.id === 'sales' && !!sums.sales))));
     const filteredLines = sideTables
       ? lines.filter((l) => !tabledKeys.has(l.key))
       : lines;
@@ -182,7 +190,9 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
         const base = sold ? { ...l, sub: l.text, value: rs(sold.year) } : l;
         return inline ? { ...base, inline } : base;
       }),
-      sums: showsSums ? sumsOf(st.id, sums, view, salesShown) : undefined,
+      // The requirement behind the cost's working-capital line, which the table beside it does not hold (PR-06).
+      sums: st.id === 'cost' && sums.wcAsk && sums.wcAsk.need > 0.5 ? <>{showsSums && sumsOf(st.id, sums, view, salesShown)}<Total label={SAY.wcNeed} value={rs(sums.wcAsk.need)} quiet /></>
+        : showsSums ? sumsOf(st.id, sums, view, salesShown) : undefined,
       assumed: p.assumed.filter((a) => chapterOf(a, p.s) === st.id).map((a) => {
         const inline = p.inlineAssumedFor?.(a);
         return { id: a.id, what: a.what, shown: a.brief ?? a.shown, ...(a.go ? { go: a.go } : {}), ...(inline ? { inline } : {}) };
@@ -233,6 +243,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
     subtitleInline: p.inlineFor?.('fld-rep-activity'),
     section: 'Operations & facility',
     preparedText: p.preparedText,
+    ...(p.alert ? { alert: p.alert, alertBad: p.alertBad, ...(p.alertBrief ? { alertBrief: p.alertBrief } : {}) } : {}),
     label: 'Steps of the report',
     tid: (id) => `rep-head-${id}`,
     counted: true,
@@ -254,7 +265,7 @@ export function Review(p: ReviewProps & ReportReviewExtras) {
 }
 
 /** The chapter a row of "What we assumed" sits in: the step of the box that changes it, else the report's own. */
-const ASSUMED_STEP: Record<string, StepId> = { wcUsed: 'wc', drawings: 'costs', drawingsFlat: 'costs', proprietorTax: 'who', companyTax: 'who', taxedAsBooked: 'who' };
+const ASSUMED_STEP: Record<string, StepId> = { wcUsed: 'cost', drawings: 'costs', drawingsFlat: 'costs', proprietorTax: 'who', companyTax: 'who', taxedAsBooked: 'who' };
 function chapterOf(a: Assumption, s: ReportState): StepId {
   return a.to ? stepOfBox(a.to, s) : ASSUMED_STEP[a.id] ?? 'check';
 }
@@ -288,7 +299,7 @@ const noteOf = (b: BandAsk) => ({ text: b.confirmed ? SAY.sure(b) : `${b.text} $
 const BOX_NAME: Record<string, string> = {
   'fld-days-stock': 'Days of stock', 'fld-days-debtors': 'Days of debtors', 'fld-days-creditors': 'Days of creditors', 'fld-utilisation': 'Capacity utilisation',
   'fld-salesGrowth': 'Sales growth a year', 'fld-priceGrowth': 'Price growth a year', 'fld-fixedGrowth': 'Fixed costs growth a year', 'fld-fixedYears': 'Fixed costs by year', 'fld-wcRate': 'Interest rate on the limit', 'fld-variablePct': 'Margin after variable costs',
-  'fld-cashAtStart': 'Your own funds kept', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-years': 'Repayment period',
+  'fld-cashAtStart': 'Additional cash buffer', 'fld-bankMargin': 'Bank’s required margin', 'fld-tl-amount': 'Term loan', 'fld-tl-rate': 'Interest rate', 'fld-tl-moratorium': 'Moratorium', 'fld-tenure': 'Total loan tenure',
 };
 const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';
 
@@ -296,7 +307,6 @@ const labelOfBox = (box: string) => BOX_NAME[box] ?? 'This figure';
 function keyOf(id: StepId, lines: ReviewLine[], sums: ReviewSums, view?: { tables: ViewTable[] }): string | undefined {
   if (id === 'cost') { const t = totalOf(view, 'cost'); if (t !== undefined) return rs(t); if (sums.cost) return rs(sums.cost.total); }
   if (id === 'sales' && sums.sales) return `${rs(sums.sales.year)} ${SAY.aYear}`;
-  if (id === 'wc' && sums.wc) return rs(sums.wc.limit);
   return lines.find((l) => l.text)?.text;
 }
 const totalOf = (view: { tables: ViewTable[] } | undefined, id: string) => view?.tables.find((t) => t.id === id)?.rows.find((r) => r.kind === 'total')?.n?.[0];
@@ -313,7 +323,7 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
       return <>{added.map((r) => <Total key={r.label} label={r.label} value={r.values[0] ? `₹${r.values[0]}` : ''} quiet />)}
         {total && <Total label={SAY.projectCost} value={`₹${total.values[0]}`} />}</>;
     }
-    return sums.cost && <Total label={SAY.soFar} value={rs(sums.cost.total)} note={SAY.costLeaves} />;
+    return sums.cost && <Total label={SAY.soFar} value={rs(sums.cost.total)} note={sums.wcAsk ? SAY.costLeavesIdc : SAY.costLeaves} />;
   }
   if (id === 'loan') {
     const t = view?.tables.find((x) => x.id === 'finance');
@@ -325,7 +335,6 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
     return <>{sums.cost && <Stack title={SAY.finance} of={sums.cost.total} parts={sums.funds.lines.map((l) => ({ label: l.label, n: l.amount, text: rs(l.amount) }))} rest={SAY.rest} />}
       {sums.funds.loanSharePct !== undefined && <p class="review-note">{SAY.loanShare(sums.funds.loanSharePct)}</p>}</>;
   }
-  if (id === 'wc' && sums.wc) return <><Total label={SAY.wcGap} value={rs(sums.wc.need)} quiet /><Total label={SAY.wcTurn} value={rs(sums.wc.turnover)} quiet /><Total label={SAY.wc} value={rs(sums.wc.limit)} /></>;
   if (id === 'sales' && salesShown && sums.sales) return <Total label={SAY.salesYear} value={rs(sums.sales.year)} />;
   if (id === 'costs' && sums.costs) {
     const c = sums.costs;

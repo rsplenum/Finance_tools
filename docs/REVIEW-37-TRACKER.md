@@ -1,0 +1,67 @@
+# The 37-point project report review: tracker
+
+Rahul’s list of 25-12-2026, each point in their words. One wave a session. A point is `[x]` only when the code, its twins and its test are in; the last column names the proof. Update this file at the end of every wave.
+
+| Wave | Points | State |
+|---|---|---|
+| 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | built 25-12-2026, draft PR from `claude/report37-wave1`, waits for Rahul’s review (D-POL-86 to 89) |
+| 2 PDF, Word and Excel | PR-32 to 37 | waits |
+| 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | waits |
+| 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | waits (PR #693 holds the parked `/_preview/` work) |
+
+## Wave 1: Engine, Credit Math & Viability Diagnostics
+
+| Status | ID | Point (Rahul’s words) | Files changed | Verification note |
+|---|---|---|---|---|
+| [x] | PR-01 | Include Working Capital Margin (25% of Year-1 WC requirement for regular MSME Term Loan + CC; full WC requirement for composite/PMEGP/Mudra loans) inside Cost of Project & Means of Finance. | `engine/report.ts`, `report-check.ts`, `data/report.json`, `worth.ts`, `cast.ts`; `site/src/report/model.ts`, `Report.tsx`, `Review.tsx`; `report-guides.ts`, `SchemeBench.tsx` | `tests/project-cost.test.ts`: 25% in the cost beside a limit, the whole for PMEGP and Mudra, each worked by hand; the engine’s second working agrees on every case. `tests/typed-limit.test.ts`: chapter 6 of the report states the total credit exposure |
+| [x] | PR-02 | Ask Repayment Tenure **including moratorium** (door-to-door tenure) and recalibrate engine schedules, DSCR, IRR, NPV, and examples; show live split (e.g. `11m moratorium + 97 EMIs`). | `engine/loan.ts`, `report.ts`, `repayment.ts`, `solve.ts`, `plan.ts`; `Report.tsx`, `model.ts`, `examples.ts`, `carry.ts`, `answers.ts` | `tests/project-cost.test.ts`: 108 months with 11 is 97 EMIs, under 12 refused; `tests/repayment.test.ts`, `report.test.ts` recalibrated |
+| [x] | PR-06 | Ask Working Capital inside the Cost of Project flow and display it in Cost of Project, the report, and the persistent right display (not orphaned separately). | `Report.tsx` (cost step), `Review.tsx`, `engine/report-review.ts`, `site/src/report/document.ts` | `tests/project-cost.test.ts`: the answers alone give what the whole report gives; `tests/report-review.test.ts` |
+| [x] | PR-09 | Pre-fill Rate of Interest with the going Indian MSME / scheme rate (clearly editable by the user). | `engine/data/report.json` `goingRate`, `site/src/fields.tsx`, `model.ts`, `Report.tsx` | `tests/loan-share.test.ts`: repo 6.00% + 3.36 = 9.36%, gives way to a typed rate, the engine still asks |
+| [x] | PR-10 | Show soft LTV / max-loan guidance right at the Term Loan input (sector/scheme-aware, e.g. dairy/poultry vs manufacturing/trading/PMEGP) + silent editable `Bank's required margin %` in Expert mode. | `engine/loan-share.ts`, `engine/data/report.json` `loanShare`, `site/src/report/LoanShare.tsx`, `Report.tsx` | `tests/loan-share.test.ts`: ₹30 L of ₹40 L is 75%; ₹34 L is ₹4 L above it, warned and never blocked |
+| [x] | PR-11 | Fix confusing "your own funds kept in the business, if any" wording for "Start a new business" and eliminate the Capital double-counting bug (where Page 2 shows ₹50L Promoter's Contribution while Balance Sheet shows ₹100L Capital). | `engine/report.ts`, `report-check.ts`, `site/src/report/model.ts`, `Report.tsx`, `words.ts` | `tests/project-cost.test.ts`: with and without extra cash, page 2, the balance sheet and the cash flow print one contribution |
+| [x] | PR-22 | Add real-time operating-viability sanity check (when variable costs + fixed costs + drawings exceed sales / cannot cover debt service) on Running Costs, right pane, and verdict; cap "Make it work" solver to bank-credible bounds (never suggest 96.5% sales growth) and diagnose operating deficit first. | `engine/operating.ts`, `solve.ts`, `work.ts`, `plan.ts`, `data/solve.json`; `model.ts`, `companion.ts`, `Report.tsx` | `tests/operating.test.ts`: the ₹150 L / 60% / ₹5 L / ₹2 L case loses ₹24 L; 96.5% growth reproduced on the old bounds, never offered on the new; the loss in one line stays at the top of the right pane at every step |
+
+## Wave 2: PDF, DOCX & Excel Overhaul
+
+| Status | ID | Point (Rahul’s words) | Files changed | Verification note |
+|---|---|---|---|---|
+| [ ] | PR-32 | Add dynamic chapter for Documents Required to be submitted to the bank based on user inputs. | | |
+| [ ] | PR-33 | Tighten Page 2 `Project at a glance` (compact 4×2 Key Ratios grid, zero Page 3 spillover, side-by-side Cost of Project & Means of Finance in both PDF and online report; eliminate wasted vertical space). | | |
+| [ ] | PR-34 | Chapter 5 PDF table: wrap "₹ lakh, unless stated" and "Capacity utilisation" cleanly where helpful, and omit empty capacity rows / empty Chapter 2 stub when lump-sum sales are used. | | |
+| [ ] | PR-35 | Fix PDF-wide narrow container width leaving uneven blank right margins (use full A4 printable width `493 pt`, stop Page 14 unnecessarily wrapping "Average without 2036-37, the last part year"). | | |
+| [ ] | PR-36 | Deduplicate the 11× repeated phrase "Cash available, less addition to margin for working capital" in Annexure E IRR table. | | |
+| [ ] | PR-37 | Fix remaining PDF/DOCX/Excel defects: Annexure A `Months of sales: 0.00` (must be integer months), missing `₹` and math operator glyphs, Annexure H column collisions/mid-number wrapping, and DOCX/Excel parity. | | |
+
+## Wave 3: Input Flow, Keyboard UX, Progressive Disclosure & Security
+
+| Status | ID | Point (Rahul’s words) | Files changed | Verification note |
+|---|---|---|---|---|
+| [ ] | PR-03 | Smart Enter key: jump to next empty cell → advance screen on last filled cell; highlight and warn on skipped mandatory cell; block held-down Enter (`e.repeat`) from skipping cells/screens. | | |
+| [ ] | PR-04 | Progressive disclosure: hide "dues unpaid when return is filed" for "Start a new business"; badge optional Expert defaults clearly as `₹0 · Assumed`. | | |
+| [ ] | PR-05 | Add "Other scheme" (ODOP, CM Yuva, Stand-Up India, State MSME, custom) + concise explainers/hints below questions (ON by default in Simple mode, toggleable in Expert mode). | | |
+| [ ] | PR-07 | Show entered rupee figures below each cell in clean Lakh/Crore shorthand (`₹50 lakh`, `₹50.59 lakh`, `₹1.58 crore`), not verbose words. | | |
+| [ ] | PR-08 | Hide Capital Subsidy completely when Government Scheme = None. | | |
+| [ ] | PR-12 | Rewrite stage-wise disbursal options into clear bank tranche language. | | |
+| [ ] | PR-13 | Capture Primary Security (financed machinery/equipment/commercial vehicle/stocks + plant building) and clear civil works vs machinery split. | | |
+| [ ] | PR-14 | Add optional Expert-mode Machinery Quotation schedule (vendor, model, qty, price, ref); skip photo uploads for v1. | | |
+| [ ] | PR-15 | Expand Collateral Security beyond property to include FD, LIC surrender value, NSC/KVP, third-party guarantee, and CGTMSE full/hybrid. | | |
+| [ ] | PR-16 | Fix lopsided box alignment on Product & Sales screen when "monthly quantity and price" is selected. | | |
+| [ ] | PR-17 | Accept and normalize both `MM-YYYY` and `Nov 2028` formats in Sales Start Month. | | |
+| [ ] | PR-18 | Place `(% of sales)` below "Materials and other variable costs" instead of beside it. | | |
+| [ ] | PR-19 | Add plain-English explainer for "Materials and other variable costs" matching Fixed Costs. | | |
+| [ ] | PR-20 | Add optional Number of Employees under Wages & Salaries in Cost by Head. | | |
+| [ ] | PR-21 | Ask Business Name, Activity & Location at the beginning instead of ambushing with "3 questions left" after Running Costs. | | |
+
+## Wave 4: Unified Fine-Tuning Cockpit, Inline Write-Up & Single-Truth Live Report
+
+| Status | ID | Point (Rahul’s words) | Files changed | Verification note |
+|---|---|---|---|---|
+| [ ] | PR-23 | Make right-pane live report match the actual downloaded PDF report (single visual & data truth). | | |
+| [ ] | PR-24 | Replace disjointed text below manual sliders with a crisp live sensitivity cushion readout (impact of sales drop, cost rise, ROI rise). | | |
+| [ ] | PR-25 | Simplify Repayment Methods display into a compact comparison focused on lower total interest and passing benchmarks. | | |
+| [ ] | PR-26 | Merge Choose Benchmarks directly into the panel below fine-tuning sliders using `−` / `+` steppers and `≤` / `≥` symbols (remove separate section). | | |
+| [ ] | PR-27 | Merge Sensitivity directly into the same fine-tuning panel without cramming (remove redundant standalone section). | | |
+| [ ] | PR-28 | Integrate Scenario Tester cleanly into the fine-tuning sliders (pin/compare versions inline). | | |
+| [ ] | PR-29 | Display Write-up as styled editorial text with headings/subheadings inside an inline-editable auto-saved canvas. | | |
+| [ ] | PR-30 | Integrate "Add your own chapters" cleanly at the bottom of the same editable write-up flow. | | |
+| [ ] | PR-31 | Polish Cover picker, Report type, Download (PDF/Excel/Word/Print) & show all chapter bookmarks (not just 3) in the 3-pane shell. | | |

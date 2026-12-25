@@ -102,8 +102,9 @@ export function propertiesOf(name: string, decls: Declaration[]): Map<string, st
     const body = code.slice(code.indexOf('=') + 1).trim();
     for (const part of body.split(/\s&\s/)) {
       const p = part.trim();
-      const mapped = /^\{\s*(?:readonly\s+)?\[\w+ in keyof (\w+)\]/.exec(p);
-      if (mapped) for (const [k, v] of propertiesOf(mapped[1], decls) ?? []) props.set(k, v);
+      // `{ [K in keyof X]… }`, or `keyof Omit<X, 'a'>`: the source's fields, less the one left out.
+      const mapped = /^\{\s*(?:readonly\s+)?\[\w+ in keyof (?:Omit<(\w+), '(\w+)'>|(\w+))\]/.exec(p);
+      if (mapped) { for (const [k, v] of propertiesOf(mapped[1] ?? mapped[3], decls) ?? []) if (k !== mapped[2]) props.set(k, v); }
       else if (p.startsWith('{')) { if (!readBody(p.slice(1, balanced(p, 0)), props)) return undefined; }
       else if (/^\w+$/.test(p)) for (const [k, v] of propertiesOf(p, decls) ?? []) props.set(k, v);
       else return undefined;

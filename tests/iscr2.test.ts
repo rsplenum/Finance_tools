@@ -96,17 +96,17 @@ describe('the CMA: the ISCR each year beside the DSCR, worked from the books (CA
 
 describe('on the page, At a glance and the papers: the engine\'s figures, in words, nowhere worked again (the worked example)', () => {
   // The report's worked example (tests/report-paper.test.ts `byHand`), its first year 2027-28 by hand: cash available
-  // 10,60,357.64 (PAT + depreciation + term-loan interest), working-capital interest 37,755.62, term-loan interest
-  // 1,66,853.55; cash before interest 10,60,357.64 + 37,755.62 = 10,98,113.26; interest 1,66,853.55 + 37,755.62 =
-  // 2,04,609.17; ISCR 10,98,113.26 ÷ 2,04,609.17 = 5.37.
+  // 10,52,744.03 (PAT + depreciation + term-loan interest), working-capital interest 48,821.92 (the limit at 75% of the
+  // requirement, 4,88,219.18, D-POL-86), term-loan interest 1,66,853.55; cash before interest 10,52,744.03 + 48,821.92 =
+  // 11,01,565.95; interest 1,66,853.55 + 48,821.92 = 2,15,675.47; ISCR 11,01,565.95 ÷ 2,15,675.47 = 5.11.
   beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00')); });
   afterEach(() => { vi.useRealTimers(); });
   const made = () => { const s = reportExample(), p = preview(s); return { s, p, r: projectReport(inputOf(s)) as Report }; };
 
   test('the page\'s reading: the first year by hand, the average and the lowest by the second route', () => {
     const { p, r } = made(), ic = p.readings!.iscr!;
-    expect(ic.years[0]).toMatchObject({ fy: '2027-28', iscr: '5.37' });
-    close(ic.n.years[0].cash, 1060357.64 + 37755.62); close(ic.n.years[0].interest, 166853.55 + 37755.62);
+    expect(ic.years[0]).toMatchObject({ fy: '2027-28', iscr: '5.11' });
+    close(ic.n.years[0].cash, 1052744.03 + 48821.92); close(ic.n.years[0].interest, 166853.55 + 48821.92);
     const a = again(r, ic.n);
     close(ic.n.average, a.average);
     expect(ic.lowest).toBe(a.low.iscr.toFixed(2)); expect(ic.lowestYear).toBe(a.low.fy);
@@ -126,7 +126,7 @@ describe('on the page, At a glance and the papers: the engine\'s figures, in wor
     expect(glance).not.toMatch(/no pass or fail|year by year/);
     // The years in the debt service annexure, under the interest service coverage.
     expect(part('Annexure D · Debt service coverage computation')).toContain('Interest service coverage');
-    expect(part('Annexure D · Debt service coverage computation')).toMatch(/ISCR \(A ÷ B\) \| 5\.37 \|/);
+    expect(part('Annexure D · Debt service coverage computation')).toMatch(/ISCR \(A ÷ B\) \| 5\.11 \|/);
   });
 
   test('the CMA: a row of its ratios, and once under them what it counts, as a figure alone', () => {

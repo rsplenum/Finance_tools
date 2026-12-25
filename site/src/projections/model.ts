@@ -210,7 +210,7 @@ export function causeWords(c: ProjCause, labels: Map<string, string>): CauseView
     { label: M.cash, value: rs(c.available) }, { label: M.service, value: rs(c.service) },
     ...(c.kind === 'heavy' ? [{ label: M.average, value: rs(c.serviceAverage) }] : []),
     ...(c.kind === 'falls' && c.before ? [{ label: M.before(c.before.fy), value: rs(c.before.available) }] : []),
-    { label: M.times, value: ratio(c.dscr), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
+    { label: M.times, value: ratio(c.dscr, c.level), bad: true }, { label: M.level, value: `${two(c.level)} or more` }],
     short: { label: M.short, value: up(c.short) }, ...(c.kind === 'heavy' ? { why: M.heavy } : c.kind === 'falls' && c.before ? { why: M.falls } : {}) };
 }
 export const valueText = (id: LeverId, n: number) => (LEVER_WORDS[id].kind === 'rs' ? inr(n) : String(n));
@@ -262,7 +262,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
     head: { count: P.mend.count(m.misses.filter((id) => id !== 'funds').length, m.read, m.funds.length),
       bars: m.misses.some((id) => id === 'dscrLowest' || id === 'dscrAverage') ? m.bars : [], level: m.level, ...(m.cause ? { cause: causeWords(m.cause, labels) } : {}) },
     plans: m.plans.map((o) => ({ id: o.id, title: LEVER_NAMES[o.id], now: leverText(o.id, o.now), becomes: leverText(o.id, o.needed), value: valueText(o.id, o.needed),
-      limit: rs(o.limit), limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
+      limit: rs(o.limit), limitMoves: Math.abs(o.limit - p.limit) >= 1, ...(o.lowest !== undefined ? { lowest: ratio(o.lowest, m.level) } : {}), ...(dscrCause && o.bars.length ? { bars: o.bars } : {}) })),
     what: P.fixWhat(benchmarks, gap.length > 0), dscrCause,
   };
   const sc = d.checks.find((k) => k.id === 'securityCover'), need = sc && sc.meets === false ? projCollateralNeeded(x) : undefined;

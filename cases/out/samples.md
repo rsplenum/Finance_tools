@@ -1,6 +1,6 @@
 # Cases run: `samples.json`
 
-Run through the engine on 2026-12-14. ✅ matches: 2 · • no expectation: 5.
+Run through the engine on 2026-12-25. ✅ matches: 2 · • no expectation: 5.
 
 Every figure in **the engine says** is the engine's; every figure in **the case says** is the case's own working, to be checked. A ⚠️ is a question for both of us, not a verdict on either.
 
@@ -45,7 +45,7 @@ The engine's outcome: **answer**.
 | `counted` | Income counted a month, first month (₹) | 60,000 |
 | `keep` | What the applicants keep a month (₹) | 24,000 |
 | `running` | Running EMIs a month (₹) | 0 |
-| `room` | Room for the new EMI a month (₹) | 36,000 |
+| `room` | Surplus for the new EMI a month (₹) | 36,000 |
 | `longest` | The longest tenure possible (months) | 150 |
 | `tenureAsked` | The tenure asked (months; none: the longest is taken) | 120 |
 | `tenure` | The tenure the loan may run (months) | 120 |
@@ -199,11 +199,16 @@ The engine's outcome: **answer**.
   "ages": [
     62
   ],
+  "rate": {
+    "pct": 10,
+    "typed": true
+  },
   "longest": 150,
   "counted": 60000,
   "keep": 24000,
   "running": 0,
   "room": 36000,
+  "free": 36000,
   "horizon": {
     "months": 120,
     "byLoan": 120,
@@ -260,8 +265,8 @@ The engine's outcome: **answer**.
 | `interest` | All interest (₹) | 5,85,730 |
 | `paid` | All paid (₹) | 15,85,730 |
 | `count` | Instalments paid | 120 |
-| `base` | The balance when the holiday ends (₹) | 10,00,000 |
-| `added` | Interest added in the holiday (₹) | 0 |
+| `base` | The balance when the moratorium ends (₹) | 10,00,000 |
+| `added` | Interest added during the moratorium (₹) | 0 |
 | `prepaid` | Lump sums paid (₹) | 0 |
 | `closing.Year 1` | The balance at the end of Year 1 (₹) | 9,38,647 |
 | `closing.Year 2` | The balance at the end of Year 2 (₹) | 8,70,869 |
@@ -599,7 +604,7 @@ The engine's outcome: **answer**.
 | `interestNew.2031-32` | The new loan's interest in 2031-32 (₹) | 99,314.88 |
 | `tax.2032-33` | Tax of 2032-33 (₹) | 8,75,359.21 |
 | `interestNew.2032-33` | The new loan's interest in 2032-33 (₹) | 25,070.77 |
-| `largestLoan` | The largest loan that meets the target (₹) | 70,83,443 |
+| `largestLoan` | The largest loan that meets the benchmark (₹) | 70,83,443 |
 
 </details>
 
@@ -1017,12 +1022,12 @@ The engine's outcome: **answer**.
 
 | id | reading | the engine |
 |---|---|---:|
-| `projectCost` | The project cost (₹) | 51,08,998.29 |
+| `projectCost` | The project cost (₹) | 54,08,655.82 |
 | `fixedAssets` | Fixed assets (₹) | 48,00,000 |
-| `marginMoney` | Margin for working capital (₹) | 17,123.29 |
+| `marginMoney` | Margin for working capital (₹) | 3,16,780.82 |
 | `termLoan` | The term loan (₹) | 35,00,000 |
-| `promoter` | The promoters' money (₹) | 16,08,998.29 |
-| `promoterPct` | The promoters' share (%) | 31.49 |
+| `promoter` | The promoters' money (₹) | 19,08,655.82 |
+| `promoterPct` | The promoters' share (%) | 35.29 |
 | `subsidy` | Subsidy (₹) | 0 |
 | `wcLimit` | The working-capital limit (₹) | 12,50,000 |
 | `average` | The average DSCR | 3.18 |
@@ -1076,7 +1081,7 @@ The engine's outcome: **answer**.
       "ratePct": 10.5,
       "disbursed": "2026-07",
       "moratoriumMonths": 6,
-      "instalments": 72,
+      "tenureMonths": 78,
       "frequency": "monthly",
       "style": "emi"
     },
@@ -1138,23 +1143,42 @@ The engine's outcome: **answer**.
     },
     {
       "id": "margin",
-      "label": "Margin for working capital",
-      "amount": 17123.28767123283
+      "amount": 316780.8219178082,
+      "label": "Margin for working capital"
     }
   ],
+  "workingCapital": {
+    "fy": "2026-27",
+    "need": 1267123.2876712328,
+    "stock": 719178.0821917808,
+    "debtors": 1027397.2602739726,
+    "creditors": 479452.05479452055,
+    "margin": 316780.8219178082,
+    "limit": 1250000,
+    "composite": false,
+    "inCost": 316780.8219178082,
+    "marginPct": 25
+  },
+  "exposure": {
+    "termLoan": 3500000,
+    "wcLimit": 1250000,
+    "total": 4750000
+  },
   "fixedAssets": 4800000,
-  "marginMoney": 17123.28767123283,
-  "projectCost": 5108998.287671233,
+  "marginMoney": 316780.8219178082,
+  "projectCost": 5408655.821917809,
   "finance": {
     "termLoan": 3500000,
+    "wcLoan": 0,
     "interestAdded": 0,
     "earnings": 0,
     "subsidy": 0,
     "unsecured": 0,
-    "promoter": 1608998.2876712326,
-    "total": 5108998.287671233,
-    "promoterPct": 31.493419983208508,
-    "kept": 0
+    "promoter": 1908655.8219178086,
+    "total": 5408655.821917809,
+    "promoterPct": 35.28891252764231,
+    "kept": 0,
+    "capital": 1908655.8219178086
   },
   "idc": {
     "way": "paid",
@@ -1201,27 +1225,27 @@ The engine's outcome: **answer**.
       "taxProfit": 191365.50531647587,
       "tax": 48162.87037805065,
       "pat": 464231.9318134252,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 464231.9318134252,
       "drawnToDate": 0,
-      "netWorth": 2073230.2194846577,
+      "netWorth": 2372887.753731234,
       "unsecured": 0,
       "termLoan": 3393771.71625588,
       "due12": 453797.5614419821,
       "wcLoan": 1250000,
       "creditors": 479452.05479452055,
-      "liabilities": 7196453.990535058,
+      "liabilities": 7496111.524781634,
       "grossBlock": 4891875,
       "accumulated": 321029.296875,
       "netBlock": 4570845.703125,
       "preliminaryLeft": 160000,
       "stock": 719178.0821917808,
       "debtors": 1027397.2602739726,
-      "cash": 719032.9449443044,
-      "assets": 7196453.990535058,
+      "cash": 1018690.4791908804,
+      "assets": 7496111.524781634,
       "flow": {
-        "capital": 1608998.2876712326,
+        "capital": 1908655.8219178086,
         "subsidy": 0,
         "unsecured": 0,
         "termLoan": 3500000,
@@ -1230,7 +1254,7 @@ The engine's outcome: **answer**.
         "preliminary": 40000,
         "wcLoan": 1250000,
         "creditors": 479452.05479452055,
-        "sources": 7663711.571154178,
+        "sources": 7963369.105400754,
         "fixedAssets": 4891875,
         "preliminarySpent": 200000,
         "stock": 719178.0821917808,
@@ -1238,9 +1262,9 @@ The engine's outcome: **answer**.
         "repaid": 106228.28374412007,
         "drawings": 0,
         "uses": 6944678.626209874,
-        "net": 719032.9449443044,
+        "net": 1018690.4791908804,
         "opening": 0,
-        "closing": 719032.9449443044
+        "closing": 1018690.4791908804
       },
       "available": 1008087.1296219493,
       "service": 289054.1846776443,
@@ -1255,24 +1279,24 @@ The engine's outcome: **answer**.
       "bepPct": 72.67227721645462,
       "bepSales": 4542017.326028413,
       "cashBepPct": 53.41738138312129,
-      "currentRatio": 1.1293295411911197,
-      "debtEquity": 1.5366546717027085,
-      "tolTnw": 2.677787397917213,
+      "currentRatio": 1.2665825295888127,
+      "debtEquity": 1.3285690382879547,
+      "tolTnw": 2.3151756172051376,
       "interestCover": 3.0367404043476713,
       "netMarginPct": 7.427710909014803,
       "facr": 1.3468335778835787,
       "ratioParts": {
         "currentRatio": {
-          "top": 2465608.287410058,
+          "top": 2765265.821656634,
           "bottom": 2183249.616236503
         },
         "debtEquity": {
           "top": 2939974.154813898,
-          "bottom": 1913230.2194846577
+          "bottom": 2212887.753731234
         },
         "tolTnw": {
           "top": 5123223.7710504,
-          "bottom": 1913230.2194846577
+          "bottom": 2212887.753731234
         },
         "interestCover": {
           "top": 763970.703125,
@@ -1300,22 +1324,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 763970.703125,
-          "bottom": 5013204.374298556
+          "bottom": 5312861.908545132
         },
         "roe": {
           "top": 464231.9318134252,
-          "bottom": 2073230.2194846577
+          "bottom": 2372887.753731234
         },
         "assetTurnover": {
           "top": 6250000,
-          "bottom": 7196453.990535058
+          "bottom": 7496111.524781634
         }
       },
       "grossMarginPct": 30,
       "ebitdaMarginPct": 18,
-      "roce": 15.239169323351081,
-      "roe": 22.391721259437325,
-      "assetTurnover": 0.8684832847149643,
+      "roce": 14.37964540159119,
+      "roe": 19.56400723479003,
+      "assetTurnover": 0.8337656102551204,
       "stockDays": 30,
       "debtorDays": 30.000000000000004,
       "creditorDays": 20,
@@ -1329,16 +1353,16 @@ The engine's outcome: **answer**.
         "interest": 251575.9009335242,
         "pbt": 512394.8021914759,
         "pat": 464231.9318134252,
-        "currentAssets": 2465608.287410058,
+        "currentAssets": 2765265.821656634,
         "currentLiabilities": 2183249.616236503,
         "outside": 5123223.7710504,
         "termDebt": 2939974.154813898,
-        "netWorth": 2073230.2194846577,
-        "tangibleWorth": 1913230.2194846577,
+        "netWorth": 2372887.753731234,
+        "tangibleWorth": 2212887.753731234,
         "netBlock": 4570845.703125,
         "termLoans": 3393771.71625588,
-        "assets": 7196453.990535058,
-        "capitalEmployed": 5013204.374298556,
+        "assets": 7496111.524781634,
+        "capitalEmployed": 5312861.908545132,
         "stock": 719178.0821917808,
         "stockBase": 8750000,
         "debtors": 1027397.2602739726,
@@ -1355,7 +1379,7 @@ The engine's outcome: **answer**.
       "secured": 4643771.71625588,
       "currentAssets": 1746575.3424657534,
       "gap": 1267123.2876712328,
-      "mpbf": 830479.4520547944,
+      "mpbf": 950342.4657534246,
       "turnoverNeed": 1562500,
       "turnoverBank": 1250000
     },
@@ -1382,25 +1406,25 @@ The engine's outcome: **answer**.
       "taxProfit": 1396658.752418905,
       "tax": 351511.07480879006,
       "pat": 1001579.4158913649,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 1465811.34770479,
       "drawnToDate": 0,
-      "netWorth": 3074809.6353760227,
+      "netWorth": 3374467.1696225987,
       "unsecured": 0,
       "termLoan": 2939974.154813898,
       "due12": 503807.61851951154,
       "wcLoan": 1350000.0000000002,
       "creditors": 517808.2191780822,
-      "liabilities": 7882592.009368002,
+      "liabilities": 8182249.543614579,
       "grossBlock": 4891875,
       "accumulated": 919519.62890625,
       "netBlock": 3972355.37109375,
       "preliminaryLeft": 120000,
       "stock": 776712.3287671233,
       "debtors": 1109589.0410958903,
-      "cash": 1903935.268411239,
-      "assets": 7882592.009368002,
+      "cash": 2203592.8026578147,
+      "assets": 8182249.543614578,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -1420,8 +1444,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 593523.5888392422,
         "net": 1184902.3234669345,
-        "opening": 719032.9449443044,
-        "closing": 1903935.268411239
+        "opening": 1018690.4791908804,
+        "closing": 2203592.8026578147
       },
       "available": 1974988.92519121,
       "service": 788716.7387105771,
@@ -1436,24 +1460,24 @@ The engine's outcome: **answer**.
       "bepPct": 66.59035825431717,
       "bepSales": 8989698.364332816,
       "cashBepPct": 50.82516487082951,
-      "currentRatio": 1.5981663547810847,
-      "debtEquity": 0.8244749533532522,
-      "tolTnw": 1.627103931309657,
+      "currentRatio": 1.724517987909614,
+      "debtEquity": 0.7485607963828051,
+      "tolTnw": 1.4772871021309182,
       "interestCover": 3.799000441698153,
       "netMarginPct": 7.41910678438048,
       "facr": 1.3511531605097402,
       "ratioParts": {
         "currentRatio": {
-          "top": 3790236.6382742524,
+          "top": 4089894.1725208284,
           "bottom": 2371615.837697594
         },
         "debtEquity": {
           "top": 2436166.5362943863,
-          "bottom": 2954809.6353760227
+          "bottom": 3254467.1696225987
         },
         "tolTnw": {
           "top": 4807782.37399198,
-          "bottom": 2954809.6353760227
+          "bottom": 3254467.1696225987
         },
         "interestCover": {
           "top": 1836509.66796875,
@@ -1481,22 +1505,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 1836509.66796875,
-          "bottom": 5510976.171670409
+          "bottom": 5810633.705916986
         },
         "roe": {
           "top": 1001579.4158913649,
-          "bottom": 3074809.6353760227
+          "bottom": 3374467.1696225987
         },
         "assetTurnover": {
           "top": 13500000,
-          "bottom": 7882592.009368002
+          "bottom": 8182249.543614578
         }
       },
       "grossMarginPct": 30,
       "ebitdaMarginPct": 18.333333333333332,
-      "roce": 33.3245800881787,
-      "roe": 32.573704868362704,
-      "assetTurnover": 1.712634623732401,
+      "roce": 31.6060134043319,
+      "roe": 29.68111306305528,
+      "assetTurnover": 1.6499130132905064,
       "stockDays": 30,
       "debtorDays": 30,
       "creditorDays": 20,
@@ -1510,16 +1534,16 @@ The engine's outcome: **answer**.
         "interest": 483419.17726859497,
         "pbt": 1353090.490700155,
         "pat": 1001579.4158913649,
-        "currentAssets": 3790236.6382742524,
+        "currentAssets": 4089894.1725208284,
         "currentLiabilities": 2371615.837697594,
         "outside": 4807782.37399198,
         "termDebt": 2436166.5362943863,
-        "netWorth": 3074809.6353760227,
-        "tangibleWorth": 2954809.6353760227,
+        "netWorth": 3374467.1696225987,
+        "tangibleWorth": 3254467.1696225987,
         "netBlock": 3972355.37109375,
         "termLoans": 2939974.154813898,
-        "assets": 7882592.009368002,
-        "capitalEmployed": 5510976.171670409,
+        "assets": 8182249.543614578,
+        "capitalEmployed": 5810633.705916986,
         "stock": 776712.3287671233,
         "stockBase": 9450000,
         "debtors": 1109589.0410958903,
@@ -1536,7 +1560,7 @@ The engine's outcome: **answer**.
       "secured": 4289974.154813898,
       "currentAssets": 1886301.3698630137,
       "gap": 1368493.1506849315,
-      "mpbf": 896917.8082191781,
+      "mpbf": 1026369.8630136986,
       "turnoverNeed": 3375000,
       "turnoverBank": 2700000
     },
@@ -1563,25 +1587,25 @@ The engine's outcome: **answer**.
       "taxProfit": 1755022.0809808094,
       "tax": 441703.9573412502,
       "pat": 1275826.4878973719,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 2741637.835602162,
       "drawnToDate": 0,
-      "netWorth": 4350636.123273395,
+      "netWorth": 4650293.65751997,
       "unsecured": 0,
       "termLoan": 2436166.5362943863,
       "due12": 559328.9564442774,
       "wcLoan": 1458000.0000000002,
       "creditors": 559232.8767123289,
-      "liabilities": 8804035.53628011,
+      "liabilities": 9103693.070526686,
       "grossBlock": 4891875,
       "accumulated": 1436950.0634765625,
       "netBlock": 3454924.9365234375,
       "preliminaryLeft": 80000,
       "stock": 838849.3150684934,
       "debtors": 1198356.1643835618,
-      "cash": 3231905.120304617,
-      "assets": 8804035.53628011,
+      "cash": 3531562.6545511927,
+      "assets": 9103693.070526686,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -1601,8 +1625,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 654711.7281085531,
         "net": 1327969.851893378,
-        "opening": 1903935.268411239,
-        "closing": 3231905.120304617
+        "opening": 2203592.8026578147,
+        "closing": 3531562.6545511927
       },
       "available": 2118166.04265875,
       "service": 788716.7387105769,
@@ -1617,24 +1641,24 @@ The engine's outcome: **answer**.
       "bepPct": 60.73318597991262,
       "bepSales": 8854898.515871262,
       "cashBepPct": 47.98900594858404,
-      "currentRatio": 2.0450161653218935,
-      "debtEquity": 0.4394749460442286,
-      "tolTnw": 1.0427953317627152,
+      "currentRatio": 2.16131748221265,
+      "debtEquity": 0.4106601720793054,
+      "tolTnw": 0.9744230342133668,
       "interestCover": 4.857112979768427,
       "netMarginPct": 8.7505246083496,
       "facr": 1.4181809351090866,
       "ratioParts": {
         "currentRatio": {
-          "top": 5269110.599756672,
+          "top": 5568768.134003248,
           "bottom": 2576561.8331566066
         },
         "debtEquity": {
           "top": 1876837.5798501088,
-          "bottom": 4270636.123273395
+          "bottom": 4570293.65751997
         },
         "tolTnw": {
           "top": 4453399.4130067155,
-          "bottom": 4270636.123273395
+          "bottom": 4570293.65751997
         },
         "interestCover": {
           "top": 2162819.5654296875,
@@ -1662,22 +1686,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 2162819.5654296875,
-          "bottom": 6227473.703123503
+          "bottom": 6527131.237370078
         },
         "roe": {
           "top": 1275826.4878973719,
-          "bottom": 4350636.123273395
+          "bottom": 4650293.65751997
         },
         "assetTurnover": {
           "top": 14580000.000000002,
-          "bottom": 8804035.53628011
+          "bottom": 9103693.070526686
         }
       },
       "grossMarginPct": 30,
       "ebitdaMarginPct": 18.657407407407405,
-      "roce": 34.73028821213465,
-      "roe": 29.3250561928734,
-      "assetTurnover": 1.6560587403262979,
+      "roce": 33.13583696688676,
+      "roe": 27.43539616759983,
+      "assetTurnover": 1.6015478429521008,
       "stockDays": 30.000000000000004,
       "debtorDays": 30,
       "creditorDays": 20,
@@ -1691,16 +1715,16 @@ The engine's outcome: **answer**.
         "interest": 445289.1201910655,
         "pbt": 1717530.4452386221,
         "pat": 1275826.4878973719,
-        "currentAssets": 5269110.599756672,
+        "currentAssets": 5568768.134003248,
         "currentLiabilities": 2576561.8331566066,
         "outside": 4453399.4130067155,
         "termDebt": 1876837.5798501088,
-        "netWorth": 4350636.123273395,
-        "tangibleWorth": 4270636.123273395,
+        "netWorth": 4650293.65751997,
+        "tangibleWorth": 4570293.65751997,
         "netBlock": 3454924.9365234375,
         "termLoans": 2436166.5362943863,
-        "assets": 8804035.53628011,
-        "capitalEmployed": 6227473.703123503,
+        "assets": 9103693.070526686,
+        "capitalEmployed": 6527131.237370078,
         "stock": 838849.3150684934,
         "stockBase": 10206000.000000002,
         "debtors": 1198356.1643835618,
@@ -1717,7 +1741,7 @@ The engine's outcome: **answer**.
       "secured": 3894166.5362943867,
       "currentAssets": 2037205.4794520552,
       "gap": 1477972.6027397262,
-      "mpbf": 968671.2328767126,
+      "mpbf": 1108479.4520547946,
       "turnoverNeed": 3645000.0000000005,
       "turnoverBank": 2916000.0000000005
     },
@@ -1744,25 +1768,25 @@ The engine's outcome: **answer**.
       "taxProfit": 2129506.803573544,
       "tax": 535954.2723233897,
       "pat": 1561271.8889161702,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 4302909.724518333,
       "drawnToDate": 0,
-      "netWorth": 5911908.012189565,
+      "netWorth": 6211565.546436141,
       "unsecured": 0,
       "termLoan": 1876837.5798501088,
       "due12": 620968.9373820542,
       "wcLoan": 1574640.0000000007,
       "creditors": 603971.5068493151,
-      "liabilities": 9967357.09888899,
+      "liabilities": 10267014.633135565,
       "grossBlock": 4891875,
       "accumulated": 1884608.2199707031,
       "netBlock": 3007266.780029297,
       "preliminaryLeft": 40000,
       "stock": 905957.2602739728,
       "debtors": 1294224.6575342468,
-      "cash": 4719908.401051473,
-      "assets": 9967357.09888899,
+      "cash": 5019565.935298048,
+      "assets": 10267014.633135565,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -1782,8 +1806,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 722305.3948004418,
         "net": 1488003.2807468558,
-        "opening": 3231905.120304617,
-        "closing": 4719908.401051473
+        "opening": 3531562.6545511927,
+        "closing": 5019565.935298048
       },
       "available": 2278317.8276766106,
       "service": 788716.738710577,
@@ -1798,24 +1822,24 @@ The engine's outcome: **answer**.
       "bepPct": 55.604113506588604,
       "bepSales": 8755646.129201468,
       "cashBepPct": 45.28094638068171,
-      "currentRatio": 2.471831210679719,
-      "debtEquity": 0.21387743811057355,
-      "tolTnw": 0.6906526938570339,
+      "currentRatio": 2.578867797131103,
+      "debtEquity": 0.20349271720743112,
+      "tolTnw": 0.6571183691051132,
       "interestCover": 6.2092290865147115,
       "netMarginPct": 9.915103699360934,
       "facr": 1.6023052885958669,
       "ratioParts": {
         "currentRatio": {
-          "top": 6920090.318859693,
+          "top": 7219747.853106268,
           "bottom": 2799580.44423137
         },
         "debtEquity": {
           "top": 1255868.6424680548,
-          "bottom": 5871908.012189565
+          "bottom": 6171565.546436141
         },
         "tolTnw": {
           "top": 4055449.0866994243,
-          "bottom": 5871908.012189565
+          "bottom": 6171565.546436141
         },
         "interestCover": {
           "top": 2499824.3435058594,
@@ -1843,22 +1867,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 2499824.3435058594,
-          "bottom": 7167776.65465762
+          "bottom": 7467434.188904195
         },
         "roe": {
           "top": 1561271.8889161702,
-          "bottom": 5911908.012189565
+          "bottom": 6211565.546436141
         },
         "assetTurnover": {
           "top": 15746400.000000002,
-          "bottom": 9967357.09888899
+          "bottom": 10267014.633135565
         }
       },
       "grossMarginPct": 30,
       "ebitdaMarginPct": 18.97247942386831,
-      "roce": 34.87586826357757,
-      "roe": 26.408934064891334,
-      "assetTurnover": 1.579796915448647,
+      "roce": 33.47634917520036,
+      "roe": 25.134917715099103,
+      "assetTurnover": 1.5336882786920722,
       "stockDays": 30,
       "debtorDays": 30,
       "creditorDays": 20,
@@ -1872,16 +1896,16 @@ The engine's outcome: **answer**.
         "interest": 402598.1822662997,
         "pbt": 2097226.1612395598,
         "pat": 1561271.8889161702,
-        "currentAssets": 6920090.318859693,
+        "currentAssets": 7219747.853106268,
         "currentLiabilities": 2799580.44423137,
         "outside": 4055449.0866994243,
         "termDebt": 1255868.6424680548,
-        "netWorth": 5911908.012189565,
-        "tangibleWorth": 5871908.012189565,
+        "netWorth": 6211565.546436141,
+        "tangibleWorth": 6171565.546436141,
         "netBlock": 3007266.780029297,
         "termLoans": 1876837.5798501088,
-        "assets": 9967357.09888899,
-        "capitalEmployed": 7167776.65465762,
+        "assets": 10267014.633135565,
+        "capitalEmployed": 7467434.188904195,
         "stock": 905957.2602739728,
         "stockBase": 11022480.000000002,
         "debtors": 1294224.6575342468,
@@ -1898,7 +1922,7 @@ The engine's outcome: **answer**.
       "secured": 3451477.5798501093,
       "currentAssets": 2200181.91780822,
       "gap": 1596210.4109589048,
-      "mpbf": 1046164.9315068495,
+      "mpbf": 1197157.8082191786,
       "turnoverNeed": 3936600.0000000005,
       "turnoverBank": 3149280.0000000005
     },
@@ -1925,25 +1949,25 @@ The engine's outcome: **answer**.
       "taxProfit": 2524001.7229947215,
       "tax": 635240.7536433116,
       "pat": 1860950.9466097103,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 6163860.671128043,
       "drawnToDate": 0,
-      "netWorth": 7772858.958799276,
+      "netWorth": 8072516.493045852,
       "unsecured": 0,
       "termLoan": 1255868.6424680548,
       "due12": 689401.8569049585,
       "wcLoan": 1700611.2000000002,
       "creditors": 652289.2273972605,
-      "liabilities": 11381628.02866459,
+      "liabilities": 11681285.562911166,
       "grossBlock": 4891875,
       "accumulated": 2272175.7113891602,
       "netBlock": 2619699.2886108398,
       "preliminaryLeft": 0,
       "stock": 978433.8410958906,
       "debtors": 1397762.6301369867,
-      "cash": 6385732.268820873,
-      "assets": 11381628.028664589,
+      "cash": 6685389.803067449,
+      "assets": 11681285.562911164,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -1963,8 +1987,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 796983.490806712,
         "net": 1665823.8677694006,
-        "opening": 4719908.401051473,
-        "closing": 6385732.268820873
+        "opening": 5019565.935298048,
+        "closing": 6685389.803067449
       },
       "available": 2456266.23935669,
       "service": 788716.7387105769,
@@ -1979,24 +2003,24 @@ The engine's outcome: **answer**.
       "bepPct": 51.07265552030115,
       "bepSales": 8685472.999156598,
       "cashBepPct": 42.69199231289162,
-      "currentRatio": 2.8800322654536554,
-      "debtEquity": 0.07287753303716218,
-      "tolTnw": 0.4642782133310168,
+      "currentRatio": 2.9785292280312268,
+      "debtEquity": 0.07017226735319583,
+      "tolTnw": 0.44704387695882997,
       "interestCover": 8.035191482266768,
       "netMarginPct": 10.942836002783645,
       "facr": 2.0859659999652203,
       "ratioParts": {
         "currentRatio": {
-          "top": 8761928.74005375,
+          "top": 9061586.274300326,
           "bottom": 3042302.284302219
         },
         "debtEquity": {
           "top": 566466.7855630963,
-          "bottom": 7772858.958799276
+          "bottom": 8072516.493045852
         },
         "tolTnw": {
           "top": 3608769.069865315,
-          "bottom": 7772858.958799276
+          "bottom": 8072516.493045852
         },
         "interestCover": {
           "top": 2851006.733581545,
@@ -2024,22 +2048,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 2851006.733581545,
-          "bottom": 8339325.744362372
+          "bottom": 8638983.278608946
         },
         "roe": {
           "top": 1860950.9466097103,
-          "bottom": 7772858.958799276
+          "bottom": 8072516.493045852
         },
         "assetTurnover": {
           "top": 17006112.000000004,
-          "bottom": 11381628.028664589
+          "bottom": 11681285.562911164
         }
       },
       "grossMarginPct": 30.000000000000004,
       "ebitdaMarginPct": 19.278799439871975,
-      "roce": 34.18749693893309,
-      "roe": 23.941653341117405,
-      "assetTurnover": 1.4941721832035078,
+      "roce": 33.00164662479374,
+      "roe": 23.052922198583857,
+      "assetTurnover": 1.455842501958475,
       "stockDays": 30,
       "debtorDays": 30.000000000000004,
       "creditorDays": 20.000000000000004,
@@ -2053,16 +2077,16 @@ The engine's outcome: **answer**.
         "interest": 354815.0333285227,
         "pbt": 2496191.700253022,
         "pat": 1860950.9466097103,
-        "currentAssets": 8761928.74005375,
+        "currentAssets": 9061586.274300326,
         "currentLiabilities": 3042302.284302219,
         "outside": 3608769.069865315,
         "termDebt": 566466.7855630963,
-        "netWorth": 7772858.958799276,
-        "tangibleWorth": 7772858.958799276,
+        "netWorth": 8072516.493045852,
+        "tangibleWorth": 8072516.493045852,
         "netBlock": 2619699.2886108398,
         "termLoans": 1255868.6424680548,
-        "assets": 11381628.028664589,
-        "capitalEmployed": 8339325.744362372,
+        "assets": 11681285.562911164,
+        "capitalEmployed": 8638983.278608946,
         "stock": 978433.8410958906,
         "stockBase": 11904278.400000002,
         "debtors": 1397762.6301369867,
@@ -2079,7 +2103,7 @@ The engine's outcome: **answer**.
       "secured": 2956479.842468055,
       "currentAssets": 2376196.471232877,
       "gap": 1723907.2438356166,
-      "mpbf": 1129858.1260273973,
+      "mpbf": 1292930.4328767126,
       "turnoverNeed": 4251528.000000001,
       "turnoverBank": 3401222.4000000004
     },
@@ -2106,25 +2130,25 @@ The engine's outcome: **answer**.
       "taxProfit": 2982398.680032578,
       "tax": 750610.0997905992,
       "pat": 2207815.7318295026,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 8371676.402957546,
       "drawnToDate": 0,
-      "netWorth": 9980674.690628778,
+      "netWorth": 10280332.224875353,
       "unsecured": 0,
       "termLoan": 566466.7855630963,
       "due12": 566466.7855630963,
       "wcLoan": 1836660.0960000006,
       "creditors": 704472.3655890413,
-      "liabilities": 13088273.937780917,
+      "liabilities": 13387931.472027492,
       "grossBlock": 4891875,
       "accumulated": 2607960.3316534422,
       "netBlock": 2283914.6683465578,
       "preliminaryLeft": 0,
       "stock": 1056708.548383562,
       "debtors": 1509583.6405479456,
-      "cash": 8238067.080502851,
-      "assets": 13088273.937780917,
+      "cash": 8537724.614749426,
+      "assets": 13387931.472027492,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -2144,8 +2168,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 879497.5746035887,
         "net": 1852334.811681978,
-        "opening": 6385732.268820873,
-        "closing": 8238067.080502851
+        "opening": 6685389.803067449,
+        "closing": 8537724.614749426
       },
       "available": 2642915.2338994034,
       "service": 788716.738710577,
@@ -2160,24 +2184,24 @@ The engine's outcome: **answer**.
       "bepPct": 46.30786904876672,
       "bepSales": 8505181.521266334,
       "cashBepPct": 40.21375250545392,
-      "currentRatio": 3.4767543721526106,
+      "currentRatio": 3.5731817137801345,
       "debtEquity": 0,
-      "tolTnw": 0.3113616407185355,
+      "tolTnw": 0.30228587745760493,
       "interestCover": 10.817323543647433,
       "netMarginPct": 12.020818313839504,
       "facr": 4.031859813415596,
       "ratioParts": {
         "currentRatio": {
-          "top": 10804359.269434359,
+          "top": 11104016.803680934,
           "bottom": 3107599.2471521385
         },
         "debtEquity": {
           "top": 0,
-          "bottom": 9980674.690628778
+          "bottom": 10280332.224875353
         },
         "tolTnw": {
           "top": 3107599.247152138,
-          "bottom": 9980674.690628778
+          "bottom": 10280332.224875353
         },
         "interestCover": {
           "top": 3259773.3239857205,
@@ -2205,22 +2229,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 3259773.3239857205,
-          "bottom": 9980674.690628778
+          "bottom": 10280332.224875353
         },
         "roe": {
           "top": 2207815.7318295026,
-          "bottom": 9980674.690628778
+          "bottom": 10280332.224875353
         },
         "assetTurnover": {
           "top": 18366600.960000005,
-          "bottom": 13088273.937780917
+          "bottom": 13387931.472027492
         }
       },
       "grossMarginPct": 30.000000000000004,
       "ebitdaMarginPct": 19.5766105665422,
-      "roce": 32.66085134551516,
-      "roe": 22.120906654762546,
-      "assetTurnover": 1.4032867165916008,
+      "roce": 31.708832484012884,
+      "roe": 21.47611267355002,
+      "assetTurnover": 1.371877425454026,
       "stockDays": 30.000000000000004,
       "debtorDays": 30.000000000000004,
       "creditorDays": 20,
@@ -2234,16 +2258,16 @@ The engine's outcome: **answer**.
         "interest": 301347.4923656185,
         "pbt": 2958425.831620102,
         "pat": 2207815.7318295026,
-        "currentAssets": 10804359.269434359,
+        "currentAssets": 11104016.803680934,
         "currentLiabilities": 3107599.2471521385,
         "outside": 3107599.247152138,
         "termDebt": 0,
-        "netWorth": 9980674.690628778,
-        "tangibleWorth": 9980674.690628778,
+        "netWorth": 10280332.224875353,
+        "tangibleWorth": 10280332.224875353,
         "netBlock": 2283914.6683465578,
         "termLoans": 566466.7855630963,
-        "assets": 13088273.937780917,
-        "capitalEmployed": 9980674.690628778,
+        "assets": 13387931.472027492,
+        "capitalEmployed": 10280332.224875353,
         "stock": 1056708.548383562,
         "stockBase": 12856620.672000002,
         "debtors": 1509583.6405479456,
@@ -2260,7 +2284,7 @@ The engine's outcome: **answer**.
       "secured": 2403126.881563097,
       "currentAssets": 2566292.1889315075,
       "gap": 1861819.8233424663,
-      "mpbf": 1220246.7761095895,
+      "mpbf": 1396364.8675068498,
       "turnoverNeed": 4591650.240000001,
       "turnoverBank": 3673320.192000001
     },
@@ -2287,25 +2311,25 @@ The engine's outcome: **answer**.
       "taxProfit": 3426913.125024925,
       "tax": 862485.4953062732,
       "pat": 2543749.8123942195,
-      "capital": 1608998.2876712326,
+      "capital": 1908655.8219178086,
       "subsidy": 0,
       "retained": 10915426.215351764,
       "drawnToDate": 0,
-      "netWorth": 12524424.503022997,
+      "netWorth": 12824082.037269574,
       "unsecured": 0,
       "termLoan": 0,
       "due12": 0,
       "wcLoan": 1983592.9036800007,
       "creditors": 760830.1548361644,
-      "liabilities": 15268847.561539162,
+      "liabilities": 15568505.095785739,
       "grossBlock": 4891875,
       "accumulated": 2899094.2861808166,
       "netBlock": 1992780.7138191834,
       "preliminaryLeft": 0,
       "stock": 1141245.2322542467,
       "debtors": 1630350.3317917811,
-      "cash": 10504471.283673951,
-      "assets": 15268847.561539162,
+      "cash": 10804128.817920526,
+      "assets": 15568505.095785737,
       "flow": {
         "capital": 0,
         "subsidy": 0,
@@ -2325,8 +2349,8 @@ The engine's outcome: **answer**.
         "drawings": 0,
         "uses": 771770.1606776167,
         "net": 2266404.2031711005,
-        "opening": 8238067.080502851,
-        "closing": 10504471.283673951
+        "opening": 8537724.614749426,
+        "closing": 10804128.817920526
       },
       "available": 2859954.5353914304,
       "service": 591537.554032933,
@@ -2341,23 +2365,23 @@ The engine's outcome: **answer**.
       "bepPct": 42.759839121875316,
       "bepSales": 8481811.344465034,
       "cashBepPct": 37.86747177527483,
-      "currentRatio": 4.8374709600705605,
+      "currentRatio": 4.9466587667087225,
       "debtEquity": 0,
-      "tolTnw": 0.21912568181106837,
+      "tolTnw": 0.21400541968932157,
       "interestCover": 15.00210254405085,
       "netMarginPct": 12.823950961283462,
       "ratioParts": {
         "currentRatio": {
-          "top": 13276066.847719979,
+          "top": 13575724.381966554,
           "bottom": 2744423.0585161652
         },
         "debtEquity": {
           "top": 0,
-          "bottom": 12524424.503022997
+          "bottom": 12824082.037269574
         },
         "tolTnw": {
           "top": 2744423.0585161652,
-          "bottom": 12524424.503022997
+          "bottom": 12824082.037269574
         },
         "interestCover": {
           "top": 3649501.295575129,
@@ -2385,22 +2409,22 @@ The engine's outcome: **answer**.
         },
         "roce": {
           "top": 3649501.295575129,
-          "bottom": 12524424.503022997
+          "bottom": 12824082.037269574
         },
         "roe": {
           "top": 2543749.8123942195,
-          "bottom": 12524424.503022997
+          "bottom": 12824082.037269574
         },
         "assetTurnover": {
           "top": 19835929.036800005,
-          "bottom": 15268847.561539162
+          "bottom": 15568505.095785737
         }
       },
       "grossMarginPct": 30.00000000000001,
       "ebitdaMarginPct": 19.866149161916034,
-      "roce": 29.139073772964625,
-      "roe": 20.310312955140088,
-      "assetTurnover": 1.2991110793957303,
+      "roce": 28.458187377224224,
+      "roe": 19.835726292155094,
+      "assetTurnover": 1.274106210889151,
       "stockDays": 30,
       "debtorDays": 30,
       "creditorDays": 20,
@@ -2414,16 +2438,16 @@ The engine's outcome: **answer**.
         "interest": 243265.9878746366,
         "pbt": 3406235.3077004924,
         "pat": 2543749.8123942195,
-        "currentAssets": 13276066.847719979,
+        "currentAssets": 13575724.381966554,
         "currentLiabilities": 2744423.0585161652,
         "outside": 2744423.0585161652,
         "termDebt": 0,
-        "netWorth": 12524424.503022997,
-        "tangibleWorth": 12524424.503022997,
+        "netWorth": 12824082.037269574,
+        "tangibleWorth": 12824082.037269574,
         "netBlock": 1992780.7138191834,
         "termLoans": 0,
-        "assets": 15268847.561539162,
-        "capitalEmployed": 12524424.503022997,
+        "assets": 15568505.095785737,
+        "capitalEmployed": 12824082.037269574,
         "stock": 1141245.2322542467,
         "stockBase": 13885150.325760001,
         "debtors": 1630350.3317917811,
@@ -2440,7 +2464,7 @@ The engine's outcome: **answer**.
       "secured": 1983592.9036800007,
       "currentAssets": 2771595.564046028,
       "gap": 2010765.4092098637,
-      "mpbf": 1317866.5181983565,
+      "mpbf": 1508074.0569073977,
       "turnoverNeed": 4958982.259200001,
       "turnoverBank": 3967185.8073600004
     }
@@ -2524,9 +2548,9 @@ The engine's outcome: **answer**.
     "ratePct": 10.5,
     "disbursed": "2026-07",
     "moratoriumMonths": 6,
-    "instalments": 72,
     "frequency": "monthly",
-    "style": "emi"
+    "style": "emi",
+    "instalments": 72
   }
 }
 ```
@@ -3049,10 +3073,10 @@ The engine's outcome: **answer**.
 | `netProfit.p3` | Net profit, 2029-30 (₹) | 19,54,139 |
 | `currentRatio.p3` | Current ratio, 2029-30 | 4.92 |
 | `dscr.p3` | DSCR, 2029-30 | 3.17 |
-| `gap.est` | Funds still to find, est (₹) | 0 |
-| `gap.p1` | Funds still to find, p1 (₹) | 0 |
-| `gap.p2` | Funds still to find, p2 (₹) | 0 |
-| `gap.p3` | Funds still to find, p3 (₹) | 0 |
+| `gap.est` | Funding gap still open, est (₹) | 0 |
+| `gap.p1` | Funding gap still open, p1 (₹) | 0 |
+| `gap.p2` | Funding gap still open, p2 (₹) | 0 |
+| `gap.p3` | Funding gap still open, p3 (₹) | 0 |
 
 </details>
 
@@ -3942,7 +3966,7 @@ The engine's outcome: **answer**.
 
 - Not in this estimate yet: a borewell; the plan's approval fees, the labour cess and the electricity and water connections.
 - A 3 BHK is usually 850–1200 sq ft of carpet area; yours is 1570.
-- The structure's materials and labour are rules of thumb for each sq ft of built-up area (as reported). A structural engineer's design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456's lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai (as reported).
+- The structure's materials and labour are rules of thumb for each sq ft of built-up area. A structural engineer's design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456's lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai.
 - The rooms are planned floor by floor: each of the 2 floors has 785 sq ft of carpet area (the built-up area less the outer walls and the stair), its rooms and its passage sharing it; the shared rooms on the ground floor, the main bedroom on the floor above.
 - The compound wall runs round all four sides of the plot and the paving covers all the open ground round the house: take off a side that a neighbour's wall already closes, or a garden left unpaved.
 - Rainwater harvesting is one recharge pit with a filter: many cities require it on a new house and some size it by the roof, so check your city's rule.
@@ -4157,7 +4181,7 @@ The engine's outcome: **answer**.
       "n": 3939760.19
     },
     {
-      "text": "The structure's materials and labour are rules of thumb for each sq ft of built-up area (as reported). A structural engineer's design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456's lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai (as reported).",
+      "text": "The structure's materials and labour are rules of thumb for each sq ft of built-up area. A structural engineer's design and quantities replace them; more floors, poor soil or seismic zone IV or V usually need more steel. IS 456's lowest grade of reinforced concrete is M25 in the ground and the rain, and M30 in coastal air, as in Mumbai and Chennai.",
       "decides": false,
       "n": 2078765.04
     },
