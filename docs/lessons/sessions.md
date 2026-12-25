@@ -33,3 +33,4 @@ Tokens are for building, and for checking that the new thing works. Reading rule
 ## Gears
 
 Think fully on money maths, a red check whose cause is not plain, and a design choice. Think briefly on docs and regenerated files. Rahul switches on the highest effort; a skill cannot.
+- **A list the brief names and one search does not find is asked for at once.** REPORT37-W1 (25-12-2026): the brief named 37 points and quoted 7; the search for the other 30 went on until Rahul wrote "Stop searching the repo for the other 30 points—they are not in the repo yet". Say what is missing after the first search, and start on the part that is there.
