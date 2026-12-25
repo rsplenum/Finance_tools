@@ -65,6 +65,25 @@ export const monthsFrom = (a: string, b: string) => (Number(b.slice(0, 4)) - Num
 /** The instalments in a tenure: the months after the holiday, in instalments monthly or quarterly. */
 export const instalmentsIn = (tenureMonths: number, holidayMonths: number, f: Frequency) => (tenureMonths - holidayMonths) / PERIOD_MONTHS[f];
 
+/** A loan as the project report takes it (PR-02, D-POL-87): the total tenure from door to door, the moratorium inside it, as
+ * a sanction letter in India writes it. The instalments are what is left of it after the moratorium, never asked. */
+export type TenureLoan = { [K in keyof Omit<LoanTerms, 'instalments'>]?: LoanTerms[K] } & { tenureMonths?: number };
+/** The instalments that fall inside the total tenure: the months after the moratorium, in whole instalments (a quarterly
+ * loan's odd month or two before the end hold none, so the last instalment never falls after the tenure). */
+export function emisOf(l: TenureLoan): number | undefined {
+  if (!Number.isFinite(l.tenureMonths) || !Number.isFinite(l.moratoriumMonths) || !l.frequency) return undefined;
+  return Math.floor(instalmentsIn(l.tenureMonths as number, l.moratoriumMonths as number, l.frequency) + 1e-9);
+}
+/** The same loan as the schedule's terms, its instalments worked from the tenure. */
+export function termsOf(l: TenureLoan): { [K in keyof LoanTerms]?: LoanTerms[K] } {
+  const { tenureMonths: _, ...rest } = l, instalments = emisOf(l);
+  return { ...rest, ...(instalments === undefined ? {} : { instalments }) };
+}
+/** A case with `n` instalments: its total tenure is the moratorium and them. */
+export const withEmis = <T extends { loan: TenureLoan }>(x: T, n: number): T => ({ ...x, loan: { ...x.loan, tenureMonths: (x.loan.moratoriumMonths ?? 0) + n * PERIOD_MONTHS[x.loan.frequency ?? 'monthly'] } });
+/** A case with a moratorium of `m` months and the same instalments after it: the total tenure moves by as many months. */
+export const withHoliday = <T extends { loan: TenureLoan }>(x: T, m: number): T => withEmis({ ...x, loan: { ...x.loan, moratoriumMonths: m } }, emisOf(x.loan) ?? 0);
+
 /** A running loan as loan terms from the month it was drawn, at the amount given or the one its balance implies. */
 export function runningLoanTerms(r: RunningTerms): LoanTerms {
   const t: LoanTerms = {

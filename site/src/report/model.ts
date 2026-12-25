@@ -12,7 +12,7 @@ import { duesIn, duesYears, type DuesText } from '../dues-in';
 import { fyRange } from '../../../engine/dscr';
 import type { LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
-import { ASSUMED_SET, ASSUMPTIONS, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
+import { ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { LEVELS, collateralNeeded, diagnose, levelFor, partCure, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
@@ -22,11 +22,12 @@ import { makeViable, type Longer, type Outcome } from '../../../engine/viable';
 import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } from '../../../engine/plan';
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
+import { OPERATING, operatingOf, type Operating } from '../../../engine/operating';
 import { barsOf, causeOf, lockedMoves, verdictOf as benchCount, type Bar, type LockId } from '../../../engine/mend';
 import { compareRepayments, periodOf, type Way } from '../../../engine/repayment';
 import { reportMisfits, type ReportMisfit } from '../../../engine/report-links';
 import { monthText, scheduleView, type RepaymentWay, type ScheduleView } from '../worked/schedule';
-import { PERIOD_MONTHS, STEPPED, ScheduleRefused, fyAfter, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
+import { PERIOD_MONTHS, STEPPED, ScheduleRefused, emisOf, fyAfter, instalmentsIn, stepOf, type HolidayInterest, type LoanTerms } from '../../../engine/loan';
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, iscrView, lenderLine, runningOf, targetText, type IscrView, type LenderLine, type ReachView } from '../dscr/model';
@@ -37,6 +38,8 @@ import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { apart, inr, lakhCrore, saidApart } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
 import { ratio as sidedText, type CauseView } from '../worked/Mend';
+import { reviewSums } from '../../../engine/report-review';
+import { GOING_RATE, LOAN_SHARE, isFarm, loanShare, usualShare, type ShareFor } from '../../../engine/loan-share';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
 import { fitted, ruledOut } from './choices';
@@ -105,6 +108,8 @@ export interface ReportState {
    * an expansion, its loans already running (O3): none (`[]`) or a card each, by their terms, unanswered until asked
    * (never read as none). `existingEmis`, a yearly figure kept from before O3, is never converted: the loans are asked
    * again by their terms, the old figure named beside the question. */
+  /** PR-10: the bank's required margin, % of the cost; blank, the usual one for this kind of loan. It moves the loan's guidance alone. */
+  bankMargin?: string;
   cashAtStart?: string; running?: LoanCard[]; existingEmis?: string;
   /** UX-72: a stock bought before the first sale and held ever after (a layer farm's flock), set by a business page's model
    * (site/src/report/business.ts), never asked on the form. */
@@ -125,9 +130,12 @@ export interface ReportState {
   /** The cover's drawing (COVER1, D-UX-437), set only by the borrower's tap on one; never guessed. Not an input of the report. */
   cover?: { style: CoverStyle; trade: Trade };
   mode?: Mode;
-  /** Simple mode's own questions: the month sales start (the moratorium matches it), the years to repay from then, and
-   * the fixed costs a month. */
-  sellFrom?: string; years?: string; fixedMonth?: string;
+  /** Simple mode's own questions: the month sales start (the moratorium matches it), the total tenure in months from the
+   * first disbursement, the moratorium inside it (PR-02, D-POL-87), and the fixed costs a month. */
+  sellFrom?: string; tenure?: string; fixedMonth?: string;
+  /** Kept only on a case from before the tenure was asked whole: the years to repay after the moratorium, read by
+   * `tenureAsked` until the tenure is typed over them, so no figure of a kept case moves. */
+  years?: string;
   /** How the limit is set; a state with only a limit typed is 'typed'. */
   wcBy?: WcBy;
   security?: Security;
@@ -314,6 +322,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || s.scheme === 'pmfme' || !s.subsidy.trim()),
     simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
     wcUsed: wcByOf(s) !== 'none',
+    goingRate: !s.loan.ratePct.trim(),
     simpleFixedGrowth: !s.fixedGrowth.trim(), simpleWcRate: !s.wcRate.trim() && limit,
     guaranteeFee: !!g && own, guaranteeFirst: !!g, cgtmseOther: g === 'cgtmse' && own, cgtmseRate: g === 'cgtmse' && own,
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmsePmfme: g === 'cgtmse' && s.scheme === 'pmfme', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
@@ -357,15 +366,32 @@ const LABEL = Object.fromEntries([...COST_HEADS.variable, ...COST_HEADS.fixed].m
 
 /** Instalments a year, by how the loan is repaid: four when quarterly, else twelve. */
 const perYearOf = (s: ReportState) => (s.loan.repayment === 'quarterly' ? 4 : 12);
+/** The total tenure in months, the moratorium inside it: as typed, or for a case kept the old way (years, or a count of
+ * instalments, after the moratorium) that repayment added to its moratorium, once the moratorium is known. */
+function tenureAsked(s: ReportState, moratorium?: number): number | undefined {
+  if (s.tenure?.trim()) return plainOf(s.tenure);
+  const kept = !simple(s) && s.loan.instalments.trim() ? plainOf(s.loan.instalments) : s.years?.trim() ? Math.round((plainOf(s.years) ?? NaN) * perYearOf(s)) : undefined;
+  return kept === undefined || moratorium === undefined ? undefined : moratorium + (kept * 12) / perYearOf(s);
+}
+/** A tenure typed takes the place of whatever an older case kept. */
+export const withTenure = (s: ReportState, tenure: string): ReportState => ({ ...s, tenure, years: '', loan: { ...s.loan, instalments: '' } });
+/** What the tenure's box shows: the months typed, or an older case's years and instalments worked out whole. */
+export const tenureText = (s: ReportState): string => {
+  if (s.tenure?.trim()) return s.tenure;
+  const n = tenureAsked(s, holidayOf(s));
+  return n === undefined || !Number.isFinite(n) ? '' : String(+n.toFixed(2));
+};
+/** The moratorium in months: typed, or in simple mode the months to the first sales. */
+const holidayOf = (s: ReportState) => (s.loan.moratoriumMonths.trim() ? plainOf(s.loan.moratoriumMonths) : simple(s) ? simpleTerms(s).toStart : undefined);
 /** In simple mode, what it assumes or works out in place of the expert fields left empty (D-UX-112); a field typed in
  * expert mode is kept, and listed by `changedOf`. */
 function simpleTerms(s: ReportState) {
   const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), sell = s.sellFrom?.trim() ? parseMonth(s.sellFrom) : undefined;
-  const toStart = drawn && sell ? monthsFrom(drawn, sell) : undefined, years = s.years?.trim() ? plainOf(s.years) : undefined, month = s.fixedMonth?.trim() ? amountOf(s.fixedMonth) : undefined;
-  // MODE3: the years are instalments by how often they fall (a quarterly loan's five years are 20, never 60); a year's fixed
-  // costs kept from a case typed the old Professional way stand until a month's figure is typed over them (`canon`).
+  const toStart = drawn && sell ? monthsFrom(drawn, sell) : undefined, month = s.fixedMonth?.trim() ? amountOf(s.fixedMonth) : undefined;
+  // MODE3: a year's fixed costs kept from a case typed the old Professional way stand until a month's figure is typed over
+  // them (`canon`).
   const yearly = s.fixed.trim() ? amountOf(s.fixed) ?? NaN : undefined;
-  return { drawn, sell, toStart, instalments: years === undefined ? undefined : Math.round(years * perYearOf(s)), fixed: month === undefined ? yearly : month * 12 };
+  return { drawn, sell, toStart, fixed: month === undefined ? yearly : month * 12 };
 }
 
 /** The holiday simple mode assumes while its box is blank: the months to the first sales (D-UX-112), once they are known. */
@@ -381,7 +407,8 @@ export function simpleNeeds(s: ReportState): string[] {
   return out;
 }
 const SIMPLE_WORDS: [string, string | undefined][] = [
-  ['Months from first disbursement to the start of sales', 'Sales start month'], ['The term loan: the number of instalments', 'Repayment period after the moratorium'],
+  ['Months from first disbursement to the start of sales', 'Sales start month'], [TENURE_NEED, 'Total loan tenure (including moratorium)'],
+  [TENURE_SHORT, `Total loan tenure at least ${SHORTEST_EMIS} months longer than the moratorium`],
   ['Fixed costs in a full first year', 'Fixed costs a month'], ['The working-capital limit: its interest rate', undefined],
 ];
 const LIMIT_NEED = 'The working-capital limit: calculated, your own figure, or none';
@@ -407,6 +434,8 @@ export const SECURITY_CHOICES: { value: Security; label: string; hint?: string }
   { value: 'hybrid', label: 'Property for part, CGTMSE for the rest', hint: 'CGTMSE guarantees the part the property does not cover; the fee applies to that part only' },
   { value: 'cgtmse', label: 'CGTMSE guarantee', hint: 'The fee is shown in the projections as a finance cost' }, { value: 'neither', label: 'No collateral' }];
 export { COST_HEADS };
+/** The bank's share of the working-capital requirement, the rest being the promoters' margin (PR-01, D-POL-86). */
+export const BANK_SHARE = 100 - WORKING_CAPITAL.marginPct;
 /** The limit worked out as two bars (O2c): the two figures it is the lower of, the lower in ink as the answer; the engine's
  * figures (engine/report.ts), none worked out here. */
 export function workedBars(s: ReportState): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean }[] } | undefined {
@@ -415,9 +444,9 @@ export function workedBars(s: ReportState): { unit: string; rows: { key: string;
   if (by !== 'worked' && by !== 'typed') return undefined;
   const w = workedLimit(inputOf(s));
   if (!w) return undefined;
-  const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL, needLow = w.limit === w.need;
-  return { unit: by === 'typed' ? 'Worked out from the days, the limit would be the lower of the two.' : 'The limit is the lower of the two.', rows: [
-    { key: 'need', label: `${share}% of stock and debtors, less creditors`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
+  const bank = WORKING_CAPITAL.turnoverBankPct, needLow = w.limit === w.need;
+  return { unit: by === 'typed' ? 'From your stock, debtor and creditor days, the limit is the lower of the two.' : 'The limit is the lower of the two.', rows: [
+    { key: 'need', label: `${BANK_SHARE}% of the working-capital requirement`, n: w.need, text: `₹${inr(w.need)}`, main: needLow },
     { key: 'turnover', label: `${bank}% of a full first year’s sales`, n: w.turnover, text: `₹${inr(w.turnover)}`, main: !needLow }] };
 }
 /** D-POL-50 on the page, under the limit asked: the limit and the gap it funds in a full first year on one scale, and one line of
@@ -435,10 +464,42 @@ export function aboveGapView(a: AboveGap): { unit: string; rows: { key: string; 
 /** The limit worked out, in words with the two figures it is the lower of (D-UX-112); figures from engine/report.ts. */
 export function workedLine(s: ReportState): string | undefined {
   if (wcByOf(s) !== 'worked') return undefined;
-  const w = workedLimit(inputOf(s));
-  const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL;
-  return w ? `Worked out: ₹${inr(w.limit)}. It is the lower of ${share}% of stock and debtors less creditors, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}.`
+  const w = workedLimit(inputOf(s)), bank = WORKING_CAPITAL.turnoverBankPct;
+  return w ? `The limit works out to ₹${inr(w.limit)}, the lower of ${BANK_SHARE}% of the working-capital requirement, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}.`
     : 'Worked out once the sales, the costs and the days are in.';
+}
+/** PR-01, PR-06: the working capital on the cost step, as a sum: the requirement, the bank's limit and what of it goes into
+ * the cost. Every figure is the engine's (`workingCapitalAsk`, worked twice there). */
+export function wcAskView(s: ReportState): CauseView | undefined {
+  const by = wcByOf(s), a = by === undefined ? undefined : workingCapitalAsk(inputOf(s));
+  if (!a || !(a.need > 0.5)) return undefined;
+  const rs = (n: number) => `₹${rupees(n)}`, share = `${+a.marginPct.toFixed(2)}%`;
+  const limit = a.limit > 0.5 ? [{ label: a.composite ? 'Less: working-capital loan from the bank' : 'Working-capital limit (cash credit), beside the term loan', value: rs(a.limit) }] : [];
+  return {
+    head: 'Working capital in the cost of project',
+    rows: [{ label: 'Requirement: stock and debtors less creditors, a full first year', value: rs(a.need) }, ...limit,
+      ...(a.composite ? [{ label: `Your margin, ${share} of the requirement`, value: rs(a.margin) }] : [])],
+    short: a.composite ? { label: 'In the cost of project, the whole requirement', value: rs(a.inCost) } : { label: `In the cost of project: your margin, ${share} of the requirement`, value: rs(a.inCost) },
+    ...(!a.composite && a.limit > a.need - a.margin + 0.5 ? { note: `Your margin is at least ${WORKING_CAPITAL.marginPct}% of the requirement, whatever the limit.` } : {}),
+  };
+}
+/** PR-11: the promoter's contribution on the loan step, as the sum it is: the cost less every other source. From the worked
+ * report once there is one, else from the figures typed so far (`reviewSums`). */
+export function contributionView(s: ReportState, view?: Pick<ReportView, 'tables'>): (CauseView & { over?: boolean }) | undefined {
+  const rs = (n: number) => `₹${rupees(n)}`, sums = reviewSums(inputOf(s));
+  const fin = view?.tables.find((t) => t.id === 'finance')?.rows, cost = view?.tables.find((t) => t.id === 'cost')?.rows.find((r) => r.kind === 'total')?.n?.[0];
+  const beside = sums.exposure && !sums.wcAsk?.composite ? { note: `Outside this sum: a working-capital limit of ${rs(sums.exposure.wcLimit)}. Total credit exposure: ${rs(sums.exposure.total)}.` } : {};
+  if (fin && cost !== undefined) {
+    const parts = fin.slice(0, fin.findIndex((r) => r.kind === 'total')), own = parts[0], pct = /\(([\d.]+)%\)/.exec(own.label)?.[1];
+    return { head: 'Promoter’s contribution (margin money)', rows: [{ label: 'Cost of project', value: rs(cost) },
+      ...parts.slice(1).map((r) => ({ label: `Less: ${r.label.replace(/[:,(].*$/, '').trim().replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())}`, value: `₹${r.values[0]}` }))],
+      short: { label: `Promoter’s contribution${pct ? `, ${pct}% of the cost` : ''}`, value: `₹${own.values[0]}` }, ...beside };
+  }
+  if (!sums.cost || !sums.funds || !sums.own) return undefined;
+  const o = sums.own;
+  return { head: 'Promoter’s contribution (margin money)', rows: [{ label: 'Cost of project so far', value: rs(sums.cost.total) }, ...sums.funds.lines.map((l) => ({ label: `Less: ${l.label.toLowerCase()}`, value: rs(l.amount) }))],
+    ...(o.amount < -0.005 ? { over: true, short: { label: 'More than the cost so far', value: rs(-o.amount) } }
+      : { short: { label: `Promoter’s contribution so far, ${o.pct.toFixed(2)}% of the cost`, value: rs(o.amount) } }), ...beside };
 }
 /** SIM22e: beside a limit typed, the one this site would work out from the days, named as the lower of the two
  *  (CONVENTIONS row 33, D-UX-112), for the page under the limit box and the paper under its working-capital table. The
@@ -448,9 +509,9 @@ export function besideLine(s: ReportState): string | undefined {
   if (wcByOf(s) !== 'typed') return undefined;
   const x = inputOf(s), w = workedLimit(x), typed = x.wcLimit;
   if (!w || typed === undefined || !(typed > 0.5)) return undefined;
-  const { mpbfSharePct: share, turnoverBankPct: bank } = WORKING_CAPITAL;
+  const bank = WORKING_CAPITAL.turnoverBankPct;
   const same = Math.abs(typed - w.limit) < 1;
-  return `Worked out from the days, the limit would be ₹${inr(w.limit)}, the lower of ${share}% of stock and debtors less creditors, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}. ${same ? 'The limit typed is the same.' : `The limit applied for is the one typed, ₹${inr(typed)}.`}`;
+  return `From your stock, debtor and creditor days, the limit works out to ₹${inr(w.limit)}, the lower of ${BANK_SHARE}% of the working-capital requirement, ₹${inr(w.need)}, and ${bank}% of a full first year's sales, ₹${inr(w.turnover)}. ${same ? 'The limit typed is the same.' : `The limit applied for is the one typed, ₹${inr(typed)}.`}`;
 }
 /** A side's costs added up from its heads, in words, while any is typed (expert mode). */
 export function headsSum(s: ReportState, side: 'variable' | 'fixed'): string | undefined {
@@ -469,7 +530,7 @@ export function changedOf(s0: ReportState): string[] {
   if (others.length) out.push(`The cost of the project: ${others.map((h) => `${h.label.toLowerCase()} ₹${s.cost[h.id]}`).join(', ')}`);
   if (s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
   if (s.unsecured.trim()) out.push(`Unsecured loans of ₹${s.unsecured}`);
-  if (s.cashAtStart?.trim()) out.push(`₹${s.cashAtStart} of your own funds kept in the business`);
+  if (s.cashAtStart?.trim()) out.push(`₹${s.cashAtStart} of additional cash kept in the business`);
   if (s.loan.disbursed.trim()) out.push(`First disbursement in ${s.loan.disbursed}`);
   if (s.salesBy === 'typed') out.push('Sales entered by year, in place of the products');
   else {
@@ -496,19 +557,20 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
   if ((s.mode ?? 'expert') === mode) return s;
   if (mode === 'expert') {
     // Each assumption is written beside the answer it goes with, so the figures do not change; one not yet reached stays asked.
-    const t = simpleTerms(s), keep = (a: string, b?: string) => (a.trim() || b === undefined ? a : b), has = (x?: string) => !!x?.trim(), wc = wcByOf(s);
+    const t = simpleTerms(s), tenure = tenureText(s), keep = (a: string, b?: string) => (a.trim() || b === undefined ? a : b), has = (x?: string) => !!x?.trim(), wc = wcByOf(s);
     const g = s.scheme === 'mudra' ? {} : s.security === 'property' ? {} : s.security === 'hybrid' ? { cgtmse: true } : s.security ? { cgtmse: s.security === 'cgtmse', collateral: '' } : {};
     return {
-      ...s, ...g, mode, monthsToStart: t.toStart !== undefined && t.toStart >= 0 ? String(t.toStart) : s.monthsToStart,
+      ...s, ...g, mode, ...(tenure ? { tenure, years: undefined } : {}), monthsToStart: t.toStart !== undefined && t.toStart >= 0 ? String(t.toStart) : s.monthsToStart,
       loan: { ...s.loan, disbursed: keep(s.loan.disbursed, has(s.sellFrom) ? t.drawn : undefined), moratoriumMonths: keep(s.loan.moratoriumMonths, t.toStart !== undefined && t.toStart >= 0 ? String(t.toStart) : undefined),
-        instalments: t.instalments !== undefined && Number.isFinite(t.instalments) ? String(t.instalments) : s.loan.instalments, repayment: s.loan.repayment ?? (has(s.years) ? 'emi' : undefined) },
+        instalments: tenure ? '' : s.loan.instalments, repayment: s.loan.repayment ?? (has(s.tenure) || has(s.years) ? 'emi' : undefined) },
       fixed: t.fixed !== undefined && Number.isFinite(t.fixed) ? figText(t.fixed) : s.fixed,
       fixedGrowth: keep(s.fixedGrowth, has(s.fixedMonth) ? String(assumed('simpleFixedGrowth')) : undefined),
-      wcRate: wc === 'worked' || wc === 'typed' ? keep(s.wcRate, s.loan.ratePct.trim() || undefined) : s.wcRate,
+      wcRate: wc === 'worked' || wc === 'typed' ? keep(s.wcRate, rateText(s)) : s.wcRate,
     };
   }
   // The month the loan is drawn, typed or as assumed (this month), so months to the first sales typed alone still give their month.
   const drawn = s.loan.disbursed.trim() ? parseMonth(s.loan.disbursed) : thisMonth(), toStart = plainOf(s.monthsToStart), n = plainOf(s.loan.instalments), f = amountOf(s.fixed);
+  const tenure = tenureText(s);
   const sell = drawn && toStart !== undefined && Number.isInteger(toStart) ? addMonths(drawn, toStart) : s.sellFrom;
   // Nothing ticked beside a loan typed was the old form's "nothing backs it": said, never asked again (MODE3).
   const security: Security | undefined = s.scheme === 'mudra' ? s.security : s.collateral.trim() ? (s.cgtmse ? 'hybrid' : 'property') : s.cgtmse ? 'cgtmse' : s.security || s.loan.amount.trim() ? 'neither' : undefined;
@@ -516,9 +578,10 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
   const m = f !== undefined && Number.isFinite(f) ? +(f / 12).toFixed(2) : undefined, whole = m !== undefined && Math.abs(m * 12 - (f as number)) < 1e-6;
   return {
     ...s, mode, sellFrom: sell, monthsToStart: '', security, ...(security === 'hybrid' ? { cgtmse: undefined } : {}),
-    years: n !== undefined && Number.isFinite(n) ? String(+(n / perYearOf(s)).toFixed(2)) : s.years, fixedMonth: whole ? figText(m as number) : m !== undefined ? '' : s.fixedMonth, fixed: whole ? '' : s.fixed,
+    // The tenure whole; a kept count of instalments whose moratorium is not yet known waits as the years after it.
+    ...(tenure ? { tenure, years: undefined } : { years: n !== undefined && Number.isFinite(n) ? String(+(n / perYearOf(s)).toFixed(2)) : s.years }), fixedMonth: whole ? figText(m as number) : m !== undefined ? '' : s.fixedMonth, fixed: whole ? '' : s.fixed,
     loan: { ...s.loan, ...(s.loan.repayment === 'emi' ? { repayment: undefined } : {}), disbursed: drawn === thisMonth() ? '' : s.loan.disbursed, moratoriumMonths: s.loan.moratoriumMonths.trim() === s.monthsToStart.trim() ? '' : s.loan.moratoriumMonths, instalments: '' },
-    fixedGrowth: s.fixedGrowth.trim() === String(assumed('simpleFixedGrowth')) ? '' : s.fixedGrowth, wcRate: s.wcRate.trim() === s.loan.ratePct.trim() ? '' : s.wcRate,
+    fixedGrowth: s.fixedGrowth.trim() === String(assumed('simpleFixedGrowth')) ? '' : s.fixedGrowth, wcRate: s.wcRate.trim() === rateText(s) ? '' : s.wcRate,
   };
 }
 /** The answers as the page keeps them (MODE3, Rahul, ledger UX-24.5 and .6): one box a fact and only what the reader typed,
@@ -527,6 +590,27 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
 export const canon = (s: ReportState): ReportState => withMode(s, 'simple');
 /** A month's fixed costs as their box shows them: as typed, or a kept year's figure by the month until it is typed over. */
 export const fixedMonthText = (s: ReportState) => { const f = amountOf(s.fixed); return s.fixedMonth?.trim() ? s.fixedMonth : f !== undefined && Number.isFinite(f) ? figText(+(f / 12).toFixed(2)) : ''; };
+/** PR-09: the term loan's rate as typed, else the going one suggested in its box (engine/loan-share.ts `GOING_RATE`). */
+export const rateText = (s: { loan: { ratePct: string } }): string => s.loan.ratePct.trim() || String(GOING_RATE.pct);
+/** PR-10: who the usual share is read for: the scheme's rule first, then a dairy or poultry farm, trading, any other. */
+export const shareFor = (s: ReportState): ShareFor =>
+  s.scheme === 'pmegp' || s.scheme === 'pmfme' ? s.scheme : s.kind === 'trading' ? 'trading' : isFarm(s.doc.activity || drawnActivity(s) || '') ? 'farm' : 'msme';
+export interface LoanShareView { width: number; mark: number; line: string; usual: string; over?: string }
+/** The margin assumed in its Expert box: what the usual share leaves the borrower to bring. */
+export const marginAssumed = (s: ReportState): string => String(100 - usualShare(shareFor(s), s.category).to);
+/** PR-10: the loan's share of the cost so far beside the usual one, from `reviewSums` and the engine's `loanShare`. */
+export function loanShareView(s: ReportState): LoanShareView | undefined {
+  const sums = reviewSums(inputOf(s)), loan = sums.funds?.lines.filter((l) => l.id === 'loan' || l.id === 'wcLoan').reduce((t, l) => t + l.amount, 0) ?? 0;
+  const of = shareFor(s), v = sums.cost && loanShare({ cost: sums.cost.total, loan, of, category: s.category, marginPct: s.bankMargin?.trim() ? plainOf(s.bankMargin) : undefined });
+  if (!v) return undefined;
+  const two = (n: number) => `${+n.toFixed(2)}%`, band = v.from === v.to ? two(v.to) : `${two(v.from).slice(0, -1)} to ${two(v.to)}`;
+  const label = of === 'pmegp' ? PMEGP.label : of === 'pmfme' ? PMFME.label : LOAN_SHARE[of].label;
+  return {
+    width: Math.min(100, v.pct), mark: v.to, line: `${two(v.pct)} of the cost of project so far`,
+    usual: v.typed ? `With your bank’s margin, the loan can be up to ${band} of the cost of project.` : of === 'pmegp' || of === 'pmfme' ? `${label}: the bank sanctions up to ${band} of the cost of project.` : `Banks usually lend up to ${band} of the cost of project for ${label}.`,
+    ...(v.over > 0 ? { over: `₹${rupees(v.over)} above that. The bank may ask for a larger contribution from you.` } : {}),
+  };
+}
 /** What stands in a Professional box until the reader types over it (MODE3, ledger UX-24.4), each from the stated
  * assumptions (engine/data/report.json) as `inputOf` reads them: the page shows the same value the engine uses. */
 export const ASSUMED_IN = {
@@ -573,7 +657,7 @@ export function inputOf(s0: ReportState): ReportInput {
   if (f.length) x.fixedCosts = undefined;
   if (simple(s)) {
     const t = simpleTerms(s);
-    x.loan = { ...x.loan, disbursed: t.drawn, moratoriumMonths: s.loan.moratoriumMonths.trim() ? x.loan.moratoriumMonths : t.toStart, instalments: t.instalments,
+    x.loan = { ...x.loan, disbursed: t.drawn, moratoriumMonths: s.loan.moratoriumMonths.trim() ? x.loan.moratoriumMonths : t.toStart, tenureMonths: tenureAsked(s, holidayOf(s)),
       ...(s.loan.repayment ? {} : { frequency: 'monthly', style: 'emi' }) };
     x.monthsToStart = t.toStart !== undefined && t.toStart < 0 ? undefined : t.toStart;
     if (!f.length) x.fixedCosts = t.fixed;
@@ -598,8 +682,8 @@ function fieldsOf(s: ReportState): ReportInput {
     ...(duesIn(s.dues) ? { dues: duesIn(s.dues) } : {}),
     cost: Object.fromEntries(HEADS.map((h) => [h.id, opt(s.cost[h.id])]).filter(([, v]) => v !== undefined)),
     loan: {
-      amount: amountOf(s.loan.amount), ratePct: plainOf(s.loan.ratePct), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
-      instalments: plainOf(s.loan.instalments), ...(r ? { frequency: r === 'quarterly' ? 'quarterly' : 'monthly', style: r === 'emi' || r === 'stepped' ? r : 'equal-principal' } : {}),
+      amount: amountOf(s.loan.amount), ratePct: plainOf(rateText(s)), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
+      tenureMonths: tenureAsked(s, holidayOf(s)), ...(r ? { frequency: r === 'quarterly' ? 'quarterly' : 'monthly', style: r === 'emi' || r === 'stepped' ? r : 'equal-principal' } : {}),
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
       ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
     },
@@ -759,12 +843,24 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
       // expansion's own earnings when paid; a new unit's promoters pay it within their contribution.
       ...(f.interestAdded > 0.005 ? [{ label: 'Interest before the first sale, added to the term loan', values: [rupees(f.interestAdded)], n: [f.interestAdded] }] : []),
       ...(f.earnings > 0.005 ? [{ label: 'Interest before the first sale, paid from the business’s own earnings', values: [rupees(f.earnings)], n: [f.earnings] }] : []),
+      ...(f.wcLoan > 0.005 ? [{ label: 'Working-capital loan (cash credit)', values: [rupees(f.wcLoan)], n: [f.wcLoan] }] : []),
       { label: 'Total means of finance', values: [rupees(f.total)], n: [f.total], kind: 'total' },
+      // PR-01: the cash-credit limit beside the means of finance, as the revolving facility, and all the bank lends.
+      ...(r.wcLimit > 0.5 ? [...(f.wcLoan > 0.005 ? [] : [{ label: 'Also: working-capital limit (cash credit), a revolving facility', values: [rupees(r.wcLimit)], n: [r.wcLimit] }]),
+        { label: 'Total credit exposure: term loan and working-capital limit', values: [rupees(r.exposure.total)], n: [r.exposure.total] }] : []),
       // SIM22c: what the promoters' contribution carries besides the assets, said once under the total.
       ...(r.idc.promoters > 0.005 ? [{ label: 'Within the promoters’ contribution: the interest on the term loan before the first sale', values: [rupees(r.idc.promoters)], n: [r.idc.promoters] }] : []),
-      ...(f.kept ? [{ label: 'Besides, the promoters’ money kept in the business as cash at the start', values: [rupees(f.kept)], n: [f.kept] }] : []),
+      ...(f.kept ? [{ label: 'Also kept in business: additional cash buffer, over and above the project margin', values: [rupees(f.kept)], n: [f.kept] },
+        { label: 'Total capital brought in, as in the balance sheet', values: [rupees(f.capital)], n: [f.capital] }] : []),
     ],
   };
+  // PR-11: the capital in its parts, so the promoters' contribution on the balance sheet and in the cash flow is the one in
+  // the means of finance, to the rupee; the extra cash (and an expansion's own earnings) on lines of their own. One line
+  // when the contribution is all of it.
+  const capitalRows = (whole: (y: ReportYear) => number, held: (y: ReportYear) => 0 | 1): ViewRow[] => (Math.abs(f.capital - f.promoter) < 0.005
+    ? [line(ys, 'Promoters’ contribution', whole)]
+    : [line(ys, 'Promoters’ contribution', (y) => held(y) * f.promoter), ...(f.earnings > 0.005 ? [line(ys, 'Interest before the first sale, paid from the business’s own earnings', (y) => held(y) * f.earnings)] : []),
+      ...(f.kept > 0.005 ? [line(ys, 'Additional cash buffer kept in business', (y) => held(y) * f.kept)] : [])]);
   // Sales by product (D-UX-109): each line's units sold, price a unit and sales a year, in its own unit (OR6); the lines
   // add up to the sales.
   const whole = (x: number) => (Math.abs(x - Math.round(x)) < 1e-6 ? inr(Math.round(x)) : inr(x, 2));
@@ -811,7 +907,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
   const bs: ViewTable = {
     id: 'bs', title: 'Projected balance sheet, at each year end', first: 'Rupees', columns: years,
     rows: [
-      head('Liabilities'), line(ys, 'Capital', (y) => y.capital), ...(any((y) => y.subsidy) ? [line(ys, subsidyLabel, (y) => y.subsidy)] : []),
+      head('Liabilities'), ...capitalRows((y) => y.capital, () => 1), ...(any((y) => y.subsidy) ? [line(ys, subsidyLabel, (y) => y.subsidy)] : []),
       line(ys, 'Profit retained', (y) => y.retained), ...(drew ? [line(ys, 'Less: the owner\'s drawings to date', (y) => y.drawnToDate)] : []), line(ys, 'Net worth', (y) => y.netWorth, 'total'),
       ...(any((y) => y.unsecured) ? [line(ys, 'Unsecured loans', (y) => y.unsecured)] : []), line(ys, 'Term loan', (y) => y.termLoan),
       line(ys, 'Working-capital loan', (y) => y.wcLoan), line(ys, 'Creditors', (y) => y.creditors), line(ys, 'Total liabilities', (y) => y.liabilities, 'total'),
@@ -823,7 +919,7 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
   const cf: ViewTable = {
     id: 'cf', title: 'Projected cash flow', first: 'Rupees', columns: years,
     rows: [
-      head('Sources'), line(ys, 'Capital brought in', (y) => y.flow.capital), ...(any((y) => y.flow.subsidy) ? [line(ys, subsidyLabel, (y) => y.flow.subsidy)] : []),
+      head('Sources'), ...capitalRows((y) => y.flow.capital, (y) => (y === ys[0] ? 1 : 0)), ...(any((y) => y.flow.subsidy) ? [line(ys, subsidyLabel, (y) => y.flow.subsidy)] : []),
       ...(any((y) => y.flow.unsecured) ? [line(ys, 'Unsecured loans', (y) => y.flow.unsecured)] : []), line(ys, 'Term loan drawn', (y) => y.flow.termLoan),
       line(ys, 'Profit after tax', (y) => y.flow.pat), line(ys, 'Depreciation', (y) => y.flow.depreciation), line(ys, 'Preliminary expenses written off', (y) => y.flow.preliminary),
       line(ys, 'Working-capital loan', (y) => y.flow.wcLoan), line(ys, 'Increase in creditors', (y) => y.flow.creditors), line(ys, 'Total sources', (y) => y.flow.sources, 'total'),
@@ -886,12 +982,12 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
     id: 'wc', title: 'Working capital', first: 'Rupees', columns: years,
     rows: [
       line(ys, 'Stock', (y) => y.stock), line(ys, 'Debtors', (y) => y.debtors), line(ys, 'Current assets', (y) => y.currentAssets, 'total'),
-      line(ys, 'Less: creditors', (y) => y.creditors), line(ys, 'Working-capital gap', (y) => y.gap, 'total'),
+      line(ys, 'Less: creditors', (y) => y.creditors), line(ys, 'Working-capital requirement', (y) => y.gap, 'total'),
       // The shares are the rule's, read from its dated data (rule 13), as the security cover's are above. With no limit
       // asked, the bank's share and the limit are not printed (FLOW1: the choice of none rules them out): the gap is the
       // owners' to meet.
       ...(r.wcLimit > 0.5 ? [
-        line(ys, `Bank finance, second method (${WORKING_CAPITAL.mpbfSharePct}% of current assets less creditors)`, (y) => y.mpbf),
+        line(ys, `Bank finance, ${BANK_SHARE}% of the working-capital requirement`, (y) => y.mpbf),
         line(ys, `By turnover: working capital, ${WORKING_CAPITAL.turnoverNeedPct}% of sales`, (y) => y.turnoverNeed), line(ys, `By turnover: bank finance, ${WORKING_CAPITAL.turnoverBankPct}% of sales`, (y) => y.turnoverBank),
         line(ys, 'Limit applied for', () => r.wcLimit, 'total'),
       ] : []),
@@ -941,6 +1037,9 @@ export interface ReportPreview {
   checks?: CheckRow[]; misses?: string; /** The ratios that miss their benchmark, named in a list. */ missed?: string; collateralNote?: string;
   /** FIND3: every sale loses money, in plain words beside the verdict (`Report.losesOnSale`). */
   loses?: string;
+  /** PR-22 (D-POL-88): the first full year's own sales and costs leave a loss, or too little for the loan's EMIs. Said from
+   * the moment the sales and costs are in, before the loan is. */
+  operating?: OperatingView;
   /** The term loan's life month by month (O2, as the DSCR's): the engine's own schedule in words. */
   schedule?: ScheduleView;
   /** CGTMSE beside collateral (hybrid security, OR7): the part it guarantees, read back. */
@@ -983,14 +1082,40 @@ const runsOut = (c: NonNullable<Report['cashShort']>, rs: (n: number) => string)
 export const losesWords = (l: NonNullable<Report['losesOnSale']>) => l.lossPer100 > 0.005
   ? `Every sale loses money: materials and other variable costs take ₹${figText(l.variablePct)} of each ₹100 of sales, so each ₹100 sold loses ₹${figText(l.lossPer100)} before any fixed cost or the loan. Selling more only loses more: the price or these costs must change.`
   : 'Every sale only pays its own materials and other variable costs, which take all of each ₹100 of sales: nothing is left for the fixed costs or the loan, however much is sold. The price or these costs must change.';
+/** The operating check in words (engine/operating.ts): one line for the right pane and the verdict, and the year as a
+ * ledger for Running costs and Make it work. None while the year covers the loan, or before it can be read. */
+/** `brief`: a deficit in one short line, for a head and for the top of the sheet once the verdict says the rest. */
+export interface OperatingView { state: 'deficit' | 'short'; line: string; brief?: string; ledger: CauseView }
+export function operatingView(o: Operating | undefined, x?: ReportInput): OperatingView | undefined {
+  if (!o || (o.state !== 'deficit' && o.state !== 'short')) return undefined;
+  const rs = (n: number) => `₹${rupees(n)}`, owner = o.drawings > 0;
+  // The sheet shows the sales at full capacity, so a first year below it says its share (the two never read as a slip).
+  const use = x && x.salesBy !== 'typed' ? x.utilisationPct?.[0] : undefined;
+  const rows: CauseView['rows'] = [
+    { label: use !== undefined && use < 100 ? `Sales, at ${figText(use)}% of capacity` : 'Sales', value: rs(o.sales) }, { label: 'Less: variable costs', value: rs(o.variable) }, { label: 'Less: fixed costs', value: rs(o.fixed) },
+    ...(owner ? [{ label: 'Less: drawings', value: rs(o.drawings) }] : []),
+  ];
+  const head = 'A full first year, before the loan', note = o.drawingsOpen ? { note: 'Drawings are still to be entered: they lower this further.' } : {};
+  if (o.state === 'deficit') {
+    // A sale that loses money is not mended by more of it, so the line about sales too low is never said of one.
+    const line = o.breakEven === undefined ? losesWords({ variablePct: (o.variable / o.sales) * 100, lossPer100: Math.max(0, (o.variable / o.sales) * 100 - 100) } as NonNullable<Report['losesOnSale']>)
+      : `Your expenses exceed your revenue by ${rs(o.short)} a year before loan EMIs: either sales are too low for these costs, or fixed costs${owner ? ' or drawings' : ''} are too high.`;
+    return { state: 'deficit', line, brief: `Your expenses exceed your revenue by ${rs(o.short)} a year before loan EMIs`, ledger: { head, rows: [...rows, { label: 'Loss before loan EMIs', value: rs(o.short), bad: true }],
+      ...(o.breakEven !== undefined ? { short: { label: 'Break-even sales at these costs', value: `₹${upRupees(o.breakEven)}` } } : {}), ...note } };
+  }
+  return { state: 'short', line: `A lender looks for ${o.times} times the first year’s loan EMIs to be left after costs${owner ? ' and drawings' : ''}. A full first year falls ${rs(o.short)} short of that.`,
+    ledger: { head, rows: [...rows, { label: 'Left for loan EMIs', value: rs(o.left), bad: true }, { label: 'The first year of loan EMIs', value: rs(o.service as number) }, { label: `${o.times} times those EMIs`, value: rs(o.needed as number) }],
+      short: { label: 'Short by', value: `₹${upRupees(o.short)}` }, ...note } };
+}
 const worthOf2 = (r: Report, x: ReportInput) => { const w = worthOf(r, x), tiles = worthTiles(w); return { worth: worthLine(w), ...(tiles ? { worthTiles: tiles } : {}) }; };
 export function preview(s0: ReportState): ReportPreview {
   const s = fitted(s0), x = inputOf(s), r = projectReport(x);
   if ('blocked' in r) return { needs: [], blocked: r.blocked, flags: [] };
   // A need simple mode words away is still the engine's stop: said as the engine says it rather than lost (EDGE1, UX-49.1).
-  if ('needs' in r) { const w = needsWords(s, r.needs); return { needs: w.length ? w : r.needs, flags: [] }; }
+  const op = operatingView(operatingOf(x), x), operating = op ? { operating: op } : {};
+  if ('needs' in r) { const w = needsWords(s, r.needs); return { needs: w.length ? w : r.needs, flags: [], ...operating }; }
   const asks = simple(s) ? simpleNeeds(s) : [];
-  if (asks.length) return { needs: asks, flags: [] };
+  if (asks.length) return { needs: asks, flags: [], ...operating };
   const open = s.pending ? [pendingOf(s)[s.pending].need] : [];
   // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
   const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), own = benchmarksNote(d.checks);
@@ -1002,7 +1127,7 @@ export function preview(s0: ReportState): ReportPreview {
     : `Security cover: collateral with a market value of ₹${rupees(need)} or more brings it to ${sc.level.toFixed(2)}.`;
   return {
     needs: open, view: viewOf(shown, x, r, lv), schedule: lifeOf(shown), taxYears: taxYearsOf(shown.years), ...worthOf2(r, x), ratios: ratioRows(r.years.map((y) => y.books), 'report', 'fresh', lv), flags: [...r.scheme?.flags ?? [], ...(r.odd ?? []).map((o) => o.text), ...(r.idc.short ? [`Interest before the new line’s first sale, from the business’s own earnings: ₹${apart(r.idc.business, Math.max(0, r.idc.short.spare), 0, inr).join(' > ₹')} to spare in ${r.idc.short.fy} after its loans.`] : [])], checks,
-    ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}),
+    ...beforeSaleOf(r), ...(r.losesOnSale ? { loses: losesWords(r.losesOnSale) } : {}), ...operating,
     ...(limitAboveGap(r, x) ? { aboveGap: limitAboveGap(r, x) } : {}),
     ...(r.idc.promoters > 0.005 ? { ready: `Keep ₹${rupees(shown.idc.promoters)} ready for interest before your first sale: it is part of your share of the cost.` } : {}),
     ...(d.misses.length ? { missed: listed(d.misses.map(labelOf)), misses: `${verdictWords('benchmark', d.checks.length, d.misses.length, d.checks.filter((k) => k.meets === undefined).length)}: ${listed(d.misses.map(labelOf))}.` } : {}),
@@ -1040,6 +1165,18 @@ function hybridLine(r: Report): string | undefined {
     : undefined;
 }
 
+/** The tenure's two parts, as the line under its box and every fix say them: "6 months moratorium + 84 monthly EMIs". */
+export const tenureSplit = (l: ReportInput['loan'], n = emisOf(l) ?? 0) => {
+  const hold = l.moratoriumMonths ?? 0;
+  return `${hold ? `${hold} month${hold === 1 ? '' : 's'} moratorium + ` : ''}${n} ${l.frequency === 'quarterly' ? 'quarterly instalments' : l.style === 'emi' || !l.style ? 'monthly EMIs' : 'monthly instalments'}`;
+};
+/** The line under the tenure's box, live as it is typed: its two parts. One too short to repay in is a limit (engine/report-review.ts). */
+export function tenureLine(s: ReportState): string | undefined {
+  const l = inputOf(s).loan, hold = l.moratoriumMonths, n = emisOf(l), each = PERIOD_MONTHS[l.frequency ?? 'monthly'];
+  if (n === undefined || hold === undefined || l.tenureMonths === undefined || hold < 0 || l.tenureMonths - hold < SHORTEST_EMIS) return undefined;
+  const last = hold + n * each;
+  return `${tenureSplit(l, n)}${last < l.tenureMonths ? `, the last in month ${last}` : ''}`;
+}
 /** The loan period read back under its boxes (D-UX-174): the holiday and the repayment in all, each limit on it within or
  * not (engine/repayment.ts); undefined until both are known. It says once what a loan past the longest is. */
 export function periodLine(s: ReportState): { text: string; checks: { text: string; within: boolean; by: 'pmegp' | 'msme' }[] } | undefined {
@@ -1050,7 +1187,7 @@ export function periodLine(s: ReportState): { text: string; checks: { text: stri
   const checks = p.limits.map((l) => ({ within: l.within, by: l.by, text: l.by === 'pmegp'
     ? `PMEGP repays over ${(l.least as number) / 12} to ${l.most / 12} years after the moratorium: ${repaid} is ${l.within ? 'within' : 'outside'}.`
     : l.within ? `Within the ${l.most} months lenders commonly allow a small business.`
-      : `Longer than the ${l.most} months lenders commonly allow a small business: a shorter moratorium or repayment brings it within.` }));
+      : `Longer than the ${l.most} months lenders commonly allow a small business. Reduce the total tenure to ${l.most} months or less.` }));
   // The scheme's own limit first.
   return { text, checks: [...checks.filter((_, k) => p.limits[k].by === 'pmegp'), ...checks.filter((_, k) => p.limits[k].by !== 'pmegp')] };
 }
@@ -1087,7 +1224,7 @@ export function takeReportMisfitAlt(s: ReportState, m: ReportMisfit): ReportStat
 function takeOf(s: ReportState, t: ReportMisfit['take']): ReportState {
   if (!t) return s;
   // The holiday left blank follows the first sale (`holidayAssumed`), so it keeps fitting when the sale moves.
-  return 'holiday' in t ? { ...s, loan: { ...s.loan, moratoriumMonths: '' } } : { ...s, years: String(t.years) };
+  return 'holiday' in t ? { ...s, loan: { ...s.loan, moratoriumMonths: '' } } : { ...s, tenure: String(t.tenure), years: undefined };
 }
 
 /** A way to repay as the comparison shows it: the engine's figures in words, none worked out here. `lines`: the ratios in
@@ -1213,6 +1350,8 @@ export function viableOf(s: ReportState): ViableView | undefined {
       bars: { now: sl.now, to: sl.needed, nowText: rs(sl.now), toText: `₹${upRupees(sl.needed)}` },
       text: `Sales ${(sl.tenths / 10).toFixed(1)}% higher in every year: ₹${rupees(sl.now)} → ₹${upRupees(sl.needed)} in ${sl.fy}.${setByOf(sl)}`,
       ...(u?.overFull ? { reach: { out: true, text: `Out of reach at this capacity: it needs ${upPct(top)}% of it. Only a higher price or a larger capacity can support it.` } }
+        // PR-22 (D-POL-88): no lender believes a first year this much higher on its own, so it is never offered as a way.
+        : sl.tenths > OPERATING.salesUpMostPct * 10 ? { reach: { out: true, text: `Out of reach: a lender would not accept sales more than ${OPERATING.salesUpMostPct}% above the plan. Look at the costs and the loan first.` } }
         : u?.overMost ? { reach: { out: false, text: `Above the ${LEVELS.capacity.mostUsePct}% use of the capacity a plan takes at most: give the reason it can.` } } : {}),
       note: [
         sl.price && u ? `That is a price of ₹${sl.price.now} → ₹${(Math.ceil(sl.price.needed * 100 - 1e-6) / 100).toFixed(2)} ${soldBy(s.products[0]?.unit).per} at the same use, or the use of the capacity at ${distinct.map((x) => `${upPct(x)}%`).join(', then ')} at the same price.`
@@ -1226,9 +1365,9 @@ export function viableOf(s: ReportState): ViableView | undefined {
   else if (v.wcNone) push({ id: 'wc', head: 'A smaller working-capital limit', text: v.wcNone, ...none });
   if (v.own) {
     const o = v.own;
-    push({ id: 'own', head: 'More margin money', text: `Your own funds kept in the business: ${rs(o.now)} → ${rs(o.needed)}, as opening cash.${setByOf(o)}`,
+    push({ id: 'own', head: 'A larger cash buffer', text: `Additional cash buffer kept in business: ${rs(o.now)} → ${rs(o.needed)}, over and above the project margin.${setByOf(o)}`,
       move: `+${rs(o.needed - o.now)}`, bars: { now: o.now, to: o.needed, nowText: rs(o.now), toText: rs(o.needed) }, note: cashLeft(o), ...chips(o) });
-  } else if (v.ownNone) push({ id: 'own', head: 'More margin money', text: v.ownNone, ...none });
+  } else if (v.ownNone) push({ id: 'own', head: 'A larger cash buffer', text: v.ownNone, ...none });
   if (v.collateral && v.collateral.now !== undefined && v.collateral.needed > v.collateral.now) {
     const c = v.collateral as { now: number; needed: number };
     push({ id: 'collateral', head: 'More collateral', move: `+${rs(c.needed - c.now)}`, bars: { now: c.now, to: c.needed, nowText: rs(c.now), toText: rs(c.needed) },
@@ -1242,7 +1381,7 @@ export function viableOf(s: ReportState): ViableView | undefined {
   else if (v.moratoriumNone) push({ id: 'moratorium', head: 'A longer moratorium', text: v.moratoriumNone, ...none }, 'lender');
   if (v.instalments) {
     const i = v.instalments, every = i.perYear === 4 ? 'quarterly' : 'monthly';
-    longer('repayment', 'A longer tenure', i, 'instalment', `${every.charAt(0).toUpperCase()}${every.slice(1)} instalments: ${i.now} → ${i.needed}, ${years(i.needed, i.perYear)}, the total tenure within ${longest} months.`);
+    longer('repayment', 'A longer tenure', i, 'instalment', `${every.charAt(0).toUpperCase()}${every.slice(1)} instalments after the moratorium: ${i.now} → ${i.needed}, ${years(i.needed, i.perYear)}, the total tenure within ${longest} months.`);
   } else if (v.instalmentsNone) push({ id: 'repayment', head: 'A longer tenure', text: v.instalmentsNone, ...none }, 'lender');
   return {
     meets: v.meets, title: v.meets ? 'Headroom: every ratio meets the benchmarks' : 'The levers: any one of these alone', lines,
@@ -1280,6 +1419,9 @@ export interface WorkCard {
   id: WayId; key: string; head: string; text: string; notes: string[]; fixes: string[]; still: string[]; reaches: boolean; ask?: WorkAsk;
   /** The figures Use this writes. */
   change: Change;
+  /** A mix's changes, one a line (PR-22); `first`: a first step only, the year's costs and first EMIs covered with other
+   * benchmarks still short (`still`). */
+  lines?: string[]; first?: true;
   /** A repayment taken to whole years (D-POL-24): the fewest instalments that work, the line said of them, their button. */
   least?: { line: string; use: string; change: Change };
 }
@@ -1289,6 +1431,9 @@ export interface WorkView {
   cash?: string; amount: string;
   keep: WorkCard[]; keepNot: WorkCard[]; useCannot?: string;
   change: WorkCard[]; changeNot: WorkCard[]; changeNone?: string;
+  /** PR-22: the year loses money before the loan, or leaves too little for it: its own figures are mended first. `unmet`:
+   * what every realistic change together still leaves. */
+  operating?: OperatingView; unmet?: string;
 }
 /** A ratio to two places, or to four where two would contradict its verdict (1.2496 against 1.25). */
 export const ratioText = (v: number, level: number) => sidedText(v, level);
@@ -1306,9 +1451,10 @@ export function workView(s: ReportState): WorkView | undefined {
   const w = 'keep' in w0 ? { ...w0, keep: offered(w0.keep), change: offered(w0.change), not: offered(w0.not) } : w0;
   if ('needs' in w || 'blocked' in w || (w.meets && !w.cash)) return undefined;
   const rs = (n?: number) => `₹${rupees(n ?? 0)}`, label = (ids: RatioId[]) => ids.map(labelOf);
-  const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, n0 = x.loan.instalments as number, prods = x.products ?? [];
+  const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, n0 = emisOf(x.loan) as number, prods = x.products ?? [];
   // The term a bank writes: the holiday and the instalments together (D-POL-24).
-  const hold = x.loan.moratoriumMonths ?? 0, termOf = (n: number) => years(hold + (n * 12) / perYear, 12);
+  const hold = x.loan.moratoriumMonths ?? 0, monthsOf = (n: number, h = hold) => h + (n * 12) / perYear, termOf = (n: number) => years(monthsOf(n), 12);
+  const was = x.loan.tenureMonths as number, longer = (n: number) => `${was} → ${monthsOf(n)} months`;
   const unit = soldBy(s.products[0]?.unit), first = w.years[0], most = LEVELS.capacity.mostUsePct;
   const at85 = (c: Change) => (c.utilisationPct ? `, with capacity utilisation in every year: ${usesOf(x.utilisationPct)} → ${most}%` : '');
   const each = (c: Change, f: 'price' | 'unitsMonth') => (c.products ?? []).map((p, i) => {
@@ -1316,24 +1462,33 @@ export function workView(s: ReportState): WorkView | undefined {
     const now = prods[i]?.[f] as number, to = p[f];
     return `${name ? `${name}: ` : ''}${f === 'price' ? `${priceText(now)} → ${priceText(to)} ${u.per}` : `${inr(now)} → ${inr(to)} ${u.many} a month at full capacity`}`;
   }).join('; ');
+  const byMonth = (n?: number) => rs((n ?? 0) / 12);
+  // A mix (PR-22): each of its changes in the words of the way it is, one a line.
+  const partsOf = (c: Change): string[] => [
+    ...(c.sales !== undefined ? [words.sales(c)[1]] : c.products ? [words.price(c)[1]] : c.utilisationPct ? [words.use(c)[1]] : []),
+    ...(c.fixedCosts !== undefined ? [words.fixed(c)[1]] : []), ...(c.drawingsMonth !== undefined ? [words.drawings(c)[1]] : []), ...(c.variablePct !== undefined ? [words.variable(c)[1]] : []),
+  ];
   const words: Record<WayId, (c: Change) => [string, string]> = {
+    fixed: (c) => ['Lower fixed costs', `Fixed costs a month: ${byMonth(costsOf(x).fixedCosts)} → ${byMonth(c.fixedCosts)}.`],
+    drawings: (c) => ['Lower drawings', `Drawings a month: ${rs(x.drawingsMonth)} → ${rs(c.drawingsMonth)}.`],
+    combo: (c) => ['Several changes together', partsOf(c).join(' ')],
     sales: (c) => ['Sell more', `${x.salesBy === 'expansion' ? 'Existing sales' : 'Sales'} in a full first year: ${rs(x.sales)} → ${rs(c.sales)}.`],
-    salesLonger: (c) => [`Sell a little more and repay over ${years(c.instalments as number, perYear)}`,
-      `Sales in a full first year: ${rs(x.sales)} → ${rs(c.sales)}; instalments: ${n0} → ${c.instalments}, if the lender agrees.`],
+    salesLonger: (c) => [`Sell a little more, over a tenure of ${termOf(c.instalments as number)}`,
+      `Sales in a full first year: ${rs(x.sales)} → ${rs(c.sales)}; total tenure: ${longer(c.instalments as number)}, if the lender agrees.`],
     use1: (c) => ['Fill faster in the first year', `Capacity utilisation in the first year: ${pctOf((x.utilisationPct ?? [])[0])} → ${pctOf((c.utilisationPct ?? [])[0])}, the later years as entered: ${usesOf(c.utilisationPct)}.`],
     use: (c) => ['Fill faster', `Capacity utilisation: ${usesOf(x.utilisationPct)} → ${usesOf(c.utilisationPct)}.`],
     price: (c) => [c.utilisationPct ? `Charge more, and run at ${most}%` : 'Charge more', `${prods.length > 1 ? 'Every price higher: ' : 'A price of '}${each(c, 'price')}${at85(c)}.`],
     capacity: (c) => [`${x.salesBy === 'expansion' ? 'A larger line' : 'A larger plant'}${c.utilisationPct ? `, run at ${most}%` : ''}`, `${each(c, 'unitsMonth')}${at85(c)}.`],
     growth: (c) => ['Grow faster', c.salesGrowthPct !== undefined ? `Sales growth a year: ${pctOf(x.salesGrowthPct as number)} → ${pctOf(c.salesGrowthPct)}.`
       : `Price growth a year: ${pctOf(x.priceGrowthPct as number)} → ${pctOf(c.priceGrowthPct as number)}.`],
-    cash: (c) => ['Keep more of your own funds in the business', `Promoters’ funds kept in the business as opening cash: ${x.cashAtStart ? `${rs(x.cashAtStart)} → ` : ''}${rs(c.cashAtStart)}, over and above their contribution to the project.`],
+    cash: (c) => ['Keep a larger cash buffer', `Additional cash buffer kept in business: ${rs(x.cashAtStart ?? 0)} → ${rs(c.cashAtStart)}, over and above the project margin.`],
     variable: (c) => ['A better margin', `Materials and other variable costs: ${pctOf(costsOf(x).variablePct as number)} → ${pctOf(c.variablePct as number)} of sales.`],
-    fix: (c) => [c.instalments !== undefined ? `Borrow less and repay in ${years(c.instalments, perYear)}` : 'Borrow less',
-      `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}${c.instalments !== undefined ? `; repaid in: ${years(n0, perYear)} → ${years(c.instalments, perYear)}` : ''}.`],
+    fix: (c) => [c.instalments !== undefined ? `Borrow less, over a tenure of ${termOf(c.instalments)}` : 'Borrow less',
+      `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}${c.instalments !== undefined ? `; total tenure: ${longer(c.instalments)}` : ''}.`],
     loan: (c) => ['Borrow less', `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}.`],
     wc: (c) => ['A smaller working-capital limit', `Working-capital limit: ${rs(x.wcLimit)} → ${rs(c.wcLimit)}.`],
-    moratorium: (c) => ['A longer moratorium', `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, if the lender agrees.`],
-    instalments: (c) => ['A longer tenure', `Instalments: ${n0} → ${c.instalments}${hold ? ` after the ${hold}-month moratorium` : ''}, a tenure of ${termOf(c.instalments as number)}, if the lender agrees.`],
+    moratorium: (c) => ['A longer moratorium', `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, the total tenure ${was} → ${monthsOf(n0, c.moratoriumMonths)} months, if the lender agrees.`],
+    instalments: (c) => ['A longer tenure', `Total tenure: ${longer(c.instalments as number)} (${tenureSplit(x.loan, c.instalments)}), if the lender agrees.`],
   };
   const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
@@ -1351,19 +1506,22 @@ export function workView(s: ReportState): WorkView | undefined {
     // A part first year (D-UX-252 (5)): kept as the engine reads it, and said on the card that moves it.
     if (v.id === 'use1' && first && first.months < 12) notes.push(`${first.fy} has ${first.months} month${first.months === 1 ? '' : 's'} of sales: its use counts for those months only. Whether a part year counts is the lender’s rule.`);
     const l = v.least, ln = l?.change.instalments as number;
-    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.ask ? { ask: askOf(v.ask) } : {}),
-      ...(l ? { least: { change: l.change, use: `Use ${ln} instalments`, line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} that works: ${ln} instalments, a tenure of ${termOf(ln)}, ${rs(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks set the tenure in whole years.` } } : {}) };
+    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.id === 'combo' ? { lines: partsOf(v.change) } : {}), ...(v.first ? { first: true as const } : {}), ...(v.ask ? { ask: askOf(v.ask) } : {}),
+      ...(l ? { least: { change: l.change, use: `Use ${monthsOf(ln)} months`, line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} tenure that works: ${monthsOf(ln)} months in total, ${rs(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks set the tenure in whole years.` } } : {}) };
   };
   const dl = w.diagnosis.checks.find((c) => c.id === 'dscrLowest')?.level;
   const cards = (ws: WorkWay[]) => ws.map(card), notOf = (loan: boolean) => cards(w.not.filter((v) => LOAN_WAYS.has(v.id) === loan));
-  const uc = w.useCannot;
+  const uc = w.useCannot, op = operatingView(w.operating?.check, x), un = w.operating?.unmet;
+  // Every realistic change together (PR-22): what it still leaves, so no change is offered as if it could be enough.
+  const unmet = un && `These changes together, the most a lender would accept, still ${un.check.state === 'deficit' ? `lose ${rs(un.check.short)} a year before loan EMIs` : `fall ${rs(un.check.short)} a year short of what the loan needs`}: ${partsOf(un.change).map((t) => t.replace(/\.$/, '')).join('; ')}. ${un.check.breakEven === undefined ? 'The selling price must go up first.' : 'The project needs a lower cost or a different plan.'}`;
   return {
     held: w.held.map((h) => ({ cause: h.cause, head: CAUSE_WORDS[h.cause][0], text: CAUSE_WORDS[h.cause][1], rows: h.checks.map((c) => rowOf(c)) })), misses: w.missed.length,
     years: dl === undefined ? [] : w.years.filter((y) => y.dscr !== undefined).map((y) => ({ fy: y.fy, months: y.months, dscr: ratioText(y.dscr as number, dl), meets: (y.dscr as number) >= dl - 1e-9 })),
     dscrLevel: dl === undefined ? '' : dl.toFixed(2), ...(w.cash ? { cash: runsOut(w.cash, upRupees) } : {}), amount: rs(x.loan.amount),
     keep: cards(w.keep), keepNot: notOf(false), change: cards(w.change), changeNot: notOf(true),
     ...(uc ? { useCannot: `More use of the capacity cannot support it alone: even ${most}% in every year leaves ${listed(label(uc.still).map(inSentence))} short${uc.needed ? `; at the same price it would need ${usesOf(uc.needed.map((n) => Math.ceil(n * 10 - 1e-6) / 10))}` : ''}.` } : {}),
-    ...(w.change.length ? {} : { changeNone: 'No change to the loan alone makes it work. Combine one with a way above.' }),
+    ...(op ? { operating: op } : {}), ...(unmet ? { unmet } : {}),
+    ...(w.change.length || op?.state === 'deficit' ? {} : { changeNone: 'No change to the loan alone works, even at half the amount. Use a loan change together with one of the options above.' }),
   };
 }
 
@@ -1474,8 +1632,8 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
     moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A moratorium of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
-    instalments: { move: l.instalments < 0 ? `${-l.instalments} fewer` : `+${l.instalments}`, to: `${y.loan.instalments} instalments`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest,
-      fig: { n: `${y.loan.instalments}`, unit: 'in total' } },
+    instalments: { move: l.instalments < 0 ? `${-l.instalments * q.monthsEach} months less` : `+${l.instalments * q.monthsEach} months`, to: `A total tenure of ${y.loan.tenureMonths} months`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest,
+      fig: { n: `${y.loan.tenureMonths}`, unit: 'months in total' } },
   };
   for (const id of LEVER_IDS) {
     const m = moves[id];
@@ -1488,8 +1646,8 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     fixed: () => `Fixed costs in a full first year: ${rs(x.fixedCosts)} → ${rs(y.fixedCosts)}, ${pct(l.fixed)} lower.`,
     sales: () => (typed ? `Sales in a full first year: ${rs(x.sales)} → ${rs(y.sales)}, ${pct(l.sales)} higher.` : `Capacity utilisation: ${uses(x.utilisationPct)} → ${uses(y.utilisationPct)}.`),
     collateral: () => `Collateral at market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
-    moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months, if the lender agrees.`,
-    instalments: () => `Instalments: ${x.loan.instalments} → ${y.loan.instalments}${l.instalments > 0 ? ', if the lender agrees' : ''}.`,
+    moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months${l.instalments ? '' : `, the total tenure ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months`}, if the lender agrees.`,
+    instalments: () => `Total tenure: ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months${l.instalments > 0 ? ', if the lender agrees' : ''}.`,
   };
   const steps = LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = projectReport(y);
   // Own capital: the term loan's lever read upward, its figure the promoters' money in all from the engine's run.
@@ -1520,7 +1678,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
 const GRID_UP = 1000;
 
 /** A field "Use this plan" writes: its place in the state, its input on the page, its name in the banner (MV3). */
-type Key = 'loan.amount' | 'unsecured' | 'wcLimit' | 'fixed' | 'sales' | 'utilisation' | 'collateral' | 'loan.moratoriumMonths' | 'loan.instalments'
+type Key = 'loan.amount' | 'unsecured' | 'wcLimit' | 'fixed' | 'drawings' | 'sales' | 'utilisation' | 'collateral' | 'loan.moratoriumMonths' | 'tenure'
   // Make it work's ways (OR11d) write these too, and mark a question they leave open (`pending`, D-UX-252 (1)).
   | 'salesGrowth' | 'priceGrowth' | 'variablePct' | 'cashAtStart' | 'cost.machinery' | 'pending' | `product.${number}.price` | `product.${number}.units`
   // A way to repay used from Make it work (CHECK1).
@@ -1536,7 +1694,8 @@ const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
   { key: 'utilisation', field: 'fld-utilisation', label: 'Capacity utilisation', by: ['sales'] },
   { key: 'collateral', field: 'fld-collateral', label: 'Collateral', by: ['collateral'] },
   { key: 'loan.moratoriumMonths', field: 'fld-tl-moratorium', label: 'Moratorium', by: ['moratorium'] },
-  { key: 'loan.instalments', field: 'fld-years', label: 'Instalments', by: ['instalments'] },
+  // The tenure holds the moratorium, so a longer moratorium with the same EMIs writes both boxes.
+  { key: 'tenure', field: 'fld-tenure', label: 'Total loan tenure (months)', by: ['instalments', 'moratorium'] },
 ];
 // The limit, fixed costs and instalments as the report uses them: worked out, added up from the heads or from simple
 // mode's own questions, which "Use this plan" writes back in their place (D-UX-112).
@@ -1551,8 +1710,8 @@ const get = (s: ReportState, k: Key): string => {
   if (k === 'variablePct' && typedHeads(s.heads?.variable).length) { const v = costsOf(inputOf(s)).variablePct; return v === undefined ? '' : String(v); }
   if (k === 'wcLimit' && wcByOf(s) !== 'typed') return figText(limitOf(s) ?? 0);
   if (k === 'fixed' && (simple(s) || typedHeads(s.heads?.fixed).length)) { const f = costsOf(inputOf(s)).fixedCosts; return f === undefined ? '' : figText(f); }
-  if (k === 'loan.instalments' && simple(s)) { const n = inputOf(s).loan.instalments; return n === undefined ? '' : String(n); }
-  return k.startsWith('loan.') ? s.loan[k.slice(5) as 'amount'] : s[k as 'sales'];
+  if (k === 'tenure') return tenureText(s);
+  return k.startsWith('loan.') ? s.loan[k.slice(5) as 'amount'] : s[k as 'sales'] ?? '';
 };
 const put = (s: ReportState, k: Key, t: string): ReportState => {
   const n = amountOf(t), f = typedHeads(s.heads?.fixed), month = f.reduce((a, [, h]) => a + (amountOf(h) ?? 0), 0);
@@ -1569,14 +1728,16 @@ const put = (s: ReportState, k: Key, t: string): ReportState => {
     return { ...s, heads: { ...s.heads, fixed: Object.fromEntries(f.map(([id, h]) => [id, figText(+(((amountOf(h) ?? 0) * n) / (12 * month)).toFixed(2))])) } };
   }
   if (k === 'fixed' && simple(s)) return { ...s, fixedMonth: n === undefined ? t : figText(+(n / 12).toFixed(2)), fixed: '' };
-  if (k === 'loan.instalments' && simple(s)) return { ...s, years: t.trim() ? String(+(+t / perYearOf(s)).toFixed(2)) : '' };
+  // The box shows a month's figure while one is typed, so the year's takes its place rather than standing behind it.
+  if (k === 'fixed') return { ...s, fixed: t, ...(s.fixedMonth?.trim() ? { fixedMonth: '' } : {}) };
+  if (k === 'tenure') return withTenure(s, t); // the older case's count cleared too, so it never comes back behind an emptied box
   if (k === 'collateral' && simple(s)) return { ...s, collateral: t, security: withProperty(s) ? s.security : 'property' };
   return k.startsWith('loan.') ? { ...s, loan: { ...s.loan, [k.slice(5)]: t } } : { ...s, [k]: t };
 };
 /** The same figure, give or take the paise a split into heads or months leaves: under a rupee for money only. A share, a
  * count or a rate moves by less than one and is still a change (65% to 64.4% was dropped as "the same", so "Use this"
  * on a better margin wrote nothing: Rahul's review of NEW2). */
-const MONEY_KEYS = new Set<string>(['sales', 'fixed', 'cashAtStart', 'cost.machinery', 'loan.amount', 'wcLimit', 'unsecured', 'collateral']);
+const MONEY_KEYS = new Set<string>(['sales', 'fixed', 'drawings', 'cashAtStart', 'cost.machinery', 'loan.amount', 'wcLimit', 'unsecured', 'collateral']);
 const same = (a: string, b: string, k?: Key) => {
   if (a === b) return true;
   const x = amountOf(a), y = amountOf(b);
@@ -1590,7 +1751,7 @@ export function applyPlan(s: ReportState, l: Levers): { s: ReportState; changes:
   const text: Partial<Record<Key, () => string>> = {
     'loan.amount': () => fig(y.loan.amount), unsecured: () => fig(y.unsecured), wcLimit: () => fig(y.wcLimit), fixed: () => fig(y.fixedCosts),
     sales: () => fig(y.sales), utilisation: () => (y.utilisationPct ?? []).join(', '), collateral: () => fig(y.collateral),
-    'loan.moratoriumMonths': () => String(y.loan.moratoriumMonths), 'loan.instalments': () => String(y.loan.instalments),
+    'loan.moratoriumMonths': () => String(y.loan.moratoriumMonths), tenure: () => String(y.loan.tenureMonths),
   };
   const changes = WRITES.filter((w) => w.by.some((id) => l[id]) && (w.key === 'sales' ? s.salesBy === 'typed' : w.key !== 'utilisation' || s.salesBy !== 'typed'))
     .map((w) => ({ key: w.key, field: w.key === 'fixed' && typedHeads(s.heads?.fixed).length ? 'rep-heads' : w.field, label: w.label, was: get(s, w.key), now: (text[w.key] as () => string)() })).filter((c) => !same(c.was, c.now, c.key));
@@ -1624,11 +1785,16 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('salesGrowth', 'fld-salesGrowth', 'Sales growth a year', c.salesGrowthPct === undefined ? undefined : String(c.salesGrowthPct));
   add('priceGrowth', 'fld-priceGrowth', 'Price growth a year', c.priceGrowthPct === undefined ? undefined : String(c.priceGrowthPct));
   add('variablePct', heads ? 'rep-heads' : 'fld-variablePct', 'Variable costs (% of sales)', c.variablePct === undefined ? undefined : String(c.variablePct));
-  add('cashAtStart', 'fld-cashAtStart', 'Your own funds kept in the business', c.cashAtStart === undefined ? undefined : figText(c.cashAtStart));
+  add('fixed', typedHeads(s.heads?.fixed).length ? 'rep-heads' : 'fld-fixedMonth', 'Fixed costs', c.fixedCosts === undefined ? undefined : figText(c.fixedCosts));
+  add('drawings', 'fld-drawings', 'Drawings a month', c.drawingsMonth === undefined ? undefined : figText(c.drawingsMonth));
+  add('cashAtStart', 'fld-cashAtStart', 'Additional cash buffer kept in business', c.cashAtStart === undefined ? undefined : figText(c.cashAtStart));
   add('cost.machinery', 'fld-cost-machinery', 'Machinery', c.machinery === undefined ? undefined : figText(c.machinery));
   add('loan.amount', 'fld-tl-amount', 'Term loan', c.amount === undefined ? undefined : figText(c.amount));
-  add('loan.instalments', 'fld-years', 'Instalments', c.instalments === undefined ? undefined : String(c.instalments));
   add('loan.moratoriumMonths', 'fld-tl-moratorium', 'Moratorium', c.moratoriumMonths === undefined ? undefined : String(c.moratoriumMonths));
+  if (c.instalments !== undefined || c.moratoriumMonths !== undefined) {
+    const l = inputOf(s).loan;
+    add('tenure', 'fld-tenure', 'Total loan tenure (months)', String((c.moratoriumMonths ?? l.moratoriumMonths ?? 0) + (c.instalments ?? emisOf(l) ?? 0) * PERIOD_MONTHS[l.frequency ?? 'monthly']));
+  }
   add('wcLimit', 'fld-wcLimit', 'Working-capital limit', c.wcLimit === undefined ? undefined : figText(c.wcLimit));
   const changes: PlanChange[] = w.map(([key, field, label, now]) => ({ key, field, label, was: get(s, key), now: now as string })).filter((x) => !same(x.was, x.now, x.key));
   const a = card.ask;
@@ -1655,7 +1821,7 @@ const changeOf = (p: Solution): Change => {
   const y = p.input, has = (id: string) => p.moves.some((m) => m.id === id);
   return {
     ...(has('loan') ? { amount: y.loan.amount } : {}), ...(has('cash') ? { cashAtStart: y.cashAtStart } : {}), ...(has('wc') ? { wcLimit: y.wcLimit } : {}),
-    ...(has('moratorium') ? { moratoriumMonths: y.loan.moratoriumMonths } : {}), ...(has('instalments') ? { instalments: y.loan.instalments } : {}),
+    ...(has('moratorium') ? { moratoriumMonths: y.loan.moratoriumMonths } : {}), ...(has('instalments') ? { instalments: emisOf(y.loan) } : {}),
     ...(has('use') ? { utilisationPct: y.utilisationPct } : {}), ...(has('priceGrowth') ? { priceGrowthPct: y.priceGrowthPct } : {}),
     ...(has('sales') ? { sales: y.sales } : {}),
     ...(has('price') ? { products: (y.products ?? []).map((q) => ({ unitsMonth: q.unitsMonth as number, price: q.price as number })) } : {}),
@@ -1672,11 +1838,12 @@ export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView
   const x = inputOf(s), lv = levelsOf(s.benchmarks), most = amountOf(s.promotersMost);
   const q = solve(x, { levels: lv, locked: lockedMoves(locks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}) });
   const view = (): FixView | undefined => {
-    if ('needs' in q || 'blocked' in q) return undefined;
+    // PR-22: while the year loses money before the loan, no plan of the loan's is offered; the year's own ways lead.
+    if ('needs' in q || 'blocked' in q || q.waits) return undefined;
     const read = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets !== undefined), met = (d: { checks: RatioCheck[] }) => d.checks.filter((c) => c.meets).length;
     const before = `${met(q.base.diagnosis)} of ${read(q.base.diagnosis).length}`, names = s.products.map((r, i) => r.name.trim() || `line ${i + 1}`);
     const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`, money = (n: number) => (n ? `₹${figText(n)}` : 'none');
-    const perYear = x.loan.frequency === 'quarterly' ? 4 : 12, termOf = (y: ReportInput) => years((y.loan.moratoriumMonths ?? 0) + ((y.loan.instalments as number) * 12) / perYear, 12);
+    const tenures = (y: ReportInput) => `${x.loan.tenureMonths} → ${y.loan.tenureMonths} months`;
     const cardOf = (p: Pick<Solution, 'id' | 'moves' | 'input' | 'promoters' | 'strain'>): FixCard | undefined => {
       const change = changeOf(p as Solution), y = inputOf(applyWay(s, { change }).s), r = projectReport(y);
       if ('needs' in r || 'blocked' in r) return undefined;
@@ -1685,10 +1852,10 @@ export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView
       const lines = p.moves.flatMap((m): string[] => {
         switch (m.id) {
           case 'loan': return [`Term loan: ${money(m.from)} → ${money(m.to)}`];
-          case 'cash': return [`Your own funds kept in the business: ${money(m.from)} → ${money(m.to)}`];
+          case 'cash': return [`Additional cash buffer kept in business: ${money(m.from)} → ${money(m.to)}`];
           case 'wc': return [`Working-capital limit: ${money(m.from)} → ${money(m.to)}`];
-          case 'moratorium': return [`Moratorium before the first instalment: ${months(m.from)} → ${months(m.to)}`];
-          case 'instalments': return [`Instalments: ${m.from} → ${m.to}, a tenure of ${termOf(y)}`];
+          case 'moratorium': return [`Moratorium before the first instalment: ${months(m.from)} → ${months(m.to)}${p.moves.some((k) => k.id === 'instalments') ? '' : `, the total tenure ${tenures(y)}`}`];
+          case 'instalments': return [`Total tenure: ${tenures(y)} (${tenureSplit(y.loan)})`];
           case 'use': return [`Capacity utilisation by year: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}`];
           case 'price': return (y.products ?? []).map((n, i) => `Price${names.length > 1 ? `, ${names[i]}` : ''}: ${priceText(x.products?.[i]?.price as number)} → ${priceText(n.price as number)}`);
           case 'sales': return [`${s.salesBy === 'expansion' ? 'Existing sales' : 'Sales'} a year: ${money(m.from)} → ${money(m.to)}`];
@@ -1705,16 +1872,16 @@ export function solvedOf(s: ReportState, locks: readonly LockId[] = []): FixView
       const c = cardOf(p);
       if (!c) return [];
       // The plan as found sits beside the one in whole years, only where it too passes once written into the answers.
-      const l = p.least, lc = l && cardOf({ ...p, moves: l.moves, input: l.input }), ln = l?.input.loan.instalments as number;
-      return [{ ...c, ...(l && lc ? { least: { card: lc, use: `Use ${ln} instalments`,
-        line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} that works: ${ln} instalments, a tenure of ${termOf(l.input)}, ₹${rupees(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks set the tenure in whole years.` } } : {}) }];
+      const l = p.least, lc = l && cardOf({ ...p, moves: l.moves, input: l.input }), ln = l?.input.loan.tenureMonths as number;
+      return [{ ...c, ...(l && lc ? { least: { card: lc, use: `Use ${ln} months`,
+        line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} tenure that works: ${ln} months in total, ₹${rupees(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks set the tenure in whole years.` } } : {}) }];
     });
     // The least strained first (D-UX-176): the plan that asks the least of its room leads.
     if (plans.length) return { plans: plans.sort((a, b) => a.strain - b.strain) };
     const near = q.plans.find((p) => !p.works), sales: [string, string] = s.salesBy === 'typed' ? ['fld-sales', 'Sales'] : ['fld-utilisation', 'Capacity utilisation'];
     const still = near ? [
       ...near.still.map((id) => { const [field, box] = FIX_BOX[id][0] ? FIX_BOX[id] : sales; const n = labelOf(id); return { text: `${n[0].toUpperCase()}${n.slice(1)} stays short`, field, box }; }),
-      ...(near.runsOut ? [{ text: `Cash still runs out in ${near.runsOut}`, field: 'fld-cashAtStart', box: 'Your own funds kept in the business' }] : []),
+      ...(near.runsOut ? [{ text: `Cash still runs out in ${near.runsOut}`, field: 'fld-cashAtStart', box: 'Additional cash buffer kept in business' }] : []),
     ] : [];
     return { plans: [], nearest: { still } };
   };
@@ -1759,7 +1926,11 @@ export function mendOf(s: ReportState): MendView | undefined {
       why: ({ sale: (c.lossPer100 ?? 0) > 0.005 ? 'Every sale loses money: selling more only loses more.' : 'Every sale only pays its own costs: selling more leaves nothing more.', part: 'The year has only some months of sales.', ramp: 'Sales are still building up.', heavy: 'It is the year of the highest loan repayments.',
         thin: 'The business keeps little of its sales for the loan.' } as const)[c.kind],
     };
-    v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(cause ? { cause } : {}) };
+    // PR-22 (D-POL-88): a year that loses money before the loan is the cause, whichever year reads lowest.
+    const op = c?.kind === 'sale' ? undefined : operatingView(operatingOf(x), x);
+    // Said in the head too: on a phone the sheet that says it in full is a tap away.
+    const loss = op?.brief ? { ...op.ledger, head: op.brief, why: 'Changing the loan’s terms will not remove this loss. Change the first year’s sales or costs first.' } : undefined;
+    v = { count: count.charAt(0).toUpperCase() + count.slice(1), bars: barsOf(r, level), level, ...(loss ?? cause ? { cause: loss ?? cause } : {}) };
   }
   mended = { on, v };
   return v;
@@ -1782,7 +1953,7 @@ export interface CarryView {
   addInterest?: { text: string; reach: string };
 }
 const CLOSER_LABEL: Record<CloserId, string> = {
-  term: 'Instalments', holiday: 'Moratorium before the first instalment', use: 'Capacity utilisation by year', price: 'Price', own: 'Your margin money',
+  term: 'Total loan tenure', holiday: 'Moratorium before the first instalment', use: 'Capacity utilisation by year', price: 'Price', own: 'Your margin money',
 };
 let carried: { on: string; v: CarryView | undefined } | undefined;
 /** The figure on the page: none while the report has no figures. Worked once for the same answers. */
@@ -1830,7 +2001,7 @@ export function carryView(s: ReportState): CarryView | undefined {
     const textOf = (k: Carry['closers'][number]): string => {
       const y = k.input ?? x;
       switch (k.id) {
-        case 'term': return `${CLOSER_LABEL.term}: ${k.from} → ${k.to}`;
+        case 'term': return `${CLOSER_LABEL.term}: ${months(x.loan.tenureMonths as number)} → ${months(y.loan.tenureMonths as number)}`;
         case 'holiday': return `${CLOSER_LABEL.holiday}: ${months(k.from)} → ${months(k.to ?? k.from)}`;
         case 'use': return k.input ? `${CLOSER_LABEL.use}: ${usesOf(x.utilisationPct)} → ${usesOf(y.utilisationPct)}` : `${CLOSER_LABEL.use}: first year ${pctOf(k.from)} → ${pctOf(k.to ?? k.from)}`;
         case 'price': return k.input && names.length > 1
@@ -1843,7 +2014,7 @@ export function carryView(s: ReportState): CarryView | undefined {
       const y = k.input;
       if (!y) return undefined;
       switch (k.id) {
-        case 'term': return { instalments: y.loan.instalments };
+        case 'term': return { instalments: emisOf(y.loan) };
         case 'holiday': return { moratoriumMonths: y.loan.moratoriumMonths };
         case 'use': return { utilisationPct: y.utilisationPct };
         case 'price': return { products: (y.products ?? []).map((q) => ({ unitsMonth: q.unitsMonth as number, price: q.price as number })) };
@@ -1866,6 +2037,8 @@ export function carryView(s: ReportState): CarryView | undefined {
     const after = c.verdict === 'notAsItStands' ? `No single change, or combination of changes, supports the loan amount you applied for. ${CLOSER_LABEL[c.nearest ?? 'own']} comes closest.`
       : c.verdict === 'closable' && !c.closers.some((k) => k.closes) ? 'No single change supports the loan applied for; Make it work, below, combines them.' : undefined;
     const top = Math.max(c.asked, c.carries);
+    // A year that loses money before the loan is not mended by cash kept ready (PR-22): the loss is said, never a sum to fund it.
+    const loses = operatingOf(x)?.state === 'deficit';
     // RC-3: the largest loan repaid may still leave other benchmark ratios short; the smaller loan that meets every one, at
     // the repayment as typed, is said under the headline (engine/fix.ts, the same figure as Make it work's "Borrow less").
     const fx = c.carries > 0 && c.also.some((k) => !k.meets && k.id !== 'securityCover') ? fixOf(x, lv)?.fixes.find((k) => k.instalments.needed === k.instalments.now) : undefined;
@@ -1874,8 +2047,8 @@ export function carryView(s: ReportState): CarryView | undefined {
       ...(c.carries > 0 ? { most: { label: capped ? 'Maximum this project can borrow' : 'Maximum loan it can repay', value: carriesSaid } } : {}),
       ...(passes ? { passes } : {}), gap: c.gap > 0, share: top > 0 ? (100 * c.carries) / top : 0, asked: top > 0 ? (100 * c.asked) / top : 0, closers,
       ...(after ? { after } : {}),
-      ...(c.keepReady !== undefined ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep ₹${upRupees(c.keepReady)} more of your own funds ready.` } : {}),
-      ...(c.addInterest ? { addInterest: { text: `Add the moratorium interest to the loan: ${lakhCrore(c.addInterest.less)} less margin money in total`,
+      ...(c.keepReady !== undefined && !loses ? { keepReady: `Cash runs short before the sales come in, whatever the loan: keep an additional cash buffer of ₹${upRupees(c.keepReady)} ready.` } : {}),
+      ...(c.addInterest && !loses ? { addInterest: { text: `Add the moratorium interest to the loan: ${lakhCrore(c.addInterest.less)} less margin money in total`,
         reach: `${c.addInterest.keepReady === undefined ? 'Cash stays at nil or above' : `Still ${lakhCrore(Math.ceil(c.addInterest.keepReady))} short`}; the business then supports ${lakhCrore(c.addInterest.carries)}` } } : {}) };
   };
   carried = { on, v: view() };
@@ -1996,13 +2169,12 @@ export const REPORT_LEVERS: ScenariosView['levers'] = [
   { key: 'costsPct', label: 'Costs', hint: 'Running costs, every year: % higher, or a minus for lower', unit: '%' },
 ];
 /** The whole tenure in months, the holiday inside it, as the engine's input holds the loan. */
-const tenureOf = (l: ReportInput['loan']) => (l.instalments === undefined || l.moratoriumMonths === undefined ? undefined
-  : l.moratoriumMonths + l.instalments * PERIOD_MONTHS[l.frequency ?? 'monthly']);
+const tenureOf = (l: ReportInput['loan']) => l.tenureMonths;
 
 /**
  * The report as planned and each scenario, the whole report worked again by the engine (SUBS4): the rate goes in as the
  * borrower would retype it (a blank limit's rate follows it, as in simple mode), the amount and the whole tenure into the
- * loan (the instalments from the tenure less the holiday, `instalmentsIn`), the sales and the costs through What if's own
+ * loan (the instalments follow, `emisOf`), the sales and the costs through What if's own
  * `moved`; each read by the same benchmarks (`caseRow`). Undefined until the report as planned can be worked.
  */
 export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
@@ -2044,7 +2216,7 @@ export function reportScenariosOf(s: ReportState): ScenariosView | undefined {
   const plan = (v: Moves): { y: ReportInput; limit?: number } => {
     let y = v.ratePct !== undefined ? inputOf({ ...s, loan: { ...s.loan, ratePct: v.ratePct } }) : x;
     if (v.amount !== undefined) y = { ...y, loan: { ...y.loan, amount: v.amount } };
-    if (v.tenure !== undefined) y = { ...y, loan: { ...y.loan, instalments: instalmentsIn(v.tenure, y.loan.moratoriumMonths ?? 0, y.loan.frequency ?? 'monthly') } };
+    if (v.tenure !== undefined) y = { ...y, loan: { ...y.loan, tenureMonths: v.tenure } };
     const m = moved(y, { ...(v.salesPct !== undefined ? { salesPct: v.salesPct } : {}), ...(v.costsPct !== undefined ? { costsPct: v.costsPct } : {}) });
     if (!(v.salesPct || v.costsPct) || wcByOf(s) !== 'worked') return { y: m };
     const limit = workedLimit(m)?.limit;

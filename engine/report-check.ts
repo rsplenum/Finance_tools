@@ -136,10 +136,19 @@ export function guaranteeFeeCheck(x: FeeCheckIn): { fy: string; termLoan: number
   });
 }
 
-/** The working-capital limit worked out (D-UX-112), rearranged apart from report.ts's: the bank's share of the debtors on
- * sales, plus that share of the stock less the creditors on the variable costs, over the year's days. */
+/** The promoters' margin for working capital by another route (PR-01, D-POL-86): the requirement as one share of a full
+ * year's sales, the days of stock less creditors on the variable part, plus a stock held; less what the bank lends of it,
+ * the limit or, off a composite loan, at most its share. */
+export function marginCheck(run: number, variablePct: number, days: { stock: number; debtors: number; creditors: number }, held: number, limit: number, composite: boolean): number {
+  const need = ((days.stock - days.creditors) * variablePct / 100 + days.debtors) / 365 * run + held;
+  if (!(need > 0)) return 0;
+  return need - Math.min(limit, composite ? need : need * (1 - DATA.workingCapital.marginPct / 100));
+}
+
+/** The working-capital limit worked out (D-UX-112, D-POL-86), rearranged apart from report.ts's: the bank's share of the
+ * debtors on sales, plus that share of the stock less the creditors on the variable costs, over the year's days. */
 export function workedLimitCheck(run: number, variablePct: number, days: { stock: number; debtors: number; creditors: number }): number {
-  const share = DATA.workingCapital.mpbfSharePct / 100, onVariable = (run * variablePct) / 100;
-  const need = (share * days.debtors * run + (share * days.stock - days.creditors) * onVariable) / 365;
+  const share = 1 - DATA.workingCapital.marginPct / 100, onVariable = (run * variablePct) / 100;
+  const need = share * (days.debtors * run + (days.stock - days.creditors) * onVariable) / 365;
   return Math.min(need > 0 ? need : 0, (DATA.workingCapital.turnoverBankPct * run) / 100);
 }

@@ -21,7 +21,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { fyRange, planStatement, type Definition, type LoanInput, type Plan, type ProjectionYear } from '../engine/dscr';
-import { addedInterest, months, schedule, type LoanTerms } from '../engine/loan';
+import { addedInterest, months, schedule, termsOf, type LoanTerms } from '../engine/loan';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { CASE_R } from './report.test';
 
@@ -159,7 +159,7 @@ describe('the project report: added interest before the first sale is never dedu
   // written-down value after: 2027-28 the books 94,321.74 + 2,71,493.65 + 18,864.35 = 3,84,679.74 (each head's rate ×
   // cost × (1 − 9/12 × rate)), the tax 91,772.50 + 2,60,022.09 + 18,354.50 = 3,70,149.09 (rate × cost × (1 − rate)), a
   // gap of +14,530.65; then +12,504.00, +10,766.06, +9,275.05, +7,995.29.
-  const x: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 6, holidayInterest: 'added' } };
+  const x: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 6, tenureMonths: 66, holidayInterest: 'added' } };
   const r = projectReport(x) as Report;
   it('works', () => expect('years' in r).toBe(true));
   it('adds 64,611.00 after the first sale and deducts exactly that, all in 2026-27', () => {
@@ -207,10 +207,10 @@ describe('the same inputs give the same tax in the DSCR and in the project repor
   // preliminary expenses written off (a non-cash charge), its working-capital interest and guarantee fee, the same loan
   // and the same borrower. A sales start in the first month leaves nothing in the project's cost.
   const cases: [string, ReportInput][] = [
-    ['a six-month moratorium added, all released in the first year', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 6, holidayInterest: 'added' } }],
-    ['a twelve-month moratorium added, released over the next years', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'added' } }],
-    ['a twelve-month moratorium paid', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 48, holidayInterest: 'paid' } }],
-    ['an EMI loan, a nine-month moratorium added', { ...CASE_R, loan: { ...CASE_R.loan, style: 'emi', moratoriumMonths: 9, instalments: 51, holidayInterest: 'added' } }],
+    ['a six-month moratorium added, all released in the first year', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 6, tenureMonths: 66, holidayInterest: 'added' } }],
+    ['a twelve-month moratorium added, released over the next years', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, tenureMonths: 60, holidayInterest: 'added' } }],
+    ['a twelve-month moratorium paid', { ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, tenureMonths: 60, holidayInterest: 'paid' } }],
+    ['an EMI loan, a nine-month moratorium added', { ...CASE_R, loan: { ...CASE_R.loan, style: 'emi', moratoriumMonths: 9, tenureMonths: 60, holidayInterest: 'added' } }],
   ];
   for (const [name, x] of cases) it(name, () => {
     const r = projectReport(x) as Report;
@@ -219,7 +219,7 @@ describe('the same inputs give the same tax in the DSCR and in the project repor
       fy: y.fy, pbdit: y.pbdit, assetIncome: 0, depreciation: y.depreciation, taxDepreciation: y.taxDepreciation, nonCash: y.preliminary, interestOther: y.wcInterest + y.guaranteeFee,
       otherLoansInterest: 0, otherLoansPrincipal: 0, existingEmis: 0, taxBy: x.taxBy,
     }));
-    const d = planStatement(proj, x.loan as LoanInput, COMMON) as Plan;
+    const d = planStatement(proj, termsOf(x.loan) as LoanInput, COMMON) as Plan;
     expect('profit' in d).toBe(true);
     r.years.forEach((y, k) => {
       expect(d.profit[k].tax).toBeCloseTo(y.tax, 6);

@@ -10,7 +10,8 @@
  *   typed so far, the means of finance typed so far, each line's sales at full running, the running costs a year. Each is
  *   worked twice, by a different route, and withheld when the two disagree (money-maths-checks).
  */
-import { HEADS, costsOf, workedLimit, type ReportInput } from './report';
+import { HEADS, SHORTEST_EMIS, costsOf, workedLimit, workingCapitalAsk, type ReportInput, type WorkingCapitalAsk } from './report';
+import { LEVELS } from './ratios';
 import { MOST } from './schedule';
 
 type HeadId = keyof ReportInput['cost'];
@@ -22,8 +23,6 @@ const inPaise = (xs: number[]) => xs.reduce((t, v) => t + Math.round(v * 100), 0
 /** A field of the report's input, as a path (`cost.machinery`, `loan.ratePct`, `products.1.price`, `days.stock`). */
 export type LimitField = string;
 export interface Limit { field: LimitField; text: string }
-
-const PERIOD: Record<string, number> = { monthly: 1, quarterly: 3 };
 
 /** The hard limits broken by the figures typed, each on its own field; none for a blank or for a figure within them. */
 export function reportLimits(x: ReportInput): Limit[] {
@@ -37,18 +36,17 @@ export function reportLimits(x: ReportInput): Limit[] {
   if (isNum(l.ratePct) && l.ratePct < 0) out.push({ field: 'loan.ratePct', text: 'A rate cannot be below 0. Type the rate a year, like 10.5.' });
   else if (isNum(l.ratePct) && l.ratePct > MOST.ratePct) out.push({ field: 'loan.ratePct', text: `${MOST.ratePct}% a year at most. Type the rate a year, like 10.5; a rate a month is about a twelfth of it.` });
   if (isNum(l.moratoriumMonths) && l.moratoriumMonths < 0) out.push({ field: 'loan.moratoriumMonths', text: 'A moratorium cannot be below 0 months. Type 0 if repayment starts at once.' });
-  if (isNum(l.instalments) && l.instalments <= 0) out.push({ field: 'loan.instalments', text: 'The loan needs at least one instalment.' });
-  const every = l.frequency ? PERIOD[l.frequency] : undefined;
-  if (isNum(l.instalments) && l.instalments > 0 && every) {
-    const months = l.instalments * every + (isNum(l.moratoriumMonths) ? Math.max(0, l.moratoriumMonths) : 0);
-    // The usual slip: months typed as years ("120 years"); said with the years it most likely meant.
-    const years = (l.instalments * every) / 12, meant = Math.round((years / 12) * 10) / 10;
-    if (months > MOST.tenureMonths) out.push({ field: 'loan.instalments', text: `${MOST.tenureMonths / 12} years at most, the moratorium included.${meant > 0 && meant * 12 <= MOST.tenureMonths ? ` If you meant ${Math.round(years * 10) / 10} months, type ${meant} years.` : ''}` });
-  }
+  // PR-02: the total tenure in whole months, the moratorium inside it and a year of instalments after it. The usual slip
+  // is the tenure typed in years ("9"): said with the months it most likely meant.
+  const t = l.tenureMonths, h = isNum(l.moratoriumMonths) ? Math.max(0, l.moratoriumMonths) : 0;
+  const meant = isNum(t) && t > 0 && t * 12 <= LEVELS.term.longestMonths && Number.isInteger(t * 12) ? ` If you meant ${t} year${t === 1 ? '' : 's'}, type ${t * 12}.` : '';
+  if (isNum(t) && t > MOST.tenureMonths) out.push({ field: 'loan.tenureMonths', text: `${MOST.tenureMonths} months at most, the moratorium included.` });
+  else if (isNum(t) && t < h + SHORTEST_EMIS) out.push({ field: 'loan.tenureMonths', text: `${h ? `A moratorium of ${h} month${h === 1 ? '' : 's'} needs` : 'The loan needs'} a total tenure of ${h + SHORTEST_EMIS} months or more, a year of instalments at least.${meant}` });
+  else if (isNum(t) && !Number.isInteger(t)) out.push({ field: 'loan.tenureMonths', text: 'The total tenure is in whole months, like 84.' });
   below0('subsidy', x.subsidy, 'A subsidy');
   below0('unsecured', x.unsecured, 'Unsecured loans');
   below0('collateral', x.collateral, 'The collateral’s value');
-  below0('cashAtStart', x.cashAtStart, 'Money kept in the business');
+  below0('cashAtStart', x.cashAtStart, 'The additional cash buffer kept in business');
   below0('drawingsMonth', x.drawingsMonth, 'Drawings a month');
   below0('wcLimit', x.wcLimit, 'The working-capital limit');
   if (isNum(x.wcRatePct) && x.wcRatePct < 0) out.push({ field: 'wcRatePct', text: 'A rate cannot be below 0. Type the rate a year, like 11.' });
@@ -77,7 +75,7 @@ export function reportLimits(x: ReportInput): Limit[] {
 export interface SumLine { id: string; label: string; amount: number }
 export interface ReviewSums {
   /** The heads of the cost typed so far, in the report's order, and their total; leaves out what the engine adds once the
-   * loan is worked (interest before sales, the margin for working capital). */
+   * loan is worked (the interest before sales). The working capital joins them once its facts are in (PR-06). */
   cost?: { lines: SumLine[]; total: number };
   /** The means of finance typed so far, and the loan's share of the cost typed so far (%). */
   funds?: { lines: SumLine[]; total: number; loanSharePct?: number };
@@ -87,19 +85,29 @@ export interface ReviewSums {
   costs?: { variablePct?: number; leftPer100?: number; fixedYear?: number; fixedMonth?: number };
   /** The working-capital limit worked from the days (the engine's own working), when its facts are in. */
   wc?: { need: number; turnover: number; limit: number };
+  /** PR-06: the requirement, the margin in the cost and the limit asked, once the sales, the costs and the days are in. */
+  wcAsk?: WorkingCapitalAsk;
+  /** PR-11: the promoter's contribution so far, the cost less every other source, and its share of the cost (%); below 0
+   * when the other sources come to more than the cost. */
+  own?: { amount: number; pct: number };
+  /** PR-01: all the bank lends, the term loan and the working-capital limit. */
+  exposure?: { termLoan: number; wcLimit: number; total: number };
 }
 
 /** The review's sums from what is typed so far; a sum whose two routes disagree is left out. */
 export function reviewSums(x: ReportInput): ReviewSums {
   const out: ReviewSums = {};
   const heads = HEADS.filter((h) => isNum(x.cost[h.id as HeadId]) && (x.cost[h.id as HeadId] as number) >= 0)
-    .map((h) => ({ id: h.id, label: h.label, amount: x.cost[h.id as HeadId] as number }));
+    .map((h) => ({ id: h.id as string, label: h.label as string, amount: x.cost[h.id as HeadId] as number }));
+  const ask = workingCapitalAsk(x);
+  if (heads.length && ask && ask.inCost > 0) heads.push({ id: ask.composite ? 'wc' : 'margin', label: ask.composite ? 'Working capital' : 'Margin for working capital', amount: ask.inCost });
   if (heads.length) {
     const total = heads.reduce((t, h) => t + h.amount, 0);
     if (money(total, inPaise(heads.map((h) => h.amount)))) out.cost = { lines: heads, total };
   }
   const fl: SumLine[] = [];
   if (isNum(x.loan.amount) && x.loan.amount > 0) fl.push({ id: 'loan', label: 'Term loan', amount: x.loan.amount });
+  if (ask?.composite && ask.limit > 0) fl.push({ id: 'wcLoan', label: 'Working-capital loan', amount: ask.limit });
   if (isNum(x.subsidy) && x.subsidy > 0) fl.push({ id: 'subsidy', label: 'Capital subsidy', amount: x.subsidy });
   if (isNum(x.unsecured) && x.unsecured > 0) fl.push({ id: 'unsecured', label: 'Unsecured loans', amount: x.unsecured });
   if (fl.length) {
@@ -128,6 +136,15 @@ export function reviewSums(x: ReportInput): ReviewSums {
   if (Object.keys(costs).length) out.costs = costs;
   const wc = workedLimit(x);
   if (wc) out.wc = wc;
+  if (ask) out.wcAsk = ask;
+  if (out.cost && out.cost.total > 0 && out.funds) {
+    const c = out.cost.total, amount = c - out.funds.total, again = inPaise([...out.cost.lines.map((l) => l.amount), ...out.funds.lines.map((l) => -l.amount)]);
+    if (money(amount, again)) out.own = { amount, pct: (amount / c) * 100 };
+  }
+  if (ask && ask.limit > 0 && isNum(x.loan.amount) && x.loan.amount > 0) {
+    const total = x.loan.amount + ask.limit;
+    if (money(total, inPaise([x.loan.amount, ask.limit]))) out.exposure = { termLoan: x.loan.amount, wcLimit: ask.limit, total };
+  }
   return out;
 }
 

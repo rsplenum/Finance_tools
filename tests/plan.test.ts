@@ -3,18 +3,20 @@
  * there) and case P (drivers, PMEGP). Hand working, year 1 (2026-27) of case R, the first year binding throughout:
  * - Term loan T over n monthly instalments: interest T × (12 − 66/n) × 10/1200, principal 12T/n.
  * - Profit before tax 0.35 S − 22,40,000 − the loan's interest − 0.11 W (W the limit); tax 31.2% when above nil.
- * - The promoters bring 33,00,000 + the margin − T, the margin being the debtors less the limit, 30/365 of S − W (stock
- *   and creditors are both 30 days of materials, so they cancel).
- * - Cash: the profit after tax + the depreciation 4,40,000 − the year's principal T/5 (the loan and the promoters' money
- *   fund the project and the margin between them). The term loan due within a year, the next year's principal T/5, is a
- *   current liability (CONV2): current ratio (1.65 k S + cash) ÷ (W + 0.65 k S + T/5), k = 30/365.
+ * - The promoters bring 33,00,000 + the margin − T, the margin the larger of 25% of the requirement k S and k S − W
+ *   (D-POL-86), k = 30/365 (stock and creditors are both 30 days of materials, so they cancel).
+ * - Cash: the profit after tax + the depreciation 4,40,000 − the year's principal + the margin over k S − W. The term
+ *   loan due within a year, the next year's principal, is a current liability (CONV2): current ratio (1.65 k S + cash) ÷
+ *   (W + 0.65 k S + the next year's principal).
  * With the promoters' most at 12,00,000:
  * - No smaller limit meets the current ratio (0.998 at nil, viable.test.ts), so the limit stays at 5,00,000.
- * - The term loan and sales together: the promoters' most holds while T ≥ 16,00,000 + k S; the current ratio binds before
- *   the lowest DSCR. At S = 70,00,000 × 1.265 = 88,55,000, T = 23,27,809 (16,00,000 + 7,27,808.22, rounded up): profit
- *   before tax 0.35 S − 22,40,000 − 0.0908333 T − 55,000 = 5,92,807.35, after tax 4,07,851.46, cash 3,82,289.66; current
- *   ratio (12,00,883.56 + 3,82,289.66 = 15,83,173.22) ÷ (5,00,000 + 4,73,075.34 + 4,65,561.80) = 1.100467; the lowest DSCR
- *   1.5647; the promoters 11,99,999.22. At 1.264, S = 88,48,000 with the same loan: 1.098921, short.
+ * - Sales are proposed at most 25% higher (PR-22, D-POL-88), and with this loan that leaves the current ratio short: so
+ *   sales take the least that meets the other levels, 13.7%, and a moratorium of 8 months the current ratio. S = 79,59,000,
+ *   T = 23,17,453, k S = 6,54,164.38, the margin 25% of it, 1,63,541.10; the promoters 11,46,088.10. Principal of
+ *   T/60 = 38,624.22 a month, four in the year, 1,54,496.87, twelve the next, 4,63,490.60; interest (12 T − 6 T/60) ×
+ *   10/1200 = 2,29,814.09; profit before tax 27,85,650 − 22,40,000 − 2,29,814.09 − 55,000 = 2,60,835.91, after tax
+ *   1,79,455.11; cash 1,79,455.11 + 4,40,000 − 1,54,496.87 + 9,376.71 = 4,74,334.95; current ratio (10,79,371.23 +
+ *   4,74,334.95) ÷ (5,00,000 + 4,25,206.85 + 4,63,490.60) = 1.118823.
  */
 import { describe, it, expect } from 'vitest';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
@@ -29,34 +31,40 @@ const misses = (x: ReportInput, l: Partial<Levers>) => { const { y, r } = report
 
 describe('case R at 70 lakh, the promoters able to bring 12 lakh in all', () => {
   const p = makePlan(weak, { promotersMost: 1200000 }) as Plan;
-  it('the limit, then the term loan, then sales, as worked by hand', () => {
-    expect(p.levers).toEqual({ ...AS_TYPED, promoters: 172191, sales: 265 });
+  it('the limit, then the term loan, then sales, then the moratorium, as worked by hand', () => {
+    expect(p.levers).toEqual({ ...AS_TYPED, promoters: 182547, sales: 137, moratorium: 8 });
     const { y, r } = report(weak, p.levers);
-    expect([y.wcLimit, y.loan.amount, y.sales]).toEqual([500000, 2327809, 8855000]);
-    expect(r.years[0].currentRatio).toBeCloseTo(1.100467, 6);
-    expect(r.lowest?.dscr).toBeCloseTo(1.5647, 4);
-    expect(r.finance.promoter).toBeCloseTo(1199999.22, 2);
+    expect([y.wcLimit, y.loan.amount, y.sales]).toEqual([500000, 2317453, 7959000]);
+    expect(r.years[0].currentRatio).toBeCloseTo(1.118823, 6);
+    expect(r.finance.promoter).toBeCloseTo(1146088.10, 2);
   });
-  it('works, the promoters at their most', () => {
-    expect([p.works, p.still, p.atLimit]).toEqual([true, [], ['promoters']]);
-    expect(p.promoters.plan).toBeCloseTo(1199999.22, 2);
-    expect(p.promoters.now).toBeCloseTo(875342.47, 2);
+  it('works, the promoters within their most', () => {
+    expect([p.works, p.still, p.atLimit]).toEqual([true, [], []]);
+    expect(p.promoters.plan).toBeCloseTo(1146088.10, 2);
+    expect(p.promoters.now).toBeCloseTo(943835.62, 2);
   });
-  it('each the least: 0.1% less sales misses the current ratio', () => {
-    expect(report(weak, { ...p.levers, sales: 264 }).r.years[0].currentRatio).toBeCloseTo(1.098921, 6);
-    expect(misses(weak, { ...p.levers, sales: 264 })).toEqual(['currentRatio']);
-    // A rupee more off the term loan and the promoters pass their most.
-    expect(report(weak, { ...p.levers, promoters: 172192 }).r.finance.promoter).toBeGreaterThan(1200000);
+  it('each the least: a month less misses the current ratio, 0.1% less sales a level that sales meet alone', () => {
+    expect(misses(weak, { ...p.levers, moratorium: 7 })).toEqual(['currentRatio']);
+    expect(misses(weak, { ...p.levers, moratorium: 0 })).toEqual(['currentRatio']);
+    expect(misses(weak, { ...p.levers, moratorium: 0, sales: 136 }).length).toBeGreaterThan(1);
+    // At the most sales may rise, 25%, the current ratio is still short with this loan: hence the moratorium.
+    expect(misses(weak, { ...p.levers, moratorium: 0, sales: 250 })).toEqual(['currentRatio']);
   });
 });
 
 describe('case R at 70 lakh, no figure for the promoters', () => {
   const p = makePlan(weak) as Plan;
-  it('none of their money is assumed: sales alone, 30.3% higher (viable.test.ts)', () => {
-    expect(p.levers).toEqual({ ...AS_TYPED, sales: 303 });
+  // Sales alone would need 30.3% more (viable.test.ts), past the 25% proposed at most: 17.3% more, and 84 instalments. By
+  // hand, S = 1.173 × 70,00,000: k S = 6,74,876.71, the margin k S − 5,00,000 = 1,74,876.71 (25% is less, 1,68,719.18), the
+  // promoters 9,74,876.71; principal 25,00,000 ÷ 84 × 12 = 3,57,142.86; interest (12 T − 66 T/84) × 10/1200 = 2,33,630.95;
+  // profit before tax 3,45,219.05, after tax 2,37,510.70; cash 3,20,367.85; current ratio (11,13,546.58 + 3,20,367.85) ÷
+  // (5,00,000 + 4,38,669.86 + 3,57,142.86) = 1.106575.
+  it('none of their money is assumed: sales 17.3% higher and 24 more instalments', () => {
+    expect(p.levers).toEqual({ ...AS_TYPED, sales: 173, instalments: 24 });
     expect(p.works).toBe(true);
-    // Their margin still grows with sales: 8,75,342.47 + 21,21,000 × 30/365 = 10,49,671.23.
-    expect(p.promoters.plan).toBeCloseTo(1049671.23, 2);
+    expect(p.report.years[0].currentRatio).toBeCloseTo(1.106575, 5);
+    expect(misses(weak, { ...p.levers, instalments: 23 })).toEqual(['currentRatio']);
+    expect(p.promoters.plan).toBeCloseTo(974876.71, 2);
   });
 });
 

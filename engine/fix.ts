@@ -11,6 +11,7 @@
  * the debt, so every ratio but the cash on hand rises as it falls. Pure, no DOM.
  */
 import { diagnose, type Diagnosis, type Levels, type RatioId } from './ratios';
+import { emisOf, withEmis } from './loan';
 import { projectReport, type Report, type ReportInput } from './report';
 import type { Levers } from './plan';
 
@@ -44,10 +45,10 @@ export function fixOf(x: ReportInput, lv?: Levels): Fixes | undefined {
   const d0 = diagnose(base, x, 'fresh', lv), missed = d0.misses.filter((id) => id !== 'securityCover');
   if (!missed.length) return undefined;
   const kept = d0.checks.filter((c) => c.meets).map((c) => c.id);
-  const tl = x.loan.amount as number, n0 = x.loan.instalments as number, perYear = x.loan.frequency === 'quarterly' ? 4 : 12;
+  const tl = x.loan.amount as number, n0 = emisOf(x.loan) as number, perYear = x.loan.frequency === 'quarterly' ? 4 : 12;
   const least = base.scheme ? Math.floor(base.scheme.subsidy) + 1 : 1;
   const run = (amount: number, n: number) => {
-    const y = { ...x, loan: { ...x.loan, amount, instalments: n } }, r = projectReport(y);
+    const y = withEmis({ ...x, loan: { ...x.loan, amount } }, n), r = projectReport(y);
     if (!isReport(r)) return undefined;
     const m = new Set(diagnose(r, y, 'fresh', lv).misses);
     return missed.every((id) => !m.has(id)) && kept.every((id) => !m.has(id)) ? r : undefined;

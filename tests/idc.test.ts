@@ -55,7 +55,7 @@ describe('the closed form: ₹10,00,000 at 12% (1% a month), six months’ morat
 /** Fictional case R as a new unit: ₹25,00,000 at 10%, drawn April 2026, sales from July (three months to start), the
  * holiday three months. Interest before the first sale, paid: 3 × 25,00,000 × 10/1200 = ₹62,500. Added: 25,00,000 ×
  * ((1 + 1/120)^3 − 1) = ₹63,022.28 (stepped a month at a time in a script, the same to the paisa). */
-const NEW: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 3 } };
+const NEW: ReportInput = { ...CASE_R, monthsToStart: 3, loan: { ...CASE_R.loan, moratoriumMonths: 3, tenureMonths: 63 } };
 const report = (x: ReportInput) => projectReport(x) as Report;
 
 /** The paper's cost and finance tables each add up to the project's cost. */
@@ -101,7 +101,7 @@ describe('who pays the interest before the first sale', () => {
   it('the moratorium longer than the months to sales: what is added after the first sale is that year’s cost, never paid in cash', () => {
     // Six months' holiday, sales from July: April to June before the sale (₹63,022.28), July to September after it:
     // 25,00,000 × ((1 + r)^6 − (1 + r)^3) = ₹64,611.00.
-    const x = { ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, holidayInterest: 'added' as const } }, r = report(x);
+    const x = { ...NEW, loan: { ...NEW.loan, moratoriumMonths: 6, tenureMonths: 66, holidayInterest: 'added' as const } }, r = report(x);
     expect(r.idc.loan).toBeCloseTo(63022.28, 2);
     expect(r.idc.later).toBeCloseTo(64611.0, 2);
     // In the DSCR it is a cost of the year, added back as non-cash, and no part of the year's repayment: what the

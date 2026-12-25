@@ -28,7 +28,7 @@ const WORST = ['', '0', '-5', '999999999999999', 'abc', '1.5 crore', '2.5', '12,
 const found = [];
 // The figure that alone makes a box's case absurd, by the box's id (the kinds in site/src/sense.ts).
 const ABSURD = [
-  [/rate/i, '300'], [/^(years-in|fld-years)$|^cell-years-/, '99'], [/tenure$/, '0'], [/holiday$|moratorium$/, '2.5'],
+  [/rate/i, '300'], [/^years-in$|^cell-years-/, '99'], [/tenure$/, '0'], [/holiday$|moratorium$/, '2.5'],
   [/-count$|^(fld-floors|fld-basements|fld-workers)$/, '2.5'], [/growth/i, '500'], [/^fld-variablePct$|^cell-margin-/, '120'],
   [/^fld-cost-|-sales$|^fld-proj-est$|^cell-value-|^cell-wanted-|^(fld-fd-amount|fld-tl-amount|fld-amount)$|^loan-\d+-amount$/, '1'],
   [/^fld-cma-(?!name$|lender$|preparedBy$)|^fld-proj-last-|^cell-(profit|priorProfit|depreciation|itrTax|takeHome)-/, '1,00,00,00,00,00,000'],

@@ -3062,6 +3062,8 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
 .ls-verdict-note { margin-top: 0.5rem; font-size: var(--ls-fs); line-height: 1.45; font-weight: 500; color: var(--warn); text-wrap: pretty; }
 .ls-verdict-stops { margin-top: 0.75rem; padding-left: 0.75rem; border-left: 2px solid var(--bad); }
 .ls-verdict[data-tone='warn'] .ls-verdict-stops { border-left-color: var(--warn); }
+.ls-alert { margin-top: 0.75rem; padding-left: 0.75rem; border-left: 2px solid var(--warn); font-size: var(--ls-fs); line-height: 1.45; color: var(--ink); text-wrap: pretty; }
+.ls-alert[data-bad] { border-left-color: var(--bad); }
 .ls-verdict-stops-head { font-size: calc(0.8125rem * var(--ls-k, 1)); font-weight: 600; color: var(--ink); }
 .ls-verdict-stops ul { margin-top: 0.25rem; display: flex; flex-direction: column; gap: 0.25rem; }
 .ls-verdict-stops li { font-size: var(--ls-fs); line-height: 1.45; color: var(--ls-ink-2, var(--ink)); text-wrap: pretty; }

@@ -31,7 +31,7 @@ describe('what if', () => {
     // The limit asked for stays as asked under every case (the facilities stand; the business does worse), so the hand
     // retype types it, where the example works it out from the sales.
     const limit = limitOf(s) as number;
-    expect(Math.round(limit)).toBe(3_77_556);
+    expect(Math.round(limit)).toBe(4_88_219); // 75% of the requirement, 30 days of the first full year's sales, 6,50,958.90 (D-POL-86)
     const h: ReportState = { ...s, wcBy: 'typed', wcLimit: String(limit) };
     expect(inputOf(h).wcLimit).toBe(limit);
     const sales: ReportState = { ...h, products: s.products.map((p) => ({ ...p, price: '198' })) }; // 220 less 10%

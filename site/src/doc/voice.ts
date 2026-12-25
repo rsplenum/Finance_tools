@@ -216,7 +216,11 @@ export const VOICE: [RegExp, string][] = [
   [/^Interest before the first sale, added to the term loan$/, 'Interest during construction, capitalised to the term loan'],
   [/^Interest before the first sale, paid from the business’s own earnings$/, 'Interest during construction, paid from internal accruals'],
   [/^Within the promoters’ contribution: the interest on the term loan before the first sale$/, 'Within promoters’ contribution: interest during construction'],
-  [/^Besides, the promoters’ money kept in the business as cash at the start$/, 'In addition, promoters’ funds held as cash at commencement'],
+  // PR-01, PR-11: the revolving facility beside the means of finance, and the cash kept beyond the project margin.
+  [/^Also: working-capital limit \(cash credit\), a revolving facility$/, 'In addition, working-capital limit (cash credit), a revolving facility'],
+  [/^Also kept in business: additional cash buffer, over and above the project margin$/, 'In addition, cash buffer held in the business, over and above the project margin'],
+  [/^Total capital brought in, as in the balance sheet$/, 'Total capital introduced, as per the balance sheet'],
+  [/^Additional cash buffer kept in business$/, 'Additional cash buffer held in the business'],
   [/^Of which before sales, to the assets’ cost$/, 'Of which during construction, capitalised to fixed assets'],
   [/^Of which before sales, with the preliminary expenses$/, 'Of which during construction, to preliminary expenses'],
   [/^Of which after, in the profit and loss$/, 'Of which thereafter, charged to profit and loss'],
@@ -231,8 +235,8 @@ export const VOICE: [RegExp, string][] = [
   [/^Term loan drawn$/, 'Term loan disbursed'],
   [/^Cash at the start of the year$/, 'Opening cash and bank balance'],
   [/^Cash at the end of the year$/, 'Closing cash and bank balance'],
-  [/^Worked out from the days, the limit would be (₹[\d,]+), the lower of ([\d.]+)% of stock and debtors less creditors, (₹[\d,]+), and ([\d.]+)% of a full first year['’]s sales, (₹[\d,]+)\./,
-    'Computed from the holding periods, the limit works out to $1, the lower of $2% of stock and debtors less creditors, $3, and $4% of the sales of the first full year, $5.'],
+  [/^From your stock, debtor and creditor days, the limit works out to (₹[\d,]+), the lower of ([\d.]+)% of the working-capital requirement, (₹[\d,]+), and ([\d.]+)% of a full first year['’]s sales, (₹[\d,]+)\./,
+    'Computed from the holding periods, the limit works out to $1, the lower of $2% of the working-capital requirement, $3, and $4% of the sales of the first full year, $5.'],
   // D-POL-50: a limit far above the gap it funds, as the paper states it (the page's sentence is the engine's).
   [/^Limit asked (₹[\d,]+) ÷ (₹[\d,]+), the gap it funds in a full year at (\d{4}-\d\d)['’]s rate \(stock and debtors less creditors\) = ([\d.]+) times\. The limit moves with that gap each year, so drawn in full, as this report takes it, the part beyond what the business holds is at least (₹[\d,]+) − (₹[\d,]+) = (₹[\d,]+) in every year; it sits as cash and costs at least (₹[\d,]+) × ([\d.]+%) = (₹[\d,]+) a year in interest\. The limit asked stands, and no figure here changes\.$/,
     'Limit sought $1 ÷ working-capital gap $2 (stock and debtors less creditors, annualised at the $3 level) = $4 times. The limit is taken to move with the gap each year and to be drawn in full: the excess over the gap is at least $5 − $6 = $7 in every year, is held as cash and bears interest of at least $8 × $9 = $10 a year. The projections take the limit as sought.'],
@@ -240,7 +244,7 @@ export const VOICE: [RegExp, string][] = [
     'No year shows a working-capital gap (stock and debtors do not exceed creditors); the limit sought is $1. The limit is taken to be drawn in full: the whole of it is held as cash and bears interest of $2 a year at $3. The projections take the limit as sought.'],
   [/ The limit typed is the same\.$/, ' The limit sought is the same.'],
   [/ The limit applied for is the one typed, (₹[\d,]+)\.$/, ' The limit sought is as stated, $1.'],
-  [/^Worked out from the days, the limit would be the lower of the two\.$/, 'Computed from the holding periods, the limit is the lower of the two.'],
+  [/^From your stock, debtor and creditor days, the limit is the lower of the two\.$/, 'Computed from the holding periods, the limit is the lower of the two.'],
   // Its ratios and their basis.
   [/\bInterest service cover \(ISCR: /, 'Interest service coverage ratio (ISCR: '],
   [/^Over all borrowings, working capital too\b/, 'DSCR on all borrowings, including working capital'],

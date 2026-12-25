@@ -73,6 +73,10 @@ export interface TextProps {
   unit?: string;
   /** The estimate's own; the tools' boxes take none, since an example in the box looks typed (review finding 6). */
   placeholder?: string;
+  /** PR-09: `byDefault` is a suggestion the borrower is meant to type over: tagged "Suggested · editable", never tinted. */
+  suggested?: boolean;
+  /** PR-10: what a figure means, drawn under its box; it never marks the box wrong. */
+  below?: ComponentChildren;
   /** The value the page assumes (OR4, O10): the box tagged "assumed" while it holds it, tinted and tagged "changed" once it
    * does not, with the default and a reset under it. */
   byDefault?: string;
@@ -94,6 +98,7 @@ export interface TextProps {
   class?: string;
 }
 /** The words of a Professional box, one set for every tool. */
+export const SUGGESTED = { tag: 'Suggested · editable', ours: 'Suggested', back: 'Use suggested' };
 export const PRO_TAG = { assumed: 'Assumed', mine: 'Yours', back: 'Use default', ours: 'Ours' };
 
 
@@ -120,9 +125,9 @@ export function TextField(p: TextProps) {
   // A line flagged as a fault (a misread text, COPY4) marks the field wrong too, for screen readers and the error count (UD1).
   const bad = p.invalid || !!id || !!liveWrong || isFault(said);
   const check = live?.level === 'check' && !bad ? live.text : undefined, ask = p.ask || check;
-  const tag = p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
+  const tag = p.suggested ? (changed ? '' : SUGGESTED.tag) : p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
-  const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : 'pr-36'}`;
+  const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : after.length < 20 ? 'pr-36' : 'pr-48'}`;
   const slot = said ? 'said' : changed || mine ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
   // Put it back: the reader's own figure gives way to what is assumed again.
   const putBack = <button type="button" data-testid={`${p.id}-reset`} class={`${LINK_BUTTON} mt-1`} onClick={() => p.onCommit(p.keepBlank || fixed === undefined ? '' : fixed)}>{PRO_TAG.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button>;
@@ -133,17 +138,20 @@ export function TextField(p: TextProps) {
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
       <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
         placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
-        data-changed={changed ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed ? 'bg-warn-tint' : ''}`} />
+        data-changed={changed && !p.suggested ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed && !p.suggested ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     <div>
     {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} data-fault={isFault(said) || undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
+      : changed && p.suggested ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{SUGGESTED.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
+        <button type="button" data-testid={`${p.id}-reset`} class={LINK_BUTTON} onClick={() => p.onCommit('')}>{SUGGESTED.back}<span class="sr-only">: {typeof p.label === 'string' ? p.label : ''}</span></button></p>
       : changed ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>Default {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}
         <button type="button" data-testid={`${p.id}-reset`} class="text-link underline underline-offset-4" onClick={() => commit(fixed!)}>Reset<span class="sr-only"> {typeof p.label === 'string' ? p.label : ''} to the default</span></button></p>
       : p.hint && <p id={`${p.id}-hint`} class={HINT}>{yearsIn(p.hint)}</p>}
     {ask && <div id={`${p.id}-ask`} data-testid={`${p.id}-ask`} aria-live="polite" class="mt-1 text-sm text-warn">{check && <p data-sense="check" class="text-pretty">{check}</p>}{p.ask}</div>}
+    {p.below}
     </div>
   </div>;
 }

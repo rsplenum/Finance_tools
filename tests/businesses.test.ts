@@ -5,6 +5,7 @@
  * report's answers, and the report's five years by a second route (each year's interest in closed form, the tax nil).
  */
 import { describe, expect, it } from 'vitest';
+import { withEmis } from '../engine/loan';
 import { businessModels, nabardDairy } from '../engine/businesses';
 import { businessGuides, businessReport } from '../site/src/guide/business-guides';
 import { reportGuides, guidesUnder, pathOf } from '../site/src/guide/report-guides';
@@ -64,7 +65,7 @@ describe('the dairy through the project report, a second route', () => {
   const { s, exact, first } = businessReport(dairy);
 
   it('is typed as a borrower types it, repaid in 60 instalments of equal principal from April 2027', () => {
-    expect(inputOf(s).loan).toMatchObject({ amount: 490500, ratePct: 12, instalments: 60, style: 'equal-principal' });
+    expect(inputOf(s).loan).toMatchObject({ amount: 490500, ratePct: 12, moratoriumMonths: 4, tenureMonths: 64, style: 'equal-principal' });
     expect([s.variablePct, s.fixedYears, s.utilisation, s.priceGrowth, s.drawings, s.products[0].units]).toEqual(['35.77', '98,600; 1,63,400; 1,63,400; 1,55,300; 1,55,300', '68.75, 93.75, 93.75, 100, 100', '0', '0', '2,000']);
     expect(inputOf(s)).toMatchObject({ fixedCosts: 98600, fixedShape: [1, 163400 / 98600, 163400 / 98600, 155300 / 98600, 155300 / 98600] });
     expect(exact.years[first].fy).toBe('2027-28');
@@ -99,7 +100,7 @@ describe('fixed costs by year (fixedShape), for a business whose costs follow a 
   it('takes each year as the first full year’s figure × its share, the last share carried on, and asks no growth', () => {
     expect(x.fixedGrowthPct).toBeUndefined();
     expect(exact.years.slice(first).map((y) => Math.round(y.fixed * 100) / 100)).toEqual([98600, 163400, 163400, 155300, 155300]);
-    const longer = projectReport({ ...x, loan: { ...x.loan, instalments: 84 } });
+    const longer = projectReport(withEmis(x, 84));
     expect('years' in longer && longer.years.slice(first + 4).every((y) => y.months < 12 || Math.abs(y.fixed - 155300) < 0.005)).toBe(true);
   });
   it('needs each year’s figure to be 0 or more', () => {

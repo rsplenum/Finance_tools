@@ -85,7 +85,9 @@ describe('PMEGP, by the guidelines’ rule', () => {
     expect(Math.round(1140000 - sc.subsidy!)).toBe(670290);
     expect(Math.abs(exact.finance.termLoan - (1140000 - sc.subsidy!))).toBeLessThanOrEqual(1);
     const f = printed.finance;
-    expect(f.promoter + (f.subsidy ?? 0) + f.termLoan + (f.unsecured ?? 0)).toBe(f.total);
+    // A composite scheme: the working-capital loan is among the means, the whole requirement in the cost (PR-01).
+    expect(f.wcLoan).toBe(106521);   // 75% of ₹1,42,027.40
+    expect(f.promoter + (f.subsidy ?? 0) + f.termLoan + f.wcLoan + (f.unsecured ?? 0)).toBe(f.total);
     expect(f.total).toBe(printed.projectCost);
   });
 });
@@ -122,7 +124,7 @@ describe('Mudra, the level by the loan and the limit together', () => {
   const byHand = (t: number) => (t <= 50000 ? 'shishu' : t <= 500000 ? 'kishor' : t <= 1000000 ? 'tarun' : t <= 2000000 ? 'tarunPlus' : undefined);
   it('Sana: ₹5,50,000 and the limit the report works out fall in Tarun', () => {
     const limit = caseReport(CASES.mudra).printed.wcLimit;
-    expect(limit).toBe(74098);
+    expect(limit).toBe(83885);
     const m = mudraFit(550000, limit)!;
     expect(m.total).toBe(550000 + limit);
     expect(byHand(m.total)).toBe('tarun');

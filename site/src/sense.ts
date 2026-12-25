@@ -10,7 +10,7 @@ const KINDS: [RegExp, SenseKind][] = [
   [/^(fld-fd-growth|fld-proj-growth)$|^cell-(stepPct|downPct)-/, 'growth'],
   [/^fld-variablePct$|^cell-margin-/, 'share'],
   [/^fld-salesGrowth$/, 'growth'],
-  [/^(years-in|fld-years)$|^cell-years-/, 'years'],
+  [/^years-in$|^cell-years-/, 'years'],
   [/^fld-tenure$|^loan-\d+-tenure$/, 'months'],
   [/^(repay-holiday|fld-holiday|fld-tl-moratorium)$|^loan-\d+-holiday$/, 'holiday'],
   [/-count$|^(fld-floors|fld-basements|fld-workers)$/, 'count'],

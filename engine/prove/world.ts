@@ -117,8 +117,10 @@ export function inputsOf(w: World): Inputs {
   };
   const running: RunningTerms[] = m.running > 0
     ? [{ amount: m.running, ratePct: 11, start: ym(w.year - 2, 4), tenureMonths: 84, holidayMonths: 0, frequency: 'monthly', style: 'emi' }] : [];
+  // The report is asked the tenure door to door (D-POL-87): the same loan, its moratorium inside.
+  const { instalments, ...drawnTerms } = terms;
   const report: ReportInput = {
-    taxBy: w.who, cost: { building: m.building, machinery: m.machinery, furniture: m.furniture, preliminary: m.preliminary }, loan: terms,
+    taxBy: w.who, cost: { building: m.building, machinery: m.machinery, furniture: m.furniture, preliminary: m.preliminary }, loan: { ...drawnTerms, tenureMonths: f.holiday + instalments },
     salesBy: 'typed', sales: m.sales, salesGrowthPct: f.growthPct, monthsToStart: f.monthsToStart, variablePct: 100 - f.marginPct, fixedCosts: m.fixed, fixedGrowthPct: 5,
     days: { stock: f.stockDays, debtors: f.debtorDays, creditors: f.creditorDays }, wcLimit: m.wcLimit, wcRatePct: 11,
     ...(running.length ? { running } : {}),

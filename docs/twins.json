@@ -1359,6 +1359,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"holiday\" prints as \"moratorium\" on an issued paper"
+        },
+        {
+          "file": "site/src/guide/SchemeBench.tsx",
+          "kind": "shared",
+          "where": "the scheme and MSME guides' workbench: the total tenure, moratorium inside it, with the report's own line (tenureLine)"
         }
       ],
       "skip": [
@@ -4526,12 +4531,6 @@
           "where": "past years read in lakh",
           "at": "UNIT"
         }
-      ],
-      "skip": [
-        {
-          "file": "engine/work.ts",
-          "why": "₹1 crore as the floor of a search's top, not a unit"
-        }
       ]
     },
     {
@@ -4669,6 +4668,11 @@
           "file": "engine/dscr-links.ts",
           "kind": "shared",
           "where": "the DSCR: linked fields, a tax rate in a misfit read to two places"
+        },
+        {
+          "file": "engine/loan-share.ts",
+          "kind": "shared",
+          "where": "the suggested rate: the repo rate plus the spread, to two places"
         }
       ],
       "skip": [
@@ -5564,9 +5568,10 @@
             "id": "sample-metals.loan",
             "name": "the term loan in Borrow less",
             "as": "rupees",
-            "value": 4945000,
+            "value": 4991000,
             "was": [
-              4705000
+              4705000,
+              4945000
             ]
           }
         ]

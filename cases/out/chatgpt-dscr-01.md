@@ -1,6 +1,6 @@
 # Cases run: `chatgpt-dscr-01.json`
 
-Run through the engine on 2026-12-14. ⚠️ differs: 10.
+Run through the engine on 2026-12-25. ⚠️ differs: 10.
 
 Every figure in **the engine says** is the engine's; every figure in **the case says** is the case's own working, to be checked. A ⚠️ is a question for both of us, not a verdict on either.
 

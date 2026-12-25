@@ -8,6 +8,7 @@ import { BORROWERS } from '../../../engine/tax';
 import { PMEGP, PMFME } from '../../../engine/report';
 import { printable } from '../doc/face';
 import { idIn, withoutId, withoutIds } from '../ids';
+import { GOING_RATE } from '../../../engine/loan-share';
 import { AREA_CHOICES, CATEGORY_CHOICES, HEADS, factsOf, guaranteeOf, type ReportState, type ReportWords } from './model';
 
 export const NO_NOTES = Object.fromEntries(NOTES.map((n) => [n.id, ''])) as Record<NoteId, string>;
@@ -88,6 +89,13 @@ export const W = {
   holidayTill: 'The loan’s moratorium runs until then.',
   holidayOpen: 'Until the sales start month, once entered; or type the months.',
   noConcession: 'None ticked: the full fee applies.',
+  // PR-09, PR-10: the suggested rate and the loan's usual share of the cost.
+  goingRate: `RBI’s repo rate, ${GOING_RATE.repoPct.toFixed(2)}%, plus ${GOING_RATE.spreadPoints.toFixed(2)} points, the average that banks added to it on new MSME loans. Type the rate your bank quotes.`,
+  bankMargin: 'The share of the cost your bank wants from you, if it has told you.',
+  // PR-06: working capital on the cost step.
+  wcMargin: 'The money held in stock and in what buyers owe you. Your margin for it is part of the cost; the bank lends the rest as a cash credit limit beside the term loan.',
+  wcWhole: 'The money held in stock and in what buyers owe you. The scheme’s loan covers it with the assets, so all of it is part of the cost.',
+  ownOver: 'The bank loans, subsidy and unsecured loans add up to more than the cost of project so far. Add the rest of the cost, or ask for a smaller loan.',
   salesByWhy: (grow: boolean) => (grow ? 'Existing sales beside the new line, as the report is for an expansion.' : 'Usual for a new unit: each product, its monthly quantity and its price.'),
   heads: 'Where heads are entered, the total is the sum of the heads.',
   pending: 'Answer this to finish the report.',
@@ -107,6 +115,11 @@ export const W = {
   mix: 'A mix of smaller changes',
   mixAsk: 'Show mixes of smaller changes',
   mixLead: 'Several small changes together, where one large change is too much.',
+  // PR-22: a first year that loses money before the loan is mended first; a first step covers it and leaves the rest named.
+  yearFirst: 'Changes to the first full year',
+  yearLead: 'Each way below ends the loss and meets every benchmark. Pick one: it changes your answers, and you can undo it.',
+  firstStep: 'A first step',
+  firstStepLead: 'This change covers the first year’s EMIs. The benchmarks still not met are listed below it.',
   oneAlone: 'Or one change alone', plans: 'Plans that pass every check',
   mixOnly: 'No single change makes it work. These mixes do: each passes every check.',
   fixWait: 'Calculating…',
@@ -147,7 +160,7 @@ export const EXAMPLE = {
     'fld-cost-machinery': 'The suppliers’ quotations for the machines, with freight and fitting, added up: type 20 L.',
     'fld-tl-amount': 'The cost of project less the promoters’ contribution, as in the bank’s offer: 18 L.',
     'fld-tl-rate': 'The rate the bank has quoted, or the one you expect: type 10 for 10%.',
-    'fld-years': 'The years to repay after the moratorium, as the bank has quoted or you expect: 5 here.',
+    'fld-tenure': 'The total tenure the bank has quoted or you expect, moratorium included.',
     'fld-security': 'From the bank’s offer: here nothing beyond the project’s own assets.',
     'fld-wcBy': 'Calculated for you from the days of stock, debtors and creditors.',
     'fld-product-0-name': 'Each thing the business will sell, as its bills will name it.',

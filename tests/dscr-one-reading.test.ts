@@ -36,19 +36,21 @@ describe('a year’s DSCR reads the same on the chart, the tile and the report',
     expect(ratioText(1.115376, 1.25)).toBe(ratio(1.115376, 1.25));
   });
 
-  it('the café’s 2027-28 is 1.12 everywhere, from ₹5,83,511 over ₹5,21,819', () => {
-    const hand = 583511 / 521819;
-    expect(hand).toBeCloseTo(1.118 + 117.36 / 521819, 6);
-    expect(582024 / 521819).toBeCloseTo(1.1154, 4);
+  it('the café’s 2027-28 is 1.11 everywhere, from ₹5,79,332 over ₹5,21,818', () => {
+    // By hand: sales ₹67,17,600 at 60% of capacity; the limit is 75% of a month's debtors, ₹4,14,098.63, at 11% ₹45,550.85.
+    // Profit before tax 67,17,600 × 60% − 33,60,000 − 2,74,300 − 2,04,308.65 − 45,550.85 = ₹1,46,400.50, taxed at 31.2%.
+    const hand = (0.688 * (0.6 * 6717600 - 3360000 - 274300 - 204308.65 - 0.11 * 0.75 * (6717600 * 30) / 365) + 274300 + 204308.65) / 521818.15;
+    expect(hand).toBeCloseTo(579332.19 / 521818.15, 6);
+    expect(hand).toBeCloseTo(1.1102, 4);
     const e = REPORT_EXAMPLES.find((x) => x.case.id === 'cafe');
     expect(e).toBeDefined();
     const s = canon(e!.make(new Date(`${TODAY}T12:00:00`))), m = mendOf(s), p = preview(s);
     expect(m?.bars[0]).toMatchObject({ fy: '2027-28' });
     expect(m!.bars[0].dscr).toBeCloseTo(hand, 5);
-    expect(m!.bars.map((b) => ratio(b.dscr, m!.level))).toEqual(['1.12', '1.73', '2.33', '2.04', '1.74']);
-    expect(barsSaid(m!.bars, m!.level)).toContain('2027-28 1.12, below');
-    expect(m!.cause?.rows.find((r) => r.label.startsWith('DSCR'))?.value).toBe('1.12');
-    expect(p.view?.key.find((k) => k.label === 'Lowest DSCR')?.value).toBe('1.12');
+    expect(m!.bars.map((b) => ratio(b.dscr, m!.level))).toEqual(['1.11', '1.72', '2.32', '2.03', '1.73']);
+    expect(barsSaid(m!.bars, m!.level)).toContain('2027-28 1.11, below');
+    expect(m!.cause?.rows.find((r) => r.label.startsWith('DSCR'))?.value).toBe('1.11');
+    expect(p.view?.key.find((k) => k.label === 'Lowest DSCR')?.value).toBe('1.11');
   });
 
   for (const e of REPORT_EXAMPLES) {

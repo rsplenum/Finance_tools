@@ -17,11 +17,37 @@
   "firstYearDepreciation": { "belowDays": 180, "sharePct": 50, "date": "2026-11-10", "sure": "illustrative" },
   "preliminaryYears": 5,
   "dscrMethod": "common",
+  "goingRate": {
+    "repoPct": 6.0,
+    "spreadPoints": 3.36,
+    "date": "2026-12-25",
+    "sure": "verified",
+    "read": "2026-12-25",
+    "why": "The rate suggested for a new business loan until the borrower types the bank's: RBI's repo rate plus the average spread at which banks' new floating-rate MSME loans were priced over it (public and private banks alike). A scheme sets no rate of its own: PMEGP, PMFME and Mudra loans carry the bank's normal rate. A small or new borrower may be quoted more",
+    "source": "RBI, Monetary Policy Statement, 4 December 2026: repo rate 6.00% (rbi.org.in, BS_PressReleaseDisplay.aspx?prid=64116); RBI, Monetary Policy Report, October 2026, Table II.8, spread of the weighted average lending rate on fresh rupee loans over the repo rate, MSME loans, domestic banks, August 2026: 3.36 percentage points (rbi.org.in, PublicationsView.aspx?id=24085); both read 25-12-2026"
+  },
+  "loanShare": {
+    "date": "2026-12-25",
+    "sure": "illustrative",
+    "why": "The share of the cost of project banks usually lend, said beside the loan asked and never a limit: a bank sets its own margin. PMEGP and PMFME are read from the scheme's own least contribution, not from here",
+    "source": "Rahul's figures for the project report, 25-12-2026 (PR-10, D-POL-89); each bank sets its own margin, so unverified until read in a lender's published policy",
+    "farm": { "label": "a dairy or poultry farm", "fromPct": 80, "toPct": 85 },
+    "msme": { "label": "a small business", "fromPct": 75, "toPct": 75 },
+    "trading": { "label": "a trading business", "fromPct": 70, "toPct": 70 },
+    "farmWords": ["dairy farm", "dairy unit", "dairy", "poultry", "layer farm", "broiler", "hatchery", "buffalo", "milch"]
+  },
   "workingCapital": {
     "mpbfSharePct": 75,
+    "marginPct": 25,
+    "margin": {
+      "date": "2026-12-25",
+      "why": "The promoters bring 25% of the first full year's working-capital requirement (stock and debtors less creditors) as the margin, and the cash-credit limit funds up to the other 75%. The margin is in the cost of project; the limit is shown beside the means of finance as the revolving facility. On a composite loan (PMEGP, Mudra) the whole requirement is in the cost of project and the limit is among the means of finance.",
+      "source": "Rahul's rule for the project report, 25-12-2026 (PR-01, D-POL-86). RBI leaves the method to each bank since the prescribed maximum permissible bank finance was withdrawn: Master Circular on Management of Advances of 4 August 2004, para 3.1 (docs/inbox/rbi-mc-management-of-advances-2004-08-04.pdf, read 25-12-2026). A bank's own margin may differ.",
+      "sure": "illustrative"
+    },
     "turnoverNeedPct": 25,
     "turnoverBankPct": 20,
-    "worked": "Worked out, the lower of the two on the first year of sales at its full rate: 75% of its stock and debtors less its creditors (the need), and the bank's 20% of its sales (the turnover method)",
+    "worked": "Worked out, the lower of the two on the first year of sales at its full rate: 75% of its working-capital requirement, the stock and debtors less the creditors (the margin is the other 25%), and the bank's 20% of its sales (the turnover method)",
     "source": "The second method of lending (Tandon Committee): the bank finances up to 75% of current assets, less creditors. The turnover method for small enterprises (Nayak Committee, RBI): working capital of 25% of the year's sales, of which the bank finances 20%. Both read in RBI's Master Circular on Management of Advances, UBD.BPD (PCB). MC. No.5/13.05.00/2003-04 of 4 August 2004 (docs/inbox/rbi-mc-management-of-advances-2004-08-04.pdf, read 20-12-2026): the turnover method in para 2.2 and 2.5, the second method's 75% as the minimum current ratio of 1.33:1 in para 3.1.2.",
     "sure": "verified", "read": "2026-12-20",
     "aboveGap": {
@@ -83,6 +109,7 @@
     "highestPct": 1000
   },
   "assumptions": [
+    { "id": "goingRate", "what": "The term loan's interest rate", "value": 9.36, "brief": "9.36% a year, suggested", "shown": "9.36% a year", "why": "RBI's repo rate, 6.00%, plus 3.36 points, the average that banks added to it on new MSME loans; type the rate your bank quotes", "paper": "RBI's repo rate, 6.00%, plus 3.36 points, the average that banks added to it on new MSME loans", "reason": "RBI's repo rate plus the average on new MSME loans; type your bank's over it." },
     { "id": "simpleCost", "simple": true, "what": "The rest of the cost of the project", "value": 0, "brief": "None", "shown": "None: no land, furniture, other fixed assets, contingency or preliminary expenses", "why": "Type them in Expert if the project has them", "reason": "Not asked in Simple; type any in Expert." },
     { "id": "simpleFunds", "simple": true, "what": "Other funds", "value": 0, "brief": "None", "shown": "No capital subsidy and no unsecured loans", "why": "Type them in Expert if the project has them", "reason": "Not asked in Simple; type any in Expert." },
     { "id": "simpleDrawn", "simple": true, "what": "The term loan", "value": "this-month", "brief": "This month", "shown": "First drawn this month", "why": "The usual for a term loan; type the month in Expert", "reason": "The usual for a term loan." },
@@ -246,7 +273,8 @@
     ["Stock","annual variable costs × holding period of stock in days ÷ 365"],
     ["Debtors","annual sales × collection period in days ÷ 365"],
     ["Creditors","annual variable costs × credit period in days ÷ 365"],
-    ["Margin for working capital","first-year stock + debtors − creditors − working-capital limit"],
+    ["Working-capital requirement","first-year stock + debtors − creditors"],
+    ["Margin for working capital","higher of (25% of the working-capital requirement) and (working-capital requirement − working-capital limit)"],
     ["Promoters’ contribution","cost of project − term loan − subsidy − unsecured loans"],
     ["DSCR","(profit after tax + depreciation + preliminary expenses written off + term-loan interest) ÷ (principal + term-loan interest)"],
     ["Average DSCR","total cash available for debt service ÷ total debt service, over the loan period"],
@@ -257,7 +285,7 @@
     "Sales are the capacity × its use × the price a unit (or the sales typed, growing by the percentage given), for the months after sales start in the first year; fixed costs likewise, growing by the percentage given; materials and other variable costs are the same share of sales every year.",
     "Profit before interest, depreciation and tax is sales less variable and fixed costs. Depreciation is on the written-down value; preliminary expenses are written off in five equal parts.",
     "Interest on the term loan is from its repayment schedule; interest on working capital is the limit × its rate. Tax is worked out by who the borrower is.",
-    "Stock, debtors and creditors are the days given of a full year's figures at that year's rate, even in a first year of a few months. The margin for working capital, part of the cost of the project, is what the first year's stock and debtors need beyond the creditors and the bank's limit.",
+    "Stock, debtors and creditors are computed from their holding periods on a full year's figures at that year's rate, even where the first year has only a few months. The working-capital requirement is the first year's stock and debtors less its creditors. The promoters bring as margin, within the cost of the project, the higher of 25% of the requirement and the requirement less the bank's limit. On a composite loan (PMEGP, Mudra) the whole requirement is part of the cost of the project, and the bank's limit is among the means of finance.",
     "The promoters bring in the cost of the project less the term loan, any subsidy and any unsecured loans.",
     "Cash in hand is what the cash flow leaves; the balance sheet must balance with it, or no figures are shown.",
     "DSCR is the common term-loan DSCR: (profit after tax + depreciation + preliminary expenses written off + interest on the term loan) ÷ (principal + interest on the term loan); the average is the totals' ratio.",

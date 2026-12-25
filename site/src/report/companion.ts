@@ -45,18 +45,21 @@ export function chartRows(p: ReportPreview, level?: number): BarRow[] {
 export const chartUnit = (rows: BarRow[]) => chartHead(chartScale(rows.flatMap((r) => [r.a, r.b])));
 
 /** The reading at the side's head: the loan carried, then the lowest and the average DSCR beside the usual level. */
-export interface Reading { line?: string; figures: { label: string; value: string; level: string; ok: boolean }[]; wait?: string }
+export interface Reading { line?: string; figures: { label: string; value: string; level: string; ok: boolean }[]; wait?: string;
+  /** PR-22: the first full year loses money before the loan, or leaves too little for it: said before the figures stand. */
+  flag?: { text: string; bad: boolean } }
 export function readingOf(p: ReportPreview, cv: CarryView | undefined): Reading {
   if (p.blocked) return { figures: [], wait: 'No figures while the two independent calculations do not agree.' };
+  const flag = p.operating ? { flag: { text: p.operating.line, bad: p.operating.state === 'deficit' } } : {};
   if (!p.view) {
     // No count here: the rail over the steps holds the one count of what is left (UX-32 §4, POL4).
-    return { figures: [], wait: p.needs.length ? 'The figures show once the questions are answered.' : 'The figures show as you answer.' };
+    return { ...flag, figures: [], wait: p.needs.length ? 'The figures show once the questions are answered.' : 'The figures show as you answer.' };
   }
   const pick = (id: string, label: string) => {
     const c = p.checks?.find((x) => x.id === id);
     return c?.value ? [{ label: c.part ? `${label} without ${c.part}` : label, value: c.value, level: c.level, ok: c.verdict !== 'misses' }] : [];
   };
-  return { line: cv?.bar, figures: [...pick('dscrLowest', 'Lowest DSCR'), ...pick('dscrAverage', 'Average DSCR')] };
+  return { ...flag, line: cv?.bar, figures: [...pick('dscrLowest', 'Lowest DSCR'), ...pick('dscrAverage', 'Average DSCR')] };
 }
 
 /** A section of the report as the outline lists it: its name, the step that fills it, and what it still needs. */
@@ -72,7 +75,7 @@ export interface OutlineItem { part: string; title: string; step: StepKey; state
  */
 export function outlineOf(s: ReportState, p: ReportPreview, left: Record<StepKey, number>, ok: boolean, step: StepKey): OutlineItem[] {
   const figures = !!p.view && !p.blocked, w = s.words, before = STEP_IDS.filter((k) => k !== 'check').reduce((n, k) => n + (left[k] ?? 0), 0);
-  const money = (left.scheme ?? 0) + (left.pmegp ?? 0) + (left.pmfme ?? 0) + left.loan + (left.security ?? 0) + (left.wc ?? 0);
+  const money = (left.scheme ?? 0) + (left.pmegp ?? 0) + (left.pmfme ?? 0) + left.loan + (left.security ?? 0);
   const own = docNeeds(factsOf(s), w).length - wordsNeeds(w).length;
   const figured = (_n: number) => (p.blocked ? 'Waits on the figures to agree' : !figures ? '' : 'Ready');
   const inStep = (step: string, n: number) => (n ? `In ${step}` : 'Ready');

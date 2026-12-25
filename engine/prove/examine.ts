@@ -137,7 +137,7 @@ export function examine(w: World, o: Depth = {}): Seen {
       const f = rep.finance;
       laws(T, 'the report', [
         ...balanceLaw(rep.years.map((y) => ({ fy: y.fy, assets: y.assets, liabilities: y.liabilities }))),
-        ...financeLaw({ total: f.total, promoter: f.promoter, parts: [f.termLoan, f.interestAdded, f.earnings, f.subsidy, f.unsecured, f.promoter] }, rep.projectCost),
+        ...financeLaw({ total: f.total, promoter: f.promoter, parts: [f.termLoan, f.interestAdded, f.earnings, f.subsidy, f.unsecured, f.wcLoan, f.promoter] }, rep.projectCost),
         ...cashLaw(rep.years.map((y) => ({ fy: y.fy, opening: y.flow.opening, closing: y.flow.closing, sources: y.flow.sources, uses: y.flow.uses }))),
       ]);
       // One tool against another: the report's year is the DSCR statement's year (X1 and D5).

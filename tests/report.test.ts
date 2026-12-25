@@ -11,7 +11,7 @@ import type { Needs } from '../engine/dscr';
 
 export const CASE_R: ReportInput = {
   taxBy: 'firm', cost: { building: 1000000, machinery: 2000000, furniture: 200000, preliminary: 100000 },
-  loan: { amount: 2500000, ratePct: 10, disbursed: '2026-04', moratoriumMonths: 0, instalments: 60, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 2500000, ratePct: 10, disbursed: '2026-04', moratoriumMonths: 0, tenureMonths: 60, frequency: 'monthly', style: 'equal-principal' },
   salesBy: 'typed', sales: 12000000, salesGrowthPct: 10, monthsToStart: 0, variablePct: 65, fixedCosts: 1800000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 500000, wcRatePct: 11,
 };
@@ -56,13 +56,13 @@ describe('fictional case R, year 1 (2026-27) by hand', () => {
   // (16,27,397.26 + 10,94,406.67) ÷ (5,00,000 + 6,41,095.89 + 5,00,000) = 27,21,803.93 ÷ 16,41,095.89 = 1.66 (2.39
   // without them). Debt-equity: (20,00,000 − 5,00,000) ÷ (24,40,708.04 − 80,000) = 15,00,000 ÷ 23,60,708.04 = 0.6354.
   // MPBF, rounded once from the
-  // exact figures: 0.75 × 16,27,397.260274 − 6,41,095.890411 = 5,79,452.0548; by turnover 25% and 20% of sales, 30,00,000
+  // exact figures (D-POL-86): 0.75 × (16,27,397.260274 − 6,41,095.890411) = 0.75 × 9,86,301.369863 = 7,39,726.0274; by turnover 25% and 20% of sales, 30,00,000
   // and 24,00,000.
   it('the DSCR, break-even, ratios and the working-capital assessment', () => {
     expect([y1.available.toFixed(2), y1.service.toFixed(2), y1.dscr?.toFixed(4)]).toEqual(['1821490.00', '727083.33', '2.5052']);
     expect([y1.bepPct?.toFixed(2), y1.cashBepPct?.toFixed(2), y1.currentRatio?.toFixed(2)]).toEqual(['60.05', '49.57', '1.66']);
     expect([y1.due12.toFixed(2), y1.debtEquity?.toFixed(4)]).toEqual(['500000.00', '0.6354']);
-    expect([y1.mpbf.toFixed(2), y1.turnoverNeed, y1.turnoverBank]).toEqual(['579452.05', 3000000, 2400000]);
+    expect([y1.mpbf.toFixed(2), y1.turnoverNeed, y1.turnoverBank]).toEqual(['739726.03', 3000000, 2400000]);
   });
 });
 
@@ -130,7 +130,7 @@ describe('a missing fact is never assumed', () => {
     expect(reportNeeds({ cost: {}, loan: {} })).toEqual([
       'Type of borrower: sets the tax rate', 'Cost of the project: at least one fixed asset other than land', 'The term loan: its amount',
       'The term loan: its interest rate', 'The term loan: the month it is first drawn', 'The term loan: the moratorium in months (0 if none)',
-      'The term loan: the number of instalments', 'The term loan: how it is repaid', 'Capacity: the units the business can make or serve in a year',
+      'The term loan: its total tenure in months, the moratorium included', 'The term loan: how it is repaid', 'Capacity: the units the business can make or serve in a year',
       'Price a unit', 'Capacity utilisation by year (%), each 0 to 100', 'The price: growth a year (%)', 'Months from first disbursement to the start of sales (0 if sales start at once)',
       'Materials and other variable costs, as a share of sales (%), 0 or more', 'Fixed costs in a full first year', 'Fixed costs growth a year (%)',
       'Days of stock, 0 to 365', 'Days of debtors, 0 to 365', 'Days of creditors, 0 to 365', 'Working-capital limit applied for (0 if none)',
@@ -143,11 +143,11 @@ describe('a missing fact is never assumed', () => {
   // on the page and a "See the report" that did nothing. Terms past the schedule's bounds are asked again instead.
   it('asks again for terms past what the schedule works, never throws', () => {
     const ask = (loan: Partial<ReportInput['loan']>) => (projectReport({ ...CASE_R, loan: { ...CASE_R.loan, ...loan } }) as Needs).needs;
-    expect(ask({ instalments: 36000 })).toEqual(['The term loan: its repayment, 50 years at most with the moratorium']);
+    expect(ask({ tenureMonths: 36000 })).toEqual(['The term loan: its total tenure, 50 years at most, the moratorium included']);
     expect(ask({ ratePct: 100 })).toEqual(['The term loan: its interest rate, 60% a year at most']);
     // The edge: 600 months in all, the holiday inside, is worked; one more month is asked again.
-    expect('years' in projectReport({ ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, instalments: 588 } })).toBe(true);
-    expect(ask({ moratoriumMonths: 13, instalments: 588 })).toEqual(['The term loan: its repayment, 50 years at most with the moratorium']);
+    expect('years' in projectReport({ ...CASE_R, loan: { ...CASE_R.loan, moratoriumMonths: 12, tenureMonths: 600 } })).toBe(true);
+    expect(ask({ moratoriumMonths: 13, tenureMonths: 601 })).toEqual(['The term loan: its total tenure, 50 years at most, the moratorium included']);
   });
 });
 
@@ -165,7 +165,7 @@ describe('a missing fact is never assumed', () => {
  */
 const CASE_P: ReportInput = {
   taxBy: 'firm', cost: { land: 200000, building: 600000, machinery: 2000000, preliminary: 50000 },
-  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
   capacity: 50000, price: 200, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 70, fixedCosts: 1200000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 300000, wcRatePct: 11, scheme: { id: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing', confirmed: true },
 };
@@ -176,13 +176,14 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
   // A full year at 60%: 60,00,000; variable 42,00,000; stock and creditors 3,45,205.48, debtors 4,93,150.68; the margin
   // 4,93,150.68 − 3,00,000 = 1,93,150.68. PMEGP's cost: 26,00,000 + 50,000 + 1,93,150.68 + 3,00,000 = 31,43,150.68; the
   // margin money 25% of it, 7,85,787.67; the loan repaid 24,00,000 − 7,85,787.67 = 16,14,212.33. Its interest before
-  // January 2027 (October to December) is 16,14,212.33 × 10/1200 × 3 = 40,355.31, in the project of 30,83,505.99; the
-  // promoters 30,83,505.99 − 24,00,000 = 6,83,505.99, their own share (less the land and that interest) 14.10%;
+  // January 2027 (October to December) is 16,14,212.33 × 10/1200 × 3 = 40,355.31. The project holds the working-capital
+  // loan too (PR-01): 28,00,000 + 50,000 + 40,355.31 + 1,93,150.68 + 3,00,000 = 33,83,505.99; the promoters 33,83,505.99
+  // − 24,00,000 − 3,00,000 = 6,83,505.99, their own share (less the land and that interest) 14.10%;
   // working capital 15.69% of PMEGP's cost.
   it('the margin money and the loan it is set off against', () => {
     expect(p.years.map((y) => y.fy)).toEqual(['2026-27', '2027-28', '2028-29', '2029-30', '2030-31']);
     expect(two([p.marginMoney, sc?.cost, sc?.subsidy, p.finance.termLoan, p.projectCost, p.finance.promoter, sc?.ownPct, sc?.workingCapitalPct]))
-      .toEqual(['193150.68', '3143150.68', '785787.67', '1614212.33', '3083505.99', '683505.99', '14.10', '15.69']);
+      .toEqual(['193150.68', '3143150.68', '785787.67', '1614212.33', '3383505.99', '683505.99', '14.10', '15.69']);
     expect([sc?.ratePct, sc?.flags, p.interestBeforeStart.toFixed(2), p.cashShort]).toEqual([25, [PMEGP.notice], '40355.31', undefined]);
   });
   // The interest before January 2027, 40,355.31, goes to the building and plant by their cost, 6 and 20 of 26 lakh, land
@@ -238,7 +239,7 @@ describe('fictional case P: drivers, three months of sales in the first year, PM
  * lines instead of the capacity: roasted chana, 2,500 packs a month at full running at ₹200, and roasted peanuts, 1,500
  * at ₹200; 96,00,000 a year at full running. At 60%: 57,60,000, variable 40,32,000; stock and creditors 3,31,397.26,
  * debtors 4,73,424.66; the margin 1,73,424.66. PMEGP's cost 31,23,424.66, the margin money 7,80,856.16, the loan repaid
- * 16,19,143.84, its interest before the first sales 40,478.60; the project 30,63,903.25, the promoters 6,63,903.25, their
+ * 16,19,143.84, its interest before the first sales 40,478.60; the project, its working-capital loan of 3,00,000 in it, 33,63,903.25, the promoters 6,63,903.25, their
  * own share 13.56%. 2026-27 (three months): chana 4,500 packs, 9,00,000; peanuts 2,700 packs, 5,40,000; sales 14,40,000,
  * PBDIT 14,40,000 × 30% − 3,00,000 = 1,32,000; term loan interest 40,478.60. The interest before the first sales goes to
  * the building and plant (SIM1p): 9,341.21 and 31,137.38, so 6,09,341.21 and 20,31,137.38, whose full year's depreciation
@@ -252,7 +253,7 @@ describe('fictional case P by products: the lines add up to sales', () => {
   const p = projectReport(CASE_P_LINES) as Report, sc = p.scheme, [a, b] = p.years;
   it('works the margin money, the year and each line', () => {
     expect(two([p.marginMoney, sc?.cost, sc?.subsidy, p.finance.termLoan, p.projectCost, p.finance.promoter, sc?.ownPct]))
-      .toEqual(['173424.66', '3123424.66', '780856.16', '1619143.84', '3063903.25', '663903.25', '13.56']);
+      .toEqual(['173424.66', '3123424.66', '780856.16', '1619143.84', '3363903.25', '663903.25', '13.56']);
     expect(a.products?.map((l) => [l.name, l.units.toFixed(2), l.price.toFixed(2), l.sales.toFixed(2)]))
       .toEqual([['Roasted chana', '4500.00', '200.00', '900000.00'], ['Roasted peanuts', '2700.00', '200.00', '540000.00']]);
     expect(two([a.sales, a.tlInterest, a.depreciation, a.preliminary, a.pbt, a.cash])).toEqual(['1440000.00', '40478.60', '91401.18', '10000.00', '-18129.78', '83271.40']);
@@ -282,7 +283,7 @@ describe('fictional case P by products: the lines add up to sales', () => {
 // 1,79,375) = 6,27,805.85 ÷ 5,73,125 = 1.0954.
 const CASE_Q: ReportInput = {
   taxBy: 'firm', cost: { building: 1000000, machinery: 2000000, preliminary: 100000 },
-  loan: { amount: 2600000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 9, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 2600000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 9, tenureMonths: 57, frequency: 'monthly', style: 'equal-principal' },
   capacity: 40000, price: 150, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 7, variablePct: 55, fixedCosts: 900000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 0, scheme: { id: 'pmegp', category: 'special', area: 'urban', activity: 'service', confirmed: true },
 };
@@ -349,19 +350,19 @@ describe('fictional case R by cost heads', () => {
 });
 
 // The limit worked out on case R: stock and creditors 78,00,000 × 30/365 = 6,41,095.89, debtors 9,86,301.37; the need
-// 75% × 16,27,397.26 − 6,41,095.89 = 5,79,452.05 (again: (22.5 × 1,20,00,000 − 7.5 × 78,00,000) ÷ 365 = 21,15,00,000 ÷
-// 365); the turnover method's 20% of 1,20,00,000 = 24,00,000; the limit the lower, 5,79,452.05. With 90 days of stock
+// 75% × (16,27,397.26 − 6,41,095.89) = 7,39,726.03 (D-POL-86; again: 22.5 × 1,20,00,000 ÷ 365 = 27,00,00,000 ÷ 365);
+// the turnover method's 20% of 1,20,00,000 = 24,00,000; the limit the lower, 7,39,726.03. With 90 days of stock
 // and debtors and no creditors the need is 75% × (19,23,287.67 + 29,58,904.11) = 36,61,643.84, so the turnover method's
 // 24,00,000 holds.
 describe('the working-capital limit worked out', () => {
   it('takes the lower of the need and the turnover method', () => {
     const w = workedLimit(CASE_R) as { need: number; turnover: number; limit: number };
-    expect([w.need, w.turnover, w.limit].map((x) => x.toFixed(2))).toEqual(['579452.05', '2400000.00', '579452.05']);
+    expect([w.need, w.turnover, w.limit].map((x) => x.toFixed(2))).toEqual(['739726.03', '2400000.00', '739726.03']);
     const t = workedLimit({ ...CASE_R, days: { stock: 90, debtors: 90, creditors: 0 } }) as { need: number; limit: number };
     expect([t.need, t.limit].map((x) => x.toFixed(2))).toEqual(['3661643.84', '2400000.00']);
   });
   it('works from the heads, and waits for a missing fact', () => {
-    expect(workedLimit(CASE_R_HEADS)?.limit.toFixed(2)).toBe('579452.05');
+    expect(workedLimit(CASE_R_HEADS)?.limit.toFixed(2)).toBe('739726.03');
     expect(workedLimit({ ...CASE_R, days: undefined })).toBeUndefined();
     expect(workedLimit({ ...CASE_R, sales: undefined })).toBeUndefined();
   });

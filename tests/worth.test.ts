@@ -74,27 +74,31 @@ describe('fictional case R', () => {
   // Drawn in October 2026, sales six months later in April 2027: the first year 2027-28 ends 18 months after the draw.
   // The interest before sales start is the loan's cost, in the cost of the project, and left out of the project's outlay.
   it('a later start: months to each year end, and the interest before sales left out', () => {
-    const x: ReportInput = { ...CASE_R, loan: { ...CASE_R.loan, disbursed: '2026-10', moratoriumMonths: 6 }, monthsToStart: 6 };
+    const x: ReportInput = { ...CASE_R, loan: { ...CASE_R.loan, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 66 }, monthsToStart: 6 };
     const rx = projectReport(x) as Report, wx = worthOf(rx, x) as Worth;
     expect(rx.interestBeforeStart).toBeGreaterThan(0);
     expect(wx.project.flows[1]).toMatchObject({ fy: '2027-28', months: 18 });
     expect(Math.abs(-wx.project.flows[0].amount - (rx.projectCost - rx.interestBeforeStart))).toBeLessThan(0.01);
   });
   // SIM22b (e): a limit above the gap is the bank's money held as cash, never the project's inflow. The Moradabad case
-  // (invented, D-BIZ-43) borrows ₹50,00,000 against a gap of ₹20,95,890 with no margin in its cost. Its paper printed the
+  // (invented, D-BIZ-43) borrows ₹50,00,000 against a gap of ₹20,95,890. Its paper printed the
   // project's first year as ₹42,10,610 (₹13,06,500 cash available plus ₹29,04,110 borrowed beyond the gap) and the end as
   // ₹37,93,685 (net fixed assets ₹66,97,795 less those ₹29,04,110): 10.59%. Worked again apart from the engine by the
   // secant method on the paper's printed flows (16, 28 … 124 months from December 2026), the first year ₹13,06,500 and
   // the end ₹66,97,795: 9.3558% and ₹4,63,082.74 at 9%; the same method on the old flows gives the printed 10.5877%.
+  // Since D-POL-86 the promoters put in 25% of the requirement, ₹5,23,972.60, on the first day; with the limit above the
+  // gap the business does not need it, so it is back in hand in the first year: outlay ₹2,55,23,973, that year ₹18,30,473.
+  // The secant method on those flows: 9.3102%; at 9%, ₹4,06,206.
   it('a limit above the gap: the bank\'s money beyond it is not the project\'s inflow', () => {
     const x = inputOf(moradabadState()), rx = projectReport(x) as Report, wx = worthOf(rx, x) as Worth;
     const y1 = rx.years[0], last = rx.years[rx.years.length - 1];
     expect(y1.stock + y1.debtors - y1.creditors).toBeCloseTo(2095890.41, 1);
     expect(y1.wcLoan).toBe(5000000);
-    expect(wx.project.flows[1].amount).toBeCloseTo(y1.available, 6);
+    expect(rx.marginMoney).toBeCloseTo(0.25 * 2095890.41, 1);
+    expect(wx.project.flows[1].amount).toBeCloseTo(y1.available + rx.marginMoney, 6);
     expect(wx.project.flows[wx.project.flows.length - 1].amount).toBeCloseTo(last.netBlock, 6);
-    expect((wx.project.irrPct as number).toFixed(2)).toBe('9.36');
-    expect(Math.abs((wx.project.npv as number) - 463082.74)).toBeLessThan(1);
+    expect((wx.project.irrPct as number).toFixed(2)).toBe('9.31');
+    expect(Math.abs((wx.project.npv as number) - 406206.56)).toBeLessThan(1);
     // The promoters' view is the owner's, with every loan in it: the end still nets the whole limit.
     expect(wx.promoters.flows[wx.promoters.flows.length - 1].amount).toBeCloseTo(last.netBlock + 2095890.41 - 5000000, 0);
     // Case R borrows less than its gap: nothing changes there (the tests above).

@@ -248,7 +248,7 @@ describe('scenarios on the project report, its worked example', () => {
    * the variable cost, debtors and creditors 30 days each; 75% of stock and debtors less the creditors, below the
    * turnover method's 20% of sales. */
   const limit = (price: number, v: number) => {
-    const run = 5_000 * 12 * price * 0.6, need = 0.75 * ((run * v * 30) / 365 + (run * 30) / 365) - (run * v * 30) / 365;
+    const run = 5_000 * 12 * price * 0.6, need = 0.75 * ((run * v * 30) / 365 + (run * 30) / 365 - (run * v * 30) / 365);
     return Math.min(need, 0.2 * run);
   };
 
@@ -286,14 +286,15 @@ describe('scenarios on the project report, its worked example', () => {
     expect(v.rows.map((r) => r.changes.map(said))).toEqual([
       ['Sales: −10%', `Working-capital limit: ₹${inIndia(limit(220, 0.68))} → ₹${inIndia(limit(198, 0.68))}`],
       ['Rate: 10% → 11%'], ['Tenure: 66 months → 102 months'],
-      ['Loan: ₹18,00,000 → ₹15,00,000', 'Costs: +10%', `Working-capital limit: ₹${inIndia(limit(220, 0.68))} → ₹${inIndia(limit(220, 0.748))}`],
+      // Costs up raise the stock and the creditors by the same 30 days, so the limit stays and its line is left out (D-POL-86).
+      ['Loan: ₹18,00,000 → ₹15,00,000', 'Costs: +10%'],
     ]);
   });
 
-  it('a sales or costs scenario works the limit again from them, as retyping would; What if keeps it', () => {
-    // Worked: 79,20,000 × 30/365 × (0.75 × 1.68 − 0.68) = 3,77,556.16 as planned; at ₹198, 71,28,000 × 30/365 × 0.58 =
-    // 3,39,800.55; costs up 10%, 79,20,000 × 30/365 × (0.75 × 1.748 − 0.748) = 3,66,489.86.
-    expect([limit(220, 0.68), limit(198, 0.68), limit(220, 0.748)].map((x) => x.toFixed(2))).toEqual(['377556.16', '339800.55', '366489.86']);
+  it('a sales scenario works the limit again from them, as retyping would; What if keeps it', () => {
+    // Worked: 75% of stock and debtors less creditors (D-POL-86), stock and creditors both 30 days of the variable costs:
+    // 0.75 × 79,20,000 × 30/365 = 4,88,219.18 as planned, whatever the costs; at ₹198, 0.75 × 71,28,000 × 30/365 = 4,39,397.26.
+    expect([limit(220, 0.68), limit(198, 0.68), limit(220, 0.748)].map((x) => x.toFixed(2))).toEqual(['488219.18', '439397.26', '488219.18']);
     const s = reportExample();
     expect(limitOf(s)).toBeCloseTo(limit(220, 0.68), 6);
     expect(limitOf({ ...s, products: s.products.map((p) => ({ ...p, price: '198' })) })).toBeCloseTo(limit(198, 0.68), 6);
@@ -353,17 +354,17 @@ describe('O19\'s review (30-11-2026)', () => {
     let left = 18_00_000, interest = 0;
     for (let m = 0; m < 12; m++) { const i = left * r; interest += i; left -= emi - i; }
     const holiday = 18_00_000 * r * 6, dep = 0.15 * (20_00_000 + (holiday * 20) / 26) + 0.1 * (6_00_000 + (holiday * 6) / 26);
-    const limit = 0.75 * ((sales * 30) / 365 + (variable * 30) / 365) - (variable * 30) / 365;
+    const limit = 0.75 * ((sales * 30) / 365 + (variable * 30) / 365 - (variable * 30) / 365);
     const pbt = ebitda - dep - interest - (limit * rate) / 100;
     return (pbt * (1 - 0.312) + dep + interest) / (12 * emi);
   };
 
   it('point 2: the report\'s rate and sales scenarios equal their first year worked by hand', () => {
-    // Worked: as planned, holiday interest ₹90,000, depreciation ₹3,72,461.54, PBT ₹7,57,329.29, cash available
-    // ₹10,60,357.64 over 12 × ₹38,244.68: 2.3105; rate 11%, EMI ₹39,136.36, interest ₹1,83,878, holiday interest ₹99,000,
-    // depreciation ₹3,73,707.69, limit interest ₹41,531, cash available ₹10,63,460.42: 2.2644; sales 10% lower (₹198),
-    // EBITDA ₹10,80,960, limit ₹3,39,801, PBT ₹5,07,664.86, cash available ₹8,88,588.51: 1.9362.
-    expect([firstYear(220, 10), firstYear(220, 11), firstYear(198, 10)].map((x) => x.toFixed(4))).toEqual(['2.3105', '2.2644', '1.9362']);
+    // Worked: as planned, holiday interest ₹90,000, depreciation ₹3,72,461.54, PBT ₹7,46,262.99, cash available
+    // ₹10,52,744.03 over 12 × ₹38,244.68: 2.2939; rate 11%, EMI ₹39,136.36, interest ₹1,83,878, holiday interest ₹99,000,
+    // depreciation ₹3,73,707.69, limit interest ₹53,704, cash available ₹10,55,085.45: 2.2466; sales 10% lower (₹198),
+    // EBITDA ₹10,80,960, limit ₹4,39,397, PBT ₹4,97,705.19, cash available ₹8,81,736.26: 1.9213.
+    expect([firstYear(220, 10), firstYear(220, 11), firstYear(198, 10)].map((x) => x.toFixed(4))).toEqual(['2.2939', '2.2466', '1.9213']);
     const v = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'b', name: 'Rate 11', ratePct: '11' }, { id: 'a', name: 'Sales down', salesPct: '-10' }] })!;
     const [rate, sales] = v.rows;
     expect([v.typed.lowest?.fy, rate.lowest?.fy, sales.lowest?.fy]).toEqual(['2027-28', '2027-28', '2027-28']);
@@ -556,17 +557,18 @@ describe('O20\'s walk (30-11-2026)', () => {
     expect(r.map(lines)).toEqual([['Costs: +0.0000001%'], ['Sales: −0.0000001%'], ['Loan: ₹18,00,000 → ₹18,00,000.01']]);
   });
 
-  it('7: on the report higher costs lower the worked limit: the creditors grow faster than 75% of the stock', () => {
+  it('7: on the report higher costs move the worked limit only by the days the stock is held beyond the creditors', () => {
     // The first year at its full rate: 12 × (3,000 + 2,000) kg × ₹220 × 60% = ₹79,20,000. Stock and creditors are 30 days
-    // of the variable costs, debtors 30 days of the sales. The need, 75% of stock and debtors less the creditors, is
-    // sales × 30 ÷ 365 × (0.75 − 0.25 × v), v the variable costs' share: each rupee more of costs adds 0.75 of a rupee
-    // of stock financed and a whole rupee of creditors. 68%, ×1.15 = 78.2%, ×1.47 = 99.96%.
-    const run = 12 * 5_000 * 220 * 0.6, need = (v: number) => (run * 30 / 365) * (0.75 - 0.25 * v);
-    expect([need(0.68), need(0.782), need(0.9996)].map((n) => n.toFixed(2))).toEqual(['377556.16', '360956.71', '325544.55']);
-    const x = inputOf({ ...reportExample(), loan: { ...reportExample().loan, ratePct: '13' } });
+    // of the variable costs, debtors 30 days of the sales. The limit is 75% of stock and debtors less creditors (D-POL-86):
+    // with the two alike, 0.75 × 79,20,000 × 30 ÷ 365 at any cost; with creditors of 15 days, 0.75 × 79,20,000 × (30 + 15 × v)
+    // ÷ 365, v the variable costs' share. 68%, ×1.15 = 78.2%, ×1.47 = 99.96%.
+    const run = 12 * 5_000 * 220 * 0.6, need = (v: number) => (0.75 * run * (30 + 15 * v)) / 365;
+    expect([need(0.68), need(0.782), need(0.9996)].map((n) => n.toFixed(2))).toEqual(['654213.70', '679112.88', '732231.12']);
+    const even = inputOf({ ...reportExample(), loan: { ...reportExample().loan, ratePct: '13' } }), x = { ...even, days: { ...even.days, creditors: 15 } } as typeof even;
+    for (const c of [0, 15, 47]) expect(workedLimit(moved(even, { costsPct: c }))!.limit, String(c)).toBeCloseTo((0.75 * run * 30) / 365, 6);
     for (const [c, v] of [[0, 0.68], [15, 0.782], [47, 0.9996]]) expect(workedLimit(moved(x, { costsPct: c }))!.limit, String(c)).toBeCloseTo(need(v), 6);
-    const r = reportScenariosOf({ ...reportExample(), scenarios: [{ id: 'a', name: 'A', ratePct: '13', costsPct: '15' }, { id: 'b', name: 'B', ratePct: '13', costsPct: '47' }] })!.rows;
-    expect(r.map((x) => x.changes.find((c) => c.key === 'wcLimit')).map((c) => `${c?.was} → ${c?.now}`)).toEqual(['₹3,77,556 → ₹3,60,957', '₹3,77,556 → ₹3,25,545']);
+    const s = reportExample(), r = reportScenariosOf({ ...s, days: { ...s.days, creditors: '15' }, scenarios: [{ id: 'a', name: 'A', ratePct: '13', costsPct: '15' }, { id: 'b', name: 'B', ratePct: '13', costsPct: '47' }] })!.rows;
+    expect(r.map((x) => x.changes.find((c) => c.key === 'wcLimit')).map((c) => `${c?.was} → ${c?.now}`)).toEqual(['₹6,54,214 → ₹6,79,113', '₹6,54,214 → ₹7,32,231']);
   });
 });
 
@@ -598,16 +600,16 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
     // tests, where O20's row is. (Run on the real day it moved: since the holiday's interest went into the assets,
     // D-POL-47, a loan drawn in December 2026 or later has a holiday too short for costs 10% higher to miss interest
     // cover, and no row missed a ratio but the lowest year; the test had nothing left to test.)
-    // By hand, 2027-28 at costs 10% higher (variable 74.8%, fixed 13,20,000; the limit held at 3,77,556.16): PBDIT
+    // By hand, 2027-28 at costs 10% higher (variable 74.8%, fixed 13,20,000; the limit held at 4,88,219.18): PBDIT
     // 79,20,000 × 25.2% − 13,20,000 = 6,75,840; depreciation 3,72,461.54 (the 90,000 of the six months' holiday in the
-    // building and machinery, 6 : 20, at 10% and 15%); term-loan interest 1,66,853.55, working capital 37,755.62. Interest
-    // cover (6,75,840 − 3,72,461.54) ÷ (1,66,853.55 + 37,755.62) = 3,03,378.46 ÷ 2,04,609.17 = 1.4827, under 1.50. PBT
-    // 98,769.29, tax 31.2% 30,816.02; cash available 67,953.27 + 3,72,461.54 + 1,66,853.55 = 6,07,268.36 ÷ 4,58,936.17 =
-    // 1.3232, over 1.25. The current ratio misses too (CONV2, D-POL-74): the limit 3,77,556.16, creditors 30 days of 74.8% of
+    // building and machinery, 6 : 20, at 10% and 15%); term-loan interest 1,66,853.55, working capital 48,821.92. Interest
+    // cover (6,75,840 − 3,72,461.54) ÷ (1,66,853.55 + 48,821.92) = 3,03,378.46 ÷ 2,15,675.47 = 1.4066, under 1.50. PBT
+    // 87,702.99, tax 31.2% 27,363.33; cash available 60,339.66 + 3,72,461.54 + 1,66,853.55 = 5,99,654.75 ÷ 4,58,936.17 =
+    // 1.3066, over 1.25. The current ratio misses too (CONV2, D-POL-74): the limit 4,88,219.18, creditors 30 days of 74.8% of
     // 79,20,000 = 4,86,917.26 and the next year's principal, instalments 13 to 24 of 18 L at 10% over 60, 3,22,667.48:
-    // 11,87,140.91; debtors 6,50,958.90 and stock 4,86,917.26 (stock and creditors rise together, so the gap, the limit and
-    // the margin stay); the cash, as planned's 6,01,421.48 less the profit lost, 6,58,560 × 68.8% = 4,53,089.28, is
-    // 1,48,332.20: (11,37,876.16 + 1,48,332.20) ÷ 11,87,140.91 = 1.08345, under 1.10.
+    // 12,97,803.92; debtors 6,50,958.90 and stock 4,86,917.26 (stock and creditors rise together, so the gap, the limit and
+    // the margin stay); the cash, as planned's 5,93,807.86 less the profit lost, 6,58,560 × 68.8% = 4,53,089.28, is
+    // 1,40,718.58: (11,37,876.16 + 1,40,718.58) ÷ 12,97,803.92 = 0.98520, under 1.10.
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
     try {
       const rows = whatIf(inputOf(reportExample()))!;
@@ -618,13 +620,13 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
       const costs = rows.find((r) => r.id === 'costs')!;
       expect(costs.misses).toEqual(['currentRatio', 'interestCover']);
       const P = 1800000, i = 10 / 1200, emi = (P * i) / (1 - (1 + i) ** -60), left = (j: number) => P * (1 + i) ** j - (emi * ((1 + i) ** j - 1)) / i;
-      const st = (7920000 * 0.748 * 30) / 365, cl = 377556.16 + st + left(12) - left(24), ca = (7920000 * 30) / 365 + st;
+      const st = (7920000 * 0.748 * 30) / 365, cl = 488219.18 + st + left(12) - left(24), ca = (7920000 * 30) / 365 + st;
       expect((left(12) - left(24)).toFixed(2)).toBe('322667.48');
-      expect(((ca + 601421.48 - 658560 * 0.688) / cl).toFixed(5)).toBe('1.08345');
+      expect(((ca + 593807.86 - 658560 * 0.688) / cl).toFixed(5)).toBe('0.98520');
       const up = moved(inputOf(reportExample()), { costsPct: 10 });
-      expect(diagnose(projectReport(up) as Report, up).checks.find((c) => c.id === 'currentRatio')!.worst).toBeCloseTo((ca + 601421.48 - 658560 * 0.688) / cl, 6);
-      expect(costs.lowest!).toBeCloseTo(607268.36 / 458936.17, 6);
-      expect(((675840 - 372461.54) / (166853.55 + 37755.62)).toFixed(4)).toBe('1.4827');
+      expect(diagnose(projectReport(up) as Report, up).checks.find((c) => c.id === 'currentRatio')!.worst).toBeCloseTo((ca + 593807.86 - 658560 * 0.688) / cl, 6);
+      expect(costs.lowest!).toBeCloseTo(599654.75 / 458936.17, 6);
+      expect(((675840 - 372461.54) / (166853.55 + 48821.92)).toFixed(4)).toBe('1.4066');
     } finally { vi.useRealTimers(); }
   });
 
@@ -682,12 +684,12 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
 
   it('B: a refused amount says the engine\'s reason alone, unchanged', () => {
     // ₹5 L under a hybrid cover with ₹12 L of collateral: the loans are the ₹5,00,000 typed and the working-capital limit
-    // of 30 days' stock and debtors on the first full year's ₹79,20,000 (test 7 of O20's walk): 75% of both less the creditors.
-    const limit = ((12 * 5_000 * 220 * 0.6 * 30) / 365) * (0.75 - 0.25 * 0.68);
-    expect(inIndia(5_00_000 + limit)).toBe('8,77,556');
+    // of 30 days' stock and debtors on the first full year's ₹79,20,000 (test 7 of O20's walk), 75% of both less the creditors.
+    const limit = 0.75 * ((12 * 5_000 * 220 * 0.6 * 30) / 365);
+    expect(inIndia(5_00_000 + limit)).toBe('9,88,219');
     const r = reportScenariosOf({ ...reportExample(), security: 'hybrid', collateral: '12 L', scenarios: [{ id: 'a', name: 'A', amount: '5 L' }] })!.rows[0];
-    // In a sentence, lakh (UXR2b): ₹8,77,556 reads about ₹8.78 lakh.
-    expect(r.bad).toEqual([{ key: 'amount', said: `CGTMSE: the collateral's market value ₹12 lakh ≥ the loans' about ₹8.78 lakh, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs` }]);
+    // In a sentence, lakh (UXR2b): ₹9,88,219 reads about ₹9.88 lakh.
+    expect(r.bad).toEqual([{ key: 'amount', said: `CGTMSE: the collateral's market value ₹12 lakh ≥ the loans' about ₹9.88 lakh, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs` }]);
   });
 
   it('C: the bank tests\' cash check reads below nil with a true minus', () => {
@@ -800,24 +802,27 @@ describe('O21\'s walk of 3765fd9 (30-11-2026)', () => {
 
   it('W2: What if and a scenario on the same levers are one engine path; the limit worked again is the one difference, and both count the same', () => {
     const s = reportExample(), all = whatIf(inputOf(s))!.find((x) => x.id === 'all')!;
-    // What if's all three at once: four benchmarks missed, and the cash runs short (three before CONV2: the current ratio
-    // misses at costs 10% higher alone, 1.08345 by hand in '1:' above, and less sales and a higher rate leave less cash still).
-    expect([all.misses, !!all.cashShort]).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest', 'interestCover'], true]);
+    // What if's all three at once: four benchmarks missed (three before CONV2: the current ratio misses at costs 10% higher
+    // alone, 0.98520 by hand in '1:' above). The cash lasts since the promoters' margin is 25% of the requirement (D-POL-86):
+    // 5,85,863.01 at ₹198, margin 1,46,465.75 against the 97,643.84 the limit of 4,88,219.18 leaves, 48,821.92 kept as cash,
+    // which covers the 42,202 by which 2027-28's cash available falls short of its debt service.
+    expect([all.misses, !!all.cashShort]).toEqual([['currentRatio', 'dscrAverage', 'dscrLowest', 'interestCover'], false]);
     const sc = { id: 'a', name: 'All three', salesPct: '-10', costsPct: '10', ratePct: '11' };
-    // The limit held as typed: the scenario is What if's row to twelve places, and says the same three and the cash (it said
+    // The limit held as typed: the scenario is What if's row to twelve places, and says the same misses (it said
     // "and 2 more", the cash counted in, beside What if's "Misses 3 benchmarks; cash runs short").
     const held = reportScenariosOf({ ...s, wcBy: 'typed', wcLimit: String(limitOf(s)), scenarios: [sc] })!.rows[0];
     expect(held.lowest!.n).toBeCloseTo(all.lowest as number, 12);
-    expect(held.misses).toBe(`the current ratio, the average DSCR and 2 more; cash runs short in ${all.cashShort}`);
+    expect(held.misses).toBe('the current ratio, the average DSCR and 2 more');
     // Worked again from the moved sales and costs, as retyping would: by hand, the first full year's 71,28,000 of sales at ₹198,
-    // 71,28,000 × 30/365 × (0.75 − 0.25 × 0.748) = 3,29,840.88, below the 3,77,556.16 planned: less interest on it, so a higher
-    // lowest year, with the same count.
-    const byHand = ((12 * 5_000 * 198 * 0.6 * 30) / 365) * (0.75 - 0.25 * 0.748);
-    expect(byHand.toFixed(2)).toBe('329840.88');
+    // 0.75 × 71,28,000 × 30/365 = 4,39,397.26, below the 4,88,219.18 planned: less interest on it, so a higher
+    // lowest year. The margin, 25% of 5,85,863.01, is then just what that limit leaves, so nothing is kept over for the
+    // short year and its cash runs short, which it says.
+    const byHand = 0.75 * ((12 * 5_000 * 198 * 0.6 * 30) / 365);
+    expect(byHand.toFixed(2)).toBe('439397.26');
     const w = reportScenariosOf({ ...s, scenarios: [sc] })!.rows[0];
     expect(w.changes.find((c) => c.key === 'wcLimit')?.now).toBe(`₹${inIndia(byHand)}`);
     expect(w.lowest!.n).toBeGreaterThan(all.lowest as number);
-    expect(w.misses).toBe(held.misses);
+    expect(w.misses).toBe(`${held.misses}; cash runs short in 2027-28`);
   });
 });
 
@@ -853,9 +858,8 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
     // The report's example draws its loan in today's month (simple mode), so its day is set: 15-10-2026, as the report's
     // own tests. From December 2026 on, with the holiday's interest in the assets (D-POL-47), costs 10% higher no longer
     // misses interest cover, and the page had no such line to test. By hand on that day (the test '1:' above): What if's
-    // costs 10% higher, the limit held, 3,03,378.46 ÷ 2,04,609.17 = 1.4827; the scenario's, the limit worked again at
-    // 74.8% variable costs, 0.75 × (6,50,958.90 + 4,86,917.26) − 4,86,917.26 = 3,66,489.86 at 10% = 36,648.99, so
-    // 3,03,378.46 ÷ (1,66,853.55 + 36,648.99) = 1.4908: each under 1.50.
+    // costs 10% higher, the limit held, 3,03,378.46 ÷ 2,15,675.47 = 1.4066, and the scenario's the same, the limit worked again
+    // at 74.8% variable costs coming to the same 4,88,219.18 (stock and creditors rise together, D-POL-86): under 1.50.
     vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-10-15T12:00:00'));
     try {
       const r = reportExample(), view = (l: ScenarioText[]) => reportScenariosOf({ ...r, scenarios: l });
@@ -869,10 +873,10 @@ describe('O22\'s review of 7ad23e5 (30-11-2026)', () => {
         for (const x of failing) expect(x, page).toContain('Misses the benchmark');
       }
       // The ones O22 named: the report's costs 10% higher misses interest cover, on the desk and on a scenario; since CONV2 the
-      // current ratio too (1.08345 by hand in '1:' above), so the desk, costs alone at 10%, misses 2.
+      // current ratio too (0.98520 by hand in '1:' above), so the desk, costs alone at 10%, misses 2.
       expect(stressOf(r, { sales: 0, costs: 10, rate: 0 })!.count).toMatch(/^Misses 2 of /);
       expect(view([{ id: 'a', name: 'Costs', costsPct: '10' }])!.rows[0].misses).toMatch(/interest cover/);
-      expect(((675840 - 372461.54) / (166853.55 + 36648.99)).toFixed(4)).toBe('1.4908');
+      expect(((675840 - 372461.54) / (166853.55 + 48821.92)).toFixed(4)).toBe('1.4066');
     } finally { vi.useRealTimers(); }
   });
 

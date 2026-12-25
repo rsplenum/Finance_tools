@@ -8,6 +8,7 @@
  * and every field SIM1p added is optional here, so the same builder makes a kept paper of the engine as it stood then.
  * Pure — no DOM.
  */
+import { emisOf, withEmis, withHoliday } from '../loan';
 import { projectReport, type AboveGap, type Report, type ReportInput, type ReportYear } from '../report';
 import * as ENGINE from '../report';
 import { diagnose, type RatioCheck } from '../ratios';
@@ -173,8 +174,8 @@ function movesOf(x: ReportInput, rep: Report, v: Viability): PaperMove[] {
   }
   // The page says what a smaller loan asks of the promoters (`site/src/report/model.ts`, 'A smaller term loan'): so does the paper.
   if (v.loan) out.push({ ...moveOf('loan', 'the term loan', v.loan, v.loan.now, v.loan.largest, x.loan.amount, { ...x, loan: { ...x.loan, amount: v.loan.largest } }, rep, '₹'), ...(v.loan.more > 0.5 ? { more: v.loan.more } : {}) });
-  if (v.moratorium) out.push(moveOf('moratorium', 'the holiday, in months', v.moratorium, v.moratorium.now, v.moratorium.needed, x.loan.moratoriumMonths, { ...x, loan: { ...x.loan, moratoriumMonths: v.moratorium.needed } }, rep));
-  if (v.instalments) out.push(moveOf('instalments', 'the instalments', v.instalments, v.instalments.now, v.instalments.needed, x.loan.instalments, { ...x, loan: { ...x.loan, instalments: v.instalments.needed } }, rep));
+  if (v.moratorium) out.push(moveOf('moratorium', 'the holiday, in months', v.moratorium, v.moratorium.now, v.moratorium.needed, x.loan.moratoriumMonths, withHoliday(x, v.moratorium.needed), rep));
+  if (v.instalments) out.push(moveOf('instalments', 'the instalments', v.instalments, v.instalments.now, v.instalments.needed, emisOf(x.loan), withEmis(x, v.instalments.needed), rep));
   return out;
 }
 
@@ -230,7 +231,7 @@ export function factsOf(x: ReportInput): PaperFact[] {
     { id: 'amount', label: 'The term loan', typed: rupees(l.amount ?? 0), forms: [rupees(l.amount ?? 0)], maker: 'typed' },
     { id: 'rate', label: 'Its rate, % a year', typed: String(l.ratePct), forms: [`${l.ratePct}%`], maker: 'typed' },
     { id: 'holiday', label: 'The holiday, in months', typed: String(l.moratoriumMonths ?? 0), forms: [`${l.moratoriumMonths ?? 0} months`], maker: 'typed' },
-    { id: 'instalments', label: 'The instalments', typed: String(l.instalments), forms: instalmentForms(l.instalments), maker: 'typed' },
+    { id: 'instalments', label: 'The instalments', typed: String(emisOf(l)), forms: instalmentForms(emisOf(l)), maker: 'typed' },
   ];
   if (l.disbursed) out.push({ id: 'drawn', label: 'First drawn', typed: l.disbursed, forms: [monthWords(l.disbursed)], maker: 'typed' });
   return out;

@@ -38,7 +38,8 @@ const pct = (n: number) => `${n.toFixed(1)}%`;
 export const LOAN_SLIDERS = [
   { key: 'marginPct', label: 'Margin on funded items', min: 5, max: 50, step: 1, show: (n: number) => `${n}%`, spoken: (n: number) => `${n} percent of the items the loan funds`, fix: 1 },
   { key: 'ratePct', label: 'Interest rate', min: 7, max: 16, step: 0.25, show: (n: number) => `${n.toFixed(2)}%`, spoken: (n: number) => `${n} percent a year` },
-  { key: 'years', label: 'Loan tenure', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years`, fix: 1 },
+  // The years of EMIs, after the moratorium the building months set: the report it opens says the total tenure (PR-02).
+  { key: 'years', label: 'Years of EMIs', min: 3, max: 10, step: 1, show: (n: number) => `${n} years`, spoken: (n: number) => `${n} years`, fix: 1 },
 ] as const;
 
 /** The farm's work in words (UX-69.3): the full-time workers, and a helper paid for the rest of a worker's month. */
@@ -164,9 +165,9 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     cost: rs(p.projectCost), loan: rs(p.finance.termLoan), emi: rs(r.firstInstalment), loanAmount: p.finance.termLoan,
     // UX-73.1: the project cost said as the sum it is, the term loan and own money; a cash credit limit sits apart, for working
     // capital, so no reader adds it into the cost. The sum is said only when the means of finance hold nothing else.
-    own: `${[p.finance.interestAdded, p.finance.earnings, p.finance.subsidy, p.finance.unsecured].every((n) => Math.abs(n) < 0.5)
+    own: `${[p.finance.interestAdded, p.finance.earnings, p.finance.subsidy, p.finance.unsecured, p.finance.wcLoan].every((n) => Math.abs(n) < 0.5)
       ? `Project cost ${rs(p.projectCost)} = Term loan ${rs(p.finance.termLoan)} + Margin money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)})`
-      : `Margin money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 ? `. Cash credit limit ${rs(r.wcLimit)} for working capital, outside the project cost` : ''}`,
+      : `Margin money ${rs(p.finance.promoter)} (${pct(r.finance.promoterPct)} of the project cost of ${rs(p.projectCost)}) · Term loan ${rs(p.finance.termLoan)}`}${r.wcLimit > 0.5 && !(p.finance.wcLoan > 0.5) ? `. Cash credit limit ${rs(r.wcLimit)} for working capital, outside the project cost` : ''}`,
     ownMoney: rs(p.finance.promoter), ...(r.wcLimit > 0.5 ? { cashCredit: rs(r.wcLimit) } : {}),
     ...(r.lowest && low ? { lowest: { dscr: sidedRatio(r.lowest.dscr, low.level), fy: r.lowest.fy, meets: low.meets !== false } } : {}),
     ...(r.average !== undefined && avg ? { average: { dscr: sidedRatio(r.average, avg.level), meets: avg.meets !== false } } : {}),
@@ -174,6 +175,6 @@ export function caseView(m: BusinessModel, today: Date): CaseView | { reason: st
     ok: !miss && !r.cashShort, checks: rows, years, ...(level !== undefined ? { level, levelText: two(level) } : {}),
     below: years.filter((y) => y.below).length, ...(r.cashShort ? { short: r.cashShort.first } : {}),
     why: whyOf(ordered, r.cashShort),
-    fit: schemeFit({ projectCost: r.projectCost, workingCapital: r.wcLimit, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0, service: m.kind === 'service' }).text,
+    fit: schemeFit({ projectCost: r.projectCost - r.finance.wcLoan, workingCapital: r.wcLimit, loan: (x.loan.amount as number) + r.wcLimit, fixedCapital: fixedCapitalOf(m.capital.lines), jobs: m.jobs ?? 0, service: m.kind === 'service' }).text,
   };
 }

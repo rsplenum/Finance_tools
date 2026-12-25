@@ -12,7 +12,7 @@ import { castReport, castWithTotal } from '../../../engine/cast';
 import { MUDRA_LEVELS } from '../../../engine/guide-schemes';
 import { inr, lakhCrore } from '../../../engine/util';
 import { parseAmount } from '../../../engine/parse';
-import { inputOf, tarunAsked } from '../report/model';
+import { inputOf, tarunAsked, tenureLine } from '../report/model';
 import { CASES } from './report-cases';
 import { overOf, withOver, queryOf, readOver, reportHref, sameAnswer, type BenchId, type FieldKey, type Over } from '../report/carry';
 import { MoreOptions } from '../fields';
@@ -23,13 +23,13 @@ import { Bench, Controls, Slider, Typed, Choice, Headline, Figures, Sum, SlabBar
 type Snap = { key: string; set: Record<string, number | string> };
 /** Each page's answers: the ones asked by default, the ones under More options, and the machinery slider's range. */
 const PAGE: Record<BenchId, { ask: FieldKey[]; more: FieldKey[]; low: number; top: number }> = {
-  pmegp: { ask: ['machinery', 'building', 'loan', 'category', 'area'], more: ['activity', 'rate', 'years'], low: 100000, top: 5000000 },
-  mudra: { ask: ['machinery', 'loan', 'limit'], more: ['tarun', 'rate', 'years'], low: 25000, top: 2000000 },
-  pmfme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 100000, top: 6000000 },
-  odop: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 100000, top: 6000000 },
-  msme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'years'], low: 500000, top: 50000000 },
+  pmegp: { ask: ['machinery', 'building', 'loan', 'category', 'area'], more: ['activity', 'rate', 'tenure'], low: 100000, top: 5000000 },
+  mudra: { ask: ['machinery', 'loan', 'limit'], more: ['tarun', 'rate', 'tenure'], low: 25000, top: 2000000 },
+  pmfme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'tenure'], low: 100000, top: 6000000 },
+  odop: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'tenure'], low: 100000, top: 6000000 },
+  msme: { ask: ['machinery', 'building', 'loan'], more: ['rate', 'tenure'], low: 500000, top: 50000000 },
 };
-const LABEL: Partial<Record<FieldKey, string>> = { machinery: 'Plant and machinery', building: 'Building', rate: 'Interest rate', years: 'Loan tenure' };
+const LABEL: Partial<Record<FieldKey, string>> = { machinery: 'Plant and machinery', building: 'Building', rate: 'Interest rate', tenure: 'Total loan tenure (including moratorium)' };
 const ratio = (n?: number) => (n === undefined ? 'Not counted' : n.toFixed(2));
 const pct = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1)}%`;
 const amountOf = (v: string | undefined) => { const n = parseAmount(v ?? ''); return n !== undefined && n >= 0 ? n : undefined; };
@@ -73,7 +73,7 @@ export default function SchemeBench({ id, who, rows, go }: { id: BenchId; who: s
       case 'loan': return amount('loan', id === 'pmegp' ? 'Loan sanctioned' : 'Term loan', id === 'pmegp' ? 'Before the margin money is set off.' : undefined);
       case 'limit': return amount('limit', 'Working-capital limit', limitHint);
       case 'rate': return <Typed id="sb-rate" label={LABEL.rate!} value={o.rate ?? ''} set={put('rate')} unit="% a year" />;
-      case 'years': return <Typed id="sb-years" label={LABEL.years!} value={o.years ?? ''} set={put('years')} unit="years" hint="From the first sales." />;
+      case 'tenure': return <Typed id="sb-tenure" label={LABEL.tenure!} value={o.tenure ?? ''} set={put('tenure')} unit="months" hint={tenureLine(withOver(CASES[id], o))} />;
       case 'category': return <Choice id="sb-cat" label="Applicant category" value={o.category ?? 'general'} set={put('category')} items={[['special', 'Special category'], ['general', 'General']]} hint="Special category: women, SC, ST, OBC, minorities, ex-servicemen, people with disability, and the North-East, hill and border areas." />;
       case 'area': return <Choice id="sb-area" label="Location of the unit" value={o.area ?? 'urban'} set={put('area')} items={[['rural', 'Rural area'], ['urban', 'Urban area']]} />;
       case 'activity': return <Choice id="sb-act" label="Activity" value={o.activity ?? 'manufacturing'} set={put('activity')} items={[['manufacturing', 'Manufacturing'], ['service', 'Service']]} />;
@@ -117,6 +117,7 @@ function Answer({ id, r: { exact, printed }, base }: { id: BenchId; r: { exact: 
       ...(f.subsidy ? [{ name: grant, value: f.subsidy, shown: rs(f.subsidy), tone: 'gift' as const }] : []),
       ...(f.unsecured ? [{ name: 'Unsecured loans', value: f.unsecured, shown: rs(f.unsecured), tone: 'own' as const }] : []),
       { name: f.subsidy ? 'Loan after subsidy' : 'Term loan', value: f.termLoan, shown: rs(f.termLoan), tone: 'loan' },
+      ...(f.wcLoan ? [{ name: 'Working-capital loan', value: f.wcLoan, shown: rs(f.wcLoan), tone: 'loan' as const }] : []),
     ]} />
   );
 

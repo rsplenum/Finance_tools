@@ -20,7 +20,7 @@ import { moradabadState, sitePaper, MORADABAD_FACTS } from './prove/site-paper';
 import { preview } from '../site/src/report/model';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
 
-const OWNER: ReportInput = { ...CASE_R, taxBy: 'proprietor', loan: { ...CASE_R.loan, moratoriumMonths: 9 }, monthsToStart: 9 };
+const OWNER: ReportInput = { ...CASE_R, taxBy: 'proprietor', loan: { ...CASE_R.loan, moratoriumMonths: 9, tenureMonths: 69 }, monthsToStart: 9 };
 const at = (d: number) => projectReport({ ...OWNER, drawingsMonth: d }) as Report;
 const none = at(0), drew = at(40000);
 const byHand = none.years.map((_, k) => (k === 0 ? 3 : 12) * 40000);

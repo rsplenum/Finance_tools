@@ -65,7 +65,7 @@ export const REPORT_CASES = {
   'every benchmark met, a DSCR near 50': report((s) => { s.loan.amount = '1 L'; s.products = s.products.map((p) => ({ ...p, units: '30,000' })); }),
   'crores beside thousands': report((s) => { Object.assign(s.cost, { building: '5,000', machinery: '50 Cr' }); s.loan.amount = '10 L'; s.products = [{ name: 'Rice', units: '10,00,000', price: '60', unit: '' }]; }),
   'part-filled': report((s) => { s.loan.amount = ''; s.variablePct = ''; }),
-  'a 3,000-year loan': report((s) => { s.years = '3,000'; }),
+  'a 3,000-year loan': report((s) => { s.tenure = '36,000'; }),
 };
 
 /** The DSCR's cases: Asha Traders as typed on the plan's walk (6 L a year growing 5%, 12 L at 12% over 60 EMIs), then pushed. */

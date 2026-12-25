@@ -17,7 +17,9 @@
  */
 import { leastWhole } from './util';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
-import { projectReport, type Report, type ReportInput } from './report';
+import { emisOf, withEmis, withHoliday } from './loan';
+import { OPERATING } from './operating';
+import { projectReport, SHORTEST_EMIS, type Report, type ReportInput } from './report';
 import type { Blocked, Needs } from './dscr';
 
 export const LEVER_IDS = ['wc', 'promoters', 'unsecured', 'fixed', 'sales', 'collateral', 'moratorium', 'instalments'] as const;
@@ -46,8 +48,8 @@ export function withLevers(x: ReportInput, l: Levers): ReportInput {
     else y.utilisationPct = (x.utilisationPct as number[]).map((p) => (p >= most ? p : Math.min(most, up(p * f, 2))));
   }
   if (l.collateral) y.collateral = (x.collateral ?? 0) + l.collateral;
-  if (l.moratorium) y.loan.moratoriumMonths = (x.loan.moratoriumMonths as number) + l.moratorium;
-  if (l.instalments) y.loan.instalments = (x.loan.instalments as number) + l.instalments;
+  // Either move lengthens the total tenure by its own months: a longer moratorium keeps the instalments after it.
+  if (l.moratorium || l.instalments) y.loan = withEmis(withHoliday(y, (x.loan.moratoriumMonths as number) + l.moratorium), (emisOf(x.loan) as number) + l.instalments).loan;
   return y;
 }
 
@@ -106,7 +108,8 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
   const leastLoan = base.scheme ? Math.floor(base.scheme.subsidy) + 1 : 1;
   const longest = LEVELS.term.longestMonths, monthsEach = x.loan.frequency === 'quarterly' ? 3 : 1;
   const termRoom = (l: Levers) => Math.max(0, longest - termMonths(withLevers(x, l)));
-  const sales = salesLimit(x), start: Levers = { ...AS_TYPED, ...held };
+  // PR-22 (D-POL-88): the plan never raises the first year's sales more than a lender would believe; a lever held by hand may.
+  const sales = salesLimit(x), salesMost = Math.min(sales ?? Infinity, OPERATING.salesUpMostPct * 10), start: Levers = { ...AS_TYPED, ...held };
   const memo = new Map<string, Run | undefined>();
   const at = (l: Levers) => {
     const k = LEVER_IDS.map((id) => l[id]).join(',');
@@ -165,7 +168,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     let l = { ...start };
     if (free('wc')) l = step(l, 'wc', room(l, 'wc', wc0), 'least');
     if (free('promoters')) l = step(l, 'promoters', Math.min(cap, room(l, 'promoters', tl - leastLoan - l.unsecured)), 'fill');
-    if (free('sales')) l = step(l, 'sales', sales ?? (100 - 1) * GRID, sales === undefined ? 'least' : 'fill');
+    if (free('sales')) l = step(l, 'sales', salesMost, sales === undefined ? 'least' : 'fill');
     if (free('moratorium')) l = step(l, 'moratorium', termRoom(l), 'least', true);
     if (free('instalments')) l = step(l, 'instalments', Math.floor(termRoom(l) / monthsEach), 'least', true);
     return free('collateral') ? withCollateral(l) : l;
@@ -188,11 +191,12 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
   // The fewest instalments the board may take: the lowest-year DSCR meets there (it falls as the instalments rise), and
   // the cash lasts in every year, the part first year included, unless it is short at the plan's own repayment too: a
   // part first year's DSCR is shown and sets no limit (D-POL-58), its cash still does.
-  const n0 = x.loan.instalments as number, shortNow = !!u.r.cashShort;
+  const n0 = emisOf(x.loan) as number, shortNow = !!u.r.cashShort;
   const dscr = (v: number) => { const w = at({ ...l, instalments: v }); return !!w?.met.has('dscrLowest') && (shortNow || !w.r.cashShort); };
   let fewest = Math.min(0, l.instalments);
   if (free('instalments') && dscr(l.instalments)) {
-    let a = 1 - n0, b = l.instalments;
+    // PR-02: never under a year of instalments, the shortest repayment the report takes.
+    let a = Math.min(l.instalments, Math.ceil(SHORTEST_EMIS / monthsEach) - n0), b = l.instalments;
     if (dscr(a)) b = a;
     else while (b - a > 1) { const m = Math.floor((a + b) / 2); if (dscr(m)) b = m; else a = m; }
     fewest = Math.min(fewest, b);

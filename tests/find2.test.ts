@@ -11,6 +11,7 @@
  * closed-form schedule and the holiday from the calendar, importing nothing of the engine's maths. Model-worked figures.
  */
 import { describe, expect, test } from 'vitest';
+import { withHoliday } from '../engine/loan';
 import { usualWorld, inputsOf } from '../engine/prove/world';
 import { projectReport, type Report } from '../engine/report';
 import { diagnose, partCure, type RatioCheck } from '../engine/ratios';
@@ -32,7 +33,7 @@ describe('only the part year short: sales seven months after the draw, no morato
   const low = d.checks.find((k) => k.id === 'dscrLowest') as PartCheck;
 
   test('the case: ₹35 lakh at 10.5% over 72 monthly instalments, drawn July 2026; sales from February 2027', () => {
-    expect(x.loan).toMatchObject({ amount: 3500000, ratePct: 10.5, disbursed: '2026-07', moratoriumMonths: 0, instalments: 72, style: 'emi' });
+    expect(x.loan).toMatchObject({ amount: 3500000, ratePct: 10.5, disbursed: '2026-07', moratoriumMonths: 0, tenureMonths: 72, style: 'emi' });
     expect(r.partFirst).toEqual({ fy: '2026-27', months: 2 });
   });
 
@@ -84,10 +85,10 @@ describe('only the part year short: sales seven months after the draw, no morato
     expect(months).toBe(9);
     expect(c).toMatchObject({ fy: '2026-27', months: 2, next: '2027-28', level: 1.25, holiday: { from: 0, to: months } });
     expect(c?.dscr).toBe(part.dscr);
-    const moved = projectReport({ ...x, loan: { ...x.loan, moratoriumMonths: months } }) as Report;
+    const moved = projectReport(withHoliday(x, months)) as Report;
     expect(moved.debt.months.find((m) => m.instalment === 1)?.month).toBe('2027-04');
     expect(moved.cashShort).toBeFalsy();
-    expect(diagnose(moved, { ...x, loan: { ...x.loan, moratoriumMonths: months } }).misses).toEqual([]);
+    expect(diagnose(moved, withHoliday(x, months)).misses).toEqual([]);
   });
 
   test('the page says it once, under the ratios, with the cure', () => {

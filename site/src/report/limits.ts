@@ -8,7 +8,7 @@ import { reportBands, type BandFlag } from '../../../engine/report-bands';
 import { EMPTY, inputOf, type ReportState } from './model';
 
 const BOX: Record<string, string> = {
-  'loan.amount': 'fld-tl-amount', 'loan.ratePct': 'fld-tl-rate', 'loan.moratoriumMonths': 'fld-tl-moratorium', 'loan.instalments': 'fld-years',
+  'loan.amount': 'fld-tl-amount', 'loan.ratePct': 'fld-tl-rate', 'loan.moratoriumMonths': 'fld-tl-moratorium', 'loan.tenureMonths': 'fld-tenure',
   subsidy: 'fld-subsidy', unsecured: 'fld-unsecured', collateral: 'fld-collateral', cashAtStart: 'fld-cashAtStart', drawingsMonth: 'fld-drawings',
   wcLimit: 'fld-wcLimit', wcRatePct: 'fld-wcRate', sales: 'fld-sales', utilisationPct: 'fld-utilisation', salesGrowthPct: 'fld-salesGrowth',
   priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth', monthsToStart: 'fld-sellFrom', variablePct: 'fld-variablePct', fixedCosts: 'fld-fixedMonth', fixedShape: 'fld-fixedYears',

@@ -12,7 +12,7 @@ import { dmy } from '../dates';
 import { monthsOnPaper, scheduleChart, type ScheduleView } from '../worked/schedule';
 import { inr } from '../../../engine/util';
 import { parseMonth } from '../../../engine/parse';
-import { monthAfter } from '../../../engine/loan';
+import { emisOf, monthAfter } from '../../../engine/loan';
 import { ASSUMED_SET, COST_HEADS, EQUATIONS, MUDRA, PMEGP, PMFME } from '../../../engine/report';
 import { ratioFigure } from '../../../engine/ratio-set';
 import { SEGS, type Glance, type GlanceDscr, type GlancePl, type Seg } from '../doc/glance';
@@ -32,9 +32,9 @@ import { monthText } from '../dscr/model';
 import { breakFigures, iscrBlocks, paperWhy } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { rateText, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, besideLine, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
-import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked } from './model';
+import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked, tenureText } from './model';
 import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
@@ -187,7 +187,7 @@ function proposal(s0: ReportState): [string, string][] {
   }
   // Whether a Tarun loan was repaid only where Mudra asks it: above Tarun's most (Tarun Plus), or once ticked.
   if (s.scheme === 'mudra') pairs.push(['Scheme', tarunAsked(s) ? `Mudra; ${s.tarunRepaid ? 'earlier Tarun loan availed and repaid' : 'no earlier Tarun loan repaid'}` : 'Mudra']);
-  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan sought' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% a year; first disbursement in ${month ? monthText(month) : l.disbursed}; ${m ? `moratorium of ${m} ${Number(m) === 1 ? 'month' : 'months'}` : 'no moratorium'}; repayable in ${tidyPlain(l.instalments)} ${rep}`]);
+  pairs.push([s.scheme === 'pmegp' || s.scheme === 'pmfme' ? 'Term loan sought' : 'Term loan', `${amount(l.amount)} at ${tidyPlain(l.ratePct)}% a year; first disbursement in ${month ? monthText(month) : l.disbursed}; ${m ? `moratorium of ${m} ${Number(m) === 1 ? 'month' : 'months'}` : 'no moratorium'}; total tenure of ${tidyPlain(tenureText(s))} months, repayable in ${emisOf(inputOf(s).loan) ?? ''} ${rep}`]);
   // The limit as the page holds it: typed, or worked out by the engine (D-UX-112), with its rate as assumed. A worked limit
   // read "None" here while the cover gave its figure, and simple mode's rate read "undefined" (BUILD1: the live paper showed it).
   // SIM22e: the limit and its rate as the engine takes them (`inputOf`): a typed "50 L" read as no figure by `plainOf`
@@ -307,7 +307,7 @@ export function draftDoc(typedState: ReportState, p: ReportPreview, today: strin
   const wait = (k: number, name: string, blocks: Block[], ghost: number, flow = false) =>
     ({ name, section: `${k}. ${TITLES[k - 1]}`, blocks: [numbered(k, TITLES[k - 1]), ...blocks, { kind: 'text', text: waits, small: true } as Block], ghost, ...(flow ? { flow } : {}) });
   const typed = HEADS.filter((h) => plainOf(s.cost[h.id] ?? '') !== undefined || s.cost[h.id]?.trim()).map((h) => [h.label, amount(s.cost[h.id])] as [string, string]);
-  const asked = [...(s.loan.amount.trim() ? [['Term loan sought', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.ratePct.trim() ? [['Interest rate', `${s.loan.ratePct.trim().replace(/%$/, '')}% a year`] as [string, string]] : [])];
+  const asked = [...(s.loan.amount.trim() ? [['Term loan sought', amount(s.loan.amount)] as [string, string]] : []), ...(s.loan.amount.trim() || s.loan.ratePct.trim() ? [['Interest rate', `${rateText(s).replace(/%$/, '')}% a year`] as [string, string]] : [])];
   const sells = s.salesBy === 'typed' ? [] : s.products.filter((pr) => pr.name.trim()).map((pr) => [`Sales: ${pr.name.trim()}`, [pr.units.trim() && `${tidyPlain(pr.units, true)} ${paperSoldBy(pr).many} a month at full capacity`, pr.price.trim() && `₹${tidyAmount(pr.price)} ${paperSoldBy(pr).per}`].filter(Boolean).join(', at ') || 'Still needed'] as [string, string]);
   return {
     ...headOf(s, today), mark: 'Draft',
@@ -482,7 +482,7 @@ function issuedCost(v: NonNullable<ReportPreview['view']>): Block[] {
 }
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
-const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|tenure$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
 /** The guarantee fee's source in one line, the document and its date, never its reading notes or a file's path: said
  *  with the proposed facilities, where the guarantee is (UX-76.4c). */
 const feeSource = (gid: NonNullable<ReturnType<typeof guaranteeOf>>, hybrid?: string) =>

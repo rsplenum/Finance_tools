@@ -80,9 +80,9 @@ describe('the project report: what each early choice rules out', () => {
     expect(fitted(s).wcRate).toBe('');
     expect(ids(s)).not.toContain('wcUsed');
     const t = paper(s);
-    expect(t).not.toMatch(/The working-capital method|Bank finance, second method|Limit applied for/);
+    expect(t).not.toMatch(/The working-capital method|Bank finance, 75% of the working-capital requirement|Limit applied for/);
     // With the limit worked out, the method and the rows are printed.
-    expect(paper(EX())).toMatch(/Bank finance, second method/);
+    expect(paper(EX())).toMatch(/Bank finance, 75% of the working-capital requirement/);
     expect(ids(EX())).toContain('wcUsed');
   });
 

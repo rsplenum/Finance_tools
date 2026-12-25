@@ -220,6 +220,16 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'Your clients and your firm’s branding', 'Nil, as entered', 'Each tier’s EMI within its surplus.', 'so Premium and above come out higher than it', 'a rupee prepaid early saves more interest', 'the share of income kept for the household', 'One loan, three methods', 'Total cost', 'the average hides a weak year', 'The report uses them as entered.', 'Mitigation in a downturn', 'The balance sheet, profit and turnover ratios', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.',
       'No room is on the terrace: its area is priced as an open terrace.', 'Closed on a bank holiday', 'Unmerge them in Excel, save the file, and choose it again.'])};` }])).toEqual([]);
   });
+  it('finds the project report’s idioms (REPORT37-W1) and passes the plain words in their place', () => {
+    for (const s of ['Besides, the working-capital limit (cash credit)', 'Worked out from the days, the limit would be ₹9,00,000', 'Your bank’s margin leaves 75%.', 'The loan’s terms cannot mend this.', 'The price of what is sold must change first.',
+      'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.', 'Kavya Beauty Studio, a sample salon in Indore']) {
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    }
+    for (const s of ['Also: working-capital limit (cash credit), a revolving facility', 'From your stock, debtor and creditor days, the limit works out to ₹9,00,000', 'With your bank’s margin, the loan can be up to 75% of the cost of project.', 'Changing the loan’s terms will not remove this loss.', 'The selling price must go up first.']) {
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).not.toMatch(/house idiom/);
+    }
+  });
+
   it('finds the dairy page’s idioms (DAIRY2) and passes the plain words in their place', () => {
     for (const s of ['then rests for about 150 days', 'one batch in milk while the other rests', 'The table reads a dairy as a unit that makes things.'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);

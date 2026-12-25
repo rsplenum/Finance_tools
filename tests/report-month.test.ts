@@ -11,7 +11,7 @@ import { CASE_R } from './report.test';
 // six months to March 2027 with its interest paid, then 48 equal instalments of principal.
 const CASE_P: ReportInput = {
   taxBy: 'firm', cost: { land: 200000, building: 600000, machinery: 2000000, preliminary: 50000 },
-  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, instalments: 48, frequency: 'monthly', style: 'equal-principal' },
+  loan: { amount: 2400000, ratePct: 10, disbursed: '2026-10', moratoriumMonths: 6, tenureMonths: 54, frequency: 'monthly', style: 'equal-principal' },
   capacity: 50000, price: 200, utilisationPct: [60, 70, 80], priceGrowthPct: 0, monthsToStart: 3, variablePct: 70, fixedCosts: 1200000, fixedGrowthPct: 5,
   days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 300000, wcRatePct: 11, scheme: { id: 'pmegp', category: 'general', area: 'rural', activity: 'manufacturing', confirmed: true },
 };
@@ -93,7 +93,7 @@ describe('fictional case R, sales typed, month by month', () => {
 
 describe('the months hold together', () => {
   const cases: [string, ReportInput][] = [['P', CASE_P], ['E', LINE], ['R', CASE_R],
-    ['quarterly', { ...CASE_P, scheme: undefined, loan: { ...CASE_P.loan, instalments: 16, frequency: 'quarterly' } }],
+    ['quarterly', { ...CASE_P, scheme: undefined, loan: { ...CASE_P.loan, tenureMonths: 6 + 16 * 3, frequency: 'quarterly' } }],
     ['a guarantee fee', { ...CASE_P, scheme: undefined, guarantee: { cgtmse: true } }],
     ['the moratorium\'s interest added', { ...CASE_P, scheme: undefined, monthsToStart: 6, loan: { ...CASE_P.loan, holidayInterest: 'added' } }]];
   it.each(cases)('%s: each month adds up, and the total is the running sum', (_, x) => {

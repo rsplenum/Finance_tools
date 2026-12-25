@@ -184,6 +184,8 @@ export const IDIOM = [
   [/\bcash bridge\b|\bstill to be found\b|\bmade-up loan\b|\bcash (?:locked in|freed from) (?:its )?trade\b|\bwear cuts\b|\ba plug is\b/i, 'say the year’s cash flow, funding gap, an invented loan, increase or decrease in working capital, depreciation, a balancing figure'],
   // Row 13 (21-12-2026): the slop-reader's read of the poultry page; each rewritten where it stood, then listed.
   [/\bmoney in less money out\b|\bcash to carry\b|\bthe layout a bird\b/i, 'say net cash, the working capital a batch needs, the space for each bird'],
+  // REPORT37-W1 (25-12-2026): the slop-reader's read of the working capital, tenure and Make it work words; each rewritten, then listed.
+  [/^Besides, (?:the|a)\b|\bworked out from the days\b|\bmargin leaves\b|\bcannot mend\b|\bprice of what is sold\b|\ba year too little\b|\bcombine one with a way above\b|\bbrings it within\b|\ba sample salon\b/i, 'say also, from your stock, debtor and creditor days, the loan can be up to, will not remove this loss, the selling price, short of what the loan needs, one of the options above, reduce it to N or less, a salon'],
 ];
 /** The trade's own sealed: packing ("sealed and coded", a sealed pack) and a builder's ("a sealed floor", "edges sealed", "sealed and fixed"). */
 const SEAL_TRADE = /\bsealed (?:and (?:coded|fixed)|(?:[\w-]+ )?(?:floor|packs?|packets?|pouch(?:es)?|bags?|tins?|cans?|bottles?|cartons?))|\b(?:edges|joints|fabricated,) sealed\b/i;

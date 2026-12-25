@@ -33,8 +33,8 @@ describe('CGTMSE’s fee over a loan', () => {
     const x = cgtmseLoan({ cover: g.cover, limit: exact.wcLimit, ratePct: Number(L.ratePct), years: Number(L.instalments) / 12, holidayMonths: Number(L.moratoriumMonths), disbursed: String(L.disbursed), concessions: 1 })!;
     expect(x.years.map((y) => y.fy)).toEqual(g.years.map((y) => y.fy));
     x.years.forEach((y, k) => near(y.total, g.years[k].total));
-    // The report's own figures (seo2b): 2026-27 ₹6,666.67, 2027-28 ₹23,080.96, over the loan ₹1,20,534.56.
-    near(x.years[0].total, 6666.67); near(x.years[1].total, 23080.96); near(x.total, 120534.56);
+    // The report's own figures (seo2b): 2026-27 ₹6,666.67, 2027-28 ₹23,883.56 (0.5% of ₹47,76,712.33), over the loan ₹1,26,152.78.
+    near(x.years[0].total, 6666.67); near(x.years[1].total, 23883.56); near(x.total, 126152.78);
   });
 
   it('says nothing when the limit is not below the cover or a figure is missing', () => {
@@ -56,9 +56,9 @@ describe('the break-even table', () => {
   it('works each row as fixed costs ÷ (1 − the variable share)', () => {
     const g = guide('break-even'), c = g.calc;
     if (c.kind !== 'breakeven') throw new Error('not a break-even page');
-    expect(c.fixed).toBe(1127436);
-    // By hand: 11,27,436 ÷ 0.34, 0.32, 0.30, 0.28, 0.26.
-    const hand = ['₹33,15,988', '₹35,23,238', '₹37,58,120', '₹40,26,557', '₹43,36,292'];
+    expect(c.fixed).toBe(1137222);
+    // By hand: 11,37,222 ÷ 0.34, 0.32, 0.30, 0.28, 0.26.
+    const hand = ['₹33,44,771', '₹35,53,819', '₹37,90,740', '₹40,61,507', '₹43,73,931'];
     expect(g.bench!.table.rows.map((r) => r.cells[2])).toEqual(hand);
     expect(g.bench!.table.rows.map((r) => r.cells[0])).toEqual(['66', '68', '70', '72', '74']);
     for (const r of g.bench!.table.rows) expect(Number(r.snap!.set.cash) + Number(r.snap!.set.nonCash)).toBe(c.fixed);

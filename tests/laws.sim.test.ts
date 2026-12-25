@@ -132,11 +132,11 @@ describe('the laws over the DSCR (T1, T2, T3, T6, T13, T14, T15, T17, L1, L2, D2
 function reportCase(rnd: () => number): ReportInput {
   const { pick, int } = tools(rnd);
   const building = int(0, 40) * 100000, machinery = int(5, 80) * 100000, prelim = int(0, 5) * 50000;
-  const hol = int(0, 12), start = int(0, 9);
+  const hol = int(0, 12), start = int(0, 9), emis = int(24, 84);
   return {
     taxBy: pick(BORROWERS.map((b) => b.id)) as ReportInput['taxBy'], cost: { building, machinery, furniture: int(0, 5) * 100000, preliminary: prelim },
     loan: { amount: Math.round((building + machinery) * (0.5 + rnd() * 0.25)), ratePct: pick([9, 10.5, 12]), disbursed: `202${int(6, 8)}-${String(int(1, 12)).padStart(2, '0')}`,
-      moratoriumMonths: hol, instalments: int(24, 84), frequency: 'monthly', style: pick(['emi', 'equal-principal'] as const), ...(hol && rnd() < 0.5 ? { holidayInterest: 'added' as const } : {}) },
+      moratoriumMonths: hol, tenureMonths: hol + emis, frequency: 'monthly', style: pick(['emi', 'equal-principal'] as const), ...(hol && rnd() < 0.5 ? { holidayInterest: 'added' as const } : {}) },
     salesBy: 'typed', sales: int(30, 400) * 100000, salesGrowthPct: int(0, 15), monthsToStart: start, variablePct: int(45, 85), fixedCosts: int(3, 40) * 100000, fixedGrowthPct: int(0, 8),
     days: { stock: int(0, 60), debtors: int(0, 60), creditors: int(0, 45) }, wcLimit: int(0, 20) * 100000, wcRatePct: pick([10, 11.5]),
     ...(() => { const p = partnersOf(rnd, machinery); return p ? { partners: p } : {}; })(),

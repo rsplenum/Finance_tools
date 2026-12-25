@@ -6,10 +6,12 @@
  */
 import { describe, expect, it } from 'vitest';
 import FX from './fixtures/solve-part-year.json';
+import { emisOf, withEmis, withHoliday } from '../engine/loan';
 import { amortization, type Amortization } from '../engine/dscr';
 import { carry, type Carry } from '../engine/capacity';
 import { diagnose, levelFor, type Levels } from '../engine/ratios';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
+import { operatingOf } from '../engine/operating';
 import { solve, type Solution, type Solved } from '../engine/solve';
 
 const S = FX.input as ReportInput;
@@ -71,7 +73,7 @@ function metalsYears(m: number) {
  * is a whole financial year with `forLoan` of cash. */
 const loanOnly = (forLoan: number, o: { ratePct: number; instalments: number; amount: number; style: 'emi' | 'equal-principal'; moratorium?: number; disbursed?: string }): ReportInput => ({
   taxBy: 'proprietor', drawingsMonth: 0, cost: { machinery: 2 * o.amount },
-  loan: { amount: o.amount, ratePct: o.ratePct, disbursed: o.disbursed ?? '2027-04', moratoriumMonths: o.moratorium ?? 0, instalments: o.instalments, frequency: 'monthly', style: o.style },
+  loan: { amount: o.amount, ratePct: o.ratePct, disbursed: o.disbursed ?? '2027-04', moratoriumMonths: o.moratorium ?? 0, tenureMonths: (o.moratorium ?? 0) + o.instalments, frequency: 'monthly', style: o.style },
   salesBy: 'typed', sales: 10 * forLoan, salesGrowthPct: 0, monthsToStart: 0, variablePct: 90, fixedCosts: 0, fixedGrowthPct: 0,
   days: { stock: 0, debtors: 0, creditors: 0 }, wcLimit: 0, wcRatePct: 0,
 });
@@ -123,28 +125,34 @@ describe('the figure', () => {
     }
   });
 
-  it("Sample Metals: the part first year's cash limits it, its DSCR shown and not judged (D-POL-58), worked by hand", () => {
-    // 2026-27 holds three months of sales and the holiday's interest with the first instalments. Its cash before the loan's
-    // service does not move with the loan (a loss: no tax; the interest before the first sale goes to the assets' cost),
-    // and its service is the loan times a fixed share, so the cash at its end runs out at that cash ÷ the share, rounded
-    // down to the thousand: 3,93,184.93 ÷ 0.0822917 = 47,77,943, so 47,77,000. Before D-POL-58 the part year's DSCR, 1.25
-    // on the same cash, bound it at 23,57,000; that DSCR is now shown on its own months and the lowest is judged from
-    // 2027-28 (1.72562 at the figure), which sets the bank's level the closers below meet.
+  it("Sample Metals: the first full year's DSCR limits it, the part year's cash carried by the margin money, worked by hand", () => {
+    // The margin for working capital, a quarter of the first full year's need, stands in the project's cost and the
+    // promoters bring it (PR-01, D-POL-86). At 50% use: debtors 1,50,00,000 × 45 ÷ 365 = 18,49,315.07, the stock and the
+    // creditors both 30 days of variable costs, so the need is 18,49,315.07 and the margin 4,62,328.77. The part year's cash
+    // before the loan was 3,93,184.93 and is 8,55,513.70 with it, over a service of 0.0822917 of the loan: 1,03,96,000,
+    // above the loan asked, so it limits nothing (it held the loan to 47,77,000 before).
+    // 2027-28 now sets the figure: 3,00,00,000 × 65% × 32% = 62,40,000, less fixed costs 37,80,000 and the limit's interest
+    // 2,99,000, leaves 21,61,000 and no tax; ÷ 1.25 = 17,28,800 for the instalments. The year holds months 10 to 21: twelve
+    // instalments of a 72nd, and interest on 12 − (4 + 5 + … + 15) ÷ 72 = 10.41667 months of the loan at 11% ÷ 12, so its
+    // service is 0.2621528 of the loan: 17,28,800 ÷ 0.2621528 = 65,94,627, so 65,94,000.
     const c = got(S), r0 = at(S, S.loan.amount as number), y0 = r0.years[0], r1 = at(S, c.carries), r2 = at(S, c.carries + 1000);
-    expect(c.limitedBy).toEqual({ check: 'cash', fy: '2026-27' });
-    expect(y0.tax).toBe(0);
-    const before = y0.cash + y0.service, share = y0.service / (S.loan.amount as number);
-    expect(r1.years[0].cash + r1.years[0].service).toBeCloseTo(before, 6);
-    expect(r1.years[0].service / c.carries).toBeCloseTo(share, 9);
-    expect(before.toFixed(2)).toBe('393184.93');
-    expect(c.carries).toBe(Math.floor(before / share / 1000) * 1000);
-    expect(c.carries).toBe(4777000);
-    // The bracket by fresh runs: ₹77.64 left at the figure, ₹4.65 short a thousand more.
-    expect([r1.cashShort, r1.years[0].cash.toFixed(2), r2.cashShort?.first, r2.cashShort?.need.toFixed(2)]).toEqual([undefined, '77.64', '2026-27', '4.65']);
-    // The part year's DSCR is far under 1.25 and shown; the lowest judged is 2027-28's.
+    expect(c.limitedBy).toEqual({ check: 'dscrLowest', fy: '2027-28' });
+    const need = 15000000 * 45 / 365;
+    expect(r0.workingCapital?.margin).toBeCloseTo(need / 4, 6);
+    const before = y0.cash + y0.service, part = y0.service / (S.loan.amount as number);
+    expect([y0.tax, before.toFixed(2)]).toEqual([0, '855513.70']);
+    expect(before - need / 4).toBeCloseTo(393184.93, 2);
+    expect(before / part).toBeGreaterThan(S.loan.amount as number);
+    const available = 30000000 * 0.65 * 0.32 - 3600000 * 1.05 - 230000 * 1.3, share = 12 / 72 + (12 - 114 / 72) * 0.11 / 12;
+    expect([available, r1.years[1].tax]).toEqual([2161000, 0]);
+    expect(r1.years[1].service / c.carries).toBeCloseTo(share, 9);
+    expect(c.carries).toBe(Math.floor(available / 1.25 / share / 1000) * 1000);
+    expect(c.carries).toBe(6594000);
+    // The bracket by fresh runs: 1.25012 at the figure, 1.24993 a thousand more; the cash lasts at both.
+    expect([r1.lowest?.fy, r1.lowest?.dscr.toFixed(5), r2.lowest?.dscr.toFixed(5), r1.cashShort, r2.cashShort]).toEqual(['2027-28', '1.25012', '1.24993', undefined, undefined]);
+    // The part year's DSCR is far under 1.25 and shown, never judged (D-POL-58).
     expect(r1.years[0].available / r1.years[0].service).toBeLessThan(1.25);
-    expect([r1.lowest?.fy, r1.lowest?.dscr.toFixed(5)]).toEqual(['2027-28', '1.72562']);
-    expect(c.how).toMatchObject({ fy: '2027-28', level: 1.25 });
+    expect(c.how).toMatchObject({ fy: '2027-28', level: 1.25, available: 2161000 });
     expect(c.how.forInstalments).toBeCloseTo(c.how.available / 1.25, 6);
   });
 });
@@ -162,15 +170,18 @@ describe('the closers and the verdict', () => {
     const c = got(S);
     expect(c.verdict).toBe('closable');
     const closing = c.closers.filter((k) => k.closes);
-    expect(closing.map((k) => k.id).sort()).toEqual(['holiday', 'own', 'use']);
+    expect(closing.map((k) => k.id).sort()).toEqual(['holiday', 'own', 'price', 'term', 'use']);
     // Your own money fits at the figure, not the loan asked: it is read on its own below.
     for (const k of closing.filter((q) => q.id !== 'own')) {
       const y = k.input as ReportInput;
       expect(fits(y, c.asked)).toBe(true);
       expect(k.reaches).toBeGreaterThanOrEqual(c.asked);
-      // A step less on its own box, written here: a month of holiday, 0.1 of a point of use in every year under the most.
+      // A step less on its own box, written here: a month of holiday, a rupee of price, an instalment, 0.1 of a point of use
+      // in every year under the most.
       const less: ReportInput = k.id === 'holiday'
-        ? { ...y, loan: { ...y.loan, moratoriumMonths: (y.loan.moratoriumMonths as number) - 1 } }
+        ? withHoliday(y, (y.loan.moratoriumMonths as number) - 1)
+        : k.id === 'price' ? { ...y, price: (y.price as number) - 1 }
+        : k.id === 'term' ? withEmis(y, (emisOf(y.loan) as number) - 1)
         : { ...y, utilisationPct: (y.utilisationPct as number[]).map((p, i) => (p >= 85 && (S.utilisationPct as number[])[i] + ((k.to as number) - (k.from as number)) > 85 ? p : Math.round((p - 0.1) * 10) / 10)) };
       expect(fits(less, c.asked)).toBe(false);
     }
@@ -187,45 +198,53 @@ describe('the closers and the verdict', () => {
     expect(14839138.49 - metalsYears(14).withoutSums[0]).toBeCloseTo((69000 + 5 * 138000) * (1 - 0.312), 2);
     const h = c.closers.find((k) => k.id === 'holiday')?.input as ReportInput;
     expect(at(h, c.asked).average).toBeCloseTo(metalsYears(20).average, 9);
-    expect(at({ ...h, loan: { ...h.loan, moratoriumMonths: 19 } }, c.asked).average).toBeCloseTo(metalsYears(19).average, 9);
-    // Your own money: the promoters' share was → becomes, at the figure. Since D-POL-58 it closes: the cut, 75,00,000 −
-    // 47,77,000 = 27,23,000, is within half the loan (37,50,000), where the part year's DSCR had cut it past half before.
+    expect(at(withHoliday(h, 19), c.asked).average).toBeCloseTo(metalsYears(19).average, 9);
+    // Your own money: the promoters' share was → becomes, at the figure: a cut of 75,00,000 − 65,94,000 = 9,06,000, within
+    // half the loan (37,50,000), less the ₹58,135 of interest before the first sale that the smaller loan no longer costs.
     const own = c.closers.find((k) => k.id === 'own');
     expect(own).toMatchObject({ closes: true, reaches: c.carries });
-    expect(c.asked - c.carries).toBe(2723000);
-    expect(c.asked - c.carries).toBeLessThanOrEqual(c.asked / 2);
+    expect(c.asked - c.carries).toBe(906000);
+    expect((own?.to as number) - (own?.from as number)).toBeCloseTo(906000 * (1 - 7 * 0.11 / 12), 6);
     expect(fits(own?.input as ReportInput, c.carries)).toBe(true);
     expect(own?.to).toBeCloseTo(at(S, c.carries).finance.promoter, 6);
   });
 
   it('a closer that cannot close says how far it reaches, worked again by a fresh run', () => {
-    const c = got(S), price = c.closers.find((k) => k.id === 'price');
+    // Variable costs at 75% and fixed costs of 42,00,000: ten per cent on the price, the most a price may rise, is not enough.
+    const thin: ReportInput = { ...S, variablePct: 75, fixedCosts: 4200000 };
+    const c = got(thin), price = c.closers.find((k) => k.id === 'price');
     expect(price).toMatchObject({ closes: false, from: 250, to: 275 });
-    const y: ReportInput = { ...S, price: 275 };
+    const y: ReportInput = { ...thin, price: 275 };
+    expect(price?.reaches).toBeLessThan(c.asked);
     expect(fits(y, price?.reaches as number)).toBe(true);
     expect(fits(y, (price?.reaches as number) + 1000)).toBe(false);
   });
 
+  it('costs above the sales before any instalment: not as it stands, and no plan until the first year\'s figures are put right (PR-22)', () => {
+    // 1,50,00,000 of sales at 50% use leave 37,50,000 at 75% variable, under 42,00,000 of fixed costs: ₹4,50,000 short a
+    // year before the loan. No tenure or growth mends that, so the solver waits for the year's own figures (D-POL-88).
+    const thin: ReportInput = { ...S, variablePct: 75, fixedCosts: 4200000 };
+    const c = got(thin), s = solve(thin) as Solved;
+    expect(operatingOf(thin)).toMatchObject({ state: 'deficit', short: 450000 });
+    expect([c.verdict, c.nearest, s.plans, s.waits]).toEqual(['notAsItStands', 'use', [], true]);
+  }, 30000);
+
   it('no change alone closes thinner margins, but a whole plan does: closable, the part year shown and not judged', () => {
-    // Under D-UX-350 this case was not as it stands: no plan could lift interest cover in its three months of 2026-27.
-    // Judged from the first full year (D-POL-47), a whole plan of Fix it for me works, so the verdict is closable.
-    const weak: ReportInput = { ...S, variablePct: 75, fixedCosts: 4200000 };
+    // 72% variable and 42,00,000 of fixed costs: the year covers its costs, never the loan. By hand, 2027-28 has
+    // 1,95,00,000 × 28% − 44,10,000 − 2,99,000 = 7,51,000, ÷ 1.25 ÷ 0.2621528 (above) = 22,91,793, so 22,91,000.
+    const weak: ReportInput = { ...S, variablePct: 72, fixedCosts: 4200000 };
     const c = got(weak), s = solve(weak) as Solved, p = s.plans.find((q) => q.works) as Solution;
-    expect([c.carries, c.verdict, c.nearest]).toEqual([24000, 'closable', undefined]);
-    // 24,000 now (nil while the part year's DSCR was judged, D-POL-58): its last year, 2032-33, has ₹3,598 for the loan
-    // and its lowest DSCR is 1.29591 there at 24,000 and 1.24407 at 25,000, read by fresh runs; the cash is short at the
-    // least loan too, so it is the business's and never the loan's limit.
-    expect([at(weak, 24000).lowest?.fy, at(weak, 24000).lowest?.dscr.toFixed(5), at(weak, 25000).lowest?.dscr.toFixed(5)]).toEqual(['2032-33', '1.29591', '1.24407']);
-    expect(at(weak, 1).cashShort).toBeDefined();
+    expect([c.carries, c.verdict, c.nearest]).toEqual([2291000, 'closable', undefined]);
+    expect(Math.floor(751000 / 1.25 / (12 / 72 + (12 - 114 / 72) * 0.11 / 12) / 1000) * 1000).toBe(2291000);
     expect(c.closers.some((k) => k.closes)).toBe(false);
     // Read afresh, the plan meets every level and the cash lasts.
     const r = projectReport(p.input) as Report, d = diagnose(r, p.input, 'fresh');
     expect([d.misses, r.cashShort]).toEqual([[], undefined]);
-    // Its part year by hand, shown: three months of sales at its use and price, 25% of them left, less 10,50,000 fixed,
+    // Its part year by hand, shown: three months of sales at its use and price, 28% of them left, less 10,50,000 fixed,
     // 3,12,500 × f of depreciation and 40,000 written off, over the loan's interest for January to March and 57,500.
-    const L = p.input.loan.amount as number, m = p.input.loan.moratoriumMonths as number, n = p.input.loan.instalments as number, i = 0.11 / 12;
+    const L = p.input.loan.amount as number, m = p.input.loan.moratoriumMonths as number, n = (p.input.loan.tenureMonths as number) - m, i = 0.11 / 12;
     const u1 = (p.input.utilisationPct as number[])[0], price = p.input.price as number;
-    const pbit = (120000 * (u1 / 100) * price * 0.25) / 4 - 1050000 - 312500 * (1 + (7 * L * i) / 9500000) - 40000;
+    const pbit = (120000 * (u1 / 100) * price * 0.28) / 4 - 1050000 - 312500 * (1 + (7 * L * i) / 9500000) - 40000;
     const ic1 = pbit / ([7, 8, 9].reduce((t, k) => t + L * i * (1 - Math.min(n, Math.max(0, k - m)) / n), 0) + 57500);
     expect(m).toBeGreaterThanOrEqual(6);
     const ic = d.checks.find((k) => k.id === 'interestCover');
@@ -235,7 +254,7 @@ describe('the closers and the verdict', () => {
   }, 30000);
 
   it('nothing closes: not as it stands, the nearest named, and the cash the business needs whatever the loan', () => {
-    // Thinner still, so that nothing can close it (the case above now closes, D-POL-47): 86% variable. By hand, at the most
+    // Thinner still, so that nothing can close it: 86% variable. By hand, at the most
     // use (85%) and the most price (₹275, 10% up), 14% of 1,20,000 × 85% × ₹275 = 39,27,000 is left against 42,00,000 of
     // fixed costs; prices may grow 5% a year at most, as fast as the costs, so every year earns less than its costs before
     // depreciation and interest, and every DSCR is below nil, whatever the loan, the repayment or the plan.
@@ -271,10 +290,11 @@ describe('invariants over random fictional units', () => {
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
   const pick = <T,>(xs: T[]) => xs[Math.floor(rnd() * xs.length)];
   const unit = (): ReportInput => {
+    const later = pick([0, 3, 6, 12]), emis = pick([36, 48, 60, 84, 96]);
     const cost = Math.round(2000000 + rnd() * 18000000), sales = Math.round(cost * (0.8 + rnd() * 1.7));
     return {
       taxBy: pick(['proprietor', 'firm', 'company']), drawingsMonth: 0, cost: { machinery: Math.round(cost * 0.7), building: Math.round(cost * 0.3) },
-      loan: { amount: Math.round(cost * (0.4 + rnd() * 0.5)), ratePct: Math.round((8 + rnd() * 6) * 10) / 10, disbursed: '2026-07', moratoriumMonths: pick([0, 3, 6, 12]), instalments: pick([36, 48, 60, 84, 96]), frequency: 'monthly', style: pick(['emi', 'equal-principal']) },
+      loan: { amount: Math.round(cost * (0.4 + rnd() * 0.5)), ratePct: Math.round((8 + rnd() * 6) * 10) / 10, disbursed: '2026-07', moratoriumMonths: later, tenureMonths: later + emis, frequency: 'monthly', style: pick(['emi', 'equal-principal']) },
       salesBy: 'typed', sales, salesGrowthPct: pick([5, 8, 10]), monthsToStart: pick([0, 2, 4, 6]),
       variablePct: Math.round(50 + rnd() * 25), fixedCosts: Math.round(sales * (0.04 + rnd() * 0.1)), fixedGrowthPct: pick([0, 3, 5]),
       days: { stock: 30, debtors: 30, creditors: 30 }, wcLimit: 0, wcRatePct: 0,
@@ -309,7 +329,7 @@ describe('invariants over random fictional units', () => {
       if (!isReport(r)) continue;
       const full = r.years.filter((y) => y.months === 12), rising = full.every((y, i) => i === 0 || y.available >= full[i - 1].available - 1);
       if (!rising) continue;
-      const a = fig(x), b = fig({ ...x, loan: { ...x.loan, instalments: (x.loan.instalments as number) + 12 } });
+      const a = fig(x), b = fig({ ...x, loan: { ...x.loan, tenureMonths: (x.loan.tenureMonths as number) + 12 } });
       if (a === undefined || b === undefined) continue;
       n++;
       expect(b).toBeGreaterThanOrEqual(a);

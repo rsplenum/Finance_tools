@@ -31,7 +31,7 @@
       }
     },
     {
-      "id": "picture.money-in-out", "v": 3, "rule": "ch.cost",
+      "id": "picture.money-in-out", "v": 4, "rule": "ch.cost",
       "parts": {
         "title": "[one?Promoter’s|Promoters’] contribution of {promoter.pct} of the cost of project; term loan sought for the balance",
         "uses": "Cost of project",
@@ -42,6 +42,9 @@
         "machinery": [{ "when": "quote.machinery", "text": "As per the {quote.machinery}" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
         "idc": [{ "when": "idcLump", "text": "Up to commencement of sales; accrued and paid in one sum at the end of the moratorium" }, { "when": "idcAdded", "text": "Up to commencement of sales; capitalised to the term loan" }, { "when": "expansion", "text": "Up to commencement of sales of the new line; paid from the earnings of the existing business" }, { "text": "Up to commencement of sales; paid by [one?{who}|the partners]" }],
         "margin": "[one?Proprietor’s|Promoters’] margin on stock and receivables",
+        "wc": "First full year’s stock and receivables less creditors, the whole requirement",
+        "wcLoan": "Working-capital loan (cash credit)",
+        "wcLoan.note": "Revolving facility, renewed annually",
         "promoter": "[one?Promoter’s contribution|Promoters’ contribution]",
         "promoter.note": "{promoter.pct} of the cost of project",
         "loan": "Term loan sought",
@@ -60,10 +63,11 @@
       "parts": { "text": "The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
     },
     {
-      "id": "cost.wc", "v": 4, "rule": "ch.cost", "when": ["wc"],
+      "id": "cost.wc", "v": 6, "rule": "ch.cost", "when": ["wc"],
       "parts": { "text": [
-        { "when": "wcTyped", "text": "A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of the second method and the turnover method, the limit works out to {wcWorked}." },
-        { "text": "A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11." }
+        { "when": "composite", "text": "The composite loan includes a working-capital limit of {wc}, assessed on the holding periods in Chapter 11. The whole working-capital requirement forms part of the cost of project. The total credit exposure, term loan and working-capital limit together, is {exposure}." },
+        { "when": "wcTyped", "text": "A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of {wcShare} of the working-capital requirement and the turnover method, the limit works out to {wcWorked}. The total credit exposure, term loan and working-capital limit together, is {exposure}." },
+        { "text": "A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. The total credit exposure, term loan and working-capital limit together, is {exposure}." }
       ] }
     },
     {

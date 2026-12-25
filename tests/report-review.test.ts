@@ -38,7 +38,7 @@ describe('reviewSums', () => {
 describe('reportLimits', () => {
   it('names nothing for blanks or figures within the limits', () => {
     expect(reportLimits(base())).toEqual([]);
-    expect(reportLimits({ ...base(), cost: { machinery: 0 }, loan: { ratePct: 0, moratoriumMonths: 0, instalments: 60, frequency: 'monthly' }, variablePct: 99.9, days: { stock: 365, debtors: 0 }, salesGrowthPct: -99, utilisationPct: [0, 100] })).toEqual([]);
+    expect(reportLimits({ ...base(), cost: { machinery: 0 }, loan: { ratePct: 0, moratoriumMonths: 0, tenureMonths: 60, frequency: 'monthly' }, variablePct: 99.9, days: { stock: 365, debtors: 0 }, salesGrowthPct: -99, utilisationPct: [0, 100] })).toEqual([]);
   });
   it('flags each hard limit on its own field', () => {
     const f = (x: Partial<ReportInput>) => reportLimits({ ...base(), ...x }).map((l) => l.field);
@@ -47,9 +47,11 @@ describe('reportLimits', () => {
     expect(f({ loan: { ratePct: -2 } })).toEqual(['loan.ratePct']);
     expect(f({ loan: { ratePct: 61 } })).toEqual(['loan.ratePct']);
     expect(f({ loan: { moratoriumMonths: -1 } })).toEqual(['loan.moratoriumMonths']);
-    // 595 monthly instalments + a 6-month holiday = 601 months, past 600.
-    expect(f({ loan: { instalments: 595, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual(['loan.instalments']);
-    expect(f({ loan: { instalments: 594, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual([]);
+    // 601 months door to door, past 600; and a tenure under a year longer than its moratorium (PR-02): 17 with 6 inside, 18 is the least.
+    expect(f({ loan: { tenureMonths: 601, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual(['loan.tenureMonths']);
+    expect(f({ loan: { tenureMonths: 600, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual([]);
+    expect(f({ loan: { tenureMonths: 17, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual(['loan.tenureMonths']);
+    expect(f({ loan: { tenureMonths: 18, moratoriumMonths: 6, frequency: 'monthly' } })).toEqual([]);
     expect(f({ variablePct: 100 })).toEqual([]);
     expect(f({ variablePct: -1 })).toEqual(['variablePct']);
     expect(f({ days: { stock: 366 } })).toEqual(['days.stock']);

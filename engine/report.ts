@@ -1,18 +1,18 @@
 /**
  * A project report for a term loan with working capital: the cost of the project and how it is financed; the projected
  * profit and loss, balance sheet and cash flow, year by year over the term loan's years; the DSCR; break-even; the usual
- * ratios; and the working-capital assessment by the second method of lending and by the turnover method. Pure, no DOM.
+ * ratios; and the working-capital assessment on 75% of the requirement and by the turnover method. Pure, no DOM.
  * Profit, tax, the loan's schedule and the DSCR come from dscr.ts (planStatement), worked out twice there; the rest is
  * checked by report-check.ts. Nothing is returned unless both agree and the balance sheet balances.
  */
 import DATA from './data/report.json';
 import DEFAULTS from './data/defaults.json';
 import { PRESETS, amortization, drawNeeds, firstUseShare, isFy, loanTimeline, lowestOf, planStatement, runningNeeds, type Amortization, type Blocked, type Definition, type LoanInput, type Needs, type Plan, type ProjectionYear, type Without } from './dscr';
-import { beyondSchedule, fyOf, monthAfter, type HolidayInterest, type LoanTerms, type RunningTerms } from './loan';
+import { beyondSchedule, fyOf, monthAfter, termsOf, type HolidayInterest, type LoanTerms, type RunningTerms, type TenureLoan } from './loan';
 import { MOST } from './schedule';
 import { monthsOf, series } from './project';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear, type GuaranteeId } from './guarantee';
-import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck, reportCheck, workedLimitCheck } from './report-check';
+import { guaranteeFeeCheck, marginCheck, pmegpCheck, pmfmeCheck, reportCheck, workedLimitCheck } from './report-check';
 import { monthsCheck } from './dscr-check';
 import { soldBy } from './sold-by';
 import { breakEven, type BreakEven } from './break-even';
@@ -84,7 +84,7 @@ export interface ReportInput {
   /** The cost of the project by head, in rupees; a head not given has none. */
   cost: Partial<Record<HeadId, number>>;
   /** The term loan: its amount and terms. */
-  loan: LoanInput;
+  loan: TenureLoan;
   subsidy?: number;
   unsecured?: number;
   /** Sales by the capacity (units a year) × its use (% by year of sales, the last repeating) × the price a unit, growing
@@ -142,7 +142,11 @@ export interface ReportInput {
   lossesBefore?: LossesBefore;
 }
 
-export interface CostLine { id: HeadId | 'margin' | 'idc' | 'fee'; label: string; amount: number }
+export interface CostLine { id: HeadId | 'margin' | 'wc' | 'idc' | 'fee'; label: string; amount: number }
+/** PR-01, PR-06 (D-POL-86): the working capital of the first year at its full rate: `need`, the requirement (stock and
+ * debtors less creditors); `limit`, the bank's cash-credit limit; `margin`, what the promoters bring; `inCost`, what the
+ * cost of project holds of it: the margin, or on a `composite` loan (PMEGP, Mudra) the margin and the limit together. */
+export interface WorkingCapital { fy: string; need: number; stock: number; debtors: number; creditors: number; margin: number; limit: number; composite: boolean; inCost: number; marginPct: number }
 export interface Flow {
   capital: number; subsidy: number; unsecured: number; termLoan: number; pat: number; depreciation: number; preliminary: number; wcLoan: number; creditors: number; sources: number;
   fixedAssets: number; preliminarySpent: number; stock: number; debtors: number; repaid: number;
@@ -228,10 +232,16 @@ export interface Report {
    * and said in plain words, never refused at the field. `lossPer100` is what each ₹100 of sales loses before any fixed
    * cost: worked twice, the share typed less 100 and a year's own variable costs less its sales, per ₹100 of them. */
   losesOnSale?: { lossPer100: number; variablePct: number };
-  cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number;
+  cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number; workingCapital: WorkingCapital;
+  /** The bank's total credit exposure: the term loan as sanctioned and the working-capital limit. */
+  exposure: { termLoan: number; wcLimit: number; total: number };
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
-   * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest. */
-  finance: { termLoan: number; interestAdded: number; earnings: number; subsidy: number; unsecured: number; promoter: number; total: number; promoterPct: number; kept: number };
+   * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest;
+   * `wcLoan`, the working-capital limit, among the means only on a composite loan (PR-01, else 0). `promoter` is the
+   * margin money alone: the cost of project less the loans and the subsidy (PR-11). `kept` is the extra cash the promoters
+   * hold in the business over and above it, and `capital` all they bring in, the balance sheet's opening capital: the
+   * contribution, an expansion's `earnings` and `kept`. */
+  finance: { termLoan: number; wcLoan: number; interestAdded: number; earnings: number; subsidy: number; unsecured: number; promoter: number; total: number; promoterPct: number; kept: number; capital: number };
   /** The interest on the term loan before the first sale (the cost's `idc` line, D-POL-13, IDC1) by who pays it: added to
    * the loan, the promoters (a new unit), the business's own earnings (an expansion). `later`: the holiday's interest
    * after the first sale added to the loan, a cost of its year never paid in cash, deducted for tax only as the
@@ -286,7 +296,7 @@ export const mudraLevel = (total: number): MudraLevel | undefined => MUDRA.level
  * loans and the largest term loan within Mudra's ₹20 lakh in all (the limit as typed); none when they fund it (D-UX-111). */
 export function mudraShort(r: Report, promotersMost: number): number | undefined {
   if (!r.mudra) return undefined;
-  const short = r.projectCost - r.finance.subsidy - r.finance.unsecured - promotersMost - (MUDRA.mostInAll - r.wcLimit);
+  const short = r.projectCost - r.finance.wcLoan - r.finance.subsidy - r.finance.unsecured - promotersMost - (MUDRA.mostInAll - r.wcLimit);
   return short > 0.005 ? short : undefined;
 }
 
@@ -309,7 +319,7 @@ function splitOf<K extends string>(h: Partial<Record<K, number>> | undefined, si
 
 /** The first year's sales at its full rate (a year of sales at that year's use of the capacity), or none while a figure
  * it needs is missing. */
-function firstRun(x: ReportInput): number | undefined {
+export function firstRun(x: ReportInput): number | undefined {
   if (x.salesBy === 'typed') return isNum(x.sales) ? x.sales : undefined;
   const u = x.utilisationPct?.[0], today = x.salesBy === 'expansion' ? x.sales : 0;
   const lines = x.products ? x.products.map((p) => [12 * (p.unitsMonth as number), p.price as number]) : [[x.capacity as number, x.price as number]];
@@ -317,14 +327,37 @@ function firstRun(x: ReportInput): number | undefined {
   return isNum(full) && isNum(u) && isNum(today) ? today + (full * u) / 100 : undefined;
 }
 
-/** The working-capital limit worked out (D-UX-112): the lower of the need by the second method of lending (75% of the
- * first year's stock and debtors at its full rate, less its creditors) and the bank's share of that year's sales by the
- * turnover method; none while sales, the variable costs or the days are missing. Checked by `workedLimitCheck`. */
+/** Whether the scheme's loan is composite (PR-01, D-POL-86): PMEGP and Mudra lend for the assets and the working capital
+ * together, so the whole requirement is in the cost of project and the limit among the means of finance. */
+export const isComposite = (x: ReportInput): boolean => x.scheme?.id === 'pmegp' || x.scheme?.id === 'mudra';
+
+/** The margin for working capital (PR-01, D-POL-86): on a term loan with a cash-credit limit at least the promoters' share
+ * of the requirement (`report.json` `workingCapital.marginPct`), and whatever the limit leaves unmet; on a composite loan
+ * what the limit leaves. */
+const marginOn = (need: number, limit: number, composite: boolean) => Math.max(composite ? 0 : (need * DATA.workingCapital.marginPct) / 100, need - limit, 0);
+
+/** PR-06: what the working capital adds to the cost of project, from the answers alone, before the whole report can be
+ * worked: the first full year's requirement, the promoters' margin on it, the limit, and what goes into the cost (the
+ * margin; on a composite loan the limit with it). None while a figure it needs is missing, or when `marginCheck` disagrees. */
+export interface WorkingCapitalAsk { need: number; margin: number; marginPct: number; limit: number; inCost: number; composite: boolean }
+export function workingCapitalAsk(x: ReportInput): WorkingCapitalAsk | undefined {
+  const run = firstRun(x), v = costsOf(x).variablePct, d = x.days, limit = x.wcLimit;
+  if (run === undefined || !isNum(v) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors) || !isNum(limit) || limit < 0) return undefined;
+  const runVariable = (run * v) / 100, held = x.standingStock?.amount ?? 0, composite = isComposite(x);
+  const need = Math.max(0, (runVariable * d.stock) / 365 + held + (run * d.debtors) / 365 - (runVariable * d.creditors) / 365), margin = marginOn(need, limit, composite);
+  if (!money(margin, marginCheck(run, v, d as { stock: number; debtors: number; creditors: number }, held, limit, composite))) return undefined;
+  return { need, margin, marginPct: need > 0 ? (margin / need) * 100 : 0, limit, inCost: margin + (composite ? limit : 0), composite };
+}
+
+/** The working-capital limit worked out (D-UX-112, D-POL-86): the lower of the bank's 75% of the requirement (the first
+ * year's stock and debtors at its full rate, less its creditors), the borrower's margin being the other 25%, and the bank's
+ * share of that year's sales by the turnover method; none while sales, the variable costs or the days are missing. A stock
+ * held from the start (UX-72.1) is left out, which errs cautious. Checked by `workedLimitCheck`. */
 export function workedLimit(x: ReportInput): { need: number; turnover: number; limit: number } | undefined {
   const run = firstRun(x), v = costsOf(x).variablePct, d = x.days;
   if (run === undefined || !isNum(v) || !d || !isNum(d.stock) || !isNum(d.debtors) || !isNum(d.creditors)) return undefined;
   const runVariable = (run * v) / 100, stock = (runVariable * d.stock) / 365, debtors = (run * d.debtors) / 365, creditors = (runVariable * d.creditors) / 365;
-  const need = Math.max(0, ((stock + debtors) * DATA.workingCapital.mpbfSharePct) / 100 - creditors), turnover = (run * DATA.workingCapital.turnoverBankPct) / 100;
+  const need = Math.max(0, ((stock + debtors - creditors) * (100 - DATA.workingCapital.marginPct)) / 100), turnover = (run * DATA.workingCapital.turnoverBankPct) / 100;
   const limit = Math.min(need, turnover), again = workedLimitCheck(run, v, d as { stock: number; debtors: number; creditors: number });
   return money(limit, again) ? { need, turnover, limit } : undefined;
 }
@@ -371,12 +404,13 @@ export function reportNeeds(x: ReportInput): string[] {
   else if (l.ratePct < 0) needs.push('The term loan: its interest rate, 0% or more');
   if (!l.disbursed) needs.push('The term loan: the month it is first drawn');
   if (!(isNum(l.moratoriumMonths) && l.moratoriumMonths >= 0)) needs.push('The term loan: the moratorium in months (0 if none)');
-  if (!(isNum(l.instalments) && l.instalments > 0)) needs.push('The term loan: the number of instalments');
+  if (!(isNum(l.tenureMonths) && l.tenureMonths > 0 && Number.isInteger(l.tenureMonths))) needs.push(TENURE_NEED);
+  else if (isNum(l.moratoriumMonths) && l.tenureMonths - l.moratoriumMonths < SHORTEST_EMIS) needs.push(TENURE_SHORT);
   if (!l.frequency || !l.style) needs.push('The term loan: how it is repaid');
   // DSCR8f: draws in stages under Expert, as the DSCR takes them (each inside the holiday, the shares under 100%).
-  if (l.draws?.length) needs.push(...drawNeeds(l).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
+  if (l.draws?.length) needs.push(...drawNeeds(termsOf(l)).map((n) => `The term loan: ${n.charAt(0).toLowerCase()}${n.slice(1)}`));
   if (l.holidayInterest !== undefined && !['paid', 'added', 'lump'].includes(l.holidayInterest)) needs.push('The term loan: the interest during the moratorium, paid, added to the loan or paid in one sum at its end');
-  needs.push(...beyondSchedule(l).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its repayment, ${MOST.tenureMonths / 12} years at most with the moratorium`));
+  needs.push(...beyondSchedule(termsOf(l)).map((b) => b === 'rate' ? `The term loan: its interest rate, ${MOST.ratePct}% a year at most` : `The term loan: its total tenure, ${MOST.tenureMonths / 12} years at most, the moratorium included`));
   for (const [v, what] of [[x.subsidy, 'Capital subsidy'], [x.unsecured, 'Unsecured loans']] as const) if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${what}: a figure of 0 or more`);
   const expansion = x.salesBy === 'expansion';
   if (x.salesBy === 'typed') {
@@ -451,7 +485,7 @@ export function reportNeeds(x: ReportInput): string[] {
   if (isNum(x.wcLimit) && x.wcLimit > 0 && !isNum(x.wcRatePct)) needs.push('The working-capital limit: its interest rate');
   if (x.collateral !== undefined && !(isNum(x.collateral) && x.collateral >= 0)) needs.push('The collateral\'s market value: a figure of 0 or more');
   if (x.standingStock !== undefined && !(isNum(x.standingStock.amount) && x.standingStock.amount >= 0)) needs.push('Stock kept every year: a figure in ₹, 0 or more');
-  if (x.cashAtStart !== undefined && !(isNum(x.cashAtStart) && x.cashAtStart >= 0)) needs.push('Your own money kept in the business: a figure of 0 or more');
+  if (x.cashAtStart !== undefined && !(isNum(x.cashAtStart) && x.cashAtStart >= 0)) needs.push('The additional cash buffer kept in the business: a figure of 0 or more');
   if (x.taxBy === 'proprietor' && !(isNum(x.drawingsMonth) && x.drawingsMonth >= 0)) needs.push(DRAWINGS_NEED);
   if (x.salesBy === 'expansion') {
     if (!Array.isArray(x.running)) needs.push(RUNNING_NEED);
@@ -466,6 +500,10 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 /** A month written like 2027-01 in words: January 2027. */
 const monthWords = (ym: string) => `${MONTH_NAMES[+ym.slice(5, 7) - 1]} ${ym.slice(0, 4)}`;
 /** An expansion's question on its loans already running, unanswered (O3). */
+/** PR-02 (D-POL-87): the loan's total tenure, the moratorium inside it, with a year of instalments after it at least. */
+export const SHORTEST_EMIS = RATIOS.term.shortestMonths;
+export const TENURE_NEED = 'The term loan: its total tenure in months, the moratorium included';
+export const TENURE_SHORT = `The term loan: a total tenure at least ${SHORTEST_EMIS} months longer than the moratorium`;
 export const RUNNING_NEED = 'Existing loans: none, or the terms of each';
 /** DRAW (D-POL-52): a proprietor's drawings, unanswered. */
 export const DRAWINGS_NEED = 'Drawings: what you withdraw from the business a month (0 if none)';
@@ -482,7 +520,7 @@ export function salesFyOf(x: Pick<ReportInput, 'loan' | 'monthsToStart'>): strin
 export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const needs = reportNeeds(x);
   if (needs.length) return { needs };
-  const when = loanTimeline(x.loan);
+  const when = loanTimeline(termsOf(x.loan));
   if ('needs' in when) return when;
   // Sales start `monthsToStart` months after the loan is first drawn; the years before that hold no sales and are left out.
   const at = monthAfter(x.loan.disbursed as string, x.monthsToStart as number);
@@ -525,14 +563,19 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const cost = Object.fromEntries(HEADS.map((h) => [h.id, x.cost[h.id] ?? 0])) as Record<HeadId, number>;
 
   // Stock, debtors and creditors are the days given of a full year's figures at the year's rate, so a first year of a few
-  // months holds what the business needs once running. The margin for working capital is what the first year's stock and
-  // debtors need beyond the creditors and the bank's limit.
+  // months holds what the business needs once running. The working-capital requirement is the first year's
+  // stock and debtors less its creditors. PR-01 (D-POL-86): on a term loan with a cash-credit limit, the promoters bring at
+  // least 25% of it as the margin (`report.json` `workingCapital.marginPct`), and whatever the limit asked leaves unmet; on
+  // a composite loan (PMEGP, Mudra) the whole requirement is in the cost and the margin is what the limit leaves.
   const held = x.standingStock?.amount ?? 0;
   const level = (k: number) => {
     const run = runS[k], runVariable = (run * v) / 100;
     return { stock: (runVariable * days.stock) / 365 + held, debtors: (run * days.debtors) / 365, creditors: (runVariable * days.creditors) / 365 };
   };
-  const l0 = level(0), marginMoney = Math.max(0, l0.stock + l0.debtors - l0.creditors - limit);
+  const l0 = level(0), wcNeed = Math.max(0, l0.stock + l0.debtors - l0.creditors), composite = isComposite(x);
+  const marginMoney = marginOn(wcNeed, limit, composite);
+  if (!money(marginMoney, marginCheck(runS[0], v, days, held, limit, composite))) return blocked('the margin for working capital');
+  const wcLoan0 = composite ? limit : 0;
   // CONV3 (loan-cash-model rule 6, D-POL-72, report.json `wcUsed`): the limit worked again each year in step with the gap it funds,
   // the year's stock and debtors less creditors against the first year's, never below the limit asked; held as asked when
   // the first year holds no gap. Drawn in full, so the year's rise is borrowed in the cash flow and bears interest.
@@ -571,7 +614,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     scheme = { id: 'pmfme', label: PMFME.label, cost: fixedAssets - cost.land + prelim + marginMoney, base, ratePct, subsidy, sanctioned, ownPct: 0, ownMinPct: PMFME.ownPct,
       workingCapitalPct: 0, workingCapitalMaxPct: 100, ceiling, flags: [], capped: worked > ceiling, worked, civil: { building: c, allowed, most, machinery: m }, lockInYears: PMFME.lockInYears };
   }
-  const asked: LoanInput = scheme ? { ...x.loan, amount: sanctioned - scheme.subsidy } : x.loan;
+  const asked: LoanInput = scheme ? { ...termsOf(x.loan), amount: sanctioned - scheme.subsidy } : termsOf(x.loan);
   // DSCR8f: a holiday's interest paid in one sum at its end (`lump`) is owed month by month and never bears interest. Paid
   // before the first sale, it is paid from the cost, as interest paid is (the promoters', or an expansion's business's),
   // and the schedule from the first sale is the paid one's, so the report runs on that; paid after it, the loan carries
@@ -680,12 +723,12 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   // The one sum paid before the first sale, again from the closed form (r × each draw × its months owed, never compounded).
   if (!money(sum((m) => m.month < start), interestAdded) || !money(sum((m) => m.month >= start), later)) return blocked('the interest added to the loan');
 
-  const projectCost = blockCost + prelimAll + marginMoney;
+  const projectCost = blockCost + prelimAll + marginMoney + wcLoan0;
   // Who pays the interest before the first sale that is not added to the loan: a new unit's promoters, from their own
   // money, since nothing is sold yet; an expansion's business, from what it already earns (D-POL-13).
   const earnings = expansion ? interestBeforeStart - interestAdded : 0;
   const subsidy = scheme ? scheme.subsidy : x.subsidy ?? 0, unsecured = x.unsecured ?? 0, termLoan = loan.amount as number;
-  const brought = projectCost - termLoan - interestAdded - earnings - subsidy - unsecured;
+  const brought = projectCost - termLoan - interestAdded - earnings - subsidy - unsecured - wcLoan0;
   if (brought < -0.005) return { needs: ['The term loan, subsidy and unsecured loans come to more than the cost of the project'] };
   // A loan of the whole cost leaves a crumb of arithmetic (−3e-10), never money below nil (SIM21).
   const promoter = Math.max(0, brought);
@@ -792,7 +835,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       netMarginPct: set.netMarginPct?.value ?? 0, ...val('facr'), ratioParts,
       ...val('grossMarginPct'), ...val('ebitdaMarginPct'), ...val('roce'), ...val('roe'), ...val('assetTurnover'), ...val('stockDays'), ...val('debtorDays'), ...val('creditorDays'), books,
       security, secured, ...val('securityCover'),
-      currentAssets, gap: currentAssets - lv.creditors, mpbf: (currentAssets * DATA.workingCapital.mpbfSharePct) / 100 - lv.creditors,
+      currentAssets, gap: currentAssets - lv.creditors, mpbf: ((currentAssets - lv.creditors) * (100 - DATA.workingCapital.marginPct)) / 100,
       turnoverNeed: (r.sales * DATA.workingCapital.turnoverNeedPct) / 100, turnoverBank: (r.sales * DATA.workingCapital.turnoverBankPct) / 100,
     });
     prev = lv;
@@ -862,9 +905,12 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     cost: [...HEADS.filter((h) => cost[h.id] > 0).map((h) => ({ id: h.id, label: h.label, amount: cost[h.id] })),
       ...(interestBeforeStart > 0 ? [{ id: 'idc' as const, label: 'Interest on the term loan before sales start', amount: interestBeforeStart }] : []),
       ...(feeBeforeStart > 0 ? [{ id: 'fee' as const, label: 'Guarantee fee before sales start', amount: feeBeforeStart }] : []),
-      ...(marginMoney > 0 ? [{ id: 'margin' as const, label: held > 0 ? `Margin for working capital, including ${(x.standingStock as { label: string }).label}` : 'Margin for working capital', amount: marginMoney }] : [])],
+      ...(marginMoney + wcLoan0 > 0 ? [{ id: composite ? 'wc' as const : 'margin' as const, amount: marginMoney + wcLoan0,
+        label: `${composite ? 'Working capital' : 'Margin for working capital'}${held > 0 ? `, including ${(x.standingStock as { label: string }).label}` : ''}` }] : [])],
+    workingCapital: { fy: fys[0], need: wcNeed, stock: l0.stock, debtors: l0.debtors, creditors: l0.creditors, margin: marginMoney, limit, composite, inCost: marginMoney + wcLoan0, marginPct: wcNeed > 0 ? (marginMoney / wcNeed) * 100 : 0 },
+    exposure: { termLoan: sanctioned, wcLimit: limit, total: sanctioned + limit },
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
-    finance: { termLoan, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept },
+    finance: { termLoan, wcLoan: wcLoan0, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + wcLoan0 + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept, capital },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme?.id === 'pmfme' ? 'heads' as const : scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),
     ...(judgedLow ? { lowest: judgedLow } : {}), ...(plan.statement.without ? { without: plan.statement.without } : {}), plan,

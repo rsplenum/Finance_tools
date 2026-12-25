@@ -8,7 +8,7 @@
  * scheme's limits: PMEGP's repayment of 3 to 7 years after the holiday, and the longest an MSME loan runs. Pure, no DOM.
  */
 import REPORT from './data/report.json';
-import { stepOf, type Frequency, type RepaymentStyle } from './loan';
+import { emisOf, stepOf, type Frequency, type RepaymentStyle } from './loan';
 import { diagnose, LEVELS, termMonths, type Levels, type RatioCheck, type RatioId } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
 
@@ -42,7 +42,7 @@ const isReport = (r: ReturnType<typeof projectReport>): r is Report => !('needs'
 export function compareRepayments(x: ReportInput, lv?: Levels): Ways | undefined {
   const base = projectReport(x);
   if (!isReport(base)) return undefined;
-  const frequency = x.loan.frequency ?? 'monthly', n = x.loan.instalments as number;
+  const frequency = x.loan.frequency ?? 'monthly', n = emisOf(x.loan) as number;
   const step = frequency === 'monthly' ? stepOf({ ratePct: x.loan.ratePct as number, instalments: n }) : 0;
   // An EMI and a stepped repayment are worked monthly only (engine/dscr.ts): quarterly instalments have one way, equal principal.
   const styles: RepaymentStyle[] = frequency === 'quarterly' ? ['equal-principal'] : ['emi', 'equal-principal', ...(step > 0 ? ['stepped' as const] : [])];
@@ -87,7 +87,7 @@ export const PMEGP_REPAYMENT = REPORT.schemes.pmegp.repayment;
 /** The loan period read back and checked (D-UX-174): undefined while the holiday or the instalments are not typed. The
  * repayment runs from the holiday's end to the last instalment, whole periods of instalments. */
 export function periodOf(x: ReportInput): Period | undefined {
-  const h = x.loan.moratoriumMonths, n = x.loan.instalments;
+  const h = x.loan.moratoriumMonths, n = emisOf(x.loan);
   if (!Number.isInteger(h) || !Number.isInteger(n) || (h as number) < 0 || (n as number) < 1) return undefined;
   const months = termMonths(x), repayment = months - (h as number);
   const limits: Limit[] = [];

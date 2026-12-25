@@ -103,15 +103,15 @@ describe('the sample report’s workbook, sheet by sheet', () => {
     expect(totals.every((p) => /^SUM\([A-Z]+\d+:[A-Z]+\d+\)$/.test(p.formula) && p.worked === p.value)).toBe(true);
     expect(ratios.every((p) => /^[A-Z]+\d+\/[A-Z]+\d+(\*100)?$/.test(p.formula))).toBe(true);
     // The current ratio in 2027-28, by hand from the lines the sheet prints: stock 6,42,082 + debtors 10,35,616 + cash
-    // 15,97,131 = 32,74,829; working-capital loan 6,16,192 + creditors 6,42,082 + the term loan due in a year 4,56,352 =
-    // 17,14,626; 32,74,829 ÷ 17,14,626 = 1.9099, printed 1.91.
+    // 15,83,463 = 32,61,161; working-capital limit 7,76,712 (75% of the debtors, stock and creditors being equal) + creditors
+    // 6,42,082 + the term loan due in a year 4,56,352 = 18,75,146; 32,61,161 ÷ 18,75,146 = 1.7391, printed 1.74.
     const r = w.findIndex((x) => x[0] === 'Current ratio' && typeof x[1] === 'number');
     expect(r).toBeGreaterThan(0);
     const ratio = ratios.find((p) => p.cell === `B${r + 1}`)!;
-    expect(ratio.value).toBe(1.91);
+    expect(ratio.value).toBe(1.74);
     const [top, bottom] = /^([A-Z]+\d+)\/([A-Z]+\d+)$/.exec(ratio.formula)!.slice(1).map((ref) => at(w, ref));
-    expect([top, bottom]).toEqual([642082 + 1035616 + 1597131, 616192 + 642082 + 456352]);
-    expect(((top as number) / (bottom as number)).toFixed(2)).toBe('1.91');
+    expect([top, bottom]).toEqual([642082 + 1035616 + 1583463, 776712 + 642082 + 456352]);
+    expect(((top as number) / (bottom as number)).toFixed(2)).toBe('1.74');
     // Every one of the report's ratios that is a figure in a year is proved there: none is typed without its division.
     const typed = w.filter((x, i) => typeof x[1] === 'number' && /\.\d\d$/.test(Number(x[1]).toFixed(2)) && w[i + 1]?.[1] == null && w[i - 1]?.[0] !== '÷' && here.every((p) => p.cell !== `B${i + 1}`) && !Number.isInteger(x[1]));
     expect(typed.map((x) => x[0])).toEqual([]);
@@ -132,7 +132,8 @@ describe('the sample report’s workbook, sheet by sheet', () => {
     const rows = s.slice(h + 1, h + 4);
     expect(rows.map((r) => r[0])).toEqual(['Return on capital employed (ROCE)', 'Return on equity (ROE)', 'Operating margin (EBITDA)']);
     expect(rows.flat().filter((c) => /%/.test(String(c)))).toEqual([]);
-    expect(rows[0].slice(1, 3)).toEqual(['36.0', '39.9']);
+    // Profit before interest and tax ÷ capital employed, both on the workings: 21,57,807 ÷ 58,19,156 and 29,59,971 ÷ 72,29,199.
+    expect(rows[0].slice(1, 3)).toEqual(['37.1', '40.9']);
   });
 });
 

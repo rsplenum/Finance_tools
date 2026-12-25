@@ -26,7 +26,7 @@ describe('the sample project report', () => {
 
   it('adds up: cost, the owner’s part and its share', () => {
     expect(s.costLines.reduce((a, b) => a + b, 0)).toBe(s.cost);
-    expect(s.cost).toBe(55_62_759);
+    expect(s.cost).toBe(54_02_238);
     expect(s.loan).toBe(40_00_000);
     expect(s.own).toBe(s.cost - s.loan);
     expect(num(r.totals.cost)).toBe(s.cost);
@@ -37,7 +37,7 @@ describe('the sample project report', () => {
     s.cash.forEach((c, i) => expect(s.dscr[i]).toBe((c / s.due[i]).toFixed(2)));
     const cash = s.cash.reduce((a, b) => a + b, 0), due = s.due.reduce((a, b) => a + b, 0);
     expect(s.average).toBe((cash / due).toFixed(2));
-    expect(r.totals.average).toBe('3.69');
+    expect(r.totals.average).toBe('3.67');
     const low = Math.min(...s.dscr.map(Number));
     expect(r.totals.lowest).toBe(low.toFixed(2));
     expect(r.totals.lowestFy).toBe(r.years[s.dscr.map(Number).indexOf(low)]);

@@ -180,7 +180,7 @@ export function casting(text: string): { misses: Miss[]; ties: number } {
     }
   }
   if (wc) {
-    const ca = find(wc, /^Current assets$/), gap = find(wc, /^Working-capital gap$/);
+    const ca = find(wc, /^Current assets$/), gap = find(wc, /^Working-capital (?:gap|requirement)$/);
     runTo(wc, -1, ca, () => 0);
     if (gap > ca && ca >= 0) runTo(wc, ca, gap, (k) => wc.rows[ca].v[k] ?? 0);
   }

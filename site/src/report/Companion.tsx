@@ -73,6 +73,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
  * panel beside lives in a sheet there (UX-32 B2: with every answer in, the answer was nowhere on a phone's page). */
 export function Reading({ r, testid, class: cls = '' }: { r: ReturnType<typeof readingOf>; testid: string; class?: string }) {
   return <div data-testid={testid} class={cls} aria-live="polite" data-answered={r.wait ? undefined : ''}>
+    {r.flag && <p data-testid={`${testid}-flag`} class={`mb-2 text-sm font-medium ${r.flag.bad ? 'text-bad' : 'text-warn'}`}>{r.flag.text}</p>}
     {r.wait ? <p class="text-sm text-ink-muted">{r.wait}</p> : <>
       {/* The answer's figure at the ladder's top, in its own sentence (POL2): as the headline's, sized to the panel. */}
       {r.line && <div data-ask="first" class="ans ans-fit"><p data-testid={`${testid}-line`} class="ans-qa"><span class="ans-a"><Fig text={r.line} /></span></p></div>}
