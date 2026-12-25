@@ -327,8 +327,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 
 ## REV47 (12-12-2026): the live sheet's face and the paper's Key ratios
 - **The live sheet's sizes scale by one factor** (UX-47, `global.css`): every `.ls-*` font-size is `calc(Nrem * var(--ls-k, 1))` and the face is `--font-sheet` (Inter since TYPE1, at -0.01em). A new face is one line: set `--font-sheet` and `--ls-k` so the x-height matches; a raw rem on a `.ls-*` class misses the change.
-- **`--ls-frac` is the sheet's** (`RatioLabel` in `worked/LiveSheet.tsx`): the fraction's rule reads it, so outside `.ls-shell` (the page paper's `.sheet-ratio-rows`) it must be set again or the rule vanishes.
-- **The paper's tests block has a rows mode** (`rows: true`, `doc/doc.ts`): the PDF draws `testRows` (`doc/layout.ts`), the page paper a `dl.sheet-ratio-rows`, Word and Excel the plain table. The PDF's label, figure and mark share one baseline (`mid - 3.5`): a different one splits the line for the text reader and the papers' tests stop matching.
+- **`--ls-frac` is the sheet's** (`RatioLabel` in `worked/LiveSheet.tsx`): the fraction's rule reads it, so outside `.ls-shell` (until REPORT37-W2, the page paper’s ratio rows) it must be set again or the rule vanishes.
+- **The paper's tests block has a rows mode** (`rows: true`, `doc/doc.ts`): the PDF and Word draw `ratioGrid` (`doc/layout.ts`, `docx.ts`), four to a line, the page paper a `dl.sheet-ratios`, Excel the plain table. A cell’s figure and benchmark share one baseline: a different one splits the line for the text reader and the papers’ tests stop matching.
 - **"Key ratios" is on every level's At a glance** (`tests/report-paper.test.ts`): a test asking whether the ratios chapter shows matches its numbered heading (`\n6.1 Key ratios\n`), never the words alone.
 
 ## API1 (13-12-2026): ChatGPT's cases page
@@ -409,6 +409,12 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **The ODOP list's PDF wraps six cells across lines** (ODOP1b, `engine/data/odop.json`): Bhojpur, Leh, Washim, Tengnoupal, Champhai and Middle & North Andaman read in pieces from `pdftotext -layout`; they were joined by hand and `tests/odop1b.test.ts` pins them, with each state's printed total. A new list from the ministry: check every state's count against its "TOTAL" line and every name against a second reading (`pdftotext -raw`) before it replaces the file.
 - **A sub-total under a CMA form's heading counts twice** (CMA4a, `forms` in `engine/data/read-sheet.json`): "Sub-total (income)" read with its heading over it matched other income and doubled it, and the profit check still tied, since each whole-lakh cell gives half a lakh of room. Keep sub-totals, "of which" lines and the forms' totals in the forms' ignore list, and test each head exactly, never by the checks alone.
 - **A fold's content can mount after it opens** (WS1, `site/src/worked/reveal.ts`): the report's Fine-tune renders its sliders only once open, so measuring two frames after the tap saw an empty fold and judged it in view. `landOpened` looks again at 220 ms and moves at most once; a check of where an opened fold lands waits for its content.
+
+## REPORT37-W2 (25-12-2026): the report's paper at full width
+- **`measure(t, width)` gives a table the whole width** (`layout.ts`): the names up to one line each, then each figure's column the same. `own` is the width the columns alone ask: only for a table that may stand beside another.
+- **This container draws Word's copy in Inter, a wider face than any bank's PC** (IBM Plex Sans is not installed and LibreOffice ignores `altName`), so years break in heads that are sound. Before judging a .docx, point `FONTCONFIG_FILE` at a file that maps IBM Plex Sans to Liberation Sans (Arial's twin).
+- **A true minus ("−") is in every figure of a paper**, so any reader of a paper's text accepts "−" as well as "-" (`footing.ts` and `digest.ts` do); one that reads only the hyphen finds fewer figures and says nothing.
+- **A saved draft seeded in a browser script is `{ shape, s }`**, never the bare state: the page drops the bare one without a word.
 
 ## PAPER3 (14-12-2026): the papers print the pre-design
 

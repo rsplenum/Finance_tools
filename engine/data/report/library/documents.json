@@ -1,0 +1,220 @@
+{
+  "title": "The report's words: the documents to submit with the application (Chapter 12)",
+  "date": "2026-12-25",
+  "reviewBy": "2027-12-25",
+  "source": "Rahul's list of 25-12-2026 (review of the 37 points, PR-32), each row checked against the source it names in `sources`. A row whose source is a scheme or an RBI direction is a rule; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.",
+  "status": "Read 25-12-2026. The years, months and paragraphs are each row's own `n`. The encumbrance certificate's 13 years is Rahul's figure and usual practice: no published checklist read gives a number of years, so it stays unverified.",
+  "sources": {
+    "rbi": { "label": "Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025, dated 28-11-2025, updated as on 29-12-2025: paras 23 (individuals), 30 to 32 (proprietors), 33 (companies), 34 (partnership firms)", "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141", "sure": "verified", "read": "2026-12-25" },
+    "pmegp": { "label": "PMEGP guidelines as revised on 07-12-2023: paras 11.6 (documents uploaded), 11.8 (Application ID), 11.14 to 11.16 and 13 (EDP training); class VIII as engine/data/report.json states it", "url": "docs/inbox/pmegp-guidelines-2023-12-07.pdf", "sure": "verified", "read": "2026-12-25" },
+    "pmfme": { "label": "PMFME portal, Ministry of Food Processing Industries (the application is made online there); FSSAI registration is named in Punjab Agricultural University's PMFME presentation", "url": "https://pmfme.mofpi.gov.in/pmfme/", "sure": "verified", "read": "2026-12-25" },
+    "mudra": { "label": "S.O. 4658(E) of 24-10-2024 and mudra.org.in's Offerings page, as engine/data/report.json cites them: Tarun Plus only after a Tarun loan is repaid", "url": "docs/inbox/mudra-offerings-2026-10-20.pdf", "sure": "verified", "read": "2026-12-25" },
+    "cgtmse": { "label": "CGTMSE's FAQ on eligible borrowers, question 4 (Udyam number mandatory for every new application; PAN above ₹5 lakh) and scheme CGS-1 (no collateral or third-party guarantee on the part covered)", "url": "docs/inbox/cgtmse-faq-eligible-borrowers.pdf", "sure": "verified", "read": "2026-12-25" },
+    "bankA": { "label": "A bank’s published checklist of documents for MSME loans (bank A; no bank is named here, D-BIZ-01): items 8 (net worth), 9 (rent agreement), 11 (Udyam), 12 (three years' balance sheets and tax returns), 14 (sanction letters), 16 (title deeds), 21 (one year's account statement), 22 (contribution, approved building plan and estimates)", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "bankB": { "label": "A second bank’s published checklist for MSME loans (bank B): constitution documents of a company, a firm and an LLP, 3 years' returns and financials, 12 months' bank statements and GSTR-3B, sanction letters of existing loans, property documents with the chain of agreements", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "bankC": { "label": "A third bank’s published checklist for MSME loans (bank C): approved plan and civil estimates, quotations for machinery and assets, latest property-tax receipt and valuation report of the security", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "rahul": { "label": "Rahul's list of 25-12-2026: usual practice, no published checklist found that names it", "url": "docs/REVIEW-37-TRACKER.md", "sure": "unverified", "read": "2026-12-25" }
+  },
+  "limits": {
+    "pmegpClassEight": { "manufacturing": 1000000, "service": 500000, "source": "pmegp" },
+    "pmegpEdpExemptUpTo": { "value": 200000, "source": "pmegp" }
+  },
+  "pieces": [
+    {
+      "id": "lede.docs", "v": 1, "rule": "ch.docs",
+      "parts": { "text": "Documents required in support of this application." }
+    },
+    {
+      "id": "table.docs", "v": 1, "rule": "ch.docs",
+      "parts": { "head.what": "Document", "head.why": "Purpose" }
+    },
+    {
+      "id": "docs.kyc", "v": 1, "rule": "ch.docs",
+      "parts": {
+        "title": "Constitution, KYC and registration",
+        "proprietor.what": "PAN of the proprietor, with Aadhaar or another officially valid document",
+        "proprietor.why": "Identity and address: RBI KYC Directions, {year}, para {para}",
+        "trade.what": "Shop and Establishment licence, income-tax return or utility bill in the name of the business",
+        "trade.why": "Proof of business besides Udyam registration: RBI KYC Directions, {year}, para {para}",
+        "deed.what": "Partnership deed and registration certificate of the firm",
+        "deed.why": "Constitution of the firm: RBI KYC Directions, {year}, para {para}",
+        "llp.what": "LLP agreement and certificate of incorporation",
+        "llp.why": "Constitution of the limited liability partnership",
+        "firmPan.what": "PAN of the [llp?LLP|firm]",
+        "firmPan.why": "Tax identity: RBI KYC Directions, {year}, para {para}",
+        "partners.what": "PAN and Aadhaar of the partners, authorised signatories and beneficial owners",
+        "partners.why": "Identity and address: RBI KYC Directions, {year}, para {para}",
+        "partnerList.what": "List of partners with their profit shares, and proof of the registered office",
+        "partnerList.why": "Partners and address: RBI KYC Directions, {year}, para {para}",
+        "incorporation.what": "Certificate of incorporation, Memorandum and Articles of Association",
+        "incorporation.why": "Constitution of the company: RBI KYC Directions, {year}, para {para}",
+        "companyPan.what": "PAN of the company",
+        "companyPan.why": "Tax identity: RBI KYC Directions, {year}, para {para}",
+        "board.what": "Board resolution for the borrowing and the authorised signatories",
+        "board.why": "Authority to borrow: RBI KYC Directions, {year}, para {para}",
+        "directors.what": "PAN and Aadhaar of the directors, authorised signatories and beneficial owners",
+        "directors.why": "Identity and address: RBI KYC Directions, {year}, para {para}",
+        "shares.what": "List of directors and shareholding pattern, and proof of the registered office",
+        "shares.why": "Management and ownership: RBI KYC Directions, {year}, para {para}",
+        "udyam.what": "Udyam Registration Certificate",
+        "udyam.why": "[cgtmse?MSME status, and the registration number CGTMSE cover needs|MSME status of the enterprise]",
+        "gst.what": "GST registration certificate, where registered",
+        "gst.why": "Tax registration and place of business"
+      },
+      "data": {
+        "rows": [
+          { "id": "proprietor", "when": ["one"], "n": { "year": "2025", "para": "23" }, "source": "rbi" },
+          { "id": "trade", "when": ["one"], "n": { "year": "2025", "para": "31" }, "source": "rbi" },
+          { "id": "deed", "when": ["!one", "!company", "!llp"], "n": { "year": "2025", "para": "34" }, "source": "rbi" },
+          { "id": "llp", "when": ["!one", "llp"], "source": "bankB" },
+          { "id": "firmPan", "when": ["!one", "!company"], "n": { "year": "2025", "para": "34" }, "source": "rbi" },
+          { "id": "partners", "when": ["!one", "!company"], "n": { "year": "2025", "para": "34" }, "source": "rbi" },
+          { "id": "partnerList", "when": ["!one", "!company"], "n": { "year": "2025", "para": "34" }, "source": "rbi" },
+          { "id": "incorporation", "when": ["company"], "n": { "year": "2025", "para": "33" }, "source": "rbi" },
+          { "id": "companyPan", "when": ["company"], "n": { "year": "2025", "para": "33" }, "source": "rbi" },
+          { "id": "board", "when": ["company"], "n": { "year": "2025", "para": "33" }, "source": "rbi" },
+          { "id": "directors", "when": ["company"], "n": { "year": "2025", "para": "33" }, "source": "rbi" },
+          { "id": "shares", "when": ["company"], "n": { "year": "2025", "para": "33" }, "source": "rbi" },
+          { "id": "udyam", "source": "cgtmse" },
+          { "id": "gst", "source": "bankB" }
+        ]
+      }
+    },
+    {
+      "id": "docs.cost", "v": 1, "rule": "ch.docs",
+      "parts": {
+        "title": "Cost of project, contribution and premises",
+        "land.what": "Agreement to sell or sale deed of the land",
+        "land.why": "Land: {amount} in the cost of project",
+        "building.what": "Civil estimate by a chartered engineer, and building plan sanctioned by the local authority",
+        "building.why": "Building: {amount} in the cost of project",
+        "plant.what": "Supplier quotations or proforma invoices for plant and machinery",
+        "plant.why": "Plant and machinery: {amount} in the cost of project",
+        "fittings.what": "Quotations for furniture and other assets",
+        "fittings.why": "Furniture and other assets: {amount} in the cost of project",
+        "promoter.what": "Bank statement, deposit receipt or certificate from a chartered accountant for the promoter’s contribution",
+        "promoter.why": "Promoter’s contribution: {amount} in the means of finance",
+        "unsecured.what": "Confirmation letter from each lender of the unsecured loans",
+        "unsecured.why": "Unsecured loans: {amount} in the means of finance",
+        "rent.what": "Rent or lease deed of the business premises",
+        "rent.why": "[rentSaid?Rent of {amount} a year in the projected expenses|Right to occupy the business premises]",
+        "own.what": "Ownership deed and latest property-tax receipt of the business premises",
+        "own.why": "Right to occupy the business premises",
+        "premises.what": "Rent or lease deed, or ownership deed, of the business premises",
+        "premises.why": "Right to occupy the business premises"
+      },
+      "data": {
+        "rows": [
+          { "id": "land", "when": ["land"], "amount": ["land"], "source": "bankB" },
+          { "id": "building", "when": ["building"], "amount": ["building"], "source": "bankC" },
+          { "id": "plant", "when": ["plant"], "amount": ["machinery"], "source": "bankC" },
+          { "id": "fittings", "when": ["fittings"], "amount": ["furniture", "otherAssets"], "source": "bankC" },
+          { "id": "promoter", "amount": ["promoter"], "source": "bankA" },
+          { "id": "unsecured", "when": ["unsecured"], "amount": ["unsecured"], "source": "rahul" },
+          { "id": "rent", "when": ["rented"], "amount": ["rent"], "source": "bankA" },
+          { "id": "own", "when": ["owned"], "source": "bankA" },
+          { "id": "premises", "when": ["!rented", "!owned"], "source": "bankA" }
+        ]
+      }
+    },
+    {
+      "id": "docs.security", "v": 1, "rule": "ch.docs",
+      "parts": {
+        "title": "Security and net worth",
+        "title-deeds.what": "Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt",
+        "title-deeds.why": "[valued?Property offered as security: market value {amount}|Property offered as security]",
+        "encumbrance.what": "Encumbrance certificate of the property for the last {years} years",
+        "encumbrance.why": "Absence of earlier charges on the property",
+        "valuation.what": "Valuation report by a valuer on the lender’s panel",
+        "valuation.why": "Market value and security cover",
+        "either.what": "Title deed of immovable property, or fixed deposit receipt or life insurance policy, where offered as collateral",
+        "either.why": "Collateral security, if any",
+        "deposits.what": "Fixed deposit receipt or life insurance policy, where offered as additional security",
+        "deposits.why": "Lien or assignment in favour of the lender",
+        "cgtmse.what": "Consent of the borrower to CGTMSE cover and its annual guarantee fee",
+        "cgtmse.why": "[property?Guarantee cover for the portion of the loan not secured by the property|Guarantee cover in place of collateral and third-party guarantee]",
+        "worth.what": "Statement of assets and liabilities of [one?the proprietor|[company?the directors|the partners]] and guarantors",
+        "worth.why": "Net worth of the [one?promoter|promoters]"
+      },
+      "data": {
+        "rows": [
+          { "id": "title-deeds", "when": ["property"], "amount": ["collateral"], "source": "bankA" },
+          { "id": "encumbrance", "when": ["property"], "n": { "years": "13" }, "source": "rahul" },
+          { "id": "valuation", "when": ["property"], "source": "bankC" },
+          { "id": "deposits", "when": ["property"], "source": "rahul" },
+          { "id": "either", "when": ["securityUnsaid"], "source": "rahul" },
+          { "id": "cgtmse", "when": ["cgtmse"], "source": "cgtmse" },
+          { "id": "worth", "source": "bankA" }
+        ]
+      }
+    },
+    {
+      "id": "docs.record", "v": 1, "rule": "ch.docs",
+      "parts": {
+        "title": "Financial record",
+        "accounts.what": "Financial statements and income-tax returns of the business for the last {years} years",
+        "accounts.why": "Past performance of the existing business",
+        "statements.what": "Statements of all bank accounts of the business for the last {months} months",
+        "statements.why": "Turnover and conduct of the accounts",
+        "returns.what": "GST returns for the last {months} months, where registered",
+        "returns.why": "Turnover as reported for tax",
+        "loans.what": "Sanction letters and account statements of the existing loans",
+        "loans.why": "Existing loans included in the debt service",
+        "itr.what": "Income-tax returns of [one?the proprietor|[company?the directors|the partners]] for the last {years} years, where filed",
+        "itr.why": "Income of the [one?promoter|promoters]; the business is new and has no past accounts",
+        "bank.what": "Bank statements of [one?the proprietor|[company?the directors|the partners]] for the last {months} months",
+        "bank.why": "Source of the promoter’s contribution",
+        "either.what": "Financial statements, income-tax returns for the last {years} years and bank statements for the last {months} months",
+        "either.why": "Record of the business, or of the [one?promoter|promoters] where it is new"
+      },
+      "data": {
+        "rows": [
+          { "id": "accounts", "when": ["existing"], "n": { "years": "3" }, "source": "bankA" },
+          { "id": "statements", "when": ["existing"], "n": { "months": "12" }, "source": "bankB" },
+          { "id": "returns", "when": ["existing"], "n": { "months": "12" }, "source": "bankB" },
+          { "id": "itr", "when": ["fresh"], "n": { "years": "3" }, "source": "bankA" },
+          { "id": "bank", "when": ["fresh"], "n": { "months": "12" }, "source": "bankA" },
+          { "id": "either", "when": ["!existing", "!fresh"], "n": { "years": "3", "months": "12" }, "source": "bankB" },
+          { "id": "loans", "when": ["running"], "source": "bankB" }
+        ]
+      }
+    },
+    {
+      "id": "docs.scheme", "v": 1, "rule": "ch.docs",
+      "parts": {
+        "title": "Government scheme: [pmegp?PMEGP|[pmfme?PMFME|Mudra]]",
+        "pmegp.what": "PMEGP application on the KVIC portal, with its Application ID",
+        "pmegp.why": "Margin money of {amount}: PMEGP guidelines, para {para}",
+        "special.what": "Caste certificate or special category certificate",
+        "special.why": "Special category rates: PMEGP guidelines, para {para}",
+        "rural.what": "Rural area certificate",
+        "rural.why": "Rural rate of margin money: PMEGP guidelines, para {para}",
+        "classEight.what": "Class VIII pass certificate",
+        "classEight.why": "Project cost above {limit}: PMEGP guidelines",
+        "edp.what": "EDP training certificate",
+        "edp.why": "Required before disbursement: PMEGP guidelines, para {para}",
+        "pmfme.what": "PMFME application on the scheme’s portal, with its reference number",
+        "pmfme.why": "Capital subsidy of {amount}",
+        "fssai.what": "FSSAI registration or licence",
+        "fssai.why": "Food safety compliance of the processing unit",
+        "tarun.what": "Closure letter of the earlier Tarun loan",
+        "tarun.why": "Tarun Plus is available only on repayment of an earlier Tarun loan",
+        "mudra.what": "Mudra loan application, on JanSamarth or at the branch",
+        "mudra.why": "Collateral-free loan under CGFMU guarantee"
+      },
+      "data": {
+        "rows": [
+          { "id": "pmegp", "when": ["pmegp"], "amount": ["subsidy"], "n": { "para": "11.8" }, "source": "pmegp" },
+          { "id": "special", "when": ["pmegp", "special"], "n": { "para": "11.6" }, "source": "pmegp" },
+          { "id": "rural", "when": ["pmegp", "rural"], "n": { "para": "11.6" }, "source": "pmegp" },
+          { "id": "classEight", "when": ["classEight"], "source": "pmegp" },
+          { "id": "edp", "when": ["edp"], "n": { "para": "11.14" }, "source": "pmegp" },
+          { "id": "pmfme", "when": ["pmfme"], "amount": ["subsidy"], "source": "pmfme" },
+          { "id": "fssai", "when": ["pmfme"], "source": "pmfme" },
+          { "id": "mudra", "when": ["mudra"], "source": "mudra" },
+          { "id": "tarun", "when": ["mudra", "tarunRepaid"], "source": "mudra" }
+        ]
+      }
+    }
+  ]
+}

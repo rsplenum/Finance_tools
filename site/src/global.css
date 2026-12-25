@@ -499,21 +499,34 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-facts dl > div { flex: 1; }
 .sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
 .sheet-figures > div { padding: 0.6em 0; }
+.sheet-fours { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0; }
+.sheet-fours > div { container-type: inline-size; }
+.sheet-fours .sheet-figure { font-size: min(1.33em, 11cqi); white-space: nowrap; }
 .sheet-figures dd:not(.sheet-figure) { font-size: 0.95em; }
 .sheet-figure { font-size: 1.33em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
 .sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
 .sheet-tests .sheet-short .sheet-figure { color: var(--bad); }
 /* UX-47.5: Key ratios a line each, as the live sheet sets them: the name, the figure, its year and benchmark. */
 .sheet-tests .sheet-heading .sheet-unit { float: right; font-weight: 400; }
-.sheet-ratio-rows { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); margin-top: 0.6em; }
-.sheet-ratio-rows > div { display: contents; }
-.sheet-ratio-rows dt, .sheet-ratio-rows dd { padding: 0.45em 0; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 0.35em; }
-.sheet-ratio-rows dt { padding-right: 0.9em; }
-.sheet-ratio-rows dd:last-child { padding-left: 0.9em; flex-wrap: wrap; }
-.sheet-ratio-rows { --ls-frac: var(--ink-muted); }
-.sheet-ratio-rows .ls-frac, .sheet-ratio-rows .ls-frac-note { font-size: 0.9em; }
-.sheet-ratio-rows .sheet-figure { justify-content: flex-end; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sheet-ratio-rows > div:last-child > * { border-bottom: 0; }
+/* The key ratios (PR-33): four to a line under light rules, two on a phone's live sheet; the one that falls short is ruled in its red. */
+.sheet-ratios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 1.1em; margin-top: 0.6em; border-bottom: 1px solid var(--line); }
+.sheet-ratios > div { border-top: 1px solid var(--line); padding: 0.55em 0 0.6em; }
+.sheet-ratios > div:nth-child(-n + 4) { border-top-color: var(--ink); }
+.sheet-ratios > .sheet-short { box-shadow: inset 0 2px 0 var(--bad); }
+.sheet-ratios dt { font-weight: 600; }
+.sheet-ratios dt + dd { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4em; }
+.sheet-ratios .sheet-figure { font-weight: 600; font-variant-numeric: tabular-nums; }
+.sheet-ratios dd:last-child { font-size: 0.9em; }
+.sheet-ratios-said { margin-top: 0.6em; font-size: 0.9em; }
+/* Two tables beside each other, as on the PDF; on a phone's live sheet one under the other. */
+.sheet-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4em; }
+.sheet-side + .sheet-muted { margin-top: 0.7em; }
+/* The totals on one line: where a name wraps in one table, the other's blank line takes the room. */
+.sheet-level > div { display: flex; flex-direction: column; }
+.sheet-level .sheet-table-box { flex: 1; }
+.sheet-level .sheet-table { height: 100%; }
+.sheet-level .sheet-row-fill { height: 100%; }
+@container (max-width: 34rem) { .sheet-live .sheet-side { grid-template-columns: minmax(0, 1fr); } .sheet-live .sheet-ratios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet-live .sheet-ratios > div:nth-child(n + 3) { border-top-color: var(--line); } }
 .sheet-tests dt .sheet-sub { display: block; font-size: 1em; }
 .sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
 .sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
@@ -872,6 +885,7 @@ html:has([data-pinned-score]) { scroll-padding-bottom: calc(var(--builder-bar-h,
 /* The paper on a phone: the whole screen, one tap from any step, and one back. */
 .peek { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border: 0; padding: 0; background: var(--surface); color: var(--ink); }
 .peek[open] { display: flex; flex-direction: column; }
+@media (max-width: 26rem) { .peek-head > button { padding-inline: 0.8rem; } }
 .peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; border-bottom: 1px solid var(--line); background: var(--canvas); padding: 0.5rem 1rem; }
 .peek-body { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 0.75rem; }
 .peek-body:focus-visible { outline-offset: -2px; }

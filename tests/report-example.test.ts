@@ -99,7 +99,7 @@ describe('the project report’s worked example', () => {
     // April 2027 is six months from October 2026, and the paper names both months beside the count (SIM1p point 5); ₹1 L
     // a month is ₹12,00,000 a year, growing 5% (defaults.json).
     expect(text).toContain('["Implementation period (months)","6: first disbursement in October 2026, commencement of sales in April 2027"]');
-    expect(text).toContain('["Fixed costs, first full year","₹12,00,000, growth of 5% a year"]');
+    expect(text).toContain('["Annual fixed costs at commencement","₹12,00,000, growth of 5% a year"]');
   });
   it('passes every check and needs nothing more, whichever month it is opened in', () => {
     for (let m = 0; m < 24; m++) {

@@ -281,7 +281,7 @@ describe('the PDF, read back by pdf.js', () => {
     // How far from the benchmark (DSCR8 B1), then how much debt it can service: the one limit beside the amount asked.
     expect(first.slice(pic + 11, pic + 16)).toEqual(['Shortfall in 2027-28 Required rise in PBDIT', 'about about', '₹2.05 lakh ₹2.98 lakh', 'below the cash required 54.1% more, in', 'for a DSCR of 1.25 2027-28']);
     expect(first.slice(pic + 16, pic + 21)).toEqual(['Maximum eligible loan', 'On projected cash flows Term loan sought', '₹7,61,539 ₹12,00,000',
-      'Cash available is stated before the increase in working capital and replacement capital', 'expenditure. Each test is against the benchmark shown with it.']);
+      'Cash available is stated before the increase in working capital and replacement capital expenditure. Each test', 'is against the benchmark shown with it.']);
     // The contents close page 1 in two columns (D-DOC-41), each chapter's number hanging, its words and its page.
     const contents = first.indexOf('Contents');
     expect(first.slice(contents, contents + 3)).toEqual(['Contents', '01 Debt service coverage computation 2 03 Basis of computation and assumptions 4', '02 Sensitivity analysis 3 04 Term loan repayment schedule 4']);

@@ -60,12 +60,12 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     const { doc } = made(), sections = doc.parts.map((x) => x.section).filter(Boolean);
     expect(doc.mark).toBeUndefined();
     expect(doc.footer).toBe('Prepared using Arthaganit · 15-10-2026');
-    // What the paper was made from, once, under "Basis of preparation" in chapter 12; never on the footer (REC1 review).
-    const close = doc.parts.find((x) => x.section?.startsWith('12. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
+    // What the paper was made from, once, under "Basis of preparation" in the last chapter; never on the footer (REC1 review).
+    const close = doc.parts.find((x) => x.section?.startsWith('13. '))!.blocks.map((b) => ('text' in b ? b.text : ''));
     expect(close.indexOf('Basis of preparation')).toBeGreaterThan(-1);
     expect(close[close.indexOf('Basis of preparation') + 2]).toMatch(/^Version reference: particulars [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}; rules and wording [0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}\. /);
     expect(sections.slice(0, 3)).toEqual(['Project at a glance', 'Financial summary', '1. Promoter and enterprise']);
-    expect(sections).toContain('12. Statutory approvals and declaration');
+    expect(sections).toContain('13. Statutory approvals and declaration');
     expect(sections.filter((x) => x!.startsWith('Annexure '))).toEqual(['A · Projected statement of profit and loss', 'B · Projected balance sheet', 'C · Projected cash flow statement', 'D · Debt service coverage computation', 'E · Projected financial ratios and basis of computation', 'F · Working-capital assessment', 'G · Term loan repayment schedule', 'H · Machines and photographs'].map((x) => `Annexure ${x}`));
     const text = docText(doc);
     expect(text).not.toMatch(/undefined|NaN|\{|\}|Still to be written/);
@@ -270,7 +270,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the PDF, the Excel copy and the Word copy read back the same; no formula but the checks; Annex A’s exact figures', async () => {
     const { doc } = made();
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
-    // D-DOC-41: the compact grammar prints the full worked example, twelve chapters and eight annexures, in 19 pages (25
+    // D-DOC-41: the compact grammar prints the full worked example, thirteen chapters and eight annexures, in 19 pages (25
     // before it): the annexures start a fresh page, so the declaration keeps its room to sign.
     expect(pages.length).toBeGreaterThan(12);
     expect(pages.length).toBeLessThanOrEqual(19);
@@ -306,7 +306,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
 
   it('Basic: the short report, numbered from 1 without the unit, the timeline and the cases; the same first year', () => {
     const { s, p, doc } = at('basic'), sections = sectionsOf(doc), text = docText(doc);
-    expect(sections.filter((x) => /^\d+\. /.test(x)).map((x) => x.split('. ')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9']);
+    expect(sections.filter((x) => /^\d+\. /.test(x)).map((x) => x.split('. ')[0])).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
     expect(sections).not.toContain('4. Operations');
     expect(text).not.toMatch(/Sensitivity analysis|\bOperations\b|undefined|NaN|\{|\}/);
     for (const [, n] of text.matchAll(/Chapter (\d+)/g)) expect(Number(n)).toBeLessThanOrEqual(9);
@@ -326,7 +326,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(sections.slice(eight, eight + 2)).toEqual(['8. Debt service coverage and financial ratios', '9. Sensitivity analysis']);
     expect(docText(doc)).not.toContain('First-year monthly cash flow');
     expect(lines.some((l) => l.startsWith('Favourable case · sales higher by 10%'))).toBe(true);
-    expect(sections).toContain('12. Statutory approvals and declaration');
+    expect(sections).toContain('13. Statutory approvals and declaration');
     expect(lines).toContain('Proposed term loan | 18.00 | 10% | 60 monthly instalments from April 2027, after a moratorium of six months');
     expect(lines).toContain('October 2026 | First disbursement of term loan');
     expect(fileName(s, p, 'xlsx')).toBe('Project report, Professional - Meera Foods.xlsx');
@@ -336,7 +336,7 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     // 1,07,131.51 − 38,244.68 = 68,886.83, 0.69 lakh; the year's sales 79,20,000.
     const d = dipped(), dl = docText(d.doc).split('\n'), ds = sectionsOf(d.doc), at8 = ds.indexOf('8. Debt service coverage and financial ratios');
     expect(ds.slice(at8, at8 + 3)).toEqual(['8. Debt service coverage and financial ratios', '9. First-year monthly cash flow', '10. Sensitivity analysis']);
-    expect(ds).toContain('13. Statutory approvals and declaration');
+    expect(ds).toContain('14. Statutory approvals and declaration');
     expect((1800000 * 0.1) / 12).toBe(15000);
     expect(dl).toContain('Apr 2027: 1.07 | 0.15');
     expect(dl).toContain('Jun 2027: 1.07 | 0.15');
@@ -355,9 +355,9 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the level choice names each level’s chapters, and what each adds to Advanced', () => {
     const s = reportExample(), v = reportLevels(s, preview(s), TODAY)!;
     // The example's months are alike, so Professional adds no chapter to it (D-DOC-41); where they differ it adds the months.
-    expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['advanced', 12, []], ['professional', 12, []]]);
+    expect(v.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 10, []], ['advanced', 13, []], ['professional', 13, []]]);
     const d = dipped(), w = reportLevels(d.s, d.p, TODAY)!;
-    expect(w.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 9, []], ['advanced', 12, []], ['professional', 13, ['monthly']]]);
+    expect(w.map((l) => [l.id, l.chapters.length, l.added])).toEqual([['basic', 10, []], ['advanced', 13, []], ['professional', 14, ['monthly']]]);
     expect(w.find((l) => l.id === 'professional')!.chapters.find((c) => c.id === 'monthly')).toEqual({ id: 'monthly', no: '9', title: 'The first year, month by month' });
   });
 

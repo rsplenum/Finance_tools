@@ -31,6 +31,17 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-92 (25-12-2026), Rahul's 37-point review of the project report, Wave 2 of 4 (the PDF, Word and Excel).** The points in full, their files and their proof: `docs/REVIEW-37-TRACKER.md`. "`PR-32` through `PR-37` ONLY … Leave Waves 3 & 4 and draft PR #693 untouched."
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-92.PR-32 | "Add a clean, bank-grade chapter (Documents to submit with this application) before Declaration/Annexures, dynamically tailored to the borrower's inputs" | Done (25-12-2026, D-DOC-43): KYC and registration, cost, security, stage and scheme papers, each row with what in the report it proves | Project report, PDF, Word, Excel. The short papers carry no application. Skill lender-documents |
+| UX-92.PR-33 | "Project at a glance … fits comfortably on Page 2 with balanced breathing room and ZERO spillover to Page 3 … Align the online report viewer" | Done (25-12-2026): the eight ratios four to a row, page 2 whole on every case; the screen’s paper set the same way | Project report’s PDF, Word and screen, every business shape and size to ₹120 crore. Skill lender-documents, walk-and-space |
+| UX-92.PR-34 | "Hide Empty Capacity Stubs" | Done (25-12-2026): no capacity row or stub on lump-sum sales; long column names wrap | Chapters 2 and 5, all three copies. Skill lender-documents |
+| UX-92.PR-35 | "ALL prose paragraphs and multi-column tables span cleanly across the full 493 pt printable width with balanced margins" | Done (25-12-2026, D-DOC-42): the shared width rule, so every paper of every tool. **Again**: PDF-REDESIGN’s "blank right margin", mended then for one table | Every PDF and Word copy: report, DSCR, CMA, projections, estimate, eligibility, schedule. Skill lender-documents |
+| UX-92.PR-36 | "Deduplicate the 11× Repeated IRR Cash-Flow Label" | Done (25-12-2026): one subheading, then a row a year | Annexure E, all three copies. Skill lender-documents |
+| UX-92.PR-37 | "print integer months … NEVER divided by 1,00,000 … EVERY missing ₹ glyph and math operator … NEVER collide or wrap mid-number" | Done (25-12-2026): whole months; ₹ and signs drawn, a true minus on every figure; the schedule’s amounts whole; Excel’s facts readable | Signs: every issued paper of every tool and the report’s screen. Months, schedule: the project report. Skill lender-documents |
+
 **UX-91 (25-12-2026), Rahul's 37-point review of the project report, Wave 1 of 4 (the core engine and the credit-appraisal maths).** All 37 points, in Rahul's words, with their wave and state, are in `docs/REVIEW-37-TRACKER.md`; this section holds the seven of Wave 1. "implement ONLY the 7 Wave 1 items … leave Waves 2–4 marked `[ ]`"; "do NOT touch PDF styling or Wave 3/4 UI redesign yet"; PR #693's `/_preview/` work stays parked until Wave 4.
 
 | # | Point | Status | Reaches |

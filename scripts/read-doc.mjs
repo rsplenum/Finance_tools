@@ -32,7 +32,7 @@ export async function pdfPages(bytes) {
 
 /**
  * Where each line of upright text stands on its page, top to bottom: its words, its baseline's height above the page's
- * foot in points, and its largest letter's size. For the checks of how a page is filled and of what is left at its foot
+ * foot in points, its largest letter's size, and the points across the page where it starts and ends. For the checks of how a page is filled and of what is left at its foot
  * (D-DOC-41); text set on its side (a watermark, a spine) is not a line.
  */
 export async function pdfLines(bytes) {
@@ -45,10 +45,11 @@ export async function pdfLines(bytes) {
       if (!('str' in it) || !it.str.trim() || Math.abs(it.transform[1]) > 0.1) continue;
       const y = Math.round(it.transform[5]);
       if (!rows.has(y)) rows.set(y, []);
-      rows.get(y).push([it.transform[4], it.str, Math.abs(it.transform[3])]);
+      rows.get(y).push([it.transform[4], it.str, Math.abs(it.transform[3]), it.width]);
     }
     pages.push([...rows.entries()].sort((a, b) => b[0] - a[0]).map(([y, xs]) => ({
       text: xs.sort((a, b) => a[0] - b[0]).map((x) => x[1]).join(' ').replace(/\s+/g, ' ').trim(), y, size: Math.max(...xs.map((x) => x[2])),
+      left: Math.min(...xs.map((x) => x[0])), right: Math.max(...xs.map((x) => x[0] + x[3])),
     })));
   }
   await task.destroy();

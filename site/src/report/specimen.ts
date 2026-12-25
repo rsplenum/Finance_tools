@@ -11,7 +11,7 @@ import { composeReport, type ComposeInput, type Composed, type Firmness, type Re
 import { projectReport } from '../../../engine/report';
 import { TRADES } from '../../../engine/report-trades';
 import { reportExample } from './example';
-import { EMPTY, assumptionsOf, inputOf, viewOf, type ReportState } from './model';
+import { EMPTY, assumptionsOf, filingOf, inputOf, viewOf, type ReportState } from './model';
 import { castReport } from '../../../engine/cast';
 
 export type SpecimenId = 'snacks' | 'boxes' | 'laundry';
@@ -61,7 +61,7 @@ export function specimenInput(id: SpecimenId, s: ReportState = SPECIMEN_STATES[i
     buyers: told.buyers.map((b) => ({ ...b, firm: b.firm as Firmness })),
     assumed: assumptionsOf(s).map((a) => a.id),
   };
-  return { input: x, story, statements, trade: { rules: TRADE[id], pack: TRADES[PACK[id]] } };
+  return { input: x, story, statements, trade: { rules: TRADE[id], pack: TRADES[PACK[id]] }, filing: filingOf(s) };
 }
 
 export function specimen(id: SpecimenId): Composed {

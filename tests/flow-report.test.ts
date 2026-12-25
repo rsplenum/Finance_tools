@@ -61,7 +61,7 @@ describe('the project report: what each early choice rules out', () => {
     // With a property chosen it is counted: the rule, not a bug, takes it away.
     expect(inputOf({ ...s, security: 'property' }).collateral).toBe(3000000);
     // And printed, beside the project's assets (READ, ChatGPT's 8): the words the negations above look for.
-    expect(paper({ ...s, security: 'property' })).toMatch(/Collateral security, in addition to project assets: market value/);
+    expect(paper({ ...s, security: 'property' })).toMatch(/Collateral security: ₹[\d,]+ at market value, in addition to the project assets/);
   });
 
   it('no moratorium: interest during the moratorium is neither counted nor listed as assumed', () => {

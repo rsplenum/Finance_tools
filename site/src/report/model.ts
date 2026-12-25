@@ -10,7 +10,7 @@ import { SHARED } from '../words';
 import { partnersIn, type PartnersText } from '../partners-in';
 import { duesIn, duesYears, type DuesText } from '../dues-in';
 import { fyRange } from '../../../engine/dscr';
-import type { LevelId } from '../../../engine/report-compose';
+import type { Filing, LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
@@ -223,6 +223,13 @@ const simple = (s: ReportState) => s.mode === 'simple';
 const cgtmseOn = (s: ReportState) => (simple(s) ? s.security === 'cgtmse' || s.security === 'hybrid' || (s.security === 'property' && !!s.cgtmse) : !!s.cgtmse);
 /** Property backs the loan, in full or in part (CGTMSE's hybrid security), so its market value is asked. */
 export const withProperty = (s: ReportState) => s.security === 'property' || s.security === 'hybrid';
+/** What the report's documents chapter reads of the answers beyond the figures (PR-32): property offered as security, the
+ *  security chosen at all, and a new business or one already running. In detail there is no such choice, so a collateral or
+ *  a guarantee not entered is an answer; an "other" purpose says neither stage. */
+export const filingOf = (s: ReportState): Filing => ({
+  property: simple(s) && withProperty(s) && s.scheme !== 'mudra', securitySaid: !simple(s) || !!s.security,
+  ...(s.purpose === 'new' ? { stage: 'new' } : s.purpose === 'grow' ? { stage: 'existing' } : {}),
+});
 /** The collateral counted: in simple mode only with a property chosen; never on Mudra. */
 const collateralText = (s: ReportState) => (s.scheme === 'mudra' || (simple(s) && !withProperty(s)) ? '' : s.collateral);
 export const wcByOf = (s: ReportState): WcBy | undefined => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);

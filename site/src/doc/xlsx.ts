@@ -192,18 +192,30 @@ const tableRow = (r: Row, width: number, columns: Column[], row0 = 0): XCell[] =
   : r.cells.map((c, i) => (i && !columns[i]?.wrap ? numberCell(c, r.kind, row0, i, r.check || /^Check: /.test(columns[i]?.label ?? ''))
     : { text: c.text, style: r.check ? S.mutedWrap : r.kind === 'ratio' ? S.ratioLabel : r.kind ? S.boldWrap : S.wrap }));
 
+/** A cell's length in characters; an amount is about twelve. */
+const len = (c?: XCell) => (c && 'text' in c ? c.text.length : c && 'value' in c ? 12 : 0);
+
 /**
  * Widths in characters: the first column as wide as the names in it (within limits; a longer one wraps), the others as
  * their tables' figures and headings; a sheet without a table has one wide column for the values.
  */
 function widths(rows: XRow[]): number[] {
-  const table = rows.filter((r) => r.table), len = (c?: XCell) => (c && 'text' in c ? c.text.length : c && 'value' in c ? 12 : 0);
+  const table = rows.filter((r) => r.table);
   const first = Math.min(46, Math.max(18, ...rows.filter((r) => r.table || r.span !== undefined).map((r) => len(r.cells[0]) + 2)));
   if (!table.length) return [first, 70];
   const cols = Math.max(...table.map((r) => r.cells.length));
   // A column of words (its header on the left) is wider, and wraps.
   const words = (j: number) => table.some((r) => r.cells[j]?.style === S.headLeft);
   return [first, ...Array.from({ length: cols - 1 }, (_, j) => Math.min(words(j + 1) ? 40 : 21, Math.max(11, ...table.map((r) => len(r.cells[j + 1]) + 3))))];
+}
+
+/** Room for a fact's words beside a table of one narrow column of figures: a column more, which only the merged words use,
+ *  so "Basis of computation" never stands a word a line, cut off at the row's foot. */
+const FACT = 56;
+function roomy(w: number[], rows: XRow[]): number[] {
+  const after = w.slice(1).reduce((a, x) => a + x, 0);
+  const said = Math.max(0, ...rows.map((r) => (r.span !== undefined ? len(r.cells[1]) : 0)));
+  return after < FACT && said > 1.5 * after ? [...w, FACT - after] : w;
 }
 
 /** A chart's width on a sheet, in points: about the width of A4's text. */
@@ -214,7 +226,7 @@ const CHART_W = 500;
  * headings (and a table's first columns) frozen where a table asks; `drawing`, the relationship of its charts, if any.
  */
 function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing?: string): string {
-  const w = widths(rows), last = w.length - 1, merges: string[] = [], links: string[] = [];
+  const w = roomy(widths(rows), rows), last = w.length - 1, merges: string[] = [], links: string[] = [];
   const total = w.reduce((a, x) => a + x, 0);
   const data = rows.map((r, i) => {
     const n = i + 1;

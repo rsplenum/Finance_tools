@@ -2,7 +2,7 @@
 
 Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.
 
-The project report's form, the trades' cases of things going worse, and every piece of its wording: 75 pieces in 5 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
+The project report's form, the trades' cases of things going worse, and every piece of its wording: 82 pieces in 6 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
 
 ## The form
 
@@ -15,7 +15,7 @@ The standard project report: its chapters in story order, and when each part app
 | 1 | Promoters and management | always |
 | 2 | The project and its rationale | always |
 | 3 | Market and pricing | always |
-| 4 | Operations | always |
+| 4 | Operations | `operations` |
 | 5 | Implementation schedule | always |
 | 6 | Cost of project and means of finance | always |
 | 7 | Sales and profit | always |
@@ -23,7 +23,8 @@ The standard project report: its chapters in story order, and when each part app
 | 9 | [better?Sensitivity analysis, better and worse cases\|Sensitivity analysis] | always |
 | 10 | Risks and mitigants | always |
 | 11 | Key assumptions | always |
-| 12 | Pending approvals and declaration | always |
+| 12 | Documents to submit with this application | always |
+| 13 | Pending approvals and declaration | always |
 | A | Financial statements | always |
 | B | Machines and photographs | `machines` |
 
@@ -55,6 +56,7 @@ The standard project report: its chapters in story order, and when each part app
 | `ch.cases` | always | A term loan: the cases from the trade's rule file, each worked again in full. |
 | `ch.risks` | always | Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data). |
 | `ch.assume` | always | Every report: each assumption with its value and its evidence, in words. |
+| `ch.docs` | always | Every report: the documents this borrower submits, by constitution, cost, security, stage and scheme, each with the item of the report it supports. |
 | `ch.close` | always | Every report. |
 | `annex.a` | always | Every report: the full statements, less those a chapter already gives. |
 | `annex.a.ratios` | always | Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements. |
@@ -73,7 +75,7 @@ The standard project report: its chapters in story order, and when each part app
 | Cost of project and means of finance | 6 |
 | Cash for repayment | 8 |
 | Risks | 9, 10 |
-| Items to verify | 11, 12 |
+| Items to verify | 11, 12, 13 |
 
 Words kept off the clean copy (the compiler's own terms): `\b(exhibits?\|pencil\|the register\|rule thirteen\|trade pack\|LIB\d\|provenance\|evidence class\|tightest\|slots?\|the engine\|piece\|architect)\b`.
 
@@ -449,7 +451,7 @@ Rule `ch.inputs`.
 | `inputs` | Inputs and suppliers |
 | `people` | Manpower |
 
-### The report's words: the risks, the assumptions, the close and Annex B (Chapters 10 to 12)
+### The report's words: the risks, the assumptions, the close and Annex B (Chapters 10, 11 and 13)
 
 `close.json`, dated 22-11-2026. Words only. Changed from SPEC4 where its words claimed what the facts do not hold: the interest rate is the owners' own figure, not the lender's; the variable costs are the owners' estimate, with nothing said of how it was made. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 334–369 and 422–424), as Rahul read it (docs/REPORT-REVIEW.md §11). The assumptions' reasons come from engine/data/report.json, each as the site states it.
 
@@ -489,7 +491,7 @@ Rule `ch.assume`.
 |---|---|
 | `text` | The projections rest on the assumptions below, each with its value and its basis: a document or an estimate by [one?the proprietor\|the partners]. |
 
-#### `table.assumptions` version 6
+#### `table.assumptions` version 7
 
 Rule `ch.assume`.
 
@@ -512,10 +514,13 @@ Rule `ch.assume`.
 | `prices.value` | {price} per {one}, {product} |
 | `prices.value.same` | {price} per {one} |
 | `prices.backs` | [one?The proprietor’s\|The partners’] price[sellers?, set against prevailing market prices (Chapter 3)\|]; [pricesFlat?held constant throughout\|escalated by {price.growth} a year] |
+| `sales` | Annual sales at commencement |
+| `sales.value` | {sales.full}, with annual growth of {sales.growth} |
+| `sales.backs` | [one?The proprietor’s\|The partners’] estimate |
 | `variable` | Variable costs (materials and others) |
 | `variable.value` | {var} of sales |
 | `variable.backs` | [one?The proprietor’s\|The partners’] estimate; quotations awaited |
-| `fixed` | Fixed costs, first full year |
+| `fixed` | Annual fixed costs at commencement |
 | `fixed.value` | [fixedByYear?{fixed}, then as estimated for each year\|{fixed}, escalated by {fixed.growth} a year] |
 | `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance. The escalation is assumed<br>else: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance |
 | `days` | Holding periods: stock, receivables and creditors |
@@ -531,13 +536,13 @@ Rule `ch.assume`.
 | `cases.value` | {case.label}: {case.says} |
 | `cases.backs` | Assumed for this line of activity |
 
-#### `close` version 5
+#### `close` version 6
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.comfortable`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.tight` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>when `reading.tight`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>else: [one?The proprietor seeks\|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in {dscr.low.fy}; the year and the shortfall are set out in the report. |
+| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.comfortable`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.tight` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>when `reading.tight`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>else: [one?The proprietor seeks\|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in [yearsShort?{dscr.short.n}\|{dscr.low.fy}]. The report sets out the shortfall[yearsShort? of each such year]. |
 
 #### `table.open` version 3
 
@@ -602,7 +607,7 @@ Rule `annex.b`.
 
 `cover-summary.json`, dated 22-11-2026. The words of the report's first two pages. A phrase is a string, or variants whose first true one is printed; [x?a|b] picks by a condition; {slot} is filled by report-compose.ts. Source: SPEC4 (docs/design-reference/report-specimen-4/build.cjs, lines 426–490), as Rahul read it (docs/REPORT-REVIEW.md §11). Words only: every figure fills a slot from the engine, every borrower's word a slot from their facts.
 
-#### `words` version 1
+#### `words` version 2
 
 Rule `summary`.
 
@@ -621,6 +626,7 @@ Rule `summary`.
 | `points.many` | {count} points |
 | `months.one` | {count} month |
 | `months.many` | {count} months |
+| `years.many` | {count} years |
 | `and` | and |
 
 Data: `{"count":["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"]}`
@@ -696,7 +702,7 @@ Rule `summary`.
 | `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
 | `wc` | Working-capital limit sought |
 
-#### `summary.repay` version 4
+#### `summary.repay` version 5
 
 Rule `summary`.
 
@@ -705,7 +711,7 @@ Rule `summary`.
 | `kick` | Repayment capacity |
 | `low` | Minimum DSCR, {dscr.low.fy} |
 | `avg` | Average DSCR |
-| `part` | Average DSCR excluding {dscr.part.fy}, the final part year |
+| `part` | Average DSCR without {dscr.part.fy}, the last part year |
 | `head.what` | Debt service coverage |
 | `head.is` | Times |
 | `head.usual` | Benchmark |
@@ -752,6 +758,169 @@ Rule `summary.todo`.
 | `title` | Pending items |
 
 Data: `{"see":"close"}`
+
+### The report's words: the documents to submit with the application (Chapter 12)
+
+`documents.json`, dated 25-12-2026. Read 25-12-2026. The years, months and paragraphs are each row's own `n`. The encumbrance certificate's 13 years is Rahul's figure and usual practice: no published checklist read gives a number of years, so it stays unverified. Source: Rahul's list of 25-12-2026 (review of the 37 points, PR-32), each row checked against the source it names in `sources`. A row whose source is a scheme or an RBI direction is a rule; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.
+
+#### `lede.docs` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `text` | Documents required in support of this application. |
+
+#### `table.docs` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `head.what` | Document |
+| `head.why` | Purpose |
+
+#### `docs.kyc` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `title` | Constitution, KYC and registration |
+| `proprietor.what` | PAN of the proprietor, with Aadhaar or another officially valid document |
+| `proprietor.why` | Identity and address: RBI KYC Directions, {year}, para {para} |
+| `trade.what` | Shop and Establishment licence, income-tax return or utility bill in the name of the business |
+| `trade.why` | Proof of business besides Udyam registration: RBI KYC Directions, {year}, para {para} |
+| `deed.what` | Partnership deed and registration certificate of the firm |
+| `deed.why` | Constitution of the firm: RBI KYC Directions, {year}, para {para} |
+| `llp.what` | LLP agreement and certificate of incorporation |
+| `llp.why` | Constitution of the limited liability partnership |
+| `firmPan.what` | PAN of the [llp?LLP\|firm] |
+| `firmPan.why` | Tax identity: RBI KYC Directions, {year}, para {para} |
+| `partners.what` | PAN and Aadhaar of the partners, authorised signatories and beneficial owners |
+| `partners.why` | Identity and address: RBI KYC Directions, {year}, para {para} |
+| `partnerList.what` | List of partners with their profit shares, and proof of the registered office |
+| `partnerList.why` | Partners and address: RBI KYC Directions, {year}, para {para} |
+| `incorporation.what` | Certificate of incorporation, Memorandum and Articles of Association |
+| `incorporation.why` | Constitution of the company: RBI KYC Directions, {year}, para {para} |
+| `companyPan.what` | PAN of the company |
+| `companyPan.why` | Tax identity: RBI KYC Directions, {year}, para {para} |
+| `board.what` | Board resolution for the borrowing and the authorised signatories |
+| `board.why` | Authority to borrow: RBI KYC Directions, {year}, para {para} |
+| `directors.what` | PAN and Aadhaar of the directors, authorised signatories and beneficial owners |
+| `directors.why` | Identity and address: RBI KYC Directions, {year}, para {para} |
+| `shares.what` | List of directors and shareholding pattern, and proof of the registered office |
+| `shares.why` | Management and ownership: RBI KYC Directions, {year}, para {para} |
+| `udyam.what` | Udyam Registration Certificate |
+| `udyam.why` | [cgtmse?MSME status, and the registration number CGTMSE cover needs\|MSME status of the enterprise] |
+| `gst.what` | GST registration certificate, where registered |
+| `gst.why` | Tax registration and place of business |
+
+Data: `{"rows":[{"id":"proprietor","when":["one"],"n":{"year":"2025","para":"23"},"source":"rbi"},{"id":"trade","when":["one"],"n":{"year":"2025","para":"31"},"source":"rbi"},{"id":"deed","when":["!one","!company","!llp"],"n":{"year":"2025","para":"34"},"source":"rbi"},{"id":"llp","when":["!one","llp"],"source":"bankB"},{"id":"firmPan","when":["!one","!company"],"n":{"year":"2025","para":"34"},"source":"rbi"},{"id":"partners","when":["!one","!company"],"n":{"year":"2025","para":"34"},"source":"rbi"},{"id":"partnerList","when":["!one","!company"],"n":{"year":"2025","para":"34"},"source":"rbi"},{"id":"incorporation","when":["company"],"n":{"year":"2025","para":"33"},"source":"rbi"},{"id":"companyPan","when":["company"],"n":{"year":"2025","para":"33"},"source":"rbi"},{"id":"board","when":["company"],"n":{"year":"2025","para":"33"},"source":"rbi"},{"id":"directors","when":["company"],"n":{"year":"2025","para":"33"},"source":"rbi"},{"id":"shares","when":["company"],"n":{"year":"2025","para":"33"},"source":"rbi"},{"id":"udyam","source":"cgtmse"},{"id":"gst","source":"bankB"}]}`
+
+#### `docs.cost` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `title` | Cost of project, contribution and premises |
+| `land.what` | Agreement to sell or sale deed of the land |
+| `land.why` | Land: {amount} in the cost of project |
+| `building.what` | Civil estimate by a chartered engineer, and building plan sanctioned by the local authority |
+| `building.why` | Building: {amount} in the cost of project |
+| `plant.what` | Supplier quotations or proforma invoices for plant and machinery |
+| `plant.why` | Plant and machinery: {amount} in the cost of project |
+| `fittings.what` | Quotations for furniture and other assets |
+| `fittings.why` | Furniture and other assets: {amount} in the cost of project |
+| `promoter.what` | Bank statement, deposit receipt or certificate from a chartered accountant for the promoter’s contribution |
+| `promoter.why` | Promoter’s contribution: {amount} in the means of finance |
+| `unsecured.what` | Confirmation letter from each lender of the unsecured loans |
+| `unsecured.why` | Unsecured loans: {amount} in the means of finance |
+| `rent.what` | Rent or lease deed of the business premises |
+| `rent.why` | [rentSaid?Rent of {amount} a year in the projected expenses\|Right to occupy the business premises] |
+| `own.what` | Ownership deed and latest property-tax receipt of the business premises |
+| `own.why` | Right to occupy the business premises |
+| `premises.what` | Rent or lease deed, or ownership deed, of the business premises |
+| `premises.why` | Right to occupy the business premises |
+
+Data: `{"rows":[{"id":"land","when":["land"],"amount":["land"],"source":"bankB"},{"id":"building","when":["building"],"amount":["building"],"source":"bankC"},{"id":"plant","when":["plant"],"amount":["machinery"],"source":"bankC"},{"id":"fittings","when":["fittings"],"amount":["furniture","otherAssets"],"source":"bankC"},{"id":"promoter","amount":["promoter"],"source":"bankA"},{"id":"unsecured","when":["unsecured"],"amount":["unsecured"],"source":"rahul"},{"id":"rent","when":["rented"],"amount":["rent"],"source":"bankA"},{"id":"own","when":["owned"],"source":"bankA"},{"id":"premises","when":["!rented","!owned"],"source":"bankA"}]}`
+
+#### `docs.security` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `title` | Security and net worth |
+| `title-deeds.what` | Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt |
+| `title-deeds.why` | [valued?Property offered as security: market value {amount}\|Property offered as security] |
+| `encumbrance.what` | Encumbrance certificate of the property for the last {years} years |
+| `encumbrance.why` | Absence of earlier charges on the property |
+| `valuation.what` | Valuation report by a valuer on the lender’s panel |
+| `valuation.why` | Market value and security cover |
+| `either.what` | Title deed of immovable property, or fixed deposit receipt or life insurance policy, where offered as collateral |
+| `either.why` | Collateral security, if any |
+| `deposits.what` | Fixed deposit receipt or life insurance policy, where offered as additional security |
+| `deposits.why` | Lien or assignment in favour of the lender |
+| `cgtmse.what` | Consent of the borrower to CGTMSE cover and its annual guarantee fee |
+| `cgtmse.why` | [property?Guarantee cover for the portion of the loan not secured by the property\|Guarantee cover in place of collateral and third-party guarantee] |
+| `worth.what` | Statement of assets and liabilities of [one?the proprietor\|[company?the directors\|the partners]] and guarantors |
+| `worth.why` | Net worth of the [one?promoter\|promoters] |
+
+Data: `{"rows":[{"id":"title-deeds","when":["property"],"amount":["collateral"],"source":"bankA"},{"id":"encumbrance","when":["property"],"n":{"years":"13"},"source":"rahul"},{"id":"valuation","when":["property"],"source":"bankC"},{"id":"deposits","when":["property"],"source":"rahul"},{"id":"either","when":["securityUnsaid"],"source":"rahul"},{"id":"cgtmse","when":["cgtmse"],"source":"cgtmse"},{"id":"worth","source":"bankA"}]}`
+
+#### `docs.record` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `title` | Financial record |
+| `accounts.what` | Financial statements and income-tax returns of the business for the last {years} years |
+| `accounts.why` | Past performance of the existing business |
+| `statements.what` | Statements of all bank accounts of the business for the last {months} months |
+| `statements.why` | Turnover and conduct of the accounts |
+| `returns.what` | GST returns for the last {months} months, where registered |
+| `returns.why` | Turnover as reported for tax |
+| `loans.what` | Sanction letters and account statements of the existing loans |
+| `loans.why` | Existing loans included in the debt service |
+| `itr.what` | Income-tax returns of [one?the proprietor\|[company?the directors\|the partners]] for the last {years} years, where filed |
+| `itr.why` | Income of the [one?promoter\|promoters]; the business is new and has no past accounts |
+| `bank.what` | Bank statements of [one?the proprietor\|[company?the directors\|the partners]] for the last {months} months |
+| `bank.why` | Source of the promoter’s contribution |
+| `either.what` | Financial statements, income-tax returns for the last {years} years and bank statements for the last {months} months |
+| `either.why` | Record of the business, or of the [one?promoter\|promoters] where it is new |
+
+Data: `{"rows":[{"id":"accounts","when":["existing"],"n":{"years":"3"},"source":"bankA"},{"id":"statements","when":["existing"],"n":{"months":"12"},"source":"bankB"},{"id":"returns","when":["existing"],"n":{"months":"12"},"source":"bankB"},{"id":"itr","when":["fresh"],"n":{"years":"3"},"source":"bankA"},{"id":"bank","when":["fresh"],"n":{"months":"12"},"source":"bankA"},{"id":"either","when":["!existing","!fresh"],"n":{"years":"3","months":"12"},"source":"bankB"},{"id":"loans","when":["running"],"source":"bankB"}]}`
+
+#### `docs.scheme` version 1
+
+Rule `ch.docs`.
+
+| Part | Words |
+|---|---|
+| `title` | Government scheme: [pmegp?PMEGP\|[pmfme?PMFME\|Mudra]] |
+| `pmegp.what` | PMEGP application on the KVIC portal, with its Application ID |
+| `pmegp.why` | Margin money of {amount}: PMEGP guidelines, para {para} |
+| `special.what` | Caste certificate or special category certificate |
+| `special.why` | Special category rates: PMEGP guidelines, para {para} |
+| `rural.what` | Rural area certificate |
+| `rural.why` | Rural rate of margin money: PMEGP guidelines, para {para} |
+| `classEight.what` | Class VIII pass certificate |
+| `classEight.why` | Project cost above {limit}: PMEGP guidelines |
+| `edp.what` | EDP training certificate |
+| `edp.why` | Required before disbursement: PMEGP guidelines, para {para} |
+| `pmfme.what` | PMFME application on the scheme’s portal, with its reference number |
+| `pmfme.why` | Capital subsidy of {amount} |
+| `fssai.what` | FSSAI registration or licence |
+| `fssai.why` | Food safety compliance of the processing unit |
+| `tarun.what` | Closure letter of the earlier Tarun loan |
+| `tarun.why` | Tarun Plus is available only on repayment of an earlier Tarun loan |
+| `mudra.what` | Mudra loan application, on JanSamarth or at the branch |
+| `mudra.why` | Collateral-free loan under CGFMU guarantee |
+
+Data: `{"rows":[{"id":"pmegp","when":["pmegp"],"amount":["subsidy"],"n":{"para":"11.8"},"source":"pmegp"},{"id":"special","when":["pmegp","special"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"rural","when":["pmegp","rural"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"classEight","when":["classEight"],"source":"pmegp"},{"id":"edp","when":["edp"],"n":{"para":"11.14"},"source":"pmegp"},{"id":"pmfme","when":["pmfme"],"amount":["subsidy"],"source":"pmfme"},{"id":"fssai","when":["pmfme"],"source":"pmfme"},{"id":"mudra","when":["mudra"],"source":"mudra"},{"id":"tarun","when":["mudra","tarunRepaid"],"source":"mudra"}]}`
 
 ### The report's words: the money (Chapters 5 to 9 and Annex A)
 
@@ -832,13 +1001,13 @@ Rule `ch.sales`.
 |---|---|
 | `text` | Projected sales, costs and profit, year-wise, with the break-even level of sales. |
 
-#### `table.sales-profit` version 3
+#### `table.sales-profit` version 4
 
 Rule `ch.sales`.
 
 | Part | Words |
 |---|---|
-| `title` | when `profit1` and `patGrows`: Net profit from the first year, {fy.1}, rising with capacity utilisation<br>when `profit1`: Net profit from the first year, {fy.1}<br>when `profit2`: Net loss in the first year, {fy.1}; net profit from the second year<br>else: Sales and profit, year-wise |
+| `title` | when `profit1` and `patGrows` and `useRises`: Net profit from the first year, {fy.1}, rising with capacity utilisation<br>when `profit1`: Net profit from the first year, {fy.1}<br>when `profit2`: Net loss in the first year, {fy.1}; net profit from the second year<br>else: Sales and profit, year-wise |
 | `note` | [pricesFlat?Selling prices are held constant throughout\|Selling prices are escalated by {price.growth} a year]; [fixedByYear?fixed costs are as estimated for each year\|fixed costs are escalated by {fixed.growth} a year]. |
 | `head` | ₹ lakh, unless stated |
 | `use` | Capacity utilisation |
@@ -892,26 +1061,26 @@ Rule `ch.repay`.
 |---|---|
 | `text` | Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period. |
 
-#### `picture.cover-by-year` version 5
+#### `picture.cover-by-year` version 6
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `title` | when `reading.comfortable` and `partLow`: DSCR above the benchmark in every full year of sales<br>when `reading.comfortable`: DSCR above the benchmark in every year<br>when `reading.tight` and `partLow`: Debt service is covered in every full year of sales; minimum DSCR in {dscr.low.fy}<br>when `reading.tight`: Debt service is covered in every year; minimum DSCR in {dscr.low.fy}<br>else: Cash available for debt service falls short of debt service in {dscr.low.fy} |
+| `title` | when `reading.comfortable` and `partLow`: DSCR above the benchmark in every full year of sales<br>when `reading.comfortable`: DSCR above the benchmark in every year<br>when `reading.tight` and `partLow`: Debt service is covered in every full year of sales; minimum DSCR in {dscr.low.fy}<br>when `reading.tight`: Debt service is covered in every year; minimum DSCR in {dscr.low.fy}<br>when `yearsShort`: Cash available for debt service falls short of debt service in {dscr.short.n}<br>else: Cash available for debt service falls short of debt service in {dscr.low.fy} |
 | `note` | DSCR in times: each year against the single-year benchmark of {level.low}, and the average over the loan period against the benchmark of {level.avg}. At {just}, cash available for debt service equals debt service. |
 | `head` | Times |
 | `dscr` | DSCR |
 | `over` | Average |
-| `part` | Average excluding {dscr.part.fy}, the final part year |
+| `part` | Average without {dscr.part.fy}, the last part year |
 
-#### `reading.dscr` version 6
+#### `reading.dscr` version 7
 
 Rule `ch.repay`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.comfortable`: The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `lowFirst`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.\|]<br>when `reading.tight`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]<br>else: In {dscr.low.fy} cash available for debt service falls short of debt service: the DSCR is {dscr.low}. The shortfall is to be met by [one?the proprietor\|the partners], or the loan amount or repayment period revised before the application is made. |
+| `text` | when `reading.comfortable` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `partLow`: {dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]<br>when `reading.comfortable`: The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]<br>when `reading.tight` and `lowFirst`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.\|]<br>when `reading.tight`: Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above\|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]<br>when `yearsShort`: Cash available for debt service falls short of debt service in {dscr.short.n}. The DSCR of {dscr.low.fy} is {dscr.low}. The shortfall is to be met by [one?the proprietor\|the partners], or the loan amount or repayment period revised before the application is made.<br>else: In {dscr.low.fy} cash available for debt service falls short of debt service: the DSCR is {dscr.low}. The shortfall is to be met by [one?the proprietor\|the partners], or the loan amount or repayment period revised before the application is made. |
 
 #### `table.cash-for-loan` version 3
 
@@ -970,7 +1139,7 @@ Rule `ch.cases`.
 | `note` | when `lateCases`: DSCR in times, year-wise, in each case. A delayed start moves the last instalments into a further year.<br>else: DSCR in times, year-wise, in each case. |
 | `head` | Times |
 
-#### `table.cases` version 4
+#### `table.cases` version 5
 
 Rule `ch.cases`.
 
@@ -984,7 +1153,7 @@ Rule `ch.cases`.
 | `base.why` | As projected |
 | `base.do` | No change |
 | `short` | deficit, first in |
-| `without` | {avg} excluding {fy} |
+| `without` | {avg} without {fy} |
 | `note` | Cash in ₹ lakh. Each case changes only what it names; tax, working capital and cash follow from it. The size of each change is assumed for this line of activity (Chapter 11). |
 
 #### `lede.annexA` version 2
@@ -1096,7 +1265,7 @@ Rule `annex.a.ratios`.
 
 Data: `{"no":"A.5","work":[{"id":"currentRatio","from":"bs","level":"currentRatio","top":["stock","debtors","cash"],"bottom":["wcLoan","creditors","due12"]},{"id":"debtEquity","from":"bs","level":"debtEquity","top":["termLoan","-due12","unsecured"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"tolTnw","from":"bs","level":"tolTnw","top":["unsecured","termLoan","wcLoan","creditors"],"bottom":["netWorth","-preliminaryLeft"]},{"id":"interestCover","from":"pl","level":"interestCover","top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["tlInterest","wcInterest","guaranteeFee"]},{"id":"netMarginPct","from":"pl","pct":true,"top":["pat"],"bottom":["sales"]},{"id":"facr","from":"bs","level":"facr","top":["netBlock"],"bottom":["termLoan"]},{"id":"dscr","from":"a4","level":"dscrLowest","top":["available"],"bottom":["service"]},{"id":"grossMarginPct","from":"pl","pct":true,"top":["pbdit","fixed"],"bottom":["sales"]},{"id":"ebitdaMarginPct","from":"pl","pct":true,"top":["pbdit"],"bottom":["sales"]},{"id":"roce","from":"plbs","pct":true,"top":["pbt","tlInterest","wcInterest","guaranteeFee"],"bottom":["netWorth","unsecured","termLoan","-due12"]},{"id":"roe","from":"plbs","pct":true,"top":["pat"],"bottom":["netWorth"]},{"id":"assetTurnover","from":"plbs","top":["sales"],"bottom":["assets"]}]}`
 
-#### `statement.wc-worth-repay` version 3
+#### `statement.wc-worth-repay` version 4
 
 Rule `annex.a`.
 
@@ -1110,6 +1279,7 @@ Rule `annex.a`.
 | `principal` | Principal |
 | `closing` | Closing balance |
 | `worth.what` | Cash outflow and inflow |
+| `worth.annual` | Annual net cash inflows (cash available less working-capital margin addition) |
 | `worth.amount` | ₹ |
 | `worth.irr` | Project IRR, a year |
 
@@ -1127,13 +1297,13 @@ Rule `ch.monthly`.
 |---|---|
 | `text` | Chapter 8 is by full years. This chapter sets out the first year month-wise from the commencement of sales in {start}: whether the cash of each month meets the debt service falling due in it and, where it does not, the cash to be held to bridge it. Sales and costs of the year are spread evenly over the months of sales; interest and instalments of each loan fall in the months of its schedule. Figures are before tax, which is paid annually. |
 
-#### `picture.months-cover` version 2
+#### `picture.months-cover` version 3
 
 Rule `ch.monthly`.
 
 | Part | Words |
 |---|---|
-| `title` | when `monthsShort`: Cash available falls short of debt service in some months<br>else: Cash available covers debt service in every month |
+| `title` | when `monthsShort`: Cash available for debt service falls short in {months.short.n}<br>else: Cash available covers debt service in every month |
 | `note` | ₹ lakh. Cash available: profit before interest, depreciation and tax, less interest on the working-capital limit[guarantee? and the guarantee fee\|]. Debt service: interest and instalment of each term loan in the month. |
 | `head` | ₹ lakh |
 | `cash` | Cash available |

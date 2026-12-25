@@ -11,7 +11,6 @@ import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
-import { RatioLabel } from './worked/LiveSheet';
 import { keepYears } from './fields';
 import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
@@ -81,13 +80,20 @@ function TableOf({ t }: { t: Table }) {
       </tr></thead>
       <tbody>{t.rows.map((r, j) => r.kind === 'head'
         ? <tr key={j} class="sheet-row-head"><th scope="colgroup" colSpan={run.length + 1}>{cell(r, 0)}</th></tr>
-        : <tr key={j} class={r.kind ? `sheet-row-${r.kind}` : r.note ? 'sheet-row-note' : ''}>
+        : <tr key={j} class={r.kind ? `sheet-row-${r.kind}` : r.note ? 'sheet-row-note' : r.cells.every((c) => c.text === '\u00a0') ? 'sheet-row-fill' : ''}>
           <th scope="row" class="sheet-name">{cell(r, 0)}</th>
           {run.map((i) => <td key={i} class={t.columns[i].wrap ? 'sheet-name' : ''}><Fresh text={cell(r, i)} /></td>)}
         </tr>)}</tbody>
     </table>
   </div>)}</>;
 }
+
+/** Two strips of key figures in a row stand as one where together they fill lines of four, or fit one line (PR-33): eight figures, four by two, with no gap. */
+const joined = (blocks: Block[]): Block[] => blocks.reduce<Block[]>((all, b) => {
+  const last = all[all.length - 1];
+  return last?.kind === 'figures' && b.kind === 'figures' && ((last.items.length + b.items.length) % 4 === 0 || last.items.length + b.items.length < 4)
+    ? [...all.slice(0, -1), { ...last, items: [...last.items, ...b.items] }] : [...all, b];
+}, []);
 
 function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
   switch (b.kind) {
@@ -117,18 +123,18 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     case 'list': return <ul class={b.small ? 'sheet-list sheet-muted' : 'sheet-list'}>{b.items.map((t, i) => <li key={i}>{keepYears(t)}</li>)}</ul>;
     case 'pairs': return <dl class="sheet-pairs">{b.pairs.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>;
     case 'facts': return <div class="sheet-facts">{b.lines.map((line, i) => <dl key={i}>{line.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><Fresh text={v} /></dd></div>)}</dl>)}</div>;
-    case 'figures': return <dl class="sheet-figures">{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
+    case 'figures': return <dl class={b.items.length % 4 ? 'sheet-figures' : 'sheet-figures sheet-fours'}>{b.items.map((f) => <div key={f.label}><dt>{f.label}</dt><dd class="sheet-figure"><Fresh text={f.value} /></dd>{f.level && <dd class="sheet-text">{f.level}</dd>}{f.note && <dd class="sheet-muted">{f.note}</dd>}</div>)}</dl>;
     case 'box': return <div class="sheet-box"><p class="sheet-box-title"><Fresh text={b.title} /></p><ul class="sheet-list">{b.items.map((t, i) => <li key={i}>{t}</li>)}</ul></div>;
     case 'table': return <TableOf t={signed(b.table)} />;
     case 'tests': if (b.rows) return <div class="sheet-tests">
       <p class="sheet-heading">{keepYears(b.title)}<span class="sheet-unit">{keepYears(rowsKey(b) ?? '')}</span></p>
-      {/* UX-47.5: a line a ratio, as the live sheet sets its Key ratios. */}
-      <dl class="sheet-ratio-rows">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
-        <dt><RatioLabel label={t.label} /></dt>
-        <dd class="sheet-figure"><Fresh text={t.value} /></dd>
-        <dd class="sheet-muted">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong> </>}{t.sub && <>{keepYears(t.sub)} </>}{t.target}</dd>
+      {/* PR-33: four to a line, as the PDF sets them: the name, the figure with its benchmark, the year. */}
+      <dl class="sheet-ratios">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
+        <dt>{t.label}</dt>
+        <dd><span class="sheet-figure"><Fresh text={t.value} /></span> <Mark ok={t.ok} small /> <span class="sheet-muted">{t.target}</span></dd>
+        <dd class="sheet-muted">{!t.ok && <><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}{t.sub && ', '}</strong></>}{t.sub && keepYears(t.sub)}</dd>
       </div>)}</dl>
-      {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
+      {b.said && <p class="sheet-muted sheet-ratios-said"><Fresh text={b.said} /></p>}
     </div>;
     return <div class="sheet-tests">
       <p class="sheet-heading">{keepYears(b.title)}</p>
@@ -165,7 +171,17 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
           ...(r.group ? { group: r.group } : {}), spoken: `${r.group ? `${r.group}, ` : ''}${r.label}: ${c.names[0]} ${said(r, 0)}, ${c.names[1]} ${said(r, 1)}` }))} />;
     }
     case 'tiers': return <TierBlocks d={b.tiers} />;
-    case 'drawing': case 'side': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
+    case 'side': {
+      // Two tables beside each other, as the PDF sets them (PR-33): the shorter one is filled out, so both totals stand on one line.
+      const sides = [b.plain.slice(0, b.split), b.plain.slice(b.split)], body = (x: Block) => (x.kind === 'table' ? x.table.rows.filter((r) => r.kind !== 'total').length : 0);
+      const most = b.level ? Math.max(...b.plain.map(body)) : 0;
+      const filled = (x: Block): Block => { if (x.kind !== 'table' || body(x) >= most) return x;
+        const at = x.table.rows.findIndex((r) => r.kind === 'total'), rows = [...x.table.rows];
+        rows.splice(at < 0 ? rows.length : at, 0, ...Array.from({ length: most - body(x) }, () => ({ cells: x.table.columns.map(() => ({ text: '\u00a0' })) })));
+        return { ...x, table: { ...x.table, rows } }; };
+      return <div class={b.level ? 'sheet-side sheet-level' : 'sheet-side'}>{sides.map((side, k) => <div key={k}>{side.map((x, i) => <BlockOf key={i} b={filled(x)} doc={doc} pages={pages} />)}</div>)}</div>;
+    }
+    case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
     case 'glance': return <Glance g={b.glance} />;
     case 'plan': return <>{b.plan.floors.map((f, i) => <PlanFloorSheet key={i} f={f} />)}</>;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
@@ -215,7 +231,7 @@ export function PaperPart({ doc, part, testid }: { doc: Doc; part: string; testi
   return <div data-testid={testid} data-part={at.name} class="sheet sheet-live paper">
     <div class="sheet-in">
       <p class="sheet-run"><span>{doc.header}</span>{doc.mark && <strong>{doc.mark}</strong>}</p>
-      <div class="sheet-body sheet-part"><Live.Provider value>{at.blocks.map((b, i) => (b.kind === 'glance' ? <Glance key={i} g={b.glance} fit /> : <BlockOf key={i} b={b} doc={doc} />))}</Live.Provider></div>
+      <div class="sheet-body sheet-part"><Live.Provider value>{joined(at.blocks).map((b, i) => (b.kind === 'glance' ? <Glance key={i} g={b.glance} fit /> : <BlockOf key={i} b={b} doc={doc} />))}</Live.Provider></div>
     </div>
   </div>;
 }
@@ -255,7 +271,7 @@ export function Paper({ doc: whole, pages, label, only: asked, bare, cut, previe
         {!sh.cover && <p class="sheet-run"><span>{doc.header}</span>{doc.mark && <strong>{doc.mark}</strong>}</p>}
         <div class="sheet-body">
           {sh.parts.map((part) => <div key={part.name} id={bare ? undefined : sheetId(part.name)} data-part={part.name} class="sheet-part">
-            {part.blocks.map((b, i) => <BlockOf key={i} b={b} doc={doc} pages={pages} />)}
+            {joined(part.blocks).map((b, i) => <BlockOf key={i} b={b} doc={doc} pages={pages} />)}
             {part.ghost ? <div class="sheet-ghost" aria-hidden="true">{Array.from({ length: part.ghost }, (_, i) => <span key={i} />)}</div> : null}
           </div>)}
         </div>

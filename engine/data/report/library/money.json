@@ -75,10 +75,10 @@
       "parts": { "text": "Projected sales, costs and profit, year-wise, with the break-even level of sales." }
     },
     {
-      "id": "table.sales-profit", "v": 3, "rule": "ch.sales",
+      "id": "table.sales-profit", "v": 4, "rule": "ch.sales",
       "parts": {
         "title": [
-          { "when": ["profit1", "patGrows"], "text": "Net profit from the first year, {fy.1}, rising with capacity utilisation" },
+          { "when": ["profit1", "patGrows", "useRises"], "text": "Net profit from the first year, {fy.1}, rising with capacity utilisation" },
           { "when": "profit1", "text": "Net profit from the first year, {fy.1}" },
           { "when": "profit2", "text": "Net loss in the first year, {fy.1}; net profit from the second year" },
           { "text": "Sales and profit, year-wise" }
@@ -133,31 +133,33 @@
       "parts": { "text": "Lenders generally look for a DSCR of at least {level.low} in each year and an average of at least {level.avg} over the loan period." }
     },
     {
-      "id": "picture.cover-by-year", "v": 5, "rule": "ch.repay",
+      "id": "picture.cover-by-year", "v": 6, "rule": "ch.repay",
       "parts": {
         "title": [
           { "when": ["reading.comfortable", "partLow"], "text": "DSCR above the benchmark in every full year of sales" },
           { "when": "reading.comfortable", "text": "DSCR above the benchmark in every year" },
           { "when": ["reading.tight", "partLow"], "text": "Debt service is covered in every full year of sales; minimum DSCR in {dscr.low.fy}" },
           { "when": "reading.tight", "text": "Debt service is covered in every year; minimum DSCR in {dscr.low.fy}" },
+          { "when": "yearsShort", "text": "Cash available for debt service falls short of debt service in {dscr.short.n}" },
           { "text": "Cash available for debt service falls short of debt service in {dscr.low.fy}" }
         ],
         "note": "DSCR in times: each year against the single-year benchmark of {level.low}, and the average over the loan period against the benchmark of {level.avg}. At {just}, cash available for debt service equals debt service.",
         "head": "Times",
         "dscr": "DSCR",
         "over": "Average",
-        "part": "Average excluding {dscr.part.fy}, the final part year"
+        "part": "Average without {dscr.part.fy}, the last part year"
       }
     },
     {
-      "id": "reading.dscr", "v": 6, "rule": "ch.repay",
+      "id": "reading.dscr", "v": 7, "rule": "ch.repay",
       "parts": {
         "text": [
-          { "when": ["reading.comfortable", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
-          { "when": ["reading.tight", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
-          { "when": "reading.comfortable", "text": "The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]" },
-          { "when": ["reading.tight", "lowFirst"], "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.|]" },
-          { "when": "reading.tight", "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Excluding {dscr.part.fy}, the final part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": ["reading.comfortable", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on the DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": ["reading.tight", "partLow"], "text": "{dscr.first.fy} has {first.months} of sales; its DSCR of {dscr.first} is shown but not tested against the benchmarks, which apply from the first full year of sales. From then on debt service is covered in every year; the minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period, {dscr.first.fy} included, is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": "reading.comfortable", "text": "The DSCR is at least {dscr.low} in every year, against a benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, in which a full year’s cash is set against only the instalments falling due in it, the average DSCR is {dscr.avg.part}.]" },
+          { "when": ["reading.tight", "lowFirst"], "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, the first year, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.][has.cases? Chapter 9 sets out the effect of a weaker first year.|]" },
+          { "when": "reading.tight", "text": "Debt service is covered in every year. The minimum DSCR is {dscr.low} in {dscr.low.fy}, [lowAbove?above|below] the single-year benchmark of {level.low}. The average DSCR over the loan period is {dscr.avg}, against a benchmark of {level.avg}.[avgPart? Without {dscr.part.fy}, the last part year, the average DSCR is {dscr.avg.part}.]" },
+          { "when": "yearsShort", "text": "Cash available for debt service falls short of debt service in {dscr.short.n}. The DSCR of {dscr.low.fy} is {dscr.low}. The shortfall is to be met by [one?the proprietor|the partners], or the loan amount or repayment period revised before the application is made." },
           { "text": "In {dscr.low.fy} cash available for debt service falls short of debt service: the DSCR is {dscr.low}. The shortfall is to be met by [one?the proprietor|the partners], or the loan amount or repayment period revised before the application is made." }
         ]
       }
@@ -217,7 +219,7 @@
       }
     },
     {
-      "id": "table.cases", "v": 4, "rule": "ch.cases",
+      "id": "table.cases", "v": 5, "rule": "ch.cases",
       "parts": {
         "head.case": "Case and change assumed",
         "head.low": "Lowest year’s DSCR",
@@ -227,7 +229,7 @@
         "base.why": "As projected",
         "base.do": "No change",
         "short": "deficit, first in",
-        "without": "{avg} excluding {fy}",
+        "without": "{avg} without {fy}",
         "note": "Cash in ₹ lakh. Each case changes only what it names; tax, working capital and cash follow from it. The size of each change is assumed for this line of activity (Chapter 11)."
       }
     },
@@ -321,8 +323,8 @@
       }
     },
     {
-      "id": "statement.wc-worth-repay", "v": 3, "rule": "annex.a",
-      "parts": { "wc": "Working-capital assessment", "worth": "Project return (IRR and NPV)", "schedule": "Term loan repayment schedule", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Closing balance", "worth.what": "Cash outflow and inflow", "worth.amount": "₹", "worth.irr": "Project IRR, a year" },
+      "id": "statement.wc-worth-repay", "v": 4, "rule": "annex.a",
+      "parts": { "wc": "Working-capital assessment", "worth": "Project return (IRR and NPV)", "schedule": "Term loan repayment schedule", "fy": "Year", "interest": "Interest", "principal": "Principal", "closing": "Closing balance", "worth.what": "Cash outflow and inflow", "worth.annual": "Annual net cash inflows (cash available less working-capital margin addition)", "worth.amount": "₹", "worth.irr": "Project IRR, a year" },
       "data": { "wc": "A.6", "worth": "A.7", "schedule": "A.8" }
     }
   ]

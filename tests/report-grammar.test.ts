@@ -67,13 +67,8 @@ const fill = (p: Line[]) => (TOP_BARE - Math.min(TOP_BARE, ...body(p).map((l) =>
 /** A heading as the PDF sets one: in larger letters than the words, and not a key figure. */
 const heading = (l: Line) => l.size >= 11.8 && /\p{L}{3}/u.test(l.text) && !/^[₹\d,.\s%×x–-]+$/.test(l.text);
 
-/**
- * The one page under the floor, named here so that it is seen and held where it is: the café's declaration page. Its
- * last chapter is short (no open points, no enclosures) and the page before ends on a table of tall rows, so no whole
- * row carried over leaves both pages half full: with none carried they stand at 62% and 46%, with one at 49.6% and 69%
- * and a row alone atop a page. It stood so on main before the café joined this file.
- */
-const SHORT: Record<string, string[]> = { 'the café, short of its benchmarks': ['page 8 of 13: 46% full'] };
+/** A page under the floor would be named here, so that it is seen: none since the documents' chapter (PR-32) filled the café's last. */
+const SHORT: Record<string, string[]> = {};
 
 describe.each(Object.keys(CASES))('the project report’s pages, %s', (name) => {
   it('leaves no page inside the report more than half empty, and no stub at the end', async () => {
@@ -301,19 +296,12 @@ describe.each(Object.keys(CASES))('the Word copy keeps a heading with what it he
 });
 
 // The audit of the first compact papers (Rahul, 22-12-2026, ledger UX-76).
-/**
- * The one case whose glance still runs on to page 3, named here so that it is seen: at Professional with a moratorium
- * it prints eight observations and a four-line label under the average DSCR. On main it ran further, and the worked
- * example's ran over as well; a row of its own fits the observations to the page.
- */
-const RUNS_ON = new Set(['the worked example, Professional, with a moratorium']);
-
 describe.each(Object.keys(CASES))('the front of the report (D-DOC-41), %s', (name) => {
   it('holds Project at a glance on page 2 alone, and opens the first chapter on page 3', async () => {
     const { pages } = await files(name), texts = (p: Line[]) => body(p).map((l) => l.text);
     // The cover's contents name it too, so the count starts at page 2: its heading stands there and on no later page.
     expect(pages.flatMap((p, i) => (i && p.some((l) => /^Project at a glance/.test(l.text) && heading(l)) ? [i + 1] : []))).toEqual([2]);
-    expect(/^01 /.test(texts(pages[2])[0])).toBe(!RUNS_ON.has(name));
+    expect(/^01 /.test(texts(pages[2])[0])).toBe(true);
   }, 60_000);
 });
 
@@ -343,13 +331,13 @@ describe('the audit of 22-12-2026 (UX-76)', () => {
     expect(pages.flatMap((p, i) => (texts(p).includes('Key observations') ? [i + 1] : []))).toEqual([2]);
   }, 60_000);
 
-  it('gives every row of Key ratios its answer in the Word copy (76.2a)', async () => {
-    const { word } = await files(TEN), at = word.indexOf('Tested | Figure | Benchmark | Answer');
-    expect(at).toBeGreaterThan(0);
-    const rows = word.slice(at + 1, at + 9).map((l) => l.split(' | '));
-    expect(rows.map((r) => r[0])).toContain('Fixed-asset cover, 2031-32');
-    expect(rows.filter((r) => r.length !== 4 || !/^(Meets|Falls short)$/.test(r[3]))).toEqual([]);
-    expect(rows.find((r) => r[0] === 'Fixed-asset cover, 2031-32')![3]).toBe('Falls short');
+  it('sets Key ratios four to a row in the Word copy too, each with its benchmark, the one that falls short named on the heading (76.2a, PR-33)', async () => {
+    const { word } = await files(TEN), at = word.findIndex((l) => l.startsWith('Key ratios'));
+    expect(word[at]).toMatch(/^Key ratios 1 of 8 falls short of the benchmark: fixed-asset cover$/);
+    const cells = word.slice(at + 1, at + 3).map((l) => l.split(' | '));
+    expect(cells.map((r) => r.length)).toEqual([4, 4]);
+    expect(cells.flat().filter((c) => !/ −?\d+\.\d+ [≥≤] \d+\.\d+ /.test(c))).toEqual([]);
+    expect(cells.flat().find((c) => c.startsWith('Fixed-asset cover'))).toMatch(/≥ 1\.20 Falls short, 2031-32$/);
   }, 60_000);
 
   it('names the amber years under their case, a run of years by its first and last (76.2b)', () => {
@@ -370,10 +358,12 @@ describe('the audit of 22-12-2026 (UX-76)', () => {
     expect(basis[at + 1]).toBe('(ISCR)');
   }, 60_000);
 
-  it('keeps the words on all borrowings with chapter 7, so that chapter 8 opens its page (76.4a)', async () => {
-    const { pages } = await files(KIRAN), at = pages.findIndex((p) => texts(p)[0] === '08 Sensitivity analysis');
+  it('keeps the words on all borrowings with their chapter, never alone atop a page (76.4a)', async () => {
+    const { pages } = await files(KIRAN), said = 'DSCR on all borrowings, including working capital:', at = pages.findIndex((p) => texts(p).some((t) => t.startsWith(said)));
     expect(at).toBeGreaterThan(0);
-    expect(texts(pages[at - 1]).some((t) => t.startsWith('DSCR on all borrowings, including working capital:'))).toBe(true);
+    const lines = texts(pages[at]), i = lines.findIndex((t) => t.startsWith(said)), next = lines.findIndex((t) => / Sensitivity analysis$/.test(t));
+    expect(i).toBeGreaterThan(4);
+    expect(next === -1 || next > i).toBe(true);
   }, 60_000);
 
   it('says the unit over the project return’s cash flows, and the fee’s source where the fee is stated (76.4c)', async () => {

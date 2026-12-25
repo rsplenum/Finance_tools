@@ -4,8 +4,8 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 
 | Wave | Points | State |
 |---|---|---|
-| 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | built 25-12-2026, draft PR from `claude/report37-wave1`, waits for Rahul’s review (D-POL-86 to 89) |
-| 2 PDF, Word and Excel | PR-32 to 37 | waits |
+| 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | merged 25-12-2026, PR #695, on Rahul’s word (D-POL-86 to 89) |
+| 2 PDF, Word and Excel | PR-32 to 37 | built 25-12-2026, draft PR from `claude/report37-wave2`, waits for Rahul’s review (D-DOC-42, 43). 13 of 37 done |
 | 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | waits |
 | 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | waits (PR #693 holds the parked `/_preview/` work) |
 
@@ -25,12 +25,12 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 
 | Status | ID | Point (Rahul’s words) | Files changed | Verification note |
 |---|---|---|---|---|
-| [ ] | PR-32 | Add dynamic chapter for Documents Required to be submitted to the bank based on user inputs. | | |
-| [ ] | PR-33 | Tighten Page 2 `Project at a glance` (compact 4×2 Key Ratios grid, zero Page 3 spillover, side-by-side Cost of Project & Means of Finance in both PDF and online report; eliminate wasted vertical space). | | |
-| [ ] | PR-34 | Chapter 5 PDF table: wrap "₹ lakh, unless stated" and "Capacity utilisation" cleanly where helpful, and omit empty capacity rows / empty Chapter 2 stub when lump-sum sales are used. | | |
-| [ ] | PR-35 | Fix PDF-wide narrow container width leaving uneven blank right margins (use full A4 printable width `493 pt`, stop Page 14 unnecessarily wrapping "Average without 2036-37, the last part year"). | | |
-| [ ] | PR-36 | Deduplicate the 11× repeated phrase "Cash available, less addition to margin for working capital" in Annexure E IRR table. | | |
-| [ ] | PR-37 | Fix remaining PDF/DOCX/Excel defects: Annexure A `Months of sales: 0.00` (must be integer months), missing `₹` and math operator glyphs, Annexure H column collisions/mid-number wrapping, and DOCX/Excel parity. | | |
+| [x] | PR-32 | Add dynamic chapter for Documents Required to be submitted to the bank based on user inputs. | `engine/data/report/library/documents.json`, `rules/standard.json`, `engine/report-compose.ts` `documents()`; `site/src/report/model.ts` `filingOf`, `paper.ts` | `tests/report-wave2.test.ts`: the rows for a proprietor, firm, LLP and company, a building, machinery, a property, CGTMSE, a running business, PMEGP and PMFME, in all three copies. Each row names its source; the encumbrance certificate’s 13 years is Rahul’s figure, unverified |
+| [x] | PR-33 | Tighten Page 2 `Project at a glance` (compact 4×2 Key Ratios grid, zero Page 3 spillover, side-by-side Cost of Project & Means of Finance in both PDF and online report; eliminate wasted vertical space). | `layout.ts` `ratioGrid`, `cover`; `docx.ts`; `paper.ts`; screen: `Paper.tsx`, `global.css` | `tests/report-wave2.test.ts`: page 2 whole and page 3 opening Chapter 1 on every case of the project report’s tests; four ratios to a row. The screen: eight figures four by two, both totals on one line |
+| [x] | PR-34 | Chapter 5 PDF table: wrap "₹ lakh, unless stated" and "Capacity utilisation" cleanly where helpful, and omit empty capacity rows / empty Chapter 2 stub when lump-sum sales are used. | `engine/report-compose.ts`, `library/money.json`, `layout.ts` | `tests/report-wave2.test.ts`: no capacity row and no stub on yearly sales alone, in any copy; both kept with a product schedule |
+| [x] | PR-35 | Fix PDF-wide narrow container width leaving uneven blank right margins (use full A4 printable width `493 pt`, stop Page 14 unnecessarily wrapping "Average without 2036-37, the last part year"). | `layout.ts` `measure`, `units`, `voice.ts`, `docx.ts` | `tests/report-wave2.test.ts`: every row of figures in Chapter 5 and Annexures A to F ends at the right edge (493 pt); Annexure D’s average on one line |
+| [x] | PR-36 | Deduplicate the 11× repeated phrase "Cash available, less addition to margin for working capital" in Annexure E IRR table. | `site/src/report/document.ts`, `engine/report-compose.ts` | `tests/report-wave2.test.ts`: the words once in the PDF, Word and Excel copies, then a row a year |
+| [x] | PR-37 | Fix remaining PDF/DOCX/Excel defects: Annexure A `Months of sales: 0.00` (must be integer months), missing `₹` and math operator glyphs, Annexure H column collisions/mid-number wrapping, and DOCX/Excel parity. | `document.ts`, `voice.ts` `SIGNS`, `layout.ts`, `docx.ts` `setWidths`, `xlsx.ts` `roomy`, `engine/prove/footing.ts`, `digest.ts` | `tests/report-wave2.test.ts`: whole months of sales (5, then 12 a year); no “Rs”, no hyphen for a minus and no box for a sign, on four cases; every amount in Annexure H whole up to ₹12 crore. Every Excel proof of `main` kept (`paper-counts`). The last year reads 12 months, not 7: the engine counts that year’s whole sales (D-POL-05) |
 
 ## Wave 3: Input Flow, Keyboard UX, Progressive Disclosure & Security
 

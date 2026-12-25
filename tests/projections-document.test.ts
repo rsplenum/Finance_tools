@@ -63,8 +63,8 @@ describe('projections document, case P', () => {
     const cells = JSON.stringify(await workbook(xlsxOf(d, MADE)));
     for (const t of ['Sample Metals', 'Projected ratios against benchmarks', 'Assessed by the turnover method for', 'Authorised signatory'])
       expect([pdf.includes(t), cells.includes(t), word.includes(t)]).toEqual([true, true, true]);
-    // The PDF wraps the limit's name in its column of 72 mm (PAPER3): its year read back after the figure.
-    expect(pdf).toMatch(/\nAssessed by the turnover method for [\d,]+\n2027-28\n/);
+    // The names take the whole width the figures leave (PR-35), so the limit's name and its year stand on one line.
+    expect(pdf).toMatch(/\nAssessed by the turnover method for 2027-28 [\d,]+\n/);
     expect([cells, word].map((x) => x.includes('Assessed by the turnover method for 2027-28'))).toEqual([true, true]);
   });
 });

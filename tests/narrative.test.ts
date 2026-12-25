@@ -189,8 +189,9 @@ describe('the words in the document', () => {
   it('drafted but not ticked: left out, and no need, as the words are off the walk (UX-43.15)', () => {
     const s = { ...R, words };
     const d = reportDoc(s, p, TODAY)!;
-    // Chapter 2 has nothing from the answers and no ticked words: not printed (UX-46.4).
-    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise', '2 Operating arrangements']);
+    // A chapter with nothing from the answers and no ticked words is not printed (UX-46.4), and neither is one that would
+    // hold an empty capacity table alone (PR-34).
+    expect(d.parts.map((x) => x.name).slice(0, 5)).toEqual(['Cover', 'Project at a glance', 'Financial summary', '1 Promoter and enterprise', '2 Implementation programme']);
     expect(docText({ ...d, parts: [ch2(d)] })).not.toMatch(/The market/);
     expect(wordsNeeds(words)).toEqual(['The report’s words: read them, then tick that they are true']);
     expect(docStatus(s, p)).toBe('All questions answered');

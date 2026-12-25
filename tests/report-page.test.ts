@@ -133,8 +133,8 @@ describe('the project report to download', () => {
     // and the rest are numbered without a gap.
     const listed = [
       'Project at a glance', '1. Promoter and enterprise',
-      '2. Operating arrangements', '3. Implementation programme', '4. Basis of cost and proposed credit facilities', '5. Projected operating performance',
-      '6. Debt service coverage and financial ratios', '7. Sensitivity analysis', '8. Basis of financial projections', '9. Statutory approvals and declaration',
+      '2. Implementation programme', '3. Basis of cost and proposed credit facilities', '4. Projected operating performance',
+      '5. Debt service coverage and financial ratios', '6. Sensitivity analysis', '7. Basis of financial projections', '8. Documents to submit with this application', '9. Statutory approvals and declaration',
       ...['A · Projected statement of profit and loss', 'B · Projected balance sheet', 'C · Projected cash flow statement', 'D · Debt service coverage computation',
         'E · Projected financial ratios and basis of computation', 'F · Working-capital assessment', 'G · Term loan repayment schedule'].map((x) => `Annexure ${x}`),
     ];
