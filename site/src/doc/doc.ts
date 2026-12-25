@@ -231,8 +231,9 @@ export interface Cover {
 }
 
 /** `paper`: a block only the PDF and Word copies print, laid out as an issued report sets it (the glance's cost and means of finance); the Excel copy keeps its own (`sheet`).
- *  `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */
-export type Block = BlockOf & { again?: true; paper?: true };
+ *  `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`).
+ *  `stamp`: the line that says a paper is an example (LoadExample.tsx), nothing of the case: `isFront` passes over it. */
+export type Block = BlockOf & { again?: true; paper?: true; stamp?: true };
 type BlockOf =
   | ({ kind: 'cover' } & Cover)
   /** The parts with a `section`, in order, each with its page in the PDF; a contents field in the Word copy; links in the Excel copy. */
@@ -319,13 +320,16 @@ export interface Doc {
   parts: Part[];
 }
 
+/** A block of a paper's front: the cover, the contents, or the stamp of an example. It says nothing of the case itself. */
+export const isFront = (b: Block) => b.kind === 'cover' || b.kind === 'contents' || !!b.stamp;
 /**
  * How many of a paper's first parts a free preview shows (UX-83.1): the cover with its contents, and the first part that
  * says something (At a glance, a summary). Every part after them opens with payment: the statements, the ratios, the
- * schedules. One rule for the PDF (pdf.ts) and for the pile on the page (Paper.tsx, Stack.tsx).
+ * schedules. One rule for the PDF (pdf.ts) and for the pile on the page (Paper.tsx, Stack.tsx). An example opens as many
+ * as a borrower's own paper: its stamp is no part that says something (UX-90).
  */
 export function freeParts(doc: Doc): number {
-  const bare = (p?: Part) => !!p && p.blocks.every((b) => b.kind === 'cover' || b.kind === 'contents');
+  const bare = (p?: Part) => !!p && p.blocks.every(isFront);
   return Math.min(doc.parts.length, bare(doc.parts[0]) ? 2 : 1);
 }
 /** The paper as the page's preview pile shows it: the first part behind payment starts a sheet of its own, so no line of

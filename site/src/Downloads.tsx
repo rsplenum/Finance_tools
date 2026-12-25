@@ -42,8 +42,8 @@ export function useFirm() {
   return firm;
 }
 /** A day as the site writes it: 27-12-2026. */
-const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
-const NO_NAME = "Add the borrower's name first: one payment opens one borrower's document.";
+export const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
+export const NO_NAME = "Add the borrower's name first: one payment opens one borrower's document.";
 
 export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */

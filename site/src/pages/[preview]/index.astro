@@ -1,0 +1,52 @@
+---
+/**
+ * The tool previews (PAPER1): the two tools already on the Desk and Live Paper shell, and where the other five stand.
+ * Unlisted: on no menu, the site map nor sitemap.xml, and `noindex, nofollow`.
+ */
+import Base from '../../Base.astro';
+
+export const getStaticPaths = () => [{ params: { preview: '_preview' } }];
+
+const ready = [
+  { href: '/_preview/eligibility/', name: 'Loan eligibility', desk: 'One-page report', line: 'Each applicant’s income for three years, the loans they repay, and the largest loan worked out as you type. The page beside the questions is the report you download.', live: '/eligibility/' },
+  { href: '/_preview/project-report/', name: 'Project report', desk: 'Report in sections', line: 'The business, costs, sales and loan fill a report with sections and year tables. Change a figure on the report and every check runs again.', live: '/project-report/' },
+];
+const tools = [
+  { name: 'Loan eligibility', desk: 'One page', state: 'Preview ready' },
+  { name: 'Project report', desk: 'Sections', state: 'Preview ready' },
+  { name: 'DSCR', desk: 'Sections', state: 'Next' },
+  { name: 'CMA data', desk: 'Sections', state: 'After the DSCR' },
+  { name: 'Construction estimate', desk: 'Sections', state: 'After the CMA' },
+  { name: 'Projections', desk: 'Sections', state: 'After the estimate' },
+  { name: 'Repayment schedule', desk: 'One page', state: 'Last' },
+];
+---
+<Base name="Tool previews" description="The tools in the new layout, to try before the live pages change." look="new" unlisted>
+  <div class="mx-auto max-w-3xl px-4 pt-10 pb-20 sm:px-8 sm:pt-16">
+    <h1 class="text-hero text-balance text-ink">Tool previews</h1>
+    <p class="mt-4 max-w-prose text-lead text-pretty text-ink-muted">Two tools in a new layout: the questions on one side, the report on the other, filled in as you answer. Each calculates the way the live tool does and makes the same PDF, Excel and Word files. The live pages are unchanged.</p>
+    <ul class="mt-10 grid gap-4 sm:grid-cols-2">
+      {ready.map((t) => (
+        <li class="flex flex-col rounded-card border border-line p-5">
+          <p class="text-sm text-ink-muted">{t.desk}</p>
+          <h2 class="mt-1 text-title font-semibold text-ink">{t.name}</h2>
+          <p class="mt-2 flex-1 text-sm text-pretty text-ink-muted">{t.line}</p>
+          <p class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <a href={t.href} data-preview-link class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-sm font-semibold text-canvas no-underline">Open the preview</a>
+            <a href={t.live} class="text-sm text-ink underline underline-offset-4">The live tool</a>
+          </p>
+        </li>
+      ))}
+    </ul>
+    <h2 class="mt-14 text-title font-semibold text-ink">All seven tools</h2>
+    <p class="mt-2 max-w-prose text-sm text-pretty text-ink-muted">Loan eligibility and the repayment schedule show the report one page at a time. The other tools show it in sections, with year tables.</p>
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full min-w-[20rem] border-collapse text-left text-sm">
+        <thead><tr class="border-b border-line text-ink-muted"><th scope="col" class="py-2 pr-4 font-medium">Tool</th><th scope="col" class="py-2 pr-4 font-medium">Report</th><th scope="col" class="py-2 font-medium">State</th></tr></thead>
+        <tbody>
+          {tools.map((t) => <tr class="border-b border-line"><th scope="row" class="py-2.5 pr-4 font-medium text-ink">{t.name}</th><td class="py-2.5 pr-4 text-ink-muted">{t.desk}</td><td class="py-2.5 text-ink-muted">{t.state}</td></tr>)}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</Base>

@@ -171,7 +171,7 @@ function goOf(s: ReportState, p: ReportPreview, toBox: (need: string) => (e: Eve
 
 /** The answer in words (review finding 3): the model's own sentence when a level misses; else what meets and what it cannot
  * read yet. Words only, from the model's checks; no figure. */
-function verdictOf(p: ReportPreview): { head: string; work: string; text: string; tone: 'good' | 'warn' | 'bad' } | undefined {
+export function verdictOf(p: ReportPreview): { head: string; work: string; text: string; tone: 'good' | 'warn' | 'bad' } | undefined {
   if (!p.view || p.blocked) return undefined;
   const c = p.checks ?? [], named = (v: string) => c.filter((k) => k.verdict === v).map((k) => inSentence(k.label));
   const wait = named('wait'), missed = named('misses').length, head = verdictWords('benchmark', c.length, missed, wait.length);
@@ -1130,8 +1130,8 @@ function Work({ s, p, w, waiting, repay, useWay, useRepay, useFix, toField, lock
 
 /** Each lever's two-word name under its upright slider (REV43c); its whole head is its accessible name. The levers that
  * lower the figure the knob shows, and those in rupees, moved a thousand a key press (UX-43c). */
-const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
-const DOCK_NAME: Record<LeverId, string> = { wc: 'Work\u00ading capital', promoters: 'Term loan', unsecured: 'Quasi capital', fixed: 'Fixed costs',
+export const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
+export const DOCK_NAME: Record<LeverId, string> = { wc: 'Work\u00ading capital', promoters: 'Term loan', unsecured: 'Quasi capital', fixed: 'Fixed costs',
   sales: 'Sales', moratorium: 'Holi\u00adday', instalments: 'EMIs', collateral: 'Colla\u00adteral' };
 
 /** Fine-tune it yourself (CHECK1): what a careful hand may still want, as one list of three, each closed until asked
@@ -1239,7 +1239,7 @@ const TuneHead = ({ title, sub }: { title: string; sub: string }) => <span class
  * framed and marked, each with its first instalment large and the instalments' shape beside it, the interest over the
  * loan as a bar against the dearest, and its ratios ✓ or ✗. Every figure is the engine's (engine/repayment.ts); the
  * shape is drawn from its first and last instalments. */
-function Ways({ ways, use }: { ways: NonNullable<ReturnType<typeof repaymentView>>; use: (r: RepayRow) => void }) {
+export function Ways({ ways, use }: { ways: NonNullable<ReturnType<typeof repaymentView>>; use: (r: RepayRow) => void }) {
   const most = Math.max(...ways.rows.map((r) => r.interestN), 1), top = Math.max(...ways.rows.flatMap((r) => [r.firstN, r.lastN]), 1);
   return <ul class="way-cards mt-3">{ways.rows.map((r) => <li key={r.value} data-testid={`rep-way-${r.value}`} class="way-card" data-now={r.now || undefined}>
     <div class="flex flex-wrap items-center gap-1.5">
@@ -1362,7 +1362,7 @@ function LevelChoice({ levels, value, onChange }: { levels: LevelView[]; value: 
  * marigold tick at the longest lenders commonly allow a small business; each part named under it, the limits read after.
  * The months are the engine's (engine/repayment.ts); only their share of the strip is worked here.
  */
-function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeof periodParts>>; checks: { text: string; within: boolean }[] }) {
+export function PeriodStrip({ parts: q, checks }: { parts: NonNullable<ReturnType<typeof periodParts>>; checks: { text: string; within: boolean }[] }) {
   const top = Math.max(q.months, q.most) * 1.04, at = (m: number) => `${((m / top) * 100).toFixed(2)}%`;
   return <figure data-testid="rep-period" class="m-0 mt-3 max-w-xl text-sm text-ink">
     <p class="flex items-baseline justify-between gap-3"><span class="text-ink-muted">Loan tenure</span><span class="figure text-base">{q.inAll}</span></p>

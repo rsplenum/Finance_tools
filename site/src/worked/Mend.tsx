@@ -9,14 +9,18 @@
 import type { ComponentChildren } from 'preact';
 import { levelShare } from './level-scale';
 import type { Bar } from '../../../engine/mend';
+import { groupRatio } from './scenarios';
 
-export const ratio = (n: number) => (Math.floor(n * 100 + 1e-9) / 100).toFixed(2);
+/** A ratio as every tile and report prints it: two places, or four where two would put it on the wrong side of the level
+ * (1.2496 against 1.25 reads 1.2496). One reading a figure: the chart once cut where the tile rounded, and a year of
+ * 1.1154 read 1.11 on the chart and 1.12 on the tile and the report (Rahul, 24-12-2026). */
+export const ratio = (n: number, level?: number) => { const t = n.toFixed(2); return groupRatio(level === undefined || (+t >= level) === (n >= level - 1e-9) ? t : n.toFixed(4)); };
 
 /** The DSCR by year as bars against the level: a light wash with an ink top, a failing year in the bad tint with its gap
  * to the line dashed. `small`: a plan's copy, no words, the same scale rule. */
 export interface BarCol { key: string; spoken: string; group?: string; past?: boolean }
 const runOf = (cols: BarCol[], i: number) => { let k = i; while (k + 1 < cols.length && cols[k + 1].group === cols[i].group) k++; return k - i + 1; };
-export function DscrBars({ bars, level, small = false, label, testid, cols }: { bars: Bar[]; level: number; small?: boolean; label: string; testid?: string; cols?: BarCol[] }) {
+export function DscrBars({ bars, level, small = false, label, testid, cols, text = (n) => ratio(n, level) }: { bars: Bar[]; level: number; small?: boolean; label: string; testid?: string; cols?: BarCol[]; text?: (n: number) => string }) {
   if (!bars.length) return null;
   const { share, line } = levelShare(level, bars.map((b) => b.dscr)), h = small ? 56 : 168;
   const top = (n: number) => `${(1 - share(n)) * 100}%`, grid = { gridTemplateColumns: `repeat(${bars.length}, minmax(0, 1fr))` };
@@ -33,7 +37,7 @@ export function DscrBars({ bars, level, small = false, label, testid, cols }: { 
         return <div key={c?.key ?? b.fy} class="relative h-full" data-testid={c ? `yearbar-${c.key}` : undefined} data-spoken={c?.spoken} data-past={c?.past || undefined}>
           {miss && <div aria-hidden="true" class="absolute inset-x-0 border-2 border-b-0 border-dashed border-bad" style={{ top: top(level), bottom: `${share(b.dscr) * 100}%` }} />}
           <div aria-hidden="true" class={`absolute inset-x-0 bottom-0 border-t-2 ${miss ? 'border-bad bg-bad/10' : c?.past ? 'border-ink-muted bg-ink/4' : 'border-ink bg-ink/8'}`} style={{ height: `${share(b.dscr) * 100}%` }} />
-          {!small && <span class={`absolute inset-x-0 text-center text-xs font-medium num ${miss ? 'text-bad' : 'text-ink'}`} style={{ bottom: `calc(${Math.max(share(b.dscr), miss ? line : 0) * 100}% + 4px)` }}>{ratio(b.dscr)}</span>}
+          {!small && <span class={`absolute inset-x-0 text-center text-xs font-medium num ${miss ? 'text-bad' : 'text-ink'}`} style={{ bottom: `calc(${Math.max(share(b.dscr), miss ? line : 0) * 100}% + 4px)` }}>{text(b.dscr)}</span>}
         </div>;
       })}
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 border-t border-ink" style={{ top: `${(1 - line) * 100}%` }} />
@@ -45,12 +49,12 @@ export function DscrBars({ bars, level, small = false, label, testid, cols }: { 
 }
 
 /** The words a chart is read aloud by: each year's ratio, the failing ones marked. */
-export const barsSaid = (bars: Bar[], level: number) =>
-  `DSCR by year against ${level.toFixed(2)}: ${bars.map((b) => `${b.fy} ${ratio(b.dscr)}${b.dscr < level ? ', below' : ''}`).join('; ')}.`;
+export const barsSaid = (bars: Bar[], level: number, text: (n: number) => string = (n) => ratio(n, level)) =>
+  `DSCR by year against ${level.toFixed(2)}: ${bars.map((b) => `${b.fy} ${text(b.dscr)}${b.dscr < level ? ', below' : ''}`).join('; ')}.`;
 
 /** `cols`, when given, one per bar: the year's key and words, and its kind said once above its run (the books' years
  * as if the loan had run, then the years ahead), so one chart holds every year the answer weighs (MEND1c). */
-export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: CauseView; cols?: BarCol[] }
+export interface MendHeadView { count: string; bars: Bar[]; level: number; cause?: CauseView; cols?: BarCol[]; /** The tool's own printing of a ratio, where it keeps more than the level's side (the DSCR's near edge, D-POL-66). */ text?: (n: number) => string }
 
 /** The cause of the weakest year or stretch (Rahul, 10-12-2026, UX-41: "never write equations in paragraph form"): its
  * name in a few words, then each figure weighed on its own row, the label at the left and the figure at the right edge,
@@ -89,7 +93,7 @@ export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: s
         <span class="font-medium text-ink">Cash available for the loan, year by year</span>
         <span class="text-ink-muted"><span aria-hidden="true" class="mr-1.5 inline-block w-4 border-t border-ink align-middle" />{v.level.toFixed(2)} times the loan’s payments</span>
       </p>
-      <DscrBars bars={v.bars} level={v.level} label={barsSaid(v.bars, v.level)} testid={`${id}-mend-chart`} cols={v.cols} />
+      <DscrBars bars={v.bars} level={v.level} label={barsSaid(v.bars, v.level, v.text)} testid={`${id}-mend-chart`} cols={v.cols} text={v.text} />
       {starred && <p class="mt-1 text-xs text-ink-muted">* {part}</p>}
     </div>}
     {v.cause && <Cause c={v.cause} id={id} />}

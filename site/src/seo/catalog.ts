@@ -161,6 +161,10 @@ const PAGES: Omit<Entry, 'status' | 'plan'>[] = [
   { path: '/cases/', name: 'Cases', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
   // ANALYTICS1: Rahul's private counts, opened with the Worker's STATS_KEY; a team page, linked from nowhere.
   { path: '/counts/', name: 'Visitor counts', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
+  // PAPER1: the tools on the Desk and Live Paper shell, for Rahul to try before any live route changes; linked from nowhere.
+  { path: '/_preview/', name: 'Tool previews', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
+  { path: '/_preview/eligibility/', name: 'Loan eligibility, preview', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
+  { path: '/_preview/project-report/', name: 'Project report, preview', group: 'Your work', parent: '/', index: false, onMap: false, archetype: 'page' },
 ];
 
 /** A tool the home page does not link, and the page that does: the home loan calculator sits with the salaried tools. */
@@ -229,7 +233,7 @@ export function catalogProblems(entries: Entry[] = catalog()): string[] {
   for (const e of entries) {
     if (seen.has(e.path)) out.push(`${e.path}: listed twice`);
     seen.add(e.path);
-    if (!/^\/([a-z0-9-]+\/)*$/.test(e.path)) out.push(`${e.path}: not a clean path ending in a slash`);
+    if (!/^\/([a-z0-9_-]+\/)*$/.test(e.path)) out.push(`${e.path}: not a clean path ending in a slash`);
     if (e.status === 'live') {
       const p = live.get(e.parent);
       if (!p) out.push(`${e.path}: its hub ${e.parent} is not a live page`);

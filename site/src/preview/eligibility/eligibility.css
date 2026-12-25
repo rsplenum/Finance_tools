@@ -1,0 +1,149 @@
+/*
+ * The eligibility's own parts on the Desk and Live Paper shell (PAPER1). The shell (`ui/paper-shell/shell.css`) holds the
+ * grid, the sheet, the pile, the strip, the sliders and the income table; what follows is what the walk needs and the
+ * shell does not have yet, each rule taken from the live walk's `canvas.css` and scoped under `.ps`. They should move
+ * to the shell when a second small tool wants them.
+ */
+
+/* The desk's parts: the rail of steps, and the side that holds the page */
+.ps .mf { position: relative; }
+.ps .mf .mf-rail ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-left: 1px solid var(--line); font-size: 15px; }
+.ps .mf .mf-rail button { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 38px; margin-left: -1px; padding: 4px 0 4px 18px; text-align: left; line-height: 1.3; border: 0; border-left: 2px solid transparent; background: none; color: var(--mut); transition: color .3s, border-color .3s; }
+.ps .mf .mf-rail button:hover { color: var(--fg); }
+.ps .mf .mf-rail button[aria-current] { border-left-color: var(--hot); color: var(--fg); font-weight: 600; }
+.ps .mf .mf-rail .tick { font-size: 12px; color: var(--good); }
+.ps .mf .mf-side { scroll-margin-top: 12px; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 30px; min-width: 0; }
+.ps .mf .cover-page { position: absolute; left: 0; top: 0; width: 100%; height: var(--ph); border-radius: 2px; pointer-events: none; }
+@media (min-width: 861px) {
+  .ps .mf .mf-rail, .ps .mf .mf-side.pin { position: sticky; top: 16px; }
+}
+
+/* Buttons, chips and choices */
+.ps .mf .pill { height: 48px; padding: 0 24px; border: 0; border-radius: 99px; background: var(--pri); color: var(--onpri); font-weight: 600; }
+.ps .mf .pill.soft { padding: 0 20px; background: var(--chip); color: var(--fg); font-weight: 500; }
+.ps .mf .pill.line { padding: 0 20px; border: 1px solid var(--edge); background: none; color: var(--fg); font-weight: 500; }
+.ps .mf .pill.bare { padding: 0 14px; background: none; color: var(--fg); font-weight: 500; }
+.ps .mf .pill.big { height: 50px; padding: 0 26px; }
+.ps .mf .pill:disabled { opacity: .5; cursor: default; }
+.ps .mf .chipb { height: 38px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--chip); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ps .mf .chipb:hover { background: var(--chip2); }
+.ps .mf .chipb:disabled { opacity: .5; cursor: default; }
+.ps .mf .opt { min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--field); }
+.ps .mf .opt[aria-pressed='true'] { border-color: var(--hot); }
+.ps .mf .opt .dot { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--edge); flex: none; }
+.ps .mf .opt[aria-pressed='true'] .dot { border: 5px solid var(--hot); }
+.ps .mf .opt small { display: block; font-size: 14px; color: var(--mut); }
+
+/* Words */
+.ps .mf .ask { margin: 0; font-size: 23px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.ps .mf .h { margin: 0; font-size: 19px; font-weight: 600; }
+.ps .mf .h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.ps .mf .lab { font-size: 15px; font-weight: 500; }
+.ps .mf .hint { font-size: 14px; line-height: 1.45; color: var(--mut); }
+.ps .mf .warn { color: var(--warn); }
+.ps .mf .box { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 10px; background: var(--chip); font-variant-numeric: tabular-nums; }
+.ps .mf .box .row { display: flex; justify-content: space-between; gap: 14px; }
+
+/* The sheet's own links and wrong boxes */
+.ps .mf .sh .go { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: inherit; }
+.ps .mf .sh .go:hover, .ps .mf .sh .go:focus-visible { color: var(--edit); }
+.ps .mf .fld[data-bad] { border-color: var(--warn); }
+.ps .mf .ig input[aria-invalid] { border-color: var(--warn); }
+.ps .mf .ig .sub { grid-column: 1 / -1; }
+.ps .mf .lbn { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 2px; }
+.ps .mf .lbn .per { margin: 0; }
+.ps .mf .per button { background: none; color: var(--mut); }
+.ps .mf .per button[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
+
+/* The EMIs paid now: one row to an EMI, its EMI, last month, type and share */
+.ps .mf .em { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1.1fr) 72px 30px; gap: 6px; align-items: center; }
+.ps .mf .em input, .ps .mf .em select { width: 100%; height: 44px; padding: 0 9px; border: 1px solid var(--edge); border-radius: 6px; outline: 0; background: var(--field); font-size: 15px; font-variant-numeric: tabular-nums; }
+.ps .mf .em input { text-align: right; }
+.ps .mf .em select option { color: #1a2036; background: #fff; }
+.ps .mf .em input:focus, .ps .mf .em select:focus { border-color: var(--hot); box-shadow: 0 0 0 1px var(--hot); }
+.ps .mf .em input[aria-invalid] { border-color: var(--warn); }
+.ps .mf .em .yh { font-size: 13px; font-weight: 600; color: var(--mut); }
+.ps .mf .em .yh.r { text-align: right; }
+.ps .mf .em .x { width: 30px; height: 44px; padding: 0; border: 0; background: none; color: var(--mut); }
+.ps .mf .em .x:hover { color: var(--warn); }
+
+/* The report's page switch, the fine tuning row, the cover's fields and its three thumbnails */
+.ps .mf .views { display: flex; flex-wrap: wrap; justify-content: center; padding: 3px; background: var(--chip); border-radius: 99px; }
+.ps .mf .views button { height: 38px; padding: 0 12px; border: 0; border-radius: 99px; font-size: 14px; font-weight: 500; white-space: nowrap; background: none; transition: background .25s; }
+.ps .mf .views button[aria-pressed='true'] { background: var(--pri); color: var(--onpri); }
+.ps .mf .fine { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border: 1px solid var(--line); border-radius: 10px; background: none; text-align: left; }
+.ps .mf .fine:hover { background: var(--field); }
+.ps .mf .cover-in { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); font-size: 16px; font-weight: 400; }
+.ps .mf .thumbs { display: flex; gap: 14px; }
+.ps .mf .thumbs button { position: relative; flex: 0 1 132px; aspect-ratio: 440 / 622; padding: 0; border: 0; border-radius: 2px; overflow: hidden; background: #1f243c; box-shadow: 0 0 0 1px var(--line); transition: box-shadow .25s, transform .25s; }
+.ps .mf .thumbs button:hover { transform: translateY(-3px); }
+.ps .mf .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--fg); }
+.ps .mf .thumbs canvas { display: block; width: 100%; height: 100%; }
+
+/* The tuning: the ready ways and the sliders */
+.ps .mf .way { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 16px; text-align: left; border: 1px solid var(--line); border-radius: 10px; background: var(--field); transition: background .2s, border-color .2s; }
+.ps .mf .way[aria-pressed='true'] { border-color: var(--hot); background: var(--chip); }
+.ps .mf .way .t { display: block; font-weight: 600; }
+.ps .mf .way .s { display: block; font-size: 14px; color: var(--mut); font-variant-numeric: tabular-nums; }
+.ps .mf .way svg { flex: none; opacity: 0; transition: opacity .2s; }
+.ps .mf .way[aria-pressed='true'] svg { opacity: 1; }
+.ps .mf .slide { display: flex; flex-direction: column; gap: 2px; }
+.ps .mf .slide .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ps .mf .slide .k { font-size: 15px; color: var(--mut); }
+.ps .mf .slide .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* The top row: the title, then the chips. The live tool's own buttons (the example's, Reset, the two ways of asking)
+   are drawn as the shell's chips. */
+.ps .mf .top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 14px; }
+.ps .mf .top h1 { margin: 0 8px 0 0; flex: 1 0 auto; font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+/* The tool in the words people search for, a small line over its name: one heading, read in that order (the live tool's `ToolTitle`). */
+.ps .mf .top h1 .search { display: block; margin-bottom: 2px; font-size: 13px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--mut); }
+.ps .mf .top .row-pill { min-height: 0; height: 38px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--chip); color: var(--fg); font-size: 14px; font-weight: 500; white-space: nowrap; }
+.ps .mf .top .row-pill:hover { background: var(--chip2); }
+.ps .mf .top .row-pill:disabled { opacity: .5; cursor: default; }
+.ps .mf .modes { display: flex; align-items: center; gap: 10px; padding-bottom: 24px; }
+
+/* The live tool's own parts on the desk (the answer in full, the carry-on card, the downloads, a pop-up): they are drawn
+   with the site's utility classes, which sit in a layer under the shell's plain rules, so the shell's button and focus
+   rules are rolled back for them here. */
+.ps .tw button, .ps .tw input, .ps .tw select { font: revert-layer; color: revert-layer; }
+.ps .tw button { cursor: revert-layer; }
+.ps .tw :focus-visible { outline: revert-layer; outline-offset: revert-layer; }
+
+/* The grain of a cover in flight, over the whole desk */
+.ps .air { position: absolute; left: 0; top: 0; z-index: 20; pointer-events: none; }
+
+@media (max-width: 860px) {
+  .ps .mf .em { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px; }
+  .ps .mf .em .hd { display: none; }
+  .ps .mf .em .c-type { grid-column: 1; }
+  .ps .mf .em .c-share { grid-column: 2; }
+  .ps .mf .em .x { grid-row: span 2; width: 44px; }
+  .ps .mf .em input, .ps .mf .em select { font-size: 16px; }
+  .ps .mf .thumbs { gap: 10px; }
+  .ps .mf .top .row-pill { height: 36px; padding: 0 10px; font-size: 13px; }
+  .ps .mf .modes { padding-bottom: 18px; }
+}
+
+/* The narrowest phones: four views on one line, and the title above its chips. */
+@media (max-width: 420px) {
+  .ps .mf .views { flex-wrap: nowrap; }
+  .ps .mf .views button { padding: 0 9px; font-size: 13px; }
+}
+@media (max-width: 380px) {
+  .ps-a .mf .top { flex-wrap: wrap !important; }
+  .ps-a .mf .top h1 { flex-basis: 100%; }
+  .ps .mf .views button { padding: 0 7px; font-size: 12.5px; }
+}
+
+/* The income grid in a narrow column: each row's name and switch on a line of their own above its years. */
+.ps .mf .ask-col { container: ask / inline-size; }
+@container ask (max-width: 560px) {
+  .ps .mf .ig { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .ps .mf .ig .lb { grid-column: 1 / 3; padding-top: 10px; }
+  .ps .mf .ig .x { grid-column: 3; justify-self: end; height: 40px; width: 44px; margin-bottom: -8px; }
+  .ps .mf .ig .hd0, .ps .mf .ig .hd9 { display: none; }
+  .ps .mf .ig .y0 { grid-column: 1; }
+  .ps .mf .ig .y1 { grid-column: 2; }
+  .ps .mf .ig .y2 { grid-column: 3; }
+}

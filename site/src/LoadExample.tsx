@@ -228,7 +228,7 @@ export function ExampleScope({ c, on, children }: { c: ExampleCase; on: boolean;
 
 /** A paper made while the example is loaded: the mark on every page and sheet, faint across the PDF, and a line atop each part. */
 export function markExample(d: Doc): Doc {
-  const line: Block = { kind: 'text', text: EXAMPLE_LINE };
+  const line: Block = { kind: 'text', text: EXAMPLE_LINE, stamp: true };
   return {
     ...d, mark: d.mark ? `${EXAMPLE_MARK} · ${d.mark}` : EXAMPLE_MARK, watermark: EXAMPLE_WATERMARK,
     // Said once in the PDF and the Word copy, on the first part; every sheet of the Excel copy carries it (`again`).
