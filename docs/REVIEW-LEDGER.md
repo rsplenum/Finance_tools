@@ -31,6 +31,24 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-91 (25-12-2026), Rahul's 37-point review of the project report, Wave 1 of 4 (the core engine and the credit-appraisal maths).** All 37 points, in Rahul's words, with their wave and state, are in `docs/REVIEW-37-TRACKER.md`; this section holds the seven of Wave 1. "implement ONLY the 7 Wave 1 items … leave Waves 2–4 marked `[ ]`"; "do NOT touch PDF styling or Wave 3/4 UI redesign yet"; PR #693's `/_preview/` work stays parked until Wave 4.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-91.PR-01 | "25% WC margin for regular MSME Term Loan + CC, full WC requirement for composite/PMEGP/Mudra loans … Ask Working Capital right inside the Cost of Project flow and show it clearly on the persistent right sheet and in the report model" | Open | Skill loan-cash-model |
+| UX-91.PR-02 | "Change the input and engine contract from repayment period after moratorium to Total loan tenure (including moratorium)" (door to door) | Open | Skill loan-cash-model 7 |
+| UX-91.PR-06 | Working capital in the cost of project, the report and the right display, "not orphaned separately" | Open | Skill loan-cash-model, show-dont-tell |
+| UX-91.PR-09 | "Pre-fill Rate of Interest with the current going Indian MSME / scheme rate … clearly tagged Suggested · editable" | Open | Skill smooth-flow |
+| UX-91.PR-10 | "a live soft LTV & margin helper … warning gently (non-blocking)", and an editable margin in Expert | Open | Skill show-dont-tell |
+| UX-91.PR-11 | "Promoters’ contribution: ₹50L while Annexure B Balance Sheet says Capital: ₹100L … reconcile Page 2, Balance Sheet, and Cash Flow so they NEVER contradict each other" | Open | Skill loan-cash-model 10 |
+| UX-91.PR-22 | "Make it work recommends absurd fixes like Sales growth: 6% → 96.5%!" An operating sanity check first; bank-credible bounds; Year-1 operating fixes first | Open | Skill money-maths-checks |
+
+**UX-86 (24-12-2026), Rahul on the project report’s café (`/project-report/?example=cafe`): "Make the report's two lowest-DSCR readings agree".** The chart "Cash available for the loan, year by year" and its row "DSCR (cash ÷ repayments due)" read 1.11, 1.72, 2.32, 2.04, 1.73 while the "Lowest DSCR" tile read 1.12 and the report’s chart 1.12, 1.73, 2.33, 2.04, 1.74.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-86.1 | "Make the report's two lowest-DSCR readings agree" | Done (24-12-2026, made on PR #693, brought to `main` with UX-91, D-POL-85): one engine figure had two printers. The chart, its read-aloud label, the cause row and the plans’ bars cut a ratio to two places (MEND1, MEND1b); the tile, the benchmark’s row and the report rounded. 2027-28 is ₹5,82,024 of cash over ₹5,21,819 due = 1.1154 on the day Rahul read it, 1.12 to two places: the tile was right. Now `ratio(n, level)` in `site/src/worked/Mend.tsx` is the one printer: two places, four where two would cross the benchmark; the cutter is gone. The report’s `ratioText` is that function, and its table and tiles (`viewOf`) take the benchmark too | A class, fixed in every tool: the project report (chart, cause row, `FixIt`’s plans, the DSCR table and the three DSCR tiles, so the report’s chart and paper), the DSCR tool (chart and cause row through its own `ratioText`, which also keeps the near edge, D-POL-66), the projections (cause row, each plan’s lowest), the answer’s plans (`worked/answer/parts.tsx`). The industry pages’ `sidedRatio` is another rule on purpose (a failing ratio never reads as meeting) and is left. `tests/dscr-one-reading.test.ts`: every example’s chart, table and tile print one reading a year, each divided again from the table’s two lines. Skills `money-maths-checks` (enough decimals), `loan-cash-model` 10 (readings must agree), a repeat of both |
+
 **UX-84 (24-12-2026), Rahul on PR #694 before the next live ₹199 phone test: "fix ONE critical telemetry flaw we caught in your forensic report (plus two tiny checks)". His three rulings stand as built: the four DSCR moratorium cases gain a page; "and Print" goes from the file lists while the Print button stays; `PLAN-UPI` stays deferred while accounts are off.**
 
 | # | Point | Status | Reaches |
