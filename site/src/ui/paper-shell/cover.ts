@@ -134,21 +134,23 @@ export function paintCovers(root: ParentNode, says: CoverSays, page?: { canvas: 
   if (page?.canvas && page.id) { const [w, h] = sizeOf(page.canvas, dpr()); if (w && h) drawCover(page.canvas.getContext('2d')!, w, h, page.id, says); }
 }
 
-export interface Flight { root: HTMLElement; from: HTMLElement; page: HTMLElement; out: HTMLCanvasElement; air: HTMLCanvasElement; id: CoverStyle; says: CoverSays; still: boolean; land: () => void }
+export interface Flight { /** What `air` lies over; the screen itself when left out (`air` is then fixed over it). */ root?: HTMLElement; from: HTMLElement; page: HTMLElement; out: HTMLCanvasElement; air: HTMLCanvasElement; id: CoverStyle; says: CoverSays; still: boolean; land: () => void }
 /**
  * The picked thumbnail flies to the page in grains: each a 6 px square of the finished cover that leaves the thumbnail
- * in its own time, drifts, and is stamped onto the page's canvas where it lands. Under reduced motion it lands at once.
+ * in its own time, drifts, and is stamped onto the page's canvas where it lands. The page may stand scaled (a phone's
+ * strip shows it small): the grains land on it at that size. Under reduced motion it lands at once.
  * Returns what stops the flight.
  */
 export function flyCover(f: Flight): () => void {
   const d = dpr(), [pw, ph] = sizeOf(f.out, d);
   if (f.still || !pw || !ph) { if (pw && ph) drawCover(f.out.getContext('2d')!, pw, ph, f.id, f.says); f.land(); return () => {}; }
-  const R = f.root.getBoundingClientRect(), z = R.width / f.root.offsetWidth || 1;
+  const R = f.root?.getBoundingClientRect() ?? { left: 0, top: 0, width: innerWidth }, z = R.width / (f.root?.offsetWidth ?? innerWidth) || 1;
   const box = (el: HTMLElement) => { const b = el.getBoundingClientRect(); return { x: (b.left - R.left) / z, y: (b.top - R.top) / z, w: b.width / z, h: b.height / z }; };
-  const A = box(f.from), B = box(f.page), W = f.root.offsetWidth, H = f.root.offsetHeight;
+  const A = box(f.from), B = box(f.page), W = f.root?.offsetWidth ?? innerWidth, H = f.root?.offsetHeight ?? innerHeight;
   const art = sheetOf(pw, ph); drawCover(art.getContext('2d')!, pw, ph, f.id, f.says);
   const air = f.air; air.width = W * d; air.height = H * d; air.style.width = `${W}px`; air.style.height = `${H}px`;
-  const g = air.getContext('2d')!, o = f.out.getContext('2d')!, G = 6 * d, bx = B.x * d, by = B.y * d, kx = (A.w * d) / pw, ky = (A.h * d) / ph;
+  const g = air.getContext('2d')!, o = f.out.getContext('2d')!, bx = B.x * d, by = B.y * d, kx = (A.w * d) / pw, ky = (A.h * d) / ph, mx = (B.w * d) / pw, my = (B.h * d) / ph;
+  const G = Math.max(6, 2.4 / mx) * d; // on a small page a grain stays large enough to see
   interface Grain { x: number; y: number; w: number; h: number; dl: number; a: number; b: number }
   let left: Grain[] = [];
   for (let y = 0; y < ph; y += G) for (let x = 0; x < pw; x += G) {
@@ -161,9 +163,9 @@ export function flyCover(f: Flight): () => void {
     for (const p of left) {
       const t = (T - p.dl) / D; if (t >= 1) { o.drawImage(art, p.x, p.y, p.w, p.h, p.x, p.y, p.w, p.h); continue; }
       stay.push(p); if (t <= 0) continue;
-      const q = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, s = Math.sin(Math.PI * q), k = kx + (1 - kx) * q;
+      const q = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, s = Math.sin(Math.PI * q);
       const sx = A.x * d + p.x * kx, sy = A.y * d + p.y * ky;
-      g.drawImage(art, p.x, p.y, p.w, p.h, sx + (bx + p.x - sx) * q + s * p.a, sy + (by + p.y - sy) * q + s * p.b, p.w * k, p.h * k);
+      g.drawImage(art, p.x, p.y, p.w, p.h, sx + (bx + p.x * mx - sx) * q + s * p.a, sy + (by + p.y * my - sy) * q + s * p.b, p.w * (kx + (mx - kx) * q), p.h * (ky + (my - ky) * q));
     }
     left = stay;
     if (left.length) raf = requestAnimationFrame(frame); else { g.clearRect(0, 0, air.width, air.height); f.land(); }

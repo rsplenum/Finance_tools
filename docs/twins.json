@@ -859,9 +859,9 @@
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
         },
         {
-          "file": "site/src/preview/report/ReportPreview.tsx",
+          "file": "site/src/preview/report/one.tsx",
           "kind": "shared",
-          "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`"
+          "where": "Preview (PAPER1), unlisted: the one download button, `/_preview/project-report/`"
         }
       ],
       "skip": [
@@ -1002,6 +1002,11 @@
           "file": "site/src/preview/report/paper.ts",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the project report on the big desk, `/_preview/project-report/`: an example's paper marked as the live page marks it"
+        },
+        {
+          "file": "site/src/preview/report/one.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the one download button, `/_preview/project-report/`: an example’s file keeps its mark"
         }
       ]
     },
@@ -1089,6 +1094,11 @@
           "file": "site/src/preview/eligibility/EligibilityPreview.tsx",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`: the client button and the band, the live part"
+        },
+        {
+          "file": "site/src/preview/report/one.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the one download button, `/_preview/project-report/`: the client’s last file"
         }
       ],
       "skip": [
@@ -1214,16 +1224,6 @@
           "file": "site/src/preview/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "Preview (PAPER1), unlisted: the loan eligibility on the small desk, `/_preview/eligibility/`"
-        },
-        {
-          "file": "site/src/preview/report/ReportPreview.tsx",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the one download drawer, a native dialog, `/_preview/project-report/`"
-        },
-        {
-          "file": "site/src/preview/report/view.tsx",
-          "kind": "copy",
-          "where": "Preview (PAPER1), unlisted: the one download drawer, a native dialog, `/_preview/project-report/`"
         }
       ],
       "skip": []
@@ -3527,6 +3527,11 @@
           "file": "site/src/preview/report/instruments.tsx",
           "kind": "shared",
           "where": "Preview (PAPER1), unlisted: the live report’s own instruments in four tabs, `/_preview/project-report/`"
+        },
+        {
+          "file": "site/src/preview/report/one.tsx",
+          "kind": "shared",
+          "where": "Preview (PAPER1), unlisted: the one download button, `/_preview/project-report/`"
         }
       ],
       "skip": [

@@ -1,12 +1,11 @@
 /**
  * The project report on the Desk and Live Paper shell (PAPER1), a preview. The case is production's own `ReportState`
  * (through `adapter.ts`); every figure on the sheet is the live engine's, and the files are the live tool's own.
- * The controller is the reference demo's, typed, with the shell's strip and covers in place of its own.
+ * The controller is the reference demo's, typed, with the shell's covers and their flight in place of its own.
  */
 import { createRef, type ComponentChildren } from 'preact';
-import { Desk, PaperShell, COVERS, dragRow, showPressed, keep, paintCovers, whenLettered, type CoverSays } from '../../ui/paper-shell';
+import { Desk, PaperShell, COVERS, drag, dragRow, flyCover, showPressed, keep, paintCovers, whenLettered, type CoverSays } from '../../ui/paper-shell';
 import type { CoverStyle, Trade } from '../../doc/cover-art';
-import { Downloads } from '../../Downloads';
 import { ExampleScope } from '../../LoadExample';
 import { Paper, sheetCount, sheetOfPart } from '../../Paper';
 import type { Doc } from '../../doc/doc';
@@ -25,13 +24,13 @@ import { bandsByBox, confirmBand } from '../../report/limits';
 import { fileName, reportDoc, type LevelView } from '../../report/document';
 import { reportMisfitsOf, type ReportState } from '../../report/model';
 import { W } from '../../report/words';
-import { SHARED } from '../../words';
 import { DEFAULT_LEVEL } from '../../../../engine/report-compose';
 import { carriedId } from '../../report/carry';
 import { AG, keyOfBox, type Ans, type Chap, type F, type Run, type Story, type Way } from './adapter';
 import { FIELD, HINT, LIST, MONTH, PARTS, TABS2, TITLE, UNIT, base, heads, monthOut, out, padOf, plural, some, tidyIn, typed,
   type ListDef, type Part, type U } from './shape';
 import { Instruments, type TabId } from './instruments';
+import { OneDownload, WAYS, type Way as FileWay } from './one';
 import { Cause, Clients, EndNotes, StepNotes } from './live';
 import { verdictOf } from '../../report/Report';
 import { lakhCrore } from '../../../../engine/util';
@@ -47,8 +46,8 @@ type Kept = { id: number; name: string; a: Ans; worse: string };
 interface Snap { st: ReportState; s: number; q: number; seen: number; pro: boolean; stage: Stage; kept: { id: number; name: string; st: ReportState; worse: string }[] }
 interface Core { a: Ans; s: number; q: number; seen: number; pro: boolean; stage: Stage; cover: CoverStyle | null; trade: string; story: Story; kept: Kept[]; worse: string }
 interface St extends Core {
-  open: boolean; ed: { id: string; t: string } | null; peek: string; fold: string[]; card: F; tried: boolean; said: string; base: Ans | null; way: string;
-  view: string; chip: string; pg: number; dl: boolean; paid: number; ready: boolean; r: Run | null; rf: F | null; most: number; w: Way[]; lv: LevelView[]; wd: Chap[];
+  open: boolean; ph: boolean; ed: { id: string; t: string } | null; card: F; tried: boolean; said: string; base: Ans | null; way: string;
+  view: string; chip: string; pg: number; flying: boolean; kind: FileWay; paid: number; ready: boolean; r: Run | null; rf: F | null; most: number; w: Way[]; lv: LevelView[]; wd: Chap[];
   room: ReturnType<typeof AG.room>; tab: string; tab2: string; chap: string; moreQ: boolean;
   /** The worked example on screen, by its id; the reader's own case from before it; the kept draft, offered and not yet taken. */
   ex: string; own: Core | null; held: Snap | null;
@@ -84,7 +83,7 @@ function PayHost({ kept, restore, open }: { kept: boolean; restore: () => void; 
 
 export class ReportPreview extends Desk<object, St> {
   rootRef = createRef<HTMLDivElement>(); sideRef = createRef<HTMLDivElement>(); pageRef = createRef<HTMLDivElement>(); winRef = createRef<HTMLDivElement>(); realRef = createRef<HTMLDivElement>(); inRef = createRef<HTMLDivElement>();
-  coverRef = createRef<HTMLCanvasElement>(); pickRef = createRef<HTMLDivElement>(); closeRef = createRef<HTMLButtonElement>(); viewRef = createRef<HTMLButtonElement>(); dlRef = createRef<HTMLDialogElement>();
+  coverRef = createRef<HTMLCanvasElement>(); pickRef = createRef<HTMLDivElement>(); closeRef = createRef<HTMLButtonElement>(); airRef = createRef<HTMLCanvasElement>();
   private past: Ans[] = []; private sig = ''; private fonts = 0; private tick = 0; private touched = 0; private told = 0; private fresh = false;
   private was: Ans | null = null; private ran: Ans | null = null; private ran2: Ans | null = null; private wb: Ans | null = null; private wa: Ans | null = null; private ws: Story | null = null;
   private ga: Ans | null = null; private gp: Record<string, string> = {}; private saved: unknown[] | null = null;
@@ -92,7 +91,7 @@ export class ReportPreview extends Desk<object, St> {
   constructor() {
     super();
     const k = keep.read<Snap>(DRAFT), held = k && k.st && coreOf(k) && !isBlank(coreOf(k)!.a) ? k : null;
-    this.state = { ...FRESH(), open: false, ed: null, peek: '', fold: [], card: {}, tried: false, said: '', base: null, way: '', view: 'info', chip: '', pg: 0, dl: false, paid: 0, ready: false, r: null, rf: null, most: 0, w: [],
+    this.state = { ...FRESH(), open: false, ph: this.phone(), ed: null, card: {}, tried: false, said: '', base: null, way: '', view: 'info', chip: '', pg: 0, flying: false, kind: 'pdf', paid: 0, ready: false, r: null, rf: null, most: 0, w: [],
       lv: [], wd: [], room: undefined, tab: 'change', tab2: 'cover', chap: '', moreQ: false, ex: '', own: null, held };
   }
   componentDidMount() {
@@ -103,8 +102,8 @@ export class ReportPreview extends Desk<object, St> {
     this.tick = window.setInterval(() => this.beat(), 50); this.watchDesk(); addEventListener('paid', this.paidNow); addEventListener('keydown', this.esc);
   }
   componentWillUnmount() { removeEventListener('paid', this.paidNow); removeEventListener('keydown', this.esc); document.documentElement.style.overflow = ''; clearInterval(this.tick); this.halt(); super.componentWillUnmount(); }
-  protected relay() { this.sig = ''; }
-  private halt() { this.clear(); }
+  protected relay() { this.sig = ''; this.endFlight(); const ph = this.phone(); if (ph !== this.state.ph) this.setState({ ph, open: false }); }
+  private halt() { this.clear(); this.endFlight(); }
 
   // ---- the order of things ----
   parts(): Part[] { const f = this.state.a.f; return PARTS.filter((p) => !p.when || p.when(f, this.state)); }
@@ -163,7 +162,7 @@ export class ReportPreview extends Desk<object, St> {
   }
 
   // ---- moving about ----
-  goto(s: number, q = 0, quiet?: boolean) { this.setState((x) => ({ s, q, stage: 'ask', seen: Math.max(x.seen, s), tried: false, said: '', card: {}, peek: '' })); this.fresh = true; if (!quiet) { this.shut(); this.up(); this.point(); } }
+  goto(s: number, q = 0, quiet?: boolean) { this.setState((x) => ({ s, q, stage: 'ask', seen: Math.max(x.seen, s), tried: false, said: '', card: {} })); this.fresh = true; if (!quiet) { this.shut(); this.up(); this.point(); } }
   point() { setTimeout(() => { const i = this.rootRef.current?.querySelector<HTMLInputElement>('input[data-ask]'); if (i && !this.phone()) i.focus({ preventScroll: true }); }, 70); }
   /** On a wide screen the report opens with its paper, chapters and Download in one view: the page comes up to the desk's top edge. */
   top() { const y = this.rootRef.current?.getBoundingClientRect().top ?? 0; if (!this.phone() && y < 0) window.scrollBy({ top: y, behavior: this.still() ? 'auto' : 'smooth' }); }
@@ -175,26 +174,26 @@ export class ReportPreview extends Desk<object, St> {
     q += d; while (s >= 0 && s < P.length && (q < 0 || q >= this.asks(P[s]).length)) { s += d; q = d > 0 ? 0 : s >= 0 && s < P.length ? this.asks(P[s]).length - 1 : 0; }
     if (s < 0) return; if (s >= P.length) return this.finish(); this.goto(s, q);
   }
-  finish() { this.setState({ stage: 'end', tab: 'change', worse: '', said: '', peek: '', seen: 99, dl: false }); this.fresh = true; this.shut(); this.up(); }
+  finish() { this.setState({ stage: 'end', tab: 'change', worse: '', said: '', seen: 99 }); this.fresh = true; this.shut(); this.up(); }
   /** An example opens at its answer, marked as one and never kept; the reader's own case waits behind it, as on the live tool. */
   load(id: string) {
     const a = AG.example(id); if (!a) return;
     this.halt(); this.mark();
-    this.setState((s) => ({ ...FRESH(), a, ...dressOf(a.st), ex: id, own: s.ex ? s.own : pickCore(s), held: null, tab: 'change', tab2: 'cover', chap: '', open1: '', pro: s.pro, stage: 'end', base: null, way: '', seen: 99, ed: null, card: {}, peek: '', view: 'glance', rise: false, ready: false }));
+    this.setState((s) => ({ ...FRESH(), a, ...dressOf(a.st), ex: id, own: s.ex ? s.own : pickCore(s), held: null, tab: 'change', tab2: 'cover', chap: '', open1: '', pro: s.pro, stage: 'end', base: null, way: '', seen: 99, ed: null, card: {}, view: 'glance', rise: false, ready: false }));
     this.touched = 0; this.fresh = true; this.up();
   }
   /** Start again: the first screen, empty. With an example on screen, back to the reader's own answers if there are any. */
   reset() {
     this.halt(); this.mark(); const c = this.coverRef.current; if (c) c.width = 0;
-    this.setState((s) => ({ ...(s.ex && s.own && !isBlank(s.own.a) ? s.own : FRESH()), pro: s.pro, ex: '', own: null, held: null, r: null, rf: null, w: [], ed: null, card: {}, peek: '', base: null, way: '', rise: false, ready: false, view: 'glance' }));
+    this.setState((s) => ({ ...(s.ex && s.own && !isBlank(s.own.a) ? s.own : FRESH()), pro: s.pro, ex: '', own: null, held: null, r: null, rf: null, w: [], ed: null, card: {}, base: null, way: '', rise: false, ready: false, view: 'glance' }));
     this.touched = 0; this.fresh = true;
   }
   /** Carry on with the kept answers, or start fresh and remove them from the device (the live tool's card, its words). */
   carryOn = () => { const c = this.state.held && coreOf(this.state.held); if (c) { this.setState({ ...c, held: null, ex: '', own: null, base: null, way: '' }); this.touched = 0; this.fresh = true; } };
   startFresh = () => { keep.drop(DRAFT); this.saved = null; this.setState({ held: null }); };
-  /** The report opens on its first page at once: no pile, no flight (UX-87.3). */
-  report() { this.shut(); this.setState((s) => ({ stage: 'report', view: s.cover ? 'cover' : 'pages', pg: 0, chip: '', dl: false, peek: '', worse: '', tab2: 'cover', lv: AG.levels(s.a, s.story) })); this.up(); this.top(); for (const el of [this.realRef.current, this.winRef.current]) if (el) el.scrollTop = 0; }
-  go1(tab: string) { this.setState({ tab, peek: '' }); }
+  /** The report opens on its first page at once, with nothing moving (UX-87.3); only a cover picked flies (UX-88.3). */
+  report() { this.shut(); this.setState((s) => ({ stage: 'report', view: s.cover ? 'cover' : 'pages', pg: 0, chip: '', worse: '', tab2: 'cover', lv: AG.levels(s.a, s.story) })); this.up(); this.top(); for (const el of [this.realRef.current, this.winRef.current]) if (el) el.scrollTop = 0; }
+  go1(tab: string) { this.setState({ tab }); }
   seek(id: string) { if (this.phone()) return; setTimeout(() => { const w = this.winRef.current, h = w?.querySelector(`[data-s="${id}"]`); if (w && h) w.scrollTo({ top: w.scrollTop + h.getBoundingClientRect().top - w.getBoundingClientRect().top - 8, behavior: this.still() ? 'auto' : 'smooth' }); }, 120); }
   go2(tab2: string) {
     this.setState((s) => ({ tab2, chap: tab2 === 'words' ? s.chap || s.wd[0]?.id || '' : s.chap }));
@@ -217,9 +216,8 @@ export class ReportPreview extends Desk<object, St> {
     const st = this.state;
     if (was.pg !== st.pg || was.view !== st.view || was.chip !== st.chip) showPressed(this.swipes.row?.el ?? null, !this.still());
     if (was.s !== st.s || was.stage !== st.stage) showPressed(this.swipes.rail?.el ?? null, !this.still());
-    // The phone's screen for the sheet or the report: the page behind stands still, and focus goes in and comes back.
-    if (was.open !== st.open) { document.documentElement.style.overflow = st.open ? 'hidden' : ''; (st.open ? this.closeRef.current : this.viewRef.current)?.focus(); this.sig = ''; }
-    if (was.dl !== st.dl) { const d = this.dlRef.current; if (d) { if (st.dl && !d.open) d.showModal(); else if (!st.dl && d.open) d.close(); } }
+    if (this.flight && (st.view !== 'cover' || st.stage !== 'report' || was.open !== st.open)) this.endFlight();
+    if (was.open !== st.open) this.opened();
     this.fit();
   }
   /** A long answer on the sheet wraps to as many lines as it needs; none is cut short (UX-87.2). */
@@ -266,10 +264,8 @@ export class ReportPreview extends Desk<object, St> {
   /** A payment landed: the pages open for this paper, as on the live tool. */
   paidNow = () => this.setState({ paid: Date.now() });
   tell(path: string, v: unknown) { this.setState((s) => ({ story: AG.storySet(s.story, path, v), held: null })); this.told = performance.now(); }
-  /** To the files: the report type and the downloads, in view. */
-  /** The one way to the files (UX-87.2): the report type and the formats, in one drawer under the chapters. */
-  toFiles = () => { if (this.state.stage !== 'report') this.report(); this.setState({ dl: true }); };
-  shutDl = () => { if (this.state.dl) this.setState({ dl: false }); };
+  /** Back from paying: the report's own screen, where its one button is in view. */
+  toFiles = () => { if (this.state.stage !== 'report') this.report(); };
 
   // ---- the engine: the whole answer for every change ----
   think() {
@@ -301,12 +297,58 @@ export class ReportPreview extends Desk<object, St> {
     if (this.state.stage === 'end') { const el = last('[data-k="res"]'); return el ? at(el) + 30 : 0; }
     const { a, s, q } = this.state, P = this.parts()[s]; if (!P) return 0;
     for (const k of this.asks(P).slice(0, q + 1).flat().reverse()) { const el = LIST[k] ? last(`[data-k="${LIST[k].key}"]`) : a.f[k] ? last(`[data-k="${k}"]`) : undefined; if (el) return at(el) + 30; }
-    const h = box.querySelector(`[data-s="${P.id}"]`); return h ? at(h) + 88 : 0;
+    const h = box.querySelector(`[data-s="${P.id}"]`); return h ? at(h) + (this.state.ph ? 57 : 88) : 0;
   }
-  /** On a phone the sheet or the report opens as a screen of its own, and closes back to where the reader stood. */
-  openSide = () => { this.setState({ open: true }); };
+  /*
+   * On a phone the sheet, or the report's page, stands in a strip at the top of the screen (UX-88.2). A tap or a pull
+   * down opens it to the whole screen; Close, Escape or a pull up shuts it where the reader stood. The strip and the
+   * screen are one element whose height alone moves, over content already laid out at its full size: nothing in it is
+   * ever hidden, clipped away or waited for, so there is no state in which it opens empty.
+   */
+  private lid: HTMLButtonElement | null = null; private unlid: (() => void) | null = null;
+  private low = 0; private y = 0; private pulled = false; private back = false; private slide: Animation | null = null;
+  lidRef = (el: HTMLButtonElement | null) => {
+    if (el === this.lid) return; this.unlid?.(); this.unlid = null; this.lid = el; if (!el) return;
+    let from = 0, open = false;
+    const at = (dy: number) => Math.min(innerHeight, Math.max(this.low, from + dy));
+    this.unlid = drag([el], { upright: true, down: () => ({}),
+      start: () => { const s = this.sideRef.current; if (!s) return; this.slide?.cancel(); open = this.state.open; from = s.offsetHeight; if (!open) { this.pulled = true; this.lift(s); } },
+      move: (_g, dy) => { const s = this.sideRef.current; if (s) s.style.height = at(dy) + 'px'; },
+      end: (_g, v) => { const s = this.sideRef.current; this.pulled = false; if (!s) return; const d = s.offsetHeight - from; if (open ? d < -70 || v < -0.4 : d > 70 || v > 0.4) { if (open) this.close(); else this.glide(innerHeight); } else if (open) this.glide(innerHeight); else this.close(); } });
+  };
+  /** The height goes from where it is to `to`, and leaves nothing behind: at rest the stylesheet alone says how tall it is. */
+  private glide(to: number, then?: () => void) {
+    const s = this.sideRef.current; if (!s) { then?.(); return; }
+    const from = s.offsetHeight; this.slide?.cancel(); s.style.height = to === innerHeight ? '' : to + 'px';
+    if (this.still() || from === to) { then?.(); return; }
+    const a = this.slide = s.animate([{ height: from + 'px' }, { height: to + 'px' }], { duration: 280, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+    a.onfinish = () => { this.slide = null; then?.(); };
+  }
+  /** Off the page and over it: how tall the strip was, where the page was, and where the work under the strip stood. */
+  private lift(s: HTMLElement) { this.low = s.offsetHeight; this.y = scrollY; this.under = (this.midEl()?.getBoundingClientRect().top ?? 0) + scrollY; this.setState({ open: true }); }
+  private under = 0; private midEl = () => this.rootRef.current?.querySelector<HTMLElement>('.mf-mid') ?? null;
+  openSide = () => { const s = this.sideRef.current; if (s && !this.state.open) this.lift(s); };
+  /** Shut at once, on the way to another screen. */
   shut = () => { if (this.state.open) this.setState({ open: false }); };
-  private esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.state.open && !this.state.dl) this.shut(); };
+  /** Shut by the reader: back up to the strip, and the page where it was. */
+  close = () => { if (this.state.open) this.glide(this.low, () => { this.back = true; this.shut(); }); };
+  tapLid = () => (this.state.open ? this.close() : this.openSide());
+  private esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && this.state.open) this.close(); };
+  /** The strip opened or shut: the page behind keeps its place and stands still, and focus goes in and comes back. */
+  private opened() {
+    const { open, ph } = this.state, s = this.sideRef.current, mid = this.midEl(); this.sig = ''; if (!s || !mid) return;
+    document.documentElement.style.overflow = open ? 'hidden' : '';
+    if (open) {
+      mid.style.marginTop = Math.max(0, this.under - mid.getBoundingClientRect().top - scrollY) + 'px'; scrollTo({ top: this.y, behavior: 'instant' });
+      for (const el of [s, this.winRef.current, this.realRef.current]) if (el) el.scrollTop = 0;
+      this.closeRef.current?.focus({ preventScroll: true });
+      if (!this.pulled) { s.style.height = this.low + 'px'; this.glide(innerHeight); }
+    } else {
+      this.slide?.cancel(); this.slide = null; s.style.height = ''; mid.style.marginTop = ''; this.fresh = true;
+      if (this.back && ph) { scrollTo({ top: this.y, behavior: 'instant' }); this.lid?.focus({ preventScroll: true }); }
+      this.back = false;
+    }
+  }
   beat() {
     const st = this.state, w = this.winRef.current; if (!w) return; this.think();
     // Only the reader's own case is kept, never an example and never while a kept draft waits to be taken or dropped.
@@ -318,23 +360,41 @@ export class ReportPreview extends Desk<object, St> {
         else keep.write(DRAFT, { st: this.st(), s: st.s, q: st.q, seen: st.seen, pro: st.pro, stage: st.stage, kept: st.kept.map((k) => ({ id: k.id, name: k.name, st: AG.st(k.a), worse: k.worse })) } satisfies Snap);
       }
     }
-    // Beside the questions the sheet follows the answer in hand; on a phone it opens where the reader left it.
-    if (this.fresh && st.stage !== 'report' && !this.phone()) { this.fresh = false; w.scrollTo({ top: st.stage === 'end' ? 0 : Math.max(0, this.anchor() - w.clientHeight * 0.72), behavior: this.still() ? 'auto' : 'smooth' }); }
-    const p = this.pageRef.current; if (st.stage !== 'report' || !p || !p.offsetWidth) return;
-    const sig = [JSON.stringify(this.says()), st.cover, p.offsetWidth, p.offsetHeight, this.fonts].join(); if (sig !== this.sig) { this.sig = sig; this.paint(); }
+    // Beside the questions the sheet follows the answer in hand; in a phone's strip the row just answered stands under its part's name.
+    // Under the answer the strip stands at the loan, which the sliders move.
+    if (st.ph && !st.open && this.seenA !== st.a) { this.seenA = st.a; this.fresh = true; }
+    if (this.fresh && st.stage !== 'report' && !st.open) {
+      this.fresh = false; const loan = st.ph && st.stage === 'end' ? w.querySelector<HTMLElement>('.hd[data-s="loan"]')?.parentElement : null;
+      w.scrollTo({ top: loan ? loan.offsetTop : st.stage === 'end' ? 0 : Math.max(0, st.ph ? this.anchor() - 24 - w.clientHeight : this.anchor() - w.clientHeight * 0.72), behavior: this.still() || st.ph ? 'auto' : 'smooth' });
+    }
+    // The covers are drawn whenever what they say, or a canvas they stand on, has changed: a thumbnail back on screen is a new, empty canvas.
+    const p = this.pageRef.current, root = this.rootRef.current; if (st.stage !== 'report' || !p || !root) return;
+    const sig = () => [JSON.stringify(this.says()), st.cover, p.offsetWidth, p.offsetHeight, this.fonts, ...[...root.querySelectorAll<HTMLCanvasElement>('canvas[data-thumb]')].map((c) => c.width + 'x' + c.offsetWidth)].join();
+    if (sig() !== this.sig) { this.paint(); this.sig = sig(); }
   }
+  private seenA: Ans | null = null;
   // ---- the cover: the shell draws it, on the page and on each thumbnail ----
   says(): CoverSays {
     const { a, trade } = this.state, f = a.f, g = (k: string) => (f[k] || '').trim();
     return { title: TITLE, name: g('name'), addr: g('address'), bank: g('lender'), by: g('by') && 'Prepared by ' + g('by'), does: AG.doing(a), trade: (trade || AG.tradeGuess(a)) as Trade, loan: f.amount ? '₹' + AG.tidy(f.amount) + ' term loan' : '' };
   }
-  paint() { const root = this.rootRef.current; if (root) paintCovers(root, this.says(), { canvas: this.coverRef.current, id: this.state.cover }); }
-  /** A cover picked shows on the page at once, with no flight; the one in use, tapped again, comes off. */
-  pick(id: CoverStyle) {
-    this.sig = '';
+  paint() { const root = this.rootRef.current; if (root) paintCovers(root, this.says(), this.flight ? undefined : { canvas: this.coverRef.current, id: this.state.cover }); }
+  /** A cover picked flies from its thumbnail to the page in grains (UX-88.3); the one in use, tapped again, comes off. */
+  pick(id: CoverStyle, e: Evt) {
+    const from = (e.currentTarget as HTMLElement).querySelector('canvas'); this.endFlight(); this.sig = '';
     if (this.state.cover === id) { const c = this.coverRef.current; if (c) c.width = 0; this.setState({ cover: null, view: 'pages', pg: 0, chip: '', held: null }); return; }
-    this.setState({ cover: id, ready: true, held: null, view: 'cover', pg: 0, chip: '' });
+    this.setState({ cover: id, ready: true, held: null, view: 'cover', pg: 0, chip: '', flying: true }, () => {
+      const page = this.coverRef.current, air = this.airRef.current; if (!from || !page || !air) { this.setState({ flying: false }); return; }
+      let landed = false;
+      const stop = flyCover({ from, page, out: page, air, id, says: this.says(), still: this.still(), land: () => { landed = true; this.flight = null; this.clearAir(); this.sig = ''; this.setState({ flying: false }); } });
+      if (!landed) this.flight = stop;
+    });
   }
+  private flight: (() => void) | null = null;
+  /** The canvas the grains cross lies over the whole screen, so it has no size at all between flights. */
+  private clearAir() { const c = this.airRef.current; if (c) { c.width = c.height = 0; c.style.width = c.style.height = '0'; } }
+  /** Another pick, another page, a resize or a way out: the cover is simply there. */
+  private endFlight() { if (!this.flight) return; this.flight(); this.flight = null; this.clearAir(); this.sig = ''; this.setState({ flying: false }); }
 
   // ---- what the sheet shows ----
   sumOf(p: Part): string {
@@ -371,24 +431,22 @@ export class ReportPreview extends Desk<object, St> {
       } else L.push({ ...z, inp: true, long: D.u === 'text', mode: padOf(D.u), ...this.fieldF(k, 's') });
     });
     return L;
-    return L;
   }
   /** The question a way left open, answered (the live tool's own: `pendingOf` and `answerPending`). */
   answer() { const t = AG.tidy(this.state.card['~pend'] || ''); if (!t || !AG.money(t)) return; this.mark(); this.setState((s) => ({ a: AG.answer(s.a, t), card: {}, way: '', held: null })); this.touched = 0; }
   private files: { a: Ans; p: ReturnType<typeof AG.preview> } | null = null;
-  /** The live tool's own files and its paywall: the same `Downloads`, document and names, on white whatever the screen wears. */
-  filesOf(): ComponentChildren {
+  /** The one button that makes the file or opens its payment (UX-88.4): the live tool's own document, names and paywall. */
+  getOf(): ComponentChildren {
     const { a } = this.state; if (this.files?.a !== a) this.files = { a, p: AG.preview(a) };
-    const p = this.files.p, s = this.st(), missed = !!p.view && (!!p.misses || !!p.runsOut);
+    const p = this.files.p, s = this.st(), missed = !!p.view && (!!p.misses || !!p.runsOut), said = missed ? verdictOf(p)?.work : undefined;
     if (!p.view || p.blocked) return <p class="mut">{p.blocked ? 'No document while the two independent calculations do not agree.' : 'Download the PDF, Excel and Word copies here once the report has figures.'}</p>;
-    return <div class="tw">
-      {missed && <p class="mut" style="margin: 0 0 10px;">{W.docAs}</p>}
-      <Downloads pre="rep" level={s.level ?? DEFAULT_LEVEL} cards quiet={missed} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)} />
-      <InAppNote id="rep-in-app" />
-    </div>;
+    return <OneDownload level={s.level ?? DEFAULT_LEVEL} way={this.state.kind} doc={(today, preview) => reportDoc(s, p, today, preview)} name={(kind) => fileName(s, p, kind)}>
+      {said && !this.state.ph && <p class="bad">{said}</p>}
+      <div class="tw"><InAppNote id="rep-in-app" /></div>
+    </OneDownload>;
   }
   renderVals() {
-    const st = this.state, { a, s, q, stage, r, pro } = st, f = a.f, rf = st.rf || f, P = this.parts(), part = P[s] || P[0], G = this.gaps(), ask = stage === 'ask' ? this.asks(part)[q] || [] : [], phone = this.phone(), rep = stage === 'report', wide = stage === 'end' && !phone;
+    const st = this.state, { a, s, q, stage, r, pro } = st, f = a.f, rf = st.rf || f, P = this.parts(), part = P[s] || P[0], G = this.gaps(), ask = stage === 'ask' ? this.asks(part)[q] || [] : [], phone = st.ph, rep = stage === 'report', peek = phone && !st.open;
     const done = !Object.keys(G).length && !!r && r.ready, R = done ? r : null, left = (p: Part) => this.asks(p).reduce((t, x) => t + this.keysIn(x).length, 0), idx = (p: Part) => P.indexOf(p), touched = (p: Part) => idx(p) <= st.seen || stage !== 'ask';
     const mine = (c: boolean) => (c ? 'var(--hot)' : 'var(--line)'), str = (x: string | ((f: F) => string) | undefined) => (typeof x === 'function' ? x(f) : x || ''), lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
     const bad = (k: string) => (st.tried && G[k] ? G[k] : f[k] && G[k] && !(st.ed && st.ed.id === 'q' + k) ? G[k] : ''), list = ask.find((k) => LIST[k]), LL = list ? LIST[list] : undefined;
@@ -412,7 +470,7 @@ export class ReportPreview extends Desk<object, St> {
     })();
     const need = P.flatMap((p, si) => this.asks(p).map((x, qi) => ({ x, si, qi, p, k: this.keysIn(x) })).filter((z) => z.k.length).map((z) => ({ t: LIST[z.x[0]] ? z.p.name : FIELD[z.k[0]] ? this.nm(z.k[0], true) : z.p.name, s: z.p.name, go: () => this.goto(z.si, z.qi) })));
     const live = !need.length && stage === 'end' && (done || !!st.base);
-    const show = rep ? st.view : 'info', at = Object.fromEntries(['cover', 'pages', 'words', 'info'].map((id) => [id, { vis: id === show ? 'visible' : 'hidden', op: id === show ? 1 : 0 }])) as Record<string, { vis: string; op: number }>;
+    const show = rep ? st.view : 'info', at = Object.fromEntries(['cover', 'pages', 'words', 'info'].map((id) => { const on = id === show || (rep && st.flying && id === 'pages'); return [id, { vis: on ? 'visible' : 'hidden', op: on ? 1 : 0 }]; })) as Record<string, { vis: string; op: number }>;
     const level = f.level || DEFAULT_LEVEL, paid = gateOn(), single = ask.length === 1 && facts.length === 1 && !odop;
     // The report's own pages, the live tool's, one in view at a time: the cover, the contents and At a glance to read, the rest open with the download.
     const G2 = rep ? this.gate() : null, M = G2?.M ?? null, whole = !!G2?.whole, order = G2 ? this.order() : [], cur = order.findIndex((o) => o.view === st.view && (o.view === 'info' || o.pg === st.pg));
@@ -466,15 +524,14 @@ export class ReportPreview extends Desk<object, St> {
       ways: st.w.map((o) => ({ t: o.title || o.lines[0], sub: [...o.lines.filter((x) => x !== o.title), o.brings].filter(Boolean).map((x) => x.replace(/\.$/, '')).join('. ') + '.', on: st.way === o.id, line: mine(st.way === o.id), bg: st.way === o.id ? 'var(--chip)' : 'var(--field)', tick: st.way === o.id ? 1 : 0, go: () => this.take(o) })),
       changed: !!st.base && st.base !== a, unTune: () => { if (st.base) { this.setState({ a: st.base, base: null, way: '' }); this.touched = 0; } },
       make: () => { if (done) this.report(); }, meets: !!R?.meets, makeT: 'Your report', makeAnyT: 'Make the report with these figures', canMake: done,
-      slot: rep ? 'var(--ph)' : phone ? 'calc(100dvh - 78px)' : 'calc(100vh - 132px)', winH: rep ? 'var(--ph)' : phone ? 'calc(100dvh - 78px)' : 'calc(100vh - 132px)', winCls: 'leaf mf-win',
-      sideCls: 'mf-side' + (rep ? ' mf-rep' : ' pin') + (st.open ? ' ov' : ''), barCls: 'ins-status' + (stage === 'end' ? '' : ' only-ph'), pageW: rep ? '520px' : '100%',
-      // With the answers all in and room for them, every part stands open: each entry read back, changed where it shows.
+      slot: rep ? 'var(--ph)' : 'var(--slot)', winH: rep ? 'var(--ph)' : 'var(--slot)', winCls: 'leaf mf-win',
+      sideCls: 'mf-side' + (rep ? ' mf-rep' : ' pin') + (st.open ? ' ov' : ''), barIn: phone ? (st.open ? '' : 'strip') : stage === 'end' ? 'mid' : '', pageW: rep ? '520px' : '100%',
+      // Every part stands open with every answer in it, read back and changed where it shows (UX-88.1); one not reached yet is its name alone.
       parts: P.filter((p) => (this.asks(p).length || !!this.sumOf(p))).map((p) => {
-        const i = idx(p), here = (stage === 'ask' && p === part) || st.peek === p.id || rep || (wide && !st.fold.includes(p.id)), n2 = left(p), full = !n2, t = touched(p) || rep, sum = full ? this.sumOf(p) : t ? n2 + ' left' : '';
-        return { id: p.id, t: p.name, sum, open: here, w: here ? 600 : 400, it: full ? 'normal' : 'italic', col: t || here ? 'var(--ink)' : 'var(--pmut)', rcol: full ? 'var(--ink)' : 'var(--pmut)', blocks: here ? this.blocks(p) : [],
-          go: () => { if (rep) return; if (wide) { this.setState({ fold: st.fold.includes(p.id) ? st.fold.filter((x) => x !== p.id) : [...st.fold, p.id] }); return; } if (stage === 'end') { this.setState({ peek: st.peek === p.id ? '' : p.id }); } else if (p !== part) { if (this.asks(p).length) this.goto(i, 0, true); else this.setState({ peek: st.peek === p.id ? '' : p.id }); } } };
+        const i = idx(p), t = touched(p), n2 = t ? left(p) : 0;
+        return { id: p.id, t: p.name, w: t ? 600 : 400, col: t ? 'var(--ink)' : 'var(--pmut)', blocks: t ? this.blocks(p) : [], left: n2 ? n2 + ' left' : '', go: () => this.goto(i, Math.max(0, this.asks(p).findIndex((x) => this.keysIn(x).length))) };
       }),
-      res, showRes: !rep,
+      res, showRes: !rep && !peek,
       at, paper: M && G2 ? <div class="tw"><Paper doc={G2.doc} pages={M.pages} label="Your project report" only={whole || !isFinite(G2.free) ? undefined : G2.free} /></div> : null, realRef: this.realRef,
       tabs2: TABS2.map(([id, t]) => ({ t, on: st.tab2 === id, go: () => this.go2(id), line: st.tab2 === id ? 'var(--hot)' : 'transparent', col: st.tab2 === id ? 'var(--fg)' : 'var(--mut)', w: st.tab2 === id ? 600 : 500 })), isCover: rep && st.tab2 === 'cover', isWords: rep && st.tab2 === 'words', isKind: rep && st.tab2 === 'kind',
       trade: { v: st.trade || AG.tradeGuess(a), opts: AG.trades.map((x) => ({ id: x.id, t: x.label })), change: (e: Evt) => this.setState({ trade: val(e), held: null }) },
@@ -503,14 +560,16 @@ export class ReportPreview extends Desk<object, St> {
               line: x.kind === 'top' ? '1px solid var(--ink)' : '1px solid var(--pline)', cells: Array.from({ length: n }, (_, i) => ({ v: (x.cells[i] || '').replace(/[\s\u00a0]+$/, ''), al: num(i) && n > 2 ? 'right' : 'left' })) })) };
         }) };
       })(),
-      filesT: 'Format', filesS: SHARED.files, files: rep && st.dl ? this.filesOf() : null,
-      covers: COVERS.map((x) => ({ id: x.id, label: x.label, on: st.cover === x.id, pick: () => this.pick(x.id), ring: st.cover === x.id ? '0 0 0 3px var(--bg), 0 0 0 5px var(--fg)' : '0 0 0 1px var(--line)' })),
+      files: WAYS.map((w) => ({ ...w, on: st.kind === w.id, go: () => this.setState({ kind: w.id }) })),
+      // One button and one only, where the hand is: under the chapters, or in the phone's footer while its strip is shut.
+      get: rep ? this.getOf() : null, getIn: peek ? 'foot' : 'under',
+      covers: COVERS.map((x) => ({ id: x.id, label: x.label, on: st.cover === x.id, pick: (e: Evt) => this.pick(x.id, e), ring: st.cover === x.id ? '0 0 0 3px var(--bg), 0 0 0 5px var(--fg)' : '0 0 0 1px var(--line)' })),
       details: ([['name', 'Business’s name'], ['activity', 'What it does'], ['address', 'Address'], ['lender', 'Lender'], ['by', 'Prepared by']] as const).map(([id, t]) => ({ t, span: id === 'lender' || id === 'by' ? 'auto' : '1 / -1', v: f[id] || '', ph: id === 'activity' ? AG.doing(a) : '', change: (e: Evt) => this.bank(id, val(e).slice(0, 70)) })),
       coverAlt: 'Cover: ' + (f.name || TITLE), tuneAgain: () => this.finish(),
-      turns, rowRef: this.rowOf('row'), railRef: this.rowOf('rail'), ready: rep, download: this.toFiles, dl: rep && st.dl, shutDl: this.shutDl, dlRef: this.dlRef,
+      turns, rowRef: this.rowOf('row'), railRef: this.rowOf('rail'), ready: rep, airRef: this.airRef,
       pgPrev: () => this.stepPage(-1), pgNext: () => this.stepPage(1), canPrev: cur > 0, canNext: cur >= 0 && cur < order.length - 1, pageSay: cur >= 0 ? `Page ${cur + 1} of ${order.length}` : '', swipe: this.swipe,
       only: `.ps .mf-real .sheets > .sheet:nth-child(${st.pg + 1}) { display: block; }`,
-      open: st.open, openSide: this.openSide, shutSide: this.shut, closeRef: this.closeRef, viewRef: this.viewRef, sideT: rep ? 'Your report' : 'Your details', viewT: rep ? 'View report' : 'View sheet',
+      open: st.open, phone, peek, tapLid: this.tapLid, shutSide: this.close, closeRef: this.closeRef, lidRef: this.lidRef, sideT: rep ? 'Your report' : 'Your details', lidT: st.open ? 'Close' : rep ? 'Open your report' : 'Open your details',
       backUp: () => (rep ? this.finish() : this.lastAsk()),
     };
   }
