@@ -7,7 +7,7 @@ State at 26-12-2026: REPORT37-W4, the last wave of Rahul’s 37-point review (th
 - Built around: `Notepad.tsx` with `notepad.ts` (the pages), `Cockpit.tsx` with `arrange.ts` and `stances.ts` (the trial, the versions, the officer’s stances in a worker), `WriteUp.tsx` with `engine/report-own.ts`, `Cover.tsx` with `flight.ts` and `site/src/doc/cover-word.ts`.
 - Gone: `CheckPage.tsx`, `FixIt.tsx`, `Read.tsx`, and the separate sections for scenarios, benchmarks and what-if. Scenarios a visitor saved before stay in their draft but are no longer shown.
 - Ours, open to Rahul: the typeset cover until one is picked; the stances give way to the engine’s own changes while the first year loses money before the loan; the limit held in a trial (D-POL-93).
-- Not looked at on screen: the CMA’s score, which now writes its benchmarks as `≥` and `≤` through the shared `MakeItWork.tsx`.
+- The CMA’s score writes its benchmarks as `≥` and `≤` too, through the shared `MakeItWork.tsx`: looked at on the desktop, where it stands beside the answer; not on a phone.
 - From PR #693 only the cover drawings and the grain flight came over.
 
 ## Merged (PR #697): REPORT37-W3 (26-12-2026, ledger UX-94, D-POL-90 to 92)
