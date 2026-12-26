@@ -37,6 +37,7 @@ import { isSchedule, repaymentSchedule, tierAim, type Plan, type Schedule, type 
 import { annuityFactor } from './loan';
 import { borrowerOf, taxOn, STANDARD_DEDUCTION, type Borrower } from './tax';
 import { least, round2 } from './util';
+import { REPO, overRepo } from './repo-rate';
 import { ageOn, lastFyEnd, lastYearInterest, monthOf, monthsTo, monthsToExit, shareOf, type LoanInterest, type RunningLoan, type TermsFault } from './eligibility-facts';
 export type { LoanInterest, RunningLoan, TermsFault } from './eligibility-facts';
 export { PROFIT_YEAR, RUNNING_INTEREST, DATES, ageOn, lastFyEnd, fyLabel, monthsTo } from './eligibility-facts';
@@ -1094,7 +1095,7 @@ export function anyRunningOf(i: EligInput): boolean | undefined {
 }
 
 /** ELIG23 point 11: the dated rates a blank rate takes (`eligibility.json` `rates`). */
-export const RATES = DATA.rates as { sure: string; date: string; home: { pct: number; why: string; sure: string }; other: { pct: number; why: string; sure: string } };
+export const RATES = { ...DATA.rates, home: { ...DATA.rates.home, repo: REPO.pct, pct: overRepo(DATA.rates.home.gap) } };
 /** The rate the loan is worked at: as typed, or blank, the dated rate for its kind (a home loan's; any other loan, banks'
  * fresh loans' average), a stated assumption (`defaults.json` `rateFill`), unverified until the data says so. */
 export interface RateUsed { pct: number; typed: boolean; why?: string; unverified?: boolean; date?: string }

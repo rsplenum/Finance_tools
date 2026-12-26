@@ -1,14 +1,14 @@
 /**
  * The going rate suggested for a new business loan (PR-09) and the loan's share of the cost of project beside the share
  * banks usually lend (PR-10), D-POL-89. Both are guidance: the rate fills an empty box and is typed over; the share warns
- * and never blocks. The figures live in engine/data/report.json (`goingRate`, `loanShare`).
+ * and never blocks. The figures live in engine/data/report.json (`goingRate`, `loanShare`), the repo rate in its one home, engine/repo-rate.ts.
  */
 import DATA from './data/report.json';
 import { PMEGP, PMFME, type Category } from './report';
-import { round2 } from './util';
+import { REPO, overRepo } from './repo-rate';
 
 /** RBI's repo rate plus the average spread on banks' new MSME loans, % a year. */
-export const GOING_RATE = { ...DATA.goingRate, pct: round2(DATA.goingRate.repoPct + DATA.goingRate.spreadPoints) };
+export const GOING_RATE = { ...DATA.goingRate, repoPct: REPO.pct, source: `${REPO.source}; ${DATA.goingRate.source.replace(/^The repo rate: repo-rate\.json; /, '')}`, pct: overRepo(DATA.goingRate.spreadPoints) };
 export const LOAN_SHARE = DATA.loanShare;
 
 /** Who the usual share is read for: a scheme's own rule, else the kind of business. */

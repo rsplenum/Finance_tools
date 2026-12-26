@@ -1559,12 +1559,14 @@ export function workView(s: ReportState): WorkView | undefined {
   const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
     id: a.id, label: pendingOf(s).plantSales.label, hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
-    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year at full capacity.${s.salesBy === 'typed' ? '' : ' If you use it, you will be asked how much your own unit can sell.'}`
+    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year at full capacity. If you use it, you will be asked how much your own unit can sell.`
       : a.within ? `Within the ${pw}: it needs ₹${upRupees(a.need)} a year at full capacity.` : `Beyond the ${pw}: needed at full capacity ₹${upRupees(a.need)} a year > ${rs(a.given)} it can sell.`,
   } : {
     id: a.id, label: 'Cost of the larger plant (₹)', hint: 'Machinery and building together.', value: s.plantCost ?? '',
     note: a.given === undefined ? 'If you use this, enter the cost of the larger plant: until then the figures use the present plant’s cost.' : 'The increase is added to machinery; the promoters contribute their share of it.',
   });
+  // Sales typed as one sum a year (PR-04) ask nothing of the plant: its line shows only when the borrower gave the plant's own sales.
+  const asked = (v: WorkWay) => !!v.ask && !(s.salesBy === 'typed' && v.ask.id === 'plantSales' && v.ask.given === undefined);
   const card = (v: WorkWay, k: number): WorkCard => {
     const [head, text] = words[v.id](v.change), notes: string[] = [];
     if (v.promotersMore !== undefined && v.promotersMore >= 0.5 && v.id !== 'cash') notes.push(`The promoters bring ₹${upRupees(v.promotersMore)} more.`);
@@ -1572,7 +1574,7 @@ export function workView(s: ReportState): WorkView | undefined {
     // A part first year (D-UX-252 (5)): kept as the engine reads it, and said on the card that moves it.
     if (v.id === 'use1' && first && first.months < 12) notes.push(`${first.fy} has ${first.months} month${first.months === 1 ? '' : 's'} of sales: its use counts for those months only. Whether a part year counts is the lender’s rule.`);
     const l = v.least, ln = l?.change.instalments as number;
-    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.id === 'combo' ? { lines: partsOf(v.change) } : {}), ...(v.first ? { first: true as const } : {}), ...(v.ask ? { ask: askOf(v.ask) } : {}),
+    return { id: v.id, key: `${v.id}-${k}`, head, text, notes, fixes: label(v.fixes), still: label(v.still), reaches: !v.still.length, change: v.change, ...(v.id === 'combo' ? { lines: partsOf(v.change) } : {}), ...(v.first ? { first: true as const } : {}), ...(asked(v) ? { ask: askOf(v.ask as NonNullable<WorkWay['ask']>) } : {}),
       ...(l ? { least: { change: l.change, use: `Use ${monthsOf(ln)} months`, line: `${l.interestLess >= 0 ? 'Shortest' : 'Longest'} tenure that works: ${monthsOf(ln)} months in total, ${rs(Math.abs(l.interestLess))} ${l.interestLess >= 0 ? 'less' : 'more'} interest. Banks set the tenure in whole years.` } } : {}) };
   };
   const dl = w.diagnosis.checks.find((c) => c.id === 'dscrLowest')?.level;

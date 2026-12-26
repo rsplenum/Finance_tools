@@ -389,7 +389,7 @@
   "rates": {
     "sure": "review",
     "what": "The rate filled in when none is typed (ELIG22), shown with its source and changed in one tap",
-    "home": { "pct": 8.38, "repo": 6.0, "gap": 2.38, "why": "RBI's repo rate plus the gap at which banks' new home loans were priced over it", "repoSource": "RBI, Monetary Policy Statement, 4 December 2026: repo rate 6.00%", "gapSource": "Rahul's brief for ELIG22 (17-12-2026): the weighted average rate on new housing loans less the repo rate; the 7.63% it was read from came through CareEdge, not rbi.org.in, so it stays unverified until read in RBI's Lending and Deposit Rates, Table 9", "sure": "review" },
+    "home": { "repo": "repo-rate.json", "gap": 2.38, "why": "RBI's repo rate plus the gap at which banks' new home loans were priced over it", "gapSource": "Rahul's brief for ELIG22 (17-12-2026): the weighted average rate on new housing loans less the repo rate; the 7.63% it was read from came through CareEdge, not rbi.org.in, so it stays unverified until read in RBI's Lending and Deposit Rates, Table 9", "sure": "review" },
     "other": { "pct": 8.45, "why": "The weighted average lending rate on banks' fresh loans, October 2026", "source": "RBI, Lending and Deposit Rates of Scheduled Commercial Banks, October 2026, press release of 30 November 2026 (prid 64080)", "sure": "review" },
     "date": "2026-12-17"
   },

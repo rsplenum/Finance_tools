@@ -15,6 +15,7 @@
  */
 import { borrowerOf, taxSteps, STANDARD_DEDUCTION, type Borrower } from './tax';
 import RATES_DATA from './data/eligibility.json';
+import { REPO } from './repo-rate';
 import { ROUND_TO, TAKE_HOME, TIERS, EXIT, FUTURE_RENT, COUNTED, SALARY, PROFIT, RBI_LTV, LRD_SHARE, NO_COST, OLD_PENSION, RETIRE_SHARE, COMMUTATION, PENSION_TAX, RENT_TAX, ITR, STREAMS, SIMPLE, BULLET_WAYS as BULLET_WAYS_AGAIN, incomeRule, loanRule, purposeRule, type EligInput, type Eligibility, type Way, type WayId, type AtRate, type Grows, eligibility } from './eligibility';
 
 export interface EligCheck { ok: boolean; notes: string[] }
@@ -456,7 +457,7 @@ export function checkEligibility(input: EligInput, e: Eligibility = eligibility(
   const near = (a: number, b: number, what: string, tol = 1) => { if (Math.abs(a - b) > tol) notes.push(`${what}: ${a} against ${b}`); };
   // ELIG23 point 11, again: a rate left blank is the dated one, read from the data file (a home loan's, else banks' fresh loans').
   const typedRate = ok(input.ratePct) && input.ratePct >= 0;
-  const i: EligInput = typedRate || input.loan === 'nce' ? input : { ...input, ratePct: input.loan === 'home' ? RATES_DATA.rates.home.pct : RATES_DATA.rates.other.pct };
+  const i: EligInput = typedRate || input.loan === 'nce' ? input : { ...input, ratePct: input.loan === 'home' ? Math.round((REPO.pct + RATES_DATA.rates.home.gap) * 100) / 100 : RATES_DATA.rates.other.pct };
   if (input.loan !== 'nce' && !e.dscr && e.rate && (e.rate.pct !== i.ratePct || e.rate.typed !== typedRate)) notes.push(`the rate: ${e.rate.pct} against ${i.ratePct}`);
   if (input.loan !== 'nce' && !e.dscr && !typedRate && !e.assumed.includes('rateFill')) notes.push('the rate filled in, not said');
   const M = e.hold;

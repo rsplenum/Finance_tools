@@ -1,0 +1,12 @@
+{
+  "title": "RBI's policy repo rate",
+  "date": "2026-12-04",
+  "read": "2026-12-25",
+  "sure": "verified",
+  "reviewBy": "2027-02-28",
+  "status": "The one home of the repo rate (row RATE-FLOOR, D-DATA-31 as amended): the floor a loan's rate is read against (`ratios.json` `rate`), the going rate suggested for a business loan (`report.json` `goingRate`) and the rate filled in for a home loan (`eligibility.json` `rates.home`) all take it from here. Never typed in a second data file; a page's words that quote it are held to it by tests/repo-rate.test.ts. Read it again after each meeting of RBI's Monetary Policy Committee.",
+  "pct": 6.0,
+  "what": "RBI's policy statement, 4 December 2026",
+  "where": "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64116",
+  "source": "RBI, Monetary Policy Statement, 4 December 2026: repo rate 6.00% (rbi.org.in, BS_PressReleaseDisplay.aspx?prid=64116), read 25-12-2026"
+}

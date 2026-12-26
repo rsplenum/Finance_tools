@@ -41,10 +41,11 @@ export function limitsByBox(s: ReportState): Map<string, string> {
  * quietly after. A figure the page assumed is ours with its reason, never asked of the borrower; the margin is always
  * theirs, worked from the costs they typed.
  */
-const BAND_BOX: Record<string, string> = { utilisationPct: 'fld-utilisation', variablePct: 'fld-variablePct', priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth' };
+const BAND_BOX: Record<string, string> = { utilisationPct: 'fld-utilisation', variablePct: 'fld-variablePct', priceGrowthPct: 'fld-priceGrowth', fixedGrowthPct: 'fld-fixedGrowth', 'loan.ratePct': 'fld-tl-rate', wcRatePct: 'fld-wcRate' };
 const TYPED: Record<string, (s: ReportState) => boolean> = {
   utilisationPct: (s) => s.utilisation.trim() !== EMPTY.utilisation, priceGrowthPct: (s) => s.priceGrowth.trim() !== EMPTY.priceGrowth,
   fixedGrowthPct: (s) => s.fixedGrowth.trim() !== '', variablePct: () => true,
+  'loan.ratePct': (s) => s.loan.ratePct.trim() !== '', wcRatePct: (s) => s.wcRate.trim() !== '',
 };
 export interface BandAsk extends BandFlag { box: string; confirmed: boolean }
 export function bandsByBox(s: ReportState): Map<string, BandAsk> {
