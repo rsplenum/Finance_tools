@@ -2,6 +2,7 @@
  * PR-05, PR-19: a line or two in plain words under a question, on in Simple and off in Expert until switched on. One place,
  * by step and by box, so a question is explained once and in the same words wherever it is asked.
  */
+import { hintsOn } from '../desk/inputs';
 import type { ReportState } from './model';
 import type { StepId } from './steps';
 
@@ -29,6 +30,6 @@ const BOX_SAYS: Record<string, string> = {
   'fld-variablePct': 'Raw materials, packing, power for the machines and commission. If ₹100 of sales uses up ₹60 of these, type 60.',
   'fld-fixedMonth': 'Salaries, rent, insurance and other overheads you pay even in a month of low sales.',
 };
-export const explainOn = (s: ReportState, pro: boolean) => !pro || !!s.explain;
+export const explainOn = (s: ReportState, pro: boolean) => hintsOn(pro, s.explain);
 export const stepSays = (id: StepId, s: ReportState, on: boolean): string | undefined => (on && !(id === 'sales' && s.salesBy !== 'drivers') ? STEP_SAYS[id] : undefined);
 export const boxSays = (id: string, on: boolean): string | undefined => (on ? BOX_SAYS[id] : undefined);

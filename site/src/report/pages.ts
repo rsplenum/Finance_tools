@@ -11,7 +11,7 @@ import { useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
 import { still } from '../still';
 import { reportDoc } from './document';
-import { FLIGHT } from './flight';
+import { FLIGHT } from '../desk/flight';
 import type { ReportPreview, ReportState } from './model';
 
 export type { PaperPages };

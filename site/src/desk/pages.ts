@@ -1,14 +1,16 @@
 /**
- * The pages of the officer's notepad (REPORT37-W4, PR-23, PR-31): which page shows what, read from the report's own document
- * (document.ts), so a page on the screen and its page in the PDF say the same thing. Pure: no figure is worked out here.
+ * The pages of the officer's notepad (REPORT37-W4, PR-23, PR-31): which page shows what, read from the tool's own document,
+ * so a page on the screen and its page in the PDF say the same thing. Pure: no figure is worked out here.
  */
 import { freeParts, once, partTitle, type Block, type Doc, type Part } from '../doc/doc';
 import { CHAPTER_TITLES } from '../doc/headings';
+import type { AssumedLine, PadPage, PadTab } from './contract';
 
-export type PadTab = 'notes' | 'glance' | 'assumed' | 'report';
-export const PAD_TABS: { id: PadTab; name: string }[] = [
+const PAD_TABS: { id: PadTab; name: string }[] = [
   { id: 'notes', name: 'Case notes' }, { id: 'glance', name: 'At a glance' }, { id: 'assumed', name: 'Assumptions' }, { id: 'report', name: 'Report' },
 ];
+/** The tabs a tool keeps, always in the notepad's own order. */
+export const padTabs = (keep: readonly PadTab[]) => PAD_TABS.filter((t) => keep.includes(t.id));
 
 /** The report's glance and its summary, the PDF's page 2, as one part: eight key figures, the cost beside the means of
  * finance, the particulars, the eight ratios, then the two charts. */
@@ -26,14 +28,9 @@ export function glancePart(doc: Doc): Part | undefined {
   return { name: doc.parts[at].name, blocks };
 }
 
-export interface AssumedLine { what: string; value: string; basis: string; box?: string }
-/** The box that changes each line of the basis of the projections, by the line's own name (engine/data/report/library/close.json). */
-const LINE_BOX: [RegExp, string][] = [
-  [/^Commencement of sales/, 'fld-sellFrom'], [/^Installed capacity/, 'fld-product-0-units'], [/^Capacity utilisation/, 'fld-utilisation'], [/^Selling prices/, 'fld-product-0-price'],
-  [/^Annual sales/, 'fld-sales'], [/^Variable costs/, 'fld-variablePct'], [/^Annual fixed costs/, 'fld-fixedMonth'], [/^Holding periods/, 'fld-days-stock'], [/^Interest rate/, 'fld-tl-rate'], [/^Fixed assets/, 'fld-cost-machinery'],
-];
-/** The chapter on the basis of the projections, a line each: what is assumed, its value, what stands behind it. */
-export function assumedLines(doc: Doc): AssumedLine[] {
+/** The chapter on the basis of the projections, a line each: what is assumed, its value, what stands behind it, and the box
+ * that changes it, which the tool names (`boxOf`). */
+export function assumedLines(doc: Doc, boxOf: (what: string) => string | undefined): AssumedLine[] {
   const part = doc.parts.find((p) => p.blocks.some((b) => b.kind === 'title' && b.text.replace(/^\d+\.\s*/, '') === CHAPTER_TITLES.assume));
   const table = part?.blocks.find((b) => b.kind === 'table');
   if (table?.kind !== 'table') return [];
@@ -42,24 +39,11 @@ export function assumedLines(doc: Doc): AssumedLine[] {
     const [what = '', value = '', basis = ''] = r.cells.map((c) => c.text.trim());
     const last = out[out.length - 1];
     if (!what && last) { last.value += `\n${value}`; continue; }
-    if (what) out.push({ what, value, basis, box: LINE_BOX.find(([re]) => re.test(what))?.[1] });
+    if (what) out.push({ what, value, basis, box: boxOf(what) });
   }
   return out;
 }
 
-export interface PadPage {
-  id: string;
-  /** Its bookmark: a word for the front pages, the chapter's number or the annexure's letter after them. */
-  mark: string;
-  /** Its heading whole, as the contents and the page count name it. */
-  title: string;
-  name: string;
-  kind: 'cover' | 'contents' | 'part';
-  part: Part;
-  /** Shown whole; behind payment a page says what it holds, and none of it is on the page to copy. */
-  open: boolean;
-  holds: string[];
-}
 const GLANCE = 'Project at a glance';
 /** The front of the report: free to read, and always in reach on the chapter bar (UX-96.8). */
 export const isFront = (x: PadPage) => x.kind !== 'part' || x.mark === 'Glance';

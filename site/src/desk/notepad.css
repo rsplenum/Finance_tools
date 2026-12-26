@@ -276,3 +276,11 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
   [data-tool-desk][data-module-shell][data-barred]:has(> [data-rail-col] > .pad),
   [data-tool-desk][data-module-shell][data-barred][data-wide]:has(> [data-rail-col] > .pad) { grid-template-columns: 150px minmax(460px, 1fr) minmax(560px, 1.18fr); }
 }
+
+/* A phone's At a glance (Rahul, 26-12-2026): four figures as two by two, and Cost of project over Means of finance, so a
+ * label and its rupees keep to one line; side by side from there up. */
+@media (max-width: 480px) {
+  .pad-glance .sheet-figures { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 1.25rem; }
+  .pad-glance .sheet-figures > div { padding: 0.375rem 0 0.5rem; }
+  .pad .pad-glance .sheet-live .sheet-side { grid-template-columns: minmax(0, 1fr); }
+}

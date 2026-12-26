@@ -10,7 +10,7 @@ import { PAGE } from '../doc/cover-pen';
 import { wordsOnArt, type Cover } from '../doc/doc';
 import { sheetInks } from '../Paper';
 import { still } from '../still';
-import type { CoverPicked } from './Cover';
+import type { CoverPicked } from './contract';
 
 const LASTS = 340, SPREAD = 210, GRAIN = 2.5;
 /** How long the last grain is in the air, in milliseconds. */
