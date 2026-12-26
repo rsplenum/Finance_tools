@@ -1,0 +1,21 @@
+{
+  "title": "A credit officer’s questions, and each plan’s margin of safety",
+  "date": "2026-12-26", "sure": "illustrative", "reviewBy": "2027-06-26",
+  "source": "Rahul's brief for the project report, Wave 3 (REPORT37-W3, 26-12-2026)",
+  "status": "Our own tests, not a lender's norm: each lender sets its own. The usual margins, shares, limits and covers a query reads stay in their own files (report/bands.json, report.json, ratios.json, solve.json)",
+  "moratorium": {
+    "pastSalesMonths": 6, "sure": "illustrative", "date": "2026-12-26", "source": "A placeholder until read in a lender's published policy",
+    "why": "A moratorium this many months past the first sales is asked about: the business is earning and repaying nothing."
+  },
+  "stances": [
+    { "id": "conservative", "label": "Conservative", "says": "Meets every benchmark, and still does with sales 10% lower, costs 10% higher or the rate 2 points higher.",
+      "holds": [{ "salesPct": -10 }, { "costsPct": 10 }, { "ratePoints": 2 }], "plans": ["balanced", "earnMore", "borrowLess"],
+      "sure": "illustrative", "date": "2026-12-26", "source": "The report's own sensitivity cases (report.json `whatIf`), one at a time" },
+    { "id": "balanced", "label": "Balanced", "says": "Meets every benchmark, and still does with sales 5% lower, costs 5% higher or the rate 1 point higher.",
+      "holds": [{ "salesPct": -5 }, { "costsPct": 5 }, { "ratePoints": 1 }], "plans": ["balanced", "earnMore", "borrowLess"],
+      "sure": "illustrative", "date": "2026-12-26", "source": "Half the report's own sensitivity cases, one at a time" },
+    { "id": "aggressive", "label": "Aggressive", "says": "The smallest change that meets every benchmark.",
+      "holds": [], "plans": ["borrowLess", "earnMore", "balanced"],
+      "sure": "illustrative", "date": "2026-12-26", "source": "No cushion: the room left is worked and shown (engine/viable.ts)" }
+  ]
+}

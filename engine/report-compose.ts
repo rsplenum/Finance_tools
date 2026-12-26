@@ -23,10 +23,13 @@ import PROFESSIONAL from './data/report/library/professional.json';
 import DOCUMENTS from './data/report/library/documents.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, workedLimit, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
+import { PAPER_KINDS, primarySecurity, type PaperKind } from './security';
+import { quoted, type Quote } from './quotes';
+import type { OtherSchemeId } from './other-scheme';
 import REPORT_DATA from './data/report.json';
 import { worthOf, type Worth } from './worth';
 import { worse, type WorseCase } from './what-if';
-import { emisOf, monthAfter, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
+import { emisOf, monthAfter, releaseAmount, runningLoanTerms, type LoanTerms, type RunningTerms } from './loan';
 import { checkHead, levelFor, type RatioId } from './ratios';
 import { GROUPS, ratioFigure, ratioRows, verdictWord } from './ratio-set';
 import { inr, LAKH } from './util';
@@ -86,7 +89,14 @@ export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
 export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
 export type StatementId = 'pl' | 'bs' | 'cf' | 'dscr' | 'wc';
 /** `property`: property is offered as security; `securitySaid`: the security was chosen, though none is offered; `stage`: a new business or one already running. */
-export interface Filing { property?: boolean; securitySaid?: boolean; stage?: 'new' | 'existing' }
+export interface Filing {
+  property?: boolean; securitySaid?: boolean; stage?: 'new' | 'existing';
+  /** W3 (PR-13 to PR-15, PR-05, PR-20): the paper securities chosen, valued or not; a third party's guarantee and who gives it;
+   * the machinery's part that buys commercial vehicles; the quotations; a scheme beyond the three worked; the people employed. */
+  papers?: PaperKind[]; guarantor?: { name?: string }; vehicles?: number; quotes?: Quote[]; other?: { id: OtherSchemeId; label: string; paper: string }; employees?: number;
+  /** What the bank waits for before each later release of the loan, in the order of `loan.draws` (PR-12). */
+  stages?: string[];
+}
 export interface ComposeInput {
   input: ReportInput; story: ReportStory;
   statements: Partial<Record<StatementId, StatementTable>>;
@@ -171,8 +181,9 @@ const CONDITIONS = [
   'pricesFlat', 'fixedByYear', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'full2', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
   'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow', 'yearsShort', 'composite', 'operations',
-  'company', 'llp', 'land', 'building', 'plant', 'fittings', 'unsecured', 'rented', 'rentSaid', 'owned', 'property', 'valued', 'securityUnsaid', 'cgtmse',
+  'company', 'llp', 'land', 'building', 'plant', 'fittings', 'unsecured', 'rented', 'rentSaid', 'owned', 'property', 'valued', 'cgtmse',
   'existing', 'fresh', 'running', 'pmegp', 'pmfme', 'mudra', 'special', 'rural', 'classEight', 'edp', 'tarunRepaid', 'carriedLump', 'carriedLater', 'closesPart',
+  'netted', 'subsidised', 'deposit', 'insurance', 'savings', 'goldBond', 'depositValued', 'insuranceValued', 'savingsValued', 'goldBondValued', 'guarantor', 'otherScheme', 'quoted', 'quotedShort', 'staged', 'staff',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -252,6 +263,8 @@ class Composer {
   }
 
   get ys(): ReportYear[] { return this.r.years; }
+  /** The quotations behind the machinery (W3, PR-14); undefined with none whole. */
+  get quotes() { return quoted(this.filing.quotes ?? [], this.x.cost.machinery); }
   get covered(): ReportYear[] { return this.r.years.filter((y) => y.dscr !== undefined); }
   run(id: string) { return this.cases.find((k) => k.c.id === id); }
 
@@ -311,6 +324,8 @@ class Composer {
       lateCases: this.cases.some((k) => k.r.years.length > ys.length),
       pack: !!trade.pack,
       expansion: x.salesBy === 'expansion',
+      // W3: a scheme's subsidy held in the loan (PMEGP, PMFME), or one paid beside it.
+      netted: !!r.scheme && r.finance.subsidy > 0.5, subsidised: !r.scheme && r.finance.subsidy > 0.5,
       packRisks: this.packRisks(trade.pack).length > 0,
       quotes: !!story.quotes.building && !!story.quotes.machinery,
       'quote.building': !!story.quotes.building, 'quote.machinery': !!story.quotes.machinery,
@@ -343,7 +358,10 @@ class Composer {
       company: x.taxBy === 'company', llp: x.taxBy === 'firm' && /\b(LLP|limited liability partnership)\b/i.test(story.name),
       land: is(x.cost.land), building: is(x.cost.building), plant: is(x.cost.machinery), fittings: is((x.cost.furniture ?? 0) + (x.cost.otherAssets ?? 0)), unsecured: is(r.finance.unsecured),
       rented, rentSaid, owned: !rented && /\b(owned?|freehold)\b/i.test(said),
-      property, valued: is(x.collateral), cgtmse: covered, securityUnsaid: !property && !covered && sc?.id !== 'mudra' && !filing.securitySaid,
+      property, valued: is(x.collateral), cgtmse: covered,
+      ...(Object.fromEntries(PAPER_KINDS.map((k) => [k, sc?.id !== 'mudra' && (!!filing.papers?.includes(k) || is(x.securities?.[k]))])) as Record<PaperKind, boolean>),
+      ...(Object.fromEntries(PAPER_KINDS.map((k) => [`${k}Valued`, is(x.securities?.[k])])) as Record<`${PaperKind}Valued`, boolean>),
+      guarantor: !!filing.guarantor && !covered && sc?.id !== 'mudra', otherScheme: !sc && !!filing.other, quoted: !!this.quotes, quotedShort: (this.quotes?.over ?? 0) < 0, staged: !!x.loan.draws?.length, staff: is(filing.employees),
       existing, fresh, running: (x.running ?? []).length > 0,
       pmegp: sc?.id === 'pmegp', pmfme: sc?.id === 'pmfme', mudra: sc?.id === 'mudra',
       special: sc?.id === 'pmegp' && sc.category === 'special', rural: sc?.id === 'pmegp' && sc.area === 'rural',
@@ -396,7 +414,10 @@ class Composer {
     const fig = (v: string): Slot => ({ t: 'fig', s: v }), typed = (v: string | undefined): Slot | undefined => (v && v.trim() ? { t: 'typed', s: v.trim() } : undefined);
     const low = r.lowest as { dscr: number; fy: string };
     Object.assign(s, {
-      cost: fig(lakh(sh.projectCost)), loan: fig(lakh(sh.finance.termLoan)), promoter: fig(lakh(sh.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
+      cost: fig(lakh(sh.projectCost)), loan: fig(lakh(sh.finance.termLoan)),
+      // W3 (Rahul, 26-12-2026): the loan as applied for in every sentence, the scheme's subsidy held against it said apart.
+      asked: fig(lakh(r.scheme?.sanctioned ?? sh.finance.termLoan)), subsidy: r.finance.subsidy > 0.5 ? fig(lakh(sh.finance.subsidy)) : undefined, 'scheme.name': r.scheme ? { t: 'text', s: r.scheme.id.toUpperCase() } : this.filing.other ? { t: 'typed', s: this.filing.other.label } : undefined,
+      staff: this.filing.employees ? fig(inr(this.filing.employees)) : undefined, promoter: fig(lakh(sh.finance.promoter)), 'promoter.pct': fig(p1(r.finance.promoterPct)),
       wc: r.wcLimit > 0.5 ? fig(lakh(sh.wcLimit)) : undefined, exposure: r.wcLimit > 0.5 ? fig(lakh(r.exposure.total)) : undefined, wcWorked: workedLimit(x) ? fig(lakh((workedLimit(x) as { limit: number }).limit)) : undefined, wcShare: fig(pct(100 - r.workingCapital.marginPct)), rate: fig(pct(x.loan.ratePct as number)), n: fig(String(emisOf(x.loan))),
       mor: fig(String(x.monthsToStart ?? 0)), drawn: fig(monthOf(x.loan.disbursed as string)), start: fig(monthOf(r.start)),
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
@@ -605,7 +626,7 @@ class Composer {
     out.push({
       // The unit once, in the head (REP1: "lakh" stood on each of the four lines).
       ...this.mark(mo), kind: 'table', head: [m('head.what'), m('head.amount')],
-      rows: [[m('cost'), fig(lk(r.projectCost))], [m('loan'), fig(lk(r.finance.termLoan))], [m('promoter'), fig(lk(r.finance.promoter))], ...(this.conds.wc ? [[m('wc'), fig(lk(r.wcLimit))] as [Cell, Cell]] : [])].map((cells) => ({ cells })),
+      rows: [[m('cost'), fig(lk(r.projectCost))], [m('loan'), fig(lk(r.scheme?.sanctioned ?? r.finance.termLoan))], ...(this.conds.netted ? [[m('subsidy'), fig(lk(r.finance.subsidy))] as [Cell, Cell]] : []), [m('promoter'), fig(lk(r.finance.promoter))], ...(this.conds.wc ? [[m('wc'), fig(lk(r.wcLimit))] as [Cell, Cell]] : [])].map((cells) => ({ cells })),
     });
     const rp = this.piece('summary.repay') as Piece, q = (k: string) => this.say('summary.repay', k) ?? [];
     out.push({
@@ -797,6 +818,46 @@ class Composer {
       this.para('reading.monthly'),
     ];
   }
+  /** W3 (PR-14): the quotations behind the machinery's cost, a row each, adding to their total. */
+  quotesTable(): Block | undefined {
+    const id = 'table.quotes', p = this.piece(id), q = this.quotes; if (!p || !q) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [], given = (v?: string): Cell => (v?.trim() ? typedCell(v.trim()) : fig('–'));
+    return {
+      ...this.mark(p), kind: 'table', name: 'quotes', title: s('title'), head: [s('head.item'), s('head.vendor'), s('head.ref'), s('head.qty'), s('head.amount')],
+      rows: [...q.lines.map((l): Row => ({ cells: [typedCell(l.item), given(l.vendor), given(l.ref), fig(inr(l.qty)), fig(lk(l.amount))] })), { kind: 'total', cells: [s('total'), [], [], [], fig(lk(q.total))] }],
+    };
+  }
+  /** W3 (PR-13, PR-15): the security for the loans: what the loan buys, mortgaged or hypothecated, then what is offered beside it. */
+  securityTable(): Block | undefined {
+    const id = 'table.security', p = this.piece(id), { x, conds, filing } = this; if (!p) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [], none = fig('–'), row = (k: string, how: string, v?: number): Row => ({ cells: [s(k), s(how), v === undefined ? none : fig(lk(v))] });
+    const prime = primarySecurity({ cost: x.cost, vehicles: filing.vehicles, wcLimit: this.r.wcLimit });
+    const beside: Row[] = [
+      ...(conds.property ? [row('property', 'mortgage', conds.valued ? x.collateral : undefined)] : []),
+      ...PAPER_KINDS.flatMap((k) => (conds[k] ? [row(k, k === 'deposit' ? 'lien' : k === 'insurance' ? 'assignment' : 'pledge', x.securities?.[k])] : [])),
+      ...(conds.guarantor ? [{ cells: [filing.guarantor?.name?.trim() ? typedCell(filing.guarantor.name.trim()) : s('guarantor'), s('guarantee'), none] } as Row] : []),
+      ...(this.r.guarantee ? [{ cells: [[{ t: 'text', s: this.r.guarantee.id.toUpperCase() } as Span], s('cover'), fig(lk(this.r.guarantee.guaranteed))] } as Row] : []),
+    ];
+    if (!prime && !beside.length) return undefined;
+    return {
+      ...this.mark(p), kind: 'table', name: 'security', title: s('title'), head: [s('head.what'), s('head.how'), s('head.amount')],
+      rows: [
+        ...(prime ? [{ kind: 'head', cells: [s('primary'), [], []] } as Row, ...prime.lines.map((l) => row(l.id, l.group === 'civil' ? 'mortgage' : 'hypothecation', l.amount))] : []),
+        ...(beside.length ? [{ kind: 'head', cells: [s('beside'), [], []] } as Row, ...beside] : []),
+      ],
+    };
+  }
+  /** W3 (PR-12): the loan released in stages, a row each; the first release is what the later ones leave. */
+  releasesTable(): Block | undefined {
+    const id = 'table.releases', p = this.piece(id), { loan } = this.x, d = loan.draws ?? [], amount = loan.amount ?? 0; if (!p || !d.length) return undefined;
+    const s = (k: string) => this.say(id, k) ?? [], later = d.map((x) => releaseAmount(x.pct, amount)), first = releaseAmount(100 - d.reduce((t, x) => t + x.pct, 0), amount);
+    if (Math.abs(first + later.reduce((t, x) => t + x, 0) - amount) > slack(amount, 1)) throw new Error('report-compose: the releases do not add to the loan.');
+    return {
+      ...this.mark(p), kind: 'table', title: s('title'), head: [s('head.month'), s('head.stage'), s('head.amount')],
+      rows: [{ cells: [fig(monthOf(loan.disbursed as string)), s('first'), fig(lk(first))] },
+        ...d.map((x, i): Row => ({ cells: [fig(monthOf(x.month)), this.filing.stages?.[i] ? typedCell(this.filing.stages[i]) : fig('–'), fig(lk(later[i]))] })), { kind: 'total', cells: [s('total'), [], fig(lk(amount))] }],
+    };
+  }
   costs(): (Block | undefined)[] {
     const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' || c === 'wc' ? s(c) : c === 'fee' ? s('worked') : s('own'));
@@ -825,6 +886,9 @@ class Composer {
       this.para('cost.loan'),
       this.para('cost.wc'),
       this.facilities(),
+      this.quotesTable(),
+      this.securityTable(),
+      this.releasesTable(),
     ];
   }
   sales(): (Block | undefined)[] {
@@ -993,7 +1057,7 @@ class Composer {
       row('use', use),
       row('prices', each((q) => (unitOf(q).same ? 'prices.value.same' : 'prices.value'), (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, one: unitOf(q).one, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       ...(x.salesBy === 'typed' ? [row('sales', s('sales.value'))] : []),
-      row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
+      row('variable', s('variable.value')), row('fixed', s('fixed.value')), ...(this.conds.staff ? [row('staff', s('staff.value'))] : []), row('days', s('days.value')),
       row('rate', s('rate.value')),
       // §4.4: every fixed-asset head the cost holds, each with its amount, never the building and machines alone.
       row('assets', ASSET_HEADS.filter((h) => (x.cost[h.id] ?? 0) > 0).flatMap((h, i): Span[] => [...(i ? [{ t: 'text', s: '; ' } as Span] : []),
@@ -1007,13 +1071,14 @@ class Composer {
   documents(): (Block | undefined)[] {
     const { x, shown } = this, t = this.piece('table.docs'); if (!t) return [];
     const cap = x.scheme?.id === 'pmegp' && x.scheme.activity ? DOCUMENTS.limits.pmegpClassEight[x.scheme.activity] : undefined;
-    const money: Record<string, number | undefined> = { ...x.cost, promoter: shown.finance.promoter, unsecured: shown.finance.unsecured, subsidy: shown.finance.subsidy, collateral: x.collateral, rent: x.costHeads?.fixed?.rent };
+    const money: Record<string, number | undefined> = { ...x.cost, promoter: shown.finance.promoter, unsecured: shown.finance.unsecured, subsidy: shown.finance.subsidy, collateral: x.collateral, ...x.securities, quotes: this.quotes?.total, rent: x.costHeads?.fixed?.rent };
     const rows = ['docs.kyc', 'docs.cost', 'docs.security', 'docs.record', 'docs.scheme'].flatMap((id): Row[] => {
       const p = PIECES.get(id) as Piece, own = (p.data as { rows: DocumentRow[] }).rows.filter((d) => this.all(d.when));
       if (!own.length || !this.piece(id)) return [];
       return [{ kind: 'head', cells: [this.say(id, 'title') ?? [], []] }, ...own.flatMap((d): Row[] => {
         const sum = (d.amount ?? []).reduce((n, k) => n + (money[k] ?? 0), 0);
         const extra: Extra = { ...(cap ? { limit: { t: 'fig', s: lakh(cap).replace('.00', '') } } : {}), ...(d.amount ? { amount: { t: 'fig', s: lakh(sum) } } : {}), ...Object.fromEntries(Object.entries(d.n ?? {}).map(([k, v]) => [k, { t: 'fig', s: v } as Slot])) };
+        if (d.id === 'other' && this.filing.other) extra.paper = { t: 'text', s: this.filing.other.paper };
         const what = this.say(id, `${d.id}.what`, extra), why = this.say(id, `${d.id}.why`, extra);
         return what ? [{ cells: [what, why ?? []] }] : [];
       })];

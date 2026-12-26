@@ -151,6 +151,8 @@ export const IDIOM = [
   [/\bat full running\b|\brunning full\b|\bstill running up\b/i, 'say at full capacity, or building up'],
   [/^(?:Holds until|Hits:)|\bNot said\b|\bas you said\b|, as typed\b|\bthe books typed\b/, 'name the measure; say entered, or not entered'],
   [/\btwo ways of working (?:this )?out\b/i, 'say the two independent calculations'],
+  // REPORT37-W3's reader (26-12-2026): folk words for the loan's disbursement, security and margins; each rewritten where it stood.
+  [/\bstands unpaid\b|\bwhat lifts\b|\bturns the year\b|\bwould bring it up\b|\bmore than the share allows\b|\bsit unused\b|\bcreated out of the loan\b|\bscale that falls\b|\bshare the scheme asks\b|\bwhat the (?:later|other) ones leave\b|\bwhat yours can\b|\bthe ones yours has\b|\bcounted at less\b|\bland left out\b|\breport keeps the\b|\btyped by the reader\b|\bListed apart\b|\byours to use\b/i, 'name the thing in the bank’s own term; say excluding land, the report uses, entered from'],
   // TRUST slop-reader: the second computation called a route; a layout no lender stated; a rule with "its reason stated".
   [/\b(?:two|both|second|first) routes?\b|\bthe way lenders expect\b|\bits reason stated\b/i, 'say the two independent calculations, the second calculation; name the format or say nothing; with its reason'],
   [/\bthings go(?:ing)? (?:much )?worse\b|\bwhy here and now\b|\bwhat could go wrong\b/i, 'say sensitivity, a downturn, risks and mitigants'],

@@ -3,9 +3,11 @@ import { beyond, isFault, misread, plain, SHARED } from './words';
 import { sameValue } from './amount';
 import { ID_SAID, idIn, withoutIds } from './ids';
 import { senseAt, type SenseAt } from './sense';
-import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { overdueNote, todayIso } from '../../engine/review';
+import { parseAmount, parseMonth } from '../../engine/parse';
+import { shortRs } from '../../engine/util';
 import { inAppBrowser, intentUrl } from './in-app';
 import { Headline, WordTick, head, rest } from './worked/answer/Headline';
 import { card, type TileId } from './tool-cards';
@@ -26,7 +28,7 @@ export const FILLED = 'inline-flex items-center justify-center text-center min-h
  * Text kept in a local draft while typing (a re-render from another field must not wipe it, lessons §4) and handed on
  * when the field is left or Enter is pressed. `tidy` rewrites it then, like 70 L → 70,00,000.
  */
-export function useDraft(value: string, onCommit: (text: string) => void, tidy?: (text: string) => string) {
+export function useDraft(value: string, onCommit: (text: string) => void, tidy?: (text: string) => string, mask?: (now: string, was: string) => string) {
   const [draft, setDraft] = useState(value);
   const ref = useRef<HTMLInputElement>(null);
   // Before the browser paints, so a value set from outside (a Use button) never shows the old text, even for a frame.
@@ -39,7 +41,7 @@ export function useDraft(value: string, onCommit: (text: string) => void, tidy?:
   };
   return {
     ref, value: draft,
-    onInput: (e: Event) => setDraft((e.currentTarget as HTMLInputElement).value),
+    onInput: (e: Event) => { const el = e.currentTarget as HTMLInputElement, t = mask ? mask(el.value, draft) : el.value; if (t !== el.value) el.value = t; setDraft(t); },
     onBlur: commit,
     // A month picker may hand over its value without the field being left.
     onChange: commit,
@@ -102,18 +104,33 @@ export const SUGGESTED = { tag: 'Suggested · editable', ours: 'Suggested', back
 export const PRO_TAG = { assumed: 'Assumed', mine: 'Yours', back: 'Use default', ours: 'Ours' };
 
 
+/** PR-03: the box Enter could not leave, as it must be filled first. The form that reads Enter names it; its box says so. */
+export const RequiredBox = createContext<string | undefined>(undefined);
+export const REQUIRED = 'Input required.';
+/** PR-07: a rupee figure in lakh or crore under its box, quiet and in tabular figures, as it is typed; none under ₹10,000. */
+export const Short = ({ id, text }: { id: string; text: string }) => { const n = text.trim() ? parseAmount(text) : undefined, t = n === undefined ? undefined : shortRs(n);
+  return t ? <p id={`${id}-short`} data-testid={`${id}-short`} class="mt-1 text-sm tabular-nums text-ink-muted">{t}</p> : null; };
+/** PR-17: a month as it is typed on Indian papers, 11-2028; any way it can be read ("Nov 2028", 2028-11) becomes that. */
+export const monthTyped = (t: string) => { const m = parseMonth(t); return m ? `${m.slice(5)}-${m.slice(0, 4)}` : t; };
+/** A blank box that counts as nil says so in the box (PR-04). */
+const NIL_TAG = '₹0 · Assumed';
+
 /**
  * A box with its label above and one slot below (UX9, review finding 6): what was read or what is wrong, or else the
  * hint, so boxes side by side line up. In a grid of fields it takes three of the grid's rows (a subgrid), so the boxes
  * share a line however their labels wrap.
  */
 export function TextField(p: TextProps) {
-  const fixed = p.byDefault, shown = fixed !== undefined && p.keepBlank && !p.value.trim() ? fixed : p.value;
-  const commit = (t: string) => p.onCommit(fixed !== undefined && (sameValue(t, fixed) || (p.keepBlank && !t.trim())) ? (p.keepBlank ? '' : fixed) : t);
-  const d = useDraft(shown, commit, p.tidy);
+  const month = p.type === 'month', nil = !!p.pro && p.unit === '₹' && p.byDefault === '0' && !!p.keepBlank;
+  const fixed = month && p.byDefault ? monthTyped(p.byDefault) : p.byDefault, given = month ? monthTyped(p.value) : p.value;
+  const shown = fixed !== undefined && p.keepBlank && !given.trim() ? (nil ? '' : fixed) : given;
+  const keep = (t: string) => p.onCommit(month ? parseMonth(t) ?? t : t);
+  const commit = (t: string) => keep(fixed !== undefined && (sameValue(t, fixed) || (p.keepBlank && !t.trim())) ? (p.keepBlank ? '' : fixed) : t);
+  const d = useDraft(shown, commit, month ? monthTyped : p.tidy, month ? (now, was) => dateMask(now, was, 'month') : undefined);
+  const needed = useContext(RequiredBox) === p.id && !d.value.trim();
   useLayoutEffect(() => { if (p.first) focusBox(d.ref.current); }, []);
   const keys = (e: KeyboardEvent) => { d.onKeyDown(e); if (p.onDone && (e.key === 'Enter' || e.key === 'Escape')) { if (e.key === 'Escape') d.onBlur(); p.onDone(); } };
-  const changed = fixed !== undefined && !sameValue(shown, fixed);
+  const changed = fixed !== undefined && !(nil && !shown) && !sameValue(shown, fixed);
   const mine = !!p.pro && (fixed !== undefined ? changed : !!p.value.trim());
   // A box of words refuses an ID number (IDS1, D-BIZ-39 point 7): said under it, marked wrong, and no paper prints it.
   // A box for a figure or a month is left alone: a text that is only a number is an amount.
@@ -121,11 +138,11 @@ export function TextField(p: TextProps) {
   // EDGE2: a figure that cannot be is said in red as it is typed; one far from any likely case is asked to be checked,
   // with the likely slip, and never blocks. Neither changes the figure (rule 14).
   const live = senseAt(p.id, d.value, p.sense, p.unit), liveWrong = live?.level === 'wrong' ? live.text : undefined;
-  const id = words && idIn(p.value) ? ID_SAID : undefined, said = id ?? liveWrong ?? p.said;
+  const id = words && idIn(p.value) ? ID_SAID : undefined, said = needed ? REQUIRED : id ?? liveWrong ?? p.said;
   // A line flagged as a fault (a misread text, COPY4) marks the field wrong too, for screen readers and the error count (UD1).
-  const bad = p.invalid || !!id || !!liveWrong || isFault(said);
+  const bad = needed || p.invalid || !!id || !!liveWrong || isFault(said);
   const check = live?.level === 'check' && !bad ? live.text : undefined, ask = p.ask || check;
-  const tag = p.suggested ? (changed ? '' : SUGGESTED.tag) : p.pro ? (mine ? PRO_TAG.mine : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
+  const tag = p.suggested ? (changed ? '' : SUGGESTED.tag) : p.pro ? (mine ? PRO_TAG.mine : nil ? NIL_TAG : PRO_TAG.assumed) : changed ? 'changed' : fixed !== undefined ? 'assumed' : '';
   const pre = p.unit === '₹', after = [pre ? '' : p.unit, tag].filter(Boolean).join(' · ');
   const pad = `${pre ? 'pl-11' : 'pl-3'} ${!after ? 'pr-3' : after.length < 4 ? 'pr-10' : after.length < 10 ? 'pr-24' : after.length < 20 ? 'pr-36' : 'pr-48'}`;
   const slot = said ? 'said' : changed || mine ? 'default' : p.hint ? 'hint' : '', UNIT = 'pointer-events-none absolute inset-y-0 flex items-center text-ink-muted';
@@ -136,12 +153,13 @@ export function TextField(p: TextProps) {
     <div class={p.labelHidden ? 'relative' : 'relative mt-1'}>
       {pre && <span id={`${p.id}-pre`} class={`${UNIT} left-3`}>₹</span>}
       {after && <span id={`${p.id}-unit`} class={`${UNIT} right-3 text-sm`}>{after}</span>}
-      <input id={p.id} type={p.type ?? 'text'} inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
-        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
+      <input id={p.id} type="text" inputMode={keypad(p.unit, p.inputMode)} autocomplete={p.autoComplete ?? 'off'} spellcheck={false} enterkeyhint="done"
+        placeholder={p.placeholder} aria-invalid={bad || undefined} aria-describedby={[pre && `${p.id}-pre`, after && `${p.id}-unit`, slot && `${p.id}-${slot}`, pre && `${p.id}-short`, ask && `${p.id}-ask`].filter(Boolean).join(' ') || undefined}
         data-changed={changed && !p.suggested ? 'own' : undefined} {...d} onKeyDown={keys} class={`${INPUT.replace('px-3', pad)} ${bad ? BAD : BORDER} ${p.pro ? (mine ? '' : 'pro-assumed') : changed && !p.suggested ? 'bg-warn-tint' : ''}`} />
     </div>
     {/* The read-back, or the error beside its field in the error colour (GOV.UK Error message), tied to the field for a screen reader. */}
     <div>
+    {pre && <Short id={p.id} text={d.value} />}
     {said ? <p id={`${p.id}-said`} data-testid={`${p.id}-said`} data-sense={liveWrong && said === liveWrong ? 'wrong' : undefined} data-fault={isFault(said) || undefined} aria-live="polite" class={`mt-1 text-sm break-words ${bad ? 'text-bad' : 'text-ink-muted'}`}>{yearsIn(said)}{mine && !bad && <>{' '}{putBack}</>}</p>
       : mine ? <p id={`${p.id}-default`} data-testid={`${p.id}-default`} class={HINT}>{fixed !== undefined && <>{PRO_TAG.ours}: {fixed}{p.unit && p.unit !== '₹' ? ` ${p.unit}` : ''}.{' '}</>}
         {putBack}</p>
@@ -185,6 +203,8 @@ export function amountMask(now: string): string {
 export function dateMask(now: string, was: string, form: 'date' | 'month'): string {
   if (/[a-z]/i.test(now) || /^\s*\d{4}\D/.test(now)) return now;
   if (now.length < was.length) return now;
+  // No month is past 12: "20" starts a year typed first, as 2028-11.
+  if (form === 'month' && Number(now.slice(0, 2)) > 12) return now;
   const sizes = form === 'date' ? [2, 2, 4] : [2, 4];
   const parts: string[] = [];
   let cur = '';
@@ -227,8 +247,9 @@ export function CellInput(p: { id: string; name: string; value: string; onCommit
 
 /** A choice from a list, as a select; `placeholder` is the empty first option. */
 export function SelectField(p: { id: string; label: ComponentChildren; value: string; options: { value: string; label: string }[]; onChange: (v: string) => void; placeholder?: string; class?: string; invalid?: boolean }) {
-  return <div class={p.class}>
-    <label for={p.id} class={LABEL}>{p.label}</label>
+  // On the text boxes' three rows, so a list beside a box shares its label's line and its top edge (PR-16).
+  return <div class={`grid grid-rows-subgrid row-span-3 content-start gap-0 ${p.class ?? ''}`}>
+    <label for={p.id} class={`${LABEL} self-end`}>{p.label}</label>
     <select id={p.id} value={p.value} aria-invalid={p.invalid || undefined} onChange={(e) => p.onChange((e.currentTarget as HTMLSelectElement).value)}
       class={`mt-1 ${INPUT} ${p.invalid ? BAD : BORDER}`}>
       {p.placeholder !== undefined && <option value="">{p.placeholder}</option>}
@@ -246,10 +267,19 @@ export const STEP_HEAD = 'text-lg font-semibold text-ink outline-none text-balan
 
 /** One answer of a choice, as a card with its radio mark (UXR1 D19): the one pattern every tool asks a choice with, the
  * picked card ringed, never inverted. A tap on the picked card of a choice that may be left blank clears it (`onClear`). */
+/** A choice's card, for one of several (a radio) or any of several (a tick). */
+export const PICK_CARD = 'flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink';
+/** One of several that may all be true, as the same card with a tick. */
+export function CheckCard(p: { id: string; checked: boolean; onChange: (on: boolean) => void; label: ComponentChildren; hint?: ComponentChildren }) {
+  return <label for={p.id} class={PICK_CARD}>
+    <input type="checkbox" id={p.id} checked={p.checked} onChange={(e) => p.onChange((e.currentTarget as HTMLInputElement).checked)} class="mt-1 size-4 shrink-0 accent-ink" />
+    <span class="min-w-0 flex-1"><span class="block text-ink">{p.label}</span>{p.hint && <span class="mt-0.5 block text-sm text-ink-muted text-pretty">{p.hint}</span>}</span>
+  </label>;
+}
 export function RadioCard(p: { id: string; name: string; v: string; checked: boolean; onPick: () => void; onClear?: () => void;
   label: ComponentChildren; hint?: ComponentChildren; aside?: ComponentChildren }) {
   return <label for={p.id} data-v={p.v}
-    class="flex cursor-pointer items-start gap-3 rounded-card border border-edge bg-field p-3 has-checked:border-accent has-checked:bg-accent/10 new:border-line new:bg-field new:px-4 new:py-3 new:has-checked:border-ink new:has-checked:bg-field new:has-checked:ring-1 new:has-checked:ring-ink">
+    class={PICK_CARD}>
     <input type="radio" id={p.id} name={p.name} value={p.v} checked={p.checked}
       onChange={p.onPick} onClick={p.onClear && p.checked ? p.onClear : undefined} class="mt-1 size-4 shrink-0 accent-ink" />
     <span class="min-w-0 flex-1">

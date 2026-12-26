@@ -15,8 +15,10 @@ export function MisfitNote({ m, update }: { m: ReportMisfit; update: Update }) {
   return <div role="status" data-testid={`rep-misfit-${m.field}`} class="mt-4 max-w-prose border-l-2 border-warn pl-3 text-sm">
     <p class="font-medium text-ink">{m.what}</p>
     <p class="mt-1 text-pretty text-ink-muted">{m.why}</p>
-    {m.take && <button type="button" data-testid={`rep-misfit-${m.field}-take`} class={`mt-2 ${LINK_BUTTON}`} onClick={() => update((s) => takeReportMisfit(s, m))}>{m.takeText}</button>}
-    {m.alt && <button type="button" data-testid={`rep-misfit-${m.field}-alt`} class={`mt-2 ml-4 ${LINK_BUTTON}`} onClick={() => update((s) => takeReportMisfitAlt(s, m))}>{m.alt.takeText}</button>}
+    <div class="mt-2 flex flex-wrap gap-2">
+    {m.take && <button type="button" data-testid={`rep-misfit-${m.field}-take`} class={LINK_BUTTON} onClick={() => update((s) => takeReportMisfit(s, m))}>{m.takeText}</button>}
+    {m.alt && <button type="button" data-testid={`rep-misfit-${m.field}-alt`} class={LINK_BUTTON} onClick={() => update((s) => takeReportMisfitAlt(s, m))}>{m.alt.takeText}</button>}
+    </div>
   </div>;
 }
 

@@ -16,7 +16,7 @@ const tidy = (t: string) => { const n = parseAmount(t); return n === undefined ?
 
 /** The three answers. `years` are the years the dues may be for (the books' year may lead them); the year paid offers the
  * later ones and "after these years". `id` prefixes each box (`${id}-amount`, `${id}-owed`, `${id}-paid`). */
-export function DuesBoxes(p: { id: string; value?: DuesText; years: string[]; onChange: (set: (t: DuesText) => DuesText) => void; class?: string }) {
+export function DuesBoxes(p: { id: string; value?: DuesText; years: string[]; onChange: (set: (t: DuesText) => DuesText) => void; class?: string; /** Blank counts as nil and says so in the box (the project report's Expert). */ nil?: boolean }) {
   const v = p.value ?? {}, bad = duesWrong(v);
   const later = p.years.filter((fy) => !v.owed || fy > v.owed);
   const paidBad = !!v.owed && !!v.paid && v.paid !== DUES_LATER && v.paid <= v.owed;
@@ -24,7 +24,7 @@ export function DuesBoxes(p: { id: string; value?: DuesText; years: string[]; on
     <legend class="font-medium text-ink">{SHARED.dues}</legend>
     <p class="mt-1 text-sm text-ink-muted">{SHARED.duesHint}</p>
     <div class="mt-2 grid gap-x-4 sm:grid-cols-3">
-      <TextField id={`${p.id}-amount`} label={SHARED.duesAmount} unit="₹" inputMode="decimal" value={v.amount ?? ''} tidy={tidy}
+      <TextField id={`${p.id}-amount`} label={SHARED.duesAmount} unit="₹" inputMode="decimal" value={v.amount ?? ''} tidy={tidy} {...(p.nil ? { pro: true, byDefault: '0', keepBlank: true } : {})}
         invalid={bad} said={bad ? misread.amount('the amount unpaid', '2,00,000 or 2 L') : undefined} onCommit={(amount) => p.onChange((x) => ({ ...x, amount }))} />
       <SelectField id={`${p.id}-owed`} label={SHARED.duesOwed} value={v.owed ?? ''} placeholder="Choose"
         options={p.years.map((fy) => ({ value: fy, label: fy }))} onChange={(owed) => p.onChange((x) => ({ ...x, owed }))} />

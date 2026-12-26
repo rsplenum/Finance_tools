@@ -20,6 +20,7 @@ import { odopOf } from './odop';
 import { borrowerOf, COMPANY_TAX, partnersNeeds, PROPRIETOR_TAX, TAXED_AS_BOOKED, type Dues, type LossesBefore, type Partners } from './tax';
 import { apart as readApart, castToTotal, inr, lakhCrore, saidApart } from './util';
 import RATIOS from './data/ratios.json';
+import { countedPapers, PAPER_KINDS, paperRule, type Counted, type PaperSecurities } from './security';
 import { oddLimit, type Odd } from './odd';
 import { workYear, type Books } from './ratio-set';
 
@@ -117,6 +118,9 @@ export interface ReportInput {
   wcLimit?: number; wcRatePct?: number;
   /** The collateral's market value (D-UX-52): its realisable sale value counts in the security cover. */
   collateral?: number;
+  /** What else is offered beside a property (W3, PR-15): a deposit, a life policy at its surrender value, savings papers and
+   * gold bonds, each at its value today; the part a lender counts is in engine/data/security.json. */
+  securities?: PaperSecurities;
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d): it adds
    * to the capital and the opening cash, never to the project's cost or its means of finance. */
   cashAtStart?: number;
@@ -262,7 +266,10 @@ export interface Report {
    * `off` in all, shared by cost over `over`, PMEGP's project cost (`by` 'project') or the assets that wear out ('assets'). */
   subsidyTax?: { off: number; over: number; by: 'project' | 'assets' | 'heads' };
   /** The collateral's market value, realisable sale value and distress sale value (engine/data/ratios.json). */
+  /** With paper securities beside it, all three hold them too: their value in `market`, the part counted in `rsv` and `dsv`. */
   collateral?: { market: number; rsv: number; dsv: number };
+  /** W3 (PR-15): the paper securities alone, each with the part counted. */
+  papers?: Counted;
   /** `lowest`: the lowest year's DSCR among the years that set a suggestion (D-POL-58): a new unit's part first year of
    * sales is shown in `years` and counted in the average (D-POL-30), never the lowest year judged, unless no other year
    * counts. The plan's own lowest over every counted year stays in `plan.statement.minimum`. */
@@ -393,6 +400,9 @@ export function limitAboveGap(r: Report, x: ReportInput): AboveGap | undefined {
   return { limit, gap: top.gap, fy: top.fy, ...(times !== undefined ? { times } : {}), unused, interest, ratePct, level, text };
 }
 
+/** All that is offered beyond the project's own assets, at its value today: the property and each paper security. */
+export const offered = (x: ReportInput): number => [x.collateral, ...PAPER_KINDS.map((k) => x.securities?.[k])].reduce((t: number, v) => t + (isNum(v) && v > 0 ? v : 0), 0);
+
 /** What is missing, in the order the page asks it. */
 export function reportNeeds(x: ReportInput): string[] {
   const needs: string[] = [];
@@ -450,7 +460,8 @@ export function reportNeeds(x: ReportInput): string[] {
     if (total > most) needs.push(`Mudra: term loan + working-capital limit ₹${inr(total)} − ₹${inr(most)}, the maximum Mudra lends in total, = ₹${inr(total - most)} over. Reduce them by ₹${inr(total - most)}, with the promoters contributing more, or choose no scheme: a loan to a small enterprise, which CGTMSE can guarantee`);
     else if (total > tarun && !x.scheme.tarunRepaid) { const [loans, cap] = saidApart(total, tarun); needs.push(`Mudra: the loans come to ${loans}, more than ${cap}, Tarun's limit. Tarun Plus, up to ${lakhCrore(most)}, is only for a borrower who has repaid a Tarun loan: tick that if so. Or lower the loans to ${cap}`); }
   }
-  if (x.scheme?.id === 'mudra' && x.collateral !== undefined) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
+  if (x.scheme?.id === 'mudra' && (x.collateral !== undefined || PAPER_KINDS.some((k) => x.securities?.[k] !== undefined))) needs.push('Mudra: a Mudra loan takes no collateral, so leave its market value empty');
+  for (const k of PAPER_KINDS) { const v = x.securities?.[k]; if (v !== undefined && !(isNum(v) && v >= 0)) needs.push(`${paperRule(k).label}: its value, a figure of 0 or more`); }
   const g = x.guarantee;
   if (g?.concessions !== undefined && !(Number.isInteger(g.concessions) && g.concessions >= 0 && g.concessions <= GUARANTEES.cgtmse.groups.length)) needs.push(`CGTMSE: the concessions that apply, 0 to ${GUARANTEES.cgtmse.groups.length}`);
   if (g?.ratePct !== undefined && !(isNum(g.ratePct) && g.ratePct >= 0)) needs.push('The guarantee fee: a rate of 0 or more (% a year)');
@@ -459,8 +470,8 @@ export function reportNeeds(x: ReportInput): string[] {
     { const [loans, cap] = saidApart(l.amount + x.wcLimit, most); needs.push(`CGTMSE: the loans come to ${loans}, more than ${cap}, the maximum it guarantees in total; untick it`); }
   }
   // Beside collateral CGTMSE guarantees only the part it does not back (hybrid security): nothing, once it backs them all.
-  if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && isNum(x.collateral) && x.collateral >= l.amount + x.wcLimit)
-    { const [value, loans] = saidApart(x.collateral, l.amount + x.wcLimit); needs.push(`CGTMSE: the collateral's market value ${value} ≥ the loans' ${loans}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`); }
+  if (g?.cgtmse && x.scheme?.id !== 'mudra' && isNum(l.amount) && isNum(x.wcLimit) && offered(x) >= l.amount + x.wcLimit && l.amount + x.wcLimit > 0)
+    { const [value, loans] = saidApart(offered(x), l.amount + x.wcLimit); needs.push(`CGTMSE: the collateral's market value ${value} ≥ the loans' ${loans}, leaving nothing for CGTMSE to guarantee: leave CGTMSE out, or lower the collateral to the part it backs`); }
   if (x.scheme?.id === 'pmegp') {
     const sc = x.scheme;
     if (!sc.category || !(sc.category in PMEGP.ownPct)) needs.push('PMEGP: the borrower\'s category');
@@ -653,7 +664,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     // CGTMSE's hybrid security (CGS-I para 2(iv), 8.1, Annexure IV): beside collateral it guarantees only the part the
     // collateral does not back, the collateral at its market value set against the term loan first (report.json's
     // assumption cgtmseHybrid); the slab stays that of the loans in all (para 8, note 5).
-    const c = gid === 'cgtmse' && isNum(x.collateral) ? x.collateral : 0, onLoan = Math.min(c, sanctioned), onLimit = Math.min(limit, c - onLoan);
+    const c = gid === 'cgtmse' ? offered(x) : 0, onLoan = Math.min(c, sanctioned), onLimit = Math.min(limit, c - onLoan);
     const fee = { id: gid, ratePct, guaranteed: sanctioned - onLoan, netted: onLoan, held: scheme ? scheme.subsidy : 0, heldMonths: (scheme?.lockInYears ?? 0) * 12, limit: limit - onLimit, start, fys: when.years };
     const byYear = guaranteeFee({ ...fee, months: debt.months }), again = guaranteeFeeCheck({ ...fee, loan: loan as LoanTerms });
     if (byYear.some((y, k) => !money(y.termLoan, again[k].termLoan) || !money(y.workingCapital, again[k].workingCapital))) return blocked('the guarantee fee');
@@ -767,7 +778,9 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
     if (sc.workingCapitalPct > sc.workingCapitalMaxPct + 1e-9) sc.flags.push(`Working capital is ${readApart(sc.workingCapitalPct, sc.workingCapitalMaxPct).join(`% of PMEGP's project cost > `)}%, the most the scheme allows.`);
   }
 
-  const collateral = isNum(x.collateral) ? { market: x.collateral, rsv: (x.collateral * RATIOS.collateral.rsvPct) / 100, dsv: (x.collateral * RATIOS.collateral.dsvPct) / 100 } : undefined;
+  const anyPaper = PAPER_KINDS.some((k) => (x.securities?.[k] ?? 0) > 0), papers = anyPaper ? countedPapers(x.securities) : undefined, place = isNum(x.collateral) ? x.collateral : 0;
+  if (anyPaper && !papers) return blocked('the securities offered');
+  const collateral = isNum(x.collateral) || papers ? { market: place + (papers?.value ?? 0), rsv: (place * RATIOS.collateral.rsvPct) / 100 + (papers?.counted ?? 0), dsv: (place * RATIOS.collateral.dsvPct) / 100 + (papers?.counted ?? 0) } : undefined;
   const out: ReportYear[] = [];
   let cash = 0, retained = 0, drawnSoFar = 0, accumulated = 0, written = 0, prev = { stock: 0, debtors: 0, creditors: 0 };
   // The term loan's growth in a year by the interest added to it: in the first, all added up to its end.
@@ -916,7 +929,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
         label: `${composite ? 'Working capital' : 'Margin for working capital'}${held > 0 ? `, including ${(x.standingStock as { label: string }).label}` : ''}` }] : [])],
     workingCapital: { fy: fys[0], need: wcNeed, stock: l0.stock, debtors: l0.debtors, creditors: l0.creditors, margin: marginMoney, limit, composite, inCost: marginMoney + wcLoan0, marginPct: wcNeed > 0 ? (marginMoney / wcNeed) * 100 : 0 },
     exposure: { termLoan: sanctioned, wcLimit: limit, total: sanctioned + limit, interest: carried, peak },
-    fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
+    fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}), ...(papers ? { papers } : {}),
     finance: { termLoan, wcLoan: wcLoan0, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + wcLoan0 + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept, capital },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme?.id === 'pmfme' ? 'heads' as const : scheme ? 'project' as const : 'assets' as const } } : {}),
     wcLimit: limit, years: out, ...(plan.statement.average !== undefined ? { average: plan.statement.average } : {}),

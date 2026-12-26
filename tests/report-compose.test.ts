@@ -19,6 +19,7 @@ import { worse } from '../engine/what-if';
 import { months, type LoanTerms } from '../engine/loan';
 import { TRADES, packWords } from '../engine/report-trades';
 import { firstYearMonthly, type FirstYear } from '../engine/report-month';
+import { monthNameAfter } from '../engine/loan';
 
 const S = specimenInput('snacks'), L = specimenInput('laundry'), B = specimenInput('boxes');
 const text = (s?: Span[]) => (s ?? []).map((p) => (p.t === 'br' ? ' ' : p.s)).join('');
@@ -41,7 +42,7 @@ describe('the specimens compose, the same every time', () => {
   it('is written by no AI: the compiler reads only the engine and its data files', () => {
     const src = readFileSync('engine/report-compose.ts', 'utf8');
     const from = [...src.matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
-    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$|cast$|sold-by$)/);
+    for (const f of from) expect(f).toMatch(/^\.\/(data\/|report$|report-trades$|report-month$|worth$|what-if$|loan$|ratios$|ratio-set$|util$|dscr$|words-check$|cast$|sold-by$|security$|quotes$|other-scheme$)/);
     expect(src).not.toMatch(/\bfetch\(|anthropic|openai|\bdraft\b/i);
   });
 
@@ -184,6 +185,13 @@ describe('each condition the words name goes both ways', () => {
     pmegp: { ...S, filing: { stage: 'new', securitySaid: true }, input: { ...S.input, scheme: { id: 'pmegp', category: 'special', area: 'rural', activity: 'manufacturing' } } },
     // PR-34: sales entered as one amount a year, nothing said of how the business works: no capacity, no operations. The cost is
     // furniture and working capital alone, with an unsecured loan and a rent head.
+    // W3: a subsidy paid beside the loan, no scheme named.
+    subsidised: { ...L, input: { ...L.input, subsidy: 100000 }, filing: { other: { id: 'odop', label: 'ODOP', paper: 'ODOP application' }, employees: 6 } },
+    // W3: each paper security beside a third party's guarantee, valued and not, and the quotations behind the machinery.
+    papers: { ...L, input: { ...L.input, securities: { deposit: 300000, insurance: 200000, savings: 100000, goldBond: 100000 } }, filing: { papers: ['deposit', 'insurance', 'savings', 'goldBond'], guarantor: { name: 'Asha Verma' }, vehicles: 100000, quotes: [{ item: 'Washer', vendor: 'Example Machines', qty: 2, price: 250000, ref: 'Q-14' }] } },
+    // W3 (PR-12): the loan released in stages, one with its milestone and one without.
+    staged: { ...L, filing: { stages: ['Building up to roof level', ''] }, input: { ...L.input, loan: { ...L.input.loan, moratoriumMonths: 5, draws: [{ month: monthNameAfter(L.input.loan.disbursed as string, 1), pct: 25 }, { month: monthNameAfter(L.input.loan.disbursed as string, 2), pct: 15 }] } } },
+    papersOpen: { ...L, filing: { papers: ['deposit'], guarantor: {} } },
     lumpSum: { ...L, story: { ...L.story, ops: [], site: [], inputs: [], people: [], steps: undefined }, trade: { rules: L.trade.rules }, input: { ...L.input, salesBy: 'typed', sales: 4000000, products: undefined, utilisationPct: undefined, unsecured: 100000,
       salesGrowthPct: 5, cost: { furniture: (Object.values(L.input.cost) as number[]).reduce((a, b) => a + (b ?? 0), 0) }, costHeads: { fixed: { rent: 240000 } } } },
     pmfme: { ...S, filing: { stage: 'existing' }, input: { ...S.input, scheme: { id: 'pmfme' } } },
@@ -247,7 +255,7 @@ describe('the figures, as printed: worked a second way by hand', () => {
     expect(Math.round(emi)).toBe(48825);
     const first = months(termsOf(L.input.loan) as LoanTerms).find((m) => m.principal > 0)!;
     expect(first.month).toBe('2027-04');
-    expect(plainText(c)).toContain(`carries interest at 10.5% a year and is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
+    expect(plainText(c)).toContain(`carries interest at 10.5% a year. It is repayable in 72 monthly instalments from April 2027, the first being ₹48,825`);
   });
 
   it('the cash for the loan: what is added back leaves nothing over, and what is owed is interest and instalments', () => {

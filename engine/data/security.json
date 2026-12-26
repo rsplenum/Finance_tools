@@ -1,0 +1,15 @@
+{
+  "sure": "review", "source": "RBI Directions on capital adequacy, 2025, named in each kind", "date": "2026-10-07",
+  "title": "Security for the loans, by kind, and the share counted",
+  "about": "What a lender takes as security beyond the assets the loan buys (REPORT37-W3, PR-13 and PR-15). `countedPct`: the share of each kind's value the security cover counts, beside property's 90% of market value (ratios.json `collateral`). RBI's haircut is a rule for a bank's own capital, used here as the share a lender can count on; each lender sets its own margin.",
+  "kinds": [
+    { "id": "deposit", "label": "Fixed deposit", "valueLabel": "Fixed deposit: amount today", "countedPct": 100, "sure": "review",
+      "source": "RBI (Commercial Banks - Prudential Norms on Capital Adequacy) Directions, 2025: a zero haircut for the bank's own deposits; the deposit is held with the lender or marked in its favour (https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13159)", "date": "2026-10-07" },
+    { "id": "insurance", "label": "Life insurance policy", "valueLabel": "LIC or other life policy: surrender value today", "countedPct": 100, "sure": "review",
+      "source": "The same Directions: life insurance policies with a declared surrender value, of a regulated insurer, take a zero haircut on the surrender value (https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13159)", "date": "2026-10-07" },
+    { "id": "savings", "label": "NSC or KVP", "valueLabel": "NSC and KVP: value today", "countedPct": 100, "sure": "review",
+      "source": "The same Directions: a zero haircut for National Savings Certificates and Kisan Vikas Patra, once out of their lock-in (https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13159)", "date": "2026-10-07" },
+    { "id": "goldBond", "label": "Sovereign Gold Bonds", "valueLabel": "Sovereign Gold Bonds: value today", "countedPct": 75, "sure": "review",
+      "source": "RBI, Sovereign Gold Bond FAQ: banks may lend against the bonds at the loan-to-value of an ordinary gold loan. 75% is a stated, cautious share, to be confirmed with the lender", "date": "2026-12-26" }
+  ]
+}

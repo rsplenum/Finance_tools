@@ -39,7 +39,7 @@
         "head.amount": "₹ lakh",
         "head.backs": "Basis",
         "building": [{ "when": "quote.building", "text": "As per the {quote.building}" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
-        "machinery": [{ "when": "quote.machinery", "text": "As per the {quote.machinery}" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
+        "machinery": [{ "when": "quote.machinery", "text": "As per the {quote.machinery}" }, { "when": "quotedShort", "text": "Supplier quotations, listed below; the balance is [one?the proprietor’s|the partners’] estimate" }, { "when": "quoted", "text": "Supplier quotations, listed below" }, { "text": "[one?The proprietor’s|The partners’] estimate" }],
         "idc": [{ "when": "idcLump", "text": "Up to commencement of sales; accrued and paid in one sum at the end of the moratorium" }, { "when": "idcAdded", "text": "Up to commencement of sales; capitalised to the term loan" }, { "when": "expansion", "text": "Up to commencement of sales of the new line; paid from the earnings of the existing business" }, { "text": "Up to commencement of sales; paid by [one?{who}|the partners]" }],
         "margin": "[one?Proprietor’s|Promoters’] margin on stock and receivables",
         "wc": "First full year’s stock and receivables less creditors, the whole requirement",
@@ -60,8 +60,8 @@
       }
     },
     {
-      "id": "cost.loan", "v": 3, "rule": "ch.cost",
-      "parts": { "text": "The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
+      "id": "cost.loan", "v": 4, "rule": "ch.cost",
+      "parts": { "text": "The term loan of {asked} carries interest at {rate} a year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.|] It is repayable in {n} [monthly?monthly|quarterly] instalments from {first}, the first being {instalment}." }
     },
     {
       "id": "cost.wc", "v": 6, "rule": "ch.cost", "when": ["wc"],
@@ -70,6 +70,24 @@
         { "when": "wcTyped", "text": "A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of {wcShare} of the working-capital requirement and the turnover method, the limit works out to {wcWorked}. The total credit exposure, term loan and working-capital limit together, is {exposure}." },
         { "text": "A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. The total credit exposure, term loan and working-capital limit together, is {exposure}." }
       ] }
+    },
+    {
+      "id": "table.quotes", "v": 1, "rule": "ch.cost", "when": ["quoted"],
+      "parts": { "title": "Quotations for machinery and equipment", "head.item": "Machine or equipment", "head.vendor": "Supplier", "head.ref": "Quotation", "head.qty": "Quantity", "head.amount": "₹ lakh", "total": "Total as quoted" }
+    },
+    {
+      "id": "table.releases", "v": 1, "rule": "ch.cost", "when": ["staged"],
+      "parts": { "title": "Disbursement of the term loan", "head.month": "Month", "head.stage": "Milestone", "head.amount": "₹ lakh", "first": "First disbursement", "total": "Term loan" }
+    },
+    {
+      "id": "table.security", "v": 1, "rule": "ch.cost",
+      "parts": {
+        "title": "Security for the loans", "head.what": "Asset", "head.how": "Nature of charge", "head.amount": "₹ lakh",
+        "primary": "Primary security, the assets the loan finances", "beside": "Collateral security and guarantees",
+        "land": "Land", "building": "Building and civil works", "machinery": "Plant and machinery", "vehicles": "Commercial vehicles", "fittings": "Furniture and other assets", "stocks": "Stock and book debts, for the working-capital limit",
+        "property": "Immovable property, at market value", "deposit": "Fixed deposit", "insurance": "Life insurance policy, at surrender value", "savings": "National Savings Certificates or Kisan Vikas Patra", "goldBond": "Sovereign Gold Bonds", "guarantor": "Third-party guarantor",
+        "mortgage": "Mortgage", "hypothecation": "Hypothecation", "lien": "Lien", "assignment": "Assignment", "pledge": "Pledge", "guarantee": "Personal guarantee", "cover": "Guarantee cover"
+      }
     },
     {
       "id": "lede.sales", "v": 2, "rule": "ch.sales",

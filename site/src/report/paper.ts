@@ -84,7 +84,9 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
   // figures leave, so the table runs the page's width. Unset, it stood as wide as its head and broke a sentence a word a
   // line (UX-81.1). A column that holds a bare figure in any row is a figure column with a note (the cases' lowest cash).
   const long = (i: number) => b.rows.some((r) => textOf(r.cells[i]).length > 24), figured = (i: number) => b.rows.some((r) => /^[−-]?\d[\d,.]*%?$/.test(textOf(r.cells[i])));
-  const columns = head.map((label, i) => (i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 }
+  // The quotations' supplier and number, and the charge on each security, are words however short (REPORT37-W3).
+  const worded = (i: number) => (b.name === 'quotes' && (i === 1 || i === 2)) || (b.name === 'security' && i === 1);
+  const columns = head.map((label, i) => (i > 0 && worded(i) ? { label, wrap: 1 } : i === 0 ? { label: COLUMN_HEADS[label] ?? label, wrap: wide ? 1 : 1.4 }
     : head.length <= 3 ? (long(i) ? { label, wrap: 1 } : { label }) : long(i) && !figured(i) ? { label, wrap: 2 } : { label }));
   const rows: Row[] = b.rows.map((r) => {
     // The ratios' names keep how each reads; what each means is said once, under its working in the ratios annexure.

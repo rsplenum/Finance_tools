@@ -77,7 +77,7 @@ describe('one promoters’ contribution on every page (PR-11)', () => {
       expect(r.finance.capital).toBeCloseTo(own + (cash ? 500000 : 0), 0);
     });
   it('the ledger on the loan step is the cost less every other source', () => {
-    const v = contributionView({ ...CASE, subsidy: '3 L', unsecured: '2 L' } as ReportState)!;
+    const v = contributionView({ ...CASE, scheme: 'other', otherScheme: 'custom', subsidy: '3 L', unsecured: '2 L' } as ReportState)!;
     // 44,50,000 + 3,08,219.18 = 47,58,219.18; less 25,00,000, 3,00,000 and 2,00,000 = 17,58,219.18.
     expect(JSON.stringify(v)).toContain('47,58,219');
     expect(JSON.stringify(v)).toContain('17,58,219');

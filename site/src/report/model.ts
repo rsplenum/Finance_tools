@@ -3,7 +3,7 @@
  * report to tables in words, with the engine's exact figures beside them for the Excel copy. The page and the document
  * show the same tables. Pure, no DOM. Figures: engine/report.ts only (with dscr.ts for profit, tax and DSCR).
  */
-import { drawsOf, type DrawText } from '../LoanDraws';
+import { drawsAt, drawsOf, type DrawText } from '../LoanDraws';
 import { borrowerOf, taxByWho, taxedAsBooked } from '../../../engine/tax';
 import type { CoverStyle, Trade } from '../doc/cover-art';
 import { SHARED } from '../words';
@@ -14,6 +14,8 @@ import type { Filing, LevelId } from '../../../engine/report-compose';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
+import { primarySecurity, type Primary } from '../../../engine/security';
+import { quoted } from '../../../engine/quotes';
 import { LEVELS, collateralNeeded, diagnose, levelFor, partCure, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { carry, type Carry, type CloserId } from '../../../engine/capacity';
@@ -42,7 +44,10 @@ import { reviewSums } from '../../../engine/report-review';
 import { GOING_RATE, LOAN_SHARE, isFarm, loanShare, usualShare, type ShareFor } from '../../../engine/loan-share';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
+import { onPaper } from '../ids';
 import { fitted, ruledOut } from './choices';
+import { employeesOf, guarantorOf, offersOf, offersText, otherName, otherOf, otherText, papersOffered, quotesOf, securitiesOf, vehiclesOf, withOffer, type Offer, type OtherSchemeId, type QuoteText } from './offers';
+import type { PaperKind } from '../../../engine/security';
 import { GUARANTEES } from '../../../engine/guarantee';
 import { worthOf, type Worth } from '../../../engine/worth';
 import { castReport } from '../../../engine/cast';
@@ -54,7 +59,7 @@ import {
 } from '../board-model';
 
 export type Repayment = 'emi' | 'monthly' | 'stepped' | 'quarterly';
-export type Scheme = '' | 'pmegp' | 'pmfme' | 'mudra';
+export type Scheme = '' | 'pmegp' | 'pmfme' | 'mudra' | 'other';
 /** Simple mode (where the page opens, D-UX-112) asks plain questions and assumes the rest, listed; expert mode
  * asks every field. A state without a mode is expert's. */
 export type Mode = 'simple' | 'expert';
@@ -139,6 +144,17 @@ export interface ReportState {
   /** How the limit is set; a state with only a limit typed is 'typed'. */
   wcBy?: WcBy;
   security?: Security;
+  /** PR-15: which papers stand behind `security`, their values and the guarantor's name (`site/src/report/offers.ts`); absent on
+   * an older case, whose coarse answer still says it. */
+  offers?: Offer[]; paperValues?: Partial<Record<PaperKind, string>>; guarantor?: string;
+  /** PR-05: a scheme beyond the three worked by their own rules: which, its name when the reader's own, its subsidy's share and
+   * most. Its subsidy typed over in Expert is `subsidy`. */
+  otherScheme?: OtherSchemeId; otherName?: string; otherPct?: string; otherCap?: string;
+  /** PR-13, PR-14, PR-20, all Expert: the commercial vehicles within the machinery, the machines' quotations, the people
+   * employed. None moves a figure of the report. */
+  vehicles?: string; quotations?: QuoteText[]; employees?: string;
+  /** The line under each question, on in Simple; in Expert a switch. A choice of form, never an answer. */
+  explain?: boolean;
   /** Costs by head in expert mode, as typed (engine/data/report.json's costHeads): % of sales, or rupees a month. */
   heads?: { variable?: Record<string, string>; fixed?: Record<string, string> };
   /** The report's words (REP2, D-AI-02): the three notes, the sections as drafted and changed, and the borrower's tick. */
@@ -203,7 +219,7 @@ export const REPAYMENT_CHOICES: { value: Repayment; label: string }[] = [
 /** The holiday's interest (D-POL-13, IDC1): paid as it falls due, the stated assumption, added to the loan, or paid in one
  *  sum when the holiday ends (DSCR8f, A8), the DSCR's own words. */
 export const HOLIDAY_INTEREST_CHOICES: { value: HolidayInterest; label: string }[] = [{ value: 'paid', label: 'Paid each month' }, { value: 'added', label: 'Added to the loan' }, { value: 'lump', label: 'Paid in one sum at its end' }];
-export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'pmfme', label: 'PMFME' }, { value: 'mudra', label: 'Mudra' }];
+export const SCHEME_CHOICES: { value: Scheme; label: string }[] = [{ value: '', label: 'None' }, { value: 'pmegp', label: 'PMEGP' }, { value: 'pmfme', label: 'PMFME' }, { value: 'mudra', label: 'Mudra' }, { value: 'other', label: 'Other scheme' }];
 export const CGTMSE = GUARANTEES.cgtmse, CGFMU = GUARANTEES.cgfmu;
 /** On Mudra, its level by the term loan and the limit typed; until both are typed, what it waits for. */
 export function mudraLine(s: ReportState): string {
@@ -222,14 +238,21 @@ const simple = (s: ReportState) => s.mode === 'simple';
 /** CGTMSE in simple mode is the backing chosen (with a property only when ticked in expert mode); in expert mode, the tick. */
 const cgtmseOn = (s: ReportState) => (simple(s) ? s.security === 'cgtmse' || s.security === 'hybrid' || (s.security === 'property' && !!s.cgtmse) : !!s.cgtmse);
 /** Property backs the loan, in full or in part (CGTMSE's hybrid security), so its market value is asked. */
-export const withProperty = (s: ReportState) => s.security === 'property' || s.security === 'hybrid';
+export const withProperty = (s: ReportState) => offersOf(s).includes('property');
 /** What the report's documents chapter reads of the answers beyond the figures (PR-32): property offered as security, the
  *  security chosen at all, and a new business or one already running. In detail there is no such choice, so a collateral or
  *  a guarantee not entered is an answer; an "other" purpose says neither stage. */
 export const filingOf = (s: ReportState): Filing => ({
   property: simple(s) && withProperty(s) && s.scheme !== 'mudra', securitySaid: !simple(s) || !!s.security,
   ...(s.purpose === 'new' ? { stage: 'new' } : s.purpose === 'grow' ? { stage: 'existing' } : {}),
+  ...(papersOffered(s).length ? { papers: papersOffered(s) } : {}), ...(guarantorOf(s) ? { guarantor: guarantorOf(s) } : {}),
+  ...(vehiclesOf(s) !== undefined ? { vehicles: vehiclesOf(s) } : {}), ...(quotesOf(s).length ? { quotes: quotesOf(s) } : {}),
+  ...(otherOf(s) ? { other: { id: (otherOf(s) as { id: OtherSchemeId }).id, label: otherName(s) as string, paper: (otherOf(s) as { paper: string }).paper } } : {}),
+  ...(employeesOf(s) !== undefined ? { employees: employeesOf(s) } : {}),
+  ...(s.loan.draws?.some((d) => d.stage?.trim()) ? { stages: s.loan.draws.map((d) => onPaper(d.stage)) } : {}),
 });
+/** What the loan buys and is charged to the bank first, from the costs typed (PR-13). */
+export const primaryOf = (s: ReportState): Primary | undefined => { const x = inputOf(s); return primarySecurity({ cost: x.cost, vehicles: vehiclesOf(fitted(s)), wcLimit: x.wcLimit }); };
 /** The collateral counted: in simple mode only with a property chosen; never on Mudra. */
 const collateralText = (s: ReportState) => (s.scheme === 'mudra' || (simple(s) && !withProperty(s)) ? '' : s.collateral);
 export const wcByOf = (s: ReportState): WcBy | undefined => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
@@ -275,6 +298,8 @@ export const simpleCostOf = (s: { kind?: Kind }): HeadId[] =>
 export const withPurpose = (x: ReportState, purpose: Purpose): ReportState =>
   ({ ...x, purpose, salesBy: purpose === 'grow' ? 'expansion' : x.salesBy === 'expansion' ? 'drivers' : x.salesBy });
 /** A cost head in the words of this kind of business, where its own label would not fit. */
+/** The quotations against the machinery's cost (PR-14). */
+export const quotedOf = (s: ReportState) => quoted(quotesOf(s), amountOf(s.cost.machinery));
 export const costLabel = (s: { kind?: Kind }, h: { id: HeadId; label: string }) => (({
   service: { machinery: 'Equipment and machines' },
   trading: { building: 'The shop or godown: civil work', furniture: 'Racks, counters and fit-out' },
@@ -326,7 +351,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
   const days = (['stock', 'debtors', 'creditors'] as const).filter((k) => s.days[k] === EMPTY.days[k]);
   const g = guaranteeOf(s), own = !s.feeRate.trim(), limit = (limitOf(s) ?? 0) > 0;
   const shows: Record<string, boolean> = {
-    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || s.scheme === 'pmfme' || !s.subsidy.trim()),
+    simpleCost: HEADS.every((h) => simpleCostOf(s).includes(h.id) || !s.cost[h.id].trim()), simpleFunds: !s.unsecured.trim() && (s.scheme === 'pmegp' || s.scheme === 'pmfme' || !otherText(s)),
     simpleDrawn: !s.loan.disbursed.trim(), simpleRepaid: !s.loan.repayment, simpleMoratorium: !s.loan.moratoriumMonths.trim(), holidayInterest: !s.loan.holidayInterest && inputOf(s).loan.moratoriumMonths !== 0,
     wcUsed: wcByOf(s) !== 'none',
     goingRate: !s.loan.ratePct.trim(),
@@ -335,7 +360,7 @@ export function assumptionsOf(s0: ReportState, years?: TaxYears) {
     cgtmseWc: g === 'cgtmse' && limit, cgtmsePmegp: g === 'cgtmse' && s.scheme === 'pmegp', cgtmsePmfme: g === 'cgtmse' && s.scheme === 'pmfme', cgtmseHybrid: g === 'cgtmse' && !!collateralText(s).trim(),
     runningOutside: s.salesBy === 'expansion' && !!s.running?.length,
     // CONV1: a subsidy comes off the assets' cost for the tax: said only while there is one, PMEGP's in its own words.
-    subsidyTax: s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && (amountOf(s.subsidy) ?? 0) > 0, pmegpTax: s.scheme === 'pmegp', pmfmeTax: s.scheme === 'pmfme',
+    subsidyTax: s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && (inputOf(s).subsidy ?? 0) > 0, pmegpTax: s.scheme === 'pmegp', pmfmeTax: s.scheme === 'pmfme',
     // TAX1: a new unit has no loss from before its first year; an expansion's is asked under Expert: none until typed.
     lossesBefore: s.salesBy === 'expansion' && years?.taxed !== false && !lossesTyped(s.losses),
     losses: years?.loss !== false,
@@ -410,7 +435,8 @@ export function simpleNeeds(s: ReportState): string[] {
   if (s.sellFrom?.trim() && !t.sell) out.push('Sales start month: a month, such as March 2027');
   else if (t.toStart !== undefined && t.toStart < 0) out.push('Sales start month: the month of first disbursement or later');
   if (s.scheme !== 'mudra' && !s.security) out.push('Security for the loan besides the project\'s own assets');
-  if (s.scheme !== 'mudra' && s.security === 'hybrid' && !s.collateral.trim()) out.push('The collateral: its market value, for the part CGTMSE does not guarantee');
+  if (s.scheme === 'other' && !s.otherScheme) out.push('Other scheme: which one');
+  if (s.scheme !== 'mudra' && s.security === 'hybrid' && !collateralText(s).trim() && !securitiesOf(s)) out.push('The collateral: its market value, for the part CGTMSE does not guarantee');
   return out;
 }
 const SIMPLE_WORDS: [string, string | undefined][] = [
@@ -535,7 +561,7 @@ export function changedOf(s0: ReportState): string[] {
   const out: string[] = [], x = inputOf(s);
   const others = HEADS.filter((h) => !simpleCostOf(s).includes(h.id) && s.cost[h.id].trim());
   if (others.length) out.push(`The cost of the project: ${others.map((h) => `${h.label.toLowerCase()} ₹${s.cost[h.id]}`).join(', ')}`);
-  if (s.scheme !== 'pmegp' && s.scheme !== 'pmfme' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
+  if (s.scheme === 'other' && s.subsidy.trim()) out.push(`A capital subsidy of ₹${s.subsidy}`);
   if (s.unsecured.trim()) out.push(`Unsecured loans of ₹${s.unsecured}`);
   if (s.cashAtStart?.trim()) out.push(`₹${s.cashAtStart} of additional cash kept in the business`);
   if (s.loan.disbursed.trim()) out.push(`First disbursement in ${s.loan.disbursed}`);
@@ -594,7 +620,12 @@ export function withMode(s: ReportState, mode: Mode): ReportState {
 /** The answers as the page keeps them (MODE3, Rahul, ledger UX-24.5 and .6): one box a fact and only what the reader typed,
  * so the pill (Simple or Expert) only chooses which boxes show and never rewrites an answer. A case kept the old
  * Professional way (a draft on a device, a client's card) is carried over once: nothing typed is lost and no figure moves. */
-export const canon = (s: ReportState): ReportState => withMode(s, 'simple');
+export const canon = (s: ReportState): ReportState => {
+  const x = withMode(s, 'simple');
+  // A subsidy typed before the schemes were named (PR-05): kept as one of the reader's own, so no figure of the case moves.
+  // One whose PMEGP or PMFME the case itself sets aside (an expansion, a trader) stands without a scheme too.
+  return fitted(x).scheme === '' && !x.otherScheme && x.subsidy.trim() && !/^[0.]+$/.test(x.subsidy.trim()) ? { ...x, scheme: 'other', otherScheme: 'custom' } : x;
+};
 /** A month's fixed costs as their box shows them: as typed, or a kept year's figure by the month until it is typed over. */
 export const fixedMonthText = (s: ReportState) => { const f = amountOf(s.fixed); return s.fixedMonth?.trim() ? s.fixedMonth : f !== undefined && Number.isFinite(f) ? figText(+(f / 12).toFixed(2)) : ''; };
 /** PR-09: the term loan's rate as typed, else the going one suggested in its box (engine/loan-share.ts `GOING_RATE`). */
@@ -692,14 +723,14 @@ function fieldsOf(s: ReportState): ReportInput {
       amount: amountOf(s.loan.amount), ratePct: plainOf(rateText(s)), disbursed: parseMonth(s.loan.disbursed), moratoriumMonths: plainOf(s.loan.moratoriumMonths),
       tenureMonths: tenureAsked(s, holidayOf(s)), ...(r ? { frequency: r === 'quarterly' ? 'quarterly' : 'monthly', style: r === 'emi' || r === 'stepped' ? r : 'equal-principal' } : {}),
       ...(s.loan.holidayInterest ? { holidayInterest: s.loan.holidayInterest } : {}),
-      ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws) } : {}),
+      ...(drawsOf(s.loan.draws) && (plainOf(s.loan.moratoriumMonths) ?? 0) > 0 ? { draws: drawsOf(s.loan.draws, amountOf(s.loan.amount)) } : {}),
     },
-    subsidy: s.scheme === 'pmegp' || s.scheme === 'pmfme' ? undefined : opt(s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
+    subsidy: s.scheme === 'pmegp' || s.scheme === 'pmfme' ? undefined : opt(s.scheme === 'other' ? otherText(s) : s.subsidy), unsecured: opt(s.unsecured), cashAtStart: opt(s.cashAtStart ?? ''),
     ...(s.standingStock && opt(s.standingStock.amount) !== undefined ? { standingStock: { label: s.standingStock.label, amount: opt(s.standingStock.amount) as number } } : {}),
     ...(s.borrower === 'proprietor' ? { drawingsMonth: opt(s.drawings ?? '') } : {}),
     ...(s.salesBy === 'expansion' && s.running ? { running: s.running.map((c) => runningOf(termsOfCard(c))) } : {}),
     ...(s.salesBy === 'expansion' && lossesOfText(s.losses) ? { lossesBefore: lossesOfText(s.losses) } : {}),
-    collateral: opt(collateralText(s)),
+    collateral: opt(collateralText(s)), ...(securitiesOf(s) ? { securities: securitiesOf(s) } : {}),
     salesBy: s.salesBy, monthsToStart: plainOf(s.monthsToStart),
     ...(s.salesBy !== 'drivers' ? { sales: amountOf(s.sales), salesGrowthPct: plainOf(s.salesGrowth) } : {}),
     ...(s.salesBy === 'typed' ? {} : {
@@ -977,12 +1008,14 @@ export function viewOf(r: Report, x?: ReportInput, exact: Report = r, lv?: Level
       ...(r.collateral ? [ratios(ys, 'Security cover, with the collateral at its realisable value', (y) => y.securityCover)] : []),
     ],
   };
-  const c = r.collateral, collateral: ViewTable | undefined = c && {
+  // PR-15: the property's three values are its own; each paper stands on its own line at the share counted.
+  const c = r.collateral, pap = r.papers, place = c ? c.market - (pap?.value ?? 0) : 0, collateral: ViewTable | undefined = c && {
     id: 'collateral', title: 'Collateral', first: 'Value', columns: ['Rupees'],
     rows: [
-      { label: 'Market value of the property offered, beside the project\'s assets', values: [rupees(c.market)], n: [c.market] },
-      { label: `Realisable sale value, ${LEVELS.collateral.rsvPct}% of it: counted in the security cover`, values: [rupees(c.rsv)], n: [c.rsv] },
-      { label: `Distress sale value, ${LEVELS.collateral.dsvPct}% of it`, values: [rupees(c.dsv)], n: [c.dsv] },
+      ...(place > 0 || !pap ? [['Market value of the property offered, beside the project\'s assets', place], [`Realisable sale value, ${LEVELS.collateral.rsvPct}% of it: counted in the security cover`, c.rsv - (pap?.counted ?? 0)],
+        [`Distress sale value, ${LEVELS.collateral.dsvPct}% of it`, c.dsv - (pap?.counted ?? 0)]] as [string, number][] : []).map(([label, n]) => ({ label, values: [rupees(n)], n: [n] })),
+      ...(pap?.lines ?? []).map((l) => ({ label: `${l.label}, ${+((l.counted / l.value) * 100).toFixed(2)}% of its value counted`, values: [rupees(l.counted)], n: [l.counted] })),
+      ...(pap && (place > 0 || pap.lines.length > 1) ? [{ label: 'Counted in the security cover', values: [rupees(c.rsv)], n: [c.rsv], kind: 'total' as const }] : []),
     ],
   };
   const wc: ViewTable = {
@@ -1123,7 +1156,7 @@ export function preview(s0: ReportState): ReportPreview {
   if ('needs' in r) { const w = needsWords(s, r.needs); return { needs: w.length ? w : r.needs, flags: [], ...operating }; }
   const asks = simple(s) ? simpleNeeds(s) : [];
   if (asks.length) return { needs: asks, flags: [], ...operating };
-  const open = s.pending ? [pendingOf(s)[s.pending].need] : [];
+  const waits = pendingIn(s), open = waits ? [pendingOf(s)[waits].need] : [];
   // The tables print the cast report (row CAST): parts that add to their totals; every check reads the engine's own.
   const shown = castReport(r), lv = levelsOf(s.benchmarks), c = shown.cashShort, d = diagnose(r, x, 'fresh', lv), own = benchmarksNote(d.checks);
   // FIND2 (D-POL-58): a part first year's DSCR under its benchmark sets no suggestion; the cure that fits goes with its note.
@@ -1168,7 +1201,7 @@ function lifeOf(r: Report): ScheduleView {
 function hybridLine(r: Report): string | undefined {
   const g = r.guarantee;
   return g?.id === 'cgtmse' && g.collateral > 0
-    ? `CGTMSE guarantees = loans ₹${rupees(g.cover)} − the property's ₹${rupees(g.collateral)} = ₹${rupees(g.guaranteed)}; the property is set against the term loan first. Its fee is on that part only.`
+    ? `CGTMSE guarantees = loans ₹${rupees(g.cover)} − the ${r.papers ? 'collateral' : 'property'}'s ₹${rupees(g.collateral)} = ₹${rupees(g.guaranteed)}; the ${r.papers ? 'collateral' : 'property'} is set against the term loan first. Its fee is on that part only.`
     : undefined;
 }
 
@@ -1500,7 +1533,7 @@ export function workView(s: ReportState): WorkView | undefined {
   const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
     id: a.id, label: pendingOf(s).plantSales.label, hint: `At most ${most}% of it in the busiest year.`, value: s.plantSales ?? '',
-    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year at full capacity. Use this, and you are asked what yours can sell.`
+    note: a.given === undefined ? `It needs a ${pw} that sells ₹${upRupees(a.need)} a year at full capacity.${s.salesBy === 'typed' ? '' : ' If you use it, you will be asked how much your own unit can sell.'}`
       : a.within ? `Within the ${pw}: it needs ₹${upRupees(a.need)} a year at full capacity.` : `Beyond the ${pw}: needed at full capacity ₹${upRupees(a.need)} a year > ${rs(a.given)} it can sell.`,
   } : {
     id: a.id, label: 'Cost of the larger plant (₹)', hint: 'Machinery and building together.', value: s.plantCost ?? '',
@@ -1738,7 +1771,9 @@ const put = (s: ReportState, k: Key, t: string): ReportState => {
   // The box shows a month's figure while one is typed, so the year's takes its place rather than standing behind it.
   if (k === 'fixed') return { ...s, fixed: t, ...(s.fixedMonth?.trim() ? { fixedMonth: '' } : {}) };
   if (k === 'tenure') return withTenure(s, t); // the older case's count cleared too, so it never comes back behind an emptied box
-  if (k === 'collateral' && simple(s)) return { ...s, collateral: t, security: withProperty(s) ? s.security : 'property' };
+  if (k === 'collateral' && simple(s)) return withProperty(s) ? { ...s, collateral: t } : { ...withOffer(s, 'property', true), collateral: t };
+  // Releases typed in rupees keep their share of the loan, so the plan written is the plan that was solved.
+  if (k === 'loan.amount') return { ...s, loan: { ...s.loan, amount: t, ...(s.loan.draws ? { draws: drawsAt(s.loan.draws, amountOf(s.loan.amount), n) } : {}) } };
   return k.startsWith('loan.') ? { ...s, loan: { ...s.loan, [k.slice(5)]: t } } : { ...s, [k]: t };
 };
 /** The same figure, give or take the paise a split into heads or months leaves: under a rupee for money only. A share, a
@@ -1775,6 +1810,9 @@ export const pendingOf = (s: { kind?: Kind }): Record<NonNullable<ReportState['p
   plantCost: { need: 'The larger plant: its cost of machinery and building (₹)', label: 'Cost of the larger plant (₹)', hint: 'Machinery and building together: the increase is added to machinery.' },
 });
 export const PENDING = pendingOf({});
+/** The question left open that still holds the report: never what the plant can sell when the sales are typed by the year
+ * (PR-04): an installed capacity is then an extra, not a need. */
+export const pendingIn = (s: ReportState): ReportState['pending'] => (s.pending === 'plantSales' && s.salesBy === 'typed' ? undefined : s.pending);
 
 /** "Use this" on a way of Make it work (OR11d): its figures written into the answers, each with what it was, for the
  * banner and its undo; a question the card left open is marked, so the report stays provisional (D-UX-252 (1)). */
@@ -1805,7 +1843,7 @@ export function applyWay(s: ReportState, card: { change: Change; ask?: { id: 'pl
   add('wcLimit', 'fld-wcLimit', 'Working-capital limit', c.wcLimit === undefined ? undefined : figText(c.wcLimit));
   const changes: PlanChange[] = w.map(([key, field, label, now]) => ({ key, field, label, was: get(s, key), now: now as string })).filter((x) => !same(x.was, x.now, x.key));
   const a = card.ask;
-  if (a && !a.value.trim() && s.pending !== a.id) changes.push({ key: 'pending', field: 'fld-pending', label: 'A question left', was: s.pending ?? '', now: a.id, text: `A question left: ${pendingOf(s)[a.id].label}` });
+  if (a && !a.value.trim() && s.pending !== a.id && !(a.id === 'plantSales' && s.salesBy === 'typed')) changes.push({ key: 'pending', field: 'fld-pending', label: 'A question left', was: s.pending ?? '', now: a.id, text: `A question left: ${pendingOf(s)[a.id].label}` });
   return { s: changes.reduce((t, x) => put(t, x.key, x.now), s), changes };
 }
 // ---- Fix it for me (FIX1, D-UX-346, D-UX-351): whole plans that pass, from engine/solve.ts ----
@@ -2104,7 +2142,7 @@ export function checkOf(s0: ReportState, p: ReportPreview): CheckGroup[] {
   const x = inputOf(s), table = (id: string) => v.tables.find((t) => t.id === id);
   const rows = (id: string) => (table(id)?.rows ?? []).filter((r) => r.kind !== 'head').map((r) => ({ label: r.label, value: `₹${r.values[0]}` }));
   const g = guaranteeOf(s), own = 'The project’s own assets only', backs = s.scheme === 'mudra' ? 'A CGFMU guarantee, under Mudra, with no collateral'
-    : simple(s) ? (s.security === 'neither' ? own : labelIn(SECURITY_CHOICES, s.security))
+    : simple(s) ? (!offersOf(s).length ? (s.security ? own : '') : offersText(s) ?? '')
       : [x.collateral ? 'Property' : '', g === 'cgtmse' ? 'a CGTMSE guarantee' : ''].filter(Boolean).join(' and ') || own;
   const business: CheckLine[] = [
     { label: 'Type of borrower', value: [labelIn(BORROWER_CHOICES, s.borrower), s.borrower === 'company' && s.companyRegime ? borrowerOf(taxByWho(s.borrower, s.companyRegime))?.label : ''].filter(Boolean).join(', ') },

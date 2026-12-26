@@ -13,6 +13,7 @@ import { HEADS } from '../../../engine/report';
 import { reviewSums, type ReviewSums } from '../../../engine/report-review';
 import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
 import { LiveSheet, type LiveSheetProps, type SheetFinPair, type SheetFinRow, type SheetFindings, type SheetKpi, type SheetRatioRow, type SheetSection } from '../worked/LiveSheet';
+import { otherOf } from './offers';
 import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
 import { stepOfBox, type Step, type StepId } from './steps';
@@ -232,7 +233,7 @@ export function buildReportSheet(p: ReviewProps & ReportReviewExtras): Omit<Live
   }
 
   const yearsSpan = view?.years?.length ? `${view.years[0]} to ${view.years[view.years.length - 1]}` : undefined;
-  const subParts = [p.s.borrower ? p.s.borrower : undefined, p.s.doc.activity || undefined, p.s.scheme ? p.s.scheme.toUpperCase() : undefined, yearsSpan].filter(Boolean);
+  const subParts = [p.s.borrower ? p.s.borrower : undefined, p.s.doc.activity || undefined, p.s.scheme === 'other' ? otherOf(p.s)?.short : p.s.scheme ? p.s.scheme.toUpperCase() : undefined, yearsSpan].filter(Boolean);
 
   return {
     chapters,

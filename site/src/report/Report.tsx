@@ -8,6 +8,12 @@ import { dmy } from '../dates';
 import { Peek, useStepPop } from '../worked/Sheet';
 import { CompanyRegime } from '../CompanyRegime';
 import { LoanDraws } from '../LoanDraws';
+import { lineMonth } from '../../../engine/sold-by';
+import { Business, OfficerAsks, OtherScheme, PrimarySecurity, Quotations, SecurityPick } from './Blocks';
+import { enterBox, enterTo, firstOpen } from './enter';
+import { boxSays, explainOn, stepSays } from './explain';
+import { officerNotes } from './officer-notes';
+import { employeesOf, otherWorked, vehiclesOf } from './offers';
 import { PartnersBoxes } from '../Partners';
 import { DuesBoxes } from '../Dues';
 import { Fragment, type ComponentChildren } from 'preact';
@@ -39,7 +45,7 @@ import { Paper, PaperPart, sheetId, still } from '../Paper';
 import { forDocument, type Doc } from '../doc/doc';
 import { Companion, restOf } from './Companion';
 import { paperOpen } from './gate';
-import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
+import { RequiredBox, autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, markExample, useExample, useExampleOn } from '../LoadExample';
 import { REPORT_EXAMPLES } from './examples';
@@ -84,12 +90,12 @@ import { ClientBand, useClientFor } from '../clients/ForClient';
 import { Downloads } from '../Downloads';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, SECURITY_CHOICES, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
-  AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
+  COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  AS_TYPED, COLLATERAL_HINT, withProperty, amountOf, applyPlan, applySolution, assumptionsOf, boardOf, applyWay, answerPending, pendingOf, pendingIn, workView, guaranteeOf, mudraLine, plainOf, planOf, preview, sameLevers, statusText, tarunAsked, tidyAmount, undoPlan, viableOf,
   carryView, reportScenariosOf, heldOf, applyRepay, type CheckRow, type Repayment, type CarryView, type FixCard, type LeverId, type Levers, type PlanChange, type WorkCard, type WorkView, type PlanView, type ReportFacts, type ReportPreview, type ReportState,
-  inputOf, type Scheme, type Security, type WcBy, type ViableView, type ViewRow, type ViewTable,
+  inputOf, type Scheme, type WcBy, type ViableView, type ViewRow, type ViewTable,
 } from './model';
-import { contributionView, drawnActivity, factsOf, loanShareView, marginAssumed, mendOf, rateText, reportMisfitsOf, wcAskView } from './model';
+import { contributionView, factsOf, loanShareView, marginAssumed, mendOf, rateText, reportMisfitsOf, wcAskView } from './model';
 import { LoanShare } from './LoanShare';
 import { GOING_RATE } from '../../../engine/loan-share';
 import { MisfitNote, Misfits } from './Misfits';
@@ -137,7 +143,7 @@ const BOXES: [string, string][] = [
   ['The plant: what it can sell', 'fld-pending'], ['The shop: what it can sell', 'fld-pending'], ['The larger plant: its cost', 'fld-pending'],
   ['The partners’ pay a year', 'fld-partners-pay'], ['The interest to partners', 'fld-partners-interest'], ['The rate of interest to partners', 'fld-partners-rate'], ['The partners’ limits', 'fld-partners-pay'],
   ['The dues unpaid', 'fld-dues-amount'], ['The year the unpaid dues are for', 'fld-dues-owed'], ['The year the unpaid dues are paid', 'fld-dues-paid'],
-  ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
+  ['Other scheme: which one', 'fld-other-scheme'], ['Mudra: the term loan and', 'fld-tl-amount'], ['The term loan, subsidy and unsecured loans', 'fld-tl-amount'], ['Mudra: the loans come', 'fld-tarun'], ['CGTMSE: the loans', 'fld-security'], ['CGTMSE: the collateral', 'fld-collateral'], ['The guarantee fee', 'fld-feeRate'],
 ];
 // What a line is sold by (OR6), its picks in the engine's order.
 const UNIT_PICKS = SOLD_BY.map((u) => ({ value: u.id, label: u.label }));
@@ -165,8 +171,6 @@ function goOf(s: ReportState, p: ReportPreview, toBox: (need: string) => (e: Eve
   const n = p.needs.find((x) => boxOf(x));
   if (n) return { to: (boxOf(n) as [string, string])[1], what: n, onClick: toBox(n) };
   if (p.needs.length || !p.view || p.blocked) return undefined;
-  const d = docNeeds(factsOf(s), s.words)[0], to = d && (docBox(d) ?? (ok ? 'download' : undefined));
-  if (to) return { to, what: d, onClick: goTo(to) };
   // All questions answered, the status leaves the screen (CHECK1): the check is a step of its own, not a question left.
   return undefined;
 }
@@ -248,11 +252,10 @@ const savedStep = (): StepId | undefined => {
   } catch { return undefined; }
 };
 const saveStep = (id: StepId) => { try { if (id === STEP_IDS[0]) localStorage.removeItem(STEP_KEY); else localStorage.setItem(STEP_KEY, id); } catch { /* the step is a convenience */ } };
-/** What each step still needs: the engine's needs by their boxes, and the cover's facts on the report (UX-43.15). */
+/** What each step still needs: the engine's needs by their boxes. What the cover lacks is said at the files alone (PR-21): it changes no figure. */
 export function leftOf(s: ReportState, p: ReportPreview): Record<StepId, number> {
   const out = Object.fromEntries(STEP_IDS.map((id) => [id, 0])) as Record<StepId, number>;
   for (const n of p.needs) { const b = boxOf(n); out[b ? stepOfBox(b[1], s) : 'sales']++; }
-  out.check += docNeeds(factsOf(s), s.words).filter(docBox).length;
   return out;
 }
 /** What is left, counted once as the rail counts it (UX-44.2, "pick one"): the figures' answers on this case's steps and
@@ -264,7 +267,7 @@ export function leftCount(s: ReportState, p: ReportPreview) {
 function leftText(s: ReportState, p: ReportPreview) {
   if (p.blocked) return statusText(p);
   const n = leftCount(s, p);
-  return !n ? ALL_ANSWERED : p.needs.length ? questionsLeft(n) : forDocument(n);
+  return !n ? ALL_ANSWERED : questionsLeft(n);
 }
 /** The step's empty boxes, named after Continue (walk-and-space, repeat 2): the engine's needs asked in it, each with its box. */
 
@@ -390,14 +393,16 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const lims = limitsByBox(s);
   // RANGE1: a figure past a usual band asks once, under its box, never marking it wrong; a Yes keeps it.
   const bands = bandsByBox(s), ask = (id: string) => { const b = bands.get(id); return b && !b.confirmed ? <AskBand b={b} onYes={() => update((x) => confirmBand(x, b))} /> : undefined; };
-  const amount = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
+  // PR-05: a line or two in plain words under each question, always in Simple, by its own switch in Expert.
+  const explain = explainOn(s, pro);
+  const amount = (id: string, label: ComponentChildren, value: string, set: (x: ReportState, t: string) => ReportState, hint?: string, more: Partial<TextProps> = {}) => {
     const at = p.needs.find((n) => SAID_AT.some((w) => n.startsWith(w)) && boxOf(n)?.[1] === id), lim = lims.get(id);
-    return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint)} inputMode="decimal" value={value} tidy={tidyAmount}
+    return hinted(id, <TextField id={id} label={label} unit="₹" hint={mark(id, hint ?? boxSays(id, explain))} inputMode="decimal" value={value} tidy={tidyAmount}
       invalid={bad(value, amountOf) || !!at || !!lim} said={notUnderstood(value, amountOf, misread.amount(figOf(id), '10,00,000 or 10 L')) ?? lim ?? (at && `${at}.`)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   };
   // A figure with its unit in the box and no example there (UX9, review finding 6); one the page assumes says so in the box.
-  const percent = (id: string, label: string, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
-    <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint)} inputMode="decimal" value={value}
+  const percent = (id: string, label: ComponentChildren, value: string, set: (x: ReportState, t: string) => ReportState, unit?: string, assumed?: string, hint?: string, more: Partial<TextProps> = {}) => hinted(id,
+    <TextField id={id} label={label} unit={unit} byDefault={assumed || undefined} hint={mark(id, hint ?? boxSays(id, explain))} inputMode="decimal" value={value}
       invalid={bad(value, plainOf) || lims.has(id)} said={notUnderstood(value, plainOf, numberLine(id, unit)) ?? lims.get(id)} ask={id === 'fld-variablePct' ? undefined : ask(id)} onCommit={(t) => update((x) => set(x, t))} {...more} />);
   // A Professional box (ledger UX-24.4): filled with what is assumed, in the marigold accent, until the reader types over it;
   // one with nothing assumed for it (optional) carries the accent alone.
@@ -410,7 +415,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // FLOW1: the page offers only what the case's early choices leave (`choices.ts`); the boxes still edit the saved answers.
   const fs = fitted(s), out = ruledOut(s);
   // The schemes this case may take: PMEGP not for an expansion, PMFME only for a unit that makes goods (ODOP1).
-  const schemes = SCHEME_CHOICES.filter((o) => !o.value || o.value === 'mudra' || !out.has(`scheme:${o.value}`));
+  const schemes = SCHEME_CHOICES.filter((o) => !o.value || o.value === 'mudra' || o.value === 'other' || !out.has(`scheme:${o.value}`));
   const g = guaranteeOf(fs);
   const hv = headsSum(s, 'variable'), hf = headsSum(s, 'fixed'), by = wcByOf(s), askedCost = simpleCostOf(s), worked = workedLine(s), beside = besideLine(s), wbars = workedBars(s), wcSum = wcAskView(s), composite = isComposite(inputOf(s)),
     share = loanShareView(s), ownSum = contributionView(s, p.view && !p.blocked ? p.view : undefined),
@@ -422,7 +427,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     {percent('fld-feeRate', 'The guarantee fee, if the lender quotes another rate (% a year)', s.feeRate, (x, feeRate) => ({ ...x, feeRate }), '%', undefined,
       g === 'cgfmu' ? `Left empty, CGFMU's ${CGFMU.ratePct}% a year.` : 'Left empty, CGTMSE’s rate for the loans in all, less the concessions ticked.', PRO)}
   </div>;
-  const collateralBox = () => amount('fld-collateral', 'Collateral: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project's assets. ${COLLATERAL_HINT}`);
+  const collateralBox = () => amount('fld-collateral', 'Property: its market value', s.collateral, (x, collateral) => ({ ...x, collateral }), `Property offered beside the project’s assets. ${COLLATERAL_HINT}`);
   // The builder (BUILD1, D-UX-340; FLOW3): one question a step, every step in the page from load so its answers and its
   // boxes stay (rule 17's count is of them all); only the step in hand shows. The case so far stands on the right.
   const root = useRef<HTMLDivElement>(null), peek = useRef<HTMLDialogElement>(null);
@@ -503,6 +508,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   // One step a page in both ways: Professional differs in what it shows and assumes, never in the walk (D-UX-435).
   const back = steps[at - 1], next = steps[at + 1];
   const pageEmpty = () => emptyOf(s, p, step);
+  const asks = useMemo(() => officerNotes(s), [s]);
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
   // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
@@ -512,15 +518,20 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const assumedRows = assumptionsOf(s).map((a) => { const to = ASSUMED_BOX[a.id]; return { ...a, to, go: to && !pro && proOnly(s, to) ? toPro(to) : undefined }; });
   const toRow = (id: string) => { if (!document.getElementById(id)) return toPro(id)(new Event("click"));
     reach(id, (el) => { into.current(el); afterDraw(() => { el.scrollIntoView({ block: "center" }); focusBox(el, { preventScroll: true }); }); }); };
+  // PR-18: what a figure is measured in, on a line of its own under its name.
+  const two = (name: string, by: string) => <>{name}<span class="block text-sm font-normal text-ink-muted"> {by}</span></>;
   // A step: its question as the heading, one line of why, what Professional adds, then the boxes (the STEP1 demo).
   const stepOf = (id: StepId, body: ComponentChildren) => {
     if (!steps.some((x) => x.id === id)) return null;
     const st = steps.find((x) => x.id === id)!;
     return pop.place(id, <section data-step={id} hidden={id !== step && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container">
       <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : STEP_HEAD}>{st.q}</h2>
-      {st.why && pop.at !== id && <p class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{st.why}</p>}
+      {st.why && pop.at !== id && <p data-testid={`rep-says-${id}`} class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{stepSays(id, s, explain) ?? st.why}</p>}
       {(id === 'who' || id === 'cost' || id === 'loan' || id === 'security' || id === 'sales' || id === 'costs') && more(id)}
+      {pro && pop.at !== id && stepSays(id, s, true) && <label class="mt-3 inline-flex min-h-6 cursor-pointer items-center gap-2 text-sm text-ink-muted"><input id={`rep-explain-${id}`} type="checkbox" class="size-4 accent-ink" checked={!!s.explain}
+        onChange={(e) => { const explain = (e.currentTarget as HTMLInputElement).checked; update((x) => ({ ...x, explain })); }} />Show explanations</label>}
       {body}
+      {pop.at !== id && <OfficerAsks list={asks[id]} />}
     </section>);
   };
   const empties = warned === step ? pageEmpty() : [];
@@ -531,6 +542,29 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     setWarned(undefined);
     if (next) go(next.id);
   }, [push]);
+  // PR-03, Smart Enter (`enter.ts`): the box is kept first, then what is empty is read off the page as it now stands.
+  const [needed, setNeeded] = useState<string>(), empties0 = useRef(pageEmpty), walked = useRef(false);
+  empties0.current = pageEmpty;
+  const onEnter = (e: KeyboardEvent) => {
+    const el = enterBox(e);
+    if (!el) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (el.type === 'radio' && !el.checked) el.click();
+    afterDraw(() => {
+      const page = el.closest<HTMLElement>('[data-step]'), left = empties0.current().map((x) => x.to), to = page && enterTo(el, page, left);
+      if (!to) return;
+      setNeeded('hold' in to ? to.hold : undefined);
+      if ('to' in to) { to.to.focus(); to.to.scrollIntoView({ block: 'nearest' }); } else if ('next' in to) { walked.current = !left.length; setPush((n) => n + 1); }
+    });
+  };
+  // Come by Enter, the next step's first question left open takes the focus, so the keyboard walks on.
+  useEffect(() => {
+    setNeeded(undefined);
+    if (!walked.current) return;
+    walked.current = false;
+    afterDraw(() => root.current?.querySelector<HTMLElement>(`[data-step="${step}"]`) && firstOpen(root.current.querySelector<HTMLElement>(`[data-step="${step}"]`) as HTMLElement)?.focus({ preventScroll: true }));
+  }, [step]);
   const toEmpty = (to: string) => { const el = document.getElementById(to)?.matches('input, select, textarea, button') ? document.getElementById(to) : document.querySelector<HTMLElement>(`#${CSS.escape(to)} input, #${CSS.escape(to)} button, #${CSS.escape(to)} textarea`);
     if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
@@ -559,13 +593,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (box === 'fld-tl-rate') return (done) => <InlineText box={box} label="Interest rate (% a year)" unit="%" inputMode="decimal" value={s.loan.ratePct} placeholder={rateText(s)} onCommit={(ratePct) => update((x) => ({ ...x, loan: { ...x.loan, ratePct } }))} done={done} />;
     if (box === 'fld-tenure') return (done) => <InlineText box={box} label="Total loan tenure (including moratorium)" unit="months" inputMode="numeric" value={tenureText(s)} onCommit={(tenure) => update((x) => withTenure(x, tenure))} done={done} />;
     if (box === 'fld-tl-moratorium') return (done) => <InlineText box={box} label="Moratorium before first instalment" unit="months" inputMode="decimal" value={s.loan.moratoriumMonths} placeholder={holidayAssumed(s)} onCommit={(moratoriumMonths) => update((x) => ({ ...x, loan: { ...x.loan, moratoriumMonths } }))} done={done} />;
-    if (box === 'fld-tl-disbursed') return (done) => <InlineText label="First disbursement (YYYY-MM)" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
+    if (box === 'fld-tl-disbursed') return (done) => <InlineText label="First disbursement" value={s.loan.disbursed} placeholder={ASSUMED_IN.drawn()} onCommit={(disbursed) => update((x) => ({ ...x, loan: { ...x.loan, disbursed } }))} done={done} />;
     if (box === 'fld-tl-repayment' || box.startsWith('fld-tl-repayment-')) return (done) => <InlineChoice label="Repayment method" value={s.loan.repayment ?? ASSUMED_IN.repayment} options={REPAYMENT_CHOICES} onPick={(rep) => update((x) => ({ ...x, loan: { ...x.loan, repayment: rep === ASSUMED_IN.repayment ? undefined : (rep as Repayment) } }))} done={done} />;
     if (box === 'fld-tl-holiday-interest') return (done) => <InlineChoice label="Interest during the moratorium" value={s.loan.holidayInterest ?? ASSUMED_IN.holidayInterest} options={HOLIDAY_INTEREST_CHOICES} onPick={(hi) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: hi === ASSUMED_IN.holidayInterest ? undefined : (hi as typeof HOLIDAY_INTEREST_CHOICES[number]['value']) } }))} done={done} />;
     if (box === 'fld-subsidy') return (done) => <InlineText label="Capital subsidy" unit="₹" inputMode="decimal" value={s.subsidy} onCommit={(subsidy) => update((x) => ({ ...x, subsidy }))} done={done} />;
     if (box === 'fld-unsecured') return (done) => <InlineText label="Unsecured loans" unit="₹" inputMode="decimal" value={s.unsecured} onCommit={(unsecured) => update((x) => ({ ...x, unsecured }))} done={done} />;
     if (box === 'fld-cashAtStart') return (done) => <InlineText label="Additional cash buffer kept in business" unit="₹" inputMode="decimal" value={s.cashAtStart ?? ''} onCommit={(cashAtStart) => update((x) => ({ ...x, cashAtStart }))} done={done} />;
-    if (box.startsWith('fld-security-')) return (done) => <InlineChoice label="Security" value={s.security} options={SECURITY_CHOICES} onPick={(sec) => update((x) => ({ ...x, security: sec as Security }))} done={done} />;
     if (box === 'fld-collateral') return (done) => <InlineText label="Market value of collateral" unit="₹" inputMode="decimal" value={s.collateral} onCommit={(collateral) => update((x) => ({ ...x, collateral }))} done={done} />;
     if (box === 'fld-feeRate') return (done) => <InlineText label="Guarantee fee (% a year)" unit="%" inputMode="decimal" value={s.feeRate} onCommit={(feeRate) => update((x) => ({ ...x, feeRate }))} done={done} />;
     if (box.startsWith('fld-wcBy-')) return (done) => <InlineChoice label="Working capital" value={by} options={WC_CHOICES} onPick={(wcBy) => update((x) => ({ ...x, wcBy: wcBy as WcBy }))} done={done} />;
@@ -592,7 +625,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         );
       }
     }
-    if (box === 'fld-sellFrom') return (done) => <InlineText label="Sales start month (YYYY-MM)" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
+    if (box === 'fld-sellFrom') return (done) => <InlineText label="Sales start month" value={s.sellFrom ?? ''} onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} done={done} />;
     if (box === 'fld-utilisation') return (done) => <InlineText label="Capacity utilisation by year (%)" unit="%" value={s.utilisation} placeholder={EMPTY.utilisation || undefined} onCommit={(utilisation) => update((x) => ({ ...x, utilisation }))} done={done} />;
     if (box === 'fld-priceGrowth') return (done) => <InlineText label="Price growth a year (%)" unit="%" inputMode="decimal" value={s.priceGrowth} placeholder={EMPTY.priceGrowth} onCommit={(priceGrowth) => update((x) => ({ ...x, priceGrowth }))} done={done} />;
     if (box === 'fld-variablePct') return (done) => <InlineText box={box} label="Variable costs (% of sales)" unit="%" inputMode="decimal" value={s.variablePct} onCommit={(variablePct) => update((x) => ({ ...x, variablePct }))} done={done} />;
@@ -660,7 +693,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   return <><ExampleScope c={exampleOf(ex.id)} on={ex.on}>{pop.sheet}
   <ModuleShell
     rootRef={root}
-    rootProps={{ 'data-builder': '', 'data-at': step }}
+    rootProps={{ 'data-builder': '', 'data-at': step, onKeyDown: onEnter }}
     class="builder"
     onClickCapture={linked}
     steps={steps}
@@ -677,10 +710,11 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       {!ex.on && <><ClientBand f={cf} /><PayReturn pre="rep" onOpen={toFiles} /><Resume held={held} onGo={backToStep} lines={keptReport && [keptReport.loan.amount.trim() ? `A loan of ₹${keptReport.loan.amount}` : undefined]} class="mt-3" /></>}
     </div></div>}
   >
-      <div class="builder-steps">
+      <RequiredBox.Provider value={needed}><div class="builder-steps">
       <div class="mt-4">
-        {stepOf('project', <Choice name="fld-purpose" legend="Purpose of the report" quiet options={PURPOSE_CHOICES} value={s.purpose}
-          onChange={(p) => update((x) => withPurpose(x, p))} />)}
+        {stepOf('project', <><Choice name="fld-purpose" legend="Purpose of the report" quiet options={PURPOSE_CHOICES} value={s.purpose}
+          onChange={(p) => update((x) => withPurpose(x, p))} />
+          <Business s={s} update={update} hinted={hinted} /></>)}
         {stepOf('kind', <Choice name="fld-kind" legend="Type of business" quiet options={KIND_CHOICES} value={s.kind} columns
           onChange={(kind) => update((x) => ({ ...x, kind }))} />)}
         {stepOf('who', <>
@@ -692,11 +726,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* DSCR8f: a company's regular rate, in Expert only; the concessional one is taken and said otherwise. */}
           {pro && <CompanyRegime id="fld-company-regime" class="mt-6 pro-slot" company={s.borrower === 'company'} value={s.companyRegime} onChange={(companyRegime) => update((x) => ({ ...x, companyRegime }))} />}
           {/* T6 (LAW1c): dues unpaid at the return's date, in Expert only, so the default path keeps its count. */}
-          {pro && <DuesBoxes id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
+          {pro && !out.has('dues') && <DuesBoxes nil id="fld-dues" class="mt-6 pro-slot" years={duesYearsOf(s)} value={s.dues} onChange={(f) => update((x) => ({ ...x, dues: f(x.dues ?? {}) }))} />}
         </>)}
         {stepOf('scheme', <>
           <Choice name="fld-scheme" legend="Government scheme" quiet options={schemes} value={fs.scheme} columns
             onChange={(scheme) => update((x) => ({ ...x, scheme }))} />
+          {fs.scheme === 'other' && <OtherScheme s={s} update={update} />}
           {out.has('scheme:pmegp') && <p data-testid="rep-no-pmegp" class={`mt-2 ${HINT}`}>{W.noPmegp}</p>}
         </>)}
         {stepOf('pmegp', <>
@@ -723,7 +758,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {HEADS.filter((h) => (pro || askedCost.includes(h.id)) && !(h.id === 'machinery' && out.has('machinery'))).map((h) => <Fragment key={h.id}>{amount(`fld-cost-${h.id}`, costLabel(s, h), s.cost[h.id], (x, t) => ({ ...x, cost: { ...x.cost, [h.id]: t } }),
               h.id === 'building' && fs.scheme === 'pmegp' ? PMEGP_SHED : h.id === 'building' && fs.scheme === 'pmfme' ? PMFME_CIVIL : undefined, askedCost.includes(h.id) ? {} : PRO0)}</Fragment>)}
+            {pro && !out.has('machinery') && amount('fld-vehicles', 'Commercial vehicles in the machinery cost', s.vehicles ?? '', (x, vehicles) => ({ ...x, vehicles }), 'Shown separately under security, as the bank’s charge is noted on their registration.', s.vehicles?.trim() && amountOf(s.vehicles) !== undefined && vehiclesOf(s) === undefined ? { ...PRO0, invalid: true, said: 'More than the machinery cost above. Type the vehicles’ part of it.' } : PRO0)}
           </div>
+          {pro && !out.has('machinery') && <Quotations s={s} update={update} />}
         </Group>
           {/* PR-06: the working capital is part of the cost, so it is asked here and its sum shown here, never in a step of its own. */}
           <Group id="wc" title="Working capital">
@@ -745,7 +782,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* BAL1: the three days side by side, never two and one alone under them. */}
           {pro && <div class="mt-4 grid gap-4 @md:grid-cols-3">
             {(['stock', 'debtors', 'creditors'] as const).map((k) => <Fragment key={k}>
-              {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), 'days', EMPTY.days[k], undefined, PRO)}
+              {percent(`fld-days-${k}`, `Days of ${k}`, s.days[k], (x, t) => ({ ...x, days: { ...x.days, [k]: t } }), undefined, EMPTY.days[k], undefined, PRO)}
             </Fragment>)}
           </div>}
           {/* SIM22e: under a limit typed, what the days would support, drawn once; the sentence is read aloud and printed on the paper. */}
@@ -775,7 +812,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {/* PR-02 (D-POL-87): the whole tenure, the moratorium inside it, as a sanction letter states it; its instalments follow. */}
             {percent('fld-tenure', 'Total loan tenure (including moratorium)', tenureText(s), withTenure, 'months', undefined, tenure ?? 'From the first disbursement to the last instalment.')}
             {pro && percent('fld-bankMargin', 'Bank’s required margin %', s.bankMargin ?? '', (x, bankMargin) => ({ ...x, bankMargin }), '%', marginAssumed(s), W.bankMargin, { pro: true, keepBlank: true })}
-            {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy, if any', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, PRO0)}
+            {pro && !out.has('subsidy') && amount('fld-subsidy', 'Capital subsidy', s.subsidy, (x, subsidy) => ({ ...x, subsidy }), undefined, (otherWorked(s)?.subsidy ?? 0) > 0 ? { pro: true, keepBlank: true, byDefault: tidyAmount(String(Math.round((otherWorked(s) as { subsidy: number }).subsidy))) } : PRO0)}
             {pro && amount('fld-unsecured', 'Unsecured loans, if any', s.unsecured, (x, unsecured) => ({ ...x, unsecured }), undefined, PRO0)}
             {/* PR-11: cash beyond the project margin, never part of the promoter's contribution. */}
             {pro && amount('fld-cashAtStart', 'Additional cash buffer kept in business (over and above project margin)', s.cashAtStart ?? '', (x, cashAtStart) => ({ ...x, cashAtStart }),
@@ -816,17 +853,15 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               onChange={(holidayInterest) => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: holidayInterest === ASSUMED_IN.holidayInterest ? undefined : holidayInterest } }))} />
           </ProSlot>}
           {/* DSCR8f (A8): drawn in stages inside the holiday, the DSCR's own part. */}
-          {pro && !out.has('holidayInterest') && <LoanDraws class="mt-6 pro-slot" draws={s.loan.draws} onChange={(draws) => update((x) => ({ ...x, loan: { ...x.loan, draws } }))} />}
+          {pro && !out.has('holidayInterest') && <LoanDraws class="mt-6 pro-slot" stage loan={amountOf(s.loan.amount)} draws={s.loan.draws} onChange={(draws) => update((x) => ({ ...x, loan: { ...x.loan, draws } }))} />}
           {/* Under Mudra there is no step for security: CGFMU's fee stands with the loan. */}
           {pro && g && s.scheme === 'mudra' && feeBox}
           </Group>
         </>)}
         {stepOf('security', <>
-          <Choice name="fld-security" legend="Collateral security" quiet options={SECURITY_CHOICES} value={s.security}
-            onChange={(security) => update((x) => ({ ...x, security }))} />
+          <PrimarySecurity s={s} />
+          <SecurityPick s={s} update={update} property={collateralBox()} under={s.security === 'hybrid' && hybridBack} />
           <ExampleHint id="fld-security" class="mt-1" />
-          {withProperty(s) && <div class="mt-4 grid gap-4 @md:grid-cols-2">{collateralBox()}</div>}
-          {s.security === 'hybrid' && hybridBack}
           {pro && g === 'cgtmse' && <ProSlot id="fld-concessions" mine={(s.concessions ?? []).some(Boolean)} reason={W.noConcession} onBack={() => update((x) => ({ ...x, concessions: undefined }))}>
             <fieldset id="fld-concessions">
               <legend class="font-medium text-ink">Concessions that apply, each {CGTMSE.concessionPct}% off the fee</legend>
@@ -851,27 +886,31 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {s.salesBy !== 'typed' && <>
             {s.products.map((pr, k) => {
               const set = (f: keyof typeof pr) => (x: ReportState, t: string) => ({ ...x, products: x.products.map((q, i) => (i === k ? { ...q, [f]: t } : q)) });
-              const u = soldBy(pr.unit);
-              return <fieldset key={k} data-testid={`rep-product-${k}`} class="mt-4">
+              const u = soldBy(pr.unit), month = lineMonth(amountOf(pr.units), amountOf(pr.price));
+              return <fieldset key={k} data-testid={`rep-product-${k}`} class={k ? 'mt-8' : 'mt-6'}>
                 <legend class="font-medium text-ink">{s.salesBy === 'expansion' ? `New ${lineWord(s).toLowerCase()} ${k + 1}` : `${lineWord(s)} ${k + 1}`}</legend>
                 {/* What it is sold by (OR6): the count and the price take its words; it changes no sum. */}
                 <div class="mt-2 grid gap-4 @md:grid-cols-2">
                   {hinted(`fld-product-${k}-name`, <TextField id={`fld-product-${k}-name`} label="Name" value={pr.name} onCommit={(t) => update((x) => set('name')(x, t))} />)}
                   {hinted(`fld-product-${k}-unit`, <SelectField id={`fld-product-${k}-unit`} label="Unit of sale" value={u.id} options={UNIT_PICKS.some((o) => o.value === u.id) ? UNIT_PICKS : [...UNIT_PICKS, { value: u.id, label: u.label }]} onChange={(t) => update((x) => set('unit')(x, t))} />)}
-                  {percent(`fld-product-${k}-units`, `${u.many.charAt(0).toUpperCase() + u.many.slice(1)} a month at full capacity`, pr.units, set('units'))}
-                  {amount(`fld-product-${k}-price`, `Price ${u.per}`, pr.price, set('price'))}
                 </div>
+                {/* PR-16: the quantity and its price side by side at every width, then what they come to. */}
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                  {percent(`fld-product-${k}-units`, two('Quantity a month', `${u.many}, at full capacity`), pr.units, set('units'))}
+                  {amount(`fld-product-${k}-price`, two('Price', u.per), pr.price, set('price'))}
+                </div>
+                {month !== undefined && <p data-testid={`rep-product-month-${k}`} class="mt-2 text-ink"><span class="tabular-nums text-ink-muted">{tidyAmount(pr.units)} × ₹{tidyAmount(pr.price)} = </span><strong class="font-semibold tabular-nums">₹{tidyAmount(String(Math.round(month)))}</strong> a month</p>}
                 {k > 0 && <button type="button" data-testid={`rep-product-remove-${k}`} class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
                   onClick={() => update((x) => ({ ...x, products: x.products.filter((_, i) => i !== k) }))}>Remove this line</button>}
               </fieldset>;
             })}
-            <button type="button" data-testid="rep-product-add" class="mt-2 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
+            <button type="button" data-testid="rep-product-add" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-full bg-ink/6 px-4 text-sm font-medium text-ink hover:bg-ink/12"
               onClick={() => update((x) => ({ ...x, products: [...x.products, NO_PRODUCT] }))}>Add another product or service</button>
           </>}
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
             {hinted('fld-sellFrom', <TextField id="fld-sellFrom" label="Sales start month" type="month" value={s.sellFrom ?? ''}
                 hint={pro ? W.holiday : W.holidayTill}
-                said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : misread.month('the sales start month', '2027-03 or Mar 2027')) : undefined}
+                said={s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : misread.month('the sales start month', '03-2027 or Mar 2027')) : undefined}
                 onCommit={(sellFrom) => update((x) => ({ ...x, sellFrom }))} />)}
             {pro && s.salesBy !== 'typed' && <>
               <TextField id="fld-utilisation" label={s.salesBy === 'expansion' ? 'New line: capacity utilisation by year (%)' : 'Capacity utilisation by year (%)'} unit="%" pro byDefault={EMPTY.utilisation || undefined}
@@ -882,9 +921,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
         </Group>)}
         {stepOf('costs', <Group id="running">
           <div class="mt-4 grid gap-4 @md:grid-cols-2">
-            {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', 'Materials and other variable costs (% of sales)', s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%')}
+            {hv ? sum('rep-variable-sum', hv) : percent('fld-variablePct', two('Materials and other variable costs', '(% of sales)'), s.variablePct, (x, variablePct) => ({ ...x, variablePct }), '%', undefined, boxSays('fld-variablePct', explain) ?? 'Raw materials, packing, power for the machines and commission.')}
             {/* A month's figure, both ways; a year's figure kept from before shows by the month and stands until it is typed over (`canon`). */}
-            {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', 'Fixed costs a month', fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), 'Salaries, rent and other overheads.')}
+            {hf ? sum('rep-fixed-sum', hf) : amount('fld-fixedMonth', two('Fixed costs', 'a month'), fixedMonthText(s), (x, t) => (t === fixedMonthText(x) ? x : { ...x, fixedMonth: t, fixed: '' }), boxSays('fld-fixedMonth', explain) ?? 'Salaries, rent and other overheads.')}
             {/* DRAW (D-POL-52): a proprietor's drawings, asked in both modes: the one question a proprietor adds (rule 17). Beside the
                 business's own costs, once what it does and sells is known (REPORT9, ledger UX-20.11: never on the first step). */}
             {s.borrower === 'proprietor' && amount('fld-drawings', 'Drawings a month', s.drawings ?? '', (x, drawings) => ({ ...x, drawings }),
@@ -909,7 +948,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
               {COST_HEADS.variable.map((h) => <Fragment key={h.id}>{percent(`fld-head-${h.id}`, `${h.label} (% of sales)`, s.heads?.variable?.[h.id] ?? '',
                 (x, t) => ({ ...x, heads: { ...x.heads, variable: { ...x.heads?.variable, [h.id]: t } } }), '%', undefined, 'hint' in h ? h.hint : undefined)}</Fragment>)}
               {COST_HEADS.fixed.map((h) => <Fragment key={h.id}>{amount(`fld-head-${h.id}`, `${h.label} a month`, s.heads?.fixed?.[h.id] ?? '',
-                (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}</Fragment>)}
+                (x, t) => ({ ...x, heads: { ...x.heads, fixed: { ...x.heads?.fixed, [h.id]: t } } }))}
+                {h.id === 'wages' && <TextField id="fld-employees" label="Number of employees" inputMode="numeric" value={s.employees ?? ''} hint="Shown with the wages in the report." invalid={!!s.employees?.trim() && employeesOf(s) === undefined}
+                  said={s.employees?.trim() && employeesOf(s) === undefined ? 'Type the number of people, such as 12.' : undefined} onCommit={(employees) => update((x) => ({ ...x, employees }))} />}</Fragment>)}
             </div>
           </fieldset>}
         </Group>)}
@@ -922,10 +963,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Read s={s} p={p} update={update} />
           </Group>}
           <Misfits ms={misfits} update={update} />
-          <Group id="cover" title="Cover page">
-            <p class={`mt-1 ${HINT}`}>What the cover and the first page say about the business.</p>
-            <Facts s={s} update={update} pro={pro} />
-          </Group>
+          {pro && <Group id="cover" title="Cover page">
+            <Facts s={s} update={update} />
+          </Group>}
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
             stack={(files) => <Stack doc={paper} pages={pages} total={counted?.total} rest={rest} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
           </Result>
@@ -944,7 +984,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* UXR1 B9: no Download here; the files are in one place, at the end of the report. */}
         </div>
       </div>
-      </div>
+      </div></RequiredBox.Provider>
     </ModuleShell>
     <Peek dialogRef={peek} tid="rep-peek" title={view === 'paper' ? (open ? 'Your report so far' : 'Report sample') : 'Your report'} onClose={() => setView('companion')}
       tools={view === 'paper' && <button type="button" data-testid="rep-peek-outline" class={BUTTON} onClick={() => setView('companion')}>Outline</button>}
@@ -1064,11 +1104,13 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
   /** Professional: the project's worth (IRR, NPV) beside the loan; Simple keeps to what the borrower needs (POL7). */
   pro: boolean;
 }) {
-  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p), own = docNeeds(factsOf(s), s.words);
+  const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p);
   const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
-  const pending = s.pending ? pendingOf(s)[s.pending] : undefined;
+  const waits = pendingIn(s), pending = waits ? pendingOf(s)[waits] : undefined;
   // The verdict and its note are in the sheet under the line once these hold (GLANCE2); then the centre leaves them out.
   const inSheet = !!(figures && p.checks?.length && verdict);
+  // Said beside the moratorium's own note when there is one, never in an empty card here.
+  const before = p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') ? p.beforeSale : undefined;
   return <>
       {used.length > 0 && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>
@@ -1086,19 +1128,19 @@ function Answer({ s, p, cv, update, used, counts, undo, keep, answer, toBox, ok,
       </div>}
       {/* GLANCE2 (ledger UX-61.2): the verdict, the largest loan and what stops it are written in At a glance, under the
           line; the centre keeps only what is left to answer and what a way just used left open. */}
-      {((!p.blocked && (!figures || p.needs.length > 0 || own.length > 0)) || p.blocked || (p.ready && !inSheet) || p.beforeSale || p.flags.length > 0 || !!cv?.addInterest) && <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-6">
-        {!p.blocked && (!figures || p.needs.length > 0 || own.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
+      {((!p.blocked && (!figures || p.needs.length > 0)) || p.blocked || (p.ready && !inSheet) || before || p.flags.length > 0 || !!cv?.addInterest) && <div class="paper shadow-paper rounded-card p-4 sm:p-6 lg:p-6">
+        {!p.blocked && (!figures || p.needs.length > 0) && <Counter id="rep-status" result={result} text={leftText(s, p)} rule={!verdict} answer={!verdict}
           class={verdict ? 'mt-3' : ''} plain={!!verdict} go={goOf(s, p, toBox, ok)}>
           {/* One child, so the status stays one line when nothing is left (Counter reads any child as a list). */}
           {/* The list names what the count counts: the figures' answers, then the first page's facts. */}
           {p.needs.length > 0 ? <ul data-testid="rep-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{p.needs.map((n) => {
             const b = boxOf(n);
             return <li key={n}>{b ? <a href={`#${b[1]}`} onClick={toBox(n)} class="inline-flex min-h-6 items-center text-link">{n}</a> : n}</li>;
-          })}{own.map(docItem)}</ul> : own.length > 0 && <ul data-testid="rep-doc-left" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
+          })}</ul> : null}
         </Counter>}
         {p.blocked && <Stop testid="rep-stop" q={W.asked} blocked={p.blocked} fixes={[]} />}
         {p.ready && !inSheet && <p data-testid="rep-idc-ready" class="mt-3 text-sm text-ink">{p.ready}</p>}
-        {p.beforeSale && !reportMisfitsOf(s).some((m) => m.field === 'holiday') && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{p.beforeSale}</p>}
+        {before && <p data-testid="rep-before-sale" class="mt-3 text-sm text-ink">{before}</p>}
         {cv?.addInterest && <p data-testid="rep-carry-add-interest" class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 first:mt-0">
           <span class="text-sm text-ink">{cv.addInterest.text}</span><span class={`text-sm ${MUTED}`}>{cv.addInterest.reach}</span>
           <button type="button" data-testid="rep-carry-use-interest" class={`ml-auto ${BUTTON}`} onClick={() => update((x) => ({ ...x, loan: { ...x.loan, holidayInterest: 'added' } }))}>{W.use}</button></p>}
@@ -1305,14 +1347,12 @@ function Shape({ r, top }: { r: RepayRow; top: number }) {
   </svg>;
 }
 
-/** The report's first page (D-UX-216): its own facts among the questions, before the check, so none is left unseen. They
- * change no figure, so a change to one does not ask for the check again (`checkKey`). */
-function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolean }) {
+/** Who the cover is for and who prepared it, in Expert: named only when given, as nothing stands in for them (MODE3). The
+ * business itself is on the first step (PR-21, `Business`). */
+function Facts({ s, update }: { s: ReportState; update: Update }) {
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
   const ex = useExampleOn();
-  // What the business does, drawn from the kind of business and its products (MODE3c): shown in the box until typed over.
-  const drawn = drawnActivity(s);
   const field = (id: keyof ReportFacts, label: string, hint?: string, cls?: string, byDefault?: string) => {
     const box = <TextField class={cls} id={`fld-rep-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id]} said={boxSaid(f[id])} invalid={!!boxSaid(f[id])}
       byDefault={byDefault} keepBlank={byDefault !== undefined} onCommit={(t) => set({ [id]: t })} />;
@@ -1320,12 +1360,8 @@ function Facts({ s, update, pro }: { s: ReportState; update: Update; pro: boolea
   };
   return <Group id="facts">
     <div class="mt-4 grid gap-4 @md:grid-cols-2">
-      {field('name', 'Business name')}
-      {field('activity', 'Business activity', drawn ? 'From your answers. Change it to the words of your Udyam registration, if they differ.' : 'Like “Manufacture of corrugated boxes”.', undefined, drawn)}
-      {field('address', 'Business address')}
-      {/* Named on the cover only when given: Expert's, as nothing stands in for them (MODE3). */}
-      {pro && field('lender', 'Lender', SHARED.lender, 'pro-slot')}
-      {pro && field('preparedBy', 'Prepared by', SHARED.preparedBy, 'pro-slot')}
+      {field('lender', 'Lender', SHARED.lender, 'pro-slot')}
+      {field('preparedBy', 'Prepared by', SHARED.preparedBy, 'pro-slot')}
     </div>
   </Group>;
 }
@@ -1356,7 +1392,7 @@ function Download({ s, p, onLevel, stack }: { s: ReportState; p: ReportPreview; 
         <a href={mend ? '#make-it-work' : '#report'} data-testid="rep-doc-work" class={`mt-2 inline-flex items-center ${FILLED}`} onClick={mend ? toWork : undefined}>{mend ? W.work : 'Back to your report'}</a>
       </div>}
       {/* No tick while the file is marked provisional, as when cash runs out (D-UX-49); a quiet line says why (D-UX-247). */}
-      {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{leftText(s, p)}</p>}
+      {(!missed || own.length > 0) && <p data-testid="rep-doc-status" class={`${missed ? 'mt-4 ' : ''}${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!allNeeds(s, p).length && <Tick />}{own.length && !p.needs.length && !p.blocked ? forDocument(own.length) : leftText(s, p)}</p>}
       {p.runsOut && <p data-testid="rep-doc-why" class={`mt-1 ${HINT}`}>The file is marked provisional while cash runs out in {p.runsOut}, as the answer says.</p>}
       {own.length > 0 && <ul data-testid="rep-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
       {missed && <p data-testid="rep-doc-as" class="mt-4 text-sm text-ink-muted">{W.docAs}</p>}

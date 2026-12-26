@@ -71,7 +71,9 @@ describe('the project report page', () => {
     // CONV1 (s. 39(1)(d)): a subsidy comes off the assets' cost for the tax, said only while there is one; PMEGP's in its own words.
     const ids = (x: ReportState) => assumptionsOf(x).map((a) => a.id).filter((id) => id === 'subsidyTax' || id === 'pmegpTax');
     expect(ids(EMPTY)).toEqual([]);
-    expect(ids({ ...EMPTY, subsidy: '5 L' })).toEqual(['subsidyTax']);
+    expect(ids({ ...EMPTY, scheme: 'other', otherScheme: 'custom', subsidy: '5 L' })).toEqual(['subsidyTax']);
+    // PR-04: with no scheme there is no subsidy, so nothing of one is said or counted.
+    expect(ids({ ...EMPTY, subsidy: '5 L' })).toEqual([]);
     expect(ids(P)).toEqual(['pmegpTax']);
   });
   it('case R as typed: the hand-worked first year in every table', () => {
@@ -531,18 +533,18 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     expect(misses(s)).toEqual([]);
     expect(undoPlan(s, changes)).toEqual(t);
   });
-  it('a card\'s question left open keeps the report provisional; its answer closes it, and the undo takes both back', () => {
+  it('a card\'s question left open keeps the report provisional; its answer closes it, and the undo takes both back; annual sales typed whole ask none (PR-04)', () => {
     // Case R at ₹70,00,000 (tests/work.test.ts by hand): sales of ₹83,65,000 with fixed costs of ₹1,20,700 a month, a plant
     // selling ₹1,44,08,467 running full. PR-22: sales alone would need ₹91,21,000, 30.3% more, past the most proposed.
     const sales = workView(REPORT_HOME)!.keep[0];
     expect([sales.head, sales.text, sales.ask?.id, sales.ask?.note]).toEqual(['Several changes together', 'Sales in a full first year: ₹70,00,000 → ₹83,65,000. Fixed costs a month: ₹1,50,000 → ₹1,20,700.', 'plantSales',
-      'It needs a plant that sells ₹1,44,08,467 a year at full capacity. Use this, and you are asked what yours can sell.']);
+      'It needs a plant that sells ₹1,44,08,467 a year at full capacity.']);
     const { s, changes } = applyWay(REPORT_HOME, sales);
-    expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 83,65,000', 'Fixed costs: 18 L → 14,48,400', 'A question left: The plant: sales in a year at full capacity (₹)']);
-    expect([preview(s).misses, preview(s).needs]).toEqual([undefined, [PENDING.plantSales.need]]);
-    const a = answerPending(s, '1.5 Cr');
+    expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 83,65,000', 'Fixed costs: 18 L → 14,48,400']);
+    expect([preview(s).misses, preview(s).needs]).toEqual([undefined, []]);
+    const a = answerPending({ ...s, pending: 'plantSales' }, '1.5 Cr');
     expect([a.s.pending, a.s.plantSales, preview(a.s).needs, a.changes]).toEqual([undefined, '1.5 Cr', [], []]);
-    expect(answerPending(s, 'a lot')).toEqual({ s, changes: [] });
+    expect(answerPending({ ...s, pending: 'plantSales' }, 'a lot')).toEqual({ s: { ...s, pending: 'plantSales' }, changes: [] });
     expect(undoPlan(s, changes)).toEqual(REPORT_HOME);
     // Typed on the card, the plant's sales say whether the way is within it.
     expect(workView({ ...REPORT_HOME, plantSales: '1.6 Cr' })!.keep[0].ask?.note).toBe('Within the plant: it needs ₹1,44,08,467 a year at full capacity.');
@@ -784,7 +786,7 @@ describe('check and confirm (OR8)', () => {
     expect(g.loan[2]).toBe('Repayment method: EMI every month');
     expect(g.costs).toEqual(['Materials and other variable costs: 70% of sales', 'Fixed costs: ₹1,00,000 a month']);
     expect(g.wc).toEqual(['Working-capital limit: ₹3,55,068, calculated', 'Interest rate on the limit: 10% a year']);
-    expect(lines({ ...S, security: 'hybrid', collateral: '8 L' }).business.slice(2)).toEqual(['Security for the loan: Property for part, CGTMSE for the rest', 'Market value of collateral: ₹8,00,000']);
+    expect(lines({ ...S, security: 'hybrid', collateral: '8 L' }).business.slice(2)).toEqual(['Security for the loan: Property and CGTMSE for the rest', 'Market value of collateral: ₹8,00,000']);
     expect(lines({ ...S, wcBy: 'none' }).wc).toEqual(['Working-capital limit: None needed']);
     expect(lines({ ...S, scheme: 'mudra', loan: { ...S.loan, amount: '5 L' }, wcBy: 'typed', wcLimit: '1 L' }).business[2]).toBe('Security for the loan: A CGFMU guarantee, under Mudra, with no collateral');
   });

@@ -32,6 +32,8 @@ const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
 const made = (w: string): SoldBy => ({ id: w, label: cap(w), many: plural(w), per: `${/^[aeiou]/.test(w) ? 'an' : 'a'} ${w}`, sold: `${cap(plural(w))} sold` });
 
 /** A line's unit by its id; a word the list lacks as it is; the piece when none is given or it is no word. */
+/** What a line sells in a month at full capacity: the quantity at its price; nothing until both are typed. */
+export const lineMonth = (units?: number, price?: number) => (units !== undefined && price !== undefined && units > 0 && price > 0 ? units * price : undefined);
 export const soldBy = (id?: string): SoldBy => {
   const w = id?.trim().toLowerCase();
   return SOLD_BY.find((u) => u.id === w) ?? (w && WORD.test(w) ? made(w) : SOLD_BY[0]);

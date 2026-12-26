@@ -22,7 +22,7 @@
       "parts": { "text": "The projections rest on the assumptions below, each with its value and its basis: a document or an estimate by [one?the proprietor|the partners]." }
     },
     {
-      "id": "table.assumptions", "v": 7, "rule": "ch.assume",
+      "id": "table.assumptions", "v": 8, "rule": "ch.assume",
       "parts": {
         "head.what": "Assumption",
         "head.value": "Value",
@@ -53,6 +53,9 @@
         "variable": "Variable costs (materials and others)",
         "variable.value": "{var} of sales",
         "variable.backs": "[one?The proprietor’s|The partners’] estimate; quotations awaited",
+        "staff": "People employed",
+        "staff.value": "{staff}",
+        "staff.backs": "[one?The proprietor’s|The partners’] estimate",
         "fixed": "Annual fixed costs at commencement",
         "fixed.value": "[fixedByYear?{fixed}, then as estimated for each year|{fixed}, escalated by {fixed.growth} a year]",
         "fixed.backs": [
@@ -82,14 +85,14 @@
       }
     },
     {
-      "id": "close", "v": 6, "rule": "ch.close",
+      "id": "close", "v": 7, "rule": "ch.close",
       "parts": {
         "text": [
-          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
-          { "when": "reading.comfortable", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
-          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
-          { "when": "reading.tight", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
-          { "text": "[one?The proprietor seeks|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in [yearsShort?{dscr.short.n}|{dscr.low.fy}]. The report sets out the shortfall[yearsShort? of each such year]." }
+          { "when": ["reading.comfortable", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.|] On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
+          { "when": "reading.comfortable", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.|] On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases|]." },
+          { "when": ["reading.tight", "partLow"], "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.|] On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
+          { "when": "reading.tight", "text": "[one?The proprietor seeks|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.|] On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}|the partners] would bring in under the adverse cases|]." },
+          { "text": "[one?The proprietor seeks|The partners seek] a term loan of {asked} for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.|] On the stated assumptions, cash available for debt service falls short of debt service in [yearsShort?{dscr.short.n}|{dscr.low.fy}]. The report sets out the shortfall[yearsShort? of each such year]." }
         ]
       }
     },

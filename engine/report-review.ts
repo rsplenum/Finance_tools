@@ -13,12 +13,10 @@
 import { HEADS, SHORTEST_EMIS, costsOf, workedLimit, workingCapitalAsk, type ReportInput, type WorkingCapitalAsk } from './report';
 import { LEVELS } from './ratios';
 import { MOST } from './schedule';
+import { inPaise, money } from './util';
 
 type HeadId = keyof ReportInput['cost'];
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
-/** The second route for a sum: in whole paise, added as integers. */
-const inPaise = (xs: number[]) => xs.reduce((t, v) => t + Math.round(v * 100), 0) / 100;
 
 /** A field of the report's input, as a path (`cost.machinery`, `loan.ratePct`, `products.1.price`, `days.stock`). */
 export type LimitField = string;

@@ -35,8 +35,8 @@ describe('the project report: what each early choice rules out', () => {
     expect(fitted(s).scheme).toBe('');
     expect(inputOf(s).scheme).toBeUndefined();
     expect(s.scheme).toBe('pmegp');
-    // PMEGP's own rule (the subsidy box) no longer holds once it is set aside.
-    expect(ruledOut(fitted(s)).has('subsidy')).toBe(false);
+    // PMEGP's own rule no longer holds once it is set aside; with no scheme left, no subsidy is asked (PR-08).
+    expect(REPORT_CHOICES.filter((r) => r.holds(fitted(s)) && r.rulesOut.some((x) => x.id === 'subsidy')).map((r) => r.when)).toEqual(['No government scheme']);
   });
 
   it('PMEGP: a capital subsidy typed before is never counted, its margin money is the subsidy', () => {
@@ -74,7 +74,7 @@ describe('the project report: what each early choice rules out', () => {
 
   it('no working-capital limit: a limit and rate typed before are never counted, no limit rows or method printed', () => {
     const s: ReportState = { ...EX(), wcBy: 'none', wcLimit: '5 L', wcRate: '11' };
-    expect([...ruledOut(s)].sort()).toEqual(['collateral', 'drawings', 'wcLimit', 'wcRate']);
+    expect([...ruledOut(s)].sort()).toEqual(['collateral', 'drawings', 'subsidy', 'wcLimit', 'wcRate']);
     const x = inputOf(s);
     expect(x.wcLimit).toBe(0);
     expect(fitted(s).wcRate).toBe('');
@@ -131,7 +131,7 @@ describe('the project report: what each early choice rules out', () => {
   it('covers every rule in the map', () => {
     const all: ReportState = { ...EX(), mode: 'expert', scheme: 'mudra', wcBy: 'none', loan: { ...EX().loan, moratoriumMonths: '0' } };
     const hit = new Set<string>();
-    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, scheme: 'pmfme' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...EX(), wcBy: 'worked' as const }, { ...EX(), kind: 'trading' as const }])
+    for (const s of [all, { ...all, scheme: 'pmegp' as const }, { ...all, scheme: 'pmfme' as const }, { ...all, salesBy: 'expansion' as const }, { ...EX(), mode: 'simple' as const }, { ...all, scheme: 'other' as const, otherScheme: 'standUp' as const }, { ...all, purpose: 'new' as const }, { ...EX(), wcBy: 'worked' as const }, { ...EX(), kind: 'trading' as const }])
       for (const r of REPORT_CHOICES) if (r.holds(s)) hit.add(`${r.choice}:${r.when}`);
     expect(hit.size).toBe(REPORT_CHOICES.length);
   });

@@ -2,7 +2,7 @@
 
 Generated from `engine/data/report/` by `npm run rules-doc`; edit the data file, not this page.
 
-The project report's form, the trades' cases of things going worse, and every piece of its wording: 82 pieces in 6 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
+The project report's form, the trades' cases of things going worse, and every piece of its wording: 85 pieces in 6 files. `engine/report-compose.ts` fills each `{slot}` from the engine's figures or the borrower's own facts, `[x?a|b]` picks a or b by the condition x (`!x` for its opposite), and a part with variants prints its first true one. A fact that is missing drops the sentence that needs it and is listed. The specimen for three fictional businesses is at /project-report/specimen/.
 
 ## The form
 
@@ -491,7 +491,7 @@ Rule `ch.assume`.
 |---|---|
 | `text` | The projections rest on the assumptions below, each with its value and its basis: a document or an estimate by [one?the proprietor\|the partners]. |
 
-#### `table.assumptions` version 7
+#### `table.assumptions` version 8
 
 Rule `ch.assume`.
 
@@ -520,6 +520,9 @@ Rule `ch.assume`.
 | `variable` | Variable costs (materials and others) |
 | `variable.value` | {var} of sales |
 | `variable.backs` | [one?The proprietor’s\|The partners’] estimate; quotations awaited |
+| `staff` | People employed |
+| `staff.value` | {staff} |
+| `staff.backs` | [one?The proprietor’s\|The partners’] estimate |
 | `fixed` | Annual fixed costs at commencement |
 | `fixed.value` | [fixedByYear?{fixed}, then as estimated for each year\|{fixed}, escalated by {fixed.growth} a year] |
 | `fixed.backs` | when `assumed.simpleFixedGrowth`: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance. The escalation is assumed<br>else: [one?The proprietor’s\|The partners’] estimate: salaries, rent, fixed power charges and maintenance |
@@ -536,13 +539,13 @@ Rule `ch.assume`.
 | `cases.value` | {case.label}: {case.says} |
 | `cases.backs` | Assumed for this line of activity |
 
-#### `close` version 6
+#### `close` version 7
 
 Rule `ch.close`.
 
 | Part | Words |
 |---|---|
-| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.comfortable`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.tight` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>when `reading.tight`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>else: [one?The proprietor seeks\|The partners seek] a term loan of {loan} for a project costing {cost}. On the stated assumptions, cash available for debt service falls short of debt service in [yearsShort?{dscr.short.n}\|{dscr.low.fy}]. The report sets out the shortfall[yearsShort? of each such year]. |
+| `text` | when `reading.comfortable` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}\|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.\|] On the stated assumptions, the DSCR is above the benchmark in every full year of sales[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.comfortable`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}\|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.\|] On the stated assumptions, the DSCR is above the benchmark in every year[has.cases?; Chapter 9 sets out the margin remaining in the adverse cases\|].<br>when `reading.tight` and `partLow`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}\|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.\|] On the stated assumptions, debt service is covered in every full year of sales, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>when `reading.tight`: [one?The proprietor seeks\|The partners seek] [wc?a term loan of {asked} and a working-capital limit of {wc}\|a term loan of {asked}] for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.\|] On the stated assumptions, debt service is covered in every year, with the minimum DSCR in {dscr.low.fy}[has.cases?; Chapter 9 sets out the funds [one?{who}\|the partners] would bring in under the adverse cases\|].<br>else: [one?The proprietor seeks\|The partners seek] a term loan of {asked} for a project costing {cost}.[netted? {scheme.name} meets {subsidy} of the loan as its capital subsidy.\|] On the stated assumptions, cash available for debt service falls short of debt service in [yearsShort?{dscr.short.n}\|{dscr.low.fy}]. The report sets out the shortfall[yearsShort? of each such year]. |
 
 #### `table.open` version 3
 
@@ -631,14 +634,14 @@ Rule `summary`.
 
 Data: `{"count":["none","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"]}`
 
-#### `cover` version 4
+#### `cover` version 5
 
 Rule `cover`.
 
 | Part | Words |
 |---|---|
 | `request.label` | Proposal |
-| `request` | [wc?A term loan of {loan} and a working-capital limit of {wc}, for a project costing {cost}\|A term loan of {loan}, for a project costing {cost}] |
+| `request` | [wc?A term loan of {asked} and a working-capital limit of {wc}, for a project costing {cost}\|A term loan of {asked}, for a project costing {cost}][netted?; capital subsidy under {scheme.name}, {subsidy}\|] |
 | `who.label` | [one?Proprietor\|Partners] |
 | `date.label` | Date |
 | `report.label` | Report |
@@ -656,7 +659,7 @@ Rule `cover`.
 | `summary` | Summary |
 | `annex` | Annex |
 
-#### `summary.request` version 3
+#### `summary.request` version 4
 
 Rule `summary`.
 
@@ -664,7 +667,7 @@ Rule `summary`.
 |---|---|
 | `kick` | Summary |
 | `title` | {oneLine}, at {address} |
-| `text` | {name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}\|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes\|The partners contribute] {promoter}, {promoter.pct} of the cost of project. Sales commence in {start}. |
+| `text` | {name} seeks [wc?a term loan of {asked} and a working-capital limit of {wc}\|a term loan of {asked}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes\|The partners contribute] {promoter}, {promoter.pct} of the cost of project. [netted?The loan is the amount applied for. The capital subsidy of {subsidy} under {scheme.name} is held against it, so interest and instalments run on {loan}. \|][subsidised?[otherScheme?A capital subsidy of {subsidy} under {scheme.name} meets part of the cost.\|A capital subsidy of {subsidy} meets part of the cost.] \|]Sales commence in {start}. |
 
 #### `summary.size` version 4
 
@@ -689,7 +692,7 @@ Rule `summary`.
 
 Data: `{"peels":["variable","fixed","depreciation","preliminary","tlInterest","wcInterest","guaranteeFee","tax"]}`
 
-#### `summary.money` version 4
+#### `summary.money` version 5
 
 Rule `summary`.
 
@@ -699,6 +702,7 @@ Rule `summary`.
 | `head.amount` | ₹ lakh |
 | `cost` | Cost of project |
 | `loan` | Term loan sought |
+| `subsidy` | Capital subsidy under {scheme.name}, part of the term loan sought |
 | `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
 | `wc` | Working-capital limit sought |
 
@@ -829,7 +833,7 @@ Rule `ch.docs`.
 | `land.why` | Land: {amount} in the cost of project |
 | `building.what` | Civil estimate by a chartered engineer, and building plan sanctioned by the local authority |
 | `building.why` | Building: {amount} in the cost of project |
-| `plant.what` | Supplier quotations or proforma invoices for plant and machinery |
+| `plant.what` | Supplier quotations or proforma invoices for plant and machinery[quoted?, as listed in Chapter 6\|] |
 | `plant.why` | Plant and machinery: {amount} in the cost of project |
 | `fittings.what` | Quotations for furniture and other assets |
 | `fittings.why` | Furniture and other assets: {amount} in the cost of project |
@@ -846,7 +850,7 @@ Rule `ch.docs`.
 
 Data: `{"rows":[{"id":"land","when":["land"],"amount":["land"],"source":"bankB"},{"id":"building","when":["building"],"amount":["building"],"source":"bankC"},{"id":"plant","when":["plant"],"amount":["machinery"],"source":"bankC"},{"id":"fittings","when":["fittings"],"amount":["furniture","otherAssets"],"source":"bankC"},{"id":"promoter","amount":["promoter"],"source":"bankA"},{"id":"unsecured","when":["unsecured"],"amount":["unsecured"],"source":"rahul"},{"id":"rent","when":["rented"],"amount":["rent"],"source":"bankA"},{"id":"own","when":["owned"],"source":"bankA"},{"id":"premises","when":["!rented","!owned"],"source":"bankA"}]}`
 
-#### `docs.security` version 2
+#### `docs.security` version 3
 
 Rule `ch.docs`.
 
@@ -859,16 +863,22 @@ Rule `ch.docs`.
 | `encumbrance.why` | Absence of earlier charges on the property |
 | `valuation.what` | Valuation report by a valuer on the lender’s panel |
 | `valuation.why` | Market value and security cover |
-| `either.what` | Title deed of immovable property, or fixed deposit receipt or life insurance policy, where offered as collateral |
-| `either.why` | Collateral security, if any |
-| `deposits.what` | Fixed deposit receipt or life insurance policy, where offered as additional security |
-| `deposits.why` | Lien or assignment in favour of the lender |
+| `deposit.what` | Fixed deposit receipt, with the depositor’s consent to a lien |
+| `deposit.why` | Lien in favour of the lender[depositValued?, value {amount}\|] |
+| `insurance.what` | Life insurance policy, its latest premium receipt and the insurer’s surrender value certificate |
+| `insurance.why` | Assignment in favour of the lender[insuranceValued?, surrender value {amount}\|] |
+| `savings.what` | National Savings Certificates or Kisan Vikas Patra, with the pledge form |
+| `savings.why` | Pledge in favour of the lender[savingsValued?, value {amount}\|] |
+| `goldBond.what` | Holding certificate or demat statement of the Sovereign Gold Bonds |
+| `goldBond.why` | Pledge in favour of the lender[goldBondValued?, value {amount}\|] |
+| `guarantor.what` | Identity and address proof, income-tax returns, and statement of assets and liabilities of the third-party guarantor |
+| `guarantor.why` | The guarantor’s net worth |
 | `cgtmse.what` | Consent of the borrower to CGTMSE cover and its annual guarantee fee |
 | `cgtmse.why` | [property?Guarantee cover for the portion of the loan not secured by the property\|Guarantee cover in place of collateral and third-party guarantee] |
 | `worth.what` | Statement of assets and liabilities of [one?the proprietor\|[company?the directors\|the partners]] and guarantors |
 | `worth.why` | Net worth of the [one?promoter\|promoters] |
 
-Data: `{"rows":[{"id":"title-deeds","when":["property"],"amount":["collateral"],"source":"bankA"},{"id":"encumbrance","when":["property"],"n":{"years":"13"},"source":"rahul"},{"id":"valuation","when":["property"],"source":"bankC"},{"id":"deposits","when":["property"],"source":"rahul"},{"id":"either","when":["securityUnsaid"],"source":"rahul"},{"id":"cgtmse","when":["cgtmse"],"source":"cgtmse"},{"id":"worth","source":"bankA"}]}`
+Data: `{"rows":[{"id":"title-deeds","when":["property"],"amount":["collateral"],"source":"bankA"},{"id":"encumbrance","when":["property"],"n":{"years":"13"},"source":"rahul"},{"id":"valuation","when":["property"],"source":"bankC"},{"id":"deposit","when":["deposit"],"amount":["deposit"],"source":"rahul"},{"id":"insurance","when":["insurance"],"amount":["insurance"],"source":"rahul"},{"id":"savings","when":["savings"],"amount":["savings"],"source":"rahul"},{"id":"goldBond","when":["goldBond"],"amount":["goldBond"],"source":"rahul"},{"id":"guarantor","when":["guarantor"],"source":"rahul"},{"id":"cgtmse","when":["cgtmse"],"source":"cgtmse"},{"id":"worth","source":"bankA"}]}`
 
 #### `docs.record` version 1
 
@@ -894,13 +904,13 @@ Rule `ch.docs`.
 
 Data: `{"rows":[{"id":"accounts","when":["existing"],"n":{"years":"3"},"source":"bankA"},{"id":"statements","when":["existing"],"n":{"months":"12"},"source":"bankB"},{"id":"returns","when":["existing"],"n":{"months":"12"},"source":"bankB"},{"id":"itr","when":["fresh"],"n":{"years":"3"},"source":"bankA"},{"id":"bank","when":["fresh"],"n":{"months":"12"},"source":"bankA"},{"id":"either","when":["!existing","!fresh"],"n":{"years":"3","months":"12"},"source":"bankB"},{"id":"loans","when":["running"],"source":"bankB"}]}`
 
-#### `docs.scheme` version 1
+#### `docs.scheme` version 2
 
 Rule `ch.docs`.
 
 | Part | Words |
 |---|---|
-| `title` | Government scheme: [pmegp?PMEGP\|[pmfme?PMFME\|Mudra]] |
+| `title` | Government scheme: [otherScheme?{scheme.name}\|[pmegp?PMEGP\|[pmfme?PMFME\|Mudra]]] |
 | `pmegp.what` | PMEGP application on the KVIC portal, with its Application ID |
 | `pmegp.why` | Margin money of {amount}: PMEGP guidelines, para {para} |
 | `special.what` | Caste certificate or special category certificate |
@@ -919,8 +929,10 @@ Rule `ch.docs`.
 | `tarun.why` | Tarun Plus is available only on repayment of an earlier Tarun loan |
 | `mudra.what` | Mudra loan application, on JanSamarth or at the branch |
 | `mudra.why` | Collateral-free loan under CGFMU guarantee |
+| `other.what` | {paper} |
+| `other.why` | [subsidised?Capital subsidy of {amount}\|Eligibility under the scheme] |
 
-Data: `{"rows":[{"id":"pmegp","when":["pmegp"],"amount":["subsidy"],"n":{"para":"11.8"},"source":"pmegp"},{"id":"special","when":["pmegp","special"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"rural","when":["pmegp","rural"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"classEight","when":["classEight"],"source":"pmegp"},{"id":"edp","when":["edp"],"n":{"para":"11.14"},"source":"pmegp"},{"id":"pmfme","when":["pmfme"],"amount":["subsidy"],"source":"pmfme"},{"id":"fssai","when":["pmfme"],"source":"pmfme"},{"id":"mudra","when":["mudra"],"source":"mudra"},{"id":"tarun","when":["mudra","tarunRepaid"],"source":"mudra"}]}`
+Data: `{"rows":[{"id":"pmegp","when":["pmegp"],"amount":["subsidy"],"n":{"para":"11.8"},"source":"pmegp"},{"id":"special","when":["pmegp","special"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"rural","when":["pmegp","rural"],"n":{"para":"11.6"},"source":"pmegp"},{"id":"classEight","when":["classEight"],"source":"pmegp"},{"id":"edp","when":["edp"],"n":{"para":"11.14"},"source":"pmegp"},{"id":"pmfme","when":["pmfme"],"amount":["subsidy"],"source":"pmfme"},{"id":"fssai","when":["pmfme"],"source":"pmfme"},{"id":"mudra","when":["mudra"],"source":"mudra"},{"id":"tarun","when":["mudra","tarunRepaid"],"source":"mudra"},{"id":"other","when":["otherScheme"],"amount":["subsidy"],"source":"other"}]}`
 
 ### The report's words: the money (Chapters 5 to 9 and Annex A)
 
@@ -959,7 +971,7 @@ Rule `ch.cost`.
 | `head.amount` | ₹ lakh |
 | `head.backs` | Basis |
 | `building` | when `quote.building`: As per the {quote.building}<br>else: [one?The proprietor’s\|The partners’] estimate |
-| `machinery` | when `quote.machinery`: As per the {quote.machinery}<br>else: [one?The proprietor’s\|The partners’] estimate |
+| `machinery` | when `quote.machinery`: As per the {quote.machinery}<br>when `quotedShort`: Supplier quotations, listed below; the balance is [one?the proprietor’s\|the partners’] estimate<br>when `quoted`: Supplier quotations, listed below<br>else: [one?The proprietor’s\|The partners’] estimate |
 | `idc` | when `idcLump`: Up to commencement of sales; accrued and paid in one sum at the end of the moratorium<br>when `idcAdded`: Up to commencement of sales; capitalised to the term loan<br>when `expansion`: Up to commencement of sales of the new line; paid from the earnings of the existing business<br>else: Up to commencement of sales; paid by [one?{who}\|the partners] |
 | `margin` | [one?Proprietor’s\|Promoters’] margin on stock and receivables |
 | `wc` | First full year’s stock and receivables less creditors, the whole requirement |
@@ -978,13 +990,13 @@ Rule `ch.cost`.
 | `worked` | As computed |
 | `total` | Cost of project and means of finance |
 
-#### `cost.loan` version 3
+#### `cost.loan` version 4
 
 Rule `ch.cost`.
 
 | Part | Words |
 |---|---|
-| `text` | The term loan of {loan} carries interest at {rate} a year and is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
+| `text` | The term loan of {asked} carries interest at {rate} a year.[netted? The capital subsidy of {subsidy} is set off against it, and interest and instalments run on the other {loan}.\|] It is repayable in {n} [monthly?monthly\|quarterly] instalments from {first}, the first being {instalment}. |
 
 #### `cost.wc` version 6
 
@@ -993,6 +1005,65 @@ Rule `ch.cost`; only when `wc`.
 | Part | Words |
 |---|---|
 | `text` | when `composite`: The composite loan includes a working-capital limit of {wc}, assessed on the holding periods in Chapter 11. The whole working-capital requirement forms part of the cost of project. The total credit exposure, term loan and working-capital limit together, is {exposure}.<br>when `wcTyped`: A working-capital limit of {wc} is sought in addition, as stated by the borrower. Assessed on the holding periods in Chapter 11, at the lower of {wcShare} of the working-capital requirement and the turnover method, the limit works out to {wcWorked}. The total credit exposure, term loan and working-capital limit together, is {exposure}.<br>else: A working-capital limit of {wc} is sought in addition, assessed on the holding periods in Chapter 11. The total credit exposure, term loan and working-capital limit together, is {exposure}. |
+
+#### `table.quotes` version 1
+
+Rule `ch.cost`; only when `quoted`.
+
+| Part | Words |
+|---|---|
+| `title` | Quotations for machinery and equipment |
+| `head.item` | Machine or equipment |
+| `head.vendor` | Supplier |
+| `head.ref` | Quotation |
+| `head.qty` | Quantity |
+| `head.amount` | ₹ lakh |
+| `total` | Total as quoted |
+
+#### `table.releases` version 1
+
+Rule `ch.cost`; only when `staged`.
+
+| Part | Words |
+|---|---|
+| `title` | Disbursement of the term loan |
+| `head.month` | Month |
+| `head.stage` | Milestone |
+| `head.amount` | ₹ lakh |
+| `first` | First disbursement |
+| `total` | Term loan |
+
+#### `table.security` version 1
+
+Rule `ch.cost`.
+
+| Part | Words |
+|---|---|
+| `title` | Security for the loans |
+| `head.what` | Asset |
+| `head.how` | Nature of charge |
+| `head.amount` | ₹ lakh |
+| `primary` | Primary security, the assets the loan finances |
+| `beside` | Collateral security and guarantees |
+| `land` | Land |
+| `building` | Building and civil works |
+| `machinery` | Plant and machinery |
+| `vehicles` | Commercial vehicles |
+| `fittings` | Furniture and other assets |
+| `stocks` | Stock and book debts, for the working-capital limit |
+| `property` | Immovable property, at market value |
+| `deposit` | Fixed deposit |
+| `insurance` | Life insurance policy, at surrender value |
+| `savings` | National Savings Certificates or Kisan Vikas Patra |
+| `goldBond` | Sovereign Gold Bonds |
+| `guarantor` | Third-party guarantor |
+| `mortgage` | Mortgage |
+| `hypothecation` | Hypothecation |
+| `lien` | Lien |
+| `assignment` | Assignment |
+| `pledge` | Pledge |
+| `guarantee` | Personal guarantee |
+| `cover` | Guarantee cover |
 
 #### `lede.sales` version 2
 

@@ -93,6 +93,11 @@ export function compactRs(n: number, sign = false): string {
   return `${lead}₹${body}`;
 }
 
+/** Two workings of one amount agree: to a paisa, or to a double's own reach on a large one. */
+export const money = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.01, 1e-9 * Math.max(Math.abs(a), Math.abs(b)));
+/** A sum the second way: each figure in whole paise first. */
+export const inPaise = (xs: number[]) => xs.reduce((t, v) => t + Math.round(v * 100), 0) / 100;
+
 /** Lakh and crore for headings, verdicts and home's intros only (NUM1, D-UX-115); a lender reads full rupees (`rs`).
  * From a lakh, lakh to `places` (two unless given), from a crore, crore to two, trailing zeros dropped; under a lakh the
  * full rupee. A rounded figure says so with "about" unless `about` is false (a page that states its rounding itself).
@@ -113,6 +118,13 @@ export function lakhCrore(n: number, { places = 2, about = true }: { places?: nu
   const exact = back === n;
   if (back === undefined || Math.abs(back - n) > step / 2 + 1e-6) throw new Error(`lakhCrore: ${text} does not read back as ${n}.`);
   return `${about && !exact ? 'about ' : ''}${sign ? '-' : ''}₹${text.replace(/^-/, '')}`;
+}
+/** The short form under a rupee box as it is typed (PR-07, W3): "₹50 lakh", "₹50.59 lakh", "₹1.58 crore", never words. From
+ * ₹10,000 up; a smaller figure reads at a glance as typed. */
+export function shortRs(n: number | undefined): string | undefined {
+  if (n === undefined || !Number.isFinite(n) || Math.round(Math.abs(n)) < 10000) return undefined;
+  if (Math.round(Math.abs(n)) >= LAKH) return lakhCrore(n, { about: false });
+  return `${n < 0 ? '-' : ''}₹${(Math.abs(n) / LAKH).toFixed(2).replace(/\.?0+$/, '')} lakh`;
 }
 /** Money in a sentence or a headline is `lakhCrore` (UXR2b, ledger UX-51 C13); full rupees (`rs`) only in tables and
  * equations, whose figures must add up by hand. Two amounts set against each other in a sentence ("₹10.004 lakh, more than ₹10 lakh"): lakh or crore, with places

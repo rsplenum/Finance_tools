@@ -9,7 +9,8 @@ import type { AnswerGroup } from '../Fold';
 import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
 import { stepOfBox } from './steps';
-import { rateText, tenureText, AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
+import { employeesOf, guarantorOf, offersOf, offersText, otherName, otherText, paperLabel, papersOffered, quotesOf } from './offers';
+import { rateText, tenureText, AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -40,22 +41,28 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
     business: kept([
       row('Borrower', picked(BORROWER_CHOICES, s.borrower), `fld-borrower-${s.borrower}`),
       row('Purpose of the report', picked(PURPOSE_CHOICES, s.purpose), `fld-purpose-${s.purpose}`), row('Type of business', picked(KIND_CHOICES, s.kind), `fld-kind-${s.kind}`),
+      row('Business name', plain(f.name), 'fld-rep-name'), row('Activity', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
     ]),
     // In the words of the kind of business; a head its choices rule out (a trader's machinery) is not read back (REPORT9).
-    cost: kept(HEADS.filter((h) => !(h.id === 'machinery' && ruledOut(s).has('machinery'))).map((h) => row(costLabel(s, h), rupees(s.cost[h.id]), `fld-cost-${h.id}`))),
+    cost: kept(HEADS.filter((h) => !(h.id === 'machinery' && ruledOut(s).has('machinery'))).map((h) => row(costLabel(s, h), rupees(s.cost[h.id]), `fld-cost-${h.id}`))
+      .concat(ruledOut(s).has('machinery') ? [] : [row('Commercial vehicles', rupees(s.vehicles ?? ''), 'fld-vehicles'),
+        row('Quotations', quotesOf(s).length ? String(quotesOf(s).length) : undefined, 'fld-quotes')])),
     loan: kept([
-      row('Scheme', s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
+      row('Scheme', s.scheme === 'other' && otherName(s) ? otherName(s) : s.scheme ? picked(SCHEME_CHOICES, s.scheme) : undefined, `fld-scheme-${s.scheme}`),
       ...(s.scheme === 'pmegp' ? [row('Category', picked(CATEGORY_CHOICES, s.category), `fld-category-${s.category}`), row('Location', picked(AREA_CHOICES, s.area), `fld-area-${s.area}`),
         row('Activity', picked(ACTIVITY_CHOICES, activityOf(s)), `fld-activity-${activityOf(s)}`)] : []),
       ...(s.scheme === 'pmfme' ? [row('District', [s.district?.trim(), s.state].filter(Boolean).join(', ') || undefined, s.state ? 'fld-odop-state' : 'fld-district'), row('ODOP product', s.odopProduct?.trim() || undefined, s.state ? 'fld-odop-state' : 'fld-odop-product')] : []),
       row('Term loan', rupees(l.amount), 'fld-tl-amount'),
-      row('Capital subsidy', rupees(s.subsidy), 'fld-subsidy'), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
+      ...(ruledOut(s).has('subsidy') ? [] : [row('Capital subsidy', rupees(s.scheme === 'other' ? otherText(s) : s.subsidy), 'fld-subsidy')]), row('Unsecured loans', rupees(s.unsecured), 'fld-unsecured'),
       row('Interest rate', l.ratePct.trim() ? figure(l.ratePct, '% a year') : l.amount.trim() ? `${rateText(s)}% a year, suggested` : undefined, 'fld-tl-rate'),
       row('Moratorium', figure(l.moratoriumMonths, ' months'), 'fld-tl-moratorium'),
       row('Total loan tenure (including moratorium)', figure(tenureText(s), ' months'), 'fld-tenure'),
       row('Repayment method', picked(REPAYMENT_CHOICES, l.repayment), `fld-tl-repayment-${l.repayment}`),
-      row('Security', s.scheme !== 'mudra' ? picked(SECURITY_CHOICES, s.security) : undefined, `fld-security-${s.security}`),
-      row('Value of collateral', rupees(s.collateral), 'fld-collateral'),
+      ...(l.draws?.length && !ruledOut(s).has('holidayInterest') ? [row('Disbursement of the loan', `In ${l.draws.length + 1} stages`, 'fld-draws')] : []),
+      ...(s.scheme === 'mudra' ? [] : [row('Collateral security', offersText(s), 'fld-security'),
+        ...(offersOf(s).includes('property') ? [row('Value of property', rupees(s.collateral), 'fld-collateral')] : []),
+        ...papersOffered(s).map((k) => row(paperLabel(k), rupees(s.paperValues?.[k] ?? ''), `fld-paper-${k}`)),
+        ...(guarantorOf(s) ? [row('Guarantor', plain(s.guarantor ?? ''), 'fld-guarantor')] : [])]),
       row('Working capital', picked(WC_CHOICES, s.wcBy), `fld-wcBy-${s.wcBy}`), row('Limit applied for', rupees(s.wcLimit), 'fld-wcLimit'),
     ]),
     sales: kept([
@@ -63,11 +70,11 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
       row('Sales start', s.sellFrom?.trim() ? (parseMonth(s.sellFrom) ? monthText(parseMonth(s.sellFrom) as string) : s.sellFrom.trim()) : undefined, 'fld-sellFrom'),
       row('Variable costs', figure(s.variablePct, '% of sales'), 'fld-variablePct'),
       row('Fixed costs', fixed.trim() ? `${rupees(fixed)} a month` : undefined, 'fld-fixedMonth'),
+      row('Number of employees', employeesOf(s) === undefined ? undefined : String(employeesOf(s)), 'fld-employees'),
       ...(s.borrower === 'proprietor' ? [row('Drawings a month', rupees(s.drawings ?? ''), 'fld-drawings')] : []),
     ]),
     // The cover, asked with the write-up (POL7).
     words: kept([
-      row('Business name', plain(f.name), 'fld-rep-name'), row('Activity', plain(f.activity), 'fld-rep-activity'), row('Address', plain(f.address), 'fld-rep-address'),
       row('Lender', plain(f.lender), 'fld-rep-lender'), row('Prepared by', plain(f.preparedBy), 'fld-rep-preparedBy'),
     ]),
   };
