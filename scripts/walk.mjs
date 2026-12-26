@@ -179,7 +179,7 @@ function screen() {
   }
   for (const id of ['rep-act', 'elig-verdict', 'elig-largest']) {
     const t = document.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
-    if (/[−-]\s?₹?\s?\d|₹\s?[−-]/.test(t)) out.push(`a negative largest loan: "${t.trim().slice(0, 90)}"`);
+    if (/(?<!\d)[−-]\s?₹?\s?\d|₹\s?[−-]/.test(t)) out.push(`a negative largest loan: "${t.trim().slice(0, 90)}"`);
   }
   const said = document.querySelector('[data-testid="rep-answer-bar"]')?.textContent ?? '';
   if (/^Works/.test(said.trim()) && document.querySelector('[data-testid="rep-misses"]')) out.push(`the bar says "${said.trim().slice(0, 40)}" while a benchmark is missed`);
@@ -197,8 +197,11 @@ async function toAnswer(page, tool, t) {
     for (let k = 0; k < 24 && (await page.locator('[data-builder]').getAttribute('data-at')) !== 'check'; k++) {
       const next = page.getByTestId('rep-next');
       if (!(await next.count())) break;
-      await next.click();
+      // The step can change under the press, taking Next with it: the loop reads the step again.
+      await next.click({ timeout: 3000 }).catch(() => {});
     }
+    const at = await page.locator('[data-builder]').getAttribute('data-at');
+    if (at !== 'check') throw new Error(`Next stays on the step "${at}"`);
   } else if (tool === 'eligibility') {
     for (let k = 0; k < 40 && !(await page.locator('[data-testid="elig-largest"], [data-testid="elig-verdict"]').count()); k++) {
       const next = page.getByTestId('walk-next');
@@ -227,7 +230,7 @@ for (const { tool, t, name, s } of runs) for (const [w, h] of WIDTHS.filter(([x]
   // Kept once, as a borrower's draft from an earlier visit: a reload in the walk keeps what the page itself wrote since.
   await ctx.addInitScript(([k, d]) => { if (!sessionStorage.getItem('drafted')) { localStorage.setItem(k, d); sessionStorage.setItem('drafted', '1'); } }, [t.key, t.kept(s)]);
   const raw = await ctx.newPage(), at = `${tool}, ${name}, ${w} px, ${scheme}`, say = (m) => found.push({ tool, case: name, width: w, scheme, finding: m });
-  raw.on('pageerror', (e) => say(`script error: ${e.message}`));
+  raw.on('pageerror', (e) => say(`script error: ${e.message} (${(e.stack ?? '').split('\n')[1]?.trim() ?? 'no place given'})`));
   raw.on('console', (m) => { if (m.type() === 'error') say(`console error: ${m.text().slice(0, 160)}`); });
   try {
     await raw.goto(`${BASE}${t.path}`, { waitUntil: 'networkidle' });
@@ -266,7 +269,7 @@ for (const { tool, t, name, s } of runs) for (const [w, h] of WIDTHS.filter(([x]
         if (await planned.getAttribute('aria-pressed') !== 'true') say(`"As planned" after "${id}" does not bring the figures back`);
       }
     }
-  } catch (e) { say(`the walk could not finish: ${String(e.message).split('\n')[0]}`); }
+  } catch (e) { say(`the walk could not finish: ${String(e.message).split('\n').map((l) => l.trim()).filter((l) => l && !/^Call log/.test(l)).slice(0, 4).join('; ').slice(0, 400)}`); }
   console.log(`${at}: ${found.filter((f) => f.tool === tool && f.case === name && f.width === w && f.scheme === scheme).length} found`);
   await ctx.close();
 }

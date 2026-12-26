@@ -17,6 +17,7 @@
 .wu-tap { position: relative; margin-inline: -0.625rem; padding: 0.25rem 0.625rem; border-radius: 8px; cursor: text; }
 .wu-tap:has(> :is(dl, ul, h5, div)) { cursor: pointer; }
 .wu-key { position: absolute; top: 0.25rem; right: 0.125rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: 6px; background: var(--canvas); color: var(--ink-muted); opacity: 0; pointer-events: none; }
+@media (min-width: 640px) { .wu-key { right: -1.5625rem; width: 1.5rem; background: none; } }
 .wu-key:focus-visible { opacity: 1; outline: 2px solid var(--focus); }
 @media (hover: hover) { .wu-tap:hover { background: color-mix(in oklab, var(--ink) 4.5%, transparent); } .wu-tap:hover .wu-key { opacity: 1; } }
 

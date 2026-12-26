@@ -1,7 +1,7 @@
 /** REPORT37-W4 (PR-25, PR-28): an arrangement on the cockpit — a stance, a pinned version, the sliders — against the engine's own run. */
 import { describe, expect, it } from 'vitest';
 import { makeItWork, stanceLevers } from '../engine/officer';
-import { AS_TYPED } from '../engine/plan';
+import { AS_TYPED, makePlan } from '../engine/plan';
 import { projectReport } from '../engine/report';
 import { VERSIONS_MOST, PLANNED, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged } from '../site/src/report/arrange';
 import { levelsOf } from '../site/src/board-model';
@@ -62,6 +62,26 @@ describe('the cockpit’s arrangement', () => {
       if ((planOf(s) as PlanView).cards.some((c) => c.id === 'wc')) expect(inputOf(seatOf(s, { over: [], lv: { ...AS_TYPED, wc: 10000 } }).s).wcLimit, id).toBeLessThan(was as number);
     }
   }, 60000);
+  it('a limit repaid in full is nil, though it was assessed to the paisa and is held in whole rupees', () => {
+    // The ₹1,000 tea stall of the walk: its Balanced stance repays an assessed limit of ₹44.38, held as ₹44, and the tap once raised an error.
+    const e = cases[0].s, tiny: ReportState = { ...e, cost: { ...e.cost, building: '', machinery: '1,000' }, loan: { ...e.loan, amount: '500' }, fixedMonth: '10', products: [{ name: 'Tea', units: '10', price: '10', unit: '' }] };
+    let repaid = 0;
+    for (const { id, s } of [...cases, { id: 'tiny', s: tiny }]) {
+      const x = inputOf(s), q = makeItWork(x, { levels: levelsOf(s.benchmarks) }), full = x.wcLimit ?? 0;
+      if ('stances' in q) for (const st of q.stances) {
+        const a = ofStance(s, stanceLevers(x, st, levelsOf(s.benchmarks))), at = seatOf(s, a);
+        expect(planOf(at.base, a.lv), `${id} ${st.id}`).toBeDefined();
+        if (a.lv.wc && a.lv.wc === full) { repaid++; expect(inputOf(at.s).wcLimit, `${id} ${st.id}`).toBe(0); }
+      }
+      if (!Number.isInteger(full)) expect(inputOf(seatOf(s, { over: [{ key: 'cashAtStart', now: '1,000' }], lv: { ...AS_TYPED, sales: 10, wc: full } }).s).wcLimit, id).toBe(0);
+    }
+    expect(repaid).toBeGreaterThan(0);
+  }, 120000);
+  it('levers that leave no report say what the report still needs, and never raise an error', () => {
+    const x = inputOf(cases[0].s), q = makePlan(x, { typed: true, held: { promoters: x.loan.amount as number } });
+    expect(q).toEqual({ needs: ['The term loan: its amount'] });
+    expect(planOf(cases[0].s, { promoters: x.loan.amount as number })).toBeUndefined();
+  });
   it('a pinned version comes back to its own figures, on the sliders where they hold them, also after the plan moved', () => {
     for (const { id, s } of cases) {
       const plan = planOf(s) as PlanView, has = (k: string) => plan.cards.some((c) => c.id === k);

@@ -53,7 +53,7 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
   const a = arr.on === key ? arr.a : PLANNED, set = (n: Arranged) => setArr({ on: key, a: n });
   const seat = useMemo(() => seatOf(s, a), [fig, a]);
-  const plan = useMemo<PlanView | undefined>(() => planOf(seat.base, Object.fromEntries(Object.entries(a.lv).filter(([, n]) => n))), [fig, a.over]);
+  const plan = useMemo<PlanView | undefined>(() => planOf(seat.base, Object.fromEntries(Object.entries(a.lv).filter(([, n]) => n))) ?? planOf(s), [fig, a.over]);
   // A lower limit on the promoters' money brings the sliders within it.
   useEffect(() => { if (plan && a !== PLANNED) set({ over: a.over, lv: plan.levers }); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, a.lv) : undefined), [plan, a]);
