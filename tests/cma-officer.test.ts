@@ -193,6 +193,18 @@ describe('the three arrangements', () => {
     const more = seatRun(x, { ...s.aggressive.seat, limit: limit('aggressive') + 10000 })!;
     expect(cmaMisses(cmaBars(more, caseOf(x))).length).toBeGreaterThan(0);
   });
+  // A second computation of the Aggressive limit: every mix of early and late capital on a ₹2 lakh grid, no search at all.
+  for (const [name, x] of [['K', K], ['D', D]] as const) it(`finds the largest limit short of the one sought that any capital within the cap can carry on case ${name}`, () => {
+    const a = of(x).aggressive, c = caseOf(x), limit = (a.run.input.figures.proj as Figures).bankWc, sought = (x.figures.proj as Figures).bankWc;
+    const { capital: _c, capitalNext: _n, limit: _l, ...rest } = a.seat, worth = run(x).years[2].netWorth, G = 200000;
+    let best = 0;
+    for (let k = 0; k <= worth; k += G) for (let n = 0; k + n <= worth; n += G) for (let L = Math.max(best, Math.floor(limit / G) * G - G) + G; L <= sought; L += G) {
+      const y = seatRun(x, { ...rest, capital: k, capitalNext: n, limit: L });
+      if (y && !cmaMisses(cmaBars(y, c)).length) best = L;
+    }
+    expect(limit).toBeGreaterThanOrEqual(best - G);
+    expect(limit).toBeGreaterThanOrEqual((of(x).conservative.run.input.figures.proj as Figures).bankWc);
+  });
   it('says what still falls short when nothing within the caps clears it', () => {
     const all = cmaMakeItWork(E);
     expect(all.map((s) => s.works)).toEqual([false, true, false]);

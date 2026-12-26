@@ -132,7 +132,7 @@ export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, ask
     moved, onBack: () => set(PLANNED), onUse: () => { const n = applyCmaSeat(s, a); put(n.s, n.changes); },
     changes: changes.map((k) => ({ key: k.key, label: k.label, was: said(k.was), now: said(k.now) })), onUndo: undo, onKeep: keep,
     after: run && run.short > 1 ? <p data-testid="cma-plan-short" class="mt-2 text-sm font-medium text-bad">The year closes {inLakhs(run.short)} short of cash at this limit.</p>
-      : (a.capitalNext ?? 0) > 0 ? <p data-testid="cma-plan-when" class="mt-2 text-sm text-ink">Own capital: {inLakhs(a.capital ?? 0)} by the end of {fyLabels(s.startYear)[3]}, {inLakhs(a.capitalNext ?? 0)} in {y.fy}.</p> : undefined,
+      : (a.capitalNext ?? 0) > 0 ? <p data-testid="cma-plan-when" class="mt-2 text-sm text-ink">Own capital: {inLakhs(a.capital ?? 0)} by the end of {fyLabels(s.startYear).est}, {inLakhs(a.capitalNext ?? 0)} in {y.fy}.</p> : undefined,
     checks: now.checks, benchmarks: { of: c, fields: benchmarksOf(s), set: s.benchmarks, onSet: (benchmarks) => update((t) => ({ ...t, benchmarks })), note: now.benchmarks },
     notes: now.collateralNote && <p data-testid="cma-collateral-note" class={HINT}>{now.collateralNote}</p>,
     cushion: { waiting: !rested || rested.on !== a, cells: cushionCells(rested?.on === a ? rested.room : undefined) },

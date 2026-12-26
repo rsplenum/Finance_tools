@@ -276,7 +276,8 @@ export function capitalMostOf(x: CmaInput, r: Cma, most?: number): number {
 }
 
 /** One stance: its own caps first, then the least capital that clears every benchmark as it stands and under each press it
- * holds, then the limit: the one sought where it fits, else the largest that does; the largest of all for the Aggressive. */
+ * holds, then the limit: the one sought where it fits, else the largest that does; the largest of all for the Aggressive, with
+ * more capital where that carries the limit nearer the one sought, never more to go past it. */
 function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], ask: MakeAsk): CmaStance {
   const c = caseOf(x, ask.case), typed = seatRead(x), P = x.figures.proj as Figures, locked = new Set<string>(ask.locked ?? []), step = stepOf(P.sales);
   const holds = d.holds as CmaPress[], presses: CmaPress[] = [{}, ...holds], T = P.bankWc, r0 = base.r, old = lastAudited(r0);
@@ -346,16 +347,40 @@ function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], a
       if (hi < 1 || !ok(hi)) return undefined;
       k = leastWhole(0, hi, ok);
     }
-    const q = at(s, k) as CmaSeat, low = q.limit as number;
-    if (!free('limit')) return q;
-    const fits = (n: number) => holdsAll({ ...q, limit: low + n * step });
+    const first = at(s, k) as CmaSeat;
+    if (!free('limit')) return first;
+    let top = stretch(first);
+    if (d.limit !== 'most' || !free('capital') || (top.limit as number) >= T - 0.5) return top;
+    // More capital lifts the limit the current ratio allows and lowers the one the margin leaves (the need less the net
+    // working capital), so the largest limit is where the two meet: the last capital at which a step more still lifts it.
+    const reach = (n: number): CmaSeat | undefined => { const q = at(s, n); return q && holdsAll(q) ? stretch(q, T) : undefined; };
+    let lo = k, hi = most;
+    while (lo < hi) {
+      const mid = Math.floor((lo + hi) / 2), a = reach(mid), b = a && reach(mid + 1);
+      if (a && (a.limit as number) > (top.limit as number) + 0.5) top = a;
+      if (b && (b.limit as number) > (a.limit as number) + 0.5) lo = mid + 1; else hi = mid;
+    }
+    const end = reach(lo);
+    return end && (end.limit as number) > (top.limit as number) + 0.5 ? end : top;
+  };
+  /** The limit of a seat that clears them all, taken as far as the stance takes it: never past `cap` when one is given. */
+  function stretch(q: CmaSeat, cap?: number): CmaSeat {
+    const low = q.limit as number;
+    // A higher limit costs more interest, so less profit stays in the business: the projected year's own capital is sized to it.
+    const sized = (n: number): CmaSeat | undefined => {
+      const limit = low + n * step, s = { ...q, limit };
+      if (cap === undefined || !free('capitalNext')) return s;
+      const next = Math.max(q.capitalNext ?? 0, nextOf({ ...s, capitalNext: 0 }, limit));
+      return (q.capital ?? 0) + next > most * step + 0.5 ? undefined : { ...s, capitalNext: next };
+    };
+    const fits = (n: number) => { const s = sized(n); return !!s && holdsAll(s); };
     if (d.limit !== 'most' && T >= low && holdsAll({ ...q, limit: T })) return { ...q, limit: T };
-    const roof = d.limit === 'most' ? Math.max(T, P.sales * (TURNOVER.needPct / 100), lastOf(base.r).currentAssets) : T;
-    const span = Math.max(0, Math.ceil((roof - low) / step));
+    const roof = cap !== undefined ? cap : d.limit === 'most' ? Math.max(T, P.sales * (TURNOVER.needPct / 100), lastOf(base.r).currentAssets) : T;
+    const span = Math.max(0, cap !== undefined ? Math.floor((roof - low) / step) : Math.ceil((roof - low) / step));
     if (!span) return q;
     const n = fits(span) ? span : leastWhole(0, span, (v) => !fits(v)) - 1;
-    return { ...q, limit: low + n * step };
-  };
+    return sized(n) ?? q;
+  }
 
   const eased = (s: CmaSeat): CmaSeat => {
     const o = { ...s };

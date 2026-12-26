@@ -46,10 +46,14 @@ export interface GlancePl {
 /** `spoken`: the drawing read aloud with every figure in whole rupees, where the marks print them shorter (UX-43.10). */
 export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string;
   /** The two panels side by side where the drawing is wide enough for both, one under the other on a phone (the CMA's one-page glance). */
-  beside?: true }
+  beside?: true;
+  /** The rows' names where a panel is slim, by the name its key says in full: the room goes to the figures. */
+  slim?: Record<string, string> }
 
 /** The narrowest drawing that holds two panels side by side, and the gap between them. */
-const BESIDE = 440, BESIDE_GAP = 20;
+const BESIDE = 370, BESIDE_GAP = 20;
+/** Under this a panel is slim (half of a notepad): its title small enough to share its line with the unit, its names never under a figure. */
+const SLIM = 215;
 
 /** The parts some year's bar is cut into, in the stack's order: what the key names. */
 const segsOf = (p: GlancePl) => SEGS.filter((k) => p.rows.some((r) => r.parts.some((x) => x.seg === k && x.value > 0)) || (k === 'profit' && p.rows.some((r) => r.pat > 0)));
@@ -86,11 +90,21 @@ const PH = 72, ROW = 13, FIG = 10, LABEL = 10;
 let TITLE = 14;
 /** The names' column, as wide as the longest name of the drawing (set by glanceMarks for each drawing). */
 let GUTTER = 66;
+/** The slim drawing's own row names (set by glanceMarks for each drawing). */
+let SHORT: Record<string, string> = {};
 
 /** A key: each swatch and its words, flowing on as many lines as the width needs. */
 function key(marks: Mark[], top: number, width: number, items: { tone: Tone; kind: 'box' | 'tick' | 'bracket' | 'none'; text: string }[]) {
   let x = 0, y = top;
-  for (const it of items) {
+  // A name wider than the whole drawing runs on to a second line under itself.
+  const fits = items.flatMap((it) => {
+    const words = it.text.split(' '), room = width - 13;
+    let n = words.length;
+    while (n > 1 && roughWidth(words.slice(0, n).join(' '), LABEL) > room) n--;
+    return n === words.length ? [it] : [{ ...it, text: words.slice(0, n).join(' ') }, { ...it, kind: 'none' as const, text: words.slice(n).join(' '), run: true }];
+  }) as ((typeof items)[number] & { run?: boolean })[];
+  for (const it of fits) {
+    if (it.run) { x = 0; y += 11; marks.push({ k: 'text', x: 13, y, s: it.text, size: LABEL, tone: 'muted' }); x = 13 + roughWidth(it.text, LABEL) + 14; continue; }
     const w = (it.kind === 'none' ? 0 : 13) + roughWidth(it.text, LABEL) + 14;
     if (x && x + w > width) { x = 0; y += 14; }
     if (it.kind === 'box') marks.push({ k: 'rect', x, y: y - 6.5, w: 9, h: 7, tone: it.tone });
@@ -117,7 +131,7 @@ function figureRows(marks: Mark[], top: number, cw: number, lines: { name: strin
   lines.forEach((l, j) => {
     const y = top + j * ROW, size = fitSize(l.texts, cw, l.bold);
     if (j) marks.push({ k: 'line', x1: 0, y1: y - ROW + 2.5, x2: GUTTER + cw * l.texts.length, y2: y - ROW + 2.5, tone: 'rule', w: 0.75 });
-    marks.push({ k: 'text', x: 0, y, s: l.name, size: LABEL, tone: 'muted' });
+    marks.push({ k: 'text', x: 0, y, s: SHORT[l.name] ?? l.name, size: LABEL, tone: 'muted' });
     l.texts.forEach((t, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y, s: t, size, bold: l.bold, tone: l.tones?.[i] ?? 'ink', anchor: 'middle' }));
   });
   return top + (lines.length - 1) * ROW;
@@ -198,14 +212,15 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
 /** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's. */
 export function glanceMarks(g: Glance, width: number, title = 14): { h: number; marks: Mark[] } {
   if (g.beside && g.dscr && g.pl && width >= BESIDE) {
-    const w = (width - BESIDE_GAP) / 2, left = glanceMarks({ ...g, pl: undefined }, w, 12), right = glanceMarks({ ...g, dscr: undefined }, w, 12), by = w + BESIDE_GAP;
+    const w = (width - BESIDE_GAP) / 2, size = w < SLIM ? 9.6 : 12, left = glanceMarks({ ...g, pl: undefined }, w, size), right = glanceMarks({ ...g, dscr: undefined }, w, size), by = w + BESIDE_GAP;
     return { h: Math.max(left.h, right.h), marks: [...left.marks, ...right.marks.map((m) => (m.k === 'line' ? { ...m, x1: m.x1 + by, x2: m.x2 + by } : { ...m, x: m.x + by }))] };
   }
   const marks: Mark[] = [];
   let y = 0;
   TITLE = title;
-  const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])];
-  GUTTER = Math.min(width * 0.3, Math.max(66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
+  SHORT = width < SLIM ? g.slim ?? {} : {};
+  const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])].map((n) => SHORT[n] ?? n);
+  GUTTER = Math.min(width * (width < SLIM ? 0.42 : 0.3), Math.max(width < SLIM ? 0 : 66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
   if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;
   if (g.pl) y = plPanel(marks, g.pl, y, width, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };

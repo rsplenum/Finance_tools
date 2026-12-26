@@ -76,7 +76,7 @@ export function chartsOf(r: Cma): { limit: GlanceDscr; pl: GlancePl } {
 /** Both charts as one block: drawn in every copy, the figures under each bar. */
 export function glanceCharts(r: Cma): Block {
   const { limit, pl } = chartsOf(r);
-  const g: Glance = { unit: 'Rupees', dscr: limit, pl, beside: true, spoken: [limit.spoken, pl.spoken].join('. ') };
+  const g: Glance = { unit: 'Rupees', dscr: limit, pl, beside: true, slim: { 'Bank borrowing': 'Borrowing', 'Assessed MPBF': 'MPBF', 'Profit after tax': 'Profit' }, spoken: [limit.spoken, pl.spoken].join('. ') };
   return { kind: 'glance', glance: g, plain: [], drawn: true };
 }
 
