@@ -14,7 +14,10 @@ import { xlsxOf } from '../site/src/doc/xlsx';
 import { answerRows } from '../site/src/report/answers';
 import { oursOf, reportDoc, treeInput } from '../site/src/report/document';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
-import { preview, type ReportState } from '../site/src/report/model';
+import { officerQueries } from '../engine/officer';
+import { projectReport, type Report } from '../engine/report';
+import { lentFor } from '../engine/report-review';
+import { inputOf, loanShareView, preview, type ReportState } from '../site/src/report/model';
 import { assumedLines, glancePart, reportPages } from '../site/src/report/notepad';
 import { officerAsks, officerNotes } from '../site/src/report/officer-notes';
 import { STANCES } from '../site/src/report/stances';
@@ -94,6 +97,24 @@ describe('the three stances (PR-25)', () => {
   it('say the test they hold in the data’s own figures', () => {
     expect(STANCES.map((d) => d.test)).toEqual(['sales 10% lower, costs 10% higher or the rate 2 points higher', 'sales 5% lower, costs 5% higher or the rate 1 point higher', '']);
     for (const d of STANCES) if (d.test) expect(d.says).toBe(`Meets every benchmark, and still does with ${d.test}.`);
+  });
+});
+describe('the loan’s share of the cost (PR-10, PR-23)', () => {
+  it('is read from the report’s own cost, the interest before sales in it, by the officer and by the loan step alike', () => {
+    // By hand: 8,00,000 + 12,00,000 + 1,38,033 margin + 73,333 interest = 22,11,366; 75% of it is 16,58,524.5; the loan of 20,00,000 is 90.44%, 3,41,475.5 above.
+    const s = byId('cafe'), q = officerQueries(inputOf(s), { of: 'msme' }).find((x) => x.id === 'loanShare')!;
+    expect(q.is).toBeCloseTo((2000000 / 2211366) * 100, 3); expect(Math.abs((q.by as number) - 341475.5)).toBeLessThan(1);
+    expect(q.eq).toContain('Loan 90.44% of the cost of project > 75%');
+    expect(loanShareView(s)).toMatchObject({ line: '90.44% of the cost of project' }); expect(loanShareView(s)!.over).toContain('₹3,41,475');
+    expect(officerAsks(s)[0].brief).toBe('Loan ₹3.4 L above 75% of project cost');
+    // The smaller loan answers it, though it lowers the interest and so the cost; a thousand and a half more does not.
+    const x = inputOf(s), at = (amount: number) => officerQueries({ ...x, loan: { ...x.loan, amount } }, { of: 'msme' }).find((k) => k.id === 'loanShare');
+    expect(at(q.mend as number)).toBeUndefined(); expect(at((q.mend as number) + 1500)).toBeDefined();
+  });
+  it('is one less the other sources in every sample, and falls back to the figures typed while the report cannot be worked', () => {
+    for (const { id, s } of CASES) { const r = projectReport(inputOf(s)) as Report, b = lentFor(inputOf(s), r);
+      expect(b, id).toMatchObject({ worked: true, cost: r.projectCost }); expect(b!.lent, id).toBeCloseTo(r.projectCost - r.finance.promoter - r.finance.subsidy - r.finance.unsecured - r.finance.earnings, 2); }
+    const s = { ...byId('cafe'), fixedMonth: '' }; expect(loanShareView({ ...s, products: [] } as ReportState)!.line).toContain('of the cost of project so far');
   });
 });
 describe('the officer beside the answers (PR-23)', () => {

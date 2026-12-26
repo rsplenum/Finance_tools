@@ -559,4 +559,8 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **The header's true height is `--bar-h`, with a default in `global.css`**: with motion off the script that measures it did not run, and a sticky pane slid under the header.
 - **A trial keeps an assessed limit** (`seatOf` in `arrange.ts`, D-POL-93): without it a stance that raised the sales also raised the limit, and "one tap" moved two things.
 - **A cost has two names** (`costLabel` and `HEADS`): a service business reads "Equipment and machines" where the cost table prints "Plant and machinery". A list that drops what was typed must know both, or the machines show twice.
+- **Beside a trial, print only the trial's own figures** (`trialOf` in `model.ts`): the interest cover came from the plan while the ratios above it came from the trial, and "Promoters’ total contribution" left out the cash they keep over the project's cost. All they put in is `broughtIn` (`engine/officer.ts`), before and after.
+- **A slider's name is whole at 360 px**: "Moratorium" needs a wider column (`--cols` on `Desk`), never "Holiday", which the word check stops.
+- **`npm run slop` reads the built site's phrases; a single word slips past `--new`**: read one-word labels by eye.
 - **A picture of a long element is stitched**: a sticky header printed over the write-up is the camera's, not the page's. Check with a picture of the window.
+- **The cost of project has two readings**: `reviewSums` adds only what was typed, the worked report also has the interest before sales and the guarantee fee. A share of the cost reads `lentFor` (`engine/report-review.ts`), which takes the report's own once there is one: the officer said 93.54% beside a cost that gave 90.44%.

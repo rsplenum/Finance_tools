@@ -19,7 +19,7 @@ import { operatingOf } from './operating';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Levels, type RatioId } from './ratios';
 import { limitAboveGap, projectReport, type Category, type Report, type ReportInput } from './report';
 import { BANDS, reportBands, type BandKind } from './report-bands';
-import { reviewSums } from './report-review';
+import { lentFor } from './report-review';
 import { pressScore, solve, type Move, type PlanId, type Press } from './solve';
 import { AS_TYPED, withLevers, type Levers } from './plan';
 import { apart, lakhCrore, money } from './util';
@@ -76,18 +76,18 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   }
 
   // 2. The loan's share of the cost of project against the scheme's or the usual one (PR-10).
-  const sums = reviewSums(x), loan = sums.funds?.lines.filter((l) => l.id === 'loan' || l.id === 'wcLoan').reduce((t, l) => t + l.amount, 0) ?? 0;
+  const r = projectReport(x), report = isReport(r) ? r : undefined, base = lentFor(x, report);
   const own = a.scheme && a.marginPct === undefined ? { marginPct: 100 - a.scheme.mostPct } : { marginPct: a.marginPct };
-  const v = sums.cost && loanShare({ cost: sums.cost.total, loan, of: a.of, category: a.category, ...own });
+  const v = base && loanShare({ cost: base.cost, loan: base.lent, of: a.of, category: a.category, ...own });
   if (v && v.over > 0) {
     const whose = a.marginPct !== undefined ? 'your bank’s margin' : a.scheme ? a.scheme.label : a.of === 'pmegp' ? 'PMEGP' : a.of === 'pmfme' ? 'PMFME' : 'a loan like this';
-    const [is, norm] = apart(v.pct, v.to, 2, (n, d) => String(+n.toFixed(d))), cut = Math.floor(((x.loan.amount ?? 0) - v.over) / 1000) * 1000;
+    const [is, norm] = apart(v.pct, v.to, 2, (n, d) => String(+n.toFixed(d))),
+      // A smaller loan brings less interest into the cost as well, so the cut is a little more than the excess.
+      cut = Math.floor(((x.loan.amount ?? 0) - v.over / (1 + base.perLoan.lent - (v.to / 100) * base.perLoan.cost)) / 1000) * 1000;
     out.push({ id: 'loanShare', field: 'loan.amount', tone: 'ask', is: v.pct, norm: v.to, by: v.over, unit: 'percent', ...(cut > 0 ? { mend: cut } : {}),
       eq: `Loan ${is}% of the cost of project > ${norm}% ${a.of === 'msme' && !a.scheme || a.of === 'farm' || a.of === 'trading' ? 'usual' : 'most'} for ${whose}`,
       says: `The loan exceeds that share by ${rs(v.over)}.`, question: 'Can the promoters contribute this amount?' });
   }
-
-  const r = projectReport(x), report = isReport(r) ? r : undefined;
 
   // 3. A working-capital limit far above the year's gap (SIM22d).
   const above = report && limitAboveGap(report, x);

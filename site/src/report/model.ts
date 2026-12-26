@@ -42,7 +42,7 @@ import { BORROWERS, LOSS_LINES, type SetOffYear } from '../../../engine/tax';
 import { apart, inr, lakhCrore, saidApart } from '../../../engine/util';
 import { rupees as rupeeText } from '../money';
 import { ratio as sidedText, type CauseView } from '../worked/Mend';
-import { reviewSums } from '../../../engine/report-review';
+import { lentFor, reviewSums } from '../../../engine/report-review';
 import { GOING_RATE, LOAN_SHARE, isFarm, loanShare, usualShare, type ShareFor } from '../../../engine/loan-share';
 import { testedAverage } from '../../../engine/dscr';
 import { soldBy } from '../../../engine/sold-by';
@@ -644,15 +644,15 @@ export const shareFor = (s: ReportState): ShareFor =>
 export interface LoanShareView { width: number; mark: number; line: string; usual: string; over?: string }
 /** The margin assumed in its Expert box: what the usual share leaves the borrower to bring. */
 export const marginAssumed = (s: ReportState): string => String(100 - usualShare(shareFor(s), s.category).to);
-/** PR-10: the loan's share of the cost so far beside the usual one, from `reviewSums` and the engine's `loanShare`. */
+/** PR-10: the loan's share of the cost beside the usual one, of the report's own cost once it is worked, else of the cost
+ * so far (`lentFor`), by the engine's `loanShare`; the officer's query reads the same. */
 export function loanShareView(s: ReportState): LoanShareView | undefined {
-  const sums = reviewSums(inputOf(s)), loan = sums.funds?.lines.filter((l) => l.id === 'loan' || l.id === 'wcLoan').reduce((t, l) => t + l.amount, 0) ?? 0;
-  const of = shareFor(s), v = sums.cost && loanShare({ cost: sums.cost.total, loan, of, category: s.category, marginPct: s.bankMargin?.trim() ? plainOf(s.bankMargin) : undefined });
+  const base = lentFor(inputOf(s), reportOf(s)), of = shareFor(s), v = base && loanShare({ cost: base.cost, loan: base.lent, of, category: s.category, marginPct: s.bankMargin?.trim() ? plainOf(s.bankMargin) : undefined });
   if (!v) return undefined;
   const two = (n: number) => `${+n.toFixed(2)}%`, band = v.from === v.to ? two(v.to) : `${two(v.from).slice(0, -1)} to ${two(v.to)}`;
   const label = of === 'pmegp' ? PMEGP.label : of === 'pmfme' ? PMFME.label : LOAN_SHARE[of].label;
   return {
-    width: Math.min(100, v.pct), mark: v.to, line: `${two(v.pct)} of the cost of project so far`,
+    width: Math.min(100, v.pct), mark: v.to, line: `${two(v.pct)} of the cost of project${base.worked ? '' : ' so far'}`,
     usual: v.typed ? `With your bank’s margin, the loan can be up to ${band} of the cost of project.` : of === 'pmegp' || of === 'pmfme' ? `${label}: the bank sanctions up to ${band} of the cost of project.` : `Banks usually lend up to ${band} of the cost of project for ${label}.`,
     ...(v.over > 0 ? { over: `₹${rupees(v.over)} above that. The bank may ask for a larger contribution from you.` } : {}),
   };
@@ -1691,7 +1691,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     unsecured: { move: `${rs(l.unsecured)} more`, to: `Unsecured loans of ${rs(y.unsecured)}, a term loan of ${rs(y.loan.amount)}`, max: room - l.promoters, fig: lakh(y.unsecured) },
     fixed: { move: `${pct(l.fixed)} lower`, to: `${rs(y.fixedCosts)} in a full first year`, max: FIXED_MOST, fig: lakh(y.fixedCosts) },
     sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `Capacity utilisation at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
-      fig: typed ? lakh(y.sales) : { n: `${y.utilisationPct?.[0] ?? 0}%`, unit: 'year 1' } },
+      fig: typed ? lakh(y.sales) : { n: `${+(y.utilisationPct?.[0] ?? 0).toFixed(1)}%`, unit: 'year 1' } },
     collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
     moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A moratorium of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
