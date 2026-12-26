@@ -3,8 +3,8 @@ import { BOTH, C, Day, FLAT, go, lift, mix, Rise, say, snap, Solid, Stage, swing
 import { seam, Trust } from './8-Trust';
 
 export const End = () => {
-  const { f, w, h, tall } = useShot(), part = go(f, 0, 13, 0, 1, BOTH), size = tall ? 196 : 268, rule = go(f, 12, 40, 0, 1, BOTH), RW = tall ? 936 : 1300, ok = snap(f, 40), slow = 1 + go(f, 0, 90, 0, 0.035, FLAT);
-  const tag = tall ? ['Bank-ready loan files.', 'Worked out in your browser.'] : ['Bank-ready loan files. Worked out in your browser.'], x0 = (w - RW) / 2, y0 = tall ? 640 : 262, line = y0 + size * 1.36;
+  const { f, w, h, tall } = useShot(), part = go(f, 0, 13, 0, 1, BOTH), size = tall ? 184 : 268, rule = go(f, 12, 40, 0, 1, BOTH), RW = tall ? 880 : 1300, ok = snap(f, 40), slow = 1 + go(f, 0, 90, 0, 0.035, FLAT);
+  const tag = tall ? ['Bank-ready loan files.', 'Worked out in your browser.'] : ['Bank-ready loan files. Worked out in your browser.'], x0 = tall ? 90 : (w - RW) / 2, y0 = tall ? 640 : 262, line = y0 + size * 1.36;
   return <Day>
     {/* the seven papers, face down and out of the light: the ground the name stands on */}
     <Stage cam={{ rx: 58, rz: -24 + f * 0.07, z: -500 + f * 1.2, y: tall ? -300 : -100 }}>{Array.from({ length: 7 }, (_, i) => { const k = i - 3; return <Solid key={i} w={620} h={877} x={k * (tall ? 330 : 520)} y={Math.abs(k) * 40 + (1 - swing(f, i * 2)) * 900} z={i * 14} rz={k * 5} style={{ background: 'linear-gradient(150deg, #FFFFFF, #F8F7F3)', borderRadius: 8, boxShadow: lift(1), opacity: 0.9 }} />; })}</Stage>

@@ -65,7 +65,7 @@ const Tall = () => {
       {strips.map(([name, a, b, d, e], i) => { const on = swing(f, S - 2 + i * 4), s = cropOf(1720, a, b, d, e); return <Solid key={i} w={s.w} h={s.h} x={mix(900, [-165, -75, 5, 85][i], on)} y={mix(500, [-60, 50, 60, 200][i] + (s.h - 1075) / 2, on)} z={mix(-300, i * 60 - 90, on)} rz={mix(24, (i - 1.5) * 3.2, on)} ry={-8} style={slab}><Crop name={name} of={1720} x0={a} y0={b} x1={d} y1={e} /><Sheen t={go(f, S + 20 + i * 7, S + 56 + i * 7, 0, 1, (t) => t)} strength={0.4} /></Solid>; })}
     </Stage>}
     <div style={{ position: 'absolute', left: 0, right: 0, top: 0, height: 330, background: 'linear-gradient(#FCFBF9 0%, rgba(252,251,249,.98) 78%, rgba(252,251,249,0) 100%)' }} />
-    {HEADS.map(([t, a, o]) => <div key={t} style={{ position: 'absolute', left: 64, top: 132 }}><Rise text={t} at={a} out={o} size={98} color={C.navy} /></div>)}
+    {HEADS.map(([t, a, o]) => <div key={t} style={{ position: 'absolute', left: 70, top: 134 }}><Rise text={t} at={a} out={o} size={94} color={C.navy} /></div>)}
   </div></Smear></Day>;
 };
 export const Flyover = () => (useShot().tall ? <Tall /> : <Wide />);

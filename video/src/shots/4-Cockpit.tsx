@@ -84,7 +84,7 @@ export const Cockpit = () => {
   return <Day>
     <Smear y={out * 60}><div style={{ position: 'absolute', inset: 0, transform: `translateY(${-out * h * 1.05}px)` }}>
       <Stage cam={tall ? { rx: mix(30, 6.5, settle) - f * 0.008, ry: mix(-24, -7, settle) + f * 0.05, rz: mix(6, 0.6, settle), y: 44, z: mix(-700, -80, settle) + f * 0.1 } : { rx: mix(44, 13, settle) - f * 0.016, ry: mix(-26, -9, settle) + f * 0.066, rz: mix(8, 1.2, settle) - f * 0.008, y: 34, z: mix(-900, -120, settle) + f * 0.2 }}>{parts}</Stage>
-      {[['Change the moratorium.', 6, 88], ['Raise the loan.', 92, 174], ['Every ratio follows.', 178, 1e9]].map(([text, at, off]) => <div key={text} style={{ position: 'absolute', left: tall ? 64 : 132, top: tall ? 128 : 58 }}><Rise text={text as string} at={at as number} out={off as number} size={tall ? 90 : 104} color={C.navy} /></div>)}
+      {[['Change the moratorium.', 6, 88], ['Raise the loan.', 92, 174], ['Every ratio follows.', 178, 1e9]].map(([text, at, off]) => <div key={text} style={{ position: 'absolute', left: tall ? 70 : 132, top: tall ? 131 : 58 }}><Rise text={text as string} at={at as number} out={off as number} size={tall ? 86 : 104} color={C.navy} /></div>)}
     </div></Smear>
     {wipe < 1 && <div style={{ position: 'absolute', inset: 0, clipPath: (() => { const e = mix(w * 1.65, -w * 0.05, wipe), lean = tall ? 900 : 620; return `polygon(-200% 0, ${e}px 0, ${e - lean}px 100%, -200% 100%)`; })() }}><Night x={-52 - f} y={-31} glow="40% 45%" /></div>}
     <Sheen t={go(f, 178, 214, 0, 1)} strength={0.16} />
