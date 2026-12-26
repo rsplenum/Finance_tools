@@ -117,7 +117,9 @@ describe('a free preview PDF holds the preview pages alone', () => {
     expect(report.paid.flat().some((l) => /Projected (?:statement of profit and loss|balance sheet)/.test(l))).toBe(true);
     const body = (x: typeof dscr) => x.preview.slice(0, -1).flat().join('\n');
     expect(body(dscr)).not.toMatch(/DSCR \(A ÷ B\)|Cash available \(A\)|Debt service \(B\)|Opening balance|Closing balance/);
-    expect(body(cma)).not.toMatch(/Forms II and III|Forms IV to VI|Selected financial ratios/);
+    // The cover's contents name the forms; none of their rows is in the file (DESK-CMA).
+    expect(cma.paid.flat().some((l) => /^Total long-term sources/.test(l))).toBe(true);
+    expect(body(cma)).not.toMatch(/Total long-term sources|Total liabilities|Profit before tax|Quick ratio/);
     expect(body(report)).not.toMatch(/Projected balance sheet\n|Opening balance|Closing balance/);
     expect([dscr.preview.length, cma.preview.length, report.preview.length].every((n) => n >= 2)).toBe(true);
     expect(dscr.preview.length).toBeLessThan(dscr.paid.length);

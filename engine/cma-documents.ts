@@ -10,7 +10,7 @@ import type { Cma, CmaInput } from './cma';
 export type CmaProposal = 'fresh' | 'renewal' | 'enhancement';
 export interface CmaDocument { id: string; what: string; why: string }
 export interface CmaDocuments { proposal: CmaProposal; name: string; groups: { id: string; title: string; rows: CmaDocument[] }[] }
-interface Row extends CmaDocument { source: string; when?: string[]; n?: Record<string, number> }
+interface Row extends CmaDocument { from: string; when?: string[]; n?: Record<string, number> }
 
 export function cmaDocuments(r: Cma, input: Pick<CmaInput, 'quasiEquity' | 'collateral'>): CmaDocuments {
   const y = r.years[r.years.length - 1], held = r.existingLimit, up = r.proposed - held;

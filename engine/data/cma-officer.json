@@ -6,7 +6,7 @@
   "source": "Rahul's brief for the CMA's credit officer (row DESK-CMA, 26-12-2026)",
   "status": "Our own tests, not a lender's norm: each lender sets its own, and every benchmark can be changed on the page. The two assessment methods, the ₹5 crore line and the 25% and 5% margins stay in cma.json; TOL/TNW, the DSCR and the other covers stay in ratios.json",
   "levels": {
-    "currentRatio": { "label": "Current ratio", "at": "least", "level": 1.33, "date": "2004-08-04", "sure": "verified", "source": "RBI Master Circular on Management of Advances, UBD.BPD (PCB). MC. No.5/13.05.00/2003-04 of 4 August 2004, para 3.1.2: a minimum current ratio of 1.33:1, the borrower funding 25% of the current assets from long-term funds (1 ÷ 0.75)" },
+    "currentRatio": { "label": "Current ratio", "at": "least", "level": 1.33, "date": "2004-08-04", "sure": "verified", "read": "2026-12-20", "source": "RBI Master Circular on Management of Advances, UBD.BPD (PCB). MC. No.5/13.05.00/2003-04 of 4 August 2004, para 3.1.2: a minimum current ratio of 1.33:1, the borrower funding 25% of the current assets from long-term funds (1 ÷ 0.75)" },
     "iscr": { "label": "ISCR", "at": "least", "level": 1.5, "date": "2026-12-26", "sure": "illustrative", "source": "Rahul's level for the CMA (DESK-CMA brief, 26-12-2026)" }
   },
   "history": {

@@ -95,7 +95,8 @@ describe('the sample papers', () => {
     const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
     expect(lakh).toBeCloseTo(62, 9);
     // The names take the whole width the figures leave (PR-35), so the limit's name and its year stand on one line.
-    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}\n`);
+    // The cover and the glance stand before Form I since DESK-CMA.
+    expect((await read('cma')).find((p) => /^Form I\b/m.test(p) && p.includes('Assessed by the turnover method for')) ?? '').toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}\n`);
   });
 
   it('the eligibility: case R1\'s largest loan in tiers, as worked by hand', async () => {

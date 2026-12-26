@@ -42,7 +42,9 @@ describe.each(Object.keys(CASES))('the compact grammar, %s', (name) => {
   it('is a compact paper: its first part at a glance, the rest running on', async () => {
     const { doc } = await files(name);
     expect(doc.compact).toBe(true);
-    expect(once(doc).parts.slice(2).every((p) => p.flow)).toBe(true);
+    // The cover, the glance and the first chapter each start a page (D-DOC-41); a paper whose cover is a part of its own has one more.
+    const parts = once(doc).parts;
+    expect(parts.slice(parts[0].name === 'Cover' ? 3 : 2).every((p) => p.flow)).toBe(true);
   }, 60_000);
 
   it('leaves no page more than half empty, and no stub at the end', async () => {

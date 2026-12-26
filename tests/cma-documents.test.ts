@@ -39,7 +39,7 @@ describe('the documents to submit follow the proposal', () => {
   });
   it('gives every row a source the file names and dates', () => {
     const known = Object.keys(DATA.sources);
-    for (const g of DATA.groups) for (const r of g.rows) expect(known, r.id).toContain(r.source);
+    for (const g of DATA.groups) for (const r of g.rows) expect(known, r.id).toContain(r.from);
   });
 });
 
