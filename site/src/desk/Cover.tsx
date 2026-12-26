@@ -1,22 +1,18 @@
 /**
- * The report's first page in the officer's notepad, and the drawings it can wear (REPORT37-W4, PR-31, over D-DOC-38).
+ * The document's first page in the officer's notepad, and the drawings it can wear (REPORT37-W4, PR-31, over D-DOC-38).
  * Three covers of the report's own first page, each drawn from what the business makes, never a figure on them
  * (D-UX-437). The owner's words for what they make suggest the trade; nothing reaches the paper until they tap a cover.
  * On that tap the cover breaks into grains, flies from its small picture and lands on the page (flight.ts); the page
  * holds what it showed until it lands. What is on the page is what the PDF and the Word copy print.
  */
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COVER_STYLES, TRADES, tradeOf, type CoverStyle, type Trade } from '../doc/cover-art';
+import { COVER_STYLES, TRADES, type CoverStyle, type Trade } from '../doc/cover-art';
 import type { Block, Cover, Doc, Part } from '../doc/doc';
 import { Paper } from '../Paper';
 import { flyCover } from './flight';
-import { factsOf, type ReportState } from './model';
+import type { CoverPicked } from './contract';
 
-export type CoverPicked = { style: CoverStyle; trade: Trade };
 type CoverBlock = Extract<Block, { kind: 'cover' }>;
-
-/** The trade the owner's own words name: what the business does, then what it sells. */
-export const tradeIn = (s: ReportState): Trade => tradeOf([factsOf(s).activity, ...s.products.map((p) => p.name)].map((t) => t.trim()).filter(Boolean)) ?? 'general';
 
 export function CoverPage({ doc, part, cover, guess, onCover }: { doc: Doc; part: Part; cover?: CoverPicked; guess: Trade; onCover: (c: CoverPicked | undefined) => void }) {
   const [asked, setAsked] = useState<Trade>(), trade = cover?.trade ?? asked ?? guess;

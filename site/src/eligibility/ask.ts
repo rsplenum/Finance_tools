@@ -8,7 +8,7 @@ import { rs } from '../../../engine/util';
 import DATA from '../../../engine/data/eligibility.json';
 import {
   NO_RETIRE,
-  BULLETS, COMMUTATION, FUTURE_RENT, FUTURE_HAIRCUT, LOANS, PENSION_KEEP, RENT_NIL, TAKE_HOME, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, priorGiven, prior2Given, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
+  BULLETS, COMMUTATION, FUTURE_RENT, FUTURE_HAIRCUT, LOANS, PENSION_KEEP, RENT_NIL, TAKE_HOME, RATES, assumedPensionTaxPct, pensionKeep, incomeRule as ruleOf, LRD_SHARE, RETIRE_SHARE, MORE, PROFILES, PURPOSES, TIERS, fyLabel, incomeRule, incomesFor, lastFyEnd, otherKinds, PROFIT, priorGiven, prior2Given, profitParts, purposeRule, wayRows, yearsAsked, yearsOf,
   type Applicant, type BasisFigures, type EligInput, type IncomeKind, type IncomeLine, type Question, type Step,
 } from '../../../engine/eligibility';
 import type { RunningLoan } from '../../../engine/eligibility-facts';
@@ -146,7 +146,7 @@ export function D(q: Question, I: EligInput, today: string): Def {
       const d = num(I.loan === 'nce' ? 'The rate the lender charges' : 'The rate of interest', 'Rate of interest', () => I.ratePct, (v) => { I.ratePct = v as number; }, '% a year');
       if (!q.optional) return d;
       // ELIG23 point 11: blank, the dated rate from `eligibility.json` stands, said under the box; typed over, the borrower's own.
-      const r = I.loan === 'home' ? DATA.rates.home : DATA.rates.other;
+      const r = I.loan === 'home' ? RATES.home : RATES.other;
       return { ...d, skip: `${r.pct}%`, blank: 'repo' in r ? `Left blank: ${r.pct}%, RBI’s repo rate of ${r.repo.toFixed(2)}% plus ${r.gap}%. Type your own to change it.` : `Left blank: ${r.pct}%, the average rate on banks’ new loans. Type your own to change it.` };
     }
     case 'joint': return choice('Applicants', 'Who repays', [1, 2, 3, 4].map((k) => ({ v: k, label: ['Just me', 'Two of us', 'Three of us', 'Four of us'][k - 1] })),

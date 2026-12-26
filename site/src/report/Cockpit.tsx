@@ -1,26 +1,25 @@
 /**
- * The cockpit (REPORT37-W4, PR-24 to PR-28): one place to tune the plan. The versions pinned over it, the three stances, the
- * sliders, every ratio with its benchmark to step, how much each figure can slip, and the ways to repay: while the project
- * is not viable only what mends it shows (UX-96.1), and the rest comes in the moment the sliders meet every benchmark. All on one
- * arrangement (`arrange.ts`), so a tap anywhere shows in all of them, and nothing reaches the report until it is used.
- * Every figure is the engine's, in words from the model; the page works out none.
+ * The project report's cockpit: the shared one (`../desk/Cockpit.tsx`) fed from the report's engine. The stances, the sliders,
+ * the versions and the ways to repay all stand on one arrangement (`arrange.ts`), so a tap anywhere shows in all of them, and
+ * nothing reaches the report until it is used. Every figure is the engine's, in words from the model; the page works out none.
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LENDER } from '../../../engine/lender';
 import { AS_TYPED, type LeverId, type Levers } from '../../../engine/plan';
-import { fragilityOf, roomTones, type Fragility } from '../../../engine/officer';
+import { fragilityOf, type Fragility } from '../../../engine/officer';
 import { lockedMoves, type LockId } from '../../../engine/mend';
-import { Desk, type DeskLever } from '../MakeItWork';
-import { RATIO_SHORT, benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow } from '../board-model';
-import { BUTTON, FILLED, HINT, STATE, TextField, Tick, keepYears } from '../fields';
+import { Desk } from '../MakeItWork';
+import { levelsOf, type CheckRow } from '../board-model';
+import { BUTTON, HINT, STATE, TextField, keepYears } from '../fields';
+import { CockpitDesk, CompareTable, RatioGrid, type CockpitAdapter, type DeskLever } from '../desk/Cockpit';
+import { STANCES } from '../desk/stances';
 import { misread } from '../words';
 import { STRESS_START, STRESS_TOP, amountOf, boardOf, broughtText, inputOf, planOf, repaymentView, stressOf, tidyAmount, trialOf, type PlanChange, type PlanView, type ReportPreview, type ReportState, type Stress } from './model';
 import { PLANNED, VERSIONS_MOST, VERSION_NAME_MOST, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged, type Version } from './arrange';
-import { LOCK_LEVERS } from './Mend';
-import { STANCES, useStances, type StanceFor, type StanceSeat } from './stances';
+import { LOCK_LEVERS, keptOn, moves } from './Mend';
+import { useStances, type StanceFor, type StanceSeat } from './stances';
 import { W } from './words';
-import './cockpit.css';
 
 type Update = (f: (s: ReportState) => ReportState) => void;
 const bad = (t: string) => t.trim() !== '' && amountOf(t) === undefined;
@@ -47,10 +46,12 @@ export interface CockpitProps {
   mend: boolean;
   /** The project in the report is not viable yet (`standsOf`): only why, the fixes, the sliders and the benchmarks show. */
   gated: boolean;
+  /** The officer's queries open on the answers, and the way to them. */
+  asks?: CockpitAdapter['asks'];
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, collateral }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, asks, collateral }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
@@ -69,66 +70,49 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     const t = setTimeout(() => setRested({ on: fig + sayMoves(seat.changes), at: seat.s, room: fragilityOf(inputOf(seat.s), levelsOf(s.benchmarks)) }), 180);
     return () => clearTimeout(t);
   }, [seat]);
-  const at = rested?.at ?? seat.s;
+  const settled = rested?.at ?? seat.s;
 
+  // A lock holds only while a slider of its own is on the desk (UX-97.3).
+  const locked = locks.filter((l) => plan?.cards.some((c) => LOCK_LEVERS[l].includes(c.id))), lockedAt = locked.join();
   const most = amountOf(s.promotersMost), ask = useMemo<StanceFor | undefined>(() => (loss ? undefined : {
-    x: inputOf(s), levels: levelsOf(s.benchmarks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}), locked: lockedMoves(locks) }), [fig, locks, loss]);
+    x: inputOf(s), levels: levelsOf(s.benchmarks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}), locked: lockedMoves(locked) }), [fig, lockedAt, loss]);
   const st = useStances(ask);
 
   if (!plan || !b) return null;
-  const heldLevers = new Set(locks.flatMap((l) => LOCK_LEVERS[l]));
+  const heldLevers = new Set(locked.flatMap((l) => LOCK_LEVERS[l]));
   const move = (id: LeverId, n: number) => set({ over: a.over, lv: { ...a.lv, [id]: n } as Levers });
-  const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by && !heldLevers.has(c.id)).map((c): DeskLever => ({ id: c.id, head: c.head, short: NAME[c.id],
-    m: b.moves[c.id], value: a.lv[c.id], set: (n) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
+  const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by).map((c): DeskLever => ({ id: c.id, head: c.head, short: NAME[c.id],
+    m: b.moves[c.id], value: a.lv[c.id], set: (n) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1, held: heldLevers.has(c.id) }));
   // Own money (Rahul, UX-43d.1): the promoters' money up, the term loan down by as much: one lever under two knobs.
   const yours = group('borrower'), tl = yours.findIndex((x) => x.id === 'promoters');
   if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own capital', m: b.own, down: false });
   const theirs = group('lender');
-  const use = () => { const n = seatOf(s, a); put(n.s, n.changes); };
-  const ok = b.works && !b.cash, whole = !gated || ok;
+  const vs = s.versions ?? [], here = vs.find((v) => isAt(seat.s, v)), at = moved ? sayMoves(seat.changes) : '';
+  const on = (x: StanceSeat | undefined) => !!x && !x.asIs && !!at && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === at, stance = STANCES.find((d) => on(st.seats[d.id]));
+  const ok = b.works && !b.cash, checks = b.checks ?? [];
 
-  return <section id={mend ? 'make-it-work' : 'fine-tune'} data-testid="rep-cockpit" aria-labelledby="rep-cockpit-h" class="cockpit">
-    <h3 id="rep-cockpit-h" tabIndex={-1} class={mend ? 'text-sub text-ink' : 'sr-only'}>{mend ? W.work : W.tune}</h3>
-    {gated && loss && p.operating && <p data-testid="rep-why-line" class="cock-reason">{p.operating.brief ?? p.operating.line}</p>}
-    {gated && !loss && <Needed checks={b.checks ?? []} open />}
-    {why && <details class="cock-fold cock-why" data-testid="rep-why"><summary><span>Shortfall, year by year</span></summary><div class="cock-fold-in">{why}</div></details>}
-    {loss && alone}
-    {(!gated || !!s.versions?.length) && <Versions s={s} a={a} seat={seat.s} moved={moved} update={update} set={set} name={STANCES.find((d) => { const x = st.seats[d.id]; return x && !x.asIs && moved && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === sayMoves(seat.changes); })?.label} />}
-    {!loss && !st.waits && <Stances s={s} st={st} at={moved ? sayMoves(seat.changes) : ''} set={set} locks={locks} setLocks={setLocks} />}
-    <div class="cock-desk">{yours.length + theirs.length > 0 && <Desk testid="rep-dock" head="Slide up for more, down for less."
-      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }]} />}</div>
-    <div class="cock-act" data-testid="rep-act">
-      <div aria-live="polite"><p data-testid="rep-plan-count" class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {b.count}</p>
-        {gated && ok && moved && <p data-testid="rep-plan-opens" class="cock-quiet">Use these changes to open the report.</p>}</div>
-      <div class="cock-buttons">{moved ? <>
-        <button type="button" data-testid="rep-plan-back" class={BUTTON} onClick={() => set(PLANNED)}>Back to my figures</button>
-        <button type="button" data-testid="rep-plan-use" class={FILLED} onClick={use}>Use these changes</button>
-      </> : used.length > 0 ? <>
-        <button type="button" data-testid="rep-undo" class={BUTTON} onClick={undo}>Undo</button>
-        <button type="button" data-testid="rep-keep" class={BUTTON} onClick={keep}>Keep these</button>
-      </> : !gated && <p class="cock-quiet">Your report stays as it is until you use a change.</p>}</div>
-    </div>
-    <RatioGrid checks={b.checks ?? []} pre="rep" s={s} update={update} note={p.benchmarks} />
-    {(moved || used.length > 0) && <div data-testid={moved ? 'rep-plan-steps' : 'rep-used'} role={moved ? undefined : 'status'} class="cock-moves">
-      <p class="font-medium text-ink">{moved ? 'Changes' : 'Now in your report'}</p>
-      <dl>{(moved ? seat.changes : used).map((c) => <div key={c.key}>
-        {c.text ? <dt class="cock-whole">{c.text}</dt> : <><dt>{c.label}</dt><dd class="num"><span class="text-ink-muted">{figureText(c.key, c.was)}</span> <span aria-label="to">→</span> <b>{figureText(c.key, c.now)}</b></dd></>}
-      </div>)}</dl>
-      {trial && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${trial.over ? 'font-medium text-bad' : 'text-ink'}`}>{trial.promoters}</p>}
-    </div>}
-    <div class="cock-notes">
-      {(b.checks ?? []).filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>)}
-      {ic && whole && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
-      {partNote(b.checks ?? []) && <p data-testid="rep-part-note">{partNote(b.checks ?? [])}</p>}
-    </div>
-    {!(gated && !loss) && <Needed checks={b.checks ?? []} />}
-    {whole && <div class="cock-more">
-      <Cushion room={rested?.room} works={ok} waiting={!rested} />
-      <StressDrawer s={at} on={rested?.on ?? ''} />
-      <Repay s={at} mine={s} on={rested?.on ?? ''} a={a} set={set} />
-    </div>}
-    {!loss && alone}
-    <details class="cock-fold" data-testid="rep-limits">
+  const officer: CockpitAdapter = {
+    pre: 'rep', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? W.work : W.tune, paper: 'report', mend, gated, ok, count: b.count,
+    loss: loss && p.operating ? p.operating.brief ?? p.operating.line : undefined, why, alone,
+    versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED), // A version opened moves what it was pinned with, so a lock over any of it comes off.
+      onOpen: (v) => { const n = ofVersion(s, v as Version); setLocks(locks.filter((l) => !moves(n, l))); set(n); },
+      make: (name) => versionOf(s, a, `v${Date.now().toString(36)}`, name),
+      onList: (f) => update((x) => { const l = f(x.versions ?? []) as Version[]; return { ...x, versions: l.length ? l : undefined }; }),
+      compare: () => <Compare s={s} vs={vs} seat={!moved || here ? undefined : seat.s} /> },
+    stances: st.waits ? undefined : { found: st.seats, done: st.done, now: stance?.id, moved, onPick: (id) => { const x = st.seats[id]; if (x) set(x.asIs ? PLANNED : ofStance(s, x.on)); },
+      keeps: (Object.keys(KEEP) as LockId[]).map((l) => ({ id: l, name: KEEP[l], levers: LOCK_LEVERS[l], on: locked.includes(l),
+        toggle: () => { if (locked.includes(l)) setLocks(locks.filter((x) => x !== l)); else { if (moves(a, l)) set(keptOn(a, l)); setLocks([...locks.filter((x) => x !== l), l]); } } })) },
+    asks,
+    levers: [{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }],
+    moved, onBack: () => set(PLANNED), onUse: () => { const n = seatOf(s, a); put(n.s, n.changes); },
+    changes: (moved ? seat.changes : used).map((c) => ({ key: c.key, label: c.label, text: c.text, was: figureText(c.key, c.was), now: figureText(c.key, c.now) })), onUndo: undo, onKeep: keep,
+    after: trial && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${trial.over ? 'font-medium text-bad' : 'text-ink'}`}>{trial.promoters}</p>,
+    checks, benchmarks: { set: s.benchmarks, onSet: (benchmarks) => update((x) => ({ ...x, benchmarks })), note: p.benchmarks },
+    notes: checks.filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>),
+    reading: ic && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>,
+    cushion: { room: rested?.room, waiting: !rested },
+    more: <><StressDrawer s={settled} on={rested?.on ?? ''} /><Repay s={settled} mine={s} on={rested?.on ?? ''} a={a} set={set} /></>,
+    foot: <details class="cock-fold" data-testid="rep-limits">
       <summary><span>Limits on the sliders</span></summary>
       <div class="cock-fold-in">
         <TextField id="fld-promotersMost" label="Maximum promoters’ contribution, if known" hint={W.most}
@@ -137,50 +121,15 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
         <p data-testid="rep-plan-limits" class={HINT}>{plan.limits}{plan.atLimit ? ` ${plan.atLimit}` : ''}</p>
         {plan.mudraShort && <p data-testid="rep-mudra-short" class={`mt-2 ${STATE} text-warn`}>{plan.mudraShort}</p>}
       </div>
-    </details>
-  </section>;
-}
-
-/** The versions pinned over the sliders (PR-28): a tap goes to one, its name is typed where it stands, and any two or more
- * are read side by side. */
-function Versions({ s, a, seat, moved, update, set, name }: { s: ReportState; a: Arranged; seat: ReportState; moved: boolean; update: Update; set: (a: Arranged) => void; name?: string }) {
-  const vs = s.versions ?? [], here = vs.find((v) => isAt(seat, v));
-  const [gone, setGone] = useState<{ v: Version; i: number }>(), [open, setOpen] = useState(false);
-  const keepAt = (f: (l: Version[]) => Version[]) => update((x) => { const l = f(x.versions ?? []); return { ...x, versions: l.length ? l : undefined }; });
-  const pin = () => {
-    const taken = new Set(vs.map((v) => v.name)), free = (t: string) => (taken.has(t) ? undefined : t);
-    const n = (name && free(name)) ?? [1, 2, 3, 4, 5].map((k) => `Version ${k}`).find((t) => free(t)) ?? 'Version';
-    setGone(undefined); keepAt((l) => [...l, versionOf(s, a, `v${Date.now().toString(36)}`, n)]);
+    </details>,
   };
-  const drop = (v: Version) => { setGone({ v, i: vs.indexOf(v) }); keepAt((l) => l.filter((x) => x.id !== v.id)); };
-  return <div class="cock-versions" data-testid="rep-versions">
-    <div class="cock-pins" role="group" aria-label="Versions of the plan">
-      <button type="button" data-testid="rep-pin-planned" class="cock-pin" aria-pressed={!moved} onClick={() => set(PLANNED)}>As planned</button>
-      {vs.map((v) => (v === here ? <span key={v.id} data-testid={`rep-pin-${v.id}`} class="cock-pin" data-here>
-        <PinName v={v} rename={(t) => keepAt((l) => l.map((x) => (x.id === v.id ? { ...x, name: t } : x)))} />
-        <button type="button" class="cock-x" aria-label={`Delete ${v.name}`} onClick={() => drop(v)}>×</button>
-      </span> : <button key={v.id} type="button" data-testid={`rep-pin-${v.id}`} class="cock-pin" aria-pressed={false} onClick={() => set(ofVersion(s, v))}>{v.name}</button>))}
-      {vs.length < VERSIONS_MOST && !here && <button type="button" data-testid="rep-pin-add" class="cock-pin" data-add onClick={pin}>+ Pin version</button>}
-      {vs.length > 0 && <button type="button" data-testid="rep-compare" class="cock-pin" data-add aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close comparison' : 'Compare'}</button>}
-    </div>
-    {gone && <p role="status" class="cock-gone"><span>Deleted {gone.v.name}.</span> <button type="button" class={BUTTON} onClick={() => { keepAt((l) => [...l.slice(0, gone.i), gone.v, ...l.slice(gone.i)]); setGone(undefined); }}>Undo</button></p>}
-    {open && vs.length > 0 && <Compare s={s} vs={vs} seat={!moved || here ? undefined : seat} />}
-  </div>;
-}
-
-/** A pinned version's name, typed where it stands; left blank, it keeps the one it had. */
-function PinName({ v, rename }: { v: Version; rename: (t: string) => void }) {
-  const [t, setT] = useState(v.name);
-  useEffect(() => setT(v.name), [v.name]);
-  const done = () => { const n = t.trim(); if (n && n !== v.name) rename(n); else setT(v.name); };
-  return <input data-testid="rep-pin-name" class="cock-name" aria-label="Name of this version" value={t} maxLength={VERSION_NAME_MOST} size={Math.max(4, t.length)}
-    onInput={(e) => setT(e.currentTarget.value)} onBlur={done} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') { setT(v.name); requestAnimationFrame(() => (e.target as HTMLElement).blur()); } }} />;
+  return <CockpitDesk {...officer} />;
 }
 
 /** The versions side by side: the loan, the promoters' money, how far sales can fall and every ratio, each the engine's own run. */
 function Compare({ s, vs, seat }: { s: ReportState; vs: Version[]; seat?: ReportState }) {
   const cols = useMemo(() => [{ id: 'planned', name: 'As planned', at: s }, ...vs.map((v) => ({ id: v.id, name: v.name, at: seatOf(s, ofVersion(s, v)).s })), ...(seat ? [{ id: 'now', name: 'On the sliders', at: seat }] : [])]
-    .map((c) => { const pl = planOf(c.at), bd = pl && boardOf(pl, AS_TYPED); return { ...c, pl, bd }; }), [figuresOf(s), JSON.stringify([s.benchmarks, vs]), seat]);
+    .map((c) => { const pl = planOf(c.at), bd = pl && boardOf(pl, AS_TYPED); return { ...c, checks: bd?.checks }; }), [figuresOf(s), JSON.stringify([s.benchmarks, vs]), seat]);
   // How far sales can fall is a search of its own, so each column's comes after the table has drawn.
   const [rooms, setRooms] = useState<Record<string, number | undefined>>({});
   useEffect(() => {
@@ -189,101 +138,11 @@ function Compare({ s, vs, seat }: { s: ReportState; vs: Version[]; seat?: Report
     setRooms({}); const t = setTimeout(() => next(0), 60);
     return () => { live = false; clearTimeout(t); };
   }, [cols]);
-  const row = (id: string, label: string, cell: (c: (typeof cols)[number]) => ComponentChildren) => <tr key={id}><th scope="row">{label}</th>{cols.map((c) => <td key={c.id} class="num">{cell(c)}</td>)}</tr>;
-  return <div class="cock-compare" data-testid="rep-compare-table" tabIndex={0} role="region" aria-label="Versions side by side">
-    <table><thead><tr><th scope="col"><span class="sr-only">Figure</span></th>{cols.map((c) => <th key={c.id} scope="col">{c.name}</th>)}</tr></thead>
-      <tbody>
-        {row('loan', 'Term loan (₹)', (c) => figureText('loan.amount', c.at.loan.amount).replace('₹', ''))}
-        {row('own', 'Promoters’ contribution (₹)', (c) => broughtText(c.at) ?? '—')}
-        {row('room', 'Sales can fall', (c) => (c.id in rooms ? (rooms[c.id] === undefined ? '—' : `${rooms[c.id]}%`) : '…'))}
-        {(cols[0].bd?.checks ?? []).map((k) => row(k.id, RATIO_SHORT[k.id] ?? k.label, (c) => { const x = c.bd?.checks?.find((q) => q.id === k.id), [sign, said, ink] = markOf(x); return <span class={ink}><span class="sr-only">{said}: </span>{x?.value ?? '—'} <span aria-hidden="true">{sign}</span></span>; }))}
-      </tbody></table>
-  </div>;
-}
-
-/** The three stances (PR-25): a tap sets the sliders; what a side is kept out of them is said under them, once. */
-function Stances({ s, st, at, set, locks, setLocks }: { s: ReportState; st: ReturnType<typeof useStances>; at: string; set: (a: Arranged) => void; locks: LockId[]; setLocks: (l: LockId[]) => void }) {
-  const on = (x: StanceSeat | undefined) => !!x && !x.asIs && !!at && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === at;
-  const now = STANCES.find((d) => on(st.seats[d.id])), seat = now && st.seats[now.id], pct = (n: number) => String(+n.toFixed(1));
-  const cards = STANCES.map((d) => { const x = st.seats[d.id];
-    return { ...d, x, on: on(x), sub: !x ? (st.done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : 'Bare minimum' }; });
-  // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
-  const [tap, setTap] = useState<string>(), same = !at && tap ? st.seats[tap as keyof typeof st.seats] : undefined;
-  const said = same?.asIs && same.works ? 'Your plan already meets this, so nothing changes.' : !now || !seat ? undefined : !seat.meets ? 'The closest arrangement found still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but misses one with ${now.test}.` : now.says;
-  const thin = now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: with any fall in sales or rise in costs, a benchmark is missed.' : `Fragile: a benchmark is missed once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
-  return <div class="cock-stances" data-testid="rep-stances">
-    <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
-      {cards.map((c) => <button key={c.id} type="button" data-testid={`rep-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
-        onClick={() => { if (!c.x) return; setTap(c.id); set(c.x.asIs ? PLANNED : ofStance(s, c.x.on)); }}><b>{c.label}</b><span>{c.sub}</span></button>)}
-    </div>
-    <p class="cock-said" aria-live="polite" data-testid="rep-stance-says">{said ?? 'Choose one to set the sliders.'}{thin && <span class="text-warn"> {thin}</span>}</p>
-    <div class="cock-keep" role="group" aria-label="Keep as entered"><span aria-hidden="true">Keep as entered</span>
-      {(Object.keys(KEEP) as LockId[]).map((l) => <button key={l} type="button" data-testid={`rep-lock-${l}`} aria-pressed={locks.includes(l)} class="cock-chip"
-        onClick={() => setLocks(locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l])}>{locks.includes(l) && <Tick />}{KEEP[l]}</button>)}
-    </div>
-  </div>;
-}
-
-const markOf = (c?: CheckRow): [sign: string, said: string, ink: string] => (!c || c.verdict === 'wait' ? ['', 'Not worked out yet', 'text-ink-muted'] : c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.near ? ['≈', 'Near', 'text-warn'] : ['✗', 'Misses', 'text-bad']);
-const num = (level: string) => Number(level.split(' ')[0]);
-
-/** Every ratio at the sliders with its benchmark on the same line (PR-26, UX-96.7): − and + step the benchmark, or type it; each bank sets
- * its own. `s` left out, the benchmarks are read only (the stress drawer). */
-function RatioGrid({ checks, pre, s, update, note }: { checks: CheckRow[]; pre: string; s?: ReportState; update?: Update; note?: string }) {
-  const fields = benchmarkFields('fresh', s?.benchmarks), edited = !!s?.benchmarks && Object.keys(s.benchmarks).length > 0;
-  if (!checks.length) return null;
-  return <div class="cock-ratios" data-testid={s ? 'rep-checks' : `${pre}-checks`}>
-    <ul class="cock-grid">{checks.map((c) => {
-      const [sign, said, ink] = markOf(c), f = fields.find((x) => x.id === c.id), def = Number(f?.byDefault), step = def >= 3 ? 0.25 : 0.05, now = num(c.level);
-      const to = (t: string) => { const n = Number(t); update?.((x) => ({ ...x, benchmarks: withBenchmark(x.benchmarks, c.id, t.trim() && Math.abs(n - def) < 1e-9 ? '' : t) })); };
-      const by = (k: number) => to(Math.max(step, Math.round((now + k * step) / step) * step).toFixed(2));
-      const name = RATIO_SHORT[c.id] ?? c.label, sym = c.at === 'most' ? '≤' : '≥';
-      return <li key={c.id} data-testid={s ? `rep-check-${c.id}` : `${pre}-plan-chip-${c.id}`} data-verdict={c.verdict} data-near={c.near || undefined}>
-        <span class="cock-ratio">{name}</span>
-        <span class={`cock-value num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}<span aria-hidden="true">{sign}</span></span>
-        {s && f ? <span class="cock-step" data-own={c.byDefault !== undefined || undefined}>
-          <button type="button" aria-label={`Lower the benchmark for ${name}`} onClick={() => by(-1)}>−</button>
-          <label><span aria-hidden="true">{sym}</span><span class="sr-only">Benchmark for {name}, {c.at === 'most' ? 'at most' : 'at least'}</span>
-            <StepBox id={`fld-bm-${c.id}`} value={f.error ? f.value : now.toFixed(2)} bad={!!f.error} commit={to} /></label>
-          <button type="button" aria-label={`Raise the benchmark for ${name}`} onClick={() => by(1)}>+</button>
-        </span> : <span class="cock-level num">{sym} {now.toFixed(2)}</span>}
-      </li>;
-    })}</ul>
-    {fields.some((f) => f.error) && <p role="alert" class="mt-2 text-sm text-bad">{fields.find((f) => f.error)?.error}</p>}
-    {edited && <p class="cock-own"><span data-testid="rep-benchmarks-note">{note ?? 'Your benchmarks, in place of the defaults.'}</span> <button type="button" data-testid="rep-benchmarks-reset" class={BUTTON} onClick={() => update?.((t) => ({ ...t, benchmarks: undefined }))}>Reset</button></p>}
-  </div>;
-}
-
-function StepBox({ id, value, bad: wrong, commit }: { id: string; value: string; bad: boolean; commit: (t: string) => void }) {
-  const [t, setT] = useState(value);
-  useEffect(() => setT(value), [value]);
-  return <input id={id} class="num" inputMode="decimal" value={t} aria-invalid={wrong || undefined} onInput={(e) => setT(e.currentTarget.value)} onFocus={(e) => e.currentTarget.select()}
-    onBlur={() => t !== value && commit(t)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
-}
-
-/** The shortfall of each miss in its worst year, in rupees: closed, since the grid already says which. */
-function Needed({ checks, open }: { checks: CheckRow[]; open?: boolean }) {
-  const rows = checks.filter((c) => c.verdict === 'misses' && c.short);
-  if (!rows.length) return null;
-  return <details class="cock-fold" data-testid="rep-needed" open={open}><summary><span>Shortfall against each benchmark</span></summary>
-    <ul class="cock-fold-in space-y-1 text-sm">{rows.map((c) => <li key={c.id} data-testid={`rep-short-${c.id}`}><span class="font-medium text-ink">{RATIO_SHORT[c.id] ?? c.label}</span> <span class="text-ink-muted">{keepYears(c.short ?? '')}</span></li>)}</ul></details>;
-}
-
-/** How far each figure can slip, one at a time, before a benchmark is missed (PR-24, PR-27); a thin one says so. */
-function Cushion({ room, works, waiting }: { room?: Fragility; works: boolean; waiting: boolean }) {
-  const tone = room ? roomTones(room) : {}, two = (n: number) => String(+n.toFixed(2));
-  const cells = [
-    { id: 'sales' as const, name: 'Sales drop', v: room?.salesPct, text: (n: number) => (n ? `−${two(n)}%` : '0%') },
-    { id: 'costs' as const, name: 'Cost rise', v: room?.costsPct, text: (n: number) => `${room?.costsCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` },
-    { id: 'rate' as const, name: 'ROI rise', v: room?.ratePoints, text: (n: number) => `${room?.rateCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` }];
-  const open = works && !!room;
-  if (!open && !waiting) return <p class="cock-cushion cock-none" data-testid="rep-cushion">Sensitivity shows here once every benchmark is met and the cash does not run out.</p>;
-  return <section class="cock-cushion" data-testid="rep-cushion" aria-labelledby="rep-cushion-h">
-    <h4 id="rep-cushion-h">Sensitivity: largest change before a benchmark is missed</h4>
-    <dl>{cells.map((c) => { const t = open ? tone[c.id] : undefined; return <div key={c.id} data-testid={`rep-room-${c.id}`} data-tone={t}>
-      <dt>{c.name}</dt><dd class="num">{open && c.v !== undefined ? c.text(c.v) : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
-    </div>; })}</dl>
-  </section>;
+  return <CompareTable pre="rep" cols={cols} rows={[
+    { id: 'loan', label: 'Term loan (₹)', cell: (c) => figureText('loan.amount', c.at.loan.amount).replace('₹', '') },
+    { id: 'own', label: 'Promoters’ contribution (₹)', cell: (c) => broughtText(c.at) ?? '—' },
+    { id: 'room', label: 'Sales can fall', cell: (c) => (c.id in rooms ? (rooms[c.id] === undefined ? '—' : `${rooms[c.id]}%`) : '…') },
+  ]} />;
 }
 
 const STRESS_NAME: Record<keyof Stress, string> = { sales: 'Sales drop', costs: 'Cost rise', rate: 'ROI rise' };

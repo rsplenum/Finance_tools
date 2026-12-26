@@ -1,26 +1,22 @@
 /**
- * The credit officer's notepad (REPORT37-W4, PR-23, PR-31): the report page's right pane, one page in view at a time and
+ * The credit officer's notepad (REPORT37-W4, PR-23, PR-31): the desk's right pane on every tool, one page in view at a time and
  * never a long scroll. Case notes (every answer, changed where it stands, the officer's queries under the line they
- * question), At a glance (the PDF's page 2, from the report's own document), Assumptions, then the report itself, a page a
+ * question), At a glance (the PDF's page 2, from the tool's own document), Assumptions, then the document itself, a page a
  * chapter with every chapter's bookmark in one row under it. A page turns by a tab, a bookmark, a swipe or a sideways
  * scroll; the new page is opaque and slides over the old, so two never show through each other. On a phone the same pane
- * opens over the whole screen from the officer's bar. Nothing here works out a figure (rule 12).
+ * opens over the whole screen from the officer's bar. A tool leaves out the pages it has no use for (`DeskConfig.pages`).
+ * Nothing here works out a figure (rule 12).
  */
-import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { PaperPart } from '../Paper';
-import type { Doc } from '../doc/doc';
 import { still } from '../still';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
-import type { Assumption } from './Review';
-import type { PaperPages } from './pages';
-import { assumedLines, glancePart, isFront, PAD_TABS, type PadPage, type PadTab } from './notepad';
-import type { OfficerAsked } from './officer-notes';
-import type { NoteBlank, NoteLine, NotePart } from './Review';
-import { CoverPage, type CoverPicked } from './Cover';
-import type { Trade } from '../doc/cover-art';
+import type { PaperPages } from '../doc/layout';
+import { glancePart, isFront } from './pages';
+import type { Edit, Lit, NoteBlank, NoteLine, NotePart, OfficerAdapter, OfficerAsked, PadPage, PadTab } from './contract';
+import { CoverPage } from './Cover';
 
-type Edit = (done: () => void) => ComponentChildren;
 const SAY = {
   notepad: "Officer's notepad", pages: 'Pages of the notepad', chapters: 'Chapters of the report', prev: 'Previous page', next: 'Next page', close: 'Close the notepad',
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
@@ -30,9 +26,12 @@ const SAY = {
   opens: (page?: number) => (page ? `Page ${page} of the report. Shown in full in the download.` : 'Shown in full in the download.'), holds: 'In this chapter',
 };
 
+/** The query a tap on Review asked for, while it is lit. */
+const LitId = createContext<string | undefined>(undefined), LIT_MS = 2400;
 /** The officer's query under the line it questions: the figures as an equation, then what they would ask. */
 function Asked({ q, onChange }: { q: OfficerAsked; onChange?: () => void }) {
-  return <div class="pad-ask" data-tone={q.tone} data-testid={`pad-ask-${q.id}`}>
+  const lit = useContext(LitId) === q.id;
+  return <div class="pad-ask" data-tone={q.tone} data-ask={q.id} data-lit={lit || undefined} tabIndex={-1} data-testid={`pad-ask-${q.id}`}>
     <p class="pad-ask-eq">{q.eq}</p>
     <p>{q.says} {q.question}</p>
     {onChange && <button type="button" class="pad-ask-fix" onClick={onChange}>Change</button>}
@@ -63,18 +62,27 @@ function Blanks({ list, editing, edit, leave }: { list: NoteBlank[]; editing: st
   </div>;
 }
 
-function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NotePart[]; answered: number; of: number; queries: number; step: string; leave: (go: () => void) => void }) {
+function CaseNotes({ parts, answered, of, queries, step, lit, onLit, leave }: Pick<NotepadProps, 'lit' | 'onLit'> & { parts: NotePart[]; answered: number; of: number; queries: number; step: string; leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), [empty, setEmpty] = useState(false);
   const shown = parts.filter((p) => p.lines.length || p.loose.length || (empty && p.blanks.length)), box = useRef<HTMLDivElement>(null);
   // The part the question in hand belongs to is brought into view inside the page, never the window.
-  const here = parts.find((p) => (p.steps as string[]).includes(step))?.id;
+  const here = parts.find((p) => p.steps.includes(step))?.id;
   useEffect(() => {
     const el = here && box.current?.querySelector<HTMLElement>(`[data-part-id="${here}"]`), page = el && el.closest<HTMLElement>('.pad-page');
     if (!el || !page || editing) return;
     const top = el.getBoundingClientRect().top - page.getBoundingClientRect().top;
     if (top < 0 || top > page.clientHeight - 80) page.scrollTo({ top: page.scrollTop + top - 40 });
   }, [here]);
-  return <div ref={box} data-testid="pad-notes">
+  // Come by Review, the query it named is brought under the page's head, takes the focus once the notepad is open, and is lit a moment.
+  useEffect(() => {
+    const el = lit && box.current?.querySelector<HTMLElement>(`[data-ask="${CSS.escape(lit.id)}"]`), page = el && el.closest<HTMLElement>('.pad-page');
+    if (!lit || !el || !page) return;
+    const row = el.parentElement?.matches('li') ? el.parentElement : el, top = row.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    page.scrollTo({ top: page.scrollTop + top - Math.max(16, (page.clientHeight - row.offsetHeight) / 3) });
+    const f = requestAnimationFrame(() => el.focus({ preventScroll: true })), t = setTimeout(() => onLit?.(lit.n), LIT_MS);
+    return () => { cancelAnimationFrame(f); clearTimeout(t); onLit?.(lit.n); };
+  }, [lit?.n]);
+  return <LitId.Provider value={lit?.id}><div ref={box} data-testid="pad-notes">
     <div class="pad-top">
       <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : SAY.consistent}</span></>}</p>
       <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>
@@ -90,28 +98,29 @@ function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NoteP
       {p.loose.map((q) => { const b = p.blanks.find((x) => x.key === q.box); return <Asked key={q.id} q={q} onChange={b ? () => { setEmpty(true); if (b.inline) edit(b.key); else leave(b.go); } : undefined} />; })}
       {empty && p.blanks.length > 0 && <Blanks list={p.blanks} editing={editing} edit={edit} leave={leave} />}
     </section>)}
-  </div>;
+  </div></LitId.Provider>;
 }
 
 /** Before the figures are ready: what is known already, and one way to the next question. Never a table of dashes. */
-function Waiting({ left, stuck, kpis, sides, onNext }: { left: number; stuck?: string; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
+function Waiting({ left, stuck, kpis, sides, under, onNext }: { under?: ComponentChildren; left: number; stuck?: string; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
   const known = kpis.filter((k) => k.value);
-  const table = (title: string, rows: SheetFinPair['leftRows'], total: { label: string; amount: string }) => rows.length > 0 && <div>
+  const table = (title: string, rows: SheetFinPair['leftRows'], total: { label: string; amount: string }, note?: ComponentChildren) => rows.length > 0 && <div>
     <h3 class="pad-head"><span>{title}</span></h3>
     <ul class="pad-rows">{rows.map((r) => <li key={r.key}><p class="pad-row pad-added"><span class="pad-what">{r.label}</span><span class="pad-value">{r.amount}</span></p></li>)}
       {total.amount !== '—' && <li><p class="pad-row pad-total"><span class="pad-what">{total.label}</span><span class="pad-value">{total.amount}</span></p></li>}</ul>
+    {note}
   </div>;
   return <div data-testid="pad-waiting">
     <p class="pad-lead">{left > 0 ? SAY.wait(left) : stuck ?? SAY.noPage}</p>
     {left > 0 && <button type="button" class="pad-go" onClick={onNext}>{SAY.toNext}</button>}
     {known.length > 0 && <><h3 class="pad-head"><span>{SAY.soFar}</span></h3>
       <dl class="pad-known">{known.map((k) => <div key={k.id}><dt>{k.label}</dt><dd>{k.value}</dd></div>)}</dl></>}
-    {sides && <div class="pad-sides">{table(sides.leftTitle, sides.leftRows, sides.leftTotal)}{table(sides.rightTitle, sides.rightRows, sides.rightTotal)}</div>}
+    {sides && <div class="pad-sides">{table(sides.leftTitle, sides.leftRows, sides.leftTotal)}{table(sides.rightTitle, sides.rightRows, sides.rightTotal, under)}</div>}
   </div>;
 }
 
-function Assumed({ doc, rows, inlineFor, inlineAssumedFor, leave }: { doc?: Doc; rows: Assumption[]; inlineFor: (box: string) => Edit | undefined; inlineAssumedFor: (a: Assumption) => Edit | undefined; leave: (go: () => void) => void }) {
-  const [editing, edit] = useState<string | null>(null), lines = doc ? assumedLines(doc) : [], held = new Set(lines.map((l) => l.box).filter(Boolean));
+function Assumed({ lines, rows, editLine, editRow, leave }: NonNullable<OfficerAdapter['assumed']> & { leave: (go: () => void) => void }) {
+  const [editing, edit] = useState<string | null>(null), held = new Set(lines.map((l) => l.box).filter(Boolean));
   const rest = rows.filter((a) => !a.to || !held.has(a.to));
   const row = (key: string, what: string, value: string, basis: string | undefined, inline: Edit | undefined, go?: () => void) => <li key={key} data-editing={editing === key || undefined}>
     {inline || go ? <button type="button" class="pad-row pad-wide" aria-expanded={inline ? editing === key : undefined} onClick={() => (inline ? edit(editing === key ? null : key) : go && leave(go))}>
@@ -120,9 +129,9 @@ function Assumed({ doc, rows, inlineFor, inlineAssumedFor, leave }: { doc?: Doc;
     {editing === key && inline && <div class="ls-inline-edit" data-testid={`inline-${key}`}>{inline(() => edit(null))}</div>}
   </li>;
   return <div data-testid="pad-assumed">
-    {lines.length > 0 && <ul class="pad-rows">{lines.map((l, i) => row(`line-${i}`, l.what, l.value, l.basis === 'Assumed' ? undefined : l.basis, l.box ? inlineFor(l.box) : undefined))}</ul>}
+    {lines.length > 0 && <ul class="pad-rows">{lines.map((l, i) => row(`line-${i}`, l.what, l.value, l.basis === 'Assumed' ? undefined : l.basis, l.box ? editLine(l.box) : undefined))}</ul>}
     {rest.length > 0 && <>{lines.length > 0 && <h3 class="pad-head"><span>{SAY.alsoAssumed}</span></h3>}
-      <ul class="pad-rows">{rest.map((a) => row(a.id, a.what, a.shown, a.brief, inlineAssumedFor(a), a.go ? () => a.go!(new Event('click')) : undefined))}</ul></>}
+      <ul class="pad-rows">{rest.map((a) => row(a.id, a.what, a.shown, a.brief, editRow(a), a.go ? () => a.go!(new Event('click')) : undefined))}</ul></>}
   </div>;
 }
 
@@ -145,22 +154,18 @@ function Locked({ page, n }: { page: PadPage; n?: number }) {
 }
 
 export interface NotepadProps {
-  tab: PadTab; onTab: (t: PadTab) => void;
-  /** The report's page in view, by its id. */
+  /** The pages this tool keeps, and the one in view. */
+  tabs: { id: PadTab; name: string }[]; tab: PadTab; onTab: (t: PadTab) => void;
+  /** The document's page in view, by its id. */
   page: string; onPage: (id: string) => void;
   /** Open over the screen, on a phone. */
   open: boolean; onClose: () => void; head: ComponentChildren;
-  step: string; parts: NotePart[]; answered: number; of: number; queries: number;
-  left: number; /** The engine's own reason when it gives no figures. */ stuck?: string; onNext: () => void; kpis: SheetKpi[]; sides?: SheetFinPair;
-  assumed: Assumption[]; inlineFor: (box: string) => Edit | undefined; inlineAssumedFor: (a: Assumption) => Edit | undefined;
-  /** The report's document, once its figures are ready, and its pages. */
-  doc?: Doc; pages: PadPage[]; counted?: PaperPages;
-  /** The drawing the owner picked for the cover, if any, the trade their words suggest, and what a tap on one does. */
-  cover?: CoverPicked; trade: Trade; onCover: (c: CoverPicked | undefined) => void;
-  /** The report type, the format and the one button. */
-  files?: ComponentChildren;
-  /** Said while the project does not stand yet: the report is out of reach until it does (UX-96.7). */
-  gate?: string;
+  /** The query Review went to, lit until `onLit` puts it out. */
+  lit?: Lit; onLit?: (n: number) => void;
+  /** The step in hand, and how many of the answers are in. */
+  step: string; answered: number; of: number;
+  /** The case as the tool's officer reads it. */
+  officer: OfficerAdapter;
 }
 
 const SWIPE = 48, WHEEL = 60;
@@ -168,8 +173,10 @@ const SWIPE = 48, WHEEL = 60;
 const scrolls = (from: EventTarget | null, page: HTMLElement) => { for (let el = from as HTMLElement | null; el && el !== page; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
 
 export function Notepad(p: NotepadProps) {
-  const seq = [...PAD_TABS.slice(0, 3).map((t) => t.id as string), ...(p.gate ? [] : p.pages.length ? p.pages.map((x) => `r:${x.id}`) : ['r:'])];
-  const at = p.tab === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : p.tab, here = seq.indexOf(at);
+  const { gate, parts, queries, left, stuck, known, assumed, paper, cover } = p.officer, doc = paper?.doc, pages = paper?.pages ?? [], ids = p.tabs.map((t) => t.id);
+  const seq = [...ids.filter((t) => t !== 'report').map((t) => t as string), ...(gate || !ids.includes('report') ? [] : pages.length ? pages.map((x) => `r:${x.id}`) : ['r:'])];
+  const reportAt = () => (pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq.find((x) => x.startsWith('r:')) ?? 'r:');
+  const at = p.tab === 'report' ? reportAt() : p.tab, here = seq.indexOf(at);
   const root = useRef<HTMLDivElement>(null), view = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), rail = useRef<HTMLOListElement>(null);
   const turn = useRef<{ dir: 1 | -1; from: number }>();
   const go = useCallback((id: string, from = 0) => {
@@ -204,7 +211,7 @@ export function Notepad(p: NotepadProps) {
   }, [at]);
   // The chapter in view is brought to the middle of its row; at the front pages the row goes back to its start.
   useEffect(() => { const box = rail.current; if (!box) return; const el = box.querySelector<HTMLElement>('[aria-current]');
-    box.scrollTo({ left: el ? el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2 : 0, behavior: !still() ? 'smooth' : 'auto' }); }, [at, p.pages.length]);
+    box.scrollTo({ left: el ? el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2 : 0, behavior: !still() ? 'smooth' : 'auto' }); }, [at, pages.length]);
   // A wheel turned over the row moves it sideways, and a mouse drags it, as a finger does.
   useEffect(() => {
     const box = rail.current;
@@ -220,7 +227,7 @@ export function Notepad(p: NotepadProps) {
       box.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stop, { capture: true }), 60); };
     box.addEventListener('wheel', wheel, { passive: false }); box.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up);
     return () => { box.removeEventListener('wheel', wheel); box.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
-  }, [p.pages.length > 0, p.gate]);
+  }, [pages.length > 0, gate]);
 
   // A swipe turns the page and the page follows the finger; a mouse drags the report's pages, whose words are not for typing in.
   const drag = useRef<{ id: number; x: number; y: number; on: boolean }>();
@@ -286,46 +293,48 @@ export function Notepad(p: NotepadProps) {
   /** Leaves for a question on the page: the pane closes first on a phone. */
   const leave = (f: () => void) => { if (p.open) { p.onClose(); requestAnimationFrame(() => requestAnimationFrame(f)); } else f(); };
 
-  const now = p.tab === 'report' ? p.pages.find((x) => `r:${x.id}` === at) : undefined, sections = new Map(p.counted?.sections ?? []);
-  const glance = (p.tab === 'glance' || now?.mark === 'Glance') && p.doc ? glancePart(p.doc) : undefined, front = p.pages.filter(isFront), rest = p.pages.filter((x) => !isFront(x));
-  // The glance is one page wherever it is read: At a glance and the report's own page are the same drawing.
-  const glancePage = glance && p.doc ? <div class="pad-glance"><PaperPart doc={{ ...p.doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : undefined;
-  const waiting = <Waiting left={p.left} stuck={p.stuck} kpis={p.kpis} sides={p.sides} onNext={() => leave(p.onNext)} />;
-  const body = p.tab === 'notes' ? <CaseNotes parts={p.parts} answered={p.answered} of={p.of} queries={p.queries} step={p.step} leave={leave} />
+  const now = p.tab === 'report' ? pages.find((x) => `r:${x.id}` === at) : undefined, sections = new Map(paper?.counted?.sections ?? []);
+  const glance = (p.tab === 'glance' || now?.mark === 'Glance') && doc ? paper?.glance ?? glancePart(doc) : undefined, front = pages.filter(isFront), rest = pages.filter((x) => !isFront(x));
+  // The glance is one page wherever it is read: At a glance and the document's own page are the same drawing.
+  // A limit the loan passes is said beside the means of finance, so At a glance and the case notes read the same (UX-97.1).
+  const limits = queries.flatMap((q) => (q.glance ? [q.glance] : [])), under = limits.length > 0 && limits.map((t) => <p key={t} class="pad-under" data-testid="pad-under">{t}</p>);
+  const glancePage = glance && doc ? <div class="pad-glance"><PaperPart doc={{ ...doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" under={under} /></div> : undefined;
+  const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
+  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
     : p.tab === 'glance' ? (glancePage ?? waiting)
-    : p.tab === 'assumed' ? <Assumed doc={p.doc} rows={p.assumed} inlineFor={p.inlineFor} inlineAssumedFor={p.inlineAssumedFor} leave={leave} />
-    : !now || !p.doc ? waiting
-    : now.kind === 'cover' ? <CoverPage doc={p.doc} part={now.part} cover={p.cover} guess={p.trade} onCover={p.onCover} />
-    : now.kind === 'contents' ? <Contents pages={p.pages} counted={p.counted} go={(id) => go(`r:${id}`)} />
+    : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
+    : !now || !doc ? waiting
+    : now.kind === 'cover' && cover ? <CoverPage doc={doc} part={now.part} cover={cover.picked} guess={cover.guess} onCover={cover.onPick} />
+    : now.kind === 'contents' ? <Contents pages={pages} counted={paper?.counted} go={(id) => go(`r:${id}`)} />
     : now.mark === 'Glance' && glancePage ? glancePage
-    : now.open ? <PaperPart doc={{ ...p.doc, header: '', parts: [now.part] }} part={now.part.name} testid="pad-part" />
+    : now.open ? <PaperPart doc={{ ...doc, header: '', parts: [now.part] }} part={now.part.name} testid="pad-part" />
     : <Locked page={now} n={sections.get(now.title)} />;
-  const onKeys = (e: KeyboardEvent) => { const i = PAD_TABS.findIndex((t) => t.id === p.tab), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1, t = PAD_TABS[to];
+  const onKeys = (e: KeyboardEvent) => { const i = p.tabs.findIndex((t) => t.id === p.tab), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1, t = p.tabs[to];
     if (t && shutTab(t.id)) return;
     if (!t) return; e.preventDefault(); turnTo(t.id); root.current?.querySelector<HTMLElement>(`#pad-tab-${t.id}`)?.focus(); };
-  const shutTab = (t: PadTab) => !!p.gate && t === 'report';
-  const turnTo = (t: PadTab) => shutTab(t) ? undefined : go(t === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : t);
+  const shutTab = (t: PadTab) => !!gate && t === 'report';
+  const turnTo = (t: PadTab) => shutTab(t) ? undefined : go(t === 'report' ? reportAt() : t);
   const chip = (x: PadPage) => <li key={x.id}><button type="button" aria-current={`r:${x.id}` === at ? 'page' : undefined} data-locked={!x.open || undefined} title={x.name} aria-label={x.mark === x.name || x.mark === 'Glance' ? x.name : `${x.mark}, ${x.name}`} onClick={() => go(`r:${x.id}`)}>
     {x.mark}</button></li>;
   const turnKey = (n: 1 | -1, says: string, d: string) => <button type="button" class="pad-arrow" aria-label={says} disabled={!seq[here + n] || !seq[here + n].startsWith('r:')} onClick={() => step(n)}>
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>;
   return <div ref={root} class="pad" data-testid="pad" data-open={p.open || undefined} data-tab={p.tab} {...(p.open ? { role: 'dialog', 'aria-modal': true } : { role: 'region' })} aria-label={SAY.notepad}>
     {p.head}
-    <div role="tablist" aria-label={SAY.pages} class="pad-tabs" onKeyDown={onKeys}>{PAD_TABS.map((t) => <button key={t.id} type="button" role="tab" id={`pad-tab-${t.id}`} data-testid={`pad-tab-${t.id}`} aria-selected={t.id === p.tab} aria-controls="pad-page"
+    <div role="tablist" aria-label={SAY.pages} class="pad-tabs" onKeyDown={onKeys}>{p.tabs.map((t) => <button key={t.id} type="button" role="tab" id={`pad-tab-${t.id}`} data-testid={`pad-tab-${t.id}`} aria-selected={t.id === p.tab} aria-controls="pad-page"
       aria-disabled={shutTab(t.id) || undefined} aria-describedby={shutTab(t.id) ? 'pad-gate' : undefined}
       tabIndex={t.id === p.tab ? 0 : -1} onClick={() => turnTo(t.id)}>{t.name}</button>)}</div>
-    {p.gate && <p id="pad-gate" data-testid="pad-gate" class="pad-gate">{p.gate}</p>}
+    {gate && <p id="pad-gate" data-testid="pad-gate" class="pad-gate">{gate}</p>}
     <div ref={view} class="pad-view" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div ref={ghost} class="pad-ghost" aria-hidden="true" inert />
       <div key={at} ref={page} id="pad-page" role="tabpanel" aria-labelledby={`pad-tab-${p.tab}`} tabIndex={0} class="pad-page" data-page={at} data-kind={now?.kind}>{body}</div>
     </div>
     {/* The files stay on the page whichever tab is open, so a payment under way is never lost with a turned page. */}
-    <div class="pad-foot" hidden={p.tab !== 'report' || !p.pages.length || !!p.gate}>
+    <div class="pad-foot" hidden={p.tab !== 'report' || !pages.length || !!gate}>
       <nav aria-label={SAY.chapters} class="pad-marks">{turnKey(-1, SAY.prev, 'M10 3.5 5.5 8l4.5 4.5')}
         <ol class="pad-front">{front.map(chip)}</ol>
         {rest.length > 0 && <ol ref={rail} class="pad-chapters">{rest.map(chip)}</ol>}
         {turnKey(1, SAY.next, 'M6 3.5 10.5 8 6 12.5')}</nav>
-      {p.files}
+      {paper?.files}
     </div>
   </div>;
 }

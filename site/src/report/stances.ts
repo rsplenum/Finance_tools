@@ -5,17 +5,12 @@ import { makeItWork, stanceLevers, type Fragility, type OnLevers, type StanceId 
 import type { Move } from '../../../engine/solve';
 import type { Levels } from '../../../engine/ratios';
 import type { ReportInput } from '../../../engine/report';
-import DATA from '../../../engine/data/officer.json';
+import { STANCES } from '../desk/stances';
 
 export interface StanceFor { x: ReportInput; levels?: Levels; promotersMost?: number; locked: Move['id'][] }
 /** A stance found: `works`, every benchmark met as planned and under its shock; `meets`, met as planned at least. */
 export interface StanceSeat { id: StanceId; works: boolean; meets: boolean; asIs: boolean; room?: Fragility; on: OnLevers }
 export interface StancesView { seats: Partial<Record<StanceId, StanceSeat>>; done: boolean; waits?: true }
-
-/** What a stance is tested against, from its own figures in the data: "sales 10% lower, costs 10% higher or the rate 2 points higher". */
-const testOf = (holds: { salesPct?: number; costsPct?: number; ratePoints?: number }[]) => holds.map((h) => (h.salesPct !== undefined ? `sales ${Math.abs(h.salesPct)}% lower` : h.costsPct !== undefined ? `costs ${h.costsPct}% higher`
-  : `the rate ${h.ratePoints} point${h.ratePoints === 1 ? '' : 's'} higher`)).join(', ').replace(/, ([^,]*)$/, ' or $1');
-export const STANCES = DATA.stances.map((d) => ({ id: d.id as StanceId, label: d.label, says: d.says, test: testOf(d.holds), shock: d.holds.find((h) => 'salesPct' in h)?.salesPct }));
 
 /** Each stance found in turn; true when the first full year must be mended before any plan of the loan's. */
 export function stancesOn(ask: StanceFor, found: (seat: StanceSeat) => void): true | undefined {

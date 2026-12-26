@@ -104,7 +104,7 @@ export const REPORT_CHOICES: ReportRule[] = [
     choice: 'wcBy', when: 'No working-capital limit', holds: (s) => wcBy(s) === 'none',
     rulesOut: [
       { id: 'wcLimit', what: 'A limit typed earlier, on the page and in the report' },
-      { id: 'wcRate', what: 'The limit’s rate, "fully used", the bank’s share and the limit applied for' },
+      { id: 'wcRate', what: 'The interest rate on the limit, "fully used", the bank’s share and the limit applied for' },
     ],
   },
   {

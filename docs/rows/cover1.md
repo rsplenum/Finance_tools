@@ -6,7 +6,7 @@ What is built:
 
 - `site/src/doc/cover-art.ts`: the drawings as pure geometry in points (`coverArt(style, trade)`), four trades (food and grain, boxes and packaging, cloth and garments, metal and engineering), each in three styles, inside one frame a style (`FRAMES`). Inks are tokens (ink, paper, navy, marigold): navy is the firm's accent on paper, the sheet's ink on screen. `tradeOf(words)` matches the borrower's words to a trade by word lists; nothing goes on the paper until a tap.
 - The PDF (`site/src/doc/layout.ts` `art`) and the screen (`CoverArt` in `site/src/Paper.tsx`, a canvas) draw the same items, so the page and the paper match; dark mode draws in the sheet's own ink.
-- The picker (`site/src/report/Cover.tsx`), in the words step under the business: the trade guessed from "what you make" with a chip row to change it, three live thumbnails of the real cover, the choice read back with "No drawing" to take it off. Buttons only: no new input (rule 17).
+- The picker (`site/src/desk/Cover.tsx`), in the words step under the business: the trade guessed from "what you make" with a chip row to change it, three live thumbnails of the real cover, the choice read back with "No drawing" to take it off. Buttons only: no new input (rule 17).
 - The loan figure left the cover (the tree paper and `pageDoc`): D-UX-437 says no figure on the cover.
 - `tests/cover-art.test.ts`: the matcher, every trade × style inside its frame, deterministic, line style in ink only, minimal with its one accent, every trade distinct, the text of the PDF the same with and without a drawing.
 

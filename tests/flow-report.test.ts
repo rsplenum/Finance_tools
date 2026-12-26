@@ -120,11 +120,13 @@ describe('the project report: what each early choice rules out', () => {
     expect(inputOf(s).cost.machinery ?? 0).toBe(0);
     expect(paper(s)).not.toMatch(/Plant and machinery/);
     // Case R as a shop, its machines' 20 L put in fit-out: Make it work never offers a larger plant, and asks what the shop can sell.
-    const shop: ReportState = { ...REPORT_HOME, kind: 'trading', cost: { ...REPORT_HOME.cost, furniture: '22 L' } };
+    const home: ReportState = { ...REPORT_HOME, plantSales: '1.6 Cr' }, shop: ReportState = { ...home, kind: 'trading', cost: { ...REPORT_HOME.cost, furniture: '22 L' } };
     const w = workView(shop)!, cards = [...w.keep, ...w.keepNot, ...w.change, ...w.changeNot];
     expect(cards.map((c) => c.id)).not.toContain('capacity');
     expect(cards.map((c) => c.ask?.note ?? '').join(' ')).not.toMatch(/plant/);
-    expect(workView(REPORT_HOME)!.keep[0].ask?.note).toMatch(/needs a plant/);
+    // A maker who gave the plant's own sales is told how the change sits in it; one who typed the sales as one sum is asked nothing of it (ARCH3).
+    expect(workView(home)!.keep[0].ask?.note).toMatch(/Within the plant/);
+    expect(workView(REPORT_HOME)!.keep[0].ask).toBeUndefined();
     expect([...ruledOut(EX())]).not.toContain('machinery');
   });
 

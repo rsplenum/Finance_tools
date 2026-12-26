@@ -4,7 +4,7 @@
  * read one thing. Nothing here works out a figure: the engine sets a stance on the sliders (engine/officer.ts), and a figure
  * is written as the answers hold it (model.ts `put`), read back by the same.
  */
-import { AS_TYPED, type Levers } from '../../../engine/plan';
+import { AS_TYPED, salesByPrice, type Levers } from '../../../engine/plan';
 import { PERIOD_MONTHS, emisOf } from '../../../engine/loan';
 import type { OnLevers } from '../../../engine/officer';
 import type { Change } from '../../../engine/work';
@@ -86,7 +86,9 @@ export function ofVersion(s: ReportState, v: Version): Arranged {
   lv.promoters = up(by(by(x.loan.amount, n('loan.amount')), lv.unsecured));
   lv.wc = up(by(x.wcLimit, n('wcLimit')));
   lv.fixed = up(-(share(n('fixed'), x.fixedCosts) ?? 0));
-  lv.sales = up(s.salesBy === 'typed' ? share(n('sales'), x.sales) : share(amountOf((to.get('utilisation') ?? '').split(',')[0]), x.utilisationPct?.[0]));
+  // A price was rounded up to its paisa, so the slider is the least rise that reaches every price.
+  const rise = (q: { price?: number }, i: number) => { const to = n(`product.${i}.price`); return !q.price || to === undefined || to <= q.price ? 0 : Math.floor(((to - 0.01) / q.price - 1) * 1000 + 1e-6) + 1; };
+  lv.sales = up(salesByPrice(x) ? Math.max(0, ...(x.products ?? []).map(rise)) : s.salesBy === 'typed' ? share(n('sales'), x.sales) : share(amountOf((to.get('utilisation') ?? '').split(',')[0]), x.utilisationPct?.[0]));
   lv.collateral = up(by(n('collateral') ?? 0, x.collateral ?? 0));
   lv.moratorium = up(by(hold, x.loan.moratoriumMonths));
   if (hold !== undefined && term !== undefined) lv.instalments = Math.round((term - hold) / each) - (emisOf(x.loan) ?? 0);

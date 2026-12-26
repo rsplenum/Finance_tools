@@ -1,7 +1,8 @@
 /** What a credit officer would ask of the figures so far, by the step that asks them (REPORT37-W3, W4): the engine's queries
  * (`engine/officer.ts`), each on the screen where its answer is typed, on the notepad beside the line it questions, and in
  * one line on a phone's bar. Nothing is worked out here. */
-import { inr } from '../../../engine/util';
+import { brief as short, monthsText as months } from '../desk/inputs';
+import type { OfficerAsked as Asked, OfficerNote } from '../desk/contract';
 import { officerQueries, type OfficerQuery } from '../../../engine/officer';
 import { boxOfField } from './limits';
 import { inputOf, plainOf, shareFor, type ReportState } from './model';
@@ -14,10 +15,7 @@ const BOX: Record<string, string> = { fixedCosts: 'fld-fixedMonth', collateral: 
   'loan.amount': 'fld-tl-amount', 'loan.tenureMonths': 'fld-tenure', 'loan.moratoriumMonths': 'fld-tl-moratorium' };
 
 /** One query as the notepad writes it. `brief`: the same in a phone's one line. */
-export interface OfficerAsked { id: OfficerQuery['id']; step: StepId; box: string; tone: OfficerQuery['tone']; brief: string; eq: string; says: string; question: string }
-/** An amount short enough for a phone's bar: ₹24.1 L, ₹1.25 Cr. */
-const short = (n: number) => (n >= 1e7 ? `₹${+(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `₹${+(n / 1e5).toFixed(1)} L` : `₹${inr(n)}`);
-const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
+export type OfficerAsked = Asked<StepId, OfficerQuery['id']>;
 function briefOf(q: OfficerQuery): string {
   const { is, by } = q;
   if (is === undefined || by === undefined) return q.says;
@@ -34,6 +32,9 @@ function briefOf(q: OfficerQuery): string {
     default: return `EMIs start ${months(by)} after first sales`;
   }
 }
+/** The same limit under the means of finance on At a glance: whose limit it is, then the rupees above it. */
+const glanceOf = (q: OfficerQuery, s: ReportState): { glance?: string } => (q.id !== 'loanShare' || q.by === undefined || q.norm === undefined ? {} : {
+  glance: `Term loan is ${short(q.by)} above the ${s.bankMargin?.trim() ? 'bank’s' : / most for /.test(q.eq) ? 'scheme’s' : 'typical'} ${+q.norm.toFixed(1)}% limit` });
 const queriesOf = (s: ReportState): OfficerQuery[] => {
   const o = otherOf(s), most = o?.shareMost;
   return officerQueries(inputOf(s), { kind: s.kind, of: shareFor(s), category: s.category,
@@ -42,10 +43,9 @@ const queriesOf = (s: ReportState): OfficerQuery[] => {
 /** Every query on the case so far, the ones that stop it first. */
 export function officerAsks(s: ReportState): OfficerAsked[] {
   return queriesOf(s).flatMap((q) => { const box = BOX[q.field] ?? boxOfField(q.field);
-    return box ? [{ id: q.id, step: stepOfBox(box, s) as StepId, box, tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }] : []; });
+    return box ? [{ id: q.id, step: stepOfBox(box, s) as StepId, box, tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question, ...glanceOf(q, s) }] : []; });
 }
 
-export interface OfficerNote { id: string; box: string; says?: string; question: string; tone: OfficerQuery['tone'] }
 export function officerNotes(s: ReportState, asks = officerAsks(s)): Partial<Record<StepId, OfficerNote[]>> {
   const most = otherOf(s)?.shareMost, out: Partial<Record<StepId, OfficerNote[]>> = {};
   for (const q of asks) (out[q.step] ??= []).push({ id: q.id, box: q.box, tone: q.tone, question: q.question, // The bar beside the loan says the usual share, never the scheme's own limit.

@@ -31,6 +31,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-97 (26-12-2026), Rahul's review of PR #699 (ARCH3, the desk kit), on a real phone.** "fix these 3 real-phone UX bugs directly inside `site/src/desk/` … so all 6 upcoming modules inherit them cleanly from Day 1." The proof of each is in `tests/desk.test.ts` and `tests/report-wave4.test.ts` under UX-97 and in `scripts/report-walk.mjs`.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| 1a | "tapping `Review` (or the bar) MUST open the Notepad directly to `Case notes`, scrolled to and briefly highlighting the exact query card" | Done: `review()` in the kit opens the page, focuses the card and lights it for 2.4 s | `useDesk.tsx`, `Notepad.tsx` (smooth-flow) |
+| 1b | "whenever an LTV / margin norm is breached, show a quiet inline amber note right under `Means of finance`" | Done: `OfficerAsked.glance`, drawn before and after the answer; on the page only, not on the issued report | `Notepad.tsx`, `Paper.tsx`, `officer-notes.ts` (show-dont-tell) |
+| 1c | "All 8 ratios pass · 1 officer check open above" | Done: `asks` on the cockpit; beside the notepad, where no bar stands above, it has its own Review | `desk/Cockpit.tsx` (show-dont-tell) |
+| 2 | `Repayment methods`: "comfortable vertical padding (`12px 14px`) … calm separation between rows (`6–8px`)" | Done: each way its own row of two lines, 8 px apart, at most 432 px wide | `desk/cockpit.css` (walk-and-space) |
+| 3a | "Make sure the `Sales` slider renders across ALL sales input modes" | Done: with every year at 85% of capacity or more the slider had no room and was hidden (the dairy, poultry, restaurant and hotel samples); it now raises every price by the same per cent, at most 25% | `engine/plan.ts`, `model.ts`, `arrange.ts` (money-maths-checks) |
+| 3b | "NEVER render a `Keep as entered` lock pill … unless at least one corresponding slider in that group is actually visible" | Done: `keepsOn` in the kit; a locked slider stays on the desk, greyed, at its entered figure, where it used to vanish | `desk/Cockpit.tsx`, `MakeItWork.tsx` (smooth-flow) |
+| 3c | "hide `Added security` when security cover already passes" | Done | `model.ts` `planOf` (smooth-flow) |
+
 **UX-96 (26-12-2026), Rahul's review of PR #698 (REPORT37, Wave 4), a full desktop walk.** "Surgical polish pass … fix ALL 12 cleanly in one pass without redesigning the core architecture." The proof of each is in `tests/report-wave4.test.ts` under UX-96 and in the browser walk `scripts/report-walk.mjs`.
 
 | # | Point | Status | Reaches |

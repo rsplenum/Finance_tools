@@ -7,7 +7,8 @@
  *   a smaller term loan, all the room left unless less finishes the plan;
  * - unsecured loans and fixed costs only as the borrower sets them (`held`): no limit for them is known;
  * - sales: by the drivers, the use of the capacity, no year above the most a plan takes (85%, a placeholder), all of it
- *   unless less finishes; typed, the least that meets what higher sales can reach;
+ *   unless less finishes; typed, the least that meets what higher sales can reach; with no room left in the capacity,
+ *   by hand only, every price raised by the same per cent (D-UX-460): a plan made here leaves such sales as entered;
  * - the lender's: a longer moratorium, then more instalments, the whole term within the longest (180 months), each the
  *   fewest that meet what it can reach without losing a level met;
  * - the collateral last, since it moves only the security cover: the market value that brings it to its level.
@@ -46,6 +47,8 @@ export function withLevers(x: ReportInput, l: Levers): ReportInput {
   if (l.sales) {
     const f = 1 + l.sales / GRID, most = LEVELS.capacity.mostUsePct;
     if (x.salesBy === 'typed') y.sales = up((x.sales as number) * f, 0);
+    // No room left in the use of the capacity: the same rise comes from the price, of every product by the same per cent.
+    else if (salesByPrice(x)) { if (x.products) y.products = x.products.map((p) => ({ ...p, price: up((p.price as number) * f, 2) })); else y.price = up((x.price as number) * f, 2); }
     else y.utilisationPct = (x.utilisationPct as number[]).map((p) => (p >= most ? p : Math.min(most, up(p * f, 2))));
   }
   if (l.collateral) y.collateral = (x.collateral ?? 0) + l.collateral;
@@ -100,6 +103,10 @@ export function salesLimit(x: ReportInput): number | undefined {
   const most = LEVELS.capacity.mostUsePct, low = (x.utilisationPct ?? []).filter((p) => p > 0 && p < most);
   return low.length ? Math.ceil((most / Math.min(...low) - 1) * GRID - EPS) : 0;
 }
+
+/** Every year of the capacity's use already at the most a plan takes: sales can rise by the price alone, which only the
+ * borrower raises, by hand (UX-97.3); a plan worked by itself still takes sales at that limit as they stand. */
+export const salesByPrice = (x: ReportInput): boolean => salesLimit(x) === 0;
 
 export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Blocked {
   const base = projectReport(x);
@@ -206,7 +213,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
   }
   const atLimit = LEVER_IDS.filter((id) => l[id] > 0 && (
     id === 'promoters' || id === 'wc' ? most !== undefined && u.r.finance.promoter >= most - 1 :
-    id === 'sales' ? sales !== undefined && l.sales >= sales :
+    id === 'sales' ? sales !== undefined && sales > 0 && l.sales >= sales :
     id === 'moratorium' || id === 'instalments' ? termRoom(l) < monthsEach : false));
   return {
     levers: l, limits: { ...(most !== undefined ? { promotersMost: most } : {}), ...(sales !== undefined ? { sales } : {}), termRoom: termRoom(AS_TYPED), monthsEach, leastLoan, fewest },

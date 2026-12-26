@@ -537,8 +537,8 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
     // Case R at ₹70,00,000 (tests/work.test.ts by hand): sales of ₹83,65,000 with fixed costs of ₹1,20,700 a month, a plant
     // selling ₹1,44,08,467 running full. PR-22: sales alone would need ₹91,21,000, 30.3% more, past the most proposed.
     const sales = workView(REPORT_HOME)!.keep[0];
-    expect([sales.head, sales.text, sales.ask?.id, sales.ask?.note]).toEqual(['Several changes together', 'Sales in a full first year: ₹70,00,000 → ₹83,65,000. Fixed costs a month: ₹1,50,000 → ₹1,20,700.', 'plantSales',
-      'It needs a plant that sells ₹1,44,08,467 a year at full capacity.']);
+    // Sales typed as one sum a year say nothing of the plant until its own sales are given (ARCH3).
+    expect([sales.head, sales.text, sales.ask]).toEqual(['Several changes together', 'Sales in a full first year: ₹70,00,000 → ₹83,65,000. Fixed costs a month: ₹1,50,000 → ₹1,20,700.', undefined]);
     const { s, changes } = applyWay(REPORT_HOME, sales);
     expect(changes.map((c) => c.text ?? `${c.label}: ${c.was} → ${c.now}`)).toEqual(['Sales: 70,00,000 → 83,65,000', 'Fixed costs: 18 L → 14,48,400']);
     expect([preview(s).misses, preview(s).needs]).toEqual([undefined, []]);

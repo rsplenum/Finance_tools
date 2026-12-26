@@ -300,6 +300,11 @@
           "file": "site/src/report/Cockpit.tsx",
           "kind": "shared",
           "where": "project report, Your report: the eight sliders on the shared Desk, the three stances (engine/officer.ts) and the engine’s own changes, in one workspace; a trial until “Use these changes”"
+        },
+        {
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: the sliders, their score and the way back, for every tool on it"
         }
       ],
       "skip": [
@@ -489,7 +494,7 @@
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
         },
         {
-          "file": "site/src/report/Cockpit.tsx",
+          "file": "site/src/desk/Cockpit.tsx",
           "kind": "copy",
           "where": "project report: the checks’ line that says which year is the lowest, and the way to the yearly table"
         }
@@ -1847,7 +1852,7 @@
           "where": "DSCR: the download as the sheet's one filled button"
         },
         {
-          "file": "site/src/report/notepad.css",
+          "file": "site/src/desk/notepad.css",
           "kind": "copy",
           "where": "project report: the notepad’s room beside the steps and beside the answer"
         }
@@ -2405,9 +2410,9 @@
           "where": "the shared download part: its heading, left out where the page gives its own (the project report’s one button)"
         },
         {
-          "file": "site/src/report/Cockpit.tsx",
+          "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
-          "where": "project report, Your report: the workspace’s heading and one line under it"
+          "where": "the desk kit: the cockpit’s own heading"
         },
         {
           "file": "site/src/report/WriteUp.tsx",
@@ -2415,9 +2420,14 @@
           "where": "project report, Write-up & Cover: the write-up’s heading and one line under it"
         },
         {
-          "file": "site/src/report/Notepad.tsx",
+          "file": "site/src/desk/Notepad.tsx",
           "kind": "copy",
           "where": "project report: the headings on the notepad’s pages"
+        },
+        {
+          "file": "site/src/desk/OfficerAsks.tsx",
+          "kind": "shared",
+          "where": "the desk kit: the officer’s questions under a step"
         }
       ],
       "skip": [
@@ -2643,22 +2653,22 @@
           "where": "a paid tool, for a buyer back from paying: one line, \"Opening your downloads…\", appears after half a second if the page is still restoring; it only appears, nothing moves"
         },
         {
-          "file": "site/src/report/Notepad.tsx",
+          "file": "site/src/desk/Notepad.tsx",
           "kind": "shared",
           "where": "project report: a page of the notepad flips and the phone’s sheet glides, through still()"
         },
         {
-          "file": "site/src/report/cockpit.css",
+          "file": "site/src/desk/cockpit.css",
           "kind": "copy",
           "where": "project report: the sliders and the sensitivity strip settle"
         },
         {
-          "file": "site/src/report/notepad.css",
+          "file": "site/src/desk/notepad.css",
           "kind": "copy",
           "where": "project report: the notepad’s flip and the phone’s sheet"
         },
         {
-          "file": "site/src/report/flight.ts",
+          "file": "site/src/desk/flight.ts",
           "kind": "shared",
           "where": "project report: the grains that carry a picked cover to the page, none under reduced motion"
         },
@@ -2758,9 +2768,9 @@
           "where": "project report: a benchmark changed in place from the live sheet, through the CMA’s bar model (benchmarkFields, withBenchmark in board-model.ts), itself a copy to merge with level-scale.ts"
         },
         {
-          "file": "site/src/report/Cockpit.tsx",
+          "file": "site/src/desk/Cockpit.tsx",
           "kind": "copy",
-          "where": "project report: a benchmark changed by its − and + under the sliders, through board-model.ts"
+          "where": "the desk kit: a benchmark changed by its − and + under the sliders, through board-model.ts"
         }
       ],
       "skip": [
@@ -3362,7 +3372,7 @@
           "where": "Archetype 3: the sheet tabs take the focus only on an arrow, Home or End pressed on a tab (the WAI-ARIA tabs pattern)"
         },
         {
-          "file": "site/src/report/Notepad.tsx",
+          "file": "site/src/desk/Notepad.tsx",
           "kind": "copy",
           "where": "project report: focus goes into the phone’s sheet and back to the bar that opened it"
         },
@@ -3370,6 +3380,11 @@
           "file": "site/src/report/WriteUp.tsx",
           "kind": "shared",
           "where": "project report: focus goes to the paragraph opened, and back to it on Done"
+        },
+        {
+          "file": "site/src/desk/useDesk.tsx",
+          "kind": "shared",
+          "where": "the desk kit: Enter, Continue and an empty box’s name land on the box"
         }
       ],
       "skip": [
@@ -3486,6 +3501,11 @@
           "file": "site/src/report/Cockpit.tsx",
           "kind": "shared",
           "where": "project report: the year named under a check and in the stress drawer, through keepYears"
+        },
+        {
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: the year named beside a miss, through keepYears"
         }
       ]
     },
@@ -3647,6 +3667,11 @@
           "file": "site/src/report/Cockpit.tsx",
           "kind": "shared",
           "where": "project report: a benchmark typed, through keypad"
+        },
+        {
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: a benchmark typed under the sliders"
         }
       ],
       "skip": [
@@ -3834,7 +3859,7 @@
           "where": "project report: the room for lower sales, higher costs and a higher rate (engine/officer.ts fragilityOf), and the three together in a drawer"
         },
         {
-          "file": "site/src/report/cockpit.css",
+          "file": "site/src/desk/cockpit.css",
           "kind": "copy",
           "where": "project report: the look of the strip and the drawer"
         }
@@ -4016,7 +4041,7 @@
           "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
         },
         {
-          "file": "site/src/report/Notepad.tsx",
+          "file": "site/src/desk/Notepad.tsx",
           "kind": "copy",
           "where": "project report: the notepad’s third page, chapter 8 with each assumption changed in place"
         }
@@ -4737,9 +4762,14 @@
           "where": "the DSCR: linked fields, a tax rate in a misfit read to two places"
         },
         {
-          "file": "engine/loan-share.ts",
+          "file": "engine/repo-rate.ts",
           "kind": "shared",
-          "where": "the suggested rate: the repo rate plus the spread, to two places"
+          "where": "the suggested rates: the repo rate plus the points a bank adds, to two places"
+        },
+        {
+          "file": "engine/eligibility-check.ts",
+          "kind": "copy",
+          "where": "eligibility: the home rate worked again from the repo rate, to two places"
         }
       ],
       "skip": [

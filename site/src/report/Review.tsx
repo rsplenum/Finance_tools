@@ -7,6 +7,7 @@
  * report is worked, its own cost and means of finance; every assumption in its chapter. Test ids: `rep-head-<id>`,
  * `rep-left` (and `-bar`, `-sheet`). Nothing here works out a figure (rule 12).
  */
+import type { Assumption, NoteBlank, NoteLine, NotePart } from '../desk/contract';
 import type { ComponentChildren } from 'preact';
 import { inr } from '../../../engine/util';
 import { HEADS } from '../../../engine/report';
@@ -33,9 +34,6 @@ const SAY = {
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
-/** One thing the report assumes until changed (D-UX-32): what, its value in a few words, the whole of it, why in one
- * sentence (the data file's `reason`) and why in full. Shown in the notepad's assumptions. */
-export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void }
 export interface ReviewProps {
   s: ReportState; p: ReportPreview; pro: boolean;
   steps: Step[]; at: number; left: Record<StepId, number>; total: number;
@@ -355,9 +353,6 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
 
 /** REPORT37-W4: the case notes on the officer's notepad, five short parts and not a head a step: every answer given, each
  * changed where it stands; the officer's queries under the line they question; the fields left blank by name alone. */
-export interface NoteLine extends ReviewLine { inline?: (done: () => void) => ComponentChildren; asks: OfficerAsked[] }
-export interface NoteBlank { key: string; label: string; wanted: boolean; inline?: (done: () => void) => ComponentChildren; go: () => void }
-export interface NotePart { id: string; name: string; steps: StepId[]; left: number; lines: NoteLine[]; blanks: NoteBlank[]; added: { label: string; value: string }[]; total?: { label: string; value: string }; loose: OfficerAsked[] }
 const NOTE_PARTS: { id: string; name: string; steps: StepId[] }[] = [
   { id: 'who', name: 'The business', steps: ['project', 'kind', 'who'] },
   { id: 'cost', name: 'Cost of project', steps: ['cost'] },

@@ -182,7 +182,7 @@ export function paidPapers(tool: string): { name: string; paper: string; until: 
 }
 /**
  * Until when this paper is open on this device (ms), or undefined. For the report, at `level`: a pass opens the level paid
- * and those below it (price.json `up`); with no level asked (its pages on the screen, report/gate.ts), any level paid.
+ * and those below it (price.json `up`); with no level asked (its pages on the screen, desk/gate.ts), any level paid.
  */
 /**
  * What the downloads say of the payments held in this browser for a tool (UX-83.2): this borrower's own, or, only while
@@ -256,7 +256,7 @@ async function post<T>(path: string, body: unknown): Promise<T> {
   return j;
 }
 
-/** Tells the page a payment's state changed: the gate, the note of a payment on its way, the report's pages (report/gate.ts). */
+/** Tells the page a payment's state changed: the gate, the note of a payment on its way, the report's pages (desk/gate.ts). */
 const changed = () => { try { dispatchEvent(new Event('paid')); } catch { /* no window: a test */ } };
 function keep(tool: string, h: Held) {
   // "Paid" is not counted from here (ORDERS1): our server counts an order's payment itself, once, by the order's number.

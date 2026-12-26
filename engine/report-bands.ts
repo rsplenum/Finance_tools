@@ -11,6 +11,10 @@
  * and fixed costs over sales) and left out when the two disagree (money-maths-checks).
  */
 import DATA from './data/report/bands.json';
+import RATIO_DATA from './data/ratios.json';
+import { GOING_RATE } from './loan-share';
+import { REPO, REPO_TEXT } from './repo-rate';
+import { SENSE } from './sense';
 import { costsOf, projectReport, type ReportInput } from './report';
 
 /** The kind of business, as the report asks it right after who borrows. */
@@ -38,7 +42,7 @@ export interface BandRow {
 export const BANDS = DATA as unknown as { date: string; reviewBy: string; sources: BandSource[]; bands: BandRow[] };
 
 export interface BandFlag {
-  id: BandRow['id'];
+  id: BandRow['id'] | 'rate' | 'wcRate';
   field: string;
   /** The figure set against the band (%). */
   typed: number;
@@ -75,10 +79,26 @@ export function bestMargin(x: ReportInput): { pct: number; fy: string } | undefi
   return best;
 }
 
+/**
+ * RATE-FLOOR (D-UX-175, D-DATA-31): a loan's rate typed under RBI's repo rate asks once, whatever the business, as banks
+ * price over it. The floor is the one home's (`engine/repo-rate.ts`); the band drawn runs from it to the going rate. A
+ * rate the box already questions as a month's rate or a fraction (`engine/sense.ts`) is not asked twice.
+ */
+export const RATE_FLOOR = REPO.pct;
+const REPO_SOURCE: BandSource = { id: 'repo', what: REPO.what.replace("'", '’'), where: REPO.where, date: REPO.date, quote: REPO.source, checked: REPO.sure === 'verified' };
+function rateFlags(x: ReportInput): BandFlag[] {
+  const rows = [['rate', 'loan.ratePct', 'Interest rate', x.loan.ratePct], ['wcRate', 'wcRatePct', 'Interest rate on the limit', x.wcRatePct]] as const;
+  return rows.flatMap(([id, field, label, v]) => {
+    if (!isNum(v) || v >= RATE_FLOOR || v < SENSE.monthRate.below) return [];
+    const eq = `${label} ${v}% < RBI’s repo rate ${REPO_TEXT}`, says = RATIO_DATA.rate.says, question = `Is ${v}% right?`;
+    return [{ id, field, typed: v, usual: [RATE_FLOOR, GOING_RATE.pct], eq, says, question, text: `${eq}. ${says} ${question}`, source: REPO_SOURCE, key: `${id}:${RATE_FLOOR}:${v}` }];
+  });
+}
+
 /** The figures typed that sit past a usual band, each with its question; none for a kind no source speaks for. */
 export function reportBands(x: ReportInput, kind: BandKind | undefined): BandFlag[] {
-  if (!kind) return [];
-  const out: BandFlag[] = [];
+  const out: BandFlag[] = rateFlags(x);
+  if (!kind) return out;
   for (const b of BANDS.bands) {
     if (!b.kinds.includes(kind)) continue;
     const source = BANDS.sources.find((s) => s.id === b.source) as BandSource;

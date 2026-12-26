@@ -18,13 +18,13 @@
   "preliminaryYears": 5,
   "dscrMethod": "common",
   "goingRate": {
-    "repoPct": 6.0,
+    "repo": "repo-rate.json",
     "spreadPoints": 3.36,
     "date": "2026-12-25",
     "sure": "verified",
     "read": "2026-12-25",
     "why": "The rate suggested for a new business loan until the borrower types the bank's: RBI's repo rate plus the average spread at which banks' new floating-rate MSME loans were priced over it (public and private banks alike). A scheme sets no rate of its own: PMEGP, PMFME and Mudra loans carry the bank's normal rate. A small or new borrower may be quoted more",
-    "source": "RBI, Monetary Policy Statement, 4 December 2026: repo rate 6.00% (rbi.org.in, BS_PressReleaseDisplay.aspx?prid=64116); RBI, Monetary Policy Report, October 2026, Table II.8, spread of the weighted average lending rate on fresh rupee loans over the repo rate, MSME loans, domestic banks, August 2026: 3.36 percentage points (rbi.org.in, PublicationsView.aspx?id=24085); both read 25-12-2026"
+    "source": "The repo rate: repo-rate.json; RBI, Monetary Policy Report, October 2026, Table II.8, spread of the weighted average lending rate on fresh rupee loans over the repo rate, MSME loans, domestic banks, August 2026: 3.36 percentage points (rbi.org.in, PublicationsView.aspx?id=24085), read 25-12-2026"
   },
   "loanShare": {
     "date": "2026-12-25",

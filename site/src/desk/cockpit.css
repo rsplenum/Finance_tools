@@ -60,7 +60,7 @@
 .cock-desk .fader-group-name { white-space: nowrap; }
 .cockpit .fader-name { overflow-wrap: normal; hyphens: none; }
 @container (max-width: 26rem) { .cockpit .fader-name { font-size: 11px; letter-spacing: -0.01em; }
-  .cock-desk .fader-desk { --long: 1.75fr; --mid: 1.25fr; }
+  .cock-desk .fader-desk { --long: 1.7fr; --mid: 1.25fr; }
   .cock-desk .fader-desk[data-n='9'] :is(.fader-name, .fader-group-name) { letter-spacing: -0.03em; } }
 
 /* The count and the two ways on: room held for the buttons, so nothing under them moves as a slider does. */
@@ -69,6 +69,13 @@
 .cock-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .cock-buttons:empty { display: none; }
 .cock-quiet { font-size: 0.8125rem; color: var(--ink-muted); }
+/* The officer's checks still open: the bar over a phone's page has them and its own Review; beside the notepad the way to them is here. */
+.cock-review { display: none; }
+@media (width >= 64rem) {
+  .cock-above { display: none; }
+  .cock-review { display: inline-block; min-height: 1.625rem; margin-left: 0.5rem; padding: 0 0.625rem; border: 1px solid var(--line-strong, var(--ink-muted)); border-radius: 999px; background: none; color: var(--ink); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+  .cock-review:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); }
+}
 .cock-moves { margin-top: 1rem; font-size: 0.875rem; }
 .cock-moves dl { margin-top: 0.375rem; }
 .cock-moves dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: 0.1875rem 0; }
@@ -129,22 +136,18 @@
 
 /* The ways to repay: one segmented row, each column the same four lines. */
 .cock-repay { margin-top: 1.5rem; }
-/* A way to repay a line (UX-96.7): its name, the payment, the interest over the loan, met or missed, in columns down the list. */
-.cock-ways { display: grid; grid-template-columns: auto auto minmax(max-content, 1fr) auto; margin-top: 0.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.cock-way { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 0.625rem; align-items: center; min-height: 2.25rem; padding: 0.25rem 0.75rem; border-radius: 11px; text-align: left; font-size: 0.8125rem; line-height: 1.3; color: var(--ink); }
-.cock-way + .cock-way { box-shadow: inset 0 1px 0 var(--line); }
-.cock-way[aria-pressed='true'], .cock-way + .cock-way[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
-.cock-way b { font-size: 0.8125rem; font-weight: 600; white-space: nowrap; }
-.cock-pay { font-size: 0.875rem; font-weight: 650; white-space: nowrap; }
+/* A way to repay (UX-96.7, UX-97.2): its own row of two lines, the name with the payment, then the interest over the loan with met or
+ * missed; no wider than the two read together, and 8 px from the next. */
+.cock-ways { display: grid; gap: 0.5rem; max-width: 27rem; margin-top: 0.625rem; }
+.cock-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: baseline; padding: 0.75rem 0.875rem; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.4; color: var(--ink); }
+.cock-way > :nth-child(2n) { justify-self: end; text-align: right; }
+.cock-way:hover { box-shadow: inset 0 0 0 1px var(--ink-muted); }
+.cock-way[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.cock-way b { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
+.cock-pay { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
 .cock-int { font-size: 0.78125rem; color: var(--ink-muted); white-space: nowrap; }
 .cock-int > .num { color: var(--ink); }
 .cock-pass { font-weight: 600; white-space: nowrap; }
-@container (max-width: 34rem) {
-  .cock-ways { grid-template-columns: minmax(0, 1fr) auto; }
-  .cock-way { row-gap: 0; padding: 0.25rem 0.75rem; line-height: 1.2; }
-  .cock-pay { font-size: 0.8125rem; } .cock-int, .cock-pass { font-size: 0.75rem; }
-  .cock-way > :nth-child(2n) { justify-self: end; text-align: right; }
-}
 
 .cockpit :is(button, summary, .cock-compare):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -155,7 +158,14 @@
 .cock-none { display: flex; align-items: center; min-height: 5.75rem; padding: 0 0.875rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
 .cock-why { margin-top: 0.75rem; border-bottom: 1px solid var(--line); }
 .cock-why .mend-chart { margin-top: 0; }
-@container (max-width: 26rem) { .cockpit .fader-val small { font-size: 11px; } }
+/* A phone's readouts (Rahul, 26-12-2026): the rupee sign small and light, so each figure stands apart from the next, with
+ * air to the knob under it and to the frame. */
+@container (max-width: 26rem) {
+  .cockpit .fader-desk { column-gap: 4px; padding-inline: 8px; }
+  .cockpit .fader-val { margin-bottom: 4px; font-size: 11.5px; font-weight: 600; letter-spacing: -0.02em; }
+  .cockpit .fader-val i { margin-right: 0.5px; font-size: 0.8em; font-weight: 450; }
+  .cockpit .fader-val small { margin-top: 1px; font-size: 11px; }
+}
 
 /* What comes in once every benchmark is met: a quiet fade, never a jump. */
 @media (prefers-reduced-motion: no-preference) {

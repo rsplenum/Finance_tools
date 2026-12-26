@@ -12,7 +12,6 @@ import { autofill, BUTTON, CheckCard, Choice, HINT, SelectField, TextField, type
 import { misread } from '../words';
 import { boxSaid } from '../ids';
 import { drawnActivity, inputOf, primaryOf, quotedOf, type ReportFacts, type ReportState } from './model';
-import type { OfficerNote } from './officer-notes';
 import { NO_QUOTE, noneOffered, OFFER_LABELS, OFFER_ORDER, offersOf, OTHER_CHOICES, otherFlags, otherOf, otherPctOf, otherWorked, paperLabel, papersOffered, typedSubsidy, withOffer, withOther, type Offer, type QuoteText } from './offers';
 
 type Update = (f: (x: ReportState) => ReportState) => void;
@@ -143,16 +142,4 @@ export function Quotations({ s, update }: { s: ReportState; update: Update }) {
       {q && Math.round(q.total) !== amountOf(s.cost.machinery) && <button type="button" data-testid="rep-quote-use" class={`mt-2 ${BUTTON}`} onClick={() => update((x) => ({ ...x, cost: { ...x.cost, machinery: inr(q.total, Number.isInteger(q.total) ? 0 : 2) } }))}>Use this as the machinery cost</button>}
     </div>
   </fieldset>;
-}
-
-/** What a credit officer would ask of this step's figures, quiet under the questions. */
-export function OfficerAsks({ list }: { list?: OfficerNote[] }) {
-  if (!list?.length) return null;
-  return <aside aria-labelledby={`officer-${list[0].id}`} data-testid="rep-officer" class="mt-8 max-w-[40rem] border-l-2 border-line pl-4">
-    <h3 id={`officer-${list[0].id}`} class="text-sm font-medium text-ink-muted">A credit officer may ask</h3>
-    <ul class="mt-1 space-y-2">{list.map((n) => <li key={n.id} data-query={n.id}>
-      <p class="text-ink text-pretty">{n.question}</p>
-      {n.says && <p class="text-sm text-ink-muted text-pretty">{n.says}</p>}
-    </li>)}</ul>
-  </aside>;
 }

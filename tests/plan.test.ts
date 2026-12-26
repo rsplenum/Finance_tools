@@ -21,7 +21,7 @@
 import { describe, it, expect } from 'vitest';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { diagnose } from '../engine/ratios';
-import { AS_TYPED, makePlan, salesLimit, withLevers, type Levers, type Plan } from '../engine/plan';
+import { AS_TYPED, makePlan, salesByPrice, salesLimit, withLevers, type Levers, type Plan } from '../engine/plan';
 import { CASE_R } from './report.test';
 import { P } from './viable.test';
 
@@ -113,6 +113,20 @@ describe('by the drivers: the use of the capacity, no year above 85%', () => {
     expect(p.works).toBe(false);
     expect(p.still.length).toBeGreaterThan(0);
   });
+});
+
+describe('by the drivers with no room left in the capacity: sales rise by the price (UX-97.3)', () => {
+  const full: ReportInput = { ...P, utilisationPct: [85, 90, 90] };
+  it('leaves the use alone and raises the price by the slider’s own per cent, to the paisa', () => {
+    expect([salesLimit(full), salesByPrice(full), salesByPrice(P)]).toEqual([0, true, false]);
+    const y = withLevers(full, { ...AS_TYPED, sales: 100 });
+    expect(y.utilisationPct).toEqual([85, 90, 90]);
+    expect(y.price).toBeCloseTo((P.price as number) * 1.1, 2);
+    // Three products by hand: ₹220 × 1.1 = ₹242; ₹90 × 1.1 = ₹99; ₹12.35 × 1.1 = ₹13.585, up to ₹13.59.
+    const many = withLevers({ ...full, products: [220, 90, 12.35].map((price, i) => ({ name: `P${i}`, units: 10, price })) as ReportInput['products'] }, { ...AS_TYPED, sales: 100 });
+    expect(many.products?.map((p) => p.price)).toEqual([242, 99, 13.59]);
+  });
+  it('is the borrower’s to raise: a plan worked by itself still leaves sales as entered', () => { expect((makePlan({ ...full, price: 100 }) as Plan).levers.sales).toBe(0); });
 });
 
 describe('the figures a plan writes', () => {
