@@ -1,6 +1,7 @@
 /**
  * The cockpit (REPORT37-W4, PR-24 to PR-28): one place to tune the plan. The versions pinned over it, the three stances, the
- * sliders, every ratio with its benchmark to step, how much each figure can slip, and the ways to repay: all on one
+ * sliders, every ratio with its benchmark to step, how much each figure can slip, and the ways to repay: while the project
+ * is not viable only what mends it shows (UX-96.1), and the rest comes in the moment the sliders meet every benchmark. All on one
  * arrangement (`arrange.ts`), so a tap anywhere shows in all of them, and nothing reaches the report until it is used.
  * Every figure is the engine's, in words from the model; the page works out none.
  */
@@ -44,10 +45,12 @@ export interface CockpitProps {
   loss?: boolean;
   /** A benchmark is missed or the cash runs out: the cockpit is Make it work, else fine-tuning. */
   mend: boolean;
+  /** The project in the report is not viable yet (`standsOf`): only why, the fixes, the sliders and the benchmarks show. */
+  gated: boolean;
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, collateral }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, collateral }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
@@ -82,25 +85,28 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own capital', m: b.own, down: false });
   const theirs = group('lender');
   const use = () => { const n = seatOf(s, a); put(n.s, n.changes); };
-  const ok = b.works && !b.cash;
+  const ok = b.works && !b.cash, whole = !gated || ok;
 
   return <section id={mend ? 'make-it-work' : 'fine-tune'} data-testid="rep-cockpit" aria-labelledby="rep-cockpit-h" class="cockpit">
-    <h3 id="rep-cockpit-h" tabIndex={-1} class="text-sub text-ink">{mend ? W.work : W.tune}</h3>
+    <h3 id="rep-cockpit-h" tabIndex={-1} class={mend ? 'text-sub text-ink' : 'sr-only'}>{mend ? W.work : W.tune}</h3>
+    {gated && loss && p.operating && <p data-testid="rep-why-line" class="cock-reason">{p.operating.brief ?? p.operating.line}</p>}
+    {gated && !loss && <Needed checks={b.checks ?? []} open />}
     {why && <details class="cock-fold cock-why" data-testid="rep-why"><summary><span>Shortfall, year by year</span></summary><div class="cock-fold-in">{why}</div></details>}
     {loss && alone}
-    <Versions s={s} a={a} seat={seat.s} moved={moved} update={update} set={set} name={STANCES.find((d) => { const x = st.seats[d.id]; return x && !x.asIs && moved && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === sayMoves(seat.changes); })?.label} />
+    {(!gated || !!s.versions?.length) && <Versions s={s} a={a} seat={seat.s} moved={moved} update={update} set={set} name={STANCES.find((d) => { const x = st.seats[d.id]; return x && !x.asIs && moved && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === sayMoves(seat.changes); })?.label} />}
     {!loss && !st.waits && <Stances s={s} st={st} at={moved ? sayMoves(seat.changes) : ''} set={set} locks={locks} setLocks={setLocks} />}
     <div class="cock-desk">{yours.length + theirs.length > 0 && <Desk testid="rep-dock" head="Slide up for more, down for less."
-      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} />}</div>
+      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }]} />}</div>
     <div class="cock-act" data-testid="rep-act">
-      <p data-testid="rep-plan-count" aria-live="polite" class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {b.count}</p>
+      <div aria-live="polite"><p data-testid="rep-plan-count" class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {b.count}</p>
+        {gated && ok && moved && <p data-testid="rep-plan-opens" class="cock-quiet">Use these changes to open the report.</p>}</div>
       <div class="cock-buttons">{moved ? <>
         <button type="button" data-testid="rep-plan-back" class={BUTTON} onClick={() => set(PLANNED)}>Back to my figures</button>
         <button type="button" data-testid="rep-plan-use" class={FILLED} onClick={use}>Use these changes</button>
       </> : used.length > 0 ? <>
         <button type="button" data-testid="rep-undo" class={BUTTON} onClick={undo}>Undo</button>
         <button type="button" data-testid="rep-keep" class={BUTTON} onClick={keep}>Keep these</button>
-      </> : <p class="cock-quiet">Your report stays as it is until you use a change.</p>}</div>
+      </> : !gated && <p class="cock-quiet">Your report stays as it is until you use a change.</p>}</div>
     </div>
     <RatioGrid checks={b.checks ?? []} pre="rep" s={s} update={update} note={p.benchmarks} />
     {(moved || used.length > 0) && <div data-testid={moved ? 'rep-plan-steps' : 'rep-used'} role={moved ? undefined : 'status'} class="cock-moves">
@@ -112,13 +118,15 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     </div>}
     <div class="cock-notes">
       {(b.checks ?? []).filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>)}
-      {ic && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
+      {ic && whole && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
       {partNote(b.checks ?? []) && <p data-testid="rep-part-note">{partNote(b.checks ?? [])}</p>}
     </div>
-    <Needed checks={b.checks ?? []} />
-    <Cushion room={rested?.room} works={ok} waiting={!rested} />
-    <StressDrawer s={at} on={rested?.on ?? ''} />
-    <Repay s={at} mine={s} on={rested?.on ?? ''} a={a} set={set} />
+    {!(gated && !loss) && <Needed checks={b.checks ?? []} />}
+    {whole && <div class="cock-more">
+      <Cushion room={rested?.room} works={ok} waiting={!rested} />
+      <StressDrawer s={at} on={rested?.on ?? ''} />
+      <Repay s={at} mine={s} on={rested?.on ?? ''} a={a} set={set} />
+    </div>}
     {!loss && alone}
     <details class="cock-fold" data-testid="rep-limits">
       <summary><span>Limits on the sliders</span></summary>
@@ -219,7 +227,7 @@ function Stances({ s, st, at, set, locks, setLocks }: { s: ReportState; st: Retu
 const markOf = (c?: CheckRow): [sign: string, said: string, ink: string] => (!c || c.verdict === 'wait' ? ['', 'Not worked out yet', 'text-ink-muted'] : c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.near ? ['≈', 'Near', 'text-warn'] : ['✗', 'Misses', 'text-bad']);
 const num = (level: string) => Number(level.split(' ')[0]);
 
-/** Every ratio at the sliders with its benchmark under it (PR-26): − and + step the benchmark, or type it; each bank sets
+/** Every ratio at the sliders with its benchmark on the same line (PR-26, UX-96.7): − and + step the benchmark, or type it; each bank sets
  * its own. `s` left out, the benchmarks are read only (the stress drawer). */
 function RatioGrid({ checks, pre, s, update, note }: { checks: CheckRow[]; pre: string; s?: ReportState; update?: Update; note?: string }) {
   const fields = benchmarkFields('fresh', s?.benchmarks), edited = !!s?.benchmarks && Object.keys(s.benchmarks).length > 0;
@@ -254,10 +262,10 @@ function StepBox({ id, value, bad: wrong, commit }: { id: string; value: string;
 }
 
 /** The shortfall of each miss in its worst year, in rupees: closed, since the grid already says which. */
-function Needed({ checks }: { checks: CheckRow[] }) {
+function Needed({ checks, open }: { checks: CheckRow[]; open?: boolean }) {
   const rows = checks.filter((c) => c.verdict === 'misses' && c.short);
   if (!rows.length) return null;
-  return <details class="cock-fold" data-testid="rep-needed"><summary><span>Shortfall against each benchmark</span></summary>
+  return <details class="cock-fold" data-testid="rep-needed" open={open}><summary><span>Shortfall against each benchmark</span></summary>
     <ul class="cock-fold-in space-y-1 text-sm">{rows.map((c) => <li key={c.id} data-testid={`rep-short-${c.id}`}><span class="font-medium text-ink">{RATIO_SHORT[c.id] ?? c.label}</span> <span class="text-ink-muted">{keepYears(c.short ?? '')}</span></li>)}</ul></details>;
 }
 
@@ -299,21 +307,17 @@ export function StressDrawer({ s, on, start = false }: { s: ReportState; on: str
 }
 
 const WAY: Record<string, string> = { emi: 'EMI', monthly: 'Equal principal', stepped: 'Stepped', quarterly: 'Quarterly' };
-/** The ways to repay side by side (PR-25): the payment, the interest over the loan, met or missed. A tap puts one on the
- * arrangement; the cheapest that meets every benchmark is marked. */
+/** The ways to repay, a line each (PR-25, UX-96.7): the payment, the interest over the loan, met or missed. A tap puts one on
+ * the arrangement; the cheapest that meets every benchmark says so in the verdict's own place. */
 function Repay({ s, mine, on, a, set }: { s: ReportState; mine: ReportState; on: string; a: Arranged; set: (a: Arranged) => void }) {
   const v = useMemo(() => repaymentView(s), [on]), picked = a.over.find((w) => w.key === 'loan.repayment')?.now ?? (mine.loan.repayment || 'emi');
   if (!v) return null;
   const pick = (t: string) => set({ lv: a.lv, over: [...a.over.filter((w) => w.key !== 'loan.repayment'), ...(t === (mine.loan.repayment || 'emi') ? [] : [{ key: 'loan.repayment' as const, now: t }])] });
   return <section class="cock-repay" data-testid="rep-repayment" aria-labelledby="rep-repay-h">
     <h4 id="rep-repay-h">{W.ways}</h4>
-    <div role="group" aria-labelledby="rep-repay-h" class="cock-ways" style={{ '--n': v.rows.length }}>{v.rows.slice().sort((x, y) => Object.keys(WAY).indexOf(x.value) - Object.keys(WAY).indexOf(y.value)).map((r) => <button key={r.value} type="button"
+    <div role="group" aria-labelledby="rep-repay-h" class="cock-ways">{v.rows.slice().sort((x, y) => Object.keys(WAY).indexOf(x.value) - Object.keys(WAY).indexOf(y.value)).map((r) => <button key={r.value} type="button"
       data-testid={`rep-way-${r.value}`} aria-pressed={r.value === picked} class="cock-way" onClick={() => pick(r.value)}>
-      <b>{WAY[r.value] ?? r.label}</b>
-      <span class="cock-pay num">{r.first}</span><span class="cock-then">{r.per}{r.style === 'emi' ? '' : `, ${r.then}`}</span>
-      <span class="cock-int"><span>Total interest</span> <span class="num">{r.interest}</span></span>
-      <span class={`cock-pass ${r.meets ? 'text-good' : 'text-bad'}`}>{r.meets ? '✓ Meets' : '✗ Misses'}</span>
-      {r.proposed && v.rows.length > 1 && <span class="cock-least">Lowest interest</span>}
+      <b>{WAY[r.value] ?? r.label}</b> <span class="cock-pay num">{r.pay}</span> <span class="cock-int"><span class="num">{r.cost}</span> total interest</span> <span class={`cock-pass ${r.meets ? 'text-good' : 'text-bad'}`}>{!r.meets ? '✗ Misses' : r.proposed && v.rows.length > 1 ? '✓ Lowest interest' : '✓ Meets'}</span>
     </button>)}</div>
     {picked === 'stepped' && v.notes.map((n) => <p key={n} class={HINT}>{n}</p>)}
   </section>;

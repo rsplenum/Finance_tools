@@ -22,8 +22,14 @@ export function enterTo(el: HTMLInputElement, step: HTMLElement, needed: string[
   const to = after.find(empty) ?? all.find((x) => x !== el && !after.includes(x) && empty(x) && needed.includes(x.id));
   return to ? { to } : { next: true };
 }
+/** Where a step come to by Continue or Enter takes the focus (UX-96.12): the first box to type in; a choice still open over it
+ * comes first, as it decides the boxes; a step of choices alone, its first open one. */
+export function firstBox(step: HTMLElement): HTMLElement | undefined {
+  const box = [...step.querySelectorAll<HTMLElement>(BOXES)].find(shown), open = firstOpen(step);
+  return box && !(open?.matches(PICKS) && open.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING) ? box : open;
+}
 /** The first question of a step still open, else its first box: a list, a choice and a set of ticks count as open until one is picked. */
-export function firstOpen(step: HTMLElement): HTMLElement | undefined {
+function firstOpen(step: HTMLElement): HTMLElement | undefined {
   const all = [...step.querySelectorAll<HTMLInputElement>(`${BOXES}, ${PICKS}`)].filter(shown);
   // One tick by itself is an extra, never a question left open.
   const ticked = (c: HTMLInputElement) => { const g = c.closest('fieldset')?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]') ?? []; return g.length < 2 || [...g].some((x) => x.checked); };

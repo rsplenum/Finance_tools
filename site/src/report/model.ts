@@ -263,7 +263,10 @@ export const filingOf = (s: ReportState): Filing => ({
 export const primaryOf = (s: ReportState): Primary | undefined => { const x = inputOf(s); return primarySecurity({ cost: x.cost, vehicles: vehiclesOf(fitted(s)), wcLimit: x.wcLimit }); };
 /** The collateral counted: in simple mode only with a property chosen; never on Mudra. */
 const collateralText = (s: ReportState) => (s.scheme === 'mudra' || (simple(s) && !withProperty(s)) ? '' : s.collateral);
-export const wcByOf = (s: ReportState): WcBy | undefined => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
+/** How the limit is set: as chosen; until then a limit typed is the borrower's own, and with none it is worked out for them
+ * (Rahul, 26-12-2026, UX-96.12), so the choice is never the one question left at the report. Read here and never written into
+ * the blank state: a new key there would change the drafts' shape and drop every one kept. */
+export const wcByOf = (s: ReportState): WcBy => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : 'worked');
 /** The limit the report uses: as typed, worked out, or none; undefined while it waits for a figure. */
 export const limitOf = (s: ReportState) => inputOf(s).wcLimit;
 export { MUDRA };
@@ -452,18 +455,19 @@ const SIMPLE_WORDS: [string, string | undefined][] = [
   [TENURE_SHORT, `Total loan tenure at least ${SHORTEST_EMIS} months longer than the moratorium`],
   ['Fixed costs in a full first year', 'Fixed costs a month'], ['The working-capital limit: its interest rate', undefined],
 ];
-const LIMIT_NEED = 'The working-capital limit: calculated, your own figure, or none';
 const LIMIT_WAITS = 'The working-capital limit calculated: it needs the sales, the costs and the days';
 /** The engine's needs as the page asks them: the limit's choice in both modes, simple mode's questions in its own. */
 export function needsWords(s: ReportState, needs: string[]): string[] {
-  const t = simpleTerms(s), by = wcByOf(s), words = needs.map((n) => (!n.startsWith('Working-capital limit applied for') || by === 'typed' ? lineNeed(s, n) : by === 'worked' ? LIMIT_WAITS : LIMIT_NEED));
-  if (!simple(s)) return words;
+  const t = simpleTerms(s), by = wcByOf(s), words = needs.map((n) => (!n.startsWith('Working-capital limit applied for') || by === 'typed' ? lineNeed(s, n) : LIMIT_WAITS));
+  // A limit worked out for them asks nothing of its own: the sales, the costs and the days it waits on are asked by name.
+  const asked = (list: string[]) => { const own = list.filter((n) => n !== LIMIT_WAITS); return own.length ? own : list; };
+  if (!simple(s)) return asked(words);
   // The holiday left empty is the months to the first sales, asked as the selling month; typed, it is its own box.
   const holiday: [string, string | undefined] = ['The term loan: the moratorium', s.loan.moratoriumMonths.trim() ? 'Moratorium before the first instalment' : undefined];
   // The engine's reason after its colon stays with the simple words (EDGE1): "Sales start month: sales would start after the loan is repaid".
   const mapped = words.map((n) => { const w = [...SIMPLE_WORDS, holiday].find(([k]) => n.startsWith(k)); return w ? w[1] && w[1] + n.slice(w[0].length).replace(/^[^:]*/, '') : n; })
     .filter((n): n is string => n !== undefined && !(t.toStart !== undefined && t.toStart < 0 && n.startsWith('Sales start month')));
-  return [...new Set([...mapped, ...simpleNeeds(s)])];
+  return asked([...new Set([...mapped, ...simpleNeeds(s)])]);
 }
 
 /** The two ways in, as the DSCR, the estimate and the CMA name them (UX-2.2: "professional not expert"); the saved value
@@ -482,7 +486,7 @@ export const BANK_SHARE = 100 - WORKING_CAPITAL.marginPct;
 export function workedBars(s: ReportState): { unit: string; rows: { key: string; label: string; n: number; text: string; main?: boolean }[] } | undefined {
   // SIM22e: beside a limit typed, the same two bars say what the days would support (`besideLine` says it in words).
   const by = wcByOf(s);
-  if (by !== 'worked' && by !== 'typed') return undefined;
+  if (by === 'none') return undefined;
   const w = workedLimit(inputOf(s));
   if (!w) return undefined;
   const bank = WORKING_CAPITAL.turnoverBankPct, needLow = w.limit === w.need;
@@ -512,7 +516,7 @@ export function workedLine(s: ReportState): string | undefined {
 /** PR-01, PR-06: the working capital on the cost step, as a sum: the requirement, the bank's limit and what of it goes into
  * the cost. Every figure is the engine's (`workingCapitalAsk`, worked twice there). */
 export function wcAskView(s: ReportState): CauseView | undefined {
-  const by = wcByOf(s), a = by === undefined ? undefined : workingCapitalAsk(inputOf(s));
+  const a = workingCapitalAsk(inputOf(s));
   if (!a || !(a.need > 0.5)) return undefined;
   const rs = (n: number) => `₹${rupees(n)}`, share = `${+a.marginPct.toFixed(2)}%`;
   const limit = a.limit > 0.5 ? [{ label: a.composite ? 'Less: working-capital loan from the bank' : 'Working-capital limit (cash credit), beside the term loan', value: rs(a.limit) }] : [];
@@ -714,7 +718,7 @@ export function inputOf(s0: ReportState): ReportInput {
   const fy = s.fixedYears?.trim() ? fixedYearsOf(s.fixedYears) : [];
   if (fy.length && !f.length) { const first = fy[0]; x.fixedCosts = first; x.fixedShape = fy.map((a) => (a === undefined || first === undefined || first <= 0 ? NaN : a / first)); x.fixedGrowthPct = undefined; }
   const by = wcByOf(s);
-  x.wcLimit = by === 'none' ? 0 : by === 'worked' ? workedLimit(x)?.limit : by === 'typed' ? x.wcLimit : undefined;
+  x.wcLimit = by === 'none' ? 0 : by === 'worked' ? workedLimit(x)?.limit : x.wcLimit;
   return x;
 }
 
@@ -1283,8 +1287,16 @@ export interface WayRow {
   /** The card's figures (Rahul's review of the check, 16-11-2026, point 8): the first instalment and what it does after,
    * and the engine's own amounts, for the instalments' shape and the interest's bar. */
   style: Way['style']; first: string; per: string; then: string; firstN: number; lastN: number; interestN: number;
+  /** One line a way (UX-96.7): the payment, and where it goes when it changes ("₹1.56L → ₹0.79L/mo"); the interest over the loan. */
+  pay: string; cost: string;
 }
 export interface RepaymentView { lead: string; rows: WayRow[]; notes: string[] }
+/** An amount in the few characters a row has: crore and lakh to two places, whole rupees where two places would lose too much. */
+const inLakh = (n: number) => (n >= 1e7 ? `₹${(n / 1e7).toFixed(2)}Cr` : `₹${(n / 1e5).toFixed(2)}L`);
+const payLine = (w: Way) => {
+  const per = w.frequency === 'quarterly' ? '/quarter' : '/mo', short = Math.max(w.first, w.last) >= 1e5 ? inLakh : (n: number) => `₹${rupees(n)}`;
+  return w.style === 'emi' ? `₹${rupees(w.first)}${per}` : `${short(w.first)} → ${short(w.last)}${per}`;
+};
 const valueOf = (w: Way): Repayment => (w.frequency === 'quarterly' ? 'quarterly' : w.style === 'equal-principal' ? 'monthly' : w.style);
 const stepText = (w: Way) => `${+(w.step * 100).toFixed(1)}%`;
 const wayLabel = (w: Way) => (w.style === 'stepped' ? `Stepped: rising ${stepText(w)} a year` : (REPAYMENT_CHOICES.find((c) => c.value === valueOf(w)) as { label: string }).label);
@@ -1311,6 +1323,7 @@ export function repaymentView(s: ReportState): RepaymentView | undefined {
       style: w.style, first: `₹${rupees(w.first)}`, per: w.style === 'emi' ? `a ${every}` : `the first ${w.style === 'stepped' ? 'year, a month' : every}`,
       then: w.style === 'emi' ? `the same every ${every}` : w.style === 'stepped' ? `rising each year to ₹${rupees(w.last)}` : `falling to ₹${rupees(w.last)}`,
       firstN: w.first, lastN: w.last, interestN: w.interest,
+      pay: payLine(w), cost: w.interest >= 1e5 ? inLakh(w.interest) : `₹${rupees(w.interest)}`,
       least: i === 0 && !c.proposed && c.ways.length > 1,
       instalments: w.style === 'emi' ? `₹${rupees(w.first)} a month` : w.style === 'stepped' ? `₹${rupees(w.first)} a month in the first year, rising to ₹${rupees(w.last)}`
         : `₹${rupees(w.first)} the first ${every}, falling to ₹${rupees(w.last)}`,
@@ -1336,6 +1349,11 @@ export function repaymentView(s: ReportState): RepaymentView | undefined {
 
 /** The collateral field's hint: what its values are (engine/data/ratios.json, the owner's figures). */
 export const COLLATERAL_HINT = `Its realisable sale value, ${LEVELS.collateral.rsvPct}% of it, counts in the security cover; its distress sale value, ${LEVELS.collateral.dsvPct}%, is shown.`;
+
+/** The project stands on its own figures (Rahul, 26-12-2026, UX-96.1): every benchmark is met, the cash never runs out and the
+ * first full year does not lose money. A benchmark not worked out yet holds nothing back. Until then the page keeps to why,
+ * the fixes and the sliders; the report, its write-up and its cover come after. */
+export const standsOf = (p: ReportPreview) => !!p.view && !p.blocked && !p.misses && !p.runsOut && p.operating?.state !== 'deficit';
 
 /** The status counts only questions with a box (OR11's O1): cash below nil is a result, said by the verdict, and keeps
  * only the document provisional (D-UX-49, `allNeeds`). */
@@ -1522,7 +1540,7 @@ export function workView(s: ReportState): WorkView | undefined {
     combo: (c) => ['Several changes together', partsOf(c).join(' ')],
     sales: (c) => ['Sell more', `${x.salesBy === 'expansion' ? 'Existing sales' : 'Sales'} in a full first year: ${rs(x.sales)} → ${rs(c.sales)}.`],
     salesLonger: (c) => [`Sell a little more, over a tenure of ${termOf(c.instalments as number)}`,
-      `Sales in a full first year: ${rs(x.sales)} → ${rs(c.sales)}; total tenure: ${longer(c.instalments as number)}, if the lender agrees.`],
+      `Sales in a full first year: ${rs(x.sales)} → ${rs(c.sales)}; total tenure: ${longer(c.instalments as number)}, at the bank’s discretion.`],
     use1: (c) => ['Fill faster in the first year', `Capacity utilisation in the first year: ${pctOf((x.utilisationPct ?? [])[0])} → ${pctOf((c.utilisationPct ?? [])[0])}, the later years as entered: ${usesOf(c.utilisationPct)}.`],
     use: (c) => ['Fill faster', `Capacity utilisation: ${usesOf(x.utilisationPct)} → ${usesOf(c.utilisationPct)}.`],
     price: (c) => [c.utilisationPct ? `Charge more, and run at ${most}%` : 'Charge more', `${prods.length > 1 ? 'Every price higher: ' : 'A price of '}${each(c, 'price')}${at85(c)}.`],
@@ -1535,8 +1553,8 @@ export function workView(s: ReportState): WorkView | undefined {
       `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}${c.instalments !== undefined ? `; total tenure: ${longer(c.instalments)}` : ''}.`],
     loan: (c) => ['Borrow less', `Term loan: ${rs(x.loan.amount)} → ${rs(c.amount)}.`],
     wc: (c) => ['A smaller working-capital limit', `Working-capital limit: ${rs(x.wcLimit)} → ${rs(c.wcLimit)}.`],
-    moratorium: (c) => ['A longer moratorium', `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, the total tenure ${was} → ${monthsOf(n0, c.moratoriumMonths)} months, if the lender agrees.`],
-    instalments: (c) => ['A longer tenure', `Total tenure: ${longer(c.instalments as number)} (${tenureSplit(x.loan, c.instalments)}), if the lender agrees.`],
+    moratorium: (c) => ['A longer moratorium', `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${c.moratoriumMonths} months, the total tenure ${was} → ${monthsOf(n0, c.moratoriumMonths)} months, at the bank’s discretion.`],
+    instalments: (c) => ['A longer tenure', `Total tenure: ${longer(c.instalments as number)} (${tenureSplit(x.loan, c.instalments)}), at the bank’s discretion.`],
   };
   const pw = plantWord(s);
   const askOf = (a: NonNullable<WorkWay['ask']>): WorkAsk => (a.id === 'plantSales' ? {
@@ -1709,8 +1727,8 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     fixed: () => `Fixed costs in a full first year: ${rs(x.fixedCosts)} → ${rs(y.fixedCosts)}, ${pct(l.fixed)} lower.`,
     sales: () => (typed ? `Sales in a full first year: ${rs(x.sales)} → ${rs(y.sales)}, ${pct(l.sales)} higher.` : `Capacity utilisation: ${uses(x.utilisationPct)} → ${uses(y.utilisationPct)}.`),
     collateral: () => `Collateral at market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
-    moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months${l.instalments ? '' : `, the total tenure ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months`}, if the lender agrees.`,
-    instalments: () => `Total tenure: ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months${l.instalments > 0 ? ', if the lender agrees' : ''}.`,
+    moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months${l.instalments ? '' : `, the total tenure ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months`}, at the bank’s discretion.`,
+    instalments: () => `Total tenure: ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months${l.instalments > 0 ? ', at the bank’s discretion' : ''}.`,
   };
   const steps = LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = projectReport(y);
   // Own capital: the term loan's lever read upward, its figure the promoters' money in all from the engine's run.

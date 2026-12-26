@@ -415,7 +415,7 @@ describe('the plan on the board, in words, used and undone', () => {
     expect(b?.steps).toEqual([
       'Term loan: ₹25,00,000 → ₹23,17,453, the balance from the promoters.',
       'Sales in a full first year: ₹70,00,000 → ₹79,59,000, 13.7% higher.',
-      'Moratorium before the first instalment: 0 → 8 months, the total tenure 60 → 68 months, if the lender agrees.']);
+      'Moratorium before the first instalment: 0 → 8 months, the total tenure 60 → 68 months, at the bank’s discretion.']);
     expect([b?.works, b?.verdict, b?.line]).toEqual([true, 'With these changes it meets every default benchmark ratio.', 'Meets every benchmark']);
     expect(trialOf(weak, applyPlan(weak, L).s)?.promoters).toBe('Promoters’ total contribution: ₹9,43,836 → ₹11,46,088, within the ₹12,00,000 they can contribute.');
     expect(q?.limits).toMatch(/^The limits kept: the promoters contribute at most ₹12,00,000 in total; sales with no limit known/);
@@ -562,11 +562,11 @@ describe('Make it work on the page, used and undone (OR11d)', () => {
   it('a longer repayment in whole years, the fewest beside it with its own button (case R at 77 L)', () => {
     const w = workView({ ...R, sales: '77 L' })!, c = w.change.find((k) => k.id === 'instalments')!;
     expect([c.head, c.text, c.least?.line, c.least?.use, c.least?.change]).toEqual(['A longer tenure',
-      'Total tenure: 60 → 108 months (108 monthly instalments), if the lender agrees.',
+      'Total tenure: 60 → 108 months (108 monthly instalments), at the bank’s discretion.',
       'Shortest tenure that works: 102 months in total, ₹62,500 less interest. Banks set the tenure in whole years.',
       'Use 102 months', { instalments: 102 }]);
     expect((2500000 * 0.1 / 12) * (108 - 102) / 2).toBeCloseTo(62500, 2);
-    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales in a full first year: ₹77,00,000 → ₹78,46,300; total tenure: 60 → 96 months, if the lender agrees.');
+    expect(w.keep.find((k) => k.id === 'salesLonger')?.text).toBe('Sales in a full first year: ₹77,00,000 → ₹78,46,300; total tenure: 60 → 96 months, at the bank’s discretion.');
   });
 });
 
@@ -602,7 +602,9 @@ describe('simple and expert modes', () => {
   });
   it('asks in its own words, and never assumes the backing', () => {
     const n = preview({ ...EMPTY, mode: 'simple' }).needs;
-    expect(n).toEqual(expect.arrayContaining(['Sales start month', 'Total loan tenure (including moratorium)', 'Fixed costs a month', 'The working-capital limit: calculated, your own figure, or none', 'Security for the loan besides the project\'s own assets']));
+    expect(n).toEqual(expect.arrayContaining(['Sales start month', 'Total loan tenure (including moratorium)', 'Fixed costs a month', 'Security for the loan besides the project\'s own assets']));
+    // UX-96.12: the limit is worked out unless the owner chooses otherwise, so it is never the one question left at the report.
+    expect(n.filter((t) => /working-capital limit/i.test(t))).toEqual([]);
     // PR-09 (D-POL-89): an empty rate box is the suggested rate, tagged on the page and listed, so it is never a need.
     expect(n.filter((t) => /interest rate|rate of interest/i.test(t))).toEqual([]);
     expect(n.filter((t) => /^Moratorium|moratorium before|first drawn|limit: its interest|Fixed costs: growth/.test(t))).toEqual([]);
@@ -633,7 +635,7 @@ describe('simple and expert modes', () => {
     expect(changedOf(six)).toEqual(['Days of debtors 45']);
     expect(assumptionsOf(six).map((a) => a.id)).not.toContain('simpleMoratorium');
     const early = withMode({ ...EMPTY, mode: 'simple', borrower: 'firm', loan: { ...EMPTY.loan, ratePct: '10' } }, 'expert');
-    expect([early.loan.disbursed, early.loan.repayment, early.loan.moratoriumMonths, early.fixedGrowth, early.wcRate]).toEqual(['', undefined, '', '', '']);
+    expect([early.loan.disbursed, early.loan.repayment, early.loan.moratoriumMonths, early.fixedGrowth, early.wcRate]).toEqual(['', undefined, '', '', '10']);   // the limit is worked out by default (UX-96.12), at the loan's rate
   });
   it('the plan writes simple mode\'s own fields', () => {
     const l = { ...AS_TYPED, fixed: 33, instalments: 7 }, { s, changes } = applyPlan(S, l), want = withLevers(inputOf(S), l);

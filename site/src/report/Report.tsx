@@ -10,7 +10,7 @@ import { CompanyRegime } from '../CompanyRegime';
 import { LoanDraws } from '../LoanDraws';
 import { lineMonth } from '../../../engine/sold-by';
 import { Business, OfficerAsks, OtherScheme, PrimarySecurity, Quotations, SecurityPick } from './Blocks';
-import { enterBox, enterTo, firstOpen } from './enter';
+import { enterBox, enterTo, firstBox } from './enter';
 import { boxSays, explainOn, stepSays } from './explain';
 import { officerAsks, officerNotes } from './officer-notes';
 import { employeesOf, otherWorked, vehiclesOf } from './offers';
@@ -37,7 +37,6 @@ import { reportPages, type PadTab } from './notepad';
 import './notepad.css';
 import { Files, type Format } from './Files';
 import { tradeIn } from './Cover';
-import { still } from '../still';
 import type { SheetVerdict } from '../worked/LiveSheet';
 import { bandsByBox, confirmBand, limitsByBox } from './limits';
 import { AskBand } from './AskBand';
@@ -49,7 +48,7 @@ import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper } from '../Paper';
 import { forDocument } from '../doc/doc';
-import { paperOpen } from './gate';
+import { boughtFor, paperOpen } from './gate';
 import { RequiredBox, autofill, afterDraw, STEP_HEAD, ToolTitle, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, TextField, useStart, useHeld, useKept, useKeptMarks, type TextProps } from '../fields';
 import { W } from './words';
 import { ExampleHint, ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample, useExampleOn } from '../LoadExample';
@@ -87,7 +86,7 @@ import { ClientBand, useClientFor } from '../clients/ForClient';
 import { Cockpit } from './Cockpit';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, standsOf, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   COLLATERAL_HINT, withProperty, amountOf, assumptionsOf, applyWay, answerPending, pendingOf, pendingIn, workView, guaranteeOf, mudraLine, plainOf, preview, statusText, tarunAsked, tidyAmount, undoPlan, 
   carryView, heldOf, type CheckRow, type Repayment, type CarryView, type PlanChange, type WorkCard, type WorkView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type WcBy, 
@@ -126,7 +125,7 @@ const ASSUMED_BOXES = new Set(Object.values(ASSUMED_BOX));
  * in simple mode): each missing figure is a link to its box (UX8, review finding 2), turning Professional on when only it shows the box. */
 const BOXES: [string, string][] = [
   ['Sales start month', 'fld-sellFrom'], ['Total loan tenure', 'fld-tenure'], ['Moratorium before the first instalment', 'fld-tl-moratorium'], ['Fixed costs a month', 'fld-fixedMonth'], ['Security for the loan', 'fld-security'],
-  ['The working-capital limit: calculated', 'fld-wcBy'], ['The working-capital limit calculated', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
+  ['The working-capital limit calculated', 'fld-wcBy'], ['Costs by head', 'rep-heads'],
   ['Type of borrower', 'fld-borrower'], ['What you take from the business', 'fld-drawings'], ['Cost of the project', 'cost'], ['The term loan: its amount', 'fld-tl-amount'],
   ['The term loan: its interest', 'fld-tl-rate'], ['The term loan: the month', 'fld-tl-disbursed'], ['The term loan: the moratorium', 'fld-tl-moratorium'], ['The term loan: the moratorium', 'fld-tl-moratorium'],
   ['The term loan: its total tenure', 'fld-tenure'], ['The term loan: a total tenure', 'fld-tenure'], ['The term loan: how', 'fld-tl-repayment'], ['Capital subsidy', 'fld-subsidy'],
@@ -437,9 +436,17 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     if (keep && !ex.on) saveStep(id);
   };
   // KIT1 (UX-20.7): from the check, a box in another step opens that step in the one sheet over it; the reader stays.
-  into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (step === 'check') pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as StepId); };
+  into.current = (el) => { const at = el.closest<HTMLElement>('[data-step]'), part = el.closest<HTMLElement>('[data-sub]');
+    if (part?.hidden) toSub(part.dataset.sub as Sub);
+    if (!at?.hidden) return; if (step === 'check') pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as StepId); };
+  // Your report's two parts (UX-96.2), shown at once in the page itself for the same reason; the state follows.
+  const [sub, setSub] = useState<Sub>('tune');
+  const toSub = (id: Sub) => { root.current?.querySelectorAll<HTMLElement>('[data-sub]').forEach((el) => { el.hidden = el.dataset.sub !== id; }); setSub(id); };
   // The rail, Back and Continue: the step's top comes into view under the site's bar, its question takes the focus.
-  const go = (id: StepId) => { flip(id); afterDraw(() => headInView(root.current, id, id === 'check')); };
+  // Come by Continue or by Enter (`on`, UX-96.12), the step's top comes up under the bar and its first box takes the focus, so
+  // the reader types on; by the rail or Back, its heading does.
+  const go = (id: StepId, on = false) => { flip(id); afterDraw(() => { headInView(root.current, id, on || id === 'check');
+    const at = on && id !== 'check' && root.current?.querySelector<HTMLElement>(`[data-step="${id}"]`); if (at) firstBox(at)?.focus({ preventScroll: true }); }); };
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
   const [push, setPush] = useState(0), [warned, setWarned] = useState<StepId>();
   // How far the reader has come: a step passed with nothing left is ticked, though a choice kept as it stood reads back nothing.
@@ -458,29 +465,23 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const toFiles = () => { flip('check'); openPaper(); void toDownloads(); };
   usePayReturn('rep', held.on && !ex.on, held.go, () => { flip('check'); openPaper(); });
   const [today, setToday] = useState('');
-  const [paid, setOpen] = useState(false);
+  const [paid, setOpen] = useState(false), [bought, setBought] = useState(false);
   // The worked example's paper shows whole, marked as the example on every page (EXAMPLE1): it is not the borrower's.
   const open = paid || ex.on;
   // The pages open on `?paper=open` or once this borrower's report is paid (PAY1), and as soon as the payment lands.
   const file = fileName(s, p, 'pdf');
-  useEffect(() => { const f = () => setOpen(paperOpen(file)); f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
+  useEffect(() => { const f = () => { setOpen(paperOpen(file)); setBought(boughtFor(file)); }; f(); addEventListener('paid', f); return () => removeEventListener('paid', f); }, [file]);
   useEffect(() => { setToday(isoDate(new Date())); }, []);
   const figures = !!p.view && !p.blocked;
+  // UX-96.1: not viable yet, the page keeps to why, the fixes and the sliders. A report already paid for stays its buyer's.
+  const viable = standsOf(p) || (figures && bought), gated = !viable && (figures || p.operating?.state === 'deficit');
   // The notepad's report is the download's own document, page for page (REPORT37-W4); made a moment after the answers rest.
   const made = usePadDoc(s, p, today, figures, ex.on, step === 'check' ? 120 : 600);
   const padPages = useMemo(() => (made ? reportPages(made.doc, open) : []), [made, open]);
   const [padPage, setPadPage] = useState('cover'), [format, setFormat] = useState<Format>('pdf');
-  const tab: PadTab = chosen ?? (step === 'check' && figures ? 'glance' : 'notes');
+  const tab: PadTab = (gated && chosen === 'report' ? undefined : chosen) ?? (step === 'check' && figures ? 'glance' : 'notes');
   // The report's pages, in the notepad: beside the check on a desktop, over the screen on a phone.
-  /** From the download's line that a benchmark is missed to where it is mended: the check's sliders, their heading in view. */
-  const toWork = () => {
-    setPadOpen(false);
-    if (step !== 'check') flip('check');
-    // After the third frame: a phone's notepad first gives the page back, and the focus to its bar.
-    const then = (n: number, f: () => void) => { requestAnimationFrame(() => (n ? then(n - 1, f) : f())); };
-    then(2, () => { const h = document.getElementById('rep-cockpit-h'); h?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }); });
-  };
-  const openPaper = (id?: string) => { setChosen('report'); if (id) setPadPage(id); if (!matchMedia('(width >= 64rem)').matches) setPadOpen(true);
+  const openPaper = (id?: string) => { if (gated) return; setChosen('report'); if (id) setPadPage(id); if (!matchMedia('(width >= 64rem)').matches) setPadOpen(true);
     else afterDraw(() => document.getElementById('pad-tab-report')?.focus({ preventScroll: true })); };
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} undo={undo}
@@ -522,10 +523,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     const bad = !!root.current?.querySelector(`[data-step="${step}"] [aria-invalid="true"]`);
     if ((pageEmpty().length || bad) && warned !== step) { setWarned(step); return; }
     setWarned(undefined);
-    if (next) go(next.id);
+    if (next) go(next.id, true);
   }, [push]);
   // PR-03, Smart Enter (`enter.ts`): the box is kept first, then what is empty is read off the page as it now stands.
-  const [needed, setNeeded] = useState<string>(), empties0 = useRef(pageEmpty), walked = useRef(false);
+  const [needed, setNeeded] = useState<string>(), empties0 = useRef(pageEmpty);
   empties0.current = pageEmpty;
   const onEnter = (e: KeyboardEvent) => {
     const el = enterBox(e);
@@ -537,16 +538,10 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
       const page = el.closest<HTMLElement>('[data-step]'), left = empties0.current().map((x) => x.to), to = page && enterTo(el, page, left);
       if (!to) return;
       setNeeded('hold' in to ? to.hold : undefined);
-      if ('to' in to) { to.to.focus(); to.to.scrollIntoView({ block: 'nearest' }); } else if ('next' in to) { walked.current = !left.length; setPush((n) => n + 1); }
+      if ('to' in to) { to.to.focus(); to.to.scrollIntoView({ block: 'nearest' }); } else if ('next' in to) setPush((n) => n + 1);
     });
   };
-  // Come by Enter, the next step's first question left open takes the focus, so the keyboard walks on.
-  useEffect(() => {
-    setNeeded(undefined);
-    if (!walked.current) return;
-    walked.current = false;
-    afterDraw(() => root.current?.querySelector<HTMLElement>(`[data-step="${step}"]`) && firstOpen(root.current.querySelector<HTMLElement>(`[data-step="${step}"]`) as HTMLElement)?.focus({ preventScroll: true }));
-  }, [step]);
+  useEffect(() => setNeeded(undefined), [step]);
   const toEmpty = (to: string) => { const el = document.getElementById(to)?.matches('input, select, textarea, button') ? document.getElementById(to) : document.querySelector<HTMLElement>(`#${CSS.escape(to)} input, #${CSS.escape(to)} button, #${CSS.escape(to)} textarea`);
     if (el) { el.scrollIntoView({ block: 'center' }); focusBox(el as HTMLElement); } };
   // Where the reader stands, for the flow's rules (`worked/Flow.tsx`, FLOW2).
@@ -678,15 +673,15 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const cover = made && step === 'check' ? made.doc.parts.find((x) => x.blocks.some((b) => b.kind === 'cover')) : undefined;
   const bar = { status, ...(first ? { alert: first.brief, tone: first.tone } : {}),
     ...(cover ? { thumb: <span class="officer-cover" aria-hidden="true"><Paper doc={{ ...made!.doc, parts: [{ ...cover, blocks: cover.blocks.filter((b) => b.kind === 'cover') }] }} label="" bare cut only={1} /></span> } : {}) };
-  const verdict0 = verdictOf(p), missed = !!verdict0 && (!!p.misses || !!p.runsOut), lacks = docNeeds(factsOf(s), s.words);
+  const lacks = docNeeds(factsOf(s), s.words);
   const pad = <Notepad tab={tab} onTab={setChosen} page={padPage} onPage={setPadPage} open={padOpen} onClose={() => setPadOpen(false)}
     head={<OfficerBar {...bar} open={padOpen} onOpen={() => setPadOpen(true)} onClose={() => setPadOpen(false)} inPad />}
+    gate={gated ? W.gate : undefined}
     step={step} parts={parts37} answered={answered} of={of} queries={queries.length} left={leftAll} stuck={p.blocked}
     onNext={() => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); }}
     kpis={builtSheet.kpis ?? []} sides={builtSheet.sideTables} assumed={assumedRows} inlineFor={inlineFor} inlineAssumedFor={inlineAssumedFor}
     doc={made?.doc} pages={padPages} counted={made?.pages} cover={s.cover} trade={tradeIn(s)} onCover={(cover) => setS((x) => ({ ...x, cover }))}
     files={made && <Files s={s} p={p} format={format} onFormat={setFormat} onLevel={(level) => setS((x) => ({ ...x, level }))} total={made.pages.total}
-      missed={missed && verdict0 ? <p data-testid="rep-doc-miss" class="pad-miss"><span>{verdict0.work}. {W.docMiss}</span>{mendable(p) && <button type="button" data-testid="rep-doc-work" class="pad-quiet-button" onClick={toWork}>{W.work}</button>}</p> : undefined}
       needs={<details class="pad-needs"><summary data-testid="rep-doc-status">{forDocument(lacks.length)}</summary><ul data-testid="rep-doc-needs">{lacks.map(docItem)}</ul></details>} />} />;
 
   return <><ExampleScope c={exampleOf(ex.id)} on={ex.on}>{pop.sheet}
@@ -777,7 +772,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             {by === 'typed' && amount('fld-wcLimit', 'Working-capital limit applied for', s.wcLimit, (x, wcLimit) => ({ ...x, wcLimit }))}
             {/* UX-72.1: a stock held from the start (a layer farm's first flock), part of the stock every year and so of the gap the limit funds. */}
             {s.standingStock && amount('fld-standing', `Stock kept every year: ${s.standingStock.label}`, s.standingStock.amount, (x, amount) => ({ ...x, standingStock: { label: x.standingStock?.label ?? '', amount } }))}
-            {pro && by !== undefined && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
+            {pro && by !== 'none' && !out.has('wcRate') && percent('fld-wcRate', 'Interest rate on the limit (% a year)', s.wcRate, (x, wcRate) => ({ ...x, wcRate }), '%', undefined, reasonOf('simpleWcRate'),
               { pro: true, byDefault: rateText(s), keepBlank: true })}
           </div>
           {/* BAL1: the three days side by side, never two and one alone under them. */}
@@ -956,16 +951,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </fieldset>}
         </Group>)}
         {stepOf('check', <>
-          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl}>
-          {/* The end of the walk (UX-43.13 to .15, the demos' "end of the walk"): the write-up to read, a few lines in your own
-              words, the cover with its facts on it, the files. Nothing to accept, no jump back to the top. */}
-          {figures && <Group id="read" title="The write-up">
-            <WriteUp s={s} p={p} update={update} />
-          </Group>}
+          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} sub={viable ? sub : undefined} onSub={toSub}
+            write={viable && <><Facts s={s} update={update} /><WriteUp s={s} p={p} update={update} /></>}>
           <Misfits ms={misfits} update={update} />
-          {pro && <Group id="cover" title="Cover page">
-            <Facts s={s} update={update} />
-          </Group>}
           </Result>
         </>)}
       </div>
@@ -978,7 +966,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           {/* UXR1 D19: Continue, then Back, on the left, as in every other tool. */}
           {next && <button type="button" data-testid="rep-next" class={NEXT} onClick={() => setPush((n) => n + 1)}>{warned === step ? GO.anyway : GO.next}</button>}
           {back && <button type="button" data-testid="rep-back" class={BUTTON} onClick={() => go(back.id)}>{GO.back}</button>}
-          {step === 'check' && figures && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={() => openPaper()}>See the report</button>}
+          {step === 'check' && viable && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={() => openPaper()}>See the report</button>}
           {/* UXR1 B9: no Download here; the files are in one place, at the end of the report. */}
         </div>
       </div>
@@ -991,14 +979,33 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
  * cover is set aside: its collateral note says what meets it (engine/work.ts). */
 const mendable = (p: ReportPreview) => !!p.view && !p.blocked && (!!p.short || !!p.checks?.some((c) => c.verdict === 'misses' && c.id !== 'securityCover'));
 
+/** Your report's two parts once the project stands (Rahul, 26-12-2026, UX-96.2): the figures to tune, then the words and the
+ * cover, so neither is under the other. Both stay on the page, so a link finds its box in either. */
+type Sub = 'tune' | 'write';
+const SUBS: { id: Sub; name: string }[] = [{ id: 'tune', name: 'Fine-tune' }, { id: 'write', name: 'Write-up & Cover' }];
+const panel = (id: Sub, at?: Sub) => (at ? { role: 'tabpanel' as const, id: 'rep-panel-' + id, 'aria-labelledby': 'rep-sub-' + id, 'data-sub': id, hidden: at !== id } : {});
+function SubTabs({ at, onPick }: { at: Sub; onPick: (id: Sub) => void }) {
+  const turn = (e: KeyboardEvent) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    const to = SUBS.find((x) => x.id !== at)!.id;
+    e.preventDefault(); onPick(to); document.getElementById('rep-sub-' + to)?.focus();
+  };
+  return <div role="tablist" aria-label="Your report" class="check-tabs" onKeyDown={turn}>{SUBS.map((x) => <button key={x.id} type="button" role="tab" id={'rep-sub-' + x.id} data-testid={'rep-sub-' + x.id}
+    aria-selected={x.id === at} aria-controls={'rep-panel-' + x.id} tabIndex={x.id === at ? 0 : -1} onClick={() => onPick(x.id)}>{x.name}</button>)}</div>;
+}
+
 /** The Check step (CHECK1, D-UX-347; REPORT37-W4): one flow, each thing said once. The answer, then the cockpit
  * (`Cockpit.tsx`): why it misses, the stances, the sliders, the benchmarks, the cushion and the ways to repay on one
  * arrangement; then the write-up. */
-function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, children }: {
+function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, sub, onSub, write, children }: {
   s: ReportState; p: ReportPreview; update: Update; put: (at: ReportState, changes: PlanChange[]) => void; useWay: (w: WorkCard) => void;
   toCollateral: (e: Event) => void; used: PlanChange[]; undo: () => void; keep: () => void;
   /** The answer, at the head of the page. */
   top?: ComponentChildren; children: ComponentChildren;
+  /** Not viable yet: only why, the fixes and the sliders (UX-96.1). */
+  gated: boolean;
+  /** Viable: the part in view and what the second one holds, the cover's facts and the write-up (UX-96.2). */
+  sub?: Sub; onSub: (id: Sub) => void; write?: ComponentChildren;
 }) {
   const v = p.view, figures = !!v && !p.blocked, ask = mendable(p), loss = p.operating?.state === 'deficit';
   // The returns (IRR) are the answer's tiles (Rahul's review of the check, 16-11-2026, point 7), not notes here.
@@ -1019,10 +1026,14 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep
     <h2 id="report-h" tabIndex={-1} class="sr-only">The project report</h2>
     {top && <div class="check-answer">{top}</div>}
     <div class="check-main">
+      {sub && <SubTabs at={sub} onPick={onSub} />}
+      <div {...panel('tune', sub)}>
       {schemeNotes}
-      {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} undo={undo} keep={keep} locks={locks} setLocks={setLocks} mend={ask} loss={loss}
+      {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} undo={undo} keep={keep} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
         why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} collateral={collateral} />}
       {children}
+      </div>
+      {sub && <div {...panel('write', sub)}>{write}</div>}
     </div>
   </section>;
 }
@@ -1121,8 +1132,8 @@ function Alone({ s, p, loss, useWay }: { s: ReportState; p: ReportPreview; loss:
   return <details class="cock-fold" data-testid="rep-work" onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}><summary><span>{W.oneAlone}</span></summary><div class="cock-fold-in">{on && body}</div></details>;
 }
 
-/** Who the cover is for and who prepared it, in Expert: named only when given, as nothing stands in for them (MODE3). The
- * business itself is on the first step (PR-21, `Business`). */
+/** Who the cover is for and who prepared it, at the head of the write-up (UX-96.2): named only when given, as nothing stands
+ * in for them (MODE3). The business itself is on the first step (PR-21, `Business`). */
 function Facts({ s, update }: { s: ReportState; update: Update }) {
   const f = s.doc, set = (patch: Partial<ReportFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
   // In the worked example, under each fact it filled: where it comes from in the borrower's papers (EXAMPLE1).
@@ -1132,12 +1143,13 @@ function Facts({ s, update }: { s: ReportState; update: Update }) {
       byDefault={byDefault} keepBlank={byDefault !== undefined} onCommit={(t) => set({ [id]: t })} />;
     return ex?.hints[`fld-rep-${id}`] ? <div>{box}<ExampleHint id={`fld-rep-${id}`} /></div> : box;
   };
-  return <Group id="facts">
-    <div class="mt-4 grid gap-4 @md:grid-cols-2">
-      {field('lender', 'Lender', SHARED.lender, 'pro-slot')}
-      {field('preparedBy', 'Prepared by', SHARED.preparedBy, 'pro-slot')}
+  return <section id="facts" aria-labelledby="facts-h" class="check-cover">
+    <h3 id="facts-h" class="text-sub font-medium text-ink">Cover page</h3>
+    <div class="mt-2 grid gap-x-4 gap-y-3 @md:grid-cols-2">
+      {field('lender', 'Lender', SHARED.lender)}
+      {field('preparedBy', 'Prepared by', SHARED.preparedBy)}
     </div>
-  </Group>;
+  </section>;
 }
 
 /**

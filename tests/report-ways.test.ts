@@ -102,7 +102,7 @@ describe('the report: one form, two ways (MODE3)', () => {
   it('D: each head\'s line counts the boxes Professional adds', () => {
     const list = extrasOf(S);
     expect(new Set(list.map((e) => e.id)).size).toBe(list.length);
-    const heads = ['who', 'cost', 'loan', 'security', 'sales', 'costs', 'words'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
+    const heads = ['who', 'cost', 'loan', 'security', 'sales', 'costs'] as const, more = Object.fromEntries(heads.map((h) => [h, moreOf(list, h)]));
     for (const h of heads) expect(more[h].assumed + more[h].yours + more[h].optional, h).toBe(list.filter((e) => e.head === h).length);
     // A firm that makes goods, a new unit, the limit worked out, nothing backing the loan beyond the project.
     expect(more).toEqual({
@@ -111,14 +111,13 @@ describe('the report: one form, two ways (MODE3)', () => {
       // DSCR8f: the later draws inside the holiday, optional under the loan. The seventh is the bank's required margin (PR-10). No scheme, so no subsidy (PR-04).
       loan: { assumed: 6, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 },
       sales: { assumed: 3, yours: 0, optional: 0 }, costs: { assumed: 1, yours: 0, optional: 3 },
-      words: { assumed: 0, yours: 0, optional: 2 },   // the lender and who prepared it, on the cover, with the write-up (POL7)
     });
     expect(moreWords(more.loan)).toBe('6 filled for you, 2 optional');
     expect(moreWords({ assumed: 9, yours: 1, optional: 1 })).toBe('9 filled for you, 1 yours, 1 optional');
     expect(moreWords({ assumed: 0, yours: 0, optional: 0 })).toBeUndefined();
     // A link to a box only Professional shows turns Professional on first; a question both ways ask does not.
-    expect(['fld-days-stock', 'fld-tl-repayment-monthly', 'fld-rep-lender', 'fld-cost-land', 'fld-concession-0'].map((id) => proOnly(S, id))).toEqual([true, true, true, true, true]);
-    expect(['fld-tl-amount', 'fld-tenure', 'fld-sellFrom', 'fld-fixedMonth', 'fld-security-neither', 'fld-rep-name'].map((id) => proOnly(S, id))).toEqual([false, false, false, false, false, false]);
+    expect(['fld-days-stock', 'fld-tl-repayment-monthly', 'fld-cost-land', 'fld-concession-0'].map((id) => proOnly(S, id))).toEqual([true, true, true, true]);
+    expect(['fld-tl-amount', 'fld-tenure', 'fld-sellFrom', 'fld-fixedMonth', 'fld-security-neither', 'fld-rep-name', 'fld-rep-lender', 'fld-rep-preparedBy'].map((id) => proOnly(S, id))).toEqual(Array(8).fill(false));   // the cover's two lines, in both ways (UX-96.2)
   });
   it('D: an early choice takes its boxes out of the count', () => {
     const ids = (s: ReportState) => extrasOf(s).map((e) => e.id);

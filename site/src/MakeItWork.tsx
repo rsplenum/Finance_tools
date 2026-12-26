@@ -117,7 +117,7 @@ export function Desk({ groups, pre = 'rep', testid, head }: {
   groups: { id: string; name: string; levers: DeskLever[] }[]; pre?: string; testid?: string; head?: string;
 }) {
   const live = groups.filter((g) => g.levers.length > 0), n = live.reduce((k, g) => k + g.levers.length, 0);
-  return <div data-testid={testid} class="fader-desk" style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => (x.short.split(' ').some((w) => w.length > 8) ? 'minmax(0, 1.75fr)' : 'minmax(0, 1fr)')).join(' ') }}>
+  return <div data-testid={testid} class="fader-desk" data-n={n} style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => { const w = Math.max(...x.short.split(' ').map((k) => k.length)); return `minmax(0, ${w > 8 ? 'var(--long, 1.75fr)' : w > 7 ? 'var(--mid, 1.25fr)' : '1fr'})`; }).join(' ') }}>
     {head && <p class="fader-head">{head}</p>}
     {live.map((g) => <div key={g.id} role="list" aria-labelledby={`${pre}-desk-${g.id}`} data-testid={`${testid}-${g.id}`} class="fader-group">
       <p id={`${pre}-desk-${g.id}`} class="fader-group-name" style={{ gridRow: head ? 2 : 1, gridColumn: `span ${g.levers.length}` }}>{g.name}</p>

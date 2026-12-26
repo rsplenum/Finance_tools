@@ -1,8 +1,9 @@
 /**
  * The write-up as it reads, changed where it stands (PR-29, PR-30; after WRITE1 and REV46). The engine writes each chapter
  * from the answers; a tap on a paragraph makes it a box in the same type, and leaving it saves. The figures in a rewritten
- * paragraph stay live (engine/report-own.ts). A tap on a list opens the facts it is made of. The owners' own chapters are
- * written at its foot and print before the declaration. Nothing here is required (rule 17).
+ * paragraph stay live (engine/report-own.ts). A tap on a list opens the facts it is made of. Each chapter is one low row and
+ * opens where it stands, one at a time (UX-96.2). The owners' own chapters are the last rows and print before the
+ * declaration. Nothing here is required (rule 17).
  */
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
@@ -206,7 +207,20 @@ function Rows({ b }: { b: Block }) {
 
 /* ---------- A chapter ---------- */
 
-function Chap({ ch, s, st, update, put }: { ch: CanvasChapter; s: ReportState; st: StoryText | undefined; update: Update; put: Put }) {
+/** One chapter's row: its number in the report, its name, a word only where it differs from the rest; its words under it once
+ * opened. The row a tap opens stays where it was, though the chapter closing over it takes its height away. */
+function Chapter({ id, testid, no, title, note, open, onTurn, children }: { id: string; testid: string; no?: string; title: string; note?: string; open: boolean; onTurn: () => void; children: ComponentChildren }) {
+  const row = useRef<HTMLButtonElement>(null), was = useRef<number>();
+  useLayoutEffect(() => { const el = row.current; if (el && was.current !== undefined) scrollBy({ top: el.getBoundingClientRect().top - was.current, behavior: 'instant' }); was.current = undefined; }, [open]);
+  return <section class="wu-ch" data-testid={testid} data-open={open || undefined} aria-labelledby={`wu-h-${id}`}>
+    <h4><button ref={row} type="button" class="wu-row" aria-expanded={open} aria-controls={`wu-b-${id}`} onClick={(e) => { was.current = e.currentTarget.getBoundingClientRect().top; onTurn(); }}>
+      <span class="wu-no num" aria-hidden="true">{no}</span><span id={`wu-h-${id}`} class="wu-name">{title}</span>{note && <span class="wu-mark">{note}</span>}
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4" /></svg></button></h4>
+    <div id={`wu-b-${id}`} class="wu-body" hidden={!open}>{open && children}</div>
+  </section>;
+}
+
+function Chap({ ch, s, st, update, put, at, onTurn }: { ch: CanvasChapter; s: ReportState; st: StoryText | undefined; update: Update; put: Put; at: boolean; onTurn: () => void }) {
   const [open, setOpen] = useState<string>();
   const part = storyFrom(st), left = ch.add, now = left.find((a) => a.path === open);
   const shut = (a: Ask) => { setOpen(undefined); backTo(`rep-write-l-${a.path}`, `rep-write-add-${a.path}`, `rep-write-${ch.id}`); };
@@ -216,8 +230,8 @@ function Chap({ ch, s, st, update, put }: { ch: CanvasChapter; s: ReportState; s
     setOpen(key);
     focusIn(a.kind === 'list' ? `#${idOf(a.path)}-0-${a.fields[0].k}` : `#${idOf(a.path)}`);
   };
-  return <section class="wu-ch" data-testid={`rep-write-${ch.id}`} aria-labelledby={`wu-h-${ch.id}`}>
-    <h4 id={`wu-h-${ch.id}`} class="wu-h">{ch.title}</h4>
+  const edited = ch.items.some((it) => it.kind === 'para' && readingOf(it.block, s.edits?.[it.key]).mine);
+  return <Chapter id={ch.id} testid={`rep-write-${ch.id}`} no={ch.no} title={ch.title} note={!ch.items.length ? 'Empty' : edited ? 'Edited' : undefined} open={at} onTurn={onTurn}>
     {!ch.items.length && !now && <p class="wu-hint">Not in the report until you add to it.</p>}
     {ch.items.map((it) => it.kind === 'para' ? <Para key={it.key} it={it} s={s} update={update} put={put} />
       : open === it.key ? <Editor key={it.key} asks={it.asks} st={st} put={put} onDone={() => shut(it.asks[0])} />
@@ -225,55 +239,52 @@ function Chap({ ch, s, st, update, put }: { ch: CanvasChapter; s: ReportState; s
     {now && <Editor asks={[now]} st={st} put={put} onDone={() => shut(now)} />}
     {left.some((a) => a !== now) && <ul class="wu-adds" aria-label={`Add to ${ch.title}`}>
       {left.filter((a) => a !== now).map((a) => { const v = a.kind === 'text' ? oneLine(String(getAt(st, a.path) ?? '')) : undefined, held = v ?? heldOf(a, part, st), empty = !held || /^(None|Not written) yet$/.test(held);
-        return <li><button type="button" data-testid={`rep-write-add-${a.path}`} class="wu-add" data-held={empty ? undefined : ''} onClick={() => start(a.path, [a])}>{empty ? `+ ${a.label}` : <><b>{a.label}</b> {held}</>}</button></li>; })}
+        return <li><button type="button" data-testid={`rep-write-add-${a.path}`} class="wu-add" data-held={empty ? undefined : ''} onClick={() => start(a.path, [a])}>{empty ? `+ ${a.label}` : <><b>{a.label}</b><span>{held}</span></>}</button></li>; })}
     </ul>}
-  </section>;
+  </Chapter>;
 }
 
 /** A chapter of the owners' own: its name and its words, changed where they stand. */
-function Own({ o, no, fresh, onChange, onDelete }: { o: OwnChapter; no?: string; fresh: boolean; onChange: (o: OwnChapter) => void; onDelete: () => void }) {
-  const [open, setOpen] = useState<'title' | 'text' | undefined>(fresh ? 'title' : undefined), [caret, setCaret] = useState<number>();
+function Own({ o, no, fresh, at, onTurn, onChange, onDelete }: { o: OwnChapter; no?: string; fresh: boolean; at: boolean; onTurn: () => void; onChange: (o: OwnChapter) => void; onDelete: () => void }) {
+  const [open, setOpen] = useState<'title' | 'text' | undefined>(fresh ? 'title' : undefined);
   const id = `wu-own-${o.id}`, whole = !!o.title.trim() && !!o.text.trim(), blocks = ownBlocks(o.text);
-  return <section class="wu-ch" data-testid="rep-write-own" aria-label={o.title || 'Your own chapter'}>
-    {open === 'title' || !o.title.trim()
-      ? <Prose key="t" id={`${id}-title`} big most={OWN_TITLE_MOST} label="The chapter’s name" value={o.title} onSave={(title) => onChange({ ...o, title: oneLine(title) })} onDone={(k) => { setOpen((x) => (x === 'title' ? undefined : x)); if (k) { if (o.text.trim()) backTo('rep-write-own-title'); else focusIn(`#${id}-text`); } }} hint={o.title.trim() ? undefined : 'Name the chapter, for example: Our earlier work'} />
-      : <Tap id="rep-write-own-title" say={`Change the name: ${o.title}`} onOpen={(c) => { setCaret(c); setOpen('title'); }}><h4 data-words class="wu-h">{o.title}</h4></Tap>}
+  return <Chapter id={`own-${o.id}`} testid="rep-write-own" no={no} title={o.title || 'Your own chapter'} note={whole ? undefined : 'Not finished'} open={at} onTurn={onTurn}>
+    {(open === 'title' || !o.title.trim())
+      && <Prose key="t" id={`${id}-title`} big most={OWN_TITLE_MOST} label="The chapter’s name" value={o.title} onSave={(title) => onChange({ ...o, title: oneLine(title) })} onDone={(k) => { setOpen((x) => (x === 'title' ? undefined : x)); if (k) { if (o.text.trim()) backTo('rep-write-own-title'); else focusIn(`#${id}-text`); } }} hint={o.title.trim() ? undefined : 'Name the chapter, for example: Our earlier work'} />}
     {open === 'text' || !o.text.trim()
-      ? <Prose key="b" id={`${id}-text`} most={OWN_TEXT_MOST} label="Chapter text" value={o.text} caret={open === 'text' ? undefined : caret} onSave={(text) => onChange({ ...o, text })} {...(open === 'text' ? { onDone: (k?: boolean) => { setOpen(undefined); if (k) backTo('rep-write-own-text'); } } : {})}
+      ? <Prose key="b" id={`${id}-text`} most={OWN_TEXT_MOST} label="Chapter text" value={o.text} onSave={(text) => onChange({ ...o, text })} {...(open === 'text' ? { onDone: (k?: boolean) => { setOpen(undefined); if (k) backTo('rep-write-own-text'); } } : {})}
           hint="Leave a blank line between paragraphs. Start a line with a dash for a list." />
       : <Tap id="rep-write-own-text" say={`Edit the text of ${o.title || 'the chapter'}`} onOpen={() => setOpen('text')}><div class="wu-own">{blocks.map((b) => (b.kind === 'para' ? <>{has(b.title) && <h5 class="wu-sub"><Runs s={b.title as Span[]} /></h5>}<p class="wu-p"><Runs s={b.spans} /></p></> : <Rows b={b} />))}</div></Tap>}
     <div class="wu-ownfoot">
       <p class="wu-hint">{whole && no ? `Prints as Chapter ${no}, before the declaration.` : 'Add a name and text to include this chapter.'}</p>
-      <button type="button" class={LINK_BUTTON} data-testid="rep-write-own-delete" onClick={onDelete}>Delete chapter</button>
+      <div class="flex gap-2">
+        {o.title.trim() && open !== 'title' && <button type="button" class={LINK_BUTTON} data-testid="rep-write-own-title" onClick={() => setOpen('title')}>Rename</button>}
+        <button type="button" class={LINK_BUTTON} data-testid="rep-write-own-delete" onClick={onDelete}>Delete chapter</button>
+      </div>
     </div>
-  </section>;
+  </Chapter>;
 }
 
-/** How many chapters stand open before the rest are asked for: the two that say who and what. */
-const FIRST = 2;
-
 export function WriteUp({ s, p, update }: { s: ReportState; p: ReportPreview; update: Update }) {
-  const [all, setAll] = useState(false), [fresh, setFresh] = useState<string>(), [gone, setGone] = useState<{ i: number; o: OwnChapter }>();
+  const [at, setAt0] = useState<string>(), turn = (id: string) => () => setAt0((x) => (x === id ? undefined : id)), [fresh, setFresh] = useState<string>(), [gone, setGone] = useState<{ i: number; o: OwnChapter }>();
   const c = oursOf(s, p);
   if (!c) return <p data-testid="rep-read-wait" class={`mt-4 ${HINT}`}>The write-up shows here once the figures are calculated.</p>;
   const st = storyNow(s), put: Put = (path, v) => update((x) => ({ ...x, story: setAt(storyNow(x), path, v) }));
   const chapters = canvasOf(c.chapters, printedAt(s), st, tradeCases(s), activityOf(s) === 'service'), own = s.own ?? [];
   const noOf = (o: OwnChapter) => c.chapters.find((ch) => ch.id === `own-${o.id}`)?.no;
   const setOwn = (f: (o: OwnChapter[]) => OwnChapter[]) => update((x) => { const next = f(x.own ?? []); return { ...x, own: next.length ? next : undefined }; });
-  const add = () => { const id = Date.now().toString(36); setGone(undefined); setFresh(id); setOwn((o) => [...o, { id, title: '', text: '' }]); };
-  return <div class="wu" data-testid="rep-write">
-    <p class={HINT}>Tap any paragraph or list to change it. Your changes save as you type and go into every file.</p>
+  const add = () => { const id = Date.now().toString(36); setGone(undefined); setFresh(id); setAt0(`own-${id}`); setOwn((o) => [...o, { id, title: '', text: '' }]); };
+  return <section class="wu" data-testid="rep-write" aria-labelledby="read-h">
+    <h3 id="read-h" class="text-sub font-medium text-ink">Write-up</h3>
+    <p class={HINT}>Open a chapter and tap any paragraph or list to change it. Your changes save as you type and go into every file.</p>
     <div class="paper wu-sheet">
-      {(all ? chapters : chapters.slice(0, FIRST)).map((ch) => <Chap key={ch.id} ch={ch} s={s} st={st} update={update} put={put} />)}
-      {chapters.length > FIRST && <div class="wu-more">
-        <button type="button" data-testid="rep-write-all" aria-expanded={all} class={LINK_BUTTON} onClick={(e) => { const el = e.currentTarget; setAll(!all); if (all) afterDraw(() => el.scrollIntoView({ block: 'center' })); }}>{all ? 'Show fewer chapters' : `Show all ${chapters.length} chapters`}</button>
-      </div>}
-      {own.map((o) => <Own key={o.id} o={o} no={noOf(o)} fresh={fresh === o.id} onChange={(next) => setOwn((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...next } : x)))}
+      {chapters.map((ch) => <Chap key={ch.id} ch={ch} s={s} st={st} update={update} put={put} at={at === ch.id} onTurn={turn(ch.id)} />)}
+      {own.map((o) => <Own key={o.id} o={o} no={noOf(o)} fresh={fresh === o.id} at={at === `own-${o.id}`} onTurn={turn(`own-${o.id}`)} onChange={(next) => setOwn((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...next } : x)))}
         onDelete={() => { setGone({ i: own.indexOf(o), o }); setOwn((xs) => xs.filter((x) => x.id !== o.id)); focusIn('#wu-own-undo'); }} />)}
       <div class="wu-end">
         {own.length < OWN_MOST ? <button type="button" data-testid="rep-write-own-add" class="wu-add" onClick={add}>+ Add your own chapter</button> : <p class="wu-hint">You can add up to {OWN_MOST} chapters.</p>}
         {gone && <button type="button" id="wu-own-undo" class={LINK_BUTTON} onClick={() => { const { i, o } = gone; setOwn((xs) => [...xs.slice(0, i), o, ...xs.slice(i)]); setGone(undefined); }}>Undo the delete</button>}
       </div>
     </div>
-  </div>;
+  </section>;
 }

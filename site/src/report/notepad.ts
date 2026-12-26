@@ -61,6 +61,8 @@ export interface PadPage {
   holds: string[];
 }
 const GLANCE = 'Project at a glance';
+/** The front of the report: free to read, and always in reach on the chapter bar (UX-96.8). */
+export const isFront = (x: PadPage) => x.kind !== 'part' || x.mark === 'Glance';
 const markOf = (title: string) => title === GLANCE ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
 const bareName = (title: string) => title.replace(/^\d+\.\s+/, '').replace(/^Annexure [A-Z]+\s*·\s*/, '');
 /** What a chapter holds, for its page behind payment: its own headings and drawings by name, else the names of its tables' lines. Never a figure. */
@@ -84,7 +86,8 @@ export function reportPages(whole: Doc, open: boolean): PadPage[] {
       out.push({ id: 'contents', mark: 'Contents', title: 'Contents', name: 'Contents', kind: 'contents', part: { name: 'Contents', blocks: [{ kind: 'contents', title: 'Contents' }] }, open: true, holds: [] });
       return;
     }
-    const title = partTitle(part), shown = open || i < free;
+    // The glance is the page beside it on the screen, free whole there, so never a stub here (UX-96.2).
+    const title = partTitle(part), shown = open || i < free || title === GLANCE;
     out.push({ id: part.name, mark: markOf(title), title, name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
       holds: shown ? [] : holdsOf(part.blocks) });
   });

@@ -7,5 +7,9 @@
 import { nameOf, paidUntil, paperKey } from '../pay';
 
 export function paperOpen(file = ''): boolean {
-  try { return new URLSearchParams(location.search).get('paper') === 'open' || paidUntil('report', paperKey(nameOf(file))) !== undefined; } catch { return false; }
+  try { return new URLSearchParams(location.search).get('paper') === 'open' || boughtFor(file); } catch { return false; }
+}
+/** This borrower's report is paid for: its buyer keeps the way to the files whatever the figures read (UX-96.1). */
+export function boughtFor(file = ''): boolean {
+  try { return paidUntil('report', paperKey(nameOf(file))) !== undefined; } catch { return false; }
 }

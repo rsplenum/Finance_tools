@@ -14,7 +14,7 @@ import { still } from '../still';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
 import type { Assumption } from './Review';
 import type { PaperPages } from './pages';
-import { assumedLines, glancePart, PAD_TABS, type PadPage, type PadTab } from './notepad';
+import { assumedLines, glancePart, isFront, PAD_TABS, type PadPage, type PadTab } from './notepad';
 import type { OfficerAsked } from './officer-notes';
 import type { NoteBlank, NoteLine, NotePart } from './Review';
 import { CoverPage, type CoverPicked } from './Cover';
@@ -159,6 +159,8 @@ export interface NotepadProps {
   cover?: CoverPicked; trade: Trade; onCover: (c: CoverPicked | undefined) => void;
   /** The report type, the format and the one button. */
   files?: ComponentChildren;
+  /** Said while the project does not stand yet: the report is out of reach until it does (UX-96.7). */
+  gate?: string;
 }
 
 const SWIPE = 48, WHEEL = 60;
@@ -166,7 +168,7 @@ const SWIPE = 48, WHEEL = 60;
 const scrolls = (from: EventTarget | null, page: HTMLElement) => { for (let el = from as HTMLElement | null; el && el !== page; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
 
 export function Notepad(p: NotepadProps) {
-  const seq = [...PAD_TABS.slice(0, 3).map((t) => t.id as string), ...(p.pages.length ? p.pages.map((x) => `r:${x.id}`) : ['r:'])];
+  const seq = [...PAD_TABS.slice(0, 3).map((t) => t.id as string), ...(p.gate ? [] : p.pages.length ? p.pages.map((x) => `r:${x.id}`) : ['r:'])];
   const at = p.tab === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : p.tab, here = seq.indexOf(at);
   const root = useRef<HTMLDivElement>(null), view = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), ghost = useRef<HTMLDivElement>(null), rail = useRef<HTMLOListElement>(null);
   const turn = useRef<{ dir: 1 | -1; from: number }>();
@@ -200,7 +202,25 @@ export function Notepad(p: NotepadProps) {
     run.onfinish = clear; run.oncancel = clear;
     return () => run.cancel();
   }, [at]);
-  useEffect(() => { const el = rail.current?.querySelector<HTMLElement>('[aria-current]'), box = rail.current; if (el && box) box.scrollTo({ left: el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2, behavior: !still() ? 'smooth' : 'auto' }); }, [at, p.pages.length]);
+  // The chapter in view is brought to the middle of its row; at the front pages the row goes back to its start.
+  useEffect(() => { const box = rail.current; if (!box) return; const el = box.querySelector<HTMLElement>('[aria-current]');
+    box.scrollTo({ left: el ? el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2 : 0, behavior: !still() ? 'smooth' : 'auto' }); }, [at, p.pages.length]);
+  // A wheel turned over the row moves it sideways, and a mouse drags it, as a finger does.
+  useEffect(() => {
+    const box = rail.current;
+    if (!box) return;
+    let from: { x: number; left: number; far: boolean } | undefined;
+    const room = () => box.scrollWidth > box.clientWidth + 1;
+    const wheel = (e: WheelEvent) => { if (!room() || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; e.preventDefault(); box.scrollLeft += e.deltaY; };
+    const down = (e: PointerEvent) => { if (e.pointerType === 'mouse' && e.button === 0 && room()) from = { x: e.clientX, left: box.scrollLeft, far: false }; };
+    const move = (e: PointerEvent) => { if (!from) return; const dx = e.clientX - from.x; if (Math.abs(dx) > 5) from.far = true; if (from.far) box.scrollLeft = from.left - dx; };
+    const up = () => { const far = from?.far; from = undefined; if (!far) return;
+      // The release that ends a drag is not a tap on the chapter under it.
+      const stop = (c: Event) => { c.stopPropagation(); c.preventDefault(); };
+      box.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => box.removeEventListener('click', stop, { capture: true }), 60); };
+    box.addEventListener('wheel', wheel, { passive: false }); box.addEventListener('pointerdown', down); addEventListener('pointermove', move); addEventListener('pointerup', up);
+    return () => { box.removeEventListener('wheel', wheel); box.removeEventListener('pointerdown', down); removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+  }, [p.pages.length > 0, p.gate]);
 
   // A swipe turns the page and the page follows the finger; a mouse drags the report's pages, whose words are not for typing in.
   const drag = useRef<{ id: number; x: number; y: number; on: boolean }>();
@@ -267,34 +287,43 @@ export function Notepad(p: NotepadProps) {
   const leave = (f: () => void) => { if (p.open) { p.onClose(); requestAnimationFrame(() => requestAnimationFrame(f)); } else f(); };
 
   const now = p.tab === 'report' ? p.pages.find((x) => `r:${x.id}` === at) : undefined, sections = new Map(p.counted?.sections ?? []);
-  const glance = p.tab === 'glance' && p.doc ? glancePart(p.doc) : undefined;
+  const glance = (p.tab === 'glance' || now?.mark === 'Glance') && p.doc ? glancePart(p.doc) : undefined, front = p.pages.filter(isFront), rest = p.pages.filter((x) => !isFront(x));
+  // The glance is one page wherever it is read: At a glance and the report's own page are the same drawing.
+  const glancePage = glance && p.doc ? <div class="pad-glance"><PaperPart doc={{ ...p.doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : undefined;
   const waiting = <Waiting left={p.left} stuck={p.stuck} kpis={p.kpis} sides={p.sides} onNext={() => leave(p.onNext)} />;
   const body = p.tab === 'notes' ? <CaseNotes parts={p.parts} answered={p.answered} of={p.of} queries={p.queries} step={p.step} leave={leave} />
-    : p.tab === 'glance' ? (glance && p.doc ? <div class="pad-glance"><PaperPart doc={{ ...p.doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : waiting)
+    : p.tab === 'glance' ? (glancePage ?? waiting)
     : p.tab === 'assumed' ? <Assumed doc={p.doc} rows={p.assumed} inlineFor={p.inlineFor} inlineAssumedFor={p.inlineAssumedFor} leave={leave} />
     : !now || !p.doc ? waiting
     : now.kind === 'cover' ? <CoverPage doc={p.doc} part={now.part} cover={p.cover} guess={p.trade} onCover={p.onCover} />
     : now.kind === 'contents' ? <Contents pages={p.pages} counted={p.counted} go={(id) => go(`r:${id}`)} />
+    : now.mark === 'Glance' && glancePage ? glancePage
     : now.open ? <PaperPart doc={{ ...p.doc, header: '', parts: [now.part] }} part={now.part.name} testid="pad-part" />
     : <Locked page={now} n={sections.get(now.title)} />;
   const onKeys = (e: KeyboardEvent) => { const i = PAD_TABS.findIndex((t) => t.id === p.tab), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1, t = PAD_TABS[to];
+    if (t && shutTab(t.id)) return;
     if (!t) return; e.preventDefault(); turnTo(t.id); root.current?.querySelector<HTMLElement>(`#pad-tab-${t.id}`)?.focus(); };
-  const turnTo = (t: PadTab) => go(t === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : t);
+  const shutTab = (t: PadTab) => !!p.gate && t === 'report';
+  const turnTo = (t: PadTab) => shutTab(t) ? undefined : go(t === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : t);
+  const chip = (x: PadPage) => <li key={x.id}><button type="button" aria-current={`r:${x.id}` === at ? 'page' : undefined} data-locked={!x.open || undefined} title={x.name} aria-label={x.mark === x.name || x.mark === 'Glance' ? x.name : `${x.mark}, ${x.name}`} onClick={() => go(`r:${x.id}`)}>
+    {x.mark}</button></li>;
   const turnKey = (n: 1 | -1, says: string, d: string) => <button type="button" class="pad-arrow" aria-label={says} disabled={!seq[here + n] || !seq[here + n].startsWith('r:')} onClick={() => step(n)}>
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>;
   return <div ref={root} class="pad" data-testid="pad" data-open={p.open || undefined} data-tab={p.tab} {...(p.open ? { role: 'dialog', 'aria-modal': true } : { role: 'region' })} aria-label={SAY.notepad}>
     {p.head}
     <div role="tablist" aria-label={SAY.pages} class="pad-tabs" onKeyDown={onKeys}>{PAD_TABS.map((t) => <button key={t.id} type="button" role="tab" id={`pad-tab-${t.id}`} data-testid={`pad-tab-${t.id}`} aria-selected={t.id === p.tab} aria-controls="pad-page"
+      aria-disabled={shutTab(t.id) || undefined} aria-describedby={shutTab(t.id) ? 'pad-gate' : undefined}
       tabIndex={t.id === p.tab ? 0 : -1} onClick={() => turnTo(t.id)}>{t.name}</button>)}</div>
+    {p.gate && <p id="pad-gate" data-testid="pad-gate" class="pad-gate">{p.gate}</p>}
     <div ref={view} class="pad-view" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div ref={ghost} class="pad-ghost" aria-hidden="true" inert />
       <div key={at} ref={page} id="pad-page" role="tabpanel" aria-labelledby={`pad-tab-${p.tab}`} tabIndex={0} class="pad-page" data-page={at} data-kind={now?.kind}>{body}</div>
     </div>
     {/* The files stay on the page whichever tab is open, so a payment under way is never lost with a turned page. */}
-    <div class="pad-foot" hidden={p.tab !== 'report' || !p.pages.length}>
+    <div class="pad-foot" hidden={p.tab !== 'report' || !p.pages.length || !!p.gate}>
       <nav aria-label={SAY.chapters} class="pad-marks">{turnKey(-1, SAY.prev, 'M10 3.5 5.5 8l4.5 4.5')}
-        <ol ref={rail}>{p.pages.map((x) => <li key={x.id}><button type="button" aria-current={`r:${x.id}` === at ? 'page' : undefined} data-locked={!x.open || undefined} title={x.name} aria-label={x.mark === x.name || x.mark === 'Glance' ? x.name : `${x.mark}, ${x.name}`} onClick={() => go(`r:${x.id}`)}>
-          {x.mark}</button></li>)}</ol>
+        <ol class="pad-front">{front.map(chip)}</ol>
+        {rest.length > 0 && <ol ref={rail} class="pad-chapters">{rest.map(chip)}</ol>}
         {turnKey(1, SAY.next, 'M6 3.5 10.5 8 6 12.5')}</nav>
       {p.files}
     </div>

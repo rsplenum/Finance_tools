@@ -2410,6 +2410,11 @@
           "where": "project report, Your report: the workspace’s heading and one line under it"
         },
         {
+          "file": "site/src/report/WriteUp.tsx",
+          "kind": "shared",
+          "where": "project report, Write-up & Cover: the write-up’s heading and one line under it"
+        },
+        {
           "file": "site/src/report/Notepad.tsx",
           "kind": "copy",
           "where": "project report: the headings on the notepad’s pages"
@@ -2509,11 +2514,6 @@
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "DSCR Simple: the loan question"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "copy",
-          "where": "project report, both modes"
         },
         {
           "file": "site/src/worked/parts.tsx",

@@ -134,7 +134,7 @@ export const W = {
   ways: 'Repayment methods',
   room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
-  docMiss: 'The lender’s copy shows the same figures.',
+  gate: 'Make the project viable first to preview and download the report.',
   docAs: 'Or download it as it stands',
   adjust: 'Try your own changes',
   bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',

@@ -220,6 +220,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'Your clients and your firm’s branding', 'Nil, as entered', 'Each tier’s EMI within its surplus.', 'so Premium and above come out higher than it', 'a rupee prepaid early saves more interest', 'the share of income kept for the household', 'One loan, three methods', 'Total cost', 'the average hides a weak year', 'The report uses them as entered.', 'Mitigation in a downturn', 'The balance sheet, profit and turnover ratios', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.',
       'No room is on the terrace: its area is priced as an open terrace.', 'Closed on a bank holiday', 'Unmerge them in Excel, save the file, and choose it again.'])};` }])).toEqual([]);
   });
+  it('finds “the whole within” (UX-96) and passes the tenure named in its place', () => {
+    const said = (s: string) => bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join();
+    expect(said('Due within 12 months: ₹4 L → ₹3 L, the whole within 180 months.')).toMatch(/house idiom/);
+    expect(said('Due within 12 months: ₹4 L → ₹3 L. Remaining tenure stays within 180 months.')).not.toMatch(/house idiom/);
+  });
+
   it('finds the project report’s idioms (REPORT37-W1) and passes the plain words in their place', () => {
     for (const s of ['Besides, the working-capital limit (cash credit)', 'Worked out from the days, the limit would be ₹9,00,000', 'Your bank’s margin leaves 75%.', 'The loan’s terms cannot mend this.', 'The price of what is sold must change first.',
       'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.', 'Kavya Beauty Studio, a sample salon in Indore']) {

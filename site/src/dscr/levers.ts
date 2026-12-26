@@ -77,7 +77,7 @@ export function dscrViableOf(s: State): ViableView | undefined {
     said(v.profit, { id: 'profit', by: 'borrower', head: 'A higher profit', note: 'For reference only: a plan never changes the profit, which is what the business earns.' },
       (k) => `This year’s profit before interest, depreciation and tax of ${rs(p + k)}, every later year in proportion, meets the benchmark.`),
     said(v.more, { id: 'more', by: 'lender', head: 'A longer tenure' },
-      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in total, meet the benchmark, if the lender agrees (at most ${LEVELS.term.longestMonths} months).`),
+      (k) => `${n + k} ${freq(c)} instalments, ${termText(months(c, k))} in total (at most ${LEVELS.term.longestMonths} months), meet the benchmark, at the bank’s discretion.`),
   ].map((l) => ({ ...l, ...moveOf(c, l.id as DscrLeverId, v) }));
   return { meets: v.meets, title: v.meets ? 'It meets the benchmark' : 'Make it viable: each change alone', lines, foot: FOOT };
 
@@ -133,7 +133,7 @@ export function dscrBoardOf(q: DscrPlanView, l: DscrLevers): DscrBoard {
   };
   const steps = [
     l.cut && `Loan = ${rs(a)} − ${rs(l.cut)} = ${rs(a - l.cut)}: you add the rest as margin money, or buy less.`,
-    l.more && `${n + l.more} ${freq(c)} instalments, if the lender agrees: total tenure ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
+    l.more && `${n + l.more} ${freq(c)} instalments, at the bank’s discretion: total tenure ${termText(months(c, 0))} → ${termText(months(c, l.more))}.`,
     l.profit && `This year’s profit before interest, depreciation and tax, ${upPct((l.profit / p) * 100)}% higher: ${rs(p)} → ${rs(p + l.profit)}, every later year in proportion: shown only, never written.`,
   ].filter((x): x is string => !!x);
   const r = runDscr(c, l), over = q.most !== undefined && l.cut > q.most + 1e-6;

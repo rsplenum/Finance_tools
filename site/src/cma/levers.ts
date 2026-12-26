@@ -125,7 +125,7 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
   const m = v.months;
   if (m) push({ id: 'months', head: HEAD.months, move: monthsMore(m.needed), ...chips(m), ...(m.least ? { note: fewestLine(m.least.needed, rs(m.least.due)) } : {}),
     bars: { now: m.dueNow, to: m.due, nowText: rs(m.dueNow), toText: rs(m.due) },
-    text: `Every term loan’s remaining repayment over ${m.needed} months more. Due within 12 months of ${e}’s end: ${rs(m.dueNow)} → ${rs(m.due)}, the whole within ${LEVELS.term.longestMonths} months.` }, 'lender');
+    text: `Remaining repayments on every term loan spread over ${m.needed} more months. Due within 12 months of ${e}’s end: ${rs(m.dueNow)} → ${rs(m.due)}. Remaining tenure stays within ${LEVELS.term.longestMonths} months.` }, 'lender');
   else if (v.monthsNone) push({ id: 'months', head: HEAD.months, text: v.monthsNone, ...none }, 'lender');
   return out;
 }
@@ -190,7 +190,7 @@ export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard 
     quasi: () => `The promoters’ loans (${rs(P.promoterLoans)} in ${p}) kept in the business till the bank is repaid, counted as the owners’ funds.`,
     capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, and the bank’s working-capital borrowing falls by the same amount.`,
     sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with direct costs in proportion and stock, debtors and creditors at the same days.`,
-    months: () => `Every term loan’s remaining repayment over ${l.months} months more, if the lender agrees. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
+    months: () => `Remaining repayments on every term loan spread over ${l.months} more months, at the bank’s discretion. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
     collateral: () => `Collateral’s market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
   };
   const steps = CMA_LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = cma(y);

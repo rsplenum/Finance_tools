@@ -2,6 +2,8 @@
  * REPORT37-W4 (PR-23, PR-29, PR-30, PR-31): the officer's notepad, the owners' own words and the drawn covers, read on the
  * finished document and in the finished files. The cockpit's own checks are in arrange.test.ts and officer.test.ts.
  */
+import { readFileSync, readdirSync } from 'node:fs';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { composeReport, type ComposeInput, type Composed, type Span } from '../engine/report-compose';
 import { OWN_MOST, editOf, filled, holds, keysOf, ownBlocks, ownPrinted, readThen, templateFrom, wordsIn, type OwnChapter, type TextEdit } from '../engine/report-own';
@@ -17,7 +19,7 @@ import { REPORT_EXAMPLES } from '../site/src/report/examples';
 import { officerQueries } from '../engine/officer';
 import { projectReport, type Report } from '../engine/report';
 import { lentFor } from '../engine/report-review';
-import { inputOf, loanShareView, preview, type ReportState } from '../site/src/report/model';
+import { EMPTY, inputOf, loanShareView, preview, standsOf, wcByOf, type ReportState } from '../site/src/report/model';
 import { assumedLines, glancePart, reportPages } from '../site/src/report/notepad';
 import { officerAsks, officerNotes } from '../site/src/report/officer-notes';
 import { STANCES } from '../site/src/report/stances';
@@ -233,4 +235,36 @@ describe('the drawn cover (PR-31)', () => {
       const word = await docxLines(docxOf(doc, DAY)); expect(word.lines.join(' '), style).toContain(name);
     }
   }, 60_000);
+});
+
+describe('Rahul’s review of 26-12-2026 (UX-96)', () => {
+  it('7: viable is one test, every benchmark met, cash never out, no operating deficit; his ₹150 lakh case is not, and its reason and fixes are there to show', () => {
+    const p = preview(LOSS);
+    expect([standsOf(p), p.operating?.state]).toEqual([false, 'deficit']);
+    // Of the library, only the café misses its benchmarks as entered, so only it opens on the fixes.
+    expect(CASES.filter((c) => !standsOf(preview(c.s))).map((c) => c.id)).toEqual(['cafe']);
+    for (const { id, s } of CASES) { const v = preview(s); if (standsOf(v)) expect([v.misses || 0, !!v.runsOut, !!v.blocked], id).toEqual([0, false, false]); }
+  });
+  it('3: the screen’s two charts stand in all three copies, once each, the page’s own figures under them', async () => {
+    const s = byId('dairy-farm'), doc = docOf(s), pdf = (await pdfLines(pdfOf(doc, DAY))).map((l) => l.map((x) => x.text).join('\n'));
+    // In Word the two are native drawings, each named for a screen reader; its text reader skips drawings, so the file's own names are read.
+    const zip = await JSZip.loadAsync(docxOf(doc, DAY)), word = [...(await zip.file('word/document.xml')!.async('string')).matchAll(/descr="([^"]*)"/g)].map((m) => m[1]), book = await JSZip.loadAsync(xlsxOf(doc, DAY));
+    const drawn = (await Promise.all(Object.keys(book.files).filter((f) => f.startsWith('xl/drawings/') && f.endsWith('.xml')).map((f) => book.file(f)!.async('string')))).join('');
+    for (const title of ['DSCR, year-wise', 'Profit and loss, year-wise']) {
+      expect(pdf.filter((t) => t.includes(title)), title).toHaveLength(1);
+      expect(word.filter((d) => d.startsWith(title)), title).toHaveLength(1); expect(drawn.split(`<a:t>${title}</a:t>`), title).toHaveLength(2);
+    }
+    // Page 2 is still the whole glance and nothing of the next.
+    expect(pdf[1]).toContain('Project at a glance'); expect(pdf[1]).toContain('Means of finance'); expect(pdf[2]).not.toMatch(/Project at a glance \(continued\)|Key financial ratios/);
+  }, 60_000);
+  it('12: the limit is worked out unless the owner says otherwise; a limit typed stays theirs, and the blank state gains no key', () => {
+    expect([wcByOf({ ...LOSS, wcBy: undefined, wcLimit: '' }), wcByOf({ ...LOSS, wcBy: undefined, wcLimit: '5,00,000' }), wcByOf({ ...LOSS, wcBy: 'none' })]).toEqual(['worked', 'typed', 'none']);
+    expect(Object.keys(EMPTY)).not.toContain('wcBy');
+    expect(preview({ ...LOSS, wcBy: undefined, wcLimit: '' }).needs.filter((n) => /limit/i.test(n))).toEqual([]);
+  });
+  it('11: no page, tool or paper says the lender must agree any more', () => {
+    const old = ['if the', 'lender', 'agrees'].join(' '), dirs = ['site/src', 'engine', 'worker/src'];
+    const read = (d: string): string[] => readdirSync(d).flatMap((e) => (!e.includes('.') ? read(`${d}/${e}`) : /\.(tsx?|astro|json|md|css)$/.test(e) ? [`${d}/${e}`] : []));
+    expect(dirs.flatMap(read).filter((f) => readFileSync(f, 'utf8').toLowerCase().includes(old))).toEqual([]);
+  });
 });

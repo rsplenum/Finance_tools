@@ -10,7 +10,7 @@ import { HEADS } from '../../../engine/report';
 import { ruledOut } from './choices';
 import { stepOfBox } from './steps';
 import { employeesOf, guarantorOf, offersOf, offersText, otherName, otherText, paperLabel, papersOffered, quotesOf } from './offers';
-import { rateText, tenureText, AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, WC_CHOICES, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
+import { rateText, tenureText, AREA_CHOICES, ACTIVITY_CHOICES, BORROWER_CHOICES, KIND_CHOICES, PURPOSE_CHOICES, activityOf, costLabel, factsOf, CATEGORY_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, WC_CHOICES, wcByOf, fixedMonthText, lineWord, tidyAmount, tidyPlain, type ReportState } from './model';
 
 type Row = AnswerGroup['rows'][number];
 const rupees = (t: string | undefined) => (t?.trim() ? `₹${tidyAmount(t.trim())}` : undefined);
@@ -30,6 +30,8 @@ export function answerRows(s: ReportState): Record<string, Row[]> {
 
 function rowsOf(s: ReportState): Record<string, Row[]> {
   const f = factsOf(s), l = s.loan, fixed = fixedMonthText(s);
+  // Worked out for them until they choose otherwise: read back once the cost it belongs to has been begun.
+  const wcBy = s.wcBy ?? (s.wcLimit.trim() || Object.values(s.cost).some((c) => c.trim()) ? wcByOf(s) : undefined);
   const sales = s.salesBy === 'typed' ? kept([row('Sales in a full first year', rupees(s.sales), 'fld-sales'), row('Sales growth a year', figure(s.salesGrowth, '%'), 'fld-salesGrowth')])
     : kept([
       ...(s.salesBy === 'expansion' ? [row('Existing sales in a full first year', rupees(s.sales), 'fld-sales')] : []),
@@ -63,7 +65,7 @@ function rowsOf(s: ReportState): Record<string, Row[]> {
         ...(offersOf(s).includes('property') ? [row('Value of property', rupees(s.collateral), 'fld-collateral')] : []),
         ...papersOffered(s).map((k) => row(paperLabel(k), rupees(s.paperValues?.[k] ?? ''), `fld-paper-${k}`)),
         ...(guarantorOf(s) ? [row('Guarantor', plain(s.guarantor ?? ''), 'fld-guarantor')] : [])]),
-      row('Working capital', picked(WC_CHOICES, s.wcBy), `fld-wcBy-${s.wcBy}`), row('Limit applied for', rupees(s.wcLimit), 'fld-wcLimit'),
+      row('Working capital', picked(WC_CHOICES, wcBy), `fld-wcBy-${wcBy}`), row('Limit applied for', rupees(s.wcLimit), 'fld-wcLimit'),
     ]),
     sales: kept([
       ...sales,

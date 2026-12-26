@@ -9,6 +9,11 @@ State at 26-12-2026: REPORT37-W4, the last wave of Rahul’s 37-point review (th
 - Ours, open to Rahul: the typeset cover until one is picked; the stances give way to the engine’s own changes while the first year loses money before the loan; the limit held in a trial (D-POL-93).
 - The CMA’s score writes its benchmarks as `≥` and `≤` too, through the shared `MakeItWork.tsx`: looked at on the desktop, where it stands beside the answer; not on a phone.
 - From PR #693 only the cover drawings and the grain flight came over.
+- **Rahul’s review of it, 12 points, all answered** (26-12-2026, ledger UX-96, D-UX-457). `node scripts/report-walk.mjs` walks them on the built site: 1440 and 390 px, light and dark, about 30 seconds; `SHOTS=<folder>` keeps the pictures. Run it after any change to the report’s last step.
+- The last step opens in two stages (`gate.ts`): only what mends the project until it works, then Fine-tune, and Write-up & Cover, with See the report and the Report tab.
+- The P&L and the DSCR charts print in all three files (`chartsOf` in `site/src/report/document.ts`): the reports with both grew by up to a page.
+- Working capital starts on “Calculate it for me”, in a kept draft too; Lender and Prepared by stand in Simple as well as Expert, both optional.
+- In Professional the contents fill page 2, so Project at a glance is page 3, alone; in the other levels it is page 2.
 
 ## Merged (PR #697): REPORT37-W3 (26-12-2026, ledger UX-94, D-POL-90 to 92)
 

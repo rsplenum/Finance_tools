@@ -42,12 +42,12 @@ export function CoverPage({ doc, part, cover, guess, onCover }: { doc: Doc; part
       <label><span>Cover drawing</span>
         <select data-testid="cover-trade" value={trade} onChange={(e) => { const t = (e.currentTarget as HTMLSelectElement).value as Trade; setAsked(t); setFlight(undefined); if (cover) onCover({ ...cover, trade: t }); }}>
           {TRADES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+      {cover && <button type="button" class="pad-quiet-button" data-testid="cover-none" aria-label="Remove the drawing" onClick={() => { setFlight(undefined); onCover(undefined); }}>Remove</button>}
       <div role="group" aria-label="Cover" class="cover-pick-styles">{COVER_STYLES.map((c) => <button key={c.id} type="button" data-testid={`cover-style-${c.id}`} title={c.hint}
         aria-pressed={cover?.style === c.id} onClick={(e) => pick(c.id, e.currentTarget as HTMLElement)}>
         <span class="cover-thumb" aria-hidden="true"><Paper doc={drawn({ style: c.id, trade })} label="" bare cut only={1} /></span>{c.label}</button>)}</div>
-      {cover && <button type="button" class="pad-quiet-button" data-testid="cover-none" onClick={() => { setFlight(undefined); onCover(undefined); }}>Remove the drawing</button>}
     </div>
-    <div ref={page} class="pad-cover-sheet" data-pad-cover data-flying={flight ? '' : undefined}>
-      <Paper doc={worn ? drawn(worn) : { ...doc, parts: [plain] }} label="The cover" bare cut only={1} /></div>
+    <div class="pad-cover-room"><div ref={page} class="pad-cover-sheet" data-pad-cover data-flying={flight ? '' : undefined}>
+      <Paper doc={worn ? drawn(worn) : { ...doc, parts: [plain] }} label="The cover" bare cut only={1} /></div></div>
   </div>;
 }

@@ -588,8 +588,9 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-cover-figures > div { border-top: 1px solid var(--ink-muted); padding-top: 0.6em; }
 .sheet-cover-figures dt, .sheet-cover-meta dt { font-size: 0.8em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
 .sheet-cover-figures dd { margin-top: 0.3em; font-family: 'AG Serif', Georgia, serif; font-size: 1.9em; line-height: 1.1; }
-.sheet-cover-figures dd span { display: block; margin-top: 0.3em; font-family: inherit; font-size: 0.45em; color: var(--ink-muted); }
+.sheet-cover-figures dd > span:not(.sheet-fresh) { display: block; margin-top: 0.3em; font-family: inherit; font-size: 0.45em; color: var(--ink-muted); }
 .sheet-cover-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em 1.2em; margin-top: auto; }
+.sheet-cover-meta dd { font-size: 0.93em; letter-spacing: -0.01em; }
 .sheet-cover-meta > div { border-top: 1px solid var(--line); padding-top: 0.5em; min-width: 0; overflow-wrap: anywhere; }
 .sheet-cover-type .sheet-cover-facts { margin-top: 2em; }
 .sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
@@ -613,6 +614,10 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
    third column, so its measure is the three columns' own: 11rem, 38rem and 22rem with two 3rem gutters (worked/Desk.tsx). */
 :root:has([data-measure]) { --page-w: 77rem; }
 :root:has([data-measure='railed']) { --page-w: 84rem; }
+/* The report's workbench (UX-96.10): from 1200 px its three panes take up to 1400 px, 20 px clear of the screen's edges, the
+   top bar and the foot on the same two edges. */
+:root:has([data-measure='workbench']) { --page-w: 84rem; }
+@media (width >= 75rem) { :root:has([data-measure='workbench']) { --page-w: 90rem; --page-x: 1.25rem; } }
 
 /* The builder (BUILD1, D-UX-340; FLOW3, D-UX-433): the report asked a step at a time, the case so far on the right from
    1024 px, as the DSCR's Desk lays it (worked/Desk.tsx, right): step 40rem, rail 20 to 24rem. The head above the step; on a
@@ -664,7 +669,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .check-outline-link:hover { border-left-color: var(--color-ink); }
 .check-main > * { scroll-margin-top: 5rem; }
 .check-main > section:first-child { margin-top: 0; }
-.check-main { margin-top: 2rem; }
+.check-main { margin-top: 1rem; }
 
 /* The summary: a finished report set as a statement (Rahul, 15-11-2026: the dotted leaders, with an underline under each
    figure, read as clutter): the words at the left, the figure at the right, a hairline between lines, totals under a rule.
