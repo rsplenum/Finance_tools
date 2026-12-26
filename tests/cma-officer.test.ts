@@ -5,6 +5,11 @@ import { seatCheck, seatRead, seatRun, withSeat } from '../engine/cma-seat';
 import DATA from '../engine/data/cma-officer.json';
 import CMA_TABLE from '../engine/data/cma.json';
 import { EXAMPLE } from '../site/src/cma/example';
+import { EXAMPLE_LINE, markExample } from '../site/src/LoadExample';
+import { cmaDoc } from '../site/src/cma/document';
+import { emptyState, inputOf, preview, renewalState } from '../site/src/cma/model';
+import { pdfOf } from '../site/src/doc/pdf';
+import { pdfPages } from '../scripts/read-doc.mjs';
 
 /*
  * Fictional case K (site/src/cma/example.ts), in lakh, worked by hand for the projected year 2027-28 before the engine ran:
@@ -267,4 +272,32 @@ describe('Form V by the second method, a year at a time', () => {
 it('the stated rule on when a projection is queried quotes the officer’s own levels', () => {
   const band = CMA_TABLE.assumptions.find((a) => a.id === 'band')!, H = DATA.history;
   for (const n of [`${H.growthTimes} times`, `${H.marginPoints} points`, `${H.daysPct}%`]) expect(band.shown).toContain(n);
+});
+
+/*
+ * Case R (RENEWAL): K with capital 58 and 78 and the bank at 42 and 57 in the two years ahead, by hand in lakh.
+ *   2027-28: other current liabilities 62, bank 57: net working capital 180.8 − 119 = 61.8, more than the 26 margin,
+ *   so the turnover method gives 130 − 61.8 = 68.2; current ratio 180.8 ÷ 119 = 1.5193.
+ *   2026-27: 140.8 − (42 + 36 + 6 + 11 = 95) = 45.8; current ratio 1.4821. The change is 16.
+ *   Net profit 2027-28: 523 − (338 + 52 + 31 + 28.5 + 9 + 5.5 + 3) − 14 = 42, as K's.
+ */
+it('the worked case the page opens first is a renewal that meets every benchmark', () => {
+  const s = renewalState(emptyState(2026)), x = inputOf(s), r = run(x), [e, p] = r.years.slice(3);
+  expect(assessed(r)).toMatchObject({ by: 'turnover', sought: 57 * L, over: 0 });
+  expect(assessed(r).limit).toBeCloseTo(68.2 * L, 0);
+  expect(p.currentAssets / p.currentLiabilities).toBeCloseTo(180.8 / 119, 6);
+  expect(e.currentAssets / e.currentLiabilities).toBeCloseTo(140.8 / 95, 6);
+  expect(tieOut(r).at(-1)!.longTerm).toBeCloseTo(16 * L, 0);
+  expect(p.netProfit).toBeCloseTo(42 * L, 0);
+  expect(cmaMisses(cmaBars(seatRun(x)!, caseOf(x, 'renewal')))).toEqual([]);
+  expect(cmaOfficerQueries(x, r).map((q) => q.id)).toEqual([]);
+  expect(s.doc.name).not.toBe('');
+});
+
+it('the worked case’s paper holds the whole glance on page 2, the example’s line on the cover', async () => {
+  const s = renewalState(emptyState(2026)), doc = markExample(cmaDoc(s, preview(s), '2026-12-26')!);
+  const pages = await pdfPages(pdfOf(doc, new Date('2026-12-26T00:00:00Z')));
+  expect(pages[0]).toContain(EXAMPLE_LINE);
+  for (const t of ['CMA at a glance', 'Working-capital gap and MPBF', 'Sales, EBITDA and profit']) expect(pages[1]).toContain(t);
+  expect(pages[1]).not.toContain(EXAMPLE_LINE);
 });

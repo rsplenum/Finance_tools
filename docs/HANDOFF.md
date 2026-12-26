@@ -6,6 +6,7 @@ State at 26-12-2026: DESK-CMA is built, a draft PR for Rahul’s review (below);
 - **The brain**: `engine/cma-officer.ts`; benchmarks and caps in `engine/data/cma-officer.json`, documents in `engine/data/cma-documents.json`. The three plans are searched in a worker, so a tap never freezes the page.
 - **The screen**: `site/src/cma/desk.tsx`, `Cockpit.tsx`, `officer-notes.ts` over `site/src/desk/`. The old rail, phone bar, Enter and Make it work of the CMA are deleted.
 - **The paper**: glance (`cma/glance.ts` over `doc/glance.ts`), Forms I to VI, ratios, documents to submit; Excel, 43 checks to 47, none lost.
+- **The worked cases**: the first is now a renewal that meets every benchmark (case R, `cma/example.ts` `RENEWAL`), so an example opens the Report tab; the two that fall short follow it.
 - **The kit gained**: Enter no longer stops at a box inside a closed fold (it counted as visible in Chrome), and a check in rupees beside the ratios.
 
 ## Merged: ARCH3, the desk kit (26-12-2026, D-TECH-156, D-DATA-36)

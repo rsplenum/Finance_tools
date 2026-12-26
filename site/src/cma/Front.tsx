@@ -53,7 +53,7 @@ import { BOOK_IDS, cellInto, doneOf, isBook, keptWay, leftOf, moreOf, openAt, sa
 import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { CMA_HOME } from './home-case';
 import { carriedOf } from './carry';
-import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
+import { HEADS, amountOf, columnsOf, emptyState, exampleState, preview, renewalState, startYearOf, subtotals, tidyAmount, type CmaState } from './model';
 import { ClientBand, useClientFor, type ClientFor } from '../clients/ForClient';
 import { StartRow } from '../worked/StartRow';
 import { booksOfCma, lowerFirst } from '../clients/books';
@@ -78,14 +78,16 @@ const BOOKS: YearId[] = ['a1', 'a2', 'a3'], AHEAD: YearId[] = ['est', 'proj'];
 const WAYS = [['simple', F.simple], ['pro', F.pro]] as const;
 const isBlank = (s: CmaState, way: Way | '') => !way && JSON.stringify(s) === JSON.stringify(emptyState(s.startYear));
 
+/** Case R, a renewal that meets every benchmark: first in the list, since its CMA can be read and taken at once. */
+const CMA_RENEWAL: ExampleCase = { id: 'r', group: F.renewal.group, name: F.renewal.name, line: F.renewal.line, hints: {} };
 /** Case K, the fictional business every CMA test works (tests/cma.test.ts), as the page loads it (POL7, UX-32 §6). */
 const CMA_CASE: ExampleCase = { id: 'k', group: F.example.group, name: F.example.name, line: F.example.line, hints: {} };
 /** Case W, the home's (site/src/cma/home-case.ts, worked by hand in tests/home-story.test.ts): its current ratio misses a
  *  fresh limit's benchmark, so the CMA says how it falls short and what would make it work (WS2). */
 const CMA_SHORT: ExampleCase = { id: 'w', group: F.short.group, name: F.short.name, line: F.short.line, hints: {} };
-const LIB: ExampleLibrary = [CMA_CASE as ExampleCase & { id: string }, CMA_SHORT as ExampleCase & { id: string }];
-/** The example's books: case K's typed into this year's blank, or case W as the home types it (its own years). */
-const exampleOf = (id: string, b: CmaState): CmaState => (id === 'w' ? { ...b, ...CMA_HOME, doc: { ...b.doc, ...CMA_HOME.doc } } : exampleState(b));
+const LIB: ExampleLibrary = [CMA_RENEWAL as ExampleCase & { id: string }, CMA_CASE as ExampleCase & { id: string }, CMA_SHORT as ExampleCase & { id: string }];
+/** The example's books: case K's typed into this year's blank, case R's the same way, or case W as the home types it (its own years). */
+const exampleOf = (id: string, b: CmaState): CmaState => (id === 'w' ? { ...b, ...CMA_HOME, doc: { ...b.doc, ...CMA_HOME.doc } } : id === 'k' ? exampleState(b) : renewalState(b));
 
 /**
  * The CMA, or its worked example (EXAMPLE1, POL7): the example is a page of its own, never kept on the device, with the
@@ -95,7 +97,7 @@ const exampleOf = (id: string, b: CmaState): CmaState => (id === 'w' ? { ...b, .
 export function CmaPage() {
   // `back`: the example Reset took off (UX-60), which Undo loads again, until the reader types on the blank page.
   // `then`: a client picked while the example was on, filled into the reader's page once it opens.
-  const [ex, setEx] = useState<{ on: boolean; n: number; id: string; back?: string; then?: Then }>({ on: false, n: 0, id: 'k' });
+  const [ex, setEx] = useState<{ on: boolean; n: number; id: string; back?: string; then?: Then }>({ on: false, n: 0, id: 'r' });
   // B1-2: a guide's button opens an example (`?example=k`), once, as the library's own link would, or carries next year's
   // sales into the reader's own page (`?sales=`), read once after the page is drawn (site/src/cma/carry.ts).
   const [carry, setCarry] = useState<string>();

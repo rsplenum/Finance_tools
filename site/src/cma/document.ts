@@ -90,7 +90,9 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
     { kind: 'cover', kicker: 'CMA data', title: name || 'CMA data', sub: `Credit monitoring arrangement data, ${v.years[0]} to ${v.years[v.years.length - 1]}`, lines: lender ? [`Submitted to ${lender}`] : [], facts: [],
       figures: [{ label: 'Limit sought', value: rs(a.sought) }, { label: `Assessed MPBF, ${a.fy}`, value: rs(a.limit) }, { label: `Projected sales, ${last.fy}`, value: rs(last.f.sales) }],
       meta: [kv('Nature of proposal', docs.name), ...(by ? [kv('Prepared by', by)] : []), kv('Prepared on', dmy(today))],
-      ...(needs.length ? { mark: { title: `Provisional: ${needs.length} still needed`, text: 'The particulars awaited are listed at the head of CMA at a glance.' } } : {}), contents: 'Contents' },
+      ...(needs.length ? { mark: { title: `Provisional: ${needs.length} still needed`, text: 'The particulars awaited are listed at the head of CMA at a glance.' } } : {}), contents: 'Contents',
+      // The worked example's line goes among the cover's notes (LoadExample.tsx), so page 2 holds the whole glance.
+      notes: [] },
     { kind: 'contents', title: 'Contents', again: true },
   ];
   // Page 2 and the notepad's At a glance are these blocks: one source, one set of figures (cma/glance.ts).

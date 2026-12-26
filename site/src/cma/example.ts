@@ -13,3 +13,13 @@ export const EXAMPLE = {
     netBlock: [60, 60, 62, 64, 110], nonCurrent: [5, 5, 6, 6, 6], stock: [35, 40, 46, 52, 60], debtors: [33, 38, 43, 50, 58], cash: [14, 19.2, 23.6, 29.8, 52.8], otherCa: [6, 7, 8, 9, 10],
   } as Record<string, number[]>,
 };
+
+/**
+ * Fictional case R (DESK-CMA): the same maker with more of its own capital and less borrowed, renewing the ₹57 lakh it holds.
+ * It meets every benchmark, so the page opens its CMA at once. The working-capital interest is about 11% of the average
+ * borrowing, and the other expenses take the rest, so the profit is case K's (tests/cma-officer.test.ts works it by hand).
+ */
+export const RENEWAL = {
+  existingLimit: 5700000,
+  rows: { ...EXAMPLE.rows, capital: [44, 48, 52, 58, 78], bankWc: [31, 34, 38, 42, 57], wcInterest: [3, 3.5, 4, 4.5, 5.5], sga: [17, 19.5, 22, 25.5, 28.5] } as Record<string, number[]>,
+};

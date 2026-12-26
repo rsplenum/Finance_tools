@@ -19,9 +19,11 @@ export const F = {
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
-  example: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'A steel furniture maker: three audited years and the years ahead entered, its limit calculated' },
+  renewal: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'Renewing its cash credit: every benchmark met' },
+  /** Case K: the limit is within the MPBF and the current ratio falls short. */
+  example: { group: 'Current ratio below the benchmark', name: 'a furniture maker asking for more', line: 'A larger cash credit within the assessed limit, on too little net working capital' },
   /** Case W (WS2), the home's: a trader whose current ratio falls short of a fresh limit's. */
-  short: { group: 'One that falls short', name: 'an electrical goods trader', line: 'An electrical goods trader asking for a larger cash credit: its current ratio falls short' },
+  short: { group: 'Current ratio below the benchmark', name: 'an electrical goods trader', line: 'Asking for a larger cash credit, on too little net working capital' },
   undo: 'Undo',
   modes: 'View', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */

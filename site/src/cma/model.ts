@@ -17,7 +17,7 @@ import { castCma } from '../../../engine/cast-cma';
 import { parseAmount } from '../../../engine/parse';
 import { inr, lakhCrore } from '../../../engine/util';
 import { inScale, scaleOf, whole } from '../money';
-import { EXAMPLE } from './example';
+import { EXAMPLE, RENEWAL } from './example';
 import type { BenchmarkText } from '../board-model';
 import { lossesOfText, type LossesText } from '../losses-in';
 import { W } from './words';
@@ -58,11 +58,14 @@ export const emptyState = (startYear: number): CmaState => ({
   startYear, figures: Object.fromEntries(YEARS.map((y) => [y.id, blankYear()])) as Grid, existingLimit: '', quasi: false, doc: { name: '', preparedBy: '', lender: '' },
   loanCase: '', collateral: '', promotersMost: '', intangibles: Object.fromEntries(YEARS.map((y) => [y.id, ''])) as Record<YearId, string>,
 });
-/** Case K (tests/cma.test.ts), typed in for the years from `startYear`, to try the page. */
-export const exampleState = (s: CmaState): CmaState => ({
-  ...s, existingLimit: inr(EXAMPLE.existingLimit), loanCase: 'fresh',
-  figures: Object.fromEntries(YEARS.map((y, k) => [y.id, Object.fromEntries(HEADS.map((h) => [h.id, inr(EXAMPLE.rows[h.id][k] * 100000)]))])) as Grid,
+const typedIn = (s: CmaState, c: typeof EXAMPLE, loanCase: CmaState['loanCase']): CmaState => ({
+  ...s, existingLimit: inr(c.existingLimit), loanCase,
+  figures: Object.fromEntries(YEARS.map((y, k) => [y.id, Object.fromEntries(HEADS.map((h) => [h.id, inr(Math.round(c.rows[h.id][k] * 100000))]))])) as Grid,
 });
+/** Case K (tests/cma.test.ts), typed in for the years from `startYear`, to try the page. */
+export const exampleState = (s: CmaState): CmaState => typedIn(s, EXAMPLE, 'fresh');
+/** Case R (tests/cma-officer.test.ts): a renewal that meets every benchmark, named, so its CMA opens whole. */
+export const renewalState = (s: CmaState): CmaState => ({ ...typedIn(s, RENEWAL, 'renewal'), doc: { ...s.doc, name: 'Example Furniture' } });
 export { ASSUMED_SET, ASSUMPTIONS, HEADS, YEARS };
 
 export const amountOf = (t: string) => (t.trim() ? parseAmount(t) : undefined);
