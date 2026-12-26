@@ -589,7 +589,7 @@ export function changedOf(s0: ReportState): string[] {
   if (v.length || f.length) out.push(`Costs by head: ${[...v.map(([id, t]) => `${LABEL[id].toLowerCase()} ${t}%`), ...f.map(([id, t]) => `${LABEL[id].toLowerCase()} ₹${t} a month`)].join(', ')}`);
   if (s.fixedYears?.trim()) out.push(`Fixed costs by year: ${fixedYearsOf(s.fixedYears).map((a) => (a === undefined ? '?' : rs(a))).join(', ')}`);
   else if (s.fixedGrowth.trim()) out.push(`Fixed costs growing ${s.fixedGrowth}% a year`);
-  if (s.wcRate.trim() && (x.wcLimit ?? 0) > 0) out.push(`The limit's rate: ${s.wcRate}%`);
+  if (s.wcRate.trim() && (x.wcLimit ?? 0) > 0) out.push(`Interest rate on the limit: ${s.wcRate}%`);
   if (guaranteeOf(s) === 'cgtmse' && s.security === 'property') out.push('A CGTMSE guarantee beside the property');
   if (guaranteeOf(s) && s.feeRate.trim()) out.push(`A guarantee fee of ${s.feeRate}% a year`);
   if (guaranteeOf(s) === 'cgtmse' && (s.concessions ?? []).some(Boolean)) out.push('CGTMSE\'s concessions ticked');

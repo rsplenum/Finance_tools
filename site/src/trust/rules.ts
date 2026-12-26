@@ -15,7 +15,7 @@ export const GROUPS = [
   { id: 'report', name: 'Project report and schemes', match: /^(report\.json|report\/|narrative\.json|businesses\/|pmegp-list\.json|odop\.json|officer\.json|schemes-other\.json|security\.json)/ },
   { id: 'eligibility', name: 'Loan eligibility', match: /^eligibility\.json$/ },
   { id: 'estimate', name: 'Construction estimate', match: /^(estimate|architect|layout|sources)\.json$|^library\// },
-  { id: 'all', name: 'Every tool', match: /^(defaults|price|accounts)\.json$/ },
+  { id: 'all', name: 'Every tool', match: /^(defaults|price|accounts|repo-rate)\.json$/ },
   { id: 'prove', name: 'The ranges every tool is tested over', match: /^prove\// },
 ] as const;
 export type GroupId = (typeof GROUPS)[number]['id'] | 'other';

@@ -87,7 +87,7 @@ export function bestMargin(x: ReportInput): { pct: number; fy: string } | undefi
 export const RATE_FLOOR = REPO.pct;
 const REPO_SOURCE: BandSource = { id: 'repo', what: REPO.what.replace("'", '’'), where: REPO.where, date: REPO.date, quote: REPO.source, checked: REPO.sure === 'verified' };
 function rateFlags(x: ReportInput): BandFlag[] {
-  const rows = [['rate', 'loan.ratePct', 'Interest rate', x.loan.ratePct], ['wcRate', 'wcRatePct', 'The limit’s rate', x.wcRatePct]] as const;
+  const rows = [['rate', 'loan.ratePct', 'Interest rate', x.loan.ratePct], ['wcRate', 'wcRatePct', 'Interest rate on the limit', x.wcRatePct]] as const;
   return rows.flatMap(([id, field, label, v]) => {
     if (!isNum(v) || v >= RATE_FLOOR || v < SENSE.monthRate.below) return [];
     const eq = `${label} ${v}% < RBI’s repo rate ${REPO_TEXT}`, says = RATIO_DATA.rate.says, question = `Is ${v}% right?`;

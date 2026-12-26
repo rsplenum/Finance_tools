@@ -51,7 +51,7 @@ describe('the floor under a loan’s rate', () => {
     expect(at(9.36)).toEqual([]);
   });
   it('the limit’s own rate asks too; a figure under 3% is left to the box’s own question of a month’s rate', () => {
-    expect(at(10, { wcRatePct: 5.5 })).toEqual([['wcRate', 'The limit’s rate 5.5% < RBI’s repo rate 6.00%']]);
+    expect(at(10, { wcRatePct: 5.5 })).toEqual([['wcRate', 'Interest rate on the limit 5.5% < RBI’s repo rate 6.00%']]);
     expect(at(1)).toEqual([]);
   });
   it('on the page it asks once under the rate’s box, never of a rate left blank, and a Yes keeps it', () => {
