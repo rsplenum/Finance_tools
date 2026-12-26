@@ -14,7 +14,7 @@
  */
 import DATA from './data/cma-officer.json';
 import { rupee } from './cast';
-import { overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, type CmaYear, type Figures, type Second, type YearId } from './cma';
+import { fyLabels, overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, type CmaYear, type Figures, type Second, type YearId } from './cma';
 import { cmaDiagnose, monthsRoom } from './cma-plan';
 import { grossPctOf, isCma, lastOf, seatRead, seatRun, type CmaPress, type CmaRun, type CmaSeat, type SeatId } from './cma-seat';
 import { levelFor, type Case, type Levels, type RatioId } from './ratios';
@@ -130,7 +130,7 @@ const ebitdaPct = (y: CmaYear) => (y.f.sales > 0 ? (y.pbdit / y.f.sales) * 100 :
 function cashBelow(x: CmaInput, fy: (id: YearId) => string): CmaQuery[] {
   for (const id of ['est', 'proj'] as const) {
     const v = x.figures[id]?.cash;
-    if (v !== undefined && v < 0) return [{ id: 'cash', field: `${id}.cash`, tone: 'stop', eq: `Closing cash −${rs(-v)} in ${fy(id)}`, says: 'The year closes with less cash than nil, so the balance sheet cannot be drawn.', question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: fy(id), is: v, norm: 0, by: -v, unit: 'rupees' }];
+    if (v !== undefined && v < 0) return [{ id: 'cash', field: `${id}.cash`, tone: 'stop', eq: `Closing cash −${rs(-v)} in ${fy(id)}`, says: 'Closing cash is negative, so the balance sheet cannot be drawn up.', question: 'Which funds pay for this: more capital, a term loan or a larger limit?', fy: fy(id), is: v, norm: 0, by: -v, unit: 'rupees' }];
   }
   return [];
 }
@@ -138,13 +138,13 @@ function cashBelow(x: CmaInput, fy: (id: YearId) => string): CmaQuery[] {
 export interface QueryAsk { case?: Case; levels?: CmaLevels; /** The rest of the closing cash an arrangement lacks at its limit. */ short?: number }
 /** The questions a credit officer would raise on these figures, the ones that stop the case first. */
 export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk = {}): CmaQuery[] {
-  if (!r) return cashBelow(x, (id) => (id === 'est' ? `${x.startYear}-${String((x.startYear + 1) % 100).padStart(2, '0')}` : `${x.startYear + 1}-${String((x.startYear + 2) % 100).padStart(2, '0')}`));
+  if (!r) return cashBelow(x, (id) => fyLabels(x.startYear)[id as YearId]);
   const c = caseOf(x, ask.case), a = assessed(r, ask.short), levels = cmaLevels(c, ask.levels), out: CmaQuery[] = [], old = lastAudited(r), y = lastOf(r), ys = planYears(r);
   const add = (q: CmaQuery) => out.push(q);
   // 1. The limit sought above the assessed one.
   if (a.over > 1) {
     const [own, other, theirs] = a.by === 'turnover' ? ['turnover method', 'second method', a.second] as const : ['second method', 'turnover method', a.turnover] as const;
-    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `The ${own} supports ${rs(a.limit)} for ${a.fy}, ${rs(a.over)} less than the limit sought. ${a.by === 'turnover' ? `The ${other} gives ${rs(theirs)}.` : `The need is above ₹5 crore, so the ${other} does not apply.`}`,
+    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `The ${own} supports ${rs(a.limit)} for ${a.fy}, ${rs(a.over)} less than the limit sought. ${a.by === 'turnover' ? `The ${other} gives ${rs(theirs)}.` : `The working-capital requirement is above ₹5 crore, so the ${other} does not apply.`}`,
       question: `What supports the extra ${rs(a.over)}, or can the limit come down to ${rs(a.limit)}?`, fy: a.fy, is: a.sought, norm: a.limit, by: a.over, unit: 'rupees' });
   }
   // 2. The margin from long-term funds.
@@ -180,7 +180,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
     const best = bestOf(r, of), top = bestOf({ ...r, years: ys.map((v) => ({ ...v, kind: 'audited' as const })) }, of);
     if (!best || !top || top.v - best.v <= H.marginPoints + EPS || out.some((q) => q.id === 'margin')) continue;
     const v = ys.find((q) => q.fy === top.fy) as CmaYear;
-    add({ id: 'margin', field: `${v.id}.${field}`, tone: 'ask', eq: `${name} ${p1(top.v)} against ${p1(best.v)} at best`, says: `The best audited year is ${best.fy}. The margin in ${v.fy} is ${+(top.v - best.v).toFixed(1)} points higher, worth ${rs(((top.v - best.v) * v.f.sales) / 100)}.`,
+    add({ id: 'margin', field: `${v.id}.${field}`, tone: 'ask', eq: `${name} ${p1(top.v)} against ${p1(best.v)} in the best audited year`, says: `The best audited year is ${best.fy}. The margin in ${v.fy} is ${+(top.v - best.v).toFixed(1)} points higher, worth ${rs(((top.v - best.v) * v.f.sales) / 100)}.`,
       question: 'What lowers the costs or raises the prices by this much?', fy: v.fy, is: top.v, norm: best.v, by: top.v - best.v, unit: 'percent' });
   }
   // 5. The holding days against the last audited year.
@@ -201,7 +201,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
   const sunk = ys.find((v) => v.books.tangibleWorth <= 0), tol = levelFor('tolTnw', c, levels), high = ys.filter((v) => v.tolTnw !== undefined && (v.tolTnw as number) > tol + EPS);
   if (sunk || high.length) {
     const v = sunk ?? high.reduce((m, q) => ((q.tolTnw as number) > (m.tolTnw as number) ? q : m)), loans = v.f.promoterLoans, worth = v.books.tangibleWorth, lacks = v.outside / tol - worth;
-    add({ id: 'tolTnw', field: x.quasiEquity || loans <= 0 ? `${v.id}.capital` : 'quasi', tone: 'stop', eq: sunk ? `Tangible net worth ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}` : `TOL/TNW ${x2(v.tolTnw as number, tol)} > ${tol}`, says: `Outside liabilities in ${v.fy} are ${rs(v.outside)} on a tangible net worth of ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}, ${rs(lacks)} too low.`,
+    add({ id: 'tolTnw', field: x.quasiEquity || loans <= 0 ? `${v.id}.capital` : 'quasi', tone: 'stop', eq: sunk ? `Tangible net worth ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}` : `TOL/TNW ${x2(v.tolTnw as number, tol)} > ${tol}`, says: `Outside liabilities in ${v.fy} are ${rs(v.outside)} on a tangible net worth of ${worth < 0 ? '−' : ''}${rs(Math.abs(worth))}. The net worth is ${rs(lacks)} short of what the benchmark needs.`,
       question: !x.quasiEquity && loans > 0 ? `Can the promoters’ loans of ${rs(loans)} be subordinated to the bank and counted as quasi-equity?` : 'Can more capital come in, or the borrowing come down?', fy: v.fy, is: sunk ? worth : (v.tolTnw as number), norm: tol, unit: 'times' });
   }
   const least = levels.iscr as number, thin = ys.filter((v) => v.iscr !== undefined && (v.iscr as number) < least - EPS);

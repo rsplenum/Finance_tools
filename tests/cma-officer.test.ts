@@ -3,6 +3,7 @@ import { cma, type Cma, type CmaInput, type Figures, type YearId } from '../engi
 import { assessed, caseOf, cmaBars, cmaFragilityOf, cmaMakeItWork, cmaMisses, cmaOfficerQueries, pastGrowth, secondPrinted, secondYears, tieOut, type CmaQueryId } from '../engine/cma-officer';
 import { seatCheck, seatRead, seatRun, withSeat } from '../engine/cma-seat';
 import DATA from '../engine/data/cma-officer.json';
+import CMA_TABLE from '../engine/data/cma.json';
 import { EXAMPLE } from '../site/src/cma/example';
 
 /*
@@ -261,4 +262,9 @@ describe('Form V by the second method, a year at a time', () => {
       expect(y.limit).toBe(Math.max(0, Math.min(y.onMargin, y.onNwc)));
     }
   });
+});
+
+it('the stated rule on when a projection is queried quotes the officer’s own levels', () => {
+  const band = CMA_TABLE.assumptions.find((a) => a.id === 'band')!, H = DATA.history;
+  for (const n of [`${H.growthTimes} times`, `${H.marginPoints} points`, `${H.daysPct}%`]) expect(band.shown).toContain(n);
 });

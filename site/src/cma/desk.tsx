@@ -156,8 +156,10 @@ export function basisEdit(s: CmaState, a: Assumption, put: (at: CmaState, change
   }} />;
 }
 const ASSUMED_AT: Record<string, string> = { quasi: 'fld-cma-quasi', years: 'fld-cma-year', tnw: 'fld-cma-intangibles-a3' };
+/** A rule in the notepad: its value in a few words and one short line, where the page holds the whole of it. */
+export const briefOf = (id: string, shown: string, why: string) => { const x = F.assumedShort[id]; return { shown: x?.[0] ?? shown, brief: x?.[1] ?? why }; };
 /** The stated assumptions of the CMA itself, each with the box that changes it. */
-export const assumedRows = (way: CmaWay | '', go: (to: string) => void): Assumption[] => assumptionsFor(way).map((a) => {
+export const assumedRows = (way: CmaWay | '', quasi: boolean, go: (to: string) => void): Assumption[] => assumptionsFor(way).map((a) => {
   const box = ASSUMED_AT[a.id];
-  return { ...a, brief: a.why, ...(box ? { to: box, go: (e: Event) => { e.preventDefault(); go(box); } } : {}) };
+  return { ...a, ...briefOf(a.id === 'quasi' && quasi ? 'quasiOwn' : a.id, a.shown, a.why), ...(box ? { to: box, go: (e: Event) => { e.preventDefault(); go(box); } } : {}) };
 });

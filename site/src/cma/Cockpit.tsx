@@ -75,14 +75,14 @@ export function cushionCells(f?: CmaFragility): CushionCell[] {
   const cell = (id: keyof CmaFragility, name: string, say: (n: string) => string): CushionCell => { const v = f?.[id];
     return { id, name, ...(v ? { text: `${v.breaks ? '' : 'over '}${say(two(v.room))}`, ...(tone[id] ? { tone: tone[id] } : {}) } : {}) }; };
   return [cell('sales', 'Sales drop', (n) => (n === '0' ? '0%' : `−${n}%`)), cell('debtors', 'Debtor delay', (n) => (n === '0' ? '0 days' : `+${n} days`)),
-    ...(f && !f.margin && f.rate ? [cell('rate', 'ROI rise', (n) => (n === '0' ? '0%' : `+${n}%`))] : [cell('margin', 'Margin drop', (n) => (n === '0' ? '0%' : `−${n}%`))])];
+    ...(f && !f.margin && f.rate ? [cell('rate', 'Interest rate rise', (n) => (n === '0' ? '0%' : `+${n}%`))] : [cell('margin', 'Margin drop', (n) => (n === '0' ? '0%' : `−${n}%`))])];
 }
 
 /** What makes the largest limit fragile, from its own rooms; nothing for a stance that keeps some. */
 function fragileOf(f?: StanceSeat): string | undefined {
   if (!f?.room || !f.meets || f.id !== 'aggressive') return undefined;
-  const cs = cushionCells(f.room).filter((c) => c.text !== undefined).map((c) => `${lowerFirst(c.name).replace('rOI', 'ROI')} ${c.text}`);
-  return `Fragile. A benchmark is missed beyond: ${cs.join(', ')}.`;
+  const cs = cushionCells(f.room).filter((c) => c.text !== undefined).map((c) => `${lowerFirst(c.name)} ${c.text}`);
+  return `Little margin of safety. A benchmark is missed once any of these is exceeded: ${cs.join(', ')}.`;
 }
 
 export interface CockpitProps {
@@ -141,7 +141,7 @@ export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, ask
       <div class="cock-fold-in">
         <TextField id="fld-cma-promotersMost" label="Maximum capital the promoters can bring in, if known" hint={`If blank, up to the net worth in the latest audited year.`} unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost)}
           said={bad(s.promotersMost) ? misread.amount('the promoters’ maximum capital', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((t) => ({ ...t, promotersMost }))} />
-        <p class={`${HINT} ${STATE}`}>{`Debtors no faster than ${DATA.caps.debtorLeast} days, stock no less than ${DATA.caps.stockLeast} days, creditors no slower than ${DATA.caps.creditorMost} days. Sales growth up to twice the audited years’, gross margin up to ${DATA.stances[2].marginPoints} points above the best audited year.`}</p>
+        <p class={`${HINT} ${STATE}`}>{`Debtor days at least ${DATA.caps.debtorLeast}, stock days at least ${DATA.caps.stockLeast}, creditor days at most ${DATA.caps.creditorMost}. Sales growth up to twice the audited years’, gross margin up to ${DATA.stances[2].marginPoints} points above the best audited year.`}</p>
       </div>
     </details>,
   };
@@ -163,6 +163,6 @@ function Compare({ s, vs, seat }: { s: CmaState; vs: CmaVersion[]; seat?: CmaSea
   return <CompareTable pre="cma" cols={cols} rows={[
     { id: 'limit', label: 'CC limit (₹)', cell: (k) => inr(k.limit ?? 0) },
     { id: 'own', label: 'Capital brought in (₹)', cell: (k) => inr((k.at.capital ?? 0) + (k.at.capitalNext ?? 0)) },
-    { id: 'room', label: 'Sales drop held', cell: (k) => rooms[k.id] ?? '…' },
+    { id: 'room', label: 'Fall in sales it can take', cell: (k) => rooms[k.id] ?? '…' },
   ]} />;
 }

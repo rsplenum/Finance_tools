@@ -6,7 +6,8 @@
 /** What the keyboard also stops at: a list not yet chosen from, a choice, a tick. */
 const PICKS = 'select:not([disabled]), input[type="radio"]:not([disabled]), input[type="checkbox"]:not([disabled])';
 const BOXES = 'input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([disabled])';
-const shown = (el: HTMLElement) => el.getClientRects().length > 0;
+/** Seen on the page: a box under a closed fold still has its place in Chrome, so its size alone does not say. */
+const shown = (el: HTMLElement) => el.getClientRects().length > 0 && (el.checkVisibility?.() ?? true);
 export type EnterTo = { hold: string } | { to: HTMLElement } | { next: true };
 
 /** Where one Enter in `el` goes. `needed` are the ids of the step's boxes the report cannot do without and does not have. */

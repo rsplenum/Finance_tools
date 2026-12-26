@@ -42,7 +42,7 @@ import { HintsTick, hintsOn, inLakhs } from '../desk/inputs';
 import { reportPages } from '../desk/pages';
 import { usePaid, viability } from '../desk/gate';
 import { Cockpit } from './Cockpit';
-import { CmaFiles, assumedRows, basisEdit, basisRows, caseNotes, usePadDoc } from './desk';
+import { CmaFiles, assumedRows, briefOf, basisEdit, basisRows, caseNotes, usePadDoc } from './desk';
 import { WHY } from './hints';
 import { cmaAsks, cmaNotes } from './officer-notes';
 import { FULL, gapWords, gapsOf, type Gap } from './gaps';
@@ -376,7 +376,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     </Reading>
     : stopped ? <EngineStop testid="cma-stop" q={F.asked} needs={p.needs} blocked={p.blocked}
       fixes={p.needs.flatMap((n) => CMA_FIX.filter(([r]) => r.test(n)).map(([, to, what]) => ({ label: STOP.change(what), go: (e: Event) => { e.preventDefault(); toBox(to); } })))} />
-    : <p data-testid="reading-wait" role="status" class="text-lg text-ink-muted">{F.waitSales}</p>;
+    : <p data-testid="reading-wait" data-stop role="status" class="text-lg text-ink-muted">{salesNow.trim() ? F.waitBooks : F.waitSales}</p>;
   // The case as the officer reads it: the verdict, the gate on the forms, the notes, the pages of the download itself.
   const figures = !!pAll.view && !pAll.blocked && way !== 'none', cmaLv = figures ? lv : undefined, misses = cmaLv?.missCount ?? 0;
   const { open: paid, bought } = usePaid('cma', fileName(fit, pAll, 'pdf')), { viable, gated } = viability({ stands: !!cmaLv?.stands, figures: !!cmaLv, bought });
@@ -387,7 +387,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const totals: Record<string, { label: string; value: string }> = {
     ...(v && last && books ? { limit: { label: `Assessed limit, ${lastFy}`, value: last.text } } : one && !one.aboveLine ? { ahead: { label: F.review.bank, value: rs(one.limit) } } : {}) };
   const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
-  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, shown: r.shown, why: r.why, brief: r.why })))];
+  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) })))];
   const typed = (x: string) => (x.trim() ? `₹${tidyAmount(x)}` : undefined);
   const kpis: SheetKpi[] = [
     { id: 'cc-limit', label: 'Assessed limit', value: last?.text ?? (one && !one.aboveLine ? rs(one.limit) : undefined) },
@@ -396,7 +396,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     { id: 'limit', label: 'Existing limit', value: typed(s.existingLimit) },
   ];
   const pane = desk.pane({ queries: asks, parts, left: total, figures, stuck: pAll.blocked, gate: gated ? F.notes.gate : undefined, toNext: () => { const to = all[0]; if (to) toBox(to.to); },
-    ...(cmaLv ? { verdict: `${wordHead(workWords(misses, cmaLv.waiting))}${last ? ` · Limit ${inLakhs(last.n)}` : ''}` } : {}),
+    ...(cmaLv ? { verdict: `${wordHead(workWords(misses, cmaLv.waiting))}${last ? ` · MPBF ${inLakhs(last.n)}` : ''}` } : {}),
     known: { kpis }, assumed: { lines: [], rows: [...basis, ...ruleRows], editLine: () => undefined, editRow: (a) => basisEdit(fit, a, put) },
     ...(made ? { paper: { doc: made.doc, pages: padPages, counted: made.pages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
   });

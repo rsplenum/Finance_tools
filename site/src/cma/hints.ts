@@ -13,7 +13,7 @@ export const WHY: Partial<Record<Stop, string>> = {
   'b-loans': 'Instalments due within 12 months are a current liability, so they lower the current ratio.',
   'b-trade': 'Suppliers’ credit already pays for part of your stock and debtors, so the bank finances only the rest.',
   'b-fixed': 'Machinery and buildings should be paid for with capital or a term loan. Form VI shows it when cash credit paid for them, and lenders decline limits for this.',
-  'b-current': 'Form IV turns stock and debtors into days of sales. More days mean a larger limit, so the lender asks why the days went up.',
+  'b-current': 'Form IV turns stock and debtors into holding days. More days mean a larger limit, so the lender asks why the days went up.',
   sales: `Up to a requirement of ${inLakhs(T.maxLimit)}, the bank finances ${T.needPct - T.marginPct}% of next year’s sales and the business brings ${T.marginPct}%.`,
-  limit: 'With a limit today this is a renewal or an enhancement, and the lender also reads your last sanction letter and how the account was run.',
+  limit: 'If you have a limit today, this is a renewal or an enhancement, and the lender also checks your last sanction letter and how the account was run.',
 };

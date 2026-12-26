@@ -21,9 +21,9 @@ export function briefOf(q: CmaQuery): string {
     case 'stockDays': case 'debtorDays': case 'creditorDays': return `${q.id === 'stockDays' ? 'Stock' : q.id === 'debtorDays' ? 'Debtor' : 'Creditor'} days move to ${Math.round(q.is)}`;
     case 'quasi': return 'Subordinated loans are being repaid';
     case 'tolTnw': return 'TOL/TNW is above the benchmark';
-    case 'iscr': return `Cash for interest is ${by} short`;
-    case 'dscr': return `Cash for term loans is ${by} short`;
-    case 'cash': return `Cash closes ${short(Math.ceil(Math.abs(q.by ?? q.is)))} short`;
+    case 'iscr': return `Short by ${by} for interest (ISCR)`;
+    case 'dscr': return `Short by ${by} for term-loan repayment (DSCR)`;
+    case 'cash': return `Closing cash is short by ${short(Math.ceil(Math.abs(q.by ?? q.is)))}`;
     case 'drawings': return `Drawings are ${by} above the profit`;
   }
 }

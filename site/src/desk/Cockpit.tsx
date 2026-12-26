@@ -106,7 +106,7 @@ export const openSaid = (met: number, n: number) => `${met === 1 ? 'The ratio pa
 
 export function CockpitDesk(c: CockpitAdapter) {
   const { pre, gated, ok, moved, checks } = c, met = checks.filter((x) => x.verdict === 'meets').length, loss = c.loss !== undefined, whole = !gated || ok, last = !moved && c.changes.length > 0;
-  return <section id={c.id} data-testid={`${pre}-cockpit`} aria-labelledby={`${pre}-cockpit-h`} class="cockpit">
+  return <section id={c.id} data-testid={`${pre}-cockpit`} data-result={checks.some((x) => x.verdict === 'wait') ? 'provisional' : 'ready'} aria-labelledby={`${pre}-cockpit-h`} class="cockpit">
     <h3 id={`${pre}-cockpit-h`} tabIndex={-1} class={c.mend ? 'text-sub text-ink' : 'sr-only'}>{c.title}</h3>
     {gated && c.loss && <p data-testid={`${pre}-why-line`} class="cock-reason">{c.loss}</p>}
     {gated && !loss && <Needed pre={pre} checks={checks} open />}
@@ -240,7 +240,7 @@ export function RatioGrid({ checks, pre, benchmarks }: { checks: CheckRow[]; pre
           <label><span aria-hidden="true">{sym}</span><span class="sr-only">Benchmark for {name}, {c.at === 'most' ? 'at most' : 'at least'}</span>
             <StepBox id={`fld-bm-${c.id}`} value={f.error ? f.value : now.toFixed(2)} bad={!!f.error} commit={to} /></label>
           <button type="button" aria-label={`Raise the benchmark for ${name}`} onClick={() => by(1)}>+</button>
-        </span> : <span class="cock-level num">{sym} {Number.isFinite(now) ? now.toFixed(2) : c.level}</span>}
+        </span> : <span class="cock-level num">{sym} {Number.isFinite(now) ? now.toFixed(2) : c.level.replace(/ or (?:less|more)$/, '')}</span>}
       </li>;
     })}</ul>
     {fields.some((f) => f.error) && <p role="alert" class="mt-2 text-sm text-bad">{fields.find((f) => f.error)?.error}</p>}

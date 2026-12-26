@@ -283,7 +283,7 @@ Dated 11-10-2026. Set by Claude at the owner's request (C1, D-UX-46): the borrow
 - **Unsecured loans from promoters**: Counted as borrowing, not as the owners' funds. Conservative: a lender counts them as the owners' funds only when they stay in the business till the bank's loan is repaid. Change it in Expert, under the limit.
 - **Days of stock, debtors and creditors**: Stock in days of the cost of sales, debtors in days of net sales, creditors in days of the materials consumed, in a year of 365 days. The materials consumed stand in for purchases, which the figures do not ask.
 - **Tangible net worth**: The net worth less the intangible assets listed; with none listed, the net worth itself. Intangibles and expenses not yet written off sit in investments and other non-current assets, so the balance sheet keeps them. A lender works out TOL/TNW and debt-equity on the tangible net worth (net worth less intangible assets): the books' intangible assets are listed year by year in Expert, under the books.
-- **When the projection is flagged**: Sales growing faster than in any audited year, or stock, debtor or creditor days more than 15 days from their audited average. A flag for the lender to look at, never a limit.
+- **When the projection is flagged**: Sales growing more than 2 times as fast as in the audited years, a margin 3 points above the best audited year, or holding days that differ by more than 25% from the last audited year. The lender asks the reason for each before it relies on the projection.
 
 ## The architect's rules
 
