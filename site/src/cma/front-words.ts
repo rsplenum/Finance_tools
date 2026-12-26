@@ -142,6 +142,19 @@ export const F = {
   form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your CMA', useTotal: 'Use this total' },
   review: { untitled: 'Your case', sheet: 'Your CMA so far', end: 'Your CMA',
     need: 'Working capital needed, 25% of sales', margin: 'Your margin, 5% of sales', bank: 'Bank finance, the rest' },
+  /** The officer's notepad (DESK-CMA). */
+  notes: {
+    source: 'Source of figures', pl: (fy: string) => `Profit and loss, ${fy} (Form II)`, bs: (fy: string) => `Balance sheet, ${fy} (Form III)`, ahead: (fy: string) => `Projected year, ${fy}`, limit: 'Limit and security',
+    carried: 'Carried forward from the books', sought: 'Cash credit limit sought', quasi: 'Loans from promoters', quasiYes: 'Subordinated to the bank', collateral: 'Collateral offered',
+    see: 'See the CMA data', gate: 'Meet the benchmarks first to preview and download the CMA data.',
+  },
+  basis: {
+    growth: { what: 'Sales growth next year', why: 'Next year’s sales over this year’s. The lender compares it with the growth in the audited years.' },
+    margin: { what: 'Gross margin next year', why: 'Sales less materials and other direct costs, as a share of sales.' },
+    stockDays: { what: 'Stock holding', why: 'Closing stock in days of the cost of sales, as Form IV works it out.' },
+    debtorDays: { what: 'Debtor collection', why: 'Closing debtors in days of sales.' },
+    creditorDays: { what: 'Creditor payment', why: 'Closing creditors in days of purchases.' },
+  },
   cellsOff: (heads: string[]) => misread.amount(heads.map(figureOf).join(', '), '70,00,000 or 70 L'),
   booksFirst: 'Choose where your figures are first: the books follow from it.',
   toFigures: 'Choose where your figures are',

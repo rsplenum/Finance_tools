@@ -9,6 +9,9 @@ import { taxByWho } from '../../../engine/tax';
 import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
+import type { Case } from '../../../engine/ratios';
+import { caseOf, cmaLevels, type CmaLevels } from '../../../engine/cma-officer';
+import type { CmaVersion } from './seat';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
 import { parseAmount } from '../../../engine/parse';
@@ -33,6 +36,8 @@ export interface CmaState {
   loanCase: '' | 'fresh' | 'renewal'; collateral: string; promotersMost: string;
   /** The benchmarks the user changed (BEN1), as typed; kept when the case changes, until reset. */
   benchmarks?: BenchmarkText;
+  /** The arrangements pinned on the cockpit (site/src/cma/seat.ts), kept with the case. */
+  versions?: CmaVersion[];
   /** Who runs the business (LAW1, X3, More options): an id in engine/data/tax.json, or '' for the books' share of tax. */
   taxBy?: string;
   /** DSCR8f (D-POL-30): a company's regular rate's id (engine/data/tax.json `companyRegular`); absent, the concessional
@@ -123,12 +128,10 @@ export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: s
   aboveNeed?: string;
   /** Every ratio, year by year (RATIOS), from the one ratio set the project report shares; read against the benchmarks once
    *  the case is told. */
-  ratios: RatioRow[];
-  /** Why the ratios are not yet read against the usual levels, while the case is not told. */
-  ratiosWait?: string }
+  ratios: RatioRow[] }
 
 /** `printed`: `r` as the paper prints it (`castCma`), its parts adding to its totals; absent, each figure rounded alone. */
-export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>, printed: Cma = r): CmaView {
+export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | 'benchmarks'>, printed: Cma = r, bench?: CmaBench): CmaView {
   const ys = r.years, py = printed.years, years = ys.map((y) => yearName(y.fy, y.kind)), { line, ratios } = rowsOf<CmaYear>(ys, py), f = (id: HeadId) => (y: CmaYear) => y.f[id];
   const formI: ViewTable = {
     id: 'form1', title: 'Form I. The working-capital limit', first: 'Limit', columns: ['Rupees'],
@@ -274,8 +277,8 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
         texts: { gap: inr(p.currentAssets - p.currentLiabilities + p.f.bankWc), nwc: inr(p.nwc), bank: inr(p.f.bankWc), ...(pt ? { margin: inr(pt.margin) } : {}) } };
     }),
     marginPct: TURNOVER.marginPct,
-    ratios: ratioRows(ys.map((y) => y.books), 'cma', s?.loanCase || null, levelsTyped(s?.benchmarks)),
-    ...(s?.loanCase ? {} : { ratiosWait: 'Each is compared with its benchmark once you choose whether the limit is fresh or enhanced, or a renewal (above).' }),
+    ratios: ratioRows(ys.map((y) => y.books), 'cma', bench?.c ?? (s?.loanCase || null), bench?.levels ?? levelsTyped(s?.benchmarks))
+      .map(({ byDefault, ...k }) => { if (!bench) return { ...k, ...(byDefault !== undefined ? { byDefault } : {}) }; const t = bench.typed[k.id as 'currentRatio']; return { ...k, ...(t === undefined ? {} : k.id === 'currentRatio' ? { byDefault: cmaLevels(bench.c).currentRatio as number } : byDefault !== undefined ? { byDefault } : {}) }; }),
     ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
     // A difference in its own unit, never ₹0.16 crore under a crore headline.
     ...(r.over ? { over: inScale(r.over, scaleOf(r.over)) } : {}),
@@ -287,13 +290,21 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   };
 }
 
+/** The benchmarks this case is read against: a renewal's or a fresh limit's, as said, else by the limit held and the one
+ * sought (engine/cma-officer.ts `caseOf`); the user's own where one was typed. */
+export interface CmaBench { c: Case; typed: CmaLevels; levels: CmaLevels }
+export function cmaBench(s: CmaState): CmaBench {
+  const c = caseOf(inputOf(s), s.loanCase || undefined), typed = levelsTyped(s.benchmarks) as CmaLevels;
+  return { c, typed, levels: cmaLevels(c, typed) };
+}
+
 export interface CmaPreview { needs: string[]; blocked?: string; view?: CmaView }
 
 export function preview(s: CmaState): CmaPreview {
   const r = cma(inputOf(s));
   if ('blocked' in r) return { needs: [], blocked: r.blocked };
   if ('needs' in r) return { needs: r.needs };
-  return { needs: [], view: viewOf(r, s.quasi, s, castCma(r, s.quasi)) };
+  return { needs: [], view: viewOf(r, s.quasi, s, castCma(r, s.quasi), cmaBench(s)) };
 }
 
 export const statusText = (p: CmaPreview, more = 0) =>

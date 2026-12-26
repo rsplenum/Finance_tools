@@ -110,7 +110,6 @@ export function leftOf(o: { fit: CmaState; way: CmaWay | ''; pro: boolean; whole
 
 /** What the lender's levels wait on beyond the figures: fresh or renewal, and the collateral when the cover asks for it. */
 export const waitsOn = (l?: LevelsView) => [
-  ...(l?.ask ? [{ to: 'fld-cma-case', what: 'Whether the limit is fresh or enhanced, or a renewal' }] : []),
   ...(l?.checks?.some((k) => k.id === 'securityCover' && k.verdict === 'wait') ? [{ to: 'fld-cma-collateral', what: 'Collateral’s market value (0 if none)' }] : []),
 ];
 

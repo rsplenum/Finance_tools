@@ -226,7 +226,9 @@ export function dateMask(now: string, was: string, form: 'date' | 'month'): stri
 /** A cell of a grid; `changed`, what the cell was before a plan wrote it, marks it until undone or kept. `decimal`: a rate or a
  * count, on the decimal pad; an amount cell takes none, since "1.5 L" needs the full keyboard (keypad, RC-1). `wrong`: why
  * an invalid cell is refused when it was understood (below nil), in place of the misread line. */
-export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean }) {
+export function CellInput(p: { id: string; name: string; value: string; onCommit: (t: string) => void; tidy?: (t: string) => string; invalid?: boolean; wrong?: string; decimal?: boolean; month?: boolean; changed?: string; pencil?: boolean;
+  /** The amount read back in lakh or crore, quietly under the cell. */
+  said?: (t: string) => string }) {
   const d = useDraft(p.value, p.onCommit, p.tidy);
   // EDGE2: the cell's kind says an impossible or absurd figure as it is typed (`site/src/sense.ts`), as a box does.
   const live = p.month ? undefined : senseAt(p.id, d.value), liveWrong = live?.level === 'wrong' ? live.text : undefined;
@@ -241,6 +243,7 @@ export function CellInput(p: { id: string; name: string; value: string; onCommit
       data-changed={p.changed === undefined ? undefined : 'plan'} data-pencil={p.pencil || undefined}
       {...d} class={`${INPUT.replace('px-3', 'px-2')} ${invalid ? BAD : p.changed !== undefined ? CHANGED : BORDER} ${p.month ? '' : 'text-right num'} ${p.pencil ? 'italic text-ink-muted' : ''} min-w-28`} />
     {invalid && <p id={`${p.id}-error`} data-sense={liveWrong ? 'wrong' : undefined} data-fault={isFault(wrong) || undefined} aria-live="polite" class="mt-1 text-sm text-bad">{wrong}</p>}
+    {!invalid && p.said?.(d.value) && <p data-said={p.id} class="num mt-1 pr-2 text-right text-xs text-ink-muted">{p.said(d.value)}</p>}
     {check && <p id={`${p.id}-sense`} data-sense="check" aria-live="polite" class="mt-1 max-w-56 text-sm text-warn text-pretty">{check}</p>}
   </>;
 }

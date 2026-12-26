@@ -82,6 +82,8 @@ export interface CockpitAdapter {
   why?: ComponentChildren; alone?: ComponentChildren;
   versions?: VersionsProps; stances?: StancesProps;
   levers: LeverGroup[];
+  /** A yes or no beside the sliders, under them: never a slider of two stops. */
+  under?: ComponentChildren;
   /** The sliders have moved; what each way back or on does. */
   moved: boolean; onBack: () => void; onUse: () => void;
   /** The changes at the sliders, or those last written into the answers with their way back. */
@@ -112,7 +114,7 @@ export function CockpitDesk(c: CockpitAdapter) {
     {loss && c.alone}
     {c.versions && (!gated || c.versions.list.length > 0) && <Versions pre={pre} {...c.versions} />}
     {!loss && c.stances && <Stances pre={pre} {...c.stances} keeps={keepsOn(c.stances.keeps, c.levers)} />}
-    <div class="cock-desk">{c.levers.some((g) => g.levers.length > 0) && <Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers} />}</div>
+    <div class="cock-desk">{c.levers.some((g) => g.levers.length > 0) && <Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers} />}{c.under}</div>
     <div class="cock-act" data-testid={`${pre}-act`}>
       <div aria-live="polite"><p data-testid={`${pre}-plan-count`} class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {c.count}</p>
         {ok && c.asks && c.asks.n > 0 && met > 0 && <p data-testid={`${pre}-plan-asks`} class="cock-quiet">{openSaid(met, c.asks.n)}<span class="cock-above"> above</span><button type="button" data-testid={`${pre}-plan-review`} class="cock-review" onClick={c.asks.onReview}>Review</button></p>}

@@ -20,6 +20,8 @@ export interface DeskConfig<Id extends string = string> {
   pre: string;
   /** Every step it can ask, in order; the first is where the reader starts. */
   steps: readonly Id[];
+  /** Where the page opens when that is not the first step: a worked example opens at its answer. */
+  start?: Id;
   /** The step that holds the answer: the notepad opens on At a glance there, and on Case notes everywhere else. */
   answer: Id;
   /** The notepad's pages it keeps. A tool with no document leaves out 'report'; one that assumes nothing, 'assumed'. */
