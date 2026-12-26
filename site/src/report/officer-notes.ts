@@ -31,7 +31,7 @@ function briefOf(q: OfficerQuery): string {
     case 'securityCover': return `Security is ${short(by)} short`;
     case 'tenure': return `The loan runs ${months(by)} past the usual`;
     case 'moratoriumShort': return `EMIs start ${months(by)} before sales`;
-    default: return `The moratorium runs ${months(by)} past first sales`;
+    default: return `EMIs start ${months(by)} after first sales`;
   }
 }
 const queriesOf = (s: ReportState): OfficerQuery[] => {

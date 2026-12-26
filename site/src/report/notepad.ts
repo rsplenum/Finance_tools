@@ -51,6 +51,8 @@ export interface PadPage {
   id: string;
   /** Its bookmark: a word for the front pages, the chapter's number or the annexure's letter after them. */
   mark: string;
+  /** Its heading whole, as the contents and the page count name it. */
+  title: string;
   name: string;
   kind: 'cover' | 'contents' | 'part';
   part: Part;
@@ -64,9 +66,10 @@ const bareName = (title: string) => title.replace(/^\d+\.\s+/, '').replace(/^Ann
 /** What a chapter holds, for its page behind payment: its own headings and drawings by name, else the names of its tables' lines. Never a figure. */
 function holdsOf(blocks: Block[]): string[] {
   const all = blocks.flatMap((b) => ('plain' in b && Array.isArray(b.plain) ? [b, ...b.plain] : [b])), names = (list: (string | undefined)[]) => [...new Set(list.map((x) => (x ?? '').trim()).filter((x) => x && !/\d{2,}|₹/.test(x)))];
+  // A line that says two things ("The shed is late · Affects: ...") is named by its first.
   const titled = names(all.map((b) => (b.kind === 'heading' ? b.text : 'title' in b && b.kind !== 'contents' && typeof b.title === 'string' ? b.title : undefined)));
   if (titled.length > 1) return titled.slice(0, 6);
-  const lines = names(all.flatMap((b) => (b.kind === 'table' ? [...b.table.rows.map((r) => (/^\d+\.?$/.test(r.cells[0]?.text ?? '') ? r.cells[1]?.text : r.cells[0]?.text))] : b.kind === 'pairs' ? b.pairs.map((x) => x[0]) : [])));
+  const lines = names(all.flatMap((b) => (b.kind === 'table' ? [...b.table.rows.map((r) => (/^\d+\.?$/.test(r.cells[0]?.text ?? '') ? r.cells[1]?.text : r.cells[0]?.text)?.split(/\n| · /)[0])] : b.kind === 'pairs' ? b.pairs.map((x) => x[0]) : [])));
   const heads = names(all.flatMap((b) => (b.kind === 'table' ? b.table.columns.map((c) => c.label) : [])));
   return [...titled, ...[...lines, ...(lines.length ? [] : heads)].filter((x) => x.length < 60 && !titled.includes(x))].slice(0, 6);
 }
@@ -77,12 +80,12 @@ export function reportPages(whole: Doc, open: boolean): PadPage[] {
     const cover = part.blocks.find((b) => b.kind === 'cover');
     if (cover) {
       const rest = part.blocks.filter((b) => b.kind !== 'cover' && b.kind !== 'contents');
-      out.push({ id: 'cover', mark: 'Cover', name: 'Cover', kind: 'cover', part: { ...part, blocks: [cover, ...rest] }, open: true, holds: [] });
-      out.push({ id: 'contents', mark: 'Contents', name: 'Contents', kind: 'contents', part: { name: 'Contents', blocks: [{ kind: 'contents', title: 'Contents' }] }, open: true, holds: [] });
+      out.push({ id: 'cover', mark: 'Cover', title: 'Cover', name: 'Cover', kind: 'cover', part: { ...part, blocks: [cover, ...rest] }, open: true, holds: [] });
+      out.push({ id: 'contents', mark: 'Contents', title: 'Contents', name: 'Contents', kind: 'contents', part: { name: 'Contents', blocks: [{ kind: 'contents', title: 'Contents' }] }, open: true, holds: [] });
       return;
     }
     const title = partTitle(part), shown = open || i < free;
-    out.push({ id: part.name, mark: markOf(title), name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
+    out.push({ id: part.name, mark: markOf(title), title, name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
       holds: shown ? [] : holdsOf(part.blocks) });
   });
   return out;

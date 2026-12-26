@@ -16,6 +16,7 @@ import { diagnose } from '../engine/ratios';
 import { makePlan } from '../engine/plan';
 import { readingOf } from '../site/src/report/companion';
 import { EMPTY, applyWay, carryView, mendOf, preview, workView, type ReportState } from '../site/src/report/model';
+import { PAGE } from './loss-case';
 
 const LAKH = 1e5;
 // The rest of the case, fictional: a small works with 30 days of stock, debtors and creditors.
@@ -104,15 +105,6 @@ describe('“Make it work” on Rahul’s case', () => {
     }
   });
 });
-
-/** The same case as the page keeps it, typed as a borrower would. */
-export const PAGE: ReportState = {
-  ...EMPTY, mode: 'simple', borrower: 'proprietor', purpose: 'new', kind: 'making', cost: { ...EMPTY.cost, building: '10 L', machinery: '32.5 L', furniture: '2 L' },
-  salesBy: 'typed', sales: '150 L', sellFrom: '2026-04', variablePct: '60', fixedMonth: '5 L', drawings: '2 L', salesGrowth: '6',
-  loan: { ...EMPTY.loan, amount: '25 L', ratePct: '10', disbursed: 'Apr 2026', moratoriumMonths: '11' }, tenure: '108', wcBy: 'typed', wcLimit: '5 L', security: 'neither',
-  days: { stock: '30', debtors: '30', creditors: '30' },
-  doc: { name: 'Meera Foods', activity: 'Roasted snacks', address: 'Example village, Nashik', lender: '', preparedBy: '' },
-} as ReportState;
 
 describe('the page on Rahul’s case', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date('2026-04-15T10:00:00Z')); });

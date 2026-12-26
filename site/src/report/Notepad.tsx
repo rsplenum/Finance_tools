@@ -130,7 +130,7 @@ function Assumed({ doc, rows, inlineFor, inlineAssumedFor, leave }: { doc?: Doc;
 function Contents({ pages, counted, go }: { pages: PadPage[]; counted?: PaperPages; go: (id: string) => void }) {
   const at = new Map(counted?.sections ?? []);
   return <div class="pad-contents"><h3 class="pad-page-title">Contents</h3>
-    <ol>{pages.filter((p) => p.kind === 'part').map((p) => { const n = at.get(p.part.section ?? p.id) ?? at.get(p.id); return <li key={p.id}><button type="button" onClick={() => go(p.id)}>
+    <ol>{pages.filter((p) => p.kind === 'part').map((p) => { const n = at.get(p.title); return <li key={p.id}><button type="button" onClick={() => go(p.id)}>
       <span class="pad-mark num" aria-hidden="true">{p.mark === p.name || p.mark === 'Glance' ? '' : p.mark}</span><span>{p.name}</span>{n !== undefined && <><i aria-hidden="true" /><span class="num"><span class="sr-only">page </span>{n}</span></>}</button></li>; })}</ol>
   </div>;
 }
@@ -276,7 +276,7 @@ export function Notepad(p: NotepadProps) {
     : now.kind === 'cover' ? <CoverPage doc={p.doc} part={now.part} cover={p.cover} guess={p.trade} onCover={p.onCover} />
     : now.kind === 'contents' ? <Contents pages={p.pages} counted={p.counted} go={(id) => go(`r:${id}`)} />
     : now.open ? <PaperPart doc={{ ...p.doc, header: '', parts: [now.part] }} part={now.part.name} testid="pad-part" />
-    : <Locked page={now} n={sections.get(now.part.section ?? now.id) ?? sections.get(now.id)} />;
+    : <Locked page={now} n={sections.get(now.title)} />;
   const onKeys = (e: KeyboardEvent) => { const i = PAD_TABS.findIndex((t) => t.id === p.tab), to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1, t = PAD_TABS[to];
     if (!t) return; e.preventDefault(); turnTo(t.id); root.current?.querySelector<HTMLElement>(`#pad-tab-${t.id}`)?.focus(); };
   const turnTo = (t: PadTab) => go(t === 'report' ? (p.pages.some((x) => x.id === p.page) ? `r:${p.page}` : seq[3]) : t);

@@ -5,7 +5,7 @@ import { AS_TYPED } from '../engine/plan';
 import { VERSIONS_MOST, PLANNED, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged } from '../site/src/report/arrange';
 import { levelsOf } from '../site/src/board-model';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
-import { boardOf, inputOf, planOf, preview, undoPlan, type PlanView, type ReportState } from '../site/src/report/model';
+import { boardOf, inputOf, planOf, preview, undoPlan, wcByOf, type PlanView, type ReportState } from '../site/src/report/model';
 
 const DAY = new Date('2026-12-26'), cases = REPORT_EXAMPLES.map((e, i) => ({ id: `example ${i + 1}`, s: e.make(DAY) }));
 /** To the paisa: a limit worked out by a method is written back as the figure its box shows. */
@@ -32,6 +32,16 @@ describe('the cockpit’s arrangement', () => {
       }
     }
   }, 120000);
+  it('a limit worked out from the days stays as it was assessed while an arrangement moves the sales; the answers alone work it out again', () => {
+    const worked = cases.filter(({ s }) => wcByOf(s) === 'worked' && (planOf(s) as PlanView).cards.some((c) => c.id === 'sales'));
+    expect(worked.length).toBeGreaterThan(0);
+    for (const { id, s } of worked) {
+      const was = inputOf(s).wcLimit, up = seatOf(s, { over: [], lv: { ...AS_TYPED, sales: 100 } }).s;
+      expect(inputOf(up).wcLimit, id).toBeCloseTo(was as number, 0);
+      // The slider for the limit itself still moves it.
+      if ((planOf(s) as PlanView).cards.some((c) => c.id === 'wc')) expect(inputOf(seatOf(s, { over: [], lv: { ...AS_TYPED, wc: 10000 } }).s).wcLimit, id).toBeLessThan(was as number);
+    }
+  }, 60000);
   it('a pinned version comes back to its own figures, on the sliders where they hold them, also after the plan moved', () => {
     for (const { id, s } of cases) {
       const plan = planOf(s) as PlanView, has = (k: string) => plan.cards.some((c) => c.id === k);
