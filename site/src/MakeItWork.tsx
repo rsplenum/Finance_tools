@@ -95,7 +95,7 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   const keys: Record<string, () => void> = { ArrowUp: () => by(step), ArrowRight: () => by(step), ArrowDown: () => by(-step), ArrowLeft: () => by(-step),
     PageUp: () => by(page), PageDown: () => by(-page), Home: () => set(down ? hi : lo), End: () => set(down ? lo : hi) };
   return <div role="listitem" data-testid={`${pre}-lever-${id}`} class="fader">
-    <span aria-hidden="true" class="fader-val num">{m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
+    <span aria-hidden="true" class="fader-val num">{m.fig?.n.startsWith('₹') ? <><i>₹</i>{m.fig.n.slice(1)}</> : m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
     <div ref={rail} id={`${pre}-slider-${id}`} class="fader-rail" role="slider" aria-orientation="vertical" aria-label={head}
       aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={down ? hi + lo - value : value} aria-valuetext={`${m.move}: ${m.to}`}
       {...(live ? { tabIndex: 0 } : { 'aria-disabled': 'true' })}

@@ -60,7 +60,7 @@
 .cock-desk .fader-group-name { white-space: nowrap; }
 .cockpit .fader-name { overflow-wrap: normal; hyphens: none; }
 @container (max-width: 26rem) { .cockpit .fader-name { font-size: 11px; letter-spacing: -0.01em; }
-  .cock-desk .fader-desk { --long: 1.75fr; --mid: 1.25fr; }
+  .cock-desk .fader-desk { --long: 1.7fr; --mid: 1.25fr; }
   .cock-desk .fader-desk[data-n='9'] :is(.fader-name, .fader-group-name) { letter-spacing: -0.03em; } }
 
 /* The count and the two ways on: room held for the buttons, so nothing under them moves as a slider does. */
@@ -155,7 +155,14 @@
 .cock-none { display: flex; align-items: center; min-height: 5.75rem; padding: 0 0.875rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
 .cock-why { margin-top: 0.75rem; border-bottom: 1px solid var(--line); }
 .cock-why .mend-chart { margin-top: 0; }
-@container (max-width: 26rem) { .cockpit .fader-val small { font-size: 11px; } }
+/* A phone's readouts (Rahul, 26-12-2026): the rupee sign small and light, so each figure stands apart from the next, with
+ * air to the knob under it and to the frame. */
+@container (max-width: 26rem) {
+  .cockpit .fader-desk { column-gap: 4px; padding-inline: 8px; }
+  .cockpit .fader-val { margin-bottom: 4px; font-size: 11.5px; font-weight: 600; letter-spacing: -0.02em; }
+  .cockpit .fader-val i { margin-right: 0.5px; font-size: 0.8em; font-weight: 450; }
+  .cockpit .fader-val small { margin-top: 1px; font-size: 11px; }
+}
 
 /* What comes in once every benchmark is met: a quiet fade, never a jump. */
 @media (prefers-reduced-motion: no-preference) {
