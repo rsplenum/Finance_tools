@@ -53,7 +53,8 @@
 .cock-desk { margin-top: 1rem; }
 .cock-desk .fader-desk, .cock-stress .fader-desk { max-width: none; margin-top: 0; }
 .cockpit .fader-name { overflow-wrap: normal; hyphens: none; }
-@container (max-width: 26rem) { .cockpit .fader-name { font-size: 11px; letter-spacing: -0.01em; } }
+@container (max-width: 26rem) { .cockpit .fader-name { font-size: 11px; letter-spacing: -0.01em; }
+  .cock-desk .fader-desk { grid-template-columns: var(--cols); } }
 
 /* The count and the two ways on: room held for the buttons, so nothing under them moves as a slider does. */
 .cock-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 2.75rem; margin-top: 0.75rem; }

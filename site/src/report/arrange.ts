@@ -22,8 +22,8 @@ const atRest = (l: Levers) => Object.values(l).every((n) => !n);
 
 const LABELS: Partial<Record<Key, [field: string, label: string]>> = {
   ...Object.fromEntries(WRITES.map((w) => [w.key, [w.field, w.label]])),
-  sales: ['fld-sales', 'Sales in a full first year'], utilisation: ['fld-utilisation', 'Use of the capacity'], tenure: ['fld-tenure', 'Total loan tenure'],
-  cashAtStart: ['fld-cashAtStart', 'Additional cash buffer kept in business'], priceGrowth: ['fld-priceGrowth', 'Prices rise a year'], 'loan.repayment': ['fld-repayment', 'Repayment'],
+  sales: ['fld-sales', 'Sales in a full first year'], utilisation: ['fld-utilisation', 'Capacity utilisation'], tenure: ['fld-tenure', 'Total loan tenure'],
+  cashAtStart: ['fld-cashAtStart', 'Additional cash buffer kept in business'], priceGrowth: ['fld-priceGrowth', 'Price growth a year'], 'loan.repayment': ['fld-repayment', 'Repayment'],
 };
 const labelOf = (s: ReportState, k: Key): [string, string] => {
   const p = productKey(k);

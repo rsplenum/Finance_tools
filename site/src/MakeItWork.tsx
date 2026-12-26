@@ -110,13 +110,14 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   </div>;
 }
 
-/** The desk: every lever side by side in equal columns in one framed panel, all in one phone screen (Rahul's seven
+/** The desk: every lever side by side in one framed panel, in equal columns (on a phone in the report's cockpit, a long
+ * name such as Moratorium takes a wider one, `--cols`, so no word is cut), all in one phone screen (Rahul's seven
  * sliders), each group named over its own columns; one line in its head says which way is more. */
 export function Desk({ groups, pre = 'rep', testid, head }: {
   groups: { id: string; name: string; levers: DeskLever[] }[]; pre?: string; testid?: string; head?: string;
 }) {
   const live = groups.filter((g) => g.levers.length > 0), n = live.reduce((k, g) => k + g.levers.length, 0);
-  return <div data-testid={testid} class="fader-desk" style={{ '--n': n }}>
+  return <div data-testid={testid} class="fader-desk" style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => (x.short.split(' ').some((w) => w.length > 8) ? 'minmax(0, 1.75fr)' : 'minmax(0, 1fr)')).join(' ') }}>
     {head && <p class="fader-head">{head}</p>}
     {live.map((g) => <div key={g.id} role="list" aria-labelledby={`${pre}-desk-${g.id}`} data-testid={`${testid}-${g.id}`} class="fader-group">
       <p id={`${pre}-desk-${g.id}`} class="fader-group-name" style={{ gridRow: head ? 2 : 1, gridColumn: `span ${g.levers.length}` }}>{g.name}</p>

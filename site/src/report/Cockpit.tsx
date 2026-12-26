@@ -26,8 +26,8 @@ const bad = (t: string) => t.trim() !== '' && amountOf(t) === undefined;
 
 const DOWN = new Set<LeverId>(['wc', 'promoters', 'fixed']), MONEY = new Set<LeverId>(['wc', 'promoters', 'unsecured', 'collateral']);
 /** Each lever's name under its slider, whole words only; its whole head is its accessible name. */
-const NAME: Record<LeverId, string> = { wc: 'WC limit', promoters: 'Term loan', unsecured: 'Quasi capital', fixed: 'Fixed costs', sales: 'Sales', moratorium: 'Holiday', instalments: 'EMIs', collateral: 'Pledge' };
-const KEEP: Record<LockId, string> = { money: 'My money', sales: 'Sales', terms: 'Loan terms' };
+const NAME: Record<LeverId, string> = { wc: 'WC limit', promoters: 'Term loan', unsecured: 'Quasi capital', fixed: 'Fixed costs', sales: 'Sales', moratorium: 'Moratorium', instalments: 'EMIs', collateral: 'Added security' };
+const KEEP: Record<LockId, string> = { money: 'Own capital', sales: 'Sales', terms: 'Loan terms' };
 
 /** What the figures rest on: the answers without the words, the paper's facts, the benchmarks and what the cockpit keeps. */
 const figuresOf = (s: ReportState) => JSON.stringify({ ...s, promotersMost: '', plantSales: '', plantCost: '', doc: undefined, words: undefined, story: undefined, read: undefined, cover: undefined, scenarios: undefined, versions: undefined, benchmarks: undefined });
@@ -79,14 +79,14 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     m: b.moves[c.id], value: a.lv[c.id], set: (n) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
   // Own money (Rahul, UX-43d.1): the promoters' money up, the term loan down by as much: one lever under two knobs.
   const yours = group('borrower'), tl = yours.findIndex((x) => x.id === 'promoters');
-  if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own money', m: b.own, down: false });
+  if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own capital', m: b.own, down: false });
   const theirs = group('lender');
   const use = () => { const n = seatOf(s, a); put(n.s, n.changes); };
   const ok = b.works && !b.cash;
 
   return <section id={mend ? 'make-it-work' : 'fine-tune'} data-testid="rep-cockpit" aria-labelledby="rep-cockpit-h" class="cockpit">
     <h3 id="rep-cockpit-h" tabIndex={-1} class="text-sub text-ink">{mend ? W.work : W.tune}</h3>
-    {why && <details class="cock-fold cock-why" data-testid="rep-why"><summary><span>Why it falls short, year by year</span></summary><div class="cock-fold-in">{why}</div></details>}
+    {why && <details class="cock-fold cock-why" data-testid="rep-why"><summary><span>Shortfall, year by year</span></summary><div class="cock-fold-in">{why}</div></details>}
     {loss && alone}
     <Versions s={s} a={a} seat={seat.s} moved={moved} update={update} set={set} name={STANCES.find((d) => { const x = st.seats[d.id]; return x && !x.asIs && moved && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === sayMoves(seat.changes); })?.label} />
     {!loss && !st.waits && <Stances s={s} st={st} at={moved ? sayMoves(seat.changes) : ''} set={set} locks={locks} setLocks={setLocks} />}
@@ -104,7 +104,7 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     </div>
     <RatioGrid checks={b.checks ?? []} pre="rep" s={s} update={update} note={p.benchmarks} />
     {(moved || used.length > 0) && <div data-testid={moved ? 'rep-plan-steps' : 'rep-used'} role={moved ? undefined : 'status'} class="cock-moves">
-      <p class="font-medium text-ink">{moved ? 'What changes' : 'Now in your report'}</p>
+      <p class="font-medium text-ink">{moved ? 'Changes' : 'Now in your report'}</p>
       <dl>{(moved ? seat.changes : used).map((c) => <div key={c.key}>
         {c.text ? <dt class="cock-whole">{c.text}</dt> : <><dt>{c.label}</dt><dd class="num"><span class="text-ink-muted">{figureText(c.key, c.was)}</span> <span aria-label="to">→</span> <b>{figureText(c.key, c.now)}</b></dd></>}
       </div>)}</dl>
@@ -153,7 +153,7 @@ function Versions({ s, a, seat, moved, update, set, name }: { s: ReportState; a:
         <button type="button" class="cock-x" aria-label={`Delete ${v.name}`} onClick={() => drop(v)}>×</button>
       </span> : <button key={v.id} type="button" data-testid={`rep-pin-${v.id}`} class="cock-pin" aria-pressed={false} onClick={() => set(ofVersion(s, v))}>{v.name}</button>))}
       {vs.length < VERSIONS_MOST && !here && <button type="button" data-testid="rep-pin-add" class="cock-pin" data-add onClick={pin}>+ Pin version</button>}
-      {vs.length > 0 && <button type="button" data-testid="rep-compare" class="cock-pin" data-add aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close compare' : 'Compare'}</button>}
+      {vs.length > 0 && <button type="button" data-testid="rep-compare" class="cock-pin" data-add aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Close comparison' : 'Compare'}</button>}
     </div>
     {gone && <p role="status" class="cock-gone"><span>Deleted {gone.v.name}.</span> <button type="button" class={BUTTON} onClick={() => { keepAt((l) => [...l.slice(0, gone.i), gone.v, ...l.slice(gone.i)]); setGone(undefined); }}>Undo</button></p>}
     {open && vs.length > 0 && <Compare s={s} vs={vs} seat={!moved || here ? undefined : seat} />}
@@ -186,7 +186,7 @@ function Compare({ s, vs, seat }: { s: ReportState; vs: Version[]; seat?: Report
     <table><thead><tr><th scope="col"><span class="sr-only">Figure</span></th>{cols.map((c) => <th key={c.id} scope="col">{c.name}</th>)}</tr></thead>
       <tbody>
         {row('loan', 'Term loan (₹)', (c) => figureText('loan.amount', c.at.loan.amount).replace('₹', ''))}
-        {row('own', 'Promoters’ money (₹)', (c) => broughtText(c.at) ?? '—')}
+        {row('own', 'Promoters’ contribution (₹)', (c) => broughtText(c.at) ?? '—')}
         {row('room', 'Sales can fall', (c) => (c.id in rooms ? (rooms[c.id] === undefined ? '—' : `${rooms[c.id]}%`) : '…'))}
         {(cols[0].bd?.checks ?? []).map((k) => row(k.id, RATIO_SHORT[k.id] ?? k.label, (c) => { const x = c.bd?.checks?.find((q) => q.id === k.id), [sign, said, ink] = markOf(x); return <span class={ink}><span class="sr-only">{said}: </span>{x?.value ?? '—'} <span aria-hidden="true">{sign}</span></span>; }))}
       </tbody></table>
@@ -198,17 +198,17 @@ function Stances({ s, st, at, set, locks, setLocks }: { s: ReportState; st: Retu
   const on = (x: StanceSeat | undefined) => !!x && !x.asIs && !!at && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === at;
   const now = STANCES.find((d) => on(st.seats[d.id])), seat = now && st.seats[now.id], pct = (n: number) => String(+n.toFixed(1));
   const cards = STANCES.map((d) => { const x = st.seats[d.id];
-    return { ...d, x, on: on(x), sub: !x ? (st.done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Partly cushioned' : d.shock ? `Survives sales ${Math.abs(d.shock)}% lower` : 'Bare minimum' }; });
+    return { ...d, x, on: on(x), sub: !x ? (st.done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : 'Bare minimum' }; });
   // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
   const [tap, setTap] = useState<string>(), same = !at && tap ? st.seats[tap as keyof typeof st.seats] : undefined;
-  const said = same?.asIs && same.works ? 'Your plan already meets this stance, so the sliders stay as they are.' : !now || !seat ? undefined : !seat.meets ? 'The nearest this plan gets: it still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but not every shock a ${now.label.toLowerCase()} plan should take.` : now.says;
-  const thin = now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: any fall in sales or rise in costs breaks it.' : `Fragile: it breaks once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
+  const said = same?.asIs && same.works ? 'Your plan already meets this, so nothing changes.' : !now || !seat ? undefined : !seat.meets ? 'The closest arrangement found still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but misses one with ${now.test}.` : now.says;
+  const thin = now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: with any fall in sales or rise in costs, a benchmark is missed.' : `Fragile: a benchmark is missed once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
   return <div class="cock-stances" data-testid="rep-stances">
-    <div class="cock-cards" role="group" aria-label="Let the officer arrange it">
+    <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
       {cards.map((c) => <button key={c.id} type="button" data-testid={`rep-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
         onClick={() => { if (!c.x) return; setTap(c.id); set(c.x.asIs ? PLANNED : ofStance(s, c.x.on)); }}><b>{c.label}</b><span>{c.sub}</span></button>)}
     </div>
-    <p class="cock-said" aria-live="polite" data-testid="rep-stance-says">{said ?? 'One tap sets the sliders for you.'}{thin && <span class="text-warn"> {thin}</span>}</p>
+    <p class="cock-said" aria-live="polite" data-testid="rep-stance-says">{said ?? 'Choose one to set the sliders.'}{thin && <span class="text-warn"> {thin}</span>}</p>
     <div class="cock-keep" role="group" aria-label="Keep as entered"><span aria-hidden="true">Keep as entered</span>
       {(Object.keys(KEEP) as LockId[]).map((l) => <button key={l} type="button" data-testid={`rep-lock-${l}`} aria-pressed={locks.includes(l)} class="cock-chip"
         onClick={() => setLocks(locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l])}>{locks.includes(l) && <Tick />}{KEEP[l]}</button>)}
@@ -216,7 +216,7 @@ function Stances({ s, st, at, set, locks, setLocks }: { s: ReportState; st: Retu
   </div>;
 }
 
-const markOf = (c?: CheckRow): [sign: string, said: string, ink: string] => (!c || c.verdict === 'wait' ? ['', 'Not read yet', 'text-ink-muted'] : c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.near ? ['≈', 'Near', 'text-warn'] : ['✗', 'Misses', 'text-bad']);
+const markOf = (c?: CheckRow): [sign: string, said: string, ink: string] => (!c || c.verdict === 'wait' ? ['', 'Not worked out yet', 'text-ink-muted'] : c.verdict === 'meets' ? ['✓', 'Meets', 'text-good'] : c.near ? ['≈', 'Near', 'text-warn'] : ['✗', 'Misses', 'text-bad']);
 const num = (level: string) => Number(level.split(' ')[0]);
 
 /** Every ratio at the sliders with its benchmark under it (PR-26): − and + step the benchmark, or type it; each bank sets
@@ -253,11 +253,11 @@ function StepBox({ id, value, bad: wrong, commit }: { id: string; value: string;
     onBlur={() => t !== value && commit(t)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />;
 }
 
-/** What each miss needs in its worst year, in rupees: closed, since the grid already says which. */
+/** The shortfall of each miss in its worst year, in rupees: closed, since the grid already says which. */
 function Needed({ checks }: { checks: CheckRow[] }) {
   const rows = checks.filter((c) => c.verdict === 'misses' && c.short);
   if (!rows.length) return null;
-  return <details class="cock-fold" data-testid="rep-needed"><summary><span>What each miss needs</span></summary>
+  return <details class="cock-fold" data-testid="rep-needed"><summary><span>Shortfall against each benchmark</span></summary>
     <ul class="cock-fold-in space-y-1 text-sm">{rows.map((c) => <li key={c.id} data-testid={`rep-short-${c.id}`}><span class="font-medium text-ink">{RATIO_SHORT[c.id] ?? c.label}</span> <span class="text-ink-muted">{keepYears(c.short ?? '')}</span></li>)}</ul></details>;
 }
 
@@ -269,11 +269,11 @@ function Cushion({ room, works, waiting }: { room?: Fragility; works: boolean; w
     { id: 'costs' as const, name: 'Cost rise', v: room?.costsPct, text: (n: number) => `${room?.costsCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` },
     { id: 'rate' as const, name: 'ROI rise', v: room?.ratePoints, text: (n: number) => `${room?.rateCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` }];
   const open = works && !!room;
-  if (!open && !waiting) return <p class="cock-cushion cock-none" data-testid="rep-cushion">No cushion yet: a benchmark is already missed.</p>;
+  if (!open && !waiting) return <p class="cock-cushion cock-none" data-testid="rep-cushion">Sensitivity shows here once every benchmark is met and the cash does not run out.</p>;
   return <section class="cock-cushion" data-testid="rep-cushion" aria-labelledby="rep-cushion-h">
-    <h4 id="rep-cushion-h">How far each can slip before a benchmark is missed</h4>
+    <h4 id="rep-cushion-h">Sensitivity: largest change before a benchmark is missed</h4>
     <dl>{cells.map((c) => { const t = open ? tone[c.id] : undefined; return <div key={c.id} data-testid={`rep-room-${c.id}`} data-tone={t}>
-      <dt>{c.name}</dt><dd class="num">{open && c.v !== undefined ? c.text(c.v) : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very thin' : 'Low'}</small>}</dd>
+      <dt>{c.name}</dt><dd class="num">{open && c.v !== undefined ? c.text(c.v) : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
     </div>; })}</dl>
   </section>;
 }

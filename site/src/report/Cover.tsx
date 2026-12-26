@@ -39,7 +39,7 @@ export function CoverPage({ doc, part, cover, guess, onCover }: { doc: Doc; part
   };
   return <div class="pad-cover">
     <div class="cover-pick" data-testid="cover-pick">
-      <label><span>Drawn for</span>
+      <label><span>Cover drawing</span>
         <select data-testid="cover-trade" value={trade} onChange={(e) => { const t = (e.currentTarget as HTMLSelectElement).value as Trade; setAsked(t); setFlight(undefined); if (cover) onCover({ ...cover, trade: t }); }}>
           {TRADES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
       <div role="group" aria-label="Cover" class="cover-pick-styles">{COVER_STYLES.map((c) => <button key={c.id} type="button" data-testid={`cover-style-${c.id}`} title={c.hint}

@@ -21,6 +21,6 @@
       "sure": "illustrative", "date": "2026-12-26", "source": "Half the report's own sensitivity cases, one at a time" },
     { "id": "aggressive", "label": "Aggressive", "says": "The smallest change that meets every benchmark.",
       "holds": [], "plans": ["borrowLess", "earnMore", "balanced"],
-      "sure": "illustrative", "date": "2026-12-26", "source": "No cushion: the room left is worked and shown (engine/viable.ts)" }
+      "sure": "illustrative", "date": "2026-12-26", "source": "Nothing kept in hand: the room left is worked and shown (engine/viable.ts)" }
   ]
 }

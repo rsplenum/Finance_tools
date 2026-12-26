@@ -12,7 +12,10 @@ export interface StanceFor { x: ReportInput; levels?: Levels; promotersMost?: nu
 export interface StanceSeat { id: StanceId; works: boolean; meets: boolean; asIs: boolean; room?: Fragility; on: OnLevers }
 export interface StancesView { seats: Partial<Record<StanceId, StanceSeat>>; done: boolean; waits?: true }
 
-export const STANCES = DATA.stances.map((d) => ({ id: d.id as StanceId, label: d.label, says: d.says, shock: d.holds.find((h) => 'salesPct' in h)?.salesPct }));
+/** What a stance is tested against, from its own figures in the data: "sales 10% lower, costs 10% higher or the rate 2 points higher". */
+const testOf = (holds: { salesPct?: number; costsPct?: number; ratePoints?: number }[]) => holds.map((h) => (h.salesPct !== undefined ? `sales ${Math.abs(h.salesPct)}% lower` : h.costsPct !== undefined ? `costs ${h.costsPct}% higher`
+  : `the rate ${h.ratePoints} point${h.ratePoints === 1 ? '' : 's'} higher`)).join(', ').replace(/, ([^,]*)$/, ' or $1');
+export const STANCES = DATA.stances.map((d) => ({ id: d.id as StanceId, label: d.label, says: d.says, test: testOf(d.holds), shock: d.holds.find((h) => 'salesPct' in h)?.salesPct }));
 
 /** Each stance found in turn; true when the first full year must be mended before any plan of the loan's. */
 export function stancesOn(ask: StanceFor, found: (seat: StanceSeat) => void): true | undefined {

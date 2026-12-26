@@ -24,12 +24,12 @@ function briefOf(q: OfficerQuery): string {
   switch (q.id) {
     case 'deficit': return `Costs exceed sales by ${short(by)} a year`;
     case 'netLoss': return `The first full year loses ${short(by)}`;
-    case 'loanShare': return `The loan is ${short(by)} over its usual share`;
-    case 'limitAboveGap': return `The limit is ${short(by)} above the need`;
+    case 'loanShare': return q.norm === undefined ? q.says : `Loan ${short(by)} above ${+q.norm.toFixed(1)}% of project cost`;
+    case 'limitAboveGap': return `Limit is ${short(by)} above the working-capital gap`;
     case 'margin': return `A ${+is.toFixed(1)}% margin is unusually high`;
     case 'netMargin': return `A ${+is.toFixed(1)}% net profit is unusually high`;
     case 'securityCover': return `Security is ${short(by)} short`;
-    case 'tenure': return `The loan runs ${months(by)} past the usual`;
+    case 'tenure': return `Loan runs ${months(by)} longer than usual`;
     case 'moratoriumShort': return `EMIs start ${months(by)} before sales`;
     default: return `EMIs start ${months(by)} after first sales`;
   }

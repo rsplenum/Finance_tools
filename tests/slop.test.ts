@@ -279,6 +279,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['the year’s cash flow does not account for', 'Funding gap', 'never as an invented loan to make the sides match', 'Increase in working capital', 'A balancing figure means a line was not worked out.'])};` }])).toEqual([]);
   });
+  it('finds the report cockpit and notepad idioms (REPORT37-W4) and passes the plain words in their place', () => {
+    for (const s of ['Survives sales 10% lower', 'Partly cushioned', 'No cushion yet: a benchmark is already missed.', 'Let the officer arrange it', 'One tap sets the sliders for you.', 'not every shock a balanced plan should take.', 'The loan runs 6 months past the usual', 'The loan is ₹2 L over its usual share', 'This page fills once the figures agree.', 'Prints once it has a name and some words.', 'How far each can slip before a benchmark is missed'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    for (const s of ['Meets with sales 10% lower', 'Meets as planned only', 'Sensitivity: largest change before a benchmark is missed', 'Choose one to set the sliders.', 'The loan runs 6 months longer than usual', 'Add a name and text to include this chapter.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]), s).toEqual([]);
+  });
   it('finds the working capital page idioms (6a) and passes the plain words in their place', () => {
     for (const s of ['more paid stock and fresh debtors', 'Cash the trade frees', 'so each balance stands on its own base', 'other non-bank dues', 'the figures the calculator opens on', 'The owner brings one part of the gap'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);

@@ -90,7 +90,7 @@ export function asksOf(id: ReadId, cases: { id: string; label: string }[] = [], 
     case 'timeline': return { here: [pairs('timetable', 'Timeline to the first sale', 'a step', 'When', 'What')], more: [] };
     case 'cases': return {
       here: [
-        ...cases.map((k): Ask => ({ kind: 'text', path: `cases.${k.id}`, label: `What would cause the ${k.label.toLowerCase()}` })),
+        ...cases.map((k): Ask => ({ kind: 'text', path: `cases.${k.id}`, label: `Cause of the ${k.label.toLowerCase()}` })),
         { kind: 'text', path: 'respond.down', label: 'Your plan in the adverse case' },
         { kind: 'text', path: 'respond.severe', label: 'Your plan in the severe case' },
       ],

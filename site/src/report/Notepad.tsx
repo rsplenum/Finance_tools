@@ -23,11 +23,11 @@ import type { Trade } from '../doc/cover-art';
 type Edit = (done: () => void) => ComponentChildren;
 const SAY = {
   notepad: "Officer's notepad", pages: 'Pages of the notepad', chapters: 'Chapters of the report', prev: 'Previous page', next: 'Next page', close: 'Close the notepad',
-  noAnswers: 'Each answer is written here as you give it, and can be changed here at any time.',
+  noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
   empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
-  soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
-  opens: (page?: number) => (page ? `Page ${page} of the report. It opens with the download.` : 'Opens with the download.'), holds: 'In this chapter',
+  noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
+  opens: (page?: number) => (page ? `Page ${page} of the report. Shown in full in the download.` : 'Shown in full in the download.'), holds: 'In this chapter',
 };
 
 /** The officer's query under the line it questions: the figures as an equation, then what they would ask. */
@@ -47,7 +47,7 @@ function Line({ l, editing, edit, leave }: { l: NoteLine; editing: boolean; edit
       {l.sub && <span class="pad-sub">{l.sub}</span>}
       {l.limit && <span class="pad-warn">{l.limit}</span>}
       {l.note && !l.limit && <span class={l.note.quiet ? 'pad-sub' : 'pad-warn'} data-testid={l.note.testid}>{l.note.text}</span>}
-      {l.was !== undefined && <span class="pad-sub" data-testid="case-changed">Changed at the check, from {l.was}</span>}
+      {l.was !== undefined && <span class="pad-sub" data-testid="case-changed">Changed from {l.was}</span>}
     </button>
     {editing && l.inline && <div class="ls-inline-edit" data-testid={`inline-${l.key}`}>{l.inline(() => edit(null))}</div>}
     {l.asks.map((q) => <Asked key={q.id} q={q} onChange={editing ? undefined : open} />)}
@@ -94,7 +94,7 @@ function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NoteP
 }
 
 /** Before the figures are ready: what is known already, and one way to the next question. Never a table of dashes. */
-function Waiting({ left, kpis, sides, onNext }: { left: number; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
+function Waiting({ left, stuck, kpis, sides, onNext }: { left: number; stuck?: string; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
   const known = kpis.filter((k) => k.value);
   const table = (title: string, rows: SheetFinPair['leftRows'], total: { label: string; amount: string }) => rows.length > 0 && <div>
     <h3 class="pad-head"><span>{title}</span></h3>
@@ -102,7 +102,7 @@ function Waiting({ left, kpis, sides, onNext }: { left: number; kpis: SheetKpi[]
       {total.amount !== '—' && <li><p class="pad-row pad-total"><span class="pad-what">{total.label}</span><span class="pad-value">{total.amount}</span></p></li>}</ul>
   </div>;
   return <div data-testid="pad-waiting">
-    <p class="pad-lead">{left > 0 ? SAY.wait(left) : 'This page fills once the figures agree.'}</p>
+    <p class="pad-lead">{left > 0 ? SAY.wait(left) : stuck ?? SAY.noPage}</p>
     {left > 0 && <button type="button" class="pad-go" onClick={onNext}>{SAY.toNext}</button>}
     {known.length > 0 && <><h3 class="pad-head"><span>{SAY.soFar}</span></h3>
       <dl class="pad-known">{known.map((k) => <div key={k.id}><dt>{k.label}</dt><dd>{k.value}</dd></div>)}</dl></>}
@@ -151,7 +151,7 @@ export interface NotepadProps {
   /** Open over the screen, on a phone. */
   open: boolean; onClose: () => void; head: ComponentChildren;
   step: string; parts: NotePart[]; answered: number; of: number; queries: number;
-  left: number; onNext: () => void; kpis: SheetKpi[]; sides?: SheetFinPair;
+  left: number; /** The engine's own reason when it gives no figures. */ stuck?: string; onNext: () => void; kpis: SheetKpi[]; sides?: SheetFinPair;
   assumed: Assumption[]; inlineFor: (box: string) => Edit | undefined; inlineAssumedFor: (a: Assumption) => Edit | undefined;
   /** The report's document, once its figures are ready, and its pages. */
   doc?: Doc; pages: PadPage[]; counted?: PaperPages;
@@ -268,7 +268,7 @@ export function Notepad(p: NotepadProps) {
 
   const now = p.tab === 'report' ? p.pages.find((x) => `r:${x.id}` === at) : undefined, sections = new Map(p.counted?.sections ?? []);
   const glance = p.tab === 'glance' && p.doc ? glancePart(p.doc) : undefined;
-  const waiting = <Waiting left={p.left} kpis={p.kpis} sides={p.sides} onNext={() => leave(p.onNext)} />;
+  const waiting = <Waiting left={p.left} stuck={p.stuck} kpis={p.kpis} sides={p.sides} onNext={() => leave(p.onNext)} />;
   const body = p.tab === 'notes' ? <CaseNotes parts={p.parts} answered={p.answered} of={p.of} queries={p.queries} step={p.step} leave={leave} />
     : p.tab === 'glance' ? (glance && p.doc ? <div class="pad-glance"><PaperPart doc={{ ...p.doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : waiting)
     : p.tab === 'assumed' ? <Assumed doc={p.doc} rows={p.assumed} inlineFor={p.inlineFor} inlineAssumedFor={p.inlineAssumedFor} leave={leave} />

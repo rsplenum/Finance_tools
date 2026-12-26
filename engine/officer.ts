@@ -93,7 +93,7 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   const above = report && limitAboveGap(report, x);
   if (above) out.push({ id: 'limitAboveGap', field: 'wcLimit', tone: 'ask', is: above.limit, norm: Math.max(0, above.gap), by: above.unused, unit: 'rupees', mend: Math.ceil(Math.max(0, above.gap) / 1000) * 1000,
     eq: `Limit ${rs(above.limit)} > ${rs(Math.max(0, above.gap))}, the working-capital gap in ${above.fy}`,
-    says: `${rs(above.unused)} of the limit is above the need, at ${rs(above.interest)} a year in interest.`, question: 'What is the rest of the limit needed for?' });
+    says: `${rs(above.unused)} of the limit is above that gap, at ${rs(above.interest)} a year in interest.`, question: 'What is the rest of the limit needed for?' });
 
   // 4. Margins out of line with the trade: before interest, depreciation and tax as RANGE1 asks it, then after tax. No
   // published norm for the margin after tax is in our data, so it is set against the trade's margin before them: above

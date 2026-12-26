@@ -17,6 +17,7 @@ import { REPORT_EXAMPLES } from '../site/src/report/examples';
 import { preview, type ReportState } from '../site/src/report/model';
 import { assumedLines, glancePart, reportPages } from '../site/src/report/notepad';
 import { officerAsks, officerNotes } from '../site/src/report/officer-notes';
+import { STANCES } from '../site/src/report/stances';
 import { padDoc } from '../site/src/report/pages';
 import { leftOf } from '../site/src/report/Report';
 import { buildCaseNotes, type ReviewProps } from '../site/src/report/Review';
@@ -89,6 +90,12 @@ describe('the notepad’s pages (PR-23)', () => {
   });
 });
 
+describe('the three stances (PR-25)', () => {
+  it('say the test they hold in the data’s own figures', () => {
+    expect(STANCES.map((d) => d.test)).toEqual(['sales 10% lower, costs 10% higher or the rate 2 points higher', 'sales 5% lower, costs 5% higher or the rate 1 point higher', '']);
+    for (const d of STANCES) if (d.test) expect(d.says).toBe(`Meets every benchmark, and still does with ${d.test}.`);
+  });
+});
 describe('the officer beside the answers (PR-23)', () => {
   it('Rahul’s ₹150 lakh case: the loss first, in one line a phone holds', () => {
     // By hand: sales 150 L; materials 60% = 90 L; fixed 5 L × 12 = 60 L; drawings 2 L × 12 = 24 L. 174 − 150 = 24 L.

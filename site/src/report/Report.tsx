@@ -681,7 +681,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const verdict0 = verdictOf(p), missed = !!verdict0 && (!!p.misses || !!p.runsOut), lacks = docNeeds(factsOf(s), s.words);
   const pad = <Notepad tab={tab} onTab={setChosen} page={padPage} onPage={setPadPage} open={padOpen} onClose={() => setPadOpen(false)}
     head={<OfficerBar {...bar} open={padOpen} onOpen={() => setPadOpen(true)} onClose={() => setPadOpen(false)} inPad />}
-    step={step} parts={parts37} answered={answered} of={of} queries={queries.length} left={leftAll}
+    step={step} parts={parts37} answered={answered} of={of} queries={queries.length} left={leftAll} stuck={p.blocked}
     onNext={() => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); }}
     kpis={builtSheet.kpis ?? []} sides={builtSheet.sideTables} assumed={assumedRows} inlineFor={inlineFor} inlineAssumedFor={inlineAssumedFor}
     doc={made?.doc} pages={padPages} counted={made?.pages} cover={s.cover} trade={tradeIn(s)} onCover={(cover) => setS((x) => ({ ...x, cover }))}

@@ -122,7 +122,7 @@ function Para({ it, s, update, put }: { it: Extract<Item, { kind: 'para' }>; s: 
       <p data-words class="wu-p">{e && r.mine ? <Runs s={filled(e.now, b.spans)} /> : <Runs s={b.spans} />}</p>
     </Tap>
     {r.lapsed && <div class="wu-note" data-testid="rep-write-lapsed">
-      <p>Your answers have changed since you wrote this paragraph, so the original prints. You wrote: “{r.lapsed}”</p>
+      <p>Your answers have changed since you edited this paragraph, so the report uses the original. Your version: “{r.lapsed}”</p>
       <div class="mt-2 flex flex-wrap gap-2">
         <button type="button" class={LINK_BUTTON} onClick={() => setOpen({ from: r.lapsed })}>Use my words</button>
         <button type="button" class={LINK_BUTTON} onClick={drop}>Keep the original</button>
@@ -239,11 +239,11 @@ function Own({ o, no, fresh, onChange, onDelete }: { o: OwnChapter; no?: string;
       ? <Prose key="t" id={`${id}-title`} big most={OWN_TITLE_MOST} label="The chapter’s name" value={o.title} onSave={(title) => onChange({ ...o, title: oneLine(title) })} onDone={(k) => { setOpen((x) => (x === 'title' ? undefined : x)); if (k) { if (o.text.trim()) backTo('rep-write-own-title'); else focusIn(`#${id}-text`); } }} hint={o.title.trim() ? undefined : 'Name the chapter, for example: Our earlier work'} />
       : <Tap id="rep-write-own-title" say={`Change the name: ${o.title}`} onOpen={(c) => { setCaret(c); setOpen('title'); }}><h4 data-words class="wu-h">{o.title}</h4></Tap>}
     {open === 'text' || !o.text.trim()
-      ? <Prose key="b" id={`${id}-text`} most={OWN_TEXT_MOST} label="What the chapter says" value={o.text} caret={open === 'text' ? undefined : caret} onSave={(text) => onChange({ ...o, text })} {...(open === 'text' ? { onDone: (k?: boolean) => { setOpen(undefined); if (k) backTo('rep-write-own-text'); } } : {})}
+      ? <Prose key="b" id={`${id}-text`} most={OWN_TEXT_MOST} label="Chapter text" value={o.text} caret={open === 'text' ? undefined : caret} onSave={(text) => onChange({ ...o, text })} {...(open === 'text' ? { onDone: (k?: boolean) => { setOpen(undefined); if (k) backTo('rep-write-own-text'); } } : {})}
           hint="Leave a blank line between paragraphs. Start a line with a dash for a list." />
-      : <Tap id="rep-write-own-text" say={`Change what ${o.title || 'the chapter'} says`} onOpen={() => setOpen('text')}><div class="wu-own">{blocks.map((b) => (b.kind === 'para' ? <>{has(b.title) && <h5 class="wu-sub"><Runs s={b.title as Span[]} /></h5>}<p class="wu-p"><Runs s={b.spans} /></p></> : <Rows b={b} />))}</div></Tap>}
+      : <Tap id="rep-write-own-text" say={`Edit the text of ${o.title || 'the chapter'}`} onOpen={() => setOpen('text')}><div class="wu-own">{blocks.map((b) => (b.kind === 'para' ? <>{has(b.title) && <h5 class="wu-sub"><Runs s={b.title as Span[]} /></h5>}<p class="wu-p"><Runs s={b.spans} /></p></> : <Rows b={b} />))}</div></Tap>}
     <div class="wu-ownfoot">
-      <p class="wu-hint">{whole && no ? `Prints as Chapter ${no}, before the declaration.` : 'Prints once it has a name and some words.'}</p>
+      <p class="wu-hint">{whole && no ? `Prints as Chapter ${no}, before the declaration.` : 'Add a name and text to include this chapter.'}</p>
       <button type="button" class={LINK_BUTTON} data-testid="rep-write-own-delete" onClick={onDelete}>Delete chapter</button>
     </div>
   </section>;
@@ -271,7 +271,7 @@ export function WriteUp({ s, p, update }: { s: ReportState; p: ReportPreview; up
       {own.map((o) => <Own key={o.id} o={o} no={noOf(o)} fresh={fresh === o.id} onChange={(next) => setOwn((xs) => xs.map((x) => (x.id === o.id ? { ...x, ...next } : x)))}
         onDelete={() => { setGone({ i: own.indexOf(o), o }); setOwn((xs) => xs.filter((x) => x.id !== o.id)); focusIn('#wu-own-undo'); }} />)}
       <div class="wu-end">
-        {own.length < OWN_MOST ? <button type="button" data-testid="rep-write-own-add" class="wu-add" onClick={add}>+ Add your own chapter</button> : <p class="wu-hint">A report takes up to {OWN_MOST} chapters of your own.</p>}
+        {own.length < OWN_MOST ? <button type="button" data-testid="rep-write-own-add" class="wu-add" onClick={add}>+ Add your own chapter</button> : <p class="wu-hint">You can add up to {OWN_MOST} chapters.</p>}
         {gone && <button type="button" id="wu-own-undo" class={LINK_BUTTON} onClick={() => { const { i, o } = gone; setOwn((xs) => [...xs.slice(0, i), o, ...xs.slice(i)]); setGone(undefined); }}>Undo the delete</button>}
       </div>
     </div>
