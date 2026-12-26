@@ -312,7 +312,7 @@ export const CMA_SCENE: ToolScene = (() => {
   const forms = blocksOf(doc, 'heading').filter((h) => /^Form [IVX]+ — /.test(h.text)).length;
   // No assumption on the paper (D-DOC-36): its basis is the ratios and how each is worked out.
   const basis = partOf(doc, 'Ratios');
-  if (!doc || title?.kind !== 'cover' || !title.sub || forms !== 6 || !basis
+  if (!doc || title?.kind !== 'cover' || !title.sub || forms !== 7 || !basis
     || !blocksOf(doc, 'signature').length || !doc.footer?.startsWith(PREPARED)) throw new Error('The CMA scene\'s document lacks a part it shows.');
   const what = 'current assets ÷ current liabilities', first = rows[0].label, last = rows.at(-1)?.label;
   return {

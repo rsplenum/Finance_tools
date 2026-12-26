@@ -28,7 +28,7 @@ export interface CmaExcel {
   showcase: FormatShowcase; formulas: { form: string; items: Formula[] }[]; picture: LimitPicture; doc: Doc; sheets: string[];
 }
 
-const TABS: Record<string, string> = { form1: 'Form I', form2: 'Form II', form3: 'Form III', form4: 'Form IV', form5: 'Form V', form6: 'Form VI', ratios: 'Ratios' };
+const TABS: Record<string, string> = { form1: 'Form I', form2: 'Form II', form3: 'Form III', form4: 'Form IV', form5: 'Form V', form5second: 'Form V, second method', form6: 'Form VI', ratios: 'Ratios' };
 const rs = (t: string) => (/^-?[\d,.]+$/.test(t) ? `${t.startsWith('-') ? '−' : ''}₹${t.replace(/^-/, '')}` : t);
 // A line's name in a formula: without its sign key or the words after a colon ("Long-term surplus (+) or deficit (−)" reads "Long-term surplus").
 const named = (l: string) => l.replace(/ \(\+\) or deficit \(−\)/, '').replace(/:.*$/, '').replace(/ \(without GST\)/, '');

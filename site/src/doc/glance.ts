@@ -27,7 +27,9 @@ export interface GlanceDscr {
   level?: number;
   /** The panel read aloud, in whole rupees. */
   spoken?: string;
-  rows: { label: string; cash: number; due: number; cashText: string; dueText: string; ratio?: string; tight?: boolean; note?: string }[];
+  rows: { label: string; cash: number; due: number; cashText: string; dueText: string; ratio?: string; tight?: boolean; note?: string;
+    /** The year's own mark, where each year has its own level: the CMA's assessed limit over the borrowing (else `level` times the due). */
+    mark?: number; markText?: string }[];
 }
 /** The parts a year's sales go to, bottom up. */
 export type Seg = 'variable' | 'fixed' | 'finance' | 'tax' | 'profit';
@@ -42,7 +44,12 @@ export interface GlancePl {
   rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitda?: number; ebitdaText: string; patText: string; pat: number }[];
 }
 /** `spoken`: the drawing read aloud with every figure in whole rupees, where the marks print them shorter (UX-43.10). */
-export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string }
+export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string;
+  /** The two panels side by side where the drawing is wide enough for both, one under the other on a phone (the CMA's one-page glance). */
+  beside?: true }
+
+/** The narrowest drawing that holds two panels side by side, and the gap between them. */
+const BESIDE = 440, BESIDE_GAP = 20;
 
 /** The parts some year's bar is cut into, in the stack's order: what the key names. */
 const segsOf = (p: GlancePl) => SEGS.filter((k) => p.rows.some((r) => r.parts.some((x) => x.seg === k && x.value > 0)) || (k === 'profit' && p.rows.some((r) => r.pat > 0)));
@@ -74,7 +81,9 @@ export const roughWidth = (s: string, size: number, bold = false) =>
 const TONES: Record<Seg, Tone> = { variable: 'g1', fixed: 'g2', finance: 'g3', tax: 'g4', profit: 'navy' };
 // INK1: words and figures at 10 pt (a phone's narrow drawing may close its figures up, never the A4's), titles at 14.
 // INK1b: the plots 72 pt tall, not 92, so At a glance keeps its returns table on its one page.
-const PH = 72, ROW = 13, FIG = 10, LABEL = 10, TITLE = 14;
+const PH = 72, ROW = 13, FIG = 10, LABEL = 10;
+/** A panel's title: 14 pt over a full page, 12 where two stand side by side (set by glanceMarks for each drawing). */
+let TITLE = 14;
 /** The names' column, as wide as the longest name of the drawing (set by glanceMarks for each drawing). */
 let GUTTER = 66;
 
@@ -120,12 +129,12 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
   const tight = d.rows.some((r) => r.tight);
   const kEnd = key(marks, top + 32, width, [
     { tone: 'g1', kind: 'box', text: d.names.cash }, { tone: 'navy', kind: 'box', text: d.names.due },
-    ...(d.level !== undefined && d.names.level ? [{ tone: 'marigold' as Tone, kind: 'tick' as const, text: d.names.level }] : []),
+    ...((d.level !== undefined || d.rows.some((r) => r.mark !== undefined)) && d.names.level ? [{ tone: 'marigold' as Tone, kind: 'tick' as const, text: d.names.level }] : []),
     { tone: 'ink', kind: 'none', text: d.names.ratio },
     ...(tight ? [{ tone: 'warn' as Tone, kind: 'none' as const, text: d.names.tight }] : []),
   ]);
   const n = d.rows.length, cw = (width - GUTTER) / Math.max(1, n), bw = Math.min(cw * 0.46, 40), plot = kEnd + 18, base = plot + PH;
-  const top0 = Math.max(1, ...d.rows.map((r) => Math.max(r.cash, r.due, d.level !== undefined ? r.due * d.level : 0)));
+  const top0 = Math.max(1, ...d.rows.map((r) => Math.max(r.cash, r.due, r.mark ?? (d.level !== undefined ? r.due * d.level : 0))));
   const y = (v: number) => base - (Math.max(0, v) / top0) * PH;
   d.rows.forEach((r, i) => {
     const cx = GUTTER + cw * (i + 0.5), x = cx - bw / 2;
@@ -133,7 +142,7 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
     if (r.due > 0) marks.push({ k: 'rect', x, y: y(r.due), w: bw, h: base - y(r.due), tone: 'navy' });
     // Due above the cash (a DSCR under 1): where the cash ends, a white line across the band.
     if (r.due > r.cash && r.cash > 0) marks.push({ k: 'line', x1: x, y1: y(r.cash), x2: x + bw, y2: y(r.cash), tone: 'paper', w: 1 });
-    const tick = d.level !== undefined && r.due > 0 ? y(r.due * d.level) : base;
+    const tick = r.mark !== undefined ? y(r.mark) : d.level !== undefined && r.due > 0 ? y(r.due * d.level) : base;
     if (tick < base) marks.push({ k: 'line', x1: x - 3, y1: tick, x2: x + bw + 3, y2: tick, tone: 'marigold', w: 1.5 });
     const head = Math.min(y(r.cash), y(r.due), tick) - 4;
     if (r.ratio) marks.push({ k: 'text', x: cx, y: head, s: r.ratio, size: LABEL, bold: true, tone: r.tight ? 'warn' : 'ink', anchor: 'middle' });
@@ -142,7 +151,8 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
   marks.push({ k: 'line', x1: GUTTER - 4, y1: base, x2: width, y2: base, tone: 'muted', w: 0.75 });
   const years = base + 13;
   yearRow(marks, years, cw, d.rows.map((r) => r.label));
-  return figureRows(marks, years + ROW + 1, cw, [{ name: d.names.cash, texts: d.rows.map((r) => r.cashText) }, { name: d.names.due, texts: d.rows.map((r) => r.dueText) }]);
+  return figureRows(marks, years + ROW + 1, cw, [{ name: d.names.cash, texts: d.rows.map((r) => r.cashText) }, { name: d.names.due, texts: d.rows.map((r) => r.dueText) },
+    ...(d.rows.some((r) => r.markText) && d.names.level ? [{ name: d.names.level, texts: d.rows.map((r) => r.markText ?? '—') }] : [])]);
 }
 
 function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: string): number {
@@ -186,9 +196,14 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
 }
 
 /** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's. */
-export function glanceMarks(g: Glance, width: number): { h: number; marks: Mark[] } {
+export function glanceMarks(g: Glance, width: number, title = 14): { h: number; marks: Mark[] } {
+  if (g.beside && g.dscr && g.pl && width >= BESIDE) {
+    const w = (width - BESIDE_GAP) / 2, left = glanceMarks({ ...g, pl: undefined }, w, 12), right = glanceMarks({ ...g, dscr: undefined }, w, 12), by = w + BESIDE_GAP;
+    return { h: Math.max(left.h, right.h), marks: [...left.marks, ...right.marks.map((m) => (m.k === 'line' ? { ...m, x1: m.x1 + by, x2: m.x2 + by } : { ...m, x: m.x + by }))] };
+  }
   const marks: Mark[] = [];
   let y = 0;
+  TITLE = title;
   const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])];
   GUTTER = Math.min(width * 0.3, Math.max(66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
   if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;

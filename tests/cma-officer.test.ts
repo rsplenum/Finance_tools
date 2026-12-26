@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures, type YearId } from '../engine/cma';
-import { assessed, caseOf, cmaBars, cmaFragilityOf, cmaMakeItWork, cmaMisses, cmaOfficerQueries, pastGrowth, tieOut, type CmaQueryId } from '../engine/cma-officer';
+import { assessed, caseOf, cmaBars, cmaFragilityOf, cmaMakeItWork, cmaMisses, cmaOfficerQueries, pastGrowth, secondPrinted, secondYears, tieOut, type CmaQueryId } from '../engine/cma-officer';
 import { seatCheck, seatRead, seatRun, withSeat } from '../engine/cma-seat';
 import DATA from '../engine/data/cma-officer.json';
 import { EXAMPLE } from '../site/src/cma/example';
@@ -231,4 +231,22 @@ describe('figures of any size', () => {
     for (const v of [x, big]) { const r = cma(v); if (!('needs' in r || 'blocked' in r)) cmaOfficerQueries(v, r); for (const s of cmaMakeItWork(v)) cmaFragilityOf(v, s.seat); }
     expect(Date.now() - t).toBeLessThan(15000);
   }, 20000);
+});
+
+describe('Form V by the second method, a year at a time', () => {
+  const lakh = (v: number) => Math.round(v / 1e4) / 10;
+  it('works case K’s projected year as by hand: gap 118.8, margin 25% of 180.8 = 45.2, limit 73.6, short 21.4 lakh', () => {
+    const [est, proj] = secondYears(run(K));
+    expect([proj.currentAssets, proj.otherCl, proj.gap, proj.margin, proj.nwc, proj.onMargin, proj.onNwc, proj.limit, proj.short].map(lakh)).toEqual([180.8, 62, 118.8, 45.2, 23.8, 73.6, 95, 73.6, 21.4]);
+    // The estimate: 140.8 − 53 = 87.8; less 35.2 = 52.6; the margin short by 35.2 − 17.8 = 17.4.
+    expect([est.gap, est.margin, est.limit, est.short].map(lakh)).toEqual([87.8, 35.2, 52.6, 17.4]);
+  });
+  it('prints lines that add to the rupee', () => {
+    for (const x of [K, D, E]) for (const y of secondPrinted(run(x))) {
+      expect(Number.isInteger(y.margin)).toBe(true);
+      expect(y.gap).toBe(y.currentAssets - y.otherCl);
+      expect(y.onMargin).toBe(y.gap - y.margin);
+      expect(y.limit).toBe(Math.max(0, Math.min(y.onMargin, y.onNwc)));
+    }
+  });
 });

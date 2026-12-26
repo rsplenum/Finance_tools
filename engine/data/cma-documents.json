@@ -1,0 +1,42 @@
+{
+  "title": "Documents to submit for a cash credit or working-capital assessment",
+  "date": "2026-12-26",
+  "reviewBy": "2027-12-26",
+  "source": "Rahul's brief of 26-12-2026 (row DESK-CMA) and the published checklists the project report's list already reads (engine/data/report/library/documents.json). Each row names its source in `sources`; a row whose source is a bank's published checklist is usual practice, and the lender may ask for more or for less.",
+  "status": "Read 26-12-2026. The years and months are each row's own `n`.",
+  "sources": {
+    "brief": { "label": "Rahul's brief of 26-12-2026: audited financials of three years, GST returns reconciled with the books, stock and receivables statement, the existing sanction letter on a renewal or an enhancement, collateral papers, and a subordination undertaking where promoters' loans count as quasi-equity", "url": "docs/DESK-ROLLOUT.md", "sure": "unverified", "read": "2026-12-26" },
+    "rbi": { "label": "Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025, dated 28-11-2025, updated as on 29-12-2025: paras 23 and 30 to 34", "url": "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141", "sure": "verified", "read": "2026-12-25" },
+    "bankA": { "label": "A bank’s published checklist of documents for MSME loans (bank A of the report's list): items 8 (net worth), 11 (Udyam), 12 (three years' balance sheets and tax returns), 14 (sanction letters), 16 (title deeds)", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "bankB": { "label": "A second bank’s published checklist for MSME loans (bank B of the report's list): constitution documents, 12 months' bank statements and GSTR-3B, sanction letters of existing loans", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "bankC": { "label": "A third bank’s published checklist for MSME loans (bank C of the report's list): latest property-tax receipt and valuation report of the security", "url": "", "sure": "unverified", "read": "2026-12-25" }
+  },
+  "proposals": { "fresh": "Fresh working-capital limit", "renewal": "Renewal of the existing limit", "enhancement": "Enhancement of the existing limit" },
+  "groups": [
+    { "id": "record", "title": "Financial record", "rows": [
+      { "id": "accounts", "source": "bankA", "n": { "years": 3 }, "what": "Audited financial statements of the last {years} years, with the auditor’s reports and schedules", "why": "Forms II and III, audited years" },
+      { "id": "itr", "source": "bankA", "n": { "years": 3 }, "what": "Income-tax returns of the business and of its promoters for the last {years} years", "why": "Profit as reported for tax" },
+      { "id": "current", "source": "brief", "what": "Provisional financial statements of {estimate} to date", "why": "Progress against the estimate" },
+      { "id": "gst", "source": "brief", "n": { "months": 12 }, "what": "GSTR-3B and GSTR-1 of the last {months} months, with a reconciliation to the sales in the books", "why": "Turnover on which the limit is assessed" },
+      { "id": "bank", "source": "bankB", "n": { "months": 12 }, "what": "Statements of all bank accounts of the business for the last {months} months", "why": "Turnover and conduct of the accounts" }
+    ] },
+    { "id": "limit", "title": "Working capital", "rows": [
+      { "id": "stock", "source": "brief", "what": "Statement of stock at the latest month-end, with quantity, rate and value", "why": "Stock in Form IV; drawing power" },
+      { "id": "debtors", "source": "brief", "what": "Statement of receivables and creditors at the latest month-end, by party and by age", "why": "Debtors and creditors in Form IV" },
+      { "id": "sanction", "source": "bankA", "when": ["existing"], "what": "Sanction letter of the existing limit of {existing}, with the latest review or renewal letter", "why": "Existing limit, its terms and security" },
+      { "id": "higher", "source": "brief", "when": ["enhancement"], "what": "Note on the increase of {increase} sought over the existing limit, with orders or contracts in hand", "why": "Basis of the projected sales" },
+      { "id": "term", "source": "bankB", "when": ["term"], "what": "Sanction letters and repayment schedules of the term loans outstanding", "why": "Instalments due within 12 months" }
+    ] },
+    { "id": "security", "title": "Security and promoters’ funds", "rows": [
+      { "id": "subordination", "source": "brief", "when": ["quasi"], "what": "Letter of subordination from the lenders of the promoters’ loans of {promoter}, undertaking no withdrawal during the currency of the bank’s limit", "why": "Promoters’ loans counted as quasi-equity in the net worth" },
+      { "id": "deeds", "source": "bankA", "when": ["collateral"], "what": "Title deeds of the property offered, with the chain of earlier deeds and the latest property-tax receipt", "why": "Collateral, market value {collateral}" },
+      { "id": "valuation", "source": "bankC", "when": ["collateral"], "what": "Valuation report by a valuer on the lender’s panel", "why": "Market value and security cover" },
+      { "id": "worth", "source": "bankA", "what": "Statement of assets and liabilities of each promoter and guarantor", "why": "Net worth of the promoters" }
+    ] },
+    { "id": "borrower", "title": "Borrower", "rows": [
+      { "id": "kyc", "source": "rbi", "what": "Identity and address documents of the business and its promoters", "why": "KYC norms of the lender" },
+      { "id": "constitution", "source": "bankB", "what": "Constitution documents: registration certificate, partnership deed, or certificate of incorporation with memorandum and articles, as applicable", "why": "Legal status and borrowing powers" },
+      { "id": "udyam", "source": "bankA", "what": "Udyam registration certificate, where registered", "why": "Classification as a micro, small or medium enterprise" }
+    ] }
+  ]
+}

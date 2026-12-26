@@ -24,15 +24,16 @@ describe('CMA document, case K', () => {
     const t = { ...s, doc: { ...s.doc, name: '' } };
     expect(docStatus(t, preview(t))).toBe('1 detail for the cover page');
   });
-  it('has the four parts, and no Check sheet', () => expect(d.parts.map((p) => p.name)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']));
+  it('has the cover, the glance, the forms, the ratios and the documents to submit, and no Check sheet', () => expect(d.parts.map((p) => p.name)).toEqual(['Cover', 'CMA at a glance', 'Form I', 'Forms II and III', 'Forms IV to VI', 'Ratios', 'Documents to submit']));
   // D-DOC-36 (Rahul, 14-12-2026): what the paper takes as given and assumes stays on the page; the ratios end the paper.
-  it('ends on the ratios: no assumptions, nothing taken as given, and no DSCR (D-DOC-36; MV4)', async () => {
+  // DESK-CMA (Rahul’s brief): the glance carries the benchmarks and the DSCR where term debt exists, over MV4.
+  it('prints no assumptions and nothing taken as given (D-DOC-36)', async () => {
     const heads = d.parts.find((p) => p.name === 'Ratios')!.blocks.filter((b) => b.kind === 'heading').map((b) => (b as { text: string }).text);
     expect(heads).not.toContain('Taken as given');
     expect(heads).not.toContain('Assumed until changed');
     const text = (await pdfPages(pdfOf(d, new Date('2026-10-11T10:00:00Z')))).join('\n');
     expect(text).not.toContain('Accounting framework');
-    expect(text).not.toMatch(/DSCR|benchmark|viable/i);
+    expect(text).not.toMatch(/viable/i);
   });
   it('gives the limit by the turnover method for the estimate and the projection (Form V)', () => {
     const limit = rowsOf(d, 'Forms IV to VI').find((r) => r.cells[0].text === 'MPBF: the lower of the two')!;
@@ -49,7 +50,7 @@ describe('CMA document, case K', () => {
   });
   it('writes a workbook of the same sheets, every figure a number and no formula but the checks (D-DOC-40)', async () => {
     const bytes = xlsxOf(d, new Date(2026, 9, 11));
-    expect((await workbook(bytes)).map((x) => x.sheet)).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']);
+    expect((await workbook(bytes)).map((x) => x.sheet)).toEqual(['Cover', 'CMA at a glance', 'Form I', 'Forms II and III', 'Forms IV to VI', 'Ratios', 'Documents to submit']);
     expect(await formulaParts(bytes)).toEqual([]);
   });
 });

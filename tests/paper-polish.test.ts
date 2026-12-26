@@ -206,11 +206,12 @@ describe('6. the labels of the audit after the merge (UX-78)', () => {
     const f = await read(K, caseK), at = f.word.indexOf('Assessed limit against projected bank borrowings and existing limit');
     expect(f.word.slice(at + 1, at + 6)).toEqual(['Rupees', 'Limit | Amount | ', 'Limit by the turnover method, 2027-28 | 1,04,00,000 | Assessed limit',
       'Projected bank borrowings, 2027-28 | 95,00,000 | ', 'Existing working-capital limit | 70,00,000 | ']);
-    // No short figure in the whole Word copy: every amount stands under a head that says rupees.
-    expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l))).toEqual([]);
+    // No short figure in the Word copy’s tables: every amount stands under a head that says rupees. The glance’s rupee benchmarks and
+    // its turnover line (DESK-CMA) say their own unit beside each figure.
+    expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l) && !/^The working-capital requirement is within ₹5 crore|^Limit within the assessed MPBF ₹/.test(l))).toEqual([]);
     expect(f.pdf).toContain('Limit by the turnover method, 2027-28 1.04 crore Assessed limit');
     // The Excel copy holds the same three as numbers, under the same head.
-    const summary = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Summary')!.data;
+    const summary = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Form I')!.data;
     const head = summary.findIndex((r) => r[0] === 'Limit' && r[1] === 'Amount');
     expect(summary[head - 1][2]).toBe('Rupees');
     expect(summary.slice(head + 1, head + 4).map((r) => r[1])).toEqual([10400000, 9500000, 7000000]);

@@ -43,6 +43,7 @@ export const CMA_FORMS: Record<string, string> = {
   form3: 'Form III — Analysis of balance sheet',
   form4: 'Form IV — Comparative statement of current assets and current liabilities',
   form5: 'Form V — Computation of maximum permissible bank finance (MPBF)',
+  form5second: 'Form V — MPBF by the second method of lending',
   form6: 'Form VI — Fund flow statement',
 };
 

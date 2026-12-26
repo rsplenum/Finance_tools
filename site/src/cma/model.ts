@@ -10,7 +10,7 @@ import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
 import type { Case } from '../../../engine/ratios';
-import { caseOf, cmaLevels, type CmaLevels } from '../../../engine/cma-officer';
+import { caseOf, cmaLevels, secondPrinted, secondYears, tieOut, type CmaLevels } from '../../../engine/cma-officer';
 import type { CmaVersion } from './seat';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
@@ -121,7 +121,10 @@ export interface FundingYear { year: string; kind: YearKind; gap: number; nwc: n
 export interface LimitBar { key: string; label: string; n: number; text: string; main?: boolean }
 /** The DSCR year by year (TWIN3): the years with a year before them, each year's `key` (its id) and kind beside its name. */
 export interface DscrView extends ViewTable { keys: { key: YearId; fy: string; kind: YearKind }[] }
-export interface CmaView { dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
+export interface CmaView {
+  /** The CMA itself, exact and as printed: what the paper's At a glance and its documents read. */
+  run: { exact: Cma; printed: Cma };
+  dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
   /** The engine’s gap of the borrowing planned above the limit (`Cma.over`), as text; none when within it. */
   over?: string;
   /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
@@ -138,6 +141,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     rows: [
       { label: 'Existing working-capital limit, all banks', values: [inr(printed.existingLimit)], n: [r.existingLimit] },
       { label: `Proposed: bank borrowing in the ${ys.at(-1)?.fy} balance sheet`, values: [inr(printed.proposed)], n: [r.proposed] },
+      { label: `Assessed by the second method of lending for ${ys.at(-1)?.fy}`, values: [inr(secondPrinted(printed).at(-1)?.limit ?? 0)], n: [secondYears(r).at(-1)?.limit ?? 0] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
       // P1-24: above the turnover method's line the lender sets the maximum permissible bank finance (MPBF) by the gap method.
       ...(r.aboveLine ? [{ label: `The requirement is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
@@ -210,6 +214,19 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       ...(r.turnover.some((x) => x.short > 0) ? [t.line('Shortfall in margin', (x) => x.short)] : []),
     ],
   };
+  // The second method beside it, every year ahead: 75% of the current assets less the other current liabilities, line by line.
+  const second = secondYears(r), g = rowsOf<(typeof second)[number]>(second, secondPrinted(printed));
+  const secondV: ViewTable = {
+    id: 'form5second', title: 'Form V. The limit by the second method of lending', first: 'Rupees', columns: second.map((x) => yearName(x.fy, ys.find((y) => y.fy === x.fy)?.kind as YearKind)),
+    rows: [
+      g.line('Total current assets', (x) => x.currentAssets), g.line('Current liabilities other than bank borrowing', (x) => x.otherCl), g.line('Working-capital gap', (x) => x.gap, 'total'),
+      g.line('Margin: 25% of total current assets', (x) => x.margin), g.line('Net working capital', (x) => x.nwc),
+      g.line('Gap less the 25% margin', (x) => x.onMargin), g.line('Gap less net working capital', (x) => x.onNwc), g.line('The limit: the lower of the two', (x) => x.limit, 'total'),
+      ...(second.some((x) => x.short > 0) ? [g.line('Shortfall in margin', (x) => x.short)] : []),
+    ],
+  };
+  const tied = new Map(tieOut(r).map((x) => [x.fy, x.nwcUp])), tiedAs = new Map(tieOut(printed).map((x) => [x.fy, x.nwcUp]));
+  const nwcUp: ViewRow = { label: 'Increase in net working capital, as in Form III', kind: 'total', values: r.flow.map((x) => whole(tiedAs.get(x.fy) as number)), n: r.flow.map((x) => tied.get(x.fy) as number) };
   // A line shows when a year has it, exact or as printed: a rupee the cast moved into it is part of the total printed (CAST2).
   const w = rowsOf<FlowYear>(r.flow, printed.flow), any = (k: keyof FlowYear) => [...r.flow, ...printed.flow].some((x) => (x[k] as number) > 0.005);
   const opt = (k: keyof FlowYear, what: string) => (any(k) ? [w.line(what, (x) => x[k] as number)] : []);
@@ -223,7 +240,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       head('Long-term uses'), ...opt('termDown', 'Term loans repaid'), ...opt('capex', 'Fixed assets bought'), ...opt('nonCurrentUp', 'Non-current assets added'),
       w.line('Drawings or dividend', (x) => x.drawings), ...opt('capitalOut', 'Capital taken out'), ...opt('promoterDown', 'Promoters’ loans repaid'),
       w.line('Total long-term uses', (x) => x.uses, 'total'),
-      w.line('Long-term surplus (+) or deficit (−)', (x) => x.longTerm, 'total'),
+      w.line('Long-term surplus (+) or deficit (−)', (x) => x.longTerm, 'total'), nwcUp,
       w.line('Increase in current assets', (x) => x.caUp), w.line('Increase in current liabilities other than bank borrowing', (x) => x.clUp),
       w.line('Increase in the working-capital gap', (x) => x.gapUp, 'total'),
       w.line('Net surplus (+) or deficit (−)', (x) => x.net, 'total'), w.line('Increase in bank borrowing', (x) => x.bankUp),
@@ -263,7 +280,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
   // The headline, the limit by the turnover method, sets the unit and places the cards and bars beside it follow (POL3).
   const sc = scaleOf(r.limit), at = (n: number) => inScale(n, sc);
   return {
-    dscr, tables: [formI, formII, formIII, formIV, formV, formVI, ratiosT], years,
+    run: { exact: r, printed }, dscr, tables: [formI, formII, formIII, formIV, formV, secondV, formVI, ratiosT], years,
     key: [
       { label: `Limit by the turnover method, ${last.fy}`, value: at(r.limit), note: `${TURNOVER.needPct}% of the turnover less the larger of the ${TURNOVER.marginPct}% margin and the net working capital` },
       { label: 'Existing working-capital limit', value: at(r.existingLimit) },

@@ -13,7 +13,8 @@
  * whole steps (`leastWhole`), so they end on figures of any size. Pure, no DOM.
  */
 import DATA from './data/cma-officer.json';
-import { overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, type CmaYear, type Figures, type YearId } from './cma';
+import { rupee } from './cast';
+import { overLimit, secondLimit, TURNOVER, type Cma, type CmaInput, type CmaYear, type Figures, type Second, type YearId } from './cma';
 import { cmaDiagnose, monthsRoom } from './cma-plan';
 import { grossPctOf, isCma, lastOf, seatRead, seatRun, type CmaPress, type CmaRun, type CmaSeat, type SeatId } from './cma-seat';
 import { levelFor, type Case, type Levels, type RatioId } from './ratios';
@@ -69,6 +70,15 @@ export function tieOut(r: Cma): Tie[] {
     return { id: y.id, fy: f.fy, kind: y.kind, sources: f.sources, uses: f.uses, longTerm, nwcUp, ties: near(longTerm, nwcUp) && near(y.assets, y.liabilities), apart: y.assets - y.liabilities };
   });
 }
+/** Form V by the second method for each year ahead, beside the turnover method's: 75% of the current assets less the current
+ * liabilities other than bank borrowing, the margin the larger of 25% and the net working capital. */
+export const secondYears = (r: Cma): (Second & { fy: string })[] =>
+  planYears(r).map((y) => ({ fy: y.fy, ...secondLimit(y.currentAssets, y.currentLiabilities - y.f.bankWc, y.nwc) }));
+/** The same from a CMA in whole rupees, as printed: the margin to the rupee, every other line from it. */
+export const secondPrinted = (r: Cma): (Second & { fy: string })[] => secondYears(r).map((s) => {
+  const margin = rupee(s.margin), onMargin = s.gap - margin;
+  return { ...s, margin, onMargin, limit: Math.max(0, Math.min(onMargin, s.onNwc)), short: Math.max(0, margin - s.nwc) };
+});
 /** Below nil by more than a rupee: the seats round to the rupee, so a tie to the rupee is a tie. */
 const under = (v: number) => v < -1;
 
