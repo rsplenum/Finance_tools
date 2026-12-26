@@ -35,8 +35,11 @@ export type BarId = 'mpbf' | 'cash' | 'fund' | 'iscr' | RatioId;
 export function cmaLevels(c: Case, lv: CmaLevels = {}): CmaLevels {
   return { ...lv, currentRatio: lv.currentRatio ?? DATA.levels.currentRatio.level, iscr: lv.iscr ?? DATA.levels.iscr.level };
 }
-/** A new limit, or one renewed or enhanced: as the borrower says, else by whether a limit is held today. */
-export const caseOf = (x: Pick<CmaInput, 'existingLimit'>, said?: Case): Case => said ?? ((x.existingLimit ?? 0) > 0 ? 'renewal' : 'fresh');
+/** A new or enhanced limit, or a renewal: as the borrower says, else a renewal when the limit sought is within the one held. */
+export const caseOf = (x: Pick<CmaInput, 'existingLimit' | 'figures'>, said?: Case): Case => {
+  const held = x.existingLimit ?? 0, sought = (x.figures.proj as Figures | undefined)?.bankWc ?? 0;
+  return said ?? (held > 0 && sought <= held + 1 ? 'renewal' : 'fresh');
+};
 
 export interface CmaBar { id: BarId; label: string; unit: 'times' | 'rupees'; at: 'least' | 'most'; level: number; value?: number; fy?: string; /** Undefined when it is not read (no term loan, no interest, no collateral said). */ meets?: boolean; /** How far it falls short, in rupees, where it is a sum of money. */ short?: number; na?: string }
 
@@ -382,8 +385,8 @@ function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], a
 }
 
 /** The three arrangements, each a whole CMA worked again; none when the CMA itself cannot be worked yet. */
-export function cmaMakeItWork(x: CmaInput, ask: MakeAsk = {}): CmaStance[] {
+export function cmaMakeItWork(x: CmaInput, ask: MakeAsk = {}, only?: CmaStanceId): CmaStance[] {
   const base = seatRun(x);
-  return base ? DATA.stances.map((d) => stanceOf(x, base, d, ask)) : [];
+  return base ? DATA.stances.filter((d) => !only || d.id === only).map((d) => stanceOf(x, base, d, ask)) : [];
 }
 export { isCma, seatRead, seatRun, type CmaPress, type CmaRun, type CmaSeat, type SeatId };

@@ -6,10 +6,10 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { roomTones, type Fragility, type StanceId } from '../../../engine/officer';
+import { roomTones, type Fragility, type RoomTone, type StanceId } from '../../../engine/officer';
 import { Desk, type DeskLever } from '../MakeItWork';
 import type { Case } from '../../../engine/ratios';
-import { RATIO_SHORT, benchmarkFields, partNote, withBenchmark, type BenchmarkText, type CheckRow } from '../board-model';
+import { RATIO_SHORT, benchmarkFields, partNote, withBenchmark, type BenchmarkField, type BenchmarkText, type CheckRow } from '../board-model';
 import { BUTTON, FILLED, Tick, keepYears } from '../fields';
 import { STANCES } from './stances';
 import './cockpit.css';
@@ -35,7 +35,13 @@ export interface VersionsProps<V extends Pinned = Pinned> {
 /** What the engine found for a stance: `works`, every benchmark met as planned and under its shock; `meets`, met as planned
  * at least; `asIs`, the plan already holds it. */
 export interface StanceFound { works: boolean; meets: boolean; asIs: boolean; room?: Fragility }
+/** A stance in the tool's own words, where its levers and tests are not the report's: what it is tested against, the fall in
+ * sales it holds, and what one with no such fall offers. */
+export interface StanceWords { says: string; test: string; shock?: number; bare?: string }
 export interface StancesProps {
+  words?: Record<StanceId, StanceWords>;
+  /** What makes the stance in hand fragile, in the tool's words; left out, it is read off its room. */
+  thin?: string;
   found: Partial<Record<StanceId, StanceFound>>;
   /** The search is over: a stance still missing has no plan. */
   done: boolean;
@@ -48,9 +54,12 @@ export interface StancesProps {
   /** What is kept as entered, each with the sliders it holds: it shows only while one of them is on the desk (`keepsOn`). */
   keeps: { id: string; name: string; levers: string[]; on: boolean; toggle: () => void }[];
 }
-export interface BenchmarksProps { /** Whose defaults: a new business's unless said. */ of?: Case; set?: BenchmarkText; onSet: (next: BenchmarkText | undefined) => void; note?: string }
+export interface BenchmarksProps { /** Whose defaults: a new business's unless said. */ of?: Case; /** The tool's own benchmarks to step, in place of the shared ratios'. */ fields?: BenchmarkField[]; set?: BenchmarkText; onSet: (next: BenchmarkText | undefined) => void; note?: string }
 /** One figure a plan changes, in words; `text` where was and now cannot say it. */
 export interface Moved { key: string; label: string; was: string; now: string; text?: string }
+
+/** One figure of the cushion in the tool's own words; no text while it is worked. */
+export interface CushionCell { id: string; name: string; text?: string; tone?: RoomTone }
 
 /** The answer as the tool's engine gives it. What a tool leaves out is not drawn. */
 export interface CockpitAdapter {
@@ -83,7 +92,7 @@ export interface CockpitAdapter {
   /** What a ratio or its benchmark needs said, under the grid; `reading`, once the case stands. */
   notes?: ComponentChildren; reading?: ComponentChildren;
   /** The cushion: how far each figure can slip; left out by a tool that has none. */
-  cushion?: { room?: Fragility; waiting: boolean };
+  cushion?: { room?: Fragility; waiting: boolean; cells?: CushionCell[] };
   /** More of the tool's own once the case stands, then what is always at the foot. */
   more?: ComponentChildren; foot?: ComponentChildren;
 }
@@ -186,14 +195,15 @@ export function CompareTable<C extends { id: string; name: string; checks?: Chec
 }
 
 /** The three stances (PR-25): a tap sets the sliders; what a side is kept out of them is said under them, once. */
-function Stances({ pre, found, done, now: at, moved, onPick, keeps }: StancesProps & { pre: string }) {
-  const now = STANCES.find((d) => d.id === at), seat = now && found[now.id], pct = (n: number) => String(+n.toFixed(1));
-  const cards = STANCES.map((d) => { const x = found[d.id];
-    return { ...d, x, on: d.id === at, sub: !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : 'Bare minimum' }; });
+function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin: own }: StancesProps & { pre: string }) {
+  const all: (StanceWords & { id: StanceId; label: string })[] = STANCES.map((d) => ({ ...d, ...words?.[d.id] }));
+  const now = all.find((d) => d.id === at), seat = now && found[now.id], pct = (n: number) => String(+n.toFixed(1));
+  const cards = all.map((d) => { const x = found[d.id];
+    return { ...d, x, on: d.id === at, sub: !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : d.bare ?? 'Bare minimum' }; });
   // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
   const [tap, setTap] = useState<StanceId>(), same = !moved && tap ? found[tap] : undefined;
   const said = same?.asIs && same.works ? 'Your plan already meets this, so nothing changes.' : !now || !seat ? undefined : !seat.meets ? 'The closest arrangement found still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but misses one with ${now.test}.` : now.says;
-  const thin = now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: with any fall in sales or rise in costs, a benchmark is missed.' : `Fragile: a benchmark is missed once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
+  const thin = words ? own : now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: with any fall in sales or rise in costs, a benchmark is missed.' : `Fragile: a benchmark is missed once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
   return <div class="cock-stances" data-testid={`${pre}-stances`}>
     <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
       {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
@@ -212,7 +222,7 @@ const num = (level: string) => Number(level.split(' ')[0]);
 /** Every ratio with its benchmark on the same line (PR-26, UX-96.7): − and + step the benchmark, or type it; each bank sets
  * its own. `benchmarks` left out, they are read only (a stress drawer). */
 export function RatioGrid({ checks, pre, benchmarks }: { checks: CheckRow[]; pre: string; benchmarks?: BenchmarksProps }) {
-  const own = benchmarks?.set, fields = benchmarkFields(benchmarks?.of, own), edited = !!own && Object.keys(own).length > 0;
+  const own = benchmarks?.set, fields = benchmarks?.fields ?? benchmarkFields(benchmarks?.of, own), edited = !!own && Object.keys(own).length > 0;
   if (!checks.length) return null;
   return <div class="cock-ratios" data-testid={`${pre}-checks`}>
     <ul class="cock-grid">{checks.map((c) => {
@@ -228,7 +238,7 @@ export function RatioGrid({ checks, pre, benchmarks }: { checks: CheckRow[]; pre
           <label><span aria-hidden="true">{sym}</span><span class="sr-only">Benchmark for {name}, {c.at === 'most' ? 'at most' : 'at least'}</span>
             <StepBox id={`fld-bm-${c.id}`} value={f.error ? f.value : now.toFixed(2)} bad={!!f.error} commit={to} /></label>
           <button type="button" aria-label={`Raise the benchmark for ${name}`} onClick={() => by(1)}>+</button>
-        </span> : <span class="cock-level num">{sym} {now.toFixed(2)}</span>}
+        </span> : <span class="cock-level num">{sym} {Number.isFinite(now) ? now.toFixed(2) : c.level}</span>}
       </li>;
     })}</ul>
     {fields.some((f) => f.error) && <p role="alert" class="mt-2 text-sm text-bad">{fields.find((f) => f.error)?.error}</p>}
@@ -253,18 +263,18 @@ function Needed({ pre, checks, open }: { pre: string; checks: CheckRow[]; open?:
 
 /** How far each figure can slip, one at a time, before a benchmark is missed (PR-24, PR-27; engine/officer.ts `fragilityOf`);
  * a thin one says so. */
-export function Cushion({ pre, room, works, waiting }: { pre: string; room?: Fragility; works: boolean; waiting: boolean }) {
+export function Cushion({ pre, room, works, waiting, cells: own }: { pre: string; room?: Fragility; works: boolean; waiting: boolean; cells?: CushionCell[] }) {
   const tone = room ? roomTones(room) : {}, two = (n: number) => String(+n.toFixed(2));
-  const cells = [
+  const cells: CushionCell[] = own ?? [
     { id: 'sales' as const, name: 'Sales drop', v: room?.salesPct, text: (n: number) => (n ? `−${two(n)}%` : '0%') },
     { id: 'costs' as const, name: 'Cost rise', v: room?.costsPct, text: (n: number) => `${room?.costsCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` },
-    { id: 'rate' as const, name: 'ROI rise', v: room?.ratePoints, text: (n: number) => `${room?.rateCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` }];
-  const open = works && !!room;
+    { id: 'rate' as const, name: 'ROI rise', v: room?.ratePoints, text: (n: number) => `${room?.rateCapped ? 'over ' : ''}${n ? '+' : ''}${two(n)}%` }].map((c) => ({ id: c.id, name: c.name, tone: tone[c.id], ...(c.v !== undefined ? { text: c.text(c.v) } : {}) }));
+  const open = works && (own ? own.some((c) => c.text !== undefined) : !!room);
   if (!open && !waiting) return <p class="cock-cushion cock-none" data-testid={`${pre}-cushion`}>Sensitivity shows here once every benchmark is met and the cash does not run out.</p>;
   return <section class="cock-cushion" data-testid={`${pre}-cushion`} aria-labelledby={`${pre}-cushion-h`}>
     <h4 id={`${pre}-cushion-h`}>Sensitivity: largest change before a benchmark is missed</h4>
-    <dl>{cells.map((c) => { const t = open ? tone[c.id] : undefined; return <div key={c.id} data-testid={`${pre}-room-${c.id}`} data-tone={t}>
-      <dt>{c.name}</dt><dd class="num">{open && c.v !== undefined ? c.text(c.v) : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
+    <dl>{cells.map((c) => { const t = open ? c.tone : undefined; return <div key={c.id} data-testid={`${pre}-room-${c.id}`} data-tone={t}>
+      <dt>{c.name}</dt><dd class="num">{open && c.text !== undefined ? c.text : '…'}{t && t !== 'fine' && <small>{t === 'thin' ? 'Very low' : 'Low'}</small>}</dd>
     </div>; })}</dl>
   </section>;
 }

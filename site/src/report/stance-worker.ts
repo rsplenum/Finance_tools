@@ -3,11 +3,7 @@
  * second in engine/officer.ts, and the sliders must answer meanwhile. The cockpit (`stances.ts`) asks with the inputs and
  * their key; each stance is sent back as it is found, and the last message says all are.
  */
-import { stancesOn, type StanceFor, type StanceSeat } from './stances';
+import { stanceWorker } from '../desk/useStances';
+import { stancesOn } from './stances';
 
-const scope = globalThis as unknown as { onmessage: ((e: MessageEvent<{ key: string; ask: StanceFor }>) => void) | null; postMessage: (m: { key: string; seat?: StanceSeat; waits?: true; done?: true }) => void };
-scope.onmessage = (e) => {
-  const { key, ask } = e.data;
-  const waits = stancesOn(ask, (seat) => scope.postMessage({ key, seat }));
-  scope.postMessage({ key, done: true, ...(waits ? { waits } : {}) });
-};
+stanceWorker(stancesOn);
