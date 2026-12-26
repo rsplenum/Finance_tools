@@ -1,0 +1,18 @@
+ARTHAGANIT, 60-SECOND FILM: VOICEOVER
+
+For Sarvam AI Bulbul. Calm Indian English, one speaker, pace 1.0.
+Paste only the five paragraphs under the line. Keep the blank lines: the film finds each beat by the pause between two paragraphs.
+Beats start at 0, 5, 15, 32 and 52 seconds. A beat may start up to 5 seconds early or late, and the picture follows. The whole track must end by 60 seconds.
+Save it as video/public/voiceover.mp3 or voiceover.wav, then run: npm run render:both
+
+----------------------------------------------------------------
+
+A bank asks for a project report, CMA data and DSCR.
+
+Then the banker adjusts the moratorium, and one small change breaks six Excel sheets. Some online portals want a phone number before they show you anything.
+
+On arthaganit dot com, you answer questions about the business: its activity, the cost, the loan, the interest rate. Your browser works out the ratios and checks them against the usual bank benchmarks. Move the moratorium, and the DSCR, the current ratio and TOL by TNW move with it.
+
+You get a print-ready PDF: cost and means of finance, sensitivity, the month-wise repayment schedule. The Excel carries formulas that check each total. The Word copy is yours to edit, on your own letterhead. No sign-up, no OTP. See the free preview before you pay.
+
+Arthaganit. Bank-ready loan documents, worked out in your browser. Arthaganit dot com.
