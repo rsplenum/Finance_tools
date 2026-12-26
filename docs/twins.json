@@ -232,12 +232,6 @@
           "where": "DSCR: the words"
         },
         {
-          "file": "site/src/report/FixIt.tsx",
-          "kind": "shared",
-          "where": "project report: the mixes, on the part",
-          "at": "FixIt"
-        },
-        {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report, both modes"
@@ -292,12 +286,6 @@
           "at": "ProjTune"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report: the sensitivity draws through the desk's Desk and Score (UX-63.4), three stresses in place of the fixes",
-          "at": "WhatIf"
-        },
-        {
           "file": "site/src/report/CaseVerdict.tsx",
           "kind": "copy",
           "where": "every industry page: what fixes it, up to two sliders at the smallest value the engine found, each with Use this that sets it where it is tapped (engine/levers.ts)",
@@ -307,6 +295,11 @@
           "file": "site/src/estimate/worked-words.ts",
           "kind": "copy",
           "where": "the estimate: a fix’s button, \"Use this\" and its undo (matched on its words)"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "shared",
+          "where": "project report, Your report: the eight sliders on the shared Desk, the three stances (engine/officer.ts) and the engine’s own changes, in one workspace; a trial until “Use these changes”"
         }
       ],
       "skip": [
@@ -494,6 +487,11 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "copy",
+          "where": "project report: the checks’ line that says which year is the lowest, and the way to the yearly table"
         }
       ],
       "skip": [
@@ -821,6 +819,11 @@
           "file": "site/src/report/document.ts",
           "kind": "shared",
           "where": "project report: the paper’s record printed on it (REC1)"
+        },
+        {
+          "file": "site/src/report/Files.tsx",
+          "kind": "shared",
+          "where": "project report: one button on the shared part for the format picked, on Your report and in the notepad"
         }
       ],
       "skip": [
@@ -1379,6 +1382,16 @@
           "kind": "shared",
           "where": "project report: the credit officer’s questions on the loan step, worked in engine/officer.ts",
           "at": "[Mm]oratorium"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "copy",
+          "where": "project report: the holiday and the term among the sliders and in the three ways to repay"
+        },
+        {
+          "file": "site/src/report/arrange.ts",
+          "kind": "copy",
+          "where": "project report: a stance moves the holiday and the term, inside the limits the owner locked"
         }
       ],
       "skip": [
@@ -1832,6 +1845,11 @@
           "file": "site/src/global.css",
           "kind": "shared",
           "where": "DSCR: the download as the sheet's one filled button"
+        },
+        {
+          "file": "site/src/report/notepad.css",
+          "kind": "copy",
+          "where": "project report: the notepad’s room beside the steps and beside the answer"
         }
       ]
     },
@@ -1871,11 +1889,6 @@
           "kind": "copy",
           "where": "project report: the companion",
           "at": "Companion"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "copy",
-          "where": "project report, both modes"
         }
       ]
     },
@@ -2042,11 +2055,6 @@
           "where": "project report, both modes"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "copy",
-          "where": "project report: the result"
-        },
-        {
           "file": "site/src/report/Companion.tsx",
           "kind": "copy",
           "where": "project report: the companion"
@@ -2090,11 +2098,6 @@
           "file": "site/src/Policy.astro",
           "kind": "copy",
           "where": "the policy pages"
-        },
-        {
-          "file": "site/src/report/Read.tsx",
-          "kind": "copy",
-          "where": "project report: the write-up step"
         },
         {
           "file": "site/src/cma/Front.tsx",
@@ -2395,6 +2398,21 @@
           "kind": "copy",
           "where": "project report: the headings of the security and quotation blocks",
           "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/Downloads.tsx",
+          "kind": "shared",
+          "where": "the shared download part: its heading, left out where the page gives its own (the project report’s one button)"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "shared",
+          "where": "project report, Your report: the workspace’s heading and one line under it"
+        },
+        {
+          "file": "site/src/report/Notepad.tsx",
+          "kind": "copy",
+          "where": "project report: the headings on the notepad’s pages"
         }
       ],
       "skip": [
@@ -2466,11 +2484,6 @@
           "file": "site/src/dscr/Schedule.tsx",
           "kind": "shared",
           "where": "the schedule, DSCR and project report"
-        },
-        {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "project report: the result"
         },
         {
           "file": "site/src/worked/YearByYear.tsx",
@@ -2628,6 +2641,31 @@
           "file": "site/src/PayBack.astro",
           "kind": "copy",
           "where": "a paid tool, for a buyer back from paying: one line, \"Opening your downloads…\", appears after half a second if the page is still restoring; it only appears, nothing moves"
+        },
+        {
+          "file": "site/src/report/Notepad.tsx",
+          "kind": "shared",
+          "where": "project report: a page of the notepad flips and the phone’s sheet glides, through still()"
+        },
+        {
+          "file": "site/src/report/cockpit.css",
+          "kind": "copy",
+          "where": "project report: the sliders and the sensitivity strip settle"
+        },
+        {
+          "file": "site/src/report/notepad.css",
+          "kind": "copy",
+          "where": "project report: the notepad’s flip and the phone’s sheet"
+        },
+        {
+          "file": "site/src/report/flight.ts",
+          "kind": "shared",
+          "where": "project report: the grains that carry a picked cover to the page, none under reduced motion"
+        },
+        {
+          "file": "site/src/report/pages.ts",
+          "kind": "shared",
+          "where": "project report: the notepad’s report waits for the grains to land before it is made again"
         }
       ]
     },
@@ -2688,12 +2726,6 @@
           "at": "<Bars>"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "copy",
-          "where": "project report: benchmarks changed where they sit",
-          "at": "benchmarkFields"
-        },
-        {
           "file": "site/src/Board.tsx",
           "kind": "copy",
           "where": "a third drawing: CMA",
@@ -2724,6 +2756,11 @@
           "file": "site/src/report/Report.tsx",
           "kind": "copy",
           "where": "project report: a benchmark changed in place from the live sheet, through the CMA’s bar model (benchmarkFields, withBenchmark in board-model.ts), itself a copy to merge with level-scale.ts"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "copy",
+          "where": "project report: a benchmark changed by its − and + under the sliders, through board-model.ts"
         }
       ],
       "skip": [
@@ -3230,11 +3267,6 @@
           "where": "DSCR Simple: the loan question"
         },
         {
-          "file": "site/src/report/FixIt.tsx",
-          "kind": "copy",
-          "where": "project report: the fixes"
-        },
-        {
           "file": "site/src/Downloads.tsx",
           "kind": "copy",
           "where": "the downloads: after a payment, the first file (it follows the tap that paid)"
@@ -3258,11 +3290,6 @@
           "file": "site/src/worked/YearByYear.tsx",
           "kind": "copy",
           "where": "the year strip: the arrow keys move the focus with the year (DSCR, project report, CMA)"
-        },
-        {
-          "file": "site/src/report/Read.tsx",
-          "kind": "copy",
-          "where": "project report, the write-up step: confirm moves to the next chapter's heading after a tap"
         },
         {
           "file": "site/src/worked/Scenarios.tsx",
@@ -3333,6 +3360,16 @@
           "file": "site/src/guide/FormatShowcase.astro",
           "kind": "copy",
           "where": "Archetype 3: the sheet tabs take the focus only on an arrow, Home or End pressed on a tab (the WAI-ARIA tabs pattern)"
+        },
+        {
+          "file": "site/src/report/Notepad.tsx",
+          "kind": "copy",
+          "where": "project report: focus goes into the phone’s sheet and back to the bar that opened it"
+        },
+        {
+          "file": "site/src/report/WriteUp.tsx",
+          "kind": "shared",
+          "where": "project report: focus goes to the paragraph opened, and back to it on Done"
         }
       ],
       "skip": [
@@ -3398,16 +3435,6 @@
           "where": "the ratio years’ \"from 2026-27\" (projections, report, CMA), through keepYears; their column heads \"26-27\" on a phone, the full year from 640 px"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "the report’s check (\"in 2026-27\" under a ratio) and What if (\"without 2032-33\"), through keepYears"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "a plan’s lines that still miss, through keepYears"
-        },
-        {
           "file": "site/src/worked/parts.tsx",
           "kind": "shared",
           "where": "the reading’s sentence on every worked page (the CMA’s \"in 2027-28\"), through keepYears"
@@ -3454,6 +3481,11 @@
           "file": "site/src/worked/Levels.tsx",
           "kind": "shared",
           "where": "the benchmark bars on paper: a year kept whole through the part (keepYears from fields.tsx)"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "shared",
+          "where": "project report: the year named under a check and in the stress drawer, through keepYears"
         }
       ]
     },
@@ -3494,11 +3526,6 @@
           "file": "site/src/worked/answer/parts.tsx",
           "kind": "shared",
           "where": "a figure typed on its row of the answer (Rows): the keypad its page hands it, from keypad"
-        },
-        {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "shared",
-          "where": "the report's check page: a box in place of a figure, through keypad"
         },
         {
           "file": "site/src/report/Report.tsx",
@@ -3615,6 +3642,11 @@
           "kind": "shared",
           "where": "project report: the scheme’s share, the securities’ values and the quotations, through TextField",
           "at": "inputMode"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "shared",
+          "where": "project report: a benchmark typed, through keypad"
         }
       ],
       "skip": [
@@ -3705,13 +3737,14 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "shared",
           "where": "the eligibility walk from the canvas (ELIG23): the rail on the left is StepBar"
+        },
+        {
+          "file": "site/src/report/WriteUp.tsx",
+          "kind": "copy",
+          "where": "project report, the write-up: the questions still open for a chapter"
         }
       ],
       "skip": [
-        {
-          "file": "site/src/report/Read.tsx",
-          "why": "Ask there is the type of a fact the owners write, not the step part"
-        },
         {
           "file": "site/src/report/read.ts",
           "why": "Ask there is the type of a fact the owners write, not the step part"
@@ -3774,12 +3807,6 @@
           "where": "DSCR paper"
         },
         {
-          "file": "site/src/report/CheckPage.tsx",
-          "kind": "copy",
-          "where": "project report, both modes: the sensitivity as the shared slider desk (sales lower, costs higher, rate up, all at once) with the shared score under it, and the room each stress alone has (UX-63.4); no longer the ladder",
-          "at": "WhatIf"
-        },
-        {
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "the scenarios: each a bar on the level scale beside the case as typed",
@@ -3796,16 +3823,20 @@
           "where": "DSCR: the room said once, as the answer to the third question and under the profit's row"
         },
         {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report: the closed row \"If things go worse\" of Fine-tune it yourself, holding What if (CHECK2)",
-          "at": "Tune"
-        },
-        {
           "file": "site/src/report/model.ts",
           "kind": "copy",
           "where": "project report: stressOf, the desk's three stresses worked by the engine's moved, with the score's count",
           "at": "stressOf"
+        },
+        {
+          "file": "site/src/report/Cockpit.tsx",
+          "kind": "copy",
+          "where": "project report: the room for lower sales, higher costs and a higher rate (engine/officer.ts fragilityOf), and the three together in a drawer"
+        },
+        {
+          "file": "site/src/report/cockpit.css",
+          "kind": "copy",
+          "where": "project report: the look of the strip and the drawer"
         }
       ],
       "skip": [
@@ -3983,6 +4014,11 @@
           "file": "site/src/eligibility/Walk.tsx",
           "kind": "copy",
           "where": "the eligibility walk: the ledger reads None, so 75 for a blank retirement age"
+        },
+        {
+          "file": "site/src/report/Notepad.tsx",
+          "kind": "copy",
+          "where": "project report: the notepad’s third page, chapter 8 with each assumption changed in place"
         }
       ],
       "skip": [
@@ -5043,11 +5079,6 @@
           "kind": "shared",
           "where": "project report: the scenarios worked as What if moves its cases",
           "at": "reportScenariosOf"
-        },
-        {
-          "file": "site/src/report/Report.tsx",
-          "kind": "shared",
-          "where": "project report: after What if"
         }
       ]
     },

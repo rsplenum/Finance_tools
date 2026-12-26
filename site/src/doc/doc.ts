@@ -1,3 +1,4 @@
+import type { CoverStyle, CoverWords, Trade } from './cover-art';
 import type { Firm } from './firm';
 import { glanceText, type Glance } from './glance';
 import type { PlanSheet } from './plan-sheet';
@@ -212,11 +213,10 @@ export function drawingText(d: Drawing): string[] {
 }
 
 /** A cover page: no running header or footer on it, and the next block starts a new page. */
-/** `art`: the drawing from the business the borrower chose with a tap (COVER1, D-UX-437), in one of three styles; never a figure. */
 /**
  * A paper's cover. With `figures` or `meta` it is a page of its own, set in type alone (Rahul, 22-12-2026): the kicker
  * in capitals, the title, a rule, the key figures in a band and the paper's particulars at the foot. Without them it heads
- * page 1 and the paper runs on under it.
+ * page 1 and the paper runs on under it. With `art` (PR-31), the drawing the owner picked is that page, whole.
  */
 export interface Cover {
   kicker: string; title: string; sub?: string; lines: string[]; facts: [string, string][]; mark?: { title: string; text: string };
@@ -228,7 +228,13 @@ export interface Cover {
   notes?: string[];
   /** The contents at the cover's foot, in two columns over the particulars: its title (D-DOC-41). */
   contents?: string;
+  /** The drawing from what the business makes, in one of three styles, set only by the owner's tap (D-UX-437): never a figure on it. */
+  art?: { style: CoverStyle; trade: Trade };
 }
+/** A cover that takes a page of its own. */
+export const ownPage = (c: Cover) => !!(c.art || c.figures?.length || c.meta?.length);
+/** What a drawn cover says: the paper's kind, the name, its lines, its facts and the particulars; never a figure (D-UX-437). */
+export const wordsOnArt = (c: Cover): CoverWords => ({ kicker: c.kicker, title: c.title, ...(c.sub ? { sub: c.sub } : {}), lines: c.lines, facts: [...c.facts, ...(c.meta ?? [])], ...(c.mark ? { mark: c.mark } : {}) });
 
 /** `paper`: a block only the PDF and Word copies print, laid out as an issued report sets it (the glance's cost and means of finance); the Excel copy keeps its own (`sheet`).
  *  `again`: a block that says what a chapter says in full; the Excel copy keeps it, the PDF and Word copies print the statement once (PDF-REDESIGN §3, `once`). */

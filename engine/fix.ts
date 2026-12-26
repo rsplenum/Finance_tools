@@ -14,6 +14,7 @@ import { diagnose, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { emisOf, withEmis } from './loan';
 import { projectReport, type Report, type ReportInput } from './report';
 import type { Levers } from './plan';
+import { between } from './util';
 
 export interface Fix {
   /** The repayment in instalments, as typed and with the fix (the same when the fix keeps it); a year's instalments. */
@@ -60,7 +61,7 @@ export function fixOf(x: ReportInput, lv?: Levels): Fixes | undefined {
     if (run(tl, n)) return tl;
     let a = Math.ceil(least / step), b = Math.floor(tl / step);
     if (!run(a * step, n)) return undefined;
-    while (b - a > 1) { const m = Math.floor((a + b) / 2); if (run(m * step, n)) a = m; else b = m; }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (run(m * step, n)) a = m; else b = m;
     return [0.75, 0.5].every((p) => !!run(Math.max(least, Math.floor(a * step * p)), n)) ? a * step : undefined;
   };
   const memo = new Map<number, Fix | undefined>();

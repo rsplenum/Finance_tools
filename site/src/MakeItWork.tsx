@@ -9,6 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import { RATIO_SHORT, type BoardMove, type CheckRow } from './board-model';
 import { useRef, useState } from 'preact/hooks';
+import { bound } from './doc/doc';
 import { BUTTON, LINK_BUTTON } from './fields';
 
 /** A line of a way: what moves, from what it was to what it becomes; `was` left out, a fact that stays. */
@@ -109,13 +110,14 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   </div>;
 }
 
-/** The desk: every lever side by side in equal columns in one framed panel, all in one phone screen (Rahul's seven
+/** The desk: every lever side by side in one framed panel, in equal columns (on a phone in the report's cockpit, a long
+ * name such as Moratorium takes a wider one, `--cols`, so no word is cut), all in one phone screen (Rahul's seven
  * sliders), each group named over its own columns; one line in its head says which way is more. */
 export function Desk({ groups, pre = 'rep', testid, head }: {
   groups: { id: string; name: string; levers: DeskLever[] }[]; pre?: string; testid?: string; head?: string;
 }) {
   const live = groups.filter((g) => g.levers.length > 0), n = live.reduce((k, g) => k + g.levers.length, 0);
-  return <div data-testid={testid} class="fader-desk" style={{ '--n': n }}>
+  return <div data-testid={testid} class="fader-desk" style={{ '--n': n, '--cols': live.flatMap((g) => g.levers).map((x) => (x.short.split(' ').some((w) => w.length > 8) ? 'minmax(0, 1.75fr)' : 'minmax(0, 1fr)')).join(' ') }}>
     {head && <p class="fader-head">{head}</p>}
     {live.map((g) => <div key={g.id} role="list" aria-labelledby={`${pre}-desk-${g.id}`} data-testid={`${testid}-${g.id}`} class="fader-group">
       <p id={`${pre}-desk-${g.id}`} class="fader-group-name" style={{ gridRow: head ? 2 : 1, gridColumn: `span ${g.levers.length}` }}>{g.name}</p>
@@ -147,9 +149,9 @@ export function Score({ checks, line, ok, pre, lineId, bottom = 'var(--builder-b
         const [sign, said, ink] = mark(c);
         return <tr key={c.id} data-testid={`${pre}-plan-chip-${c.id}`} class="flex items-baseline gap-2">
           <th scope="row" class="min-w-0 flex-1 truncate text-left font-normal text-ink-muted">{names[c.id] ?? c.label}</th>
-          <td class="num text-ink-muted">{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
-          <td class={`w-14 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
-          <td aria-hidden="true" class={`w-3 ${ink}`}>{sign}</td>
+          <td class="shrink-0 num text-ink-muted">{bound(c.level)}</td>
+          <td class={`w-14 shrink-0 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
+          <td aria-hidden="true" class={`w-4 shrink-0 text-center ${ink}`}>{sign}</td>
         </tr>;
       })}</tbody>
     </table>}

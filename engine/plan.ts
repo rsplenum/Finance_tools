@@ -15,7 +15,7 @@
  * lowest-year DSCR stops meeting or the cash runs short. Under the report's Make it work (OR11d) the board opens as typed (`typed`): the ways are
  * engine/work.ts's, and the fix beside the miss (D-UX-182) no longer stands in for the plan. Pure, no DOM.
  */
-import { leastWhole } from './util';
+import { between, leastWhole } from './util';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { emisOf, withEmis, withHoliday } from './loan';
 import { OPERATING } from './operating';
@@ -40,7 +40,8 @@ export function withLevers(x: ReportInput, l: Levers): ReportInput {
   const y: ReportInput = { ...x, loan: { ...x.loan } };
   if (l.promoters || l.unsecured) y.loan.amount = (x.loan.amount as number) - l.promoters - l.unsecured;
   if (l.unsecured) y.unsecured = (x.unsecured ?? 0) + l.unsecured;
-  if (l.wc) y.wcLimit = (x.wcLimit as number) - l.wc;
+  // An assessed limit is held in whole rupees and a cut can carry its paise: a limit repaid in full is nil, never below it.
+  if (l.wc) y.wcLimit = Math.max(0, (x.wcLimit as number) - l.wc);
   if (l.fixed) y.fixedCosts = Math.floor((x.fixedCosts as number) * (1 - l.fixed / GRID) + EPS);
   if (l.sales) {
     const f = 1 + l.sales / GRID, most = LEVELS.capacity.mostUsePct;
@@ -124,7 +125,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     if (!within(0)) return 0;
     if (within(cap)) return cap;
     let a = 0, b = cap;
-    while (b - a > 1) { const m = Math.floor((a + b) / 2); if (within(m)) a = m; else b = m; }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (within(m)) a = m; else b = m;
     return a;
   };
 
@@ -187,7 +188,9 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     const u = at(l), v = l[id] && free(id) ? at({ ...l, [id]: 0 }) : undefined;
     if (u && v && [...u.met].every((m) => v.met.has(m))) l = { ...l, [id]: 0 };
   }
-  const u = at(l) as Run;
+  const u = at(l);
+  // Levers set by hand can leave no report to read (no term loan left): the engine's own reason, never a plan.
+  if (!u) return projectReport(withLevers(x, l)) as Needs | Blocked;
   // The fewest instalments the board may take: the lowest-year DSCR meets there (it falls as the instalments rise), and
   // the cash lasts in every year, the part first year included, unless it is short at the plan's own repayment too: a
   // part first year's DSCR is shown and sets no limit (D-POL-58), its cash still does.
@@ -198,7 +201,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     // PR-02: never under a year of instalments, the shortest repayment the report takes.
     let a = Math.min(l.instalments, Math.ceil(SHORTEST_EMIS / monthsEach) - n0), b = l.instalments;
     if (dscr(a)) b = a;
-    else while (b - a > 1) { const m = Math.floor((a + b) / 2); if (dscr(m)) b = m; else a = m; }
+    else for (let m = between(a, b); m !== undefined; m = between(a, b)) if (dscr(m)) b = m; else a = m;
     fewest = Math.min(fewest, b);
   }
   const atLimit = LEVER_IDS.filter((id) => l[id] > 0 && (

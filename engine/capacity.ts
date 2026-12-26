@@ -15,7 +15,7 @@
  * business's (months before the first sale, working capital), so the figure is set by the DSCRs alone and the report's
  * own `cashShort` says how much more to keep ready.
  */
-import { leastWhole } from './util';
+import { between, leastWhole } from './util';
 import { testedAverage, type Blocked, type Needs } from './dscr';
 import { diagnose, levelFor, type Levels, type RatioCheck } from './ratios';
 import { projectReport, type Report, type ReportInput } from './report';
@@ -159,10 +159,7 @@ export function carry(x: ReportInput, o: CarryInput = {}): Carry | Needs | Block
       continue;
     }
     let a = prev, b = first;
-    while (b - a > 1) {
-      const m = Math.floor((a + b) / 2);
-      if (fits(variant(ax, m), asked)) b = m; else a = m;
-    }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (fits(variant(ax, m), asked)) b = m; else a = m;
     const y = variant(ax, b), reach = largest(y);
     closers.push({ id, from: ax.at(0), to: ax.at(b), closes: true, reaches: 'blocked' in reach ? asked : reach.carries, input: y });
   }

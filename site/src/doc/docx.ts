@@ -4,10 +4,12 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { bound, once, plainOf, shortOnTiles, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type Test, type TierDrawing } from './doc';
+import { bound, once, ownPage, plainOf, wordsOnArt, shortOnTiles, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type Test, type TierDrawing } from './doc';
 import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, rowsIn, sectionPages, setMeasure, spread, testsSaid } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, officeAlt, tightLine } from './chart';
 import { zip } from './zip';
+import { coverPlan } from './cover-art';
+import { coverWord } from './cover-word';
 import { atTableFloor, textWidth } from './face';
 import { planShapes, type PlanFloor } from './plan-sheet';
 import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
@@ -279,6 +281,8 @@ function ratioGrid(b: Extract<Block, { kind: 'tests' }>): string {
  * `navy` is the accent, the firm's colour when its look is on. */
 function cover(c: Cover, navy = NAVY, entries: [string, number][] = []): string {
   const key = tw(110);
+  // PR-31: the drawing the owner picked, the PDF's page from the same plan (cover-word.ts).
+  if (c.art) return coverWord(coverPlan(c.art.trade, c.art.style, wordsOnArt(c)), navy, `The cover: ${c.kicker}, ${c.title}`, 9000);
   // PAPER3: without a drawing, the cover opens page 1 and the paper runs on under it, as the PDF prints it.
   // Rahul, 22-12-2026: with key figures or particulars, a page of its own set in type alone, as the PDF's.
   if (c.figures?.length || c.meta?.length) {
@@ -489,7 +493,7 @@ const STYLES = (sectioned: boolean) => `${HEAD}<w:styles xmlns:w="${W}">
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
 ${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:after="360"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(120 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E3E8EC"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
+<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(132 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E3E8EC"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
 <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
@@ -548,7 +552,7 @@ const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab
 export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const doc = once(whole);
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
-  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!(b.figures?.length || b.meta?.length)));
+  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && ownPage(b)));
   const charts: Chart[] = [];
   // The cover's accent as the PDF's (layout.ts `lay`): the firm's colour when its look is on the paper, else navy.
   const accent = (doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1]?.toUpperCase()) || NAVY;
@@ -563,7 +567,7 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     const blocks = part.blocks.flatMap(flat), brk = (breaks.has(i) && !(doc.compact && !covered && i === 1)) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
     // The part under a cover's own page opens at the page's top, as every part on a new page does: no air over it.
     const closes = blocks.reduce((at, b, k) => (['table', 'chart', 'side', 'limits', 'plan'].includes(b.kind) ? k + 1 : at), 0);
-    const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && !!(over.figures?.length || over.meta?.length);
+    const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && ownPage(over);
     const out = (i && !brk && !topped ? spacer(360) : '')
       + (brk && !['title', 'text'].includes(blocks[0]?.kind) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '')
       + blocks.map((b, k) => {

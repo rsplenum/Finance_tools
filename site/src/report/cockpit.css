@@ -1,0 +1,139 @@
+/* The cockpit (REPORT37-W4): one block parted by space and hairlines, never a box in a box. The controls sit in one column
+   as wide as the sliders read; every group's gap is 24 px, inside it 8 to 12. */
+.cockpit { margin-top: 2rem; max-width: 40rem; container-type: inline-size; }
+.cockpit h4 { font-size: 0.9375rem; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.cockpit h3:focus { outline: none; }
+
+/* The versions: pills over the sliders, the one on the sliders filled in light, its name typed in place. */
+.cock-versions { margin-top: 1rem; }
+.cock-pins { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.cock-pin { display: inline-flex; align-items: center; min-height: 2.25rem; padding: 0 0.875rem; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font-size: 0.875rem;
+  line-height: 1.2; white-space: nowrap; }
+.cock-pin:hover { border-color: var(--ink-muted); }
+.cock-pin[aria-pressed='true'], .cock-pin[data-here] { border-color: var(--ink); background: color-mix(in oklch, var(--ink) 7%, transparent); font-weight: 600; }
+.cock-pin[data-add] { border-style: dashed; color: var(--ink-muted); }
+.cock-pin[data-here] { padding-right: 0.25rem; }
+.cock-name { field-sizing: content; min-width: 3ch; max-width: 12rem; border: 0; border-bottom: 1px dashed var(--ink-muted); background: transparent; padding: 0.125rem 0; color: var(--ink); font: inherit; }
+.cock-name:focus { outline: none; border-bottom-style: solid; border-bottom-color: var(--focus); box-shadow: 0 1px 0 var(--focus); }
+.cock-x { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-left: 0.25rem; border-radius: 999px; font-size: 1.125rem; line-height: 1; color: var(--ink-muted); }
+.cock-x:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); color: var(--ink); }
+.cock-gone { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--ink-muted); }
+
+/* Versions side by side: the figure's name stays put while the versions slide under a finger. */
+.cock-compare { margin-top: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: 12px; }
+.cock-compare table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8125rem; }
+.cock-compare th, .cock-compare td { padding: 0.4375rem 0.75rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.cock-compare th[scope='row'], .cock-compare thead th:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; font-weight: 400; color: var(--ink-muted); }
+.cock-compare thead th { font-weight: 600; color: var(--ink); }
+.cock-compare tbody tr:last-child > * { border-bottom: 0; }
+.cock-compare td { color: var(--ink); }
+
+/* The three stances: one row of three, equal, the chosen one framed. */
+.cock-stances { margin-top: 1.25rem; }
+.cock-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.cock-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-height: 4rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; color: var(--ink); }
+.cock-card b { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
+.cock-card span { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
+.cock-card:hover:not(:disabled) { border-color: var(--ink-muted); }
+.cock-card[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.cock-card:disabled { cursor: default; }
+.cock-said { margin-top: 0.5rem; min-height: 2.5rem; font-size: 0.875rem; line-height: 1.4; color: var(--ink-muted); }
+.cock-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ink-muted); }
+.cock-keep > span { margin-right: 0.25rem; }
+.cock-chip { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
+.cock-chip[aria-pressed='true'] { border-color: var(--ink); background: color-mix(in oklch, var(--ink) 7%, transparent); }
+.cock-chip svg { width: 0.875rem; height: 0.75rem; margin: 0; }
+@container (max-width: 26rem) {
+  .cock-cards { gap: 0.375rem; }
+  .cock-card { padding: 0.5rem 0.5rem; }
+  .cock-card b { font-size: 0.8125rem; }
+}
+
+/* The sliders: names in whole words, never broken inside one. */
+.cock-desk { margin-top: 1rem; }
+.cock-desk .fader-desk, .cock-stress .fader-desk { max-width: none; margin-top: 0; }
+.cockpit .fader-name { overflow-wrap: normal; hyphens: none; }
+@container (max-width: 26rem) { .cockpit .fader-name { font-size: 11px; letter-spacing: -0.01em; }
+  .cock-desk .fader-desk { grid-template-columns: var(--cols); } }
+
+/* The count and the two ways on: room held for the buttons, so nothing under them moves as a slider does. */
+.cock-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 2.75rem; margin-top: 0.75rem; }
+.cock-count { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
+.cock-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.cock-quiet { font-size: 0.8125rem; color: var(--ink-muted); }
+.cock-moves { margin-top: 1rem; font-size: 0.875rem; }
+.cock-moves dl { margin-top: 0.375rem; }
+.cock-moves dl > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 1rem; padding: 0.1875rem 0; }
+.cock-moves dt { color: var(--ink); }
+.cock-moves dd { margin: 0 0 0 auto; text-align: right; color: var(--ink); }
+.cock-moves b { font-weight: 600; }
+
+/* The eight ratios as one grid of cells parted by hairlines, each with its benchmark to step under it. */
+.cock-ratios { margin-top: 1.25rem; }
+.cock-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.cock-grid > li { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; padding: 0.625rem 0.5rem 0.5rem 0.75rem; background: var(--surface); }
+.cock-ratio { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
+.cock-value { display: flex; align-items: baseline; gap: 0.3em; font-size: 1.125rem; font-weight: 650; line-height: 1.3; }
+.cock-value > span[aria-hidden] { font-size: 0.875rem; }
+.cock-step { display: flex; align-items: center; margin-left: -0.375rem; font-size: 0.8125rem; color: var(--ink-muted); }
+.cock-step button { display: grid; place-items: center; flex: none; width: 1.75rem; height: 2rem; border-radius: 8px; font-size: 1rem; line-height: 1; color: var(--ink); }
+.cock-step button:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); }
+.cock-step label { display: inline-flex; align-items: center; gap: 0.2em; }
+.cock-step input { width: 2.75em; height: 1.75rem; border: 0; border-radius: 6px; background: transparent; padding: 0; text-align: left; color: var(--ink); font: inherit; }
+.cock-step input:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.cock-step[data-own] input { font-weight: 650; }
+.cock-step input[aria-invalid] { color: var(--bad); }
+.cock-level { padding-bottom: 0.25rem; font-size: 0.8125rem; color: var(--ink-muted); }
+.cock-own { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; font-size: 0.8125rem; color: var(--ink-muted); }
+@container (max-width: 30rem) { .cock-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cock-notes { display: grid; gap: 0.375rem; margin-top: 0.75rem; font-size: 0.8125rem; line-height: 1.45; color: var(--ink-muted); }
+.cock-notes:empty { display: none; }
+
+/* The cushion: three figures in one strip, a thin one in colour with its word. */
+.cock-cushion { margin-top: 1.5rem; }
+.cock-cushion dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 0.5rem; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+.cock-cushion dl > div { padding: 0.625rem 0.75rem; background: var(--surface); }
+.cock-cushion dt { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
+.cock-cushion dd { margin: 0; font-size: 1.125rem; font-weight: 650; line-height: 1.35; color: var(--ink); }
+.cock-cushion small { display: inline-block; margin-left: 0.4em; font-size: 0.75rem; font-weight: 500; }
+.cock-cushion [data-tone='thin'] { background: var(--color-bad-tint); }
+.cock-cushion [data-tone='thin'] dd { color: var(--bad); }
+.cock-cushion [data-tone='low'] { background: var(--color-warn-tint); }
+.cock-cushion [data-tone='low'] dd { color: var(--warn); }
+
+/* A quiet fold: a hairline, its words, a chevron. */
+.cock-fold { margin-top: 0.75rem; border-top: 1px solid var(--line); }
+.cock-fold + .cock-fold { margin-top: 0; }
+.cock-fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; cursor: pointer; list-style: none; font-size: 0.875rem; font-weight: 500; color: var(--ink); }
+.cock-fold > summary::-webkit-details-marker { display: none; }
+.cock-fold > summary::after { content: ''; width: 0.5rem; height: 0.5rem; margin-right: 0.25rem; border-right: 1.5px solid var(--ink-muted); border-bottom: 1.5px solid var(--ink-muted); transform: translateY(-2px) rotate(45deg); }
+.cock-fold[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.cock-fold-in { padding: 0.25rem 0 1rem; }
+.cock-stress { display: grid; gap: 1rem; }
+.cock-stress .cock-ratios { margin-top: 0.5rem; }
+
+/* The ways to repay: one segmented row, each column the same four lines. */
+.cock-repay { margin-top: 1.5rem; }
+.cock-ways { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); margin-top: 0.5rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.cock-way { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 0.625rem 0.75rem 0.75rem; border-radius: 11px; text-align: left; color: var(--ink); }
+.cock-way + .cock-way::before { content: ''; position: absolute; left: 0; top: 0.75rem; bottom: 0.75rem; width: 1px; background: var(--line); }
+.cock-way[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
+.cock-way b { font-size: 0.875rem; font-weight: 600; line-height: 1.3; }
+.cock-pay { margin-top: 0.375rem; font-size: 1.0625rem; font-weight: 650; line-height: 1.3; }
+.cock-then { min-height: 2.6em; font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
+.cock-int { display: flex; flex-direction: column; margin-top: 0.375rem; font-size: 0.8125rem; line-height: 1.35; }
+.cock-int > span:first-child { font-size: 0.75rem; color: var(--ink-muted); }
+.cock-pass { margin-top: 0.375rem; font-size: 0.8125rem; font-weight: 600; }
+.cock-least { margin-top: 0.25rem; padding: 0.0625rem 0.5rem; border-radius: 999px; background: var(--color-good-tint); font-size: 0.75rem; line-height: 1.5; color: var(--color-good); }
+@container (max-width: 26rem) { .cock-way { padding: 0.5rem 0.5rem 0.625rem; } .cock-pay { font-size: 0.9375rem; } .cock-least { padding-inline: 0.375rem; font-size: 0.6875rem; } }
+
+.cockpit :is(button, summary, .cock-compare):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .cock-card, .cock-way, .cock-pin, .cock-chip { transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease; }
+  .cock-cushion dl > div { transition: background-color 240ms ease; }
+}
+/* With a benchmark missed there is no room to measure: one line in the strip's own place and height, so nothing under it jumps. */
+.cock-none { display: flex; align-items: center; min-height: 5.75rem; padding: 0 0.875rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
+.cock-why { margin-top: 0.75rem; border-bottom: 1px solid var(--line); }
+.cock-why .mend-chart { margin-top: 0; }
+@container (max-width: 26rem) { .cockpit .fader-val small { font-size: 11px; } }

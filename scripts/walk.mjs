@@ -9,7 +9,7 @@
  *   - no NaN, ∞, −0, "₹-", undefined or null in the words;
  *   - no negative "largest loan" (the report's carry line, the eligibility's largest loan);
  *   - no verdict against itself: the bar says it works while a benchmark is missed;
- *   - no offer that cannot change the result: each "Use this" changes the answer, or it should not be offered (the report);
+ *   - each arrangement and way to repay is taken when tapped, and "As planned" brings the figures back (the report);
  *   - no script error.
  *
  * Each case goes in as the tool keeps a borrower's draft on the device (the page's own store, read back by Carry on),
@@ -177,9 +177,9 @@ function screen() {
     const m = text.match(re);
     if (m) out.push(`"${what}" on the screen: …${text.slice(Math.max(0, m.index - 50), m.index + 30).replace(/\s+/g, ' ')}…`);
   }
-  for (const id of ['rep-glance-verdict', 'elig-verdict', 'elig-largest']) {
+  for (const id of ['rep-act', 'elig-verdict', 'elig-largest']) {
     const t = document.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
-    if (/[−-]\s?₹?\s?\d|₹\s?[−-]/.test(t)) out.push(`a negative largest loan: "${t.trim().slice(0, 90)}"`);
+    if (/(?<!\d)[−-]\s?₹?\s?\d|₹\s?[−-]/.test(t)) out.push(`a negative largest loan: "${t.trim().slice(0, 90)}"`);
   }
   const said = document.querySelector('[data-testid="rep-answer-bar"]')?.textContent ?? '';
   if (/^Works/.test(said.trim()) && document.querySelector('[data-testid="rep-misses"]')) out.push(`the bar says "${said.trim().slice(0, 40)}" while a benchmark is missed`);
@@ -193,11 +193,15 @@ async function toAnswer(page, tool, t) {
   if (await go.count() && await go.first().isVisible()) { await go.first().click(); await page.waitForTimeout(400); }
   if (tool === 'project report') {
     await page.locator('[data-builder]').waitFor();
-    for (let k = 0; k < 8 && (await page.locator('[data-builder]').getAttribute('data-at')) !== 'check'; k++) {
+    // Up to two presses a step: one with a box left empty says so first.
+    for (let k = 0; k < 24 && (await page.locator('[data-builder]').getAttribute('data-at')) !== 'check'; k++) {
       const next = page.getByTestId('rep-next');
       if (!(await next.count())) break;
-      await next.click();
+      // The step can change under the press, taking Next with it: the loop reads the step again.
+      await next.click({ timeout: 3000 }).catch(() => {});
     }
+    const at = await page.locator('[data-builder]').getAttribute('data-at');
+    if (at !== 'check') throw new Error(`Next stays on the step "${at}"`);
   } else if (tool === 'eligibility') {
     for (let k = 0; k < 40 && !(await page.locator('[data-testid="elig-largest"], [data-testid="elig-verdict"]').count()); k++) {
       const next = page.getByTestId('walk-next');
@@ -226,7 +230,7 @@ for (const { tool, t, name, s } of runs) for (const [w, h] of WIDTHS.filter(([x]
   // Kept once, as a borrower's draft from an earlier visit: a reload in the walk keeps what the page itself wrote since.
   await ctx.addInitScript(([k, d]) => { if (!sessionStorage.getItem('drafted')) { localStorage.setItem(k, d); sessionStorage.setItem('drafted', '1'); } }, [t.key, t.kept(s)]);
   const raw = await ctx.newPage(), at = `${tool}, ${name}, ${w} px, ${scheme}`, say = (m) => found.push({ tool, case: name, width: w, scheme, finding: m });
-  raw.on('pageerror', (e) => say(`script error: ${e.message}`));
+  raw.on('pageerror', (e) => say(`script error: ${e.message} (${(e.stack ?? '').split('\n')[1]?.trim() ?? 'no place given'})`));
   raw.on('console', (m) => { if (m.type() === 'error') say(`console error: ${m.text().slice(0, 160)}`); });
   try {
     await raw.goto(`${BASE}${t.path}`, { waitUntil: 'networkidle' });
@@ -235,7 +239,7 @@ for (const { tool, t, name, s } of runs) for (const [w, h] of WIDTHS.filter(([x]
     (await raw.evaluate(screen)).forEach((m) => say(`at the answer: ${m}`));
     await raw.screenshot({ path: join(OUT, `${file}-answer.png`), fullPage: true });
     // The sliders (Make it work's dock, the estimate's): opened where folded, the first moved one step by the keyboard.
-    const fold = raw.locator('[data-testid="rep-levers"], details.tune-item:not([open]) > summary').first();
+    const fold = raw.locator('details.tune-item:not([open]) > summary').first();
     if (await fold.count() && await fold.isVisible()) { await fold.click().catch(() => {}); await raw.locator('input[type="range"], [role="slider"][tabindex="0"]').first().waitFor({ timeout: 3000 }).catch(() => {}); }
     const slider = raw.locator('input[type="range"]:visible, [role="slider"][tabindex="0"]:visible').first();
     if (await slider.count()) {
@@ -245,23 +249,27 @@ for (const { tool, t, name, s } of runs) for (const [w, h] of WIDTHS.filter(([x]
       (await raw.evaluate(screen)).forEach((m) => say(`with a slider moved: ${m}`));
       await raw.screenshot({ path: join(OUT, `${file}-sliders.png`) });
     }
-    // Each offer in the report's Make it work changes the answer, or it should not be on the screen (one width, one scheme is enough).
+    // Each arrangement and each way to repay is taken when tapped, and "As planned" brings the owner's own figures back (one width, one scheme is enough).
     if (tool === 'project report' && w === 390 && scheme === 'light') {
-      const uses = raw.locator('[data-testid^="rep-work-use-"]:not([data-testid="rep-work-use-cannot"]), [data-testid^="rep-way-use-"]');
-      const n = await uses.count();
+      const planned = raw.getByTestId('rep-pin-planned'), picks = raw.locator('[data-testid^="rep-stance-"][aria-pressed], [data-testid^="rep-way-"][aria-pressed]');
+      if (await planned.count()) await planned.click();
+      // The slider moved above goes back first; the three arrangements are worked out off the page's own thread.
+      await raw.waitForFunction(() => !document.querySelector('[data-testid^="rep-stance-"][data-state="wait"]'), null, { timeout: 20000 }).catch(() => say('an arrangement never finished'));
+      const n = await picks.count();
       for (let i = 0; i < n; i++) {
-        const b = uses.nth(i), id = await b.getAttribute('data-testid');
-        if (!(await b.isVisible())) continue;
-        const was = await raw.getByTestId('rep-answer-bar').textContent();
-        await b.click();
+        const p = picks.nth(i), id = await p.getAttribute('data-testid');
+        if (!(await p.isVisible()) || await p.isDisabled()) continue;
+        await p.click();
         await raw.waitForTimeout(250);
-        const now = await raw.getByTestId('rep-answer-bar').textContent();
-        if (now === was) say(`"${id}" was used and the answer did not change: "${was.trim().slice(0, 80)}"`);
-        if (await raw.getByTestId('rep-undo').count()) await raw.getByTestId('rep-undo').click();
+        // One the figures already meet, or can never meet, moves nothing: "As planned" stays picked.
+        if (await p.getAttribute('aria-pressed') !== 'true' && await planned.getAttribute('aria-pressed') !== 'true') say(`"${id}" was tapped and is not picked`);
+        (await raw.evaluate(screen)).forEach((m) => say(`with ${id}: ${m}`));
+        await planned.click();
         await raw.waitForTimeout(150);
+        if (await planned.getAttribute('aria-pressed') !== 'true') say(`"As planned" after "${id}" does not bring the figures back`);
       }
     }
-  } catch (e) { say(`the walk could not finish: ${String(e.message).split('\n')[0]}`); }
+  } catch (e) { say(`the walk could not finish: ${String(e.message).split('\n').map((l) => l.trim()).filter((l) => l && !/^Call log/.test(l)).slice(0, 4).join('; ').slice(0, 400)}`); }
   console.log(`${at}: ${found.filter((f) => f.tool === tool && f.case === name && f.width === w && f.scheme === scheme).length} found`);
   await ctx.close();
 }

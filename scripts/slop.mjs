@@ -90,6 +90,17 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // REPORT37-W4's slop-reader (26-12-2026): made-up words round the fine-tuning cockpit, the notepad and the write-up.
+  [/\bSurvives sales\b/i, 'say it meets the benchmarks with sales that much lower'],
+  [/\bPartly cushioned\b|\bNo cushion yet\b/i, 'say the change in sales, costs or rate before a benchmark is missed'],
+  [/\bLet the officer\b/i, 'name what the buttons do'],
+  [/\bOne tap sets\b/i, 'say Choose one to set'],
+  [/\bshock an? .{0,40}should take\b/i, 'name the test'],
+  [/\bpast the usual\b/i, 'say longer than usual'],
+  [/\bover its usual share\b/i, 'say how far it is above what share of the cost'],
+  [/\bonce the figures agree\b/i, 'say what is needed for the figures'],
+  [/\ba name and some words\b/i, 'say a name and text'],
+  [/\bHow far (each|it) can slip\b/i, 'say Sensitivity'],
   // VOICE1-SITE Batch 4 slop-reader (24-12-2026): folk stand-ins left on the policies, the scheme guides and the industry workbenches.
   [/\bOwner’s margin\b/, 'say Margin money'],
   [/\brate and the years\b/i, 'say the rate and the tenure'],

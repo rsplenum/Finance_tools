@@ -41,6 +41,10 @@ export interface ModuleShellProps {
   hidePhoneBar?: boolean;
   /** The line on what is kept (UXR2, privacy): shown once under the head on every tool; a tool may word it its own way. */
   kept?: ComponentChildren;
+  /** A tool's own right pane in place of the live sheet (the project report's paged notepad, REPORT37-W4): one instance at every width, which a
+   *  phone opens over the page from `phoneBar`, the tool's own bar in place of the shared one. */
+  rail?: ComponentChildren;
+  phoneBar?: ComponentChildren;
 }
 
 export function ModuleShell(p: ModuleShellProps) {
@@ -82,7 +86,7 @@ export function ModuleShell(p: ModuleShellProps) {
       </div>
 
       {/* Mobile sticky bar stays direct child of ModuleShell so it sticks across the entire form scroll height */}
-      {!p.hidePhoneBar && (
+      {p.phoneBar ?? (!p.hidePhoneBar && (
         <PhoneCaseBar
           chapters={sh.chapters as SheetSection[]}
           at={p.at}
@@ -92,7 +96,7 @@ export function ModuleShell(p: ModuleShellProps) {
           verdict={sh.all ? sh.findings?.verdict : undefined}
           onOpen={() => setPhoneOpen(true)}
         />
-      )}
+      ))}
 
       {/* Column 2, Row 2: Questions / Check */}
       <div data-desk-main class="min-w-0">
@@ -101,7 +105,7 @@ export function ModuleShell(p: ModuleShellProps) {
 
       {/* Column 3 (Right on desktop >= 1024px; on a phone the sheet opens from the bar, REV46) */}
       <div data-rail-col class="builder-rail min-w-0">
-        <LiveSheet {...sh} at={p.at} onGo={p.onGo} hidePhoneBar />
+        {p.rail ?? <LiveSheet {...sh} at={p.at} onGo={p.onGo} hidePhoneBar />}
       </div>
 
       {/* Mobile sheet drawer triggered from PhoneCaseBar */}

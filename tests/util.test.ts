@@ -1,6 +1,6 @@
 /** Base arithmetic, checked against textbook figures (not figures this code produced). */
 import { describe, it, expect } from 'vitest';
-import { emi, inr, words } from '../engine/util';
+import { between, emi, inr, leastWhole, words } from '../engine/util';
 import { parseAmount, parseDate, parseMonth } from '../engine/parse';
 
 describe('loan maths', () => {
@@ -26,5 +26,18 @@ describe('months', () => {
     expect(['2026-04', '04-2026', '4/2026', 'Apr 2026', 'april 2026', 'Sept. 2026'].map(parseMonth))
       .toEqual(['2026-04', '2026-04', '2026-04', '2026-04', '2026-04', '2026-09']);
     expect(['13-2026', 'Ap 2026', 'April', '2026'].map(parseMonth)).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+describe('the least whole step', () => {
+  // The least n with n² ≥ 2,000 is 45 (44² = 1,936, 45² = 2,025), and next-door ends have nothing between them.
+  it('finds it by halves', () => {
+    expect(leastWhole(0, 1000, (n) => n * n >= 2000)).toBe(45);
+    expect([between(4, 5), between(4, 6), between(4, 9)]).toEqual([undefined, 5, 6]);
+  });
+  it('ends past 2^53, where whole numbers stand 16 apart', () => {
+    let tried = 0;
+    const got = leastWhole(1e17, 3e17, (n) => { if (++tried > 200) throw new Error('it never ends'); return n >= 2e17; });
+    expect(got).toBe(2e17);
+    expect(tried).toBeLessThan(60);
   });
 });

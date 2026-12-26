@@ -130,7 +130,7 @@ export const W = {
   met: 'What it meets',
   cash: 'Not enough cash in hand',
   years: 'Year by year, against',
-  tune: 'Fine-tune it yourself',
+  tune: 'Fine-tune',
   ways: 'Repayment methods',
   room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
