@@ -102,10 +102,15 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad .sheet-live .sheet-table .sheet-name { min-width: 0; }
 .pad .sheet-live .sheet-table :is(th, td) { padding: 0.2em 0.375em; }
 .pad .sheet-live .sheet-table :is(th, td):last-child { padding-right: 0; }
-.pad .sheet-live .sheet-table .sheet-name { padding-left: 0; }
+.pad .sheet-live .sheet-table :is(.sheet-name, .sheet-row-head th) { padding-left: 0; }
 .pad .sheet-live .sheet-table-box { margin-top: 0.375rem; }
 .pad .sheet-live .sheet-heading { margin-top: 0.875rem; font-size: 1.1em; }
 .pad .sheet-live .sheet-side .sheet-heading { margin-top: 0.75rem; }
+.pad .sheet-live :is(.sheet-text, .sheet-list, .sheet-pairs, .sheet-box) { margin-top: 0.7em; }
+.pad .sheet-live .sheet-muted { margin-top: 0.5em; }
+.pad .sheet-live .sheet-heading + :is(.sheet-text, .sheet-list, .sheet-muted) { margin-top: 0.3em; }
+.pad .sheet-live .sheet-list { padding-left: 1.4em; list-style: disc; }
+.pad .sheet-live .sheet-title { margin-top: 0.5em; }
 @container pad (width >= 23rem) {
   .pad .sheet-live .sheet-side { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
   .pad .sheet-live .sheet-ratios { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.625rem; }
@@ -168,7 +173,7 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-foot { flex: none; border-top: 1px solid var(--line); background: var(--pad-bg); }
 .pad-foot[hidden] { display: none; }
 .pad-marks { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.pad-marks ol { position: relative; display: flex; flex: 1; gap: 0.125rem; min-width: 0; overflow: auto hidden; padding: 0.25rem 0.125rem; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent); }
+.pad-marks ol { position: relative; display: flex; flex: 1; gap: 0.125rem; min-width: 0; overflow: auto hidden; padding: 0.25rem 0.75rem; scroll-padding-inline: 0.75rem; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent); }
 .pad-marks li { flex: none; }
 .pad-marks li button { min-width: 1.75rem; min-height: 1.75rem; padding: 0 0.4375rem; border: 0; border-radius: 0.25rem; background: none; color: var(--ink-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; cursor: pointer; }
 .pad-marks li button:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); color: var(--ink); }
@@ -182,9 +187,16 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-picks > [data-flow-report] { margin-left: auto; }
 .pad-picks > [data-flow-report]:empty { display: none; }
 .pad-picks > .dl-one, .pad-picks > p { flex-basis: 100%; }
+@container pad (width < 27rem) {
+  .pad-picks > [data-testid='rep-pages'] { display: none; }
+  .pad-picks > [data-flow-report] { flex: 1 0 auto; }
+  .pad-picks > [data-flow-report] button, .dl-one > div > button { width: 100%; }
+}
 .pad-picks > p { margin-top: 0.125rem; font-size: 0.75rem; }
 .dl-one > p, .dl-one dl { font-size: 0.75rem; }
-.dl-one > div:has(> button) { margin-top: 0; }
+.dl-one > div:has(> button) { margin-top: 0.5rem; }
+.dl-one > div:first-of-type:has(> button):not(p + div) { margin-top: 0; }
+.dl-one > div:has(> button) + p { margin-top: 0.5rem; }
 .pad-miss { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.375rem !important; color: var(--bad); font-size: 0.75rem; }
 .pad-needs { margin-top: 0.375rem; font-size: 0.75rem; }
 .pad-needs summary { min-height: 1.5rem; color: var(--warn); cursor: pointer; }

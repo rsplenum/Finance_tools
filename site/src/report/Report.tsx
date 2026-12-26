@@ -476,7 +476,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const toWork = () => {
     setPadOpen(false);
     if (step !== 'check') flip('check');
-    afterDraw(() => { const h = document.getElementById('rep-cockpit-h'); h?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }); });
+    // After the third frame: a phone's notepad first gives the page back, and the focus to its bar.
+    const then = (n: number, f: () => void) => { requestAnimationFrame(() => (n ? then(n - 1, f) : f())); };
+    then(2, () => { const h = document.getElementById('rep-cockpit-h'); h?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }); });
   };
   const openPaper = (id?: string) => { setChosen('report'); if (id) setPadPage(id); if (!matchMedia('(width >= 64rem)').matches) setPadOpen(true);
     else afterDraw(() => document.getElementById('pad-tab-report')?.focus({ preventScroll: true })); };

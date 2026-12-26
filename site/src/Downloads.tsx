@@ -215,7 +215,8 @@ function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, close
       {wait && !due ? <button type="button" data-testid={`${id}-check`} class={BUTTON} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>{paying ? PAY_WAIT.busy : PAY_WAIT.now}</button>
         : <button type="button" data-testid={`${id}-button`} data-checking={(paying && (due || closed)) || undefined} class={paying && (due || closed) ? BUTTON : FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
           {paying ? (due || closed ? PAY_WAIT.status : 'Opening the payment…') : due ? 'Open what you paid for' : one ? `Pay ${priceLine(price)} and download` : `Pay ${priceLine(price)}`}</button>}
-      <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
+      {/* Beside the notepad (`one`) the free pages are already on screen: one button, to pay. */}
+      {!one && <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>}
     </div>
     <p class="mt-2 text-sm text-ink-muted">{price.charged ? '' : 'No GST added · '}UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
     {err && <p role="alert" class="mt-2 text-sm text-bad">{err}</p>}
