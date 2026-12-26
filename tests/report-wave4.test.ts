@@ -17,9 +17,12 @@ import { answerRows } from '../site/src/report/answers';
 import { oursOf, reportDoc, treeInput } from '../site/src/report/document';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
 import { officerQueries } from '../engine/officer';
-import { projectReport, type Report } from '../engine/report';
+import { firstRun, projectReport, type Report } from '../engine/report';
+import { AS_TYPED } from '../engine/plan';
 import { lentFor } from '../engine/report-review';
-import { EMPTY, inputOf, loanShareView, preview, standsOf, wcByOf, type ReportState } from '../site/src/report/model';
+import type { Arranged } from '../site/src/report/arrange';
+import { LOCK_LEVERS, keptOn, moves } from '../site/src/report/Mend';
+import { EMPTY, applyPlan, boardOf, inputOf, loanShareView, planOf, preview, standsOf, wcByOf, type PlanView, type ReportState } from '../site/src/report/model';
 import { glancePart, reportPages } from '../site/src/desk/pages';
 import { assumedLines } from '../site/src/report/assumed';
 import { officerAsks, officerNotes } from '../site/src/report/officer-notes';
@@ -236,6 +239,42 @@ describe('the drawn cover (PR-31)', () => {
       const word = await docxLines(docxOf(doc, DAY)); expect(word.lines.join(' '), style).toContain(name);
     }
   }, 60_000);
+});
+
+describe('Rahul’s review of PR #699 (UX-97)', () => {
+  const at = (id: string, o: Partial<ReportState> = {}) => ({ ...byId(id), ...o }) as ReportState, board = (s: ReportState) => (planOf(s)?.cards ?? []).map((c) => c.id);
+  it('1b: the rupees above the usual share are said under the means of finance, whose limit it is with them', () => {
+    // The cafe: 90.44% of its cost, ₹3,41,475 above 75% (worked in PR-10 above), short as the bar says it.
+    const q = officerAsks(at('cafe')).find((k) => k.id === 'loanShare'); expect(q?.glance).toBe('Term loan is ₹3.4 L above the typical 75% limit'); expect(q?.brief).toContain('₹3.4 L above 75%');
+    expect(officerAsks(at('meera')).some((k) => k.glance)).toBe(false);
+  });
+  it('1a: every query the bar can name has its card in the case notes', () => {
+    for (const s of [...CASES.map((c) => c.s), LOSS as ReportState]) { const cards = notesOf(s).flatMap((p) => [...p.loose, ...p.lines.flatMap((l) => l.asks)]).map((k) => k.id); for (const k of officerAsks(s)) expect(cards).toContain(k.id); }
+  });
+  it('3a: sales has a slider however sales were entered, and at full capacity it raises the prices', () => {
+    for (const c of CASES) expect(board(c.s), c.id).toContain('sales');
+    const typed = LOSS as ReportState; expect(typed.salesBy).toBe('typed'); expect(board(typed)).toContain('sales');
+    // The cafe at 85% in its first year, by hand: (2,400 × ₹220 + 4,500 × ₹90) × 12 = ₹1,11,96,000 at full capacity, 85% of it
+    // ₹95,16,600; a tenth higher ₹1,04,68,260, the plates at ₹242 and the snacks at ₹99.
+    const s = at('cafe', { utilisation: '85, 90, 90' }), b = boardOf(planOf(s) as PlanView, { ...AS_TYPED, sales: 100 });
+    expect([b?.moves.sales.move, b?.moves.sales.max]).toEqual(['+10.0%', 250]); expect(b?.moves.sales.to).toContain('₹1,04,68,260');
+    const { changes, s: next } = applyPlan(s, { ...AS_TYPED, sales: 100 });
+    expect(changes.map((c) => [c.key, c.was, c.now])).toEqual([['product.0.price', '220', '242'], ['product.1.price', '90', '99']]);
+    expect(firstRun(inputOf(next))).toBeCloseTo(10468260, 0);
+    // A small rise on a low price is still written: 1% on ₹90 is 90 paise.
+    expect(applyPlan(s, { ...AS_TYPED, sales: 10 }).changes.map((c) => c.now)).toEqual(['222.20', '90.90']);
+  });
+  it('3: a slider with nothing to do is not drawn: no limit, no working capital; security met, no added security', () => {
+    expect(board(at('dairy-farm'))).not.toContain('wc'); expect(board(at('meera'))).toContain('wc');
+    // Property given and the cover met: no slider for more of it.
+    const s = at('meera', { collateral: '5 L' }); expect(preview(s).checks?.find((c) => c.id === 'securityCover')?.verdict).toBe('meets'); expect(board(s)).not.toContain('collateral');
+  });
+  it('3b: every lock names sliders the desk has, and locking puts its own figures back as entered', () => {
+    expect(LOCK_LEVERS.sales).toEqual(['sales']); for (const c of CASES) for (const l of ['money', 'sales'] as const) expect(LOCK_LEVERS[l].some((k) => board(c.s).includes(k)), `${c.id} ${l}`).toBe(true);
+    const a = { over: [{ key: 'product.0.price', now: '242' }, { key: 'cashAtStart', now: '1 L' }], lv: { ...AS_TYPED, sales: 100, promoters: 5000 } } as Arranged;
+    expect([moves(a, 'sales'), moves(a, 'terms')]).toEqual([true, false]);
+    expect(keptOn(a, 'sales')).toEqual({ over: [{ key: 'cashAtStart', now: '1 L' }], lv: { ...AS_TYPED, promoters: 5000 } });
+  });
 });
 
 describe('Rahul’s review of 26-12-2026 (UX-96)', () => {

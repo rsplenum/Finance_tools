@@ -886,7 +886,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </fieldset>}
         </Group>)}
         {stepOf('check', <>
-          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} sub={viable ? sub : undefined} onSub={toSub}
+          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} asks={{ n: queries.length, onReview: () => desk.review() }} sub={viable ? sub : undefined} onSub={toSub}
             write={viable && <><Facts s={s} update={update} /><WriteUp s={s} p={p} update={update} /></>}>
           <Misfits ms={misfits} update={update} />
           </Result>
@@ -923,7 +923,9 @@ function SubTabs({ at, onPick }: { at: Sub; onPick: (id: Sub) => void }) {
 /** The Check step (CHECK1, D-UX-347; REPORT37-W4): one flow, each thing said once. The answer, then the cockpit
  * (`Cockpit.tsx`): why it misses, the stances, the sliders, the benchmarks, the cushion and the ways to repay on one
  * arrangement; then the write-up. */
-function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, sub, onSub, write, children }: {
+function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, asks, sub, onSub, write, children }: {
+  /** The officer's queries still open, and the way to them. */
+  asks: { n: number; onReview: () => void };
   s: ReportState; p: ReportPreview; update: Update; put: (at: ReportState, changes: PlanChange[]) => void; useWay: (w: WorkCard) => void;
   toCollateral: (e: Event) => void; used: PlanChange[]; undo: () => void; keep: () => void;
   /** The answer, at the head of the page. */
@@ -956,7 +958,7 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep
       <div {...panel('tune', sub)}>
       {schemeNotes}
       {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} undo={undo} keep={keep} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
-        why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} collateral={collateral} />}
+        why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} collateral={collateral} />}
       {children}
       </div>
       {sub && <div {...panel('write', sub)}>{write}</div>}

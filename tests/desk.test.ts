@@ -7,7 +7,7 @@ import { h, type VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import { brief, DeskFoot, hintsOn, inLakhs, monthRead, monthSaid, monthsText, officerSays, padTabs, tabAt, useDesk, viability, type DeskConfig, type OfficerAdapter, type OfficerAsked } from '../site/src/desk';
-import { CockpitDesk, type CockpitAdapter } from '../site/src/desk/Cockpit';
+import { CockpitDesk, keepsOn, openSaid, type CockpitAdapter } from '../site/src/desk/Cockpit';
 
 const LITE: DeskConfig<'loan' | 'terms' | 'answer'> = { pre: 'lite', steps: ['loan', 'terms', 'answer'], answer: 'answer', pages: ['notes', 'glance'] };
 const ask: OfficerAsked = { id: 'hold', step: 'terms', box: 'fld-hold', tone: 'ask', brief: 'Moratorium past the tenure', eq: 'Moratorium 24 months > tenure 12 months', says: 'No instalment falls in it.', question: 'Which of the two is right?' };
@@ -63,6 +63,17 @@ describe('a tool that leaves parts out', () => {
   });
 });
 
+describe('a query open on the case (UX-97.1)', () => {
+  const q: OfficerAsked = { ...ask, glance: 'Moratorium is 12 months above the 12-month tenure' };
+  it('has a card of its own for Review to land on, and its line on At a glance too', () => {
+    const parts = officer().parts.map((p) => ({ ...p, loose: [q] })), sides = { leftTitle: 'Cost', leftRows: [], leftTotal: { label: 'Total', amount: '₹30,00,000' }, rightTitle: 'Means', rightRows: [{ key: 'loan', label: 'Loan', amount: '₹30,00,000' }], rightTotal: { label: 'Total', amount: '₹30,00,000' } } as never;
+    expect(drawn({ queries: [q], parts })).toMatch(/data-ask="hold"/);
+    const first = { ...LITE, steps: ['answer', 'loan', 'terms'] as ('loan' | 'terms' | 'answer')[] };
+    expect(drawn({ queries: [q], figures: true, known: { kpis: [], sides } }, first)).toContain(q.glance);
+    expect(drawn({ queries: [ask], figures: true, known: { kpis: [], sides } }, first)).not.toContain('data-testid="pad-under"');
+  });
+});
+
 describe('the viability gate', () => {
   it('holds the page to what mends it once there are figures that do not stand', () => {
     expect(viability({ stands: true, figures: true, bought: false })).toEqual({ viable: true, gated: false });
@@ -87,6 +98,25 @@ describe('the cockpit without its extras', () => {
     expect(with_({ gated: true, ok: false })).not.toContain('lite-cushion');
     expect(with_({ gated: true, ok: true, moved: true })).toContain('lite-cushion');
     expect(with_({ gated: true, ok: true, moved: true })).toContain('Use these changes to open the schedule.');
+  });
+  it('says the checks still open under a full pass, and nothing when none is or a ratio misses (UX-97.1c)', () => {
+    const row = (id: string, verdict: 'meets' | 'misses') => ({ id, label: id, level: '1.25 or more', worst: '1.50', verdict, bar: undefined, at: '' }) as never;
+    const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, checks: [row('a', 'meets'), row('b', 'meets')], asks: { n: 1, onReview: () => {} }, ...o }));
+    expect(with_({}).replace(/<[^>]+>/g, '')).toContain('All 2 ratios pass · 1 officer check open above');
+    expect(with_({ asks: { n: 0, onReview: () => {} } })).not.toContain('lite-plan-asks');
+    expect(with_({ ok: false, checks: [row('a', 'meets'), row('b', 'misses')] })).not.toContain('lite-plan-asks');
+    expect([openSaid(8, 1), openSaid(8, 2), openSaid(1, 1)]).toEqual(['All 8 ratios pass · 1 officer check open', 'All 8 ratios pass · 2 officer checks open', 'The ratio passes · 1 officer check open']);
+  });
+  it('never shows a Keep as entered lock with none of its sliders on the desk (UX-97.3)', () => {
+    const keep = (id: string, levers: string[]) => ({ id, name: id, levers, on: false, toggle: () => {} }), keeps = [keep('money', ['own', 'amount']), keep('sales', ['sales']), keep('terms', [])];
+    expect(keepsOn(keeps, bare.levers).map((k) => k.id)).toEqual(['money']);
+    expect(keepsOn(keeps, [])).toEqual([]);
+    const html = renderToString(h(CockpitDesk, { ...bare, stances: { found: {}, done: true, moved: false, onPick: () => {}, keeps } as never }));
+    expect(html).toContain('money'); expect(html).not.toContain('Keep as entered: sales'); expect(html).not.toMatch(/>sales</);
+  });
+  it('keeps a held slider on the desk at its figure, and it does not move', () => {
+    const held = { ...bare.levers[0], levers: [{ ...bare.levers[0].levers[0], held: true }] }, html = renderToString(h(CockpitDesk, { ...bare, levers: [held] }));
+    expect(html).toContain('data-testid="lite-lever-amount"'); expect(html).toContain('aria-disabled="true"'); expect(html).toContain('Kept as entered');
   });
 });
 

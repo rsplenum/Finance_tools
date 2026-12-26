@@ -45,7 +45,8 @@ export interface StancesProps {
   moved: boolean;
   onPick: (id: StanceId) => void;
   /** What a stance leaves as typed. */
-  keeps: { id: string; name: string; on: boolean; toggle: () => void }[];
+  /** What is kept as entered, each with the sliders it holds: it shows only while one of them is on the desk (`keepsOn`). */
+  keeps: { id: string; name: string; levers: string[]; on: boolean; toggle: () => void }[];
 }
 export interface BenchmarksProps { /** Whose defaults: a new business's unless said. */ of?: Case; set?: BenchmarkText; onSet: (next: BenchmarkText | undefined) => void; note?: string }
 /** One figure a plan changes, in words; `text` where was and now cannot say it. */
@@ -63,6 +64,9 @@ export interface CockpitAdapter {
   gated: boolean;
   /** At the sliders, every benchmark is met and the cash does not run out; how many are, in words. */
   ok: boolean; count: string;
+  /** The officer's queries open on the case (`queries.length`) and the way to the first of them (`useDesk`'s `review`): said under
+   * a full pass, so the tick here and the bar above tell one story. */
+  asks?: { n: number; onReview: () => void };
   /** The first full year loses money before the loan: the engine's reason. Its own ways lead, and no stance is offered. */
   loss?: string;
   /** Why the case misses, and each way that mends it alone. */
@@ -84,8 +88,13 @@ export interface CockpitAdapter {
   more?: ComponentChildren; foot?: ComponentChildren;
 }
 
+/** What may be kept as entered: only that with a slider of its own on the desk, never a lock over nothing (Rahul, UX-97.3). */
+export const keepsOn = (keeps: StancesProps['keeps'], groups: LeverGroup[]) => { const on = new Set(groups.flatMap((g) => g.levers.map((l) => l.id))); return keeps.filter((k) => k.levers.some((id) => on.has(id))); };
+/** Every ratio met with a query still open: both said together. */
+export const openSaid = (met: number, n: number) => `${met === 1 ? 'The ratio passes' : `All ${met} ratios pass`} · ${n} officer check${n === 1 ? '' : 's'} open`;
+
 export function CockpitDesk(c: CockpitAdapter) {
-  const { pre, gated, ok, moved, checks } = c, loss = c.loss !== undefined, whole = !gated || ok, last = !moved && c.changes.length > 0;
+  const { pre, gated, ok, moved, checks } = c, met = checks.filter((x) => x.verdict === 'meets').length, loss = c.loss !== undefined, whole = !gated || ok, last = !moved && c.changes.length > 0;
   return <section id={c.id} data-testid={`${pre}-cockpit`} aria-labelledby={`${pre}-cockpit-h`} class="cockpit">
     <h3 id={`${pre}-cockpit-h`} tabIndex={-1} class={c.mend ? 'text-sub text-ink' : 'sr-only'}>{c.title}</h3>
     {gated && c.loss && <p data-testid={`${pre}-why-line`} class="cock-reason">{c.loss}</p>}
@@ -93,10 +102,11 @@ export function CockpitDesk(c: CockpitAdapter) {
     {c.why && <details class="cock-fold cock-why" data-testid={`${pre}-why`}><summary><span>Shortfall, year by year</span></summary><div class="cock-fold-in">{c.why}</div></details>}
     {loss && c.alone}
     {c.versions && (!gated || c.versions.list.length > 0) && <Versions pre={pre} {...c.versions} />}
-    {!loss && c.stances && <Stances pre={pre} {...c.stances} />}
+    {!loss && c.stances && <Stances pre={pre} {...c.stances} keeps={keepsOn(c.stances.keeps, c.levers)} />}
     <div class="cock-desk">{c.levers.some((g) => g.levers.length > 0) && <Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers} />}</div>
     <div class="cock-act" data-testid={`${pre}-act`}>
       <div aria-live="polite"><p data-testid={`${pre}-plan-count`} class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {c.count}</p>
+        {ok && c.asks && c.asks.n > 0 && met > 0 && <p data-testid={`${pre}-plan-asks`} class="cock-quiet">{openSaid(met, c.asks.n)}<span class="cock-above"> above</span><button type="button" data-testid={`${pre}-plan-review`} class="cock-review" onClick={c.asks.onReview}>Review</button></p>}
         {gated && ok && moved && <p data-testid={`${pre}-plan-opens`} class="cock-quiet">Use these changes to open the {c.paper}.</p>}</div>
       <div class="cock-buttons">{moved ? <>
         <button type="button" data-testid={`${pre}-plan-back`} class={BUTTON} onClick={c.onBack}>Back to my figures</button>

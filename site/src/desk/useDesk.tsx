@@ -10,7 +10,7 @@ import { Paper } from '../Paper';
 import { barHeight } from '../worked/barHeight';
 import { Empties, GO } from '../worked/go';
 import { headInView } from '../worked/Rail';
-import type { DeskConfig, OfficerAdapter, PadTab } from './contract';
+import type { DeskConfig, Lit, OfficerAdapter, PadTab } from './contract';
 import { enterBox, enterTo, firstBox } from './enter';
 import { Notepad, OfficerBar } from './Notepad';
 import { padTabs } from './pages';
@@ -48,6 +48,8 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   const [far, setFar] = useState(0);
   // The page of the notepad picked by hand, kept until the walk crosses to or from the answer.
   const [picked, setPicked] = useState<PadTab>(), [open, setOpen] = useState(false), [page, setPage] = useState('cover');
+  // The query the reader asked to see, lit in the case notes for a moment.
+  const [lit, setLit] = useState<Lit>();
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
   const [push, setPush] = useState(0), [warned, setWarned] = useState<Id>();
   const press = () => setPush((n) => n + 1);
@@ -95,19 +97,23 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   const openReport = (id?: string) => { if (gated.current) return; setPicked('report'); if (id) setPage(id); if (!matchMedia('(width >= 64rem)').matches) setOpen(true);
     else afterDraw(() => document.getElementById('pad-tab-report')?.focus({ preventScroll: true })); };
 
+  /** To the case notes, at the query the officer's bar names (or `id`): opened on a phone, turned to beside the answer on a desktop. */
+  const first = useRef<string>();
+  const review = (id = first.current) => { setPicked('notes'); if (id) setLit((x) => ({ id, n: (x?.n ?? 0) + 1 })); if (!matchMedia('(width >= 64rem)').matches) setOpen(true); };
+
   /** The notepad for the page's right column and the officer's bar for a phone, from the case as the officer reads it. */
   const pane = (o: OfficerAdapter) => {
-    gated.current = !!o.gate;
+    gated.current = !!o.gate; first.current = o.queries[0]?.id;
     const atAnswer = step === c.answer, says = officerSays(o, atAnswer), doc = o.paper?.doc;
     const tab = tabAt({ pages: c.pages, picked, atAnswer, figures: o.figures, gated: !!o.gate });
     const front = atAnswer ? doc?.parts.find((x) => x.blocks.some((b) => b.kind === 'cover')) : undefined;
     const thumb = doc && front && <span class="officer-cover" aria-hidden="true"><Paper doc={{ ...doc, parts: [{ ...front, blocks: front.blocks.filter((b) => b.kind === 'cover') }] }} label="" bare cut only={1} /></span>;
-    const bar = (inPad?: boolean) => <OfficerBar status={says.status} alert={says.alert} tone={says.tone} thumb={thumb} open={open} onOpen={() => setOpen(true)} onClose={() => setOpen(false)} inPad={inPad} />;
+    const bar = (inPad?: boolean) => <OfficerBar status={says.status} alert={says.alert} tone={says.tone} thumb={thumb} open={open} onOpen={() => (says.alert ? review() : setOpen(true))} onClose={() => setOpen(false)} inPad={inPad} />;
     return { phoneBar: bar(), rail: <Notepad tabs={padTabs(c.pages)} tab={tab} onTab={setPicked} page={page} onPage={setPage} open={open} onClose={() => setOpen(false)} head={bar(true)}
-      step={step} answered={says.answered} of={says.of} officer={o} /> };
+      lit={lit} onLit={(n) => setLit((x) => (x?.n === n ? undefined : x))} step={step} answered={says.answered} of={says.of} officer={o} /> };
   };
 
-  return { root, step, far, flip, go, press, warned, needed, onEnter, openReport, pane, empties: (): EmptyBox[] => (warned === step ? live.current.empty() : []) };
+  return { root, step, far, flip, go, press, warned, needed, onEnter, openReport, review, pane, empties: (): EmptyBox[] => (warned === step ? live.current.empty() : []) };
 }
 
 /** Goes to an empty box from its name: the box, or the first thing to answer in its group. */

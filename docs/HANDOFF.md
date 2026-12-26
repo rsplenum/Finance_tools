@@ -7,6 +7,7 @@ State at 26-12-2026: ARCH3, the credit officer’s desk as one kit, is built, a 
 - **Where things went**: `Notepad.tsx`, `notepad.css`, `cockpit.css`, `Cover.tsx`, `flight.ts` and `enter.ts` moved whole from `report/`; the page list is `desk/pages.ts`. `report/Cockpit.tsx` now only feeds `desk/Cockpit.tsx`.
 - **The repo rate** is read from `engine/data/repo-rate.json` alone. No code read the old 5.50%, and there is no rate slider: the rate stops at 6.00% as a question under the box and in the review, never as a refusal.
 - **On a phone** (up to 480 px): At a glance shows its four figures two by two and the cost above the means; the sliders’ figures stand clear of each other. The deficit card no longer names a plant size when the sales were typed as one sum.
+- **Rahul’s phone review of it** (ledger UX-97, D-UX-458 to 460): Review in the officer’s bar opens the query’s own card in Case notes, At a glance says a loan above its limit, the repayment methods have room, Sales has a slider in every way of entering sales, and a Keep as entered lock never stands without a slider. Waits for their phone check, then “merge”.
 - **Branch**: `claude/desk-kit-179829420531295`. The branch this session was given, `claude/subs6-row-execution-sbv8w8`, still holds the 13 commits of closed PR #693, so it was left alone.
 
 ## Merged (PR #698): REPORT37-W4 (26-12-2026, ledger UX-95, D-UX-456, D-DOC-44, D-DOC-45, D-POL-93)

@@ -17,7 +17,7 @@ import { STANCES } from '../desk/stances';
 import { misread } from '../words';
 import { STRESS_START, STRESS_TOP, amountOf, boardOf, broughtText, inputOf, planOf, repaymentView, stressOf, tidyAmount, trialOf, type PlanChange, type PlanView, type ReportPreview, type ReportState, type Stress } from './model';
 import { PLANNED, VERSIONS_MOST, VERSION_NAME_MOST, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged, type Version } from './arrange';
-import { LOCK_LEVERS } from './Mend';
+import { LOCK_LEVERS, keptOn, moves } from './Mend';
 import { useStances, type StanceFor, type StanceSeat } from './stances';
 import { W } from './words';
 
@@ -46,10 +46,12 @@ export interface CockpitProps {
   mend: boolean;
   /** The project in the report is not viable yet (`standsOf`): only why, the fixes, the sliders and the benchmarks show. */
   gated: boolean;
+  /** The officer's queries open on the answers, and the way to them. */
+  asks?: CockpitAdapter['asks'];
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, collateral }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, asks, collateral }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
@@ -70,15 +72,17 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   }, [seat]);
   const settled = rested?.at ?? seat.s;
 
+  // A lock holds only while a slider of its own is on the desk (UX-97.3).
+  const locked = locks.filter((l) => plan?.cards.some((c) => LOCK_LEVERS[l].includes(c.id))), lockedAt = locked.join();
   const most = amountOf(s.promotersMost), ask = useMemo<StanceFor | undefined>(() => (loss ? undefined : {
-    x: inputOf(s), levels: levelsOf(s.benchmarks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}), locked: lockedMoves(locks) }), [fig, locks, loss]);
+    x: inputOf(s), levels: levelsOf(s.benchmarks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}), locked: lockedMoves(locked) }), [fig, lockedAt, loss]);
   const st = useStances(ask);
 
   if (!plan || !b) return null;
-  const heldLevers = new Set(locks.flatMap((l) => LOCK_LEVERS[l]));
+  const heldLevers = new Set(locked.flatMap((l) => LOCK_LEVERS[l]));
   const move = (id: LeverId, n: number) => set({ over: a.over, lv: { ...a.lv, [id]: n } as Levers });
-  const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by && !heldLevers.has(c.id)).map((c): DeskLever => ({ id: c.id, head: c.head, short: NAME[c.id],
-    m: b.moves[c.id], value: a.lv[c.id], set: (n) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1 }));
+  const group = (by: 'borrower' | 'lender') => plan.cards.filter((c) => c.by === by).map((c): DeskLever => ({ id: c.id, head: c.head, short: NAME[c.id],
+    m: b.moves[c.id], value: a.lv[c.id], set: (n) => move(c.id, n), down: DOWN.has(c.id), step: MONEY.has(c.id) ? 1000 : 1, held: heldLevers.has(c.id) }));
   // Own money (Rahul, UX-43d.1): the promoters' money up, the term loan down by as much: one lever under two knobs.
   const yours = group('borrower'), tl = yours.findIndex((x) => x.id === 'promoters');
   if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own capital', m: b.own, down: false });
@@ -90,12 +94,15 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   const officer: CockpitAdapter = {
     pre: 'rep', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? W.work : W.tune, paper: 'report', mend, gated, ok, count: b.count,
     loss: loss && p.operating ? p.operating.brief ?? p.operating.line : undefined, why, alone,
-    versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED), onOpen: (v) => set(ofVersion(s, v as Version)),
+    versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED), // A version opened moves what it was pinned with, so a lock over any of it comes off.
+      onOpen: (v) => { const n = ofVersion(s, v as Version); setLocks(locks.filter((l) => !moves(n, l))); set(n); },
       make: (name) => versionOf(s, a, `v${Date.now().toString(36)}`, name),
       onList: (f) => update((x) => { const l = f(x.versions ?? []) as Version[]; return { ...x, versions: l.length ? l : undefined }; }),
       compare: () => <Compare s={s} vs={vs} seat={!moved || here ? undefined : seat.s} /> },
     stances: st.waits ? undefined : { found: st.seats, done: st.done, now: stance?.id, moved, onPick: (id) => { const x = st.seats[id]; if (x) set(x.asIs ? PLANNED : ofStance(s, x.on)); },
-      keeps: (Object.keys(KEEP) as LockId[]).map((l) => ({ id: l, name: KEEP[l], on: locks.includes(l), toggle: () => setLocks(locks.includes(l) ? locks.filter((x) => x !== l) : [...locks, l]) })) },
+      keeps: (Object.keys(KEEP) as LockId[]).map((l) => ({ id: l, name: KEEP[l], levers: LOCK_LEVERS[l], on: locked.includes(l),
+        toggle: () => { if (locked.includes(l)) setLocks(locks.filter((x) => x !== l)); else { if (moves(a, l)) set(keptOn(a, l)); setLocks([...locks.filter((x) => x !== l), l]); } } })) },
+    asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }],
     moved, onBack: () => set(PLANNED), onUse: () => { const n = seatOf(s, a); put(n.s, n.changes); },
     changes: (moved ? seat.changes : used).map((c) => ({ key: c.key, label: c.label, text: c.text, was: figureText(c.key, c.was), now: figureText(c.key, c.now) })), onUndo: undo, onKeep: keep,

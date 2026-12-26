@@ -7,10 +7,12 @@ One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). On
 1. **`DeskConfig`**, once: `pre` (test ids), `steps` in order, `answer` (the step with the result), `pages` (of `notes`, `glance`, `assumed`, `report`).
 2. **`const desk = useDesk(config, { next, empty, keep })`**: the step in hand, Enter, Continue, the empty boxes, focus and scroll. Mark the page `ref={desk.root} onKeyDown={desk.onEnter}`, each step `data-step`, and end each with `<DeskFoot>`.
 3. **`const { rail, phoneBar } = desk.pane(officer)`**, at each drawing, from an `OfficerAdapter`: `queries`, `parts` (the case notes), `known` (figures before the answer), `verdict`, `gate`, and where the tool has them `assumed`, `paper`, `cover`. What is left out is not drawn.
-4. **`<CockpitDesk>`** (from `desk/Cockpit`, loaded at the answer), from a `CockpitAdapter`: `levers`, `checks`, `benchmarks`, and where the tool has them `stances`, `versions`, `cushion`.
+4. **`<CockpitDesk>`** (from `desk/Cockpit`, loaded at the answer), from a `CockpitAdapter`: `levers`, `checks`, `benchmarks`, and where the tool has them `stances`, `versions`, `cushion`, `asks`.
+   - `asks: { n: queries.length, onReview: desk.review }` says the officer's open checks under a full pass.
+   - Each lock in `stances.keeps` names its `levers`; the kit hides a lock with none of them on the desk (D-UX-460). Pass a locked slider as `held: true`, at 0, so it stays in view and does not move.
 5. **Shared words**: `viability`, `paperOpen`, `inLakhs`, `monthRead`, `HintsTick`, `OfficerAsks`. Never a second copy in a tool.
 
-A query is tied to a box: `{ id, step, box, tone: 'stop' | 'ask', brief, eq, says, question }`. The engine finds it, `site/src/<tool>/officer-notes.ts` words it, as in `report/officer-notes.ts`. The kit's phone layout runs to 1,023 px, as the project report's did.
+A query is tied to a box: `{ id, step, box, tone: 'stop' | 'ask', brief, eq, says, question }`. Where it passes a limit on the loan's share or the margin, `glance` says so under At a glance's means of finance. Review in the bar opens Case notes at the first query's card, so every query needs its line or `loose` place in `parts`. The engine finds it, `site/src/<tool>/officer-notes.ts` words it, as in `report/officer-notes.ts`. The kit's phone layout runs to 1,023 px, as the project report's did.
 
 ## The order
 

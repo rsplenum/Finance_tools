@@ -32,6 +32,9 @@ function briefOf(q: OfficerQuery): string {
     default: return `EMIs start ${months(by)} after first sales`;
   }
 }
+/** The same limit under the means of finance on At a glance: whose limit it is, then the rupees above it. */
+const glanceOf = (q: OfficerQuery, s: ReportState): { glance?: string } => (q.id !== 'loanShare' || q.by === undefined || q.norm === undefined ? {} : {
+  glance: `Term loan is ${short(q.by)} above the ${s.bankMargin?.trim() ? 'bank’s' : / most for /.test(q.eq) ? 'scheme’s' : 'typical'} ${+q.norm.toFixed(1)}% limit` });
 const queriesOf = (s: ReportState): OfficerQuery[] => {
   const o = otherOf(s), most = o?.shareMost;
   return officerQueries(inputOf(s), { kind: s.kind, of: shareFor(s), category: s.category,
@@ -40,7 +43,7 @@ const queriesOf = (s: ReportState): OfficerQuery[] => {
 /** Every query on the case so far, the ones that stop it first. */
 export function officerAsks(s: ReportState): OfficerAsked[] {
   return queriesOf(s).flatMap((q) => { const box = BOX[q.field] ?? boxOfField(q.field);
-    return box ? [{ id: q.id, step: stepOfBox(box, s) as StepId, box, tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question }] : []; });
+    return box ? [{ id: q.id, step: stepOfBox(box, s) as StepId, box, tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question, ...glanceOf(q, s) }] : []; });
 }
 
 export function officerNotes(s: ReportState, asks = officerAsks(s)): Partial<Record<StepId, OfficerNote[]>> {

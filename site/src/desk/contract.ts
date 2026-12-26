@@ -32,7 +32,11 @@ export type Edit = (done: () => void) => ComponentChildren;
 /** A question the officer would ask, tied to the box whose answer raised it. `brief` is the same in a phone's one line. */
 export interface OfficerAsked<Id extends string = string, Q extends string = string> {
   id: Q; step: Id; box: string; tone: 'stop' | 'ask'; brief: string; eq: string; says: string; question: string;
+  /** Said again under the means of finance on At a glance: a limit on the loan's share that the case passes. */
+  glance?: string;
 }
+/** The query a tap on Review goes to: its card in the case notes, scrolled to and lit; `n` counts the taps. */
+export interface Lit { id: string; n: number }
 /** The same question under the step's own boxes. */
 export interface OfficerNote { id: string; box: string; says?: string; question: string; tone: OfficerAsked['tone'] }
 

@@ -13,7 +13,7 @@ import { fyRange } from '../../../engine/dscr';
 import type { Filing, LevelId } from '../../../engine/report-compose';
 import type { OwnChapter, TextEdit } from '../../../engine/report-own';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
-import { ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
+import { firstRun, ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
 import { primarySecurity, type Primary } from '../../../engine/security';
 import { quoted } from '../../../engine/quotes';
@@ -22,7 +22,7 @@ import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { carry, type Carry, type CloserId } from '../../../engine/capacity';
 import { fixOf } from '../../../engine/fix';
 import { makeViable, type Longer, type Outcome } from '../../../engine/viable';
-import { AS_TYPED, LEVER_IDS, makePlan, withLevers, type LeverId, type Levers } from '../../../engine/plan';
+import { AS_TYPED, LEVER_IDS, makePlan, salesByPrice, withLevers, type LeverId, type Levers } from '../../../engine/plan';
 import { CAUSE_OF, makeWork, plantMachinery, type Cause, type Change, type Way as WorkWay, type WayId } from '../../../engine/work';
 import { SOLVE, solve, type PlanId, type Solution } from '../../../engine/solve';
 import { OPERATING, operatingOf, type Operating } from '../../../engine/operating';
@@ -1625,9 +1625,11 @@ export function planOf(s: ReportState, held: Partial<Levers> = {}): PlanView | u
   const lv = levelsOf(s.benchmarks), q = makePlan(x, { ...(most !== undefined ? { promotersMost: most } : {}), held, levels: lv, typed: true });
   if ('needs' in q || 'blocked' in q) return undefined;
   const L = q.limits, room = (x.loan.amount as number) - L.leastLoan;
+  const byPrice = salesByPrice(x), cover = q.diagnosis.checks.find((c) => c.id === 'securityCover');
+  // The sliders this case has a use for (UX-97.3): sales always, whichever way they were typed; security only while its cover is not met.
   const show: Record<LeverId, boolean> = {
-    wc: (x.wcLimit ?? 0) > 0, promoters: room >= 1, unsecured: room >= 1, fixed: (x.fixedCosts ?? 0) > 0, sales: L.sales !== 0,
-    collateral: x.collateral !== undefined || q.levers.collateral > 0, moratorium: L.termRoom >= 1, instalments: L.termRoom >= L.monthsEach || L.fewest < 0,
+    wc: (x.wcLimit ?? 0) > 0, promoters: room >= 1, unsecured: room >= 1, fixed: (x.fixedCosts ?? 0) > 0, sales: true,
+    collateral: q.levers.collateral > 0 || (x.collateral !== undefined && !!cover && !cover.na && !cover.meets), moratorium: L.termRoom >= 1, instalments: L.termRoom >= L.monthsEach || L.fewest < 0,
   };
   const head = (id: LeverId) => (id !== 'instalments' || L.fewest >= 0 ? HEAD[id] : L.termRoom >= L.monthsEach ? 'A shorter or longer tenure' : 'A shorter tenure');
   const limited = [...new Set(q.atLimit.map((id) => LIMIT_OF[id]).filter(Boolean))];
@@ -1637,10 +1639,11 @@ export function planOf(s: ReportState, held: Partial<Levers> = {}): PlanView | u
     ...(short !== undefined ? { mudraShort: `On Mudra, ₹${rupees(short)} of the project is left unfunded. The promoters contribute at most ₹${rupees(most as number)}; Mudra lends at most ₹${rupees(MUDRA.mostInAll)} in total. A loan to a small enterprise outside Mudra, which CGTMSE can guarantee, can be larger: choose None for the scheme, then a CGTMSE guarantee.` } : {}),
     x, lv, levers: q.levers, cards: LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'moratorium' || id === 'instalments' ? 'lender' : 'borrower', head: head(id) })),
     limits: `The limits kept: ${most !== undefined ? `the promoters contribute at most ₹${rupees(most)} in total` : 'no more from the promoters, since their maximum is not entered'}; ${L.sales === undefined
-      ? 'sales with no limit known, so a lender will test them against the market' : `capacity utilisation at most ${LEVELS.capacity.mostUsePct}% in any year`}; the total tenure within ${LEVELS.term.longestMonths} months; unsecured loans and fixed costs only as you set them.`,
+      ? 'sales with no limit known, so a lender will test them against the market' : byPrice
+      ? `capacity utilisation as entered, already ${LEVELS.capacity.mostUsePct}% or more, so higher sales come only from higher prices; sales at most ${OPERATING.salesUpMostPct}% higher` : `capacity utilisation at most ${LEVELS.capacity.mostUsePct}% in any year`}; the total tenure within ${LEVELS.term.longestMonths} months; unsecured loans and fixed costs only as you set them.`,
     ...(limited.length ? { atLimit: `At the limit: ${listed(limited)}.` } : {}),
     ...(most !== undefined ? { most } : {}), promotersNow: q.promoters.now, leastLoan: L.leastLoan, termRoom: L.termRoom, monthsEach: L.monthsEach, fewest: L.fewest,
-    ...(L.sales !== undefined ? { salesMost: L.sales } : {}),
+    ...(L.sales !== undefined ? { salesMost: byPrice ? OPERATING.salesUpMostPct * 10 : L.sales } : {}),
   };
 }
 
@@ -1702,6 +1705,7 @@ export function stressOf(s: ReportState, t: Stress): StressView | undefined {
 export function boardOf(q: PlanView, l: Levers): BoardView {
   const x = q.x, y = withLevers(x, l), rs = (n?: number) => `₹${rupees(n ?? 0)}`, had = x.collateral ?? 0;
   const room = (x.loan.amount as number) - q.leastLoan, typed = x.salesBy === 'typed', pct = (t: number) => `${(t / 10).toFixed(1)}%`;
+  const byPrice = salesByPrice(x), first = firstRun(y);
   const uses = (u?: number[]) => (u ?? []).map((p) => `${p}%`).join(', ');
   // The figure each slider sets, short, over its upright slider (UX-43c): money in lakh, as Rahul's dock drew it.
   const lakh = lakhFig;
@@ -1710,8 +1714,8 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     promoters: { move: `${rs(l.promoters)} less`, to: `A term loan of ${rs(y.loan.amount)}`, max: room - l.unsecured, fig: lakh(y.loan.amount as number) },
     unsecured: { move: `${rs(l.unsecured)} more`, to: `Unsecured loans of ${rs(y.unsecured)}, a term loan of ${rs(y.loan.amount)}`, max: room - l.promoters, fig: lakh(y.unsecured) },
     fixed: { move: `${pct(l.fixed)} lower`, to: `${rs(y.fixedCosts)} in a full first year`, max: FIXED_MOST, fig: lakh(y.fixedCosts) },
-    sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : `Capacity utilisation at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
-      fig: typed ? lakh(y.sales) : { n: `${+(y.utilisationPct?.[0] ?? 0).toFixed(1)}%`, unit: 'year 1' } },
+    sales: { move: `+${pct(l.sales)}`, to: typed ? `${rs(y.sales)} in a full first year` : byPrice ? `${l.sales ? `Prices ${pct(l.sales)} higher, sales of ` : ''}${rs(first)} in a full first year` : `Capacity utilisation at ${uses(y.utilisationPct)}`, max: q.salesMost ?? Math.max(GRID_UP, q.levers.sales),
+      fig: typed || byPrice ? lakh(first) : { n: `${+(y.utilisationPct?.[0] ?? 0).toFixed(1)}%`, unit: 'year 1' } },
     collateral: { move: `${rs(l.collateral)} more`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * q.levers.collateral, had), fig: lakh(had + l.collateral) },
     moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A moratorium of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
@@ -1727,7 +1731,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     promoters: () => `Term loan: ${rs(x.loan.amount)} → ${rs(y.loan.amount)}, the balance from the promoters.`,
     unsecured: () => `Unsecured loans: ${rs(x.unsecured)} → ${rs(y.unsecured)}, the term loan lower by the same amount.`,
     fixed: () => `Fixed costs in a full first year: ${rs(x.fixedCosts)} → ${rs(y.fixedCosts)}, ${pct(l.fixed)} lower.`,
-    sales: () => (typed ? `Sales in a full first year: ${rs(x.sales)} → ${rs(y.sales)}, ${pct(l.sales)} higher.` : `Capacity utilisation: ${uses(x.utilisationPct)} → ${uses(y.utilisationPct)}.`),
+    sales: () => (typed ? `Sales in a full first year: ${rs(x.sales)} → ${rs(y.sales)}, ${pct(l.sales)} higher.` : byPrice ? `Prices ${pct(l.sales)} higher: sales in a full first year ${rs(firstRun(x))} → ${rs(first)}.` : `Capacity utilisation: ${uses(x.utilisationPct)} → ${uses(y.utilisationPct)}.`),
     collateral: () => `Collateral at market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
     moratorium: () => `Moratorium before the first instalment: ${x.loan.moratoriumMonths} → ${y.loan.moratoriumMonths} months${l.instalments ? '' : `, the total tenure ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months`}, at the bank’s discretion.`,
     instalments: () => `Total tenure: ${x.loan.tenureMonths} → ${y.loan.tenureMonths} months${l.instalments > 0 ? ', at the bank’s discretion' : ''}.`,
@@ -1828,7 +1832,8 @@ export const same = (a: string, b: string, k?: Key) => {
   if (a === b) return true;
   const x = amountOf(a), y = amountOf(b);
   if (x === undefined || y === undefined) return false;
-  return Math.abs(x - y) < (k && (MONEY_KEYS.has(k) || productKey(k)?.f === 'price') ? 1 : 1e-9);
+  // A price is typed whole, never split, and a rupee is much of a ₹12 one: half a paisa apart is the same.
+  return Math.abs(x - y) < (k && MONEY_KEYS.has(k) ? 1 : k && productKey(k)?.f === 'price' ? 0.005 : 1e-9);
 };
 
 /** "Use this plan": the plan's figures (engine/plan.ts's withLevers) written into the fields, and what each was. */
@@ -1839,8 +1844,11 @@ export function applyPlan(s: ReportState, l: Levers): { s: ReportState; changes:
     sales: () => fig(y.sales), utilisation: () => (y.utilisationPct ?? []).join(', '), collateral: () => fig(y.collateral),
     'loan.moratoriumMonths': () => String(y.loan.moratoriumMonths), tenure: () => String(y.loan.tenureMonths),
   };
-  const changes = WRITES.filter((w) => w.by.some((id) => l[id]) && (w.key === 'sales' ? s.salesBy === 'typed' : w.key !== 'utilisation' || s.salesBy !== 'typed'))
-    .map((w) => ({ key: w.key, field: w.key === 'fixed' && typedHeads(s.heads?.fixed).length ? 'rep-heads' : w.field, label: w.label, was: get(s, w.key), now: (text[w.key] as () => string)() })).filter((c) => !same(c.was, c.now, c.key));
+  const byPrice = salesByPrice(inputOf(s));
+  const prices = !l.sales || !byPrice ? [] : (y.products ?? []).map((q, i) => ({ key: `product.${i}.price` as Key, field: `fld-product-${i}-price`, label: `Price, ${s.products[i]?.name.trim() || `line ${i + 1}`}`,
+    was: get(s, `product.${i}.price`), now: figText(q.price as number) }));
+  const changes = [...WRITES.filter((w) => w.by.some((id) => l[id]) && (w.key === 'sales' ? s.salesBy === 'typed' : w.key !== 'utilisation' || (s.salesBy !== 'typed' && !byPrice)))
+    .map((w) => ({ key: w.key, field: w.key === 'fixed' && typedHeads(s.heads?.fixed).length ? 'rep-heads' : w.field, label: w.label, was: get(s, w.key), now: (text[w.key] as () => string)() })), ...prices].filter((c) => !same(c.was, c.now, c.key));
   return { s: changes.reduce((t, c) => put(t, c.key, c.now), s), changes };
 }
 /** Undo: each field the plan wrote back as it was, unless it has been changed since. */

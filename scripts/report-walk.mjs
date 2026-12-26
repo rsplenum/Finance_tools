@@ -117,6 +117,22 @@ async function walk([w, h, dark]) {
       const g = text.findIndex((x) => /^Project at a glance$/m.test(x)); ok(g > 0 && text.filter((x) => x.split('\n')[0].includes('Project at a glance')).length === 1 && /Promoter and enterprise/.test(text[g + 1].split('\n').slice(0, 3).join(' ')), 'the PDF’s glance runs on past its one page', g + 1); console.log(`the PDF: ${text.length} pages, the glance on page ${g + 1} alone`); }
     else { const xml = await zipPart(bytes, kind === 'xlsx' ? 'xl/drawings/drawing1.xml' : 'word/document.xml'); for (const t of ['DSCR, year-wise', 'Profit and loss, year-wise']) ok(String(xml).includes(t), `the ${kind} leaves out ${t}`); }
   }
+
+  // UX-97. A full pass with an officer's query open: Review lands on its card, both pages say it, and no lock stands over nothing.
+  const r = await fresh(); await r.goto(`${BASE}/project-report/?example=dairy-farm`); await r.locator('astro-island:not([ssr]) [data-builder]').first().waitFor();
+  for (let k = 0; k < 20 && !(await id(r, 'rep-cockpit').isVisible()); k++) { await id(r, 'rep-next').click().catch(() => {}); await r.waitForTimeout(250); }
+  await r.waitForFunction(() => !document.body.innerText.includes('Working it out'), null, { timeout: 8000 }).catch(() => {});
+  ok(/^All 8 ratios pass · \d officer checks? open/.test(await id(r, 'rep-plan-asks').innerText()), 'the pass does not say the officer’s checks are open');
+  const levers = await r.locator('[data-testid^="rep-lever-"]').evaluateAll((l) => l.map((x) => x.dataset.testid.slice(10))), locks = { money: ['promoters', 'unsecured', 'wc'], sales: ['sales'], terms: ['moratorium', 'instalments'] };
+  ok(levers.includes('sales') && !levers.includes('wc') && !levers.includes('collateral'), 'the wrong sliders for a dairy at full use with no limit', levers);
+  for (const [k, of] of Object.entries(locks)) ok(await id(r, `rep-lock-${k}`).isVisible() === of.some((x) => levers.includes(x)), `the lock ${k} and its sliders do not agree`, levers);
+  await id(r, 'rep-lock-sales').click(); ok(await id(r, 'rep-lever-sales').getByRole('slider').getAttribute('aria-disabled') === 'true', 'a kept slider still moves'); await id(r, 'rep-lock-sales').click();
+  const ways = await r.locator('.cock-way').evaluateAll((l) => l.map((x) => ({ pad: getComputedStyle(x).padding, top: x.getBoundingClientRect().top, low: x.getBoundingClientRect().bottom })));
+  ok(ways.length > 1 && ways.every((x, k) => x.pad === '12px 14px' && (!k || (x.top - ways[k - 1].low >= 6 && x.top - ways[k - 1].low <= 8.5))), 'the repayment methods are tight', ways);
+  await id(r, wide ? 'rep-plan-review' : 'officer-bar').click(); await r.waitForTimeout(600);
+  const lit = await r.evaluate(() => { const c = document.querySelector('[data-ask][data-lit]'), q = c?.getBoundingClientRect(); return { ask: c?.dataset.ask, focus: !!c && document.activeElement === c, inView: !!q && q.top >= 0 && q.bottom <= innerHeight }; });
+  ok(lit.ask === 'loanShare' && lit.focus && lit.inView, 'Review does not land on the query’s card', lit); await shot(r, '97-review');
+  await id(r, 'pad-tab-glance').click(); ok(/^Term loan is ₹[\d,]+ above the typical 75% limit$/.test(await id(r, 'pad-under').innerText()), 'At a glance does not say the loan is above the limit'); await tidy(r, 'At a glance with a limit passed'); await r.context().close();
 }
 
 const t0 = Date.now(); await Promise.all(WAYS.map((x) => walk(x).catch((e) => failed.push(`${x[0]} ${x[2] ? 'dark' : 'light'}: stopped: ${String(e.message).split('\n').slice(0, 3).join(' / ').slice(0, 300)} ${String(e.stack).match(/report-walk\.mjs:(\d+)/)?.[1] ?? ''}`))));

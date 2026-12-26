@@ -4,7 +4,7 @@
  * read fill in beside the questions. It words and works out nothing: every line is the document's own. A part starts a
  * sheet as it starts a page in the PDF; a sheet here is as long as its part, so the page numbers are the PDF's (`pages`).
  */
-import { createContext } from 'preact';
+import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fenced, wordsOnArt, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
@@ -80,6 +80,8 @@ export function splitWidths(t: Table): { name: number; year: number; fits: boole
 }
 /** A part live on the page (CHECK2): a table wider than a phone scrolls in its box, which the keyboard reaches too (WCAG 2.1.1). */
 const Live = createContext(false);
+/** A note of the screen's own under the second of two level tables (the means of finance), on a part shown live; never in a download. */
+const Under = createContext<ComponentChildren>(undefined);
 function TableOf({ t }: { t: Table }) {
   const live = useContext(Live);
   const words = t.columns.some((c) => c.wrap), n = t.columns.length - 1;
@@ -207,7 +209,7 @@ function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [str
         const at = x.table.rows.findIndex((r) => r.kind === 'total'), rows = [...x.table.rows];
         rows.splice(at < 0 ? rows.length : at, 0, ...Array.from({ length: most - body(x) }, () => ({ cells: x.table.columns.map(() => ({ text: '\u00a0' })) })));
         return { ...x, table: { ...x.table, rows } }; };
-      return <div class={b.level ? 'sheet-side sheet-level' : 'sheet-side'}>{sides.map((side, k) => <div key={k}>{side.map((x, i) => <BlockOf key={i} b={filled(x)} doc={doc} pages={pages} />)}</div>)}</div>;
+      return <div class={b.level ? 'sheet-side sheet-level' : 'sheet-side'}>{sides.map((side, k) => <div key={k}>{side.map((x, i) => <BlockOf key={i} b={filled(x)} doc={doc} pages={pages} />)}{b.level && k === 1 && <Under.Consumer>{(note) => note}</Under.Consumer>}</div>)}</div>;
     }
     case 'drawing': return <>{b.plain.map((x, i) => <BlockOf key={i} b={x} doc={doc} pages={pages} />)}</>;
     case 'glance': return <Glance g={b.glance} />;
@@ -288,13 +290,13 @@ function sheetsOf(doc: Doc): { parts: Part[]; cover: boolean }[] {
 /** One part of the paper as its own sheet, live on the page (CHECK2): the check step shows At a glance itself, the page the
  * lender reads first, set at the screen's width rather than as a small A4 (its words at a reading size, its drawing fitted).
  * Nothing is worded or worked out here: the blocks are the paper's own. */
-export function PaperPart({ doc, part, testid }: { doc: Doc; part: string; testid?: string }) {
+export function PaperPart({ doc, part, testid, under }: { doc: Doc; part: string; testid?: string; /** Under the means of finance, on the screen alone. */ under?: ComponentChildren }) {
   const at = doc.parts.find((x) => x.name === part);
   if (!at) return null;
   return <div data-testid={testid} data-part={at.name} class="sheet sheet-live paper">
     <div class="sheet-in">
       <p class="sheet-run"><span>{doc.header}</span>{doc.mark && <strong>{doc.mark}</strong>}</p>
-      <div class="sheet-body sheet-part"><Live.Provider value>{joined(at.blocks).map((b, i) => (b.kind === 'glance' ? <Glance key={i} g={b.glance} fit /> : <BlockOf key={i} b={b} doc={doc} />))}</Live.Provider></div>
+      <div class="sheet-body sheet-part"><Under.Provider value={under}><Live.Provider value>{joined(at.blocks).map((b, i) => (b.kind === 'glance' ? <Glance key={i} g={b.glance} fit /> : <BlockOf key={i} b={b} doc={doc} />))}</Live.Provider></Under.Provider></div>
     </div>
   </div>;
 }

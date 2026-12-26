@@ -7,14 +7,14 @@
  * opens over the whole screen from the officer's bar. A tool leaves out the pages it has no use for (`DeskConfig.pages`).
  * Nothing here works out a figure (rule 12).
  */
-import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { createContext, type ComponentChildren } from 'preact';
+import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { PaperPart } from '../Paper';
 import { still } from '../still';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
 import type { PaperPages } from '../doc/layout';
 import { glancePart, isFront } from './pages';
-import type { Edit, NoteBlank, NoteLine, NotePart, OfficerAdapter, OfficerAsked, PadPage, PadTab } from './contract';
+import type { Edit, Lit, NoteBlank, NoteLine, NotePart, OfficerAdapter, OfficerAsked, PadPage, PadTab } from './contract';
 import { CoverPage } from './Cover';
 
 const SAY = {
@@ -26,9 +26,12 @@ const SAY = {
   opens: (page?: number) => (page ? `Page ${page} of the report. Shown in full in the download.` : 'Shown in full in the download.'), holds: 'In this chapter',
 };
 
+/** The query a tap on Review asked for, while it is lit. */
+const LitId = createContext<string | undefined>(undefined), LIT_MS = 2400;
 /** The officer's query under the line it questions: the figures as an equation, then what they would ask. */
 function Asked({ q, onChange }: { q: OfficerAsked; onChange?: () => void }) {
-  return <div class="pad-ask" data-tone={q.tone} data-testid={`pad-ask-${q.id}`}>
+  const lit = useContext(LitId) === q.id;
+  return <div class="pad-ask" data-tone={q.tone} data-ask={q.id} data-lit={lit || undefined} tabIndex={-1} data-testid={`pad-ask-${q.id}`}>
     <p class="pad-ask-eq">{q.eq}</p>
     <p>{q.says} {q.question}</p>
     {onChange && <button type="button" class="pad-ask-fix" onClick={onChange}>Change</button>}
@@ -59,7 +62,7 @@ function Blanks({ list, editing, edit, leave }: { list: NoteBlank[]; editing: st
   </div>;
 }
 
-function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NotePart[]; answered: number; of: number; queries: number; step: string; leave: (go: () => void) => void }) {
+function CaseNotes({ parts, answered, of, queries, step, lit, onLit, leave }: Pick<NotepadProps, 'lit' | 'onLit'> & { parts: NotePart[]; answered: number; of: number; queries: number; step: string; leave: (go: () => void) => void }) {
   const [editing, edit] = useState<string | null>(null), [empty, setEmpty] = useState(false);
   const shown = parts.filter((p) => p.lines.length || p.loose.length || (empty && p.blanks.length)), box = useRef<HTMLDivElement>(null);
   // The part the question in hand belongs to is brought into view inside the page, never the window.
@@ -70,7 +73,16 @@ function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NoteP
     const top = el.getBoundingClientRect().top - page.getBoundingClientRect().top;
     if (top < 0 || top > page.clientHeight - 80) page.scrollTo({ top: page.scrollTop + top - 40 });
   }, [here]);
-  return <div ref={box} data-testid="pad-notes">
+  // Come by Review, the query it named is brought under the page's head, takes the focus once the notepad is open, and is lit a moment.
+  useEffect(() => {
+    const el = lit && box.current?.querySelector<HTMLElement>(`[data-ask="${CSS.escape(lit.id)}"]`), page = el && el.closest<HTMLElement>('.pad-page');
+    if (!lit || !el || !page) return;
+    const row = el.parentElement?.matches('li') ? el.parentElement : el, top = row.getBoundingClientRect().top - page.getBoundingClientRect().top;
+    page.scrollTo({ top: page.scrollTop + top - Math.max(16, (page.clientHeight - row.offsetHeight) / 3) });
+    const f = requestAnimationFrame(() => el.focus({ preventScroll: true })), t = setTimeout(() => onLit?.(lit.n), LIT_MS);
+    return () => { cancelAnimationFrame(f); clearTimeout(t); onLit?.(lit.n); };
+  }, [lit?.n]);
+  return <LitId.Provider value={lit?.id}><div ref={box} data-testid="pad-notes">
     <div class="pad-top">
       <p data-testid="pad-count"><strong class="num">{SAY.answered(answered, of)}</strong>{answered > 0 && <> · <span data-tone={queries ? 'ask' : 'good'}>{queries ? SAY.queries(queries) : SAY.consistent}</span></>}</p>
       <button type="button" class="pad-quiet-button" aria-pressed={empty} data-testid="pad-empty" onClick={() => setEmpty(!empty)}>{SAY.empty(empty)}</button>
@@ -86,23 +98,24 @@ function CaseNotes({ parts, answered, of, queries, step, leave }: { parts: NoteP
       {p.loose.map((q) => { const b = p.blanks.find((x) => x.key === q.box); return <Asked key={q.id} q={q} onChange={b ? () => { setEmpty(true); if (b.inline) edit(b.key); else leave(b.go); } : undefined} />; })}
       {empty && p.blanks.length > 0 && <Blanks list={p.blanks} editing={editing} edit={edit} leave={leave} />}
     </section>)}
-  </div>;
+  </div></LitId.Provider>;
 }
 
 /** Before the figures are ready: what is known already, and one way to the next question. Never a table of dashes. */
-function Waiting({ left, stuck, kpis, sides, onNext }: { left: number; stuck?: string; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
+function Waiting({ left, stuck, kpis, sides, under, onNext }: { under?: ComponentChildren; left: number; stuck?: string; kpis: SheetKpi[]; sides?: SheetFinPair; onNext: () => void }) {
   const known = kpis.filter((k) => k.value);
-  const table = (title: string, rows: SheetFinPair['leftRows'], total: { label: string; amount: string }) => rows.length > 0 && <div>
+  const table = (title: string, rows: SheetFinPair['leftRows'], total: { label: string; amount: string }, note?: ComponentChildren) => rows.length > 0 && <div>
     <h3 class="pad-head"><span>{title}</span></h3>
     <ul class="pad-rows">{rows.map((r) => <li key={r.key}><p class="pad-row pad-added"><span class="pad-what">{r.label}</span><span class="pad-value">{r.amount}</span></p></li>)}
       {total.amount !== '—' && <li><p class="pad-row pad-total"><span class="pad-what">{total.label}</span><span class="pad-value">{total.amount}</span></p></li>}</ul>
+    {note}
   </div>;
   return <div data-testid="pad-waiting">
     <p class="pad-lead">{left > 0 ? SAY.wait(left) : stuck ?? SAY.noPage}</p>
     {left > 0 && <button type="button" class="pad-go" onClick={onNext}>{SAY.toNext}</button>}
     {known.length > 0 && <><h3 class="pad-head"><span>{SAY.soFar}</span></h3>
       <dl class="pad-known">{known.map((k) => <div key={k.id}><dt>{k.label}</dt><dd>{k.value}</dd></div>)}</dl></>}
-    {sides && <div class="pad-sides">{table(sides.leftTitle, sides.leftRows, sides.leftTotal)}{table(sides.rightTitle, sides.rightRows, sides.rightTotal)}</div>}
+    {sides && <div class="pad-sides">{table(sides.leftTitle, sides.leftRows, sides.leftTotal)}{table(sides.rightTitle, sides.rightRows, sides.rightTotal, under)}</div>}
   </div>;
 }
 
@@ -147,6 +160,8 @@ export interface NotepadProps {
   page: string; onPage: (id: string) => void;
   /** Open over the screen, on a phone. */
   open: boolean; onClose: () => void; head: ComponentChildren;
+  /** The query Review went to, lit until `onLit` puts it out. */
+  lit?: Lit; onLit?: (n: number) => void;
   /** The step in hand, and how many of the answers are in. */
   step: string; answered: number; of: number;
   /** The case as the tool's officer reads it. */
@@ -281,9 +296,11 @@ export function Notepad(p: NotepadProps) {
   const now = p.tab === 'report' ? pages.find((x) => `r:${x.id}` === at) : undefined, sections = new Map(paper?.counted?.sections ?? []);
   const glance = (p.tab === 'glance' || now?.mark === 'Glance') && doc ? paper?.glance ?? glancePart(doc) : undefined, front = pages.filter(isFront), rest = pages.filter((x) => !isFront(x));
   // The glance is one page wherever it is read: At a glance and the document's own page are the same drawing.
-  const glancePage = glance && doc ? <div class="pad-glance"><PaperPart doc={{ ...doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : undefined;
-  const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} onNext={() => leave(p.officer.toNext)} />;
-  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} step={p.step} leave={leave} />
+  // A limit the loan passes is said beside the means of finance, so At a glance and the case notes read the same (UX-97.1).
+  const limits = queries.flatMap((q) => (q.glance ? [q.glance] : [])), under = limits.length > 0 && limits.map((t) => <p key={t} class="pad-under" data-testid="pad-under">{t}</p>);
+  const glancePage = glance && doc ? <div class="pad-glance"><PaperPart doc={{ ...doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" under={under} /></div> : undefined;
+  const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
+  const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
     : p.tab === 'glance' ? (glancePage ?? waiting)
     : p.tab === 'assumed' && assumed ? <Assumed {...assumed} leave={leave} />
     : !now || !doc ? waiting
