@@ -6,7 +6,7 @@
  * with the moratorium. Each answer runs the whole report again (engine/report.ts), so every figure comes from the same
  * engine and its second computation. A change aims at every ratio it can bring to its level; what it cannot is named.
  */
-import { leastWhole } from './util';
+import { between, leastWhole } from './util';
 import { collateralNeeded, diagnose, judgedYears, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { emisOf, withEmis, withHoliday } from './loan';
 import { costsOf, projectReport, type Report, type ReportInput } from './report';
@@ -161,10 +161,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
     if (!missed.some((id) => t.includes(id))) return none(what);
     const okA = (a: number) => meetsAll(t)(run(set(a)));
     let a = floor, b = now;
-    while (b - a > 1) {
-      const m = Math.floor((a + b) / 2);
-      if (okA(m)) a = m; else b = m;
-    }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (okA(m)) a = m; else b = m;
     if ([0.75, 0.5, 0.25].some((p) => !okA(Math.max(floor, Math.floor(a * p))))) return 'No single answer: some smaller amounts miss the benchmarks again, because a weak year distorts the ratios.';
     const u = run(set(a)) as Run;
     return { now, largest: a, more: u.r.finance.promoter - base.finance.promoter, ...outcome(missed, u, run(set(a + 1)), t) };
@@ -199,10 +196,7 @@ export function makeViable(x: ReportInput, lv?: Levels): Viability | Needs | Blo
   else {
     const okO = (a: number) => meetsAll(tOwn)(run(ownAt(a)));
     let a = k0, b = far;
-    while (b - a > 1) {
-      const m = Math.floor((a + b) / 2);
-      if (okO(m)) b = m; else a = m;
-    }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (okO(m)) b = m; else a = m;
     if ([1.25, 1.5, 2].some((p) => !okO(k0 + Math.ceil((b - k0) * p)))) out.ownNone = 'No single answer: some larger amounts miss the benchmarks again, because a weak year distorts the ratios.';
     else if (Math.abs(b - (k0 + closed)) > 1) out.ownNone = 'Not calculated: the two independent calculations of the money needed do not agree, so no figure is shown.';
     else out.own = { now: k0, needed: b, ...outcome(missed, run(ownAt(b)) as Run, run(ownAt(b - 1)), tOwn) };

@@ -15,7 +15,7 @@
  * lowest-year DSCR stops meeting or the cash runs short. Under the report's Make it work (OR11d) the board opens as typed (`typed`): the ways are
  * engine/work.ts's, and the fix beside the miss (D-UX-182) no longer stands in for the plan. Pure, no DOM.
  */
-import { leastWhole } from './util';
+import { between, leastWhole } from './util';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Diagnosis, type Levels, type RatioId } from './ratios';
 import { emisOf, withEmis, withHoliday } from './loan';
 import { OPERATING } from './operating';
@@ -125,7 +125,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     if (!within(0)) return 0;
     if (within(cap)) return cap;
     let a = 0, b = cap;
-    while (b - a > 1) { const m = Math.floor((a + b) / 2); if (within(m)) a = m; else b = m; }
+    for (let m = between(a, b); m !== undefined; m = between(a, b)) if (within(m)) a = m; else b = m;
     return a;
   };
 
@@ -201,7 +201,7 @@ export function makePlan(x: ReportInput, o: PlanInput = {}): Plan | Needs | Bloc
     // PR-02: never under a year of instalments, the shortest repayment the report takes.
     let a = Math.min(l.instalments, Math.ceil(SHORTEST_EMIS / monthsEach) - n0), b = l.instalments;
     if (dscr(a)) b = a;
-    else while (b - a > 1) { const m = Math.floor((a + b) / 2); if (dscr(m)) b = m; else a = m; }
+    else for (let m = between(a, b); m !== undefined; m = between(a, b)) if (dscr(m)) b = m; else a = m;
     fewest = Math.min(fewest, b);
   }
   const atLimit = LEVER_IDS.filter((id) => l[id] > 0 && (

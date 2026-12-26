@@ -150,8 +150,11 @@ export interface Stance {
 export interface Stances { stances: Stance[]; /** The first full year loses money before the loan: its own fixes come first. */ waits?: true }
 export interface StanceAsk { levels?: Levels; promotersMost?: number; locked?: Move['id'][]; only?: StanceId[] }
 
-/** The room a set of inputs leaves, when every benchmark is met on it. */
+/** The room a set of inputs leaves, when every benchmark is met on it. The ratios are read first: with one missed there is
+ * no room to give, and the long search for what would mend it (`makeViable`) is another part's work, never the strip's. */
 export function fragilityOf(x: ReportInput, lv?: Levels): Fragility | undefined {
+  const r = projectReport(x);
+  if (!isReport(r) || diagnose(r, x, 'fresh', lv).misses.length) return undefined;
   const v = makeViable(x, lv);
   if ('needs' in v || 'blocked' in v || !v.meets) return undefined;
   return {

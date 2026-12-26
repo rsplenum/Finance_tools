@@ -5,6 +5,7 @@ import DATA from '../engine/data/officer.json';
 import { diagnose } from '../engine/ratios';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
 import { withLevers } from '../engine/plan';
+import { makeViable, type Viability } from '../engine/viable';
 import { moved } from '../engine/what-if';
 import { specimenInput } from '../site/src/report/specimen';
 
@@ -135,4 +136,11 @@ describe('three ways to make it work', () => {
     expect(roomTones({ costsPct: 7 })).toEqual({ costs: 'fine' });
   });
   it('says no room while a benchmark is missed', () => { expect(fragilityOf(case_('laundry'))).toBeUndefined(); });
+  it('ends on a figure with too many noughts (26-12-2026: the search never ended and the page froze)', () => {
+    const x: ReportInput = { ...case_('snacks'), fixedCosts: 999999999999999 * 12 };
+    expect(fragilityOf(x)).toBeUndefined();
+    // The search for what would mend it, asked for by itself, ends too, and never offers a figure it cannot hold.
+    const v = makeViable(x) as Viability;
+    expect(v.meets).toBe(false); expect(v.own).toBeUndefined(); expect(v.ownNone).toBeTruthy();
+  }, 20000);
 });

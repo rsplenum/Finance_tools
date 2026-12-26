@@ -230,7 +230,7 @@ function BarStatus({ s, p }: { s: ReportState; p: ReportPreview }) {
   if (!p.view && !p.blocked) return null;
   const tone = !vd ? 'none' : vd.work.startsWith('Does not') ? 'bad' : vd.work === 'Works' ? 'good' : 'warn';
   const m = /^(.*?)(: | · |$)(.*)$/.exec(said) as RegExpExecArray;
-  return <p ref={me} data-testid="rep-answer-bar" data-answer aria-live="polite" data-tone={tone} data-away={away && vd ? '' : undefined} class="bar-status">
+  return <p ref={me} data-testid="rep-answer-bar" data-answer data-answered={vd ? '' : undefined} aria-live="polite" data-tone={tone} data-away={away && vd ? '' : undefined} class="bar-status">
     <span class="bar-icon" aria-hidden="true">{tone === 'good' ? <svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
       : tone === 'bad' ? <svg viewBox="0 0 16 16" width="12" height="12"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
         : <svg viewBox="0 0 16 16" width="10" height="10"><circle cx="8" cy="8" r="4" fill="currentColor" /></svg>}</span>
