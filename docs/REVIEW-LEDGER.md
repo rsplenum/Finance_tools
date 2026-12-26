@@ -31,7 +31,7 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
-**UX-94 (26-12-2026), Rahul's brief for REPORT37, Wave 3**: the 15 points on the input walk, keyboard, disclosure and security, with exact guardrails, and two additions (the PMEGP sentence, `engine/officer.ts`). Each point, its files and its check: `docs/REVIEW-37-TRACKER.md`. State: built, waits for Rahul's review.
+**UX-94 (26-12-2026), Rahul's brief for REPORT37, Wave 3**: the 15 points on the input walk, keyboard, disclosure and security, with exact guardrails, and two additions (the PMEGP sentence, `engine/officer.ts`). Each point, its files and its check: `docs/REVIEW-37-TRACKER.md`. State: merged on Rahul's word (PR #697).
 
 **UX-93 (26-12-2026), Rahul's review of PR #696 (REPORT37, Wave 2).** "Great work on Wave 2 … Fix ONLY these 2 concrete defects caught in my review before we merge PR #696". The proof of each is in `tests/report-wave2.test.ts`, under UX-93.
 
