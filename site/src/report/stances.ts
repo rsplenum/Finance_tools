@@ -38,11 +38,14 @@ export function useStances(ask: StanceFor | undefined): StancesView {
   const key = ask ? JSON.stringify(ask) : '';
   const [at, setAt] = useState<{ key: string; v: StancesView }>({ key: '', v: { seats: {}, done: false } });
   const lane = useRef<{ w: Worker | null; busy: boolean }>({ w: null, busy: false });
+  // What the page asks now, as it is drawn: an answer to an older question that lands between the drawing and the effect
+  // below would else write over the stances already found, and nothing would ask for them again.
+  const now = useRef(key); now.current = key;
   useEffect(() => () => lane.current.w?.terminate(), []);
   useEffect(() => {
-    if (!ask || at.key === key) return;
-    let live = true;
-    const add = (f: (v: StancesView) => StancesView) => live && setAt((a) => ({ key, v: f(a.key === key ? a.v : { seats: {}, done: false }) }));
+    // Kept only once all are found: a page left half-way and come back to asks again, or its stances would wait for ever.
+    if (!ask || (at.key === key && at.v.done)) return;
+    const add = (f: (v: StancesView) => StancesView) => now.current === key && setAt((a) => ({ key, v: f(a.key === key ? a.v : { seats: {}, done: false }) }));
     const seat = (x: StanceSeat) => add((v) => ({ ...v, seats: { ...v.seats, [x.id]: x } })), done = (waits?: true) => add((v) => ({ ...v, done: true, ...(waits ? { waits } : {}) }));
     const t = setTimeout(() => {
       const l = lane.current;
@@ -58,7 +61,7 @@ export function useStances(ask: StanceFor | undefined): StancesView {
       l.w.onerror = (e) => { e.preventDefault(); l.busy = false; l.w?.terminate(); l.w = null; noWorker = true; done(stancesOn(ask, seat)); };
       l.w.postMessage({ key, ask });
     }, 300);
-    return () => { live = false; clearTimeout(t); };
+    return () => clearTimeout(t);
   }, [key]);
   return at.key === key && ask ? at.v : { seats: {}, done: false };
 }
