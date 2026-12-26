@@ -6,6 +6,7 @@
 import { NOTES, SECTIONS, blanksOf, checkDraft, type NarrativeInput, type NoteId } from '../../../engine/narrative';
 import { BORROWERS } from '../../../engine/tax';
 import { PMEGP, PMFME } from '../../../engine/report';
+import { otherName, otherText } from './offers';
 import { printable } from '../doc/face';
 import { idIn, withoutId, withoutIds } from '../ids';
 import { GOING_RATE } from '../../../engine/loan-share';
@@ -20,11 +21,11 @@ export function narrativeOf(s: ReportState): NarrativeInput {
   const scheme = s.scheme === 'pmegp'
     ? [PMEGP.label, s.category && `${label(CATEGORY_CHOICES, s.category).split(':')[0].toLowerCase()} category`, s.area && `in ${s.area === 'rural' ? 'a rural area' : 'an urban area'}`].filter(Boolean).join(', ')
     : s.scheme === 'pmfme' ? [PMFME.label, s.district?.trim() && `${s.district.trim()} district${s.state ? ` in ${s.state}` : ''}`, s.odopProduct?.trim() && `its ODOP product ${s.odopProduct.trim()}`].filter(Boolean).join(', ')
-    : s.scheme === 'mudra' ? 'Mudra, the Pradhan Mantri Mudra Yojana' : '';
+    : s.scheme === 'mudra' ? 'Mudra, the Pradhan Mantri Mudra Yojana' : otherName(s) ?? '';
   const g = guaranteeOf(s);
   const finance = [
     'The promoters’ own money',
-    ...(s.scheme === 'pmegp' ? ['PMEGP’s margin money, a subsidy held against the loan'] : s.subsidy.trim() ? ['A capital subsidy'] : []),
+    ...(s.scheme === 'pmegp' ? ['PMEGP’s margin money, a subsidy held against the loan'] : (s.subsidy.trim() || otherText(s)) ? ['A capital subsidy'] : []),
     ...(s.unsecured.trim() ? ['Unsecured loans'] : []),
     `A term loan from a bank${g ? `, guaranteed under ${g.toUpperCase()}` : ''}`,
   ];

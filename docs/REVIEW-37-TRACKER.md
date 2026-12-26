@@ -5,8 +5,8 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 | Wave | Points | State |
 |---|---|---|
 | 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | merged 25-12-2026, PR #695, on Rahul’s word (D-POL-86 to 89) |
-| 2 PDF, Word and Excel | PR-32 to 37 | built 25-12-2026, draft PR from `claude/report37-wave2`, waits for Rahul’s review (D-DOC-42, 43). 13 of 37 done |
-| 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | waits |
+| 2 PDF, Word and Excel | PR-32 to 37 | merged 26-12-2026, PR #696, on Rahul’s word (D-DOC-42, 43) |
+| 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | merged 26-12-2026 on Rahul’s word, PR #697 (D-POL-90 to 92). 28 of 37 done |
 | 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | waits (PR #693 holds the parked `/_preview/` work) |
 
 ## Wave 1: Engine, Credit Math & Viability Diagnostics
@@ -38,21 +38,23 @@ Merged on Rahul’s word, 26-12-2026 (PR #696), with the two fixes and the four 
 
 | Status | ID | Point (Rahul’s words) | Files changed | Verification note |
 |---|---|---|---|---|
-| [ ] | PR-03 | Smart Enter key: jump to next empty cell → advance screen on last filled cell; highlight and warn on skipped mandatory cell; block held-down Enter (`e.repeat`) from skipping cells/screens. | | |
-| [ ] | PR-04 | Progressive disclosure: hide "dues unpaid when return is filed" for "Start a new business"; badge optional Expert defaults clearly as `₹0 · Assumed`. | | |
-| [ ] | PR-05 | Add "Other scheme" (ODOP, CM Yuva, Stand-Up India, State MSME, custom) + concise explainers/hints below questions (ON by default in Simple mode, toggleable in Expert mode). | | |
-| [ ] | PR-07 | Show entered rupee figures below each cell in clean Lakh/Crore shorthand (`₹50 lakh`, `₹50.59 lakh`, `₹1.58 crore`), not verbose words. | | |
-| [ ] | PR-08 | Hide Capital Subsidy completely when Government Scheme = None. | | |
-| [ ] | PR-12 | Rewrite stage-wise disbursal options into clear bank tranche language. | | |
-| [ ] | PR-13 | Capture Primary Security (financed machinery/equipment/commercial vehicle/stocks + plant building) and clear civil works vs machinery split. | | |
-| [ ] | PR-14 | Add optional Expert-mode Machinery Quotation schedule (vendor, model, qty, price, ref); skip photo uploads for v1. | | |
-| [ ] | PR-15 | Expand Collateral Security beyond property to include FD, LIC surrender value, NSC/KVP, third-party guarantee, and CGTMSE full/hybrid. | | |
-| [ ] | PR-16 | Fix lopsided box alignment on Product & Sales screen when "monthly quantity and price" is selected. | | |
-| [ ] | PR-17 | Accept and normalize both `MM-YYYY` and `Nov 2028` formats in Sales Start Month. | | |
-| [ ] | PR-18 | Place `(% of sales)` below "Materials and other variable costs" instead of beside it. | | |
-| [ ] | PR-19 | Add plain-English explainer for "Materials and other variable costs" matching Fixed Costs. | | |
-| [ ] | PR-20 | Add optional Number of Employees under Wages & Salaries in Cost by Head. | | |
-| [ ] | PR-21 | Ask Business Name, Activity & Location at the beginning instead of ambushing with "3 questions left" after Running Costs. | | |
+| [x] | PR-03 | Smart Enter key: jump to next empty cell → advance screen on last filled cell; highlight and warn on skipped mandatory cell; block held-down Enter (`e.repeat`) from skipping cells/screens. | `site/src/report/enter.ts`, `Report.tsx`, `site/src/fields.tsx` | Browser walk at 1280 px: a held Enter does nothing, a blank mandatory box keeps the cursor with "Input required.", an optional one is passed, the last box opens the next step |
+| [x] | PR-04 | Progressive disclosure: hide "dues unpaid when return is filed" for "Start a new business"; badge optional Expert defaults clearly as `₹0 · Assumed`. | `site/src/report/choices.ts`, `model.ts`, `site/src/Dues.tsx`, `Report.tsx` | `tests/report-wave3.test.ts`: a new business is asked nothing of dues; yearly sales typed whole ask no full-capacity sales and stamp nothing provisional |
+| [x] | PR-05 | Add "Other scheme" (ODOP, CM Yuva, Stand-Up India, State MSME, custom) + concise explainers/hints below questions (ON by default in Simple mode, toggleable in Expert mode). | `engine/other-scheme.ts`, `engine/data/schemes-other.json`, `site/src/report/Blocks.tsx`, `explain.ts` | `tests/report-wave3.test.ts`: ODOP’s scale at each tier and edge, CM Yuva at its most, no subsidy where a scheme has none, a typed share and limit; hints on in Simple, by choice in Expert |
+| [x] | PR-07 | Show entered rupee figures below each cell in clean Lakh/Crore shorthand (`₹50 lakh`, `₹50.59 lakh`, `₹1.58 crore`), not verbose words. | `engine/util.ts` `shortRs`, `site/src/fields.tsx` | `tests/report-wave3.test.ts`: ₹50 lakh, ₹50.59 lakh, ₹1.58 crore, nothing under ₹10,000 |
+| [x] | PR-08 | Hide Capital Subsidy completely when Government Scheme = None. | `site/src/report/choices.ts`, `offers.ts`, `Report.tsx` | `tests/report-wave3.test.ts`: no subsidy without a scheme, nor one left behind when the scheme is taken away |
+| [x] | PR-12 | Rewrite stage-wise disbursal options into clear bank tranche language. | `site/src/LoanDraws.tsx`, `engine/loan.ts` `releaseShare`, `releaseAmount`, `engine/report-compose.ts` `releasesTable` | `tests/report-wave3.test.ts`: a release as a share or in rupees is the same; the paper’s releases add to the loan. The DSCR shares the words |
+| [x] | PR-13 | Capture Primary Security (financed machinery/equipment/commercial vehicle/stocks + plant building) and clear civil works vs machinery split. | `engine/security.ts` `primarySecurity`, `Blocks.tsx`, `report-compose.ts` `securityTable` | `tests/report-wave3.test.ts`: civil mortgaged, machinery, vehicles and stock hypothecated, adding to the assets |
+| [x] | PR-14 | Add optional Expert-mode Machinery Quotation schedule (vendor, model, qty, price, ref); skip photo uploads for v1. | `engine/quotes.ts`, `Blocks.tsx`, `report-compose.ts` `quotesTable`, `library/{money,documents}.json` | `tests/report-wave3.test.ts`: quantity × price and the total worked twice, against the machinery’s cost; the cost’s basis and the documents name them |
+| [x] | PR-15 | Expand Collateral Security beyond property to include FD, LIC surrender value, NSC/KVP, third-party guarantee, and CGTMSE full/hybrid. | `engine/security.ts` `countedPapers`, `engine/data/security.json`, `engine/ratios.ts`, `offers.ts`, `library/documents.json` | `tests/report-wave3.test.ts`: a deposit, a policy and savings whole, gold bonds at 75%; `tests/report-compose.test.ts`: a document row for each |
+| [x] | PR-16 | Fix lopsided box alignment on Product & Sales screen when "monthly quantity and price" is selected. | `site/src/report/Report.tsx`, `site/src/fields.tsx` `SelectField` | Browser walk at 390, 1024 and 1440 px: name with unit, quantity with price, on shared lines |
+| [x] | PR-17 | Accept and normalize both `MM-YYYY` and `Nov 2028` formats in Sales Start Month. | `site/src/fields.tsx`, `Report.tsx` | Browser: 11-2028, Nov 2028, november 2028, 112028 and 2028-11 all read 11-2028; a wrong one says what to type |
+| [x] | PR-18 | Place `(% of sales)` below "Materials and other variable costs" instead of beside it. | `site/src/report/Report.tsx` | Browser walk |
+| [x] | PR-19 | Add plain-English explainer for "Materials and other variable costs" matching Fixed Costs. | `site/src/report/Report.tsx`, `explain.ts` | Browser walk |
+| [x] | PR-20 | Add optional Number of Employees under Wages & Salaries in Cost by Head. | `Report.tsx`, `model.ts`, `engine/report-compose.ts` | `tests/report-compose.test.ts`: the people employed, on the paper only when given |
+| [x] | PR-21 | Ask Business Name, Activity & Location at the beginning instead of ambushing with "3 questions left" after Running Costs. | `site/src/report/steps.ts`, `Report.tsx`, `answers.ts` | `tests/report-wave3.test.ts`: the business is read back first; `tests/report-page.test.ts`: never counted as a question left |
+
+With it, on Rahul’s word: the PMEGP sentence states the loan applied for, the capital subsidy apart (`library/{cover-summary,close}.json`); and Wave 4’s engine, `engine/officer.ts`, the credit officer’s questions and three plans (`tests/officer.test.ts`), the questions already on their steps.
 
 ## Wave 4: Unified Fine-Tuning Cockpit, Inline Write-Up & Single-Truth Live Report
 

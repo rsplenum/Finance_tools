@@ -12,7 +12,7 @@ const RAW = import.meta.glob('../../../engine/data/**/*.json', { eager: true, im
 export const GROUPS = [
   { id: 'dscr', name: 'DSCR, loans and tax', match: /^(dscr|tax|schedule|solve|sense)\.json$/ },
   { id: 'cma', name: 'CMA data, ratios and projections', match: /^(cma|read|read-sheet|ratios|ratio-set|projections|working-capital)\.json$/ },
-  { id: 'report', name: 'Project report and schemes', match: /^(report\.json|report\/|narrative\.json|businesses\/|pmegp-list\.json|odop\.json)/ },
+  { id: 'report', name: 'Project report and schemes', match: /^(report\.json|report\/|narrative\.json|businesses\/|pmegp-list\.json|odop\.json|officer\.json|schemes-other\.json|security\.json)/ },
   { id: 'eligibility', name: 'Loan eligibility', match: /^eligibility\.json$/ },
   { id: 'estimate', name: 'Construction estimate', match: /^(estimate|architect|layout|sources)\.json$|^library\// },
   { id: 'all', name: 'Every tool', match: /^(defaults|price|accounts)\.json$/ },

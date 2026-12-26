@@ -13,6 +13,7 @@
     "bankA": { "label": "A bank’s published checklist of documents for MSME loans (bank A; no bank is named here, D-BIZ-01): items 8 (net worth), 9 (rent agreement), 11 (Udyam), 12 (three years' balance sheets and tax returns), 14 (sanction letters), 16 (title deeds), 21 (one year's account statement), 22 (contribution, approved building plan and estimates)", "url": "", "sure": "unverified", "read": "2026-12-25" },
     "bankB": { "label": "A second bank’s published checklist for MSME loans (bank B): constitution documents of a company, a firm and an LLP, 3 years' returns and financials, 12 months' bank statements and GSTR-3B, sanction letters of existing loans, property documents with the chain of agreements", "url": "", "sure": "unverified", "read": "2026-12-25" },
     "bankC": { "label": "A third bank’s published checklist for MSME loans (bank C): approved plan and civil estimates, quotations for machinery and assets, latest property-tax receipt and valuation report of the security", "url": "", "sure": "unverified", "read": "2026-12-25" },
+    "other": { "label": "Each scheme’s official page or order, with its date", "url": "engine/data/schemes-other.json", "sure": "unverified", "read": "2026-12-26" },
     "rahul": { "label": "Rahul's list of 25-12-2026: usual practice, no published checklist found that names it", "url": "docs/REVIEW-37-TRACKER.md", "sure": "unverified", "read": "2026-12-25" }
   },
   "limits": {
@@ -88,7 +89,7 @@
         "land.why": "Land: {amount} in the cost of project",
         "building.what": "Civil estimate by a chartered engineer, and building plan sanctioned by the local authority",
         "building.why": "Building: {amount} in the cost of project",
-        "plant.what": "Supplier quotations or proforma invoices for plant and machinery",
+        "plant.what": "Supplier quotations or proforma invoices for plant and machinery[quoted?, as listed in Chapter 6|]",
         "plant.why": "Plant and machinery: {amount} in the cost of project",
         "fittings.what": "Quotations for furniture and other assets",
         "fittings.why": "Furniture and other assets: {amount} in the cost of project",
@@ -118,7 +119,7 @@
       }
     },
     {
-      "id": "docs.security", "v": 2, "rule": "ch.docs",
+      "id": "docs.security", "v": 3, "rule": "ch.docs",
       "parts": {
         "title": "Security and net worth",
         "title-deeds.what": "Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt",
@@ -127,10 +128,16 @@
         "encumbrance.why": "Absence of earlier charges on the property",
         "valuation.what": "Valuation report by a valuer on the lender’s panel",
         "valuation.why": "Market value and security cover",
-        "either.what": "Title deed of immovable property, or fixed deposit receipt or life insurance policy, where offered as collateral",
-        "either.why": "Collateral security, if any",
-        "deposits.what": "Fixed deposit receipt or life insurance policy, where offered as additional security",
-        "deposits.why": "Lien or assignment in favour of the lender",
+        "deposit.what": "Fixed deposit receipt, with the depositor’s consent to a lien",
+        "deposit.why": "Lien in favour of the lender[depositValued?, value {amount}|]",
+        "insurance.what": "Life insurance policy, its latest premium receipt and the insurer’s surrender value certificate",
+        "insurance.why": "Assignment in favour of the lender[insuranceValued?, surrender value {amount}|]",
+        "savings.what": "National Savings Certificates or Kisan Vikas Patra, with the pledge form",
+        "savings.why": "Pledge in favour of the lender[savingsValued?, value {amount}|]",
+        "goldBond.what": "Holding certificate or demat statement of the Sovereign Gold Bonds",
+        "goldBond.why": "Pledge in favour of the lender[goldBondValued?, value {amount}|]",
+        "guarantor.what": "Identity and address proof, income-tax returns, and statement of assets and liabilities of the third-party guarantor",
+        "guarantor.why": "The guarantor’s net worth",
         "cgtmse.what": "Consent of the borrower to CGTMSE cover and its annual guarantee fee",
         "cgtmse.why": "[property?Guarantee cover for the portion of the loan not secured by the property|Guarantee cover in place of collateral and third-party guarantee]",
         "worth.what": "Statement of assets and liabilities of [one?the proprietor|[company?the directors|the partners]] and guarantors",
@@ -141,8 +148,11 @@
           { "id": "title-deeds", "when": ["property"], "amount": ["collateral"], "source": "bankA" },
           { "id": "encumbrance", "when": ["property"], "n": { "years": "13" }, "source": "rahul" },
           { "id": "valuation", "when": ["property"], "source": "bankC" },
-          { "id": "deposits", "when": ["property"], "source": "rahul" },
-          { "id": "either", "when": ["securityUnsaid"], "source": "rahul" },
+          { "id": "deposit", "when": ["deposit"], "amount": ["deposit"], "source": "rahul" },
+          { "id": "insurance", "when": ["insurance"], "amount": ["insurance"], "source": "rahul" },
+          { "id": "savings", "when": ["savings"], "amount": ["savings"], "source": "rahul" },
+          { "id": "goldBond", "when": ["goldBond"], "amount": ["goldBond"], "source": "rahul" },
+          { "id": "guarantor", "when": ["guarantor"], "source": "rahul" },
           { "id": "cgtmse", "when": ["cgtmse"], "source": "cgtmse" },
           { "id": "worth", "source": "bankA" }
         ]
@@ -180,9 +190,9 @@
       }
     },
     {
-      "id": "docs.scheme", "v": 1, "rule": "ch.docs",
+      "id": "docs.scheme", "v": 2, "rule": "ch.docs",
       "parts": {
-        "title": "Government scheme: [pmegp?PMEGP|[pmfme?PMFME|Mudra]]",
+        "title": "Government scheme: [otherScheme?{scheme.name}|[pmegp?PMEGP|[pmfme?PMFME|Mudra]]]",
         "pmegp.what": "PMEGP application on the KVIC portal, with its Application ID",
         "pmegp.why": "Margin money of {amount}: PMEGP guidelines, para {para}",
         "special.what": "Caste certificate or special category certificate",
@@ -200,7 +210,9 @@
         "tarun.what": "Closure letter of the earlier Tarun loan",
         "tarun.why": "Tarun Plus is available only on repayment of an earlier Tarun loan",
         "mudra.what": "Mudra loan application, on JanSamarth or at the branch",
-        "mudra.why": "Collateral-free loan under CGFMU guarantee"
+        "mudra.why": "Collateral-free loan under CGFMU guarantee",
+        "other.what": "{paper}",
+        "other.why": "[subsidised?Capital subsidy of {amount}|Eligibility under the scheme]"
       },
       "data": {
         "rows": [
@@ -212,7 +224,8 @@
           { "id": "pmfme", "when": ["pmfme"], "amount": ["subsidy"], "source": "pmfme" },
           { "id": "fssai", "when": ["pmfme"], "source": "pmfme" },
           { "id": "mudra", "when": ["mudra"], "source": "mudra" },
-          { "id": "tarun", "when": ["mudra", "tarunRepaid"], "source": "mudra" }
+          { "id": "tarun", "when": ["mudra", "tarunRepaid"], "source": "mudra" },
+          { "id": "other", "when": ["otherScheme"], "amount": ["subsidy"], "source": "other" }
         ]
       }
     }

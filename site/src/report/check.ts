@@ -6,6 +6,7 @@
  */
 import { HEADS } from '../../../engine/report';
 import { soldBy } from '../../../engine/sold-by';
+import { otherText, withSecurity } from './offers';
 import {
   BORROWER_CHOICES, REPAYMENT_CHOICES, SCHEME_CHOICES, SECURITY_CHOICES, checkOf, tenureText, wcByOf, withTenure,
   type ReportPreview, type ReportState, type Repayment, type Scheme,
@@ -46,7 +47,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
         if (l.label === 'Type of borrower') return { ...base, id: 'borrower', edit: { pick: { key: 'borrower', label: l.label, options: BORROWER_CHOICES, value: s.borrower ?? '', set: (x, v) => ({ ...x, borrower: v }) } } };
         if (l.label === 'Government scheme') return { ...base, id: 'scheme', edit: { pick: { key: 'scheme', label: l.label, options: SCHEME_CHOICES, value: s.scheme, set: (x, v) => ({ ...x, scheme: v as Scheme }) } } };
         if (l.label === 'Security for the loan') return { ...base, id: 'security', ...(simple(s) && s.scheme !== 'mudra'
-          ? { edit: { pick: { key: 'security', label: l.label, options: SECURITY_CHOICES.map(({ value, label }) => ({ value, label })), value: s.security ?? '', set: (x, v) => ({ ...x, security: v as ReportState['security'] }) } } } : {}) };
+          ? { edit: { pick: { key: 'security', label: l.label, options: SECURITY_CHOICES.map(({ value, label }) => ({ value, label })), value: s.security ?? '', set: (x, v) => withSecurity(x, v as NonNullable<ReportState['security']>) } } } : {}) };
         if (l.label === 'Market value of collateral') return { ...base, id: 'collateral', edit: { boxes: [box('collateral', l.label, 'amount', s.collateral, (x, t) => ({ ...x, collateral: t }))] } };
         return base;
       case 'cost': {
@@ -56,7 +57,7 @@ export function summaryOf(s: ReportState, p: ReportPreview): SumSection[] {
       }
       case 'finance':
         if (l.label === 'Term loan') return { ...base, id: 'loan-amount', edit: { boxes: [box('loan-amount', 'Term loan', 'amount', s.loan.amount, (x, t) => ({ ...x, loan: { ...x.loan, amount: t } }))] } };
-        if (/^Capital subsidy/.test(l.label) && s.scheme !== 'pmegp') return { ...base, id: 'subsidy', edit: { boxes: [box('subsidy', l.label, 'amount', s.subsidy, (x, t) => ({ ...x, subsidy: t }))] } };
+        if (/^Capital subsidy/.test(l.label) && s.scheme !== 'pmegp') return { ...base, id: 'subsidy', edit: { boxes: [box('subsidy', l.label, 'amount', s.scheme === 'other' ? otherText(s) : s.subsidy, (x, t) => ({ ...x, subsidy: t }))] } };
         if (/^Unsecured/.test(l.label)) return { ...base, id: 'unsecured', edit: { boxes: [box('unsecured', l.label, 'amount', s.unsecured, (x, t) => ({ ...x, unsecured: t }))] } };
         return worked();
       case 'loan':

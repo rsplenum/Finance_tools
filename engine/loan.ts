@@ -208,6 +208,9 @@ export const termMonths = (t: Pick<LoanTerms, 'moratoriumMonths' | 'instalments'
 const adds = (t: Pick<LoanTerms, 'holidayInterest' | 'moratoriumMonths'>) => t.holidayInterest === 'added' && t.moratoriumMonths > 0;
 
 /** Each later draw as the month of the loan it falls in (from 1, the month first drawn) and its share in %. */
+/** A later release given in rupees, as its share of the loan (%), the way the schedule takes it; the rupees a share comes to. */
+export const releaseShare = (amount: number, loan: number) => (amount / loan) * 100;
+export const releaseAmount = (pct: number, loan: number) => (loan * pct) / 100;
 export const drawsOf = (t: Pick<LoanTerms, 'disbursed' | 'draws'>) => (t.draws ?? []).map((d) => ({ k: monthsFrom(t.disbursed, d.month) + 1, pct: d.pct }));
 
 /** The balance when the holiday ends: the loan, with each holiday month's interest added at its end when it is added

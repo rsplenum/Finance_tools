@@ -38,6 +38,7 @@ import { diagnose, LEVELS, termMonths, wholeYearCounts, type Diagnosis, type Lev
 import { emisOf, withEmis, withHoliday } from './loan';
 import { projectReport, type Report, type ReportInput } from './report';
 import { operatingOf } from './operating';
+import { moved as pressed } from './what-if';
 
 export const SOLVE = DATA;
 export const MOVE_IDS = ['loan', 'cash', 'wc', 'moratorium', 'instalments', 'use', 'price', 'priceGrowth', 'sales'] as const;
@@ -68,7 +69,13 @@ export interface Solution {
 export interface Solved { base: { report: Report; diagnosis: Diagnosis; score: number }; plans: Solution[]; waits?: true }
 export interface SolveInput { levels?: Levels; promotersMost?: number;
   /** Moves the borrower has locked (MEND1): never moved by any plan. */
-  locked?: MoveId[] }
+  locked?: MoveId[];
+  /** A cushion (REPORT37-W3): every level must also be met with the plan pressed by each of these, one at a time. */
+  stress?: Press[];
+  /** Only these plans, in the data's order; all of them when not said. */
+  only?: PlanId[] }
+/** One press on the plan, as the report's what-if moves it. */
+export interface Press { salesPct?: number; costsPct?: number; ratePoints?: number }
 
 const EPS = 1e-9, RUPEES = DATA.rounding.rupees;
 const SIDES: MoveId[][] = [['loan', 'cash', 'wc'], ['use', 'price', 'priceGrowth', 'sales'], ['moratorium', 'instalments']];
@@ -136,14 +143,23 @@ export function scoreOf(r: Report, d: Diagnosis): number {
   return s + (r.cashShort ? r.cashShort.need / r.projectCost : 0);
 }
 
-interface Run { y: ReportInput; r: Report; d: Diagnosis; score: number }
+/** The presses' own score at a plan's inputs, added up: 0 when each is met too. A press the report cannot be worked under
+ * is never read as met. */
+export function pressScore(y: ReportInput, presses: Press[] | undefined, lv?: Levels): number {
+  return (presses ?? []).reduce((t, p) => {
+    const z = pressed(y, p), r = projectReport(z);
+    return t + (isReport(r) ? scoreOf(r, diagnose(r, z, 'fresh', lv)) : 1);
+  }, 0);
+}
+
+interface Run { y: ReportInput; r: Report; d: Diagnosis; score: number; /** What the presses still miss. */ press: number }
 
 export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Blocked {
   const first = projectReport(x);
   if (!isReport(first)) return first;
   const d0 = diagnose(first, x, 'fresh', o.levels), base = { report: first, diagnosis: d0, score: scoreOf(first, d0) };
-  const works = (u: Run) => !u.d.misses.length && !u.r.cashShort;
-  const start: Run = { y: x, r: first, d: d0, score: base.score };
+  const works = (u: Run) => !u.d.misses.length && !u.r.cashShort && u.press <= 0;
+  const press0 = pressScore(x, o.stress, o.levels), start: Run = { y: x, r: first, d: d0, score: base.score + press0, press: press0 };
   if (works(start)) return { base, plans: [] };
   if (operatingOf(x)?.state === 'deficit') return { base, plans: [], waits: true };
   const locked = new Set(o.locked ?? []), all = axes(x, first).filter((a) => !locked.has(a.id)), longest = LEVELS.term.longestMonths, now = first.finance.promoter + first.finance.kept;
@@ -166,7 +182,8 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
         const r = projectReport(y);
         if (isReport(r) && (o.promotersMost === undefined || r.finance.promoter + r.finance.kept <= Math.max(o.promotersMost, now) + 0.005)) {
           const d = diagnose(r, y, 'fresh', o.levels);
-          u = { y, r, d, score: scoreOf(r, d) };
+          const press = pressScore(y, o.stress, o.levels);
+          u = { y, r, d, score: scoreOf(r, d) + press, press };
         }
       }
     }
@@ -246,6 +263,7 @@ export function solve(x: ReportInput, o: SolveInput = {}): Solved | Needs | Bloc
 
   const plans: Solution[] = [];
   for (const p of DATA.plans) {
+    if (o.only && !o.only.includes(p.id as PlanId)) continue;
     const s = plan(p.id as PlanId, p.moves as MoveId[], p.id === 'balanced');
     // Plans with the same moves collapse to one, the first kept; a plan that moves nothing is none.
     const same = (q: Solution) => q.works === s.works && q.moves.length === s.moves.length && q.moves.every((m, i) => m.id === s.moves[i].id);

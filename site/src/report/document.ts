@@ -35,6 +35,7 @@ import { SITE_NAME } from '../site';
 import { rateText, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, besideLine, filingOf, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked, tenureText } from './model';
+import { guarantorOf, otherName, otherOf, otherText, paperLabel, papersOffered } from './offers';
 import { fitted } from './choices';
 import { reportExample } from './example';
 import { specimenInput } from './specimen';
@@ -201,9 +202,13 @@ function proposal(s0: ReportState): [string, string][] {
   pairs.push(['Working-capital limit sought', `${limit}${lim !== undefined && lim > 0.5 && rate !== undefined && Number.isFinite(rate) ? ` at ${rate}% a year${its}` : ''}`]);
   const g = guaranteeOf(s);
   if (g) pairs.push(['Guarantee', `${g === 'cgfmu' ? 'CGFMU' : 'CGTMSE'}${g === 'cgtmse' ? `; fee concession: ${CGTMSE.groups.filter((_, k) => s.concessions?.[k]).map((t) => inSentence(t)).join('; ') || 'none'}` : ''}${s.feeRate.trim() ? `; guarantee fee at ${tidyPlain(s.feeRate)}% a year, as quoted by the lender` : ''}`]);
-  if (s.subsidy.trim()) pairs.push(['Capital subsidy', amount(s.subsidy)]);
+  if (otherOf(s)) pairs.push(['Scheme', otherName(s) as string]);
+  const given = s.scheme === 'other' ? otherText(s) : s.subsidy;
+  if (given.trim()) pairs.push(['Capital subsidy', amount(given)]);
   if (s.unsecured.trim()) pairs.push(['Unsecured loans', amount(s.unsecured)]);
   if (s.collateral.trim() && inputOf(s).collateral !== undefined) pairs.push(['Collateral security', `${amount(s.collateral)} at market value, in addition to the project assets`]);
+  for (const k of papersOffered(s)) if (s.paperValues?.[k]?.trim()) pairs.push([paperLabel(k), amount(s.paperValues[k] as string)]);
+  if (guarantorOf(s)) pairs.push(['Third-party guarantee', s.guarantor?.trim() || 'Offered']);
   return pairs;
 }
 
@@ -505,7 +510,7 @@ function issuedCost(v: NonNullable<ReportPreview['view']>, download: boolean, li
 }
 /** The answers the proposal states in full (scheme, the loan's terms, the limit, collateral): its lines stand in for them;
  *  and the business’s name, trade and address, which the cover and Chapter 2 already say; and the sales typed, the head’s. */
-const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|tenure$|collateral$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
+const PROPOSED = /^fld-(scheme-|category-|area-|activity-|tl-|subsidy$|unsecured$|years$|tenure$|collateral$|other-|paper-|guarantor$|security|draws$|wcBy-|wcLimit$|sales$|rep-(?:name|activity|address)$)/;
 /** The guarantee fee's source in one line, the document and its date, never its reading notes or a file's path: said
  *  with the proposed facilities, where the guarantee is (UX-76.4c). */
 const feeSource = (gid: NonNullable<ReturnType<typeof guaranteeOf>>, hybrid?: string) =>
@@ -698,7 +703,7 @@ export function treeInput(s: ReportState, p: ReportPreview, today: string): Comp
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) }, filing: filingOf(s), ...(wordsSections(s.words).length ? { keep: ['what'] } : {}) };
+  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) }, filing: filingOf(fitted(s)), ...(wordsSections(s.words).length ? { keep: ['what'] } : {}) };
 }
 
 /** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine

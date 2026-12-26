@@ -18,7 +18,7 @@ import { landOpened } from './reveal';
 
 export interface ModuleShellProps {
   /** Root attributes preserved for tool test harnesses (e.g. `data-builder` on Project Report). */
-  rootProps?: Record<string, string | boolean | undefined>;
+  rootProps?: Record<string, string | boolean | undefined | ((e: KeyboardEvent) => void)>;
   class?: string;
   /** Top of middle column: tool heading & compact utility bar (Simple | Pro, Load example, Clear). */
   head: ComponentChildren;

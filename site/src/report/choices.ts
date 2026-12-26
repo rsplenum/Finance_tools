@@ -8,6 +8,7 @@
  * it, so choosing back brings it back). `tests/flow-choices.test.ts` walks every rule here.
  */
 import { parseAmount } from '../../../engine/parse';
+import { otherScheme } from '../../../engine/other-scheme';
 import type { ReportState } from './model';
 
 /** The things a choice can rule out, by name. */
@@ -16,8 +17,10 @@ export type ReportItem =
   | 'scheme:pmegp'
   /** PMFME among the schemes (ODOP1): for food processing, so only for a business that makes goods. */
   | 'scheme:pmfme'
-  /** The capital subsidy box: under PMEGP its margin money is the subsidy, under PMFME its grant. */
+  /** The capital subsidy box: no scheme, no subsidy (PR-04); under PMEGP its margin money is the subsidy, under PMFME its grant. */
   | 'subsidy'
+  /** Dues unpaid when the return is filed (PR-04): a new business has filed none. */
+  | 'dues'
   /** Interest in the holiday, paid or added to the loan, and its stated assumption: there is no holiday. */
   | 'holidayInterest'
   /** A limit typed: the engine works it out, or none is asked. */
@@ -46,6 +49,18 @@ const months = (t: string) => (t.trim() ? parseAmount(t, false) : undefined);
 const wcBy = (s: ReportState) => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
 
 export const REPORT_CHOICES: ReportRule[] = [
+  {
+    choice: 'purpose', when: 'A new business', holds: (s) => s.purpose === 'new',
+    rulesOut: [{ id: 'dues', what: 'Dues unpaid when the return is filed: a new business has filed no return' }],
+  },
+  {
+    choice: 'scheme', when: 'No government scheme', holds: (s) => s.scheme === '',
+    rulesOut: [{ id: 'subsidy', what: 'A capital subsidy: it comes with a scheme' }],
+  },
+  {
+    choice: 'otherScheme', when: 'A scheme that gives no capital subsidy', holds: (s) => s.scheme === 'other' && otherScheme(s.otherScheme)?.subsidy === 'none',
+    rulesOut: [{ id: 'subsidy', what: 'A capital subsidy: Stand-Up India and the AIF give none' }],
+  },
   {
     choice: 'borrower', when: 'A firm or a company borrows', holds: (s) => !!s.borrower && s.borrower !== 'proprietor',
     rulesOut: [{ id: 'drawings', what: 'The owner’s drawings a month: a proprietor’s question' }],
@@ -112,11 +127,13 @@ export function fitted(s: ReportState): ReportState {
   if (ruledOut(x).has('scheme:pmfme') && x.scheme === 'pmfme') x = { ...x, scheme: '' };
   const out = ruledOut(x);
   if (out.has('subsidy') && x.subsidy.trim()) x = { ...x, subsidy: '' };
+  if (out.has('dues') && x.dues) { const { dues: _, ...rest } = x; x = rest; }
   if (out.has('collateral') && x.collateral.trim()) x = { ...x, collateral: '' };
   if (out.has('holidayInterest') && x.loan.holidayInterest) { const { holidayInterest: _, ...loan } = x.loan; x = { ...x, loan }; }
   if (out.has('wcLimit') && x.wcLimit.trim()) x = { ...x, wcLimit: '' };
   if (out.has('wcRate') && x.wcRate.trim()) x = { ...x, wcRate: '' };
   if (out.has('drawings') && x.drawings?.trim()) x = { ...x, drawings: '' };
   if (out.has('machinery') && x.cost.machinery.trim()) x = { ...x, cost: { ...x.cost, machinery: '' } };
+  if (out.has('machinery') && (x.quotations || x.vehicles)) { const { quotations: _q, vehicles: _v, ...rest } = x; x = rest; }
   return x;
 }

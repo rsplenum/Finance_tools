@@ -215,7 +215,8 @@ export function diagnose(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Leve
 export function collateralNeeded(r: Report, x: ReportInput, c: Case = 'fresh', lv?: Levels): number | undefined {
   if (r.mudra) return undefined;
   const level = levelFor('securityCover', c, lv), rsvPct = DATA.collateral.rsvPct;
-  const need = rsvNeeded(r, level);
+  // The paper securities already offered count first (W3, PR-15); property makes up the rest.
+  const need = rsvNeeded(r, level) - (r.papers?.counted ?? 0);
   if (need <= EPS) return 0;
   const mv = Math.ceil((need * 100) / rsvPct - 1e-6);
   const cover = (m: number) => {

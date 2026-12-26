@@ -87,7 +87,7 @@ describe('the report: one form, two ways (MODE3)', () => {
   });
 
   it('C: a figure typed over an assumption is used and counted as the reader\'s', () => {
-    const mine: ReportState = { ...S, days: { ...S.days, stock: '45' }, wcRate: '12', loan: { ...S.loan, moratoriumMonths: '6', repayment: 'monthly' }, subsidy: '2 L' };
+    const mine: ReportState = { ...S, days: { ...S.days, stock: '45' }, wcRate: '12', loan: { ...S.loan, moratoriumMonths: '6', repayment: 'monthly' }, scheme: 'other', otherScheme: 'custom', subsidy: '2 L' };
     const x = inputOf(mine);
     expect([x.loan.moratoriumMonths, x.loan.style, x.wcRatePct, x.subsidy]).toEqual([6, 'equal-principal', 12, 200000]);
     expect(inputOf(mine)).not.toEqual(inputOf(S));
@@ -107,13 +107,13 @@ describe('the report: one form, two ways (MODE3)', () => {
     // A firm that makes goods, a new unit, the limit worked out, nothing backing the loan beyond the project.
     expect(more).toEqual({
       // The working capital is asked inside the cost of the project (PR-06): the limit's rate and the three days, four more.
-      who: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length + 4, yours: 0, optional: 0 },
-      // DSCR8f: the later draws inside the holiday, optional under the loan. The seventh is the bank's required margin (PR-10).
-      loan: { assumed: 7, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 },
-      sales: { assumed: 3, yours: 0, optional: 0 }, costs: { assumed: 1, yours: 0, optional: 2 },
+      who: { assumed: 0, yours: 0, optional: 1 }, cost: { assumed: HEADS.length - simpleCostOf(S).length + 4, yours: 0, optional: 2 },
+      // DSCR8f: the later draws inside the holiday, optional under the loan. The seventh is the bank's required margin (PR-10). No scheme, so no subsidy (PR-04).
+      loan: { assumed: 6, yours: 0, optional: 2 }, security: { assumed: 0, yours: 0, optional: 0 },
+      sales: { assumed: 3, yours: 0, optional: 0 }, costs: { assumed: 1, yours: 0, optional: 3 },
       words: { assumed: 0, yours: 0, optional: 2 },   // the lender and who prepared it, on the cover, with the write-up (POL7)
     });
-    expect(moreWords(more.loan)).toBe('7 filled for you, 2 optional');
+    expect(moreWords(more.loan)).toBe('6 filled for you, 2 optional');
     expect(moreWords({ assumed: 9, yours: 1, optional: 1 })).toBe('9 filled for you, 1 yours, 1 optional');
     expect(moreWords({ assumed: 0, yours: 0, optional: 0 })).toBeUndefined();
     // A link to a box only Professional shows turns Professional on first; a question both ways ask does not.

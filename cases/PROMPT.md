@@ -830,6 +830,9 @@ interface ReportInput {
   wcLimit?: number; wcRatePct?: number;
   /** The collateral's market value (D-UX-52): its realisable sale value counts in the security cover. */
   collateral?: number;
+  /** What else is offered beside a property (W3, PR-15): a deposit, a life policy at its surrender value, savings papers and
+   * gold bonds, each at its value today; the part a lender counts is in engine/data/security.json. */
+  securities?: PaperSecurities;
   /** The promoters' money kept in the business as cash at the start, beyond their share of the project (OR11d): it adds
    * to the capital and the opening cash, never to the project's cost or its means of finance. */
   cashAtStart?: number;
@@ -950,6 +953,9 @@ type FixedHeadId =
   | 'repairs' // Repairs and maintenance
   | 'insurance' // Insurance
   | 'admin' // Admin and other overheads;
+
+/** What is offered beside property, each at its value in rupees (engine/data/security.json). */
+type PaperSecurities = { deposit?: number; insurance?: number; savings?: number; goldBond?: number };
 
 interface LossesBefore { business?: { fy: string; amount: number }[]; depreciation?: number; notCounted?: boolean }
 ```

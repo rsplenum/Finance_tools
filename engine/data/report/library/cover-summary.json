@@ -27,10 +27,10 @@
       "data": { "count": ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] }
     },
     {
-      "id": "cover", "v": 4, "rule": "cover",
+      "id": "cover", "v": 5, "rule": "cover",
       "parts": {
         "request.label": "Proposal",
-        "request": "[wc?A term loan of {loan} and a working-capital limit of {wc}, for a project costing {cost}|A term loan of {loan}, for a project costing {cost}]",
+        "request": "[wc?A term loan of {asked} and a working-capital limit of {wc}, for a project costing {cost}|A term loan of {asked}, for a project costing {cost}][netted?; capital subsidy under {scheme.name}, {subsidy}|]",
         "who.label": "[one?Proprietor|Partners]",
         "date.label": "Date",
         "report.label": "Report",
@@ -44,11 +44,11 @@
       "parts": { "title": "Contents", "summary": "Summary", "annex": "Annex" }
     },
     {
-      "id": "summary.request", "v": 3, "rule": "summary",
+      "id": "summary.request", "v": 4, "rule": "summary",
       "parts": {
         "kick": "Summary",
         "title": "{oneLine}, at {address}",
-        "text": "{name} seeks [wc?a term loan of {loan} and a working-capital limit of {wc}|a term loan of {loan}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes|The partners contribute] {promoter}, {promoter.pct} of the cost of project. Sales commence in {start}."
+        "text": "{name} seeks [wc?a term loan of {asked} and a working-capital limit of {wc}|a term loan of {asked}] for a project costing {cost}. [one?{promoter.name}, the proprietor, contributes|The partners contribute] {promoter}, {promoter.pct} of the cost of project. [netted?The loan is the amount applied for. The capital subsidy of {subsidy} under {scheme.name} is held against it, so interest and instalments run on {loan}. |][subsidised?[otherScheme?A capital subsidy of {subsidy} under {scheme.name} meets part of the cost.|A capital subsidy of {subsidy} meets part of the cost.] |]Sales commence in {start}."
       }
     },
     {
@@ -75,12 +75,13 @@
       "data": { "peels": ["variable", "fixed", "depreciation", "preliminary", "tlInterest", "wcInterest", "guaranteeFee", "tax"] }
     },
     {
-      "id": "summary.money", "v": 4, "rule": "summary",
+      "id": "summary.money", "v": 5, "rule": "summary",
       "parts": {
         "head.what": "Particulars",
         "head.amount": "₹ lakh",
         "cost": "Cost of project",
         "loan": "Term loan sought",
+        "subsidy": "Capital subsidy under {scheme.name}, part of the term loan sought",
         "promoter": "[one?Promoter’s contribution|Promoters’ contribution]",
         "wc": "Working-capital limit sought"
       }

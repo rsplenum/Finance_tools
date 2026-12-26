@@ -6,6 +6,7 @@
  */
 import CMA from '../data/cma.json';
 import REPORT from '../data/report.json';
+import { PAPER_KINDS } from '../security';
 import DSCR from '../data/dscr.json';
 import TAX from '../data/tax.json';
 import ARCH from '../data/architect.json';
@@ -63,11 +64,12 @@ export const SPECS: Record<ToolId, { name: string; page: string; root: string; f
     ],
   },
   report: {
-    name: 'Project report', page: '/project-report', root: 'ReportInput', files: ['engine/report.ts', 'engine/dscr.ts', 'engine/loan.ts', 'engine/tax.ts', 'engine/guarantee.ts'],
+    name: 'Project report', page: '/project-report', root: 'ReportInput', files: ['engine/report.ts', 'engine/dscr.ts', 'engine/loan.ts', 'engine/tax.ts', 'engine/guarantee.ts', 'engine/security.ts'],
     swap: {
       HeadId: `/** A head of the project's cost (engine/data/report.json). */\ntype HeadId =\n${list(R.heads)};`,
       VariableHeadId: `type VariableHeadId =\n${list(R.costHeads.variable)};`,
       FixedHeadId: `type FixedHeadId =\n${list(R.costHeads.fixed)};`,
+      PaperSecurities: `/** What is offered beside property, each at its value in rupees (engine/data/security.json). */\ntype PaperSecurities = { ${PAPER_KINDS.map((k) => `${k}?: number`).join('; ')} };`,
       Category: `type Category = ${keys(pmegp.ownPct)};`,
       Area: `type Area = ${keys(pmegp.subsidyPct.general)};`,
       Activity: `type Activity = ${keys(pmegp.ceiling)};`,

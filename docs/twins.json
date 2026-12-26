@@ -313,6 +313,10 @@
         {
           "file": "site/src/cma/front-words.ts",
           "why": "\"Use this total\" is the GST fold's button, taking the sum without GST into the sales box: an answer, not a fix"
+        },
+        {
+          "file": "site/src/report/Blocks.tsx",
+          "why": "\"Use this\" takes the quotations’ total into the machinery’s cost: an answer, not a fix"
         }
       ]
     },
@@ -1369,6 +1373,12 @@
           "file": "site/src/guide/SchemeBench.tsx",
           "kind": "shared",
           "where": "the scheme and MSME guides' workbench: the total tenure, moratorium inside it, with the report's own line (tenureLine)"
+        },
+        {
+          "file": "site/src/report/officer-notes.ts",
+          "kind": "shared",
+          "where": "project report: the credit officer’s questions on the loan step, worked in engine/officer.ts",
+          "at": "[Mm]oratorium"
         }
       ],
       "skip": [
@@ -2378,6 +2388,12 @@
           "file": "site/src/report/CaseVerdict.tsx",
           "kind": "copy",
           "where": "every industry page (dairy, poultry, restaurant): the h3 over the lender checks and over why it misses and what fixes it",
+          "at": "<h[23]\\b"
+        },
+        {
+          "file": "site/src/report/Blocks.tsx",
+          "kind": "copy",
+          "where": "project report: the headings of the security and quotation blocks",
           "at": "<h[23]\\b"
         }
       ],
@@ -3593,6 +3609,12 @@
           "file": "site/src/guide/workbench.tsx",
           "kind": "shared",
           "where": "the rule workbench (WB1): its typed boxes, through keypad"
+        },
+        {
+          "file": "site/src/report/Blocks.tsx",
+          "kind": "shared",
+          "where": "project report: the scheme’s share, the securities’ values and the quotations, through TextField",
+          "at": "inputMode"
         }
       ],
       "skip": [
@@ -4500,6 +4522,10 @@
         {
           "file": "engine/eligibility-check.ts",
           "why": "the independent second computation, worked again on purpose (CLAUDE.md 15)"
+        },
+        {
+          "file": "engine/other-scheme.ts",
+          "why": "the middle of a stretch of the scale, to read which tier holds it in the second computation; it searches nothing"
         }
       ]
     },
@@ -4870,6 +4896,22 @@
           "file": "site/src/worked/Scenarios.tsx",
           "kind": "shared",
           "where": "DSCR, report: the scenario sheet's name box, said under it (SUBS4)"
+        },
+        {
+          "file": "site/src/report/Blocks.tsx",
+          "kind": "shared",
+          "where": "project report: the business’s name, activity and address on the first step",
+          "at": "boxSaid"
+        },
+        {
+          "file": "site/src/report/offers.ts",
+          "kind": "shared",
+          "where": "project report: a supplier, a quotation’s item and number, the guarantor and the scheme’s own name, off the papers"
+        },
+        {
+          "file": "site/src/report/model.ts",
+          "kind": "shared",
+          "where": "project report: each release’s milestone, off the papers"
         }
       ]
     },

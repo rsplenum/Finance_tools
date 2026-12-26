@@ -27,9 +27,15 @@ export function extrasOf(s: ReportState): Extra[] {
   add('words', 'fld-rep-preparedBy', has(s.doc.preparedBy), 'optional');
   if (s.borrower === 'firm') add('who', 'fld-partners', Object.values(s.partners ?? {}).some((v) => (typeof v === 'string' ? has(v) : !!v)), 'optional');
   if (s.borrower === 'company') add('who', 'fld-company-regime', !!s.companyRegime && s.companyRegime !== 'concessional', 'optional');
+  if (!out.has('dues')) add('who', 'fld-dues', has(s.dues?.amount), 'optional');
   // The cost: the heads this kind of business is not asked, none until typed.
   const asked = simpleCostOf(s);
   for (const h of HEADS) if (!asked.includes(h.id)) add('cost', `fld-cost-${h.id}`, has(s.cost[h.id]));
+  // PR-13, PR-14: the part of the machinery that is a vehicle, and the suppliers' quotations; both only for a business that buys machinery.
+  if (!out.has('machinery')) {
+    add('cost', 'fld-vehicles', has(s.vehicles), 'optional');
+    add('cost', 'fld-quotes', !!s.quotations?.length, 'optional');
+  }
   // The loan and the other money.
   if (!out.has('subsidy')) add('loan', 'fld-subsidy', has(s.subsidy));
   add('loan', 'fld-unsecured', has(s.unsecured));
@@ -55,6 +61,7 @@ export function extrasOf(s: ReportState): Extra[] {
   add('costs', 'fld-fixedYears', has(s.fixedYears), 'optional');
   // The costs by head are one offer, however many heads are typed.
   add('costs', 'rep-heads', [...Object.values(s.heads?.variable ?? {}), ...Object.values(s.heads?.fixed ?? {})].some(has), 'optional');
+  add('costs', 'fld-employees', has(s.employees), 'optional');
   return list;
 }
 
@@ -68,4 +75,4 @@ export function moreOf(list: Extra[], head: ExtraHead): More {
   };
 }
 /** Whether a box shows only in Expert, so a link to it turns Professional on first. */
-export const proOnly = (s: ReportState, id: string) => extrasOf(s).some((e) => e.id === id || id.startsWith(`${e.id}-`)) || /^fld-(concession|partners|running|head|draw)-/.test(id);
+export const proOnly = (s: ReportState, id: string) => extrasOf(s).some((e) => e.id === id || id.startsWith(`${e.id}-`)) || /^fld-(concession|partners|running|head|draw|quote|dues)-/.test(id);
