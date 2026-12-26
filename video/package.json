@@ -9,6 +9,8 @@
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit",
     "prepare:assets": "node scripts/prepare-assets.mjs",
+    "sfx": "node scripts/generate-sfx.mjs",
+    "stills": "node scripts/stills.mjs",
     "render:landscape": "node scripts/render.mjs landscape",
     "render:vertical": "node scripts/render.mjs vertical",
     "render:both": "node scripts/render.mjs landscape vertical",

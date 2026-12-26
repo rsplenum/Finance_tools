@@ -15,9 +15,8 @@ export const concurrency = Math.max(1, cpus().length);
 
 /** Every warning or error the page prints; the caller stops on any. */
 export const said = [];
-/** Where the marked parts stood, when a still is asked to say (`measure`). */
-export const places = [];
-export const onBrowserLog = ({ type, text }) => { if (text.startsWith('SAFE ')) places.push(JSON.parse(text.slice(5))); else if (type === 'error' || type === 'warning') said.push(`${type}: ${text}`); };
+
+export const onBrowserLog = ({ type, text }) => { if (type === 'error' || type === 'warning') said.push(`${type}: ${text}`); };
 
 export const openFilm = async (inputProps = {}) => {
   if (!existsSync(`${HERE}public/assets/pdf-cover.png`)) throw new Error('public/assets is empty: run `npm run prepare:assets` first');

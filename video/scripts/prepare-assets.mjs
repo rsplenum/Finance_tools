@@ -1,19 +1,20 @@
 /**
- * Everything the film shows, taken from the real Kiran Packaging report (the site's sample project report, engine case
- * `cgtmse`) as it stands in this repo: the PDF's pages at 300 dpi, the Word copy's page, the workbook's cells and check
- * formulas, clean crops of the live tool, and the ratios the tool shows as its Moratorium slider moves. It stops when a
- * figure read one way differs from the same figure read another way, so the film cannot drift from the report.
+ * Everything the film shows, taken from the site's own writers and engine as they stand in this repo: the real Kiran
+ * Packaging report (engine case `cgtmse`) as a PDF at 300 dpi, a Word copy and a workbook; one page of each of the seven
+ * documents; and what the engine gives at every stop of the film's scrubber. It stops when a figure read one way differs
+ * from the same figure read another way, so the film cannot drift from the report.
  *
- *   npm run build                      (in the repo's root, once: the tool is captured from site/dist)
- *   npm run prepare:assets             (in video/; about a minute)
+ *   npm run build                      (in the repo's root, once: the tool's own slider is read from site/dist)
+ *   npm run prepare:assets             (in video/; about half a minute)
  *
  * Writes public/assets/*.png and src/kiran.json (committed, so a change in the engine shows as a diff).
  */
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { engine, REPO } from './engine.mjs';
 
 /** The day the report is dated, held still so that two runs write the same pages. */
@@ -44,7 +45,16 @@ const at = {
   sensitivity: pageOf(/^08 Sensitivity analysis/m, '08 Sensitivity analysis'),
   schedule: pageOf(/^\s*G Term loan repayment schedule/m, 'G Term loan repayment schedule'),
 };
-for (const [name, n] of Object.entries(at)) run('pdftoppm', ['-r', '300', '-png', '-singlefile', '-f', `${n}`, '-l', `${n}`, file('kiran.pdf'), join(OUT, `pdf-${name}`)]);
+at.scheduleEnd = at.schedule + 1; at.particulars = pageOf(/^\s*D Debt service coverage computation/m, 'D Debt service coverage computation');
+const later = promisify(execFile), draw = (pdf, n, dpi, name) => later('pdftoppm', ['-r', `${dpi}`, '-png', '-singlefile', '-f', `${n}`, '-l', `${n}`, pdf, join(OUT, name)]);
+/* one page of each of the seven documents, for the deck: the site's own samples */
+const { papers } = await e.load('tests/papers.ts'), { pdfOf } = await e.load('site/src/doc/pdf.ts'), all = new Map(papers());
+const DECK = [['cma', 'sample cma', 2], ['dscr', 'sample dscr', 1], ['projections', 'projections P', 4], ['eligibility', 'sample eligibility', 1], ['estimate', 'sample estimate', 1], ['schedule', 'sample schedule', 3]];
+for (const [id, key] of DECK) writeFileSync(file(`${id}.pdf`), pdfOf(all.get(key) ?? stop(`tests/papers.ts has no "${key}"`), TODAY));
+await Promise.all([...Object.entries(at).map(([name, n]) => draw(file('kiran.pdf'), n, 300, `pdf-${name}`)), ...DECK.map(([id, , n]) => draw(file(`${id}.pdf`), n, 150, `deck-${id}`))]);
+/* where the parts filmed close stand on their page, as shares of its width and height */
+const wordsOn = (n) => { const x = run('pdftotext', ['-bbox', '-f', `${n}`, '-l', `${n}`, file('kiran.pdf'), '-']), [, w, h] = x.match(/<page width="([\d.]+)" height="([\d.]+)"/); return [...x.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</g)].map((m) => ({ t: m[5], x0: m[1] / w, y0: m[2] / h, x1: m[3] / w, y1: m[4] / h })); };
+const spot = (n, t, i = 0) => { const w = wordsOn(n).filter((x) => x.t === t)[i] ?? stop(`page ${n} has no word "${t}" (${i})`), r = (v) => Math.round(v * 1e4) / 1e4; return { x0: r(w.x0), y0: r(w.y0), x1: r(w.x1), y1: r(w.y1) }; };
 const glance = pages[at.glance - 1], cover = pages[0], schedule = pages[at.schedule - 1];
 const [cr, tol, , avg] = once(glance, /Current ratio\s+TOL\/TNW.*\n([^\n]+)/, 'the first row of ratios').match(/\d+\.\d+(?=\s+[≥≤])/g);
 const [low] = once(glance, /Minimum DSCR\s+Interest coverage.*\n([^\n]+)/, 'the second row of ratios').match(/\d+\.\d+(?=\s+[≥≤])/g);
@@ -93,41 +103,17 @@ same('The lowest DSCR', sheet.B18.v.toFixed(2), low);
 const { serveDist } = await import(pathToFileURL(join(REPO, 'scripts/serve-dist.mjs')).href), { launch } = await import(pathToFileURL(join(REPO, 'scripts/browser.mjs')).href);
 const { BASE, server } = await serveDist(), browser = await launch();
 const open = async (width) => {
-  const p = await (await browser.newContext({ viewport: { width, height: 1400 }, deviceScaleFactor: 3, colorScheme: 'light', reducedMotion: 'reduce' })).newPage();
+  const p = await (await browser.newContext({ viewport: { width, height: 1400 }, colorScheme: 'light', reducedMotion: 'reduce' })).newPage();
   p.setDefaultTimeout(10_000);
   await p.goto(`${BASE}/project-report/?example=guide-cgtmse`);
   await p.locator('astro-island:not([ssr]) [data-builder]').first().waitFor();
   await p.waitForFunction(() => !document.body.innerText.includes('Working it out'));
   return p;
 };
-const shots = {};
-let moves = [];
+const moves = [];
 try {
   const p = await open(1440);
   const step = async (id) => { await p.getByTestId(`rep-bar-${id}`).first().click(); await p.locator('[data-step]:not([hidden]) h2').first().waitFor(); await p.waitForTimeout(400); };
-  /** One element of the page, alone, with a little of its own ground round it. */
-  const crop = (name, target, pad = 6) => cropOf(p, name, target, pad), cropOf = async (p, name, target, pad = 6) => {
-    await p.evaluate(() => document.activeElement?.blur()); await p.mouse.move(0, 0);
-    const box = (await target.boundingBox()) ?? stop(`the tool does not show ${name}`), y = await p.evaluate(() => scrollY);
-    const clip = { x: box.x - pad, y: box.y + y - pad, width: box.width + 2 * pad, height: box.height + 2 * pad };
-    await p.screenshot({ path: join(OUT, `ui-${name}.png`), clip, fullPage: true, animations: 'disabled', caret: 'hide' });
-    shots[name] = { w: Math.round(clip.width), h: Math.round(clip.height) };
-  };
-  /** A field with its label, its box and the figure read back in words; what the field explains below is left out. */
-  const field = async (name, id) => {
-    const box = await p.evaluate((i) => { const el = document.getElementById(i), label = document.querySelector(`label[for="${i}"]`).getBoundingClientRect(), row = el.parentElement.getBoundingClientRect(), said = document.getElementById(`${i}-short`)?.getBoundingClientRect(); return { x: row.left, y: label.top + scrollY, w: row.width, h: (said?.bottom ?? row.bottom) - label.top }; }, id);
-    await p.evaluate(() => document.activeElement?.blur());
-    const clip = { x: box.x - 6, y: box.y - 6, width: box.w + 12, height: box.h + 12 };
-    await p.screenshot({ path: join(OUT, `ui-${name}.png`), clip, fullPage: true, animations: 'disabled', caret: 'hide' });
-    shots[name] = { w: Math.round(clip.width), h: Math.round(clip.height) };
-  };
-  await step('kind'); await crop('activity', p.locator('label:has(#fld-kind-making)'));
-  await step('cost'); await field('building', 'fld-cost-building'); await field('machinery', 'fld-cost-machinery');
-  await step('loan'); await field('loan', 'fld-tl-amount'); await field('rate', 'fld-tl-rate'); await field('tenure', 'fld-tenure');
-  await crop('means', p.locator('[data-step]:not([hidden]) dl').first(), 0);
-  { const q = await open(320); await q.getByTestId('rep-bar-loan').first().click(); await q.waitForTimeout(500); await cropOf(q, 'means-narrow', q.locator('[data-step]:not([hidden]) dl').first(), 0); await q.context().close(); }
-  // The loan's box before it is filled, for the frames in which it is.
-  { const was = await p.inputValue('#fld-tl-amount'); await p.fill('#fld-tl-amount', ''); await p.waitForTimeout(300); await field('loan-empty', 'fld-tl-amount'); await p.fill('#fld-tl-amount', was); await p.waitForTimeout(300); }
   /* the Moratorium slider, a month at a time: the figures the tool shows at each stop */
   await step('check');
   const slider = p.getByTestId('rep-lever-moratorium').first().getByRole('slider'), read = async () => {
@@ -137,26 +123,46 @@ try {
   };
   // The slider counts months away from the plan: the head above it says the planned moratorium.
   const planned = Number((await p.getByTestId('rep-lever-moratorium').first().innerText()).match(/(\d+)\s+months/)?.[1] ?? stop('the slider does not say the planned moratorium'));
-  await slider.focus(); await crop('moratorium', p.getByTestId('rep-lever-moratorium').first());
-  for (let i = 0; i < 4; i++) { if (i) { await slider.focus(); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(900); } moves.push(await read()); }
+  for (let i = 0; i < 9; i++) { if (i) { await slider.focus(); await p.keyboard.press('ArrowUp'); await p.waitForTimeout(700); } moves.push(await read()); }
+  if (moves.some((m, i) => m.months !== 4 + i)) stop(`the tool’s slider gave ${moves.map((m) => m.months)} months, not 4 to 12`);
 } finally { await browser.close(); server.close(); }
 
-/* ---- the same moves worked straight through the engine, which also gives the project IRR at each stop ---- */
+/* ---- the scrubber: every stop worked straight through the engine, and its loan worked a second time here ---- */
 const { carriedCase } = await e.load('site/src/report/carry.ts'), { preview } = await e.load('site/src/report/model.ts'), { readAll, reportDoc } = await e.load('site/src/report/document.ts');
-for (const m of moves) {
-  const base = carriedCase('cgtmse', '', TODAY), s = { ...base, loan: { ...base.loan, moratoriumMonths: `${m.months}` } }, p = preview(s), text = JSON.stringify(reportDoc(readAll(s, p), p, DAY));
-  const at = (label) => text.match(new RegExp(`"label":"${label}"(?:,"sub":"[^"]*")?,"value":"([\\d.]+%?)"`))?.[1] ?? stop(`the report has no ${label} at ${m.months} months`);
-  for (const [label, k] of [['Current ratio', 'cr'], ['TOL/TNW', 'tol'], ['Average DSCR', 'avg'], ['Minimum DSCR', 'low']]) same(`${label} at ${m.months} months`, at(label), m[k]);
-  m.irr = at('Project IRR');
-}
-for (const [k, v] of Object.entries({ cr, tol, avg, low, irr })) same(`${k} in the PDF and the tool`, v, moves[0][k]);
-await e.close(); rmSync(TMP, { recursive: true, force: true });
+/** The month-wise loan by plain arithmetic: interest only for the moratorium, then equal instalments. */
+const byHand = (loan, months, count) => { const r = 0.1025 / 12, emi = (loan * r) / (1 - (1 + r) ** -count), out = []; let owed = loan; for (let m = 0; m < months; m++) out.push([owed * r, 0]); for (let k = 1; k <= count; k++) { const i = owed * r, p = k === count ? owed : emi - i; out.push([i, p]); owed -= p; } return out; };
+const base = carriedCase('cgtmse', '', TODAY), CASES = ['Base case', 'Adverse case', 'Severe case'];
+/** One stop: the loan, with the cost, the sales, the fixed costs and the drawings grown in the same proportion. */
+const stopAt = (months, lakhs) => {
+  const k = lakhs / 40, s = { ...base, loan: { ...base.loan, moratoriumMonths: `${months}`, amount: `${lakhs} L` }, cost: { ...base.cost, building: `${12 * k} L`, machinery: `${38 * k} L` }, products: [{ ...base.products[0], units: `${500000 * k}` }], fixedMonth: `${1.6 * k} L`, drawings: `${20000 * k}` };
+  const p = preview(s), doc = reportDoc(readAll(s, p), p, DAY), text = JSON.stringify(doc), here = `${months} months, ₹${lakhs} lakh`;
+  const at = (label) => text.match(new RegExp(`"label":"${label}"(?:,"sub":"[^"]*")?,"value":"([\\d.]+%?)"`))?.[1] ?? stop(`the report has no ${label} at ${here}`);
+  const years = p.schedule.years.map((y) => ({ fy: y.fy, i: Math.round(y.n.interest), p: Math.round(y.n.principal) })), hand = {};
+  byHand(lakhs * 1e5, months, p.schedule.count).forEach(([i, pr], m) => { const d = new Date(Date.UTC(2026, 11 + m, 1)), y = d.getUTCFullYear() - (d.getUTCMonth() < 3 ? 1 : 0), fy = `${y}-${String(y + 1).slice(2)}`; (hand[fy] ??= [0, 0])[0] += i; hand[fy][1] += pr; });
+  same(`The years of the loan at ${here}`, years.map((y) => y.fy).join(), Object.keys(hand).join());
+  for (const y of years) if (Math.abs(y.i - hand[y.fy][0]) > 2 || Math.abs(y.p - hand[y.fy][1]) > 2) stop(`${y.fy} at ${here}: the engine has ${y.i} and ${y.p}, by hand ${hand[y.fy]}`);
+  const chart = JSON.parse(`{${text.match(/"rows":\[\{"label":"[^"]*","values":\[[^\]]*\],"texts":\[[^\]]*\],"group":"Base case"\}[\s\S]*?\]\}/)?.[0].replace(/\}$/, '') ?? stop('the report has no sensitivity chart')}}`).rows;
+  const cases = CASES.map((c) => chart.filter((r) => r.group === c).map((r) => [r.label, r.values[0]]));
+  /* the report's own minimum of each case: a part first year of sales (the severe case starts three months late) sets none (D-POL-58) */
+  const table = text.slice(text.indexOf('Case and change assumed')), lows = CASES.map((c) => table.slice(table.indexOf(c)).match(/(\d+\.\d\d) · 20\d\d-\d\d/)?.[1] ?? stop(`no minimum for the ${c} at ${here}`));
+  cases.forEach((c, i) => same(`The ${CASES[i]}’s minimum at ${here}`, Math.min(...c.slice(i === 2 ? 1 : 0).map((x) => x[1])).toFixed(2), lows[i]));
+  const out = { months, lakhs, lows, cr: at('Current ratio'), tol: at('TOL/TNW'), avg: at('Average DSCR'), low: at('Minimum DSCR'), irr: at('Project IRR'), years, cases: cases.map((c) => c.map((x) => x[1])) };
+  same(`The lowest DSCR at ${here}`, lows[0], out.low);
+  return out;
+};
+const stops = [];
+for (let m = 4; m <= 12; m++) stops.push(stopAt(m, 40));
+for (let l = 45; l <= 285; l += 5) stops.push(stopAt(12, l));
+for (const [i, m] of moves.entries()) for (const k of ['cr', 'tol', 'avg', 'low']) same(`${k} at ${m.months} months, in the tool and the engine`, m[k], stops[i][k]);
+for (const [k, v] of Object.entries({ cr, tol, avg, low, irr })) same(`${k} in the PDF and at the scrubber’s first stop`, v, stops[0][k]);
+await e.close();
 
 const row = glance.split('\n'), under = (head) => row[row.findIndex((l) => l.includes(head)) + 1].match(/[≥≤]\s*\d+\.\d+/g).map((t) => Number(t.slice(1)));
 const [crMark, tolMark, , avgMark] = under('Current ratio'), [lowMark] = under('Minimum DSCR');
 const emi = `₹${once(schedule, /Instalment: ₹([\d,]+) a month/, 'the instalment')}`, last = pages.slice(at.schedule - 1).join('\n').match(/[A-Z][a-z]{2} \d{4}\s+(\d+)\s+[\d,]+\s+[\d,]+\s+0\b/)?.[1] ?? stop('the schedule does not end at nil');
 const adverse = once(pages[at.sensitivity - 1], /Adverse case · [\s\S]{0,120}?(\d\.\d\d) · 20/, 'the adverse case’s minimum DSCR');
-const lakh = `₹${(Math.round(num(outlay) / 1000) / 100).toFixed(2)} lakh`;
-const kiran = { day: DAY, pages: pages.length, at, outlay, lakh, emi, instalments: Number(last), adverse, loan, own, rate, marks: { cr: crMark, tol: tolMark, avg: avgMark, low: lowMark }, moves, formulas, sheet, shots };
-writeFileSync(join(HERE, 'src/kiran.json'), `${JSON.stringify(kiran, null, 1)}\n`);
-console.log(`prepare-assets: ${pages.length}-page PDF, ${formulas} formulas with no error, ${Object.keys(shots).length} crops; outlay ${outlay}, minimum DSCR ${low}, project IRR ${irr}`);
+const [costAt, meansAt] = [0, 1].map((i) => spot(at.glance, num(outlay).toLocaleString('en-IN'), i)).sort((a, b) => a.x0 - b.x0), totals = { cost: costAt, means: meansAt }, heads = { cost: spot(at.glance, 'Particulars'), means: spot(at.glance, 'Source') };
+const kiran = { day: DAY, pages: pages.length, at, outlay, emi, instalments: Number(last), adverse, loan, own, rate, marks: { cr: crMark, tol: tolMark, avg: avgMark, low: lowMark }, stops, formulas, sheet, spots: { totals, heads } };
+writeFileSync(join(HERE, 'src/kiran.json'), JSON.stringify(kiran).replace(/\},\{"months"/g, '},\n{"months"').replace(/,"(stops|sheet|spots|formulas)"/g, ',\n"$1"') + '\n');
+rmSync(TMP, { recursive: true, force: true });
+console.log(`prepare-assets: ${pages.length}-page PDF, ${formulas} formulas with no error, ${stops.length} scrubber stops; outlay ${outlay}, minimum DSCR ${low}, project IRR ${irr}`);

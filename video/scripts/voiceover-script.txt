@@ -1,18 +1,27 @@
-ARTHAGANIT, 60-SECOND FILM: VOICEOVER
+ARTHAGANIT, 42-SECOND FILM: VOICEOVER
 
-For Sarvam AI Bulbul. Calm Indian English, one speaker, pace 1.0.
-Paste only the five paragraphs under the line. Keep the blank lines: the film finds each beat by the pause between two paragraphs.
-Beats start at 0, 5, 15, 32 and 52 seconds. A beat may start up to 5 seconds early or late, and the picture follows. The whole track must end by 60 seconds.
-Save it as video/public/voiceover.mp3 or voiceover.wav, then run: npm run render:both
+For Sarvam AI Bulbul. Indian English, one speaker, confident and unhurried, pace 1.0 to 1.1.
+93 words in nine lines. Each line starts at the time beside it, counted from the start of the film, and ends before the next.
+Read only the words after the time. Leave silence between two lines: the sounds under them stay audible.
+Save the whole track as video/public/voiceover.mp3 (it plays from 0:00.2 and must be under 41.8 seconds), then run: npm run render:both
+The sounds drop to under half their level by themselves when the file is there.
 
 ----------------------------------------------------------------
 
-A bank asks for a project report, CMA data and DSCR.
+0:00.2   Seven bank documents. Zero broken formulas.
 
-Then the banker adjusts the moratorium, and one small change breaks six Excel sheets. Some online portals ask for your phone number first.
+0:03.7   From the project report to the repayment schedule, on Arthaganit.
 
-On arthaganit dot com, you answer questions about the business: its activity, the cost, the loan, the interest rate. Your browser works out the ratios and checks them against the usual bank benchmarks. Move the moratorium, and the DSCR, the current ratio and TOL by TNW move with it.
+0:08.3   One bank query shouldn't break six sheets.
 
-You get a print-ready PDF: cost and means of finance, sensitivity, the month-wise repayment schedule. The Excel carries formulas that check its totals. The Word copy is yours to edit, on your own letterhead. No sign-up, no OTP. See the free preview before you pay.
+0:12.0   Change the moratorium, or raise the loan. DSCR, current ratio, TOL by TNW and project IRR follow at once.
 
-Arthaganit. Bank-ready loan documents, worked out in your browser. Arthaganit dot com.
+0:20.3   Cost of project matches means of finance, to the rupee. Three cases tested. All eighty-four instalments, month by month.
+
+0:27.8   Three hundred and eighty-seven live formulas. Variance: zero rupees.
+
+0:33.2   Print the PDF. Check the Excel. Edit the Word copy.
+
+0:36.6   No sign-up. No OTP. In your browser.
+
+0:39.2   Arthaganit dot com. Bank-ready loan files.

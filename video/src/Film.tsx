@@ -1,40 +1,29 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Audio, AbsoluteFill, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { Captions } from './Captions';
-import { C, FONT, ShapeOf } from './kit';
-import { EndCard } from './scenes/EndCard';
-import { Friction } from './scenes/Friction';
-import { Hook } from './scenes/Hook';
-import { Instrument } from './scenes/Instrument';
-import { Proof } from './scenes/Proof';
-import { CUES, filmFrame } from './timing';
+import { AbsoluteFill, Audio, Sequence, staticFile, useVideoConfig } from 'remotion';
+import { FONT, ShapeOf } from './kit';
+import { ColdOpen } from './shots/1-ColdOpen';
+import { Suite } from './shots/2-Suite';
+import { Pain } from './shots/3-Pain';
+import { Cockpit } from './shots/4-Cockpit';
+import { Flyover } from './shots/5-Flyover';
+import { Formulas } from './shots/6-Formulas';
+import { Files } from './shots/7-Files';
+import { Trust } from './shots/8-Trust';
+import { End } from './shots/9-End';
+import { CUES, DEBUG_SAFE_ZONE, SHOTS, VOICE } from './timing';
 
-export type FilmProps = { voice: string | null; starts: number[]; measure?: boolean };
-
-/** For the contact sheets: prints where every part marked `data-safe` stands, its words or else its box. */
-const tellSafe = (film: HTMLElement) => {
-  const o = film.getBoundingClientRect(), tell = (what: string, r: DOMRect) => console.log(`SAFE ${JSON.stringify({ what, left: Math.round(r.left - o.left), right: Math.round(r.right - o.left), top: Math.round(r.top - o.top), bottom: Math.round(r.bottom - o.top) })}`);
-  for (const el of Array.from(film.querySelectorAll('[data-safe]'))) {
-    if (!el.textContent) { tell(el.getAttribute('data-safe')!, el.getBoundingClientRect()); continue; }
-    const words = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (words.nextNode()) { const range = document.createRange(); range.selectNodeContents(words.currentNode); tell(words.currentNode.textContent!, range.getBoundingClientRect()); }
-  }
+const PICTURES = [ColdOpen, Suite, Pain, Cockpit, Flyover, Formulas, Files, Trust, End];
+/** One shot on its own, on its own frames. */
+export const Shot = ({ n }: { n: number }) => {
+  const { width: w, height: h } = useVideoConfig(), Picture = PICTURES[n];
+  return <ShapeOf.Provider value={{ w, h, tall: h > w }}><AbsoluteFill style={{ fontFamily: FONT, fontKerning: 'normal', WebkitFontSmoothing: 'antialiased', overflow: 'hidden' }}><Picture /></AbsoluteFill></ShapeOf.Provider>;
 };
-
-export const Film = ({ voice, starts, measure }: FilmProps) => {
-  const frame = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), f = filmFrame(frame, starts), tall = h > w, film = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { if (measure && film.current) tellSafe(film.current); }, [measure, f]);
-  return <ShapeOf.Provider value={{ w, h, tall, f }}>
-    <AbsoluteFill ref={film} style={{ background: C.paper, fontFamily: FONT, color: C.ink, fontVariantNumeric: 'tabular-nums', overflow: 'hidden', WebkitFontSmoothing: 'antialiased' }}>
-      {f >= CUES.stripOut[0] && <EndCard />}
-      {f >= CUES.glance[0] - 4 && f < CUES.stripOut[1] && <Proof />}
-      {f < CUES.leaveFan[1] && <Hook />}
-      {f >= CUES.sheetIn[0] && f < 520 && <Friction />}
-      {f >= CUES.part[0] && f < CUES.ratiosOut[1] && <Instrument />}
-      {/* the ground under the words: whatever passes there fades into the paper first */}
-      <div style={{ position: 'absolute', left: 0, right: 0, ...(tall ? { top: 0, height: 416, background: `linear-gradient(${C.paper} 84%, rgba(250,249,246,0))` } : { bottom: 0, height: 236, background: `linear-gradient(rgba(250,249,246,0), ${C.paper} 24%)` }) }} />
-      <Captions />
-    </AbsoluteFill>
-    {voice && <Audio src={staticFile(voice)} />}
-  </ShapeOf.Provider>;
+export type FilmProps = { voice: boolean };
+export const Film = ({ voice }: FilmProps) => {
+  const { width, height } = useVideoConfig();
+  return <AbsoluteFill>
+    {SHOTS.map((s, i) => <Sequence key={s.id} name={s.id} from={s.from} durationInFrames={s.to - s.from}><Shot n={i} /></Sequence>)}
+    {CUES.map((c, i) => <Sequence key={i} name={`sound ${c.stem}`} from={c.at} layout="none"><Audio src={staticFile(`sfx/${c.stem}.wav`)} volume={c.level * (voice ? VOICE.duck : 1)} /></Sequence>)}
+    {voice && <Sequence name="voice" from={VOICE.from} layout="none"><Audio src={staticFile(VOICE.file)} /></Sequence>}
+    {DEBUG_SAFE_ZONE && height > width && <AbsoluteFill style={{ boxShadow: `inset 0 -${height * 0.2}px 0 rgba(194,65,12,.18)` }}><div style={{ position: 'absolute', right: 0, top: height * 0.52, bottom: 0, width: width * 0.15, background: 'rgba(194,65,12,.18)' }} /></AbsoluteFill>}
+  </AbsoluteFill>;
 };
