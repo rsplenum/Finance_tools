@@ -1,9 +1,10 @@
 /** REPORT37-W3: the officer's queries and the three ways to make it work (engine/officer.ts), each figure worked again here. */
 import { describe, expect, it } from 'vitest';
-import { fragilityOf, makeItWork, officerQueries, type OfficerAsk, type OfficerQuery, type QueryId, type Stance } from '../engine/officer';
+import { fragilityOf, makeItWork, officerQueries, roomTones, stanceLevers, type OfficerAsk, type OfficerQuery, type QueryId, type Stance } from '../engine/officer';
 import DATA from '../engine/data/officer.json';
 import { diagnose } from '../engine/ratios';
 import { projectReport, type Report, type ReportInput } from '../engine/report';
+import { withLevers } from '../engine/plan';
 import { moved } from '../engine/what-if';
 import { specimenInput } from '../site/src/report/specimen';
 
@@ -108,6 +109,30 @@ describe('three ways to make it work', () => {
     const s = makeItWork(case_('laundry'), { locked: ['use'], only: ['aggressive'] });
     if (!('stances' in s)) throw new Error('no stances');
     expect(s.stances[0].moves.some((m) => m.id === 'use')).toBe(false);
+  });
+  it('sets each stance on the sliders, and there it still meets all it holds', () => {
+    for (const id of ['laundry', 'snacks', 'boxes'] as const) {
+      const x = case_(id), q = makeItWork(x);
+      if (!('stances' in q)) throw new Error('no stances');
+      for (const st of q.stances) {
+        const on = stanceLevers(x, st), z = withLevers(on.base, on.levers), says = `${id} ${st.id}`;
+        expect(meets(z), says).toBe(st.works);
+        if (st.works) for (const h of st.holds) expect(meets(moved(z, h)), `${says} ${JSON.stringify(h)}`).toBe(true);
+        // The loan, the limit and the terms are the stance's own to the rupee and the month.
+        expect(z.loan.amount as number, says).toBeCloseTo(st.input.loan.amount as number, 6);
+        expect(z.wcLimit ?? 0, says).toBeCloseTo(st.input.wcLimit ?? 0, 6);
+        expect([z.loan.tenureMonths, z.loan.moratoriumMonths], says).toEqual([st.input.loan.tenureMonths, st.input.loan.moratoriumMonths]);
+        expect(z.cashAtStart ?? 0, says).toBeCloseTo(st.input.cashAtStart ?? 0, 6);
+        // Nothing the stance did not move is written, and what no slider holds is named.
+        expect(on.beyond.every((m) => st.moves.includes(m)), says).toBe(true);
+        if (!st.moves.length) expect(z).toEqual(x);
+      }
+    }
+  }, 60000);
+  it('colours the room left by officer.json’s levels, at the edges', () => {
+    expect(roomTones({ salesPct: 0.9, costsPct: 1, ratePoints: 0.2 })).toEqual({ sales: 'thin', costs: 'low', rate: 'thin' });
+    expect(roomTones({ salesPct: 5, costsPct: 4.9, ratePoints: 1 })).toEqual({ sales: 'fine', costs: 'low', rate: 'fine' });
+    expect(roomTones({ costsPct: 7 })).toEqual({ costs: 'fine' });
   });
   it('says no room while a benchmark is missed', () => { expect(fragilityOf(case_('laundry'))).toBeUndefined(); });
 });

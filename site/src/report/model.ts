@@ -11,6 +11,7 @@ import { partnersIn, type PartnersText } from '../partners-in';
 import { duesIn, duesYears, type DuesText } from '../dues-in';
 import { fyRange } from '../../../engine/dscr';
 import type { Filing, LevelId } from '../../../engine/report-compose';
+import type { OwnChapter, TextEdit } from '../../../engine/report-own';
 import { ALL_ANSWERED, questionsLeft, verdictWords } from '../verdict';
 import { ASSUMED_SET, ASSUMPTIONS, SHORTEST_EMIS, TENURE_NEED, TENURE_SHORT, COST_HEADS, HEADS, costsOf, MUDRA, PMEGP, REPORT_REVIEW_BY, limitAboveGap, mudraLevel, mudraShort, PMFME, projectReport, workedLimit, workingCapitalAsk, WORKING_CAPITAL, type AboveGap, type Activity, type Area, type Category, type HeadId, type Report, type ReportInput, type ReportYear } from '../../../engine/report';
 import { parseAmount, parseMonth } from '../../../engine/parse';
@@ -53,6 +54,7 @@ import { worthOf, type Worth } from '../../../engine/worth';
 import { castReport } from '../../../engine/cast';
 import type { Draft, Dropped, NoteId, SectionId } from '../../../engine/narrative';
 import type { CheckGroup, CheckLine } from '../CheckStep';
+import type { Version } from './arrange';
 import {
   inSentence, labelOf, listed, ratioAt, rowOf, upPct, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
   benchmarksNote, cureText, lakhFig, levelsOf, ratiosWord, type BenchmarkText,
@@ -162,6 +164,9 @@ export interface ReportState {
   /** The owners' own facts for the chapters (WRITE1), as typed on the write-up step; read.ts cleans them for the report
    * (a record without its first fact, or a buyer without how firm, stays out and is named, never filled in: rule 14). */
   story?: StoryText;
+  /** Paragraphs of the write-up the owners rewrote, and the chapters they add (PR-29, PR-30; engine/report-own.ts). */
+  edits?: Record<string, TextEdit>;
+  own?: OwnChapter[];
   /** The chapters the owners read and said are right, each by the fingerprint of its words then (read.ts): a change in
    * the words lapses it, a change in a figure alone does not. */
   read?: Record<string, string>;
@@ -171,6 +176,8 @@ export interface ReportState {
   /** SUBS4: up to four scenarios, each a few of these answers changed (the term loan's amount, rate and tenure, the sales,
    * the costs), worked again in full beside the report as planned. Not an input of the report. */
   scenarios?: ScenarioText[];
+  /** PR-28: up to four arrangements pinned over the cockpit's sliders, each its name and every figure it set. */
+  versions?: Version[];
 }
 type Pairs = [string, string][];
 /** The story as typed (WRITE1): every field optional, so a draft kept before it still opens (fields.tsx's useKept). */
@@ -1478,7 +1485,7 @@ export interface WorkView {
 /** A ratio to two places, or to four where two would contradict its verdict (1.2496 against 1.25). */
 export const ratioText = (v: number, level: number) => sidedText(v, level);
 const pctOf = (n: number) => `${+n.toFixed(2)}%`;
-const usesOf = (u?: number[]) => (u ?? []).map(pctOf).join(', ');
+export const usesOf = (u?: number[]) => (u ?? []).map(pctOf).join(', ');
 const priceText = (n: number) => `₹${inr(n, Number.isInteger(n) ? 0 : 2)}`;
 
 /** Make it work on the page: none while the report has no figures, or misses nothing (the security cover aside) and its cash
@@ -1673,7 +1680,7 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     moratorium: { move: `+${l.moratorium} month${l.moratorium === 1 ? '' : 's'}`, to: `A moratorium of ${y.loan.moratoriumMonths} months`, max: q.termRoom - l.instalments * q.monthsEach,
       fig: { n: `${y.loan.moratoriumMonths}`, unit: y.loan.moratoriumMonths === 1 ? 'month' : 'months' } },
     instalments: { move: l.instalments < 0 ? `${-l.instalments * q.monthsEach} months less` : `+${l.instalments * q.monthsEach} months`, to: `A total tenure of ${y.loan.tenureMonths} months`, max: Math.floor((q.termRoom - l.moratorium) / q.monthsEach), min: q.fewest,
-      fig: { n: `${y.loan.tenureMonths}`, unit: 'months in total' } },
+      fig: { n: `${y.loan.tenureMonths}`, unit: 'months' } },
   };
   for (const id of LEVER_IDS) {
     const m = moves[id];
@@ -1718,14 +1725,14 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
 const GRID_UP = 1000;
 
 /** A field "Use this plan" writes: its place in the state, its input on the page, its name in the banner (MV3). */
-type Key = 'loan.amount' | 'unsecured' | 'wcLimit' | 'fixed' | 'drawings' | 'sales' | 'utilisation' | 'collateral' | 'loan.moratoriumMonths' | 'tenure'
+export type Key = 'loan.amount' | 'unsecured' | 'wcLimit' | 'fixed' | 'drawings' | 'sales' | 'utilisation' | 'collateral' | 'loan.moratoriumMonths' | 'tenure'
   // Make it work's ways (OR11d) write these too, and mark a question they leave open (`pending`, D-UX-252 (1)).
   | 'salesGrowth' | 'priceGrowth' | 'variablePct' | 'cashAtStart' | 'cost.machinery' | 'pending' | `product.${number}.price` | `product.${number}.units`
   // A way to repay used from Make it work (CHECK1).
   | 'loan.repayment';
 /** `text`: the banner's words when a was-and-now would not read (a question left open). */
 export interface PlanChange { key: Key; field: string; label: string; was: string; now: string; text?: string }
-const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
+export const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
   { key: 'loan.amount', field: 'fld-tl-amount', label: 'Term loan', by: ['promoters', 'unsecured'] },
   { key: 'unsecured', field: 'fld-unsecured', label: 'Unsecured loans', by: ['unsecured'] },
   { key: 'wcLimit', field: 'fld-wcLimit', label: 'Working-capital limit', by: ['wc'] },
@@ -1739,8 +1746,8 @@ const WRITES: { key: Key; field: string; label: string; by: LeverId[] }[] = [
 ];
 // The limit, fixed costs and instalments as the report uses them: worked out, added up from the heads or from simple
 // mode's own questions, which "Use this plan" writes back in their place (D-UX-112).
-const productKey = (k: Key) => { const m = /^product\.(\d+)\.(price|units)$/.exec(k); return m ? { i: +m[1], f: m[2] as 'price' | 'units' } : undefined; };
-const get = (s: ReportState, k: Key): string => {
+export const productKey = (k: Key) => { const m = /^product\.(\d+)\.(price|units)$/.exec(k); return m ? { i: +m[1], f: m[2] as 'price' | 'units' } : undefined; };
+export const get = (s: ReportState, k: Key): string => {
   const pk = productKey(k);
   if (pk) return s.products[pk.i]?.[pk.f] ?? '';
   if (k === 'cost.machinery') return s.cost.machinery;
@@ -1753,7 +1760,7 @@ const get = (s: ReportState, k: Key): string => {
   if (k === 'tenure') return tenureText(s);
   return k.startsWith('loan.') ? s.loan[k.slice(5) as 'amount'] : s[k as 'sales'] ?? '';
 };
-const put = (s: ReportState, k: Key, t: string): ReportState => {
+export const put = (s: ReportState, k: Key, t: string): ReportState => {
   const n = amountOf(t), f = typedHeads(s.heads?.fixed), month = f.reduce((a, [, h]) => a + (amountOf(h) ?? 0), 0);
   if (k === 'wcLimit') return { ...s, wcLimit: t, ...(wcByOf(s) === 'typed' ? {} : { wcBy: 'typed' as const }) };
   const pk = productKey(k);
@@ -1767,6 +1774,9 @@ const put = (s: ReportState, k: Key, t: string): ReportState => {
   if (k === 'fixed' && f.length && month > 0 && n !== undefined) {
     return { ...s, heads: { ...s.heads, fixed: Object.fromEntries(f.map(([id, h]) => [id, figText(+(((amountOf(h) ?? 0) * n) / (12 * month)).toFixed(2))])) } };
   }
+  // Typed a year at a time (SEO3): every year moves by as much, or the years as typed would go on standing over the new figure.
+  const fy = k === 'fixed' && s.fixedYears?.trim() ? fixedYearsOf(s.fixedYears) : [];
+  if (fy[0] && n !== undefined) return { ...s, fixedYears: fy.map((a) => (a === undefined ? '?' : figText(+((a * n) / (fy[0] as number)).toFixed(2)))).join('; ') };
   if (k === 'fixed' && simple(s)) return { ...s, fixedMonth: n === undefined ? t : figText(+(n / 12).toFixed(2)), fixed: '' };
   // The box shows a month's figure while one is typed, so the year's takes its place rather than standing behind it.
   if (k === 'fixed') return { ...s, fixed: t, ...(s.fixedMonth?.trim() ? { fixedMonth: '' } : {}) };
@@ -1779,8 +1789,8 @@ const put = (s: ReportState, k: Key, t: string): ReportState => {
 /** The same figure, give or take the paise a split into heads or months leaves: under a rupee for money only. A share, a
  * count or a rate moves by less than one and is still a change (65% to 64.4% was dropped as "the same", so "Use this"
  * on a better margin wrote nothing: Rahul's review of NEW2). */
-const MONEY_KEYS = new Set<string>(['sales', 'fixed', 'drawings', 'cashAtStart', 'cost.machinery', 'loan.amount', 'wcLimit', 'unsecured', 'collateral']);
-const same = (a: string, b: string, k?: Key) => {
+export const MONEY_KEYS = new Set<string>(['sales', 'fixed', 'drawings', 'cashAtStart', 'cost.machinery', 'loan.amount', 'wcLimit', 'unsecured', 'collateral']);
+export const same = (a: string, b: string, k?: Key) => {
   if (a === b) return true;
   const x = amountOf(a), y = amountOf(b);
   if (x === undefined || y === undefined) return false;

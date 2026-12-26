@@ -446,8 +446,8 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         if (!own) left.terms = false;
         return [...inExcel(made), ...paperOnly(basis), ...(own ? [] : paperOnly(terms))];
       }
-      // The loan in a sentence is the facilities' block said again: the Excel copy's alone once that block prints.
-      case 'cost.loan': return terms.length ? inExcel(made) : made;
+      // The loan in a sentence is the facilities' block said again: the Excel copy's alone once that block prints, unless the owners reworded it.
+      case 'cost.loan': return terms.length && !('mine' in b && b.mine) ? inExcel(made) : made;
       case 'facilities': {
         left.terms = false;
         const rest = terms.flatMap((x): Block[] => {

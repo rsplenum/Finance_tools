@@ -16,8 +16,10 @@ import { LiveSheet, type LiveSheetProps, type SheetFinPair, type SheetFinRow, ty
 import { otherOf } from './offers';
 import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
+import type { OfficerAsked } from './officer-notes';
+import { ruledOut } from './choices';
 import { stepOfBox, type Step, type StepId } from './steps';
-import { inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
+import { costLabel, inputOf, type ReportPreview, type ReportState, type ViewTable } from './model';
 import { glanceKpis, glanceReturns, ratioParts, type GlanceKpi } from './glance';
 
 type Row = [string, string, string?, string?];
@@ -348,3 +350,45 @@ function sumsOf(id: StepId, sums: ReviewSums, view: { tables: ViewTable[] } | un
   return null;
 }
 
+
+/** REPORT37-W4: the case notes on the officer's notepad, five short parts and not a head a step: every answer given, each
+ * changed where it stands; the officer's queries under the line they question; the fields left blank by name alone. */
+export interface NoteLine extends ReviewLine { inline?: (done: () => void) => ComponentChildren; asks: OfficerAsked[] }
+export interface NoteBlank { key: string; label: string; wanted: boolean; inline?: (done: () => void) => ComponentChildren; go: () => void }
+export interface NotePart { id: string; name: string; steps: StepId[]; left: number; lines: NoteLine[]; blanks: NoteBlank[]; added: { label: string; value: string }[]; total?: { label: string; value: string }; loose: OfficerAsked[] }
+const NOTE_PARTS: { id: string; name: string; steps: StepId[] }[] = [
+  { id: 'who', name: 'The business', steps: ['project', 'kind', 'who'] },
+  { id: 'cost', name: 'Cost of project', steps: ['cost'] },
+  { id: 'loan', name: 'Loan and security', steps: ['scheme', 'pmegp', 'pmfme', 'loan', 'security'] },
+  { id: 'sales', name: 'Sales', steps: ['sales'] },
+  { id: 'costs', name: 'Running costs', steps: ['costs'] },
+];
+/** The fields a case may leave blank, each in the part its step belongs to; a head the choices rule out is never offered. */
+const MAY_ADD: [string, string, ReportItemKey?][] = [
+  ['fld-rep-name', 'Business name'], ['fld-rep-activity', 'Activity'], ['fld-rep-address', 'Address'], ['fld-rep-lender', 'Lender'], ['fld-rep-preparedBy', 'Prepared by'],
+  ['fld-subsidy', 'Capital subsidy', 'subsidy'], ['fld-unsecured', 'Unsecured loans'], ['fld-collateral', 'Value of property'], ['fld-cashAtStart', 'Additional cash buffer'], ['fld-fixedYears', 'Fixed costs by year'],
+];
+type ReportItemKey = Parameters<ReturnType<typeof ruledOut>['has']>[0];
+export function buildCaseNotes(p: ReviewProps, asks: OfficerAsked[], wanted: { label: string; to: string }[]): NotePart[] {
+  const sums = reviewSums(inputOf(p.s)), view = p.p.view && !p.p.blocked ? p.p.view : undefined, out = ruledOut(p.s);
+  const has = new Set(p.steps.map((st) => st.id));
+  const cost = view?.tables.find((t) => t.id === 'cost'), typed = new Set(HEADS.map((h) => costLabel(p.s, h)));
+  return NOTE_PARTS.map((part): NotePart => {
+    const steps = part.steps.filter((id) => has.has(id));
+    const rows = steps.flatMap((id) => linesOf(p, id)), keys = new Set(rows.map((l) => l.key));
+    const lines = rows.map((l): NoteLine => { const own = asks.filter((q) => q.box === l.key), inline = p.inlineFor?.(l.key);
+      // The officer's query says a figure past its band and asks for it: never the band's own words as well.
+      return { ...l, ...(own.length ? { note: undefined } : {}), asks: own, ...(inline ? { inline } : {}) }; });
+    const blank = (key: string, label: string, must: boolean): NoteBlank => { const inline = p.inlineFor?.(key); return { key, label, wanted: must, go: () => p.toRow(key), ...(inline ? { inline } : {}) }; };
+    const blanks = [...wanted.filter((w) => steps.includes(stepOfBox(w.to, p.s)) && !keys.has(w.to)).map((w) => blank(w.to, w.label, true)),
+      ...(part.id === 'cost' ? HEADS.filter((h) => !p.s.cost[h.id].trim() && !(h.id === 'machinery' && out.has('machinery'))).map((h) => blank(`fld-cost-${h.id}`, costLabel(p.s, h), false)) : []),
+      ...MAY_ADD.filter(([key, , item]) => !keys.has(key) && steps.includes(stepOfBox(key, p.s)) && !(item && out.has(item))).map(([key, label]) => blank(key, label, false))]
+      .filter((b, i, all) => all.findIndex((x) => x.key === b.key) === i);
+    const total = part.id === 'cost' ? (cost ? { label: SAY.projectCost, value: rs(totalOf(view, 'cost') ?? 0) } : sums.cost ? { label: SAY.soFar, value: rs(sums.cost.total) } : undefined)
+      : part.id === 'sales' && sums.sales ? { label: SAY.salesYear, value: rs(sums.sales.year) }
+        : part.id === 'costs' && sums.costs?.fixedYear !== undefined ? { label: 'Fixed costs in a full year', value: rs(sums.costs.fixedYear) } : undefined;
+    const added = part.id === 'cost' && cost ? cost.rows.filter((r) => r.kind !== 'total' && !typed.has(r.label) && r.values[0]).map((r) => ({ label: r.label, value: `₹${r.values[0]}` })) : [];
+    return { ...part, steps, left: steps.reduce((n, id) => n + (p.done(id) ? 0 : p.left[id] ?? 0), 0), lines, blanks, added, ...(total ? { total } : {}),
+      loose: asks.filter((q) => steps.includes(q.step) && !keys.has(q.box)) };
+  }).filter((x) => x.steps.length > 0);
+}

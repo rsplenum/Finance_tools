@@ -86,7 +86,7 @@ export function Cause({ c, id, plain }: { c: CauseView; id: string; plain?: bool
 export function MendHead({ v, id, part, tests, notes }: { v: MendHeadView; id: string; part: string; tests?: ComponentChildren; notes?: ComponentChildren }) {
   const starred = v.bars.some((b) => b.months < 12);
   return <div data-testid={`${id}-mend`} class="mt-2">
-    <p data-testid={`${id}-mend-count`} class="text-base font-medium text-ink">{v.count}</p>
+    {v.count && <p data-testid={`${id}-mend-count`} class="text-base font-medium text-ink">{v.count}</p>}
     {tests && <div class="max-w-xl">{tests}</div>}
     {v.bars.length > 0 && <div class="mend-chart mt-4 max-w-xl">
       <p class="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 text-sm">

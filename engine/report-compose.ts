@@ -38,6 +38,7 @@ import { firstYearMonthly, type FirstYear, type MonthFigures } from './report-mo
 import { numberWordIn } from './words-check';
 import { oneOf, paperSoldBy } from './sold-by';
 import type { PackPhrase, TradePack } from './report-trades';
+import { ownBlocks, ownPrinted, withEdits, type OwnChapter, type TextEdit } from './report-own';
 
 /** How far two routes to one figure may part: `least` for figures a double holds to the paisa, and above about ₹10¹³
  * (pasted or typed in error, EDGE1) what a double cannot hold closer, so an absurd figure is said, never a crash. */
@@ -107,6 +108,8 @@ export interface ComposeInput {
   filing?: Filing;
   /** Chapters printed though the answers give them nothing to say: the owners' own words go in them (chapter 2's). */
   keep?: string[];
+  /** Paragraphs the owners rewrote, by their name in the chapter (PR-29), and the chapters they add (PR-30): before the declaration. */
+  edits?: Record<string, TextEdit>; own?: OwnChapter[];
 }
 /** The levels of report, from the short to the fullest: one engine, each level choosing its chapters and parts. */
 export type LevelId = 'basic' | 'advanced' | 'professional';
@@ -123,7 +126,7 @@ export type Cell = Span[];
 export interface Row { kind?: 'head' | 'total' | 'mark'; cells: Cell[] }
 interface Marked { rule: string; piece: string }
 export type Block = Marked & (
-  | { kind: 'para'; kick?: Span[]; title?: Span[]; head?: Span[]; spans: Span[] }
+  | { kind: 'para'; kick?: Span[]; title?: Span[]; head?: Span[]; spans: Span[]; /** Reworded by the owners: it prints in every file. */ mine?: true }
   | { kind: 'list'; title?: Span[]; items: { spans: Span[]; see?: string }[] }
   | { kind: 'facts'; title?: Span[]; rows: [Cell, Cell][] }
   | { kind: 'table' | 'picture'; name?: string; no?: string; title?: Span[]; note?: Span[]; head: Cell[]; rows: Row[]; axis?: [Span[], Span[]] }
@@ -248,11 +251,13 @@ class Composer {
   shown: Report;
 
   constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements'],
-    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked, readonly skip: ReadonlySet<string> = new Set(), readonly filing: Filing = {}) {
+    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked, readonly skip: ReadonlySet<string> = new Set(), readonly filing: Filing = {}, readonly own: OwnChapter[] = []) {
     this.shown = castReport(r);
     this.conds = this.conditions();
     const drop = new Set(this.tier.drop ?? []), defs: ChapterDef[] = [];
     for (const d of FORM.chapters) {
+      // The owners' own chapters stand before the last, which ends with the declaration they sign (PR-30).
+      if (d.id === 'close') defs.push(...own.map((o) => ({ no: '', id: `own-${o.id}`, title: o.title })));
       if (!drop.has(d.id)) defs.push(d);
       for (const a of this.tier.add ?? []) if (a.after === d.id) defs.push({ no: '', id: a.id, title: a.title });
     }
@@ -604,7 +609,7 @@ class Composer {
   }
 
   chapterDefs() { return this.form; }
-  title(d: ChapterDef): Span[] { return this.spans(d.title, `chapter ${d.id}`) ?? []; }
+  title(d: ChapterDef): Span[] { return d.id.startsWith('own-') ? [{ t: 'typed', s: d.title }] : this.spans(d.title, `chapter ${d.id}`) ?? []; }
   no(id: string) { return this.nums.get(id) ?? id; }
 
   summary(): Block[] {
@@ -652,6 +657,8 @@ class Composer {
   }
 
   chapter(d: ChapterDef): Chapter {
+    const mine = this.own.find((o) => `own-${o.id}` === d.id);
+    if (mine) return { no: this.no(d.id), id: d.id, title: this.title(d), blocks: ownBlocks(mine.text) };
     const build: Record<string, () => (Block | undefined)[]> = {
       people: () => this.people(), what: () => this.what(), buyers: () => this.buyers(), unit: () => this.unit(), timeline: () => this.timeline(),
       cost: () => this.costs(), sales: () => this.sales(), repay: () => this.repay(), cases: () => this.casesChapter(), risks: () => this.risks(),
@@ -1215,7 +1222,7 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
     cases.push({ c: k, r: kr, minCash: Math.min(...kr.years.map((y) => y.cash)) });
   }
   const months = tier.add?.some((a) => a.id === 'monthly') ? firstYearMonthly(c.input, r) : undefined;
-  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements, tier, months, undefined, c.filing);
+  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements, tier, months, undefined, c.filing, ownPrinted(c.own));
 }
 
 /** The report, put together: the figures from the engine, the story as the borrower gave it, the words from the library. */
@@ -1226,10 +1233,10 @@ export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   // REV46 (UX-46.4): a chapter with nothing to say from the answers is not printed, and the rest are numbered without a gap:
   // put together again without it, so every "Chapter 6" in the words names the chapter as printed. Its needs still stand.
   const empty = first.filter((ch) => !ch.blocks.length && !/^[A-Z]$/.test(ch.no) && !c.keep?.includes(ch.id)).map((ch) => ch.id);
-  const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty), m.filing) : m;
+  const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty), m.filing, m.own) : m;
   const cover = k.cover(), summary = k.summary().filter((b) => !hollow(b)), chapters = k === m ? first : k.chapterDefs().map((d) => k.chapter(d));
   if (k !== m) for (const n of m.needs) if (!k.needs.includes(n)) k.needs.push(n);
-  return { cover, summary, chapters, reading: k.conds['reading.comfortable'] ? 'comfortable' : k.conds['reading.tight'] ? 'tight' : 'short', used: [...k.used].sort(), missing: k.needs };
+  return { cover, summary, chapters: withEdits(chapters, c.edits), reading: k.conds['reading.comfortable'] ? 'comfortable' : k.conds['reading.tight'] ? 'tight' : 'short', used: [...k.used].sort(), missing: k.needs };
 }
 
 /** Which of the words' conditions hold for these facts: for the tests, and for the marked copy. */

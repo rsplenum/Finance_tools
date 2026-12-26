@@ -32,7 +32,7 @@ import { monthText } from '../dscr/model';
 import { breakFigures, iscrBlocks, paperWhy } from '../dscr/document';
 import { LENDER } from '../../../engine/lender';
 import { SITE_NAME } from '../site';
-import { rateText, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, besideLine, filingOf, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type ReportWords, type ViewTable } from './model';
+import { rateText, AREA_CHOICES, CATEGORY_CHOICES, CGTMSE, HEADS, besideLine, filingOf, guaranteeOf, plainOf, pmegpConditions, pmfmeConditions, statusText, tidyAmount, tidyPlain, wcByOf, withMode, type ReportFacts, type ReportPreview, type ReportState, type StoryText, type ReportWords, type ViewTable } from './model';
 import { wordsNeeds, wordsSections } from './words';
 import { activityOf, assumptionsOf, factsOf, inputOf, tarunAsked, tenureText } from './model';
 import { guarantorOf, otherName, otherOf, otherText, paperLabel, papersOffered } from './offers';
@@ -46,7 +46,8 @@ import { drawingsWords } from '../../../engine/prove/paper';
 import { edition, fingerprint as answersPrint, recordLine } from '../../../engine/report-record';
 import type { Part } from '../doc/doc';
 import { DEFAULT_LEVEL, LEVEL_DEFS, composeReport, type ComposeInput, type Composed, type LevelId, type ReportStory, type Span, type StatementId, type StatementTable, type TradeRules } from '../../../engine/report-compose';
-import { fingerprint, isRead, storyFrom } from './read';
+import { fingerprint, isRead, storyFrom, whyNot } from './read';
+import { OWN_TEXT_MOST, OWN_TITLE_MOST } from '../../../engine/report-own';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
 import { issuedDoc } from '../doc/headings';
@@ -695,15 +696,39 @@ function storyOf(s: ReportState, today: string, p?: ReportPreview): ReportStory 
   };
 }
 
+/** The owners' own hand on the words (PR-29, PR-30): what cannot print, or must not (an ID number), stays out. */
+const handOf = (s: ReportState): Pick<ComposeInput, 'edits' | 'own'> => {
+  const fits = (t: string) => !whyNot(t.replace(/[⟦⟧]/g, '').replace(/\s+/g, ' '));
+  const edits = Object.entries(s.edits ?? {}).filter(([, e]) => fits(e.now)), own = (s.own ?? []).filter((o) => fits(o.title) && fits(o.text)).map((o) => ({ ...o, title: o.title.trim().slice(0, OWN_TITLE_MOST), text: o.text.slice(0, OWN_TEXT_MOST) }));
+  return { ...(edits.length ? { edits: Object.fromEntries(edits) } : {}), ...(own.length ? { own } : {}) };
+};
+/** The owners' facts as the write-up holds them: what they typed, or the example's own until they change it. */
+export function storyNow(s: ReportState): StoryText | undefined {
+  if (s.story || !isExample(s)) return s.story;
+  const { story, trade } = specimenInput('snacks', s);
+  return { ...story, steps: story.steps ?? trade.pack?.process } as unknown as StoryText;
+}
+/** The write-up in our words alone, for the page that edits it: the same report before the owners' hand. */
+const ours = new WeakMap<ReportPreview, { s: ReportState; c: Composed | undefined }>();
+export function oursOf(s: ReportState, p: ReportPreview): Composed | undefined {
+  if (!s.edits) return treeOf(s, p);
+  const hit = ours.get(p);
+  if (hit?.s === s) return hit.c;
+  const { edits: _, ...plain } = treeInput(s, p, todayIso()), r = p.view && !p.blocked ? composeReport(plain) : undefined;
+  const c = r && !('needs' in r) && !('blocked' in r) ? r : undefined;
+  ours.set(p, { s, c });
+  return c;
+}
+
 /** What the factory is given: the example's own story and trade pack, or the page's facts alone. */
 export function treeInput(s: ReportState, p: ReportPreview, today: string): ComposeInput {
   if (isExample(s)) {
     const c = specimenInput('snacks', s);
-    return { ...c, story: { ...c.story, report: { ...c.story.report, date: longDate(today) } } };
+    return { ...c, ...handOf(s), story: { ...c.story, ...(s.story ? { ...storyFrom(s.story), machines: c.story.machines, photos: c.story.photos } : {}), report: { ...c.story.report, date: longDate(today) } } };
   }
   const statements: Partial<Record<StatementId, StatementTable>> = {};
   for (const t of p.view?.tables ?? []) if (['pl', 'bs', 'cf', 'dscr', 'wc'].includes(t.id)) statements[t.id as StatementId] = { title: t.title, first: t.first, columns: t.columns, rows: t.rows.map((w) => ({ label: w.label, values: w.values, kind: w.kind })) };
-  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) }, filing: filingOf(fitted(s)), ...(wordsSections(s.words).length ? { keep: ['what'] } : {}) };
+  return { input: inputOf(s), story: storyOf(s, today, p), statements, trade: { rules: rulesOf(s) }, filing: filingOf(fitted(s)), ...handOf(s), ...(wordsSections(s.words).length ? { keep: ['what'] } : {}) };
 }
 
 /** The levels of report for the page's choice (TIERS): each with this report's own chapters at that level, as the engine

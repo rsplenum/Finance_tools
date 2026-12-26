@@ -13,7 +13,7 @@
  */
 import DATA from './data/officer.json';
 import type { Blocked, Needs } from './dscr';
-import { emisOf } from './loan';
+import { emisOf, withHoliday } from './loan';
 import { loanShare, type ShareFor } from './loan-share';
 import { operatingOf } from './operating';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Levels, type RatioId } from './ratios';
@@ -21,6 +21,7 @@ import { limitAboveGap, projectReport, type Category, type Report, type ReportIn
 import { BANDS, reportBands, type BandKind } from './report-bands';
 import { reviewSums } from './report-review';
 import { pressScore, solve, type Move, type PlanId, type Press } from './solve';
+import { AS_TYPED, withLevers, type Levers } from './plan';
 import { apart, lakhCrore, money } from './util';
 import { makeViable } from './viable';
 
@@ -183,4 +184,47 @@ export function makeItWork(x: ReportInput, o: StanceAsk = {}): Stances | Needs |
     out.push({ id, label: d.label, says: d.says, ...(p ? { plan: p.id } : {}), moves: p?.moves ?? [], input, report: r, works, still: dg.misses, holds, ...(room ? { room } : {}), promoters: { now, plan, more: plan - now } });
   }
   return { stances: out };
+}
+
+/** A stance on the report's eight sliders (engine/plan.ts): `levers`, the moves a slider holds; `base`, the inputs with the
+ * moves none holds written in (`beyond`: the cash kept, the prices, a shorter moratorium), the sliders standing on them. */
+export interface OnLevers { base: ReportInput; beyond: Move[]; levers: Levers }
+/** How far above its own share of the sales the one sales slider may go to hold what the stance holds, tenths of a per cent. */
+const SALES_MORE = 25;
+/** The stance as the sliders set it. A stance raises the use of the capacity by the same points each year and the slider by
+ * the same share, so the slider takes the least share, from the stance's own up, at which every benchmark is still met as
+ * planned and under each press the stance holds; when none does, the use stays as the stance has it, under the sliders. */
+export function stanceLevers(x: ReportInput, st: Stance, lv?: Levels): OnLevers {
+  const levers: Levers = { ...AS_TYPED }, beyond: Move[] = [], y = st.input;
+  const base: ReportInput = { ...x, loan: { ...x.loan } };
+  let share: { move: Move; k: number } | undefined;
+  for (const m of st.moves) {
+    if (m.id === 'loan') levers.promoters = m.from - m.to;
+    else if (m.id === 'wc') levers.wc = m.from - m.to;
+    else if (m.id === 'instalments') levers.instalments = m.to - m.from;
+    else if (m.id === 'moratorium' && m.to > m.from) levers.moratorium = m.to - m.from;
+    else if ((m.id === 'use' || m.id === 'sales') && m.from > 0) share = { move: m, k: Math.max(1, Math.ceil((m.to / m.from - 1) * 1000 - 1e-6)) };
+    else beyond.push(m);
+    if (m.id === 'cash') base.cashAtStart = y.cashAtStart;
+    if (m.id === 'price') { base.products = y.products; base.price = y.price; }
+    if (m.id === 'priceGrowth') base.priceGrowthPct = y.priceGrowthPct;
+    if (m.id === 'moratorium' && m.to < m.from) base.loan = withHoliday(base, m.to).loan;
+  }
+  if (!share) return { base, beyond, levers };
+  const holds = (k: number) => {
+    const z = withLevers(base, { ...levers, sales: k }), r = projectReport(z);
+    return isReport(r) && !diagnose(r, z, 'fresh', lv).misses.length && !r.cashShort && pressScore(z, st.holds, lv) <= 0;
+  };
+  // A stance that does not work holds nothing to match: its own share is as near as the slider goes.
+  if (!st.works) return { base, beyond, levers: { ...levers, sales: share.k } };
+  for (let k = share.k; k <= share.k + SALES_MORE; k++) if (holds(k)) return { base, beyond, levers: { ...levers, sales: k } };
+  return { base: { ...base, utilisationPct: y.utilisationPct, sales: y.sales }, beyond: [...beyond, share.move], levers };
+}
+
+export type RoomTone = 'thin' | 'low' | 'fine';
+/** How each room reads: `thin`, a figure an ordinary month can use up; `low`, under what the Balanced stance holds; else
+ * fine. Judgement levels for the colour only (officer.json `rooms`). */
+export function roomTones(f: Fragility): Partial<Record<'sales' | 'costs' | 'rate', RoomTone>> {
+  const at = (v: number | undefined, id: 'sales' | 'costs' | 'rate') => (v === undefined ? {} : { [id]: v < DATA.rooms[id].thin ? 'thin' : v < DATA.rooms[id].low ? 'low' : 'fine' });
+  return { ...at(f.salesPct, 'sales'), ...at(f.costsPct, 'costs'), ...at(f.ratePoints, 'rate') };
 }

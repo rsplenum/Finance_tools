@@ -18,5 +18,5 @@ export const LOCK_WORDS: Record<LockId, string> = {
 /** The sliders each lock hides (engine/plan.ts's levers): held at the figures as typed. */
 export const LOCK_LEVERS: Record<LockId, string[]> = { money: ['promoters', 'unsecured', 'wc'], sales: ['sales'], terms: ['moratorium', 'instalments'] };
 
-export const MendHead = ({ v }: { v: MendView }) => <SharedHead v={v} id="rep" part="A part year of sales." />;
+export const MendHead = ({ v }: { v: MendView }) => <SharedHead v={{ ...v, count: '' }} id="rep" part="A part year of sales." />;
 export const Locks = ({ on, set }: { on: LockId[]; set: (l: LockId[]) => void }) => <SharedLocks id="rep" words={LOCK_WORDS} on={on} set={set} />;

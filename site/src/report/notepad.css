@@ -1,0 +1,210 @@
+/* The officer's notepad (REPORT37-W4, PR-23): one page in view, turned, never a long scroll; and the phone's one bar. */
+.pad {
+  --pad-edge: color-mix(in oklch, var(--ink) 12%, transparent);
+  --pad-bg: var(--paper, var(--sheet-white));
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--pad-bg);
+  border: 1px solid var(--pad-edge);
+  border-radius: 0.5rem;
+  box-shadow: var(--shadow-sheet-lift);
+  font-variant-numeric: var(--num);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+.dark body[data-look='new'] .pad {
+  --pad-bg: var(--sheet-night);
+  --ink: var(--sheet-night-ink);
+  --ink-muted: var(--sheet-night-muted);
+  --line: var(--sheet-night-line);
+  --field: var(--sheet-night-field);
+  --good: var(--sheet-night-good);
+  --warn: var(--sheet-night-warn);
+  --bad: var(--sheet-night-bad);
+  --pad-edge: var(--sheet-night-edge);
+  box-shadow: var(--shadow-sheet-night);
+}
+.pad p, .pad ul, .pad ol, .pad dl, .pad h3 { margin: 0; }
+.pad ul, .pad ol { padding: 0; list-style: none; }
+.pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* The tabs: the page in hand is one surface with its tab. */
+.pad-tabs { display: flex; flex: none; border-bottom: 1px solid var(--line); background: color-mix(in oklch, var(--ink) 4%, var(--pad-bg)); }
+.pad-tabs button { flex: 1 1 auto; min-height: 2.625rem; padding: 0 0.375rem; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--ink-muted); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.pad-tabs button:hover { color: var(--ink); }
+.pad-tabs button[aria-selected='true'] { background: var(--pad-bg); border-bottom-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+/* The page: its own short scroll, a gutter kept, opaque so none shows through another. */
+.pad-view { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; touch-action: pan-y; }
+.pad-page { position: absolute; inset: 0; overflow: hidden auto; padding: 0.75rem 1rem 1.25rem; background: var(--pad-bg); overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.pad-ghost { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.pad[data-tab='report'] .pad-page { user-select: none; cursor: grab; }
+.pad[data-tab='report'] .pad-page:active { cursor: grabbing; }
+.pad[data-tab='report'] .pad-page :is(button, a, select, label) { cursor: pointer; }
+
+.pad-quiet { color: var(--ink-muted); font-weight: 400; }
+.pad-lead { color: var(--ink-muted); text-wrap: pretty; }
+.pad-top { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 1.75rem; margin-bottom: 0.25rem; }
+.pad-top strong { font-weight: 600; }
+.pad-top [data-tone='good'] { color: var(--good); }
+.pad-top [data-tone='ask'] { color: var(--warn); font-weight: 600; }
+.pad-quiet-button { flex: none; min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink-muted); font-size: 0.75rem; cursor: pointer; }
+.pad-quiet-button:hover, .pad-quiet-button[aria-pressed='true'] { color: var(--ink); border-color: var(--ink-muted); }
+.pad-go { min-height: 2rem; margin-top: 0.625rem; padding: 0 0.875rem; border: 1px solid var(--ink); border-radius: var(--radius-control); background: none; color: var(--ink); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
+
+/* A part and its rows: the name to the left, the figure to the right, a hairline between. */
+.pad-head { margin-top: 0.875rem !important; padding-bottom: 0.1875rem; border-bottom: 1px solid var(--ink); font-size: 0.8125rem; font-weight: 600; }
+.pad-part:first-of-type .pad-head { margin-top: 0.25rem !important; }
+.pad-rows > li { border-bottom: 1px solid var(--line); }
+.pad-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: baseline; column-gap: 0.75rem; width: 100%; min-height: 1.625rem; padding: 0.21875rem 0.25rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.78125rem; text-align: left; }
+button.pad-row { cursor: pointer; border-radius: 0.1875rem; }
+button.pad-row:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
+button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }
+[data-editing] > button.pad-row { background: color-mix(in oklch, var(--ink) 5%, transparent); }
+.pad-what { color: var(--ink-muted); overflow-wrap: anywhere; }
+.pad-value { max-width: 18rem; color: var(--ink); font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.pad-row > .pad-sub, .pad-row > .pad-warn { grid-column: 1 / -1; font-size: 0.71875rem; }
+.pad-sub { color: var(--ink-muted); }
+.pad-warn { color: var(--bad); }
+.pad-total { color: var(--ink); }
+.pad-total > * { color: var(--ink); font-weight: 600; }
+.pad-wide { grid-template-columns: minmax(0, 7fr) minmax(0, 11fr); }
+.pad-wide .pad-value { max-width: none; text-align: left; white-space: pre-line; }
+.pad-wide > .pad-what { grid-row: 1 / span 2; }
+.pad-wide > .pad-sub { grid-column: 2; }
+.pad .ls-inline-edit { margin: 0.25rem 0 0.5rem; }
+
+/* The officer's query: a note against the line, in the margin's colour. */
+.pad-ask { margin: 0.1875rem 0 0.5rem; padding: 0.4375rem 0.625rem 0.5rem; border-left: 3px solid var(--marigold); background: color-mix(in oklab, var(--marigold) 15%, var(--pad-bg)); font-size: 0.75rem; line-height: 1.45; text-wrap: pretty; }
+.pad-ask[data-tone='stop'] { border-left-color: var(--bad); background: color-mix(in oklch, var(--bad) 9%, var(--pad-bg)); }
+.pad-ask-eq { font-weight: 600; }
+.pad-ask-fix { min-height: 1.625rem; margin-top: 0.3125rem; padding: 0 0.625rem; border: 1px solid currentColor; border-radius: 999px; background: none; color: var(--ink); font-size: 0.75rem; font-weight: 500; cursor: pointer; }
+
+.pad-blanks > ul { display: flex; flex-wrap: wrap; gap: 0.3125rem; margin-top: 0.5rem; }
+.pad-blank { min-height: 1.625rem; padding: 0 0.5625rem; border: 1px dashed var(--ink-muted); border-radius: 999px; background: none; color: var(--ink-muted); font-size: 0.75rem; cursor: pointer; }
+.pad-blank[data-needed] { color: var(--ink); border-color: var(--ink); }
+.pad-blank:hover, .pad-blank[aria-expanded='true'] { color: var(--ink); border-style: solid; }
+
+.pad-known { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+.pad-known > div { padding: 0.375rem 0; border-bottom: 1px solid var(--line); }
+.pad-known dt { font-size: 0.75rem; color: var(--ink-muted); }
+.pad-known dd { margin: 0; font-size: 1rem; font-weight: 600; }
+.pad-sides { display: grid; gap: 0 1.25rem; }
+@container pad (width >= 26rem) { .pad-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The paper's own blocks at the notepad's size: tables side by side and ratios four across, as on the PDF's page. */
+.pad { container: pad / inline-size; }
+.pad .sheet-live.paper { max-width: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: inherit; }
+.pad .sheet-live .sheet-in { padding: 0; font-size: 0.75rem; }
+.pad .sheet-live .sheet-table .sheet-name { min-width: 0; }
+.pad .sheet-live .sheet-table :is(th, td) { padding: 0.2em 0.375em; }
+.pad .sheet-live .sheet-table :is(th, td):last-child { padding-right: 0; }
+.pad .sheet-live .sheet-table .sheet-name { padding-left: 0; }
+.pad .sheet-live .sheet-table-box { margin-top: 0.375rem; }
+.pad .sheet-live .sheet-heading { margin-top: 0.875rem; font-size: 1.1em; }
+.pad .sheet-live .sheet-side .sheet-heading { margin-top: 0.75rem; }
+@container pad (width >= 23rem) {
+  .pad .sheet-live .sheet-side { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+  .pad .sheet-live .sheet-ratios { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.625rem; }
+  .pad .sheet-live .sheet-ratios > div:nth-child(-n + 4) { border-top-color: var(--ink); }
+}
+.pad-glance .sheet-figures { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0 0.75rem; margin-top: 0; }
+.pad-glance .sheet-figures .sheet-figure { font-size: 1rem; font-size: min(1rem, 15cqi); }
+.pad-glance .sheet-figures > div { padding: 0.1875rem 0 0.25rem; border-bottom: 1px solid var(--line); }
+.pad .sheet-live .sheet-figures dd:not(.sheet-figure) { font-size: 0.9em; line-height: 1.3; }
+.pad .sheet-live .sheet-facts dl { padding: 0.2em 0; }
+.pad .sheet-live .sheet-facts dl > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0.5rem; align-items: baseline; }
+.pad .sheet-live .sheet-ratios > div { padding: 0.35em 0 0.4em; }
+.pad .sheet-live .sheet-ratios { margin-top: 0.3em; }
+.pad .sheet-tests .sheet-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; }
+.pad .sheet-tests .sheet-heading .sheet-unit { float: none; font-size: 0.8em; text-align: left; }
+.pad-page-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
+
+/* The cover, whole in the page, the largest A4 that fits. */
+.pad[data-tab='report'] .pad-page[data-kind='cover'] { display: flex; flex-direction: column; padding-block: 0.625rem; }
+.pad-cover { display: flex; flex: 1; flex-direction: column; gap: 0.625rem; min-height: 0; container: cover-room / size; }
+.pad-cover-sheet { width: min(100%, calc((100cqh - 3rem) * 0.7071)); margin-inline: auto; }
+
+.pad-contents ol { margin-top: 0.5rem; }
+.pad-contents button { display: flex; align-items: baseline; gap: 0.5rem; width: 100%; min-height: 1.625rem; padding: 0.1875rem 0.25rem; border: 0; border-radius: 0.1875rem; background: none; color: inherit; font-size: 0.8125rem; text-align: left; }
+.pad-contents button:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
+.pad-contents .pad-mark { flex: none; width: 1.25rem; color: var(--ink-muted); text-align: right; }
+.pad-contents i { flex: 1; min-width: 1rem; border-bottom: 1px dotted var(--ink-muted); }
+
+.pad-locked { display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: 1rem 1.5rem; }
+.pad-locked-mark { font-size: 2.5rem; font-weight: 300; line-height: 1; color: var(--ink-muted); }
+.pad-locked .pad-page-title { margin: 0.5rem 0 0.875rem; font-size: 1.25rem; }
+.pad-locked ul { margin-top: 0.25rem; border-top: 1px solid var(--line); }
+.pad-locked li { padding: 0.375rem 0; border-bottom: 1px solid var(--line); }
+.pad-locked-says { margin-top: 0.875rem !important; font-weight: 500; }
+
+/* The bookmarks in one row under the page, then the files. */
+.pad-foot { flex: none; border-top: 1px solid var(--line); background: var(--pad-bg); }
+.pad-foot[hidden] { display: none; }
+.pad-marks { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.pad-marks ol { position: relative; display: flex; flex: 1; gap: 0.125rem; min-width: 0; overflow: auto hidden; padding: 0.25rem 0.125rem; scrollbar-width: none; mask-image: linear-gradient(to right, transparent, #000 0.75rem, #000 calc(100% - 0.75rem), transparent); }
+.pad-marks li { flex: none; }
+.pad-marks li button { min-width: 1.75rem; min-height: 1.75rem; padding: 0 0.4375rem; border: 0; border-radius: 0.25rem; background: none; color: var(--ink-muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.pad-marks li button:hover { background: color-mix(in oklch, var(--ink) 6%, transparent); color: var(--ink); }
+.pad-marks li button[aria-current] { background: var(--ink); color: var(--pad-bg); font-weight: 600; }
+.pad-arrow { display: grid; flex: none; place-items: center; width: 2rem; height: 2.25rem; border: 0; background: none; color: var(--ink); cursor: pointer; }
+.pad-arrow:disabled { opacity: 0.3; cursor: default; }
+.pad-files { padding: 0.5rem 0.75rem 0.625rem; }
+.pad-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem 0.5rem; }
+.pad-picks select { min-height: 2.25rem; padding: 0 1.625rem 0 0.625rem; border: 1px solid var(--line); border-radius: var(--radius-control); background-color: transparent; color: var(--ink); font-size: 0.8125rem; }
+.pad-picks option { color: #14213d; background: #fff; }
+.pad-picks > [data-flow-report] { margin-left: auto; }
+.pad-picks > [data-flow-report]:empty { display: none; }
+.pad-picks > .dl-one, .pad-picks > p { flex-basis: 100%; }
+.pad-picks > p { margin-top: 0.125rem; font-size: 0.75rem; }
+.dl-one > p, .dl-one dl { font-size: 0.75rem; }
+.dl-one > div:has(> button) { margin-top: 0; }
+.pad-miss { margin-bottom: 0.375rem !important; color: var(--bad); font-size: 0.75rem; }
+.pad-needs { margin-top: 0.375rem; font-size: 0.75rem; }
+.pad-needs summary { min-height: 1.5rem; color: var(--warn); cursor: pointer; }
+.pad-needs ul { max-height: 7rem; overflow: auto; }
+
+@media (width >= 64rem) {
+  .pad { position: sticky; top: calc(var(--pin, var(--bar-h, 4rem)) + var(--under-gap, 0.5rem)); height: calc(100dvh - var(--pin, var(--bar-h, 4rem)) - var(--under-gap, 0.5rem) - 0.75rem); min-height: 26rem; max-height: 58rem; transition: top var(--bar-slide), height var(--bar-slide); }
+  .officer-bar { display: none; }
+}
+
+/* On a phone the pane opens over the whole screen, opaque: nothing under it shows or can be reached. */
+@media (width < 64rem) {
+  [data-rail-col]:has(> .pad[data-open]) { display: block; }
+  .pad[data-open] { position: fixed; inset: 0; z-index: 60; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; font-size: 0.875rem; padding-bottom: env(safe-area-inset-bottom); }
+  .pad-tabs button { min-height: 2.75rem; }
+  .pad-row { min-height: 2rem; padding-block: 0.34375rem; font-size: 0.8125rem; }
+  .pad-page { scrollbar-gutter: auto; }
+  .pad-files { padding-bottom: 0.75rem; }
+}
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+  .pad[data-open] { animation: pad-open 280ms cubic-bezier(0.22, 0.8, 0.28, 1); }
+  @keyframes pad-open { from { transform: translateY(-100%); } }
+}
+
+/* The phone's one bar, about 52 px: a line of status, the pull at its end. */
+.officer-bar { position: sticky; top: var(--pin, 0px); z-index: 20; margin: 0.5rem 0 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
+.officer-bar button { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.25rem; padding: 0.25rem 0.5rem 0.25rem 0.75rem; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; touch-action: pan-x; }
+.officer-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.officer-says { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.officer-mark { flex: none; }
+.officer-pull { display: flex; flex: none; align-items: center; justify-content: center; gap: 0.25rem; min-width: 2.25rem; height: 1.75rem; padding: 0 0.625rem; font-size: 0.8125rem; border-radius: 999px; background: color-mix(in oklch, var(--ink) 8%, transparent); }
+.officer-bar[data-tone='ask'] { border-color: var(--warn); background: color-mix(in oklab, var(--marigold) 24%, var(--canvas)); }
+.officer-bar[data-tone='stop'] { border-color: var(--bad); background: color-mix(in oklch, var(--bad) 13%, var(--canvas)); }
+.officer-bar[data-tone='ask'] .officer-mark { color: var(--warn); }
+.officer-bar[data-tone='stop'] .officer-mark { color: var(--bad); }
+.officer-cover { display: block; flex: none; width: 1.875rem; }
+.officer-bar-in { position: static; flex: none; margin: 0; border-width: 0 0 1px; border-radius: 0; padding-top: env(safe-area-inset-top); }
+@media (width >= 64rem) { .officer-bar-in { display: none; } }
+@media (prefers-reduced-motion: no-preference) { .officer-bar { transition: background-color 240ms ease, border-color 240ms ease; } }
+@media print { .officer-bar, .pad { display: none; } }
+
+/* The desk with the notepad on it: the page beside the work gets room for four figures a line. */
+@media (width >= 75rem) {
+  [data-tool-desk][data-module-shell][data-barred]:has(> [data-rail-col] > .pad),
+  [data-tool-desk][data-module-shell][data-barred][data-wide]:has(> [data-rail-col] > .pad) { grid-template-columns: 8.5rem minmax(0, 8fr) minmax(24rem, 7fr); }
+}

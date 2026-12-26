@@ -1,0 +1,59 @@
+/** REPORT37-W4 (PR-25, PR-28): an arrangement on the cockpit — a stance, a pinned version, the sliders — against the engine's own run. */
+import { describe, expect, it } from 'vitest';
+import { makeItWork, stanceLevers } from '../engine/officer';
+import { AS_TYPED } from '../engine/plan';
+import { VERSIONS_MOST, PLANNED, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged } from '../site/src/report/arrange';
+import { levelsOf } from '../site/src/board-model';
+import { REPORT_EXAMPLES } from '../site/src/report/examples';
+import { boardOf, inputOf, planOf, preview, undoPlan, type PlanView, type ReportState } from '../site/src/report/model';
+
+const DAY = new Date('2026-12-26'), cases = REPORT_EXAMPLES.map((e, i) => ({ id: `example ${i + 1}`, s: e.make(DAY) }));
+/** To the paisa: a limit worked out by a method is written back as the figure its box shows. */
+const paise = (s: ReportState) => JSON.parse(JSON.stringify(inputOf(s), (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
+const sameCase = (a: ReportState, b: ReportState) => expect(paise(a)).toEqual(paise(b));
+
+describe('the cockpit’s arrangement', () => {
+  it('as planned, changes nothing', () => {
+    for (const { s } of cases) { const at = seatOf(s, PLANNED); expect(at.s).toBe(s); expect(at.changes).toEqual([]); }
+  });
+  it('a stance lands on the sliders, works there as the report reads it, and undoes to the rupee', () => {
+    for (const { id, s } of cases) {
+      const x = inputOf(s), q = makeItWork(x, { levels: levelsOf(s.benchmarks) });
+      if (!('stances' in q)) continue;
+      for (const st of q.stances) {
+        const a = ofStance(s, stanceLevers(x, st, levelsOf(s.benchmarks))), at = seatOf(s, a), p = preview(at.s), says = `${id} ${st.id}`;
+        // `works` also asks for the stance's cushion; what the report shows is the benchmarks as planned.
+        expect(!p.misses, says).toBe(!st.still.length); if (st.works) expect(p.short, says).toBeFalsy();
+        // The sliders' own count says the same as the report written with them.
+        expect(boardOf(planOf(at.base) as PlanView, a.lv).works, says).toBe(!p.misses);
+        sameCase(undoPlan(at.s, at.changes), s);
+        // Each row moved, once, and no row is a slip of rounding.
+        expect(new Set(at.changes.map((c) => c.key)).size, says).toBe(at.changes.length);
+      }
+    }
+  }, 120000);
+  it('a pinned version comes back to its own figures, on the sliders where they hold them, also after the plan moved', () => {
+    for (const { id, s } of cases) {
+      const plan = planOf(s) as PlanView, has = (k: string) => plan.cards.some((c) => c.id === k);
+      const lv = { ...AS_TYPED, ...(has('promoters') ? { promoters: 100000 } : {}), ...(has('sales') ? { sales: 37 } : {}), ...(has('fixed') ? { fixed: 21 } : {}), ...(has('moratorium') ? { moratorium: 1 } : {}) };
+      const a: Arranged = { over: [{ key: 'cashAtStart', now: '1,25,000' }, { key: 'loan.repayment', now: 'stepped' }], lv }, v = versionOf(s, a, 'v1', 'With more cash');
+      const back = ofVersion(s, v), at = seatOf(s, back);
+      expect(isAt(at.s, v), id).toBe(true); expect(isAt(s, v), id).toBe(false);
+      sameCase(at.s, seatOf(s, a).s);
+      expect(back.lv, id).toEqual(lv);
+      // The plan as written with it: the version is then the plan, and nothing moves.
+      expect(seatOf(at.s, ofVersion(at.s, v)).changes, id).toEqual([]);
+      // As planned pinned first, then the plan moved: the version is still the plan it was.
+      const first = versionOf(s, PLANNED, 'v0', 'First plan');
+      sameCase(seatOf(at.s, ofVersion(at.s, first)).s, s);
+    }
+    expect(VERSIONS_MOST).toBe(4);
+  }, 60000);
+  it('reads a figure with its unit', () => {
+    expect(figureText('loan.amount', '17,53,000')).toBe('₹17,53,000');
+    expect(figureText('utilisation', '60, 65, 70')).toBe('60%, 65%, 70%');
+    expect(figureText('tenure', '84')).toBe('84 months'); expect(figureText('loan.moratoriumMonths', '1')).toBe('1 month');
+    expect(figureText('loan.repayment', '')).toBe('EMI every month'); expect(figureText('loan.repayment', 'stepped')).toBe('Stepped');
+    expect(figureText('collateral', '')).toBe('none');
+  });
+});
