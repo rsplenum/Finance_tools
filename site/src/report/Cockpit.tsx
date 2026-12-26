@@ -14,7 +14,7 @@ import { Desk, type DeskLever } from '../MakeItWork';
 import { RATIO_SHORT, benchmarkFields, levelsOf, partNote, withBenchmark, type CheckRow } from '../board-model';
 import { BUTTON, FILLED, HINT, STATE, TextField, Tick, keepYears } from '../fields';
 import { misread } from '../words';
-import { STRESS_START, STRESS_TOP, amountOf, boardOf, inputOf, planOf, repaymentView, stressOf, tidyAmount, type PlanChange, type PlanView, type ReportPreview, type ReportState, type Stress } from './model';
+import { STRESS_START, STRESS_TOP, amountOf, boardOf, broughtText, inputOf, planOf, repaymentView, stressOf, tidyAmount, trialOf, type PlanChange, type PlanView, type ReportPreview, type ReportState, type Stress } from './model';
 import { PLANNED, VERSIONS_MOST, VERSION_NAME_MOST, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged, type Version } from './arrange';
 import { LOCK_LEVERS } from './Mend';
 import { STANCES, useStances, type StanceFor, type StanceSeat } from './stances';
@@ -57,7 +57,8 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   // A lower limit on the promoters' money brings the sliders within it.
   useEffect(() => { if (plan && a !== PLANNED) set({ over: a.over, lv: plan.levers }); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, a.lv) : undefined), [plan, a]);
-  const moved = seat.changes.length > 0;
+  const moved = seat.changes.length > 0, trial = useMemo(() => (moved ? trialOf(s, seat.s) : undefined), [fig, seat]);
+  const ic = moved ? trial?.iscr : p.readings?.iscr;
 
   // The slower readings (the cushion's search, the ways to repay) follow once the sliders rest.
   const [rested, setRested] = useState<{ on: string; at: ReportState; room?: Fragility }>();
@@ -107,11 +108,11 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
       <dl>{(moved ? seat.changes : used).map((c) => <div key={c.key}>
         {c.text ? <dt class="cock-whole">{c.text}</dt> : <><dt>{c.label}</dt><dd class="num"><span class="text-ink-muted">{figureText(c.key, c.was)}</span> <span aria-label="to">→</span> <b>{figureText(c.key, c.now)}</b></dd></>}
       </div>)}</dl>
-      {moved && b.promoters && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${b.over ? 'font-medium text-bad' : 'text-ink'}`}>{b.promoters}</p>}
+      {trial && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${trial.over ? 'font-medium text-bad' : 'text-ink'}`}>{trial.promoters}</p>}
     </div>}
     <div class="cock-notes">
       {(b.checks ?? []).filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>)}
-      {p.readings?.iscr && <p data-testid="rep-iscr">{keepYears(`${p.readings.iscr.label}: ${p.readings.iscr.average} on average, ${p.readings.iscr.lowest} in the lowest year, ${p.readings.iscr.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
+      {ic && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
       {partNote(b.checks ?? []) && <p data-testid="rep-part-note">{partNote(b.checks ?? [])}</p>}
     </div>
     <Needed checks={b.checks ?? []} />
@@ -185,7 +186,7 @@ function Compare({ s, vs, seat }: { s: ReportState; vs: Version[]; seat?: Report
     <table><thead><tr><th scope="col"><span class="sr-only">Figure</span></th>{cols.map((c) => <th key={c.id} scope="col">{c.name}</th>)}</tr></thead>
       <tbody>
         {row('loan', 'Term loan (₹)', (c) => figureText('loan.amount', c.at.loan.amount).replace('₹', ''))}
-        {row('own', 'Promoters’ money (₹)', (c) => (c.pl ? tidyAmount(String(Math.round(c.pl.promotersNow))) : '—'))}
+        {row('own', 'Promoters’ money (₹)', (c) => broughtText(c.at) ?? '—')}
         {row('room', 'Sales can fall', (c) => (c.id in rooms ? (rooms[c.id] === undefined ? '—' : `${rooms[c.id]}%`) : '…'))}
         {(cols[0].bd?.checks ?? []).map((k) => row(k.id, RATIO_SHORT[k.id] ?? k.label, (c) => { const x = c.bd?.checks?.find((q) => q.id === k.id), [sign, said, ink] = markOf(x); return <span class={ink}><span class="sr-only">{said}: </span>{x?.value ?? '—'} <span aria-hidden="true">{sign}</span></span>; }))}
       </tbody></table>
@@ -198,12 +199,14 @@ function Stances({ s, st, at, set, locks, setLocks }: { s: ReportState; st: Retu
   const now = STANCES.find((d) => on(st.seats[d.id])), seat = now && st.seats[now.id], pct = (n: number) => String(+n.toFixed(1));
   const cards = STANCES.map((d) => { const x = st.seats[d.id];
     return { ...d, x, on: on(x), sub: !x ? (st.done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Partly cushioned' : d.shock ? `Survives sales ${Math.abs(d.shock)}% lower` : 'Bare minimum' }; });
-  const said = !now || !seat ? undefined : !seat.meets ? 'The nearest this plan gets: it still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but not every shock a ${now.label.toLowerCase()} plan should take.` : now.says;
+  // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
+  const [tap, setTap] = useState<string>(), same = !at && tap ? st.seats[tap as keyof typeof st.seats] : undefined;
+  const said = same?.asIs && same.works ? 'Your plan already meets this stance, so the sliders stay as they are.' : !now || !seat ? undefined : !seat.meets ? 'The nearest this plan gets: it still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but not every shock a ${now.label.toLowerCase()} plan should take.` : now.says;
   const thin = now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: any fall in sales or rise in costs breaks it.' : `Fragile: it breaks once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
   return <div class="cock-stances" data-testid="rep-stances">
     <div class="cock-cards" role="group" aria-label="Let the officer arrange it">
       {cards.map((c) => <button key={c.id} type="button" data-testid={`rep-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
-        onClick={() => c.x && set(c.x.asIs ? PLANNED : ofStance(s, c.x.on))}><b>{c.label}</b><span>{c.sub}</span></button>)}
+        onClick={() => { if (!c.x) return; setTap(c.id); set(c.x.asIs ? PLANNED : ofStance(s, c.x.on)); }}><b>{c.label}</b><span>{c.sub}</span></button>)}
     </div>
     <p class="cock-said" aria-live="polite" data-testid="rep-stance-says">{said ?? 'One tap sets the sliders for you.'}{thin && <span class="text-warn"> {thin}</span>}</p>
     <div class="cock-keep" role="group" aria-label="Keep as entered"><span aria-hidden="true">Keep as entered</span>

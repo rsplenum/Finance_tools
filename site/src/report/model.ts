@@ -34,6 +34,7 @@ import { PERIOD_MONTHS, STEPPED, ScheduleRefused, emisOf, fyAfter, instalmentsIn
 import { termsOfCard, type LoanCard } from '../dscr/worked';
 import { lossesOfText, lossesTyped, type LossesText } from '../losses-in';
 import { breaksView, iscrView, lenderLine, runningOf, targetText, type IscrView, type LenderLine, type ReachView } from '../dscr/model';
+import { broughtIn } from '../../../engine/officer';
 import { WHAT_IF, caseRow, lenderReadings, moved } from '../../../engine/what-if';
 import { LEVER_REFUSED, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
 import { LENDER } from '../../../engine/lender';
@@ -1628,9 +1629,24 @@ export interface BoardView {
   checks?: CheckRow[]; works: boolean; verdict: string; still: string[]; line: string;
   /** The score in a few words, for the line that stays in view under the sliders: how many miss, and cash when it runs out. */
   count: string; cash?: string;
-  steps: string[]; promoters?: string; over?: boolean; moves: Record<LeverId, BoardMove>;
+  steps: string[]; moves: Record<LeverId, BoardMove>;
   /** The Own capital knob (UX-43d.1): the `promoters` lever read the other way, the promoters' money in all over it. */
   own: BoardMove;
+}
+
+/** What the cockpit says of a trial beside the plan, each figure from the engine's own run of the two: all the promoters
+ * put in, the cash they keep over the project's cost with it, against the most they can; and the interest service cover. */
+export interface TrialView { promoters: string; over: boolean; iscr?: IscrView }
+const reportOf = (s: ReportState): Report | undefined => { const r = projectReport(inputOf(s)); return 'needs' in r || 'blocked' in r ? undefined : r; };
+/** All the promoters put in on these answers, as a table's cell. */
+export const broughtText = (s: ReportState): string | undefined => { const r = reportOf(s); return r && rupees(broughtIn(r)); };
+export function trialOf(s: ReportState, at: ReportState): TrialView | undefined {
+  const was = reportOf(s), r = at === s ? was : reportOf(at);
+  if (!was || !r) return undefined;
+  const m = amountOf(s.promotersMost), most = m !== undefined && Number.isFinite(m) && m >= 0 ? m : undefined, p = broughtIn(r), over = most !== undefined && p > most + 1e-6, iscr = readingsOf(r, levelsOf(s.benchmarks)).readings?.iscr;
+  return { over, ...(iscr ? { iscr } : {}),
+    promoters: `Promoters’ total contribution${r.finance.kept > 0.005 || was.finance.kept > 0.005 ? ', cash buffer included' : ''}: ${rs(broughtIn(was))} → ${rs(p)}${most === undefined ? '' : over
+      ? `, more than the ${rs(most)} they can contribute: ${rs(Math.round(p) - Math.round(most))} over` : `, within the ${rs(most)} they can contribute`}.` };
 }
 
 /** The sensitivity desk (UX-63.4): sales lower, costs higher and the rate up, each by its slider, all at once. */
@@ -1707,18 +1723,16 @@ export function boardOf(q: PlanView, l: Levers): BoardView {
     return { works: false, verdict: why, still: [], line: 'No figures', count: 'No figures', steps, moves, own };
   }
   const d = diagnose(r, y, 'fresh', q.lv), checks = d.checks.map((k) => rowOf(k)), miss = checks.filter((c) => c.verdict === 'misses');
-  const p = r.finance.promoter, over = q.most !== undefined && p > q.most + 1e-6, cash = r.cashShort;
+  const cash = r.cashShort;
   const still = [...miss.map((c) => `${c.label}: ${c.worst}, benchmark ${c.level}.${c.short ? ` ${c.short}` : ''}`),
     ...(cash ? [runsOut(cash, upRupees)] : [])];
   return {
-    checks, works: !miss.length, still, steps, moves, own, over,
+    checks, works: !miss.length, still, steps, moves, own,
     verdict: miss.length ? `With these changes it still does not work as structured: it misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
       : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((c) => c.verdict === 'wait') ? ' that can be read' : ''}.`,
     line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((c) => inSentence(c.label)))}` : 'Meets every benchmark',
     count: `${miss.length ? `Misses ${miss.length} of ${checks.length} benchmarks` : 'Meets every benchmark'}${cash ? `${miss.length ? ', and' : ', but'} cash runs out in ${cash.first}` : ''}`,
     ...(cash ? { cash: cash.first } : {}),
-    promoters: `Promoters’ total contribution: ${rs(q.promotersNow)} → ${rs(p)}${q.most === undefined ? '' : over
-      ? `, more than the ${rs(q.most)} they can contribute: ${rs(Math.round(p) - Math.round(q.most))} over` : `, within the ${rs(q.most)} they can contribute`}.`,
   };
 }
 /** Typed sales have no known limit: the slider runs to double, or the plan's if more. */

@@ -161,6 +161,9 @@ export function fragilityOf(x: ReportInput, lv?: Levels): Fragility | undefined 
   };
 }
 
+/** All the promoters put in: their share of the project's cost, and the cash they keep in the business over and above it. */
+export const broughtIn = (r: Report): number => r.finance.promoter + r.finance.kept;
+
 /** The three stances on these inputs, each checked again outside the search before it is called a plan that works. */
 export function makeItWork(x: ReportInput, o: StanceAsk = {}): Stances | Needs | Blocked {
   const out: Stance[] = [];
@@ -179,7 +182,7 @@ export function makeItWork(x: ReportInput, o: StanceAsk = {}): Stances | Needs |
     const able = found.plans.filter((p) => p.works), p = id === 'aggressive' && able.length ? able.reduce((a, b) => (b.strain < a.strain - 1e-9 ? b : a)) : found.plans[0];
     const input = p?.input ?? x, r = projectReport(input);
     if (!isReport(r)) return r;
-    const dg = diagnose(r, input, 'fresh', o.levels), now = found.base.report.finance.promoter + found.base.report.finance.kept, plan = r.finance.promoter + r.finance.kept;
+    const dg = diagnose(r, input, 'fresh', o.levels), now = broughtIn(found.base.report), plan = broughtIn(r);
     const works = !dg.misses.length && !r.cashShort && pressScore(input, holds, o.levels) <= 0, room = works ? fragilityOf(input, o.levels) : undefined;
     out.push({ id, label: d.label, says: d.says, ...(p ? { plan: p.id } : {}), moves: p?.moves ?? [], input, report: r, works, still: dg.misses, holds, ...(room ? { room } : {}), promoters: { now, plan, more: plan - now } });
   }

@@ -2,11 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { makeItWork, stanceLevers } from '../engine/officer';
 import { AS_TYPED } from '../engine/plan';
+import { projectReport } from '../engine/report';
 import { VERSIONS_MOST, PLANNED, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged } from '../site/src/report/arrange';
 import { levelsOf } from '../site/src/board-model';
 import { REPORT_EXAMPLES } from '../site/src/report/examples';
-import { boardOf, inputOf, planOf, preview, undoPlan, wcByOf, type PlanView, type ReportState } from '../site/src/report/model';
+import { boardOf, inputOf, planOf, preview, trialOf, undoPlan, wcByOf, type PlanView, type ReportState } from '../site/src/report/model';
 
+const inr = (n: number) => n.toLocaleString('en-IN');
 const DAY = new Date('2026-12-26'), cases = REPORT_EXAMPLES.map((e, i) => ({ id: `example ${i + 1}`, s: e.make(DAY) }));
 /** To the paisa: a limit worked out by a method is written back as the figure its box shows. */
 const paise = (s: ReportState) => JSON.parse(JSON.stringify(inputOf(s), (_, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v)));
@@ -31,6 +33,24 @@ describe('the cockpit’s arrangement', () => {
         expect(new Set(at.changes.map((c) => c.key)).size, says).toBe(at.changes.length);
       }
     }
+  }, 120000);
+  it('says what the promoters put in all, the cash buffer with it, from the plan as entered, and the trial’s own interest cover', () => {
+    let kept = 0, moved = 0;
+    for (const { id, s } of cases) {
+      const x = inputOf(s), q = makeItWork(x, { levels: levelsOf(s.benchmarks) });
+      if (!('stances' in q)) continue;
+      for (const st of q.stances) {
+        const at = seatOf(s, ofStance(s, stanceLevers(x, st, levelsOf(s.benchmarks)))).s, says = `${id} ${st.id}`;
+        if (at === s) continue;
+        // Worked again here from the balance of the means of finance, not the engine's own sum.
+        const all = (t: ReportState) => { const r = projectReport(inputOf(t)); if (!('finance' in r)) throw new Error(says); const f = r.finance; return Math.round(f.total - f.termLoan - f.wcLoan - f.interestAdded - f.earnings - f.subsidy - f.unsecured + (inputOf(t).cashAtStart ?? 0)); };
+        const t = trialOf(s, at), has = (inputOf(at).cashAtStart ?? 0) > 0;
+        expect(t?.promoters, says).toBe(`Promoters’ total contribution${has ? ', cash buffer included' : ''}: ₹${inr(all(s))} → ₹${inr(all(at))}.`);
+        expect(t?.iscr, says).toEqual(preview(at).readings?.iscr);
+        if (has) kept++; if (t?.iscr?.average !== preview(s).readings?.iscr?.average) moved++;
+      }
+    }
+    expect(kept).toBeGreaterThan(0); expect(moved).toBeGreaterThan(0);
   }, 120000);
   it('a limit worked out from the days stays as it was assessed while an arrangement moves the sales; the answers alone work it out again', () => {
     const worked = cases.filter(({ s }) => wcByOf(s) === 'worked' && (planOf(s) as PlanView).cards.some((c) => c.id === 'sales'));

@@ -7,7 +7,7 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 | 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | merged 25-12-2026, PR #695, on Rahul’s word (D-POL-86 to 89) |
 | 2 PDF, Word and Excel | PR-32 to 37 | merged 26-12-2026, PR #696, on Rahul’s word (D-DOC-42, 43) |
 | 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | merged 26-12-2026 on Rahul’s word, PR #697 (D-POL-90 to 92). 28 of 37 done |
-| 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | waits (PR #693 holds the parked `/_preview/` work) |
+| 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | built 26-12-2026, a draft PR for Rahul’s review (D-UX-456, D-DOC-44, D-DOC-45, D-POL-93). **37 of 37 done** |
 
 ## Wave 1: Engine, Credit Math & Viability Diagnostics
 
@@ -60,12 +60,14 @@ With it, on Rahul’s word: the PMEGP sentence states the loan applied for, the 
 
 | Status | ID | Point (Rahul’s words) | Files changed | Verification note |
 |---|---|---|---|---|
-| [ ] | PR-23 | Make right-pane live report match the actual downloaded PDF report (single visual & data truth). | | |
-| [ ] | PR-24 | Replace disjointed text below manual sliders with a crisp live sensitivity cushion readout (impact of sales drop, cost rise, ROI rise). | | |
-| [ ] | PR-25 | Simplify Repayment Methods display into a compact comparison focused on lower total interest and passing benchmarks. | | |
-| [ ] | PR-26 | Merge Choose Benchmarks directly into the panel below fine-tuning sliders using `−` / `+` steppers and `≤` / `≥` symbols (remove separate section). | | |
-| [ ] | PR-27 | Merge Sensitivity directly into the same fine-tuning panel without cramming (remove redundant standalone section). | | |
-| [ ] | PR-28 | Integrate Scenario Tester cleanly into the fine-tuning sliders (pin/compare versions inline). | | |
-| [ ] | PR-29 | Display Write-up as styled editorial text with headings/subheadings inside an inline-editable auto-saved canvas. | | |
-| [ ] | PR-30 | Integrate "Add your own chapters" cleanly at the bottom of the same editable write-up flow. | | |
-| [ ] | PR-31 | Polish Cover picker, Report type, Download (PDF/Excel/Word/Print) & show all chapter bookmarks (not just 3) in the 3-pane shell. | | |
+| [x] | PR-23 | Make right-pane live report match the actual downloaded PDF report (single visual & data truth). | `site/src/report/{Notepad.tsx,notepad.ts,notepad.css,pages.ts,gate.ts}`, `site/src/worked/ModuleShell.tsx` | The pane’s pages are built by `reportDoc`, the maker of the PDF, and drawn from its own blocks. `tests/report-wave4.test.ts`: At a glance is page 2 (8 key figures, cost beside means, particulars, 8 ratios, charts), the Contents and the bookmarks are the paper’s, the page count is the download’s; a locked page holds no figure. `npm run smoke`: axe and overflow on all four pages at 390 and 1440 |
+| [x] | PR-24 | Replace disjointed text below manual sliders with a crisp live sensitivity cushion readout (impact of sales drop, cost rise, ROI rise). | `engine/officer.ts` `fragilityOf`, `engine/data/officer.json`; `Cockpit.tsx`, `cockpit.css` | `tests/officer.test.ts`: the room to the break, its colours at the edges. On screen: the café as Aggressive reads 0%, 0%, 0%, each marked "Very thin"; Meera as planned −16.4%, +6.7%, +18.7% |
+| [x] | PR-25 | Simplify Repayment Methods display into a compact comparison focused on lower total interest and passing benchmarks. | `Cockpit.tsx` (`rep-repayment`) | Three ways side by side: the payment, the total interest, meets or misses, "Lowest interest" on the cheapest that meets every benchmark. `npm run walk` taps each and goes back |
+| [x] | PR-26 | Merge Choose Benchmarks directly into the panel below fine-tuning sliders using `−` / `+` steppers and `≤` / `≥` symbols (remove separate section). | `Cockpit.tsx`, `site/src/MakeItWork.tsx` (`bound`) | `−` and `+` in each of the 8 ratios, `≥` and `≤` for "min" and "max", Reset once one is edited; the separate section is gone (`CheckPage.tsx` deleted). Journey script: a tap on `+` moves the benchmark by 0.05 |
+| [x] | PR-27 | Merge Sensitivity directly into the same fine-tuning panel without cramming (remove redundant standalone section). | `Cockpit.tsx` (`rep-cushion`, `rep-stress`) | The three rooms in one strip, all three shocks at once in a closed drawer under it; the separate section is gone |
+| [x] | PR-28 | Integrate Scenario Tester cleanly into the fine-tuning sliders (pin/compare versions inline). | `site/src/report/{arrange.ts,stances.ts,stance-worker.ts}`, `Cockpit.tsx` | `tests/arrange.test.ts`: a pinned version comes back to its own figures, also after the plan moved; a stance lands on the sliders, works there as the report reads it and undoes to the rupee. Up to four versions, named, switched and compared in place |
+| [x] | PR-29 | Display Write-up as styled editorial text with headings/subheadings inside an inline-editable auto-saved canvas. | `site/src/report/{WriteUp.tsx,writeup.ts,writeup.css,read.ts}`, `engine/report-own.ts`, `report-compose.ts` | `tests/report-wave4.test.ts`: every paragraph the page lets them rewrite reaches the PDF, the Word and the Excel; a figure left in the sentence stays live; no table or ratio changes; an identity number never prints |
+| [x] | PR-30 | Integrate "Add your own chapters" cleanly at the bottom of the same editable write-up flow. | `engine/report-own.ts`, `WriteUp.tsx`, `document.ts` | `tests/report-wave4.test.ts`: numbered before the closing chapter, listed in the contents, in all three files; an empty one does not print; six at most |
+| [x] | PR-31 | Polish Cover picker, Report type, Download (PDF/Excel/Word/Print) & show all chapter bookmarks (not just 3) in the 3-pane shell. | `site/src/report/{Cover.tsx,flight.ts,Files.tsx}`, `site/src/doc/{cover-word,arial-widths,doc,layout,pdf,docx}.ts`, `site/src/Paper.tsx` | `tests/cover-word.test.ts`, `tests/report-wave4.test.ts`: the drawn cover stands alone with no key figure, the contents after it. In the browser: Colour, Line and Plain each draw at 390 and 1440, light and dark; the grains land and clear; every bookmark in one row; one Download with the type and the format beside it; no dropdown cut |
+
+Walked before the push, on the built site: Meera’s example, the café’s and Rahul’s ₹150 lakh loss case, each at 390 and 1440 px, light and dark (12 walks): the notepad’s pages, the covers, the stances, the pinned versions, the benchmarks and the write-up. Screenshots: `docs/rows/report37-w4/`.

@@ -12,7 +12,7 @@ import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { allNeeds, docStatus, fileName, readAll, reportDoc, treeInput } from '../site/src/report/document';
 import { composeReport } from '../engine/report-compose';
-import { AS_TYPED, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, lineNeed, lineWord, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, withTenure, workView, type ReportState } from '../site/src/report/model';
+import { AS_TYPED, trialOf, EMPTY, PENDING, applyPlan, applySolution, applyWay, answerPending, heldOf, checkKey, checkOf, assumptionsOf, boardOf, changedOf, holidayAssumed, inputOf, lineNeed, lineWord, periodLine, planOf, preview, repaymentView, solvedOf, statusText, undoPlan, viableOf, withMode, withTenure, workView, type ReportState } from '../site/src/report/model';
 import { compareRepayments } from '../engine/repayment';
 import { inr } from '../engine/util';
 import { LOSS_LINES } from '../engine/tax';
@@ -417,7 +417,7 @@ describe('the plan on the board, in words, used and undone', () => {
       'Sales in a full first year: ₹70,00,000 → ₹79,59,000, 13.7% higher.',
       'Moratorium before the first instalment: 0 → 8 months, the total tenure 60 → 68 months, if the lender agrees.']);
     expect([b?.works, b?.verdict, b?.line]).toEqual([true, 'With these changes it meets every default benchmark ratio.', 'Meets every benchmark']);
-    expect(b?.promoters).toBe('Promoters’ total contribution: ₹9,43,836 → ₹11,46,088, within the ₹12,00,000 they can contribute.');
+    expect(trialOf(weak, applyPlan(weak, L).s)?.promoters).toBe('Promoters’ total contribution: ₹9,43,836 → ₹11,46,088, within the ₹12,00,000 they can contribute.');
     expect(q?.limits).toMatch(/^The limits kept: the promoters contribute at most ₹12,00,000 in total; sales with no limit known/);
     expect(q?.cards.map((c) => c.id)).toEqual(['wc', 'promoters', 'unsecured', 'fixed', 'sales', 'moratorium', 'instalments']);
     expect([b?.moves.sales.move, b?.moves.sales.to, b?.moves.fixed.move]).toEqual(['+13.7%', '₹79,59,000 in a full first year', 'As entered']);
@@ -429,7 +429,7 @@ describe('the plan on the board, in words, used and undone', () => {
     expect(c?.still[0]).toMatch(/^Current ratio: 0\.8\d in 2026-27, benchmark 1\.10 or more\. Short by ₹[\d,]+ of current assets \(stock, debtors and cash\) in 2026-27\.$/);
     expect(c?.still[1]).toMatch(/^Lowest DSCR: 1\.1\d in 2026-27, benchmark 1\.25 or more\. Short by ₹[\d,]+ of cash to pay the loan in 2026-27\.$/);
     // The plan's 11,46,088.10 (tests/plan.test.ts) less its 1,82,547 plus 3,00,000: 12,63,541.10, 63,541 over.
-    expect(q && boardOf(q, { ...L, promoters: 300000 }).promoters).toMatch(/, more than the ₹12,00,000 they can contribute: ₹63,541 over\.$/);
+    expect(trialOf(weak, applyPlan(weak, { ...L, promoters: 300000 }).s)?.promoters).toMatch(/, more than the ₹12,00,000 they can contribute: ₹63,541 over\.$/);
   });
   it('"Use this plan" writes the engine\'s figures, and undo puts back only those still as written', () => {
     const { s, changes } = applyPlan(weak, L);
