@@ -589,6 +589,10 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .sheet-cover-meta > div { border-top: 1px solid var(--line); padding-top: 0.5em; min-width: 0; overflow-wrap: anywhere; }
 .sheet-cover-type .sheet-cover-facts { margin-top: 2em; }
 .sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
+/* A drawn cover (PR-31): the drawing is the page, edge to edge, each line of words where the PDF sets it. */
+.sheet-cover-full { position: relative; margin: -6cqw -7cqw -5cqw; height: 141.42cqw; overflow: hidden; border-radius: 2px; }
+.sheet-cover-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+.sheet-cover-word { position: absolute; line-height: 1; white-space: nowrap; }
 .sheet-cover-title { margin-top: 0.5em; font-size: 3.4em; font-weight: 600; line-height: 1.05; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .sheet-cover-sub { margin-top: 0.6em; font-size: 1.4em; color: var(--ink-muted); }
 .sheet-cover-lines { margin-top: 3em; font-size: 1.15em; }

@@ -6,7 +6,7 @@
  */
 import { createContext } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fenced, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { fenced, wordsOnArt, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
@@ -15,6 +15,8 @@ import { keepYears } from './fields';
 import { rupees } from './money';
 import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 import { inkOf, type PlanFloor } from './doc/plan-sheet';
+import { coverArt, coverPlan, paintArt, type CoverStyle, type CoverWords, type Trade, type WordInk } from './doc/cover-art';
+import { PAGE } from './doc/cover-pen';
 
 /** A part's place on the paper, by its name: what a step scrolls to. */
 export const sheetId = (part: string) => `sheet-${part.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
@@ -117,6 +119,15 @@ export interface Rest { contents?: [string, number][]; says: string; all?: boole
 function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [string, number][]; contents?: [string, number][] }) {
   switch (b.kind) {
     case 'cover': {
+      // The drawing the owner picked is the whole page (PR-31), its words set where the PDF sets them.
+      if (b.art) {
+        const said = wordsOnArt(b), words = [...coverPlan(b.art.trade, b.art.style, said).words].sort((x, y) => x.y - y.y || x.x - y.x);
+        return <div class="sheet-cover-full">
+          <CoverArt art={b.art} words={said} />
+          {words.map((w, i) => <span key={i} class="sheet-cover-word" style={{ left: `${num(w.x / PT)}cqw`, top: `${num(w.y / PT)}cqw`, fontSize: `${num(w.size / PT)}cqw`,
+            fontWeight: w.font === 'B' ? 600 : 400, color: wordInk(w.ink), ...(w.spacing ? { letterSpacing: `${num(w.spacing / PT)}cqw` } : {}) }}>{w.t}</span>)}
+        </div>;
+      }
       // Rahul, 22-12-2026: one cover set in type, as the PDF's: the kicker, the title, three key figures, the particulars at its foot.
       return <div class={b.figures?.length || b.meta?.length ? 'sheet-cover sheet-cover-type' : 'sheet-cover'}>
         <p class="sheet-kicker">{b.kicker}</p>
@@ -203,6 +214,41 @@ function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [str
     case 'plan': return <>{b.plan.floors.map((f, i) => <PlanFloorSheet key={i} f={f} />)}</>;
     default: return <div class="sheet-sign">{b.lines.map((l, i) => <p key={i}>{l || ' '}</p>)}</div>;
   }
+}
+
+/** Points to the sheet's width: A4 is 595.28 pt across, 100cqw. */
+const PT = PAGE.w / 100, num = (x: number) => Math.round(x * 1000) / 1000;
+/** A cover word's colour: the drawing's own, the paper's grey, or the sheet's ink (the plain cover's navy is the sheet's ink, as its drawing's is). */
+const wordInk = (i: WordInk) => (i === 'muted' ? 'var(--ink-muted)' : i === 'marigold' ? 'var(--marigold)' : i === 'paper' ? 'var(--paper, #fff)' : i.startsWith('#') ? i : 'currentColor');
+/** What a drawing's own colours are on the sheet it stands on. */
+export const sheetInks = (sheet: Element) => {
+  const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33', muted = css.getPropertyValue('--ink-muted').trim() || ink;
+  return (t: string) => (t === 'paper' ? paper : t === 'marigold' ? marigold : t === 'muted' ? muted : t.startsWith('#') ? t : ink);
+};
+
+/** The cover's drawing (COVER1, REV43b) on a canvas the size of the page, in the sheet's own ink and paper; redrawn as
+ * the sheet resizes or the theme turns. A picture of what the business makes, so a screen reader skips it. */
+function CoverArt({ art, words }: { art: { style: CoverStyle; trade: Trade }; words: CoverWords }) {
+  const ref = useRef<HTMLCanvasElement>(null), said = JSON.stringify(words);
+  useLayoutEffect(() => {
+    const el = ref.current, sheet = el?.closest('.sheet');
+    if (!el || !sheet) return;
+    const items = coverArt(art.trade, art.style, words);
+    const draw = () => {
+      const w = el.clientWidth, dpr = Math.min(3, window.devicePixelRatio || 1), ctx = el.getContext('2d');
+      if (!w || !ctx) return;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round((w * PAGE.h / PAGE.w) * dpr);
+      paintArt(ctx, items, el.width / PAGE.w, 0, 0, sheetInks(sheet));
+    };
+    draw();
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(draw);
+    ro?.observe(el);
+    const mo = new MutationObserver(draw);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => { ro?.disconnect(); mo.disconnect(); };
+  }, [art.trade, art.style, said]);
+  return <canvas ref={ref} class="sheet-cover-art" aria-hidden="true" data-art={`${art.trade} ${art.style}`} />;
 }
 
 /** A floor of the plan as the PDF prints it (PLAN1): at the paper's scale, in its greys, its name over it. */

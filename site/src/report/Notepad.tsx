@@ -8,7 +8,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { Paper, PaperPart } from '../Paper';
+import { PaperPart } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { still } from '../still';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
@@ -17,6 +17,8 @@ import type { PaperPages } from './pages';
 import { assumedLines, glancePart, PAD_TABS, type PadPage, type PadTab } from './notepad';
 import type { OfficerAsked } from './officer-notes';
 import type { NoteBlank, NoteLine, NotePart } from './Review';
+import { CoverPage, type CoverPicked } from './Cover';
+import type { Trade } from '../doc/cover-art';
 
 type Edit = (done: () => void) => ComponentChildren;
 const SAY = {
@@ -153,8 +155,8 @@ export interface NotepadProps {
   assumed: Assumption[]; inlineFor: (box: string) => Edit | undefined; inlineAssumedFor: (a: Assumption) => Edit | undefined;
   /** The report's document, once its figures are ready, and its pages. */
   doc?: Doc; pages: PadPage[]; counted?: PaperPages;
-  /** The cover's picker, over the cover itself. */
-  picker?: ComponentChildren;
+  /** The drawing the owner picked for the cover, if any, the trade their words suggest, and what a tap on one does. */
+  cover?: CoverPicked; trade: Trade; onCover: (c: CoverPicked | undefined) => void;
   /** The report type, the format and the one button. */
   files?: ComponentChildren;
 }
@@ -271,7 +273,7 @@ export function Notepad(p: NotepadProps) {
     : p.tab === 'glance' ? (glance && p.doc ? <div class="pad-glance"><PaperPart doc={{ ...p.doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" /></div> : waiting)
     : p.tab === 'assumed' ? <Assumed doc={p.doc} rows={p.assumed} inlineFor={p.inlineFor} inlineAssumedFor={p.inlineAssumedFor} leave={leave} />
     : !now || !p.doc ? waiting
-    : now.kind === 'cover' ? <div class="pad-cover">{p.picker}<div class="pad-cover-sheet" data-pad-cover><Paper doc={{ ...p.doc, parts: [now.part] }} label="The cover" bare cut only={1} /></div></div>
+    : now.kind === 'cover' ? <CoverPage doc={p.doc} part={now.part} cover={p.cover} guess={p.trade} onCover={p.onCover} />
     : now.kind === 'contents' ? <Contents pages={p.pages} counted={p.counted} go={(id) => go(`r:${id}`)} />
     : now.open ? <PaperPart doc={{ ...p.doc, header: '', parts: [now.part] }} part={now.part.name} testid="pad-part" />
     : <Locked page={now} n={sections.get(now.part.section ?? now.id) ?? sections.get(now.id)} />;

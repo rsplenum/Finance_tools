@@ -3,13 +3,15 @@
  * pages (UX-93, Rahul, 26-12-2026: a preview said 8 and 18 pages of a PDF that had 21). One document, made once: the pages
  * the notepad turns are the ones the tap would hand over, at the report type chosen and in the firm's look (Downloads.tsx).
  */
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Doc } from '../doc/doc';
 import { paperPages, type PaperPages } from '../doc/layout';
 import type { Firm } from '../doc/firm';
 import { useFirm } from '../Downloads';
 import { markExample } from '../LoadExample';
+import { still } from '../still';
 import { reportDoc } from './document';
+import { FLIGHT } from './flight';
 import type { ReportPreview, ReportState } from './model';
 
 export type { PaperPages };
@@ -25,10 +27,12 @@ export const downloadPages = (s: ReportState, p: ReportPreview, today: string, d
 /** Made a moment after the answers rest (`wait`), so a slider or a box never waits on it. The last one stands until the new
  * one is ready, so a page being read never blinks; none stands while the figures are not ready. */
 export function usePadDoc(s: ReportState, p: ReportPreview, today: string, on: boolean, example: boolean, wait: number): PadDoc | undefined {
-  const firm = useFirm(), [made, setMade] = useState<PadDoc>();
+  const firm = useFirm(), [made, setMade] = useState<PadDoc>(), cover = useRef(s.cover);
   useEffect(() => {
     if (!on || !today) { setMade(undefined); return; }
-    const t = setTimeout(() => setMade(padDoc(s, p, today, { example, firm })), wait);
+    // A cover just picked is flying to its page: the report is made again once it has landed, never under it.
+    const flies = !!s.cover && s.cover !== cover.current && !still();
+    const t = setTimeout(() => { cover.current = s.cover; setMade(padDoc(s, p, today, { example, firm })); }, flies ? Math.max(wait, FLIGHT) : wait);
     return () => clearTimeout(t);
   }, [s, p, today, on, example, firm, wait]);
   return on ? made : undefined;

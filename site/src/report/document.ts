@@ -843,6 +843,12 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
       ['Submitted to', lender ?? ''], ['Prepared by', by ?? '']] as [string, string][]).filter(([, x]) => x);
     cover.lines = cover.lines.filter((x) => !x.startsWith('Projections for '));
     cover.facts = facts.filter(([key]) => !/^(report|date|prepared by|submitted to|lender)$/i.test(key));
+    // PR-31: the cover the owner picked is a whole page of its own: its notes and the contents take the page after it.
+    if (s.cover) {
+      const { notes = [], contents: title = 'Contents', ...own } = cover, [, ...under] = paper.parts[0].blocks;
+      paper.parts[0] = { ...paper.parts[0], blocks: [{ ...own, art: s.cover }, ...under.filter((b) => b.kind !== 'contents'), { kind: 'contents', title },
+        ...notes.map((text): Block => ({ kind: 'text', text, small: true, paper: true }))] };
+    }
   }
   // The record keeps what the paper said, in the paper's own words (its facts and figures are read by label).
   if (keep) stampPaper(s.doc.name, answers, ed, today, true, voiced(paper));

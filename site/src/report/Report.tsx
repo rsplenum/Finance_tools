@@ -36,6 +36,8 @@ import { Notepad, OfficerBar } from './Notepad';
 import { reportPages, type PadTab } from './notepad';
 import './notepad.css';
 import { Files, type Format } from './Files';
+import { tradeIn } from './Cover';
+import { still } from '../still';
 import type { SheetVerdict } from '../worked/LiveSheet';
 import { bandsByBox, confirmBand, limitsByBox } from './limits';
 import { AskBand } from './AskBand';
@@ -71,7 +73,7 @@ import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { docNeeds, fileName, PARTS } from './document';
+import { docNeeds, fileName } from './document';
 import { WriteUp } from './WriteUp';
 import { RunningLoans } from './Running';
 import { LossesBoxes } from '../Losses';
@@ -85,7 +87,7 @@ import { ClientBand, useClientFor } from '../clients/ForClient';
 import { Cockpit } from './Cockpit';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
-  COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, repaymentView, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
+  COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
   COLLATERAL_HINT, withProperty, amountOf, assumptionsOf, applyWay, answerPending, pendingOf, pendingIn, workView, guaranteeOf, mudraLine, plainOf, preview, statusText, tarunAsked, tidyAmount, undoPlan, 
   carryView, heldOf, type CheckRow, type Repayment, type CarryView, type PlanChange, type WorkCard, type WorkView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type WcBy, 
@@ -344,7 +346,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const useWay = (w: WorkCard) => { const a = applyWay(s, w); setS(a.s); setUsed(a.changes); focusNext(a.s.pending ? '#fld-pending' : '#rep-cockpit-h'); };
   // What the business can carry (CAP1): the whole report run a few dozen times, so worked once the figures rest, shown only
   // on the figures it was worked on; a closer's Use this goes under the same undo.
-  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined, scenarios: undefined }), [s]);
+  const cbase = useMemo(() => JSON.stringify({ ...s, doc: undefined, words: undefined, story: undefined, read: undefined, scenarios: undefined, versions: undefined, cover: undefined, edits: undefined, own: undefined }), [s]);
   const [carried, setCarried] = useState<{ on: string; v: CarryView | undefined }>();
   const live = !!p.view && !p.blocked;
   useEffect(() => {
@@ -470,6 +472,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const [padPage, setPadPage] = useState('cover'), [format, setFormat] = useState<Format>('pdf');
   const tab: PadTab = chosen ?? (step === 'check' && figures ? 'glance' : 'notes');
   // The report's pages, in the notepad: beside the check on a desktop, over the screen on a phone.
+  /** From the download's line that a benchmark is missed to where it is mended: the check's sliders, their heading in view. */
+  const toWork = () => {
+    setPadOpen(false);
+    if (step !== 'check') flip('check');
+    afterDraw(() => { const h = document.getElementById('rep-cockpit-h'); h?.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' }); h?.focus({ preventScroll: true }); });
+  };
   const openPaper = (id?: string) => { setChosen('report'); if (id) setPadPage(id); if (!matchMedia('(width >= 64rem)').matches) setPadOpen(true);
     else afterDraw(() => document.getElementById('pad-tab-report')?.focus({ preventScroll: true })); };
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
@@ -674,9 +682,9 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     step={step} parts={parts37} answered={answered} of={of} queries={queries.length} left={leftAll}
     onNext={() => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); }}
     kpis={builtSheet.kpis ?? []} sides={builtSheet.sideTables} assumed={assumedRows} inlineFor={inlineFor} inlineAssumedFor={inlineAssumedFor}
-    doc={made?.doc} pages={padPages} counted={made?.pages}
+    doc={made?.doc} pages={padPages} counted={made?.pages} cover={s.cover} trade={tradeIn(s)} onCover={(cover) => setS((x) => ({ ...x, cover }))}
     files={made && <Files s={s} p={p} format={format} onFormat={setFormat} onLevel={(level) => setS((x) => ({ ...x, level }))} total={made.pages.total}
-      missed={missed && verdict0 ? <p data-testid="rep-doc-miss" class="pad-miss"><span>{verdict0.work}. {W.docMiss}</span></p> : undefined}
+      missed={missed && verdict0 ? <p data-testid="rep-doc-miss" class="pad-miss"><span>{verdict0.work}. {W.docMiss}</span>{mendable(p) && <button type="button" data-testid="rep-doc-work" class="pad-quiet-button" onClick={toWork}>{W.work}</button>}</p> : undefined}
       needs={<details class="pad-needs"><summary data-testid="rep-doc-status">{forDocument(lacks.length)}</summary><ul data-testid="rep-doc-needs">{lacks.map(docItem)}</ul></details>} />} />;
 
   return <><ExampleScope c={exampleOf(ex.id)} on={ex.on}>{pop.sheet}
@@ -977,14 +985,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   </ExampleScope></>;
 }
 
-/** To "Make it work", from the answer or the download: the list comes to the top of the screen and takes the focus. */
-const toWork = (e: Event) => {
-  const el = document.getElementById('make-it-work');
-  if (!el) return;
-  e.preventDefault();
-  el.scrollIntoView({ block: 'start' });
-  el.focus({ preventScroll: true });
-};
 /** Make it work shows when a level misses or cash runs out (D-UX-247): the cash way mends the second alone. The security
  * cover is set aside: its collateral note says what meets it (engine/work.ts). */
 const mendable = (p: ReportPreview) => !!p.view && !p.blocked && (!!p.short || !!p.checks?.some((c) => c.verdict === 'misses' && c.id !== 'securityCover'));
@@ -1038,7 +1038,7 @@ function Answer({ s, p, cv, update, used, undo, keep, answer, toBox, ok, beside,
   pro: boolean;
 }) {
   const v = p.view, figures = !!v && !p.blocked, verdict = verdictOf(p);
-  const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready', ask = mendable(p);
+  const result = p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready';
   const waits = pendingIn(s), pending = waits ? pendingOf(s)[waits] : undefined;
   // The verdict and its note are in the sheet under the line once these hold (GLANCE2); then the centre leaves them out.
   const inSheet = !!(figures && p.checks?.length && verdict);
@@ -1092,7 +1092,7 @@ const WORK_TID = (part: WayPart, id: string) => (part === 'card' ? `rep-work-${i
 function Alone({ s, p, loss, useWay }: { s: ReportState; p: ReportPreview; loss: boolean; useWay: (c: WorkCard) => void }) {
   const [open, setOpen] = useState(false), on = loss || open;
   // The paper's facts and words are no input of the figures (Q1): typing the business's name never reworks them.
-  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined, story: undefined, read: undefined, versions: undefined, cover: undefined }), [s]);
+  const wbase = useMemo(() => JSON.stringify({ ...s, promotersMost: '', doc: undefined, words: undefined, story: undefined, read: undefined, versions: undefined, cover: undefined, edits: undefined, own: undefined }), [s]);
   const [work, setWork] = useState<{ on: string; w: WorkView | undefined }>();
   // A few hundred runs of the report (a quarter to a third of a second), so after the figures rest and paint.
   useEffect(() => {

@@ -11,7 +11,7 @@ import type { ComponentChildren } from 'preact';
 import { inr } from '../../../engine/util';
 import { HEADS } from '../../../engine/report';
 import { reviewSums, type ReviewSums } from '../../../engine/report-review';
-import { Stack, Total, type ReviewChapter, type ReviewLine } from '../worked/Review';
+import { Stack, Total, type ReviewLine } from '../worked/Review';
 import { LiveSheet, type LiveSheetProps, type SheetFinPair, type SheetFinRow, type SheetFindings, type SheetKpi, type SheetRatioRow, type SheetSection } from '../worked/LiveSheet';
 import { otherOf } from './offers';
 import type { Assumption } from './CheckPage';

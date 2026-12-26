@@ -4,8 +4,9 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { bound, freeParts, once, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
+import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
+import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
 import { glanceMarks, type Tone } from './glance';
 import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
 
@@ -79,6 +80,8 @@ export class Layout {
   alone?: number;
   /** The cover took a page of its own: the contents after it stand on theirs, and At a glance starts the next. */
   covered = false;
+  /** That page is a drawing (PR-31): a firm's band or a mark over it stands on the paper's own colour, never on the drawing. */
+  drawn = false;
   /** A plain cover head at the top of page 1 sets its kicker in the running head's place, where it says the same. */
   kicker?: string;
   /** The last heading drawn: a table it heads says so over its header where it runs on to a new page. */
@@ -303,7 +306,34 @@ function fullCover(L: Layout, c: Cover, entries: string[], lead: number): number
   return over;
 }
 
+/** A cover's drawing (COVER1) as PDF paths, y turned up; the tokens in the paper's own colours, the plain mark in the firm's. */
+function art(L: Layout, items: Item[]) {
+  const tone = (i: Ink) => (i === 'ink' ? '0.1 0.1 0.1' : i === 'paper' ? '1 1 1' : i === 'marigold' ? '0.85 0.62 0.2' : i === 'navy' ? L.accent.fill.replace(/ rg$/, '')
+    : [1, 3, 5].map((k) => num(parseInt(i.slice(k, k + 2), 16) / 255)).join(' '));
+  const at = (x: number, y: number) => `${num(x)} ${num(PAGE_H - y)}`;
+  const path = (d: Cmd[]) => d.map((c) => (c[0] === 'Z' ? 'h' : c[0] === 'C' ? `${at(c[1], c[2])} ${at(c[3], c[4])} ${at(c[5], c[6])} c` : `${at(c[1], c[2])} ${c[0] === 'M' ? 'm' : 'l'}`)).join(' ');
+  for (const i of items) {
+    if ('clip' in i) { L.ops.push(`q ${path(i.clip)} W n`); art(L, i.items); L.ops.push('Q'); continue; }
+    const stroke = i.stroke && i.w ? `${tone(i.stroke)} RG ${num(i.w)} w ` : '';
+    L.ops.push(`${i.fill ? `${tone(i.fill)} rg ` : ''}${stroke}${path(i.d)} ${i.fill && stroke ? 'B' : i.fill ? 'f' : 'S'}`);
+  }
+}
+/** The cover drawn from what the business makes, where the owner picked one (PR-31, over D-DOC-38): a page of its own, every
+ *  word set into the drawing where its plan puts it, no figure on it (D-UX-437); the contents take the page after it. */
+function drawnCover(L: Layout, c: Cover & { art: NonNullable<Cover['art']> }) {
+  L.bare.add(L.pages.length - 1);
+  L.covered = L.drawn = true;
+  const plan = coverPlan(c.art.trade, c.art.style, wordsOnArt(c)), tone = (i: WordInk) => (i === 'muted' ? MUTED : i === 'navy' ? L.accent.fill : i === 'ink' ? INK : i === 'paper' ? '1 1 1 rg' : i === 'marigold' ? '0.85 0.62 0.2 rg'
+    : `${[1, 3, 5].map((k) => num(parseInt(i.slice(k, k + 2), 16) / 255)).join(' ')} rg`);
+  L.ops.push('1 J 1 j');
+  art(L, plan.items);
+  L.ops.push('0 J 0 j');
+  for (const w of plan.words) L.text(w.x, PAGE_H - w.y - w.size * ASCENT, w.t, w.font, w.size, tone(w.ink), w.spacing ?? 0);
+  L.newPage();
+}
+
 function cover(L: Layout, c: Cover, entries: string[] = []) {
+  if (c.art) { drawnCover(L, { ...c, art: c.art }); return; }
   if (c.figures?.length || c.meta?.length) {
     // The room over the name gives way to a long list of contents, so that it stands clear of the particulars at the foot.
     const over = fullCover(new Layout(), c, entries, COVER_LEAD);
