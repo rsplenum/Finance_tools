@@ -374,7 +374,7 @@ type ReportItemKey = Parameters<ReturnType<typeof ruledOut>['has']>[0];
 export function buildCaseNotes(p: ReviewProps, asks: OfficerAsked[], wanted: { label: string; to: string }[]): NotePart[] {
   const sums = reviewSums(inputOf(p.s)), view = p.p.view && !p.p.blocked ? p.p.view : undefined, out = ruledOut(p.s);
   const has = new Set(p.steps.map((st) => st.id));
-  const cost = view?.tables.find((t) => t.id === 'cost'), typed = new Set(HEADS.map((h) => costLabel(p.s, h)));
+  const cost = view?.tables.find((t) => t.id === 'cost'), typed = new Set(HEADS.flatMap((h) => [h.label, costLabel(p.s, h)]));
   return NOTE_PARTS.map((part): NotePart => {
     const steps = part.steps.filter((id) => has.has(id));
     const rows = steps.flatMap((id) => linesOf(p, id)), keys = new Set(rows.map((l) => l.key));

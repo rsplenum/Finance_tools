@@ -224,6 +224,7 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 /* The phone's one bar, about 52 px: a line of status, the pull at its end. */
 .officer-bar { position: sticky; top: var(--pin, 0px); z-index: 20; margin: 0.5rem 0 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-control); overflow: hidden; }
 .officer-bar button { display: flex; align-items: center; gap: 0.625rem; width: 100%; min-height: 3.25rem; padding: 0.25rem 0.5rem 0.25rem 0.75rem; border: 0; background: none; color: var(--ink); font-size: 0.875rem; font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer; touch-action: pan-x; }
+.officer-bar .officer-says { font-size: 0.8125rem; letter-spacing: -0.005em; }
 .officer-bar button:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
 .officer-says { display: flex; flex: 1; align-items: center; gap: 0.5rem; min-width: 0; font-variant-numeric: tabular-nums; text-wrap: balance; }
 .officer-mark { flex: none; }
@@ -236,6 +237,9 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .officer-bar-in { position: static; flex: none; margin: 0; border-width: 0 0 1px; border-radius: 0; padding-top: env(safe-area-inset-top); }
 @media (width >= 64rem) { .officer-bar-in { display: none; } }
 @media (prefers-reduced-motion: no-preference) { .officer-bar { transition: background-color 240ms ease, border-color 240ms ease; } }
+/* On a phone the officer's bar already says "Works": the foot's own is kept for a screen reader, and its buttons take one row. */
+@media (width < 64rem) { .bar-status[data-testid='rep-answer-bar'][data-tone='good'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .builder-bar:has(> [data-testid='rep-answer-bar'][data-tone='good']) > div { margin-top: 0; } }
 @media print { .officer-bar, .pad { display: none; } }
 
 /* The desk with the notepad on it: the page beside the work gets room for four figures a line. */

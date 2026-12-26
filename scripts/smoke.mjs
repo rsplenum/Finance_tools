@@ -34,7 +34,8 @@ export function pagesIn(dir = DIST) {
   return out.sort();
 }
 
-const pages = pagesIn();
+// `npm run smoke -- /project-report/` opens the pages named alone; with none named, all of them, as CI does.
+const named = process.argv.slice(2), pages = pagesIn().filter((p) => !named.length || named.includes(p));
 if (!pages.length) {
   console.error('smoke: no built page in site/dist; run npm run build first');
   process.exit(1);
@@ -111,6 +112,19 @@ async function loadExample(page) {
   await page.waitForTimeout(500);
   return true;
 }
+/** The project report's notepad (PR-23): on a phone its bar opens it; each of its four pages is audited, the Report page last, where the download is. */
+async function openPad(page, where) {
+  const bar = page.getByTestId('officer-bar'), out = [];
+  if (await bar.isVisible().catch(() => false)) await bar.click();
+  for (const tab of ['notes', 'glance', 'assumed', 'report']) {
+    const t = page.getByTestId(`pad-tab-${tab}`);
+    if (!(await t.isVisible().catch(() => false))) return out;
+    await t.click();
+    await page.waitForTimeout(350);
+    out.push(...await audit(page, `${where}, the notepad's ${tab} page`));
+  }
+  return out;
+}
 // The ad rules on the built pages as they ship (D-ADS, scripts/ads-check.mjs): no browser needed.
 for (const x of await checkBuiltAds()) found.push(`ads: ${x}`);
 const { BASE, server } = await serveDist();
@@ -139,7 +153,10 @@ for (const path of pages) {
       found.push(...await audit(page, `${path} 320 px, example in`, { axe: false }));
       await page.setViewportSize({ width: 390, height: 844 });
       // A worked case is a whole case: its paper can be taken at once, as a PDF, an Excel and a Word copy.
+      found.push(...await openPad(page, `${path} 390 px`));
+      const format = page.getByTestId('rep-format');
       for (const [kind, head] of Object.entries(KINDS)) {
+        if (await format.isVisible().catch(() => false)) await format.selectOption(kind);
         const button = page.locator(`[data-testid$="download-${kind}"]`).first();
         if (!(await button.isVisible().catch(() => false))) { v(`the worked example shows no ${kind.toUpperCase()} download`); continue; }
         const [file] = await Promise.all([page.waitForEvent('download', { timeout: 15000 }), button.click()]).catch((e) => [null, e]);
@@ -160,7 +177,7 @@ for (const path of pages) {
   try {
     await openAndLoad(dp, BASE + path, v);
     found.push(...await audit(dp, `${path} 1440 px dark`));
-    if (await loadExample(dp)) found.push(...await audit(dp, `${path} 1440 px dark, example in`));
+    if (await loadExample(dp)) found.push(...await audit(dp, `${path} 1440 px dark, example in`), ...await openPad(dp, `${path} 1440 px dark`));
   } catch (e) {
     v(`1440 px stopped: ${String(e.message).split('\n')[0]}`);
   }
