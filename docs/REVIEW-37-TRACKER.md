@@ -6,7 +6,7 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 |---|---|---|
 | 1 Engine, credit math and viability | PR-01, 02, 06, 09, 10, 11, 22 | merged 25-12-2026, PR #695, on Rahul’s word (D-POL-86 to 89) |
 | 2 PDF, Word and Excel | PR-32 to 37 | merged 26-12-2026, PR #696, on Rahul’s word (D-DOC-42, 43) |
-| 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | built 26-12-2026, draft PR from `claude/report37-wave3`, waits for Rahul’s review (D-POL-90, 91). 28 of 37 done |
+| 3 Input flow, keyboard, disclosure, security | PR-03, 04, 05, 07, 08, 12 to 21 | built 26-12-2026, draft PR #697 from `claude/report37-wave3`, waits for Rahul’s review (D-POL-90, 91). 28 of 37 done |
 | 4 Fine-tuning panel, write-up, live report | PR-23 to 31 | waits (PR #693 holds the parked `/_preview/` work) |
 
 ## Wave 1: Engine, Credit Math & Viability Diagnostics
