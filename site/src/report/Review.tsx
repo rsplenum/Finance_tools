@@ -14,7 +14,6 @@ import { reviewSums, type ReviewSums } from '../../../engine/report-review';
 import { Stack, Total, type ReviewLine } from '../worked/Review';
 import { LiveSheet, type LiveSheetProps, type SheetFinPair, type SheetFinRow, type SheetFindings, type SheetKpi, type SheetRatioRow, type SheetSection } from '../worked/LiveSheet';
 import { otherOf } from './offers';
-import type { Assumption } from './CheckPage';
 import type { BandAsk } from './limits';
 import type { OfficerAsked } from './officer-notes';
 import { ruledOut } from './choices';
@@ -34,6 +33,9 @@ const SAY = {
   sure: (b: BandAsk) => `${b.eq}: you said it is right.`, source: (b: BandAsk) => `Source: ${b.source.what}.`, sheet: 'Your report so far', end: 'Your report',
 };
 
+/** One thing the report assumes until changed (D-UX-32): what, its value in a few words, the whole of it, why in one
+ * sentence (the data file's `reason`) and why in full. Shown in the notepad's assumptions. */
+export interface Assumption { id: string; what: string; brief?: string; shown: string; reason?: string; why: string; to?: string; go?: (e: Event) => void }
 export interface ReviewProps {
   s: ReportState; p: ReportPreview; pro: boolean;
   steps: Step[]; at: number; left: Record<StepId, number>; total: number;

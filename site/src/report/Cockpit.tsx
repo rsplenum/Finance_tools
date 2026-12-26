@@ -6,6 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { LENDER } from '../../../engine/lender';
 import { AS_TYPED, type LeverId, type Levers } from '../../../engine/plan';
 import { fragilityOf, roomTones, type Fragility } from '../../../engine/officer';
 import { lockedMoves, type LockId } from '../../../engine/mend';
@@ -110,7 +111,7 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     </div>}
     <div class="cock-notes">
       {(b.checks ?? []).filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>)}
-      {p.readings?.iscr && <p data-testid="rep-iscr">{keepYears(`${p.readings.iscr.label}: ${p.readings.iscr.average} on average, ${p.readings.iscr.lowest} in the lowest year, ${p.readings.iscr.lowestYear}.`)}</p>}
+      {p.readings?.iscr && <p data-testid="rep-iscr">{keepYears(`${p.readings.iscr.label}: ${p.readings.iscr.average} on average, ${p.readings.iscr.lowest} in the lowest year, ${p.readings.iscr.lowestYear}. ${LENDER.iscr.level}.`)}</p>}
       {partNote(b.checks ?? []) && <p data-testid="rep-part-note">{partNote(b.checks ?? [])}</p>}
     </div>
     <Needed checks={b.checks ?? []} />
@@ -277,8 +278,8 @@ function Cushion({ room, works, waiting }: { room?: Fragility; works: boolean; w
 const STRESS_NAME: Record<keyof Stress, string> = { sales: 'Sales drop', costs: 'Cost rise', rate: 'ROI rise' };
 const STRESS_HEAD: Record<keyof Stress, string> = { sales: 'Sales lower than planned', costs: 'Costs higher than planned', rate: 'Interest rate higher: term loan and working-capital limit' };
 /** All three at once, on the arrangement in hand: closed until asked, its sliders starting at the report's own case. */
-function StressDrawer({ s, on }: { s: ReportState; on: string }) {
-  const [open, setOpen] = useState(false), [t, setT] = useState<Stress>(STRESS_START);
+export function StressDrawer({ s, on, start = false }: { s: ReportState; on: string; start?: boolean }) {
+  const [open, setOpen] = useState(start), [t, setT] = useState<Stress>(STRESS_START);
   const v = useMemo(() => (open ? stressOf(s, t) : undefined), [open, on, t.sales, t.costs, t.rate]), ids = ['sales', 'costs', 'rate'] as const;
   return <details class="cock-fold" data-testid="rep-whatif" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
     <summary><span>Test all three at once</span></summary>

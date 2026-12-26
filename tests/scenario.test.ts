@@ -23,7 +23,7 @@ import { boxOf, leftOf } from '../site/src/report/Report';
 import { inputOf, limitOf, preview as reportPreview, reportScenariosOf, stressOf, type ReportState } from '../site/src/report/model';
 import { reportExample } from '../site/src/report/example';
 import { SC, Scenarios, lineOf } from '../site/src/worked/Scenarios';
-import { WhatIf } from '../site/src/report/CheckPage';
+import { StressDrawer } from '../site/src/report/Cockpit';
 import { testsOf } from '../site/src/dscr/answer';
 import { statementDoc } from '../site/src/dscr/document';
 import { voiceOf } from '../site/src/doc/voice';
@@ -594,7 +594,7 @@ describe('O20\'s review of d7c1cd9 (30-11-2026)', () => {
   });
 
   it('1: the report\'s What if rows that miss another ratio keep a lowest year that meets its own line', () => {
-    // The rows the ladder draws (CheckPage.tsx WhatIf): a row whose misses leave out the lowest year has a lowest DSCR at or
+    // The rows of the engine's own ladder (what-if.ts): a row whose misses leave out the lowest year has a lowest DSCR at or
     // above its benchmark, so its figure and bar stay in ink (O20: "Costs 10% higher — Misses interest cover", 1.32 red).
     // The example draws its loan in today's month (simple mode), so the day is now set: 15-10-2026, as the report's own
     // tests, where O20's row is. (Run on the real day it moved: since the holiday's interest went into the assets,
@@ -675,7 +675,7 @@ describe('O21\'s review of 3765fd9 (30-11-2026)', () => {
     expect([c.unworked, c.lowest! < 0, c.misses.includes('dscrLowest')]).toEqual([undefined, true, true]);
     // The page (UX-63.4, the slider desk): at the start, 1 point up passes 60%, so the line under the sliders says the
     // engine's reason, with no verdict and no "Meets".
-    const html = renderToString(el(WhatIf, { s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } } }));
+    const html = renderToString(el(StressDrawer, { on: '', start: true, s: { ...reportExample(), loan: { ...reportExample().loan, ratePct: '59.5' } } }));
     const at = html.indexOf('data-testid="rep-st-plan-count"'), line = html.slice(at, html.indexOf('</p>', at));
     expect(line).toContain(`Not calculated: ${need}`);
     expect(line).not.toContain('Meets');

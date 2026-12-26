@@ -12,7 +12,7 @@ import { PaperPart } from '../Paper';
 import type { Doc } from '../doc/doc';
 import { still } from '../still';
 import type { SheetFinPair, SheetKpi } from '../worked/LiveSheet';
-import type { Assumption } from './CheckPage';
+import type { Assumption } from './Review';
 import type { PaperPages } from './pages';
 import { assumedLines, glancePart, PAD_TABS, type PadPage, type PadTab } from './notepad';
 import type { OfficerAsked } from './officer-notes';

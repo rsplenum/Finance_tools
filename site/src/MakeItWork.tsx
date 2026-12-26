@@ -9,6 +9,7 @@
 import type { ComponentChildren } from 'preact';
 import { RATIO_SHORT, type BoardMove, type CheckRow } from './board-model';
 import { useRef, useState } from 'preact/hooks';
+import { bound } from './doc/doc';
 import { BUTTON, LINK_BUTTON } from './fields';
 
 /** A line of a way: what moves, from what it was to what it becomes; `was` left out, a fact that stays. */
@@ -147,9 +148,9 @@ export function Score({ checks, line, ok, pre, lineId, bottom = 'var(--builder-b
         const [sign, said, ink] = mark(c);
         return <tr key={c.id} data-testid={`${pre}-plan-chip-${c.id}`} class="flex items-baseline gap-2">
           <th scope="row" class="min-w-0 flex-1 truncate text-left font-normal text-ink-muted">{names[c.id] ?? c.label}</th>
-          <td class="num text-ink-muted">{c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')}</td>
-          <td class={`w-14 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
-          <td aria-hidden="true" class={`w-3 ${ink}`}>{sign}</td>
+          <td class="shrink-0 num text-ink-muted">{bound(c.level)}</td>
+          <td class={`w-14 shrink-0 text-right font-medium num ${ink}`}><span class="sr-only">{said}: </span>{c.value ?? '—'}</td>
+          <td aria-hidden="true" class={`w-4 shrink-0 text-center ${ink}`}>{sign}</td>
         </tr>;
       })}</tbody>
     </table>}
