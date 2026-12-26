@@ -4,6 +4,7 @@
  * out here but the shares the panel always said beside them.
  */
 import { inr } from '../../../engine/util';
+import { bound } from '../doc/doc';
 import { reviewSums } from '../../../engine/report-review';
 import { answerRows } from './answers';
 import { stepsOf } from './steps';
@@ -77,7 +78,7 @@ export function glanceReturns(p: ReportPreview): GlanceReturn[] | undefined {
 /** A lender's ratio as the sheet sets it (REV47): the figure alone, then its year or span and the benchmark, muted. The
  *  engine's row says "1.65 in 2027-28"; the figure is the part its verdict is on (`value`), the rest is said after it. */
 export function ratioParts(c: { worst: string; value?: string; level: string }): { figure: string; meta: string; bench: string } {
-  const bench = c.level ? `(${c.level.replace(/ or more$/, '+').replace(/ or less$/, ' max')})` : '';
+  const bench = c.level ? `(${bound(c.level)})` : '';
   if (c.value && c.worst.startsWith(c.value)) return { figure: c.value, meta: c.worst.slice(c.value.length).replace(/^[\s;,]+/, ''), bench };
   return { figure: c.value ?? '—', meta: c.worst, bench };
 }

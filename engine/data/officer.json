@@ -7,6 +7,11 @@
     "pastSalesMonths": 6, "sure": "illustrative", "date": "2026-12-26", "source": "A placeholder until read in a lender's published policy",
     "why": "A moratorium this many months past the first sales is asked about: the business is earning and repaying nothing."
   },
+  "rooms": {
+    "sales": { "thin": 1, "low": 5 }, "costs": { "thin": 1, "low": 5 }, "rate": { "thin": 0.25, "low": 1 },
+    "sure": "illustrative", "date": "2026-12-26", "source": "`low`: what the Balanced stance holds. `thin`: a fifth of it, a quarter of a point for the rate",
+    "why": "Colours the room left before a benchmark is missed; it decides no verdict"
+  },
   "stances": [
     { "id": "conservative", "label": "Conservative", "says": "Meets every benchmark, and still does with sales 10% lower, costs 10% higher or the rate 2 points higher.",
       "holds": [{ "salesPct": -10 }, { "costsPct": 10 }, { "ratePoints": 2 }], "plans": ["balanced", "earnMore", "borrowLess"],
@@ -16,6 +21,6 @@
       "sure": "illustrative", "date": "2026-12-26", "source": "Half the report's own sensitivity cases, one at a time" },
     { "id": "aggressive", "label": "Aggressive", "says": "The smallest change that meets every benchmark.",
       "holds": [], "plans": ["borrowLess", "earnMore", "balanced"],
-      "sure": "illustrative", "date": "2026-12-26", "source": "No cushion: the room left is worked and shown (engine/viable.ts)" }
+      "sure": "illustrative", "date": "2026-12-26", "source": "Nothing kept in hand: the room left is worked and shown (engine/viable.ts)" }
   ]
 }

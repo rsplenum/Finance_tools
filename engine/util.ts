@@ -194,11 +194,18 @@ export function least(lo: number, hi: number, ok: (x: number) => boolean, tol = 
  * most at which a test holds, search for the least at which it fails and take one less.
  */
 export function leastWhole(lo: number, hi: number, ok: (n: number) => boolean): number {
-  while (hi - lo > 1) {
-    const mid = Math.floor((lo + hi) / 2);
-    if (ok(mid)) hi = mid; else lo = mid;
-  }
+  for (let mid = between(lo, hi); mid !== undefined; mid = between(lo, hi)) if (ok(mid)) hi = mid; else lo = mid;
   return hi;
+}
+
+/**
+ * The whole step halfway between two, or none when they are next to each other. Past 2^53 whole numbers stand 2, 4, 16
+ * apart, so "until they are one apart" never comes and the search never ended: a fixed cost of ₹10¹⁵ froze the page
+ * (26-12-2026). Every search that halves whole steps takes its next one from here.
+ */
+export function between(lo: number, hi: number): number | undefined {
+  const mid = Math.floor((lo + hi) / 2);
+  return hi - lo > 1 && mid > lo && mid < hi ? mid : undefined;
 }
 
 /**

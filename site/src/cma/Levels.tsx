@@ -77,7 +77,7 @@ function Viable({ s, misses, update, use }: { s: CmaState; misses: boolean; upda
       m: b.moves[c.id], value: lv[c.id], set: (n: number) => move(c.id, n), step: MONEY.has(c.id) ? 1000 : 1 }));
     const yours = group('borrower'), theirs = group('lender');
     return yours.length + theirs.length > 0 && <Desk testid="cma-dock" pre="cma" head="Slide up for more, down for less."
-      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'If the lender agrees', levers: theirs }]} />;
+      groups={[{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }]} />;
   };
   // The fewest months beside the whole years, while the slider stands where the plan put it (D-POL-24).
   const least = plan?.least && lv.months === plan.levers.months ? plan.least : undefined;

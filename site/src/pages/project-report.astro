@@ -10,10 +10,10 @@ const guides = hubLinks(HUBS.report.path);
 ---
 <Base name="Project report" title="Project report for a bank loan" description="A project report for a bank term loan with working capital: cost and finance, projected profit and loss, balance sheet and cash flow, DSCR, break-even and ratios." app look="new">
   <PayBack slot="head" tool="report" draft={draftKey('report')} />
-  <div data-tool data-measure="railed" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[84rem] lg:px-14">
+  <div data-tool data-measure="workbench" class="mx-auto max-w-3xl px-4 pt-2 pb-4 sm:px-8 sm:pt-3 lg:max-w-[var(--page-w)] lg:px-[var(--page-x,3.5rem)]">
   <ReportCalculator client:load />
   </div>
-  <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[84rem] lg:px-14">
+  <nav aria-labelledby="guides" class="mx-auto mt-12 max-w-3xl px-4 pb-16 sm:px-8 lg:max-w-[var(--page-w)] lg:px-[var(--page-x,3.5rem)]">
     <h2 id="guides" class="text-title font-semibold text-ink">Project report guides, each with a worked example</h2>
     <ul class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
       {guides.map((g) => <li><a href={g.path} class="flex h-full min-h-11 items-center rounded-card border border-line px-4 py-2 text-sm text-ink hover:border-ink">{g.name}</a></li>)}

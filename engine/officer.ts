@@ -13,14 +13,15 @@
  */
 import DATA from './data/officer.json';
 import type { Blocked, Needs } from './dscr';
-import { emisOf } from './loan';
+import { emisOf, withHoliday } from './loan';
 import { loanShare, type ShareFor } from './loan-share';
 import { operatingOf } from './operating';
 import { collateralNeeded, diagnose, LEVELS, termMonths, type Levels, type RatioId } from './ratios';
 import { limitAboveGap, projectReport, type Category, type Report, type ReportInput } from './report';
 import { BANDS, reportBands, type BandKind } from './report-bands';
-import { reviewSums } from './report-review';
+import { lentFor } from './report-review';
 import { pressScore, solve, type Move, type PlanId, type Press } from './solve';
+import { AS_TYPED, withLevers, type Levers } from './plan';
 import { apart, lakhCrore, money } from './util';
 import { makeViable } from './viable';
 
@@ -75,24 +76,24 @@ export function officerQueries(x: ReportInput, a: OfficerAsk): OfficerQuery[] {
   }
 
   // 2. The loan's share of the cost of project against the scheme's or the usual one (PR-10).
-  const sums = reviewSums(x), loan = sums.funds?.lines.filter((l) => l.id === 'loan' || l.id === 'wcLoan').reduce((t, l) => t + l.amount, 0) ?? 0;
+  const r = projectReport(x), report = isReport(r) ? r : undefined, base = lentFor(x, report);
   const own = a.scheme && a.marginPct === undefined ? { marginPct: 100 - a.scheme.mostPct } : { marginPct: a.marginPct };
-  const v = sums.cost && loanShare({ cost: sums.cost.total, loan, of: a.of, category: a.category, ...own });
+  const v = base && loanShare({ cost: base.cost, loan: base.lent, of: a.of, category: a.category, ...own });
   if (v && v.over > 0) {
     const whose = a.marginPct !== undefined ? 'your bank’s margin' : a.scheme ? a.scheme.label : a.of === 'pmegp' ? 'PMEGP' : a.of === 'pmfme' ? 'PMFME' : 'a loan like this';
-    const [is, norm] = apart(v.pct, v.to, 2, (n, d) => String(+n.toFixed(d))), cut = Math.floor(((x.loan.amount ?? 0) - v.over) / 1000) * 1000;
+    const [is, norm] = apart(v.pct, v.to, 2, (n, d) => String(+n.toFixed(d))),
+      // A smaller loan brings less interest into the cost as well, so the cut is a little more than the excess.
+      cut = Math.floor(((x.loan.amount ?? 0) - v.over / (1 + base.perLoan.lent - (v.to / 100) * base.perLoan.cost)) / 1000) * 1000;
     out.push({ id: 'loanShare', field: 'loan.amount', tone: 'ask', is: v.pct, norm: v.to, by: v.over, unit: 'percent', ...(cut > 0 ? { mend: cut } : {}),
       eq: `Loan ${is}% of the cost of project > ${norm}% ${a.of === 'msme' && !a.scheme || a.of === 'farm' || a.of === 'trading' ? 'usual' : 'most'} for ${whose}`,
       says: `The loan exceeds that share by ${rs(v.over)}.`, question: 'Can the promoters contribute this amount?' });
   }
 
-  const r = projectReport(x), report = isReport(r) ? r : undefined;
-
   // 3. A working-capital limit far above the year's gap (SIM22d).
   const above = report && limitAboveGap(report, x);
   if (above) out.push({ id: 'limitAboveGap', field: 'wcLimit', tone: 'ask', is: above.limit, norm: Math.max(0, above.gap), by: above.unused, unit: 'rupees', mend: Math.ceil(Math.max(0, above.gap) / 1000) * 1000,
     eq: `Limit ${rs(above.limit)} > ${rs(Math.max(0, above.gap))}, the working-capital gap in ${above.fy}`,
-    says: `${rs(above.unused)} of the limit is above the need, at ${rs(above.interest)} a year in interest.`, question: 'What is the rest of the limit needed for?' });
+    says: `${rs(above.unused)} of the limit is above that gap, at ${rs(above.interest)} a year in interest.`, question: 'What is the rest of the limit needed for?' });
 
   // 4. Margins out of line with the trade: before interest, depreciation and tax as RANGE1 asks it, then after tax. No
   // published norm for the margin after tax is in our data, so it is set against the trade's margin before them: above
@@ -149,8 +150,11 @@ export interface Stance {
 export interface Stances { stances: Stance[]; /** The first full year loses money before the loan: its own fixes come first. */ waits?: true }
 export interface StanceAsk { levels?: Levels; promotersMost?: number; locked?: Move['id'][]; only?: StanceId[] }
 
-/** The room a set of inputs leaves, when every benchmark is met on it. */
+/** The room a set of inputs leaves, when every benchmark is met on it. The ratios are read first: with one missed there is
+ * no room to give, and the long search for what would mend it (`makeViable`) is another part's work, never the strip's. */
 export function fragilityOf(x: ReportInput, lv?: Levels): Fragility | undefined {
+  const r = projectReport(x);
+  if (!isReport(r) || diagnose(r, x, 'fresh', lv).misses.length) return undefined;
   const v = makeViable(x, lv);
   if ('needs' in v || 'blocked' in v || !v.meets) return undefined;
   return {
@@ -159,6 +163,9 @@ export function fragilityOf(x: ReportInput, lv?: Levels): Fragility | undefined 
     ...(v.rate ? { ratePoints: v.rate.tenths / 10, ...(v.rate.capped ? { rateCapped: true } : {}) } : {}),
   };
 }
+
+/** All the promoters put in: their share of the project's cost, and the cash they keep in the business over and above it. */
+export const broughtIn = (r: Report): number => r.finance.promoter + r.finance.kept;
 
 /** The three stances on these inputs, each checked again outside the search before it is called a plan that works. */
 export function makeItWork(x: ReportInput, o: StanceAsk = {}): Stances | Needs | Blocked {
@@ -178,9 +185,52 @@ export function makeItWork(x: ReportInput, o: StanceAsk = {}): Stances | Needs |
     const able = found.plans.filter((p) => p.works), p = id === 'aggressive' && able.length ? able.reduce((a, b) => (b.strain < a.strain - 1e-9 ? b : a)) : found.plans[0];
     const input = p?.input ?? x, r = projectReport(input);
     if (!isReport(r)) return r;
-    const dg = diagnose(r, input, 'fresh', o.levels), now = found.base.report.finance.promoter + found.base.report.finance.kept, plan = r.finance.promoter + r.finance.kept;
+    const dg = diagnose(r, input, 'fresh', o.levels), now = broughtIn(found.base.report), plan = broughtIn(r);
     const works = !dg.misses.length && !r.cashShort && pressScore(input, holds, o.levels) <= 0, room = works ? fragilityOf(input, o.levels) : undefined;
     out.push({ id, label: d.label, says: d.says, ...(p ? { plan: p.id } : {}), moves: p?.moves ?? [], input, report: r, works, still: dg.misses, holds, ...(room ? { room } : {}), promoters: { now, plan, more: plan - now } });
   }
   return { stances: out };
+}
+
+/** A stance on the report's eight sliders (engine/plan.ts): `levers`, the moves a slider holds; `base`, the inputs with the
+ * moves none holds written in (`beyond`: the cash kept, the prices, a shorter moratorium), the sliders standing on them. */
+export interface OnLevers { base: ReportInput; beyond: Move[]; levers: Levers }
+/** How far above its own share of the sales the one sales slider may go to hold what the stance holds, tenths of a per cent. */
+const SALES_MORE = 25;
+/** The stance as the sliders set it. A stance raises the use of the capacity by the same points each year and the slider by
+ * the same share, so the slider takes the least share, from the stance's own up, at which every benchmark is still met as
+ * planned and under each press the stance holds; when none does, the use stays as the stance has it, under the sliders. */
+export function stanceLevers(x: ReportInput, st: Stance, lv?: Levels): OnLevers {
+  const levers: Levers = { ...AS_TYPED }, beyond: Move[] = [], y = st.input;
+  const base: ReportInput = { ...x, loan: { ...x.loan } };
+  let share: { move: Move; k: number } | undefined;
+  for (const m of st.moves) {
+    if (m.id === 'loan') levers.promoters = m.from - m.to;
+    else if (m.id === 'wc') levers.wc = m.from - m.to;
+    else if (m.id === 'instalments') levers.instalments = m.to - m.from;
+    else if (m.id === 'moratorium' && m.to > m.from) levers.moratorium = m.to - m.from;
+    else if ((m.id === 'use' || m.id === 'sales') && m.from > 0) share = { move: m, k: Math.max(1, Math.ceil((m.to / m.from - 1) * 1000 - 1e-6)) };
+    else beyond.push(m);
+    if (m.id === 'cash') base.cashAtStart = y.cashAtStart;
+    if (m.id === 'price') { base.products = y.products; base.price = y.price; }
+    if (m.id === 'priceGrowth') base.priceGrowthPct = y.priceGrowthPct;
+    if (m.id === 'moratorium' && m.to < m.from) base.loan = withHoliday(base, m.to).loan;
+  }
+  if (!share) return { base, beyond, levers };
+  const holds = (k: number) => {
+    const z = withLevers(base, { ...levers, sales: k }), r = projectReport(z);
+    return isReport(r) && !diagnose(r, z, 'fresh', lv).misses.length && !r.cashShort && pressScore(z, st.holds, lv) <= 0;
+  };
+  // A stance that does not work holds nothing to match: its own share is as near as the slider goes.
+  if (!st.works) return { base, beyond, levers: { ...levers, sales: share.k } };
+  for (let k = share.k; k <= share.k + SALES_MORE; k++) if (holds(k)) return { base, beyond, levers: { ...levers, sales: k } };
+  return { base: { ...base, utilisationPct: y.utilisationPct, sales: y.sales }, beyond: [...beyond, share.move], levers };
+}
+
+export type RoomTone = 'thin' | 'low' | 'fine';
+/** How each room reads: `thin`, a figure an ordinary month can use up; `low`, under what the Balanced stance holds; else
+ * fine. Judgement levels for the colour only (officer.json `rooms`). */
+export function roomTones(f: Fragility): Partial<Record<'sales' | 'costs' | 'rate', RoomTone>> {
+  const at = (v: number | undefined, id: 'sales' | 'costs' | 'rate') => (v === undefined ? {} : { [id]: v < DATA.rooms[id].thin ? 'thin' : v < DATA.rooms[id].low ? 'low' : 'fine' });
+  return { ...at(f.salesPct, 'sales'), ...at(f.costsPct, 'costs'), ...at(f.ratePoints, 'rate') };
 }

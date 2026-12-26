@@ -4,12 +4,15 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { bound, once, plainOf, shortOnTiles, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type Test, type TierDrawing } from './doc';
+import { bound, once, ownPage, plainOf, wordsOnArt, shortOnTiles, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type Test, type TierDrawing } from './doc';
 import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, rowsIn, sectionPages, setMeasure, spread, testsSaid } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, officeAlt, tightLine } from './chart';
 import { zip } from './zip';
+import { coverPlan } from './cover-art';
+import { coverWord } from './cover-word';
 import { atTableFloor, textWidth } from './face';
-import { planShapes, type PlanFloor } from './plan-sheet';
+import { glanceShapes, planShapes, type PlanFloor, type PlanShapes } from './plan-sheet';
+import { glanceName } from './glance';
 import { hexOf, logoBox, logoBytes, nameSize, type Firm } from './firm';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -279,6 +282,8 @@ function ratioGrid(b: Extract<Block, { kind: 'tests' }>): string {
  * `navy` is the accent, the firm's colour when its look is on. */
 function cover(c: Cover, navy = NAVY, entries: [string, number][] = []): string {
   const key = tw(110);
+  // PR-31: the drawing the owner picked, the PDF's page from the same plan (cover-word.ts).
+  if (c.art) return coverWord(coverPlan(c.art.trade, c.art.style, wordsOnArt(c)), navy, `The cover: ${c.kicker}, ${c.title}`, 9000);
   // PAPER3: without a drawing, the cover opens page 1 and the paper runs on under it, as the PDF prints it.
   // Rahul, 22-12-2026: with key figures or particulars, a page of its own set in type alone, as the PDF's.
   if (c.figures?.length || c.meta?.length) {
@@ -344,16 +349,18 @@ function chart(c: Chart, k: number, width = WIDTH): string {
 const WPG = 'http://schemas.microsoft.com/office/word/2010/wordprocessingGroup', WPS = 'http://schemas.microsoft.com/office/word/2010/wordprocessingShape';
 /** A floor of the plan (PLAN1) inline as one group of shapes, drawn as the PDF draws it: each mark a shape in the paper's
  * greys, each label a text box without edge; at the PDF's scale, so the scale bar under it holds. */
-function planFloor(f: PlanFloor, id: number): string {
-  const g = planShapes(f), xfrm = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
+const planFloor = (f: PlanFloor, id: number) => shapeGroup(planShapes(f), id, `Plan ${id - 999}`, f.label);
+/** Shapes and labels as one drawing in the line of the text, named and read aloud as `label`: a floor, or At a glance's charts. */
+function shapeGroup(g: PlanShapes, id: number, name: string, label: string): string {
+  const xfrm = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
   let k = 1;
   const shapes = g.shapes.map((s) => `<wps:wsp><wps:cNvPr id="${++k}" name="${s.name}"/><wps:cNvSpPr/><wps:spPr>${s.spPr}</wps:spPr><wps:bodyPr/></wps:wsp>`).join('');
   const texts = g.texts.map((x) => `<wps:wsp><wps:cNvPr id="${++k}" name="${x.name}"/><wps:cNvSpPr txBox="1"/><wps:spPr>${xfrm(x.x, x.y, x.w, x.h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>`
     + `<wps:txbx><w:txbxContent><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.round(x.size * 24)}" w:lineRule="exact"/><w:jc w:val="${x.align === 'ctr' ? 'center' : x.align === 'r' ? 'right' : 'left'}"/></w:pPr>`
-    + `<w:r><w:rPr>${x.bold ? '<w:b/>' : ''}<w:color w:val="${x.color}"/><w:sz w:val="${Math.round(x.size * 2)}"/><w:szCs w:val="${Math.round(x.size * 2)}"/></w:rPr><w:t xml:space="preserve">${xml(x.text)}</w:t></w:r></w:p></w:txbxContent></wps:txbx>`
+    + `<w:r><w:rPr>${x.bold ? '<w:b/>' : ''}<w:color w:val="${x.color}"/><w:sz w:val="${Math.round(x.size * 2)}"/><w:szCs w:val="${Math.round(x.size * 2)}"/></w:rPr>${words(x.text)}</w:r></w:p></w:txbxContent></wps:txbx>`
     + '<wps:bodyPr rot="0" vert="horz" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t" anchorCtr="0"><a:noAutofit/></wps:bodyPr></wps:wsp>').join('');
   return `<w:p><w:pPr><w:keepNext/><w:spacing w:before="60" w:after="120"/></w:pPr><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0">`
-    + `<wp:extent cx="${g.w}" cy="${g.h}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="Plan ${id - 999}" descr="${xml(f.label)}"/><wp:cNvGraphicFramePr/>`
+    + `<wp:extent cx="${g.w}" cy="${g.h}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="${id}" name="${name}" descr="${xml(label)}"/><wp:cNvGraphicFramePr/>`
     + `<a:graphic xmlns:a="${DML}"><a:graphicData uri="${WPG}"><wpg:wgp xmlns:wpg="${WPG}" xmlns:wps="${WPS}"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${g.w}" cy="${g.h}"/><a:chOff x="0" y="0"/><a:chExt cx="${g.w}" cy="${g.h}"/></a:xfrm></wpg:grpSpPr>`
     + shapes + texts + '</wpg:wgp></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>';
 }
@@ -471,6 +478,8 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       return tierTable(b.tiers);
     case 'plan':
       return b.plan.floors.map((f, i) => (f.name ? para(run(f.name), { style: 'Heading2', keepNext: true }) : '') + planFloor(f, 1000 + i)).join('');
+    case 'glance':
+      return shapeGroup(glanceShapes(b.glance, width), 2000 + (b.glance.dscr ? 1 : 0) + (b.glance.pl ? 2 : 0), glanceName(b.glance), b.glance.spoken ?? glanceName(b.glance));
     case 'signature':
       // Kept together on one page, with room to sign above "Authorised signatory".
       return b.lines.map((l, i) => para(run(l), { keepNext: i < b.lines.length - 1, before: i === 0 ? 480 : i === 2 ? 480 : 120, after: 0 })).join('');
@@ -489,7 +498,7 @@ const STYLES = (sectioned: boolean) => `${HEAD}<w:styles xmlns:w="${W}">
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:after="40"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="56"/><w:szCs w:val="56"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="360" w:after="160"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
 ${sectioned ? `<w:style w:type="paragraph" w:styleId="TOCHeading"><w:name w:val="TOC Heading"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:after="360"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>
-<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(120 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E3E8EC"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
+<w:style w:type="paragraph" w:styleId="TOC1"><w:name w:val="toc 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:tabs><w:tab w:val="right" w:leader="none" w:pos="${tw(132 * 72 / 25.4)}"/></w:tabs><w:spacing w:after="120"/><w:pBdr><w:bottom w:val="single" w:sz="2" w:space="4" w:color="E3E8EC"/></w:pBdr></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>` : ''}
 <w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="100"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/><w:b/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
 </w:styles>`;
@@ -548,7 +557,7 @@ const tab = (size: number) => `<w:r><w:rPr><w:sz w:val="${size}"/></w:rPr><w:tab
 export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const doc = once(whole);
   // A part that flows runs on under the one before it; a cover's page has no header or footer (`titlePg`) but its mark.
-  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && !!(b.figures?.length || b.meta?.length)));
+  const entries = doc.parts.some((p) => p.section) ? sectionPages(doc) : [], covered = doc.parts.some((p) => p.blocks.some((b) => b.kind === 'cover' && ownPage(b)));
   const charts: Chart[] = [];
   // The cover's accent as the PDF's (layout.ts `lay`): the firm's colour when its look is on the paper, else navy.
   const accent = (doc.firm && /^#?([0-9a-f]{6})$/i.exec(doc.firm.colour.trim())?.[1]?.toUpperCase()) || NAVY;
@@ -557,13 +566,13 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const breaks = breaksOf(doc);
   const body = doc.parts.map((part, i) => {
     // A side-by-side block stays one (D-DOC-41); what it stands in (the glance) gives its plain blocks.
-    const flat = (b: Block): Block[] => (b.kind === 'side' || (b.kind === 'tests' && b.rows) ? [b] : b.kind === 'glance' || b.kind === 'drawing' ? b.plain.flatMap(flat) : plainOf(b));
+    const flat = (b: Block): Block[] => (b.kind === 'side' || (b.kind === 'tests' && b.rows) ? [b] : b.kind === 'glance' && b.drawn ? [b] : b.kind === 'glance' || b.kind === 'drawing' ? b.plain.flatMap(flat) : plainOf(b));
     // Word cannot hold a part to its page as the PDF does (`onePage`): on a compact paper that opens on its first part,
     // no cover over it, the second part runs on, so a first page that runs over in Word leaves no few lines on a page of their own.
     const blocks = part.blocks.flatMap(flat), brk = (breaks.has(i) && !(doc.compact && !covered && i === 1)) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
     // The part under a cover's own page opens at the page's top, as every part on a new page does: no air over it.
-    const closes = blocks.reduce((at, b, k) => (['table', 'chart', 'side', 'limits', 'plan'].includes(b.kind) ? k + 1 : at), 0);
-    const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && !!(over.figures?.length || over.meta?.length);
+    const closes = blocks.reduce((at, b, k) => (['table', 'chart', 'side', 'limits', 'plan', 'glance'].includes(b.kind) ? k + 1 : at), 0);
+    const over = doc.parts[i - 1]?.blocks.at(-1), topped = over?.kind === 'cover' && ownPage(over);
     const out = (i && !brk && !topped ? spacer(360) : '')
       + (brk && !['title', 'text'].includes(blocks[0]?.kind) ? '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' : '')
       + blocks.map((b, k) => {

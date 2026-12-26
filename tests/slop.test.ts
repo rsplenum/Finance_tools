@@ -220,6 +220,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
       'Your clients and your firm’s branding', 'Nil, as entered', 'Each tier’s EMI within its surplus.', 'so Premium and above come out higher than it', 'a rupee prepaid early saves more interest', 'the share of income kept for the household', 'One loan, three methods', 'Total cost', 'the average hides a weak year', 'The report uses them as entered.', 'Mitigation in a downturn', 'The balance sheet, profit and turnover ratios', 'Slab to slab: the clear height the bye-laws ask, with room for the beams and the ducts.',
       'No room is on the terrace: its area is priced as an open terrace.', 'Closed on a bank holiday', 'Unmerge them in Excel, save the file, and choose it again.'])};` }])).toEqual([]);
   });
+  it('finds “the whole within” (UX-96) and passes the tenure named in its place', () => {
+    const said = (s: string) => bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join();
+    expect(said('Due within 12 months: ₹4 L → ₹3 L, the whole within 180 months.')).toMatch(/house idiom/);
+    expect(said('Due within 12 months: ₹4 L → ₹3 L. Remaining tenure stays within 180 months.')).not.toMatch(/house idiom/);
+  });
+
   it('finds the project report’s idioms (REPORT37-W1) and passes the plain words in their place', () => {
     for (const s of ['Besides, the working-capital limit (cash credit)', 'Worked out from the days, the limit would be ₹9,00,000', 'Your bank’s margin leaves 75%.', 'The loan’s terms cannot mend this.', 'The price of what is sold must change first.',
       'These changes leave ₹2,00,000 a year too little for the loan', 'Combine one with a way above.', 'A shorter tenure brings it within.', 'Kavya Beauty Studio, a sample salon in Indore']) {
@@ -278,6 +284,12 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['the cash bridge does not carry', 'Still to be found', 'never hidden in a made-up loan', 'Cash locked in trade', 'A plug is the sign of a line not worked through.'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['the year’s cash flow does not account for', 'Funding gap', 'never as an invented loan to make the sides match', 'Increase in working capital', 'A balancing figure means a line was not worked out.'])};` }])).toEqual([]);
+  });
+  it('finds the report cockpit and notepad idioms (REPORT37-W4) and passes the plain words in their place', () => {
+    for (const s of ['Survives sales 10% lower', 'Partly cushioned', 'No cushion yet: a benchmark is already missed.', 'Let the officer arrange it', 'One tap sets the sliders for you.', 'not every shock a balanced plan should take.', 'The loan runs 6 months past the usual', 'The loan is ₹2 L over its usual share', 'This page fills once the figures agree.', 'Prints once it has a name and some words.', 'How far each can slip before a benchmark is missed'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    for (const s of ['Meets with sales 10% lower', 'Meets as planned only', 'Sensitivity: largest change before a benchmark is missed', 'Choose one to set the sliders.', 'The loan runs 6 months longer than usual', 'Add a name and text to include this chapter.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]), s).toEqual([]);
   });
   it('finds the working capital page idioms (6a) and passes the plain words in their place', () => {
     for (const s of ['more paid stock and fresh debtors', 'Cash the trade frees', 'so each balance stands on its own base', 'other non-bank dues', 'the figures the calculator opens on', 'The owner brings one part of the gap'])

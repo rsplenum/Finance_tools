@@ -14,7 +14,7 @@ import type { More } from '../worked/Assumed';
 import { ruledOut } from './choices';
 import { ASSUMED_IN, EMPTY, HEADS, guaranteeOf, simpleCostOf, wcByOf, type ReportState } from './model';
 
-export type ExtraHead = 'who' | 'cost' | 'loan' | 'security' | 'sales' | 'costs' | 'words';
+export type ExtraHead = 'who' | 'cost' | 'loan' | 'security' | 'sales' | 'costs';
 export interface Extra { id: string; head: ExtraHead; kind: 'assumed' | 'optional'; mine: boolean }
 
 const has = (t?: string) => !!t?.trim();
@@ -22,9 +22,7 @@ const has = (t?: string) => !!t?.trim();
 export function extrasOf(s: ReportState): Extra[] {
   const out = ruledOut(s), g = guaranteeOf(s), by = wcByOf(s), list: Extra[] = [];
   const add = (head: ExtraHead, id: string, mine: boolean, kind: Extra['kind'] = 'assumed') => list.push({ id, head, kind, mine });
-  // The cover, asked with the write-up (POL7): who it goes to and who made it, named only when given. The business: a firm's partners, when it has a deed.
-  add('words', 'fld-rep-lender', has(s.doc.lender), 'optional');
-  add('words', 'fld-rep-preparedBy', has(s.doc.preparedBy), 'optional');
+  // The business: a firm's partners, when it has a deed. The cover's two facts are asked both ways, with the write-up (UX-96.2).
   if (s.borrower === 'firm') add('who', 'fld-partners', Object.values(s.partners ?? {}).some((v) => (typeof v === 'string' ? has(v) : !!v)), 'optional');
   if (s.borrower === 'company') add('who', 'fld-company-regime', !!s.companyRegime && s.companyRegime !== 'concessional', 'optional');
   if (!out.has('dues')) add('who', 'fld-dues', has(s.dues?.amount), 'optional');

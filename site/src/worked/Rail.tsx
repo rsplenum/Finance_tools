@@ -41,6 +41,14 @@ export function headInView(root: HTMLElement | null | undefined, id: string, fir
   // The verdict's page (`first`) comes up flush under the rail wherever the page stood, so the verdict leads the screen:
   // the rail's stuck place is its own `top` (UX-28), whether or not it has stuck yet.
   // With the case's bar on a phone (RAIL1) the bar is what stays under the site's bar; the rail scrolls with the page.
+  // The project report has no such rail over its step (UX-96.12): the step's own top comes up under what the page pins there,
+  // which is its scroll padding; by the bookmarks or Back, only when it stands above the screen. The site's bar slides away on
+  // the way down and back in on the way up (`look.ts`), so its height counts only on the way up.
+  if (!line && sec && (first || sec.getBoundingClientRect().top < 0)) {
+    const bar = document.querySelector<HTMLElement>('[data-header]')?.offsetHeight ?? 0;
+    const y = scrollY + sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0);
+    scrollTo(0, y + bar > Math.max(scrollY + 4, 240) ? y + bar : y);
+  }
   const bar = root?.querySelector<HTMLElement>('[data-case-pin]'), pin = bar && bar.offsetHeight ? bar : line;
   if (first && pin && sec) scrollBy(0, sec.getBoundingClientRect().top - (parseFloat(getComputedStyle(pin).top) || 0) - pin.offsetHeight - 8);
   else if (line && line.getBoundingClientRect().top < 0) line.scrollIntoView();

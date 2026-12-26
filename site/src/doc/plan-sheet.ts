@@ -5,6 +5,7 @@
  * a floor as DrawingML shapes. Pure: no DOM, no figure worked out (the rooms' sides are written by the drawing).
  */
 import { textWidth, pt, type Font } from './face';
+import { glanceMarks, type Glance, type Tone } from './glance';
 
 /** A mark of a floor, the same shape as drawing.ts's Mark: a size in metres, its paint by name. */
 export type PlanMark =
@@ -167,5 +168,21 @@ export function planShapes(f: PlanFloor): PlanShapes {
       + fillOf(ink.fill) + line });
   });
   return { w: e(f.w * f.px), h: e(f.h * f.px), shapes, texts };
+}
+/** The glance's tones as the Word and Excel copies colour them: the PDF's own (layout.ts `FILL`). */
+const TONE: Record<Tone, string> = { ink: '203C50', muted: '6F8798', navy: '203C50', marigold: '6F8798', g1: 'D4D6D9', g2: 'ABB5BA', g3: '85949C', g4: '576E7A', paper: 'FFFEFA', tint: 'F6ECE7', warn: 'A86B50', bad: '8F5640', rule: '6F8798' };
+/** At a glance's charts as shapes (UX-96.3): the very marks the page and the PDF draw (glance.ts), so all four show one drawing. */
+export function glanceShapes(g: Glance, width: number): PlanShapes {
+  const { h, marks } = glanceMarks(g, width), shapes: PlanShapes['shapes'] = [], texts: PlanShapes['texts'] = [];
+  const at = (x: number, y: number, w: number, k: number) => `<a:xfrm><a:off x="${e(x)}" y="${e(y)}"/><a:ext cx="${e(w)}" cy="${e(k)}"/></a:xfrm>`;
+  const ink = (t: Tone) => `<a:solidFill><a:srgbClr val="${TONE[t]}"/></a:solidFill>`;
+  marks.forEach((m, i) => {
+    if (m.k === 'text') {
+      const font: Font = m.bold ? 'B' : 'R', w = textWidth(m.s, font, m.size) + 4, x = m.x - (m.anchor === 'middle' ? w / 2 : m.anchor === 'end' ? w : 0);
+      texts.push({ name: `Label ${i + 1}`, x: e(x), y: e(m.y - m.size * 0.95), w: e(w), h: e(m.size * 1.25), text: m.s, size: m.size, bold: !!m.bold, color: TONE[m.tone], align: m.anchor === 'middle' ? 'ctr' : m.anchor === 'end' ? 'r' : 'l' });
+    } else if (m.k === 'rect') shapes.push({ name: `Mark ${i + 1}`, spPr: `${at(m.x, m.y, m.w, m.h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ink(m.tone)}<a:ln><a:noFill/></a:ln>` });
+    else shapes.push({ name: `Mark ${i + 1}`, spPr: `${at(Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.abs(m.x2 - m.x1), Math.abs(m.y2 - m.y1))}<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="${e(m.w)}">${ink(m.tone)}</a:ln>` });
+  });
+  return { w: e(width), h: e(h), shapes, texts };
 }
 export { xmlText };

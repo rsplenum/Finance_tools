@@ -28,6 +28,8 @@ Read it before designing or rebuilding a tool's page. Each pattern says what it 
 
 ## 3. Figures, tables and pictures
 
+*Since 26-12-2026 (D-UX-456) the report’s ratios, benchmarks, what-if and ways to mend it are one workspace, `site/src/report/Cockpit.tsx`: each ratio carries its benchmark with `−` and `+`, the room before one fails is a strip of three, and the three shocks together sit closed under it. The patterns below still hold for a tool without that workspace.*
+
 **One table of the benchmark ratios.** Ratio, benchmark, your business, ✓ or ✗; it replaces any list of passes at the top. A benchmark is tapped to change in the table; on a phone a scroll wheel turns beside its box (it clicks on Android, silent on an iPhone); the row a change moved is lit for 1.6 s. *Why:* D-UX-372, D-UX-373, D-UX-375. *Where:* `Ratios`, `Wheel` in `CheckPage.tsx`; "The benchmark ratios" and "The wheel" in `global.css`. *To reuse:* the CMA's ratios and the DSCR's targets fit it as they are.
 
 **What if: the plan, then each shock alone, then all together.** "As planned", sales 10% lower, costs 10% higher, the rate a point higher, and all three, against the same benchmarks, each with one line saying what it misses. Under each one-thing case its break point (how far it can go before a benchmark fails) and a bar of how much of that room the test takes, red once past. "The figures behind it" folds a small table (now, how far it holds) and the caveat in one line. These are our tests, never the verdict. *Why:* D-UX-372, D-UX-375 (the separate "How far" button folded in), Rahul's second look of 16-11-2026. *Where:* `engine/what-if.ts`, `engine/viable.ts`, `whatIf` in `engine/data/report.json`; `WhatIf`, `Room` in `CheckPage.tsx`.

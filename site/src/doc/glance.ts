@@ -25,6 +25,8 @@ export interface GlanceDscr {
   names: { cash: string; due: string; ratio: string; level?: string; tight: string };
   /** The benchmark the lowest year is tested against: its tick on each bar sits at the year's due times it. */
   level?: number;
+  /** The panel read aloud, in whole rupees. */
+  spoken?: string;
   rows: { label: string; cash: number; due: number; cashText: string; dueText: string; ratio?: string; tight?: boolean; note?: string }[];
 }
 /** The parts a year's sales go to, bottom up. */
@@ -35,6 +37,7 @@ export interface GlancePl {
   /** The panel's own unit, as the DSCR's. */
   unit?: string;
   names: Record<Seg, string> & { sales: string; ebitda: string };
+  spoken?: string;
   /** `parts`: the profit and loss's own lines, each in its group, in the statement's order; `pat` places the profit's part. */
   rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitda?: number; ebitdaText: string; patText: string; pat: number }[];
 }
@@ -43,6 +46,9 @@ export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken
 
 /** The parts some year's bar is cut into, in the stack's order: what the key names. */
 const segsOf = (p: GlancePl) => SEGS.filter((k) => p.rows.some((r) => r.parts.some((x) => x.seg === k && x.value > 0)) || (k === 'profit' && p.rows.some((r) => r.pat > 0)));
+
+/** The drawing's name for a reader who cannot see it: its panels' titles. */
+export const glanceName = (g: Glance) => [g.dscr?.title, g.pl?.title].filter(Boolean).join('; ');
 
 /** The words the drawing prints, in reading order: what `docText` reads for it. */
 export function glanceText(g: Glance): string[] {
@@ -91,6 +97,12 @@ function key(marks: Mark[], top: number, width: number, items: { tone: Tone; kin
 /** A figure's size in its column: 10 pt, smaller only where a phone's column is too narrow for the widest of them (the PDF raises it to 10). */
 const fitSize = (texts: string[], cw: number, bold = false) => Math.max(6, Math.min(FIG, ...texts.map((t) => (FIG * (cw - 4)) / Math.max(1, roughWidth(t, FIG, bold)))));
 
+/** The years under the bars. Many of them (ten years, or a phone) are written short, "28-29", so that none touches the next. */
+function yearRow(marks: Mark[], y: number, cw: number, labels: string[]) {
+  const said = fitSize(labels, cw, true) < 9 ? labels.map((l) => l.replace(/^20(\d\d-\d\d)$/, '$1')) : labels, size = fitSize(said, cw, true);
+  said.forEach((s, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y, s, size, bold: true, tone: 'ink', anchor: 'middle' }));
+}
+
 /** The rows of figures under a panel's years: the row's name at the left, each year's figure under its bar. */
 function figureRows(marks: Mark[], top: number, cw: number, lines: { name: string; texts: string[]; tones?: Tone[]; bold?: boolean }[]) {
   lines.forEach((l, j) => {
@@ -129,7 +141,7 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
   });
   marks.push({ k: 'line', x1: GUTTER - 4, y1: base, x2: width, y2: base, tone: 'muted', w: 0.75 });
   const years = base + 13;
-  d.rows.forEach((r, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y: years, s: r.label, size: fitSize(d.rows.map((x) => x.label), cw, true), bold: true, tone: 'ink', anchor: 'middle' }));
+  yearRow(marks, years, cw, d.rows.map((r) => r.label));
   return figureRows(marks, years + ROW + 1, cw, [{ name: d.names.cash, texts: d.rows.map((r) => r.cashText) }, { name: d.names.due, texts: d.rows.map((r) => r.dueText) }]);
 }
 
@@ -165,7 +177,7 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
   });
   marks.push({ k: 'line', x1: GUTTER - 4, y1: base, x2: width, y2: base, tone: 'muted', w: 0.75 });
   const years = base + 13;
-  p.rows.forEach((r, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y: years, s: r.label, size: fitSize(p.rows.map((x) => x.label), cw, true), bold: true, tone: 'ink', anchor: 'middle' }));
+  yearRow(marks, years, cw, p.rows.map((r) => r.label));
   return figureRows(marks, years + ROW + 1, cw, [
     { name: p.names.sales, texts: p.rows.map((r) => r.salesText) },
     { name: p.names.ebitda, texts: p.rows.map((r) => r.ebitdaText) },

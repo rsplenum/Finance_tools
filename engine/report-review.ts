@@ -10,7 +10,7 @@
  *   typed so far, the means of finance typed so far, each line's sales at full running, the running costs a year. Each is
  *   worked twice, by a different route, and withheld when the two disagree (money-maths-checks).
  */
-import { HEADS, SHORTEST_EMIS, costsOf, workedLimit, workingCapitalAsk, type ReportInput, type WorkingCapitalAsk } from './report';
+import { HEADS, SHORTEST_EMIS, costsOf, workedLimit, workingCapitalAsk, type Report, type ReportInput, type WorkingCapitalAsk } from './report';
 import { LEVELS } from './ratios';
 import { MOST } from './schedule';
 import { inPaise, money } from './util';
@@ -146,3 +146,16 @@ export function reviewSums(x: ReportInput): ReviewSums {
   return out;
 }
 
+/** What the bank lends for the project and the cost it is a part of: the report's own once it is worked, with the interest
+ * and the fee before the sales start (`perLoan`: how much of them each rupee of the term loan brings, in the cost and in what
+ * is lent), else from the figures typed so far. The report's is worked again from the other sources of finance. */
+export function lentFor(x: ReportInput, r?: Report): { lent: number; cost: number; worked: boolean; perLoan: { cost: number; lent: number } } | undefined {
+  if (!r) {
+    const sums = reviewSums(x), lent = sums.funds?.lines.filter((l) => l.id === 'loan' || l.id === 'wcLoan').reduce((t, l) => t + l.amount, 0) ?? 0;
+    return sums.cost && { lent, cost: sums.cost.total, worked: false, perLoan: { cost: 0, lent: 0 } };
+  }
+  const f = r.finance, lent = f.termLoan + f.wcLoan + f.interestAdded, cost = r.projectCost;
+  if (!money(lent, cost - f.promoter - f.subsidy - f.unsecured - f.earnings) || !money(cost, r.cost.reduce((t, l) => t + l.amount, 0))) return undefined;
+  const before = r.cost.reduce((t, l) => t + (l.id === 'idc' || l.id === 'fee' ? l.amount : 0), 0), each = (n: number) => (f.termLoan > 0 ? n / f.termLoan : 0);
+  return { lent, cost, worked: true, perLoan: { cost: each(before), lent: each(f.interestAdded) } };
+}

@@ -81,7 +81,7 @@ const FOOT_MORE = [{ href: '/for-cas/', name: 'For accountants' }, { href: '/met
     <a href="#main" class={`sr-only px-3 py-2 focus:not-sr-only ${fresh ? 'focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:px-4 focus:py-2.5 rounded-full bg-ink text-canvas' : 'focus:absolute focus:top-2 focus:left-2 rounded-control bg-accent text-on-accent'}`}>Skip to content</a>
     {fresh ? (<>
       <header data-header class="sticky top-0 z-40 bg-canvas">
-        <div class:list={['mx-auto flex max-w-[var(--page-w,90rem)] items-center gap-4 pr-3 pl-5 sm:px-8 lg:gap-6 lg:px-14', here === '/' ? 'h-16 lg:h-20' : 'h-15 lg:h-20']}>
+        <div class:list={['mx-auto flex max-w-[var(--page-w,90rem)] items-center gap-4 pr-3 pl-5 sm:px-8 lg:gap-6 lg:px-[var(--page-x,3.5rem)]', here === '/' ? 'h-16 lg:h-20' : 'h-15 lg:h-20']}>
           {/* On home at landing the header stays calm (reboot.studio); scrolling to the bottom brings in the seven module links beside Arthaganit with the signature wave track. */}
           <div data-tools-bar data-home-bar={here === '/' ? '' : undefined} class="tools-bar-wrap">
             <Logo current={here === '/'} navItem class="min-w-0 text-[25px] tracking-[-0.02em] text-ink lg:text-[28px]" />
@@ -109,7 +109,7 @@ const FOOT_MORE = [{ href: '/for-cas/', name: 'For accountants' }, { href: '/met
     )}
     <main id="main" class={fresh ? 'overflow-x-clip' : 'mx-auto max-w-3xl px-4 py-8'}><slot /></main>
     {fresh ? (
-      <footer class:list={['site-foot mx-auto max-w-[var(--page-w,90rem)] px-5 sm:px-8 lg:px-14', here === '/' ? 'pb-10 lg:pb-14' : 'pb-8 lg:pb-10']}>
+      <footer class:list={['site-foot mx-auto max-w-[var(--page-w,90rem)] px-5 sm:px-8 lg:px-[var(--page-x,3.5rem)]', here === '/' ? 'pb-10 lg:pb-14' : 'pb-8 lg:pb-10']}>
         <div class="border-t border-line pt-6 lg:pt-8">
           {counting && here !== '/' && <p data-testid="counted" class="mb-6 max-w-prose text-[15px] leading-normal text-ink-muted">{COUNTED}</p>}
           <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">

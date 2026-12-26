@@ -15,6 +15,9 @@
  *    line at that box (`data-sense`) must say it; one money box a tool reads "1 crore 20 lakh", "1,50,000/-" and
  *    "25 lakhs only" with no misread line (a `data-fault`, COPY4); and G+1 on 500 sq ft says "Too small" at the area box as it is typed.
  *
+ * 5. (26-12-2026) after the huge figure the page is given time to start its slow work, and every step must answer within 15 s:
+ *    a search that never ended froze the report, unseen, as the walk had moved on before the work began.
+ *
  * A swallowed reason fails the build (CI, after the smoke check). Run: npm run edge [-- /estimate/ ...]
  */
 import { launch } from './browser.mjs';
@@ -25,6 +28,7 @@ const only = process.argv.slice(2).filter((a) => a.startsWith('/'));
 const tools = only.length ? only : TOOLS;
 // The worst a box is given: blank, zero, negative, huge, words, lakh-crore words, a decimal, pasted commas.
 const WORST = ['', '0', '-5', '999999999999999', 'abc', '1.5 crore', '2.5', '12,34,56,789'];
+const HUGE = '999999999999999';
 const found = [];
 // The figure that alone makes a box's case absurd, by the box's id (the kinds in site/src/sense.ts).
 const ABSURD = [
@@ -106,6 +110,19 @@ async function put(page, id, value) {
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 }
 
+/** A step of the walk, given 15 s: a page whose work never ends answers nothing, and the walk would wait on it for ever. */
+const FROZE = Symbol('froze');
+async function within(step) {
+  let t;
+  try { return await Promise.race([step, new Promise((r) => { t = setTimeout(() => r(FROZE), 15000); })]); } finally { clearTimeout(t); }
+}
+/** Puts one figure in and judges the page; after the huge one its slow work is let start first (the longest wait before any is 250 ms). */
+async function tryOne(page, id, value) {
+  await put(page, id, value);
+  if (value === HUGE) await page.waitForTimeout(300);
+  return judge(page);
+}
+
 async function loadExample(page) {
   const example = page.getByTestId('example-load').first();
   if (!(await example.isVisible().catch(() => false))) return false;
@@ -151,7 +168,7 @@ for (const path of tools) {
   if (await pro.isVisible().catch(() => false)) { await pro.click(); await page.waitForTimeout(300); }
   if (!(await loadExample(page))) { v('no worked example to start from'); await ctx.close(); continue; }
   for (const f of await judge(page)) v(`example in: ${f}`);
-  let tried = 0, said = 0, words = false, seen = 0;
+  let froze = false, tried = 0, said = 0, words = false, seen = 0;
   const steps = page.locator('[data-testid^="elig-bar-"]:visible:not([data-testid="elig-bar-answer"])');
   const nSteps = (await page.getByTestId('elig-walk').count()) ? await steps.count() : 0;
   for (let at = 0; at < Math.max(1, nSteps); at++) {
@@ -161,11 +178,14 @@ for (const path of tools) {
   seen += boxes.length;
   for (const { id, value } of boxes) {
     for (const worst of WORST) {
-      await put(page, id, worst); tried++;
-      for (const f of await judge(page)) v(`${id} = "${worst}": ${f}`);
+      const faults = await within(tryOne(page, id, worst).catch((e) => { if (froze) return []; throw e; })); tried++;
+      if (faults === FROZE) { v(`${id} = "${worst}": the page freezes on it or on the figure before`); froze = true; break; }
+      for (const f of faults) v(`${id} = "${worst}": ${f}`);
     }
+    if (froze) break;
     await put(page, id, value);
   }
+  if (froze) break;
   // EDGE2: the absurd figure is said at its box as it is typed.
   for (const { id, value } of boxes) {
     const absurd = absurdOf(id);
@@ -197,10 +217,11 @@ for (const path of tools) {
     const big = await estimateCase(page, BASE, '800');
     if (!/₹/.test(big)) v(`G+1 on 800 sq ft: no figure ("${big.slice(0, 120)}")`);
   }
+  if (froze) { page.close({ runBeforeUnload: false }).catch(() => {}); continue; }
   await ctx.close();
 }
 server.close();
-await browser.close();
+await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]);
 if (found.length) {
   console.error(`\nThe extreme-case walk found ${found.length}:`);
   for (const f of [...new Set(found)].slice(0, 200)) console.error(`- ${f}`);

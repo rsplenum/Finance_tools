@@ -45,11 +45,13 @@ export function useFirm() {
 const day = (ms: number) => { const d = new Date(ms); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('-'); };
 const NO_NAME = "Add the borrower's name first: one payment opens one borrower's document.";
 
-export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
+export function Downloads({ pre, doc: made, name: named, quiet, cards, level, one }: { pre: string; level?: string; doc: (today: string, preview?: boolean) => Doc | undefined; name: (kind: FileKind) => string;
   /** No filled button: the screen's one main action is elsewhere (the report when it misses a check, CHECK1). */
   quiet?: boolean;
   /** Each file a card with its use, the PDF first and marked as the one for the lender. */
-  cards?: boolean }) {
+  cards?: boolean;
+  /** One button alone, for the format chosen beside it: "Download", or "Pay … and download" (REPORT37-W4). */
+  one?: FileKind | 'print' }) {
   const id = (k: string) => (pre ? `${pre}-${k}` : k);
   // While a worked example is loaded (LoadExample.tsx), every file is marked fictional on every page and sheet, named so,
   // and free: it cannot stand as a paper, as the free preview cannot.
@@ -105,6 +107,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
   const now = () => new Date();
   // A paid paper's funnel (ANALYTICS1): each step counted by its tool's name alone, never the borrower's or a figure.
   const step = (s: SentStep) => { if (tool && !example) track('paper', paperName(s, tool)); };
+  const hand0 = useRef<(kind: FileKind | 'print') => void>(() => {});
   const pay = () => {
     if (paying) return;
     if (!paper) return setErr(NO_NAME);
@@ -114,7 +117,8 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     // "Checkout started" and "paid" are not counted from this page (ORDERS1): our server counts each order once, when
     // it opens it and when Razorpay holds its captured payment, whatever this browser sends or blocks.
     setPaying(true); setErr('');
-    buy(pre, file, level).then((ok) => { if (ok) files.current?.querySelector('button')?.focus(); })
+    // The one button says "Pay … and download", so the paid file follows by itself; a print opens a window, which a browser allows only on a tap.
+    buy(pre, file, level).then((ok) => { if (!ok) return; if (one && one !== 'print') hand0.current(one); else files.current?.querySelector('button')?.focus(); })
       .catch((e: unknown) => setErr(payProblem(e))).finally(() => setPaying(false));
   };
   // The free preview: the paper's first pages alone (`freeParts`, UX-83.1), each marked so it cannot stand as the paper,
@@ -124,8 +128,7 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     step('preview');
     if (x) openPdf({ ...x, preview: true, watermark: 'PREVIEW', mark: x.mark ? `Preview · ${x.mark}` : 'Preview' }, d, 'preview');
   };
-  const take = (kind: FileKind | 'print') => () => {
-    if (shut) return pay();
+  const hand = (kind: FileKind | 'print') => {
     const d = now();
     const x = doc(isoDate(d));
     if (kind === 'print') openPdf(x, d); else save(x, kind, name(kind), d);
@@ -134,8 +137,10 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     if (example || firstTake(pre, file, level)) step('download');
     if (!example) void countPaper();
   };
+  hand0.current = hand;
+  const take = (kind: FileKind | 'print') => () => (shut ? pay() : hand(kind));
   const top = <>
-    {shut && price && <Gate id={id('pay')} price={owes?.price ?? price} up={owes?.from} paying={paying} err={err} named={!!paper} due={due} wait={holds ? wait : undefined} failed={fail} closed={closed} pre={pre} onPay={pay} onPreview={preview} />}
+    {shut && price && <Gate id={id('pay')} price={owes?.price ?? price} up={owes?.from} paying={paying} err={err} named={!!paper} due={due} wait={holds ? wait : undefined} failed={fail} closed={closed} pre={pre} one={!!one} onPay={pay} onPreview={preview} />}
     {!shut && !mine && plan && <p data-testid={id('plan')} class="mt-3 text-sm text-ink">
       Your {plan.what} plan opens this document, until {day(plan.until)}.{plan.until - Date.now() < Math.min(SOON, (planPriceOf(plan.plan)?.remind ?? 15) * 86_400_000) ? <> <a class={LINK} href="/account/">Renew it on your account</a>.</> : ''}</p>}
     {!shut && late && <p data-testid={id('confirmed')} role="status" class="mt-3 flex items-start gap-2 text-sm font-semibold text-ink">
@@ -144,6 +149,8 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
     {others.length > 0 && <p data-testid={id('paid-others')} class="mt-2 text-sm text-ink-muted">
       Paid in this browser for {others.map((o) => `${o.name} (until ${day(o.until)})`).join(', ')}. A document for another borrower is a new payment.</p>}
   </>;
+  // One button for the format chosen beside it (REPORT37-W4): shut, the gate's own pay button is that one.
+  if (one) return <><div ref={files} data-flow-report>{!shut && <button type="button" data-pay-at={mine ? undefined : ''} data-testid={id(one === 'print' ? 'print' : `download-${one}`)} data-main class={FILLED} onClick={take(one)}>{one === 'print' ? 'Print' : 'Download'}</button>}</div>{top}</>;
   if (cards) return <>{top}<div ref={files} data-flow-report><ul class="dl-cards mt-3">
     {([...KINDS.map(([k]) => k), 'print'] as const).map((kind) => {
       const [title, use, tag] = CARDS[kind], main = kind === 'pdf' && !quiet && !shut;
@@ -169,7 +176,9 @@ export function Downloads({ pre, doc: made, name: named, quiet, cards, level }: 
 /** D-BIZ-39: a plan says it ends this many days before its end. */
 const SOON = 15 * 86_400_000;
 const LEVEL_WHAT = (PRICE.papers.report as { levels?: Record<string, { what: string }> }).levels ?? {};
-function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, closed, onPay, onPreview }: { id: string; pre: string; price: PaperPrice; up?: { level: string; until: number }; paying: boolean; err: string; named: boolean; due: boolean;
+function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, closed, one, onPay, onPreview }: {
+  /** The compact gate under the notepad's pages: the button first, the same facts in a line each. */
+  one?: boolean; id: string; pre: string; price: PaperPrice; up?: { level: string; until: number }; paying: boolean; err: string; named: boolean; due: boolean;
   /** A payment for this paper on its way: the button checks it and opens no second payment. */
   wait?: Waiting;
   /** This paper's last payment failed: said once, calmly, with the pay button back beside it. */
@@ -178,11 +187,11 @@ function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, close
   closed?: boolean;
   onPay: () => void; onPreview: () => void }) {
   const row = 'flex justify-between gap-6';
-  return <section data-testid={id} data-pay-at aria-labelledby={`${id}-h`} class="mt-3 rounded-card border border-line bg-surface p-4">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+  return <section data-testid={id} data-pay-at data-one={one || undefined} aria-labelledby={`${id}-h`} class={one ? 'dl-one' : 'mt-3 rounded-card border border-line bg-surface p-4'}>
+    {one ? <h3 id={`${id}-h`} class="sr-only">The final copy, for the lender: <span data-testid={`${id}-price`}>{priceLine(price)}</span></h3> : <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <p id={`${id}-h`} class="text-base font-semibold text-ink">The final copy, for the lender</p>
       <p data-testid={`${id}-price`} class="text-xl font-semibold num text-ink">{priceLine(price)}</p>
-    </div>
+    </div>}
     {up ? <p data-testid={`${id}-up`} class="mt-1 text-sm text-ink">You paid for the {LEVEL_WHAT[up.level]?.what.split(', ').pop() ?? 'lower'} level of this report: this level costs only the difference, and opens until {day(up.until)}, when that payment ends.</p>
       : <p class="mt-1 text-sm text-ink">One payment opens this document's {PAID_FILES} in this browser for {DAYS} days: change a figure and download again, free.</p>}
     {price.charged && <dl data-testid={`${id}-sum`} class="mt-3 max-w-xs text-sm num">
@@ -205,8 +214,9 @@ function Gate({ id, pre, price, up, paying, err, named, due, wait, failed, close
       {/* Every button that only checks is soft, while it waits and while it works: the filled one is to pay or to open (UX-83.3c). */}
       {wait && !due ? <button type="button" data-testid={`${id}-check`} class={BUTTON} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>{paying ? PAY_WAIT.busy : PAY_WAIT.now}</button>
         : <button type="button" data-testid={`${id}-button`} data-checking={(paying && (due || closed)) || undefined} class={paying && (due || closed) ? BUTTON : FILLED} disabled={paying} aria-busy={paying || undefined} onClick={onPay}>
-          {paying ? (due || closed ? PAY_WAIT.status : 'Opening the payment…') : due ? 'Open what you paid for' : `Pay ${priceLine(price)}`}</button>}
-      <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>
+          {paying ? (due || closed ? PAY_WAIT.status : 'Opening the payment…') : due ? 'Open what you paid for' : one ? `Pay ${priceLine(price)} and download` : `Pay ${priceLine(price)}`}</button>}
+      {/* Beside the notepad (`one`) the free pages are already on screen: one button, to pay. */}
+      {!one && <button type="button" data-testid={`${id}-preview`} class={BUTTON} onClick={onPreview}>See the free preview</button>}
     </div>
     <p class="mt-2 text-sm text-ink-muted">{price.charged ? '' : 'No GST added · '}UPI, card or net banking, by Razorpay · <a class="text-link underline" href="/refunds/">Refunds</a></p>
     {err && <p role="alert" class="mt-2 text-sm text-bad">{err}</p>}

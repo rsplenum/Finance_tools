@@ -45,8 +45,8 @@ export interface ReportRule {
 }
 
 const months = (t: string) => (t.trim() ? parseAmount(t, false) : undefined);
-/** How the limit is set, as the model reads it (`wcByOf` in model.ts): a state with only a limit typed is 'typed'. */
-const wcBy = (s: ReportState) => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : undefined);
+/** How the limit is set, as the model reads it (`wcByOf` in model.ts): typed where a limit is, else worked out. */
+const wcBy = (s: ReportState) => s.wcBy ?? (s.wcLimit.trim() ? 'typed' : 'worked');
 
 export const REPORT_CHOICES: ReportRule[] = [
   {

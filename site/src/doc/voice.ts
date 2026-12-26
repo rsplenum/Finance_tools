@@ -110,6 +110,8 @@ export const VOICE: [RegExp, string][] = [
   [/^The moratorium: no instalment$/, 'Moratorium: no instalment'],
   [/\bInterest service cover \(ISCR\)/, 'Interest service coverage ratio (ISCR)'],
   [/^([A-Z][^.]*), year by year$/, '$1, year-wise'],
+  // At a glance's drawing read aloud (UX-96.3): each chart's title before its years.
+  [/, year by year\. (?=\d{4}-\d{2})/g, ', year-wise. '],
   [/^The borrower$/, 'Constitution of the borrower'],
   [/^The DSCR runs from (FY \S+), from the books\./, 'The DSCR is computed from $1, as per books.'],
   [/\bThe loan is drawn in\b/, 'The loan is disbursed in'],

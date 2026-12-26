@@ -29,7 +29,7 @@ export function DscrTune({ s, change }: { s: State; change: (f: (x: State) => St
     {plan && b && <>
       <p class={HINT}>Each slider moves one figure, from your figures as they stand. Nothing changes until you use them; the profit is only shown, never written.</p>
       <Desk testid="dscr-dock" pre="dscr" head="Slide up for more, down for less."
-        groups={[{ id: 'borrower', name: 'Yours to change', levers: group('borrower') }, { id: 'lender', name: 'If the lender agrees', levers: group('lender') }]} />
+        groups={[{ id: 'borrower', name: 'Yours to change', levers: group('borrower') }, { id: 'lender', name: 'Bank discretion', levers: group('lender') }]} />
       <Score pre="dscr" checks={b.checks} line={b.line} ok={b.works} />
       {b.steps.length > 0 && <ol data-testid="dscr-plan-steps" class="mt-3 list-decimal space-y-0.5 pl-5 text-sm text-ink">{b.steps.map((t) => <li key={t}>{t}</li>)}</ol>}
       <p data-testid="dscr-plan-limits" class={HINT}>{plan.limits}</p>

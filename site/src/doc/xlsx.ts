@@ -11,7 +11,8 @@ import { plainOf, sheet, type Block, type Cell, type Chart, type Column, type Do
 import { proved } from './proofs';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, tightLine } from './chart';
 import { zip } from './zip';
-import { planShapes, type PlanFloor } from './plan-sheet';
+import { glanceShapes, planShapes, type PlanFloor, type PlanShapes } from './plan-sheet';
+import { glanceName } from './glance';
 import { hexOf } from './firm';
 
 const MAIN = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -85,7 +86,7 @@ type XCell = { text: string; style: number } | { value: number; style: number; f
  * A row of cells. `across`: its first cell runs across every column of the sheet, wrapped (its height estimated); `span`:
  * a fact, its value across the columns after its name; `table`: a table's row, which sets the columns' widths.
  */
-interface XRow { cells: XCell[]; across?: boolean; span?: number; size?: number; table?: boolean; link?: string; tall?: number; chart?: Chart; plan?: PlanFloor; freeze?: number }
+interface XRow { cells: XCell[]; across?: boolean; span?: number; size?: number; table?: boolean; link?: string; tall?: number; chart?: Chart; shapes?: { group: PlanShapes; name: string; label: string }; freeze?: number; newPage?: true }
 
 /** Column letters: 0 → A, 26 → AA. */
 const column = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : column(Math.floor(i / 26) - 1) + column(i % 26));
@@ -128,7 +129,7 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
   const rows: XRow[] = [], blank = () => rows.push({ cells: [] });
   const line = (text: string, s: number = S.wrap, size = 11) => rows.push({ cells: [{ text, style: s }], across: true, size });
   const fact = (k: string, v: string) => rows.push({ cells: [{ text: k, style: S.mutedWrap }, { text: v, style: S.wrap }], span: 1 });
-  for (const b of blocks.flatMap(plainOf)) {
+  for (const b of blocks.flatMap((x) => (x.kind === 'glance' && x.drawn ? [x, ...x.plain.flatMap(plainOf)] : plainOf(x)))) {
     if (b.kind === 'cover') {
       rows.push({ cells: [{ text: b.kicker.toUpperCase(), style: C.kicker }] }, { cells: [{ text: b.title, style: C.title }], tall: 30 });
       if (b.sub) line(b.sub, S.mutedWrap, 10);
@@ -170,9 +171,15 @@ function sheetRows(blocks: Block[], notes: string[] = [], links: [string, string
       // Each floor under its name, floating over blank rows kept for it (a row is 15 points), at the paper's scale.
       for (const f of b.plan.floors) {
         if (f.name) rows.push({ cells: [{ text: f.name, style: S.bold }] });
-        rows.push({ cells: [], plan: f });
+        rows.push({ cells: [], shapes: { group: planShapes(f), name: 'Plan', label: f.label } });
         for (let k = Math.ceil((f.h * f.px) / 15); k > 0; k--) blank();
       }
+    } else if (b.kind === 'glance') {
+      // At a glance's charts, the marks the page and the PDF draw (UX-96.3), over the rows kept for them.
+      const group = glanceShapes(b.glance, CHART_W), name = glanceName(b.glance);
+      blank();
+      rows.push({ cells: [], newPage: true, shapes: { group, name, label: b.glance.spoken ?? name } });
+      for (let k = Math.ceil(group.h / 12700 / 15) + 2; k > 0; k--) blank();
     } else if (b.kind === 'table') {
       // With its checks (D-DOC-40): rows under it, or a column beside a schedule; `row0`, the sheet's row of its first row.
       const t = proved(b.table), width = t.columns.length;
@@ -227,7 +234,7 @@ const CHART_W = 500;
  */
 function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing?: string): string {
   const w = roomy(widths(rows), rows), last = w.length - 1, merges: string[] = [], links: string[] = [];
-  const total = w.reduce((a, x) => a + x, 0);
+  const total = w.reduce((a, x) => a + x, 0), breaks = rows.flatMap((r, i) => (r.newPage && i ? [i] : []));
   const data = rows.map((r, i) => {
     const n = i + 1;
     let ht = '';
@@ -250,7 +257,10 @@ function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing
       if (!('text' in c) || !c.text) return `<c r="${ref}" s="${c.style}"/>`;
       return `<c r="${ref}" s="${c.style}" t="s"><v>${shared(c.text)}</v></c>`;
     }).join('');
-    return cells ? `<row r="${n}"${ht}>${cells}</row>` : '';
+    // A row's own height is written as Excel writes it (a hint, not a fixed height), so a drawing under many rows stands on
+    // its own row in every reader, never over the rows above it (UX-96.3).
+    if (!ht) ht = ` ht="${r.cells.some((c) => c.style === S.figValue) ? 18.75 : 15}"`;
+    return cells || r.shapes || r.chart ? `<row r="${n}"${ht}>${cells}</row>` : '';
   }).join('');
   // Header and footer codes: &L left, &R right, &P the page, &N the pages; a literal & is &&.
   const hf = (t: string) => xml(t.replace(/&/g, '&&'));
@@ -272,6 +282,8 @@ function sheetXml(doc: Doc, rows: XRow[], shared: (t: string) => number, drawing
     // and the Word copy carry it.
     + `<headerFooter><oddHeader>${xml(headerOf(doc)).replace(/\n/g, '&#10;')}</oddHeader>`
     + `<oddFooter>&amp;L&amp;8${hf(doc.footer)}&amp;R&amp;8Page &amp;P of &amp;N</oddFooter></headerFooter>`
+    // A drawing of At a glance opens a printed page, so no chart is cut across two.
+    + (breaks.length ? `<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map((n) => `<brk id="${n}" max="16383" man="1"/>`).join('')}</rowBreaks>` : '')
     + `${drawing ? `<drawing r:id="${drawing}"/>` : ''}</worksheet>`;
 }
 
@@ -293,8 +305,8 @@ export function headerOf(doc: Doc): string {
 
 /** A floor of the plan (PLAN1) as one group of shapes over the rows kept for it, drawn as the PDF draws it: each mark a
  * shape in the paper's greys, each label a box of text without edge. `id`, the first of the shapes' numbers. */
-function planGroup(f: PlanFloor, row: number, id: number): string {
-  const g = planShapes(f), xfrm = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
+function shapeGroup({ group: g, name, label }: NonNullable<XRow['shapes']>, row: number, id: number): string {
+  const xfrm = (x: number, y: number, w: number, h: number) => `<a:xfrm><a:off x="${x}" y="${y}"/><a:ext cx="${w}" cy="${h}"/></a:xfrm>`;
   let k = id;
   const shapes = g.shapes.map((s) => `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${++k}" name="${s.name}"/><xdr:cNvSpPr/></xdr:nvSpPr><xdr:spPr>${s.spPr}</xdr:spPr></xdr:sp>`).join('');
   const texts = g.texts.map((x) => `<xdr:sp macro="" textlink=""><xdr:nvSpPr><xdr:cNvPr id="${++k}" name="${x.name}"/><xdr:cNvSpPr txBox="1"/></xdr:nvSpPr>`
@@ -302,7 +314,7 @@ function planGroup(f: PlanFloor, row: number, id: number): string {
     + `<xdr:txBody><a:bodyPr vertOverflow="overflow" horzOverflow="overflow" wrap="none" lIns="0" tIns="0" rIns="0" bIns="0" anchor="t"/><a:lstStyle/><a:p><a:pPr algn="${x.align}"/>`
     + `<a:r><a:rPr lang="en-IN" sz="${Math.round(x.size * 100)}" b="${x.bold ? 1 : 0}"><a:solidFill><a:srgbClr val="${x.color}"/></a:solidFill><a:latin typeface="Calibri"/><a:cs typeface="Calibri"/></a:rPr><a:t>${xml(x.text)}</a:t></a:r></a:p></xdr:txBody></xdr:sp>`).join('');
   return `<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${g.w}" cy="${g.h}"/>`
-    + `<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id="${id}" name="Plan" descr="${xml(f.label)}"/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr>`
+    + `<xdr:grpSp><xdr:nvGrpSpPr><xdr:cNvPr id="${id}" name="${xml(name)}" descr="${xml(label)}"/><xdr:cNvGrpSpPr/></xdr:nvGrpSpPr>`
     + `<xdr:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${g.w}" cy="${g.h}"/><a:chOff x="0" y="0"/><a:chExt cx="${g.w}" cy="${g.h}"/></a:xfrm></xdr:grpSpPr>${shapes}${texts}</xdr:grpSp><xdr:clientData/></xdr:oneCellAnchor>`;
 }
 
@@ -323,8 +335,8 @@ export function xlsxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // Charts float on their sheets, each over the rows kept for it, holding their own figures.
   const charts: { sheet: number; row: number; chart: Chart }[] = [];
   all.forEach((rows, i) => rows.forEach((r, j) => { if (r.chart) charts.push({ sheet: i, row: j, chart: r.chart }); }));
-  const plans: { sheet: number; row: number; floor: PlanFloor }[] = [];
-  all.forEach((rows, i) => rows.forEach((r, j) => { if (r.plan) plans.push({ sheet: i, row: j, floor: r.plan }); }));
+  const plans: { sheet: number; row: number; shapes: NonNullable<XRow['shapes']> }[] = [];
+  all.forEach((rows, i) => rows.forEach((r, j) => { if (r.shapes) plans.push({ sheet: i, row: j, shapes: r.shapes }); }));
   const drawn = [...new Set([...charts.map((c) => c.sheet), ...plans.map((p) => p.sheet)])].sort((a, b) => a - b);
   const sheets = all.map((rows, i) => sheetXml(doc, rows, shared, drawn.includes(i) ? 'rId1' : undefined));
   const DRAW = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing', DML = 'http://schemas.openxmlformats.org/drawingml/2006/main';
@@ -334,7 +346,7 @@ export function xlsxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
       + `<xdr:ext cx="${emu(w)}" cy="${emu(h)}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${k + 2}" name="Chart ${k + 1}" descr="${xml(chart.title)}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr>`
       + `<xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="${CHART_URI}"><c:chart xmlns:c="${CHART_URI}" xmlns:r="${REL}" r:id="rId${k + 1}"/></a:graphicData></a:graphic>`
       + '</xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>';
-  }).join('')}${plans.filter((p) => p.sheet === sheet).map((p, k) => planGroup(p.floor, p.row, 1000 * (k + 1))).join('')}</xdr:wsDr>`);
+  }).join('')}${plans.filter((p) => p.sheet === sheet).map((p, k) => shapeGroup(p.shapes, p.row, 1000 * (k + 1))).join('')}</xdr:wsDr>`);
   const chartFiles = charts.map(({ chart }) => chartXml(chart));
   const enc = (t: string) => new TextEncoder().encode(t);
   return zip([

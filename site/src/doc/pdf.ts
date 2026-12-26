@@ -147,7 +147,12 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
       return;
     }
     // PAPER3: the header and footer at 10 pt in the margins, no rule under or over them.
-    if (L.bare.has(i)) { if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10); return; }
+    if (L.bare.has(i)) {
+      // Over a drawing, the band or the mark on the paper's own colour, so it reads whatever is drawn there.
+      if (L.drawn && (firm || doc.mark)) { const w = firm ? PAGE_W : textWidth(doc.mark!, 'B', 10) + 16, h = firm ? 49 : 20; at.ops.push(`q ${PAPER} ${num(firm ? 0 : LEFT + WIDTH - w + 8)} ${num(firm ? PAGE_H - h : PAGE_H - 38)} ${num(w)} ${num(h)} re f Q`); }
+      if (firm) band(at, true, head); else if (doc.mark) at.right(LEFT + WIDTH, PAGE_H - 32, doc.mark, 'B', 10);
+      return;
+    }
     if (firm) band(at, false, headOf(i));
     else {
       if (!i && L.kicker) at.text(LEFT, PAGE_H - 32, L.kicker.toUpperCase(), 'B', 8, MUTED, 8 * 0.08);
