@@ -40,7 +40,7 @@ export const Files = () => {
     <div style={{ position: 'absolute', inset: 0, clipPath: open < 1 ? `circle(${R}px at 50% 50%)` : undefined }}><Day>
       <Stage cam={tall ? { rx: 9 - f * 0.03, ry: -9 + f * 0.13, z: -60 + f * 0.5, y: 30 } : { rx: 7 - f * 0.02, ry: -7 + f * 0.13, z: -90 + f * 0.7, y: 24 }}>
         {faces.map((face, i) => <Slab key={i} i={i} w={W} h={hs[i]} x={px(i)} y={py(i)} at={2 + i * 7} ry={tall ? (i - 1) * 3 : (1 - i) * 9}>{face}</Slab>)}
-        {NAMES.map((n, i) => { const on = snap(f, 14 + i * 7); return <Solid key={n[0]} w={W} h={tall ? 70 : 130} x={px(i)} y={py(i) + hs[i] / 2 + (tall ? 74 : 104) + (1 - on) * 60} z={24} style={{ opacity: Math.min(1, on * 1.6), textAlign: tall ? 'left' : 'center', ...type(tall ? 56 : 54, C.navy) }}>{tall ? say(n.join(' ')) : n.map((t) => <div key={t}>{say(t)}</div>)}</Solid>; })}
+        {NAMES.map((n, i) => { const on = snap(f, (tall ? 22 : 14) + i * 7); return <Solid key={n[0]} w={W} h={tall ? 70 : 130} x={px(i)} y={py(i) + hs[i] / 2 + (tall ? 74 : 104) + (1 - on) * 60} z={24} style={{ opacity: Math.min(1, on * 1.6), textAlign: tall ? 'left' : 'center', ...type(tall ? 56 : 54, C.navy) }}>{tall ? say(n.join(' ')) : n.map((t) => <div key={t}>{say(t)}</div>)}</Solid>; })}
       </Stage>
     </Day></div>
     {open < 1 && <div style={{ position: 'absolute', left: w / 2 - R, top: h / 2 - R, width: R * 2, height: R * 2, borderRadius: '50%', border: `${mix(22, 3, open)}px solid ${C.okBright}`, boxSizing: 'border-box' }} />}

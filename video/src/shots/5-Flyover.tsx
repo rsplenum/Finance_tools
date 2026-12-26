@@ -26,7 +26,10 @@ const Wide = () => {
       {sheet('pdf-glance', 0, { x: 0 }, { x: -420, y: 420, z: -700, ry: 20 }, <>
         <div style={{ ...ring(tot[0]), ...pct(COST[0] + 0.006, spots.cost.y0 - 0.002, COST[2] - 0.002, spots.cost.y1 + 0.006) }} /><div style={{ ...ring(tot[1]), ...pct(MEANS[0] + 0.006, spots.means.y0 - 0.002, MEANS[2] - 0.002, spots.means.y1 + 0.006) }} />
         <div style={{ position: 'absolute', left: (COST[2] - 0.002) * W, width: (MEANS[0] - COST[2] + 0.008) * W * join, top: ((spots.cost.y0 + spots.cost.y1) / 2) * H - 3, height: 6, background: C.ok }} /></>)}
-      {sheet('pdf-sensitivity', 1, { x: 1960 }, { x: 4360, y: 420, z: -700, ry: -20 }, f >= B && <div style={{ ...ring(frame, 16), background: 'rgba(11,127,92,.05)', ...pct(CASES[0] - 0.005 + which * 0.2527, CHART[0] + 0.001, CASES[0] + 0.222 + which * 0.2527, CHART[1] - 0.004) }} />)}
+      {sheet('pdf-sensitivity', 1, { x: 1960 }, { x: 4360, y: 420, z: -700, ry: -20 }, f >= B && <>
+        {/* the crop ends with this table: the page below it clears to paper, and comes back as the camera pulls away */}
+        <div style={{ position: 'absolute', ...pct(0.07, CHART[1] - 0.004, 0.93, 0.47), background: 'linear-gradient(rgba(255,255,251,0), #FFFFFB 5%, #FFFFFB)', opacity: 1 - go(f, S, S + 8, 0, 1) }} />
+        <div style={{ ...ring(frame, 16), background: 'rgba(11,127,92,.05)', ...pct(CASES[0] - 0.005 + which * 0.2527, CHART[0] + 0.001, CASES[0] + 0.222 + which * 0.2527, CHART[1] - 0.004) }} /></>)}
       {/* the schedule's two halves, each cut out whole with both its columns, large enough to read */}
       {f >= S - 1 && ([['pdf-schedule', 0.478, 0.921, 640, 8], ['pdf-scheduleEnd', 0.079, 0.43, 3300, -8]] as const).map(([name, y0, y1, x, ry], i) => { const s = cropOf(2960, 0.07, y0, 0.93, y1), on = swing(f, S + 2 + i * 5); return <Solid key={name} w={s.w} h={s.h} x={mix(1960, x, on)} y={mix(2600, 150 + (s.h - 1860) / 2, on)} z={mix(-300, 80 + i * 60, on)} rx={mix(40, 0, on)} ry={ry} rz={mix(10, i ? 1.2 : -1.2, on)} style={{ background: '#FFFFFB', borderRadius: 20, overflow: 'hidden', boxShadow: lift(3) }}><Crop name={name} of={2960} x0={0.07} y0={y0} x1={0.93} y1={y1} /><Sheen t={go(f, S + 22 + i * 8, S + 60 + i * 8, 0, 1, (t) => t)} strength={0.4} /></Solid>; })}
     </Stage>

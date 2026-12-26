@@ -39,7 +39,7 @@ export const Formulas = () => {
   return <Night x={-f * 0.5} y={-f * 0.3} glow={tall ? '55% 70%' : '74% 58%'}>
     <Stage cam={tall ? { rx: mix(34, 5, come), ry: mix(-20, -6, come) + f * 0.05, rz: mix(4, 0.4, come), z: mix(-700, -70, come) + f * 0.35, y: 24 } : { rx: mix(38, 9, come), ry: mix(-24, -8, come) + f * 0.05, rz: mix(6, 0.8, come), z: mix(-800, -110, come) + f * 0.5, y: 6 }}>
       <Solid w={tall ? 950 : 1720} h={tall ? 250 : 150} y={tall ? -640 : -350} z={60}><Bar size={tall ? 72 : 77} tall={tall} /></Solid>
-      <Solid w={RW} h={RH * 7 + 14} x={tall ? 0 : -390} y={(tall ? -190 : 96) + (1 - swing(f, 4)) * 300} style={{ ...glass, padding: '7px 0', boxSizing: 'border-box' }}>
+      <Solid w={RW} h={RH * 7 + 14} x={tall ? 0 : -390} y={(tall ? -190 : 96) + (1 - swing(f, 4)) * (tall ? 60 : 300)} style={{ ...glass, padding: '7px 0', boxSizing: 'border-box' }}>
         <div style={{ height: RH, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 36px 0 96px', ...type(32, C.mist, 600) }}><span>{say('Cash available for debt service')}</span><span>{say(`${sheet.B6.v} (₹)`)}</span></div>
         {ROWS.map(([r, ref], i) => { const on = seen(ref), done = f >= (i < 5 ? TICKS[i] : LOCK), total = r === 13; return <div key={r} style={{ position: 'relative', height: RH, display: 'flex', alignItems: 'center', padding: '0 36px 0 24px', borderTop: `1.5px solid rgba(169,198,232,${total ? 0.5 : 0.13})`, boxSizing: 'border-box' }}>
           <div style={{ position: 'absolute', inset: '4px 10px', borderRadius: 8, background: TINT[ref], opacity: 0.13 * on }} /><div style={{ position: 'absolute', left: 10, top: 4, bottom: 4, width: 7 * on, borderRadius: 4, background: TINT[ref] }} />
@@ -49,7 +49,7 @@ export const Formulas = () => {
           <div style={{ width: 54, display: 'flex', justifyContent: 'flex-end', transform: `scale(${done ? mix(2, 1, snap(f, (i < 5 ? TICKS[i] : LOCK) - 1)) : 0})` }}><Tick size={36} color={C.okBright} width={3.4} /></div>
         </div>; })}
       </Solid>
-      <Solid w={760} h={300} x={tall ? -48 : 520} y={tall ? 300 : -78} z={90}>
+      <Solid w={760} h={300} x={tall ? -48 : 520} y={tall ? 300 : -78} z={90} style={{ opacity: tall ? go(f, 11, 17, 0, 1) : 1 }}>
         <div style={{ position: 'absolute', left: 0, top: 0, transform: `scale(${locked ? mix(1.12, 1, land) : 1})`, transformOrigin: '0 50%', display: tall ? 'flex' : 'block', alignItems: 'baseline', gap: 26 }}><div style={counter(locked)}>{count}</div><div style={{ ...label, color: locked ? '#fff' : C.sky }}>live formulas</div></div>
       </Solid>
       {!tall && <Solid w={760} h={3} x={520} y={108} z={90} style={{ background: 'rgba(169,198,232,.3)' }} />}

@@ -22,7 +22,7 @@ export const Suite = () => {
   }
   const pw = 440, ph = pw * PAGE, gap = 262;
   return <Day><Smear y={into * 20} x={out * 70}><div style={{ position: 'absolute', inset: 0, transform: `translateX(${-out * w * 1.1}px)` }}>
-    <Stage cam={{ rx: mix(20, 7, open), ry: mix(-14, -5, open) + f * 0.02, x: mix(-120, 0, open) + go(f, 20, 125, -34, 34, (t) => t), y: 0, z: mix(-1000, -250, open) + f * 0.5 }}>
+    <Stage cam={{ rx: mix(20, 7, open), ry: mix(-14, -5, open) + f * 0.02, x: mix(-120, 0, open) + go(f, 20, 125, -34, 34, (t) => t), y: 0, z: mix(-1000, -300, open) + f * 0.5 }}>
       {DECK.map(([name, text], i) => {
         const k = i - 3, come = swing(f, 5 + i * 1.6), above = i % 2 === 0, pull = go(f, 24 + i * 5, 36 + i * 5, 0, 1);
         return <Solid key={name} w={pw} h={ph} x={k * gap * come} y={mix(40, 0, come)} z={mix(k * 6, k * 14, come)} ry={mix(0, 33, come)} rz={mix(k * 2.4, 0, come)}>
@@ -32,7 +32,7 @@ export const Suite = () => {
       })}
       {DECK.map(([, text], i) => {
         const k = i - 3, come = swing(f, 5 + i * 1.6), above = i % 2 === 0;
-        return <Solid key={text} w={600} h={80} x={k * gap * come - 130 + 300 - 40} y={(above ? -1 : 1) * (ph / 2 + 74)} z={90} style={{ display: 'flex', alignItems: 'center' }}><Chip text={text} size={35} on={snap(f, 28 + i * 5)} /></Solid>;
+        return <Solid key={text} w={600} h={80} x={k * gap * come + (i === 6 ? 70 : 130)} y={(above ? -1 : 1) * (ph / 2 + 74)} z={90} style={{ display: 'flex', alignItems: 'center' }}><Chip text={text} size={35} on={snap(f, 28 + i * 5)} /></Solid>;
       })}
     </Stage></div></Smear></Day>;
 };
