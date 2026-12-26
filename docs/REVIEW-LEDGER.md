@@ -31,6 +31,23 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-96 (26-12-2026), Rahul's review of PR #698 (REPORT37, Wave 4), a full desktop walk.** "Surgical polish pass … fix ALL 12 cleanly in one pass without redesigning the core architecture." The proof of each is in `tests/report-wave4.test.ts` under UX-96 and in the browser walk `scripts/report-walk.mjs`.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| 1 | The cover's animation: "NO oversized pixelated tile chunks exploding across the Colour/Line/Plain picker or white margins"; fine grains of 2 to 3 px between the thumbnail and the cover, about 550 ms, cleared on landing, the cover at the A4 proportion on load and after every switch | Open | `flight.ts`, `Cover.tsx` (smooth-flow) |
+| 2 | In the Report tab, "clicking Glance MUST render the actual full At a glance page (free and unlocked), NEVER a 'Shown in full in the download' stub" | Open | `Notepad.tsx` (show-dont-tell) |
+| 3 | "Two high-value charts (DSCR, year by year; Profit and loss, year by year) … missing in the downloaded PDF, Word, and Excel files. Add BOTH exact charts", page 2 staying one page | Open | The three copies of the report (lender-documents) |
+| 4 | "Eliminate long vertical scroll on Your report": two sub-tabs, Fine-tune, and Write-up & Cover, with the chapters as low rows, one open at a time, and the cover's fields at the top. **Again**: UX-43 and the check's many shortenings, each of one block, never the page | Open | The report's last step (walk-and-space) |
+| 5 | Repayment methods: "3 tall, wordy cards" to three compact rows: instalment, total interest, meets or misses | Open | `Cockpit.tsx` `Repay` (show-dont-tell) |
+| 6 | Benchmarks: the eight ratios in 35 to 40% less height, compact − and + beside ≥ and ≤ | Open | `Cockpit.tsx` `RatioGrid` (show-dont-tell) |
+| 7 | "When the project is NOT viable yet: HIDE See the report … Test all three at once, Repayment methods, The write-up, and Cover page"; the Report tab dimmed with one line; "the instant all benchmarks pass, reveal" the rest | Open | The report's last step and its notepad (smooth-flow) |
+| 8 | "Pin the core free pages (Cover, Contents, Glance) so they NEVER vanish off the left edge", or one clean row with working arrows and swipe; every row of Contents jumps to its page | Open | `Notepad.tsx` (smooth-flow) |
+| 9 | "Stop awkward button/label wrapping": the action row, the write-up's prompts, the cover's controls, the chapter chips, the download footer and the sliders' names on one row at 1440 and 390 px | Open | The report at every step; the sliders shared with the DSCR and the CMA (walk-and-space) |
+| 10 | "Rebalance desktop 3-pane proportions": 1400 px in all, margins of 16 to 24 px, the rail 145 to 155 px, the right pane wider than the middle (560 px or more); no crowding in Cost of project and Means of finance | Open | The report's desk from 1200 px (walk-and-space) |
+| 11 | "Replace 'If the lender agrees' everywhere with Bank discretion" | Open | The sliders' second group on the report, the DSCR and the CMA (no-slop) |
+| 12 | Enter on a step's last box, and Continue: the next step at the top of the screen and its first box in focus (Term loan amount); working capital starts on "Calculate it for me", so no one is "ambushed at Your report by 1 question left". **Again**: PR-03 (Smart Enter) moved on but left the scroll and a filled first box | Open | `Report.tsx`, `enter.ts` (smooth-flow, loan-cash-model) |
+
 **UX-95 (26-12-2026), Rahul's brief for REPORT37, Wave 4**: the last 9 points (PR-23 to 31): the paged notepad and the phone's officer bar, one fine-tuning workspace, the write-up they edit in place, their own chapters and the drawn covers, with exact guardrails (our own design system, no sums on a screen, only the cover's drawing and grain flight from PR #693). Each point, its files and its check: `docs/REVIEW-37-TRACKER.md`, 37 of 37. State: built, a draft PR for Rahul's review.
 
 **UX-94 (26-12-2026), Rahul's brief for REPORT37, Wave 3**: the 15 points on the input walk, keyboard, disclosure and security, with exact guardrails, and two additions (the PMEGP sentence, `engine/officer.ts`). Each point, its files and its check: `docs/REVIEW-37-TRACKER.md`. State: merged on Rahul's word (PR #697).

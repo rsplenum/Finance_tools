@@ -406,8 +406,9 @@ function glanceOf(s: ReportState, p: ReportPreview): Glance | undefined {
     plSaid = cols.map((c) => `${c.label}: sales ${rupees(c.sales)}, EBITDA ${rupees(c.ebitda)}, profit after tax ${rupees(c.pat)}`);
     if (rows.length) pl = { title: 'Profit and loss, year by year', unit: chartHead(sc), rows, names: { sales: 'Sales', ebitda: 'EBITDA', variable: 'Materials and other variable costs', fixed: 'Fixed costs', finance: 'Depreciation, interest and other charges', tax: 'Tax', profit: 'Profit after tax' } };
   }
-  const spoken = [...(dscr && chart ? [dscr.title, ...chart.rows.map((r) => `${r.label}: cash available ${rupees(r.values[0])}, debt service ${rupees(r.values[1])}${r.ratio ? `, DSCR ${r.ratio}` : ''}`)] : []),
-    ...(pl ? [pl.title, ...plSaid] : [])].join('. ');
+  if (dscr && chart) dscr.spoken = [dscr.title, ...chart.rows.map((r) => `${r.label}: cash available ${rupees(r.values[0])}, debt service ${rupees(r.values[1])}${r.ratio ? `, DSCR ${r.ratio}` : ''}`)].join('. ');
+  if (pl) pl.spoken = [pl.title, ...plSaid].join('. ');
+  const spoken = [dscr?.spoken, pl?.spoken].filter(Boolean).join('. ');
   return dscr || pl ? { unit: 'Rupees', ...(dscr ? { dscr } : {}), ...(pl ? { pl } : {}), spoken } : undefined;
 }
 /** The returns and margins a lender reads beside the DSCR, a row a ratio, a column a year, as the engine words them: per cent, said once in the head. */
@@ -426,7 +427,14 @@ function glanceBlocks(s: ReportState, p: ReportPreview, download = false): Block
   const pick = (labels: string[]) => labels.flatMap((l) => t?.rows.filter((r) => r.label === l) ?? []);
   const plain: Block[] = [...(chart ? [{ kind: 'chart', chart } as Block] : []),
     ...(t ? tableOf({ id: 'pl', title: 'Summary of projected profit and loss', first: t.first, columns: t.columns, rows: pick(['Sales', 'Profit before interest, depreciation and tax', 'Profit after tax']) }).map((b) => (download ? { ...b, again: true as const } : b)) : [])];
-  return [{ kind: 'glance', glance: g, plain }];
+  // UX-96.3: the download draws both charts, the page's own, in its Excel copy here and on paper in their chapters (`chartsOf`).
+  return [{ kind: 'glance', glance: g, plain: download ? plain.filter((b) => b.kind !== 'chart') : plain, ...(download ? { drawn: true as const } : {}) }];
+}
+/** At a glance's two charts apart, for the chapters the paper prints them in (UX-96.3): the DSCR beside its cover, the
+ *  profit and loss beside the sales. The same marks as the page's At a glance; the Excel copy keeps both on its own sheet. */
+function chartsOf(s: ReportState, p: ReportPreview): { dscr?: Block; pl?: Block } {
+  const g = glanceOf(s, p), one = (part: Partial<Glance>, spoken?: string): Block => ({ kind: 'glance', drawn: true, paper: true, plain: [], glance: { unit: 'Rupees', ...part, ...(spoken ? { spoken } : {}) } });
+  return { ...(g?.dscr ? { dscr: one({ dscr: g.dscr }, g.dscr.spoken) } : {}), ...(g?.pl ? { pl: one({ pl: g.pl }, g.pl.spoken) } : {}) };
 }
 /** Section 3's picture: who pays for the project, a bar a source on one scale, the promoters' share named (the page's bar). */
 function whoPays(v: NonNullable<ReportPreview['view']>): Block | undefined {
@@ -821,7 +829,7 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
     needs, exact, more, words: wordsSections(s.words), record: recordLine({ answers, edition: ed }),
     unread: waiting,
     // REV46: one At a glance, the sheet's, on pages 1 and 2; no brief repeating it.
-    ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings, facilities: g.facilities, repay: g.repay }; })(),
+    ...(() => { const g = glanceParts(s, p, true); return { glance: g.glance, findings: g.findings, facilities: g.facilities, repay: g.repay, charts: chartsOf(s, p) }; })(),
     // UX-76.3: the ISCR's own line in the basis of computation, under the interest cover it is not.
     equations: EQUATIONS, ...(p.readings?.iscr ? { basisMore: [[p.readings.iscr.label, LENDER.iscr.formula] as [string, string]] } : {}), ...(hasWorth ? { returnBasis: WORTH.equations as [string, string][] } : {}),
   });

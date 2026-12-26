@@ -1277,8 +1277,8 @@ type Unit = { blocks: Block[]; w?: number };
 type Kind2<K extends Block['kind']> = Extract<Block, { kind: K }>;
 /** A part's blocks in units: a heading kept with the block it heads; a heading that repeats the title above it said once. */
 function unitsOf(blocks0: Block[]): Unit[] {
-  // The glance prints as its plain blocks, the dot chart and the short tables (PAPER3, as the pre-design).
-  const blocks = blocks0.flatMap((b) => (b.kind === 'glance' ? b.plain : [b]));
+  // The glance prints as its plain blocks, the dot chart and the short tables (PAPER3, as the pre-design), unless it is drawn (UX-96.3).
+  const blocks = blocks0.flatMap((b) => (b.kind === 'glance' && !b.drawn ? b.plain : [b]));
   const said = new Set(blocks.filter((b) => b.kind === 'title').map((b) => (b as { text: string }).text.replace(/^\S+\.\s+/, '')));
   const out: Unit[] = [];
   let lead: Block[] = [];

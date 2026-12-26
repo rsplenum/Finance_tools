@@ -269,8 +269,9 @@ type BlockOf =
   /** A picture of words drawn in the PDF; the Word and Excel copies and the page's paper print `plain` (its title and table). */
   | { kind: 'drawing'; drawing: Drawing; plain: Block[] }
   | { kind: 'tiers'; tiers: TierDrawing }
-  /** At a glance (GLANCE1, glance.ts): drawn in the PDF and on the page's paper; the Word and Excel copies print `plain`. */
-  | { kind: 'glance'; glance: Glance; plain: Block[] }
+  /** At a glance's charts (GLANCE1, glance.ts), drawn on the page's paper. `drawn` (UX-96.3): the PDF, the Word copy and the
+   *  Excel copy draw the same marks too, the Excel copy with `plain` under them; else those three print `plain` alone. */
+  | { kind: 'glance'; glance: Glance; plain: Block[]; drawn?: true }
   /** A home's rooms drawn floor by floor to one scale (PLAN1): the PDF, the Word copy and the Excel copy draw them alike. */
   | { kind: 'plan'; plan: PlanSheet }
   | { kind: 'signature'; lines: string[] };

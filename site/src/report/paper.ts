@@ -46,6 +46,9 @@ export interface PaperMeta {
   facilities?: Block[];
   /** What is read beside the DSCR (the interest service cover, how far from the benchmark): printed in the DSCR's chapter on paper. */
   repay?: Block[];
+  /** At a glance's two charts as the page draws them (UX-96.3): on paper the DSCR's in the chapter on the debt service
+   *  coverage, the profit and loss's in the chapter on the operating performance. */
+  charts?: { dscr?: Block; pl?: Block };
   /** The method's equations whole (engine/data/report.json), for the basis under the ratios: a ratio the data words there reads so. */
   equations?: [string, string][];
   /** Lines the basis under the ratios says beyond the table's own ratios: the ISCR, read in the DSCR's chapter, set under
@@ -373,7 +376,7 @@ const READINGS = 'Other coverage measures';
  * copy keeps the chart and its line as they were.
  */
 const besideChart = (blocks: Block[]): Block[] => {
-  const ci = blocks.findIndex((b) => b.kind === 'chart' && b.chart.kind === 'level' && !b.chart.rows.some((r) => r.group));
+  const ci = blocks.findIndex((b) => b.kind === 'chart' && !b.again && b.chart.kind === 'level' && !b.chart.rows.some((r) => r.group));
   const hi = blocks.findIndex((b) => b.paper && b.kind === 'heading' && b.text === READINGS), table = blocks[hi + 1];
   if (ci < 0 || hi < ci || table?.kind !== 'table') return blocks;
   const line = blocks[ci + 1]?.kind === 'text' && (blocks[ci + 1] as Extract<Block, { kind: 'text' }>).small ? [blocks[ci + 1]] : [];
@@ -463,7 +466,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         const end = t ? t.table.rows.findIndex((r) => r.kind === 'total') : -1;
         if (!t || end < 0) return made;
         const rows = t.table.rows.slice(0, end + 1), capacity = rows.some((r) => /capacity/i.test(r.cells[0]?.text ?? ''));
-        return [...inExcel(made), ...paperOnly([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }])];
+        return [...inExcel(made), ...paperOnly([{ kind: 'heading', text: capacity ? 'Capacity utilisation and sales' : 'Projected sales' }, { ...t, table: { ...t.table, rows } }, ...(meta.charts?.pl ? [meta.charts.pl] : [])])];
       }
       case 'cases': {
         // What the owner would do in a worse case prints only where the story says it, and then shares the width with the
@@ -480,6 +483,8 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
       case 'reading.dscr': left.repay = false; return [...made, ...paperOnly(figuresTable(meta.repay ?? [], READINGS))];
       // The basis of the projections: what, its value and its evidence share the width evenly, so no cell stands a word wide.
       case 'assumptions': return made.map((x) => (x.kind === 'table' && x.table.columns.length === 3 ? { ...x, table: { ...x.table, columns: x.table.columns.map((col, i) => ({ ...col, wrap: i ? 1.25 : 1 })) } } : x));
+      // The page's own DSCR chart takes this chart's place on paper (UX-96.3); the Excel copy keeps both.
+      case 'cover-by-year': return meta.charts?.dscr ? [meta.charts.dscr, ...inExcel(made)] : made;
       // The working of the cover is Annexure D, whole; the chapter keeps the chart and its reading.
       case 'cash-for-loan': return inExcel(made);
       case 'ratios': {

@@ -208,9 +208,15 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
     expect(pages[first]).toMatch(/Key observations/);
     expect(pages.join('\n')).not.toMatch(/\nFinancial summary\n/);
     expect(pages.slice(first + 1, first + 3).join('\n')).toMatch(/\n01 Promoter and enterprise\n/);
-    // The DSCR a row a year prints once on paper, as the coverage chapter's chart (D-DOC-27), never again on the glance.
-    expect(pages[first]).not.toMatch(/\n2027-28 10\.53 /);
-    expect(pages.join('\n').match(/\n2027-28 2\.29\n/g)).toHaveLength(1);
+    // The screen's two charts print once each on paper (UX-96.3, D-DOC-27): the profit and loss in its chapter, the DSCR in
+    // the coverage chapter, with the figures of the page's own drawing; never again on page 2.
+    expect(pages[first]).not.toMatch(/year-wise ₹ lakh/);
+    const all = pages.join('\n');
+    for (const title of ['DSCR, year-wise', 'Profit and loss, year-wise']) expect(all.split(`\n${title}`), title).toHaveLength(2);
+    const drawn = all.split('\nDSCR, year-wise')[1].slice(0, 400);
+    for (const r of d.rows) expect(drawn).toContain(r.ratio!);
+    expect(all).toContain(`Cash available (A) ${d.rows.map((r) => r.cashText).join(' ')}\n`);
+    expect(all).toContain(`EBITDA ${pl.rows.map((r) => r.ebitdaText).join(' ')}\n`);
     // PDF-REDESIGN §3: no statement twice; the profit and loss prints once, in its annexure, not again in brief on the glance.
     expect(pages.join('\n')).not.toMatch(/Profit and loss in brief/);
     // The annual statements print in lakh to two places (D-DOC-41): 79,20,000 is 79.20, 5,13,428 is 5.13 (`byHand`:
@@ -270,10 +276,10 @@ describe('the project report’s paper, from the tree (PAPER2a)', () => {
   it('the PDF, the Excel copy and the Word copy read back the same; no formula but the checks; Annex A’s exact figures', async () => {
     const { doc } = made();
     const pages = await pdfPages(pdfOf(doc, MADE)), all = pages.join('\n');
-    // D-DOC-41: the compact grammar prints the full worked example, thirteen chapters and eight annexures, in 19 pages (25
-    // before it): the annexures start a fresh page, so the declaration keeps its room to sign.
+    // D-DOC-41: the compact grammar prints the full worked example, thirteen chapters and eight annexures, in 20 pages (25
+    // before it, 19 before the screen's two charts printed, UX-96.3): the annexures start a fresh page, so the declaration keeps its room to sign.
     expect(pages.length).toBeGreaterThan(12);
-    expect(pages.length).toBeLessThanOrEqual(19);
+    expect(pages.length).toBeLessThanOrEqual(20);
     expect(pages[0]).toContain('Meera Foods');
     // The annual statements in lakh on paper, the exact rupees in the Excel copy (D-DOC-41).
     expect(all).toContain('Sales 79.20');
