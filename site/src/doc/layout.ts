@@ -4,7 +4,7 @@
  * of bars, and tables whose rows continue on the next page with their header, and whose columns split into further
  * tables when there are too many for the width. Pure: drawing operators in memory, no DOM.
  */
-import { bound, once, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
+import { bound, freeParts, once, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
 import { glanceMarks, type Tone } from './glance';
 import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
@@ -648,8 +648,17 @@ const HEAD_CLEAR = 3.6, KEY_SLACK = 4.25;
  * leave. `air` is what a name's cell needs over its text (Word's cell margins). A table of many years splits into tables of even size (nine years and a total in two of five, not eight and two).
  */
 export function measure(t: Table, width = WIDTH, own = false, air = 0): ReturnType<typeof measureWith> {
-  return atTableFloor(() => measureSized(t, width, own, air));
+  // Kept by the table's own rows and heads (UX-93): a paper is laid page by page, and asks the same table's widths at each try.
+  const known = MEASURED.get(t.rows) ?? [], had = known.find((k) => k.columns === t.columns && k.fine === t.fine && k.sets === t.sets && k.width === width && k.own === own && k.air === air && k.close === CLOSE);
+  if (had) return had.m;
+  const m = atTableFloor(() => measureSized(t, width, own, air));
+  still(m);
+  MEASURED.set(t.rows, [...known, { columns: t.columns, fine: t.fine, sets: t.sets, width, own, air, close: CLOSE, m }]);
+  return m;
 }
+/** Shared from now on, so never changed: a write to it stops at once. */
+const still = (o: object) => { Object.values(o).forEach((v) => { if (v && typeof v === 'object') still(v); }); Object.freeze(o); };
+const MEASURED = new WeakMap<Row[], (Pick<Table, 'columns' | 'fine' | 'sets'> & { width: number; own: boolean; air: number; close: boolean; m: ReturnType<typeof measureWith> })[]>();
 function measureSized(t: Table, width: number, own: boolean, air: number): ReturnType<typeof measureWith> {
   if (t.fine) return measureAt(t, width, FINE, own, air);
   const at = measureAt(t, width, LABEL, own, air);
@@ -954,13 +963,14 @@ function tableAt(L: Layout, table: Table) {
       shaded = 0;
     };
     header();
-    const hs = t.rows.map((r, ri) => rowHeight(t, r, m, end - L.x, !ri));
+    // Each row measured once (UX-93): measured again under every row above it, a ten-year schedule took most of the layout's time.
+    const plain = t.rows.map((r) => rowHeight(t, r, m, end - L.x)), hs = t.rows.map((r, ri) => (ri ? plain[ri] : rowHeight(t, r, m, end - L.x, true)));
     t.rows.forEach((r, ri) => {
       const h = hs[ri], last = ri === t.rows.length - 1, left = t.rows.length - ri;
       // A group's name never ends a page: it goes over with the row under it.
-      const keep = isHead(r) && t.rows[ri + 1] ? rowHeight(t, t.rows[ri + 1], m, end - L.x) : 0;
+      const keep = isHead(r) && t.rows[ri + 1] ? plain[ri + 1] : 0;
       // Never one or two rows alone atop a page: where the last three do not all fit, they go over together.
-      const rest = t.rows.slice(ri).reduce((a, x) => a + rowHeight(t, x, m, end - L.x), 0);
+      const rest = sum(plain.slice(ri));
       // A long table's last rows stay where they fit, though the note under them goes over: six rows and a note alone
       // on a page left the one before it a third empty (PR-37).
       const lengthy = L.compact && t.rows.length >= 2 * SPLIT_ROWS;
@@ -1514,6 +1524,19 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
     if (L.compact && next && !part.ends && last > (starts.get(part) ?? last) && L.y < L.top && L.top - L.y < 6 * LH) stubs.push(last - 1);
   });
   return { L, sections, starts, broke, full, stubs, tight };
+}
+
+/** Where a free preview stops (UX-83.1), in a paper laid as `once` gives it: the parts behind payment, where the first of them begins, and the pages kept. */
+export function fenceOf(doc: Doc, L: Layout) {
+  const behind = doc.parts.slice(freeParts(doc)).filter((p) => L.begun.has(p)), from = behind.length ? L.begun.get(behind[0]) : undefined;
+  return { behind, from, keep: from ? from.page + (from.op > 0 ? 1 : 0) : L.pages.length };
+}
+
+/** A download's pages as a screen says them (UX-93): how many there are, how many of them the free preview holds, and the contents' lines, each with its page. */
+export interface PaperPages { total: number; free: number; sections: [string, number][] }
+export function paperPages(whole: Doc): PaperPages {
+  const doc = once(whole), { L, sections, starts } = lay(doc);
+  return { total: L.pages.length, free: fenceOf(doc, L).keep, sections: sections.map((x) => [x.section as string, (starts.get(x) ?? 0) + 1]) };
 }
 
 /** The contents' lines with the PDF page each starts on (the Word copy's contents field shows them until Word updates it). */

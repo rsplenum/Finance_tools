@@ -31,7 +31,7 @@
       }
     },
     {
-      "id": "picture.money-in-out", "v": 4, "rule": "ch.cost",
+      "id": "picture.money-in-out", "v": 5, "rule": "ch.cost",
       "parts": {
         "title": "[one?Promoter’s|Promoters’] contribution of {promoter.pct} of the cost of project; term loan sought for the balance",
         "uses": "Cost of project",
@@ -47,7 +47,8 @@
         "wcLoan.note": "Revolving facility, renewed annually",
         "promoter": "[one?Promoter’s contribution|Promoters’ contribution]",
         "promoter.note": "{promoter.pct} of the cost of project",
-        "loan": "Term loan sought",
+        "loan": [{ "when": "pmegp", "text": "Term loan sought, less the capital subsidy" }, { "when": "pmfme", "text": "Term loan sought, less the capital subsidy" }, { "text": "Term loan sought" }],
+        "loanIdc": [{ "when": "idcLump", "text": "Interest during construction, accrued on the term loan" }, { "text": "Interest during construction, capitalised to the term loan" }],
         "loan.note": "Repayable in {n} [monthly?monthly|quarterly] instalments",
         "earnings": "Internal accruals of the existing business",
         "earnings.note": "Interest during construction, met from the existing business",
@@ -238,8 +239,11 @@
       "parts": { "text": "The projected statements in full, in rupees, year-wise. Sales by product are in Chapter 7." }
     },
     {
-      "id": "statement.pl-bs", "v": 3, "rule": "annex.a",
-      "parts": { "pl": "Projected statement of profit and loss", "bs": "Projected balance sheet, at each year end" },
+      "id": "statement.pl-bs", "v": 4, "rule": "annex.a",
+      "parts": {
+        "pl": "Projected statement of profit and loss", "bs": "Projected balance sheet, at each year end",
+        "pl.note": [{ "when": "closesPart", "text": "The term loan closes in {loan.closes}, part-way through {dscr.part.fy}; operations run all {last.months} months of that year." }]
+      },
       "data": { "pl": "A.1", "bs": "A.2" }
     },
     {

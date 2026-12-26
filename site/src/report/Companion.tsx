@@ -5,8 +5,9 @@
  * 1024 px; on a phone behind "See the report". Every figure is the engine's (companion.ts).
  */
 import type { ComponentChildren } from 'preact';
-import { fenced, type Doc } from '../doc/doc';
-import { Paper, freeSheets, sheetCount } from '../Paper';
+import type { Doc } from '../doc/doc';
+import type { PaperPages } from '../doc/layout';
+import { Paper, type Rest } from '../Paper';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
@@ -16,13 +17,19 @@ import { levelFor } from '../../../engine/ratios';
 import { levelsOf } from '../board-model';
 
 /** The report sample while the pages are locked (Rahul's review of the check, 16-11-2026): the cover, the contents and
- * the report at a glance, real; the rest open with the download. The count is the paper's own (`freeSheets`, UX-83.1). */
+ * the report at a glance, real; the rest open with the download. The count is the download's own, at the report type chosen (UX-93), and
+ * none is said until it is counted: the pages shown are named, since the screen's three sheets are the PDF's first two pages. */
 export const SAMPLE_WORDS = 'View report sample';
-export const lockedWords = (n: number, shown: number) => (n > shown ? `${shown === 1 ? 'Page 1 shows' : `Pages 1 to ${shown} show`} here. ${n - shown === 1 ? 'The last page opens' : `The other ${n - shown} pages open`} with the download.` : 'Every page shows here.');
+const SHOWN = 'The cover, the contents and the report at a glance show here.';
+export const lockedWords = (c?: Pick<PaperPages, 'total' | 'free'>) => (!c ? `${SHOWN} The other pages open with the download.`
+  : c.total <= c.free ? 'Every page shows here.' : `${SHOWN} ${c.total - c.free === 1 ? 'The last page opens' : `The other ${c.total - c.free} pages open`} with the download.`);
+/** The one blank sheet after the pages shown, and the download's own contents. */
+export const restOf = (c?: PaperPages): Rest => ({ contents: c?.sections, says: !c || c.total <= c.free ? 'The other pages open with the download'
+  : c.total === c.free + 1 ? `Page ${c.total} opens with the download` : `Pages ${c.free + 1} to ${c.total} open with the download` });
 
-export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, onOpen, sheet, check }: {
+export function Companion({ s, p, cv, left, ok, step, go, paper, counted, open, onOpen, sheet, check }: {
   s: ReportState; p: ReportPreview; cv?: CarryView; left: Record<StepKey, number>; ok: boolean; step: StepKey; go: (id: StepKey) => void;
-  paper: Doc; pages: [string, number][]; open: boolean; onOpen: () => void;
+  paper: Doc; counted?: PaperPages; open: boolean; onOpen: () => void;
   /** In the sheet on a phone, whose own head names it: no second heading. */
   sheet?: boolean;
   /** On the check from 1024 px (Rahul's desktop note, 15-11-2026; D-UX-374): the panel keeps its column and its place, and
@@ -37,7 +44,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
     {head}
     <div class="mt-3">{check.answer}</div>
   </div>;
-  const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step), shown = freeSheets(paper), n = sheetCount(fenced(paper).doc);
+  const r = readingOf(p, cv), level = levelFor('dscrLowest', 'fresh', levelsOf(s.benchmarks)), rows = chartRows(p, level), items = outlineOf(s, p, left, ok, step);
   return <div data-testid="rep-companion" class="companion">
     {head}
     <Reading r={r} testid="rep-reading" class="mt-3 border-b border-line pb-3" />
@@ -59,11 +66,11 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, pages, open, on
     <h3 class="mt-4 text-sm font-semibold text-ink">The pages</h3>
     {/* Small pictures of the pages, a mouse's way in; the button below is everyone's. */}
     <div data-testid="rep-thumbs" class="thumbs mt-2 cursor-zoom-in" data-locked={open ? undefined : ''} aria-hidden="true" onClick={onOpen}>
-      <Paper doc={paper} pages={pages} label="" bare preview={!open} />
+      <Paper doc={paper} label="" bare preview={!open} rest={restOf(counted)} />
     </div>
     {/* Locked (before PAY1): the sample's three pages are real (Rahul's review of the check, 16-11-2026: the cover, the
         contents and the report at a glance), the rest blank until the download. */}
-    {!open && <p data-testid="rep-locked" class="mt-2 text-sm text-ink-muted">{lockedWords(n, shown)}</p>}
+    {!open && <p data-testid="rep-locked" class="mt-2 text-sm text-ink-muted">{lockedWords(counted)}</p>}
     <button type="button" data-testid="rep-open-paper" class={`mt-3 ${FILLED}`} onClick={onOpen}>{open ? 'Open the full report' : SAMPLE_WORDS}</button>
   </div>;
 }

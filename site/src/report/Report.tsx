@@ -36,8 +36,8 @@ import { ModuleShell } from '../worked/ModuleShell';
 import { Empties, GO } from '../worked/go';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import { Paper, PaperPart, sheetId, still } from '../Paper';
-import { forDocument, once, type Doc } from '../doc/doc';
-import { Companion } from './Companion';
+import { forDocument, type Doc } from '../doc/doc';
+import { Companion, restOf } from './Companion';
 import { paperOpen } from './gate';
 import { autofill, afterDraw, STEP_HEAD, ToolTitle, answerRule, BUTTON, reach, Choice, Counter, FILLED, focusBox, goTo, HINT, SelectField, STATE, TextField, Tick, InAppNote, useStart, useHeld, useKept, useKeptMarks, keepYears, type TextProps } from '../fields';
 import { PLAIN, W } from './words';
@@ -57,7 +57,7 @@ import { fitted, ruledOut } from './choices';
 import { Desk, Score, WayCard, Ways as WayList, type DeskLever, type WayPart } from '../MakeItWork';
 import { inSentence, listed, benchmarkFields, withBenchmark } from '../board-model';
 import { boxSaid } from '../ids';
-import { lay, sectionPages } from '../doc/layout';
+import { useDownloadPages } from './pages';
 import { Stack } from '../worked/Stack';
 import { isoDate } from '../download';
 import { monthText } from '../dscr/model';
@@ -474,7 +474,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   useEffect(() => { setToday(isoDate(new Date())); }, []);
   const figures = !!p.view && !p.blocked;
   const paper = useMemo(() => { const d = paperDoc(s, p, today), m = ok || d.mark ? d : { ...d, mark: 'Draft' }; return ex.on ? markExample(m) : m; }, [s, p, today, ok, ex.on]);
-  const pages = useMemo(() => sectionPages(paper), [paper]);
   // The paper stands at the part the step fills.
   const stand = (smooth: boolean) => {
     const box = peek.current?.querySelector<HTMLElement>('[data-paper-scroll]'), el = document.getElementById(sheetId(partOf(step, figures)));
@@ -487,17 +486,18 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const readAt = (part: string) => { setView('paper'); if (!peek.current?.open) peek.current?.showModal();
     requestAnimationFrame(() => { const box = peek.current?.querySelector<HTMLElement>('[data-paper-scroll]'), el = document.getElementById(sheetId(part));
       if (box && el) box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 12 }); }); };
-  // The PDF's page count, said under the stack.
-  const pageTotal = useMemo(() => (figures ? lay(once(paper)).L.pages.length : undefined), [paper, figures]);
+  // The download's own pages at the type chosen, wherever the check says one (UX-93): never this paper's, which is shorter.
+  const counted = useDownloadPages(s, p, today, figures, ex.on, step === 'check' ? 150 : 800), rest = restOf(counted), front = paper.parts.find((x) => x.section)?.section;
+  const pages: [string, number][] = counted && front ? [[front, counted.sections[0][1]]] : [];
   // The companion: what the report reads, its outline and its pages small, behind "See the report" at every width (FLOW3:
   // the case so far holds the right; the answer comes at the end). A section of its outline opens its step.
   const toStep = (id: StepId) => { if (peek.current?.open) peek.current.close(); go(id); };
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} counts={fixNote?.on === used ? fixNote.text : undefined} undo={undo}
     keep={() => setUsed0([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
-  const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} pages={pages} open={open} onOpen={openPaper} sheet />;
+  const companion = <Companion s={s} p={p} cv={cv} left={leftOf(s, p)} ok={ok} step={step} go={toStep} paper={paper} counted={counted} open={open} onOpen={openPaper} sheet />;
   // Locked (Rahul's review of NEW2; open only with ?paper=open until PAY1), the paper shows its first page, the rest blank.
-  const sheets = <div data-testid="rep-paper"><Paper doc={paper} pages={pages} label="Your project report so far" preview /></div>;
+  const sheets = <div data-testid="rep-paper"><Paper doc={paper} label="Your project report so far" preview rest={rest} /></div>;
   // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
   const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step));
   // One step a page in both ways: Professional differs in what it shows and assumes, never in the walk (D-UX-435).
@@ -630,7 +630,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   };
 
   // WS1 (UX-53.4): the sheet ends with the paper's chapters and their pages, one tap from the paper itself (shared, WS2).
-  const sheetPaper = figures && pages.length ? { doc: paper, what: 'the report', head: "The report's pages", onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
+  const sheetPaper = figures ? { doc: paper, counted: counted ?? null, what: 'the report', head: "The report's pages", onOpen: openPaper, tid: 'rep-sheet-pages' } : undefined;
   // GLANCE2 (ledger UX-61.2): the verdict written under the line in At a glance, from the same run the bar reads.
   const vd = figures && p.checks?.length ? verdictOf(p) : undefined;
   // PR-22: the year's own shortfall is said first; where every benchmark is met all the same, it is a note and stops nothing.
@@ -927,7 +927,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
             <Facts s={s} update={update} pro={pro} />
           </Group>
           <Download s={s} p={p} onLevel={(level) => setS((x) => ({ ...x, level }))}
-            stack={(files) => <Stack doc={paper} pages={pages} total={pageTotal} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
+            stack={(files) => <Stack doc={paper} pages={pages} total={counted?.total} rest={rest} onRead={readAt} tid="rep-stack" previewOnly>{files}</Stack>} />
           </Result>
         </>)}
       </div>

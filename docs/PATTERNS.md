@@ -48,7 +48,7 @@ Read it before designing or rebuilding a tool's page. Each pattern says what it 
 
 **"The report", never "the paper".** On screen it is "Get the report", "See the report". *Why:* D-UX-363.
 
-**A sample before the download.** The first three pages (cover, contents, at a glance) show beside the files; the rest are blank sheets that open with the download ("View report sample" in the bar). `?paper=open` shows the whole; PAY1 changes `paperOpen()` alone. *Why:* D-UX-370 (1), D-UX-375. *Where:* `SAMPLE`, `lockedWords` in `Companion.tsx`; `Sample` in `Report.tsx`.
+**A sample before the download.** The first three pages (cover, contents, at a glance) show beside the files; the rest are blank sheets that open with the download ("View report sample" in the bar). `?paper=open` shows the whole; PAY1 changes `paperOpen()` alone. Its page numbers and page list are the PDF's, at the report type chosen (`downloadPages`, UX-93). *Why:* D-UX-370 (1), D-UX-375. *Where:* `SAMPLE`, `lockedWords` in `Companion.tsx`; `Sample` in `Report.tsx`.
 
 **Files as cards, each saying who it is for.** The PDF for the lender first, then the Excel copy for an accountant and the Word copy to edit. *Why:* D-UX-375. *Where:* `site/src/Downloads.tsx` (shared with the DSCR); the `lender-documents` skill for what the files say.
 

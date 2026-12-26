@@ -414,6 +414,9 @@ Traps met in earlier sessions, moved out of `docs/HANDOFF.md` on 04-10-2026 so t
 - **`measure(t, width)` gives a table the whole width** (`layout.ts`): the names up to one line each, then each figure's column the same. `own` is the width the columns alone ask: only for a table that may stand beside another.
 - **This container draws Word's copy in Inter, a wider face than any bank's PC** (IBM Plex Sans is not installed and LibreOffice ignores `altName`), so years break in heads that are sound. Before judging a .docx, point `FONTCONFIG_FILE` at a file that maps IBM Plex Sans to Liberation Sans (Arial's twin).
 - **A true minus ("−") is in every figure of a paper**, so any reader of a paper's text accepts "−" as well as "-" (`footing.ts` and `digest.ts` do); one that reads only the hyphen finds fewer figures and says nothing.
+- **The screen's paper is not the download** (UX-93): `pageDoc` is a shorter paper than `reportDoc`, so its pages are never the PDF's. Say a page count only from `downloadPages` (`site/src/report/pages.ts`), which lays out the paper the PDF writer draws.
+- **`measure` keeps each table's sizes and freezes them** (`layout.ts`, by the table's `rows`): a write to a measured result throws. Before it was kept, laying out a report took 2.8 s, too slow to do as the user types; now about 0.4 s.
+- **A figure pattern in a test starts with a digit**, `\d[\d,]*`: `[\d,]+` reads the comma of "exposure, term loan" as a number, 0.
 - **A saved draft seeded in a browser script is `{ shape, s }`**, never the bare state: the page drops the bare one without a word.
 
 ## PAPER3 (14-12-2026): the papers print the pre-design

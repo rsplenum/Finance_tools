@@ -846,7 +846,7 @@ Rule `ch.docs`.
 
 Data: `{"rows":[{"id":"land","when":["land"],"amount":["land"],"source":"bankB"},{"id":"building","when":["building"],"amount":["building"],"source":"bankC"},{"id":"plant","when":["plant"],"amount":["machinery"],"source":"bankC"},{"id":"fittings","when":["fittings"],"amount":["furniture","otherAssets"],"source":"bankC"},{"id":"promoter","amount":["promoter"],"source":"bankA"},{"id":"unsecured","when":["unsecured"],"amount":["unsecured"],"source":"rahul"},{"id":"rent","when":["rented"],"amount":["rent"],"source":"bankA"},{"id":"own","when":["owned"],"source":"bankA"},{"id":"premises","when":["!rented","!owned"],"source":"bankA"}]}`
 
-#### `docs.security` version 1
+#### `docs.security` version 2
 
 Rule `ch.docs`.
 
@@ -855,7 +855,7 @@ Rule `ch.docs`.
 | `title` | Security and net worth |
 | `title-deeds.what` | Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt |
 | `title-deeds.why` | [valued?Property offered as security: market value {amount}\|Property offered as security] |
-| `encumbrance.what` | Encumbrance certificate of the property for the last {years} years |
+| `encumbrance.what` | Encumbrance certificate of the property for the last {years} years (or as required by the lender) |
 | `encumbrance.why` | Absence of earlier charges on the property |
 | `valuation.what` | Valuation report by a valuer on the lender’s panel |
 | `valuation.why` | Market value and security cover |
@@ -947,7 +947,7 @@ Rule `ch.timeline`.
 |---|---|
 | `text` | when `expansion` and `beforeSales` and `idcLump`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `expansion` and `beforeSales` and `idcAdded`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `expansion` and `beforeSales`: During this period the new line generates no revenue while the existing business continues. Interest during construction, {idc}, is paid from the earnings of the existing business and included in the cost of project.<br>when `beforeSales` and `idcLump`: During this period the unit generates no revenue. Interest during construction, {idc}, accrues until the end of the moratorium, is paid then in one sum, and is included in the cost of project.<br>when `beforeSales` and `idcAdded`: During this period the unit generates no revenue. Interest during construction, {idc}, is capitalised to the loan and included in the cost of project.<br>when `beforeSales`: During this period the unit generates no revenue. Interest during construction, {idc}, is paid by [one?{who}\|the partners] and included in the cost of project.<br>else: Sales commence in {start}, the month of first disbursement; there is no pre-operative period. |
 
-#### `picture.money-in-out` version 4
+#### `picture.money-in-out` version 5
 
 Rule `ch.cost`.
 
@@ -967,7 +967,8 @@ Rule `ch.cost`.
 | `wcLoan.note` | Revolving facility, renewed annually |
 | `promoter` | [one?Promoter’s contribution\|Promoters’ contribution] |
 | `promoter.note` | {promoter.pct} of the cost of project |
-| `loan` | Term loan sought |
+| `loan` | when `pmegp`: Term loan sought, less the capital subsidy<br>when `pmfme`: Term loan sought, less the capital subsidy<br>else: Term loan sought |
+| `loanIdc` | when `idcLump`: Interest during construction, accrued on the term loan<br>else: Interest during construction, capitalised to the term loan |
 | `loan.note` | Repayable in {n} [monthly?monthly\|quarterly] instalments |
 | `earnings` | Internal accruals of the existing business |
 | `earnings.note` | Interest during construction, met from the existing business |
@@ -1164,7 +1165,7 @@ Rule `annex.a`.
 |---|---|
 | `text` | The projected statements in full, in rupees, year-wise. Sales by product are in Chapter 7. |
 
-#### `statement.pl-bs` version 3
+#### `statement.pl-bs` version 4
 
 Rule `annex.a`.
 
@@ -1172,6 +1173,7 @@ Rule `annex.a`.
 |---|---|
 | `pl` | Projected statement of profit and loss |
 | `bs` | Projected balance sheet, at each year end |
+| `pl.note` | when `closesPart`: The term loan closes in {loan.closes}, part-way through {dscr.part.fy}; operations run all {last.months} months of that year. |
 
 Data: `{"pl":"A.1","bs":"A.2"}`
 
@@ -1359,7 +1361,7 @@ Rule `ch.timeline.milestones`.
 | `last` | Term loan repaid in full |
 | `running` | Existing term loan repaid in full |
 
-#### `table.facilities` version 4
+#### `table.facilities` version 5
 
 Rule `ch.cost.facilities`.
 
@@ -1372,10 +1374,12 @@ Rule `ch.cost.facilities`.
 | `head.how` | Repayment |
 | `loan` | Proposed term loan |
 | `loan.how` | {n} [monthly?monthly\|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}\|] |
-| `added` | Of which, interest capitalised during the moratorium |
+| `subsidy` | Of which, capital subsidy set off against the loan |
 | `wc` | Working-capital limit |
 | `wc.how` | Drawn as required; renewed annually |
 | `exposure` | Total credit exposure |
+| `interest` | when `carriedLump`: Interest accrued during the moratorium, payable in one sum at its end<br>when `carriedLater`: Interest during the moratorium, capitalised to the term loan<br>else: Interest during construction, capitalised to the term loan |
+| `peak` | when `carriedLump`: Peak exposure (including accrued interest)<br>when `carriedLater`: Peak exposure (including capitalised interest)<br>else: Peak exposure (including capitalised IDC) |
 | `running` | Existing term loan |
 | `running.how` | On its existing terms, until {running.end} |
 | `guarantee` | Guarantee cover on the loans ({guarantee.label}) |

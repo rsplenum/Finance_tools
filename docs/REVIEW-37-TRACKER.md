@@ -23,6 +23,8 @@ Rahul’s list of 25-12-2026, each point in their words. One wave a session. A p
 
 ## Wave 2: PDF, DOCX & Excel Overhaul
 
+Merged on Rahul’s word, 26-12-2026 (PR #696), with the two fixes and the four rulings of their review: ledger UX-93.
+
 | Status | ID | Point (Rahul’s words) | Files changed | Verification note |
 |---|---|---|---|---|
 | [x] | PR-32 | Add dynamic chapter for Documents Required to be submitted to the bank based on user inputs. | `engine/data/report/library/documents.json`, `rules/standard.json`, `engine/report-compose.ts` `documents()`; `site/src/report/model.ts` `filingOf`, `paper.ts` | `tests/report-wave2.test.ts`: the rows for a proprietor, firm, LLP and company, a building, machinery, a property, CGTMSE, a running business, PMEGP and PMFME, in all three copies. Each row names its source; the encumbrance certificate’s 13 years is Rahul’s figure, unverified |

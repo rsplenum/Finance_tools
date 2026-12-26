@@ -9,7 +9,12 @@ import { docxOf } from '../site/src/doc/docx';
 import { pdfOf } from '../site/src/doc/pdf';
 import { xlsxOf } from '../site/src/doc/xlsx';
 import { docxLines, pdfLines, workbook } from '../scripts/read-doc.mjs';
-import { APPLICATIONS } from './report-cases';
+import { splitWidths } from '../site/src/Paper';
+import { lockedWords, restOf } from '../site/src/report/Companion';
+import { reportDoc } from '../site/src/report/document';
+import { preview } from '../site/src/report/model';
+import { downloadPages } from '../site/src/report/pages';
+import { APPLICATIONS, carried } from './report-cases';
 
 const DAY = new Date('2026-12-14T10:00:00');
 type Line = { text: string; y: number; size: number; left: number; right: number };
@@ -179,5 +184,87 @@ describe('PR-37: the figures and signs', () => {
     const ONE = String.raw`([A-Z][a-z]{2} 20\d\d( \d+| —)?|FY 20\d\d-\d\d)( [\d,]+| —){3}`;
     expect(rows.filter((l) => !new RegExp(`^${ONE}( ${ONE})?$`).test(l.text)).map((l) => l.text)).toEqual([]);
     expect(all.filter((l) => /(^|\s)[\d,]*,\d?\d?(\s|$)/.test(l.text)).map((l) => l.text)).toEqual([]);
+  });
+});
+
+/**
+ * Rahul's review of PR #696, 26-12-2026 (ledger UX-93): page 2 and the sentence on page 4 gave ₹144.03 lakh as the total
+ * credit exposure, and the table under it 153.22; and the check said 8 or 18 pages of a PDF that had 21.
+ */
+describe('UX-93: one figure under one name', () => {
+  const OWED = 'interest added to the loan', LATER = 'interest added past the first sale';
+  /** Every amount given as the total credit exposure, in ₹ lakh to two places: the first figure after the words. */
+  const totals = (said: string[]) => [...said.join(' ').matchAll(/total credit exposure[^\d]{0,90}?(\d[\d,]*(?:\.\d+)?)/gi)]
+    .map((m) => { const n = Number(m[1].replace(/,/g, '')); return (n > 1e5 ? n / 1e5 : n).toFixed(2); });
+  const excel = async (f: Files) => (await f.sheets).flatMap((s) => s.data).map((r) => r.filter((c) => c !== null && c !== '').join(' | '));
+
+  it.each([OWED, LATER, 'PMEGP', YEARLY])('%s: the total credit exposure is the limits as sanctioned, wherever a copy names it', async (name) => {
+    const f = files(name), want = name === OWED || name === LATER ? '144.03' : totals(await lines(f))[0]; // 94.03 + 50.00
+    for (const said of [await lines(f), await f.word, await excel(f)]) {
+      const all = totals(said);
+      expect(all.length).toBeGreaterThanOrEqual(3); // page 2, the sentence and the table
+      expect([...new Set(all)]).toEqual([want]);
+    }
+  });
+
+  it('names the sum with the interest apart, and it is the loan grown month by month', async () => {
+    // By hand: ₹94,03,000 at 9.36% a year, 0.78% a month, for the 12 months to the first sale, then 18.
+    const grown = (n: number) => { let owed = 9403000; for (let i = 0; i < n; i++) owed *= 1.0078; return owed; };
+    const lakh = (n: number) => (n / 1e5).toFixed(2);
+    expect([lakh(grown(12) - 9403000), lakh(grown(12) + 5000000)]).toEqual(['9.19', '153.22']);
+    for (const [name, n, interest, peak] of [
+      [OWED, 12, 'Interest during construction, capitalised to the term loan', 'Peak exposure (including capitalised IDC)'],
+      [LATER, 18, 'Interest during the moratorium, capitalised to the term loan', 'Peak exposure (including capitalised interest)'],
+    ] as const) {
+      const f = files(name), rows = [`${interest} | ${lakh(grown(n) - 9403000)}`, `${peak} | ${lakh(grown(n) + 5000000)}`];
+      const word = (await f.word).map((t) => t.replace(/[ |]+$/, ''));
+      expect(word).toEqual(expect.arrayContaining(rows));
+      expect(await excel(f)).toEqual(expect.arrayContaining(rows));
+      expect(await lines(f)).toContainEqual(expect.stringMatching(new RegExp(`^Peak exposure \\(including capitalised .*${lakh(grown(n) + 5000000).replace('.', '\\.')}$`)));
+    }
+  });
+
+  it('prints no peak where the interest is paid as it falls due', async () => {
+    const all = [...await lines(files(YEARLY)), ...await files(YEARLY).word];
+    expect(all.filter((t) => /Peak exposure/.test(t))).toEqual([]);
+  });
+
+  it('says why the last year counts twelve months of sales while its loan closes part-way', async () => {
+    // Drawn in November 2026 over 120 months: the last instalment falls in October 2036.
+    const note = 'The term loan closes in October 2036, part-way through 2036-37; operations run all 12 months of that year.';
+    const f = files(OWED);
+    for (const said of [(await lines(f)).join(' '), (await f.word).join(' '), (await excel(f)).join(' ')]) expect(said).toContain(note);
+  });
+
+  it('asks an encumbrance certificate for the last 13 years (or as required by the lender)', async () => {
+    const f = files(YEARLY);
+    expect(await f.word).toContainEqual(expect.stringContaining('Encumbrance certificate of the property for the last 13 years (or as required by the lender)'));
+  });
+});
+
+describe('UX-93: the check says the pages of the download, at the report type chosen', () => {
+  it.each(['basic', 'advanced', 'professional'] as const)('%s: the pages counted are the PDF’s own, and so is its contents', async (level) => {
+    const s = { ...carried('added'), level }, p = preview(s), counted = downloadPages(s, p, '2026-12-26')!;
+    const whole = reportDoc(s, p, '2026-12-26')!, pdf = (await pdfLines(pdfOf(whole, DAY))) as Line[][];
+    expect(counted.total).toBe(pdf.length);
+    expect(counted.free).toBe(2); // the cover with its contents, and Project at a glance
+    for (const [name, page] of counted.sections) {
+      const title = name.replace(/^(\d+)\. |^Annexure ([A-Z]) · /, '').split(' ').slice(0, 3).join(' ');
+      expect(pdf[page - 1].map((l) => l.text).join('\n'), `${name} on page ${page}`).toContain(title);
+    }
+    expect(lockedWords(counted)).toBe(`The cover, the contents and the report at a glance show here. The other ${pdf.length - 2} pages open with the download.`);
+    expect(restOf(counted)).toEqual({ contents: counted.sections, says: `Pages 3 to ${pdf.length} open with the download` });
+  });
+  it('gives no number until the pages are counted', () => {
+    expect([lockedWords(), restOf().says].join(' ')).not.toMatch(/\d/);
+  });
+  it('sets the later years of a split table at the width of the years above', () => {
+    const years = Array.from({ length: 10 }, (_, i) => ({ label: `20${27 + i}-${28 + i}` }));
+    const row = (name: string, x: string) => ({ cells: [{ text: name }, ...years.map(() => ({ text: x }))] });
+    const w = splitWidths({ columns: [{ label: 'Ratio (%)' }, ...years], rows: [row('Return on capital employed (ROCE)', '27.9'), row('Break-even, share of sales', '49.1')] });
+    expect(w.fits).toBe(true);
+    // Eight years to a run and the names beside them: one width for a year in both runs, and the names keep a tenth or more.
+    expect(w.name + 8 * w.year).toBeCloseTo(86 / (1.62 * 0.95), 6);
+    expect(w.name).toBeGreaterThan(w.year);
   });
 });

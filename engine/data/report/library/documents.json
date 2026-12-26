@@ -118,12 +118,12 @@
       }
     },
     {
-      "id": "docs.security", "v": 1, "rule": "ch.docs",
+      "id": "docs.security", "v": 2, "rule": "ch.docs",
       "parts": {
         "title": "Security and net worth",
         "title-deeds.what": "Title deed of the property with the chain of earlier deeds, and the latest property-tax receipt",
         "title-deeds.why": "[valued?Property offered as security: market value {amount}|Property offered as security]",
-        "encumbrance.what": "Encumbrance certificate of the property for the last {years} years",
+        "encumbrance.what": "Encumbrance certificate of the property for the last {years} years (or as required by the lender)",
         "encumbrance.why": "Absence of earlier charges on the property",
         "valuation.what": "Valuation report by a valuer on the lender’s panel",
         "valuation.why": "Market value and security cover",

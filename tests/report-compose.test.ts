@@ -12,6 +12,8 @@ import STANDARD from '../engine/data/report/rules/standard.json';
 import SERVICE from '../engine/data/report/rules/service.json';
 import { CONDITION_IDS, FACTORY_WORDS, LIBRARY, composeReport, conditionsOf, digitIn, plainText, type Block, type ComposeInput, type Composed, type Span } from '../engine/report-compose';
 import { specimen, specimenInput, SPECIMEN_STATES } from '../site/src/report/specimen';
+import { inputOf } from '../site/src/report/model';
+import { carried } from './report-cases';
 import { projectReport, type Report, type ReportYear } from '../engine/report';
 import { worse } from '../engine/what-if';
 import { months, type LoanTerms } from '../engine/loan';
@@ -144,6 +146,10 @@ describe('each condition the words name goes both ways', () => {
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
     // DSCR8f: the holiday's interest paid in one sum when the holiday ends after the first sale.
     lump: { ...L, input: withHoliday({ ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump' as const } }, (L.input.loan.moratoriumMonths ?? 0) + 6) },
+    // UX-93: the same interest added to the loan instead, past the first sale; and a loan that closes part-way through the last
+    // year of a report whose first year holds a few months of sales (Rahul's case, 26-12-2026).
+    addedLater: { ...L, input: withHoliday({ ...L.input, loan: { ...L.input.loan, holidayInterest: 'added' as const } }, (L.input.loan.moratoriumMonths ?? 0) + 6) },
+    closesPart: { ...L, input: inputOf(carried('added')) },
     noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
     holidayLonger: { ...L, input: withHoliday(L.input, (L.input.loan.moratoriumMonths ?? 0) + 3) },
@@ -548,7 +554,7 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   it('each loan and limit, and the dates that matter, from the report’s own terms', () => {
     const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
     const loan = f.rows.find((w) => text(w.cells[0]) === 'Proposed term loan')!;
-    expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
+    expect(text(loan.cells[1])).toBe((r.exposure.termLoan / 1e5).toFixed(2)); // as sanctioned; the moratorium's interest has its own line (UX-93)
     expect(text(loan.cells[3])).toMatch(new RegExp(`^${emisOf(L.input.loan)} (monthly|quarterly) instalments from `));
     const d = byPiece(k, 'table.milestones')[0] as Extract<Block, { kind: 'table' | 'picture' }>, whats = d.rows.map((w) => text(w.cells[1]));
     expect(whats[0]).toBe('First disbursement of term loan');

@@ -172,7 +172,7 @@ const CONDITIONS = [
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'full2', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
   'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow', 'yearsShort', 'composite', 'operations',
   'company', 'llp', 'land', 'building', 'plant', 'fittings', 'unsecured', 'rented', 'rentSaid', 'owned', 'property', 'valued', 'securityUnsaid', 'cgtmse',
-  'existing', 'fresh', 'running', 'pmegp', 'pmfme', 'mudra', 'special', 'rural', 'classEight', 'edp', 'tarunRepaid',
+  'existing', 'fresh', 'running', 'pmegp', 'pmfme', 'mudra', 'special', 'rural', 'classEight', 'edp', 'tarunRepaid', 'carriedLump', 'carriedLater', 'closesPart',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -279,6 +279,10 @@ class Composer {
       idcAdded: r.idc.way === 'added' || (r.finance.interestAdded > 0.005 && r.idc.way !== 'lump'),
       // DSCR8f: a holiday's interest paid in one sum after the first sale is carried on the loan till then; before it, paid as interest paid is.
       idcLump: r.idc.way === 'lump' && r.finance.interestAdded > 0.005,
+      // UX-93: the interest the loan carries at its peak: owed till one sum, or added to it past the first sale too.
+      carriedLump: r.idc.way === 'lump' && r.exposure.interest > 0.005, carriedLater: r.idc.way !== 'lump' && r.idc.later > 0.005,
+      // UX-93: the statement counts its months of sales, and its last year is a full one in which the loan closes part-way.
+      closesPart: r.without?.fy === ys[ys.length - 1].fy && ys[ys.length - 1].months === 12 && ys.some((y) => y.months < 12),
       payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
       monthly: x.loan.frequency !== 'quarterly',
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
@@ -400,6 +404,7 @@ class Composer {
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
       'dscr.short.n': this.word('years.many', r.years.filter((y) => y.dscr !== undefined && y.dscr < 1).length),
       'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
+      'loan.closes': (() => { const m = [...r.debt.months].reverse().find((k) => k.principal > 0.005)?.month; return m ? fig(monthOf(m)) : undefined; })(), 'last.months': fig(String(ys[ys.length - 1].months)),
       ...(() => { const p = partYear(r); return p ? { 'dscr.first': fig(x2(p.dscr)), 'dscr.first.fy': fig(p.fy), 'first.months': fig(`${p.months} month${p.months === 1 ? '' : 's'}`) } : {}; })(),
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
       'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
@@ -750,9 +755,12 @@ class Composer {
     const lastOf = (t: LoanTerms) => { const a = amortization(t); return 'months' in a ? [...a.months].reverse().find((m) => m.principal > 0.005)?.month : undefined; };
     const holiday = (x.loan.moratoriumMonths ?? 0) > 0 ? this.word(`months.${x.loan.moratoriumMonths === 1 ? 'one' : 'many'}`, x.loan.moratoriumMonths as number) : undefined;
     const rows: Row[] = [
-      { cells: [s('loan'), fig(lk(f.termLoan + f.interestAdded)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
-      ...(f.interestAdded > 0.005 ? [{ cells: [s('added'), fig(lk(f.interestAdded)), [], []] }] : []),
-      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }, { kind: 'total' as const, cells: [s('exposure'), fig(lk(r.exposure.total + f.interestAdded)), [], []] }] : []),
+      // UX-93 (Rahul, 26-12-2026): the total is the limits as sanctioned, the figure page 2 and the sentence above give; the
+      // moratorium's interest is a line of its own under it, and what the bank is owed with it has a name of its own.
+      { cells: [s('loan'), fig(lk(r.exposure.termLoan)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
+      ...(r.scheme ? [{ cells: [s('subsidy'), fig(lk(f.subsidy)), [], []] }] : []),
+      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }, { kind: 'total' as const, cells: [s('exposure'), fig(lk(r.exposure.total)), [], []] }] : []),
+      ...(r.exposure.interest > 0.005 ? [{ cells: [s('interest'), fig(lk(r.exposure.interest)), [], []] }, { cells: [s('peak'), fig(lk(r.exposure.peak)), [], []] }] : []),
       ...(x.salesBy === 'expansion' ? ((x.running ?? []) as RunningTerms[]) : []).map((t): Row => {
         const end = lastOf(runningLoanTerms(t));
         return { cells: [s('running'), fig(lk((t.balance ?? t.amount) as number)), fig(pct(t.ratePct)), end ? s('running.how', { 'running.end': { t: 'fig', s: monthOf(end) } }) : []] };
@@ -792,9 +800,11 @@ class Composer {
   costs(): (Block | undefined)[] {
     const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' || c === 'wc' ? s(c) : c === 'fee' ? s('worked') : s('own'));
-    const f = r.finance, loan = f.termLoan + f.interestAdded;
+    const f = r.finance;
     const funds: [string, number, Cell][] = [
-      ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
+      ['promoter', f.promoter, s('promoter.note')], ['loan', f.termLoan, s('loan.note')],
+      // UX-93: the loan as sought, and the interest added to it beside it, never one figure under the loan's name.
+      ...(f.interestAdded > 0.005 ? [['loanIdc', f.interestAdded, []] as [string, number, Cell]] : []),
       // An expansion pays the interest before its first sale from its own earnings (engine/report.ts `earnings`).
       ...(f.earnings > 0.5 ? [['earnings', f.earnings, s('earnings.note')] as [string, number, Cell]] : []),
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
@@ -1025,15 +1035,15 @@ class Composer {
   }
   annexA(): (Block | undefined)[] {
     const { r, ys } = this, out: (Block | undefined)[] = [this.para('lede.annexA')];
-    const statement = (pid: string, part: string): Block | undefined => {
+    const statement = (pid: string, part: string, note?: Span[]): Block | undefined => {
       const p = this.piece(pid) as Piece, no = (p.data as Record<string, string>)[part], st = this.statements[part as StatementId];
       if (!st) { this.need(`${pid}: the statement ${no}`); return undefined; }
       return {
-        ...this.mark(p), kind: 'table', no, title: this.say(pid, part), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
+        ...this.mark(p), kind: 'table', no, title: this.say(pid, part), ...(note ? { note } : {}), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
         rows: st.rows.map((w) => ({ kind: w.kind === 'head' || w.kind === 'total' ? w.kind : undefined, cells: [labelCell(w.label), ...w.values.map((v) => fig(v))] })),
       };
     };
-    out.push(statement('statement.pl-bs', 'pl'), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
+    out.push(statement('statement.pl-bs', 'pl', this.say('statement.pl-bs', 'pl.note')), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
     out.push(...this.ratiosWorked());
     out.push(this.conds.wc ? statement('statement.wc-worth-repay', 'wc') : undefined);
     const wid = 'statement.wc-worth-repay', wp = this.piece(wid) as Piece, w = (k: string) => this.say(wid, k) ?? [], nos = wp.data as Record<string, string>;

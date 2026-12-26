@@ -43,7 +43,12 @@ const TRIPADI: ReportState = {
 } as ReportState;
 const tripadi = (x: Partial<ReportState> = {}) => made({ ...TRIPADI, ...x });
 /** Every amount `k` times as large. */
-const sized = (k: number) => { const n = (lakh: number) => String(Math.round(lakh * 1e5 * k)); return tripadi({ cost: { ...TRIPADI.cost, building: n(20), machinery: n(60), furniture: n(5) }, sales: n(180), fixed: n(30), drawings: n(0.5), loan: { ...TRIPADI.loan, amount: n(50) }, collateral: n(80) }); };
+const sizes = (k: number): Partial<ReportState> => { const n = (lakh: number) => String(Math.round(lakh * 1e5 * k)); return { cost: { ...TRIPADI.cost, building: n(20), machinery: n(60), furniture: n(5) }, sales: n(180), fixed: n(30), drawings: n(0.5), loan: { ...TRIPADI.loan, amount: n(50) }, collateral: n(80) }; };
+const sized = (k: number) => tripadi(sizes(k));
+/** Rahul's review of 26-12-2026 (UX-93): a term loan of ₹94.03 lakh and a cash-credit limit of ₹50 lakh, the moratorium's
+ * interest as `holidayInterest` says, over `moratorium` months with sales from the twelfth. */
+export const carried = (holidayInterest: 'added' | 'lump' | 'paid', moratorium = 12, x: Partial<ReportState> = {}): ReportState => ({ ...TRIPADI, ...sizes(1.8806), wcBy: 'typed', wcLimit: '50 L',
+  loan: { ...TRIPADI.loan, amount: '94.03 L', holidayInterest, moratoriumMonths: String(moratorium) }, ...x }) as ReportState;
 export const APPLICATIONS: Record<string, () => Doc> = {
   'yearly sales, ten years': () => tripadi(),
   'sales from September': () => tripadi({ monthsToStart: '10' }),
@@ -57,4 +62,6 @@ export const APPLICATIONS: Record<string, () => Doc> = {
   PMFME: () => tripadi({ scheme: 'pmfme', pmegpConfirmed: true, security: 'neither', purpose: 'grow' }),
   'a loan of ₹86.59 lakh': () => sized(1.7317326),
   'a loan of ₹12 crore': () => sized(24),
+  'interest added to the loan': () => made(carried('added')),
+  'interest added past the first sale': () => made(carried('added', 18)),
 };

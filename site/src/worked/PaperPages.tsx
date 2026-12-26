@@ -5,13 +5,15 @@
  */
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { once, type Doc, type Part } from '../doc/doc';
-import { lay } from '../doc/layout';
+import { lay, type PaperPages as Counted } from '../doc/layout';
 import { Paper } from '../Paper';
 import { Peek } from './Sheet';
 
 export interface SheetPaper {
-  /** The paper as it downloads. */
+  /** The paper as it downloads; or, with `counted`, the screen's own. */
   doc: Doc;
+  /** The download's pages, where the screen's paper is another, shorter one (the report, UX-93); null until they are counted. */
+  counted?: Counted | null;
   /** The button's words, a noun after "See": "the statement", "the CMA" (the count of pages follows). */
   what: string;
   /** The pop-up's title; the button's noun when absent. */
@@ -37,10 +39,10 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** The chapters and their pages, then See it (inside the sheet, so it renders wherever the sheet does). */
 export function PaperPages({ paper, onOpen }: { paper: SheetPaper; onOpen: () => void }) {
-  const { list, total } = useMemo(() => pagesOf(paper.doc), [paper.doc]);
-  if (!list.length) return null;
+  const { counted } = paper, { list, total } = useMemo(() => (counted === undefined ? pagesOf(paper.doc) : { list: counted?.sections ?? [], total: counted?.total ?? 0 }), [paper.doc, counted]);
+  if (!list.length && counted === undefined) return null;
   return <>
-    <ol class="ls-page-list">{list.map(([name, n]) => <li key={name}><span>{name}</span><span class="num">{n}</span></li>)}</ol>
+    {list.length > 0 && <ol class="ls-page-list">{list.map(([name, n]) => <li key={name}><span>{name}</span><span class="num">{n}</span></li>)}</ol>}
     <button type="button" class="ls-pages-open" data-testid={`${paper.tid}-open`} onClick={paper.onOpen ?? onOpen}>
       See {paper.what}{total ? `: ${total} ${total === 1 ? 'page' : 'pages'}` : ''}
     </button>

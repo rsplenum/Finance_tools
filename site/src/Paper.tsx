@@ -62,6 +62,20 @@ function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
 
 /** The most columns of figures a sheet holds beside the names; more run on in a second table, the names repeated, as the PDF does. */
 const MOST = 8;
+/** A text's width in ems of the sheet's face, bold and a little over: a figure's digits are all one width. */
+const ems = (s: string) => [...s].reduce((w, c) => w + (/\d/.test(c) ? 0.62 : /[,.:\s]/.test(c) ? 0.3 : 0.58), 0);
+/** A sheet's width in its tables' ems (86 of its 100 parts, at 0.95 of 1.62), and the room either side of a figure. */
+const ROOM = 86 / (1.62 * 0.95), PAD = 1;
+/** Where the years run on in a second table (Rahul, 26-12-2026, UX-93): one width for the names and one for each year in
+ * every run, so the later years stand beside the names, under the years above, and the room they leave is at the right.
+ * `fits`: every figure and every word of a name is inside its width, so the widths are held; else they are shares only. */
+export function splitWidths(t: Table): { name: number; year: number; fits: boolean } {
+  const rows = t.rows.filter((r) => r.kind !== 'head'), most = (xs: string[]) => Math.max(0, ...xs.map(ems));
+  const year = most(t.columns.slice(1).flatMap((c, i) => [c.label, c.sub ?? '', ...rows.map((r) => r.cells[i + 1]?.text ?? '')])) + PAD;
+  const names = [t.columns[0].label, ...rows.map((r) => r.cells[0]?.text ?? '')], left = ROOM - MOST * year;
+  const word = most(names.flatMap((x) => x.split(/\s+/))) + PAD / 2, name = Math.max(left, ROOM * 0.18);
+  return { name, year, fits: left >= word };
+}
 /** A part live on the page (CHECK2): a table wider than a phone scrolls in its box, which the keyboard reaches too (WCAG 2.1.1). */
 const Live = createContext(false);
 function TableOf({ t }: { t: Table }) {
@@ -71,9 +85,11 @@ function TableOf({ t }: { t: Table }) {
   if (words || n <= MOST) runs.push(t.columns.map((_, i) => i).slice(1));
   else for (let i = 1; i <= n; i += MOST) runs.push(Array.from({ length: Math.min(MOST, n - i + 1) }, (_, k) => i + k));
   const cell = (r: Row, i: number) => r.cells[i]?.text ?? '';
+  const w = runs.length > 1 ? splitWidths(t) : undefined, wide = (run: number[]) => (w ? w.name + run.length * w.year : 1), share = (x: number, of: number) => `${((x / of) * 100).toFixed(2)}%`;
   return <>{runs.map((run, k) => <div key={k} class="sheet-table-box" {...(live ? { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label } : {})}>
     {t.unit && <p class="sheet-unit">{t.unit}</p>}
-    <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`}>
+    <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`} {...(w ? { style: { width: share(wide(run), wide(runs[0])), ...(w.fits ? { tableLayout: 'fixed' } : {}) } } : {})}>
+      {w && <colgroup><col style={{ width: share(w.name, wide(run)) }} />{run.map((i) => <col key={i} style={{ width: share(w.year, wide(run)) }} />)}</colgroup>}
       <thead><tr>
         <th scope="col" class="sheet-name">{t.columns[0].label}</th>
         {run.map((i) => <th key={i} scope="col" class={t.columns[i].wrap ? 'sheet-name' : ''}>{keepYears(t.columns[i].label)}{t.columns[i].sub && <span class="sheet-sub">{keepYears(t.columns[i].sub)}</span>}</th>)}
@@ -95,7 +111,10 @@ const joined = (blocks: Block[]): Block[] => blocks.reduce<Block[]>((all, b) => 
     ? [...all.slice(0, -1), { ...last, items: [...last.items, ...b.items] }] : [...all, b];
 }, []);
 
-function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, number][] }) {
+/** What the screen says of the pages a download holds past the sheets shown (UX-93): its contents' lines with their pages, and the words on the blank sheet that stands for the rest (`all`: on as many as this paper has, for a pile's thickness). */
+export interface Rest { contents?: [string, number][]; says: string; all?: boolean }
+
+function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [string, number][]; contents?: [string, number][] }) {
   switch (b.kind) {
     case 'cover': {
       // Rahul, 22-12-2026: one cover set in type, as the PDF's: the kicker, the title, three key figures, the particulars at its foot.
@@ -112,10 +131,8 @@ function BlockOf({ b, doc, pages }: { b: Block; doc: Doc; pages?: [string, numbe
     }
     case 'contents': return <div>
       <p class="sheet-title">{b.title}</p>
-      <ol class="sheet-contents">{doc.parts.filter((x) => x.section).map((x) => {
-        const page = pages?.find(([s]) => s === x.section)?.[1];
-        return <li key={x.section}><span>{keepYears(x.section!)}</span><span class="sheet-leader" aria-hidden="true" />{page !== undefined && <span>{page}</span>}</li>;
-      })}</ol>
+      <ol class="sheet-contents">{(contents ?? doc.parts.filter((x) => x.section).map((x): [string, number | undefined] => [x.section!, pages?.find(([s]) => s === x.section)?.[1]])).map(([name, page]) =>
+        <li key={name}><span>{keepYears(name)}</span><span class="sheet-leader" aria-hidden="true" />{page !== undefined && <span>{page}</span>}</li>)}</ol>
     </div>;
     case 'title': return <><p class={b.small ? 'sheet-title sheet-title-small' : 'sheet-title'}>{keepYears(b.text)}</p>{b.sub && <p class="sheet-muted">{keepYears(b.sub)}</p>}</>;
     case 'heading': return <p class="sheet-heading">{keepYears(b.text)}</p>;
@@ -236,9 +253,6 @@ export function PaperPart({ doc, part, testid }: { doc: Doc; part: string; testi
   </div>;
 }
 
-/** How many sheets the paper runs to: the pages a reader sees, as small pictures or locked. */
-export const sheetCount = (doc: Doc) => sheetsOf(doc).length;
-
 /** The sheet each part lands on (STACK1): a part that flows on (`flow`) shares the sheet before it, as in the PDF. */
 export function sheetOfPart(doc: Doc): Map<string, number> {
   const at = new Map<string, number>();
@@ -257,7 +271,9 @@ export function freeSheets(doc: Doc): number {
  * first so many sheets, while the pages are locked, the rest blank sheets that say they open with the download
  * (Rahul's review of NEW2: no page past the first is there to copy); `bare`: no ids, for a second copy on the page (the
  * small pictures beside the paper itself). */
-export function Paper({ doc: whole, pages, label, only: asked, bare, cut, preview }: { doc: Doc; pages?: [string, number][]; label: string; only?: number; bare?: boolean;
+export function Paper({ doc: whole, pages, label, only: asked, bare, cut, preview, rest }: { doc: Doc; pages?: [string, number][]; label: string; only?: number; bare?: boolean;
+  /** Where the download is another paper than the one shown, longer or shorter by its type (the project report): its own contents, and one blank sheet for its pages, never this paper's count. */
+  rest?: Rest;
   /** The free preview of a paper behind payment (UX-83.1): the sheets of its free parts, as the preview PDF holds
    *  them, and no line of the first part behind payment under them. Counts the sheets itself; `only` is not read. */
   preview?: boolean;
@@ -271,16 +287,16 @@ export function Paper({ doc: whole, pages, label, only: asked, bare, cut, previe
         {!sh.cover && <p class="sheet-run"><span>{doc.header}</span>{doc.mark && <strong>{doc.mark}</strong>}</p>}
         <div class="sheet-body">
           {sh.parts.map((part) => <div key={part.name} id={bare ? undefined : sheetId(part.name)} data-part={part.name} class="sheet-part">
-            {joined(part.blocks).map((b, i) => <BlockOf key={i} b={b} doc={doc} pages={pages} />)}
+            {joined(part.blocks).map((b, i) => <BlockOf key={i} b={b} doc={doc} pages={pages} contents={rest?.contents} />)}
             {part.ghost ? <div class="sheet-ghost" aria-hidden="true">{Array.from({ length: part.ghost }, (_, i) => <span key={i} />)}</div> : null}
           </div>)}
         </div>
         {!sh.cover && <p class="sheet-run sheet-foot"><span>{doc.footer}</span></p>}
       </div>
     </div>)}
-    {Array.from({ length: locked }, (_, n) => <div key={`locked-${n}`} data-locked-sheet class="sheet paper shadow-paper sheet-locked">
+    {Array.from({ length: rest && !rest.all ? Math.min(1, locked) : locked }, (_, n) => <div key={`locked-${n}`} data-locked-sheet class="sheet paper shadow-paper sheet-locked">
       <div class="sheet-in">
-        <p class="sheet-lock">Page {n + (only ?? 0) + 1} opens with the download</p>
+        <p class="sheet-lock">{rest ? rest.says : `Page ${n + (only ?? 0) + 1} opens with the download`}</p>
         <div class="sheet-ghost" aria-hidden="true">{Array.from({ length: 12 }, (_, k) => <span key={k} />)}</div>
       </div>
     </div>)}

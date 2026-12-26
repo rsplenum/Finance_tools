@@ -31,6 +31,15 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-93 (26-12-2026), Rahul's review of PR #696 (REPORT37, Wave 2).** "Great work on Wave 2 … Fix ONLY these 2 concrete defects caught in my review before we merge PR #696". The proof of each is in `tests/report-wave2.test.ts`, under UX-93.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| UX-93.1 | "Never use the same label for two different figures. Align Page 2, Page 4 prose, and Page 4 table (and Word/Excel) so `Total credit exposure` consistently states the sanctioned limit sum" | Done (26-12-2026): the total is the term loan and the limit as sanctioned, everywhere; the moratorium's interest is a line of its own under it, then "Peak exposure (including capitalised IDC)" | Project report: PDF, Word, Excel, screen. **The class**, one name with two figures: page 2's "Term loan sought" also held the interest added to it, now a line beside it; a PMEGP or PMFME subsidy is set out under the loan, so the table adds up; interest added after the first sale, once left out, counts in the peak. Other tools print no exposure. Skill lender-documents, loan-cash-model |
+| UX-93.2a | "left-align the second sub-table's year columns … right beside the row labels instead of floating them off to the far right across a blank gap" | Done (26-12-2026): a split table keeps one width for its names and one for a year, so the later years stand under the first ones | Every split table on the screen's paper, every tool (`splitWidths` in `Paper.tsx`). Skill show-dont-tell |
+| UX-93.2b | "Sync the on-screen preview page-count text … with the selected report type's actual page count so it never claims 8 or 18 pages when the downloaded PDF has 21 pages" | Done (26-12-2026): counted from the PDF's own layout for the report type chosen | Project report: the stack, the blank sheets, the page list and the "See the report" button, phone and desktop, free, paid and worked example. The other tools count their on-screen paper: not checked against their PDFs, open. Skill smooth-flow |
+| UX-93.3 | Rulings: 12 months of sales in the last year, "and add a short note that the loan closes part-way through that year while operations run all 12 months"; encumbrance certificate "for the last 13 years (or as required by the lender)"; the documents chapter's extra pages approved; deposits and insurance "where offered" until Wave 3 | Done (26-12-2026): the note stands under Annexure A's profit and loss, only where a loan closes part-way; the certificate's words changed; the other two need no change (PR-15 wires the last) | All three copies of the project report. Skill lender-documents |
+
 **UX-92 (25-12-2026), Rahul's 37-point review of the project report, Wave 2 of 4 (the PDF, Word and Excel).** The points in full, their files and their proof: `docs/REVIEW-37-TRACKER.md`. "`PR-32` through `PR-37` ONLY … Leave Waves 3 & 4 and draft PR #693 untouched."
 
 | # | Point | Status | Reaches |

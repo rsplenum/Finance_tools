@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "table.facilities", "v": 4, "rule": "ch.cost.facilities",
+      "id": "table.facilities", "v": 5, "rule": "ch.cost.facilities",
       "parts": {
         "title": "Proposed credit facilities",
         "head.what": "Facility",
@@ -77,10 +77,12 @@
         "head.how": "Repayment",
         "loan": "Proposed term loan",
         "loan.how": "{n} [monthly?monthly|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}|]",
-        "added": "Of which, interest capitalised during the moratorium",
+        "subsidy": "Of which, capital subsidy set off against the loan",
         "wc": "Working-capital limit",
         "wc.how": "Drawn as required; renewed annually",
         "exposure": "Total credit exposure",
+        "interest": [{ "when": "carriedLump", "text": "Interest accrued during the moratorium, payable in one sum at its end" }, { "when": "carriedLater", "text": "Interest during the moratorium, capitalised to the term loan" }, { "text": "Interest during construction, capitalised to the term loan" }],
+        "peak": [{ "when": "carriedLump", "text": "Peak exposure (including accrued interest)" }, { "when": "carriedLater", "text": "Peak exposure (including capitalised interest)" }, { "text": "Peak exposure (including capitalised IDC)" }],
         "running": "Existing term loan",
         "running.how": "On its existing terms, until {running.end}",
         "guarantee": "Guarantee cover on the loans ({guarantee.label})",
