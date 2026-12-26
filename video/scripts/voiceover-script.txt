@@ -9,10 +9,10 @@ Save it as video/public/voiceover.mp3 or voiceover.wav, then run: npm run render
 
 A bank asks for a project report, CMA data and DSCR.
 
-Then the banker adjusts the moratorium, and one small change breaks six Excel sheets. Some online portals want a phone number before they show you anything.
+Then the banker adjusts the moratorium, and one small change breaks six Excel sheets. Some online portals ask for your phone number first.
 
 On arthaganit dot com, you answer questions about the business: its activity, the cost, the loan, the interest rate. Your browser works out the ratios and checks them against the usual bank benchmarks. Move the moratorium, and the DSCR, the current ratio and TOL by TNW move with it.
 
-You get a print-ready PDF: cost and means of finance, sensitivity, the month-wise repayment schedule. The Excel carries formulas that check each total. The Word copy is yours to edit, on your own letterhead. No sign-up, no OTP. See the free preview before you pay.
+You get a print-ready PDF: cost and means of finance, sensitivity, the month-wise repayment schedule. The Excel carries formulas that check its totals. The Word copy is yours to edit, on your own letterhead. No sign-up, no OTP. See the free preview before you pay.
 
 Arthaganit. Bank-ready loan documents, worked out in your browser. Arthaganit dot com.

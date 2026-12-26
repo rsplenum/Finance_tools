@@ -35,7 +35,7 @@ try {
       return ['-label', `0:${String(t).padStart(2, '0')}`, cell];
     });
     const out = `${HERE}preview/contact-sheet-${tall ? '9x16' : '16x9'}.png`;
-    run('montage', [...(font ? ['-font', font] : []), '-pointsize', '22', '-background', '#D9DCDD', '-fill', '#1E3A5F', ...cells.flat(), '-tile', tall ? '6x1' : '2x3', '-geometry', '+14+14', '-colors', '256', `PNG8:${out}`]);
+    run('montage', [...(font ? ['-font', font] : []), '-pointsize', '22', '-background', '#D9DCDD', '-fill', '#1E3A5F', ...cells.flat(), '-tile', tall ? '6x1' : '2x3', '-geometry', '+14+14', '-depth', '8', out]);
     console.log(`${out.slice(HERE.length)}: ${(readFileSync(out).length / 1e6).toFixed(2)} MB`);
   }
 } finally { rmSync(tmp, { recursive: true, force: true }); }

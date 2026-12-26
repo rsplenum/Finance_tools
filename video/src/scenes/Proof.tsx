@@ -14,7 +14,7 @@ const TURN = Easing.bezier(0.42, 0, 0.72, 0.62);
 const T = CUES, F = kiran;
 const PAGES = [
   { name: 'pdf-glance', from: T.glance[0], turn: T.turn1, wide: [0.015, 0.03], tall: [[0.05, 0.17], [0.5, 0.17]] },
-  { name: 'pdf-sensitivity', from: T.turn1[0], turn: T.turn2, wide: [0.03, 0.045], tall: [[0.05, 0.095], [0.36, 0.095]] },
+  { name: 'pdf-sensitivity', from: T.turn1[0], turn: T.turn2, wide: [0.03, 0.045], tall: [[0.05, 0.095], [0.062, 0.1]] },
   { name: 'pdf-schedule', from: T.turn2[0], turn: T.turn3, wide: [0.36, 0.385], tall: [[0.05, 0.36], [0.4, 0.39]] },
 ] as const;
 
@@ -69,7 +69,7 @@ export const Proof = () => {
       {[...PAGES].reverse().map((p) => {
         if (f < p.from - 1 || f >= p.turn[1]) return null;
         const turn = go(f, p.turn, 0, -90, TURN), drift = go(f, [p.from, p.turn[1]], 0, 1, (t) => t);
-        const at = tall ? [path(f, [p.from, p.from + 46, p.turn[0] + 6], [p.tall[0][0], p.tall[0][0], p.tall[1][0]]), p.tall[0][1] + (p.tall[1][1] - p.tall[0][1]) * drift] : [0, p.wide[0] + (p.wide[1] - p.wide[0]) * drift];
+        const at = tall ? [path(f, [p.from, p.from + 42, p.turn[0] - 2], [p.tall[0][0], p.tall[0][0], p.tall[1][0]]), p.tall[0][1] + (p.tall[1][1] - p.tall[0][1]) * drift] : [0, p.wide[0] + (p.wide[1] - p.wide[0]) * drift];
         const first = p === PAGES[0], under = first ? 0 : go(f, [p.from, p.from + 40], 0.2, 0);
         return <div key={p.name} style={{ position: 'absolute', left: (tall ? 40 - at[0] * W : 20) + (first ? inX * 1700 : 0), top: (tall ? 0 : 36) - at[1] * W * PAGE, transformOrigin: `${tall ? at[0] * 100 : 0}% ${at[1] * 100 + 10}%`, transform: `rotateY(${turn}deg)` }}>
           <Sheet name={p.name} w={W} />
