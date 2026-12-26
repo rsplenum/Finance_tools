@@ -6,7 +6,7 @@
   "status": "The words of the report's first two pages. A phrase is a string, or variants whose first true one is printed; [x?a|b] picks by a condition; {slot} is filled by report-compose.ts.",
   "pieces": [
     {
-      "id": "words", "v": 1, "rule": "summary",
+      "id": "words", "v": 2, "rule": "summary",
       "parts": {
         "written.lead.one": "One buyer has",
         "written.lead.many": "{count} buyers have",
@@ -21,6 +21,7 @@
         "points.many": "{count} points",
         "months.one": "{count} month",
         "months.many": "{count} months",
+        "years.many": "{count} years",
         "and": "and"
       },
       "data": { "count": ["none", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"] }
@@ -85,12 +86,12 @@
       }
     },
     {
-      "id": "summary.repay", "v": 4, "rule": "summary",
+      "id": "summary.repay", "v": 5, "rule": "summary",
       "parts": {
         "kick": "Repayment capacity",
         "low": "Minimum DSCR, {dscr.low.fy}",
         "avg": "Average DSCR",
-        "part": "Average DSCR excluding {dscr.part.fy}, the final part year",
+        "part": "Average DSCR without {dscr.part.fy}, the last part year",
         "head.what": "Debt service coverage",
         "head.is": "Times",
         "head.usual": "Benchmark",

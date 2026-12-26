@@ -6,7 +6,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createContext, type ComponentChildren } from 'preact';
 import { fenced, type Block, type Doc, type Part } from '../doc/doc';
-import { Paper, freeSheets, sheetId, sheetOfPart, still } from '../Paper';
+import { Paper, freeSheets, sheetId, sheetOfPart, still, type Rest } from '../Paper';
 import { useExampleOn } from '../LoadExample';
 import { BUTTON } from '../fields';
 import { Peek } from './Sheet';
@@ -108,12 +108,14 @@ const see = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* a conven
 const FAN = [0, -1.4, 1.1];
 const rest = (d: number) => `translate(${Math.min(d, 8) * 0.55}%, ${Math.min(d, 8) * 0.5}%) rotate(${FAN[d] ?? 0}deg)`;
 
-export function Stack({ doc: whole, pages = [], only: asked, total, onRead, tid, previewOnly = true, children }: {
+export function Stack({ doc: whole, pages = [], only: asked, total, rest: more, onRead, tid, previewOnly = true, children }: {
   doc: Doc; pages?: [string, number][];
   /** Without `previewOnly`: the number of unlocked sheets. A preview counts its own (`freeSheets`). */
   only?: number;
   /** The PDF's page count, said under the pile. */
   total?: number;
+  /** Where the download is another paper than the one piled: its contents and its pages (UX-93, Paper.tsx). */
+  rest?: Rest;
   /** Opens the paper at a part, to read it whole. When omitted, opens a built-in preview dialog. */
   onRead?: (part: string) => void;
   tid: string;
@@ -204,7 +206,7 @@ export function Stack({ doc: whole, pages = [], only: asked, total, onRead, tid,
     <div class="stack-side">
     <div class="stack">
       <div ref={pile} class="stack-pile" aria-hidden="true" onClick={() => { if (!locked) openPart(chapter.part); }}>
-        <Paper doc={doc} pages={pages} label="" bare only={only} />
+        <Paper doc={doc} pages={pages} label="" bare only={only} rest={more && { ...more, all: true }} />
       </div>
       <div ref={tabs} class="stack-tabs" role="group" aria-label="Preview pages">
         {chapters.map((c, i) => <button key={c.part} type="button" data-tab data-testid={`${tid}-tab`} aria-pressed={i === pick} title={c.name}

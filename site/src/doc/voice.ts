@@ -16,6 +16,13 @@ import { SITE_NAME } from '../site';
 /** The one line every issued paper carries at its foot, beside the page number: who prepared it and when, and no more. */
 export const preparedLine = (today: string) => `Prepared using ${SITE_NAME} · ${dmy(today)}`;
 
+/** A figure under nil carries the true minus, as the statements print it: "−0.25", never "-0.25" (PR-37). A date, a year
+ *  ("2027-28") and a reference ("FS-2026") keep their hyphen. One that rounds to nil carries none. */
+const SIGNS: [RegExp, string][] = [
+  [/(?<![\w.)-])[-−](?=0(?:\.0+)?(?![\d.]))/g, ''],
+  [/(?<![\w.)-])-(?=₹?\d)/g, '−'],
+];
+
 /**
  * The screen's words and the paper's, in the order they are tried. A pattern is as narrow as the phrase it replaces: a
  * label is matched whole (`^…$`), a sentence by its own words, so a borrower's name or address passes untouched.
@@ -176,9 +183,9 @@ export const VOICE: [RegExp, string][] = [
   // A fact's name on page 2 keeps to one line: "Commencement of sales" is a hair wider than the names' column, and its
   // second line sent three observations of the worked example over to page 3.
   [/^(?:Selling from|Sales start)$/, 'Sales commencement'],
-  [/^Sales in a full first year$/, 'Sales, first full year'],
-  [/^Fixed costs in a full first year$/, 'Fixed costs, first full year'],
-  [/^Existing sales in a full first year$/, 'Existing sales, first full year'],
+  [/^Sales in a full first year$/, 'Annual sales at commencement'],
+  [/^Fixed costs in a full first year$/, 'Annual fixed costs at commencement'],
+  [/^Existing sales in a full first year$/, 'Existing annual sales at commencement'],
   [/^Sales:? growth a year$/, 'Growth in sales, a year'],
   [/^Its ODOP product$/, 'ODOP product'],
   [/^Where$/, 'Location'],
@@ -263,18 +270,28 @@ export const VOICE: [RegExp, string][] = [
   [/^Every figure is (?:worked out|calculated) twice(?:, by two separate methods, and shown only when the two agree)?\.?\s*/, ''],
   [/\s*Every figure is (?:worked out|calculated) twice(?:, by two separate methods, and shown only when the two agree)?\.?/, ''],
   [/; every figure (?:worked out|calculated) twice\b/, ''],
+  ...SIGNS,
+  // A scheme's points tell the borrower on the screen whom to ask; the paper states what is still to be confirmed (PR-37).
+  [/, so ask the bank or the district's resource person whether it takes this application before counting the grant\./, '; its availability to this application is to be confirmed with the bank or the District Resource Person.'],
+  [/ Ask the district's resource person which holds for this application\./, ' The District Resource Person is to confirm which of the two applies to this application.'],
+  [/^The district and its One District One Product are not yet said: /, 'The district and its One District One Product are not yet stated: '],
+  [/'s conditions are not yet confirmed: the grant comes only if each holds\.$/, '’s conditions are not yet confirmed: the grant is admissible only if each is met.'],
+  [/'s conditions are not yet confirmed: the scheme finances the project only if each holds\.$/, '’s conditions are not yet confirmed: the project is eligible only if each is met.'],
 ];
 
 /** A line of the screen in the paper's voice. */
 export const voiceOf = (s: string): string => VOICE.reduce((t, [re, to]) => t.replace(re, to), s);
 
 const plain = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && Object.getPrototypeOf(v) === Object.prototype;
-const deep = (v: unknown): unknown => (typeof v === 'string' ? voiceOf(v) : Array.isArray(v) ? v.map(deep) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)])) : v);
+const deep = (v: unknown, say: (s: string) => string): unknown => (typeof v === 'string' ? say(v) : Array.isArray(v) ? v.map((x) => deep(x, say)) : plain(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x, say)])) : v);
+
+/** The paper on the screen: the website's own words, its figures signed as the PDF's are. */
+export const signsOf = (d: Doc): Doc => deep(d, (s) => SIGNS.reduce((t, [re, to]) => t.replace(re, to), s)) as Doc;
 
 /** A whole paper in the paper's voice: every line of it, its figures, drawings and layout as they were. A line of text
  *  the voice leaves nothing of (a reassurance and no more) is not printed. */
 export const voiced = (d: Doc): Doc => {
-  const v = deep(d) as Doc;
+  const v = deep(d, voiceOf) as Doc;
   return { ...v, parts: v.parts.map((p, i) => ({ ...p, blocks: p.blocks.filter((b, k) => !(b.kind === 'text' && !b.text.trim() && (d.parts[i].blocks[k] as { text?: string }).text?.trim())) })) };
 };
 

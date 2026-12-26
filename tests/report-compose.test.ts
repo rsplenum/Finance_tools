@@ -12,6 +12,8 @@ import STANDARD from '../engine/data/report/rules/standard.json';
 import SERVICE from '../engine/data/report/rules/service.json';
 import { CONDITION_IDS, FACTORY_WORDS, LIBRARY, composeReport, conditionsOf, digitIn, plainText, type Block, type ComposeInput, type Composed, type Span } from '../engine/report-compose';
 import { specimen, specimenInput, SPECIMEN_STATES } from '../site/src/report/specimen';
+import { inputOf } from '../site/src/report/model';
+import { carried } from './report-cases';
 import { projectReport, type Report, type ReportYear } from '../engine/report';
 import { worse } from '../engine/what-if';
 import { months, type LoanTerms } from '../engine/loan';
@@ -137,12 +139,17 @@ describe('each condition the words name goes both ways', () => {
   const variants: Record<string, ComposeInput> = {
     S, L, B,
     // A snacks firm already selling, adding the line (D-UX-251 (a)): the packs' expansion variants.
-    expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5, running: [] } },
+    expansion: { ...S, input: { ...S.input, salesBy: 'expansion', sales: 4000000, salesGrowthPct: 5,
+      running: [{ amount: 500000, ratePct: 10, start: '2024-04', tenureMonths: 60, holidayMonths: 0, frequency: 'monthly', style: 'emi' }] } },
     quarterly: { ...S, input: withEmis({ ...S.input, loan: { ...S.input.loan, style: 'equal-principal' as const, frequency: 'quarterly' as const } }, emisOf(S.input.loan)!) },
     noLimit: specimenInput('laundry', { ...st.laundry, wcBy: 'none' }),
     added: specimenInput('laundry', { ...st.laundry, loan: { ...st.laundry.loan, holidayInterest: 'added' } }),
     // DSCR8f: the holiday's interest paid in one sum when the holiday ends after the first sale.
     lump: { ...L, input: withHoliday({ ...L.input, loan: { ...L.input.loan, holidayInterest: 'lump' as const } }, (L.input.loan.moratoriumMonths ?? 0) + 6) },
+    // UX-93: the same interest added to the loan instead, past the first sale; and a loan that closes part-way through the last
+    // year of a report whose first year holds a few months of sales (Rahul's case, 26-12-2026).
+    addedLater: { ...L, input: withHoliday({ ...L.input, loan: { ...L.input.loan, holidayInterest: 'added' as const } }, (L.input.loan.moratoriumMonths ?? 0) + 6) },
+    closesPart: { ...L, input: inputOf(carried('added')) },
     noWait: specimenInput('laundry', { ...st.laundry, sellFrom: '2026-11' }),
     priced: specimenInput('laundry', { ...st.laundry, priceGrowth: '5' }),
     holidayLonger: { ...L, input: withHoliday(L.input, (L.input.loan.moratoriumMonths ?? 0) + 3) },
@@ -170,6 +177,16 @@ describe('each condition the words name goes both ways', () => {
     guaranteed: { ...L, level: 'professional', input: { ...L.input, guarantee: { cgtmse: true, concessions: 0 } } },
     // PR-01: a Mudra loan is composite, the whole working-capital requirement in the cost and the limit in the means.
     composite: { ...L, input: { ...L.input, loan: { ...L.input.loan, amount: 1500000 }, scheme: { id: 'mudra', tarunRepaid: true } } },
+    // PR-32: what the documents chapter goes by. A company on its own land, covered by CGTMSE, with land and funds of its own;
+    // an LLP offering property; PMEGP for a special-category owner in a rural area over the scheme's class VIII and EDP limits; PMFME.
+    company: { ...L, story: { ...L.story, site: [['Premises', 'Owned by the company']] }, input: { ...L.input, taxBy: 'company', cost: { ...L.input.cost, land: 500000 } } },
+    llp: { ...L, filing: { property: true }, story: { ...L.story, name: 'Example Laundry LLP' }, input: { ...L.input, taxBy: 'firm', collateral: 5000000 } },
+    pmegp: { ...S, filing: { stage: 'new', securitySaid: true }, input: { ...S.input, scheme: { id: 'pmegp', category: 'special', area: 'rural', activity: 'manufacturing' } } },
+    // PR-34: sales entered as one amount a year, nothing said of how the business works: no capacity, no operations. The cost is
+    // furniture and working capital alone, with an unsecured loan and a rent head.
+    lumpSum: { ...L, story: { ...L.story, ops: [], site: [], inputs: [], people: [], steps: undefined }, trade: { rules: L.trade.rules }, input: { ...L.input, salesBy: 'typed', sales: 4000000, products: undefined, utilisationPct: undefined, unsecured: 100000,
+      salesGrowthPct: 5, cost: { furniture: (Object.values(L.input.cost) as number[]).reduce((a, b) => a + (b ?? 0), 0) }, costHeads: { fixed: { rent: 240000 } } } },
+    pmfme: { ...S, filing: { stage: 'existing' }, input: { ...S.input, scheme: { id: 'pmfme' } } },
     // Equal principal: each month's interest falls, so the months differ.
     professionalUneven: { ...S, level: 'professional', input: { ...S.input, loan: { ...S.input.loan, style: 'equal-principal' } } },
   };
@@ -192,8 +209,8 @@ describe('each condition the words name goes both ways', () => {
     expect(r.without?.average).toBeCloseTo(byHand, 9);
     expect([m.avgPart, m.avgPartShort, m['reading.comfortable']]).toEqual([true, true, false]);
     const t = plainText(composeReport(c) as Composed);
-    expect(t).toContain('Average DSCR excluding 2033-34, the final part year');
-    expect(t).toContain('1.37 excluding 2033-34');
+    expect(t).toContain('Average DSCR without 2033-34, the last part year');
+    expect(t).toContain('1.37 without 2033-34');
   });
   it('the specimens read as their figures say', () => {
     const s = conditionsOf(S) as Record<string, boolean>, l = conditionsOf(L) as Record<string, boolean>;
@@ -526,18 +543,18 @@ describe('the levels of report (TIERS): one engine, each level choosing its chap
   it('the laundry with a fifth of its sales: months short, and the least in hand said with its month', () => {
     const c: ComposeInput = { ...L, level: 'professional', input: worse(L.input, { volumePct: -80 }) };
     const fy = firstYearMonthly(c.input, report(c)) as FirstYear, k = composeReport(c) as Composed;
-    expect(fy.short.length).toBeGreaterThan(0);
+    expect(fy.short.length).toBe(12);
     const said = text((byPiece(k, 'reading.monthly')[0] as Extract<Block, { kind: 'para' }>).spans);
     expect(fy.lowest.total).toBeLessThan(0);
     expect(said).toContain(`${(Math.abs(fy.lowest.total) / 1e5).toFixed(2)}`);
     expect(said).toMatch(/As it is negative/);
-    expect(text((byPiece(k, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>).title)).toBe('Cash available falls short of debt service in some months');
+    expect(text((byPiece(k, 'picture.months-cover')[0] as Extract<Block, { kind: 'table' | 'picture' }>).title)).toBe('Cash available for debt service falls short in twelve months');
   });
 
   it('each loan and limit, and the dates that matter, from the report’s own terms', () => {
     const k = at(L, 'professional'), r = report(L), f = byPiece(k, 'table.facilities')[0] as Extract<Block, { kind: 'table' | 'picture' }>;
     const loan = f.rows.find((w) => text(w.cells[0]) === 'Proposed term loan')!;
-    expect(text(loan.cells[1])).toBe((((r.finance.termLoan + r.finance.interestAdded)) / 1e5).toFixed(2));
+    expect(text(loan.cells[1])).toBe((r.exposure.termLoan / 1e5).toFixed(2)); // as sanctioned; the moratorium's interest has its own line (UX-93)
     expect(text(loan.cells[3])).toMatch(new RegExp(`^${emisOf(L.input.loan)} (monthly|quarterly) instalments from `));
     const d = byPiece(k, 'table.milestones')[0] as Extract<Block, { kind: 'table' | 'picture' }>, whats = d.rows.map((w) => text(w.cells[1]));
     expect(whats[0]).toBe('First disbursement of term loan');

@@ -10,8 +10,9 @@ export interface Miss { table: string; row: string; col?: string; printed: numbe
 interface Row { label: string; v: (number | undefined)[] }
 interface Table { title: string; cols: string[]; rows: Row[] }
 
-const NUM = /^-?\d{1,3}(,\d{2})*(,\d{3})?$|^-?\d+$/;
-const num = (t: string) => (NUM.test(t.trim()) ? +t.trim().replace(/,/g, '') : undefined);
+/** A figure as a paper prints it: an issued paper's minus is the true sign "−", the screen's a hyphen. */
+const NUM = /^[-−]?\d{1,3}(,\d{2})*(,\d{3})?$|^[-−]?\d+$/;
+const num = (t: string) => (NUM.test(t.trim()) ? +t.trim().replace(/,/g, '').replace('−', '-') : undefined);
 const SECTION = /^\d+(\.\d+)*\.? \S|^Form [IVX]+(\.| —) \S|^Annex(ure [A-G])?[.· ] ?\S/;
 /** A table's Total column, "Total" or "Total (years counted)"; a year column "2026-27 (not counted)" stays out of it. */
 const TOTAL = /^Total\b/, LEFT_OUT = /\(not counted\b/;

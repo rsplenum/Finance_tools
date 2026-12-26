@@ -876,6 +876,11 @@
           "where": "DSCR: the link under How to start; the band on the questions and the report; a hint under each figure's row"
         },
         {
+          "file": "site/src/report/pages.ts",
+          "kind": "shared",
+          "where": "the project report's page counts: the download laid out as it would be issued, marked while a worked example is loaded, since the mark is part of its page"
+        },
+        {
           "file": "site/src/report/Report.tsx",
           "kind": "shared",
           "where": "project report: the link at the start; the band on every step; a hint under each filled figure"

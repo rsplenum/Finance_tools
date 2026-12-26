@@ -4,13 +4,13 @@
  * navy spine, a running header naming the chapter (PDF-REDESIGN), with bookmarks for its parts, links from the contents to them, and
  * its title shown in the reader's title bar. Pure: bytes in memory, no DOM. Loaded only at the download (download.ts).
  */
-import { freeParts, once, partTitle, PREVIEW_END, type Doc, type Part } from './doc';
+import { once, partTitle, PREVIEW_END, type Doc, type Part } from './doc';
 import { CHARS, GLYPHS, METRICS, ADVANCES } from './face-metrics';
 import { FACE_FILES } from './face-bytes';
 import { SERIF_ADVANCES, SERIF_CHARS, SERIF_GLYPHS, SERIF_METRICS } from './serif-metrics';
 import { SERIF_FILE } from './serif-bytes';
 import { textWidth, wrap } from './face';
-import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered } from './layout';
+import { CONTENTS_NO, CONTENTS_PAGE, FOOT_SIZE, FOOT_Y, Layout, fenceOf, lay, LEFT, MUTED, NAVY, PAGE_H, PAGE_W, PAPER, SPINE, TEAL, TOP, TYPE, WIDTH, num, numbered } from './layout';
 import { ADDRESS_SIZE, LOGO_GAP, LOGO_H, logoBox, markBeside, nameSize, rgbOf } from './firm';
 
 const utf16 = (t: string) => `<FEFF${[...t].map((ch) => {
@@ -39,11 +39,10 @@ export function pdfOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   // A free preview (UX-83.1): the whole paper is laid, so its pages, their numbers and the contents are the paid paper's
   // own; only the pages before the first part behind payment are written, then one page that says where the rest is.
   const doc = once(whole), { L, sections, starts } = lay(doc);
-  const behind = whole.preview ? doc.parts.slice(freeParts(doc)).filter((p) => L.begun.has(p)) : [];
   // Where the first part behind payment begins. Nothing of it is written: a page it shares with the preview keeps only
   // what was drawn before it, and the pages after are left out of the file.
-  const from = behind.length ? L.begun.get(behind[0]) : undefined, partial = !!from && from.op > 0 && L.tops.get(behind[0])?.page === from.page;
-  const keep = from ? from.page + (from.op > 0 ? 1 : 0) : L.pages.length;
+  const { behind, from, keep } = whole.preview ? fenceOf(doc, L) : { behind: [], from: undefined, keep: L.pages.length };
+  const partial = !!from && from.op > 0 && L.tops.get(behind[0])?.page === from.page;
   if (from && from.op > 0) L.pages[from.page] = L.pages[from.page].slice(0, from.op);
   // The contents' lines: each section's number in teal, its words and the page it starts on; each line a link to its part.
   const links = new Map<number, { rect: number[]; page: number; y: number }[]>();

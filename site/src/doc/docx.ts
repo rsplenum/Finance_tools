@@ -4,8 +4,8 @@
  * header and footer on every page with its number, and each part from a new page. Word letters are not limited to
  * Latin. A stored zip (zip.ts); no library. Pure: bytes in memory, no DOM.
  */
-import { once, plainOf, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type TierDrawing } from './doc';
-import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, sectionPages, setMeasure, spread } from './layout';
+import { bound, once, plainOf, shortOnTiles, signed, tierScale, type Block, type Chart, type Cover, type Doc, type Row, type Table, type Test, type TierDrawing } from './doc';
+import { SETS_GAP, SIDE_GAP, WIDTH, breaksOf, measure, numbered, rowsIn, sectionPages, setMeasure, spread, testsSaid } from './layout';
 import { CHART_REL, CHART_TYPE, CHART_URI, chartSize, chartXml, emu, officeAlt, tightLine } from './chart';
 import { zip } from './zip';
 import { atTableFloor, textWidth } from './face';
@@ -29,10 +29,10 @@ const LABEL = 20, KEY = 28, SHORT = 'A86B50';
 
 // ---- Runs and paragraphs ----
 
-interface Run { serif?: boolean; bold?: boolean; size?: number; color?: string; spacing?: number }
+interface Run { serif?: boolean; bold?: boolean; plain?: boolean; size?: number; color?: string; spacing?: number }
 /** A run of text; its properties in the schema's order (face, bold, colour, letter spacing, size). */
 function run(text: string, r: Run = {}): string {
-  const props = `${r.serif ? '<w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/>' : ''}${r.bold ? '<w:b/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
+  const props = `${r.serif ? '<w:rFonts w:ascii="IBM Plex Serif" w:hAnsi="IBM Plex Serif" w:cs="IBM Plex Serif"/>' : ''}${r.bold ? '<w:b/>' : r.plain ? '<w:b w:val="0"/>' : ''}${r.color ? `<w:color w:val="${r.color}"/>` : ''}${r.spacing ? `<w:spacing w:val="${r.spacing}"/>` : ''}${r.size ? `<w:sz w:val="${r.size}"/><w:szCs w:val="${r.size}"/>` : ''}`;
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ''}${words(text)}</w:r>`;
 }
 /**
@@ -44,13 +44,14 @@ export const YEAR_HYPHEN = /(?<=\b\d{4})-(?=\d{2}\b)/;
 function words(text: string): string {
   return text.replace(/ × (?=\d)/g, '\u00a0×\u00a0').split(YEAR_HYPHEN).map((t) => `<w:t xml:space="preserve">${xml(t)}</w:t>`).join('<w:noBreakHyphen/>');
 }
-interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean }
-/** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment). */
+interface Para { style?: string; keepNext?: boolean; pageBreak?: boolean; before?: number; after?: number; hanging?: number; right?: boolean; gap?: number; under?: boolean; mark?: number }
+/** A paragraph; its properties in the schema's order (style, keep with next, page break, border, spacing, indent, alignment, its mark's size). */
 function para(runs: string, p: Para = {}): string {
   const props = (p.style ? `<w:pStyle w:val="${p.style}"/>` : '') + (p.keepNext ? '<w:keepNext/>' : '') + (p.pageBreak ? '<w:pageBreakBefore/>' : '')
     + (p.under ? '<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="3" w:color="203C50"/></w:pBdr>' : '')
     + (p.before !== undefined || p.after !== undefined ? `<w:spacing${p.before !== undefined ? ` w:before="${p.before}"` : ''}${p.after !== undefined ? ` w:after="${p.after}"` : ''}/>` : '')
-    + (p.hanging || p.gap ? `<w:ind${p.hanging ? ` w:left="${p.hanging}" w:hanging="${p.hanging}"` : ''}${p.gap ? ` w:right="${p.gap}"` : ''}/>` : '') + (p.right ? '<w:jc w:val="right"/>' : '');
+    + (p.hanging || p.gap ? `<w:ind${p.hanging ? ` w:left="${p.hanging}" w:hanging="${p.hanging}"` : ''}${p.gap ? ` w:right="${p.gap}"` : ''}/>` : '') + (p.right ? '<w:jc w:val="right"/>' : '')
+    + (p.mark ? `<w:rPr><w:sz w:val="${p.mark}"/><w:szCs w:val="${p.mark}"/></w:rPr>` : '');
   return `<w:p>${props ? `<w:pPr>${props}</w:pPr>` : ''}${runs}</w:p>`;
 }
 /** An empty paragraph only `after` twips tall (its mark in a 4-point font): space between blocks. */
@@ -81,12 +82,20 @@ const LABEL_GAP = 160;
 const LIGHT = 'w:sz="4" w:space="0" w:color="C5D0D8"', UNDER = 'w:sz="4" w:space="0" w:color="203C50"';
 
 /** A column group's widths in twips: the PDF's, with room for Word's cell margins and its wider face, so a head never breaks mid-word (PAPER3). */
-function widthsOf(m: ReturnType<typeof measure>, g: number[], width = WIDTH, set = false): number[] {
+function widthsOf(m: ReturnType<typeof measure>, g: number[], width = WIDTH): number[] {
   const spare = width - m.keyW - g.reduce((a, j) => a + m.colW[j], 0), extra = Math.max(0, Math.min(14, spare / (g.length + 1)));
-  const ws = [tw(m.keyW + extra), ...g.map((j) => tw(m.colW[j] + extra))];
-  // A set of a schedule: the names' column, which the PDF sets without a gutter, takes its cell's margins out of the figures' gutters.
-  const need = set ? Math.max(0, tw(m.keyW) + 2 * TIGHT + 30 - ws[0]) : 0, each = Math.ceil(need / Math.max(1, g.length));
-  return need ? [ws[0] + each * g.length, ...ws.slice(1).map((x) => x - each)] : ws;
+  return [tw(m.keyW + extra), ...g.map((j) => tw(m.colW[j] + extra))];
+}
+/**
+ * One set of a schedule in two (D-DOC-41), in twips: each column its widest line, a year's bold total among them, and its
+ * share of the room left in proportion. A computer without IBM Plex sets a line in a wider face; the PDF's own widths left
+ * the balance no slack, and "86,58,663" broke before its last figure (PR-37).
+ */
+function setWidths(t: Table, size: number, width: number): number[] {
+  const line = (x: string, strong: boolean) => atTableFloor(() => textWidth(x, strong ? 'B' : 'R', size));
+  const need = t.columns.map((c, k) => Math.max(line(c.label, true), ...t.rows.map((r) => line(r.cells[k]?.text ?? '', !!r.kind))));
+  const all = need.reduce((a, x) => a + x, 0), room = tw(width) - 2 * SET_PAD * need.length;
+  return need.map((x) => 2 * SET_PAD + Math.floor((x * room) / all));
 }
 
 /** The air kept between a head's widest word, bold, and its cell's margins, in points: Word and LibreOffice set a word a
@@ -136,7 +145,8 @@ function wordsYield(t: Table, g: number[], ws: number[], pad: number, size: numb
 /** A table's cells for one column group: the head's, a row's, and a row of blanks, at these widths. */
 function cellsOf(t: Table, g: number[], widths: number[], size: number, open: boolean[] = []) {
   const all = widths.reduce((a, x) => a + x, 0);
-  const text = (s: string, r: Run = {}, right = false) => para(run(s, { size, ...r }), { right, after: 0 });
+  // An empty cell's paragraph keeps the row's size: left at the page's own, it stood the row a third taller (PR-37).
+  const text = (s: string, r: Run = {}, right = false) => para(s ? run(s, { size, ...r }) : '', { right, after: 0, ...(s ? {} : { mark: size }) });
   // The heads in white on a navy band, every other row on a pale wash, as the PDF sets them (the reference sheet).
   const head = cell(text(t.columns[0].label, { color: 'FFFFFF', bold: true }), { width: widths[0], fill: '203C50' })
     + g.map((j, k) => {
@@ -181,27 +191,33 @@ function closed(xml: string, t: Table): string {
  * page's foot, and none ends with one row over the page. In the two-column schedule (`set`) only the opening holds:
  * its pieces fill both columns, and a piece kept whole would leave the first column short.
  */
-function figuresTable(t: Table, width = WIDTH, m = measure(t, width), set = false): string {
-  const size = Math.round(m.size * 2), out: string[] = [], n = t.rows.length + 1, whole = !set && t.rows.length <= WHOLE_ROWS;
-  const keeps = (i: number) => i < n - 1 && (whole || i < HEAD_ROWS || (!set && i >= n - TAIL_ROWS));
+function figuresTable(t: Table, width = WIDTH, m = measure(t, width, false, CELL_AIR), set?: Table): string {
+  const size = Math.round(m.size * 2), out: string[] = [];
   m.groups.forEach((g, gi) => {
-    // As wide as its columns (PAPER3), as the PDF sets it.
+    // As wide as the page (PR-35), as the PDF sets it.
     // A table that fills its width has no air to spare: its cells' margins come inside the PDF's gutter, so no figure wraps.
-    const tight = set || (width - m.keyW - g.reduce((a, j) => a + m.colW[j], 0)) / (g.length + 1) < 2, pad = tight ? TIGHT : 100;
-    const roomy = headRoom(t, g, widthsOf(m, g, width, set), pad, m.size, tw(width)), open = roomy.open;
-    const widths = wordsYield(t, g, roomy.widths, pad, m.size, open), c = cellsOf(t, g, widths, size, open);
+    const tight = (width - m.keyW - g.reduce((a, j) => a + m.colW[j], 0)) / (g.length + 1) < 2, pad = set ? SET_PAD : tight ? TIGHT : 100;
+    const roomy = set ? { widths: setWidths(set, m.size, width), open: [] } : headRoom(t, g, widthsOf(m, g, width), pad, m.size, tw(width)), open = roomy.open;
+    const widths = set ? roomy.widths : wordsYield(t, g, roomy.widths, pad, m.size, open), c = cellsOf(t, g, widths, size, open);
     if (gi) out.push(spacer(160));
-    const rows = [row(c.head, { header: true }), ...t.rows.map((r) => row(c.body(r)))];
+    // As the PDF: a row with a figure only under other columns is not printed under these (`rowsIn`).
+    const body = rowsIn(t, g, m.groups.length), n = body.length + 1, whole = !set && body.length <= WHOLE_ROWS;
+    const keeps = (i: number) => i < n - 1 && (whole || i < HEAD_ROWS || (!set && i >= n - TAIL_ROWS));
+    const rows = [row(c.head, { header: true }), ...body.map((r) => row(c.body(r)))];
     out.push(table(widths, rows.map((r, i) => (keeps(i) ? held(r) : r)), pad));
   });
   return out.join('');
 }
 
-/** A cell's side margins, in twips, where a table has no width to spare. */
-const TIGHT = 60;
+/** How much wider a line may stand on a computer without IBM Plex, in the face Word sets in its place. */
+const WIDER = 1.08;
+/** A cell's side margins, in twips, where a table has no width to spare, and in a schedule of two sets. */
+const TIGHT = 60, SET_PAD = 40;
+/** What a name's cell needs over its text, in points: its two margins, and the shade wider Word sets a line than the PDF does. */
+const CELL_AIR = 9;
 
 /** How wide the first of a table's column groups prints, in twips: where its unit ends. */
-const tableWidth = (t: Table, width = WIDTH) => { const m = measure(t, width); return widthsOf(m, m.groups[0] ?? [], width).reduce((a, x) => a + x, 0); };
+const tableWidth = (t: Table, width = WIDTH) => { const m = measure(t, width, false, CELL_AIR); return widthsOf(m, m.groups[0] ?? [], width).reduce((a, x) => a + x, 0); };
 
 /** Where a section ends in the body (docxOf writes its properties there): the text runs in one column, or in two like a newspaper's. */
 const COLS = (n: 1 | 2) => `<!--cols:${n}-->`;
@@ -214,11 +230,12 @@ const COLS = (n: 1 | 2) => `<!--cols:${n}-->`;
 function sideBySide(b: Extract<Block, { kind: 'side' }>, entries: [string, number][], charts: Chart[], navy: string): string {
   const w = (WIDTH - SIDE_GAP) / 2, half = tw(w), gap = TEXT_W - 2 * half, sides = [b.plain.slice(0, b.split), b.plain.slice(b.split)];
   const shape = sides.map((s) => ({ head: s[0]?.kind === 'heading' ? s[0] : undefined, table: s[s.length - 1]?.kind === 'table' ? s[s.length - 1] as Extract<Block, { kind: 'table' }> : undefined, n: s.length }));
-  const tables = shape.map((s) => (s.table ? signed(s.table.table) : undefined)), ms = tables.map((t) => (t ? measure(t, w) : undefined));
+  const tables = shape.map((s) => (s.table ? signed(s.table.table) : undefined)), ms = tables.map((t) => (t ? measure(t, w, true) : undefined)); // the names take what the amounts leave
   if (b.level && shape.every((s, i) => s.table && s.n === (s.head ? 2 : 1) && ms[i]!.groups.length === 1)) {
     const cs = tables.map((t, i) => {
       const m = ms[i]!, g = m.groups[0], ws = widthsOf(m, g, w);
-      // Each side as wide as its half: what its columns leave goes to the names.
+      // Each side as wide as its half: the amounts keep their widest line, and what they leave goes to the names.
+      g.forEach((j, k) => { ws[k + 1] = Math.min(ws[k + 1], 2 * TIGHT + tw(WIDER * Math.max(textWidth(t!.columns[j + 1].label, 'B', m.size), ...t!.rows.map((r) => textWidth(r.cells[j + 1]?.text ?? '', 'B', m.size))))); });
       ws[0] += half - ws.reduce((a, x) => a + x, 0);
       const roomy = headRoom(t!, g, ws, TIGHT, m.size, half);
       roomy.widths.forEach((x, k) => { ws[k] = x; });
@@ -237,6 +254,25 @@ function sideBySide(b: Extract<Block, { kind: 'side' }>, entries: [string, numbe
 }
 
 // ---- Blocks ----
+
+/**
+ * The report's key ratios as the PDF sets them (PR-33): four to a line under light rules, each its name, its figure with
+ * the benchmark beside it and the year it is read in; one that falls short is ruled and set in the red, and says so.
+ */
+function ratioGrid(b: Extract<Block, { kind: 'tests' }>): string {
+  const per = 4, w = Math.floor(TEXT_W / per), key = testsSaid(b), small = 17;
+  const lines = Array.from({ length: Math.ceil(b.items.length / per) }, (_, i) => b.items.slice(i * per, i * per + per));
+  const one = (t: Test, first: boolean) => {
+    const says = !t.ok && shortOnTiles(b);
+    return cell(para(run(t.label, { bold: true, size: LABEL }), { before: 60, after: 0, keepNext: true })
+      + para(run(t.value, { bold: true, size: 26, ...(t.ok ? {} : { color: SHORT }) }) + run(`  ${bound(t.target)}`, { size: LABEL, color: t.ok ? MUTED : SHORT }), { after: 0, keepNext: true })
+      + para((says ? run(t.word, { bold: true, size: small, color: SHORT }) : '') + run(`${says && t.sub ? ', ' : ''}${t.sub ?? ''}`, { size: small, color: MUTED }), { after: 80 }),
+    { width: w, top: t.ok ? (first ? UNDER : LIGHT) : `w:sz="12" w:space="0" w:color="${SHORT}"`, bottom: LIGHT });
+  };
+  return para(run(b.title) + (key ? run(`   ${key}`, { size: LABEL, color: MUTED, plain: true }) : ''), { style: 'Heading2' })
+    + table(Array.from({ length: per }, () => w), lines.map((line, r) => row(line.map((t) => one(t, !r)).join('') + Array.from({ length: per - line.length }, () => cell(para(''), { width: w })).join(''))), 0)
+    + (b.said ? para(run(b.said, { size: small, color: MUTED }), { before: 80, after: 120 }) : spacer(120));
+}
 
 /** The cover. With key figures or particulars (Rahul, 22-12-2026), a page of its own set in type, as the PDF's; without them
  * (PAPER3), the kind of document, the name large, what it is for, its facts and any mark open page 1 and the paper runs on.
@@ -375,6 +411,8 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       return cover(b, navy, entries);
     case 'side':
       return sideBySide(b, entries, charts, navy);
+    case 'tests':
+      return ratioGrid(b);
     case 'contents':
       return contents(b.title, entries);
     case 'title':
@@ -395,7 +433,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       // Four columns: a name and its value, twice; a fact alone runs across the three after its name.
       // The names as wide as the longest (a name of three words on one line), from 78 pt to 112.
       const named = Math.max(0, ...b.lines.flat().map(([k]) => textWidth(k, 'R', SIZE / 2)));
-      const key = Math.max(tw(78), tw(Math.min(112, named + 2)) + LABEL_GAP), value = Math.round(TEXT_W / 2) - key, widths = [key, value, key, TEXT_W - 2 * key - value];
+      const key = Math.max(tw(78), tw(Math.min(124, named * WIDER)) + LABEL_GAP), value = Math.round(TEXT_W / 2) - key, widths = [key, value, key, TEXT_W - 2 * key - value];
       const pair = (k: string, v: string, span: number, width: number) => cell(para(run(k, { color: MUTED }), { after: 40, gap: LABEL_GAP }), { width: key })
         + cell(para(run(v), { after: 40 }), { width, span });
       if (b.lines.some((l) => l.length > 2)) throw new Error('A line of facts holds more than two: the Word copy shows two at most.');
@@ -422,7 +460,7 @@ function block(b: Block, newPage: boolean, entries: [string, number][], charts: 
       // as a newspaper's, the header again atop each; Word levels the two on the last page.
       const sets = width === WIDTH ? setMeasure(b.table) : undefined;
       if (sets) return (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40 }) : spacer(80, true))
-        + setPieces(b.table.rows).map((rows) => COLS(1) + figuresTable({ ...b.table, rows }, (WIDTH - SETS_GAP) / 2, sets, true) + COLS(2)).join('');
+        + setPieces(b.table.rows).map((rows) => COLS(1) + figuresTable({ ...b.table, rows }, (WIDTH - SETS_GAP) / 2, sets, b.table) + COLS(2)).join('');
       // The unit stands over the table's own right edge, as tables are as wide as their columns (PAPER3).
       return spacer(80, true) + (b.table.unit ? para(run(b.table.unit, { size: LABEL, color: MUTED }), { keepNext: true, right: true, after: 40, gap: Math.max(0, tw(width) - tableWidth(b.table, width)) }) : '')
         + figuresTable(signed(b.table), width) + spacer(80);
@@ -519,7 +557,7 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
   const breaks = breaksOf(doc);
   const body = doc.parts.map((part, i) => {
     // A side-by-side block stays one (D-DOC-41); what it stands in (the glance) gives its plain blocks.
-    const flat = (b: Block): Block[] => (b.kind === 'side' ? [b] : b.kind === 'glance' || b.kind === 'drawing' ? b.plain.flatMap(flat) : plainOf(b));
+    const flat = (b: Block): Block[] => (b.kind === 'side' || (b.kind === 'tests' && b.rows) ? [b] : b.kind === 'glance' || b.kind === 'drawing' ? b.plain.flatMap(flat) : plainOf(b));
     // Word cannot hold a part to its page as the PDF does (`onePage`): on a compact paper that opens on its first part,
     // no cover over it, the second part runs on, so a first page that runs over in Word leaves no few lines on a page of their own.
     const blocks = part.blocks.flatMap(flat), brk = (breaks.has(i) && !(doc.compact && !covered && i === 1)) || (!!i && part.blocks.some((x) => x.kind === 'plan'));
@@ -550,7 +588,7 @@ export function docxOf(whole: Doc, made: Date): Uint8Array<ArrayBuffer> {
     return j < 0 ? out : out.replace(/<w:p><w:pPr><w:pStyle w:val="Heading1"\/>.*?<\/w:pPr>/, (m) => `${m}<w:bookmarkStart w:id="${j + 1}" w:name="sec${j + 1}"/><w:bookmarkEnd w:id="${j + 1}"/>`);
   }).join('');
   // A section's properties: the first with the cover's bare first page; a later one runs on down the same page.
-  const page = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="840" w:bottom="850" w:left="840" w:header="480" w:footer="420" w:gutter="0"/>';
+  const page = '<w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="964" w:right="1020" w:bottom="850" w:left="1020" w:header="480" w:footer="420" w:gutter="0"/>';
   const first = `<w:sectPr><w:headerReference w:type="default" r:id="rId2"/>${covered ? '<w:headerReference w:type="first" r:id="rId4"/>' : ''}`
     + `<w:footerReference w:type="default" r:id="rId3"/>${covered ? '<w:footerReference w:type="first" r:id="rId5"/>' : ''}`
     + `${page}${covered ? '<w:titlePg/>' : ''}</w:sectPr>`;

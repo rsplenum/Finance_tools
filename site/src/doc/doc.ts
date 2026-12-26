@@ -399,7 +399,7 @@ export function docText(d: Doc): string {
     else if (b.kind === 'facts') out.push(...b.lines.flat().map(([k, v]) => `${k}: ${v}`));
     else if (b.kind === 'figures') out.push(...b.items.map((f) => `${f.label}: ${f.value}${f.level ? ` ${f.level}` : ''}${f.note ? ` ${f.note}` : ''}`));
     else if (b.kind === 'chart') out.push(b.chart.title, b.chart.unit, b.chart.names.join(' | '), ...b.chart.rows.flatMap((r, i) => [...(r.group && r.group !== b.chart.rows[i - 1]?.group ? [r.group] : []), `${r.label}${noteOf(b.chart, r) ? ` (${noteOf(b.chart, r)})` : ''}: ${r.texts.join(' | ')}${r.ratio ? ` | DSCR ${r.ratio}` : ''}`]));
-    else if (b.kind === 'tests') out.push(b.title, testsKey(b) ?? '', ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${t.target}${t.ok ? '' : ` ${t.word}`}`), b.said ?? '');
+    else if (b.kind === 'tests') out.push(b.title, (b.rows ? rowsKey(b) : testsKey(b)) ?? '', ...b.items.map((t) => `${t.label}${t.sub ? ` (${t.sub})` : ''}: ${t.value} ${t.target}${t.ok ? '' : ` ${t.word}`}`), b.said ?? '');
     else if (b.kind === 'limits') out.push(b.limits.title, b.limits.unit, ...b.limits.rows.map((r) => `${r.label}: ${r.text}${r.sets && b.limits.rows.length > 1 ? ` (${b.limits.setsName})` : ''}`), b.limits.marker?.text ?? '');
     else if (b.kind === 'box') out.push(b.title, ...b.items);
     else if (b.kind === 'drawing') out.push(...drawingText(b.drawing));

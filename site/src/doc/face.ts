@@ -39,7 +39,11 @@ export function glyphs(t: string, font: Font = 'R'): number[] {
  * so a line's width adds up exactly, word by word (Q1, 29-11-2026: measuring each line again for every word, glyph by
  * glyph, was most of the report PDF's layout on a slow phone). */
 const UNITS: Record<Font, Map<string, number>> = { R: new Map(), B: new Map(), S: new Map() };
+/** Each word or cell's units, kept too: a layout measures the same cell for each size, width and page it tries (UX-93). */
+const WHOLE: Record<Font, Map<string, number>> = { R: new Map(), B: new Map(), S: new Map() };
 function units(t: string, font: Font): number {
+  const whole = WHOLE[font], had = whole.get(t);
+  if (had !== undefined) return had;
   const known = UNITS[font];
   let w = 0;
   for (const ch of t) {
@@ -47,6 +51,8 @@ function units(t: string, font: Font): number {
     if (u === undefined) { u = 0; for (const g of glyphs(ch, font)) u += ADVANCES[font][g]; known.set(ch, u); }
     w += u;
   }
+  if (whole.size > 20000) whole.clear();
+  whole.set(t, w);
   return w;
 }
 

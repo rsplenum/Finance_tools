@@ -20,6 +20,7 @@ import BORROWER from './data/report/library/borrower.json';
 import MONEY from './data/report/library/money.json';
 import CLOSE from './data/report/library/close.json';
 import PROFESSIONAL from './data/report/library/professional.json';
+import DOCUMENTS from './data/report/library/documents.json';
 import { amortization, testedAverage, type Blocked, type Needs } from './dscr';
 import { projectReport, workedLimit, type Report, type ReportInput, type ReportYear, type RatioPart } from './report';
 import REPORT_DATA from './data/report.json';
@@ -84,12 +85,16 @@ export interface TradeRules { kind: 'make' | 'do'; cases: TradeCase[] }
 /** A statement as the site lays it out from the same report (site/src/report/model.ts, viewOf). */
 export interface StatementTable { title: string; first: string; columns: string[]; rows: { label: string; values: string[]; kind?: string }[] }
 export type StatementId = 'pl' | 'bs' | 'cf' | 'dscr' | 'wc';
+/** `property`: property is offered as security; `securitySaid`: the security was chosen, though none is offered; `stage`: a new business or one already running. */
+export interface Filing { property?: boolean; securitySaid?: boolean; stage?: 'new' | 'existing' }
 export interface ComposeInput {
   input: ReportInput; story: ReportStory;
   statements: Partial<Record<StatementId, StatementTable>>;
   trade: { rules: TradeRules; pack?: TradePack };
   /** The level of report (engine/data/report/rules/levels.json, TIERS): Advanced, the standard form, unless another is chosen. */
   level?: LevelId;
+  /** What the documents chapter reads beyond the figures (PR-32): the answers the figures do not carry. Not said, a row asks for either paper. */
+  filing?: Filing;
   /** Chapters printed though the answers give them nothing to say: the owners' own words go in them (chapter 2's). */
   keep?: string[];
 }
@@ -136,11 +141,13 @@ type Variant = { when?: string | string[]; text: string };
 type Phrase = string | Variant[];
 interface Piece { id: string; v: number; rule: string; when?: string[]; parts: Record<string, Phrase>; data?: Record<string, unknown> }
 interface Library { pieces: Piece[] }
+/** A document in the chapter's table: when it is asked for, the amount and the numbers its words carry, and where it comes from. */
+export interface DocumentRow { id: string; when?: string[]; amount?: string[]; n?: Record<string, string>; source: string }
 interface RuleDef { id: string; when?: string[]; says: string }
 interface ChapterDef { no: string; id: string; title: string; when?: string[] }
 const FORM = STANDARD as unknown as { chapters: ChapterDef[]; rules: RuleDef[]; factoryWords: string };
 
-export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE, PROFESSIONAL] as unknown as Library[]).flatMap((l) => l.pieces);
+export const LIBRARY: Piece[] = ([COVER, BORROWER, MONEY, CLOSE, PROFESSIONAL, DOCUMENTS] as unknown as Library[]).flatMap((l) => l.pieces);
 const PIECES = new Map<string, Piece>();
 for (const p of LIBRARY) {
   if (PIECES.has(p.id)) throw new Error(`report-compose: the piece ${p.id} is in the library twice.`);
@@ -160,10 +167,12 @@ const CHAPTER_REF = /\bChapter(s?) (\d+)(?: (and|to) (\d+))?\b/g;
 /** Every condition the words may name: a closed list, so a misspelt one fails the build, not the page. */
 const CONDITIONS = [
   'one', 'do', 'wc', 'beforeSales', 'idcAdded', 'idcLump', 'payFromSale', 'monthly', 'reading.comfortable', 'reading.tight', 'reading.short',
-  'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows',
+  'lowFirst', 'lowAbove', 'bepOver', 'bepAllClear', 'bepFallsEach', 'bepClearLater', 'bepFalls', 'profit1', 'profit2', 'patGrows', 'useRises',
   'pricesFlat', 'fixedByYear', 'written', 'severeSafe', 'downSafe', 'severeShort', 'downShort', 'irr', 'machines', 'lateCases', 'pack', 'quotes',
   'quote.building', 'quote.machinery', 'slowestSaid', 'years3', 'full2', 'avgPart', 'avgPartShort', 'buyers', 'sellers', 'expansion',
-  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow', 'composite',
+  'packRisks', 'monthsShort', 'monthsTotalShort', 'monthsEven', 'guarantee', 'holiday', 'better', 'wcTyped', 'partLow', 'yearsShort', 'composite', 'operations',
+  'company', 'llp', 'land', 'building', 'plant', 'fittings', 'unsecured', 'rented', 'rentSaid', 'owned', 'property', 'valued', 'securityUnsaid', 'cgtmse',
+  'existing', 'fresh', 'running', 'pmegp', 'pmfme', 'mudra', 'special', 'rural', 'classEight', 'edp', 'tarunRepaid', 'carriedLump', 'carriedLater', 'closesPart',
 ] as const;
 type Condition = (typeof CONDITIONS)[number];
 export const CONDITION_IDS: readonly string[] = CONDITIONS;
@@ -189,9 +198,11 @@ const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAK
 export const lakhFigure = lk;
 const lakh = (v: number) => `₹${lk(v)} lakh`;
 const rupees = (v: number) => `${v < -0.5 ? '−' : ''}${inr(Math.round(Math.abs(v)))}`;
-const x2 = (v: number) => v.toFixed(2);
-const p1 = (v: number) => `${v.toFixed(1)}%`;
-const pct = (v: number) => `${+v.toFixed(2)}%`;
+/** A ratio or a share with the true minus, as the amounts carry it: "−0.25", never "-0.25" (PR-37). */
+const minus = (t: string) => t.replace(/^-(?=[\d.]*[1-9])/, '−').replace(/^-/, '');
+const x2 = (v: number) => minus(v.toFixed(2));
+const p1 = (v: number) => `${minus(v.toFixed(1))}%`;
+const pct = (v: number) => `${minus(String(+v.toFixed(2)))}%`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const monthName = (year: number, month: number) => `${MONTHS[month - 1]} ${year}`;
 const monthOf = (ym: string) => { const [y, m] = ym.split('-').map(Number); return monthName(y, m); };
@@ -226,7 +237,7 @@ class Composer {
   shown: Report;
 
   constructor(readonly x: ReportInput, readonly r: Report, readonly story: ReportStory, readonly trade: ComposeInput['trade'], readonly worth: Worth | { why: string }, readonly cases: CaseRun[], readonly statements: ComposeInput['statements'],
-    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked, readonly skip: ReadonlySet<string> = new Set()) {
+    readonly tier: LevelDef = LEVEL_BY.get(DEFAULT_LEVEL) as LevelDef, readonly months?: FirstYear | Blocked, readonly skip: ReadonlySet<string> = new Set(), readonly filing: Filing = {}) {
     this.shown = castReport(r);
     this.conds = this.conditions();
     const drop = new Set(this.tier.drop ?? []), defs: ChapterDef[] = [];
@@ -268,12 +279,18 @@ class Composer {
       idcAdded: r.idc.way === 'added' || (r.finance.interestAdded > 0.005 && r.idc.way !== 'lump'),
       // DSCR8f: a holiday's interest paid in one sum after the first sale is carried on the loan till then; before it, paid as interest paid is.
       idcLump: r.idc.way === 'lump' && r.finance.interestAdded > 0.005,
+      // UX-93: the interest the loan carries at its peak: owed till one sum, or added to it past the first sale too.
+      carriedLump: r.idc.way === 'lump' && r.exposure.interest > 0.005, carriedLater: r.idc.way !== 'lump' && r.idc.later > 0.005,
+      // UX-93: the statement counts its months of sales, and its last year is a full one in which the loan closes part-way.
+      closesPart: r.without?.fy === ys[ys.length - 1].fy && ys[ys.length - 1].months === 12 && ys.some((y) => y.months < 12),
       payFromSale: x.loan.moratoriumMonths === x.monthsToStart,
       monthly: x.loan.frequency !== 'quarterly',
       'reading.comfortable': reading === 'comfortable', 'reading.tight': reading === 'tight', 'reading.short': reading === 'short',
       lowFirst: low.fy === ys[0].fy,
       // D-POL-58: a part first year is shown, never judged; when its DSCR is under the level, "every year" says "every full year of sales".
       partLow: (partYear(r)?.dscr ?? Infinity) < lowLevel,
+      // More than one year's cash short of its debt service: a title names how many, never the one year (PR-37).
+      yearsShort: r.years.filter((y) => y.dscr !== undefined && y.dscr < 1).length > 1,
       lowAbove: low.dscr >= lowLevel,
       avgPart: !!r.without, avgPartShort: !!r.without && r.without.average < avgLevel - 1e-9,
       bepOver: bep[0] > 100,
@@ -284,6 +301,7 @@ class Composer {
       profit1: ys[0].pat > 0,
       profit2: ys[0].pat <= 0 && ys.length > 1 && ys.slice(1).every((y) => y.pat > 0),
       patGrows: ys.every((y, i) => i === 0 || y.pat >= ys[i - 1].pat),
+      useRises: (ys[0].utilisationPct ?? Infinity) < (ys.at(-1)?.utilisationPct ?? 0),
       pricesFlat: (x.priceGrowthPct ?? 0) === 0, fixedByYear: !!x.fixedShape,
       written: story.buyers.some((b) => writtenIds.includes(b.firm)),
       buyers: story.buyers.length > 0, sellers: story.sellers.length > 0,
@@ -307,7 +325,30 @@ class Composer {
       monthsEven: !!this.months && 'months' in this.months && new Set(this.months.months.map((m) => lk(m.left))).size === 1,
       guarantee: ys.some((y) => y.guaranteeFee > 0.5),
       holiday: (x.loan.moratoriumMonths ?? 0) > 0,
+      // The operations chapter prints when it holds anything: sales typed as one figure with nothing else entered leave it out, and the next chapter takes its number (PR-34).
+      operations: steps.length > 0 || (x.products ?? []).length > 0 || [story.ops, story.site, story.inputs, story.people].some((l) => l.length > 0) || !!trade.pack?.papers.length,
       better: this.cases.some((k) => !!k.c.better),
+      ...this.filed(),
+    };
+  }
+
+  /** What the documents chapter goes by (PR-32): the constitution, the cost, the premises, the security, the stage and the scheme. */
+  filed() {
+    const { x, r, story, filing } = this, sc = x.scheme, is = (v?: number) => (v ?? 0) > 0.5, said = story.site.map(([a, b]) => `${a} ${b}`).join(' | ');
+    const property = !!filing.property || is(x.collateral), covered = !!x.guarantee?.cgtmse && sc?.id !== 'mudra', rentSaid = is(x.costHeads?.fixed?.rent);
+    const rented = rentSaid || /\b(rent(ed|al)?|leased?|leasehold|tenan\w*)\b/i.test(said), existing = filing.stage === 'existing' || x.salesBy === 'expansion';
+    // PMEGP takes only a new unit.
+    const fresh = !existing && (filing.stage === 'new' || sc?.id === 'pmegp'), unit = r.scheme?.cost ?? r.projectCost, kind = sc?.id === 'pmegp' ? sc.activity : undefined;
+    return {
+      company: x.taxBy === 'company', llp: x.taxBy === 'firm' && /\b(LLP|limited liability partnership)\b/i.test(story.name),
+      land: is(x.cost.land), building: is(x.cost.building), plant: is(x.cost.machinery), fittings: is((x.cost.furniture ?? 0) + (x.cost.otherAssets ?? 0)), unsecured: is(r.finance.unsecured),
+      rented, rentSaid, owned: !rented && /\b(owned?|freehold)\b/i.test(said),
+      property, valued: is(x.collateral), cgtmse: covered, securityUnsaid: !property && !covered && sc?.id !== 'mudra' && !filing.securitySaid,
+      existing, fresh, running: (x.running ?? []).length > 0,
+      pmegp: sc?.id === 'pmegp', pmfme: sc?.id === 'pmfme', mudra: sc?.id === 'mudra',
+      special: sc?.id === 'pmegp' && sc.category === 'special', rural: sc?.id === 'pmegp' && sc.area === 'rural',
+      classEight: !!kind && unit > DOCUMENTS.limits.pmegpClassEight[kind], edp: sc?.id === 'pmegp' && unit > DOCUMENTS.limits.pmegpEdpExemptUpTo.value,
+      tarunRepaid: sc?.id === 'mudra' && !!sc.tarunRepaid,
     };
   }
 
@@ -361,7 +402,9 @@ class Composer {
       first: (() => { const m = monthAfter(x.loan.disbursed as string, x.loan.moratoriumMonths ?? 0); return fig(monthName(m.year, m.month)); })(),
       instalment: fig(`₹${inr(Math.round(r.firstInstalment))}`), idc: fig(lakh(idcShown)),
       'dscr.avg': fig(x2(r.average as number)), 'dscr.low': fig(x2(low.dscr)), 'dscr.low.fy': fig(low.fy),
+      'dscr.short.n': this.word('years.many', r.years.filter((y) => y.dscr !== undefined && y.dscr < 1).length),
       'dscr.avg.part': r.without ? fig(x2(r.without.average)) : undefined, 'dscr.part.fy': r.without ? fig(r.without.fy) : undefined,
+      'loan.closes': (() => { const m = [...r.debt.months].reverse().find((k) => k.principal > 0.005)?.month; return m ? fig(monthOf(m)) : undefined; })(), 'last.months': fig(String(ys[ys.length - 1].months)),
       ...(() => { const p = partYear(r); return p ? { 'dscr.first': fig(x2(p.dscr)), 'dscr.first.fy': fig(p.fy), 'first.months': fig(`${p.months} month${p.months === 1 ? '' : 's'}`) } : {}; })(),
       'level.avg': fig(x2(this.level('dscrAverage'))), 'level.low': fig(x2(this.level('dscrLowest'))), just: fig(x2(1)),
       'fy.1': fig(ys[0].fy), 'use.1': ys[0].utilisationPct !== undefined ? fig(pct(ys[0].utilisationPct)) : undefined,
@@ -369,6 +412,7 @@ class Composer {
       'bep.1': ys[0].bepPct !== undefined ? fig(p1(ys[0].bepPct)) : undefined, 'bep.3': ys[2]?.bepPct !== undefined ? fig(p1(ys[2].bepPct)) : undefined,
       'irr.project': 'why' in this.worth || this.worth.project.irrPct === undefined ? undefined : fig(p1(this.worth.project.irrPct)),
       var: x.variablePct !== undefined ? fig(pct(x.variablePct)) : undefined, fixed: x.fixedCosts !== undefined ? fig(lakh(x.fixedCosts)) : undefined,
+      'sales.full': x.sales !== undefined ? fig(lakh(x.sales)) : undefined, 'sales.growth': x.salesGrowthPct !== undefined ? fig(pct(x.salesGrowthPct)) : undefined,
       'fixed.growth': fig(pct(x.fixedGrowthPct ?? 0)), 'price.growth': fig(pct(x.priceGrowthPct ?? 0)),
       'days.stock': fig(`${x.days?.stock ?? 0} days`), 'days.debtors': fig(`${x.days?.debtors ?? 0} days`), 'days.creditors': fig(`${x.days?.creditors ?? 0} days`),
       building: fig(lakh(x.cost.building ?? 0)), machinery: fig(lakh(x.cost.machinery ?? 0)),
@@ -590,7 +634,7 @@ class Composer {
     const build: Record<string, () => (Block | undefined)[]> = {
       people: () => this.people(), what: () => this.what(), buyers: () => this.buyers(), unit: () => this.unit(), timeline: () => this.timeline(),
       cost: () => this.costs(), sales: () => this.sales(), repay: () => this.repay(), cases: () => this.casesChapter(), risks: () => this.risks(),
-      assume: () => this.assumptions(), close: () => this.close(), annexA: () => this.annexA(), annexB: () => this.annexB(),
+      assume: () => this.assumptions(), docs: () => this.documents(), close: () => this.close(), annexA: () => this.annexA(), annexB: () => this.annexB(),
       monthly: () => this.monthly(),
     };
     const f = build[d.id];
@@ -648,9 +692,11 @@ class Composer {
   unitLede(process: boolean): Block | undefined {
     const id = 'lede.unit', p = this.piece(id); if (!p) return undefined;
     const { ops, site, inputs, people } = this.story;
-    const held = ([['process', process], ['capacity', true], ['ops', ops.length > 0], ['site', site.length > 0], ['inputs', inputs.length > 0], ['people', people.length > 0]] as [string, boolean][])
+    const capacity = (this.x.products ?? []).length > 0;
+    const held = ([['process', process], ['capacity', capacity], ['ops', ops.length > 0], ['site', site.length > 0], ['inputs', inputs.length > 0], ['people', people.length > 0]] as [string, boolean][])
       .filter(([, on]) => on).map(([k]) => this.say(id, k) ?? []);
-    if (held.length < 2) return this.para(id, 'bare');
+    if (!held.length) return undefined;
+    if (held.length < 2 && capacity) return this.para(id, 'bare');
     const list = held.flatMap((n, i): Span[] => [...(i ? [{ t: 'text' as const, s: i === held.length - 1 ? ' and ' : ', ' }] : []), ...n]);
     const [first] = list;
     if (first && first.t !== 'br') list[0] = { ...first, s: first.s.charAt(0).toUpperCase() + first.s.slice(1) };
@@ -709,9 +755,12 @@ class Composer {
     const lastOf = (t: LoanTerms) => { const a = amortization(t); return 'months' in a ? [...a.months].reverse().find((m) => m.principal > 0.005)?.month : undefined; };
     const holiday = (x.loan.moratoriumMonths ?? 0) > 0 ? this.word(`months.${x.loan.moratoriumMonths === 1 ? 'one' : 'many'}`, x.loan.moratoriumMonths as number) : undefined;
     const rows: Row[] = [
-      { cells: [s('loan'), fig(lk(f.termLoan + f.interestAdded)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
-      ...(f.interestAdded > 0.005 ? [{ cells: [s('added'), fig(lk(f.interestAdded)), [], []] }] : []),
-      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }, { kind: 'total' as const, cells: [s('exposure'), fig(lk(r.exposure.total + f.interestAdded)), [], []] }] : []),
+      // UX-93 (Rahul, 26-12-2026): the total is the limits as sanctioned, the figure page 2 and the sentence above give; the
+      // moratorium's interest is a line of its own under it, and what the bank is owed with it has a name of its own.
+      { cells: [s('loan'), fig(lk(r.exposure.termLoan)), fig(pct(x.loan.ratePct as number)), s('loan.how', { mor: holiday })] },
+      ...(r.scheme ? [{ cells: [s('subsidy'), fig(lk(f.subsidy)), [], []] }] : []),
+      ...(this.conds.wc ? [{ cells: [s('wc'), fig(lk(r.wcLimit)), fig(pct(x.wcRatePct as number)), s('wc.how')] }, { kind: 'total' as const, cells: [s('exposure'), fig(lk(r.exposure.total)), [], []] }] : []),
+      ...(r.exposure.interest > 0.005 ? [{ cells: [s('interest'), fig(lk(r.exposure.interest)), [], []] }, { cells: [s('peak'), fig(lk(r.exposure.peak)), [], []] }] : []),
       ...(x.salesBy === 'expansion' ? ((x.running ?? []) as RunningTerms[]) : []).map((t): Row => {
         const end = lastOf(runningLoanTerms(t));
         return { cells: [s('running'), fig(lk((t.balance ?? t.amount) as number)), fig(pct(t.ratePct)), end ? s('running.how', { 'running.end': { t: 'fig', s: monthOf(end) } }) : []] };
@@ -751,9 +800,11 @@ class Composer {
   costs(): (Block | undefined)[] {
     const { r } = this, id = 'picture.money-in-out', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const backs = (c: string) => (c === 'building' || c === 'machinery' || c === 'idc' || c === 'margin' || c === 'wc' ? s(c) : c === 'fee' ? s('worked') : s('own'));
-    const f = r.finance, loan = f.termLoan + f.interestAdded;
+    const f = r.finance;
     const funds: [string, number, Cell][] = [
-      ['promoter', f.promoter, s('promoter.note')], ['loan', loan, s('loan.note')],
+      ['promoter', f.promoter, s('promoter.note')], ['loan', f.termLoan, s('loan.note')],
+      // UX-93: the loan as sought, and the interest added to it beside it, never one figure under the loan's name.
+      ...(f.interestAdded > 0.005 ? [['loanIdc', f.interestAdded, []] as [string, number, Cell]] : []),
       // An expansion pays the interest before its first sale from its own earnings (engine/report.ts `earnings`).
       ...(f.earnings > 0.5 ? [['earnings', f.earnings, s('earnings.note')] as [string, number, Cell]] : []),
       ...(f.subsidy > 0.5 ? [['subsidy', f.subsidy, []] as [string, number, Cell]] : []), ...(f.unsecured > 0.5 ? [['unsecured', f.unsecured, []] as [string, number, Cell]] : []),
@@ -795,7 +846,8 @@ class Composer {
       {
         ...this.mark(p), kind: 'table', title: s('title'), note: s('note'), head: [s('head'), ...ys.map((y) => fig(y.fy))],
         rows: [
-          { cells: [s('use'), ...ys.map((y) => fig(y.utilisationPct !== undefined ? pct(y.utilisationPct) : '—'))] },
+          // Sales typed as one figure have no capacity behind them: the row is left out, never a line of dashes (PR-34).
+          ...(ys.some((y) => y.utilisationPct !== undefined) ? [{ cells: [s('use'), ...ys.map((y) => fig(y.utilisationPct !== undefined ? pct(y.utilisationPct) : '—'))] }] : []),
           ...products,
           line('sales', 'total'), line('variable'), line('fixed'), line('pbdit', 'total'),
           // O3: with loans already running, the term-loan interest in two, the new loan's and theirs.
@@ -929,7 +981,8 @@ class Composer {
       use.push({ t: 'fig', s: pct(u) }, { t: 'text', s: ` ${this.flat(s(last && i > 0 ? 'use.from' : 'use.in') ?? [])} ` }, { t: 'fig', s: y.fy });
     });
     const row = (k: string, value: Cell | undefined, backs = `${k}.backs`): Row | undefined => {
-      const b = s(backs); if (!value || !b) return undefined;
+      // A row with nothing to say is left out, never printed with a blank value (PR-34).
+      const b = s(backs); if (!value?.length || !b) return undefined;
       return { cells: [s(k) ?? [], value, b] };
     };
     // Rahul, 29-11-2026: the stated assumptions are listed once, whole with their reasons, in Annex A, continued; this
@@ -939,6 +992,7 @@ class Composer {
       row('capacity', each((q) => (unitOf(q).same ? 'capacity.value.same' : 'capacity.value'), (q) => ({ units: { t: 'fig', s: inr(q.unitsMonth ?? 0) }, many: unitOf(q).many, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
       row('use', use),
       row('prices', each((q) => (unitOf(q).same ? 'prices.value.same' : 'prices.value'), (q) => ({ price: { t: 'fig', s: `₹${inr(q.price ?? 0, Number.isInteger(q.price) ? 0 : 2)}` }, one: unitOf(q).one, product: { t: 'typed', s: lc1(q.name ?? '') } }))),
+      ...(x.salesBy === 'typed' ? [row('sales', s('sales.value'))] : []),
       row('variable', s('variable.value')), row('fixed', s('fixed.value')), row('days', s('days.value')),
       row('rate', s('rate.value')),
       // §4.4: every fixed-asset head the cost holds, each with its amount, never the building and machines alone.
@@ -948,6 +1002,23 @@ class Composer {
       ...this.cases.filter((k) => k.c.id !== 'base' && this.nums.has('cases')).map((k, i) => { const r = row('cases', s('cases.value', { 'case.label': { t: 'text', s: k.c.label }, 'case.says': this.caseSays(k.c) })); return r && i ? { cells: [[], r.cells[1], []] } : r; }),
     ].filter((v): v is Row => !!v);
     return [this.para('lede.assume'), { ...this.mark(p), kind: 'table', head: [s('head.what') ?? [], s('head.value') ?? [], s('head.backs') ?? []], rows }];
+  }
+  /** The documents to submit (PR-32): one table, a group under each head, each row the case's own: its facts choose it and its purpose quotes them. */
+  documents(): (Block | undefined)[] {
+    const { x, shown } = this, t = this.piece('table.docs'); if (!t) return [];
+    const cap = x.scheme?.id === 'pmegp' && x.scheme.activity ? DOCUMENTS.limits.pmegpClassEight[x.scheme.activity] : undefined;
+    const money: Record<string, number | undefined> = { ...x.cost, promoter: shown.finance.promoter, unsecured: shown.finance.unsecured, subsidy: shown.finance.subsidy, collateral: x.collateral, rent: x.costHeads?.fixed?.rent };
+    const rows = ['docs.kyc', 'docs.cost', 'docs.security', 'docs.record', 'docs.scheme'].flatMap((id): Row[] => {
+      const p = PIECES.get(id) as Piece, own = (p.data as { rows: DocumentRow[] }).rows.filter((d) => this.all(d.when));
+      if (!own.length || !this.piece(id)) return [];
+      return [{ kind: 'head', cells: [this.say(id, 'title') ?? [], []] }, ...own.flatMap((d): Row[] => {
+        const sum = (d.amount ?? []).reduce((n, k) => n + (money[k] ?? 0), 0);
+        const extra: Extra = { ...(cap ? { limit: { t: 'fig', s: lakh(cap).replace('.00', '') } } : {}), ...(d.amount ? { amount: { t: 'fig', s: lakh(sum) } } : {}), ...Object.fromEntries(Object.entries(d.n ?? {}).map(([k, v]) => [k, { t: 'fig', s: v } as Slot])) };
+        const what = this.say(id, `${d.id}.what`, extra), why = this.say(id, `${d.id}.why`, extra);
+        return what ? [{ cells: [what, why ?? []] }] : [];
+      })];
+    });
+    return [this.para('lede.docs'), { ...this.mark(t), kind: 'table', head: [this.say('table.docs', 'head.what') ?? [], this.say('table.docs', 'head.why') ?? []], rows }];
   }
   close(): (Block | undefined)[] {
     const o = 'table.open', op = this.piece(o) as Piece, t = (k: string) => this.say(o, k) ?? [];
@@ -964,23 +1035,27 @@ class Composer {
   }
   annexA(): (Block | undefined)[] {
     const { r, ys } = this, out: (Block | undefined)[] = [this.para('lede.annexA')];
-    const statement = (pid: string, part: string): Block | undefined => {
+    const statement = (pid: string, part: string, note?: Span[]): Block | undefined => {
       const p = this.piece(pid) as Piece, no = (p.data as Record<string, string>)[part], st = this.statements[part as StatementId];
       if (!st) { this.need(`${pid}: the statement ${no}`); return undefined; }
       return {
-        ...this.mark(p), kind: 'table', no, title: this.say(pid, part), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
+        ...this.mark(p), kind: 'table', no, title: this.say(pid, part), ...(note ? { note } : {}), head: [[{ t: 'text', s: st.first }], ...st.columns.map((c) => fig(c))],
         rows: st.rows.map((w) => ({ kind: w.kind === 'head' || w.kind === 'total' ? w.kind : undefined, cells: [labelCell(w.label), ...w.values.map((v) => fig(v))] })),
       };
     };
-    out.push(statement('statement.pl-bs', 'pl'), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
+    out.push(statement('statement.pl-bs', 'pl', this.say('statement.pl-bs', 'pl.note')), statement('statement.pl-bs', 'bs'), statement('statement.cf-dscr', 'cf'), statement('statement.cf-dscr', 'dscr'));
     out.push(...this.ratiosWorked());
     out.push(this.conds.wc ? statement('statement.wc-worth-repay', 'wc') : undefined);
     const wid = 'statement.wc-worth-repay', wp = this.piece(wid) as Piece, w = (k: string) => this.say(wid, k) ?? [], nos = wp.data as Record<string, string>;
     if (!('why' in this.worth)) {
       const v = this.worth.project;
       out.push({
-        ...this.mark(wp), kind: 'table', no: nos.worth, title: w('worth'), head: [w('worth.what'), w('fy'), w('worth.amount')],
-        rows: [...v.flows.map((f): Row => ({ cells: [[{ t: 'text', s: f.label }], f.fy ? fig(f.fy) : [], fig(rupees(f.amount))] })), ...(v.irrPct !== undefined ? [{ kind: 'total', cells: [w('worth.irr'), [], fig(p1(v.irrPct))] } as Row] : [])],
+        ...this.mark(wp), kind: 'table', no: nos.worth, title: w('worth'), head: [w('worth.what'), w('worth.amount')],
+        // The years' cash under one subheading, each row its year alone: the label is said once, not once a year (PR-36).
+        rows: [...v.flows.flatMap((f, i, all): Row[] => {
+          const cells: Cell[] = [[{ t: 'text', s: f.label }], fig(rupees(f.amount))], yearly = i > 0 && i < all.length - 1;
+          return yearly ? [...(i === 1 ? [{ kind: 'head' as const, cells: [w('worth.annual'), []] }] : []), { cells: [fig(f.fy as string), cells[1]] }] : [{ cells }];
+        }), ...(v.irrPct !== undefined ? [{ kind: 'total', cells: [w('worth.irr'), fig(p1(v.irrPct))] } as Row] : [])],
       });
     }
     out.push({
@@ -1075,7 +1150,7 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
     cases.push({ c: k, r: kr, minCash: Math.min(...kr.years.map((y) => y.cash)) });
   }
   const months = tier.add?.some((a) => a.id === 'monthly') ? firstYearMonthly(c.input, r) : undefined;
-  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements, tier, months);
+  return new Composer(c.input, r, c.story, c.trade, worthOf(r, c.input), cases, c.statements, tier, months, undefined, c.filing);
 }
 
 /** The report, put together: the figures from the engine, the story as the borrower gave it, the words from the library. */
@@ -1086,7 +1161,7 @@ export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   // REV46 (UX-46.4): a chapter with nothing to say from the answers is not printed, and the rest are numbered without a gap:
   // put together again without it, so every "Chapter 6" in the words names the chapter as printed. Its needs still stand.
   const empty = first.filter((ch) => !ch.blocks.length && !/^[A-Z]$/.test(ch.no) && !c.keep?.includes(ch.id)).map((ch) => ch.id);
-  const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty)) : m;
+  const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty), m.filing) : m;
   const cover = k.cover(), summary = k.summary().filter((b) => !hollow(b)), chapters = k === m ? first : k.chapterDefs().map((d) => k.chapter(d));
   if (k !== m) for (const n of m.needs) if (!k.needs.includes(n)) k.needs.push(n);
   return { cover, summary, chapters, reading: k.conds['reading.comfortable'] ? 'comfortable' : k.conds['reading.tight'] ? 'tight' : 'short', used: [...k.used].sort(), missing: k.needs };

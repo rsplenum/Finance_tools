@@ -13,9 +13,9 @@ import { idIn } from '../ids';
 export interface DigestFigure { label: string; text: string; n?: number }
 export interface Digest { facts: [string, string][]; figures: DigestFigure[] }
 
-/** A printed figure read back as its number: "1.47", "18,00,000", "Rs. 18,00,000", "₹ 4,50,000", "12.5%" or "-3,20,000". */
+/** A printed figure read back as its number: "1.47", "18,00,000", "Rs. 18,00,000", "₹ 4,50,000", "12.5%", "-3,20,000" or, with a paper's true minus, "−3,20,000". */
 export function numberIn(text: string): number | undefined {
-  const t = text.trim().replace(/^(?:rs\.?|₹)\s*/i, '').replace(/%$/, '');
+  const t = text.trim().replace(/^−\s*(?=₹|\d)/, '-').replace(/^(-?)(?:rs\.?|₹)\s*/i, '$1').replace(/%$/, '');
   if (!/^-?\d{1,3}(?:,\d{2,3})*(?:\.\d+)?$|^-?\d+(?:\.\d+)?$/.test(t)) return undefined;
   const n = Number(t.replace(/,/g, ''));
   return Number.isFinite(n) ? n : undefined;

@@ -1,6 +1,6 @@
 /**
  * The project report's paper, made from the report factory's document tree (PAPER2a, D-DOC-24): the cover,
- * At a glance (the case, then the findings), chapters 1 to 12, Annex A (the statements, the ratios worked out, the return, the repayment) and Annex B, in
+ * At a glance (the case, then the findings), chapters 1 to 13, Annex A (the statements, the ratios worked out, the return, the repayment) and Annex B, in
  * the tree's own order and words, written as one `Doc` that the three writers print (site/src/doc/: PDF, Excel, Word).
  *
  * Nothing here writes a sentence or works out a figure (rule 12): every word and figure is the tree's (engine/
@@ -11,13 +11,13 @@
  */
 import { lakhFigure, type Block as TreeBlock, type Composed, type Row as TreeRow, type Span } from '../../../engine/report-compose';
 import { SET_IDS, ratioWords } from '../../../engine/ratio-set';
-import { inShort, PROOFS_NOTE, type Block, type Cell, type Chart, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
+import { inShort, PROOFS_NOTE, type Block, type Cell, type Chart, type Column, type Doc, type Drawing, type Part, type Row, type RowKind, type Table } from '../doc/doc';
 import { CRORE, LAKH } from '../../../engine/util';
 import { monthName, monthsOf, priceOf, type Month, type Price } from './places';
 import { CHAPTER_TITLES, COLUMN_HEADS, headingOf } from '../doc/headings';
 
 /** A table the page shows, with the engine's exact figures (model.ts `ViewTable`), matched to Annex A's by its rows. */
-export interface ExactTable { rows: { label: string; n?: (number | undefined)[] }[]; kinds?: ('amount' | 'ratio')[] }
+export interface ExactTable { rows: { label: string; n?: (number | undefined)[]; fig?: 'ratio' }[]; kinds?: ('amount' | 'ratio')[] }
 
 export interface PaperMeta {
   /** On every page, top left; the footer is the one line every issued paper carries (`preparedLine`, D-UX-455): the
@@ -96,7 +96,9 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
       cells: cells.map((text, i): Cell => {
         const n = i > 0 ? match?.n?.[i - 1] : undefined;
         if (n === undefined || !Number.isFinite(n) || !/\d/.test(text) || /%$/.test(text)) return { text };
-        return { text, figure: { value: n, kind: /^\d+\.\d\d$/.test(text) && Math.abs(n) < 1000 ? 'ratio' : 'amount', decimals: /^\d+\.\d\d$/.test(text) && Math.abs(n) < 1000 ? 2 : 0 } };
+        const two = /^\d+\.\d\d$/.test(text) && Math.abs(n) < 1000;
+        // A whole number that is no rupee (the months of sales) is a count: never set in lakh (PR-37).
+        return { text, figure: { value: n, kind: two ? 'ratio' : match?.fig ? 'count' : 'amount', decimals: two ? 2 : 0 } };
       }),
       ...(kindOf(r) ? { kind: kindOf(r) } : {}),
     };
@@ -104,6 +106,19 @@ function tableOf(b: Pic, exact?: ExactTable): Table {
   return { columns, rows, ...(wide ? { size: 'small' as const } : {}), freeze: 1 };
 }
 
+/** The cases' "4.65 · 4.34 without 2036-37" as two columns, the year said once in the second's head. */
+const apart = (t: Table): Table => {
+  const PART = /^(−?[\d.]+) · (−?[\d.]+) without (\d{4}-\d{2})$/, at = t.columns.findIndex((_, i) => t.rows.some((r) => PART.test(r.cells[i]?.text ?? '')));
+  if (at < 0) return t;
+  const years = new Set(t.rows.flatMap((r) => r.cells[at]?.text.match(PART)?.[3] ?? []));
+  if (years.size > 1) return t;
+  // Both hold figures now, set to the right; the cell of words had asked for a column of its own share.
+  const { wrap: _, ...whole } = t.columns[at], head: Column = { label: `${whole.label} without ${[...years][0]}` };
+  return { ...t, columns: [...t.columns.slice(0, at), whole, head, ...t.columns.slice(at + 1)], rows: t.rows.map((r) => {
+    const m = r.cells[at]?.text.match(PART);
+    return { ...r, cells: [...r.cells.slice(0, at), m ? { ...r.cells[at], text: m[1] } : r.cells[at] ?? { text: '' }, { text: m ? m[2] : r.cells[at]?.text ?? '' }, ...r.cells.slice(at + 1)] };
+  }) };
+};
 /** The cases' table on paper: its heads in the glance's own terms, short enough to stand on a line or two. */
 const CASE_HEADS: Record<string, string> = { 'Lowest year’s DSCR': 'Lowest DSCR', 'DSCR over the loan': 'Average DSCR', 'Cash at the lowest year end': 'Lowest year-end cash' };
 
@@ -454,7 +469,10 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
         if (!t) return made;
         const last = t.table.columns.length - 1, said = t.table.rows.filter((r) => r.cells[last]?.text).length > 1;
         const columns = t.table.columns.map((col, i) => ({ ...col, label: CASE_HEADS[col.label] ?? col.label, ...(i === last && said ? { wrap: 1 } : {}) }));
-        const table = said ? { ...t.table, columns } : { ...t.table, columns: columns.slice(0, last), rows: t.table.rows.map((r) => ({ ...r, cells: r.cells.slice(0, last) })) };
+        const cut = said ? { ...t.table, columns } : { ...t.table, columns: columns.slice(0, last), rows: t.table.rows.map((r) => ({ ...r, cells: r.cells.slice(0, last) })) };
+        // The average without the last part year is a column of its own, never a second figure crowded into the average's
+        // cell, where it broke over three lines (PR-37).
+        const table = apart(cut);
         return made.map((x) => (x === t ? { ...t, table } : x));
       }
       case 'reading.dscr': left.repay = false; return [...made, ...paperOnly(figuresTable(meta.repay ?? [], READINGS))];
@@ -491,7 +509,7 @@ export function paperFromTree(c: Composed, meta: PaperMeta): Doc {
   });
   // REV46: one At a glance on pages 1 and 2, the case then the findings; the tree's summary closes the findings with only
   // what it alone says, in its favour and to watch. Its request, first year, money and dial repeat the head's figures and
-  // the bars above, and its list of what is still to be done is Chapter 12's: each said once (UX-46.5).
+  // the bars above, and its list of what is still to be done is Chapter 13's: each said once (UX-46.5).
   // §3A: the two lists stand as one, under a neutral heading, the facts as they are.
   const said = c.summary.filter((b) => /^summary\.(favour|watch)@/.test(b.piece)).flatMap((b) => blocksOf(b, c, meta.exact));
   const observed = said.flatMap((b) => (b.kind === 'list' ? b.items : []));

@@ -8,7 +8,7 @@
     { "no": "1", "id": "people", "title": "Promoters and management" },
     { "no": "2", "id": "what", "title": "The project and its rationale" },
     { "no": "3", "id": "buyers", "title": "Market and pricing" },
-    { "no": "4", "id": "unit", "title": "Operations" },
+    { "no": "4", "id": "unit", "title": "Operations", "when": ["operations"] },
     { "no": "5", "id": "timeline", "title": "Implementation schedule" },
     { "no": "6", "id": "cost", "title": "Cost of project and means of finance" },
     { "no": "7", "id": "sales", "title": "Sales and profit" },
@@ -16,7 +16,8 @@
     { "no": "9", "id": "cases", "title": "[better?Sensitivity analysis, better and worse cases|Sensitivity analysis]" },
     { "no": "10", "id": "risks", "title": "Risks and mitigants" },
     { "no": "11", "id": "assume", "title": "Key assumptions" },
-    { "no": "12", "id": "close", "title": "Pending approvals and declaration" },
+    { "no": "12", "id": "docs", "title": "Documents to submit with this application" },
+    { "no": "13", "id": "close", "title": "Pending approvals and declaration" },
     { "no": "A", "id": "annexA", "title": "Financial statements" },
     { "no": "B", "id": "annexB", "title": "Machines and photographs", "when": ["machines"] }
   ],
@@ -45,6 +46,7 @@
     { "id": "ch.cases", "says": "A term loan: the cases from the trade's rule file, each worked again in full." },
     { "id": "ch.risks", "says": "Every report: each risk with what it hits, an early sign and a response (who acts and the case that tests it stay in the data)." },
     { "id": "ch.assume", "says": "Every report: each assumption with its value and its evidence, in words." },
+    { "id": "ch.docs", "says": "Every report: the documents this borrower submits, by constitution, cost, security, stage and scheme, each with the item of the report it supports." },
     { "id": "ch.close", "says": "Every report." },
     { "id": "annex.a", "says": "Every report: the full statements, less those a chapter already gives." },
     { "id": "annex.a.ratios", "says": "Every report with a balance sheet: each key ratio worked as a sum, every line copied from the statements." },
@@ -60,7 +62,7 @@
     { "q": "Cost of project and means of finance", "chapters": ["6"] },
     { "q": "Cash for repayment", "chapters": ["8"] },
     { "q": "Risks", "chapters": ["9", "10"] },
-    { "q": "Items to verify", "chapters": ["11", "12"] }
+    { "q": "Items to verify", "chapters": ["11", "12", "13"] }
   ],
   "factoryWords": "\\b(exhibits?|pencil|the register|rule thirteen|trade pack|LIB\\d|provenance|evidence class|tightest|slots?|the engine|piece|architect)\\b"
 }

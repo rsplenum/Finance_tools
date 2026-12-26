@@ -233,8 +233,10 @@ export interface Report {
    * cost: worked twice, the share typed less 100 and a year's own variable costs less its sales, per ₹100 of them. */
   losesOnSale?: { lossPer100: number; variablePct: number };
   cost: CostLine[]; fixedAssets: number; marginMoney: number; projectCost: number; workingCapital: WorkingCapital;
-  /** The bank's total credit exposure: the term loan as sanctioned and the working-capital limit. */
-  exposure: { termLoan: number; wcLimit: number; total: number };
+  /** The bank's total credit exposure: the term loan as sanctioned and the working-capital limit. `interest`, the
+   * moratorium's interest the loan carries besides (added to it, or owed till its one sum), and `peak`, the most the bank
+   * is owed with it: never called the total (Rahul, 26-12-2026, UX-93). Worked twice, the second from the schedule's months. */
+  exposure: { termLoan: number; wcLimit: number; total: number; interest: number; peak: number };
   /** The means of finance: the term loan as drawn; `interestAdded`, the interest before the first sale added to it;
    * `earnings`, the part of that interest an expansion pays from the business's own earnings; the promoters the rest;
    * `wcLoan`, the working-capital limit, among the means only on a composite loan (PR-01, else 0). `promoter` is the
@@ -722,6 +724,11 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
   const sum = (f: (m: { month: string; added: number }) => boolean) => monthsCheck(loan as LoanTerms).reduce((t, m) => t + (f(m) ? m.added : 0), 0);
   // The one sum paid before the first sale, again from the closed form (r × each draw × its months owed, never compounded).
   if (!money(sum((m) => m.month < start), interestAdded) || !money(sum((m) => m.month >= start), later)) return blocked('the interest added to the loan');
+  // UX-93: the most the bank is owed: the limits as sanctioned and the moratorium's interest the loan carries. Again from
+  // the closed form's months: the highest balance with its month's interest while it is added or owed, and a scheme's subsidy.
+  const carried = interestAdded + later, peak = sanctioned + limit + carried;
+  const highest = monthsCheck(loan as LoanTerms).reduce((t, m) => (m.added > 0 ? Math.max(t, m.opening + m.added) : t), loan.amount as number);
+  if (!money(highest + (scheme ? scheme.subsidy : 0) + limit, peak)) return blocked('the peak exposure');
 
   const projectCost = blockCost + prelimAll + marginMoney + wcLoan0;
   // Who pays the interest before the first sale that is not added to the loan: a new unit's promoters, from their own
@@ -908,7 +915,7 @@ export function projectReport(x: ReportInput): Report | Needs | Blocked {
       ...(marginMoney + wcLoan0 > 0 ? [{ id: composite ? 'wc' as const : 'margin' as const, amount: marginMoney + wcLoan0,
         label: `${composite ? 'Working capital' : 'Margin for working capital'}${held > 0 ? `, including ${(x.standingStock as { label: string }).label}` : ''}` }] : [])],
     workingCapital: { fy: fys[0], need: wcNeed, stock: l0.stock, debtors: l0.debtors, creditors: l0.creditors, margin: marginMoney, limit, composite, inCost: marginMoney + wcLoan0, marginPct: wcNeed > 0 ? (marginMoney / wcNeed) * 100 : 0 },
-    exposure: { termLoan: sanctioned, wcLimit: limit, total: sanctioned + limit },
+    exposure: { termLoan: sanctioned, wcLimit: limit, total: sanctioned + limit, interest: carried, peak },
     fixedAssets, marginMoney, projectCost, ...(collateral ? { collateral } : {}),
     finance: { termLoan, wcLoan: wcLoan0, interestAdded, earnings, subsidy, unsecured, promoter, total: termLoan + wcLoan0 + interestAdded + earnings + subsidy + unsecured + promoter, promoterPct: (promoter / projectCost) * 100, kept, capital },
     idc, ...(subsidyOffTax > 0.005 ? { subsidyTax: { off: subsidyOffTax, over: subsidyOver, by: scheme?.id === 'pmfme' ? 'heads' as const : scheme ? 'project' as const : 'assets' as const } } : {}),

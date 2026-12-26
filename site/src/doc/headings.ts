@@ -19,6 +19,7 @@ export const CHAPTER_TITLES: Record<string, string> = {
   cases: 'Sensitivity analysis',
   risks: 'Risks and mitigants',
   assume: 'Basis of financial projections',
+  docs: 'Documents to submit with this application',
   close: 'Statutory approvals and declaration',
 };
 

@@ -10,10 +10,10 @@
       "parts": { "text": "Chapter 8 is by full years. This chapter sets out the first year month-wise from the commencement of sales in {start}: whether the cash of each month meets the debt service falling due in it and, where it does not, the cash to be held to bridge it. Sales and costs of the year are spread evenly over the months of sales; interest and instalments of each loan fall in the months of its schedule. Figures are before tax, which is paid annually." }
     },
     {
-      "id": "picture.months-cover", "v": 2, "rule": "ch.monthly",
+      "id": "picture.months-cover", "v": 3, "rule": "ch.monthly",
       "parts": {
         "title": [
-          { "when": "monthsShort", "text": "Cash available falls short of debt service in some months" },
+          { "when": "monthsShort", "text": "Cash available for debt service falls short in {months.short.n}" },
           { "text": "Cash available covers debt service in every month" }
         ],
         "note": "₹ lakh. Cash available: profit before interest, depreciation and tax, less interest on the working-capital limit[guarantee? and the guarantee fee|]. Debt service: interest and instalment of each term loan in the month.",
@@ -68,7 +68,7 @@
       }
     },
     {
-      "id": "table.facilities", "v": 4, "rule": "ch.cost.facilities",
+      "id": "table.facilities", "v": 5, "rule": "ch.cost.facilities",
       "parts": {
         "title": "Proposed credit facilities",
         "head.what": "Facility",
@@ -77,10 +77,12 @@
         "head.how": "Repayment",
         "loan": "Proposed term loan",
         "loan.how": "{n} [monthly?monthly|quarterly] instalments from {first}[holiday?, after a moratorium of {mor}|]",
-        "added": "Of which, interest capitalised during the moratorium",
+        "subsidy": "Of which, capital subsidy set off against the loan",
         "wc": "Working-capital limit",
         "wc.how": "Drawn as required; renewed annually",
         "exposure": "Total credit exposure",
+        "interest": [{ "when": "carriedLump", "text": "Interest accrued during the moratorium, payable in one sum at its end" }, { "when": "carriedLater", "text": "Interest during the moratorium, capitalised to the term loan" }, { "text": "Interest during construction, capitalised to the term loan" }],
+        "peak": [{ "when": "carriedLump", "text": "Peak exposure (including accrued interest)" }, { "when": "carriedLater", "text": "Peak exposure (including capitalised interest)" }, { "text": "Peak exposure (including capitalised IDC)" }],
         "running": "Existing term loan",
         "running.how": "On its existing terms, until {running.end}",
         "guarantee": "Guarantee cover on the loans ({guarantee.label})",

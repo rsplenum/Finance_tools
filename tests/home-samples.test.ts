@@ -82,9 +82,9 @@ describe('the sample papers', () => {
     // 14,22,261.09 (the limit growing 10% a year with sales, CONV3), each plus 9,10,000 × 35% × 1.1^k × 68.8% = 2,19,128 ×
     // 1.1^k: 11,28,226.80, 12,48,772.48, 13,90,287.53, 15,54,422.30 and 17,43,086.39, 70,64,795.50 over the service
     // 31,35,416.67: 2.2532 (1.8265 before CONV2).
-    // Each row of tiles reads back as its names, its years, its figures and its benchmarks, a line each.
-    expect(glance).toMatch(/\nCurrent ratio TOL\/TNW Debt-equity Average DSCR\n2026-27 2026-27 2026-27 over the loan\n1\.10 2\.09 1\.05 2\.25\n≥ 1\.10 ≤ 5\.00 ≤ 4\.00 ≥ 1\.50\n/);
-    expect(glance).toMatch(/\nMinimum DSCR Interest coverage Fixed-asset cover Security cover\n[^]*?\n1\.55 3\.38 1\.39 1\.61\n≥ 1\.25 ≥ 1\.50 ≥ 1\.20 ≥ 1\.20\n/);
+    // Each row of the grid reads back as its names, then each figure with its benchmark, then the years (PR-33).
+    expect(glance).toMatch(/\nCurrent ratio TOL\/TNW Debt-equity Average DSCR\n1\.10 ≥ 1\.10 2\.09 ≤ 5\.00 1\.05 ≤ 4\.00 2\.25 ≥ 1\.50\n2026-27 2026-27 2026-27 over the loan\n/);
+    expect(glance).toMatch(/\nMinimum DSCR Interest coverage Fixed-asset cover Security cover\n1\.55 ≥ 1\.25 3\.38 ≥ 1\.50 1\.39 ≥ 1\.20 1\.61 ≥ 1\.20\n/);
     // Interest cover (D-POL-57, after depreciation): PBIT 6,70,266.67 + 2,27,083.33 + 55,000 = 9,52,350 over the interest
     // 2,82,083.33 = 3.3761 (2.25 before CONV2).
     expect(((6_70_266.67 + 2_27_083.33 + 55_000) / 2_82_083.33).toFixed(2)).toBe('3.38');
@@ -94,8 +94,8 @@ describe('the sample papers', () => {
   it('CMA data: the limit by the turnover method, as worked by hand', async () => {
     const lakh = 0.25 * 310 - Math.max(0.05 * 310, 108.3 - 102.95);
     expect(lakh).toBeCloseTo(62, 9);
-    // The limit's name wraps in its column of 72 mm (PAPER3), its year read back after the figure.
-    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for ${Math.round(lakh * 1e5).toLocaleString('en-IN')}\n2027-28\n`);
+    // The names take the whole width the figures leave (PR-35), so the limit's name and its year stand on one line.
+    expect((await read('cma'))[0]).toContain(`Assessed by the turnover method for 2027-28 ${Math.round(lakh * 1e5).toLocaleString('en-IN')}\n`);
   });
 
   it('the eligibility: case R1\'s largest loan in tiers, as worked by hand', async () => {
@@ -105,7 +105,7 @@ describe('the sample papers', () => {
     const first = (await read('eligibility'))[0];
     expect(first).toContain('₹1,40,52,000');
     expect(first).toContain('₹1,25,000');
-    expect(first).toContain('₹13,59,000 more');
+    expect(first).toMatch(/₹13,59,000\smore/);
   });
 
   it('the repayment schedule: the moratorium\'s interest and the EMI, as worked by hand', async () => {
