@@ -113,6 +113,8 @@ export const W = {
     counted: 'all years counted', without: (fy: string, all: string) => `without ${fy}; ${all} over all years`, iscrNote: (fy: string, avg: string) => `in ${fy}; average ${avg}`, sought: (x: string) => `${x} sought`,
     loan: 'Term loan sought', interest: 'Total interest', cash: 'Cash available, all years (A)', service: 'Debt service, all years (B)', summary: 'Loan and facility summary', totals: 'Cash and debt service',
     against: 'Proposed loan against all borrowings', proForma: 'Past years with the proposed term loan, pro forma', actual: (x: string) => `actual ${x}`, terms: 'Terms sought', reading: 'DSCR by years counted', stressed: 'DSCR, as projected and stressed', asEntered: 'All years counted', fullRow: 'Full operating years',
+    withoutRow: (fy: string) => `Without ${fy}, the last part year`, stressWithout: (fy: string) => `Each average under stress excludes ${fy}, the last part year, where excluding it gives a lower figure.`,
+    averageWithout: (fy: string) => `Each average excludes ${fy}, the last part year, where excluding it gives a lower figure.`,
     partYears: (fys: string[]) => `Full operating years exclude ${fys.join(' and ')}, with less than a full year’s instalments.`,
     chart: 'DSCR, cash available and debt service, year-wise', level: (x: string) => `Cash needed for ${x}`,
   },

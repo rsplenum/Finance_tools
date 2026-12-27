@@ -89,10 +89,15 @@ async function walk([w, h, dark], pre) {
     ok(g.filter((x) => /^\d\d-\d\d$/.test(x)).length >= 11 && !g.some((x) => /^20\d\d-\d\d$/.test(x)), 'the chart does not name its eleven years short', g.slice(0, 40));
     ok(g.filter((x) => /^\d+\.\d\d$/.test(x)).length >= 11, 'the chart leaves out a year’s DSCR', g.slice(0, 40)); void glance;
   }
-  await pad('report'); await shot('report', undefined, phone ? 1000 : 1000); const r = await readReport(p);
+  await pad('report'); const near = await p.locator('#pad-page .sheet-cover > *').evaluateAll((l) => { const on = l.filter((e) => e.offsetHeight).map((e) => [e.className, e.getBoundingClientRect()]).slice(2); return on.flatMap(([n, r], i) => i && r.top - on[i - 1][1].bottom < 10 ? [`${on[i - 1][0]} on ${n}`] : []); });
+  ok(!near.length, 'two blocks of the cover touch', near);
+  await shot('report', undefined, phone ? 1000 : 1000); const r = await readReport(p);
   ok(r.tables > 3 && !r.out.length, `${r.out.length} faults over ${r.tables} tables on ${r.pages} pages`, r.out);
   if (SHOTS && phone && !dark) console.log(`${pre} report: ${r.tables} tables on ${r.pages} pages`);
-  if (SHOTS) for (const [k, re] of [['particulars', /^Particulars/], ['iscr', /ISCR, year/]]) { const n = await p.locator('.pad-front button, .pad-chapters button').count(); for (let i = 0; i < n; i++) { await p.locator('.pad-front button, .pad-chapters button').nth(i).click(); await rest(120); if (re.test(k === 'iscr' ? await p.locator('#pad-page').innerText().then((t) => (t.match(re) ?? [''])[0]) : await p.locator('.pad-front button, .pad-chapters button').nth(i).innerText())) { await shot('report-' + k, undefined, phone ? 1500 : 1150); break; } } }
+  if (SHOTS) for (const [k, chip] of [['particulars', 'Particulars'], ['years', { dscr: '2', cma: 'Statements', rep: 'A' }[pre]]]) {
+    const b = p.locator('.pad-front button, .pad-marks button').filter({ hasText: new RegExp(`^${chip}$`) }).first(); if (!(await b.count())) continue;
+    await b.evaluate((e) => e.click()); await rest(200); await shot(`report-${k}`, undefined, phone ? 1500 : 1150);
+  }
   await shut();
 
   if (pre === 'dscr') {

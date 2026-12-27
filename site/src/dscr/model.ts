@@ -972,7 +972,7 @@ export interface LenderLine {
    * judged on (D-POL-25; O21's review of 3765fd9), and the year left out. */
   without?: { fy: string; average: string };
   /** The engine's figures behind the words, for the Excel copy. */
-  n: { average: number; lowest: number };
+  n: { average: number; lowest: number; without?: number };
 }
 /**
  * How far from the benchmark (DSCR8 B1, C1; D-12 points 3, 4, 5, 35): the loan drawn against the principal repaid when
@@ -1607,8 +1607,9 @@ export function lenderLine(label: string, x: Summary, target?: Target): LenderLi
   const floor = LENDER.floor.value;
   return {
     label, average: minus(ratioText(x.average, target?.average ?? floor)), lowest: minus(ratioText(x.minimum.dscr, target?.minimum ?? floor)), lowestYear: x.minimum.fy,
-    below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target), lowMeets: !shortfall({ ...x, notes: [] }, { minimum: target.minimum }) } : {}),
-    ...(target && x.without && x.without.average < x.average ? { without: { fy: x.without.fy, average: minus(ratioText(x.without.average, target.average ?? floor)) } } : {}),
+    below: x.minimum.dscr < floor, low: x.minimum.dscr, n: { average: x.average, lowest: x.minimum.dscr, ...(x.without ? { without: x.without.average } : {}) }, ...(target ? { meets: !shortfall({ ...x, notes: [] }, target), lowMeets: !shortfall({ ...x, notes: [] }, { minimum: target.minimum }) } : {}),
+    // The average a benchmark is read against (D-POL-25), on every line, so a stress never prints above the unstressed figure.
+    ...(x.without && x.without.average < x.average ? { without: { fy: x.without.fy, average: minus(ratioText(x.without.average, target?.average ?? floor)) } } : {}),
   };
 }
 

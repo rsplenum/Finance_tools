@@ -457,9 +457,11 @@ function sensitivityPart(v: LenderView, years: string[], p: Preview): Part {
   const shocks = p.stack?.shocks ?? [];
   // DSCR8 B7: the rate raised and the DSCR over all borrowings in the same table as the lender's stresses.
   const lines = [...v.stress, ...v.rate, ...shocks, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
+  // A part year every line leaves out of its average is said once, in the lead, never on each row.
+  const left = new Set(lines.map((l) => l.without?.fy)), one = left.size === 1 ? [...left][0] : undefined;
   const blocks: Block[] = [
     { kind: 'title', text: SENSITIVITY_TITLE, small: true },
-    { kind: 'text', text: 'The DSCR of chapter 1 under stressed assumptions.', small: true },
+    { kind: 'text', text: `The DSCR of chapter 1 under stressed assumptions.${one ? ` Averages exclude ${one}, the last part year.` : ''}`, small: true },
   ];
   blocks.push(...reachBlocks(p));
   if (v.blocked) blocks.push({ kind: 'box', title: 'Not shown', items: [v.blocked] });
@@ -467,7 +469,7 @@ function sensitivityPart(v: LenderView, years: string[], p: Preview): Part {
     const below = lines.filter((l) => l.below).map((l) => l.label);
     blocks.push({ kind: 'heading', text: 'DSCR under stress' }, { kind: 'table', table: {
       columns: [{ label: 'Stress case' }, { label: 'Average DSCR' }, { label: 'Minimum DSCR' }, { label: 'Year' }],
-      rows: lines.map((l) => ({ cells: [{ text: l.label }, l.without ? { text: `${l.without.average} without ${l.without.fy}` } : ratio(l.average, l.n.average), ratio(l.lowest, l.n.lowest), { text: l.lowestYear }] })),
+      rows: lines.map((l) => ({ cells: [{ text: l.label }, l.without ? one ? ratio(l.without.average, l.n.without) : { text: `${l.without.average} without ${l.without.fy}` } : ratio(l.average, l.n.average), ratio(l.lowest, l.n.lowest), { text: l.lowestYear }] })),
     } });
     if (below.length) blocks.push({ kind: 'text', text: `In the year of lowest DSCR, cash available does not cover the debt service: ${below.join('; ')}.` });
   }

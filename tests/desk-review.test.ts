@@ -86,6 +86,14 @@ describe('the average reads the same wherever it is printed', () => {
     expect(tile.value).toBe('1.51'); expect(tile.note).toContain('1.57'); expect(p.average).toBe('1.57');
     const c = dscrCaseOf(eleven)!, y = c && p.verdict!.rows!.find((x) => x.id === 'average')!; expect(y && y.without!.value).toBeCloseTo(1.5069, 3);
   });
+  it('a harder case never prints an average above the plain one, in the stress table and at a glance', () => {
+    for (const s of [press, eleven, applyDscrSeat(press, { tenure: 84 }).s]) {
+      const p = preview(s), plain = testedOf(p)?.value ?? parseFloat(p.average!) + 0.005, blocks = statementDoc(s, p, '2026-12-27')!.parts.flatMap((x) => x.blocks.flatMap((b) => (b.kind === 'side' ? b.plain : [b])));
+      const tables = blocks.flatMap((b) => (b.kind === 'table' ? [b.table] : [])).filter((t) => t.rows.some((r) => /^Rate \d points? higher|^EBITDA \d+% lower/.test(r.cells[0].text)));
+      expect(tables.length).toBeGreaterThan(0);
+      for (const t of tables) { const at = t.columns.findIndex((c) => /^Average/.test(c.label)); for (const r of t.rows.filter((r) => /^Rate|^EBITDA/.test(r.cells[0].text))) { expect(r.cells[at].figure!.value).toBeLessThan(plain); expect(parseFloat(r.cells[at].text)).toBeCloseTo(r.cells[at].figure!.value, 1); } }
+    }
+  });
   it('and with no benchmark typed, where no verdict says it', () => { const { p, tile } = said({ ...eleven, target: { average: '', minimum: '' } } as unknown as State); expect(tile.value).toBe('1.51'); expect(testedOf(p)?.text).toBe('1.51'); });
 });
 

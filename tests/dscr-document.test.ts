@@ -147,9 +147,10 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       // By hand: 4,50,392 ÷ 1,91,000 = 2.358; 19,41,576 ÷ 5,06,000 = 3.837.
       'Minimum ISCR: 2.36 in 2026-27; average 3.84', 'Maximum eligible loan: ₹7,61,539 ₹12,00,000 sought',
       'Loan and facility summary', 'Particulars | Rupees', 'Term loan sought | 12,00,000', 'Total interest | 3,06,000', 'Cash available, all years (A) | 17,41,576', 'Debt service, all years (B) | 15,06,000',
-      // By hand, ₹50,000 a year of working-capital interest on both sides: 4,72,624 ÷ 5,52,000 = 0.856; 19,41,576 ÷ 17,06,000 = 1.138.
-      // At 14%: 2027-28 pays interest of 1,19,000 and tax of 31.2% × 2,31,000, so 4,27,928 ÷ 5,19,000 = 0.825; 17,57,488 ÷ 15,57,000 = 1.129.
-      'Proposed loan against all borrowings', 'DSCR | Minimum | Average', 'Proposed term loan | 0.84 | 1.16', 'With working-capital interest | 0.86 | 1.14', 'Full operating years | 0.84 | 0.91', 'Rate 2 points higher | 0.82 | 1.13',
+      // By hand, ₹50,000 a year of working-capital interest on both sides: 4,72,624 ÷ 5,52,000 = 0.856; 14,18,504 ÷ 14,47,000 = 0.980 without 2029-30 (1.138 over all years).
+      // At 14%: 2027-28 pays interest of 1,19,000 and tax of 31.2% × 2,31,000, so 4,27,928 ÷ 5,19,000 = 0.825; 12,83,948 ÷ 13,46,500 = 0.954 without 2029-30 (1.129 over all years).
+      'Proposed loan against all borrowings', 'DSCR | Minimum | Average', 'Proposed term loan | 0.84 | 0.98', 'With working-capital interest | 0.86 | 0.98', 'Full operating years | 0.84 | 0.91', 'Rate 2 points higher | 0.82 | 0.95',
+      'Each average excludes 2029-30, the last part year, where excluding it gives a lower figure.',
       'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.', terms,
       // Rahul's point 2 (PAPER1f): each benchmark with its answer. By hand: lowest 0.84 < 1.25, average 0.98 < 1.50, and
       // ₹12,00,000 above the ₹7,61,539 the cash allows, so all three fall short.
@@ -287,7 +288,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(glance.slice(0, 4)).toEqual(['DSCR statement · Asha Traders · DSCR at a glance', 'DSCR at a glance', 'Minimum DSCR Average DSCR Minimum ISCR Maximum eligible loan', '0.84 0.98 2.36 ₹7,61,539']);
     // The loan beside the DSCR on each footing, the two tables line for line.
     expect(after('Loan and facility summary Proposed loan against all borrowings', 6)).toEqual(['Loan and facility summary Proposed loan against all borrowings', 'Particulars Rupees DSCR Minimum Average',
-      'Term loan sought 12,00,000 Proposed term loan 0.84 1.16', 'Total interest 3,06,000 With working-capital interest 0.86 1.14', 'Cash available, all years (A) 17,41,576 Full operating years 0.84 0.91', 'Debt service, all years (B) 15,06,000 Rate 2 points higher 0.82 1.13']);
+      'Term loan sought 12,00,000 Proposed term loan 0.84 0.98', 'Total interest 3,06,000 With working-capital interest 0.86 0.98', 'Cash available, all years (A) 17,41,576 Full operating years 0.84 0.91', 'Debt service, all years (B) 15,06,000 Rate 2 points higher 0.82 0.95']);
     // Three tiles side by side, each with its answer under its benchmark.
     expect(after('Benchmarks 3 of 3 fall short of the benchmark', 3)).toEqual(['Benchmarks 3 of 3 fall short of the benchmark', 'Minimum DSCR Average DSCR Term loan sought', '0.84 ≥ 1.25 0.98 ≥ 1.50 ₹12,00,000 ≤ ₹7,61,539']);
     // The chart: a bar a year, its DSCR over it, the two amounts under it in lakh.
@@ -442,7 +443,7 @@ describe('the Word copy, read back by mammoth', () => {
     const { p, doc } = build(A2), bytes = docxOf(doc, MADE), { lines, messages } = await docxLines(bytes);
     expect(messages).toEqual([]);
     // The cover with its contents (the PDF's pages: a chapter runs on, D-DOC-41), then the glance; every figure worked by hand in the text test above.
-    expect(lines.slice(0, 21)).toEqual([
+    expect(lines.slice(0, 22)).toEqual([
       'DSCR STATEMENT',
       'Asha Traders',
       'Debt service coverage ratio (DSCR), 2026-27 to 2029-30',
@@ -454,10 +455,11 @@ describe('the Word copy, read back by mammoth', () => {
       'Minimum DSCR 0.84 Benchmark 1.25 in 2027-28 | Average DSCR 0.98 Benchmark 1.50 without 2029-30; 1.16 over all years | Minimum ISCR 2.36 in 2026-27; average 3.84 | Maximum eligible loan ₹7,61,539 ₹12,00,000 sought',
       'Loan and facility summary |  | Proposed loan against all borrowings',
       'Particulars | Rupees |  | DSCR | Minimum | Average',
-      'Term loan sought | 12,00,000 |  | Proposed term loan | 0.84 | 1.16',
-      'Total interest | 3,06,000 |  | With working-capital interest | 0.86 | 1.14',
+      'Term loan sought | 12,00,000 |  | Proposed term loan | 0.84 | 0.98',
+      'Total interest | 3,06,000 |  | With working-capital interest | 0.86 | 0.98',
       'Cash available, all years (A) | 17,41,576 |  | Full operating years | 0.84 | 0.91',
-      'Debt service, all years (B) | 15,06,000 |  | Rate 2 points higher | 0.82 | 1.13',
+      'Debt service, all years (B) | 15,06,000 |  | Rate 2 points higher | 0.82 | 0.95',
+      'Each average excludes 2029-30, the last part year, where excluding it gives a lower figure.',
       'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.',
       'Terms sought | 12% a year, repayable in 12 quarterly instalments of equal principal',
       'Benchmarks 3 of 3 fall short of the benchmark',
@@ -558,12 +560,14 @@ describe('fictional case P: who the borrower is, loans already running and the n
 // on other loans; tax 25%):
 // - price 5% lower: that profit less 1,25,000, 1,50,000, 1,60,000, 1,60,000 gives profit before tax 34,000, 3,18,000,
 //   4,26,000, 4,81,000; less 25% tax, plus depreciation and term-loan interest, cash 3,16,500, 4,70,500, 4,83,500,
-//   4,69,750: 3,16,500 ÷ 3,41,000 = 0.928 the lowest, in 2026-27; 17,40,250 ÷ 15,06,000 = 1.156 on average;
+//   4,69,750: 3,16,500 ÷ 3,41,000 = 0.928 the lowest, in 2026-27; 17,40,250 ÷ 15,06,000 = 1.156 on average, 12,70,500 ÷ 12,97,000 = 0.980 without 2029-30;
 // - costs 10% higher: costs 20,00,000, 22,50,000, 24,00,000, 24,00,000, so that profit less 2,00,000, 2,25,000,
 //   2,40,000, 2,40,000; profit before tax -41,000 (no tax), 2,43,000, 3,46,000, 4,01,000; the loss of 41,000 is carried
 //   forward and set off in 2027-28 (TAX1), which is taxed on 2,02,000; cash 2,50,000, 4,24,500, 4,23,500, 4,09,750:
-//   2,50,000 ÷ 3,41,000 = 0.733 the lowest; 15,07,750 ÷ 15,06,000 = 1.001 on average (0.994 before TAX1);
-// - promoters' loans repaid: 5,83,000 ÷ 6,02,000 = 0.968 the lowest, in 2027-28; 21,86,500 ÷ 17,06,000 = 1.282;
+//   2,50,000 ÷ 3,41,000 = 0.733 the lowest; 15,07,750 ÷ 15,06,000 = 1.001 on average (0.994 before TAX1), 10,98,000 ÷
+//   12,97,000 = 0.847 without 2029-30;
+// - promoters' loans repaid: 5,83,000 ÷ 6,02,000 = 0.968 the lowest, in 2027-28; 21,86,500 ÷ 17,06,000 = 1.282, 15,96,750 ÷ 14,97,000 =
+//   1.067 without 2029-30;
 // - the cash check: working capital's growth 20% of 3,00,000, 5,00,000, 2,00,000, 0 = 60,000, 1,00,000, 40,000, 0;
 //   cash left 4,10,250 - 60,000 - 50,000 - 3,41,000 = -40,750, then -69,000, 59,500, 3,30,750; cover 3,00,250 ÷ 3,41,000
 //   = 0.88, 4,33,000 ÷ 5,02,000 = 0.86, 5,13,500 ÷ 4,54,000 = 1.13, 5,39,750 ÷ 2,09,000 = 2.58;
@@ -591,9 +595,9 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
   });
   it('shows each test as the page does, with the figures worked by hand above', () => {
     expect(lines).toContain('Stress case | Average DSCR | Minimum DSCR | Year');
-    expect(lines).toContain('Sales price 5% lower | 1.16 | 0.93 | 2026-27');
-    expect(lines).toContain('Costs 10% higher | 1.00 | 0.73 | 2026-27');
-    expect(lines).toContain('With promoters’ loans repaid as stated, counted with the instalments | 1.28 | 0.97 | 2027-28');
+    expect(lines).toContain('Sales price 5% lower | 0.98 | 0.93 | 2026-27');
+    expect(lines).toContain('Costs 10% higher | 0.85 | 0.73 | 2026-27');
+    expect(lines).toContain('With promoters’ loans repaid as stated, counted with the instalments | 1.07 | 0.97 | 2027-28');
     expect(lines).toContain("Promoters' loans repaid | 0 | 1,00,000 | 1,00,000 | 0");
     expect(lines).toContain("Debt service with them (B + promoters' loans) | 3,41,000 | 6,02,000 | 5,54,000 | 2,09,000");
     expect(lines).toContain('Net cash after debt service | −40,750 | −69,000 | 59,500 | 3,30,750');
@@ -603,12 +607,12 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(lines).toContain('Margin (that profit ÷ sales) | 20.0% | 20.0%');
     expect(lines).toContain('Sales growth into 2026-27: +13.6%.');
     expect(text).toContain('In the year of lowest DSCR, cash available does not cover the debt service: Sales price 5% lower; Costs 10% higher;');
-    expect(text).toContain('The DSCR of chapter 1 under stressed assumptions.');
+    expect(text).toContain('The DSCR of chapter 1 under stressed assumptions. Averages exclude 2029-30, the last part year.');
     // The Excel copy's figures are the engine's, exact: the hand fractions above.
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1).map((c) => c.figure?.value);
-    expect(fig('Sales price 5% lower')[0]).toBeCloseTo(1740250 / 1506000, 10);
+    expect(fig('Sales price 5% lower')[0]).toBeCloseTo(1270500 / 1297000, 10);
     expect(fig('Sales price 5% lower')[1]).toBeCloseTo(316500 / 341000, 10);
-    expect(fig('Costs 10% higher')[0]).toBeCloseTo(1507750 / 1506000, 10);
+    expect(fig('Costs 10% higher')[0]).toBeCloseTo(1098000 / 1297000, 10);
     expect(fig('Costs 10% higher')[1]).toBeCloseTo(250000 / 341000, 10);
     expect(fig('Net cash after debt service')).toEqual([-40750, -69000, 59500, 330750]);
     expect(fig('Cover: (A less working capital and capex) ÷ B')).toEqual([300250 / 341000, 433000 / 502000, 513500 / 454000, 539750 / 209000]);
@@ -632,7 +636,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     expect(pages[2]).toContain('01 Debt service coverage computation');
     expect(pages[3]).toContain('02 Sensitivity analysis');
     expect(pages.filter((x) => /Authorised signatory/.test(x))).toEqual([pages[pages.length - 1]]);
-    expect(pages[3]).toContain('Sales price 5% lower 1.16 0.93 2026-27');
+    expect(pages[3]).toContain('Sales price 5% lower 0.98 0.93 2026-27');
     // The cash check runs on to the page after, under the running head that says so (D-DOC-41).
     expect(pages[3]).toContain('\nPromoters’ loans repaid, year-wise\n');
     expect(pages[4].split('\n')[0]).toBe('DSCR statement · Asha Traders · 2 Sensitivity analysis · Continued');
@@ -848,12 +852,12 @@ describe('Tripadi Enterprises, a moratorium with its interest added: the glance 
     expect(r.averages.map((a) => a.id)).toEqual(['all', 'last']);
   });
   it('chapter 2 carries the rate stress and the DSCR over all borrowings', () => {
-    for (const l of ['Rate 1 point higher | 1.80 | 1.30 | 2029-30', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30', 'DSCR on all borrowings, including working capital | 1.70 | 1.30 | 2029-30']) expect(lines).toContain(l);
+    for (const l of ['Rate 1 point higher | 1.68 | 1.30 | 2029-30', 'Rate 2 points higher | 1.61 | 1.27 | 2029-30', 'DSCR on all borrowings, including working capital | 1.60 | 1.30 | 2029-30']) expect(lines).toContain(l);
     const sens = rowsOf(doc, 'Sensitivity'), fig = (label: string) => sens.find((r) => r.cells[0].text === label)!.cells.slice(1, 3).map((c) => c.figure?.value);
     const near = (got: (number | undefined)[], want: number[]) => want.forEach((w, i) => expect(got[i]).toBeCloseTo(w, 5));
-    near(fig('Rate 1 point higher'), [1.801827, 1.298142]);
-    near(fig('Rate 2 points higher'), [1.729115, 1.266238]);
-    near(fig('DSCR on all borrowings, including working capital'), [1.698080, 1.295102]);
+    near(fig('Rate 1 point higher'), [1.675442, 1.298142]);
+    near(fig('Rate 2 points higher'), [1.609497, 1.266238]);
+    near(fig('DSCR on all borrowings, including working capital'), [1.601905, 1.295102]);
   });
   // DSCR8 B4 and DSCR8e (D-12) printed what the statement takes as given; D-DOC-36 (Rahul, 14-12-2026) keeps it on the page.
   it('chapter 3 holds the figures entered and, for the Excel copy, the five schedules; the moratorium\'s terms, the tax rule and what is taken as given stay on the page (D-DOC-36)', () => {
@@ -919,13 +923,13 @@ describe('Tripadi Enterprises, a moratorium with its interest added: the glance 
       'Headroom in 2028-29 Profit can fall by Interest rate can rise by Tax rate can rise to', 'about about', '₹7.14 lakh ₹9.54 lakh 2.37 points 35.0%',
       'Depreciation can fall to\nnil\n2028-29 still 1.31']) expect(pages[at]).toContain(t);
     expect(pages[0]).toContain('CONTENTS');
-    expect(pages[at]).toContain('Rate 1 point higher 1.80 1.30 2029-30');
+    expect(pages[at]).toContain('Rate 1 point higher 1.68 1.30 2029-30');
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
-    for (const t of ['about ₹7.14 lakh', 'about ₹9.54 lakh', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.73 | 1.27 | 2029-30']) expect(word).toContain(t);
+    for (const t of ['about ₹7.14 lakh', 'about ₹9.54 lakh', '2.37 points', '35.0%', 'Depreciation can fall to', '2028-29 still 1.31', 'Rate 2 points higher | 1.61 | 1.27 | 2029-30']) expect(word).toContain(t);
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes);
     expect(await formulaParts(bytes)).toEqual([]);
     const rate = rowOf(sheetOf(book, 'Sensitivity'), 'Rate 1 point higher')!;
-    expect(rate[1]).toBeCloseTo(1.801827, 5);
+    expect(rate[1]).toBeCloseTo(1.675442, 5);
     expect(JSON.stringify(sheetOf(book, 'Sensitivity'))).toContain('Headroom in 2028-29');
   });
 });

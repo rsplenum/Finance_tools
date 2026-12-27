@@ -47,11 +47,15 @@ export function glanceSide(p: Preview): Block[] {
     ...(sch ? [{ cells: [{ text: G.loan }, amount(sch.loan, sch.n.loan)] }, { cells: [{ text: G.interest }, amount(sch.total.interest, sch.n.interest)] }] : []),
     ...(a?.n !== undefined && b?.n !== undefined ? [{ cells: [{ text: G.cash }, amount(a.text, a.n)] }, { cells: [{ text: G.service }, amount(b.text, b.n)] }] : []),
   ];
-  const line = (x: LenderLine, label: unknown = x.label): Row => ({ cells: [{ text: typeof label === 'string' ? label : x.label }, ratio(x.lowest, x.n.lowest), ratio(x.without ? x.without.average : x.average, x.without ? undefined : x.n.average)] });
+  const line = (x: LenderLine, label: unknown = x.label): Row => ({ cells: [{ text: typeof label === 'string' ? label : x.label }, ratio(x.lowest, x.n.lowest), ratio(x.without ? x.without.average : x.average, x.without ? x.n.without : x.n.average)] });
   const s = p.stack, dscr = st.lines.find((x) => x.id === 'dscr'), low = p.lowestYear ? dscr?.n?.[st.years.indexOf(p.lowestYear)] : undefined;
-  const on: Row = { cells: [{ text: s?.alone ? W.stack.terms : p.lender?.all ? W.stack.one : G.asEntered }, ratio(p.lowest, low), ratio(p.average, dscr?.total?.n)] };
+  // The average a benchmark is read against (D-POL-25): on the row itself, or on a row of its own under "All years counted", so a
+  // stressed row never stands above it.
+  const tested = testedOf(p), byYears = !s?.alone && !p.lender?.all;
+  const on: Row = { cells: [{ text: s?.alone ? W.stack.terms : p.lender?.all ? W.stack.one : G.asEntered }, ratio(p.lowest, low), tested && !byYears ? ratio(tested.text, tested.value) : ratio(p.average, dscr?.total?.n)] };
   const footing: Row[] = [
     ...(s?.alone ? [line(s.alone, W.stack.alone)] : []), on,
+    ...(tested && byYears ? [{ cells: [{ text: G.withoutRow(tested.fy) }, p.lowestYear === tested.fy ? { text: '' } : ratio(p.lowest, low), ratio(tested.text, tested.value)] }] : []),
     ...(p.lender?.all ? [line(p.lender.all, W.stack.all)] : []),
     ...(s?.full?.parts.length ? [{ cells: [{ text: G.fullRow }, s.full.parts.includes(p.lowestYear ?? '') ? { text: '' } : ratio(p.lowest, low), ratio(s.full.average, s.full.n)] }] : []),
   ];
@@ -66,6 +70,7 @@ export function glanceSide(p: Preview): Block[] {
       { kind: 'heading', text: s?.alone || p.lender?.all ? G.against : stress.length ? G.stressed : G.reading },
       { kind: 'table', table: { columns: [{ label: 'DSCR' }, { label: 'Minimum' }, { label: 'Average' }], rows: footing } },
     ] },
+    ...(tested && (!byYears || stress.length) ? [{ kind: 'text', small: true, text: byYears ? G.stressWithout(tested.fy) : G.averageWithout(tested.fy) } as Block] : []),
     ...(s?.full?.parts.length ? [{ kind: 'text', small: true, text: G.partYears(s.full.parts) } as Block] : []),
   ];
 }

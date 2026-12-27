@@ -28,7 +28,7 @@
   box-shadow: var(--shadow-sheet-night);
 }
 /* Not the cover's own: its lines keep the room that sets them at the foot of the sheet (UX-96.6). */
-.pad :is(p, ul, ol, dl, h3):where(:not(.pad-cover-sheet *)) { margin: 0; }
+.pad :is(p, ul, ol, dl, h3):where(:not(.pad-cover-sheet *, .sheet-cover *)) { margin: 0; }
 .pad ul, .pad ol { padding: 0; list-style: none; }
 .pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
@@ -122,6 +122,8 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad .sheet-live .sheet-heading { margin-top: 0.875rem; font-size: 1.1em; }
 .pad .sheet-live .sheet-side .sheet-heading { margin-top: 0.75rem; }
 .pad .sheet-live :is(.sheet-text, .sheet-list, .sheet-pairs, .sheet-box) { margin-top: 0.7em; }
+.pad .sheet-live .sheet-cover .sheet-box { margin-top: 2em; }
+.pad .sheet-live .sheet-cover .sheet-box-title + p { margin-top: 0.5em; }
 .pad .sheet-live .sheet-muted { margin-top: 0.5em; }
 .pad .sheet-live .sheet-heading + :is(.sheet-text, .sheet-list, .sheet-muted) { margin-top: 0.3em; }
 .pad .sheet-live .sheet-list { padding-left: 1.4em; list-style: disc; }

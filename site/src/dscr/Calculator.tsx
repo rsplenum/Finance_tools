@@ -532,7 +532,7 @@ export function LenderLines({ v, openMore, edit, level, head = 'h3' }: { v: Lend
   const [here, setHere] = useState(false), [cleared, setCleared] = useState(false);
   // FLOW1, point 2: once anything is typed in the checks, a way back is always on the block: change them, or clear them all.
   const typed = lenderTyped(edit?.s.lender);
-  const parts = new Set(lines.map((x) => x.l.without?.fy)), partOnAll = parts.size === 1 ? [...parts][0] : undefined;
+  const parts = new Set(lines.map((x) => x.l.without?.fy)), partOnAll = level && parts.size === 1 ? [...parts][0] : undefined;
   return <div data-testid="dscr-lender" class={head === 'h2' ? 'text-ink' : 'mt-8 text-ink'}>
     <H class={head === 'h2' ? 'text-title text-ink' : 'font-semibold text-ink'}>{W.worse}</H>
     {head === 'h2' && lines.length > 0 && <p class="mt-2 max-w-xl text-lg text-ink-muted">{W.worseLine}</p>}
