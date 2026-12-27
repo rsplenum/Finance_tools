@@ -14,7 +14,7 @@ import { balanceAt, levelInstalment, monthAfter, months, monthsFrom, runningLoan
 import { parseMonth } from '../../../engine/parse';
 import type { Bar as MendBar } from '../../../engine/mend';
 import {
-  amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
+  amountOf, BORROWER_CHOICES, changeLoan, estimateFy, frontDoor, growthAt, growthOf, setOf, latestChoices, monthShort, numberOf, pastYearsOf, pctText, preview, runningOf, tenureText, tidyAmount, withBorrower,
   withFrontNeeds, withYears, yearsOf, yearsText,
   type Preview, type RunningTermsText, type State, type StatementView,
 } from './model';
@@ -216,7 +216,7 @@ export function writeFact(s: State, id: FactId, t: string): State {
 }
 
 /** Facts whose value differs between two states: what a change made in For professionals or by an option touched. */
-export const changedFacts = (a: State, b: State) => FACTS.filter((id) => factKey(a, id) !== factKey(b, id));
+export const changedFacts = (a: State, b: State) => FACTS.filter((id) => factKey(a, id) !== factKey(b, id) || (id === 'ahead' && JSON.stringify(setOf(a)) !== JSON.stringify(setOf(b))));
 export const withMine = (mine: FactId[], add: FactId[]) => FACTS.filter((id) => mine.includes(id) || add.includes(id));
 
 /** An amount for skimming: whole lakh or crore when it is one (₹6 lakh, ₹12.5 lakh), else every rupee. */
@@ -250,7 +250,7 @@ export function factsOf(c: Case): FactView[] {
   const wc = n(factText(s, 'interest')), dep = n(factText(s, 'depreciation')), loans = s.modes.otherLoans === 'terms' ? (s.runningTerms ?? []).length : 0;
   const first = yearsOf(s).firstInstalment, how = N.facts.how[(s.loan.repayment ?? 'emi') as keyof typeof N.facts.how] ?? N.facts.how.emi;
   const hol = numberOf(s.loan.moratoriumMonths) ?? 0;
-  const g = growthOf(s).pct;
+  const g = growthAt(s);
   const shown: Partial<Record<FactId, { text: string; before?: string; after?: string }>> = {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
     profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },

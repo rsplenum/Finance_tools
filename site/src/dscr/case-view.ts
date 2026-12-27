@@ -9,7 +9,7 @@ import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import type { AssumedLine, Preview, State } from './model';
 import { HEADS, factsUnder, slotsOf, type HeadId } from './heads';
 import { cardsOf, factsOf, factText, money, NEW_BUSINESS, sizingYears, SIZING_KEYS, unanswered, type Case, type FactId } from './worked';
-import { amountOf, pctText } from './model';
+import { amountOf, pctText, setOf } from './model';
 import { monthText } from '../worked/schedule';
 import { termWords } from './rounds';
 import { N } from './words';
@@ -44,6 +44,8 @@ function factValue(c: Case, id: FactId, said: Map<FactId, string>): string {
   const s = c.s, Y = N.yourCase;
   if (id === 'books') return Y.books(s.past?.count ?? 0);
   if (id === 'ahead') {
+    const set = setOf(s);
+    if (set) return Y.set(money(set.profit), pctText(set.pct));
     const est = amountOf(s.ahead?.estimate ?? '');
     if (s.ahead?.by === 'estimate' && est !== undefined) return Y.estimate(money(est));
     const g = amountOf(s.rates.pbdit ?? '');

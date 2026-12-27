@@ -172,6 +172,7 @@ export const W = {
   },
   paper: {
     /** DSCR8 B3 (D-12 points 21, 24, 28, 36): the paper's lines on what was entered, said as what they are. */
+    set: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year, as projected`,
     grows: (first: string, fy: string, rate: string) => `${first} in ${fy}, then growing ${rate} a year: the sales growth given, with the margin as in ${fy}`,
     running: 'Term loans already running',
     noRunning: (wc: boolean) => `Nil. No vehicle, equipment, unsecured or related-party loan is repayable in instalments. ${wc ? 'Interest on working capital (cash credit, overdraft) is shown separately' : 'No working-capital limit (cash credit, overdraft) is furnished'}.`,
@@ -344,6 +345,7 @@ export const N = {
     years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Loan ${i}`,
     loan: { amount: 'Original amount', rate: 'Rate', taken: 'Disbursed in', tenure: 'Tenure' },
     noLoans: 'None running.',
+    set: (x: string, g: string) => `${x} in the first year, then growing ${g} a year`,
     estimate: (x: string) => `An estimate of ${x}`, growth: (x: string) => `Growing ${x} a year`,
     books: (n: number) => `${n} audited ${n === 1 ? 'year' : 'years'}`,
     next: 'See the answer', toCase: 'Your case',

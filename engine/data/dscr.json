@@ -15,7 +15,7 @@
     "leaseRentals": "Lease rentals",
     "existingEmis": "Existing EMIs (interest and principal)",
     "interestAdded": "Interest added to the loan, not paid",
-    "drawings": "Less: the owner’s drawings"
+    "drawings": "Less: drawings"
   },
   "base": {
     "available": ["pat", "depreciation", "nonCash"],

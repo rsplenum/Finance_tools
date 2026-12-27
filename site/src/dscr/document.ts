@@ -24,9 +24,10 @@ import { SITE_NAME } from '../site';
 import { DSCR_TITLES } from '../doc/headings';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
-  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthOf, pctText, reachItems,
+  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthAt, growthOf, setOf, pctText, reachItems,
   type DocFacts, type IscrView, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
+import { rupees } from '../money';
 import { barsOf, barsScale, pastBarsOf } from './worked';
 import { chartHead, chartPer } from '../money';
 import { N, W } from './words';
@@ -307,6 +308,8 @@ function estimateWords(s: State): string {
 
 /** How a line was given, in words. */
 function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[]): string {
+  const set = setOf(s);
+  if (r.key === 'pbdit' && set) return W.paper.set(rupees(set.profit), years[0], pctText(set.pct));
   const cells = s.cells[r.key] ?? [], first = typed(cells[0], r.percent), rateText = s.rates[r.key]?.trim() ?? '';
   const rate = r.key === 'pbdit' && s.ahead?.by === 'estimate' ? estimateWords(s)
     : rateText ? (numberOf(rateText) === undefined ? `"${rateText}" (not read as a percentage)` : `${numberOf(rateText)}%`) : 'a rate still needed';
@@ -316,7 +319,7 @@ function howGiven(s: State, r: RowDef, mode: RowMode | undefined, years: string[
     case 'fall': return `${first} in ${years[0]}, then falling ${rate} a year (written-down value)`;
     case 'sales': {
       // Grows with sales (DSCR row C, point 5): at the profit line's sales growth.
-      const grows = (s.modes.pbdit ?? 'grow') === 'grow', pct = growthOf(s).pct;
+      const grows = (s.modes.pbdit ?? 'grow') === 'grow', at = growthAt(s), pct = at === undefined ? undefined : +at.toFixed(2);
       return `${first} in ${years[0]}, then growing with sales, ${!grows ? 'taken as flat' : pct === undefined ? 'a sales growth still needed' : `${pct}% a year`}`;
     }
     case 'years': return years.map((fy, i) => `${fy}: ${typed(cells[i], r.percent)}`).join('; ');

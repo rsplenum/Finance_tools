@@ -180,6 +180,9 @@ export function setOf(s: State): { profit: number; pct: number } | undefined {
   return s.set && s.set.over === setOver(s) && profit !== undefined && pct !== undefined ? { profit, pct } : undefined;
 }
 
+/** The growth the years ahead run at: the one set on the sliders over the books, else as typed or as the estimate implies. */
+export const growthAt = (s: State): number | undefined => setOf(s)?.pct ?? growthOf(s).pct;
+
 export interface AheadText { by: 'estimate' | 'growth'; estimate: string }
 /** The year after the latest audited one: the year the estimate is for. */
 export const estimateFy = (s: Pick<State, 'latestFy'>) => (s.latestFy && isFy(s.latestFy) ? fyOf(Number(s.latestFy.slice(0, 4)) + 1, 4) : undefined);
@@ -784,7 +787,7 @@ export function assumedIn(s: State, y: Years = yearsOf(s)): AssumedLine[] {
   // Only a page that started from the assumptions has any; answers given from a blank start are the user's own. A running
   // loan's card left on EMI is the one exception: the card asks no more, so the assumption is listed however the page began.
   // The rate an estimate implies (REV7) is a stated assumption however the page began: shown with the rate.
-  const g = s.ahead?.by === 'estimate' ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
+  const g = s.ahead?.by === 'estimate' && !setOf(s) ? growthOf(s).pct : undefined, ahead = ASSUMPTION.aheadEstimate;
   const implied: AssumedLine[] = g === undefined ? [] : [{ id: ahead.id, what: ahead.what, shown: `${ahead.shown}: ${pctText(g)} a year`, brief: `${ahead.brief}: ${pctText(g)} a year`, why: ahead.why, reason: ahead.reason, where: WHERE.aheadEstimate }];
   if (!s.assume) {
     const a = DEFAULTS.assumptions.find((x) => x.id === 'runningEmi');
@@ -1589,7 +1592,7 @@ export function salesByYear(s: State, years: string[]): (number | undefined)[] {
   if (mode === 'years') return years.map((_, i) => amountOf(t[i]));
   const first = amountOf(t[0]);
   if (first === undefined || (mode !== 'grow' && mode !== 'same')) return years.map(() => undefined);
-  const out = series({ kind: mode, first, pct: setOf(s)?.pct ?? growthOf(s).pct }, years.length, 'Sales', years[0] ?? '');
+  const out = series({ kind: mode, first, pct: growthAt(s) }, years.length, 'Sales', years[0] ?? '');
   return Array.isArray(out) ? out : years.map(() => undefined);
 }
 

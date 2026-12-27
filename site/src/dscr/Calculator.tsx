@@ -39,7 +39,7 @@ import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
-  changeLoan, runOf, tenureText, wcByOf, growthOf,
+  changeLoan, runOf, tenureText, wcByOf, growthAt,
   type DocFacts, type PastView, type ProFormaView, type LenderLine, type LenderText, type LenderView, type Line, type LoanText, type DrawText, type Preview, type RowDef, type RowMode, type RunningText, type RunningTermsText, type State, type StatementView, type Years, EXAMPLE_TARGETS, auditedOfWalk} from './model';
 import { checksFor, clearCheck, lenderTyped, ruledOut, type CheckId } from './choices';
 import { Schedule } from './Schedule';
@@ -400,7 +400,7 @@ function RowFields({ s, r, mode, years, update, titled, skip }: { s: State; r: R
   </div>;
   const worked = mode === 'grow' || mode === 'fall' || mode === 'sales' ? rowValues(s, r, years).values : [];
   // Grows with sales (DSCR row C, point 5): at the profit line's sales growth, or the same every year while it is the same.
-  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthOf(s).pct : 0;
+  const salesPct = (s.modes.pbdit ?? 'grow') === 'grow' ? growthAt(s) : 0;
   const salesWords = salesPct === undefined ? 'at the sales growth on the profit line, still to type'
     : salesPct === 0 ? 'the same every year, as sales are taken as flat' : `at the sales growth, ${+salesPct.toFixed(2)}% a year`;
   const lastValue = worked[worked.length - 1];

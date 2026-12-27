@@ -406,7 +406,7 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     const p = preview(s);
     expect(line(p, 'tax')).toEqual(['0', '0', '0', '0']);
     expect(line(p, 'drawings')).toEqual(['1,80,000', '1,80,000', '1,80,000', '1,80,000']);
-    expect(p.statement?.lines.find((l) => l.id === 'drawings')?.label).toBe('Less: the owner’s drawings');
+    expect(p.statement?.lines.find((l) => l.id === 'drawings')?.label).toBe('Less: drawings');
     expect(line(p, 'available')).toEqual(['2,70,000', '3,20,000', '3,75,000', '4,35,500']);
     expect(line(p, 'dscr')).toEqual(['0.79', '0.64', '0.83', '2.08']);
     expect([p.average, p.lowest, p.lowestYear]).toEqual(['0.93', '0.64', '2027-28']);
@@ -417,9 +417,15 @@ describe('who the borrower is, loans already running and the new asset (P1e)', (
     expect([nought.average, line(nought, 'drawings'), nought.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual(['1.41', undefined, false]);
     // Misread: asked again, never taken as none (rule 14).
     expect(preview({ ...s, drawings: 'lots' }).needs.some((n) => n.startsWith('Drawings a month'))).toBe(true);
-    // A firm or a company has no drawings here: what was typed is not counted (its partners' are asked apart).
-    const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' });
-    expect([line(firm, 'drawings'), firm.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual([undefined, false]);
+    // A firm's partners draw too (DESK-DSCR, over DRAW2's proprietor alone): the same 1,80,000 off the cash each year, the tax
+    // as it was without them. A company pays no drawings: what was typed is not counted.
+    const firm = preview({ ...withBorrower(A2, 'firm'), drawings: '15,000' }), none = preview(withBorrower(A2, 'firm'));
+    const cash = (p: Preview) => line(p, 'available')!.map((t) => Number(t!.replace(/,/g, '')));
+    expect(line(firm, 'drawings')).toEqual(['1,80,000', '1,80,000', '1,80,000', '1,80,000']);
+    expect(line(firm, 'tax')).toEqual(line(none, 'tax'));
+    expect(cash(firm)).toEqual(cash(none).map((n) => n - 180000));
+    const company = preview({ ...withBorrower(A2, 'company'), drawings: '15,000' });
+    expect([line(company, 'drawings'), company.assumed.some((a) => a.id.startsWith('drawings'))]).toEqual([undefined, false]);
   });
   it('the borrower says which EMIs to give', () => {
     expect([emisAsk(A2), ...BORROWER_CHOICES.map((b) => emisAsk(withBorrower(A2, b.id)))]).toEqual([
