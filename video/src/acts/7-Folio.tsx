@@ -37,10 +37,10 @@ export const Folio = () => {
   const { w, h } = cardSize(tall), rest = tall ? 16 : 22;
   /* a flap's turn: 180 shut over the middle leaf, `rest` open and still angled to the light */
   const homeA = go(f, HOME, HOME + 9, 0, 1, IN), homeB = go(f, HOME + 5, HOME + 15, 0, 1, IN);
-  const left = mix(mix(180, rest, swing2(f, COVER)), 180, homeB), stand = snap(f, STAND), land = swing2(f, LANDS), right = mix(mix(mix(178.5, 82 - Math.max(0, f - STAND) * 0.15, stand), rest, land), 178.5, homeA);
+  const left = mix(mix(180, rest, swing2(f, COVER)), 180, homeB), stand = snap(f, STAND), land = swing2(f, LANDS), right = mix(mix(mix(178.5, (tall ? 52 : 58) - Math.max(0, f - STAND) * 0.2, stand), rest, land), 178.5, homeA);
   const cams: [number, Camera, ((f: number, at: number) => number)?][] = tall
-    ? [[COVER, { y: -h * 0.42, z: 40, rx: -3, ry: 4 }], [STAND - 2, { y: -h * 0.1, z: 60, rx: 5, ry: -4 }], [LANDS - 2, { y: h * 0.12 + 100, z: -20, rx: 6, ry: 3 }], [HEAD, { y: 120, z: -10, rx: 0, ry: -3 }], [HOME, { z: 0 }, snap]]
-    : [[COVER, { x: -w * 0.5, y: 46, z: -50, ry: 8, rx: 2 }], [STAND - 2, { x: -w * 0.12, y: 46, z: -190, ry: -5, rx: 2 }], [LANDS - 2, { x: w * 0.08, y: 50, z: -110, ry: -7, rx: 2 }], [HEAD, { x: 0, y: 50, z: -80, ry: 0, rx: 3 }], [HOME, { z: 0 }, snap]];
+    ? [[COVER, { y: -h * 0.42, z: 40, rx: -3, ry: 4 }], [STAND - 2, { y: h * 0.06, z: -60, rx: 4, ry: -4 }], [LANDS - 2, { y: h * 0.12 + 100, z: -20, rx: 6, ry: 3 }], [HEAD, { y: 120, z: -10, rx: 0, ry: -3 }], [HOME, { z: 0 }, snap]]
+    : [[COVER, { x: -w * 0.5, y: 46, z: -50, ry: 8, rx: 2 }], [STAND - 2, { x: 0, y: 48, z: -210, ry: -5, rx: 2 }], [LANDS - 2, { x: w * 0.08, y: 50, z: -110, ry: -7, rx: 2 }], [HEAD, { x: 0, y: 50, z: -80, ry: 0, rx: 3 }], [HOME, { z: 0 }, snap]];
   const flap = (which: 'a' | 'b', turn: number, back: ReactNode, inside: ReactNode) => {
     const first = which === 'a', axis = tall ? 'X' : 'Y', sign = tall ? (first ? -1 : 1) : first ? 1 : -1;
     /* the inside faces the lens when the flap lies open; shut, the back does */
@@ -48,7 +48,7 @@ export const Folio = () => {
       {inside}<div style={{ position: 'absolute', inset: 0, backfaceVisibility: 'hidden', transform: `rotate${axis}(180deg)`, transformStyle: 'flat' }}>{back}</div></div>;
   };
   const pageW = w;
-  return <Stage cam={travel(f, {}, cams)}>
+  return <Stage cam={travel(f, {}, cams)} float={go(f, HOME, PACKED - 2, 1, 0)}>
     <Solid w={w} h={h} style={{ transformStyle: 'preserve-3d', visibility: left > 179 ? 'hidden' : 'visible' }}><Leaf label="Formula-Checked Excel" at={T.excel} sheen={T.excel}><Excel w={w} tall={tall} /></Leaf></Solid>
     {flap('b', right, left > 179 ? null : <Back />, <Leaf label="Word File" under="(Your Letterhead)" at={T.word} sheen={T.word + 4}><Word w={pageW} tall={tall} /></Leaf>)}
     {flap('a', left, <ZeroCard />, <Leaf label="Print-Ready PDF" at={T.pdf + 3} sheen={T.pdf + 8}><div style={{ position: 'absolute', left: 0, top: tall ? -w * PAGE * 0.132 : 0 }}><Page name="pdf-cover" w={w} /></div></Leaf>)}

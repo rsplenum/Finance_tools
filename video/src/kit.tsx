@@ -41,9 +41,10 @@ export const travel = (f: number, first: Camera, keys: [number, Camera, ((f: num
 /** How far a stage's camera brings a flat thing at its look-at plane: the scale on screen for a push `z`, and the push for a scale. */
 export const scaleOf = (z: number) => 1600 / (1600 - z);
 export const pushFor = (scale: number) => 1600 * (1 - 1 / scale);
-/** The one stage: 1600 px of perspective, and a world turned under a camera that looks at (x, y), `z` nearer. */
-export const Stage = ({ cam, children, style }: { cam: Camera; children: ReactNode; style?: CSSProperties }) => {
-  const { w, h } = useShot(), { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 } = cam;
+/** The one stage: 1600 px of perspective, and a world turned under a camera that looks at (x, y), `z` nearer. The camera floats a
+    few pixels on two slow waves, so a scene that waits for a word never stands dead still; `float` is how much of it. */
+export const Stage = ({ cam, children, style, float = 1 }: { cam: Camera; children: ReactNode; style?: CSSProperties; float?: number }) => {
+  const { f, w, h } = useShot(), { x: x0 = 0, y: y0 = 0, z = 0, rx = 0, ry: ry0 = 0, rz = 0 } = cam, x = x0 + float * 6 * Math.sin(f / 37), y = y0 + float * 5 * Math.cos(f / 43), ry = ry0 + float * 0.4 * Math.sin(f / 61);
   return <div style={{ position: 'absolute', inset: 0, perspective: 1600, perspectiveOrigin: '50% 50%', ...style }}>
     <div style={{ position: 'absolute', left: w / 2, top: h / 2, width: 0, height: 0, transformStyle: 'preserve-3d', transform: `translateZ(${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) translate3d(${-x}px, ${-y}px, 0)` }}>{children}</div>
   </div>;

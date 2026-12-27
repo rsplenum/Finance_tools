@@ -6,8 +6,8 @@ const SHOWN = /^(Meet|A bank-ready|cash flow|CMA|schedules|eligibility|Three hun
 /** Short pieces of a line, each up from its first word until the next begins. */
 const PIECES = PHRASES.filter((p) => !SHOWN.test(p.text)).flatMap((p) => {
   const words = p.words.map((w) => w.t.trim());
-  /* a piece ends at a comma or before an "and", or where the next word would make it too long */
-  const cut = (most: number) => words.reduce<string[][]>((a, t) => { const last = a[a.length - 1]; if (last && t !== 'and' && !last[last.length - 1].endsWith(',') && [...last, t].join(' ').length <= most) last.push(t); else a.push([t]); return a; }, []);
+  /* a piece of two words or more ends at a comma or before an "and"; any piece ends where the next word would make it too long */
+  const cut = (most: number) => words.reduce<string[][]>((a, t) => { const last = a[a.length - 1]; if (last && (last.length === 1 || (t !== 'and' && !last[last.length - 1].endsWith(','))) && [...last, t].join(' ').length <= most) last.push(t); else a.push([t]); return a; }, []);
   /* the fewest pieces that fit, then as even as they come: never one word left over */
   const n = cut(30).length; let most = 8; while (cut(most).length > n) most++;
   let at = 0;
