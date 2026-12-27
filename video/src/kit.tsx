@@ -128,8 +128,6 @@ export const Ring = ({ at, color, size, x = 0, y = 0 }: { at: number; color: str
 
 /** A glass panel on the dark ground. */
 export const glass = (r = 28): CSSProperties => ({ borderRadius: r, background: 'linear-gradient(158deg, rgba(38,68,106,.92) 0%, rgba(20,40,66,.95) 42%, rgba(12,26,45,.97) 100%)', boxShadow: 'inset 0 1px 0 rgba(214,230,250,.28), inset 0 0 0 1px rgba(160,195,235,.14), 0 40px 80px -30px rgba(0,0,0,.6)' });
-/** The site's own mark. */
-export const Mark = ({ size }: { size: number }) => <svg width={size} height={size} viewBox="0 0 32 32" style={{ flex: 'none', display: 'block' }}><rect width="32" height="32" rx="6" fill="#0f766e" /><path d="M10 8h12M10 13h12M10 13c5 0 7 1.5 7 4s-2 4-7 4l8 6" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 /** A padlock, as an address bar draws it. */
 export const Lock = ({ size, color }: { size: number; color: string }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', display: 'block' }}><rect x="5" y="10.5" width="14" height="10" rx="2.6" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" /></svg>;
 /** A fixed fraction for a thing's number: the same scatter in every render. */

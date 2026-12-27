@@ -5,7 +5,7 @@ import { BACK, GATHER, heapAt, Statements } from './acts/3-Statements';
 import { CLICK, Engine, pillAt } from './acts/4-Engine';
 import { Cockpit } from './acts/5-Cockpit';
 import { Formulas } from './acts/6-Formulas';
-import { lensAt, Loupe, Reveal, THROUGH } from './acts/6-Loupe';
+import { FILLED, lensAt, Loupe, Reveal, THROUGH } from './acts/6-Loupe';
 import { COVER, Folio, HOME } from './acts/7-Folio';
 import { Tab } from './acts/8-Tab';
 import { Captions } from './Captions';
@@ -25,7 +25,7 @@ const Picture = () => {
       <Dossier /><Questions /><Statements /><Engine />
     </>}
     <Reveal at={CLICK + 2} from={pillAt(tall)} last={13}><Dark /><Cockpit /><Loupe /></Reveal>
-    <Reveal at={THROUGH} from={lensAt(THROUGH, tall)} last={13} rim><Dark /><Formulas /><Reveal at={COVER} from={here}><Day /></Reveal><Reveal at={HOME + 3} from={here}><Dark /></Reveal><Folio /><Tab /></Reveal>
+    <Reveal at={THROUGH} from={lensAt(THROUGH, tall)} last={FILLED} first={4}><Dark /><Formulas /><Reveal at={COVER} from={here}><Day /></Reveal><Reveal at={HOME + 3} from={here}><Dark /></Reveal><Folio /><Tab /></Reveal>
     <Captions />
   </>;
 };

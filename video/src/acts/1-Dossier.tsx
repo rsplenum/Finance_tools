@@ -1,4 +1,5 @@
-import { At, C, go, IN, lift, Mark, mix, Page, PAGE, Rise, say, Sheen, snap, Solid, Stage, swing, travel, type, useShot, type Camera } from '../kit';
+import { At, C, go, IN, lift, mix, Page, PAGE, Rise, say, Sheen, snap, Solid, Stage, swing, travel, type, useShot, type Camera } from '../kit';
+import { Logo } from '../brand/Logo';
 import { T } from '../timing';
 
 /** The seven parts, each a page the repo's own tools make. */
@@ -41,12 +42,12 @@ export const Dossier = () => {
   return <>
     <Stage cam={travel(f, { rx: 24, ry: tall ? 5 : 11, z: -150 }, cams)}>
       {/* the pocket the pages stand in */}
-      {sink < 1 && <Solid w={620 * at.k} h={560 * at.k} x={at.x} y={at.y + 30 * at.k + sink * 1300} z={-12} style={{ borderRadius: 26, background: 'linear-gradient(165deg, #2A4E7E 0%, #1E3A5F 45%, #142A47 100%)', boxShadow: lift(1.2) }} />}
+      {sink < 1 && <Solid w={620 * at.k} h={560 * at.k} x={at.x} y={at.y + 30 * at.k + sink * 1300} z={-12} style={{ borderRadius: 26, background: 'linear-gradient(170deg, #2B5080 0%, #17355A 46%, #10263F 100%)', boxShadow: `inset 0 1.5px 0 rgba(255,255,255,.30), inset 0 0 0 1px rgba(255,255,255,.05), 0 2px 4px rgba(9,20,34,.22), 0 18px 34px -12px rgba(9,20,34,.26), 0 60px 90px -26px rgba(9,20,34,.34), 0 120px 160px -50px rgba(9,20,34,.30)` }} />}
       {f < FLIP + 9 && come > 0 && turn < 90 && <Tray tall={tall} y={trayY} turn={turn} held={lands.map((l) => snap(f, l - 5))} />}
       {PARTS.map(([label, name], i) => { const p = pose(i), landed = p.fly >= 1, a = p.fly >= 1 ? Math.exp(-(f - lands[i]) / 4) : 0; return <Solid key={label} w={p.w} h={p.h} x={p.x} y={landed ? trayY : p.y} z={landed ? 3 : p.z} rz={p.rz} rx={landed ? turn : 0} style={{ borderRadius: 8, transformOrigin: '50% 50%', boxShadow: landed ? '0 1px 2px rgba(20,40,68,.3), 0 4px 8px -3px rgba(20,40,68,.3)' : lift(0.35 + 0.5 * Math.sin(p.fly * Math.PI)), ...(landed && { transform: `translate3d(0, ${trayY}px, 0) rotateX(${turn}deg) translate3d(${p.x}px, ${slot(i, tall).y}px, 3px) scale(${1 - a * 0.045})` }) }}><Part name={name} w={p.w} h={p.h} lit={landed ? go(f, lands[i], lands[i] + 16, 0, 1) : 0} /></Solid>; })}
       {/* the report's cover in front of them, and the pocket's own front */}
-      {sink < 1 && <><Solid w={352 * at.k} h={352 * at.k * PAGE} x={at.x} y={at.y + mix(6, -96, up) * at.k + sink * 1300} z={52} style={{ borderRadius: 8, overflow: 'hidden', boxShadow: lift(0.5) }}><Page name="pdf-cover" w={352 * at.k} /><Sheen t={go(f, OPENS + 4, OPENS + 40, 0, 1)} strength={0.35} /></Solid>
-        <Solid w={620 * at.k} h={mix(420, 236, up) * at.k} x={at.x} y={at.y + (310 - mix(420, 236, up) / 2) * at.k + sink * 1300} z={70} style={{ borderRadius: 26, background: 'linear-gradient(170deg, #31598F 0%, #1E3A5F 40%, #162F50 100%)', boxShadow: 'inset 0 2px 0 rgba(255,255,255,.28), 0 -14px 30px -10px rgba(9,20,34,.4)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Mark size={104 * at.k} /><Sheen t={go(f, 2, 44, 0, 1)} strength={0.16} /></Solid></>}
+      {sink < 1 && <><Solid w={352 * at.k} h={352 * at.k * PAGE} x={at.x} y={at.y + mix(6, -96, up) * at.k + sink * 1300} z={52} style={{ borderRadius: 8, overflow: 'hidden', boxShadow: '0 0 0 1px rgba(9,20,34,.10), 0 1px 0 1px rgba(255,255,255,.9), 0 10px 26px -6px rgba(9,20,34,.42), 0 -6px 18px -8px rgba(9,20,34,.28)' }}><Page name="pdf-cover" w={352 * at.k} /><Sheen t={go(f, OPENS + 4, OPENS + 40, 0, 1)} strength={0.35} /></Solid>
+        <Solid w={620 * at.k} h={mix(420, 236, up) * at.k} x={at.x} y={at.y + (310 - mix(420, 236, up) / 2) * at.k + sink * 1300} z={70} style={{ borderRadius: 26, background: 'linear-gradient(170deg, #31598F 0%, #1E3A5F 42%, #142C4B 100%)', boxShadow: 'inset 0 1.5px 0 rgba(255,255,255,.46), inset 0 5px 10px -4px rgba(190,215,250,.22), inset 1px 0 0 rgba(255,255,255,.08), inset -1px 0 0 rgba(255,255,255,.08), inset 0 -1.5px 0 rgba(3,10,20,.5), 0 -2px 3px rgba(9,20,34,.28), 0 -16px 30px -10px rgba(9,20,34,.42)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Logo theme="deboss" size={132 * at.k} /><Sheen t={go(f, 2, 44, 0, 1)} strength={0.16} /></Solid></>}
     </Stage>
     {/* the name, there from the first frame */}
     {f < LEAVE + 16 && <div style={{ position: 'absolute', left: tall ? 0 : 118, right: tall ? 0 : undefined, top: tall ? 232 : 392, display: 'flex', flexDirection: 'column', alignItems: tall ? 'center' : 'flex-start', gap: 26, transform: `translateY(${-go(f, LEAVE, LEAVE + 14, 0, 900, IN)}px)` }}>

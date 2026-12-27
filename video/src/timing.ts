@@ -43,16 +43,17 @@ export const T = {
   hit: Math.round(cues.music.cut[cues.music.cut.length - 1].film * FPS),
 };
 
-/** The music's levels: low under speech, up in each pause of a third of a second or more. The edit is cut to the film (scripts/analyze-audio.mjs). */
-export const MUSIC = { under: 0.16, open: 0.36 };
+/** The music's levels: a bed well under speech, up in the breath between two thoughts (half a second or more), and full again for the last two seconds. The edit is cut to the film, with its vocal pocket (scripts/analyze-audio.mjs). */
+export const MUSIC = { under: 0.09, open: 0.26 };
+const BREATH = 14, RISE = 7, FALL = 7;
 const LEVELS: [number, number][] = (() => {
   const out: [number, number][] = [[0, MUSIC.open]];
   PHRASES.forEach((p, i) => {
     const next = PHRASES[i + 1]?.from ?? TOTAL;
-    if (p.from > out[out.length - 1][0]) out.push([Math.max(out[out.length - 1][0] + 1, p.from - 1), MUSIC.under]);
-    if (next - p.to >= 10) out.push([p.to, MUSIC.under], [p.to + 6, MUSIC.open], [next - 6, MUSIC.open]);
+    if (i === 0) out.push([Math.max(1, p.from - FALL), MUSIC.open], [p.from, MUSIC.under]);
+    if (next - p.to >= BREATH) out.push([p.to, MUSIC.under], [p.to + RISE, MUSIC.open], [next - FALL, MUSIC.open], [next, MUSIC.under]);
   });
-  return out.filter(([f], i) => i === 0 || f > out[i - 1][0]);
+  return out.filter(([f], i) => f < TOTAL && (i === 0 || f > out[i - 1][0]));
 })();
 export const musicAt = (f: number): number => {
   const i = LEVELS.findIndex(([x]) => x > f), [f0, a] = LEVELS[i < 0 ? LEVELS.length - 1 : i - 1], [f1, b] = LEVELS[i < 0 ? LEVELS.length - 1 : i], t = f1 > f0 ? (f - f0) / (f1 - f0) : 1, v = a + (b - a) * t * t * (3 - 2 * t);

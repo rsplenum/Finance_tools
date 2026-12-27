@@ -75,6 +75,8 @@ const shapeOf = (file) => {
  * and the track's own last beat after the last word. One file, exact to the sample; it stays out of git with the rest.
  */
 const LEAD = 1 / 3, TAIL = 5 / 3;
+/** The bed only: a dip where consonants are heard and a little off the top, so the brass keeps its beat and leaves the words alone. */
+const POCKET = 'equalizer=f=2200:t=q:w=1.0:g=-3.5,highshelf=f=6000:g=-2.5';
 const cutMusic = (m, phrases, length) => {
   const at = (start) => phrases.find((p) => p.text.startsWith(start))?.from + LEAD, act2 = at('Any tool'), act3 = at('No sign-up'), total = length + LEAD + TAIL, { bar } = m;
   const run = Math.floor((act3 - 0.1 - act2) / bar), extra = run - (m.bass - m.brass), intro = m.brass - act2 / bar; // the bar of the track at the film's first frame, were the intro long enough
@@ -84,7 +86,7 @@ const cutMusic = (m, phrases, length) => {
   /* [film second it starts, the bar of the track it starts from] */
   const parts = [[0, intro + 4], [act2 - (m.brass - 1) * bar, 1], [act2, m.brass], ...(extra ? [[act2 + (join[1] + extra - m.brass) * bar, join[1]]] : []), [end, m.bass], [hit, m.last]].map(([film, from], i, all) => ({ film, from: from * bar, to: all[i + 1]?.[0] ?? total }));
   const x = 0.012, f = parts.map((p, i) => { const a = Math.max(0, p.from - (i ? x : 0)), d = p.to - p.film + (i ? x : 0) + (i < parts.length - 1 ? x : 0), delay = Math.max(0, p.film - (i ? x : 0)); return `[0:a]atrim=start=${a.toFixed(5)}:duration=${d.toFixed(5)},asetpts=PTS-STARTPTS,afade=t=in:d=${i ? 2 * x : 0.004},afade=t=out:st=${(d - 2 * x).toFixed(5)}:d=${2 * x},adelay=${Math.round(delay * 48000)}S:all=1[p${i}]`; });
-  ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest`, '-c:a', 'pcm_s16le', EDIT]);
+  ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest,${POCKET}`, '-c:a', 'pcm_s16le', EDIT]);
   return parts.map((p) => ({ film: r3(p.film), bar: Math.round((p.from / bar) * 1000) / 1000, to: r3(p.to) }));
 };
 
