@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cma, type Cma, type CmaInput, type Figures, type YearId } from '../engine/cma';
-import { assessed, caseOf, cmaBars, cmaFragilityOf, cmaMakeItWork, cmaMisses, cmaOfficerQueries, pastGrowth, secondPrinted, secondYears, tieOut, type CmaQueryId } from '../engine/cma-officer';
+import { assessed, caseOf, cmaBars, cmaFragilityOf, cmaMakeItWork, cmaMisses, cmaOfficerQueries, cmaRoomTones, pastGrowth, secondPrinted, secondYears, tieOut, type CmaQueryId } from '../engine/cma-officer';
 import { seatCheck, seatRead, seatRun, withSeat } from '../engine/cma-seat';
 import DATA from '../engine/data/cma-officer.json';
 import CMA_TABLE from '../engine/data/cma.json';
@@ -241,6 +241,10 @@ describe('the margin of safety', () => {
     expect(misses({ debtorDays: f.debtors!.room })).toEqual([]); expect(misses({ debtorDays: f.debtors!.room + 1 })).toContain(f.debtors!.breaks);
     expect(misses({ marginPoints: f.margin!.room })).toEqual([]); expect(misses({ marginPoints: f.margin!.room + 0.1 })).toContain(f.margin!.breaks);
     expect(misses({ ratePoints: f.rate!.room })).toEqual([]); expect(misses({ ratePoints: f.rate!.room + 0.05 })).toContain(f.rate!.breaks);
+  });
+  it('reads a fall of 1.5 points in the margin or 5% in sales as low, on the figure as printed (Rahul, 27-12-2026)', () => {
+    expect(cmaRoomTones({ sales: { room: 5.004 }, margin: { room: 1.5 }, debtors: { room: 7.01 }, rate: { room: 0.2 } })).toEqual({ sales: 'low', margin: 'low', debtors: 'fine', rate: 'thin' });
+    expect(cmaRoomTones({ margin: { room: 1.51 }, sales: { room: 5.01 } })).toEqual({ margin: 'fine', sales: 'fine' });
   });
   it('is not given for a case that misses a benchmark as it stands', () => expect(cmaFragilityOf(K)).toBeUndefined());
 });

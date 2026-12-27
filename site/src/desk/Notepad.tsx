@@ -22,7 +22,7 @@ const SAY = {
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
   empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
-  preview: 'Previewing changes', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
+  preview: 'Previewing changes', previewNotes: 'Showing your entered figures · checks reflect the trial', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
   opens: (page?: number) => (page ? `Page ${page} of the report. Shown in full in the download.` : 'Shown in full in the download.'), holds: 'In this chapter',
 };
 
@@ -325,7 +325,7 @@ export function Notepad(p: NotepadProps) {
     <div role="tablist" aria-label={SAY.pages} class="pad-tabs" onKeyDown={onKeys}>{p.tabs.map((t) => <button key={t.id} type="button" role="tab" id={`pad-tab-${t.id}`} data-testid={`pad-tab-${t.id}`} aria-selected={t.id === p.tab} aria-controls="pad-page"
       aria-disabled={shutTab(t.id) || undefined} aria-describedby={shutTab(t.id) ? 'pad-gate' : undefined}
       tabIndex={t.id === p.tab ? 0 : -1} onClick={() => turnTo(t.id)}>{t.name}</button>)}</div>
-    {(gate || trying) && <div class="pad-gate">{gate && <p id="pad-gate" data-testid="pad-gate">{gate}</p>}{trying && <p data-testid="pad-preview" role="status" class="pad-preview">{SAY.preview}</p>}</div>}
+    {(gate || trying) && <div class="pad-gate">{gate && <p id="pad-gate" data-testid="pad-gate">{gate}</p>}{trying && <p data-testid="pad-preview" role="status" class="pad-preview">{p.tab === 'notes' ? SAY.previewNotes : SAY.preview}</p>}</div>}
     <div ref={view} class="pad-view" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div ref={ghost} class="pad-ghost" aria-hidden="true" inert />
       <div key={at} ref={page} id="pad-page" role="tabpanel" aria-labelledby={`pad-tab-${p.tab}`} tabIndex={0} class="pad-page" data-page={at} data-kind={now?.kind}>{body}</div>

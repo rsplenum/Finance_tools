@@ -249,3 +249,9 @@ export function keptBy<A, R extends readonly object[]>(f: (a: A) => R, most = 64
     return r;
   };
 }
+
+export type RoomTone = 'thin' | 'low' | 'fine';
+/** How a cushion reads on every tool: `thin`, one an ordinary month can use up; `low`, no more than the least a credit
+ * officer looks for; else fine. Levels for the colour only (`rooms` in each tool's officer data), read on the figure as
+ * printed, two places: a fall shown as 5% is low, whatever its third. */
+export const roomTone = (v: number, at: { thin: number; low: number }): RoomTone => { const n = Math.round(v * 100) / 100; return n < at.thin ? 'thin' : n <= at.low ? 'low' : 'fine'; };

@@ -6,7 +6,8 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { roomTones, type Fragility, type RoomTone, type StanceId } from '../../../engine/officer';
+import { roomTones, type Fragility, type StanceId } from '../../../engine/officer';
+import type { RoomTone } from '../../../engine/util';
 import { Desk, type DeskLever } from '../MakeItWork';
 import type { Case } from '../../../engine/ratios';
 import { RATIO_SHORT, benchmarkFields, partNote, withBenchmark, type BenchmarkField, type BenchmarkText, type CheckRow } from '../board-model';
@@ -203,22 +204,25 @@ export function CompareTable<C extends { id: string; name: string; checks?: Chec
   </div>;
 }
 
+const UNLOCK = 'Unlock a lever to search';
 /** The three stances (PR-25): a tap sets the sliders; what a side is kept out of them is said under them, once. */
 function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin: own, first }: StancesProps & { pre: string }) {
   const all: (StanceWords & { id: StanceId; label: string })[] = STANCES.map((d) => ({ ...d, ...words?.[d.id] }));
   const now = all.find((d) => d.id === at), seat = now && found[now.id], pct = (n: number) => String(+n.toFixed(1));
-  const cards = all.map((d) => { const x = found[d.id];
-    return { ...d, x, on: d.id === at, sub: !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : d.bare ?? 'Bare minimum' }; });
+  // Every lever kept as entered: there is nothing to search, so the cards say what to do and never wait on a worker.
+  const shut = keeps.length > 0 && keeps.every((k) => k.on);
+  const cards = all.map((d) => { const x = shut ? undefined : found[d.id];
+    return { ...d, x, on: d.id === at, sub: shut ? UNLOCK : !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : d.bare ?? 'Bare minimum' }; });
   // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
   const [tap, setTap] = useState<StanceId>(), same = !moved && tap ? found[tap] : undefined;
   const said = same?.asIs && same.works ? 'Your plan already meets this, so nothing changes.' : !now || !seat ? undefined : !seat.meets ? 'The closest arrangement found still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but misses one with ${now.test}.` : now.says;
   const thin = words ? own : now && !now.shock && seat?.room?.salesPct !== undefined ? seat.room.salesPct < 0.05 ? 'Fragile: with any fall in sales or rise in costs, a benchmark is missed.' : `Fragile: a benchmark is missed once sales fall by more than ${pct(seat.room.salesPct)}%${seat.room.costsPct !== undefined ? ` or costs rise by more than ${pct(seat.room.costsPct)}%` : ''}.` : undefined;
   return <div class="cock-stances" data-testid={`${pre}-stances`}>
     <div class="cock-cards" role="group" aria-label="Ways to meet the benchmarks">
-      {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
+      {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={shut ? 'shut' : !c.x ? 'wait' : c.x.works ? 'works' : 'short'}
         onClick={() => { if (!c.x) return; setTap(c.id); onPick(c.id); }}><b>{c.label}</b><span>{c.sub}</span></button>)}
     </div>
-    <p class="cock-said" aria-live="polite" data-testid={`${pre}-stance-says`}>{said ?? 'Choose one to set the sliders.'}{first && <> {first}</>}{thin && <span class="text-warn"> {thin}</span>}</p>
+    <p class="cock-said" aria-live="polite" data-testid={`${pre}-stance-says`}>{shut ? 'Every lever is kept as entered. Untick one below to search.' : said ?? 'Choose one to set the sliders.'}{first && <> {first}</>}{thin && <span class="text-warn"> {thin}</span>}</p>
     {keeps.length > 0 && <div class="cock-keep" role="group" aria-label="Keep as entered"><span aria-hidden="true">Keep as entered</span>
       {keeps.map((k) => <button key={k.id} type="button" data-testid={`${pre}-lock-${k.id}`} aria-pressed={k.on} class="cock-chip" onClick={k.toggle}>{k.on && <Tick />}{k.name}</button>)}
     </div>}

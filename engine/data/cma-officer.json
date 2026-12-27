@@ -30,6 +30,6 @@
       "growthTimes": 2, "marginPoints": 2, "daysPct": 20, "drawingsPct": 0, "holds": [], "limit": "most",
       "sure": "illustrative", "date": "2026-12-26", "source": "Nothing kept in hand: the margin of safety is worked and shown" }
   ],
-  "rooms": { "sales": { "thin": 1, "low": 5 }, "debtors": { "thin": 2, "low": 7 }, "margin": { "thin": 0.2, "low": 0.5 }, "rate": { "thin": 0.25, "low": 1 },
-    "sure": "illustrative", "date": "2026-12-26", "source": "`low`: what the Balanced arrangement holds. `thin`: a fifth of it or so", "why": "Colours the margin of safety; it decides no verdict" }
+  "rooms": { "sales": { "thin": 1, "low": 5 }, "debtors": { "thin": 2, "low": 7 }, "margin": { "thin": 0.2, "low": 1.5 }, "rate": { "thin": 0.25, "low": 1 },
+    "sure": "illustrative", "date": "2026-12-26", "source": "`low`: a room of this much or less, what the Balanced arrangement holds; for the margin 1.5 points (Rahul, 27-12-2026), above the 0.5 that arrangement holds. `thin`: a fifth of the arrangement's or so", "why": "Colours the margin of safety; it decides no verdict" }
 }

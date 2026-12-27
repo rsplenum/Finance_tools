@@ -132,7 +132,8 @@ describe('three ways to make it work', () => {
   }, 60000);
   it('colours the room left by officer.json’s levels, at the edges', () => {
     expect(roomTones({ salesPct: 0.9, costsPct: 1, ratePoints: 0.2 })).toEqual({ sales: 'thin', costs: 'low', rate: 'thin' });
-    expect(roomTones({ salesPct: 5, costsPct: 4.9, ratePoints: 1 })).toEqual({ sales: 'fine', costs: 'low', rate: 'fine' });
+    expect(roomTones({ salesPct: 5, costsPct: 4.9, ratePoints: 1 })).toEqual({ sales: 'low', costs: 'low', rate: 'low' });
+    expect(roomTones({ salesPct: 5.004, costsPct: 5.01, ratePoints: 1.01 })).toEqual({ sales: 'low', costs: 'fine', rate: 'fine' });
     expect(roomTones({ costsPct: 7 })).toEqual({ costs: 'fine' });
   });
   it('says no room while a benchmark is missed', () => { expect(fragilityOf(case_('laundry'))).toBeUndefined(); });
