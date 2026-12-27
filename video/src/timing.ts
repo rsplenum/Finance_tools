@@ -1,48 +1,59 @@
-import { detents } from './scrub';
+import cues from './cues.json';
 
-/** The one timing manifest: the nine shots, the sounds and the voice. Both shapes of the film read it. */
-export const FPS = 30, TOTAL = 1260;
-
+/**
+ * The one timing manifest. Every beat is a word of the voice, found in the take by scripts/analyze-audio.mjs, so a new
+ * recording moves the whole film with it. Both shapes read this file.
+ */
+export const FPS = 30;
+/** Frames before the voice starts, and after it ends. */
+export const LEAD = 10, TAIL = 50;
+/** Off in both films: Shorts, Reels and LinkedIn lay their own captions over a clean picture. On, the vertical film gets small light words 14% up from its foot; nothing else in the picture moves. */
+export const SHOW_CAPTIONS: boolean = false;
 /** Guides for the parts of a phone's screen an app covers (the bottom 20%, the right 15% lower down). Never on in a render. */
 export const DEBUG_SAFE_ZONE = false;
 
-export const SHOTS = [
-  { id: '1-ColdOpen', from: 0, to: 105 },
-  { id: '2-Suite', from: 105, to: 240 },
-  { id: '3-Pain', from: 240, to: 345 },
-  { id: '4-Cockpit', from: 345, to: 600 },
-  { id: '5-Flyover', from: 600, to: 825 },
-  { id: '6-Formulas', from: 825, to: 990 },
-  { id: '7-Files', from: 990, to: 1095 },
-  { id: '8-Trust', from: 1095, to: 1170 },
-  { id: '9-End', from: 1170, to: 1260 },
-] as const;
-const at = (n: number) => SHOTS[n - 1].from;
+export const frameOf = (seconds: number) => Math.round(LEAD + seconds * FPS);
+export const TOTAL = frameOf(cues.length) + TAIL;
+export const FILES = { voice: 'audio/voiceover_v2.mp3', music: 'audio/music_v2_edit.wav' };
 
-/**
- * The voice. Record scripts/voiceover-script.txt, save it as public/voiceover.mp3 and render: it is found by itself and
- * plays from `from`, with the sounds turned down to `duck` of their level under it. Nothing in the picture moves for it,
- * so the recording must fit the 42 seconds; the render stops when it runs past the end.
- */
-export const VOICE = { file: 'voiceover.mp3', from: 6, duck: 0.45 };
+export interface Said { text: string; from: number; to: number; words: { t: string; from: number; to: number }[] }
+export const PHRASES: Said[] = cues.phrases.map((p) => ({ text: p.text, from: frameOf(p.from), to: frameOf(p.to), words: p.words.map((w) => ({ t: w.t, from: frameOf(w.from), to: frameOf(w.to) })) }));
+/** The line that starts so, and the frame a word of it starts on: a script that no longer says it stops the film. */
+const line = (start: string) => PHRASES.find((p) => p.text.startsWith(start)) ?? (() => { throw new Error(`the script has no line "${start}"`); })();
+const word = (start: string, w: string) => (line(start).words.find((x) => x.t.toLowerCase().startsWith(w)) ?? (() => { throw new Error(`"${start}" has no word "${w}"`); })()).from;
 
-/** Every sound: its stem in public/sfx (made by scripts/generate-sfx.mjs), the film frame it starts on, and its level. */
-export interface Cue { stem: string; at: number; level: number }
-export const CUES: Cue[] = [
-  { stem: 'pulse', at: 0, level: 1 },
-  /* a soft low thump under each change of ground, dark or light */
-  ...[1, 2, 6, 7, 8, 9].map((n) => ({ stem: 'thump', at: at(n), level: 0.85 })),
-  { stem: 'hit', at: at(1) + 4, level: 0.5 }, { stem: 'hit', at: at(1) + 50, level: 0.6 },
-  { stem: 'whoosh', at: at(2) + 4, level: 0.55 }, { stem: 'whoosh', at: at(2) + 124, level: 0.6 },
-  { stem: 'cascade', at: at(3) + 20, level: 0.5 }, { stem: 'whoosh', at: at(3) + 44, level: 0.6 }, { stem: 'thump', at: at(3) + 49, level: 0.8 },
-  { stem: 'whoosh', at: at(4), level: 0.35 },
-  ...detents.map((f) => ({ stem: 'tick', at: at(4) + f, level: 0.42 })),
-  { stem: 'whoosh', at: at(4) + 240, level: 0.6 },
-  { stem: 'tick', at: at(5) + 30, level: 0.5 }, { stem: 'tick', at: at(5) + 36, level: 0.5 },
-  { stem: 'paper', at: at(5) + 74, level: 0.55 }, { stem: 'paper', at: at(5) + 146, level: 0.75 },
-  ...[56, 63, 70, 77, 84].map((f) => ({ stem: 'tick', at: at(6) + f, level: 0.42 })),
-  { stem: 'hit', at: at(6) + 88, level: 0.6 }, { stem: 'chime', at: at(6) + 89, level: 0.8 },
-  ...[4, 11, 18].map((f) => ({ stem: 'paper', at: at(7) + f, level: 0.5 })),
-  ...[2, 22, 42].map((f) => ({ stem: 'hit', at: at(8) + f, level: 0.8 })),
-  { stem: 'chime', at: at(9) + 14, level: 0.45 },
-];
+/** Every beat of the film, by the words it lands on. */
+const at = (start: string) => (w: string) => word(start, w);
+const we = at('We make financial'), file = at('A bank-ready'), first = at('cash flow'), few = at('We make these'), ask = at('by asking'), any = at('Any tool'), hard = at('The hard'), comply = at('that comply'), engine = at('Our engine'), raises = at('and raises'), need = at('Need'), costs = at('costs'), even = at('Even the'), every = at('Every projected'), count = at('Three hundred'), print = at('Print-ready'), excel = at('formula-checked'), doc = at('and a Word'), sign = at('Sign in'), last = at('Try a free');
+export const T = {
+  we: we('we'), financial: we('financial'), reports: we('reports'), banks: we('banks'), sanction: we('sanction'), loanEnd: line('We make financial').to,
+  file: file('a'), one: file('one'), seven: file('seven'), partsWord: file('parts'),
+  parts: [first('cash'), first('ratios'), first('projections'), line('CMA').from, line('schedules').from, line('eligibility').from, word('eligibility', 'estimates')], partsEnd: line('eligibility').to,
+  make: few('we'), minutes: few('minutes'), asking: ask('asking'), few: ask('few'), questions: ask('questions'), questionsEnd: line('by asking').to,
+  any: any('any'), emi: any('emi'), hard: hard('the'), projected: hard('projected'), financials: hard('financials'), comply: comply('comply'), bank: comply('bank'), benchmarks: comply('benchmarks'), benchmarksEnd: line('that comply').to,
+  engine: engine('our'), analyses: engine('analyses'), information: engine('information'), set: engine('set'), real: engine('real'), engineEnd: line('Our engine').to, raises: raises('raises'), queries: raises('queries'), anything: raises('anything'), unviable: raises('unviable'), unviableEnd: line('and raises').to,
+  need: need('need'), numbers: need('numbers'), work: need('work'), tune: line('Fine-tune').from, loan: word('Fine-tune', 'loan'), costs: costs('costs'), timelines: costs('timelines'), sliders: costs('sliders'), slidersEnd: line('costs').to,
+  even: even('even'), level: even('benchmarks'), set2: even('set'), requirement: even('requirement'), requirementEnd: line('Even the').to,
+  every: every('every'), statement: every('statement'), ratio: every('ratio'), three: every('three-case'), sensitivity: every('sensitivity'), together: every('together'), togetherEnd: line('Every projected').to,
+  count: count('three'), live: count('live'), formulas: count('formulas'), excelWord: count('excel'), countEnd: line('Three hundred').to, variance: line('Variance').from, zero: line('zero').from, zeroEnd: line('zero').to,
+  pdf: print('print-ready'), excel: excel('formula-checked'), word: doc('word'), letterhead: doc('letterhead'), wordEnd: line('and a Word').to,
+  signup: line('No sign-up').from, signupEnd: line('No sign-up').to, signin: sign('sign'), save: sign('save'), signinEnd: line('Sign in').to,
+  close: last('try'), preview: last('preview'), dot: last('dot'), closeEnd: line('Try a free').to,
+};
+
+/** The music's levels: a bed well under speech, up in the breath between two thoughts (half a second or more). It never rises after the last word: it dies away there over one second. The edit is cut to the film, with its vocal pocket and that way out (scripts/analyze-audio.mjs). */
+export const MUSIC = { under: 0.09, open: 0.26 };
+const BREATH = 14, RISE = 7, FALL = 7;
+const LEVELS: [number, number][] = (() => {
+  const out: [number, number][] = [[0, MUSIC.open]];
+  PHRASES.forEach((p, i) => {
+    const next = PHRASES[i + 1]?.from ?? p.to;
+    if (i === 0) out.push([Math.max(1, p.from - FALL), MUSIC.open], [p.from, MUSIC.under]);
+    if (next - p.to >= BREATH) out.push([p.to, MUSIC.under], [p.to + RISE, MUSIC.open], [next - FALL, MUSIC.open], [next, MUSIC.under]);
+  });
+  return out.filter(([f], i) => f < TOTAL && (i === 0 || f > out[i - 1][0]));
+})();
+export const musicAt = (f: number): number => {
+  const i = LEVELS.findIndex(([x]) => x > f), [f0, a] = LEVELS[i < 0 ? LEVELS.length - 1 : i - 1], [f1, b] = LEVELS[i < 0 ? LEVELS.length - 1 : i], t = f1 > f0 ? (f - f0) / (f1 - f0) : 1, v = a + (b - a) * t * t * (3 - 2 * t);
+  return v * Math.min(1, (f + 3) / 8);
+};

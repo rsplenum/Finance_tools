@@ -1,27 +1,44 @@
-ARTHAGANIT, 42-SECOND FILM: VOICEOVER
+# ARTHAGANIT, FLAGSHIP FILM V4: VOICEOVER
+#
+# The words of public/audio/voiceover_v2.mp3 exactly as spoken, one line a breath, a blank line between sentences.
+# "Artha Ganit" is written as it is said. Lines that start with # are notes, never read.
+# scripts/analyze-audio.mjs finds each line in the take by the silences between them, and the film follows it.
 
-For Sarvam AI Bulbul. Indian English, one speaker, confident and unhurried, pace 1.0 to 1.1.
-93 words in nine lines. Each line starts at the time beside it, counted from the start of the film, and ends before the next.
-Read only the words after the time. Leave silence between two lines: the sounds under them stay audible.
-Save the whole track as video/public/voiceover.mp3 (it plays from 0:00.2 and must be under 41.8 seconds), then run: npm run render:both
-The sounds drop to under half their level by themselves when the file is there.
+Meet Artha Ganit.
+We make financial reports that banks require before they sanction a loan.
 
-----------------------------------------------------------------
+A bank-ready loan file has one or more of these seven parts:
+cash flow, ratios, projections,
+CMA forms,
+schedules,
+eligibility, and estimates.
 
-0:00.2   Seven bank documents. Zero broken formulas.
+We make these reports in a few minutes,
+by asking only a few simple questions.
 
-0:03.7   From the project report to the repayment schedule, on Arthaganit.
+Any tool can build an EMI schedule.
+The hard part is projected financials
+that comply with bank benchmarks.
 
-0:08.3   One bank query shouldn't break six sheets.
+Our engine analyses your information against set rules in real time,
+and raises queries on anything that may make your project unviable.
 
-0:12.0   Change the moratorium, or raise the loan. DSCR, current ratio, TOL by TNW and project IRR follow at once.
+Need to make the numbers work?
+Fine-tune your loan,
+costs, and timelines with live sliders.
+Even the benchmarks can be set to your requirement.
 
-0:20.3   Cost of project matches means of finance, to the rupee. Three cases tested. All eighty-four instalments, month by month.
+Every projected statement, ratio, and three-case sensitivity test updates together.
 
-0:27.8   Three hundred and eighty-seven live formulas. Variance: zero rupees.
+Three hundred eighty-seven live formulas in Excel.
+Variance...
+zero.
 
-0:33.2   Print the PDF. Check the Excel. Edit the Word copy.
+Print-ready PDF,
+formula-checked Excel,
+and a Word file ready for your letterhead.
 
-0:36.6   No sign-up. No OTP. In your browser.
+No sign-up required.
+Sign in only if you want to save your work.
 
-0:39.2   Arthaganit dot com. Bank-ready loan files.
+Try a free preview at Artha Ganit dot com.

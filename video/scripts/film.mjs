@@ -1,6 +1,5 @@
 /** What the render and the stills share: the bundle, the browser, and a page log that must stay empty. */
 import { existsSync } from 'node:fs';
-import { cpus } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { bundle } from '@remotion/bundler';
 import { selectComposition } from '@remotion/renderer';
@@ -11,7 +10,9 @@ export const SHAPES = { landscape: { id: 'FlagshipLandscape', file: 'flagship-16
  *  Inter loads behind a proxy; the bare headless shell does not); else Remotion fetches its own. */
 const own = [process.env.REMOTION_BROWSER, '/opt/pw-browsers/chromium'].find((p) => p && existsSync(p));
 export const browser = own ? { browserExecutable: own, chromeMode: 'chrome-for-testing' } : {};
-export const concurrency = Math.max(1, cpus().length);
+/** One tab a browser: only the tab in front is painted in time. With four, whole panels went missing from the picture in
+ *  one frame of three. To use more of the machine, run the two films as two processes. */
+export const concurrency = 1;
 
 /** Every warning or error the page prints; the caller stops on any. */
 export const said = [];

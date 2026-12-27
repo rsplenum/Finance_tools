@@ -8,6 +8,8 @@
   "scripts": {
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/test-figures.mjs",
+    "analyze": "node scripts/analyze-audio.mjs",
     "prepare:assets": "node scripts/prepare-assets.mjs",
     "sfx": "node scripts/generate-sfx.mjs",
     "stills": "node scripts/stills.mjs",
@@ -17,6 +19,7 @@
     "contact-sheets": "node scripts/contact-sheets.mjs"
   },
   "dependencies": {
+    "@huggingface/transformers": "4.2.0",
     "@remotion/bundler": "4.0.551",
     "@remotion/cli": "4.0.551",
     "@remotion/google-fonts": "4.0.551",
