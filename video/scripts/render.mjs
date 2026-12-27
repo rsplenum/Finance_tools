@@ -39,8 +39,8 @@ for (const shape of shapes) {
   ff('ffmpeg', ['-v', 'error', '-y', '-i', soundOnly ? done : raw, '-i', sound, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-af', `volume=${gain.toFixed(2)}dB,aresample=192000,alimiter=limit=${(10 ** (PEAK / 20)).toFixed(4)}:attack=4:release=60:level=false,aresample=48000`, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', `${done}.new.mp4`]);
   renameSync(`${done}.new.mp4`, done); rmSync(sound);
   const second = `${HERE}out/${SHAPES[shape].file}.second.mp4`;
-  told = 0; console.log(`${shape}: drawing it a second time`);
-  await draw({ muted: true, outputLocation: second });
+  if (soundOnly && existsSync(second)) console.log(`${shape}: using the second drawing a stopped run left`);
+  else { told = 0; console.log(`${shape}: drawing it a second time`); await draw({ muted: true, outputLocation: `${second}.part.mp4` }); renameSync(`${second}.part.mp4`, second); }
   await mend({ file: done, second, total: composition.durationInFrames, draw: (more) => draw({ muted: true, ...more }), still: (frame, output) => renderStill({ composition, serveUrl: film.serveUrl, inputProps: film.inputProps, frame, output, overwrite: true, onBrowserLog, logLevel: 'error', ...browser }) });
   if (said.length) throw new Error(`the page reported ${said.length}:\n${[...new Set(said)].join('\n')}`);
   rmSync(second);

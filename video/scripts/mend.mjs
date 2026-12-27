@@ -19,6 +19,9 @@ const unlike = (a, i, b, j) => { let n = 0; for (let k = 0; k < SIZE; k++) if (M
 const keysOf = (file) => run('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=pts_time,flags', '-of', 'csv=p=0', file]).trim().split('\n').filter((l) => l.includes(',K')).map((l) => Math.round(parseFloat(l) * FPS)).sort((a, b) => a - b);
 const headOf = (file) => run('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_data', '-show_entries', 'stream=extradata', '-of', 'csv=p=0', file]);
 
+/** The ticks a second that a file's times are counted in: a join of two that differ plays at the wrong speed. */
+const ticksOf = (file) => run('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=time_base', '-of', 'csv=p=0', file]).trim().replace(/^1\/|,$/g, '');
+
 /** `draw({ outputLocation, frameRange })` renders a silent stretch; `still(frame, file)` one frame. Returns the frames mended. */
 export const mend = async ({ file, second, total, draw, still }) => {
   const dir = mkdtempSync(`${tmpdir()}/mend-`), alone = new Map(), mended = new Set(), b = await grid(second);
@@ -36,11 +39,14 @@ export const mend = async ({ file, second, total, draw, still }) => {
       const keys = keysOf(file), from = Math.max(...keys.filter((k) => k <= bad[0])), to = Math.min(total, ...keys.filter((k) => k > bad[0]));
       const at = [from, to].filter((n) => n > 0 && n < total), parts = [0, ...at], i = parts.indexOf(from);
       run('ffmpeg', ['-v', 'error', '-y', '-i', file, '-map', '0:v', '-c', 'copy', ...(at.length ? ['-f', 'segment', '-segment_frames', at.join(','), '-reset_timestamps', '1', '-segment_format', 'mp4', `${dir}/%d.mp4`] : [`${dir}/0.mp4`])]);
-      const was = headOf(`${dir}/${i}.mp4`);
-      await draw({ outputLocation: `${dir}/${i}.mp4`, frameRange: [from, to - 1] });
+      const was = headOf(`${dir}/${i}.mp4`), ticks = ticksOf(`${dir}/${i}.mp4`);
+      await draw({ outputLocation: `${dir}/new.mp4`, frameRange: [from, to - 1] });
+      run('ffmpeg', ['-v', 'error', '-y', '-i', `${dir}/new.mp4`, '-map', '0:v', '-c', 'copy', '-video_track_timescale', ticks, `${dir}/${i}.mp4`]);
       if (headOf(`${dir}/${i}.mp4`) !== was) throw new Error('the new stretch is encoded differently from the film');
       writeFileSync(`${dir}/list.txt`, parts.map((p, n) => `file '${dir}/${n}.mp4'\nduration ${(((parts[n + 1] ?? total) - p) / FPS).toFixed(6)}\n`).join(''));
       run('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${dir}/list.txt`, '-i', file, '-map', '0:v', '-map', '1:a', '-c', 'copy', '-movflags', '+faststart', `${file}.new.mp4`]);
+      const times = run('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', `${file}.new.mp4`]).trim().split('\n').map(parseFloat);
+      if (times.length !== total || times.some((t, f) => Math.abs(t - f / FPS) > 0.002)) throw new Error(`the join is off: ${times.length} frames, first late at ${times.findIndex((t, f) => Math.abs(t - f / FPS) > 0.002)}`);
       renameSync(`${file}.new.mp4`, file);
       bad.filter((f) => f < to).forEach((f) => mended.add(f)); console.log(`drew ${from} to ${to - 1} again`);
     }
