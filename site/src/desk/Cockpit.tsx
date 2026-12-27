@@ -6,7 +6,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { Fragment } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { roomTones, type Fragility, type StanceId } from '../../../engine/officer';
 import type { RoomTone } from '../../../engine/util';
 import { Desk, type DeskLever } from '../MakeItWork';
@@ -88,8 +88,8 @@ export interface CockpitAdapter {
   diagnosis?: string;
   /** What must be put right before any arrangement is relied on, over the stances, with the box that puts it right. */
   callout?: ComponentChildren;
-  /** Why the case misses, and each way that mends it alone. */
-  why?: ComponentChildren; alone?: ComponentChildren;
+  /** Each way that mends the case alone. */
+  alone?: ComponentChildren;
   versions?: VersionsProps; stances?: StancesProps;
   levers: LeverGroup[];
   /** A yes or no of the tool's own, under the ratios: never a slider of two stops, never between the sliders and the verdict. */
@@ -111,8 +111,10 @@ export interface CockpitAdapter {
   cushion?: { room?: Fragility; waiting: boolean; cells?: CushionCell[]; /** The benchmark that fails first, when the engine names it. */ floor?: string };
   /** The ways to repay side by side (`RepayWays`), under the verdict and the cushion. */
   ways?: ComponentChildren;
-  /** More of the tool's own once the case stands, then what is always at the foot. */
-  more?: ComponentChildren; foot?: ComponentChildren;
+  /** More of the tool's own once the case stands. */
+  more?: ComponentChildren;
+  /** The most the owners can bring in, typed: it bounds the stances as a lock does, so it sits with the locks. */
+  most?: ComponentChildren;
 }
 
 /** What may be kept as entered: only that with a slider of its own on the desk, never a lock over nothing (Rahul, UX-97.3). */
@@ -137,11 +139,18 @@ export const leadOf = (before: CheckRow[] | undefined, checks: CheckRow[]) => {
   return at(missed.find((k) => k === 'lowest' || k === 'dscrLowest') ?? missed[0]) ?? at('lowest') ?? at('dscrLowest') ?? checks.find((k) => k.value !== undefined);
 };
 
-/** What is being tried, in one line, with the two ways on beside it (UX-99.2b). It stands under the stances at one height whether or
- * not anything is tried, so a slider under a finger never moves. */
+/** What is being tried, in one line, with the two ways on beside it (UX-99.2b); with nothing tried, the line alone (UX-100): no button
+ * that does nothing. */
 function Trial({ c, stance, held, used }: { c: CockpitAdapter; stance?: string; held?: string; used: boolean }) {
   const { pre, moved, changes, before, checks, ok } = c, box = useRef<HTMLDivElement>(null);
   const lead = moved ? leadOf(before, checks) : undefined, was = lead && before?.find((k) => k.id === lead.id)?.value, [sign, said, ink] = markOf(lead);
+  // The line grows by its buttons as a slider first moves: the page follows by as much, so the slider stays under the finger.
+  const tall = useRef<number>();
+  useLayoutEffect(() => {
+    const el = box.current, h = el?.offsetHeight, was = tall.current;
+    tall.current = h;
+    if (el && h !== undefined && was !== undefined && h !== was && document.activeElement?.closest('.fader-desk') && el.closest('.cockpit')?.contains(document.activeElement)) window.scrollBy(0, h - was);
+  }, [moved]);
   const told = changes.slice(0, stance ? 2 : 1).map(shortMove), more = changes.length - told.length;
   const use = () => { c.onUse(); requestAnimationFrame(() => box.current?.focus({ preventScroll: true })); };
   return <div class="cock-trial" data-testid={`${pre}-trial`} data-on={moved || undefined} data-ok={(moved && ok) || undefined} ref={box} tabIndex={-1}>
@@ -149,10 +158,10 @@ function Trial({ c, stance, held, used }: { c: CockpitAdapter; stance?: string; 
       <b>{stance ? `Previewing ${stance}:` : 'Previewing your changes:'}</b> {told.join(' · ')}{more > 0 && ` · ${more} more`}
       {lead && <> · <span class="num whitespace-nowrap">{RATIO_SHORT[lead.id] ?? lead.label} {was && was !== lead.value && <>{was} → </>}<span class={ink}><span class="sr-only">{said}: </span>{lead.value} <span aria-hidden="true">{sign}</span></span></span></>}
     </> : used ? <><span class="text-good" aria-hidden="true">✓</span> Changes used in your {c.paper}.</> : held ?? `Choose one or move a slider. Your ${c.paper} stays as it is until you use a change.`}</p>
-    <div class="cock-buttons">
-      <button type="button" data-testid={`${pre}-plan-use`} class={FILLED} disabled={!moved} onClick={use}>Use these changes</button>
-      <button type="button" data-testid={`${pre}-plan-back`} class={BUTTON} disabled={!moved} onClick={c.onBack}>Reset</button>
-    </div>
+    {moved && <div class="cock-buttons">
+      <button type="button" data-testid={`${pre}-plan-use`} class={FILLED} onClick={use}>Use these changes</button>
+      <button type="button" data-testid={`${pre}-plan-back`} class={BUTTON} onClick={c.onBack}>Reset</button>
+    </div>}
   </div>;
 }
 
@@ -172,13 +181,12 @@ export function CockpitDesk(c: CockpitAdapter) {
     {c.mend && c.diagnosis && <p data-testid={`${pre}-diagnosis`} class="cock-diagnosis">{keepYears(c.diagnosis)}</p>}
     {gated && c.loss && <p data-testid={`${pre}-why-line`} class="cock-reason">{c.loss}</p>}
     {gated && !loss && !c.diagnosis && <Needed pre={pre} checks={checks} open />}
-    {c.why && <details class="cock-fold cock-why" data-testid={`${pre}-why`}><summary><span>Shortfall, year by year</span></summary><div class="cock-fold-in">{c.why}</div></details>}
     {loss && c.alone}
     {c.versions && (!gated || c.versions.list.length > 0) && <Versions pre={pre} {...c.versions} />}
     {c.callout}
     {stances && <Stances pre={pre} {...stances} tap={moved ? undefined : tap} onPick={(id) => { setTap(id); stances.onPick(id); }} />}
     <Trial c={c} stance={moved && stances?.now ? labelOf(stances.now) : undefined} held={held} used={used} />
-    {stances && <Locks pre={pre} keeps={keepsOn(stances.keeps, c.levers)} />}
+    {(stances || c.most) && <Locks pre={pre} keeps={stances ? keepsOn(stances.keeps, c.levers) : []} most={c.most} />}
     {c.levers.some((g) => g.levers.length > 0) && <div class="cock-desk"><Desk testid={`${pre}-dock`} pre={pre} head="Slide up for more, down for less." groups={c.levers.map((g) => ({ ...g, levers: g.levers.map((x) => ({ ...x, moved: x.m.move !== 'As entered' })) }))} /></div>}
     <div class="cock-act" data-testid={`${pre}-act`} aria-live="polite">
       <p data-testid={`${pre}-plan-count`} class={`cock-count ${ok ? 'text-good' : 'text-bad'}`}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {c.count}</p>
@@ -204,7 +212,6 @@ export function CockpitDesk(c: CockpitAdapter) {
     {!loss && c.ways}
     {whole && c.more && <div class="cock-more">{c.more}</div>}
     {!loss && c.alone}
-    {c.foot}
   </section>;
 }
 
@@ -277,13 +284,14 @@ function Stances({ pre, found, done, now: at, onPick, keeps, tap }: StancesProps
 }
 
 /** What a stance leaves as entered: closed, with how many are held on its row, so the sliders stay in view (UX-99.2c). */
-function Locks({ pre, keeps }: { pre: string; keeps: StancesProps['keeps'] }) {
+function Locks({ pre, keeps, most }: { pre: string; keeps: StancesProps['keeps']; most?: ComponentChildren }) {
   const n = keeps.filter((k) => k.on).length;
-  if (!keeps.length) return null;
+  if (!keeps.length && !most) return null;
   return <details class="cock-locks" data-testid={`${pre}-locks`}><summary><span>Lock levers</span><span class="cock-quiet">{n ? `${n} kept as entered` : 'None'}</span></summary>
-    <div class="cock-keep" role="group" aria-label="Keep as entered">
+    {keeps.length > 0 && <div class="cock-keep" role="group" aria-label="Keep as entered">
       {keeps.map((k) => <button key={k.id} type="button" data-testid={`${pre}-lock-${k.id}`} aria-pressed={k.on} class="cock-chip" onClick={k.toggle}>{k.on && <Tick />}{k.name}</button>)}
-    </div>
+    </div>}
+    {most && <div class="cock-most">{most}</div>}
   </details>;
 }
 

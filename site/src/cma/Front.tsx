@@ -41,7 +41,7 @@ import { OfficerAsks } from '../desk/OfficerAsks';
 import { HintsTick, hintsOn, inLakhs } from '../desk/inputs';
 import { glancePart, reportPages } from '../desk/pages';
 import { usePaid, viability } from '../desk/gate';
-import { Cockpit, type CmaTrial } from './Cockpit';
+import { Cockpit, LIMITS, type CmaTrial } from './Cockpit';
 import { cmaDoc } from './document';
 import { CmaFiles, assumedRows, briefOf, basisEdit, basisRows, caseNotes, usePadDoc } from './desk';
 import { WHY } from './hints';
@@ -392,7 +392,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const totals: Record<string, { label: string; value: string }> = {
     ...(v && last && books ? { limit: { label: `Assessed limit, ${lastFy}`, value: last.text } } : one && !one.aboveLine ? { ahead: { label: F.review.bank, value: rs(one.limit) } } : {}) };
   const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks: live, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
-  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) })))];
+  const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) }))), ...(cmaLv ? [{ id: 'limits', why: LIMITS.brief, ...LIMITS }] : [])];
   const typed = (x: string) => (x.trim() ? `₹${tidyAmount(x)}` : undefined);
   const kpis: SheetKpi[] = [
     { id: 'cc-limit', label: 'Assessed limit', value: last?.text ?? (one && !one.aboveLine ? rs(one.limit) : undefined) },

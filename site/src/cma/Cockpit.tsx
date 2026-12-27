@@ -3,14 +3,13 @@
  * arrangements, the sliders and the versions all stand on one seat (`seat.ts`), so a tap anywhere shows in all of them,
  * and nothing reaches the forms until it is used. Every figure is the engine's; the page works out none.
  */
-import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { capitalMostOf, cmaFragilityOf, cmaRoomTones, pastGrowth, seatRead, seatRun, stepOf, type CmaFragility, type CmaRun, type CmaSeat, type MakeAsk, type SeatId } from '../../../engine/cma-officer';
 import { grossPctOf, lastOf, withSeat } from '../../../engine/cma-seat';
 import DATA from '../../../engine/data/cma-officer.json';
 import { fyLabels, type Figures } from '../../../engine/cma';
 import { inr } from '../../../engine/util';
-import { CheckCard, HINT, STATE, TextField } from '../fields';
+import { CheckCard, HINT, TextField } from '../fields';
 import { CockpitDesk, CompareTable, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
 import { STANCES } from '../desk/stances';
 import { brief, inLakhs } from '../desk/inputs';
@@ -128,14 +127,21 @@ function factsOf(s: CmaState, seat: CmaSeat): { facts: string[]; key: string } {
 export interface CockpitProps {
   s: CmaState; lv: LevelsView; update: Update;
   put: (at: CmaState, changes: CmaChange[]) => void; used: CmaChange[];
-  gated: boolean; mend: boolean; asks?: CockpitAdapter['asks']; why?: ComponentChildren;
+  gated: boolean; mend: boolean; asks?: CockpitAdapter['asks'];
   /** The answers as the sliders would leave them while they hold changes, for the notepad; nothing once they do not. */
   onTrial?: (t: CmaTrial | undefined) => void;
 }
 /** An arrangement being tried: the answers it would write, the cash it lacks at its limit, and its reading. */
 export interface CmaTrial { s: CmaState; short: number; lv: LevelsView }
 
-export function Cockpit({ s, lv, update, put, used, gated, mend, asks, why, onTrial }: CockpitProps) {
+/** How far the sliders and the arrangements go, as the assumptions say it (UX-100). */
+export const LIMITS = {
+  what: 'Range of the sliders',
+  shown: `Debtors at least ${DATA.caps.debtorLeast} days, stock at least ${DATA.caps.stockLeast}, creditors at most ${DATA.caps.creditorMost}`,
+  brief: `Sales growth up to twice the audited years’, gross margin up to ${DATA.stances[2].marginPoints} points above the best audited year.`,
+};
+
+export function Cockpit({ s, lv, update, put, used, gated, mend, asks, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: CmaSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<CmaLock[]>([]), [tapped, setTapped] = useState<string>();
@@ -166,7 +172,7 @@ export function Cockpit({ s, lv, update, put, used, gated, mend, asks, why, onTr
   const said = (t: string) => { const n = amountOf(t); return n === undefined ? t || 'Not entered' : `₹${inr(n)}`; }, line = (k: CmaChange): Moved => ({ key: k.key, label: k.label, was: said(k.was), now: said(k.now) });
 
   const officer: CockpitAdapter = {
-    pre: 'cma', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? 'Make it work' : 'Fine-tune', paper: 'CMA data', mend, gated, ok, count: verdictWords('benchmark', now.counted, now.missCount, now.waiting), why,
+    pre: 'cma', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? 'Make it work' : 'Fine-tune', paper: 'CMA data', mend, gated, ok, count: verdictWords('benchmark', now.counted, now.missCount, now.waiting),
     versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED),
       onOpen: (v) => { const n = trim(s, (v as CmaVersion).seat); setLocks(locks.filter((l) => !KEEPS.find((k) => k.id === l)!.holds.some((h) => h in n))); set(n); },
       // Pinned with every slider's own figure, so it reads the same after an answer moves.
@@ -186,14 +192,8 @@ export function Cockpit({ s, lv, update, put, used, gated, mend, asks, why, onTr
     checks: now.checks, before: lv.checks, benchmarks: { of: cmaBench(s, (run ?? base).input).c, fields: benchmarksOf(s, (run ?? base).input), set: s.benchmarks, onSet: (benchmarks) => update((t) => ({ ...t, benchmarks })), note: now.benchmarks },
     notes: now.collateralNote && <p data-testid="cma-collateral-note" class={HINT}>{now.collateralNote}</p>,
     cushion: { waiting: !rested || rested.on !== a, cells: cushionCells(rested?.on === a ? rested.room : undefined) },
-    foot: <details class="cock-fold" data-testid="cma-limits">
-      <summary><span>Limits on the sliders</span></summary>
-      <div class="cock-fold-in">
-        <TextField id="fld-cma-promotersMost" label="Maximum capital the promoters can bring in, if known" hint={`If blank, up to the net worth in the latest audited year.`} unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost)}
-          said={bad(s.promotersMost) ? misread.amount('the promoters’ maximum capital', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((t) => ({ ...t, promotersMost }))} />
-        <p class={`${HINT} ${STATE}`}>{`Debtor days at least ${DATA.caps.debtorLeast}, stock days at least ${DATA.caps.stockLeast}, creditor days at most ${DATA.caps.creditorMost}. Sales growth up to twice the audited years’, gross margin up to ${DATA.stances[2].marginPoints} points above the best audited year.`}</p>
-      </div>
-    </details>,
+    most: <TextField id="fld-cma-promotersMost" label="Maximum capital the promoters can bring in, if known" hint={`If blank, up to the net worth in the latest audited year.`} unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost)}
+      said={bad(s.promotersMost) ? misread.amount('the promoters’ maximum capital', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((t) => ({ ...t, promotersMost }))} />,
   };
   return <CockpitDesk {...officer} />;
 }

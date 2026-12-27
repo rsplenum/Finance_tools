@@ -45,19 +45,22 @@
 /* Why the case falls short, in a sentence or two: the first thing read. */
 .cock-diagnosis { margin-top: 0.5rem; padding-left: 0.75rem; border-left: 2px solid var(--bad); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); }
 /* A figure left at nil that makes everything under it read too high, with its box (UX-99.7). */
-.cock-callout { display: grid; gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--warn); border-radius: 12px; background: color-mix(in oklch, var(--warn) 8%, transparent); }
+.cock-callout { display: grid; gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in oklch, var(--ink) 3.5%, transparent); }
 .cock-callout > p { font-size: 0.875rem; line-height: 1.45; color: var(--ink); }
 .cock-callout form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
 .cock-callout label { display: flex; flex: 1 1 14rem; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
-.cock-callout label > span:last-child { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding-left: 0.625rem; border: 1px solid var(--field-line, var(--ink-muted)); border-radius: 8px; background: var(--field); }
+.cock-callout label > span:last-child { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding-left: 0.75rem; border: 1px solid var(--color-edge); border-radius: var(--radius-control, 8px); background: var(--field); color: var(--ink-muted); }
+/* One quiet ring round the whole box while it is typed in, the ink's own: never a second one inside it (UX-100). */
+.cock-callout label > span:last-child:focus-within { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.cock-callout input:is(:focus, :focus-visible) { outline: none; }
 .cock-callout input { width: 6.5rem; min-width: 0; height: 2.75rem; padding: 0 0.5rem; border: 0; background: transparent; font-size: 1rem; color: var(--ink); }
-/* What is being tried (UX-99.2b): one height with or without a trial, so no slider moves under a finger. */
-.cock-trial { display: grid; align-content: space-between; gap: 0.5rem; min-height: 6.75rem; margin-top: 0.75rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; }
+/* What is being tried (UX-99.2b), with the two ways on beside it; with nothing tried, one quiet line and no button (UX-100). */
+.cock-trial { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.75rem; }
+.cock-trial[data-on] { padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; }
 .cock-trial[data-on] { border-color: var(--ink); }
 .cock-trial:focus { outline: none; }
-.cock-trial-say { font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
+.cock-trial-say { flex: 1 1 14rem; min-width: 0; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
 .cock-trial[data-on] .cock-trial-say { color: var(--ink); }
-.cock-trial .cock-buttons :disabled { opacity: 0.45; cursor: default; }
 /* The levers kept as entered: one closed row. */
 .cock-locks { margin-top: 0.375rem; }
 .cock-locks > summary { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; cursor: pointer; list-style: none; font-size: 0.8125rem; color: var(--ink); }
@@ -192,8 +195,6 @@
 }
 /* With a benchmark missed there is no room to measure: one line in the strip's own place and height, so nothing under it jumps. */
 .cock-none { display: flex; align-items: center; min-height: 5.75rem; padding: 0 0.875rem; border: 1px solid var(--line); border-radius: 12px; font-size: 0.9375rem; font-weight: 500; color: var(--ink); }
-.cock-why { margin-top: 0.75rem; border-bottom: 1px solid var(--line); }
-.cock-why .mend-chart { margin-top: 0; }
 /* A phone's readouts (Rahul, 26-12-2026): the rupee sign small and light, so each figure stands apart from the next, with
  * air to the knob under it and to the frame. */
 @container (max-width: 26rem) {

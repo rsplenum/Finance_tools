@@ -11,12 +11,12 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { isoDate } from '../download';
 import { fileName, statementDoc } from './document';
 import { readBack as amountRead } from '../amount';
-import { afterDraw, useStart, BUTTON, STEP_HEAD, ToolTitle, Choice, focusBox, goTo, HINT, keepYears, LABEL, RequiredBox, TextField, Tick } from '../fields';
+import { afterDraw, useStart, BUTTON, STEP_HEAD, ToolTitle, Choice, focusBox, goTo, HINT, LABEL, RequiredBox, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
 import { Stop as EngineStop } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
-import { Asked, Pin, Tests, toBlock, Weigh, YearBars } from '../worked/answer/parts';
+import { Asked, Pin, toBlock } from '../worked/answer/parts';
 import { storyOf } from './answer';
 import { Rupee } from './Case';
 import { DocFactsForm, InPlace, needLinks, type Update } from './Calculator';
@@ -31,14 +31,14 @@ import {
   type SizingKey, type Case, type FactId,
 } from './worked';
 import { KEPT_VERSION } from './worked';
-import { amountOf, misfitsOf, runOf, yearsOf } from './model';
+import { amountOf, misfitsOf } from './model';
 import { inLakhs } from '../desk/inputs';
 import { AskHelp } from './AskHelp';
 import { MISFIT_STEP, MisfitNote, Misfits } from './Misfits';
 import { caseOf, VARIANTS, type CaseRow } from './case-view';
 import { Sheet } from '../worked/Sheet';
 import { AheadAsk, BooksAsk, LoansAsk, RepayAsk, SizeAsk, YearsAsk } from './LoanAsk';
-import { N, STORY, W } from './words';
+import { N } from './words';
 import { ExampleLink, ExampleScope, caseIn, entryOf, libraryOf, useExample } from '../LoadExample';
 import { DSCR_EXAMPLES } from './examples';
 import { carriedDscr, carriedDscrCase, carriedDscrExample } from './carry';
@@ -55,7 +55,7 @@ import { MEASURE } from '../worked/Desk';
 import { DeskFoot, HintsTick, OfficerAsks, assumedLines, glancePart, hintsOn, reportPages, useDesk, usePaid, viability } from '../desk';
 import type { DeskConfig } from '../desk/contract';
 import type { Moved } from '../desk/Cockpit';
-import { Cockpit, type DscrTrial } from './Cockpit';
+import { Cockpit, LIMITS, type DscrTrial } from './Cockpit';
 import { DscrFiles, assumedEdit, assumedRows, boxOf, caseNotes, termRows, usePadDoc } from './desk';
 import { D, WHY } from './desk-words';
 import { dscrAsks, dscrNotes } from './officer-notes';
@@ -150,7 +150,6 @@ export function DscrWorked() {
   // What the last change used from the cockpit moved, each with what it was (UX-98).
   const [used, setUsed] = useState<Moved[]>([]);
   // The year weighed (Demo B): the lowest until another is tapped in the strip.
-  const [yr, setYr] = useState<string>();
   // The desk comes after the case it walks: what loads a case turns the page through this.
   const turn = useRef<(id: Stop) => void>(() => {}), setHead = (id: Stop) => turn.current(id), headNow = useRef<Stop>('who');
   // Your case's one sheet (FLOW2): the row open in it; and for each assumption no box holds, changed there, the line as the
@@ -298,8 +297,7 @@ export function DscrWorked() {
   const flow: Flow = { tool: 'dscr', at: whole ? 'answer' : 'form', way: pro ? 'pro' : 'simple',
     // The figures wait on the facts, never on the lender's target: with the facts in and no target they stand, provisional (D-UX-358).
     left: Math.max(p.statement && !p.blocked ? 0 : Math.max(1, p.needs.length), left.length) };
-  const story = storyOf(p, r, [], target.minimum), S = STORY;
-  const run = runOf(c.s, yearsOf(c.s));
+  const story = storyOf(p, r, [], target.minimum);
   // 1. Can my business carry this loan? The one word, the one sentence; what is still needed in its place while it waits.
   const needs = r.state === 'wait' && !p.blocked;
   // The engine's block said where the answer goes (EDGE1, UX-49.1), as every tool says it.
@@ -307,55 +305,6 @@ export function DscrWorked() {
   const can = stuck ? <EngineStop id="answer" testid="reading" q={story.can.q} blocked={stuck} contact={!!p.blocked} fixes={[]} /> : <Asked id="answer" testid="reading" first fig="sentence" q={story.can.q} word={story.can.word} a={needs ? undefined : story.can.a} state={r.state} pencil={pencil} spoken={r.text}>
     {needs && <Needs c={c} p={p} go={toBox} />}
   </Asked>;
-
-  // 2. Why, or why not (Demo B, UX-19.5): one year weighed, the lowest until another is tapped; how far it holds as one
-  // figure; every year as a strip of cells; the tests; the loan's instalment and interest. The same in both views.
-  const w = whole ? story.why : undefined, k = w?.key;
-  const atYear = w && (w.years.find((y) => y.key === yr) ?? w.years.find((y) => y.label === w.low && !y.key.startsWith('past-')) ?? w.years[w.years.length - 1]);
-  const top = w ? Math.max(1, ...w.years.map((y) => Math.max(y.cash, y.due, w.level !== undefined ? w.level * y.due : 0))) * 1.04 : 1;
-  const lineAt = (fy: string, id: string) => { const i = p.statement?.years.indexOf(fy) ?? -1; return i >= 0 ? p.statement!.lines.find((l) => l.id === id)?.values[i] : undefined; };
-  const pastYear = !!atYear?.key.startsWith('past-'), lowAt = !!atYear && !pastYear && atYear.label === w?.low;
-  const figAt = (id: 'available' | 'service', n: number) => { const t = atYear && !pastYear ? lineAt(atYear.label, id) : undefined; return rupees(t ?? inr(n)); };
-  const yearNote = atYear && w?.notes.find((n) => n.startsWith(`${atYear.label}:`));
-  const notes = w && <>
-    {w.notes.slice(1).filter((n) => !/^\d{4}-\d\d: /.test(n)).map((n) => <p key={n}>{keepYears(n)}</p>)}
-    {run && <p data-testid="years-run">{W.start.run(run.past[0] ?? run.drawn, run.drawn, run.repay, run.holiday)}</p>}
-    {story.state === 'carries' && p.fewest && <p data-testid="dscr-fewest-line">{p.fewest.text}</p>}
-    {p.past?.reconcile && <p data-testid="years-reconcile" class="text-ink">{p.past.reconcile}</p>}
-  </>;
-  // ISCR (Rahul, 14-12-2026): the interest cover beside the lender's tests, the ratio alone.
-  const ic = w?.iscr;
-  // The benchmarks themselves are the cockpit's, over this; here only what it does not say.
-  const tests = w && <>
-    {ic && <div data-testid="iscr" class="mt-6">
-      <Tests testid="iscr-tests" caption={S.why.iscr.caption} head={{ ...S.why.tests, what: S.why.iscr.what }} yes={S.why.tests.yes} no={S.why.tests.no} rows={ic.rows}
-        tid={(id) => ({ 'iscr-minimum': 'dscr-iscr-lowest', 'iscr-average': 'dscr-iscr-average' })[id]} />
-      <p class="ans-note mt-2">{S.why.iscr.level}{ic.whole ? ` ${S.why.iscr.whole}` : ''}</p>
-    </div>}
-  </>;
-  // The years before any loan is repaid have no debt service to weigh: the picture starts at the first that has (UX-99.6).
-  const firstDue = w ? w.years.findIndex((y) => y.due > 0) : 0, dueYears = w ? w.years.slice(Math.max(0, firstDue)) : [];
-  const yearsIn = w && <><p class="ans-note mt-1 text-ink">{w.a}</p>
-    <div class="ans-why">
-      <div class="min-w-0">
-        {atYear && <Weigh row={atYear} top={top} level={w.level} title={lowAt ? S.why.key(atYear.label) : S.why.one(atYear.label, pastYear)}
-          cash={{ label: S.why.names.cash, value: figAt('available', atYear.cash) }} due={{ label: S.why.names.due, value: figAt('service', atYear.due) }}
-          gap={lowAt && k?.gap ? { label: (k.gap.short ? S.why.names.short : S.why.names.above)(w.levelText), value: k.gap.text, short: k.gap.short } : undefined}
-          mark={w.levelText.trim() ? S.why.names.mark(w.levelText) : undefined} />}
-      </div>
-      <div class="min-w-0">
-        <h3 class="ans-h3">{S.why.every}</h3>
-        <p class="ans-note mt-1">{S.why.tap}</p>
-        {dueYears.length > 0 && atYear && <YearBars rows={dueYears} low={w.low} at={atYear.key} level={w.level} levelText={w.levelText} label={S.why.picture(dueYears.length)} onPick={setYr} />}
-        <div class="ans-note space-y-1">
-          {yearNote && <p data-testid="part-line">{keepYears(yearNote)}</p>}
-          {pastYear && <p>{W.kindLead}</p>}
-          {notes}
-        </div>
-        {tests}
-      </div>
-    </div>
-  </>;
 
   // Your case (FLOW2): every fact, whose it is; the stop and the paper's first part read it alike.
   const view = useMemo(() => caseOf(c, p, Object.values(kept).map((k) => k.line)), [c, p, kept]);
@@ -514,7 +463,7 @@ export function DscrWorked() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
     <div class={MEASURE}>
       {!whole && <div class="max-w-3xl" aria-live="polite">{can}</div>}
-      {whole && <div id="answer"><Cockpit s={c.s} update={change} put={put} used={used} gated={gated} mend={!viable} why={gated && !trial ? yearsIn : undefined} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} /></div>}
+      {whole && <div id="answer"><Cockpit s={c.s} update={change} put={put} used={used} gated={gated} mend={!viable} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} /></div>}
       <Misfits ms={misfits} update={change} />
       {whole && !gated && <><div class="mt-10 max-w-3xl"><DocFactsForm s={c.s} update={update} /></div></>}
     </div>
@@ -586,7 +535,7 @@ export function DscrWorked() {
   const pane = desk.pane({ queries: live, parts, left: left.length, figures, stuck, gate: gated ? (trial?.ok ? D.gateTry : D.gate) : undefined, toNext: () => { const st = steps.find((x) => stepLeft(c, x) > 0); if (st) goHead(st.id); },
     ...(whole ? { verdict: [ok ? D.works : D.short, ...(now_.lowest ? [D.lowest(now_.lowest)] : [])].join(' · ') } : {}),
     ...(trial ? { preview: { glance: tryGlance } } : {}),
-    known: { kpis: dscrKpis }, assumed: { lines: made ? assumedLines(made.doc, () => undefined) : [], rows: assumedList.map((x) => x.row), editLine: () => undefined, editRow: (a) => { const r = assumedList.find((x) => x.row.id === a.id)?.from; return r && padRow(r); } },
+    known: { kpis: dscrKpis }, assumed: { lines: made ? assumedLines(made.doc, () => undefined) : [], rows: [...assumedList.map((x) => x.row), ...(whole ? [{ id: 'limits', why: LIMITS.brief, ...LIMITS }] : [])], editLine: () => undefined, editRow: (a) => { const r = assumedList.find((x) => x.row.id === a.id)?.from; return r && padRow(r); } },
     ...(made && padPages ? { paper: { doc: made.doc, ...padPages, files: <DscrFiles s={c.s} p={p} view={view} asked={unansweredNeeds(c)} total={made.pages.total} /> } } : {}),
   });
   return <ExampleScope c={ex.on ? exCase() : caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onKeyDown={desk.onEnter} onClickCapture={linked}>
@@ -662,7 +611,6 @@ function ProfitParts({ given, onUse }: { given?: string[]; onUse: (total: string
 }
 
 /** A statement's figure as rupees, a loss with a true minus sign before the ₹. */
-const rupees = (t: string) => (t.startsWith('-') ? `−₹${t.slice(1)}` : `₹${t}`);
 
 const KEPT = 'Your answers stay on this device, in this browser only.';
 /** The kept line, true for a device signed in to an account (SUBS7): a client's projects then travel, sealed. Read after the page wakes, so the server's page and the first paint agree. */

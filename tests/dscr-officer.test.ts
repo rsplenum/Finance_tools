@@ -264,6 +264,18 @@ describe('why the DSCR falls short, worked by hand', () => {
     expect(d.before).toBeCloseTo(651562.5, 2); expect(d.cash).toBeCloseTo(411562.5, 2); expect(d.proposed).toBeCloseTo(406250, 2);
     expect(d.drawingsPct).toBeCloseTo((240000 / 651562.5) * 100, 6); expect(d.loadPct).toBeCloseTo((406250 / 411562.5) * 100, 6);
   });
+  /* With ₹6,00,000 of profit before interest, depreciation and tax: cash = 75% × (6,00,000 − 1,00,000 − 1,06,250) + 1,00,000 + 1,06,250
+   * = 5,01,562.50 against 4,06,250 due, a DSCR of 1.23. ₹20,000 a month is 2,40,000 a year: 2,61,562.50 is left, 1.55 times short. */
+  it('nothing drawn: the cash read is the whole of it, and no word of drawings (UX-100)', () => {
+    const d = dscrDiagnosisOf({ ...HAND, proj: years({ pbdit: 6_00_000 }) })!;
+    expect(d.drawings).toBe(0); expect(d.cash).toBeCloseTo(501562.5, 2); expect(d.before).toBeCloseTo(501562.5, 2); expect(d.loadPct).toBeCloseTo((406250 / 501562.5) * 100, 6);
+    expect(d.drivers).not.toContain('drawings'); expect(d.drawn).toBeUndefined();
+  });
+  it('₹20,000 a month drawn: the cash read is what is left, and the drawings are named, as they alone put it below the instalments (UX-100)', () => {
+    const d = dscrDiagnosisOf({ ...HAND, proj: years({ pbdit: 6_00_000, drawings: 20_000 * 12 }) })!;
+    expect(d.drawings).toBe(240000); expect(d.before).toBeCloseTo(501562.5, 2); expect(d.cash).toBeCloseTo(261562.5, 2); expect(d.service).toBeCloseTo(406250, 2);
+    expect(d.loadPct).toBeCloseTo((406250 / 261562.5) * 100, 6); expect(d.drawn).toBe(true); expect(d.drivers).toContain('drawings');
+  });
   it('the loans already running: 2,50,000 a year beside it, and alone the new loan passes', () => {
     /* Interest of 25,000 of the older loan costs the profit 75% of it after tax and is added back: cash 6,57,812.50;
      * debt service 4,06,250 + 2,50,000 = 6,56,250. */

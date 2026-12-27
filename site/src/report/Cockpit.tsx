@@ -40,8 +40,8 @@ export interface CockpitProps {
   /** The arrangement written into the answers, and each figure it changed; what the last one changed, with its way back. */
   put: (at: ReportState, changes: PlanChange[]) => void; used: PlanChange[];
   locks: LockId[]; setLocks: (l: LockId[]) => void;
-  /** Why the plan misses, over the controls; the ways that mend it alone, under them. */
-  why?: ComponentChildren; alone?: ComponentChildren;
+  /** The ways that mend it alone, under the controls. */
+  alone?: ComponentChildren;
   /** The first full year loses money before the loan: its own ways lead, and no stance is offered. */
   loss?: boolean;
   /** A benchmark is missed or the cash runs out: the cockpit is Make it work, else fine-tuning. */
@@ -55,7 +55,7 @@ export interface CockpitProps {
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, locks, setLocks, why, alone, loss, mend, gated, asks, collateral, onTrial }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, locks, setLocks, alone, loss, mend, gated, asks, collateral, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED }), [tapped, setTapped] = useState<string>();
@@ -102,7 +102,7 @@ export function Cockpit({ s, p, update, put, used, locks, setLocks, why, alone, 
 
   const officer: CockpitAdapter = {
     pre: 'rep', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? W.work : W.tune, paper: 'report', mend, gated, ok, count: b.count,
-    loss: loss && p.operating ? p.operating.brief ?? p.operating.line : undefined, why, alone,
+    loss: loss && p.operating ? p.operating.brief ?? p.operating.line : undefined, alone,
     versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED), // A version opened moves what it was pinned with, so a lock over any of it comes off.
       onOpen: (v) => { const n = ofVersion(s, v as Version); setLocks(locks.filter((l) => !moves(n, l))); set(n); },
       make: (name) => versionOf(s, a, `v${Date.now().toString(36)}`, name),
@@ -117,21 +117,15 @@ export function Cockpit({ s, p, update, put, used, locks, setLocks, why, alone, 
     changes: (moved ? seat.changes : used).map((c) => ({ key: c.key, label: c.label, text: c.text, brief: c.text ?? briefMove(c), was: figureText(c.key, c.was), now: figureText(c.key, c.now) })),
     after: trial && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${trial.over ? 'font-medium text-bad' : 'text-ink'}`}>{trial.promoters}</p>,
     checks, before: boardOf(plan, AS_TYPED)?.checks, benchmarks: { set: s.benchmarks, onSet: (benchmarks) => update((x) => ({ ...x, benchmarks })), note: p.benchmarks },
-    notes: checks.filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>),
+    notes: <>{checks.filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>)}
+      {plan.mudraShort && <p data-testid="rep-mudra-short" class={`${STATE} text-warn`}>{plan.mudraShort}</p>}</>,
     reading: ic && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>,
     cushion: { room: rested?.room, waiting: !rested },
     ways: <Repay s={settled} mine={s} on={rested?.on ?? ''} a={a} set={set} />,
     more: <StressDrawer s={settled} on={rested?.on ?? ''} />,
-    foot: <details class="cock-fold" data-testid="rep-limits">
-      <summary><span>Limits on the sliders</span></summary>
-      <div class="cock-fold-in">
-        <TextField id="fld-promotersMost" label="Maximum promoters’ contribution, if known" hint={W.most}
-          unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost)}
-          said={bad(s.promotersMost) ? misread.amount('the maximum promoters’ contribution', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />
-        <p data-testid="rep-plan-limits" class={HINT}>{plan.limits}{plan.atLimit ? ` ${plan.atLimit}` : ''}</p>
-        {plan.mudraShort && <p data-testid="rep-mudra-short" class={`mt-2 ${STATE} text-warn`}>{plan.mudraShort}</p>}
-      </div>
-    </details>,
+    most: <TextField id="fld-promotersMost" label="Maximum promoters’ contribution, if known" hint={W.most}
+      unit="₹" inputMode="decimal" value={s.promotersMost} tidy={tidyAmount} invalid={bad(s.promotersMost)}
+      said={bad(s.promotersMost) ? misread.amount('the maximum promoters’ contribution', '10,00,000 or 10 L') : undefined} onCommit={(promotersMost) => update((x) => ({ ...x, promotersMost }))} />,
   };
   return <CockpitDesk {...officer} />;
 }

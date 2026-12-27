@@ -99,9 +99,19 @@ describe('the average reads the same wherever it is printed', () => {
 
 describe('why it falls short, in words', () => {
   it('the press over five years: the instalments’ share of the cash, and the tenure', () => {
-    expect(diagnosisOf(press, dscrCaseOf(press)!)).toBe('Loan instalments of ₹10.44 L take 88% of the ₹11.91 L cash flow in 2027-28. A tenure of 5 years is too short for this loan.');
+    expect(diagnosisOf(dscrCaseOf(press)!)).toBe('Loan instalments of ₹10.44 L take 88% of the ₹11.91 L cash flow in 2027-28. A tenure of 5 years is too short for this loan.');
   });
-  it('nothing once both benchmarks are met', () => { const s = applyDscrSeat(press, { tenure: 84 }).s; expect(diagnosisOf(s, dscrCaseOf(s)!)).toBeUndefined(); });
+  /* Cash of 11,90,925 less 20,000 × 12 = 2,40,000 is 9,50,925, against 10,43,636 of instalments (12 × ₹86,970, and the rounding
+   * of an exact EMI): 0.91 times. */
+  it('₹20,000 a month drawn: what is left after them, never the cash before (UX-100)', () => {
+    const drawn = { ...press, drawings: '20,000' } as State;
+    expect(diagnosisOf(dscrCaseOf(drawn)!)).toBe('After ₹2.40 L of drawings, cash flow is ₹9.51 L in 2027-28, short of the ₹10.44 L loan instalments. A tenure of 5 years is too short for this loan.');
+    // Rahul's own figure, ₹8.91 L, is ₹25,000 a month: 11,90,925 − 3,00,000.
+    expect(diagnosisOf(dscrCaseOf({ ...drawn, drawings: '25,000' } as State)!)).toContain('After ₹3.00 L of drawings, cash flow is ₹8.91 L in 2027-28, short of the ₹10.44 L loan instalments.');
+    // Drawings the cash can bear are still taken first, and said.
+    expect(diagnosisOf(dscrCaseOf({ ...drawn, drawings: '5,000' } as State)!)).toBe('After ₹60,000 of drawings, loan instalments of ₹10.44 L take 92% of the ₹11.31 L cash flow in 2027-28. A tenure of 5 years is too short for this loan.');
+  });
+  it('nothing once both benchmarks are met', () => { const s = applyDscrSeat(press, { tenure: 84 }).s; expect(diagnosisOf(dscrCaseOf(s)!)).toBeUndefined(); });
 });
 
 describe('a move on the trial line', () => {

@@ -299,6 +299,8 @@ export interface DscrDiagnosis {
   /** The year's cash for debt service, and before the drawings came out of it. */
   cash: number; before: number;
   drawings: number; existing: number; proposed: number;
+  /** The drawings alone put the year below its debt service: the cash covers it before them and not after. */
+  drawn?: true;
   /** The year's whole debt service, and the cash the existing loans leave for the new one. */
   service: number; left: number; /** The new loan's interest in the year. */ interest: number;
   /** The year's debt service as a share of the cash, the drawings of the cash before them, percent. */
@@ -332,10 +334,11 @@ export function dscrDiagnosisOf(c: DscrCase, a: DscrSeat = {}, r = runSeat(c, a)
     ['loan', before > 0],
   ];
   const main = all.find(([, is]) => is)?.[0] ?? 'loan';
-  // One that adds to it: a quarter of the cash or of the debt service, or interest above half the instalments.
-  const adds: DscrDriver | undefined = main !== 'drawings' && (drawingsPct ?? 0) >= Q_SHARE ? 'drawings' : main !== 'existing' && existing >= (row.service * Q_SHARE) / 100 ? 'existing'
+  const drawn = drawings > 0 && before >= row.service && row.available < row.service;
+  // One that adds to it: drawings that put the year below its instalments, a quarter of the cash or of the debt service, or interest above half the instalments.
+  const adds: DscrDriver | undefined = main !== 'drawings' && before > 0 && (drawn || (drawingsPct ?? 0) >= Q_SHARE) ? 'drawings' : main !== 'existing' && existing >= (row.service * Q_SHARE) / 100 ? 'existing'
     : main === 'loan' && y.interestNew > proposed / 2 ? 'interest' : main === 'existing' || main === 'drawings' ? (enough !== undefined ? 'tenure' : undefined) : undefined;
-  return { drivers: adds ? [main, adds] : [main], fy: row.fy, ...(row.dscr === undefined ? {} : { dscr: row.dscr }), cash: row.available, before, drawings, existing, proposed, service: row.service, left: Math.max(0, row.available - existing), interest: y.interestNew,
+  return { drivers: adds ? [main, adds] : [main], fy: row.fy, ...(row.dscr === undefined ? {} : { dscr: row.dscr }), cash: row.available, before, drawings, existing, proposed, ...(drawn ? { drawn } : {}), service: row.service, left: Math.max(0, row.available - existing), interest: y.interestNew,
     ...(loadPct === undefined ? {} : { loadPct }), ...(drawingsPct === undefined ? {} : { drawingsPct }), tenure: now.tenure, longest, ...(enough === undefined ? {} : { enough }) };
 }
 

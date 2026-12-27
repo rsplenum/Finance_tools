@@ -113,23 +113,28 @@ export function effectsOf(c: DscrCase, seat: DscrSeat): Moved[] {
   ];
 }
 
-/** Money as a sentence says it: "₹10.44 L", "₹1.25 Cr". */
-const short = (n: number) => lakhCrore(n, { about: false }).replace(/ lakh$/, ' L').replace(/ crore$/, ' Cr');
+/** Money as a sentence says it, to two places, as its figures are set against each other: "₹10.44 L", "₹2.40 L", "₹1.25 Cr". */
+const short = (n: number) => lakhCrore(n, { about: false }).replace(/(\d+)(?:\.(\d+))? (l|c)(?:akh|rore)$/, (_, a: string, b = '', u: string) => `${a}.${b.padEnd(2, '0')} ${u === 'l' ? 'L' : 'Cr'}`);
 /** Why the DSCR falls short (UX-99.6), one sentence or two from the engine's own reading of the lowest year. */
-export function diagnosisOf(s: State, c: DscrCase): string | undefined {
+export function diagnosisOf(c: DscrCase): string | undefined {
   const d = dscrDiagnosisOf(c);
   if (!d) return undefined;
-  const pct = (n?: number) => `${Math.round(n ?? 0)}%`, firm = s.borrower === 'firm', who = firm ? 'Partners’ drawings' : 'Household drawings';
-  const load = d.existing > 0 ? `Instalments on all loans, ${short(d.service)},` : `Loan instalments of ${short(d.service)}`, takes = d.loadPct === undefined ? `fall due in ${d.fy}, when no cash is left to pay them` : `take ${pct(d.loadPct)} of the ${short(d.cash)} cash flow in ${d.fy}`;
+  const pct = (n?: number) => `${Math.round(n ?? 0)}%`, taken = d.drawings > 0, over = d.cash < d.service;
+  // The cash read is what the drawings leave (UX-100): with any taken, the sentence opens with them.
+  const after = taken ? `After ${short(d.drawings)} of drawings, ` : '', cap = (t: string) => (taken ? after + t : t.charAt(0).toUpperCase() + t.slice(1));
+  const all = d.existing > 0, load = all ? `instalments on all loans, ${short(d.service)},` : `loan instalments of ${short(d.service)}`;
+  const year = d.cash <= 0 ? cap(`no cash is left in ${d.fy} for ${all ? `the ${short(d.service)} of instalments on all loans` : load}.`)
+    : taken && over ? cap(`cash flow is ${short(d.cash)} in ${d.fy}, short of the ${short(d.service)} ${all ? 'instalments on all loans' : 'loan instalments'}.`)
+    : cap(`${load} take ${pct(d.loadPct)} of the ${short(d.cash)} cash flow in ${d.fy}.`);
   const say: Record<DscrDriver, string> = {
     'no-cash': `After tax, the business has no cash left for any loan in ${d.fy}: the profit is too low.`,
-    existing: `Existing loan repayments of ${short(d.existing)} in ${d.fy} leave only ${short(d.left)} for the new loan’s instalments of ${short(d.proposed)}.`,
-    drawings: `${who} of ${short(d.drawings)} a year take ${pct(d.drawingsPct)} of the cash flow before any loan instalment.`,
-    tenure: `${load} ${takes}. A tenure of ${termWords(d.tenure)} is too short for this loan.`,
+    existing: cap(`existing loan repayments of ${short(d.existing)} in ${d.fy} leave only ${short(d.left)} for the new loan’s instalments of ${short(d.proposed)}.`),
+    drawings: `${year} Without the drawings, the DSCR meets the benchmark.`,
+    tenure: `${year} A tenure of ${termWords(d.tenure)} is too short for this loan.`,
     interest: `Of these instalments, ${short(d.interest)} is interest on the new loan.`,
-    loan: `${load} ${takes}. The loan is too large for this cash flow, even with a tenure of ${termWords(d.longest)}.`,
+    loan: `${year} The loan is too large for this cash flow, even with a tenure of ${termWords(d.longest)}.`,
   };
-  // As the second reason, the tenure and the loans running say less: the year's own figures are already given.
-  const also: Partial<Record<DscrDriver, string>> = { tenure: `The tenure of ${termWords(d.tenure)} is also too short: each year’s instalments are too high.`, existing: `Of the year’s loan instalments, ${short(d.existing)} is on existing loans.` };
-  return d.drivers.map((k, i) => (i ? also[k] ?? say[k] : say[k])).join(' ');
+  // As the second reason, the tenure and the loans running say less, and the drawings nothing more: the first has given them.
+  const also: Partial<Record<DscrDriver, string>> = { drawings: '', tenure: `The tenure of ${termWords(d.tenure)} is also too short: each year’s instalments are too high.`, existing: `Of the year’s loan instalments, ${short(d.existing)} is on existing loans.` };
+  return d.drivers.map((k, i) => (i ? also[k] ?? say[k] : say[k])).filter(Boolean).join(' ');
 }

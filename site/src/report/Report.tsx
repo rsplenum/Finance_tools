@@ -70,7 +70,6 @@ import { RunningLoans } from './Running';
 import { LossesBoxes } from '../Losses';
 import { W as DSCR_WORDS } from '../dscr/words';
 import { isComposite, salesFyOf } from '../../../engine/report';
-import { MendHead } from './Mend';
 import { Cause } from '../worked/Mend';
 import type { LockId } from '../../../engine/mend';
 import { withoutPencil } from './example';
@@ -83,7 +82,8 @@ import {
   carryView, heldOf, type CheckRow, type Repayment, type CarryView, type PlanChange, type WorkCard, type WorkView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type WcBy, 
 } from './model';
-import { contributionView, factsOf, loanShareView, marginAssumed, mendOf, rateText, reportMisfitsOf, wcAskView } from './model';
+import type { Assumption } from '../desk/contract';
+import { contributionView, factsOf, loanShareView, marginAssumed, planOf, rateText, reportMisfitsOf, wcAskView } from './model';
 import { LoanShare } from './LoanShare';
 import { GOING_RATE } from '../../../engine/loan-share';
 import { MisfitNote, Misfits } from './Misfits';
@@ -610,12 +610,14 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const wanted = steps.flatMap((x) => (x.id === 'check' ? [] : emptyOf(s, p, x.id))), parts37 = buildCaseNotes(caseOf, officer, wanted);
   const tryGlance = useMemo(() => { const d = trial && tryP && today ? reportDoc(trial, tryP, today, true) : undefined; return d && glancePart(d); }, [trial, tryP, today]);
   const tryVd = tryP?.checks?.length ? verdictOf(tryP) : undefined, verdict = tryVd ? wordHead(tryVd.work) : sheetVerdict && [sheetVerdict.word, cv?.most && `Max ${cv.most.value}`].filter(Boolean).join(' · ');
+  // How far the sliders and the arrangements go, among the assumptions (UX-100).
+  const kept = figures && p.checks?.length ? planOf(s) : undefined, limitsRow: Assumption | undefined = kept && { id: 'limits', what: 'Range of the sliders', shown: kept.limits, ...(kept.atLimit ? { brief: kept.atLimit } : {}), why: kept.limits };
   const lacks = docNeeds(factsOf(s), s.words);
   const pane = desk.pane({
     queries: officer, parts: parts37, ...(trial ? { preview: { glance: tryGlance } } : {}), left: leftAll, figures, stuck: p.blocked, verdict, gate: gated ? (tryP && standsOf(tryP) ? W.gateTry : W.gate) : undefined,
     toNext: () => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); },
     known: { kpis: builtSheet.kpis ?? [], sides: builtSheet.sideTables },
-    assumed: { lines: made ? assumedLines(made.doc) : [], rows: assumedRows, editLine: inlineFor, editRow: inlineAssumedFor },
+    assumed: { lines: made ? assumedLines(made.doc) : [], rows: limitsRow ? [...assumedRows, limitsRow] : assumedRows, editLine: inlineFor, editRow: inlineAssumedFor },
     paper: made && padPages && { doc: made.doc, ...padPages, files: <Files s={s} p={p} format={format} onFormat={setFormat} onLevel={(level) => setS((x) => ({ ...x, level }))} total={made.pages.total}
       needs={<details class="pad-needs"><summary data-testid="rep-doc-status">{forDocument(lacks.length)}</summary><ul data-testid="rep-doc-needs">{lacks.map(docItem)}</ul></details>} /> },
     cover: { picked: s.cover, guess: tradeIn(s), onPick: (cover) => setS((x) => ({ ...x, cover })) },
@@ -941,7 +943,7 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, gated, ask
   // The returns (IRR) are the answer's tiles (Rahul's review of the check, 16-11-2026, point 7), not notes here.
   const scheme = v?.key.filter((k) => k.note && !k.check && !/\(IRR\)$/.test(k.label)) ?? [];
   // The sides the borrower holds (MEND1): the stances and the sliders are worked without them.
-  const [locks, setLocks] = useState<LockId[]>([]), mend = useMemo(() => (ask ? mendOf(s) : undefined), [s, ask]);
+  const [locks, setLocks] = useState<LockId[]>([]);
   // Met on the project's own assets, the cover reads once: no note, no ask (UX5b, the critic's finding 3).
   const collateral = (c: CheckRow) => (p.collateralNote || (!s.collateral.trim() && s.scheme !== 'mudra' && c.verdict !== 'meets')) && <p data-testid="rep-collateral-note">
     {p.collateralNote}{!s.collateral.trim() && s.scheme !== 'mudra' && <>{p.collateralNote ? ' ' : ''}<a href="#fld-collateral" data-testid="rep-to-collateral" onClick={toCollateral}
@@ -960,7 +962,7 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, gated, ask
       <div {...panel('tune', sub)}>
       {schemeNotes}
       {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
-        why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} onTrial={onTrial} collateral={collateral} />}
+        alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} onTrial={onTrial} collateral={collateral} />}
       {children}
       </div>
       {sub && <div {...panel('write', sub)}>{write}</div>}

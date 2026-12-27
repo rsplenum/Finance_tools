@@ -3,7 +3,6 @@
  * arrangements, the sliders, the ways to repay and the versions all stand on one seat (`seat.ts`), so a tap anywhere shows in
  * all of them, and nothing reaches the answers until it is used. Every figure is the engine's; the page works out none.
  */
-import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { LONGEST, SHORTEST, dscrFragilityOf, dscrMethods, dscrRoomTones, dscrStress, loanStep, runSeat, seatRead, withDscrSeat, type DscrFragility, type DscrRoom, type DscrSeat, type DscrStress } from '../../../engine/dscr-officer';
 import type { DscrCase } from '../../../engine/dscr-plan';
@@ -11,7 +10,7 @@ import DATA from '../../../engine/data/dscr-officer.json';
 import DEFAULTS from '../../../engine/data/defaults.json';
 import REPO from '../../../engine/data/repo-rate.json';
 import { inr } from '../../../engine/util';
-import { BUTTON, HINT, STATE } from '../fields';
+import { BUTTON } from '../fields';
 import { CockpitDesk, CompareTable, RepayWays, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
 import { brief } from '../desk/inputs';
 import { STANCES } from '../desk/stances';
@@ -123,16 +122,23 @@ export interface DscrTrial { s: State; ok: boolean; checks: CheckRow[] }
 export interface CockpitProps {
   s: State; update: (f: (s: State) => State) => void;
   put: (s: State, changes: Moved[]) => void; used: Moved[];
-  gated: boolean; mend: boolean; asks?: CockpitAdapter['asks']; why?: ComponentChildren;
+  gated: boolean; mend: boolean; asks?: CockpitAdapter['asks'];
   /** The answers as the sliders would leave them while they hold changes, for the notepad; nothing once they do not. */
   onTrial?: (t: DscrTrial | undefined) => void;
 }
+
+/** How far the sliders and the arrangements go, as the assumptions say it (UX-100). */
+export const LIMITS = {
+  what: 'Range of the sliders',
+  shown: `Loan ${DATA.caps.loanLeastPct}% to ${DATA.caps.loanMostPct}% of the amount entered; tenure up to ${termWords(MOST.tenureMost)}; moratorium up to ${MOST.moratoriumMost} months; rate from ${REPO.pct.toFixed(2)}%, the RBI repo rate`,
+  brief: `Longer terms stay where entered, with at least ${SHORTEST} months of instalments. An arrangement never raises the profit by more than ${MOST.profitPct}% or lowers the drawings by more than ${MOST.drawingsPct}%.`,
+};
 
 /** A proprietor's or a firm's drawings at nil: the most a bank deducts first, asked on the spot. */
 function NoDrawings({ onSet }: { onSet: (t: string) => void }) {
   const [t, setT] = useState(''), n = amountOf(t), bad = !!t.trim() && !(n !== undefined && n > 0);
   return <div class="cock-callout" data-testid="dscr-no-drawings" role="note">
-    <p><span aria-hidden="true">⚠ </span>{D.noDrawings}</p>
+    <p>{D.noDrawings}</p>
     <form onSubmit={(e) => { e.preventDefault(); if (t.trim() && !bad) onSet(tidyAmount(t)); }}>
       <label><span>{D.drawingsBox}</span><span>₹<input id="fld-desk-drawings" class="num" type="text" inputMode="decimal" autoComplete="off" value={t} aria-invalid={bad || undefined}
         onInput={(e) => setT((e.currentTarget as HTMLInputElement).value)} /></span></label>
@@ -142,7 +148,7 @@ function NoDrawings({ onSet }: { onSet: (t: string) => void }) {
   </div>;
 }
 
-export function Cockpit({ s, update, put, used, gated, mend, asks, why, onTrial }: CockpitProps) {
+export function Cockpit({ s, update, put, used, gated, mend, asks, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), fig = key + JSON.stringify(s.target), c = useMemo(() => dscrCaseOf(s), [fig]);
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: DscrSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<DscrLock[]>([]), [picked, setPicked] = useState<string>();
@@ -164,7 +170,7 @@ export function Cockpit({ s, update, put, used, gated, mend, asks, why, onTrial 
   // What was used keeps what it moved in the statement beside it, as it read on the sliders.
   const [kept, setKept] = useState<{ of: Moved[]; effects: Moved[] }>();
   const cards = useMemo(() => (c ? Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs, ...factsOf(c, f.asIs ? PLANNED : f.seat) }])) : {}), [c, st.seats]);
-  const diagnosis = useMemo(() => (c && !moved ? diagnosisOf(s, c) : undefined), [c, moved]);
+  const diagnosis = useMemo(() => (c && !moved ? diagnosisOf(c) : undefined), [c, moved]);
   if (!c || !run) return null;
 
   const held = new Set<string>(locked.flatMap((k) => [...k.holds])), levers = leversOf(c, drawn, a, held, (k) => set({ ...a, ...k }));
@@ -172,7 +178,7 @@ export function Cockpit({ s, update, put, used, gated, mend, asks, why, onTrial 
   const own = benchText(s), missing = checks.filter((k) => k.verdict === 'misses').length, waiting = checks.filter((k) => k.verdict === 'wait').length, room = rested?.on === a && rested.of === c ? rested : undefined;
 
   const officer: CockpitAdapter = {
-    pre: 'dscr', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? 'Make it work' : 'Fine-tune', paper: 'DSCR statement', mend, gated, ok, count: verdictWords('benchmark', checks.length - waiting, missing, waiting), why,
+    pre: 'dscr', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? 'Make it work' : 'Fine-tune', paper: 'DSCR statement', mend, gated, ok, count: verdictWords('benchmark', checks.length - waiting, missing, waiting),
     versions: { list: vs, most: VERSIONS_MOST, nameMost: VERSION_NAME_MOST, here, planned: !moved, suggest: stance?.label, onPlanned: () => set(PLANNED),
       onOpen: (v) => { const n = trim(c, (v as DscrVersion).seat); setLocks(locks.filter((l) => !KEEPS.find((k) => k.id === l)!.holds.some((h) => h in n))); set(n); },
       // Pinned with every slider's own figure, so it reads the same after an answer moves.
@@ -195,10 +201,6 @@ export function Cockpit({ s, update, put, used, gated, mend, asks, why, onTrial 
     cushion: { waiting: !room, cells: cushionCells(room?.room) },
     ways: <Methods c={c} a={a} held={held.has('style')} put={(k) => set({ ...a, ...k })} />,
     more: <Stress rows={room?.stress ?? rested?.stress ?? []} c={c} />,
-    foot: <details class="cock-fold" data-testid="dscr-limits">
-      <summary><span>Limits on the sliders</span></summary>
-      <div class="cock-fold-in"><p class={`${HINT} ${STATE}`}>{`Loan from ${DATA.caps.loanLeastPct}% to ${DATA.caps.loanMostPct}% of the amount entered. Tenure up to ${termWords(MOST.tenureMost)} and moratorium up to ${MOST.moratoriumMost} months, or as entered if longer, with at least ${SHORTEST} months of instalments. Rate from the RBI repo rate of ${REPO.pct.toFixed(2)}%. An arrangement never raises the profit by more than ${MOST.profitPct}% or lowers the drawings by more than ${MOST.drawingsPct}%.`}</p></div>
-    </details>,
   };
   return <CockpitDesk {...officer} />;
 }

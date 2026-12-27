@@ -613,7 +613,6 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-pile { position: relative; aspect-ratio: 1 / 1.4142; margin-right: 1.25rem; margin-bottom: 0.5rem; cursor: zoom-in; isolation: isolate; }
 .stack-pile .sheets { display: block; position: absolute; inset: 0; }
 .stack-pile .sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%; will-change: transform; }
-/* At a pile's size a year in a table head keeps its line (RC-4), while labels and notes wrap inside the sheet. */
 /* Only the top page and the two under it cast a shadow: a pile of ten shadows reads as smoke, not paper. */
 [data-tool] .stack-pile .sheet:not([data-top]) { box-shadow: 0 0 0 1px var(--line); }
 [data-tool] .stack-pile .sheet[data-top] { box-shadow: 0 0 0 1px var(--line), 0 18px 36px -18px oklch(0.2 0.05 270 / 0.45); }
@@ -1215,16 +1214,6 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 .ans-note { margin-top: 0.8rem; max-width: 62ch; font-size: 0.875rem; color: var(--ink-muted); }
 .ans-fig { font-family: var(--font-heading); font-weight: 500; font-stretch: 100%; font-variant-numeric: var(--num); white-space: nowrap; }
 
-.ans-tests { width: 100%; max-width: 34rem; margin-top: 1.6rem; border-collapse: collapse; font-size: 0.9375rem; color: var(--ink); }
-.ans-tests caption { text-align: left; font-weight: 600; padding-bottom: 0.45rem; }
-.ans-tests th, .ans-tests td { padding: 0.5rem 0; border-top: 1px solid var(--line); vertical-align: baseline; }
-.ans-tests thead th { font-weight: 400; color: var(--ink-muted); font-size: 0.8125rem; text-align: right; border-top: 1px solid var(--ink); padding-left: 0.75rem; }
-.ans-tests thead th:first-child { text-align: left; padding-left: 0; }
-.ans-tests tbody th { font-weight: 400; text-align: left; padding-right: 0.5rem; }
-.ans-tests td { text-align: right; padding-left: 0.75rem; white-space: nowrap; }
-.ans-tests .ans-yn { font-weight: 700; letter-spacing: 0.02em; width: 3.2rem; }
-.ans-tests tbody tr:last-child > * { border-bottom: 1px solid var(--ink); }
-
 /* The ready plans as a table (POL3): a row a plan, its figures under one head, a figure left as typed muted, one button.
  * Below 40rem a row is a card, each figure under its column's name. */
 .ans-plans { width: 100%; margin-top: 1.1rem; border-collapse: collapse; font-size: 0.9375rem; color: var(--ink); }
@@ -1377,7 +1366,6 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 @media (min-width: 64rem) { .ans-tail { margin-top: 2.75rem; padding-top: 0.25rem; border-top: 1px solid var(--ink); } }
 .ans { scroll-margin-top: calc(var(--bar-h, 4.25rem) + 3rem); }
 /* The lender's own Yes or No, in capitals; what waits closed under the figures. */
-.ans-tests .ans-yn { text-transform: uppercase; }
 .ans-fold { margin-top: 1.1rem; color: var(--ink); }
 .ans-fold > summary { min-height: 2.75rem; display: inline-flex; align-items: center; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.18em; cursor: pointer; list-style: none; }
 .ans-fold > summary::-webkit-details-marker { display: none; }
@@ -1437,30 +1425,8 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
 }
 
 /* Why: one year weighed on the left, every year and the tests on the right; one column on a phone. */
-/* Side by side only when each half has 22rem (TYPE1): by the screen alone, with the sheet beside it, "Every year" got 246px and ten years of figures ran into each other. */
-.ans-why { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.25rem; margin-top: 1.6rem; }
-.ans-why > div { container-type: inline-size; min-width: 0; }
-@media (min-width: 62rem) { .ans-why { gap: 3.5rem; } }
-.ans-h3, .ans-weigh-t { font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
+.ans-h3 { font-family: var(--font-heading); font-weight: 600; font-size: 1.125rem; line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); margin: 0; }
 .ans-h3 + p { margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--ink-muted); }
-.ans-weigh { margin: 0; }
-.ans-weigh-box { position: relative; display: grid; gap: 0.9rem; margin-top: 1rem; padding-bottom: 0.2rem; }
-.ans-lane { position: relative; display: grid; gap: 0.3rem; }
-.ans-lane > span { font-size: 0.875rem; color: var(--ink-muted); }
-.ans-bar { position: relative; display: block; height: 2.5rem; border-radius: 4px; min-width: 2px; overflow: hidden; }
-.ans-bar-cash { background: var(--ink); }
-/* The due at 3:1 against the page in both themes (UX-32 §5, POL6: 24% read 1.75:1); 50% stands 3.5:1 light, 4:1 on a dark sheet. */
-.ans-bar-due { background: color-mix(in oklch, var(--ink) 50%, var(--canvas)); }
-/* The hatch means short, only (docs/DESIGN.md; POL6): a surplus is a solid band of marigold at the cash bar's end. */
-.ans-bar-room { position: absolute; top: 0; bottom: 0; right: 0; background: var(--yours); }
-.ans-bar-gap { position: absolute; bottom: 0; height: 2.5rem; border-radius: 0 4px 4px 0; border: 1.5px solid var(--bad); border-left: 0;
-  background: repeating-linear-gradient(-45deg, var(--bad) 0 2px, transparent 2px 6px); }
-.ans-weigh-mark { position: absolute; top: 1.2rem; bottom: -0.25rem; width: 0; border-left: 3px solid var(--yours-edge); margin-left: -1.5px; }
-.ans-weigh[data-bad] .ans-weigh-mark { border-left-color: var(--bad); }
-.ans-weigh-key { display: grid; gap: 0.15rem; margin: 1.1rem 0 0; font-size: 0.9375rem; color: var(--ink); }
-.ans-weigh-key > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px solid var(--line); }
-.ans-weigh-key dt { display: flex; align-items: center; gap: 0.6rem; }
-.ans-weigh-key dd { margin: 0; white-space: nowrap; }
 .ans-weigh-key .ans-sw-cash { background: var(--ink); }
 .ans-weigh-key .ans-sw-due { background: color-mix(in oklch, var(--ink) 50%, var(--canvas)); border-color: transparent; }
 .ans-sw-room { background: var(--yours); border-color: var(--yours-edge); }
@@ -1469,33 +1435,6 @@ body:has([data-answered]) [data-tool-intro] { display: none; }
   background: var(--field); color: var(--ink); font-size: 0.875rem; line-height: 1.5; }
 .ans-tiles > .ans-tile + .ans-tile { margin-top: 0.5rem; }
 .ans-tile b { font-family: var(--font-heading); font-weight: 600; font-size: var(--text-title); line-height: 1; letter-spacing: -0.01em; }
-
-/* Every year as a thin bar (YRS1): the benchmark one dashed line across the years, named once at its left; a bar below
-   it red, pro forma years lighter; a figure over the lowest year and the year tapped only; the year under each bar. */
-.ans-ybars { --h: 7rem; --nh: 1.375rem; --fh: 1.5rem; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem; margin: 1rem 0 0; }
-.ans-ybars:not([data-level]) { grid-template-columns: minmax(0, 1fr); }
-.ans-ybars-lv { margin-top: calc(var(--nh) + var(--h) * (1 - var(--lv)) - 0.6rem); font-size: 0.75rem; line-height: 1.2rem; color: var(--ink-muted); font-variant-numeric: var(--num); }
-.ans-ybars ol { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(2.5rem, 3.5rem)); list-style: none; margin: 0; padding: 0 0 0.25rem; overflow-x: auto; }
-.ans-ybars ol[data-more='right'] { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
-.ans-ybars ol[data-more='left'] { mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
-.ans-ybars ol[data-more='both'] { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
-.ans-ybars button { display: flex; flex-direction: column; align-items: center; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: inherit; }
-.ans-ybars button:focus-visible { outline-offset: -2px; border-radius: 6px; }
-.ans-ybars-n { height: var(--nh); font-size: 0.8125rem; font-weight: 600; line-height: var(--nh); white-space: nowrap; font-variant-numeric: var(--num); }
-.ans-ybars-track { position: relative; width: 100%; height: var(--h); border-bottom: 1px solid var(--line); }
-[data-level] .ans-ybars-track::before { content: ''; position: absolute; left: 0; right: 0; bottom: calc(var(--lv) * 100%); border-top: 1.5px dashed var(--ink-muted); }
-.ans-ybars-track i { position: absolute; bottom: 0; left: 50%; width: 6px; min-height: 2px; translate: -50% 0; border-radius: 3px 3px 0 0; background: var(--accent); transition: width 0.15s ease; }
-.ans-ybars-track i[data-cut]::after { content: ''; position: absolute; top: 0.75rem; left: -2px; right: -2px; height: 3px; background: var(--canvas); transform: skewY(-20deg); }
-.ans-ybars-fy { height: var(--fh); font-size: 0.75rem; line-height: var(--fh); color: var(--ink-muted); white-space: nowrap; font-variant-numeric: proportional-nums lining-nums; letter-spacing: -0.01em; }
-.ans-ybars [data-bad] i { background: var(--bad); }
-.ans-ybars [data-bad] .ans-ybars-n { color: var(--bad); }
-.ans-ybars [data-past] i { opacity: 0.4; }
-.ans-ybars [data-part] .ans-ybars-n { color: var(--ink-muted); font-weight: 500; }
-.ans-ybars button[aria-pressed='true'] i, .ans-ybars button:hover i { width: 10px; }
-.ans-ybars button[aria-pressed='true'] .ans-ybars-fy { color: var(--ink); font-weight: 600; text-decoration: underline 2px; text-underline-offset: 4px; }
-.ans-ybars button:hover .ans-ybars-fy { color: var(--ink); }
-@container (max-width: 30rem) { .ans-ybars { --h: 6rem; gap: 0.375rem; } }
-@media (prefers-reduced-motion: reduce) { .ans-ybars-track i { transition: none; } }
 
 /* The statement and the filled-in figures, each one closed fold with what it holds beside its name. */
 .ans-fold2 { border-top: 1px solid var(--line); }
@@ -1681,8 +1620,6 @@ tr[data-whose='needed'] .case-value { color: var(--ink-muted); }
 .review-ruled span:nth-child(2) { width: 80%; }
 .review-ruled span:nth-child(3) { width: 55%; }
 /* The line just filled: one marigold sweep, as on the question's help; none under reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-}
 /* Printed (FLOW2): Your case alone, on A4, its sections whole; the site's bar, the rail, the side and every button off the paper. */
 @media print {
   @page { size: A4; margin: 16mm 14mm; }
@@ -2758,12 +2695,6 @@ details[open] > .more-row::after { transform: translateY(0.1rem) rotate(-135deg)
   border-radius: 0 !important;
   background: transparent !important;
   padding: 0 !important;
-}
-.ls-glance-embed .sheet-in {
-  padding: 0 !important;
-}
-.ls-glance-embed .sheet-run {
-  display: none;
 }
 
 /* --- Stage 5: Numbered Assumptions Footer --- */

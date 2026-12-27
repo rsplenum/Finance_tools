@@ -3,6 +3,7 @@
  * schedule with no benchmark, no cover and no page of assumptions, as docs/DESK-ROLLOUT.md has the last port. What the
  * project report draws with it is in report-wave4.test.ts and scripts/report-walk.mjs.
  */
+import { readFileSync } from 'node:fs';
 import { h, type VNode } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
@@ -92,6 +93,15 @@ describe('the cockpit without its extras', () => {
     const html = renderToString(h(CockpitDesk, bare));
     expect(html).toContain('data-testid="lite-lever-amount"'); expect(html).toContain('Your schedule stays as it is until you use a change.');
     for (const t of ['versions', 'stance', 'cushion']) expect(html).not.toMatch(new RegExp(`data-testid="lite-${t}("|-(?!says))`));
+  });
+  it('offers no button until something is tried, and says the changes are used (UX-100)', () => {
+    const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, ...o })), changes = [{ key: 'tenure', label: 'Tenure', was: '60 months', now: '84 months' }];
+    for (const html of [with_({}), with_({ changes })]) expect(html).not.toMatch(/lite-plan-(use|back)|Use these changes<|>Reset</);
+    expect(with_({ changes }).replace(/<[^>]+>/g, '')).toContain('✓ Changes used in your schedule.');
+    expect(with_({ moved: true })).toMatch(/lite-plan-use[\s\S]*lite-plan-back/);
+  });
+  it('has no shortfall by year and no list of its sliders’ limits, on any tool (UX-100)', () => {
+    for (const f of ['desk', 'dscr', 'cma', 'report'].map((d) => readFileSync(`site/src/${d}/Cockpit.tsx`, 'utf8'))) expect(f).not.toMatch(/Shortfall, year by year|Limits on the sliders|cock-why|-limits"/);
   });
   it('shuts the cushion while gated, and opens it once the sliders mend the case', () => {
     const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, cushion: { waiting: true }, ...o }));

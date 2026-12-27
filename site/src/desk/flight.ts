@@ -23,7 +23,7 @@ interface Flight { from: HTMLElement; sheet: HTMLElement; art: CoverPicked; cove
 
 /** The whole cover, words and all, at the page's own size in the screen's pixels. */
 function finished({ sheet, art, cover }: Flight, w: number, h: number): Uint32Array {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, inks = sheetInks(sheet), k = w / PAGE.w, plan = coverPlan(art.trade, art.style, wordsOnArt(cover)), face = getComputedStyle(sheet).fontFamily;
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, inks = sheetInks(sheet), k = w / PAGE.w, plan = coverPlan(art.trade, art.style, wordsOnArt(cover)), face = getComputedStyle(sheet.querySelector('.sh-in') ?? sheet).fontFamily;
   c.width = w; c.height = h;
   g.fillStyle = inks('paper'); g.fillRect(0, 0, w, h);
   paintArt(g, plan.items, k, 0, 0, inks);
