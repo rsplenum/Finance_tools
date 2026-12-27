@@ -26,16 +26,16 @@ export const Dossier = () => {
   const { f, tall } = useShot();
   if (f > FLIP + 9) return null;
   const fan = swing(f, FANS), up = swing(f, OPENS), come = swing(f, TRAY), rise = swing(f, lands[5]), turn = go(f, FLIP, FLIP + 9, 0, 90, IN), b = trayBox(tall);
-  const at = tall ? { x: 0, y: 8, k: 1.19 } : { x: 476, y: 60, k: 1.06 }, sink = go(f, LEAVE, LEAVE + 18, 0, 1, IN);
+  const at = tall ? { x: 0, y: 8, k: 1.19 } : { x: 458, y: 60, k: 1 }, sink = go(f, LEAVE, LEAVE + 18, 0, 1, IN);
   const trayY = tall ? mix(mix(1700, b.y, come), -110, rise) : mix(mix(900, 262, come), b.y, rise);
   const cams: [number, Camera][] = [[1, { x: 0, z: 0, rx: 3, ry: tall ? -4 : -7 }], [T.we + 14, { x: 0, z: 30, ry: tall ? -2 : -4 }], [T.banks, { z: 50, rx: 2, ry: tall ? 3 : 3 }], [LEAVE, { z: 0, rx: 0 }]];
   const pose = (i: number) => {
     const a = i - 3, s = slot(i, tall), k = at.k;
     /* in the pocket, then fanned out of it, then spread as a deck, then home in its slot */
     const deg = a * 7 * fan, r = 520 * k, inX = at.x + Math.sin((deg * Math.PI) / 180) * r, inY = at.y + 250 * k - Math.cos((deg * Math.PI) / 180) * r - 60 * k * up + 210 * k;
-    const deckX = a * (tall ? mix(92, 100, come) : mix(218, 172, come)), deckY = tall ? mix(-60, 640, come) + a * a * 9 : mix(70, -116, come) + a * a * 7, bob = Math.sin((f + i * 17) / 21) * 5;
+    const deckX = a * (tall ? mix(80, 92, come) : mix(218, 172, come)), deckY = tall ? mix(-60, 602, come) + a * a * 9 : mix(70, -116, come) + a * a * 7, bob = Math.sin((f + i * 17) / 21) * 5;
     const go1 = snap(f, LEAVE + Math.abs(a) * 1.4), fly = go(f, lands[i] - 12, lands[i], 0, 1, (t) => 1 - (1 - t) ** 2.4), arc = Math.sin(fly * Math.PI);
-    const w0 = 330 * k, dw = tall ? mix(410, 320, come) : mix(392, 268, come), w = mix(mix(w0, dw, go1), s.w, fly), h = mix(mix(w0, dw, go1) * PAGE, s.h, fly);
+    const w0 = 330 * k, dw = tall ? mix(400, 284, come) : mix(392, 268, come), w = mix(mix(w0, dw, go1), s.w, fly), h = mix(mix(w0, dw, go1) * PAGE, s.h, fly);
     return { x: mix(mix(inX, deckX, go1), s.x, fly), y: mix(mix(inY, deckY + bob, go1), trayY + s.y, fly) - arc * (tall ? 60 : 30), z: 20 + mix(i * 4, 0, fly) + arc * 230, rz: mix(mix(deg, a * 4.6, go1), 0, fly), w, h, fly };
   };
   return <>

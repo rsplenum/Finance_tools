@@ -59,7 +59,7 @@ export const Cockpit = () => {
   const press = (f >= CLICK - 2 && f < CLICK + 6) || (moving > 0.05 && f < T.even) || (f > T.level + 4 && f < T.requirement + 4) ? 1 : 0, hand = handAt(f, tall), hit = f > T.level + 4 && f < T.requirement + 4 ? 0.5 + 0.5 * Math.sin(f * 1.05) : 0;
   const cams: [number, Camera, ((f: number, at: number) => number)?][] = tall
     ? [[DIVE, { z: 0, ry: 0 }], [T.even, { y: -8, z: 30, rx: 1 }], [T.every - 4, { y: 0, z: 0 }], [T.three - 6, { y: 20, z: 24, rx: 1.5 }], [T.together - 2, { y: 0, z: 0 }]]
-    : [[DIVE, { z: 10, ry: 4 }], [T.tune - 6, { x: -14, y: -6, z: 24, ry: 5, rx: 1 }], [T.level - 10, { x: -14, y: 10, z: 34, ry: 4, rx: -1.5 }], [T.every - 6, { x: 8, y: -4, z: 20, ry: -4, rx: 1.5 }], [T.three - 8, { x: 8, y: 14, z: 36, ry: -3, rx: -2 }], [T.together - 8, { x: 0, y: 0, z: 0, ry: 0 }]];
+    : [[DIVE, { z: -20, ry: 4 }], [T.tune - 6, { x: -16, y: -6, z: -28, ry: 5, rx: 1 }], [T.level - 10, { x: -18, y: 8, z: -24, ry: 4, rx: -1.5 }], [T.every - 6, { x: 12, y: -4, z: -28, ry: -4, rx: 1.5 }], [T.three - 8, { x: 12, y: 10, z: -16, ry: -3, rx: -2 }], [T.together - 8, { x: 0, y: 0, z: 0, ry: 0 }]];
   return <><Stage cam={travel(f, { rx: 4 }, cams)}>
     <Panel b={B.sliders} i={0}>{SLIDERS.map((d, i) => { const t = (glide(p, d.of) - d.lo) / (d.hi - d.lo), y = r.y(i), on = active[i] ? 1 : 0, live = on * (0.5 + 0.5 * moving); return <div key={d.name}>
       <div style={{ position: 'absolute', left: r.x0, right: r.x0, top: y - (tall ? 62 : 84), display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}><span style={type(tall ? 33 : 28, on ? '#fff' : C.mist, 600)}>{say(d.name)}</span><span style={type(tall ? 42 : 40, '#fff', 700)}>{say(d.show(s))}</span></div>
@@ -84,7 +84,7 @@ export const Cockpit = () => {
         <div style={{ position: 'absolute', left: Math.min(xOf(was), xOf(v)) - d / 2, width: Math.abs(xOf(v) - xOf(was)) + d, top: y - d / 2, height: d, borderRadius: d, background: col, opacity: 0.35 }} />
         <div style={{ position: 'absolute', left: xOf(v) - d / 2, top: y - d / 2, width: d, height: d, borderRadius: d, background: `radial-gradient(circle at 34% 28%, #fff 0%, ${col} 42%)`, boxShadow: `0 0 ${18 + 50 * flash}px ${col}, 0 0 0 ${14 * flash}px rgba(16,185,129,.25)` }} />
         <span style={{ position: 'absolute', left: xOf(v) + d / 2 + 14, top: y - (tall ? 19 : 20), ...type(tall ? 36 : 38, ok ? '#5CE0B0' : C.amberLight, 700), background: '#12253E', borderRadius: 8, padding: '3px 8px', margin: '-3px -8px', zIndex: 2 }}>{say(s.lows[i])}</span></div>; })}
-      <div style={{ position: 'absolute', left: xOf(line) - 2, top: plot.top - 6, height: plot.row * 3 + 4, width: 4, borderRadius: 4, background: '#fff', boxShadow: `0 0 ${12 + 26 * benchOn}px rgba(160,195,255,.9)` }} />
+      <div style={{ position: 'absolute', left: xOf(line) - 2, top: plot.top - 6, height: plot.row * 3 - (tall ? 4 : 12), width: 4, borderRadius: 4, background: '#fff', boxShadow: `0 0 ${12 + 26 * benchOn}px rgba(160,195,255,.9)` }} />
       <span style={{ position: 'absolute', left: tall ? undefined : xOf(line), right: tall ? 34 : undefined, top: tall ? 26 : 98, transform: tall ? undefined : 'translateX(-50%)', ...type(tall ? 28 : 27, '#fff', 600), whiteSpace: 'nowrap' }}>{say(`Benchmark ${level.toFixed(2)}`)}</span>
     </Panel>
     {f > CLICK + 9 && f < T.every + 14 && <Solid w={1} h={1} x={hand.x + (tall ? 0 : 6)} y={hand.y + (tall ? 0 : 8)} z={60}><Hand tall={tall} press={press} /></Solid>}

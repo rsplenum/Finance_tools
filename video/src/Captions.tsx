@@ -10,8 +10,9 @@ const PIECES = PHRASES.filter((p) => !SHOWN.test(p.text)).flatMap((p) => {
   const cut = (most: number) => words.reduce<string[][]>((a, t) => { const last = a[a.length - 1]; if (last && (last.length === 1 || (t !== 'and' && !last[last.length - 1].endsWith(','))) && [...last, t].join(' ').length <= most) last.push(t); else a.push([t]); return a; }, []);
   /* the fewest pieces that fit, then as even as they come: never one word left over */
   const n = cut(30).length; let most = 8; while (cut(most).length > n) most++;
-  let at = 0;
-  return cut(most).map((ws) => { const from = p.words[at].from; at += ws.length; return { text: ws.join(' ').replace('Artha Ganit', 'Arthaganit').replace(/[.,:]$/, ''), from, to: p.words[at]?.from ?? p.to + 5 }; });
+  let at = 0; const pieces = cut(most), end = pieces[pieces.length - 1], before = pieces[pieces.length - 2];
+  if (end.length === 1 && before?.length > 2) end.unshift(before.pop()!);
+  return pieces.map((ws) => { const from = p.words[at].from; at += ws.length; return { text: ws.join(' ').replace('Artha Ganit', 'Arthaganit').replace(/[.,:]$/, ''), from, to: p.words[at]?.from ?? p.to + 5 }; });
 });
 
 /** Lower-third captions for the vertical film, above what an app covers and clear of its buttons. */
