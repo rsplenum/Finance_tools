@@ -38,6 +38,7 @@ const TIES: { of: RegExp; plus: RegExp[]; minus?: RegExp[]; says: string; always
   { of: /^Cash at the end|^Closing cash/, plus: [/^Cash at the start|^Opening cash/, /^Net cash flow$/], says: 'Closing cash and bank balance: against the opening balance and net cash flow' },
   { of: /^Total assets$/, plus: [/^Total liabilities$/], says: 'Total assets: against total liabilities', always: true },
   { of: /^Profit after tax$/, plus: [/^Profit before tax$/], minus: [/^Less: tax$/], says: 'Profit after tax: against profit before tax less tax' },
+  { of: /^Increase in net working capital/, plus: [/^Total long-term sources$/], minus: [/^Total long-term uses$/], says: 'Form III increase in net working capital: against total long-term sources less total long-term uses', always: true },
 ];
 
 /** The table as the Excel copy writes it: its check rows under it, or its check column beside it. */

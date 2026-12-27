@@ -198,6 +198,8 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
   it('finds "in step" and "sealed", on a page and in a script', () => {
     expect(run('/account/', '<p>Keeping your clients in step on all your devices.</p>').join()).toMatch(/house idiom/);
     expect(run('/account/', '<p>Your clients, sealed.</p>').join()).toMatch(/encrypted/);
+    for (const w of ['Cash closes 4 lakh short.', 'Cash for interest is 2 lakh short.', 'Debtors no faster than 15 days.', 'A benchmark is missed beyond: 4%.']) expect(run('/cma/', `<p>${w}</p>`).join()).toMatch(/at least or at most/);
+    expect(run('/cma/', '<p>Closing cash is short by 4 lakh. Debtor days at least 15.</p>')).toEqual([]);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "Keep in step now";' }]).join()).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: 'const a = "with costs, stock, debtors and creditors in step.";' }])).toHaveLength(1);
   });

@@ -43,7 +43,7 @@ export function officerSays(o: Pick<OfficerAdapter, 'queries' | 'parts' | 'left'
 export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>) {
   const root = useRef<HTMLDivElement>(null), live = useRef(walk);
   live.current = walk;
-  const [step, setStep] = useState<Id>(c.steps[0]);
+  const [step, setStep] = useState<Id>(c.start ?? c.steps[0]);
   // How far the reader has come: a step passed with nothing left is ticked, though a choice kept as it stood reads back nothing.
   const [far, setFar] = useState(0);
   // The page of the notepad picked by hand, kept until the walk crosses to or from the answer.

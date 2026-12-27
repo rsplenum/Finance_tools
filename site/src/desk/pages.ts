@@ -44,10 +44,11 @@ export function assumedLines(doc: Doc, boxOf: (what: string) => string | undefin
   return out;
 }
 
-const GLANCE = 'Project at a glance';
+/** The one-page summary, by the name each tool's paper gives it: the report's project, the CMA's limit. */
+const GLANCE = new Set(['Project at a glance', 'CMA at a glance']);
 /** The front of the report: free to read, and always in reach on the chapter bar (UX-96.8). */
 export const isFront = (x: PadPage) => x.kind !== 'part' || x.mark === 'Glance';
-const markOf = (title: string) => title === GLANCE ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
+const markOf = (title: string) => GLANCE.has(title) ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
 const bareName = (title: string) => title.replace(/^\d+\.\s+/, '').replace(/^Annexure [A-Z]+\s*·\s*/, '');
 /** What a chapter holds, for its page behind payment: its own headings and drawings by name, else the names of its tables' lines. Never a figure. */
 function holdsOf(blocks: Block[]): string[] {
@@ -71,7 +72,7 @@ export function reportPages(whole: Doc, open: boolean): PadPage[] {
       return;
     }
     // The glance is the page beside it on the screen, free whole there, so never a stub here (UX-96.2).
-    const title = partTitle(part), shown = open || i < free || title === GLANCE;
+    const title = partTitle(part), shown = open || i < free || GLANCE.has(title);
     out.push({ id: part.name, mark: markOf(title), title, name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
       holds: shown ? [] : holdsOf(part.blocks) });
   });

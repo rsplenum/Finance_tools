@@ -14,7 +14,6 @@ import { fitted as projFitted, ruledOut as projRuledOut, PROJ_CHOICES } from '..
 import { projDoc } from '../site/src/projections/document';
 import { booksTotals, cmaFrom, emptyState as projEmpty, preview as projPreview, type ProjState } from '../site/src/projections/model';
 import { P as W } from '../site/src/projections/words';
-import { verdictWords } from '../site/src/verdict';
 import { CASE_Q, P_LAST, Q_BEFORE, Q_LAST } from './proj-cases';
 
 /*
@@ -149,15 +148,16 @@ describe('CMA: no term loan, so the DSCR and FACR are not counted', () => {
     [y, { ...K.figures[y], termLoans: '0', tlDue12: '0', tlInterest: '0', capital: String(cap[y] * 100000) }])) as CmaState['figures'] };
   const lv = levelsOf(s)!;
 
-  it('the three show their reason, and the verdict counts only the five that apply, none "not read yet"', () => {
+  it('the three show their reason, and the verdict counts only those that apply, none "not read yet"', () => {
     for (const id of ['dscrAverage', 'dscrLowest', 'facr']) expect(lv.checks!.find((c) => c.id === id)!.worst, id).toMatch(/^No term loan/);
-    expect(lv.checks).toHaveLength(8);
-    expect(lv.counted).toBe(5);
+    // DESK-CMA: the limit within the MPBF, the closing cash and the net long-term funds stand beside the eight ratios, with the ISCR.
+    const out = lv.checks!.filter((c) => /^No term loan/.test(c.worst ?? '')).map((c) => c.id);
+    expect(out.sort()).toEqual(['dscrAverage', 'dscrLowest', 'facr']);
+    expect(lv.checks).toHaveLength(12);
+    expect(lv.counted).toBe(9);
     expect(lv.waiting).toBe(0);
-    expect(lv.misses).toBeUndefined();
-    expect(verdictWords('benchmark', lv.counted!, 0, lv.waiting)).toBe('Meets all 5 benchmarks');
-    // Case K itself, with its term loan, counts all eight.
-    expect(levelsOf(K)!.counted).toBe(8);
+    // Case K itself, with its term loan, counts all twelve.
+    expect(levelsOf(K)!.counted).toBe(12);
   });
 });
 

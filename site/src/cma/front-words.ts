@@ -19,9 +19,11 @@ export const F = {
   proLine: 'Every year, every figure and Forms I to VI on one page.',
   kept: 'Your answers are saved on this device, in this browser only, until you clear them.',
   /** The worked example (POL7): case K, fictional, its three audited years and four ahead typed in. */
-  example: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'A steel furniture maker: three audited years and the years ahead entered, its limit calculated' },
+  renewal: { group: 'A CMA that works', name: 'a steel furniture maker', line: 'Renewing its cash credit: every benchmark met' },
+  /** Case K: the limit is within the MPBF and the current ratio falls short. */
+  example: { group: 'Current ratio below the benchmark', name: 'a furniture maker asking for more', line: 'A larger cash credit within the assessed limit, on too little net working capital' },
   /** Case W (WS2), the home's: a trader whose current ratio falls short of a fresh limit's. */
-  short: { group: 'One that falls short', name: 'an electrical goods trader', line: 'An electrical goods trader asking for a larger cash credit: its current ratio falls short' },
+  short: { group: 'Current ratio below the benchmark', name: 'an electrical goods trader', line: 'Asking for a larger cash credit, on too little net working capital' },
   undo: 'Undo',
   modes: 'View', nav: 'Your answers',
   /** The still screen (UX1b): each question by a short name, and the answer panel beside the questions on a desktop. */
@@ -58,6 +60,7 @@ export const F = {
   gstUnder: [undefined, 'The rate you charge. Several rates? Use the taxable value in your GST returns instead.'] as const,
   gstRateBad: 'Type the GST rate, like 18 or 5.',
   waitSales: 'The limit shows once next year’s expected sales are entered.',
+  waitBooks: 'The limit shows once the figures left below are entered.',
   andMore: (n: number) => `and ${n} more`,
   gstHelpTitle: 'Sales without GST, at a glance',
   gstHelp: 'An invoice of ₹1,18,000 at 18% is ₹1,00,000 of sale and ₹18,000 of GST. A lender counts the sale only.',
@@ -142,6 +145,35 @@ export const F = {
   form: { rail: 'Steps of the CMA', step: (i: number) => `Step ${i}`, done: 'done', left: (n: number) => `${n} left`, back: 'Back', next: 'Next', see: 'See your CMA', useTotal: 'Use this total' },
   review: { untitled: 'Your case', sheet: 'Your CMA so far', end: 'Your CMA',
     need: 'Working capital needed, 25% of sales', margin: 'Your margin, 5% of sales', bank: 'Bank finance, the rest' },
+  /** The officer's notepad (DESK-CMA). */
+  notes: {
+    source: 'Source of figures', pl: (fy: string) => `Profit and loss, ${fy} (Form II)`, bs: (fy: string) => `Balance sheet, ${fy} (Form III)`, ahead: (fy: string) => `Projected year, ${fy}`, limit: 'Limit and security',
+    carried: 'Carried forward from the books', sought: 'Cash credit limit sought', quasi: 'Loans from promoters', quasiYes: 'Subordinated to the bank', collateral: 'Collateral offered',
+    see: 'See the CMA data', gate: 'Meet the benchmarks first to preview and download the CMA data.',
+  },
+  basis: {
+    growth: { what: 'Sales growth next year', why: 'How much next year’s sales grow over this year’s. The lender compares it with the growth in the audited years.' },
+    margin: { what: 'Gross margin next year', why: 'Sales less materials and other direct costs, as a share of sales.' },
+    stockDays: { what: 'Stock holding', why: 'Closing stock in days of the cost of sales, as Form IV works it out.' },
+    debtorDays: { what: 'Debtor collection', why: 'Closing debtors in days of sales.' },
+    creditorDays: { what: 'Creditor payment', why: 'Closing creditors in days of the materials consumed.' },
+  },
+  /** The notepad's Assumptions, a value of a few words each; the whole of each rule stands in the fold under the interview. */
+  assumedShort: {
+    years: ['April to March', 'The estimate is the year now running and the projection the next. Change the year in Expert.'],
+    quasi: ['Counted as borrowing', 'They count as own funds once the promoters agree in writing to keep them in until the bank is repaid.'],
+    quasiOwn: ['Counted as own funds', 'The bank asks for a letter of subordination from each lender of these loans.'],
+    days: ['A year of 365 days', 'Stock on the cost of sales, debtors on net sales, creditors on materials consumed.'],
+    tnw: ['Net worth less intangible assets', 'TOL/TNW and debt-equity are worked out on it. List intangibles in Expert.'],
+    band: ['Twice the audited growth, or holding days 25% different from last year’s', 'The lender will question a projection beyond either.'],
+    'rule-sales': ['The same percentage each year', 'From the latest audited year to the sales you expect next year.'],
+    'rule-costs': ['The same share of sales', 'As in the latest audited year.'],
+    'rule-days': ['The latest audited year’s days', 'For stock, debtors and creditors, until changed above.'],
+    'rule-assets': ['No new assets', 'Depreciation at the latest audited year’s rate.'],
+    'rule-loans': ['Repaid as the books show', 'Interest at the latest audited year’s rate on the opening balance.'],
+    'rule-bank': ['The latest audited figure', 'It rises only where cash would fall below nil.'],
+    'rule-held': ['The latest audited figure', 'Capital, promoters’ loans and the other heads.'],
+  } as Record<string, [string, string]>,
   cellsOff: (heads: string[]) => misread.amount(heads.map(figureOf).join(', '), '70,00,000 or 70 L'),
   booksFirst: 'Choose where your figures are first: the books follow from it.',
   toFigures: 'Choose where your figures are',

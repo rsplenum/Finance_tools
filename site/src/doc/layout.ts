@@ -1659,7 +1659,8 @@ function ratioGrid(L: Layout, b: { title: string; targetName: string; items: Tes
       L.text(fig + 11, base, bound(t.target), 'R', LABEL, t.ok ? MUTED : SHORT);
       y -= vs * 1.3;
       set(() => sub.forEach((line, k) => {
-        const first = !k && word && line.startsWith(word) ? word : '';
+        // The comma goes with the bold word, so no reader of the PDF finds a space before it.
+        const first = !k && word && line.startsWith(word) ? (line[word.length] === ',' ? `${word},` : word) : '';
         if (first) L.text(x, y - small, first, 'B', small, SHORT);
         L.text(x + (first ? textWidth(first, 'B', small) : 0), y - small, line.slice(first.length), 'R', small, MUTED);
         y -= 12;

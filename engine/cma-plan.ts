@@ -138,7 +138,7 @@ const MAX_TENTHS = 99 * GRID;
 const up = (v: number) => Math.ceil(v - 1e-6), down = (v: number) => Math.floor(v + 1e-6);
 
 /** A gap in a balance sheet: more to fund raises the bank's working-capital borrowing; less lowers it, past nil the cash. */
-function fund(f: Figures, gap: number) {
+export function fund(f: Figures, gap: number) {
   if (gap >= 0) { f.bankWc += gap; return; }
   const cut = Math.min(-gap, f.bankWc);
   f.bankWc -= cut;
@@ -178,9 +178,9 @@ export function withCmaLevers(x: CmaInput, l: CmaLevers): CmaInput {
 }
 
 /** Each plan year's interest, on the bank's borrowing (`wc`) and on the term loans (`tl`). */
-interface Paid { e: { wc: number; tl: number }; p: { wc: number; tl: number } }
-const SETTLE_MOST = 60;
-const samePaid = (a: Paid, b: Paid) => a.e.wc === b.e.wc && a.e.tl === b.e.tl && a.p.wc === b.p.wc && a.p.tl === b.p.tl;
+export interface Paid { e: { wc: number; tl: number }; p: { wc: number; tl: number } }
+export const SETTLE_MOST = 60;
+export const samePaid = (a: Paid, b: Paid) => a.e.wc === b.e.wc && a.e.tl === b.e.tl && a.p.wc === b.p.wc && a.p.tl === b.p.tl;
 const BALANCE = { wc: 'bankWc', tl: 'termLoans' } as const, INTEREST = { wc: 'wcInterest', tl: 'tlInterest' } as const;
 type Kind = keyof typeof BALANCE;
 const YEAR_IDS: YearId[] = ['a1', 'a2', 'a3', 'est', 'proj'];
@@ -208,7 +208,7 @@ export function planRate(x: CmaInput, id: 'est' | 'proj', k: Kind): number | und
 /** The interest each plan year needs on the plan's figures `e` and `p`: the typed interest, and the year's rate on what
  * its average borrowing moved by, rounded up to the rupee (never kinder). The estimate starts from the audited year's end,
  * which no lever moves; the projection from the estimate's end as the plan leaves it. */
-function interestAt(x: CmaInput, e: Figures, p: Figures): Paid {
+export function interestAt(x: CmaInput, e: Figures, p: Figures): Paid {
   const E = x.figures.est as Figures, P = x.figures.proj as Figures;
   const one = (id: 'est' | 'proj', k: Kind, now: Figures, was: Figures, start?: number, startWas?: number) => {
     const typed = was[INTEREST[k]], rate = planRate(x, id, k);
@@ -230,7 +230,7 @@ export function cmaInterestHeld(x: CmaInput): Kind[] {
  * function on top of the year's own tax (X3, LAW1); else at the year's own rate on the profit left after any loss set off
  * (TAX1), never above the law's highest (TOP_RATE), or with no profit left the latest audited year's share
  * (`booksTaxShare`), so a plan is never kinder than the law. A year whose profit and set-off are as typed keeps its tax. */
-function retax(x: CmaInput, E: Figures, P: Figures, pbtE: number, pbtP: number): [number, number] {
+export function retax(x: CmaInput, E: Figures, P: Figures, pbtE: number, pbtP: number): [number, number] {
   const fys = fyLabels(Number.isFinite(x.startYear) ? x.startYear : 2000);
   // T13 (LAW1b): a firm's partners' pay and interest beyond the Act's limits are added back before the tax, each year by its
   // own Act; more profit raises the pay allowed, so the add-back is worked again at the new profit (`partnersAddBack`).

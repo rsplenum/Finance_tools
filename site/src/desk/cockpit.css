@@ -42,7 +42,7 @@
 .cock-said { margin-top: 0.5rem; min-height: 1.25rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
 .cock-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.8125rem; color: var(--ink-muted); }
 .cock-keep > span { margin-right: 0.25rem; white-space: nowrap; }
-@container (max-width: 26rem) { .cock-keep { flex-wrap: nowrap; gap: 0.25rem; font-size: 0.75rem; } .cock-keep > span { margin-right: auto; } .cock-keep .cock-chip { padding-inline: 0.5625rem; font-size: 0.75rem; } }
+@container (max-width: 26rem) { .cock-keep { gap: 0.25rem; font-size: 0.75rem; } .cock-keep .cock-chip { padding-inline: 0.5625rem; white-space: nowrap; font-size: 0.75rem; } }
 .cock-chip { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
 .cock-chip[aria-pressed='true'] { border-color: var(--ink); background: color-mix(in oklch, var(--ink) 7%, transparent); }
 .cock-chip svg { width: 0.875rem; height: 0.75rem; margin: 0; }

@@ -12,7 +12,7 @@ const c = cmaExcel(2026, '2026-12-20');
 describe('/cma/excel/: case K, Kiran Steel Furniture', () => {
   it('passes the format showcase contract, with the six forms and the ratios', () => {
     expect(formatProblems(c.showcase)).toEqual([]);
-    expect(c.showcase.preview.map((t) => t.tab)).toEqual(['Form I', 'Form II', 'Form III', 'Form IV', 'Form V', 'Form VI', 'Ratios']);
+    expect(c.showcase.preview.map((t) => t.tab)).toEqual(['Form I', 'Form II', 'Form III', 'Form IV', 'Form V', 'Form V, second method', 'Form VI', 'Ratios']);
     expect(c.years).toEqual(['2023-24 (audited)', '2024-25 (audited)', '2025-26 (audited)', '2026-27 (estimate)', '2027-28 (projection)']);
   });
 
@@ -47,7 +47,7 @@ describe('/cma/excel/: case K, Kiran Steel Furniture', () => {
     const bytes = xlsxOf(c.doc, new Date(2026, 11, 20));
     const book = await workbook(bytes);
     expect(book.map((x) => x.sheet)).toEqual(c.sheets);
-    expect(c.sheets).toEqual(['Summary', 'Forms II and III', 'Forms IV to VI', 'Ratios']);
+    expect(c.sheets).toEqual(['Cover', 'CMA at a glance', 'Form I', 'Forms II and III', 'Forms IV to VI', 'Ratios', 'Documents to submit']);
     expect(book.flatMap((x) => x.data.flat()).includes(1_04_00_000)).toBe(true);
     expect(await formulaParts(bytes)).toEqual([]);
     expect(JSON.stringify(book)).toContain('Kiran Steel Furniture');

@@ -1,6 +1,6 @@
 # The credit officer's desk: how each tool plugs in
 
-One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). One tool a PR, in the order below, each a visual PR that waits for Rahul. No figure is worked out in the kit: the engine gives each one, the tool puts it in words, the kit draws it.
+One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). One tool a PR, in the order below, each a visual PR that waits for Rahul. **CMA data is done** (DESK-CMA, 26-12-2026), and Rahul set aside "no input, figure or file moves" for it: its officer’s brain, its paper and its workbook were rebuilt with the screen. For the tools still to come the row in `docs/TODO.md` stands until Rahul says the same. No figure is worked out in the kit: the engine gives each one, the tool puts it in words, the kit draws it.
 
 ## The contract
 
@@ -20,18 +20,18 @@ Queries in plain type exist in the engine today; those marked *new* need a rule 
 
 | | Tool | `officerQueries` | Cockpit levers | Notepad pages |
 | --- | --- | --- | --- | --- |
-| 1 | **CMA data** | `cma.ts` `flagsOf`: audited, growth, stockDays, debtorDays, creditorDays, margin (the borrower's 5%), proposed (borrowing above the limit), ceiling, worth. Each flag needs its box and a question | `CMA_LEVER_IDS`: quasi, capital, sales, months, collateral | All four; no write-up. Cover: Rahul's choice |
+| 1 | **CMA data**, done | `engine/cma-officer.ts` `cmaOfficerQueries`: the limit over the MPBF, net working capital, long-term funds, growth and margin against the books, holding days, TOL/TNW, ISCR, DSCR, cash, drawings, subordination | Eight (`cma/levers.ts`): CC limit, own capital, stock, debtor and creditor days, sales growth, gross margin, drawings; unsecured loans as own funds is a tick | All four; plain cover |
 | 2 | **DSCR** | `dscr-links.ts` `dscrMisfits`: tax, holiday. *New*: a benchmark missed in the lowest year, as a stop | `DSCR_LEVER_IDS`: cut (loan), more (EMIs), profit | All four |
 | 3 | **Loan Eligibility** | `mend-elig.ts` `eligCauseOf`: running, exit, thin. *New*: a rate below the repo rate, as `rateFlags` in `report-bands.ts` asks it | *New as sliders*, today three plans: way, longer, smaller | All four |
 | 4 | **Financial Projections** | `projections.ts` `flagsOf`: growth, join-worth, join-loans, tl-due, tl-free, margin | `LEVER_ORDER`: capitalIn, drawingsPct, bankWc, debtorDays, stockDays, creditorDays | All four |
 | 5 | **Construction Estimate** | `estimate-links.ts` `misfits`: height, lift, steel, plot | None: no benchmark to meet, so no cockpit, stance or gate | All four; the drawn plan leads At a glance (`paper.glance`) |
 | 6 | **Repayment Schedule** | `schedule-links.ts` `scheduleMisfits`: tenure, shares, tiers, runs, balloon, prepay, rates | None | Case notes, At a glance, Report (the schedule). No assumptions, write-up or cover |
 
-Stances and the cushion need a search and a shock in that tool's own engine (`engine/viable.ts`, `fragilityOf`): DSCR and CMA first. Until a tool has them, leave `stances` and `cushion` out.
+Stances and the cushion need a search and a shock in that tool's own engine (`engine/viable.ts`, `fragilityOf`): DSCR next (the CMA has both: `cmaMakeItWork`, `cmaFragilityOf`, searched in a worker, `cma/stance-worker.ts`). Until a tool has them, leave `stances` and `cushion` out.
 
 ## Steps, as they stand
 
-- **CMA**: `stopsOf(way)` in `cma/heads.ts` (figures, statement, the books, sales, limit, check); blanks from `gapsOf`; viability from `cmaViable`.
+- **CMA** (done; the adapter to copy: `cma/desk.tsx`, `cma/Cockpit.tsx`, `cma/officer-notes.ts`): `stopsOf(way)` in `cma/heads.ts`; blanks from `gapsOf`; viability from `cmaLv.stands`.
 - **DSCR**: `dscr/steps.ts`; a misfit's step from `MISFIT_STEP`; viability from `dscrViable`.
 - **Eligibility**: the engine's `questions(input)`, so the steps change with the answers: give `useDesk` every step and let `next` skip.
 - **Projections**: `FRONT`, the books, growth, the loans, the result (`Projections.tsx`).

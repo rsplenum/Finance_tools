@@ -6,17 +6,19 @@
  * the downloads.
  */
 import { verdictWords } from '../verdict';
-import { cma, type CmaInput, type Figures } from '../../../engine/cma';
+import { type CmaInput, type Figures } from '../../../engine/cma';
 import {
-  CMA_AS_TYPED, CMA_LEVER_IDS, cmaCollateralNeeded, cmaInterestHeld, cmaDiagnose, cmaViable, makeCmaPlan, withCmaLevers,
+  cmaCollateralNeeded, cmaDiagnose, cmaViable, withCmaLevers,
   type CmaLeverId, type CmaLevers, type CmaOutcome, type CmaViability,
 } from '../../../engine/cma-plan';
-import { LEVELS, type Levels, type RatioCheck } from '../../../engine/ratios';
+import { LEVELS, type Case, type Levels, type RatioCheck, type RatioId } from '../../../engine/ratios';
+import { cmaBars, cmaLevels, cmaMisses, seatRun, type CmaBar, type CmaRun } from '../../../engine/cma-officer';
 import { inr } from '../../../engine/util';
 import {
-  benchmarksNote, inSentence, labelOf, lakhFig, listed, levelsOf as benchLevels, ratiosWord, rowOf, upRupees, type BoardMove, type CheckRow, type ViableLine, type ViableView,
+  RATIO_SHORT, benchmarkFields, benchmarksNote, fieldOf, inSentence, labelOf, listed, levelsOf as benchLevels, rowOf, upRupees, type BenchmarkField, type CheckRow, type ViableLine, type ViableView,
 } from '../board-model';
-import { HEADS, amountOf, columnsOf, inputOf, type CmaState } from './model';
+import { HEADS, cmaBench, columnsOf, inputOf, type CmaState } from './model';
+import { inLakhs } from '../desk/inputs';
 import { rupees as rs } from '../money';
 
 export const CASE_CHOICES = [
@@ -32,39 +34,76 @@ const FOOT = (c: string, lv: Levels) => `${Object.keys(lv).length ? 'The benchma
 const caseOf = (s: CmaState) => (s.loanCase || undefined) as 'fresh' | 'renewal' | undefined;
 /** The rows for the bars: the security cover reads once on the business's own assets when they reach the level alone
  * (D-UX-93, as the report); short of it, it waits, in Expert under the limit, for the collateral (0 if none). */
-const rowsOf = (ks: RatioCheck[], s: CmaState) => {
-  const { e, p } = fyOf(s);
+const rowsOf = (ks: RatioCheck[], s: CmaState, over: string) => {
   return ks.map((k): CheckRow => {
-    const r = rowOf(k, `over ${e} and ${p}`);
+    const r = rowOf(k, over);
     if (k.own) return { ...r, worst: r.worst.replace('project’s', 'business’s') };
     return r.verdict === 'wait' && k.id === 'securityCover' ? { ...r, worst: 'Needs the collateral value, 0 if none: enter it in the Expert view, under the limit' } : r;
   });
 };
 
-/** The bars, or what they wait on: the CMA's figures, then whether the limit is fresh or a renewal. */
+/** The CMA against its benchmarks, once its figures are in. */
 export interface LevelsView {
-  ask?: string; checks?: CheckRow[]; misses?: string; missCount?: number; collateralNote?: string; foot?: string;
+  checks: CheckRow[]; misses?: string; missCount: number; collateralNote?: string; foot: string;
   /** FLOW1: the checks that apply in this case, and of them the ones not read yet. A ratio with nothing to read (no term
    * loan falls due, so no DSCR or FACR) shows its reason and is not counted, never "not read yet". */
-  counted?: number; waiting?: number;
+  counted: number; waiting: number;
+  /** Every benchmark the arrangement itself must clear is met; the security cover, which only collateral moves, is said beside. */
+  stands: boolean;
   /** Which benchmarks are the user's, and a looser one's warning (BEN1). */
   benchmarks?: string;
 }
+/** A check in rupees beside the ratios (DESK-CMA): the limit within the MPBF, the closing cash, the long-term funds. */
+const rupeeRow = (b: CmaBar): CheckRow => {
+  const money = (n: number) => (n < 0 ? `−${inLakhs(-n)}` : inLakhs(n));
+  return { id: b.id, label: b.label, level: b.id === 'mpbf' ? `${money(b.level)} or less` : 'Nil or more', worst: `${money(b.value ?? 0)}${b.fy ? ` in ${b.fy}` : ''}`,
+    verdict: b.meets === undefined ? 'wait' : b.meets ? 'meets' : 'misses', value: money(b.value ?? 0), bar: 0, at: b.at, ...(b.short ? { short: `Short by ${rs(Math.ceil(b.short))}${b.fy ? ` in ${b.fy}` : ''}.` } : {}) };
+};
+/** The benchmark a check stands in for: the officer's own, where the CMA has one. */
+const ownDefault = (id: string, k: RatioCheck, c: Case) => (id === 'currentRatio' ? (cmaLevels(c).currentRatio as number) : k.byDefault);
+/** Every check on one run of the CMA, in the officer's order: the limit, the cash and the long-term funds, then each ratio. */
+export function checksOf(run: CmaRun, s: CmaState): { rows: CheckRow[]; ratios: RatioCheck[]; stands: boolean } {
+  const { c, typed, levels } = cmaBench(s), bars = cmaBars(run, c, levels), { e, p } = fyOf(s);
+  const ratios = cmaDiagnose(run.r, run.input, c, levels).checks.map(({ byDefault, ...k }): RatioCheck => {
+    const d = typed[k.id] === undefined ? undefined : ownDefault(k.id, { ...k, ...(byDefault !== undefined ? { byDefault } : {}) }, c);
+    return { ...k, ...(d !== undefined && Math.abs(d - k.level) > 1e-9 ? { byDefault: d } : {}) };
+  });
+  const is = bars.find((b) => b.id === 'iscr') as CmaBar, standard = cmaLevels(c).iscr as number;
+  const iscr = { id: 'iscr' as RatioId, label: is.label, at: is.at, level: is.level, ...(is.value !== undefined ? { worst: is.value, meets: is.meets } : { na: is.na }), ...(is.fy ? { fy: is.fy } : {}),
+    ...(is.short ? { short: { amount: is.short, of: 'cash' } } : {}), ...(typed.iscr !== undefined && typed.iscr !== standard ? { byDefault: standard } : {}) } as RatioCheck;
+  const all = [...ratios]; all.splice(all.findIndex((k) => k.id === 'interestCover'), 0, iscr);
+  return { rows: [...bars.filter((b) => b.unit === 'rupees').map(rupeeRow), ...rowsOf(all, s, `over ${e} and ${p}`)], ratios: all, stands: !cmaMisses(bars).length };
+}
 export function levelsOf(s: CmaState): LevelsView | undefined {
-  const x = inputOf(s), r = cma(x), c = caseOf(s);
-  if ('needs' in r || 'blocked' in r) return undefined;
-  if (!c) return { ask: 'Needed to read it against the default benchmark ratios: whether the limit is fresh or enhanced, or a renewal (above).' };
-  const lv = benchLevels(s.benchmarks), d = cmaDiagnose(r, x, c, lv), sc = d.checks.find((k) => k.id === 'securityCover') as RatioCheck;
-  const need = sc.meets ? undefined : cmaCollateralNeeded(r, x, c, lv), own = benchmarksNote(d.checks);
-  const applies = d.checks.filter((k) => !(k.na && k.meets === undefined)), waiting = applies.filter((k) => k.meets === undefined).length;
+  const run = seatRun(inputOf(s));
+  return run && readingOf(run, s);
+}
+/** The same reading of any arrangement of the case: the sliders, a pinned version. */
+export function readingOf(run: CmaRun, s: CmaState): LevelsView {
+  const { c, levels, typed } = cmaBench(s), { rows, ratios, stands } = checksOf(run, s), sc = ratios.find((k) => k.id === 'securityCover') as RatioCheck;
+  const need = sc.meets ? undefined : cmaCollateralNeeded(run.r, run.input, c, levels), own = benchmarksNote(ratios);
+  const applies = rows.filter((k) => !(k.verdict === 'wait' && ratios.some((q) => q.id === k.id && q.na))), waiting = applies.filter((k) => k.verdict === 'wait').length;
+  const missed = applies.filter((k) => k.verdict === 'misses');
   return {
-    checks: rowsOf(d.checks, s), foot: FOOT(c, lv), missCount: d.misses.length, counted: applies.length, waiting, ...(own ? { benchmarks: own } : {}),
-    ...(d.misses.length ? { misses: `${verdictWords('benchmark', applies.length, d.misses.length, waiting)}: ${listed(d.misses.map(labelOf))}.` } : {}),
+    checks: rows, foot: FOOT(c, typed), missCount: missed.length, counted: applies.length, waiting, stands, ...(own ? { benchmarks: own } : {}),
+    ...(missed.length ? { misses: `${verdictWords('benchmark', applies.length, missed.length, waiting)}: ${listed(missed.map((k) => inSentence(RATIO_SHORT[k.id] ?? k.label)))}.` } : {}),
     ...(need === undefined || need === 0 ? {} : {
       collateralNote: `Security cover: collateral with a market value of ${rs(need)} or more brings it to ${sc.level.toFixed(2)}.`,
     }),
   };
 }
+/** The CMA's benchmarks to change: the shared ratios', the current ratio and the ISCR at the officer's own levels. */
+export function benchmarksOf(s: CmaState): BenchmarkField[] {
+  const { c } = cmaBench(s), std = cmaLevels(c), t = s.benchmarks ?? {}, out = benchmarkFields(c, t).map((f) => (f.id === 'currentRatio' ? fieldOf('currentRatio', f.label, 'least', std.currentRatio as number, t) : f));
+  out.splice(out.findIndex((f) => f.id === 'interestCover'), 0, fieldOf('iscr', 'ISCR', 'least', std.iscr as number, t));
+  return out;
+}
+
+/** What each of the CMA's older levers is called: the home's story reads them (home/story.ts). */
+const HEAD: Record<CmaLeverId, string> = {
+  quasi: 'The promoters’ loans kept in the business', capital: 'Capital brought in', sales: 'Higher sales in the projection',
+  months: 'A longer tenure', collateral: 'More collateral',
+};
 
 // ---- Each lever alone: the board ----
 
@@ -75,15 +114,6 @@ const monthsMore = (n: number) => `+${n} month${n === 1 ? '' : 's'}${n % 12 ? ''
 /** The fewest months that work, beside the whole years the lever was taken to (D-POL-24). */
 const fewestLine = (n: number, due: string) => `Minimum needed: ${n} months more, ${due} due within 12 months. Banks set the tenure in whole years.`;
 
-/** What the plan does with interest (CONV3b, D-POL-73): it moves with what is borrowed, at each year’s own rate, unless
- * no year of the books gives that rate. */
-function interestLine(x: CmaInput): string {
-  const held = cmaInterestHeld(x), name = { wc: 'the bank borrowing’s', tl: 'the term loans’' } as const;
-  if (!held.length) return 'interest varying with the borrowing, at each year’s rate in your books';
-  const kept = held.map((k) => name[k]).join(' and ');
-  return held.length === 2 ? 'interest as entered, since no year of your books gives its rate'
-    : `interest varying with the borrowing at each year’s rate in your books, ${kept} interest as entered, since no year gives its rate`;
-}
 
 export function cmaViableOf(s: CmaState): ViableView | undefined {
   const c = caseOf(s), x = inputOf(s);
@@ -130,118 +160,39 @@ function boardLines(v: CmaViability, e: string): ViableLine[] {
   return out;
 }
 
-// ---- The levers together: the plan, as sliders ----
-
-const HEAD: Record<CmaLeverId, string> = {
-  quasi: 'The promoters’ loans kept in the business', capital: 'Capital brought in', sales: 'Higher sales in the projection',
-  months: 'A longer tenure', collateral: 'More collateral',
-};
-export interface CmaCard { id: CmaLeverId; by: 'borrower' | 'lender'; head: string; toggle?: boolean }
-export interface CmaPlanView {
-  x: CmaInput; c: 'fresh' | 'renewal'; lv: Levels; levers: CmaLevers; cards: CmaCard[]; limits: string; atLimit?: string;
-  most?: number; room: number; alone: Partial<Record<CmaLeverId, number>>; fy: { e: string; p: string };
-  /** The plan's months taken to whole years (D-POL-24): the fewest that meet the same, and the line said of them. */
-  least?: { months: number; line: string };
-}
-
-/** The engine's plan, with the levers in `held` kept as the borrower set them; none until the case is said. */
-export function cmaPlanOf(s: CmaState, held: Partial<CmaLevers> = {}): CmaPlanView | undefined {
-  const c = caseOf(s), x = inputOf(s), m = amountOf(s.promotersMost);
-  if (!c) return undefined;
-  const most = m !== undefined && Number.isFinite(m) && m >= 0 ? m : undefined;
-  const lv = benchLevels(s.benchmarks), q = makeCmaPlan(x, c, { ...(most !== undefined ? { promotersMost: most } : {}), held, levels: lv });
-  if ('needs' in q || 'blocked' in q) return undefined;
-  const E = fig(x, 'est'), P = fig(x, 'proj'), v = cmaViable(x, c, lv), room = q.limits.monthsRoom;
-  const alone = 'diagnosis' in v ? { capital: v.capital?.needed, collateral: v.collateral?.needed } : {};
-  const show: Record<CmaLeverId, boolean> = {
-    quasi: !x.quasiEquity && (E.promoterLoans > 0 || P.promoterLoans > 0), capital: true, sales: P.sales > 0, months: room >= 1,
-    collateral: x.collateral !== undefined || q.levers.collateral > 0,
-  };
-  return {
-    x, c, lv, levers: q.levers, room, alone, fy: fyOf(s), ...(most !== undefined ? { most } : {}),
-    ...(q.least ? { least: { months: q.least.months, line: fewestLine(q.least.months, rs(fig(withCmaLevers(x, { ...q.levers, months: q.least.months }), 'est').tlDue12)) } } : {}),
-    cards: CMA_LEVER_IDS.filter((id) => show[id]).map((id) => ({ id, by: id === 'months' ? 'lender' : 'borrower', head: HEAD[id], ...(id === 'quasi' ? { toggle: true } : {}) })),
-    limits: `The limits kept: ${most !== undefined ? `the promoters bring at most ${rs(most)} of capital` : 'no more capital from the promoters, since their maximum is not entered'}; every term loan within ${LEVELS.term.longestMonths} months; ${interestLine(x)}; sales with no limit known, so a lender will test them against the market.`,
-    ...(q.atLimit.length ? { atLimit: `At the limit: ${listed(q.atLimit.map((id) => (id === 'capital' ? 'the promoters’ capital' : 'the tenure')))}.` } : {}),
-  };
-}
-
-/** The board at the sliders (one run of the CMA): the bars, the verdict, the plan in steps. */
-export interface CmaBoard {
-  checks?: CheckRow[]; works: boolean; verdict: string; still: string[]; line: string; steps: string[];
-  promoters?: string; over?: boolean; moves: Record<CmaLeverId, BoardMove>;
-}
-
-export function cmaBoardOf(q: CmaPlanView, l: CmaLevers, s: CmaState): CmaBoard {
-  const x = q.x, y = withCmaLevers(x, l), { e, p } = q.fy, had = x.collateral ?? 0;
-  const E = fig(x, 'est'), P = fig(x, 'proj'), E2 = fig(y, 'est'), P2 = fig(y, 'proj');
-  // `fig`: the figure each slider sets, short, over its upright slider on the desk (UX-43c, REV43d), money in lakh.
-  const moves: Record<CmaLeverId, BoardMove> = {
-    quasi: { move: l.quasi ? 'Counted' : 'As entered', to: `${rs(P.promoterLoans)} in ${p}, ${l.quasi ? 'counted as the owners’ funds' : 'counted as loans'}`, max: 1,
-      fig: { n: l.quasi ? 'Yes' : 'No', unit: 'own funds' } },
-    capital: { move: `+${rs(l.capital)}`, to: `Capital in ${e}: ${rs(E.capital)} → ${rs(E2.capital)}`, max: q.most ?? Math.max(1000000, 2 * (q.alone.capital ?? 0)), fig: lakhFig(E2.capital) },
-    sales: { move: `+${pct(l.sales)}`, to: `Sales in ${p}: ${rs(P.sales)} → ${rs(P2.sales)}`, max: 1000, fig: lakhFig(P2.sales) },
-    months: { move: monthsMore(l.months), to: `Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}`, max: q.room,
-      fig: { n: l.months ? `+${l.months}` : '0', unit: l.months === 1 ? 'month' : 'months' } },
-    collateral: { move: `+${rs(l.collateral)}`, to: `A market value of ${rs(had + l.collateral)}`, max: Math.max(1000000, 2 * (q.alone.collateral ?? 0), had), fig: lakhFig(had + l.collateral) },
-  };
-  for (const id of CMA_LEVER_IDS) moves[id] = { ...moves[id], max: Math.max(0, moves[id].max, l[id]), ...(l[id] ? {} : { move: 'As entered' }) };
-  const step: Record<CmaLeverId, () => string> = {
-    quasi: () => `The promoters’ loans (${rs(P.promoterLoans)} in ${p}) kept in the business till the bank is repaid, counted as the owners’ funds.`,
-    capital: () => `Capital of ${rs(l.capital)} more brought in by the end of ${e}, and the bank’s working-capital borrowing falls by the same amount.`,
-    sales: () => `Sales in ${p}, ${pct(l.sales)} higher: ${rs(P.sales)} → ${rs(P2.sales)}, with direct costs in proportion and stock, debtors and creditors at the same days.`,
-    months: () => `Remaining repayments on every term loan spread over ${l.months} more months, at the bank’s discretion. Due within 12 months of ${e}’s end: ${rs(E.tlDue12)} → ${rs(E2.tlDue12)}.`,
-    collateral: () => `Collateral’s market value: ${had ? rs(had) : 'none'} → ${rs(had + l.collateral)}.`,
-  };
-  const steps = CMA_LEVER_IDS.filter((id) => l[id]).map((id) => step[id]()), r = cma(y);
-  if ('needs' in r || 'blocked' in r) {
-    const why = 'blocked' in r ? r.blocked : `No figures with these changes: ${r.needs.join('; ')}.`;
-    return { works: false, verdict: why, still: [], line: 'No figures', steps, moves };
-  }
-  const d = cmaDiagnose(r, y, q.c, q.lv), checks = rowsOf(d.checks, s), miss = checks.filter((k) => k.verdict === 'misses');
-  const over = q.most !== undefined && l.capital > q.most + 1e-6;
-  return {
-    checks, works: !miss.length, steps, moves, over,
-    still: miss.map((k) => `${k.label}: ${k.worst}, benchmark ${k.level}.${k.short ? ` ${k.short}` : ''}`),
-    verdict: miss.length ? `With these changes it still misses ${miss.length === 1 ? 'one' : miss.length} of the ${ratiosWord(q.lv)}.`
-      : `With these changes it meets every ${ratiosWord(q.lv).replace('ratios', 'ratio')}${checks.some((k) => k.verdict === 'wait') ? ' that can be read' : ''}.`,
-    line: miss.length ? `Misses ${miss.length}: ${listed(miss.map((k) => inSentence(k.label)))}` : 'Meets every benchmark',
-    ...(l.capital ? { promoters: `The promoters bring more as capital: ${rs(l.capital)}${q.most === undefined ? '' : over
-      ? `, ${rs(Math.round(l.capital) - Math.round(q.most))} over their limit of ${rs(q.most)}` : `, within their limit of ${rs(q.most)}`}.` } : {}),
-  };
-}
-export const sameCmaLevers = (a: CmaLevers, b: CmaLevers) => CMA_LEVER_IDS.every((id) => a[id] === b[id]);
-export { CMA_AS_TYPED, type CmaLeverId, type CmaLevers };
 
 // ---- "Use this plan": the plan's figures written into the columns, and an undo ----
 
 /** A field the plan writes: a cell of the estimate's or the projection's column, the promoters' loans, or the collateral. */
 export interface CmaChange { key: string; field: string; label: string; was: string; now: string }
+const QUASI = 'Counted as quasi-equity';
 const get = (s: CmaState, k: string) => {
-  if (k === 'quasi') return s.quasi ? 'Counted as the owners’ funds' : 'As loans';
+  if (k === 'quasi') return s.quasi ? QUASI : 'As loans';
   if (k === 'collateral') return s.collateral;
   const [id, h] = k.split('.') as ['est' | 'proj', keyof Figures];
   return s.figures[id][h];
 };
 const put = (s: CmaState, k: string, t: string): CmaState => {
-  if (k === 'quasi') return { ...s, quasi: t === 'Counted as the owners’ funds' };
+  if (k === 'quasi') return { ...s, quasi: t === QUASI };
   if (k === 'collateral') return { ...s, collateral: t };
   const [id, h] = k.split('.') as ['est' | 'proj', keyof Figures];
   return { ...s, figures: { ...s.figures, [id]: { ...s.figures[id], [h]: t } } };
 };
 
-export function applyCmaPlan(s: CmaState, l: CmaLevers): { s: CmaState; changes: CmaChange[] } {
-  const x = inputOf(s), y = withCmaLevers(x, l), { e, p } = fyOf(s), text = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2);
-  const changes: CmaChange[] = [];
+/** The figures of `y` written over the case's own: each cell that moved, the promoters' loans and the collateral. */
+export function writeCma(s: CmaState, y: CmaInput, also: { quasi?: boolean; collateral?: boolean } = {}): { s: CmaState; changes: CmaChange[] } {
+  const x = inputOf(s), { e, p } = fyOf(s), text = (n: number) => inr(n, Number.isInteger(n) ? 0 : 2), changes: CmaChange[] = [];
   for (const [id, fy] of [['est', e], ['proj', p]] as const) {
     for (const h of HEADS) {
       const a = fig(x, id)[h.id], b = fig(y, id)[h.id];
       if (Math.abs(a - b) > 1e-9) changes.push({ key: `${id}.${h.id}`, field: `fld-cma-${id}-${h.id}`, label: `${h.label}, ${fy}`, was: s.figures[id][h.id], now: text(b) });
     }
   }
-  if (l.quasi && !s.quasi) changes.push({ key: 'quasi', field: 'fld-cma-quasi', label: 'Promoters’ loans', was: get(s, 'quasi'), now: 'Counted as the owners’ funds' });
-  if (l.collateral) changes.push({ key: 'collateral', field: 'fld-cma-collateral', label: 'Collateral', was: s.collateral, now: text(y.collateral ?? 0) });
+  if (also.quasi !== undefined && also.quasi !== s.quasi) changes.push({ key: 'quasi', field: 'fld-cma-quasi', label: 'Promoters’ loans', was: get(s, 'quasi'), now: also.quasi ? QUASI : 'As loans' });
+  if (also.collateral) changes.push({ key: 'collateral', field: 'fld-cma-collateral', label: 'Collateral', was: s.collateral, now: text(y.collateral ?? 0) });
   return { s: changes.reduce((t, c) => put(t, c.key, c.now), s), changes };
 }
+export type { CmaLevers };
+export const applyCmaPlan = (s: CmaState, l: CmaLevers) => writeCma(s, withCmaLevers(inputOf(s), l), { ...(l.quasi ? { quasi: true } : {}), ...(l.collateral ? { collateral: true } : {}) });
 /** Undo: each field the plan wrote back as it was, unless it has been changed since. */
 export const undoCmaPlan = (s: CmaState, changes: CmaChange[]) => changes.reduce((t, c) => (get(t, c.key) === c.now ? put(t, c.key, c.was) : t), s);

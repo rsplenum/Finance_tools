@@ -10,33 +10,27 @@ import { TellUs } from '../worked/Stop';
 import { PartnersBoxes } from '../Partners';
 import { DuesBoxes } from '../Dues';
 import { duesYears } from '../dues-in';
-import { autofill, afterDraw, BUTTON, keepYears, CellInput, Choice, Counter, Dash, FILLED, focusBox, Folded, HINT, How, Ledger, Section, STATE, TextField, Tick, InAppNote, Verdict, answerRule, LINK_BUTTON, goTo } from '../fields';
-import { Downloads } from '../Downloads';
-import { isoDate } from '../download';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { autofill, afterDraw, keepYears, CellInput, Choice, Counter, Dash, focusBox, HINT, Section, STATE, TextField, Tick, LINK_BUTTON } from '../fields';
 import { boxSaid } from '../ids';
-import { cmaDoc, docNeeds, docStatus, fileName } from './document';
-import { Levels } from './Levels';
 import { W } from './words';
 import { SideBySide, Y, YearByYear, type YearItem } from '../worked/YearByYear';
 import { fault, misread, SHARED } from '../words';
 import { BORROWERS } from '../../../engine/tax';
 import { CompanyRegime } from '../CompanyRegime';
-import { ALL_ANSWERED, questionsLeft, verdictWords, workWords } from '../verdict';
+import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { RatioYears } from '../worked/RatioYears';
 import { fyLabels, type HeadId, type YearId } from '../../../engine/cma';
-import type { Ahead } from '../../../engine/cma-ahead';
-import { assumptionsFor, type CmaWay } from './choices';
-import { CASE_CHOICES, COLLATERAL_HINT, levelsOf, type CmaChange, type CmaLevers, type LevelsView } from './levers';
+import { CASE_CHOICES, COLLATERAL_HINT } from './levers';
 import { cellInto, type Left } from './heads';
 import { rupees as rs } from '../money';
 import { useRef } from 'preact/hooks';
 import { useCentred, useSwipe } from '../worked/swipe';
 import { LossesBoxes } from '../Losses';
 import {
-  ASSUMED_SET, HEADS, amountOf, columnsOf, startYearOf, subtotals, tidyAmount,
+  HEADS, amountOf, columnsOf, startYearOf, subtotals, tidyAmount,
   type CmaFacts, type CmaPreview, type CmaState, type DscrView, type FundingYear, type ViewRow, type ViewTable,
 } from './model';
+import { cellSaid } from './cell-said';
 
 export type Update = (f: (s: CmaState) => CmaState) => void;
 /** What the plan used wrote over a box, said under it until undone or kept (MV4). */
@@ -199,7 +193,7 @@ export function Grid({ form, title, s, update, was, year: asked, pick, pencil, y
           {heads.map((h) => { const id = `fld-cma-${c.id}-${h.id}`, v = s.figures[c.id][h.id]; return <div key={h.id} class={ROW}>
             <label for={id} class="text-ink @min-[36rem]:hidden">{h.label}{hint(h)}</label>
             <div class="w-36 shrink-0 @min-[36rem]:w-full">
-              <CellInput id={id} name={`${h.label}, ${c.fy}`} value={v} decimal tidy={tidyAmount} invalid={bad(v)} changed={was(id)} pencil={pencil?.(c.id, h.id)}
+              <CellInput id={id} name={`${h.label}, ${c.fy}`} value={v} decimal tidy={tidyAmount} said={cellSaid} invalid={bad(v)} changed={was(id)} pencil={pencil?.(c.id, h.id)}
                 onCommit={(t) => update((x) => cellInto(x, c.id, h.id, t))} />
             </div>
           </div>; })}
@@ -293,24 +287,10 @@ export function DscrYears({ t }: { t: DscrView }) {
 
 /**
  * The answer, pinned beside the figures from 1024 px (UX8, D-UX-106) and there from load: one counter of what is still
- * needed, opening to the list; the limit, the limit now and the current ratio with "—" until known, never 0 (review
- * finding 2); then the plan used and the lender's levels.
+ * needed, opening to the list. Once every figure is in, the cockpit takes its place (`Cockpit.tsx`).
  */
-/** To "Make it viable" from the verdict: opened if closed, its plan at the top of the screen with the focus. */
-const toViable = () => {
-  const b = document.getElementById('cma-viable');
-  if (!b) return;
-  if (b.getAttribute('aria-expanded') !== 'true') b.click();
-  afterDraw(() => {
-    const t = document.querySelector<HTMLElement>('[data-testid="cma-plan"], [data-testid="cma-viable-box"]') ?? b;
-    t.scrollIntoView({ block: 'start' });
-    t.focus({ preventScroll: true });
-  }, 2);
-};
 
-export function Result({ s, p, update, use, used, undo, keep, left, go, said = [], stopped, inSheet = false }: { s: CmaState; p: CmaPreview; update: Update; use: (l: CmaLevers) => void; used: CmaChange[]; undo: () => void; keep: () => void;
-  /** GLANCE2 (ledger UX-61.2): the verdict, the limit and the ratios are in At a glance under the line; here only what fine-tunes it. */
-  inSheet?: boolean;
+export function Result({ s, p, left, go, said = [], stopped }: { s: CmaState; p: CmaPreview;
   /** What is still to answer, every head's (MODE4c): the counter's count and its chips, each opening its box. */
   left: Left[]; go: (to?: string) => void;
   /** The reading above says the engine's reason (EDGE1): the count and the block are not said again. */
@@ -320,23 +300,13 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
   const v = p.view, last = columnsOf(s.startYear).at(-1)?.fy ?? '';
   const outline = [`Limit by the turnover method, ${last}`, 'Existing limit', `Current ratio, ${last}`];
   const now = amountOf(s.existingLimit);
-  // The verdict is the card's first line (UXR6, UXR1's S17), so at 1280 px it is above the fold; the levels under it.
-  const lv = v && !p.blocked ? levelsOf(s) : undefined, checks = lv?.checks;
-  const count = (k: string) => checks?.filter((c) => c.verdict === k).length ?? 0;
   const to = (n: Left) => ({ to: n.to ?? 'step-figures-h', what: n.what, onClick: (e: Event) => { e.preventDefault(); go(n.to); } });
-  // RC-4: the gap the red verdict is about, in rupees: the bank borrowing planned above the limit by the turnover method,
-  // the engine’s own figure (`Cma.over`, rule 12), never worked out on the page.
-  const lim = v?.limits.find((l) => l.key === 'limit'), plan = v?.limits.find((l) => l.key === 'proposed'), gap = lim && plan ? v?.over : undefined;
   return <section id="result" aria-labelledby="result-h" class="max-w-3xl">
     <h2 id="result-h" tabIndex={-1} class="sr-only">The CMA data</h2>
-    {!inSheet && <div class="paper shadow-paper rounded-card p-4 sm:p-6">
-      {lv?.checks && <Verdict second q={W.asked} id={lv.misses ? 'cma-misses' : 'cma-verdict'} work={workWords(count('misses'), lv.waiting ?? 0)} rule={answerRule(!p.needs.length)}
-        text={lv.misses ? `${gap ? `Proposed bank borrowing is ${gap} more than the assessed limit. ` : ''}${lv.misses}` : `${verdictWords('benchmark', lv.counted ?? lv.checks.length, 0, lv.waiting ?? 0)}${lv.benchmarks ? ', as you changed them' : ''}.`} />}
-      {/* The way forward beside the red verdict (RC-2): Make it viable opens and comes to the top of the screen. */}
-      {lv?.misses && <button type="button" data-testid="cma-to-viable" class={`mt-3 ${FILLED}`} onClick={toViable}>Make it viable</button>}
+    <div class="paper shadow-paper rounded-card p-4 sm:p-6">
       {/* All answered and the answer above: the step bar says so once (CUT1); the card says only what is still to do. */}
       {!stopped && (!said.length || p.blocked || left.length > 0) && <Counter id="cma-status" result={p.blocked ? 'blocked' : left.length ? 'provisional' : 'ready'} text={p.blocked ? 'No figures' : left.length ? questionsLeft(left.length) : ALL_ANSWERED}
-        rule={!checks} answer={!checks} plain={!!checks} class={checks ? 'mt-2' : ''} go={left.length ? to(left[0]) : undefined}>
+        rule answer go={left.length ? to(left[0]) : undefined}>
         {/* What is missing as chips, not a list of sentences (O2b, show-dont-tell "a count and chips"); the count is the line above. */}
         {left.length > 0 && <ul data-testid="cma-needs" aria-label="Still needed" class="mt-2 flex flex-wrap gap-2">
           {left.slice(0, 8).map((n) => <li key={n.what}><a href={`#${to(n).to}`} title={n.what} class={CHIP} onClick={to(n).onClick}><span aria-hidden="true">{chipOf(n.what)}</span><span class="sr-only">{n.what}</span></a></li>)}
@@ -353,17 +323,7 @@ export function Result({ s, p, update, use, used, undo, keep, left, go, said = [
           {k.note && <dd class={`text-sm ${MUTED}`}>{k.note}</dd>}
         </div>)}
       </dl>
-      {v && !p.blocked && <p class="mt-3"><a href="#download" data-testid="cma-to-download" class="inline-flex min-h-11 items-center font-medium text-link">Go to the download</a></p>}
-    </div>}
-    {used.length > 0 && <div data-testid="cma-used" role="status" class="mt-3 border-l-2 border-ink py-1 pl-4">
-      <p class="font-medium text-ink">Plan applied: these figures above have changed.</p>
-      <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.label}: {c.was || 'none'} → {c.now}</li>)}</ul>
-      <div class="mt-2 flex flex-wrap gap-2">
-        <button type="button" data-testid="cma-undo" class={BUTTON} onClick={undo}>Undo</button>
-        <button type="button" data-testid="cma-keep" class={BUTTON} onClick={keep}>Keep these</button>
-      </div>
-    </div>}
-    {v && !p.blocked && <Levels s={s} update={update} use={use} rows={!inSheet} />}
+    </div>
   </section>;
 }
 
@@ -399,7 +359,7 @@ export function Funding({ years, pct }: { years: FundingYear[]; pct: number }) {
     </div>
     <ol class="mt-2 flex flex-col-reverse gap-2 sm:flex-col">
       {years.map((y) => {
-        const old = y.kind === 'audited', own = Math.max(0, y.nwc);
+        const old = y.kind === 'audited';
         return <li key={y.year}>
           <p class={`grid ${row} items-baseline gap-x-3 gap-y-1 text-sm num`}>
             <span class={`col-span-full sm:col-span-1 ${old ? MUTED : 'font-medium text-ink'}`}>{y.year}</span>
@@ -430,65 +390,23 @@ export function Forms({ p, wide }: { p: CmaPreview; wide: boolean }) {
   const v = p.view;
   if (!v) return null;
   return <section id="cma-forms" aria-label="Forms I to VI">
-    <RatioYears rows={v.ratios} id="cma-ratio-years" wait={v.ratiosWait} testid="cma-ratio-years" title="Every ratio, year by year"
+    <RatioYears rows={v.ratios} id="cma-ratio-years" testid="cma-ratio-years" title="Every ratio, year by year"
       lede="The balance sheet, profit and turnover ratios each year, audited and projected." />
     {v.tables.map((t) => <FormTable key={t.id} t={t} wide={wide} />)}
     {v.dscr && <DscrYears t={v.dscr} />}
   </section>;
 }
 
-/** A fact the document still needs, a link to its box, as on the report (D-UX-216; the owner, 01-11-2026). */
-const DOC_BOXES: [string, keyof CmaFacts][] = [['The business’s name', 'name'], ['The lender', 'lender'], ['Prepared by', 'preparedBy']];
-const docItem = (n: string) => {
-  const to = `fld-cma-${DOC_BOXES.find(([w]) => n.startsWith(w))?.[1] ?? 'name'}`;
-  return <li key={n}><a href={`#${to}`} onClick={goTo(to)} class="inline-flex min-h-6 items-center text-link">{n}</a></li>;
-};
-export function Download({ s, p, update, ahead, way }: { s: CmaState; p: CmaPreview; update: Update; ahead?: boolean | Pick<Ahead, 'losses' | 'taxBy' | 'partners' | 'duesGiven'>; way?: CmaWay | '' }) {
+/** What the document names: the business, the lender and who prepared it. The files themselves stand under the notepad's pages. */
+export function DocFacts({ s, update }: { s: CmaState; update: Update }) {
   const f = s.doc, set = (patch: Partial<CmaFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const own = docNeeds(f), ready = !!p.view && !p.blocked;
   const field = (id: keyof CmaFacts, label: string, hint?: string) =>
     <TextField id={`fld-cma-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} said={boxSaid(f[id] ?? '')} invalid={!!boxSaid(f[id] ?? '')} onCommit={(t) => set({ [id]: t })} />;
-  // Before the forms show figures the section is one line (UX8, review finding 9).
-  if (!ready) return <Folded id="download" title="Download the CMA data"><span data-testid="cma-doc-wait">{p.blocked
-    ? 'No document while the two independent calculations do not agree.' : SHARED.wait}</span></Folded>;
-  return <Section id="download" title="Download the CMA data">
-    <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
+  return <Section id="cma-doc" title="Names on the document">
     <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {field('name', W.name)}
       {field('lender', W.lender, SHARED.lender)}
       {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
     </div>
-    {ready
-      ? <div class="mt-6">
-        <p data-testid="cma-doc-status" class={`${STATE} ${own.length ? 'text-warn' : 'text-ink'}`}>{!own.length && <Tick />}{docStatus(s, p)}</p>
-        {own.length > 0 && <ul data-testid="cma-doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(docItem)}</ul>}
-        <Stack
-          doc={previewStackDoc(cmaDoc(s, p, isoDate(new Date()), ahead, way), {
-            kicker: 'CMA Data',
-            title: f.name?.trim() || 'CMA Data Report',
-            sub: way === 'none' ? 'New / no audited books' : 'Credit Monitoring Arrangement',
-            facts: [
-              ['Business', f.name ?? ''],
-              ['Lender', f.lender ?? ''],
-              ['Prepared by', f.preparedBy ?? ''],
-            ],
-          })}
-          pages={[]}
-          tid="cma-stack"
-        >
-          <Downloads pre="cma" cards doc={(today) => cmaDoc(s, p, today, ahead, way)} name={(kind) => fileName(s, p, kind)} />
-          <InAppNote id="cma-in-app" />
-        </Stack>
-      </div>
-      : null}
   </Section>;
-}
-
-
-/** How it is worked out, and what is assumed: a row the reader can change opens its box under its head (MODE4c). */
-export function CmaHow({ way, go }: { way?: CmaWay | ''; go: (to: string) => void }) {
-  return <How><p>{SHARED.twice}</p><p>{W.bars}</p><Ledger inside id="assumed" testid="cma-assumed" rows={assumptionsFor(way).map((a) => {
-    const box = ({ quasi: 'fld-cma-quasi', years: 'fld-cma-year', tnw: 'fld-cma-intangibles-a3' } as Record<string, string>)[a.id];
-    return { ...a, own: SHARED.ownSet(ASSUMED_SET), ...(box ? { to: box, go: (e: Event) => { e.preventDefault(); go(box); } } : {}) };
-  })} /></How>;
 }

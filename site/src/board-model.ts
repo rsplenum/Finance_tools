@@ -37,7 +37,7 @@ export interface CheckRow {
 export const RATIO_SHORT: Record<string, string> = {
   dscrAverage: 'Average DSCR', dscrLowest: 'Lowest DSCR', interestCover: 'Interest cover', tolTnw: 'TOL/TNW',
   debtEquity: 'Debt-equity', facr: 'Fixed-asset cover', currentRatio: 'Current ratio', securityCover: 'Security cover',
-  average: 'Average DSCR', lowest: 'Lowest DSCR',
+  average: 'Average DSCR', lowest: 'Lowest DSCR', iscr: 'ISCR', mpbf: 'Limit within MPBF', cash: 'Closing cash', fund: 'Net long-term funds',
 };
 
 export const levelText = (c: RatioCheck) => `${c.level.toFixed(2)} or ${c.at === 'least' ? 'more' : 'less'}`;
@@ -106,7 +106,7 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
 // ---- Changing the benchmarks (BEN1, D-UX-101): the user's figure over the default, kept until reset ----
 
 /** The benchmarks as typed, by ratio. A ratio left blank takes its default. */
-export type BenchmarkText = Partial<Record<RatioId, string>>;
+export type BenchmarkText = Partial<Record<RatioId | 'iscr', string>>;
 /** A benchmark typed: a figure above nil, "5:1" read as 5; undefined when blank or not understood. */
 const benchmarkOf = (t = '') => {
   const v = t.trim() ? Number(t.trim().replace(/\s*:\s*1$/, '')) : NaN;
@@ -118,19 +118,21 @@ export const levelsOf = (t: BenchmarkText = {}): Levels =>
 /** The benchmarks with one ratio's text set; a blank one removed, none left undefined, so a reset page reads as untouched. */
 export function withBenchmark(t: BenchmarkText | undefined, id: string, text: string): BenchmarkText | undefined {
   const u = { ...t, [id]: text.trim() };
-  if (!text.trim()) delete u[id as RatioId];
+  if (!text.trim()) delete u[id as keyof BenchmarkText];
   return Object.keys(u).length ? u : undefined;
 }
 /** "default benchmark ratios" until one is changed (D-UX-99). */
 export const ratiosWord = (lv: Levels) => (Object.keys(lv).length ? 'benchmark ratios' : 'default benchmark ratios');
 const looser = (k: RatioCheck) => k.byDefault !== undefined && (k.at === 'least' ? k.level < k.byDefault : k.level > k.byDefault);
-export interface BenchmarkField { id: RatioId; label: string; hint: string; value: string; byDefault: string; error?: string }
+export interface BenchmarkField { id: keyof BenchmarkText; label: string; hint: string; value: string; byDefault: string; error?: string }
 /** A field per ratio, its default for the case in the box until changed (OR4); `c` unset, the fresh loan's. */
-export const benchmarkFields = (c: Case | undefined, t: BenchmarkText = {}): BenchmarkField[] => LEVELS.ratios.map((d) => {
-  const id = d.id as RatioId, value = t[id] ?? '';
-  return { id, label: d.label, value, byDefault: d[c ?? 'fresh'].toFixed(2), hint: d.at === 'least' ? 'At least this.' : 'At most this.',
-    ...(value.trim() && benchmarkOf(value) === undefined ? { error: fault(`Type the ${figureOf(d.label)} as a number above 0, for example 1.25, or Reset for the default.`) } : {}) };
-});
+export const benchmarkFields = (c: Case | undefined, t: BenchmarkText = {}): BenchmarkField[] => LEVELS.ratios.map((d) => fieldOf(d.id as RatioId, d.label, d.at as 'least' | 'most', d[c ?? 'fresh'], t));
+/** One benchmark's box; a tool with a level of its own (the CMA's interest service cover) adds it through this. */
+export const fieldOf = (id: keyof BenchmarkText, label: string, at: 'least' | 'most', level: number, t: BenchmarkText = {}): BenchmarkField => {
+  const value = t[id] ?? '';
+  return { id, label, value, byDefault: level.toFixed(2), hint: at === 'least' ? 'At least this.' : 'At most this.',
+    ...(value.trim() && benchmarkOf(value) === undefined ? { error: fault(`Type the ${figureOf(label)} as a number above 0, for example 1.25, or Reset for the default.`) } : {}) };
+};
 /** The line under the heading once a benchmark is changed: which, and a looser one's warning. */
 export function benchmarksNote(checks: RatioCheck[]): string | undefined {
   const own = checks.filter((k) => k.byDefault !== undefined), loose = own.filter(looser);

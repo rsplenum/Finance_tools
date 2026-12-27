@@ -134,11 +134,6 @@
           "where": "project report: the model's line"
         },
         {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
-        },
-        {
           "file": "site/src/cma/levers.ts",
           "kind": "shared",
           "where": "CMA: the levers' words"
@@ -168,6 +163,11 @@
           "file": "site/src/report/Companion.tsx",
           "kind": "shared",
           "where": "project report: the reading (the line and the two DSCRs) beside the steps, and over the answers on a phone (UX-32 B2)"
+        },
+        {
+          "file": "site/src/cma/Cockpit.tsx",
+          "kind": "shared",
+          "where": "CMA: the desk’s cockpit"
         }
       ],
       "skip": [
@@ -247,11 +247,6 @@
           "where": "project report: the words"
         },
         {
-          "file": "site/src/cma/Levels.tsx",
-          "kind": "shared",
-          "where": "CMA: the plan's levers, on the part, the fewest months beside"
-        },
-        {
           "file": "site/src/projections/words.ts",
           "kind": "shared",
           "where": "projections: the check's words (MEND1d)"
@@ -305,6 +300,11 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: the sliders, their score and the way back, for every tool on it"
+        },
+        {
+          "file": "site/src/cma/Cockpit.tsx",
+          "kind": "shared",
+          "where": "CMA: three plans and the sliders, on the desk’s cockpit"
         }
       ],
       "skip": [
@@ -791,11 +791,6 @@
           "where": "CMA, the read step: a blank CMA workbook saved through save(); no gate, it holds no figure"
         },
         {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
-        },
-        {
           "file": "site/src/estimate/PlanEstimate.tsx",
           "kind": "shared",
           "where": "estimate: the plan"
@@ -829,6 +824,11 @@
           "file": "site/src/report/Files.tsx",
           "kind": "shared",
           "where": "project report: one button on the shared part for the format picked, on Your report and in the notepad"
+        },
+        {
+          "file": "site/src/cma/desk.tsx",
+          "kind": "shared",
+          "where": "CMA: the notepad’s foot"
         }
       ],
       "skip": [
@@ -964,6 +964,11 @@
           "file": "site/src/guide/samples.ts",
           "kind": "shared",
           "where": "the sample documents (B1-5): each PDF marked as a worked example on every page"
+        },
+        {
+          "file": "site/src/cma/desk.tsx",
+          "kind": "shared",
+          "where": "CMA: the paper marked as an example"
         }
       ]
     },
@@ -2070,11 +2075,6 @@
           "where": "project report: the specimen page"
         },
         {
-          "file": "site/src/cma/Levels.tsx",
-          "kind": "copy",
-          "where": "CMA: the benchmarks"
-        },
-        {
           "file": "site/src/Fold.tsx",
           "kind": "copy",
           "where": "the running summary: CMA, estimate"
@@ -2748,16 +2748,6 @@
           "at": "barOf"
         },
         {
-          "file": "site/src/cma/Levels.tsx",
-          "kind": "copy",
-          "where": "CMA"
-        },
-        {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "copy",
-          "where": "CMA"
-        },
-        {
           "file": "site/src/worked/Mend.tsx",
           "kind": "shared",
           "where": "project report and DSCR: the check's DSCR bars, on the shared `levelShare` scale (MEND1, MEND1b)"
@@ -2771,6 +2761,11 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "copy",
           "where": "the desk kit: a benchmark changed by its − and + under the sliders, through board-model.ts"
+        },
+        {
+          "file": "site/src/cma/levers.ts",
+          "kind": "shared",
+          "where": "CMA: the benchmarks a lender’s own policy may change"
         }
       ],
       "skip": [
@@ -3032,11 +3027,6 @@
           "where": "project report: the check step"
         },
         {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA"
-        },
-        {
           "file": "site/src/cma/Front.tsx",
           "kind": "shared",
           "where": "CMA: a link to a box opens its hidden head, a Professional box turns Professional on (MODE4c)"
@@ -3078,6 +3068,11 @@
           "file": "site/src/schedule/RepaySchedule.tsx",
           "kind": "shared",
           "where": "the schedule: a tap on an answer in the case so far opens its own box (RAIL1)"
+        },
+        {
+          "file": "site/src/cma/desk.tsx",
+          "kind": "shared",
+          "where": "CMA: a line of the case notes"
         }
       ]
     },
@@ -3482,11 +3477,6 @@
           "at": "Shape"
         },
         {
-          "file": "site/src/cma/Levels.tsx",
-          "kind": "shared",
-          "where": "CMA, both modes: the plan’s steps (\"Due within 12 months of 2026-27’s end\"), through keepYears"
-        },
-        {
           "file": "site/src/Paper.tsx",
           "kind": "shared",
           "where": "the paper on the page, live or scaled: each text it prints (Fresh) through keepYears (CHECK2)",
@@ -3603,11 +3593,6 @@
           "where": "the CMA's questions: sales and today's limit, ₹ through Ask"
         },
         {
-          "file": "site/src/cma/Levels.tsx",
-          "kind": "shared",
-          "where": "the CMA's levels: the promoters' most, by TextField"
-        },
-        {
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "copy",
           "where": "the DSCR's loan: whole months on the number pad, years on the decimal pad; no amounts here"
@@ -3672,6 +3657,16 @@
           "file": "site/src/desk/Cockpit.tsx",
           "kind": "shared",
           "where": "the desk kit: a benchmark typed under the sliders"
+        },
+        {
+          "file": "site/src/cma/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the CMA’s sliders, a figure typed"
+        },
+        {
+          "file": "site/src/cma/desk.tsx",
+          "kind": "shared",
+          "where": "the CMA’s case notes and assumptions, changed in place"
         }
       ],
       "skip": [
@@ -4013,11 +4008,6 @@
           "file": "site/src/estimate/Worked.tsx",
           "kind": "shared",
           "where": "estimate, both modes: the rooms head, drawn (Drawn); the height, plot and sewer changed in the home head (MODE4b)"
-        },
-        {
-          "file": "site/src/cma/Cma.tsx",
-          "kind": "shared",
-          "where": "CMA: how it is worked out"
         },
         {
           "file": "site/src/dscr/Worked.tsx",
@@ -4577,6 +4567,11 @@
           "kind": "shared",
           "where": "every industry page's what fixes it: the smallest move of a slider at which every lender check is met",
           "at": "leverFixes"
+        },
+        {
+          "file": "engine/cma-officer.ts",
+          "kind": "shared",
+          "where": "CMA: the officer’s break points"
         }
       ],
       "skip": [

@@ -146,7 +146,7 @@ const TOOLS = {
   'project report': { path: '/project-report/', key: 'draft:report:v1', cases: REPORT_CASES, kept: (s) => shaped(SEEDS.reportExample, s) },
   dscr: { path: '/dscr/', key: 'worked:dscr', cases: DSCR_CASES, kept: (c) => JSON.stringify({ v: SEEDS.dscrExample.v, c }), answer: ['dscr-bar-answer', 'dscr-head-answer'] },
   estimate: { path: '/estimate/', key: 'draft:plan:v1', cases: ESTIMATE_CASES, kept: (s) => shaped(SEEDS.estimateHome, s), answer: ['est-bar-cost', 'est-head-cost'] },
-  cma: { path: '/cma/', key: 'draft:cma:v1', cases: CMA_CASES, kept: (s) => shaped(SEEDS.cmaK, s), answer: ['cma-bar-check', 'cma-head-check'] },
+  cma: { path: '/cma/', key: 'draft:cma:v1', cases: CMA_CASES, kept: (s) => shaped(SEEDS.cmaK, s), answer: ['cma-bar-check'] },
   projections: { path: '/projections/', key: 'draft:projections:v1', cases: PROJ_CASES, kept: (s) => shaped(SEEDS.projExample, s), answer: ['proj-bar-result', 'proj-head-result'] },
   eligibility: { path: '/eligibility/', key: 'draft:eligibility:v1', cases: ELIG_CASES, kept: (s) => JSON.stringify({ shape: '{draft:}', s: { draft: JSON.stringify(s) } }) },
 };
