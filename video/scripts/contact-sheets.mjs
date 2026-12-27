@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { HERE, SHAPES } from './film.mjs';
 
-const FRAMES = [128, 296, 380, 532, 840, 890, 1042, 1188, 1440];
+const FRAMES = [128, 296, 380, 532, 840, 890, 1042, 1184, 1440];
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`${cmd}: ${r.stderr.slice(-400)}`); };
 mkdirSync(`${HERE}preview`, { recursive: true });
 const tmp = mkdtempSync(`${tmpdir()}/sheet-`);

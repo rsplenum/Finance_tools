@@ -4,7 +4,7 @@ import { T } from '../timing';
 import { cardSize, CLOSED, ZeroCard } from './6-Formulas';
 
 /** The cover opens, the second leaf stands, the second leaf lands; then both fold home and the card goes into a tab. */
-export const COVER = T.pdf - 4, STAND = T.excel - 5, LANDS = T.word - 5, HEAD = T.letterhead - 3, HOME = T.wordEnd - 2, PACKED = T.power - 4;
+export const COVER = T.pdf - 4, STAND = T.excel - 5, LANDS = T.word - 5, HEAD = T.letterhead - 12, HOME = T.wordEnd - 2, PACKED = T.power - 4;
 const cell = kiran.sheet as Record<string, { v: string | number }>;
 
 const Label = ({ text, at }: { text: string; at: number }) => { const { f, tall } = useShot(), on = snap(f, at); return <div style={{ position: 'absolute', left: 0, right: 0, ...(tall ? { bottom: 0, height: 104, background: 'linear-gradient(0deg, rgba(9,20,34,.97), rgba(15,32,54,.95))' } : { top: 'calc(100% + 26px)', height: 70 }), display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}><span style={{ ...type(tall ? 58 : 46, '#fff', 700), transform: `translateY(${(1 - on) * 190}%)`, opacity: tall ? 1 : go(f, HOME, HOME + 5, 1, 0) }}>{say(text)}</span></div>; };
