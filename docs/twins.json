@@ -168,6 +168,11 @@
           "file": "site/src/cma/Cockpit.tsx",
           "kind": "shared",
           "where": "CMA: the desk’s cockpit"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "shared",
+          "where": "DSCR: the desk’s heading over the benchmarks"
         }
       ],
       "skip": [
@@ -214,12 +219,6 @@
           "kind": "shared",
           "where": "DSCR: the fixes and their prices, for both the part and Options",
           "at": "optionsOf"
-        },
-        {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes: the ways, a sentence each, on the part",
-          "at": "Plans"
         },
         {
           "file": "site/src/dscr/worked.ts",
@@ -269,12 +268,6 @@
           "at": "Plans"
         },
         {
-          "file": "site/src/dscr/Tune.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes: the desk and its score once the answer is whole",
-          "at": "DscrTune"
-        },
-        {
           "file": "site/src/projections/Tune.tsx",
           "kind": "shared",
           "where": "projections: the desk of the six levers and its score",
@@ -305,6 +298,11 @@
           "file": "site/src/cma/Cockpit.tsx",
           "kind": "shared",
           "where": "CMA: three plans and the sliders, on the desk’s cockpit"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "shared",
+          "where": "DSCR: the sliders, the three plans and the pinned versions on the desk kit"
         }
       ],
       "skip": [
@@ -668,6 +666,11 @@
           "file": "site/src/report/companion.ts",
           "kind": "copy",
           "where": "the project report: the preview’s list of chapters names the repayment schedule (matched on its words)"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "copy",
+          "where": "DSCR: the repayment methods side by side, each the whole statement run again"
         }
       ],
       "skip": [
@@ -829,6 +832,11 @@
           "file": "site/src/cma/desk.tsx",
           "kind": "shared",
           "where": "CMA: the notepad’s foot"
+        },
+        {
+          "file": "site/src/dscr/desk.tsx",
+          "kind": "shared",
+          "where": "DSCR: the notepad’s foot"
         }
       ],
       "skip": [
@@ -969,6 +977,11 @@
           "file": "site/src/cma/desk.tsx",
           "kind": "shared",
           "where": "CMA: the paper marked as an example"
+        },
+        {
+          "file": "site/src/dscr/desk.tsx",
+          "kind": "shared",
+          "where": "DSCR: the worked cases in the notepad"
         }
       ]
     },
@@ -1402,6 +1415,31 @@
           "file": "site/src/report/arrange.ts",
           "kind": "copy",
           "where": "project report: a stance moves the holiday and the term, inside the limits the owner locked"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "copy",
+          "where": "DSCR: the tenure and moratorium sliders"
+        },
+        {
+          "file": "site/src/dscr/desk-words.ts",
+          "kind": "copy",
+          "where": "DSCR: the notepad’s words, the moratorium’s interest among the assumptions"
+        },
+        {
+          "file": "site/src/dscr/desk.tsx",
+          "kind": "copy",
+          "where": "DSCR: the moratorium’s interest among the assumptions, changed in place"
+        },
+        {
+          "file": "site/src/dscr/officer-notes.ts",
+          "kind": "copy",
+          "where": "DSCR: the officer’s question on a long moratorium"
+        },
+        {
+          "file": "site/src/dscr/seat.ts",
+          "kind": "copy",
+          "where": "DSCR: the trial’s moratorium written back to the answers"
         }
       ],
       "skip": [
@@ -2159,12 +2197,6 @@
           "at": "Shape"
         },
         {
-          "file": "site/src/dscr/YourCase.tsx",
-          "kind": "copy",
-          "where": "the DSCR: Your case, its title with the count and a head a section",
-          "at": "<h[23]\\b"
-        },
-        {
           "file": "site/src/eligibility/Wizard.tsx",
           "kind": "copy",
           "where": "the eligibility’s steps: the step’s question as the page’s h1, the incomes picker and “Your case so far” as h2s",
@@ -2514,11 +2546,6 @@
           "file": "site/src/worked/YearChart.tsx",
           "kind": "shared",
           "where": "the year by year chart"
-        },
-        {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR, both modes"
         },
         {
           "file": "site/src/dscr/LoanAsk.tsx",
@@ -3838,11 +3865,6 @@
           "where": "DSCR: the answer's why and room sentences, from the engine's break points"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR: the room said once, as the answer to the third question and under the profit's row"
-        },
-        {
           "file": "site/src/report/model.ts",
           "kind": "copy",
           "where": "project report: stressOf, the desk's three stresses worked by the engine's moved, with the score's count",
@@ -3857,6 +3879,21 @@
           "file": "site/src/desk/cockpit.css",
           "kind": "copy",
           "where": "project report: the look of the strip and the drawer"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "shared",
+          "where": "DSCR: the margin of safety and the rate and profit shocks"
+        },
+        {
+          "file": "site/src/dscr/glance.ts",
+          "kind": "copy",
+          "where": "DSCR at a glance, screen and paper"
+        },
+        {
+          "file": "site/src/dscr/stack.ts",
+          "kind": "copy",
+          "where": "DSCR: the shocks’ table on the paper"
         }
       ],
       "skip": [
@@ -3955,7 +3992,8 @@
         "<Drawn\\b",
         "\\bSourceOf\\b",
         "function placed\\b",
-        "\\blayoutOf\\b"
+        "\\blayoutOf\\b",
+        "\\bfunction termRows\\b"
       ],
       "places": [
         {
@@ -4010,12 +4048,6 @@
           "where": "estimate, both modes: the rooms head, drawn (Drawn); the height, plot and sewer changed in the home head (MODE4b)"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "copy",
-          "where": "DSCR, both modes: what we filled in, changed in place",
-          "at": "Assumed"
-        },
-        {
           "file": "site/src/cma/front-words.ts",
           "kind": "copy",
           "where": "CMA: the words"
@@ -4034,6 +4066,11 @@
           "file": "site/src/desk/Notepad.tsx",
           "kind": "copy",
           "where": "project report: the notepad’s third page, chapter 8 with each assumption changed in place"
+        },
+        {
+          "file": "site/src/dscr/desk.tsx",
+          "kind": "copy",
+          "where": "DSCR: the notepad’s Assumptions, each changed in place"
         }
       ],
       "skip": [
@@ -4572,6 +4609,11 @@
           "file": "engine/cma-officer.ts",
           "kind": "shared",
           "where": "CMA: the officer’s break points"
+        },
+        {
+          "file": "engine/dscr-officer.ts",
+          "kind": "shared",
+          "where": "DSCR: the three plans and the breaking points"
         }
       ],
       "skip": [
@@ -4617,6 +4659,11 @@
           "kind": "copy",
           "where": "past years read in lakh",
           "at": "UNIT"
+        },
+        {
+          "file": "engine/dscr-officer.ts",
+          "kind": "copy",
+          "where": "DSCR: the size of a round step"
         }
       ]
     },

@@ -1,8 +1,8 @@
 /**
  * Make it viable on the DSCR front door (MV5, D-UX-57), in words for the page: the borrower's DSCR against the target as
  * bars, with the lenders' tests of D1 against 1.00 (never the verdict); each lever alone (the board); the levers together
- * in the owner's order (the plan, as sliders); and "Use this plan", which writes the loan and the term, never the profit
- * (this year's actual figure), with an undo. Every figure comes from engine/dscr-plan.ts; none of this goes into the
+ * in the owner's order (the plan, as sliders); and "Use this plan", which writes the loan and the term, with an undo. The
+ * desk's own cockpit (`Cockpit.tsx`, D-POL-96) also writes the profit, its growth and the drawings the borrower moved. Every figure comes from engine/dscr-plan.ts; none of this goes into the
  * downloads.
  */
 import type { Statement, Target } from '../../../engine/dscr';
