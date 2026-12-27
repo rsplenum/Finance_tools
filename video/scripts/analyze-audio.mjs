@@ -74,6 +74,8 @@ const shapeOf = (file) => {
  */
 const LEAD = 1 / 3, TAIL = 5 / 3;
 /** The bed only: a dip where consonants are heard and a little off the top, so the brass keeps its beat and leaves the words alone. */
+/** The way out: one second from the end of the last word, falling by the same share each moment (20 dB over the second), then silence. Kept in the file, not in the film's volume, whose small steps are rounded. */
+const WAY_OUT = (end) => `if(lt(t,${end.toFixed(4)}),1,max(0,(pow(10,-(t-${end.toFixed(4)}))-0.1)/0.9))`;
 const POCKET = 'equalizer=f=2200:t=q:w=1.0:g=-3.5,highshelf=f=6000:g=-2.5';
 const cutMusic = (m, phrases, length) => {
   const at = (start) => phrases.find((p) => p.text.startsWith(start))?.from + LEAD, act2 = at('Any tool'), act3 = at('No sign-up'), total = length + LEAD + TAIL, { bar } = m;
@@ -85,12 +87,12 @@ const cutMusic = (m, phrases, length) => {
   /* [film second it starts, the bar of the track it starts from] */
   const parts = [[0, intro + 4], [act2 - (m.brass - 1) * bar, 1], [act2, m.brass], ...(extra ? [[act2 + (join[1] + extra - m.brass) * bar, join[1]]] : []), [end, m.bass]].map(([film, from], i, all) => ({ film, from: from * bar, to: all[i + 1]?.[0] ?? total }));
   const x = 0.012, f = parts.map((p, i) => { const a = Math.max(0, p.from - (i ? x : 0)), d = p.to - p.film + (i ? x : 0) + (i < parts.length - 1 ? x : 0), delay = Math.max(0, p.film - (i ? x : 0)); return `[0:a]atrim=start=${a.toFixed(5)}:duration=${d.toFixed(5)},asetpts=PTS-STARTPTS,afade=t=in:d=${i ? 2 * x : 0.004},afade=t=out:st=${(d - 2 * x).toFixed(5)}:d=${2 * x},adelay=${Math.round(delay * 48000)}S:all=1[p${i}]`; });
-  ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest,${POCKET}`, '-c:a', 'pcm_s16le', EDIT]);
+  ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest,${POCKET},asetpts=N/SR/TB,asetnsamples=n=64,volume='${WAY_OUT(phrases.at(-1).to + LEAD)}':eval=frame`, '-c:a', 'pcm_s16le', EDIT]);
   return parts.map((p) => ({ film: r3(p.film), bar: Math.round((p.from / bar) * 1000) / 1000, to: r3(p.to) }));
 };
 
 export const analyze = async ({ force = false } = {}) => {
-  const files = { voice: sha(VOICE), music: sha(MUSIC), script: sha(SCRIPT), cut: 2 }, had = existsSync(CUES) ? JSON.parse(readFileSync(CUES, 'utf8')) : undefined;
+  const files = { voice: sha(VOICE), music: sha(MUSIC), script: sha(SCRIPT), cut: 3 }, had = existsSync(CUES) ? JSON.parse(readFileSync(CUES, 'utf8')) : undefined;
   if (!force && had && (!files.music || existsSync(EDIT)) && JSON.stringify(had.files) === JSON.stringify(files)) return had;
   const said = lines(); let phrases, length = LENGTH, how;
   if (!files.voice || !files.music) console.log(`analyze-audio: ${[!files.voice && 'voiceover_v2.mp3', !files.music && 'music_v2.mp3'].filter(Boolean).join(' and ')} not found: drop voiceover_v2.mp3 and music_v2.mp3 into video/public/audio/ and run this again${files.voice ? '' : `; using the scripted ${LENGTH} s timing`}`);
