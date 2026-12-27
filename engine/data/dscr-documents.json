@@ -49,7 +49,7 @@
             "years": 3
           },
           "what": "Financial statements of the last {years} years, with the auditor’s reports where audited",
-          "why": "Profit, depreciation and interest behind the cash available"
+          "why": "Basis of the cash available: profit, depreciation and interest"
         },
         {
           "id": "itr",
@@ -73,7 +73,7 @@
             "months": 12
           },
           "what": "Statements of all bank accounts of the business for the last {months} months",
-          "why": "Receipts, and instalments honoured on their dates"
+          "why": "Business receipts, and instalments paid on time"
         },
         {
           "id": "gst",
@@ -82,7 +82,7 @@
             "months": 12
           },
           "what": "GSTR-3B of the last {months} months, where registered",
-          "why": "Sales behind the profit"
+          "why": "Sales supporting the reported profit"
         },
         {
           "id": "drawings",

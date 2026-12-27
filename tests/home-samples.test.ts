@@ -60,13 +60,17 @@ describe('the sample papers', () => {
   it('the DSCR: each benchmark tested, as worked by hand', async () => {
     const h = dscrByHand();
     expect([h.emi.toFixed(4), h.lowest.fy, h.lowest.dscr.toFixed(6), h.average.toFixed(6)]).toEqual(['19503.4097', '2033-34', '1.359173', '1.600236']);
-    const first = (await read('dscr'))[0];
-    expect(first).toContain('Term loan sought ₹12,00,000 at 12% a year, repayable in 96 equated monthly instalments');
-    expect(first).toContain(`year of lowest DSCR, ${h.lowest.fy}`);
-    expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
+    // The cover first, then DSCR at a glance on page 2 (DESK-DSCR, D-DOC-47).
+    const [cover, first] = await read('dscr');
+    expect(cover).toContain('12% a year, repayable in 96 equated monthly instalments');
+    expect(cover).toContain('₹12,00,000');
+    expect(first).toContain('DSCR at a glance');
+    expect(first).toContain('Term loan sought 12,00,000');
+    expect(first).toContain(`year of lowest DSCR, total cash available ÷ total\n${h.lowest.fy} debt service`);
+    expect(first).toContain(`All years counted ${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
     // Both meet: said once beside the title (REP1), each tile its benchmark under it (PAPER3).
-    expect(first).toContain('DSCR against benchmarks Each against the benchmark\n');
-    expect(first).toContain('≥ 1.25 ≥ 1.50');
+    expect(first).toContain('Benchmarks Each against the benchmark\n');
+    expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ≥ 1.25 ${h.average.toFixed(2)} ≥ 1.50`);
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {

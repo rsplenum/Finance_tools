@@ -22,6 +22,9 @@ describe('the slop check', () => {
     expect(run('/x/', '<p>Plain.</p>', '<title>Unlock your loan</title>')[0]).toMatch(/"Unlock" in its title or description/);
     // A word that only holds a stock word inside it is not one.
     expect(run('/x/', '<p>The tool is unlocked once you pay.</p>')).toEqual([]);
+    // A lever the reader locked is unlocked: the act itself (DESK-DSCR).
+    expect(run('/x/', '<p>Unlock a lever to search</p>')).toEqual([]);
+    expect(run('/x/', '<p>Unlock a better loan</p>')[0]).toMatch(/"Unlock" in its text/);
   });
   it("finds the whole-site review's words: a paper for a document, a fictional case (UXR2, UX-51 C)", () => {
     expect(run('/x/', '<p>Download the paper.</p>')[0]).toMatch(/"paper" in its text/);
@@ -254,6 +257,11 @@ describe('house idioms (SLOP3, O20) and the Worker (O21)', () => {
     for (const s of ['then the method behind the figures.', 'The working capital each year calls for.', 'The collateral offered beside the project’s own assets.', 'Coverage readings'])
       expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
     expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['and the basis of computation.', 'Working-capital requirement for each year.', 'Collateral offered in addition to the project assets.', 'Other coverage measures'])};` }])).toEqual([]);
+  });
+  it('finds the DSCR desk’s idioms and passes the plain words in their place', () => {
+    for (const s of ['The interest is neither missed nor taken twice.', 'The profit falls by that share, tax worked again on it', 'All borrowings read lower', 'Choose the years that size the loan.'])
+      expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(s)};` }]).join(), s).toMatch(/house idiom/);
+    expect(bundleViolations([{ file: 'a.js', js: `const a = ${JSON.stringify(['It is counted once, with the principal, in the debt service.', 'The profit falls by 10%, with tax recomputed', 'DSCR is lower on all borrowings', 'Choose the years used to work out the loan.'])};` }])).toEqual([]);
   });
   it('finds Batch 4’s idioms (VOICE1-SITE) and passes the plain words in their place', () => {
     for (const s of ['Owner’s margin of the limit', 'check that the rate and the years are above nil', 'until that first payment’s days end', 'not refunded, save in the cases above',

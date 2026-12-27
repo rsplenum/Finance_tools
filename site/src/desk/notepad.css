@@ -62,11 +62,12 @@
 .pad-quiet-button:hover, .pad-quiet-button[aria-pressed='true'] { color: var(--ink); border-color: var(--ink-muted); }
 .pad-go { min-height: 2rem; margin-top: 0.625rem; padding: 0 0.875rem; border: 1px solid var(--ink); border-radius: var(--radius-control); background: none; color: var(--ink); font-size: 0.8125rem; font-weight: 600; cursor: pointer; }
 
-/* A part and its rows: the name to the left, the figure to the right, a hairline between. */
+/* A part and its rows: the name to the left, the figure to the right, a hairline between. The name keeps 6.5rem beside a long
+   figure, so no word of it breaks on a phone ("Instalment" did). */
 .pad-head { margin-top: 0.875rem !important; padding-bottom: 0.1875rem; border-bottom: 1px solid var(--ink); font-size: 0.8125rem; font-weight: 600; }
 .pad-part:first-of-type .pad-head { margin-top: 0.25rem !important; }
 .pad-rows > li { border-bottom: 1px solid var(--line); }
-.pad-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); align-items: baseline; column-gap: 0.75rem; width: 100%; min-height: 1.625rem; padding: 0.21875rem 0.25rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.78125rem; text-align: left; }
+.pad-row { display: grid; grid-template-columns: minmax(6.5rem, 1fr) minmax(0, max-content); align-items: baseline; column-gap: 0.75rem; width: 100%; min-height: 1.625rem; padding: 0.21875rem 0.25rem; border: 0; background: none; color: inherit; font: inherit; font-size: 0.78125rem; text-align: left; }
 button.pad-row { cursor: pointer; border-radius: 0.1875rem; }
 button.pad-row:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
 button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 0.2em; }

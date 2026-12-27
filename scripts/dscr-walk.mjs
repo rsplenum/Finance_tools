@@ -79,7 +79,7 @@ async function walk([w, h, dark]) {
   await e.getByText('Proprietor', { exact: true }).first().click(); await e.waitForTimeout(200); await next().click(); await e.waitForTimeout(500); const here = () => e.evaluate(() => [document.querySelector('[aria-current="step"]')?.innerText.trim(), document.activeElement?.tagName, document.activeElement?.id]);
   const one = await here(); await e.keyboard.press('Enter'); await e.waitForTimeout(500); const two = await here(); ok(['INPUT', 'SELECT', 'H2'].includes(two[1]) && two[0] !== one[0], 'Enter does not move to the next step', [one, two]);
   // The step's one choice is still open: the first Enter names it, the second carries on, as Continue does.
-  await e.keyboard.press('Enter'); await e.waitForTimeout(400); ok(await e.getByText('Choose the years that size the loan.').isVisible(), 'Enter on a step of cards alone does not name the open choice');
+  await e.keyboard.press('Enter'); await e.waitForTimeout(400); ok(await e.getByText('Choose the years used to work out the loan.').isVisible(), 'Enter on a step of cards alone does not name the open choice');
   await e.keyboard.press('Enter'); await e.waitForTimeout(500); const three = await here(); ok(three[0] !== two[0] && three[1] === 'INPUT', 'Enter on a step of cards alone does not move on to the next box', [two, three]); await shot(e, 'step'); await ctx.close();
 }
 

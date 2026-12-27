@@ -20,12 +20,12 @@ function briefOf(q: DscrQuery): string {
     case 'average': return q.by ? `The average is ${by} short of cash` : 'The average misses its benchmark';
     case 'part-year': return 'A part year lifts the average';
     case 'no-drawings': return 'No drawings are deducted';
-    case 'depreciation': return `${q.fy} repays from depreciation`;
-    case 'existing-debt': return 'Existing loans take it below the benchmark';
-    case 'all-borrowings': return 'All borrowings read lower';
+    case 'depreciation': return `${q.fy} repayment depends on depreciation`;
+    case 'existing-debt': return 'Existing loans pull the DSCR below the benchmark';
+    case 'all-borrowings': return 'DSCR is lower on all borrowings';
     case 'moratorium': return q.by ? `The moratorium costs ${by} of interest` : 'A long moratorium';
-    case 'thin-rate': return 'A 1 point rate rise breaks it';
-    case 'thin-profit': return 'A small fall in profit breaks it';
+    case 'thin-rate': return 'DSCR falls below the benchmark if the rate rises 1 point';
+    case 'thin-profit': return 'DSCR falls below the benchmark if profit falls a little';
   }
 }
 

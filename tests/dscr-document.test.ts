@@ -150,7 +150,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       // By hand, ₹50,000 a year of working-capital interest on both sides: 4,72,624 ÷ 5,52,000 = 0.856; 19,41,576 ÷ 17,06,000 = 1.138.
       // At 14%: 2027-28 pays interest of 1,19,000 and tax of 31.2% × 2,31,000, so 4,27,928 ÷ 5,19,000 = 0.825; 17,57,488 ÷ 15,57,000 = 1.129.
       'Proposed loan against all borrowings', 'DSCR | Minimum | Average', 'Proposed term loan | 0.84 | 1.16', 'With working-capital interest | 0.86 | 1.14', 'Full operating years | 0.84 | 0.91', 'Rate 2 points higher | 0.82 | 1.13',
-      'Full operating years leave out 2026-27 and 2029-30, which carry less than a whole year’s instalments.', terms,
+      'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.', terms,
       // Rahul's point 2 (PAPER1f): each benchmark with its answer. By hand: lowest 0.84 < 1.25, average 1.16 < 1.50, and
       // ₹12,00,000 above the ₹7,61,539 the cash allows, so all three fall short.
       'Benchmarks', 'Beside each figure, its benchmark',
@@ -456,7 +456,7 @@ describe('the Word copy, read back by mammoth', () => {
       'Total interest | 3,06,000 |  | With working-capital interest | 0.86 | 1.14',
       'Cash available, all years (A) | 17,41,576 |  | Full operating years | 0.84 | 0.91',
       'Debt service, all years (B) | 15,06,000 |  | Rate 2 points higher | 0.82 | 1.13',
-      'Full operating years leave out 2026-27 and 2029-30, which carry less than a whole year’s instalments.',
+      'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.',
       'Terms sought | 12% a year, repayable in 12 quarterly instalments of equal principal',
       'Benchmarks 3 of 3 fall short of the benchmark',
       'Minimum DSCR 0.84 ≥ 1.25 Falls short, year of lowest DSCR, 2027-28 | Average DSCR 1.16 ≥ 1.50 Falls short, total cash available ÷ total debt service | Term loan sought ₹12,00,000 ≤ ₹7,61,539 Falls short | ',

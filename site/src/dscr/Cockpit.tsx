@@ -78,7 +78,7 @@ export function cushionCells(f?: DscrFragility): CushionCell[] {
   const cell = (id: keyof DscrFragility, name: string, say: (n: number) => string): CushionCell => { const v = f?.[id];
     return { id, name, ...(v ? { text: over(v) + (least(v) ? say(least(v)) : '0'), ...(tone[id] ? { tone: tone[id] } : {}) } : {}) }; };
   return [cell('profit', 'Profit drop', (n) => `−${two(n)}%`), cell('rate', 'Interest rate rise', (n) => `+${two(n)}%`),
-    cell('outgo', f && !drawings ? 'Cost rise a month' : 'Drawings rise a month', (n) => `+${rupees(Math.floor(n))}`)];
+    cell('outgo', f && !drawings ? 'Monthly cost rise' : 'Monthly drawings rise', (n) => `+${rupees(Math.floor(n))}`)];
 }
 
 /** What makes the largest loan fragile, from its own rooms; nothing for a stance that keeps some. */
@@ -206,6 +206,6 @@ function Compare({ c, vs, seat }: { c: DscrCase; vs: DscrVersion[]; seat?: DscrS
     { id: 'tenure', label: 'Tenure (months)', cell: (k) => String(k.full.tenure) },
     { id: 'first', label: 'First instalment (₹)', cell: (k) => (k.way ? inr(Math.round(k.way.first)) : '—') },
     { id: 'interest', label: 'Total interest (₹)', cell: (k) => (k.way ? inr(Math.round(k.way.interest)) : '—') },
-    { id: 'room', label: 'Fall in profit it can take', cell: (k) => rooms[k.id] ?? '…' },
+    { id: 'room', label: 'Fall in profit allowed', cell: (k) => rooms[k.id] ?? '…' },
   ]} />;
 }

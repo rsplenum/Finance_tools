@@ -138,13 +138,13 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   if (t.minimum !== undefined && s.minimum && low && s.minimum.dscr < t.minimum) {
     const by = short.lowest?.amount;
     add({ id: 'worst-year', field: 'amount', tone: 'stop', eq: `DSCR ${x2(s.minimum.dscr, t.minimum)} < ${at(t.minimum)} in ${low.fy}`,
-      says: `${low.fy} is the tightest year. Its cash for debt service is ${rs(low.available)} against ${rs(low.service)} due${by === undefined ? '.' : `, ${rs(Math.ceil(by))} short of the ${rs(Math.round(t.minimum * low.service))} needed.`}`,
+      says: `${low.fy} has the lowest DSCR. Its cash for debt service is ${rs(low.available)} against ${rs(low.service)} due${by === undefined ? '.' : `, ${rs(Math.ceil(by))} short of the ${rs(Math.round(t.minimum * low.service))} needed.`}`,
       question: 'What closes the gap in that year: a longer tenure, a smaller loan or more profit?', fy: low.fy, is: s.minimum.dscr, norm: t.minimum, ...(by === undefined ? {} : { by }), unit: 'times' });
   }
   if (t.average !== undefined && s.average !== undefined && s.average < t.average) {
     const by = short.average, total = s.total;
     add({ id: 'average', field: 'instalments', tone: 'stop', eq: `Average DSCR ${x2(s.average, t.average)} < ${at(t.average)}`,
-      says: by !== undefined && total ? `Over the loan’s years the cash for debt service is ${rs(total.available)} against ${rs(total.service)} due, ${rs(Math.ceil(by))} short of the average asked.` : 'Over the loan’s years the cash for debt service falls short of the average asked.',
+      says: by !== undefined && total ? `Over the loan’s years the cash for debt service is ${rs(total.available)} against ${rs(total.service)} due, ${rs(Math.ceil(by))} short of what the average benchmark needs.` : 'Over the loan’s years the cash for debt service falls short of what the average benchmark needs.',
       question: 'Would a longer tenure or a smaller loan bring the average up?', is: s.average, norm: t.average, ...(by === undefined ? {} : { by }), unit: 'times' });
   }
 
@@ -152,7 +152,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   if (t.average !== undefined && s.average !== undefined && s.average >= t.average && full.parts.length && full.average !== undefined && full.average < t.average)
     add({ id: 'part-year', field: 'instalments', tone: tested !== undefined && tested < t.average ? 'stop' : 'ask', eq: `Average ${x2(s.average, t.average)} over all years, ${x2(full.average, t.average)} over full years`,
       says: `${full.parts.join(' and ')} ${full.parts.length > 1 ? 'carry' : 'carries'} only part of a year’s instalments against a whole year’s cash, which lifts the average. Over the full operating years it is ${x2(full.average, t.average)}.`,
-      question: 'Can the loan stand on its full years alone?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
+      question: 'Is the average met on full operating years alone?', is: full.average, norm: t.average, by: Math.max(0, t.average * full.service - full.available), unit: 'times' });
 
   if (!c) return out;
 
@@ -174,7 +174,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     });
     const worst = found.sort((a, b) => a.bare - b.bare)[0];
     if (worst) add({ id: 'depreciation', field: 'depreciation', tone: 'ask', eq: `DSCR ${x2(worst.dscr, t.minimum)} with depreciation, ${x2(worst.bare, t.minimum)} without`,
-      says: `Profit after tax in ${worst.fy} is ${worst.pat < 0 ? `−${rs(-worst.pat)}` : rs(worst.pat)}. The year repays from ${rs(worst.wear)} of depreciation, so no profit is left to replace worn-out assets.`,
+      says: `Profit after tax in ${worst.fy} is ${worst.pat < 0 ? `−${rs(-worst.pat)}` : rs(worst.pat)}. Repayment that year uses ${rs(worst.wear)} of depreciation, so no profit is left to replace worn-out assets.`,
       question: 'What will pay to replace the assets when they wear out?', fy: worst.fy, is: worst.bare, norm: t.minimum, by: worst.wear, unit: 'times' });
   }
 
@@ -184,21 +184,21 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
     const { alone, terms, other } = debts, byMin = t.minimum !== undefined && terms.minimum!.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [alone.minimum!.dscr, terms.minimum!.dscr, t.minimum as number, 'Lowest DSCR'] : [alone.average as number, terms.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'existing-debt', field: 'running', tone: 'stop', eq: `${what} ${x2(a, n)} on the new loan alone, ${x2(b, n)} with existing loans`,
-      says: `The new loan passes by itself. The existing loans take it below ${at(n)}${other ? `: they need ${rs(Math.round(other.amount))} in ${other.fy}` : ''}.`,
+      says: `The new loan alone meets the benchmark. The existing loans take the DSCR below ${at(n)}${other ? `: they need ${rs(Math.round(other.amount))} in ${other.fy}` : ''}.`,
       question: 'Can an existing loan be closed, or its tenure extended, before this one is drawn?', ...(other ? { fy: other.fy, by: other.amount } : {}), is: b, norm: n, unit: 'times' });
   }
   if (debts.all && meets(debts.terms) && !meets(debts.all) && debts.all.minimum && debts.terms.minimum) {
     const byMin = t.minimum !== undefined && debts.all.minimum.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [debts.terms.minimum.dscr, debts.all.minimum.dscr, t.minimum as number, 'Lowest DSCR'] : [debts.terms.average as number, debts.all.average as number, t.average as number, 'Average DSCR'];
     add({ id: 'all-borrowings', field: 'interestOther', tone: 'ask', eq: `${what} ${x2(a, n)} on term loans, ${x2(b, n)} on all borrowings`,
-      says: `With the working-capital interest counted as debt service too, the ratio falls below ${at(n)}. Some lenders read it this way.`,
+      says: `With the working-capital interest counted as debt service too, the ratio falls below ${at(n)}. Some lenders calculate it this way.`,
       question: 'Does the lender test term loans alone, or every borrowing?', fy: debts.all.minimum.fy, is: b, norm: n, unit: 'times' });
   }
 
   // 6. A long moratorium, or one whose interest swells the loan. The heaviest of the new loans speaks.
   const held = [c.loan, ...(c.loan.alongside?.loans ?? [])].map(holidayBurden).filter((h): h is HolidayBurden => !!h && (h.months > Q.holidayMonths || (h.pct ?? 0) >= Q.addedPct)).sort((a, b) => (b.added ?? b.paid ?? 0) - (a.added ?? a.paid ?? 0))[0];
   if (held) add(held.added !== undefined
-    ? { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months} months × capitalised interest = ${rs(Math.round(held.added))}`,
+    ? { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months}-month moratorium: ${rs(Math.round(held.added))} of interest capitalised`,
       says: `A ${held.months}-month moratorium adds ${rs(Math.round(held.added))} of capitalised interest to the loan and raises each instalment by ${rs(Math.round(held.adds as number))}.`,
       question: 'Can the interest be paid as it falls due, or the moratorium be shorter?', is: held.months, norm: Q.holidayMonths, by: held.added, unit: 'months' }
     : { id: 'moratorium', field: 'moratoriumMonths', tone: 'ask', eq: `${held.months} months’ moratorium > ${Q.holidayMonths}`,
