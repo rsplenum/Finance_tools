@@ -1,10 +1,10 @@
-/** Two contact sheets into preview/, one frame of each of the nine shots at its fullest, taken from the rendered films as they are. */
+/** Two contact sheets into preview/, nine frames across the eight acts, taken from the rendered films as they are. */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { HERE, SHAPES } from './film.mjs';
 
-const FRAMES = [84, 182, 283, 536, 735, 932, 1062, 1158, 1238];
+const FRAMES = [128, 296, 380, 532, 840, 890, 1042, 1178, 1440];
 const run = (cmd, args) => { const r = spawnSync(cmd, args, { encoding: 'utf8' }); if (r.status !== 0) throw new Error(`${cmd}: ${r.stderr.slice(-400)}`); };
 mkdirSync(`${HERE}preview`, { recursive: true });
 const tmp = mkdtempSync(`${tmpdir()}/sheet-`);

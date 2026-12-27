@@ -14,13 +14,13 @@ export const say = (t: string): string => {
   return t.replace(/(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])/g, '\u2010');
 };
 
-export const C = { night: '#091422', night2: '#0F2036', nightLine: '#22395A', mist: '#8FA6C4', paper: '#FAF9F6', card: '#FFFFFF', navy: '#1E3A5F', steel: '#5C86B5', sky: '#A9C6E8', ink: '#3D4A5C', muted: '#5F6B7A', line: '#DFE1E0', soft: '#EFF1F1', bad: '#A8322A', badGround: '#FBE4E1', ok: '#0B7F5C', okBright: '#3DDC9F' };
+export const C = { night: '#091422', night2: '#0F2036', night3: '#16304F', nightLine: '#22395A', mist: '#8FA6C4', pale: '#D6E2F1', paper: '#FAF9F6', card: '#FFFFFF', navy: '#1E3A5F', ink: '#091422', body: '#3D4A5C', muted: '#5F6B7A', line: '#DFE1E0', soft: '#EFF1F1', cobalt: '#2563EB', cobaltLight: '#6E9BFF', bad: '#DC2626', badDark: '#B31B1B', badGround: '#FDE7E5', ok: '#10B981', okDark: '#0A7A55' };
 /** A thing lifted off the paper: a contact edge, a near shadow and a far soft one. */
 export const lift = (z = 1) => `0 1px 1px rgba(20,40,68,.10), 0 ${6 * z}px ${12 * z}px ${-4 * z}px rgba(20,40,68,.14), 0 ${26 * z}px ${44 * z}px ${-14 * z}px rgba(20,40,68,.20), 0 ${70 * z}px ${110 * z}px ${-36 * z}px rgba(20,40,68,.28)`;
 
 export interface Shape { w: number; h: number; tall: boolean }
 export const ShapeOf = createContext<Shape>({ w: 1920, h: 1080, tall: false });
-/** The film's shape and the shot's own frame. */
+/** The film's shape and the film's own frame: every act reads the one clock. */
 export const useShot = () => ({ ...useContext(ShapeOf), f: useCurrentFrame() });
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -36,6 +36,11 @@ export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 export interface Camera { x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number }
 export const between = (a: Camera, b: Camera, t: number): Camera => Object.fromEntries((['x', 'y', 'z', 'rx', 'ry', 'rz'] as const).map((k) => [k, mix(a[k] ?? 0, b[k] ?? 0, t)]));
+/** The camera's way through keys: each is left for the next on a heavy spring, so it never stops between two that are close. */
+export const travel = (f: number, first: Camera, keys: [number, Camera, ((f: number, at: number) => number)?][]): Camera => keys.reduce((c, [at, to, how = swing]) => between(c, to, how(f, at)), first);
+/** How far a stage's camera brings a flat thing at its look-at plane: the scale on screen for a push `z`, and the push for a scale. */
+export const scaleOf = (z: number) => 1600 / (1600 - z);
+export const pushFor = (scale: number) => 1600 * (1 - 1 / scale);
 /** The one stage: 1600 px of perspective, and a world turned under a camera that looks at (x, y), `z` nearer. */
 export const Stage = ({ cam, children, style }: { cam: Camera; children: ReactNode; style?: CSSProperties }) => {
   const { w, h } = useShot(), { x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0 } = cam;
@@ -99,15 +104,23 @@ export const Tick = ({ size, color = C.ok, width = 2.8 }: { size: number; color?
 
 /* ----------------------------------------------------------------------------------------------------------- papers */
 
-export const PAGE = 3508 / 2481;
+export const PAGE = 3508 / 2481, SHEET = '#FFFFFA';
 /** A page of the real document, `w` wide. */
 export const Page = ({ name, w, style }: { name: string; w: number; style?: CSSProperties }) =>
-  <Img src={staticFile(`assets/${name}.png`)} style={{ display: 'block', width: w, height: w * PAGE, background: C.card, ...style }} />;
+  <Img src={staticFile(`assets/${name}.png`)} style={{ display: 'block', width: w, height: w * PAGE, background: SHEET, ...style }} />;
 /** A part of a page, `x0…y1` as shares of it, shown with the whole page `of` px wide. */
 export const cropOf = (of: number, x0: number, y0: number, x1: number, y1: number) => ({ w: (x1 - x0) * of, h: (y1 - y0) * of * PAGE });
 export const Crop = ({ name, of, x0, y0, x1, y1, style }: { name: string; of: number; x0: number; y0: number; x1: number; y1: number; style?: CSSProperties }) =>
   <div style={{ position: 'relative', overflow: 'hidden', ...cropSize(of, x0, y0, x1, y1), ...style }}><Img src={staticFile(`assets/${name}.png`)} style={{ position: 'absolute', left: -x0 * of, top: -y0 * of * PAGE, width: of, height: of * PAGE, maxWidth: 'none' }} /></div>;
 const cropSize = (...a: Parameters<typeof cropOf>): CSSProperties => { const { w, h } = cropOf(...a); return { width: w, height: h }; };
 
+/** A glass panel on the dark ground. */
+export const glass = (r = 28): CSSProperties => ({ borderRadius: r, background: 'linear-gradient(158deg, rgba(38,68,106,.92) 0%, rgba(20,40,66,.95) 42%, rgba(12,26,45,.97) 100%)', boxShadow: 'inset 0 1px 0 rgba(214,230,250,.28), inset 0 0 0 1px rgba(160,195,235,.14), 0 40px 80px -30px rgba(0,0,0,.6)' });
+/** The site's own mark. */
+export const Mark = ({ size }: { size: number }) => <svg width={size} height={size} viewBox="0 0 32 32" style={{ flex: 'none', display: 'block' }}><rect width="32" height="32" rx="6" fill="#0f766e" /><path d="M10 8h12M10 13h12M10 13c5 0 7 1.5 7 4s-2 4-7 4l8 6" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+/** A padlock, as an address bar draws it. */
+export const Lock = ({ size, color }: { size: number; color: string }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" style={{ flex: 'none', display: 'block' }}><rect x="5" y="10.5" width="14" height="10" rx="2.6" /><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" /></svg>;
+/** A fixed fraction for a thing's number: the same scatter in every render. */
+export const rand = (n: number, salt = 0) => { const x = Math.sin(n * 127.1 + salt * 311.7 + 11.3) * 43758.5453; return x - Math.floor(x); };
 export const num = (n: number) => n.toLocaleString('en-IN');
 export { kiran };

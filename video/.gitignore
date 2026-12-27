@@ -1,2 +1,6 @@
 # made by `npm run sfx`, the same bytes every time
 public/sfx/
+
+# the voice and the music: Rahul’s own files, dropped in by hand, never published with the code
+public/audio/
+.whisper/

@@ -1,7 +1,8 @@
 /**
  * Everything the film shows, taken from the site's own writers and engine as they stand in this repo: the real Kiran
  * Packaging report (engine case `cgtmse`) as a PDF at 300 dpi, a Word copy and a workbook; one page of each of the seven
- * documents; and what the engine gives at every stop of the film's scrubber. It stops when a figure read one way differs
+ * documents; the sheet whose check formula the film dives into; and what the engine gives at every stop of the film's
+ * scrubber. It stops when a figure read one way differs
  * from the same figure read another way, so the film cannot drift from the report.
  *
  *   npm run build                      (in the repo's root, once: the tool's own slider is read from site/dist)
@@ -43,15 +44,20 @@ const at = {
   cover: 1,
   glance: pageOf(/^Project at a glance$/m, 'Project at a glance'),
   sensitivity: pageOf(/^08 Sensitivity analysis/m, '08 Sensitivity analysis'),
+  dscr: pageOf(/^07 Debt service coverage and financial ratios/m, '07 Debt service coverage and financial ratios'),
+  projections: pageOf(/^\s*A Projected statement of profit and loss/m, 'A Projected statement of profit and loss'),
   schedule: pageOf(/^\s*G Term loan repayment schedule/m, 'G Term loan repayment schedule'),
 };
-at.scheduleEnd = at.schedule + 1; at.particulars = pageOf(/^\s*D Debt service coverage computation/m, 'D Debt service coverage computation');
 const later = promisify(execFile), draw = (pdf, n, dpi, name) => later('pdftoppm', ['-r', `${dpi}`, '-png', '-singlefile', '-f', `${n}`, '-l', `${n}`, pdf, join(OUT, name)]);
-/* one page of each of the seven documents, for the deck: the site's own samples */
+/* the seven documents: four are parts of Kiran's own report, the other three are the site's samples of those tools */
 const { papers } = await e.load('tests/papers.ts'), { pdfOf } = await e.load('site/src/doc/pdf.ts'), all = new Map(papers());
-const DECK = [['cma', 'sample cma', 2], ['dscr', 'sample dscr', 1], ['projections', 'projections P', 4], ['eligibility', 'sample eligibility', 1], ['estimate', 'sample estimate', 1], ['schedule', 'sample schedule', 3]];
-for (const [id, key] of DECK) writeFileSync(file(`${id}.pdf`), pdfOf(all.get(key) ?? stop(`tests/papers.ts has no "${key}"`), TODAY));
-await Promise.all([...Object.entries(at).map(([name, n]) => draw(file('kiran.pdf'), n, 300, `pdf-${name}`)), ...DECK.map(([id, , n]) => draw(file(`${id}.pdf`), n, 150, `deck-${id}`))]);
+const OTHERS = [['cma', 'sample cma', /^Forms IV to VI/m], ['eligibility', 'sample eligibility', /./], ['estimate', 'sample estimate', /./]];
+const others = OTHERS.map(([id, key, head]) => {
+  writeFileSync(file(`${id}.pdf`), pdfOf(all.get(key) ?? stop(`tests/papers.ts has no "${key}"`), TODAY));
+  const i = run('pdftotext', ['-layout', file(`${id}.pdf`), '-']).split('\f').findIndex((t) => head.test(t)); if (i < 0) stop(`${key} has no page ${head}`);
+  return draw(file(`${id}.pdf`), i + 1, 300, `doc-${id}`);
+});
+await Promise.all([...['cover', 'glance', 'dscr', 'projections', 'schedule'].map((name) => draw(file('kiran.pdf'), at[name], 300, `pdf-${name}`)), ...others]);
 /* where the parts filmed close stand on their page, as shares of its width and height */
 const wordsOn = (n) => { const x = run('pdftotext', ['-bbox', '-f', `${n}`, '-l', `${n}`, file('kiran.pdf'), '-']), [, w, h] = x.match(/<page width="([\d.]+)" height="([\d.]+)"/); return [...x.matchAll(/<word xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)</g)].map((m) => ({ t: m[5], x0: m[1] / w, y0: m[2] / h, x1: m[3] / w, y1: m[4] / h })); };
 const spot = (n, t, i = 0) => { const w = wordsOn(n).filter((x) => x.t === t)[i] ?? stop(`page ${n} has no word "${t}" (${i})`), r = (v) => Math.round(v * 1e4) / 1e4; return { x0: r(w.x0), y0: r(w.y0), x1: r(w.x1), y1: r(w.y1) }; };
@@ -70,7 +76,7 @@ const rate = once(cover, /Total outlay\s+([\d.]+% p\.a\.)/, 'the rate');
 try { run('soffice', ['--headless', '--convert-to', 'pdf:writer_pdf_Export', '--outdir', join(TMP, 'word'), file('kiran.docx')]); } catch { stop('LibreOffice (soffice) is needed to draw the Word copy'); }
 run('pdftoppm', ['-r', '200', '-png', '-singlefile', '-f', '2', '-l', '2', join(TMP, 'word/kiran.pdf'), join(OUT, 'word-glance')]);
 
-/* ---- the workbook: Annexure D's cells as written, and every formula in the book read for an error ---- */
+/* ---- the workbook: "Project at a glance" as written, and every formula in the book read for an error ---- */
 const xlsx = readFileSync(file('kiran.xlsx')), part = async (p) => String(await zipPart(xlsx, p)), plain = (t) => t.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const strings = [...(await part('xl/sharedStrings.xml')).matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) => plain(m[1]));
 const names = [...(await part('xl/workbook.xml')).matchAll(/<sheet [^>]*name="([^"]*)"/g)].map((m) => plain(m[1]));
@@ -78,7 +84,7 @@ const cellsOf = (xml) => Object.fromEntries([...xml.matchAll(/<c r="([A-Z]+\d+)"
   const f = body.match(/<f>([\s\S]*?)<\/f>/)?.[1], v = body.match(/<v>([\s\S]*?)<\/v>/)?.[1];
   return [ref, { ...(f ? { f: `=${plain(f)}` } : {}), v: /t="s"/.test(attr) ? strings[Number(v)] : v !== undefined ? (/t="(str|e)"/.test(attr) ? v : Number(v)) : plain(body), error: /t="e"/.test(attr) }];
 }));
-let formulas = 0;
+let formulas = 0; const book = [];
 /** A second working of the check formulas: ROUND, SUM and the four signs over the sheet's own cells. */
 const work = (f, cells) => {
   const val = (ref) => { const v = cells[ref]?.v; return typeof v === 'number' ? v : 0; };
@@ -86,18 +92,22 @@ const work = (f, cells) => {
   if (!/^[\d\s.()+\-*/,eROUND]*$/.test(js)) return undefined;
   return Function('ROUND', `return ${js}`)((x, d) => Math.round((x + Number.EPSILON) * 10 ** d) / 10 ** d);
 };
-const sheet = {}, kept = names.indexOf('Annexure D') + 1 || stop('the workbook has no Annexure D');
+const annexure = {}, sheet = {}, SHEET = 'Project at a glance'; for (const n of ['Annexure D', SHEET]) if (!names.includes(n)) stop(`the workbook has no "${n}"`);
 for (let i = 1; i <= names.length; i++) {
   const cells = cellsOf(await part(`xl/worksheets/sheet${i}.xml`));
   for (const [ref, c] of Object.entries(cells)) {
     if (c.error || (typeof c.v === 'string' && /^#(REF|DIV|VALUE|NAME|N\/A|NUM|NULL)/.test(c.v))) stop(`the workbook holds an error in ${names[i - 1]}!${ref}`);
     if (!c.f) continue;
-    formulas++;
-    if (names[i - 1] === 'Annexure D') { const w = work(c.f, cells); if (w === undefined || Math.abs(w) > 1e-9 || c.v !== 0) stop(`the check in Annexure D!${ref} (${c.f}) comes to ${w}, not nil`); }
+    formulas++; if (c.f.length > 9 && c.f.length < 30) book.push(c.f);
+    if (names[i - 1] === 'Annexure D' || (names[i - 1] === SHEET && /^=ROUND\([A-Z]+\d+-SUM/.test(c.f))) { const w = work(c.f, cells); if (w === undefined || Math.abs(w) > 1e-9 || c.v !== 0) stop(`the check in ${names[i - 1]}!${ref} (${c.f}) comes to ${w}, not nil`); }
   }
-  if (i === kept) for (const [ref, c] of Object.entries(cells)) if (/^[A-E]([6-9]|1\d|2[0-2])$/.test(ref) && c.v !== '') sheet[ref] = c.f ? { v: c.v, f: c.f } : { v: c.v };
+  if (names[i - 1] === 'Annexure D') Object.assign(annexure, cells);
+  if (names[i - 1] === SHEET) for (const [ref, c] of Object.entries(cells)) if (/^[ABC](1[4-9]|2\d|3[0-2])$/.test(ref) && c.v !== '') sheet[ref] = c.f ? { v: c.v, f: c.f } : { v: c.v };
 }
-same('The lowest DSCR', sheet.B18.v.toFixed(2), low);
+same('The lowest DSCR', annexure.B18.v.toFixed(2), low);
+/* the film's formula: the total less its five lines, nil */
+const LINES = ['B17', 'B18', 'B19', 'B20', 'B21'], CHECK = Object.entries(sheet).find(([, c]) => c.f === '=ROUND(B22-SUM(B17:B21),0)') ?? stop('the cost of project has no check formula');
+same('The total cost in the workbook and the PDF', sheet.B22.v, num(outlay)); same('The total less its lines', sheet.B22.v - LINES.reduce((t, r) => t + sheet[r].v, 0), 0); same('The check', CHECK[1].v, 0);
 
 /* ---- the tool itself, with Kiran loaded: clean crops, no browser around them ---- */
 const { serveDist } = await import(pathToFileURL(join(REPO, 'scripts/serve-dist.mjs')).href), { launch } = await import(pathToFileURL(join(REPO, 'scripts/browser.mjs')).href);
@@ -131,6 +141,7 @@ try {
 const { carriedCase } = await e.load('site/src/report/carry.ts'), { preview } = await e.load('site/src/report/model.ts'), { readAll, reportDoc } = await e.load('site/src/report/document.ts');
 /** The month-wise loan by plain arithmetic: interest only for the moratorium, then equal instalments. */
 const byHand = (loan, months, count) => { const r = 0.1025 / 12, emi = (loan * r) / (1 - (1 + r) ** -count), out = []; let owed = loan; for (let m = 0; m < months; m++) out.push([owed * r, 0]); for (let k = 1; k <= count; k++) { const i = owed * r, p = k === count ? owed : emi - i; out.push([i, p]); owed -= p; } return out; };
+const share = byHand(1, 0, 84).map(([i, p]) => Math.round((i / (i + p)) * 1e4) / 1e4);
 const base = carriedCase('cgtmse', '', TODAY), CASES = ['Base case', 'Adverse case', 'Severe case'];
 /** One stop: the loan, with the cost, the sales, the fixed costs and the drawings grown in the same proportion. */
 const stopAt = (months, lakhs) => {
@@ -146,7 +157,13 @@ const stopAt = (months, lakhs) => {
   /* the report's own minimum of each case: a part first year of sales (the severe case starts three months late) sets none (D-POL-58) */
   const table = text.slice(text.indexOf('Case and change assumed')), lows = CASES.map((c) => table.slice(table.indexOf(c)).match(/(\d+\.\d\d) · 20\d\d-\d\d/)?.[1] ?? stop(`no minimum for the ${c} at ${here}`));
   cases.forEach((c, i) => same(`The ${CASES[i]}’s minimum at ${here}`, Math.min(...c.slice(i === 2 ? 1 : 0).map((x) => x[1])).toFixed(2), lows[i]));
-  const out = { months, lakhs, lows, cr: at('Current ratio'), tol: at('TOL/TNW'), avg: at('Average DSCR'), low: at('Minimum DSCR'), irr: at('Project IRR'), years, cases: cases.map((c) => c.map((x) => x[1])) };
+  /* the instalment as the schedule says it, and by hand */
+  const emi = p.schedule.level.match(/₹([\d,]+) a month/)?.[1] ?? stop(`no instalment at ${here}`), flows = byHand(lakhs * 1e5, months, p.schedule.count);
+  same(`The instalment at ${here}`, num(emi), Math.round(flows[months][0] + flows[months][1])); same(`The instalments at ${here}`, p.schedule.count, 84);
+  /* the share of each instalment that is interest, the same whatever the loan: read off the engine's own months */
+  const paid = p.schedule.years.flatMap((y) => y.months).slice(months), part = paid.map((m) => num(m.interest) / num(m.paid));
+  if (paid.length !== 84 || part.some((x, i) => i < 83 && Math.abs(x - share[i]) > 2e-3)) stop(`the split of the instalments at ${here} is not the one drawn`);
+  const out = { months, lakhs, emi, lows, cr: at('Current ratio'), tol: at('TOL/TNW'), avg: at('Average DSCR'), low: at('Minimum DSCR'), irr: at('Project IRR'), years, cases: cases.map((c) => c.map((x) => x[1])) };
   same(`The lowest DSCR at ${here}`, lows[0], out.low);
   return out;
 };
@@ -161,8 +178,8 @@ const row = glance.split('\n'), under = (head) => row[row.findIndex((l) => l.inc
 const [crMark, tolMark, , avgMark] = under('Current ratio'), [lowMark] = under('Minimum DSCR');
 const emi = `₹${once(schedule, /Instalment: ₹([\d,]+) a month/, 'the instalment')}`, last = pages.slice(at.schedule - 1).join('\n').match(/[A-Z][a-z]{2} \d{4}\s+(\d+)\s+[\d,]+\s+[\d,]+\s+0\b/)?.[1] ?? stop('the schedule does not end at nil');
 const adverse = once(pages[at.sensitivity - 1], /Adverse case · [\s\S]{0,120}?(\d\.\d\d) · 20/, 'the adverse case’s minimum DSCR');
-const [costAt, meansAt] = [0, 1].map((i) => spot(at.glance, num(outlay).toLocaleString('en-IN'), i)).sort((a, b) => a.x0 - b.x0), totals = { cost: costAt, means: meansAt }, heads = { cost: spot(at.glance, 'Particulars'), means: spot(at.glance, 'Source') };
-const kiran = { day: DAY, pages: pages.length, at, outlay, emi, instalments: Number(last), adverse, loan, own, rate, marks: { cr: crMark, tol: tolMark, avg: avgMark, low: lowMark }, stops, formulas, sheet, spots: { totals, heads } };
-writeFileSync(join(HERE, 'src/kiran.json'), JSON.stringify(kiran).replace(/\},\{"months"/g, '},\n{"months"').replace(/,"(stops|sheet|spots|formulas)"/g, ',\n"$1"') + '\n');
+const [costAt, meansAt] = [0, 1].map((i) => spot(at.glance, num(outlay).toLocaleString('en-IN'), i)).sort((a, b) => a.x0 - b.x0), totals = { cost: costAt, means: meansAt };
+const kiran = { day: DAY, pages: pages.length, outlay, emi, instalments: Number(last), adverse, loan, own, rate, marks: { cr: crMark, tol: tolMark, avg: avgMark, low: lowMark }, share, stops, formulas, book: [...new Set(book)].filter((_, i, all) => i % Math.ceil(all.length / 44) === 0), check: CHECK[0], sheet, spots: { totals } };
+writeFileSync(join(HERE, 'src/kiran.json'), JSON.stringify(kiran).replace(/\},\{"months"/g, '},\n{"months"').replace(/,"(share|stops|sheet|spots|formulas)"/g, ',\n"$1"') + '\n');
 rmSync(TMP, { recursive: true, force: true });
 console.log(`prepare-assets: ${pages.length}-page PDF, ${formulas} formulas with no error, ${stops.length} scrubber stops; outlay ${outlay}, minimum DSCR ${low}, project IRR ${irr}`);
