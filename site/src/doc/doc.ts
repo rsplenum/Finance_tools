@@ -297,7 +297,7 @@ export interface Part {
   splitStarts?: true;
   /** A sheet of the Excel copy alone (a report's ratio workings, D-DOC-40): the PDF and the Word copy leave the part out. */
   sheetOnly?: true;
-  /** On the page's live paper only (Paper.tsx): the part is not worked out yet and stands as this many faint lines. */
+  /** On the page's live paper only (Sheets.tsx): the part is not worked out yet and stands as this many faint lines. */
   ghost?: number;
 }
 
@@ -329,7 +329,7 @@ export interface Doc {
 /**
  * How many of a paper's first parts a free preview shows (UX-83.1): the cover with its contents, and the first part that
  * says something (At a glance, a summary). Every part after them opens with payment: the statements, the ratios, the
- * schedules. One rule for the PDF (pdf.ts) and for the pile on the page (Paper.tsx, Stack.tsx).
+ * schedules. One rule for the PDF (pdf.ts) and for the pile on the page (Sheets.tsx, Stack.tsx).
  */
 export function freeParts(doc: Doc): number {
   const bare = (p?: Part) => !!p && p.blocks.every((b) => b.kind === 'cover' || b.kind === 'contents');

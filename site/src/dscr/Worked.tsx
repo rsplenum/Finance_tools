@@ -568,7 +568,7 @@ export function DscrWorked() {
   const figures = whole, [today, setToday] = useState('');
   useEffect(() => setToday(isoDate(new Date())), []);
   const made = usePadDoc(c.s, p, view, { today, on: figures, example: !!ex.on, wait: head === LAST ? 120 : 600 });
-  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || !!ex.on) : []), [made, paid, ex.on]);
+  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || !!ex.on) : undefined), [made, paid, ex.on]);
   const rowsAll = view.sections.flatMap((x) => x.rows), padRow = (r: CaseRow) => assumedEdit(<InPad on={(open) => { if (open) keepRow(r); setInPad(open ? r : undefined); }}><div class="-mt-6">{inSheet(r)}</div></InPad>);
   const editOf = (to: string) => { const book = /^size-0-(.+)$/.exec(to), fact = /^fld-fd-(.+)$/.exec(to);
     if (book) return bookInline(book[1] as SizingKey, booksOf(c.s).years[0]?.[book[1] as SizingKey] ?? '');
@@ -587,7 +587,7 @@ export function DscrWorked() {
     ...(whole ? { verdict: [ok ? D.works : D.short, ...(now_.lowest ? [D.lowest(now_.lowest)] : [])].join(' · ') } : {}),
     ...(trial ? { preview: { glance: tryGlance } } : {}),
     known: { kpis: dscrKpis }, assumed: { lines: made ? assumedLines(made.doc, () => undefined) : [], rows: assumedList.map((x) => x.row), editLine: () => undefined, editRow: (a) => { const r = assumedList.find((x) => x.row.id === a.id)?.from; return r && padRow(r); } },
-    ...(made ? { paper: { doc: made.doc, pages: padPages, counted: made.pages, files: <DscrFiles s={c.s} p={p} view={view} asked={unansweredNeeds(c)} total={made.pages.total} /> } } : {}),
+    ...(made && padPages ? { paper: { doc: made.doc, ...padPages, files: <DscrFiles s={c.s} p={p} view={view} asked={unansweredNeeds(c)} total={made.pages.total} /> } } : {}),
   });
   return <ExampleScope c={ex.on ? exCase() : caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onKeyDown={desk.onEnter} onClickCapture={linked}>
     <FlowMark f={flow} />

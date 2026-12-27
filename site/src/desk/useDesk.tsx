@@ -6,7 +6,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { afterDraw, BUTTON, FILLED, focusBox } from '../fields';
-import { Paper } from '../Paper';
+import { SheetPage } from '../doc/Sheets';
 import { barHeight } from '../worked/barHeight';
 import { Empties, GO } from '../worked/go';
 import { headInView } from '../worked/Rail';
@@ -111,7 +111,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
     const atAnswer = step === c.answer, says = officerSays(o, atAnswer), doc = o.paper?.doc;
     const tab = tabAt({ pages: c.pages, picked, atAnswer, figures: o.figures, gated: !!o.gate });
     const front = atAnswer ? doc?.parts.find((x) => x.blocks.some((b) => b.kind === 'cover')) : undefined;
-    const thumb = doc && front && <span class="officer-cover" aria-hidden="true"><Paper doc={{ ...doc, parts: [{ ...front, blocks: front.blocks.filter((b) => b.kind === 'cover') }] }} label="" bare cut only={1} /></span>;
+    const thumb = doc && front && <span class="officer-cover" aria-hidden="true"><SheetPage r={o.paper!.report} n={1} small /></span>;
     const bar = (inPad?: boolean) => <OfficerBar status={says.status} alert={says.alert} tone={says.tone} thumb={thumb} open={open} onOpen={() => (says.alert ? review() : setOpen(true))} onClose={() => setOpen(false)} inPad={inPad} />;
     return { phoneBar: bar(), rail: <Notepad tabs={padTabs(c.pages)} tab={tab} onTab={setPicked} page={page} onPage={setPage} open={open} onClose={() => setOpen(false)} head={bar(true)}
       lit={lit} onLit={(n) => setLit((x) => (x?.n === n ? undefined : x))} step={step} answered={says.answered} of={says.of} officer={o} /> };

@@ -6,7 +6,7 @@
  * the figures in a row a line.
  *
  * Pure geometry: the marks in points, y down from the drawing's top, the same for the PDF (layout.ts) and the page's paper
- * (Paper.tsx), so the page shows the paper itself. Every figure printed is a text the engine's tables already show; the
+ * (Sheets.tsx), so the page shows the paper itself. Every figure printed is a text the engine's tables already show; the
  * numbers only place the marks (a bar's height, the benchmark's tick at the due times the level). White A4, navy and
  * marigold the only colours, the greys a step apart that a photocopy keeps, nothing under 0.75 pt.
  */

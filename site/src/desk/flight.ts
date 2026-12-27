@@ -8,13 +8,17 @@
 import { ASCENT, coverPlan, paintArt } from '../doc/cover-art';
 import { PAGE } from '../doc/cover-pen';
 import { wordsOnArt, type Cover } from '../doc/doc';
-import { sheetInks } from '../Paper';
 import { still } from '../still';
 import type { CoverPicked } from './contract';
 
 const LASTS = 340, SPREAD = 210, GRAIN = 2.5;
 /** How long the last grain is in the air, in milliseconds. */
 export const FLIGHT = SPREAD + LASTS;
+/** The paper's own inks as the sheet wears them, light or dark. */
+const sheetInks = (sheet: Element) => {
+  const css = getComputedStyle(sheet), ink = css.color, paper = css.backgroundColor, marigold = css.getPropertyValue('--marigold').trim() || '#d99e33', muted = css.getPropertyValue('--ink-muted').trim() || ink;
+  return (t: string) => (t === 'paper' ? paper : t === 'marigold' ? marigold : t === 'muted' ? muted : t.startsWith('#') ? t : ink);
+};
 interface Flight { from: HTMLElement; sheet: HTMLElement; art: CoverPicked; cover: Cover; land: () => void }
 
 /** The whole cover, words and all, at the page's own size in the screen's pixels. */

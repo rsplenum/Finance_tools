@@ -1,7 +1,7 @@
 /**
  * The cover engine's pen (REV43b, D-UX-437): paths in PDF points on A4, y down from the page's top, built under a
  * transform, so a motif drawn once in a 100-unit box can stand at any size, place and turn. Pure geometry: the PDF
- * (layout.ts) and the page's paper (Paper.tsx, on a canvas) draw the same marks.
+ * (layout.ts) and the page's report (Sheets.tsx, in SVG) draw the same marks.
  */
 
 /** An ink: a colour of the trade's own, or a token each paper maps to its own (the PDF's, the page's light or dark). */

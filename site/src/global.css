@@ -457,95 +457,6 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 @utility max-h-sheet { max-height: 86dvh; }
 @utility pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
 
-/* The live paper (BUILD1, D-UX-340; Paper.tsx): each sheet scales with its own width, as a page does, so every size
-   inside is a share of the sheet. A4's shape; the PDF's margins and sizes (doc/pdf.ts) as shares of its 595 pt. */
-.sheets { display: grid; gap: 1.25rem; }
-.sheet { container-type: inline-size; border-radius: 2px; text-size-adjust: none; -webkit-text-size-adjust: none; --fresh: color-mix(in oklab, var(--marigold) 45%, transparent); }
-.sheet-in { display: flex; min-height: 141.4cqw; flex-direction: column; padding: 6cqw 7cqw 5cqw; font-size: 1.62cqw; line-height: 1.45; }
-.sheet-body { flex: 1; }
-/* A part live on the page (CHECK2, PaperPart): the page itself, set at a reading size for the screen it is on, not an A4 scaled
-   to a thumbnail; one white sheet with a hairline (one frame deep), as wide as its figures read well. */
-.sheet-live { max-width: 46rem; border: 1px solid var(--line); border-radius: 12px; }
-.sheet-live .sheet-in { min-height: 0; padding: 20px 16px 24px; font-size: 0.875rem; }
-.sheet-live .sheet-figures { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
-/* Each tile is its own measure: a figure in crores shrinks to the tile, never spills into the next and hides a digit
-   (CHECK2 review: ₹2,67,86,301 read as ₹2,67,86,30). */
-.sheet-live .sheet-figures > div { container-type: inline-size; min-width: 0; }
-.sheet-live .sheet-figure { font-size: min(1.33em, 12.5cqi); white-space: nowrap; }
-/* A table wider than a phone scrolls in its own box, its years and figures each on one line (RC-4). */
-.sheet-live .sheet-table-box { overflow-x: auto; }
-.sheet-live .sheet-table th:not(.sheet-name), .sheet-live .sheet-table td:not(.sheet-name) { white-space: nowrap; }
-.sheet-live .sheet-table .sheet-name { min-width: 8rem; }
-.sheet-live .sheet-table .sheet-sub { white-space: normal; }
-@media (min-width: 40rem) { .sheet-live .sheet-in { padding: 32px 40px 40px; font-size: 0.9375rem; } }
-.sheet-part + .sheet-part { margin-top: 3.2em; }
-.sheet-run { display: flex; justify-content: space-between; gap: 2em; margin-bottom: 2.4em; border-bottom: 1px solid var(--line); padding-bottom: 0.6em; font-size: 0.95em; color: var(--ink-muted); }
-.sheet-run strong { color: var(--ink); }
-.sheet-foot { margin: 2.4em 0 0; border-top: 1px solid var(--line); border-bottom: 0; padding: 0.6em 0 0; }
-.sheet-fresh { border-radius: 0.2em; }
-/* The page's charts on a sheet (Bars, Levels: Paper.tsx) take the sheet's type, in the PDF's shares (doc/layout.ts:
-   figures 7.5 to 8.5 pt on a 9.5 pt page), never the page's own size: a thumbnail spilled them (F-1 point 1). */
-.sheet figure { --spacing: 0.25em; --text-xs: 0.75em; --text-sm: 0.875em; --text-base: 1em; --text-lg: 1.125em; --text-xl: 1.25em; }
-/* On dark paper the highlighter is thinner, so the muted words on it keep their contrast while it fades. */
-.dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); }
-/* INK1, as the papers: body 10.5 pt (1em), labels 10 (0.95em), key figures 14 (1.33em), titles 18 (1.71em). */
-.sheet-muted { font-size: 0.95em; color: var(--ink-muted); }
-.sheet-text { margin-top: 0.7em; }
-.sheet-title { font-size: 1.71em; font-weight: 600; line-height: 1.15; letter-spacing: -0.01em; }
-.sheet-title-small { font-size: 1.33em; }
-.sheet-heading { margin-top: 1.5em; font-size: 1.33em; font-weight: 600; }
-.sheet-plan { margin: 0.75em 0 1.25em; break-inside: avoid; }
-.sheet-list { margin-top: 0.6em; list-style: disc; padding-left: 1.4em; }
-.sheet-list li + li { margin-top: 0.25em; }
-.sheet-pairs { margin-top: 0.9em; }
-.sheet-pairs > div, .sheet-cover-facts > div { display: grid; grid-template-columns: 34% 1fr; gap: 1.5em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
-.sheet-pairs dt, .sheet-cover-facts dt, .sheet-facts dt, .sheet-figures dt { font-size: 0.95em; color: var(--ink-muted); }
-.sheet-facts dl { display: flex; gap: 3em; border-bottom: 1px solid var(--line); padding: 0.45em 0; }
-.sheet-facts dl > div { flex: 1; }
-.sheet-figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.8em; margin-top: 1.2em; }
-.sheet-figures > div { padding: 0.6em 0; }
-.sheet-fours { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 0; }
-.sheet-fours > div { container-type: inline-size; }
-.sheet-fours .sheet-figure { font-size: min(1.33em, 11cqi); white-space: nowrap; }
-.sheet-figures dd:not(.sheet-figure) { font-size: 0.95em; }
-.sheet-figure { font-size: 1.33em; font-weight: 600; font-variant-numeric: var(--num); line-height: 1.2; }
-.sheet-chart { overflow-x: auto; }
-.sheet-glance { display: block; width: 100%; height: auto; margin-top: 1.4em; overflow: visible; font-variant-numeric: var(--num); }
-.sheet-tests .sheet-short .sheet-figure { color: var(--bad); }
-/* UX-47.5: Key ratios a line each, as the live sheet sets them: the name, the figure, its year and benchmark. */
-.sheet-tests .sheet-heading .sheet-unit { float: right; font-weight: 400; }
-/* The key ratios (PR-33): four to a line under light rules, two on a phone's live sheet; the one that falls short is ruled in its red. */
-.sheet-ratios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 1.1em; margin-top: 0.6em; border-bottom: 1px solid var(--line); }
-.sheet-ratios > div { border-top: 1px solid var(--line); padding: 0.55em 0 0.6em; }
-.sheet-ratios > div:nth-child(-n + 4) { border-top-color: var(--ink); }
-.sheet-ratios > .sheet-short { box-shadow: inset 0 2px 0 var(--bad); }
-.sheet-ratios dt { font-weight: 600; }
-.sheet-ratios dt + dd { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.4em; }
-.sheet-ratios .sheet-figure { font-weight: 600; font-variant-numeric: tabular-nums; }
-.sheet-ratios dd:last-child { font-size: 0.9em; }
-.sheet-ratios-said { margin-top: 0.6em; font-size: 0.9em; }
-/* Two tables beside each other, as on the PDF; on a phone's live sheet one under the other. */
-.sheet-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2.4em; }
-.sheet-side + .sheet-muted { margin-top: 0.7em; }
-/* The totals on one line: where a name wraps in one table, the other's blank line takes the room. */
-.sheet-level > div { display: flex; flex-direction: column; }
-.sheet-level .sheet-table-box { flex: 1; }
-.sheet-level .sheet-table { height: 100%; }
-.sheet-level .sheet-row-fill { height: 100%; }
-@container (max-width: 34rem) { .sheet-live .sheet-side { grid-template-columns: minmax(0, 1fr); } .sheet-live .sheet-ratios { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet-live .sheet-ratios > div:nth-child(n + 3) { border-top-color: var(--line); } }
-.sheet-tests dt .sheet-sub { display: block; font-size: 1em; }
-.sheet-answer { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35em 0.5em; margin-top: 0.3em; }
-.sheet-limits ul { margin-top: 0.6em; display: grid; gap: 0.7em; }
-.sheet-limits li { display: grid; grid-template-columns: 11em 1fr auto; align-items: center; gap: 0.8em; color: var(--ink-muted); }
-.sheet-limits li.sheet-sets { color: var(--ink); font-weight: 600; }
-.sheet-limits li em { display: block; font-style: normal; font-size: 0.95em; color: var(--ink); }
-.sheet-limits .sheet-unit { float: right; font-weight: 400; }
-.sheet-limit-bar { position: relative; height: 0.6em; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 6%, transparent); }
-.sheet-limit-bar i { position: absolute; inset: 0 auto 0 0; border-radius: 1em; background-color: color-mix(in oklab, var(--ink) 28%, transparent); }
-.sheet-sets .sheet-limit-bar i { background-color: var(--ink); }
-.sheet-limit-bar b { position: absolute; top: -0.3em; bottom: -0.3em; width: 2px; background-color: var(--marigold); }
-.sheet-limit-bar u { position: absolute; top: -1px; bottom: -1px; right: 0.6em; width: 0.3em; transform: skewX(-20deg); background-color: var(--paper, #fff); }
-.sheet-limit-figure { font-variant-numeric: var(--num); }
 /* The tiers drawn to scale (TierBlocks.tsx, UX-19.7): width the instalments, height the EMI, the surplus a dashed line. */
 .tiers { --tier-line: color-mix(in oklab, var(--marigold) 78%, black); margin: 0; }
 .tiers-plot { display: flex; gap: 3px; margin-top: 0.6em; padding-top: 1.7em; }
@@ -562,53 +473,6 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .tiers-swatch { display: inline-block; width: 0.9em; height: 0.9em; border: 1.5px solid var(--ink); background: color-mix(in oklab, var(--ink) 5%, transparent); }
 .tiers-swatch[data-set] { background: var(--ink); }
 .tiers-swatch-line { display: inline-block; width: 1.4em; border-top: 2px dashed var(--tier-line); }
-.sheet-box { margin-top: 1.2em; }
-.sheet-box-title { border-bottom: 1px solid var(--ink); padding-bottom: 0.3em; color: var(--bad); }
-.sheet-table-box { margin-top: 1em; }
-.sheet-unit { text-align: right; font-size: 0.95em; color: var(--ink-muted); }
-.sheet-table { width: 100%; border-collapse: collapse; font-size: 0.95em; font-variant-numeric: var(--num); }
-.sheet-table th, .sheet-table td { padding: 0.32em 0.5em; text-align: right; font-weight: 400; vertical-align: top; }
-.sheet-table .sheet-name { padding-left: 0; text-align: left; }
-.sheet-table thead th { border-bottom: 1px solid var(--ink); color: var(--ink-muted); vertical-align: bottom; }
-.sheet-sub { display: block; font-weight: 400; color: var(--ink-muted); }
-/* INK1: a dark hairline under each head, a light one above each total or ratio in bold, nothing else. */
-.sheet-row-head th { border-bottom: 1px solid var(--ink); padding-top: 0.9em; padding-left: 0; text-align: left; }
-.sheet-row-total td, .sheet-row-ratio td { border-top: 1px solid var(--line); }
-.sheet-row-note th, .sheet-row-note td { color: var(--paper-muted, var(--ink-muted)); }
-.sheet-row-total th, .sheet-row-total td, .sheet-row-ratio th, .sheet-row-ratio td { font-weight: 600; }
-.sheet-sign { margin-top: 3em; }
-.sheet-sign p { min-height: 1.45em; }
-.sheet-contents { margin-top: 1.4em; }
-.sheet-contents li { display: flex; align-items: baseline; gap: 0.6em; padding: 0.4em 0; }
-.sheet-leader { flex: 1; border-bottom: 1px dotted var(--ink-muted); }
-.sheet-cover { position: relative; display: flex; min-height: 118cqw; flex-direction: column; padding-top: 14cqw; }
-/* The cover set in type (Rahul, 22-12-2026), as the PDF's: three key figures under thin rules, the particulars at its foot. */
-.sheet-cover-type .sheet-cover-title { font-family: 'AG Serif', Georgia, serif; font-weight: 400; }
-.sheet-cover-type .sheet-cover-sub { font-family: 'AG Serif', Georgia, serif; }
-.sheet-cover-type .sheet-cover-sub::after { content: ''; display: block; width: 100%; margin-top: 1em; border-bottom: 2px solid currentColor; color: var(--ink); }
-.sheet-cover-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2em; margin-top: 3em; }
-.sheet-cover-figures > div { border-top: 1px solid var(--ink-muted); padding-top: 0.6em; }
-.sheet-cover-figures dt, .sheet-cover-meta dt { font-size: 0.8em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
-.sheet-cover-figures dd { margin-top: 0.3em; font-family: 'AG Serif', Georgia, serif; font-size: min(1.9em, 3.9cqw); line-height: 1.1; }
-.sheet-cover-figures dd > span:not(.sheet-fresh) { display: block; margin-top: 0.3em; font-family: inherit; font-size: 0.45em; color: var(--ink-muted); }
-.sheet-cover-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em 1.2em; margin-top: auto; }
-.sheet-cover-meta dd { font-size: 0.93em; letter-spacing: -0.01em; }
-.sheet-cover-meta > div { border-top: 1px solid var(--line); padding-top: 0.5em; min-width: 0; overflow-wrap: anywhere; }
-.sheet-cover-type .sheet-cover-facts { margin-top: 2em; }
-.sheet-kicker { font-size: 0.95em; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-muted); }
-/* A drawn cover (PR-31): the drawing is the page, edge to edge, each line of words where the PDF sets it. */
-.sheet-cover-full { position: relative; margin: -6cqw -7cqw -5cqw; height: 141.42cqw; overflow: hidden; border-radius: 2px; }
-.sheet-cover-art { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-.sheet-cover-word { position: absolute; line-height: 1; white-space: nowrap; }
-.sheet-cover-title { margin-top: 0.5em; font-size: 3.4em; font-weight: 600; line-height: 1.05; letter-spacing: -0.01em; overflow-wrap: anywhere; }
-.sheet-cover-sub { margin-top: 0.6em; font-size: 1.4em; color: var(--ink-muted); }
-.sheet-cover-lines { margin-top: 3em; font-size: 1.15em; }
-.sheet-cover-lines p + p { margin-top: 0.3em; }
-.sheet-cover-facts { margin-top: auto; }
-.sheet-ghost { display: grid; gap: 1.1em; margin-top: 1.6em; }
-.sheet-ghost span { height: 0.7em; border-radius: 0.35em; background-color: var(--surface); }
-.sheet-ghost span:nth-child(3n) { width: 72%; }
-.sheet-ghost span:nth-child(4n + 1) { width: 88%; }
 
 /* One measure for the page, its top bar and its foot (MEASURE1, EL-26, D-UX-430): every tool page is 77rem, the home's
    and the eligibility's, so the logo and the tools stand still from one tool to the next and the room left on a wider
@@ -737,16 +601,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 /* The pages as small pictures, four to a row: the paper's own sheets, or the first and blanks while locked. */
 .thumbs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 .thumbs .sheets { display: contents; }
-.thumbs .sheet { overflow: hidden; }
-/* A thumbnail is a page's top: its foot fades, so a page that runs on never shows a line sliced in half (F-1 point 1). */
-.thumbs .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
-.thumbs .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
-.thumbs .sheet-locked .sheet-ghost span { height: 2.6cqw; }
-.thumbs .sheet-lock { display: none; }
-/* A locked page in the paper itself: blank lines under the words that say when it opens. */
-.sheet-lock { margin: 0; font-weight: 600; color: var(--ink-muted); text-align: center; }
-.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked) { position: relative; }
-.thumbs[data-locked] > .sheets > .sheet:not(.sheet-locked)::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
+.thumbs[data-locked] > .sheets > .sheet:not([data-locked-sheet])::after { content: 'Sample'; position: absolute; inset: auto 0 12% 0; background: var(--warn-tint); color: var(--ink); text-align: center; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.04em; padding: 2px 0; }
 /* The report as a stack (STACK1, worked/Stack.tsx): its real pages piled as paper, a tab out of the pile's edge for each
  * chapter, the downloads beside once the step has room. The pile is A4 at a width that leaves the tabs their column; each
  * page under the top rests a little lower and to the right (Stack.tsx `rest`), so the edges say how much report there is. */
@@ -758,17 +613,7 @@ html:has(body[data-look='new']):has([data-steps]) { scroll-padding-top: calc(var
 .stack-pile { position: relative; aspect-ratio: 1 / 1.4142; margin-right: 1.25rem; margin-bottom: 0.5rem; cursor: zoom-in; isolation: isolate; }
 .stack-pile .sheets { display: block; position: absolute; inset: 0; }
 .stack-pile .sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%; will-change: transform; }
-/* The A4 frame: a page that runs on fades out at its foot into its own paper (the sheet behind the mask), and its lines move up
- * inside it when a tab asks for the second chapter on the sheet. */
-.stack-pile .sheet-in { max-height: 141.4cqw; overflow: hidden; mask-image: linear-gradient(to bottom, #000 calc(100% - 9cqw), transparent); }
-.stack-pile .sheet-in > * { transform: translateY(var(--shift, 0)); transition: transform 0.42s cubic-bezier(.3,.7,.2,1); }
-@media (prefers-reduced-motion: reduce) { .stack-pile .sheet-in > * { transition: none; } }
 /* At a pile's size a year in a table head keeps its line (RC-4), while labels and notes wrap inside the sheet. */
-.stack-pile .sheet-table thead th:not(.sheet-name) { white-space: nowrap; }
-.stack-pile .sheet-table :is(.sheet-name, td) { white-space: normal; overflow-wrap: break-word; }
-.stack-pile .sheet-locked .sheet-ghost { gap: 4cqw; margin-top: 8cqw; }
-.stack-pile .sheet-locked .sheet-ghost span { height: 2.6cqw; }
-.stack-pile .sheet-lock { font-size: 3.2cqw; margin-top: 30cqw; }
 /* Only the top page and the two under it cast a shadow: a pile of ten shadows reads as smoke, not paper. */
 [data-tool] .stack-pile .sheet:not([data-top]) { box-shadow: 0 0 0 1px var(--line); }
 [data-tool] .stack-pile .sheet[data-top] { box-shadow: 0 0 0 1px var(--line), 0 18px 36px -18px oklch(0.2 0.05 270 / 0.45); }

@@ -107,7 +107,7 @@ export class Layout {
   into?: Frag[];
   /** Above nought while a block that is already one fragment draws its parts. */
   private quiet = 0;
-  private marks?: TextMark[];
+  marks?: TextMark[];
   private get list() { return this.into ?? this.frags[this.frags.length - 1] ?? []; }
   put(f: Frag) { if (!this.quiet) this.list.push(f); }
   /** One fragment for all that `draw` draws. */
@@ -631,7 +631,7 @@ function blockOf(L: Layout, b: Block, next: Block | undefined, entries: string[]
       for (const { items, shown, labels, notes, nameH, aboutH, h } of lines) {
         const fig = 1.5 + 19;
         L.room(h + 2.5 * MM);
-        (f = L.run(f, () => ({ k: 'figures', per, items: [] }))).items.push(...items);
+        (f = L.run(f, () => ({ k: 'figures', per, cell, items: [] }))).items.push(...items);
         items.forEach((_, i) => L.hair(L.x + i * (cell + gap), L.x + i * (cell + gap) + cell, L.y, 0.9, INK_RGB));
         L.y -= 2.5 * MM;
         items.forEach((_, i) => {
@@ -1622,11 +1622,19 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
       if (SNUG) tight.add(part);
     }
     try { laid(L); } finally { SNUG = 0; }
+    if (part.ghost) L.put({ k: 'ghost', n: part.ghost });
     L.opening = undefined;
     const last = L.pages.length - 1;
     if (L.compact && next && !part.ends && last > (starts.get(part) ?? last) && L.y < L.top && L.top - L.y < 6 * LH) stubs.push(last - 1);
   });
   return { L, sections, starts, broke, full, stubs, tight };
+}
+
+/** One block set again at another width (UX-100): a picture on a phone, drawn by the same code at the phone's measure. */
+export function laidAt(b: Block, w: number, compact: boolean): Frag[] {
+  const was = CLOSE;
+  CLOSE = compact;
+  try { const L = new Layout(); L.compact = compact; L.w = w; block(L, b, undefined, []); return L.frags.flat(); } finally { CLOSE = was; }
 }
 
 /** Where a free preview stops (UX-83.1), in a paper laid as `once` gives it: the parts behind payment, where the first of them begins, and the pages kept. */
@@ -2165,6 +2173,7 @@ function planFloor(L: Layout, f: PlanFloor) {
     if (m.t === 'text') {
       const t = textAt(m, f.px), color = `${rgbOf(inkOf(m.c).fill ?? '1A1A1A')} rg`, at = `${X(t.x)} ${Y(t.y)} Td <${hex(m.text)}> Tj`;
       L.ops.push(`q 1 G 2.4 w 1 j BT 1 Tr /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET Q`, `BT ${color} /F${t.font === 'B' ? 2 : 1} ${num(t.size)} Tf ${at} ET`);
+      L.marks?.push({ at: L.ops.length - 1, x: L.x + t.x, y: top - t.y, t: m.text, font: t.font, size: t.size, color, end: false, spacing: 0, halo: true });
       continue;
     }
     const ink = inkOf(m.c), segs = marksSegs(m, f.px);

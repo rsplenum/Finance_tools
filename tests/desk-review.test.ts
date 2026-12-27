@@ -4,7 +4,7 @@
  * its side, the average that reads the same wherever it is printed, and the reason a DSCR falls short.
  */
 import { describe, expect, it } from 'vitest';
-import { bandOf, slimYears } from '../site/src/Paper';
+import { bandOf, slimYears } from '../site/src/doc/narrow';
 import { reportPages } from '../site/src/desk/pages';
 import type { Doc, Table } from '../site/src/doc/doc';
 import { glanceMarks, type Glance, type Mark } from '../site/src/doc/glance';
@@ -113,9 +113,9 @@ describe('a move on the trial line', () => {
 });
 
 describe('the report’s chips', () => {
-  it.each(ALL)('%s: no chip is longer than a phone holds', (_n, d) => { for (const x of reportPages(d, true)) expect((x.chip ?? x.mark ?? '').length, x.chip ?? x.mark).toBeLessThanOrEqual(15); });
+  it.each(ALL)('%s: no chip is longer than a phone holds', (_n, d) => { for (const x of reportPages(d, true).marks) expect((x.chip ?? x.mark ?? '').length, x.chip ?? x.mark).toBeLessThanOrEqual(15); });
   it('says Particulars, and the page keeps its whole heading', () => {
-    const d = statementDoc(press, preview(press), '2026-12-27')!, x = reportPages({ ...d, parts: [...d.parts, { name: 'Borrower and loan particulars', blocks: [] }] }, true).find((p) => p.chip === 'Particulars');
+    const d = statementDoc(press, preview(press), '2026-12-27')!, x = reportPages({ ...d, parts: [...d.parts, { name: 'Borrower and loan particulars', blocks: [] }] }, true).marks.find((p) => p.chip === 'Particulars');
     expect(x?.title).toBe('Borrower and loan particulars');
   });
 });

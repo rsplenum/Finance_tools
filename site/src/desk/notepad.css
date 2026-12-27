@@ -27,9 +27,9 @@
   --pad-edge: var(--sheet-night-edge);
   box-shadow: var(--shadow-sheet-night);
 }
-/* Not the cover's own: its lines keep the room that sets them at the foot of the sheet (UX-96.6). */
-.pad :is(p, ul, ol, dl, h3):where(:not(.pad-cover-sheet *, .sheet-cover *)) { margin: 0; }
-.pad ul, .pad ol { padding: 0; list-style: none; }
+/* Never the report's own: its pages are set by doc/sheets.css alone (UX-100). */
+.pad :is(p, ul, ol, dl, h3):where(:not(.sheet *)) { margin: 0; }
+.pad :is(ul, ol):where(:not(.sheet *)) { padding: 0; list-style: none; }
 .pad :is(button, select, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* The tabs: the page in hand is one surface with its tab. */
@@ -110,40 +110,7 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-sides { display: grid; gap: 0 1.25rem; }
 @container pad (width >= 26rem) { .pad-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* The paper's own blocks at the notepad's size: tables side by side and ratios four across, as on the PDF's page. */
 .pad { container: pad / inline-size; }
-.pad .sheet-live.paper { max-width: none; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0; color: inherit; }
-.pad .sheet-live .sheet-in { padding: 0; font-size: 0.75rem; }
-.pad .sheet-live .sheet-table .sheet-name { min-width: 0; }
-.pad .sheet-live .sheet-table :is(th, td) { padding: 0.2em 0.375em; }
-.pad .sheet-live .sheet-table :is(th, td):last-child { padding-right: 0; }
-.pad .sheet-live .sheet-table :is(.sheet-name, .sheet-row-head th) { padding-left: 0; }
-.pad .sheet-live .sheet-table-box { margin-top: 0.375rem; }
-.pad .sheet-live .sheet-heading { margin-top: 0.875rem; font-size: 1.1em; }
-.pad .sheet-live .sheet-side .sheet-heading { margin-top: 0.75rem; }
-.pad .sheet-live :is(.sheet-text, .sheet-list, .sheet-pairs, .sheet-box) { margin-top: 0.7em; }
-.pad .sheet-live .sheet-cover .sheet-box { margin-top: 2em; }
-.pad .sheet-live .sheet-cover .sheet-box-title + p { margin-top: 0.5em; }
-.pad .sheet-live .sheet-muted { margin-top: 0.5em; }
-.pad .sheet-live .sheet-heading + :is(.sheet-text, .sheet-list, .sheet-muted) { margin-top: 0.3em; }
-.pad .sheet-live .sheet-list { padding-left: 1.4em; list-style: disc; }
-.pad .sheet-live .sheet-title { margin-top: 0.5em; }
-@container pad (width >= 23rem) {
-  .pad .sheet-live .sheet-side { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
-  .pad .sheet-live .sheet-ratios { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 0.625rem; }
-  .pad .sheet-live .sheet-ratios > div:nth-child(-n + 4) { border-top-color: var(--ink); }
-}
-.pad-glance .sheet-figures { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 0 0.75rem; margin-top: 0; }
-.pad-glance .sheet-figures .sheet-figure { font-size: 1rem; font-size: min(1rem, 15cqi); }
-.pad-glance .sheet-figures > div { padding: 0.1875rem 0 0.25rem; border-bottom: 1px solid var(--line); }
-.pad .sheet-live .sheet-figures dd:not(.sheet-figure) { font-size: 0.9em; line-height: 1.3; }
-.pad .sheet-live .sheet-facts dl { padding: 0.2em 0; }
-.pad .sheet-live .sheet-facts dl > div { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0.5rem; align-items: baseline; }
-.pad .sheet-live .sheet-ratios > div { padding: 0.35em 0 0.4em; }
-.pad .sheet-live .sheet-ratios { margin-top: 0.3em; }
-.pad .sheet-tests .sheet-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.75rem; }
-.pad .sheet-tests .sheet-heading .sheet-unit { float: none; font-size: 0.8em; text-align: left; }
-.pad-page-title { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; }
 
 /* The cover, whole in the page, the largest A4 that fits. */
 .pad[data-tab='report'] .pad-page[data-kind='cover'] { display: flex; flex-direction: column; padding-block: 0.625rem; }
@@ -152,10 +119,6 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
    cover is on and from the first draw (UX-96.6). */
 .pad-cover-room { flex: 1; min-height: 0; container: cover-room / size; }
 .pad-cover-sheet { width: min(100cqw, 100cqh * 210 / 297); margin-inline: auto; aspect-ratio: 210 / 297; }
-.pad-cover-sheet :is(.sheets, .sheet) { height: 100%; }
-.pad-cover-sheet .sheet { position: relative; overflow: hidden; }
-.pad-cover-sheet .sheet-in { min-height: 100%; }
-.pad-cover-sheet .sheet-cover-type { min-height: 129cqw; }
 /* The three drawings and what they are drawn for, in one row over the cover. */
 .cover-pick { display: flex; flex: none; align-items: center; gap: 0.5rem; white-space: nowrap; }
 .cover-pick label { display: flex; min-width: 0; align-items: center; gap: 0.625rem; color: var(--ink-muted); font-size: 0.8125rem; }
@@ -168,25 +131,13 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .cover-pick-styles button[aria-pressed='true'] .cover-thumb { outline: 2px solid var(--ink); outline-offset: 2px; }
 .cover-pick .pad-quiet-button { flex: none; }
 .cover-thumb { display: block; width: 2.25rem; border: 1px solid var(--line); border-radius: 2px; pointer-events: none; }
-.cover-thumb .sheet { box-shadow: none; }
 @container pad (width < 27rem) {
   .cover-pick label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* The grains in flight (flight.ts places it over the small picture and the page), in nobody's way. */
 .cover-air { position: fixed; z-index: 90; pointer-events: none; }
 
-.pad-contents ol { margin-top: 0.5rem; }
-.pad-contents button { display: flex; align-items: baseline; gap: 0.5rem; width: 100%; min-height: 1.625rem; padding: 0.1875rem 0.25rem; border: 0; border-radius: 0.1875rem; background: none; color: inherit; font-size: 0.8125rem; text-align: left; }
-.pad-contents button:hover { background: color-mix(in oklch, var(--ink) 5%, transparent); }
-.pad-contents .pad-mark { flex: none; width: 1.25rem; color: var(--ink-muted); text-align: right; }
-.pad-contents i { flex: 1; min-width: 1rem; border-bottom: 1px dotted var(--ink-muted); }
 
-.pad-locked { display: flex; flex-direction: column; justify-content: center; min-height: 100%; padding: 1rem 1.5rem; }
-.pad-locked-mark { font-size: 2.5rem; font-weight: 300; line-height: 1; color: var(--ink-muted); }
-.pad-locked .pad-page-title { margin: 0.5rem 0 0.875rem; font-size: 1.25rem; }
-.pad-locked ul { margin-top: 0.25rem; border-top: 1px solid var(--line); }
-.pad-locked li { padding: 0.375rem 0; border-bottom: 1px solid var(--line); }
-.pad-locked-says { margin-top: 0.875rem !important; font-weight: 500; }
 
 /* The bookmarks in one row under the page, then the files. */
 .pad-foot { flex: none; border-top: 1px solid var(--line); background: var(--pad-bg); }
@@ -291,15 +242,3 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
   [data-tool-desk][data-module-shell][data-barred][data-wide]:has(> [data-rail-col] > .pad) { grid-template-columns: 150px minmax(460px, 1fr) minmax(560px, 1.18fr); }
 }
 
-/* A phone's At a glance (Rahul, 26-12-2026): four figures as two by two, and Cost of project over Means of finance, so a
- * label and its rupees keep to one line; side by side from there up. */
-@media (max-width: 480px) {
-  .pad-glance .sheet-figures { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 0 1.25rem; }
-  .pad-glance .sheet-figures > div { padding: 0.375rem 0 0.5rem; }
-  /* Past eight readings, rupees among them (the CMA's), four to a line would drop a tick under its figure: two by two. */
-  .pad .pad-glance .sheet-live .sheet-ratios:has(> div:nth-child(9)) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; }
-  .pad .pad-glance .sheet-live .sheet-ratios:has(> div:nth-child(9)) > div:nth-child(n + 3) { border-top-color: var(--line); }
-  .pad .pad-glance .sheet-live .sheet-side { grid-template-columns: minmax(0, 1fr); }
-  /* One over the other, neither total waits for the other's rows. */
-  .pad-glance .sheet-level .sheet-row-fill { display: none; }
-}

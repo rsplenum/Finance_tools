@@ -9,7 +9,8 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { Block, Doc } from '../doc/doc';
 import { type CoverStyle, type Trade } from '../doc/cover-art';
-import { Paper, sheetOfPart } from '../Paper';
+import { SheetPage } from '../doc/Sheets';
+import { reportOf } from '../doc/sheets';
 
 export type View = 'cover' | 'toc' | 'glance' | 'info';
 export interface CoverDetails { name?: string; address?: string; bank?: string; by?: string }
@@ -67,9 +68,9 @@ export function ReportPile({ doc, c, glance, info, view, onView, children }: {
   const cover = hasCover(c) ? coverOnly(doc) : undefined;
   const order: View[] = [...(cover ? ['cover' as const] : []), 'toc', 'glance', 'info'];
   const open = Math.max(0, order.indexOf(view === 'cover' && !cover ? 'glance' : view));
-  const at = sheetOfPart(doc);
+  const at = reportOf(doc).starts;
   const goes: Record<string, View> = { Cover: 'cover', Eligibility: 'glance', Asked: 'info', Income: 'info' };
-  const rows = doc.parts.map((p) => ({ name: p.name === 'Cover' ? 'Cover' : p.name === 'Eligibility' ? 'At a glance' : p.name === 'Asked' ? 'Your details' : p.name, page: (at.get(p.name) ?? 0) + 1, go: goes[p.name] }));
+  const rows = doc.parts.map((p) => ({ name: p.name === 'Cover' ? 'Cover' : p.name === 'Eligibility' ? 'At a glance' : p.name === 'Asked' ? 'Your details' : p.name, page: at.get(p.name)!, go: goes[p.name] }));
   const label: Record<View, string> = { cover: 'Cover', toc: 'Contents', glance: 'At a glance', info: 'Your details' };
   const sheet = 'paper absolute inset-0 overflow-y-auto rounded-[2px] border border-line bg-paper text-on-paper [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-[transform,visibility] duration-[620ms] ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none';
   // Only the open sheet is read and reached; the rest are inert (axe: aria-hidden-focus). The open one scrolls by keyboard too.
@@ -86,7 +87,7 @@ export function ReportPile({ doc, c, glance, info, view, onView, children }: {
           class="grid min-h-11 w-full grid-cols-[1.5rem_minmax(0,1fr)_auto] items-baseline gap-2 border-t border-on-paper/20 py-2.5 text-left text-base enabled:hover:bg-ink/5">
           <span class="text-paper-muted tabular-nums">{k + 1}</span><span>{r.name}</span><span class="tabular-nums text-paper-muted">{r.page}</span></button></li>)}</ol>
       </div>
-      {cover && <div data-testid="elig-page-cover" {...shown('cover', 'The cover')} class={`${sheet} overflow-hidden`} style={place('cover')}><Paper doc={cover} label="The cover" bare cut only={1} /></div>}
+      {cover && <div data-testid="elig-page-cover" {...shown('cover', 'The cover')} class={`${sheet} overflow-hidden`} style={place('cover')}><SheetPage r={reportOf(cover, true)} n={1} small /></div>}
     </div>
     <div role="group" aria-label="Show a page" class="mt-6 flex flex-wrap gap-2">{order.map((v) => <button key={v} type="button" data-testid={`elig-view-${v}`} aria-pressed={order[open] === v} onClick={() => onView(v)}
       class={`min-h-11 rounded-full px-4 text-sm ${order[open] === v ? 'bg-ink font-medium text-canvas' : 'bg-ink/6 text-ink hover:bg-ink/10'}`}>{label[v]}</button>)}</div>

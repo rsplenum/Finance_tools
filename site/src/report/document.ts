@@ -279,7 +279,7 @@ function assumedBlocks(s: ReportState, p: ReportPreview): Block[] {
 const equations = (worth: boolean): Block[] => [{ kind: 'pairs', pairs: [...EQUATIONS, ...(worth ? WORTH.equations as [string, string][] : [])] },
   { kind: 'text', small: true, text: `Every figure is worked out twice, by two separate methods, and shown only when the two agree.${worth ? ` ${WORTH.basis}.` : ''}` }];
 
-/** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Paper.tsx), and each section's title. */
+/** The parts by name (a sheet in the Excel copy; a place on the page's live paper, Sheets.tsx), and each section's title. */
 export const PARTS = { cover: 'Cover', glance: '1 At a glance', business: '2 Business', cost: '3 Cost and finance', basis: '4 Basis', statements: '5 Statements', ratios: '6 DSCR and ratios', repayment: '7 Repayment' } as const;
 const TITLES = ['Project at a glance', 'Promoter and enterprise', 'Cost of project and means of finance', 'Basis of financial projections', 'Projected financial statements',
   'Debt service coverage and financial ratios', 'Term loan repayment schedule'];
@@ -622,7 +622,7 @@ export function glanceParts(s: ReportState, p: ReportPreview, download = false):
   };
 }
 
-/** The page's own paper, beside the questions (Paper.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
+/** The page's own paper, beside the questions (Sheets.tsx), laid out by the page's tables (DOC1); the download is `reportDoc`. */
 function pageDocWhole(s: ReportState, p: ReportPreview, today: string): Doc | undefined {
   const v = p.view;
   if (!v || p.blocked) return undefined;

@@ -449,7 +449,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const { viable, gated } = viability({ stands: standsOf(p), figures, deficit: p.operating?.state === 'deficit', bought });
   // The notepad's report is the download's own document, page for page (REPORT37-W4); made a moment after the answers rest.
   const made = usePadDoc(s, p, today, figures, ex.on, step === 'check' ? 120 : 600);
-  const padPages = useMemo(() => (made ? reportPages(made.doc, open) : []), [made, open]);
+  const padPages = useMemo(() => (made ? reportPages(made.doc, open) : undefined), [made, open]);
   const [format, setFormat] = useState<Format>('pdf');
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
   const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
@@ -616,7 +616,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
     toNext: () => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); },
     known: { kpis: builtSheet.kpis ?? [], sides: builtSheet.sideTables },
     assumed: { lines: made ? assumedLines(made.doc) : [], rows: assumedRows, editLine: inlineFor, editRow: inlineAssumedFor },
-    paper: made && { doc: made.doc, pages: padPages, counted: made.pages, files: <Files s={s} p={p} format={format} onFormat={setFormat} onLevel={(level) => setS((x) => ({ ...x, level }))} total={made.pages.total}
+    paper: made && padPages && { doc: made.doc, ...padPages, files: <Files s={s} p={p} format={format} onFormat={setFormat} onLevel={(level) => setS((x) => ({ ...x, level }))} total={made.pages.total}
       needs={<details class="pad-needs"><summary data-testid="rep-doc-status">{forDocument(lacks.length)}</summary><ul data-testid="rep-doc-needs">{lacks.map(docItem)}</ul></details>} /> },
     cover: { picked: s.cover, guess: tradeIn(s), onPick: (cover) => setS((x) => ({ ...x, cover })) },
   });

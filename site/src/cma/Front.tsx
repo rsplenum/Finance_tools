@@ -388,7 +388,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const cmaAhead = pencilShown && (shown.ahead ?? true), [today_, setToday] = useState('');
   useEffect(() => setToday(isoDate(new Date())), []);
   const made = usePadDoc(fit, pAll, { today: today_, on: figures, example, wait: head === LAST ? 120 : 600, ahead: cmaAhead, way });
-  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || example) : []), [made, paid, example]);
+  const padPages = useMemo(() => (made ? reportPages(made.doc, paid || example) : undefined), [made, paid, example]);
   const totals: Record<string, { label: string; value: string }> = {
     ...(v && last && books ? { limit: { label: `Assessed limit, ${lastFy}`, value: last.text } } : one && !one.aboveLine ? { ahead: { label: F.review.bank, value: rs(one.limit) } } : {}) };
   const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks: live, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
@@ -406,7 +406,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     ...(cmaLv ? { verdict: `${wordHead(workWords((trial?.lv ?? cmaLv).missCount, (trial?.lv ?? cmaLv).waiting))}${liveLimit ? ` · MPBF ${inLakhs(liveLimit.n)}` : ''}` } : {}),
     ...(trial ? { preview: { glance: tryGlance } } : {}),
     known: { kpis }, assumed: { lines: [], rows: [...basis, ...ruleRows], editLine: () => undefined, editRow: (a) => basisEdit(fit, a, put) },
-    ...(made ? { paper: { doc: made.doc, pages: padPages, counted: made.pages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
+    ...(made && padPages ? { paper: { doc: made.doc, ...padPages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
   });
   const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else goHead(to); };
   const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} data-answered={head === LAST && cmaLv ? '' : undefined} aria-labelledby={`step-${LAST}-h`} class="ans-page">

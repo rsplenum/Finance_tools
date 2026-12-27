@@ -6,7 +6,7 @@
 import { useMemo, useRef, useState } from 'preact/hooks';
 import { once, type Doc, type Part } from '../doc/doc';
 import { lay, type PaperPages as Counted } from '../doc/layout';
-import { Paper } from '../Paper';
+import { Sheets } from '../doc/Sheets';
 import { Peek } from './Sheet';
 
 export interface SheetPaper {
@@ -56,6 +56,6 @@ export function usePaperPeek(paper: SheetPaper | undefined) {
   const open = () => { setShown(true); requestAnimationFrame(() => { if (!ref.current?.open) ref.current?.showModal(); }); };
   // Mounted only while open: the phone's sheet holds a second copy of the rail, and two dialogs would share their ids.
   const dialog = paper && !paper.onOpen && shown ? <Peek dialogRef={ref} tid={`${paper.tid}-peek`} title={paper.title ?? cap(paper.what)} onClose={() => setShown(false)}
-    paper={<Paper doc={paper.doc} label={paper.title ?? cap(paper.what)} preview bare />} /> : null;
+    paper={<Sheets doc={paper.doc} label={paper.title ?? cap(paper.what)} preview />} /> : null;
   return { open, dialog };
 }

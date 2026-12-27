@@ -7,7 +7,7 @@
 import type { ComponentChildren } from 'preact';
 import type { Doc } from '../doc/doc';
 import type { PaperPages } from '../doc/layout';
-import { Paper, type Rest } from '../Paper';
+import { Sheets, type Rest } from '../doc/Sheets';
 import { Bars } from '../worked/Bars';
 import { FILLED } from '../fields';
 import { Fig } from '../worked/answer/Headline';
@@ -66,7 +66,7 @@ export function Companion({ s, p, cv, left, ok, step, go, paper, counted, open, 
     <h3 class="mt-4 text-sm font-semibold text-ink">The pages</h3>
     {/* Small pictures of the pages, a mouse's way in; the button below is everyone's. */}
     <div data-testid="rep-thumbs" class="thumbs mt-2 cursor-zoom-in" data-locked={open ? undefined : ''} aria-hidden="true" onClick={onOpen}>
-      <Paper doc={paper} label="" bare preview={!open} rest={restOf(counted)} />
+      <Sheets doc={paper} label="" small preview={!open} rest={restOf(counted)} />
     </div>
     {/* Locked (before PAY1): the sample's three pages are real (Rahul's review of the check, 16-11-2026: the cover, the
         contents and the report at a glance), the rest blank until the download. */}
