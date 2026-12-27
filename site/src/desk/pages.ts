@@ -23,7 +23,7 @@ export function glancePart(doc: Doc): Part | undefined {
   // The Excel sheet holds the eight figures whole; the PDF gives the first four to its cover.
   const figures = [...first].reverse().find((b) => b.kind === 'figures'), side = find('side'), note = side && first[first.indexOf(side) + 1];
   const facts = find('facts', (b) => !b.again) ?? find('facts'), factsHead = facts && first[first.indexOf(facts) - 1];
-  const tests = find('tests'), charts = find('glance');
+  const tests = find('tests'), charts = find('glance') ?? first.find((b) => b.kind === 'chart');
   const blocks = [figures, side, note?.kind === 'text' ? note : undefined, factsHead?.kind === 'heading' ? factsHead : undefined, facts, tests, charts].filter((b): b is Block => !!b).map(plain);
   return { name: doc.parts[at].name, blocks };
 }

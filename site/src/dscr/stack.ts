@@ -31,7 +31,7 @@ export interface StackView {
 const x2 = (n: number | undefined, level?: number) => (n === undefined ? '—' : ratioText(n, level).replace(/^-/, '−'));
 /** `printed`: the statement's figures as chapter 1 prints them, so the same year's debt service reads the same to the rupee. */
 export function stackView(c: DscrCase, plan: Plan, printed?: DscrFigures): StackView {
-  const t = c.target, st = debtStack(c, plan), full = fullYearsOf(plan.statement), out: StackView = { shocks: [] };
+  const t = c.target, st = debtStack(c, plan), full = fullYearsOf(plan.statement, st.part), out: StackView = { shocks: [] };
   if (full.average !== undefined) out.full = { average: x2(full.average, t.average), n: full.average, parts: full.parts };
   const a = st.alone;
   if (a && a.average !== undefined && a.minimum) out.alone = lenderLine(W.stack.alone, { average: a.average, minimum: a.minimum, rows: a.rows });

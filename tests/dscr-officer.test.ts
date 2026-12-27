@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { debtByYear, dscrBars, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
+import { debtStack, debtByYear, dscrBars, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
 import { planStatement, shortfall, type Plan, type ProjectionYear } from '../engine/dscr';
 import type { DscrCase } from '../engine/dscr-plan';
 import { breakPoints, rateRaised } from '../engine/lender';
@@ -50,6 +50,16 @@ describe('the part years', () => {
     expect(f.parts).toEqual(['2026-27', '2028-29']);
     expect(f.average).toBeCloseTo(18 / 13.5, 9);
     expect(one(c, 'part-year').eq).toBe('Average 2.00 over all years, 1.33 over full years');
+  });
+  it('an older loan running beside it does not make a part year full', () => {
+    /* The same loan, and an older one of ₹3,60,000 at nil interest in 36 months of ₹10,000 from April 2026: ₹1,20,000 more
+     * is due each year, 8,49,000; 14,70,000; 7,41,000. The new loan's part years stay part years: 18,00,000 ÷ 14,70,000 = 1.2245. */
+    const old = { ...c, loan: { ...c.loan, alongside: { running: [{ amount: 3_60_000, ratePct: 0, start: '2026-04', tenureMonths: 36, holidayMonths: 0, frequency: 'monthly', style: 'equal-principal' }] } } } as DscrCase;
+    const s = planOf(old).statement, f = fullYearsOf(s, debtStack(old, { statement: s }).part);
+    expect(s.rows.slice(0, 3).map((r) => Math.round(r.service))).toEqual([849000, 1470000, 741000]);
+    expect(f.parts).toEqual(['2026-27', '2028-29']);
+    expect(f.average).toBeCloseTo(18 / 14.7, 9);
+    expect(one(old, 'part-year').eq).toBe('Average 1.76 over all years, 1.22 over full years');
   });
   it('nothing is said when the full years pass by themselves', () => expect(ids({ ...c, proj: years({ pbdit: 24_00_000, depreciation: 0, taxPct: 0 }) })).not.toContain('part-year'));
 });

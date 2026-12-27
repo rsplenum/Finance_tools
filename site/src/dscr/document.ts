@@ -24,15 +24,17 @@ import { SITE_NAME } from '../site';
 import { DSCR_TITLES } from '../doc/headings';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
-  targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthAt, growthOf, setOf, pctText, reachItems,
+  drawingsOfState, targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthAt, growthOf, setOf, pctText, reachItems,
   type DocFacts, type IscrView, type LoanText, type RunningTermsText, type LenderView, type OptionKey, type Preview, type ReachView, type RowDef, type RowMode, type ScheduleView, type State, type StatementView, type Years,
 } from './model';
 import { rupees } from '../money';
 import { barsOf, barsScale, pastBarsOf } from './worked';
 import { chartHead, chartPer } from '../money';
+import { glanceFigures, glanceSide, glanceTests, glanceYears } from './glance';
 import { N, W } from './words';
 import type { CaseRow, CaseView } from './case-view';
 import { rs } from '../../../engine/util';
+import { dscrDocuments } from '../../../engine/dscr-documents';
 
 /** What the document needs that the page does not ask: the borrower's name and the lender, in letters the PDF prints. */
 export function docNeeds(f: DocFacts): string[] {
@@ -163,7 +165,7 @@ function levelsOf(s: State) {
  * scale, its DSCR at the row's end and, with a benchmark, where the cash must reach marked. Each counted year below its
  * benchmark is marked, as the page marks it (`marks`); none when all is well (Rahul: no "tightest" year).
  */
-function coverOf(s: State, p: Preview, level?: number, levelText?: string): Chart | undefined {
+function coverOf(s: State, p: Preview, level?: number, levelText?: string, past = pastBarsOf(p)): Chart | undefined {
   const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), bars = barsOf(p), plan = s.source === 'plan';
   if (!st || !bars.length) return undefined;
   const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
@@ -174,28 +176,22 @@ function coverOf(s: State, p: Preview, level?: number, levelText?: string): Char
     names: ['Cash available', 'Debt service'], tightName: 'below the benchmark',
     ...(level !== undefined && Number.isFinite(level) && levelText ? { level, levelName: `Cash needed for ${levelText}` } : {}),
     // The audited years first, each pro forma with its actual beside (DSCR7, points 1 and 3, as the page draws them).
-    rows: [...pastBarsOf(p).map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
+    rows: [...past.map((b) => ({ label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
       ...(b.meets === false ? { tight: true } : {}), ...(b.actual ? { note: b.actual } : {}), group: W.yearGroup.pastPaper, ratio: b.ratio })),
     ...bars.map((b) => {
       const i = st.years.indexOf(b.fy), ratio = i >= 0 ? line?.values[i] : undefined, note = b.part ?? (!b.counted ? 'not counted' : undefined);
       return { label: b.fy, values: [b.cash, b.service] as [number, number], texts: [b.cashText, b.serviceText] as [string, string],
         ...(below(b.fy) ? { tight: true } : {}), ...(note ? { note } : {}), ...(ratio && line?.n?.[i] !== undefined ? { ratio } : {}), ...(b.part ? { part: true } : {}), ...(b.counted ? {} : { out: true }),
-        ...(pastBarsOf(p).length ? { group: W.yearGroup.ahead } : {}) };
+        ...(past.length ? { group: W.yearGroup.ahead } : {}) };
     })],
   };
 }
 
-/**
- * Page 1's picture, "Repayment capacity" (DSCR-D, SPEC4): each year's DSCR against the level for any one year, the lowest
- * year marked, then the average against its own level; and the same in words. Each figure is the engine's, as the page
- * shows it; a bar's length is the engine's exact ratio where the statement holds it.
- */
-function repayPicture(s: State, p: Preview): { chart: Chart; said: string } | undefined {
-  const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), l = levelsOf(s);
-  if (!st || !line || p.average === undefined || p.lowest === undefined) return undefined;
-  const chart = coverOf(s, p, l.lowest.n, l.lowest.figure);
-  if (!chart) return undefined;
-  return { chart, said: `In its lowest year, ${p.lowestYear}, the business has ${p.lowest} times the cash it must pay its lenders, and ${p.average} times on average. ${l.lowest.own || l.average.own ? `The benchmarks: ${l.lowest.figure} in any one year, ${l.average.figure} on average.` : `Lenders usually look for ${l.lowest.figure} in any one year and ${l.average.figure} on average.`}${barsOf(p).some((b) => b.part) ? ` ${N.years.partLine}` : ''}` };
+/** The audited years with the proposed loan's debt service added (DSCR7), drawn beside their table: the glance draws the
+ * years ahead alone (one home for each). */
+function proFormaChart(s: State, p: Preview): Block[] {
+  const l = levelsOf(s).lowest, c = pastBarsOf(p).length ? coverOf(s, p, l.n, l.figure) : undefined, rows = c?.kind === 'cover' ? c.rows.filter((r) => r.group === W.yearGroup.pastPaper) : [];
+  return c?.kind === 'cover' && rows.length ? [{ kind: 'chart', chart: { ...c, title: W.glance.proForma, rows: rows.map(({ group: _, note, ...r }) => ({ ...r, ...(note ? { note: W.glance.actual(note) } : {}) })) } }] : [];
 }
 
 // A miss by less than the near share of its benchmark reads "Near" (D-POL-66).
@@ -207,7 +203,10 @@ const answer = (ok: boolean, near?: boolean) => (ok ? 'Meets' : near ? 'Near' : 
  */
 function reachBlocks(p: Preview): Block[] {
   const b = p.reach?.breaks;
-  return b ? [breakFigures(b)] : [];
+  if (!b) return [];
+  // "20.00 points", as the stress table says it: the long form is wider than half the page and stood each figure on its own line.
+  const f = breakFigures(b) as Extract<Block, { kind: 'figures' }>;
+  return [{ ...f, items: f.items.map((i) => ({ ...i, value: i.value.replace('percentage points', 'points') })) }];
 }
 
 /** The lowest year's break points as a strip of figures, in the reach words: the DSCR's paper and the project report's
@@ -220,15 +219,14 @@ export function breakFigures(b: NonNullable<ReachView['breaks']>): Block {
  * Page 1's first answer (PAPER1f, Rahul's point 2): the two benchmarks tested, the user's own test of how much debt the
  * business can service, each with the figure and whether it meets it, as the engine says (`verdict.rows`).
  */
-function benchmarkTests(def: Definition, p: Preview): Block | undefined {
+function benchmarkTests(def: Definition, p: Preview): Test[] | undefined {
   const v = p.verdict;
   if (!v?.rows?.length) return undefined;
-  const items: Test[] = v.rows.map((r) => ({
+  return v.rows.map((r) => ({
     label: r.id === 'minimum' ? 'Minimum DSCR' : 'Average DSCR',
-    sub: r.id === 'minimum' ? `year of lowest DSCR, ${r.fy}` : `${lower(choiceLabel(def, 'average'))}${r.without ? `; ${N.tiles.without(r.without.text, r.without.fy)}` : ''}`,
+    sub: r.id === 'minimum' ? `year of lowest DSCR, ${r.fy}` : `${lower(choiceLabel(def, 'average'))}${r.without && !r.ok && r.value >= r.target ? `; ${N.tiles.without(r.without.text, r.without.fy)}` : ''}`,
     value: r.text, n: r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok, r.near),
   }));
-  return { kind: 'tests', title: 'DSCR against benchmarks', figureName: 'DSCR', targetName: 'Benchmark', items };
 }
 
 /**
@@ -452,13 +450,15 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
 const hasFigures = (v: LenderView) => v.stress.length > 0 || v.rate.length > 0 || !!v.all || !!v.iscr || 'line' in v.promoters || (!!v.cash && 'rows' in v.cash) || (!!v.audited && 'rows' in v.audited);
 
 /** The page after page 1: each test as the page shows it, by line; our own tests, never the verdict (D-UX-47). */
-function sensitivityPart(v: LenderView, years: string[]): Part {
+function sensitivityPart(v: LenderView, years: string[], p: Preview): Part {
+  const shocks = p.stack?.shocks ?? [];
   // DSCR8 B7: the rate raised and the DSCR over all borrowings in the same table as the lender's stresses.
-  const lines = [...v.stress, ...v.rate, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
+  const lines = [...v.stress, ...v.rate, ...shocks, ...(v.all ? [v.all] : []), ...('line' in v.promoters ? [v.promoters.line] : [])];
   const blocks: Block[] = [
     { kind: 'title', text: SENSITIVITY_TITLE, small: true },
     { kind: 'text', text: 'The DSCR of chapter 1 under stressed assumptions.', small: true },
   ];
+  blocks.push(...reachBlocks(p));
   if (v.blocked) blocks.push({ kind: 'box', title: 'Not shown', items: [v.blocked] });
   if (lines.length) {
     const below = lines.filter((l) => l.below).map((l) => l.label);
@@ -471,6 +471,7 @@ function sensitivityPart(v: LenderView, years: string[]): Part {
   const notes = [
     ...(v.stress.length ? LENDER.stress.map((x) => `${x.label}: ${x.how}.`) : []),
     ...(v.rate.length ? [`${v.rate.map((x) => x.label).join(', ')}: ${LENDER.rate.how}.`] : []),
+    ...(shocks.length ? [`${shocks.map((x) => x.label).join(', ')}: ${W.stack.shockHow}.`] : []),
     ...(v.all ? [`${v.all.label}: ${LENDER.all.how}.`] : []),
     ...(v.ask ? [`The DSCR with the ${LENDER.stress.map((c) => c.label.toLowerCase()).join(' and with ')} needs this year's sales.`] : []),
     // An assumption is never on a paper (Rahul, 14-12-2026, D-DOC-36), so the promoters' loans as assumed are not said here.
@@ -636,56 +637,91 @@ export function casePart(v: CaseView): Part {
 }
 
 /** `cased`: the case as the page's Your case lists it; when given, the paper opens with it (FLOW2), then the findings. */
+/** The proposed and the existing term loans year by year (DESK-DSCR): what falls due on each, what each leaves outstanding,
+ * and the DSCR on the proposed loan alone beside the DSCR on them all. Printed only where another term loan runs. */
+function debtTable(p: Preview): Block[] {
+  const d = p.stack?.debts;
+  if (!d) return [];
+  const D = W.stack.table, y = d.years, t = d.total, blank = { text: '' }, owed = y.every((r) => r.n.owed !== undefined);
+  const row = (label: string, pick: (r: (typeof y)[number]) => Cell, total: Cell, kind?: Row['kind']): Row => ({ ...(kind ? { kind } : {}), cells: [{ text: label }, ...y.map(pick), ...(t ? [total] : [])] });
+  return [{ kind: 'heading', text: D.title }, { kind: 'table', table: {
+    columns: [{ label: 'Rupees' }, ...y.map((r) => (r.counted ? { label: r.fy } : { label: r.fy, sub: 'not counted' })), ...(t ? [{ label: 'Total' }] : [])],
+    rows: [
+      { kind: 'head', cells: [{ text: D.service }] },
+      row(D.proposed, (r) => money(r.proposed, r.n.proposed), t ? money(t.proposed, t.n.proposed) : blank),
+      row(D.existing, (r) => money(r.existing, r.n.existing), t ? money(t.existing, t.n.existing) : blank),
+      row(D.due, (r) => money(r.service, r.n.service), t ? money(t.service, t.n.service) : blank, 'total'),
+      ...(owed ? [
+        { kind: 'head', cells: [{ text: D.balance }] } as Row,
+        row(D.proposed, (r) => money(r.owedNew, r.n.owedNew), blank),
+        row(D.existing, (r) => money(r.owedOld ?? '', r.n.owedOld!), blank),
+        row(D.owed, (r) => money(r.owed ?? '', r.n.owed!), blank, 'total'),
+      ] : []),
+      { kind: 'head', cells: [{ text: 'DSCR' }] },
+      row(D.alone, (r) => ratio(r.alone, r.n.alone), blank),
+      row(D.both, (r) => ratio(r.dscr, r.n.dscr), blank),
+    ],
+  } }];
+}
+
+/** The last chapter: the papers the lender's appraisal asks for, by what the case holds, then the place to sign (DSCR8 B6). */
+function papersPart(s: State, p: Preview, borrower: string, k: number): Part {
+  const years = p.statement?.years ?? [], plan = s.source === 'plan', title = `${k}. ${DSCR_TITLES.papers}`, drawings = drawingsOfState(s);
+  const docs = dscrDocuments({ first: years[0], last: years[years.length - 1], borrower: s.borrower, existing: !!p.stack?.alone, workingCapital: !!p.lender?.all,
+    newAsset: plan && s.loan.purpose === 'new-asset', ownFigures: !plan, ...(drawings ? { drawings } : {}) });
+  return { name: 'Documents to submit', section: title, flow: true, ends: true, blocks: [
+    { kind: 'title', text: title, small: true },
+    { kind: 'table', table: { columns: [{ label: 'Document', wrap: 40 }, { label: 'Purpose', wrap: 40 }],
+      rows: docs.groups.flatMap((g): Row[] => [{ kind: 'head', cells: [{ text: g.title }] }, ...g.rows.map((r) => ({ cells: [{ text: r.what }, { text: r.why }] }))]) } },
+    { kind: 'signature', lines: [W.paper.sign, `For ${borrower || 'the borrower'}`, '', 'Authorised signatory', 'Date:', 'Place:'] },
+  ] };
+}
+
 function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView): Doc | undefined {
   const st = p.statement, def = definitionOf(s) as Definition | undefined;
   if (!st || p.blocked || !def) return undefined;
   const f = s.doc, needs = allNeeds(s, p), y = yearsOf(s), years = st.years;
   const borrower = onPaper(f.borrower), by = onPaper(f.preparedBy);
-  const facts: [string, string][][] = [[['Lender', given(f.lender)], ['Prepared on', dmy(today)]]];
-  const ok = (t?: string) => onPaper(t).replace(/\s+/g, ' ');
-  // What the business does, the address and the purpose each on a line of their own (DSCR8d, D-12 point 34: the
-  // business's activity, as the borrower typed it). No GSTIN: the site has no box for an ID number (D-BIZ-39 point 7).
-  if (ok(f.activity)) facts.push([['Business', ok(f.activity)]]);
-  if (ok(f.address)) facts.push([['Address', ok(f.address)]]);
-  if (ok(f.purpose)) facts.push([['Purpose', ok(f.purpose)]]);
-  if (by) facts.push([['Prepared by', by]]);
-
+  const ok = (x?: string) => onPaper(x).replace(/\s+/g, ' ');
   const lender = p.lender && hasFigures(p.lender) ? p.lender : undefined;
-  // A status line only while something is still needed (audit P1-11, COPY3): a complete paper says nothing of itself.
-  const status = needs.length ? `Provisional: ${needs.length} still needed` : undefined;
-  const reach = p.reach?.loan, drawn: [string, string][][] = reach ? [[[W.reach.loanLabel, W.reach.loan(reach.drawn, reach.repay, reach.added)]]] : [];
-  const chart = coverOf(s, p), plan = s.source === 'plan';
-  const key = keyFigures(s, def, p), repay = repayPicture(s, p), tests = benchmarkTests(def, p);
+  const reach = p.reach?.loan, plan = s.source === 'plan', asked = loanAsked(s), l = levelsOf(s);
+  const key = keyFigures(s, def, p), tests = benchmarkTests(def, p), kpis = glanceFigures(p, l);
 
-  // Page 1, the summary (WORKED-PAGE §5, SPEC4): who asks and for what; what is still needed; "Repayment capacity", each
-  // year's DSCR and the average against their levels in one picture and in words (no verdict: the lender decides,
-  // D-DOC-03); and the chapters, each a question and a link to its page. The cash against the repayments, page 1's
-  // chart until DSCR-D, says the same in amounts; the working in chapter 1 holds them, and the page keeps the chart.
-  const asked = loanAsked(s);
-  const glance: Block[] = [
-    { kind: 'cover', kicker: 'DSCR statement', lines: [], facts: [], title: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}` },
-    { kind: 'facts', lines: [facts[0], ...(asked ? [[['Term loan sought', asked]] as [string, string][]] : []), ...drawn, ...facts.slice(1), ...(status ? [[['Status', status]] as [string, string][]] : [])] },
+  // Page 1, the cover (DESK-DSCR, the CMA's front): who asks, of whom, for what, the figures that decide it, and the
+  // contents at its foot. What the business does and why it borrows are the borrower's own words; no GSTIN is ever asked (D-BIZ-39).
+  const lead = plan ? { label: 'Term loan sought', value: amountOf(s.loan.amount) === undefined ? '' : `₹${tidyAmount(s.loan.amount)}` } : undefined;
+  const terms = asked?.replace(/^₹[\d,]+ at /, ''); // the amount said once, in the figure above it
+  const meta: [string, string][] = [...(asked ? [[lead?.value ? W.glance.terms : 'Term loan sought', lead?.value && terms ? terms : asked] as [string, string]] : []), ...(ok(f.purpose) ? [['Purpose', ok(f.purpose)] as [string, string]] : []),
+    ...(ok(f.activity) ? [['Business', ok(f.activity)] as [string, string]] : []), ...(ok(f.address) ? [['Address', ok(f.address)] as [string, string]] : []),
+    ...(by ? [['Prepared by', by] as [string, string]] : []), ['Prepared on', dmy(today)]];
+  const cover: Block[] = [
+    { kind: 'cover', kicker: 'DSCR statement', title: borrower || 'DSCR statement', sub: `Debt service coverage ratio (DSCR), ${years.length > 1 ? `${years[0]} to ${years[years.length - 1]}` : years[0]}${p.past?.statement ? `, after ${p.past.years.length} past year${p.past.years.length > 1 ? 's' : ''} from the books` : ''}`,
+      lines: [`Lender: ${onPaper(f.lender) || 'Awaited'}`], facts: [],
+      figures: [...(lead?.value ? [lead] : []), ...kpis.slice(0, 2).map(({ label, value }) => ({ label, value }))], meta,
+      ...(needs.length ? { mark: { title: `Provisional: ${needs.length} still needed`, text: 'The particulars awaited are listed at the head of DSCR at a glance.' } } : {}),
+      contents: 'Contents', notes: [] },
+    { kind: 'contents', title: 'Contents', again: true },
   ];
-  if (needs.length) glance.push({ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs });
-  if (tests) glance.push(tests);
-  if (repay) glance.push({ kind: 'chart', chart: repay.chart }, ...(tests ? [] : [{ kind: 'text', text: repay.said } as Block]));
-  glance.push(...reachBlocks(p));
-  glance.push(...debtBlocks(p));
-  // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the cash check named on page 1, in the closing line.
-  const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''} ` : '';
-  if (repay || tests) { const close = `${cash}${tests ? 'Each test is against the benchmark shown with it.' : ''}`.trim(); if (close) glance.push({ kind: 'text', text: close, small: true }); }
-  else if (cash) glance.push({ kind: 'text', text: cash.trim(), small: true });
-  else {
-    if (key.length) glance.push({ kind: 'figures', items: key });
-    if (chart) glance.push({ kind: 'chart', chart });
-  }
-  glance.push({ kind: 'contents', title: 'Contents', compact: true });
 
-  // 1. Repayment capacity The whole working as the page shows it, every line, and the answer under it;
-  // signed on the same page as the working.
+  // Page 2, DSCR at a glance: the same blocks the notepad and a trial on the cockpit show (glance.ts, `glancePart`).
+  const long = coverOf(s, p, l.lowest.n, l.lowest.figure, []);
+  const glance: Block[] = [
+    { kind: 'title', text: W.glance.title, small: true },
+    ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
+    ...(kpis.length ? [{ kind: 'figures', items: kpis } as Block] : []),
+    ...glanceSide(p),
+    ...(terms ? [{ kind: 'facts', lines: [[[W.glance.terms, terms]]] } as Block] : []),
+    ...(reach ? [{ kind: 'facts', lines: [[[W.reach.loanLabel, W.reach.loan(reach.drawn, reach.repay, reach.added)]]] } as Block] : []),
+    ...glanceTests(p, tests ?? []),
+    ...glanceYears(p, l, long),
+  ];
+  // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the line closes the computation it speaks of.
+  const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''}` : '';
+
+  // 1. The whole working as the page shows it, every line, each loan's part of the debt service, and the answer under it.
   const blocks: Block[] = [
     { kind: 'title', text: REPAY_TITLE, small: true },
-      ];
+  ];
   if (plan) blocks.push({ kind: 'heading', text: 'Terms of the term loan' }, { kind: 'facts', lines: loanFacts(s, p, y) });
   // DSCR row B: the past years from the books, their own table and figures, before the projected years.
   const past = p.past?.statement ? p.past : undefined;
@@ -696,15 +732,16 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
       pf && W.proForma.line(pf.yearly, pf.interest, pf.principal, pf.average, pf.lowest, pf.lowestYear, pf.averageActual), past.reconcile,
       past.split, past.notCounted, ...past.notes].filter((x): x is string => !!x);
     if (said.length) blocks.push({ kind: 'list', items: said, small: true });
-    blocks.push({ kind: 'heading', text: 'Projected years' });
+    blocks.push(...proFormaChart(s, p), { kind: 'heading', text: 'Projected years' });
   }
   blocks.push({ kind: 'table', table: statementTable(st) });
+  blocks.push(...debtTable(p));
   const notes = [p.beforeStart, p.notCounted, ...p.notes].filter((x): x is string => !!x);
   if (notes.length) blocks.push({ kind: 'list', items: notes, small: true });
   if (key.length) blocks.push({ kind: 'figures', items: key.map(({ level: _, ...k }) => k) });
-  if (lender) blocks.push({ kind: 'text', text: 'The sensitivity of this DSCR is tested in chapter 2.', small: true });
-  // For the borrower to sign (DSCR8 B6, D-12 point 37): the figures are the borrower's, the working this site's.
-  blocks.push({ kind: 'signature', lines: [W.paper.sign, `For ${borrower || 'the borrower'}`, '', 'Authorised signatory', 'Date:                                        Place:'] });
+  blocks.push(...debtBlocks(p));
+  if (cash) blocks.push({ kind: 'text', text: cash, small: true });
+  if (!lender) blocks.push(...reachBlocks(p));
 
   return {
     title: `DSCR statement${borrower ? `, ${borrower}` : ''}`,
@@ -716,12 +753,14 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     creator: SITE_NAME,
     compact: true,
     parts: [
-      { name: 'At a glance', onePage: true, blocks: glance },
+      { name: 'Cover', blocks: cover },
+      { name: W.glance.title, section: W.glance.title, onePage: true, blocks: glance },
       ...(cased ? [casePart(cased)] : []),
       { name: STATEMENT_PART, section: REPAY_TITLE, blocks },
-      ...(lender ? [{ ...sensitivityPart(lender, years), flow: true }] : []),
+      ...(lender ? [{ ...sensitivityPart(lender, years, p), flow: true }] : []),
       { ...basisPart(s, p, def, y, lender ? 3 : 2), flow: true },
       ...(p.schedule ? [{ ...schedulePart(p.schedule, lender ? 4 : 3, p.added), flow: true }] : []),
+      papersPart(s, p, borrower, (lender ? 4 : 3) + (p.schedule ? 1 : 0)),
     ],
   };
 }

@@ -119,11 +119,11 @@ describe('3. a ratio’s scale keeps its figures apart (UX-77.3)', () => {
     }
   });
 
-  it('the LLP’s first year, not counted at 26.83, sets no scale: the top is the counted years’', async () => {
-    const f = await read(PAPERS[1][0], () => llp().doc);
-    const head = f.pages[0].map((l) => l.text).find((l) => /^Year .*DSCR 0 /.test(l));
-    expect(head).toMatch(/DSCR 0 1\.25 \d\.\d\+?$/);
-    expect(f.pages[0].map((l) => l.text)).toContain('2026-27 19.7 0.7 26.83');
+  it('the LLP’s first year, not counted at 26.83, is drawn as not counted, its ratio off the glance', async () => {
+    const f = await read(PAPERS[1][0], () => llp().doc), glance = f.pages[1].map((l) => l.text);
+    expect(glance.find((l) => l.startsWith('Cash available 19.7'))).toBe('Cash available 19.7 22.0 24.0 26.1 28.5 31.1');
+    expect(glance).toContain('not counted');
+    expect(glance.join('\n')).not.toContain('26.83');
   }, 120_000);
 });
 
@@ -131,7 +131,8 @@ describe('4. the DSCR statement as issued (UX-77.4)', () => {
   it('(a) carries the issued headings and none of the page’s, and leaves the five schedules to the Excel copy', async () => {
     const f = await read(PAPERS[1][0], () => llp().doc);
     for (const lines of [f.pdf, f.word]) {
-      for (const h of ['Contents', 'Borrower and loan particulars', 'Basis of DSCR computation']) expect(lines.some((l) => l.replace(/^\d{2}\s+/, '') === h), h).toBe(true);
+      expect(lines.some((l) => /^CONTENTS\b/.test(l))).toBe(true); // on the cover
+      for (const h of ['Borrower and loan particulars', 'Basis of DSCR computation']) expect(lines.some((l) => l.replace(/^\d{2}\s+/, '') === h), h).toBe(true);
       for (const h of ['The questions this statement answers', 'Your case', 'How DSCR is worked out']) expect(lines.some((l) => l.replace(/^\d{2}\s+/, '') === h), h).toBe(false);
       expect(lines.join('\n')).not.toContain('The five schedules of a full appraisal');
     }

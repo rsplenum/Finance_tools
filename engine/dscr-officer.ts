@@ -4,7 +4,7 @@
  * run again (`runSeat`, worked twice); levels and caps are in data/dscr-officer.json. Nothing here is a lender's norm.
  */
 import DATA from './data/dscr-officer.json';
-import { amortization, planStatement, shortfall, testedAverage, type Amortization, type Plan, type ProjectionYear, type Row, type Statement, type Target } from './dscr';
+import { amortization, meanOf, planStatement, shortfall, testedAverage, type Amortization, type Definition, type Plan, type ProjectionYear, type Row, type Statement, type Target } from './dscr';
 import { cashShort, type DscrCase } from './dscr-plan';
 import { LONGEST, SHORTEST, runSeat, seatRead, withDscrSeat, type DscrPress, type DscrRun, type DscrSeat, type DscrSeatId } from './dscr-seat';
 import { LENDER, allBorrowings, type Summary } from './lender';
@@ -21,7 +21,15 @@ const at = (n: number) => n.toFixed(2);
 
 /** The years a full year's instalments fall in: the average over them, and the part years left out. */
 export interface FullYears { parts: string[]; average?: number; available: number; service: number }
-export function fullYearsOf(s: Pick<Statement, 'without' | 'withoutFirst' | 'withoutBoth' | 'average' | 'total'>): FullYears {
+/** `alone`, the statement of the new loans alone where another term loan runs beside them: an older loan's whole year of
+ * instalments does not make a full year of the new loan's three, so the part years are read off the new loans. */
+export function fullYearsOf(s: Pick<Statement, 'without' | 'withoutFirst' | 'withoutBoth' | 'average' | 'total' | 'rows'>, alone?: { parts: string[]; def: Definition }): FullYears {
+  const used = s.rows.filter((r) => r.counted), left = used.filter((r) => !alone?.parts.includes(r.fy)), away = used.filter((r) => alone?.parts.includes(r.fy));
+  if (alone && away.length && left.length && s.total) {
+    const add = (k: 'available' | 'service') => left.reduce((t, r) => t + r[k], 0), rest = (k: 'available' | 'service') => s.total![k] - away.reduce((t, r) => t + r[k], 0);
+    const available = add('available'), service = add('service');
+    return money(available, rest('available')) && money(service, rest('service')) ? { parts: away.map((r) => r.fy), average: meanOf(alone.def, left), available, service } : { parts: [], available: 0, service: 0 };
+  }
   const parts = [s.withoutFirst?.fy, s.without?.fy].filter((v): v is string => !!v);
   const w = parts.length === 2 ? s.withoutBoth : s.withoutFirst ?? s.without;
   if (!parts.length) return { parts, average: s.average, available: s.total?.available ?? 0, service: s.total?.service ?? 0 };
@@ -33,7 +41,7 @@ export function fullYearsOf(s: Pick<Statement, 'without' | 'withoutFirst' | 'wit
 export interface DebtReading { minimum?: { dscr: number; fy: string }; average?: number; service?: number; rows: Row[] }
 /** `alone`: the new loans, as if the business owed no other term loan; `terms`: with every term loan; `all`: the interest
  * on working capital counted as debt service too. `alone` only when another term loan runs, `all` only when that interest is entered. */
-export interface DebtStack { alone?: DebtReading; terms: DebtReading; all?: DebtReading; /** The other loans' instalments and interest in the lowest year. */ other?: { fy: string; amount: number } }
+export interface DebtStack { alone?: DebtReading; terms: DebtReading; all?: DebtReading; /** The other loans' instalments and interest in the lowest year. */ other?: { fy: string; amount: number }; /** The years the new loans pay fewer than a year's instalments in, read off `alone`. */ part?: { parts: string[]; def: Definition } }
 const reading = (s: Statement | Summary): DebtReading => ({ minimum: s.minimum, average: 'without' in s || 'average' in s ? testedAverage(s) : undefined, rows: s.rows, ...('total' in s && s.total ? { service: s.total.service } : {}) });
 const owes = (y: ProjectionYear) => (y.existingEmis ?? 0) + (y.otherLoansInterest ?? 0) + (y.otherLoansPrincipal ?? 0) > 0;
 export function debtStack(c: DscrCase, r: Pick<Plan, 'statement'>): DebtStack {
@@ -44,6 +52,7 @@ export function debtStack(c: DscrCase, r: Pick<Plan, 'statement'>): DebtStack {
     const a = planStatement(proj, loan, c.def, c.start);
     if ('statement' in a) {
       out.alone = reading(a.statement);
+      out.part = { parts: fullYearsOf(a.statement).parts, def: c.def };
       const fy = s.minimum?.fy, both = s.rows.find((v) => v.fy === fy), one = a.statement.rows.find((v) => v.fy === fy);
       if (fy && both && one && both.service - one.service > 0.5) out.other = { fy, amount: both.service - one.service };
     }
@@ -122,7 +131,7 @@ const known = (y: ProjectionYear) => y.taxBy === 'proprietor' || y.taxBy === 'fi
 
 export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial<DscrCase>, r: DscrComputed): DscrQuery[] {
   const out: DscrQuery[] = [], s = r.statement, t = x.target, add = (q: DscrQuery) => void out.push(q);
-  const c = x.proj && x.loan ? (x as DscrCase) : undefined, short = cashShort(s, t, x.def), full = fullYearsOf(s), tested = testedAverage(s);
+  const c = x.proj && x.loan ? (x as DscrCase) : undefined, short = cashShort(s, t, x.def), stack = c && debtStack(c, r), full = fullYearsOf(s, stack?.part), tested = testedAverage(s);
   const low = s.minimum && s.rows.find((v) => v.fy === s.minimum?.fy);
 
   // 1. The lowest year and the average, each with its rupees short.
@@ -170,7 +179,7 @@ export function dscrOfficerQueries(x: Pick<DscrCase, 'target' | 'def'> & Partial
   }
 
   // 5. Other debts beside the new loan.
-  const debts = debtStack(c, { statement: s }), meets = (d?: DebtReading) => !!d && (t.minimum === undefined || (d.minimum?.dscr ?? -1) >= t.minimum) && (t.average === undefined || (d.average ?? -1) >= t.average);
+  const debts = stack!, meets = (d?: DebtReading) => !!d && (t.minimum === undefined || (d.minimum?.dscr ?? -1) >= t.minimum) && (t.average === undefined || (d.average ?? -1) >= t.average);
   if (debts.alone && meets(debts.alone) && !meets(debts.terms) && debts.terms.minimum && debts.alone.minimum) {
     const { alone, terms, other } = debts, byMin = t.minimum !== undefined && terms.minimum!.dscr < t.minimum;
     const [a, b, n, what] = byMin ? [alone.minimum!.dscr, terms.minimum!.dscr, t.minimum as number, 'Lowest DSCR'] : [alone.average as number, terms.average as number, t.average as number, 'Average DSCR'];

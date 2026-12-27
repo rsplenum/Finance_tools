@@ -44,7 +44,9 @@ export interface GlancePl {
   rows: { label: string; sales: number; salesText: string; parts: { seg: Seg; value: number }[]; ebitda?: number; ebitdaText: string; patText: string; pat: number }[];
 }
 /** `spoken`: the drawing read aloud with every figure in whole rupees, where the marks print them shorter (UX-43.10). */
-export interface Glance { unit: string; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string;
+export interface Glance { unit: string;
+  /** One panel alone on its page (the DSCR's glance): bars tall enough to read a year against the next. */
+  tall?: true; dscr?: GlanceDscr; pl?: GlancePl; spoken?: string;
   /** The two panels side by side where the drawing is wide enough for both, one under the other on a phone (the CMA's one-page glance). */
   beside?: true;
   /** The rows' names where a panel is slim, by the name its key says in full: the room goes to the figures. */
@@ -85,11 +87,13 @@ export const roughWidth = (s: string, size: number, bold = false) =>
 const TONES: Record<Seg, Tone> = { variable: 'g1', fixed: 'g2', finance: 'g3', tax: 'g4', profit: 'navy' };
 // INK1: words and figures at 10 pt (a phone's narrow drawing may close its figures up, never the A4's), titles at 14.
 // INK1b: the plots 72 pt tall, not 92, so At a glance keeps its returns table on its one page.
-const PH = 72, ROW = 13, FIG = 10, LABEL = 10;
+const ROW = 13, FIG = 10, LABEL = 10;
 /** A panel's title: 14 pt over a full page, 12 where two stand side by side (set by glanceMarks for each drawing). */
 let TITLE = 14;
 /** The names' column, as wide as the longest name of the drawing (set by glanceMarks for each drawing). */
 let GUTTER = 66;
+/** The bars' height, 72 pt or a tall panel's 132 (set by glanceMarks for each drawing). */
+let PH = 72;
 /** The slim drawing's own row names (set by glanceMarks for each drawing). */
 let SHORT: Record<string, string> = {};
 
@@ -219,6 +223,7 @@ export function glanceMarks(g: Glance, width: number, title = 14): { h: number; 
   let y = 0;
   TITLE = title;
   SHORT = width < SLIM ? g.slim ?? {} : {};
+  PH = g.tall ? 132 : 72;
   const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])].map((n) => SHORT[n] ?? n);
   GUTTER = Math.min(width * (width < SLIM ? 0.42 : 0.3), Math.max(width < SLIM ? 0 : 66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
   if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;

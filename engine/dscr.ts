@@ -380,7 +380,7 @@ function disagreement(s: Statement, c: CheckResult): string {
 
 // ---- Statement ----
 
-const meanOf = (def: Definition, rs: Row[]) =>
+export const meanOf = (def: Definition, rs: Row[]) =>
   def.average === 'totals' ? rs.reduce((t, r) => t + r.available, 0) / rs.reduce((t, r) => t + r.service, 0) : rs.reduce((t, r) => t + (r.dscr as number), 0) / rs.length;
 
 /** `extra`: debt service paid in full beside the method's own, like existing EMIs; a year paying it has instalments.
