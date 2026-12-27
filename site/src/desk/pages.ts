@@ -45,7 +45,7 @@ export function assumedLines(doc: Doc, boxOf: (what: string) => string | undefin
 }
 
 /** The one-page summary, by the name each tool's paper gives it: the report's project, the CMA's limit. */
-const GLANCE = new Set(['Project at a glance', 'CMA at a glance']);
+const GLANCE = new Set(['Project at a glance', 'CMA at a glance', 'DSCR at a glance']);
 /** The front of the report: free to read, and always in reach on the chapter bar (UX-96.8). */
 export const isFront = (x: PadPage) => x.kind !== 'part' || x.mark === 'Glance';
 const markOf = (title: string) => GLANCE.has(title) ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;

@@ -31,7 +31,7 @@ const termText = (m: number) => [Math.floor(m / 12) && `${Math.floor(m / 12)} ye
 const months = (c: DscrCase, more: number) => c.loan.moratoriumMonths + (c.loan.instalments + more) * per(c);
 
 /** The two levels of the target as bars, each with the cash it is short of in its worst year (or over the loan). */
-function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
+export function targetRows(st: Statement, t: Target, c: DscrCase): CheckRow[] {
   const k = cashShort(st, t, c.def), out: CheckRow[] = [];
   const row = (id: string, label: string, level: number, x: number | undefined, where: string, short?: string): CheckRow => ({
     id, label, level: `${level.toFixed(2)} or more`, worst: x === undefined ? '—' : `${ratio(x, level)} ${where}`,

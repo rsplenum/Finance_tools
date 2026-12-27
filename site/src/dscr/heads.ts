@@ -5,7 +5,7 @@
  * the rest (`moreOf`). Nothing here works out a figure: a slot only says whether its box still holds the assumption and
  * how to put the assumption back. The answers are one shape whichever view is on; the view is kept apart (`useProWay`).
  */
-import { frontDoor, lossRowsOf, LOAN_YEAR, withBorrower, yearsOf, booksRun, type State } from './model';
+import { drawsOut, frontDoor, lossRowsOf, LOAN_YEAR, withBorrower, yearsOf, booksRun, type State } from './model';
 import { factText, unanswered, walkOf, type Case, type FactId } from './worked';
 import type { More } from '../worked/Assumed';
 
@@ -83,7 +83,7 @@ export const SLOTS: Slot[] = [
   { id: 'partners', head: 'who', kind: 'optional', assumption: 'taxedAsBooked', applies: () => true,
     mine: (s) => [...Object.values(s.partners ?? {}), ...Object.values(s.dues ?? {})].some((v) => typeof v === 'string' && !!v.trim()),
     back: (s) => { const { partners: _, dues: __, ...rest } = s; return rest; } },
-  { id: 'drawings', head: 'who', kind: 'assumed', assumption: 'drawings', applies: (s) => s.borrower === 'proprietor',
+  { id: 'drawings', head: 'who', kind: 'assumed', assumption: 'drawings', applies: drawsOut,
     mine: (s) => !!s.drawings?.trim(), back: (s) => { const { drawings: _, ...rest } = s; return rest; } },
   { id: 'start', head: 'who', kind: 'assumed', assumption: 'start', applies: (s) => yearsOf(s).startChoices.length > 0 && !booksRun(s),
     mine: (s) => (s.planStart ?? LOAN_YEAR) !== LOAN_YEAR, back: (s) => ({ ...s, planStart: LOAN_YEAR }) },
