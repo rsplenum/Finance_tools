@@ -85,7 +85,7 @@ export function DscrFiles({ s, p: page, view, asked, total }: { s: State; p: Pre
       <label><span class="sr-only">Format</span><select data-testid="dscr-format" value={format} onChange={(e) => setFormat((e.currentTarget as HTMLSelectElement).value as Format)}>
         {FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
       {total !== undefined && <span class="pad-quiet num" data-testid="dscr-pages">{total} pages</span>}
-      <Downloads pre="dscr" one={format} doc={(today) => statementDoc(s, p, today, view)} name={(kind) => fileName(s, p, kind)} />
+      <Downloads pre="" one={format} doc={(today) => statementDoc(s, p, today, view)} name={(kind) => fileName(s, p, kind)} />
     </div>
     {own.length > 0 && <details class="pad-needs"><summary data-testid="doc-status">{docStatus(s, p)}</summary><ul data-testid="doc-needs">{own.map(NEED)}</ul></details>}
     <InAppNote id="in-app" />

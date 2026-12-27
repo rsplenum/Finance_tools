@@ -206,7 +206,8 @@ button.pad-row:hover .pad-value { text-decoration: underline; text-decoration-st
 .pad-picks option { color: #14213d; background: #fff; }
 .pad-picks > [data-flow-report] { margin-left: auto; }
 .pad-picks > [data-flow-report]:empty { display: none; }
-.pad-picks > .dl-one, .pad-picks > p { flex-basis: 100%; }
+/* The gate and the line of a payment are words, so they wrap: the row's own nowrap ran the pay button off a phone. */
+.pad-picks > .dl-one, .pad-picks > p { flex-basis: 100%; min-width: 0; max-width: 100%; white-space: normal; }
 @container pad (width < 27rem) {
   .pad-picks { flex-wrap: nowrap; column-gap: 0.4375rem; }
   .pad-picks:has(> .dl-one, > p) { flex-wrap: wrap; }

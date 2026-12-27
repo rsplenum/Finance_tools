@@ -34,6 +34,7 @@ import {
 } from './worked';
 import { KEPT_VERSION } from './worked';
 import { amountOf, misfitsOf, runOf, yearsOf } from './model';
+import { inLakhs } from '../desk/inputs';
 import { AskHelp } from './AskHelp';
 import { MISFIT_STEP, MisfitNote, Misfits } from './Misfits';
 import { caseOf, VARIANTS, type CaseRow } from './case-view';
@@ -692,9 +693,14 @@ function Kept() {
   return <>{on ? 'Your answers stay in this browser; a client’s projects are synced across your devices, encrypted.' : KEPT}</>;
 }
 
+/** The rupee boxes of the walk. */
+const RUPEES = new Set<FactId>(['profit', 'interest', 'depreciation']);
 /** What a figure typed reads as, in the engine's words (₹6 lakh), or nothing when it is said as typed. */
 function readBack(c: Case, id: FactId, t: string): string | undefined {
   if (factProblem(id, t) || !t.trim()) return undefined;
+  // A rupee box says its figure in lakh or crore, as every desk's does; under a lakh what was typed says it already.
+  const n = RUPEES.has(id) ? amountOf(t) : undefined;
+  if (n !== undefined && Math.abs(n) >= 1e5) return `${n < 0 ? '−' : ''}${inLakhs(Math.abs(n))}`;
   const text = factsOf({ s: writeFact(c.s, id, t), mine: [...c.mine, id] }).find((f) => f.id === id)?.text;
   return text && text.replace(/[\s,%]/g, '') !== t.replace(/[\s,%]/g, '') ? N.ask.reads(text) : undefined;
 }

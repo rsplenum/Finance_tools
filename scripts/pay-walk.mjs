@@ -19,6 +19,7 @@
  * opened is matched against the table: one row each, "paid" only where a payment was captured, and no "checkout" or
  * "paid" among the events the pages sent.
  *
+ *   npm run pay-walk -- 390-dark        one width and scheme (four at once take a quarter of the time, each with its own PAY_WALK_OUT)
  *   npm run pay-walk                    screenshots and pay-walk.json to PAY_WALK_OUT (default: pay-walk/ under the temp folder)
  *
  * It prints, a width and scheme: the events the page sent in order, the orders the server counted, any line wider than
@@ -29,11 +30,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { RENEWAL } from '../site/src/cma/example.ts';
 import { launch } from './browser.mjs';
 import { serveDist } from './serve-dist.mjs';
 
 const OUT = process.env.PAY_WALK_OUT || join(tmpdir(), 'pay-walk'), API = 'https://api.test', SECRET = 'a-stand-in-secret';
 const SEEDS = JSON.parse(await readFile(fileURLToPath(new URL('../tests/fixtures/drafts.json', import.meta.url)), 'utf8')), SEED = SEEDS.dscrExample;
+// The CMA's own renewal example, which meets every benchmark: its report, and so its payment, opens only then (the desk's gate).
+const typed = (n) => Math.round(n * 1e5).toLocaleString('en-IN'), cmaSeed = structuredClone(SEEDS.cmaK);
+cmaSeed.s.figures = Object.fromEntries(['a1', 'a2', 'a3', 'est', 'proj'].map((y, i) => [y, { ...cmaSeed.s.figures[y], ...Object.fromEntries(Object.entries(RENEWAL.rows).map(([k, v]) => [k, typed(v[i])])) }]));
 await mkdir(OUT, { recursive: true });
 
 // The Worker as it ships, bundled to run here.
@@ -100,7 +105,9 @@ const WATCH = () => {
   see();
 };
 
+const ONLY = process.argv.slice(2);
 for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', 'dark']) {
+  if (ONLY.length && !ONLY.includes(`${w}-${scheme}`)) continue;
   const tag = `${w}-${scheme}`, sent = [], visits = [], wide = [], errors = [], fails = [];
   const env = { DB: d1(MIGRATIONS), KV: {}, EVENTS_LIMIT: { limit: async () => ({ success: true }) }, RAZORPAY_KEY_ID: 'rzp_test_standin', RAZORPAY_KEY_SECRET: SECRET, READ_ORIGINS: BASE };
   const atStart = new Set(orders.keys()), sql = (q, ...a) => env.DB.raw.prepare(q).all(...a);
@@ -125,7 +132,7 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
       await route.fulfill({ status: r.status, headers: { ...Object.fromEntries(r.headers), 'access-control-allow-origin': BASE, 'access-control-allow-headers': 'content-type' }, body: await r.text() });
     });
     await ctx.route('https://checkout.razorpay.com/v1/checkout.js', (route) => route.fulfill({ contentType: 'text/javascript', body: WINDOW }));
-    await ctx.addInitScript(([d, rep, cma]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('draft:report:v1', rep); localStorage.setItem('draft:cma:v1', cma); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed), JSON.stringify(SEEDS.reportExample), JSON.stringify(SEEDS.cmaK)]);
+    await ctx.addInitScript(([d, rep, cma]) => { if (!localStorage.getItem('seeded')) { localStorage.setItem('worked:dscr', d); localStorage.setItem('draft:report:v1', rep); localStorage.setItem('draft:cma:v1', cma); localStorage.setItem('seeded', '1'); } }, [JSON.stringify(seed), JSON.stringify(SEEDS.reportExample), JSON.stringify(cmaSeed)]);
     await ctx.addInitScript(WATCH);
     if (shy) await ctx.addInitScript(() => { for (const [k, v] of [['doNotTrack', '1'], ['globalPrivacyControl', true]]) Object.defineProperty(Navigator.prototype, k, { get: () => v, configurable: true }); });
     const page = await ctx.newPage();
@@ -134,17 +141,24 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
     const shot = async (name, el) => {
       const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (over > 0) wide.push(`${name}: ${over}px`);
+      // The notepad hides its own overflow, so the page's width never shows a line run off it: its foot is measured by itself.
+      const past = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.pad-foot')].filter((f) => f.getClientRects().length).map((f) => f.scrollWidth - f.clientWidth)));
+      if (past > 0) wide.push(`${name}, the files: ${past}px`);
       if (el) await el.scrollIntoViewIfNeeded();
       await page.waitForTimeout(250);
       await page.screenshot({ path: join(OUT, `${tag}-${name}.png`) });
     };
-    /** A first visit: "Carry on" with the kept answers, then the last step. */
+    /** A first visit: "Carry on" with the kept answers, then the last step and its statement. */
     const toEnd = async () => {
       const go = page.getByTestId('resume-go');
       await go.waitFor({ timeout: 8000 }).catch(() => {});
       if (await go.count() && await go.first().isVisible()) { await go.first().click(); await page.waitForTimeout(400); }
       await page.evaluate(() => { for (const x of ['dscr-bar-answer', 'dscr-head-answer']) { const b = document.querySelector(`[data-testid="${x}"]`); if (b) { b.click(); return; } } });
       await page.waitForTimeout(500);
+      // The downloads stand in the officer's notepad, on its Report page: over the screen on a phone.
+      // A buyer back from a payment stands there already, with nothing to tap.
+      if (!await page.locator('[data-pay-at]').first().isVisible().catch(() => false)) await page.getByTestId('dscr-peek').click({ timeout: 8000 });
+      await page.waitForTimeout(400);
     };
     /** The phone's reload, the UPI app having held the screen. */
     const reload = async () => { await page.evaluate(() => localStorage.setItem('walk:watch', '1')); await page.reload({ waitUntil: 'networkidle' }); };
@@ -176,12 +190,9 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
   await a.toEnd();
   const gate = page.getByTestId('pay');
   await gate.waitFor({ timeout: 8000 });
-  must(/Pay and download/.test(await page.getByTestId('dscr-stack-says').innerText()), 'the gate shut: the preview does not say "Pay and download"');
+  must(/Pay/.test(await gate.innerText()) && !(await page.getByTestId('paid').count()), 'the gate shut: it does not ask for the payment, or the downloads are open beside it');
   await a.shot('1-gate', gate);
-  // The free preview is looked at first, as a buyer would (a new tab; closed again).
-  const peek = page.waitForEvent('popup', { timeout: 4000 }).catch(() => undefined);
-  await page.getByTestId('pay-preview').click();
-  await (await peek)?.close().catch(() => {});
+  // The free preview is the notepad's own pages, already in view over the gate: a buyer looks at it there.
   await page.getByTestId('pay-button').click();
   await page.locator('[data-standin]').waitFor();
   await a.shot('2-window');
@@ -206,11 +217,11 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
   const paid = page.getByTestId('paid');
   await paid.waitFor({ timeout: 40_000 });
   must(!/Pay and download/.test(await a.says()), 'paid: the page still says "Pay and download"');
-  must(/Download the PDF, Excel or Word/.test(await page.getByTestId('dscr-stack-says').innerText()), 'paid: the preview does not point to the downloads');
+  { const t = await page.getByTestId('dscr-format').innerText(); must(/PDF/.test(t) && /Excel/.test(t) && /Word/.test(t), 'paid: the three downloads are not offered'); }
   await a.shot('4-open', paid);
   // The three files, taken clean; then the PDF again, and the page reloaded: one sale, one download, no second order.
   const files = [];
-  for (const kind of ['pdf', 'xlsx', 'docx', 'pdf']) { const dl = page.waitForEvent('download', { timeout: 8000 }); await page.getByTestId(`download-${kind}`).first().click(); const got = await dl; files.push(got.suggestedFilename()); await got.cancel().catch(() => {}); }
+  for (const kind of ['pdf', 'xlsx', 'docx', 'pdf']) { await page.getByTestId('dscr-format').selectOption(kind); const dl = page.waitForEvent('download', { timeout: 8000 }); await page.getByTestId(`download-${kind}`).first().click(); const got = await dl; files.push(got.suggestedFilename()); await got.cancel().catch(() => {}); }
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
   await a.reload();
   await a.landed('reloaded just after paying');
@@ -248,8 +259,11 @@ for (const [w, h] of [[390, 844], [1440, 900]]) for (const scheme of ['light', '
   await p2.waitForTimeout(250);
   await p2.screenshot({ path: join(OUT, `${tag}-5-back-received.png`) });
   await p2.evaluate(() => { for (const x of ['dscr-bar-who', 'dscr-head-who']) { const el = document.querySelector(`[data-testid="${x}"]`); if (el) { el.click(); return; } } });
-  const openIt = p2.getByTestId('pay-return-open');
-  await openIt.waitFor({ timeout: 8000 }).catch(() => must(false, 'on another step: no "Open downloads" in the payment\'s note'));
+  // Over the screen on a phone, the notepad is closed first; beside the step on a desktop, the files are still in view and no note is needed.
+  const shut = p2.getByTestId('officer-close').first(); if (await shut.isVisible().catch(() => false)) await shut.click();
+  await p2.waitForTimeout(400);
+  const openIt = p2.getByTestId('pay-return-open'), beside = await p2.getByTestId('paid').isVisible().catch(() => false);
+  if (!beside) await openIt.waitFor({ timeout: 8000 }).catch(() => must(false, 'on another step: no "Open downloads" in the payment\'s note'));
   if (await openIt.count()) {
     await b.shot('6-other-step', p2.getByTestId('pay-return'));
     await openIt.click();
