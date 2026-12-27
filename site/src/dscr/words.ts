@@ -104,6 +104,8 @@ export const W = {
   worseLine: 'Banks also try your figures with a lower sales price and higher costs. These checks never change your answer above.',
   worseKey: (t: string, part?: string) => `The benchmark, ${t}. The figure at each line’s end is its lowest year${part ? `; each average leaves out ${part}, a part year` : ''}. A line marked ✕ falls short.`,
   asExpected: 'Your figures, as they stand',
+  /** The debt read whole (stack.ts). */
+  stack: { alone: 'Proposed loan alone', terms: 'With existing term loans', all: 'With working-capital interest too', shock: (pct: number) => `EBITDA ${pct}% lower` },
   /** FLOW1: why a check falls below 1.00, from the engine's shares of sales (`stressRoom`). */
   worseRoom: (fy: string, margin: string, label: string, one: boolean, take: string, all: boolean) =>
     `Why so low: in ${fy} your profit before interest, depreciation and tax is ${margin} of sales, and ${one ? 'a ' : ''}${label} ${one ? 'takes' : 'take'} ${take} of sales, ${all ? 'more than all of it' : 'most of it'}.`,

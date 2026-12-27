@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dscrBars, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
+import { debtByYear, dscrBars, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
 import { planStatement, shortfall, type Plan, type ProjectionYear } from '../engine/dscr';
 import type { DscrCase } from '../engine/dscr-plan';
 import { breakPoints, rateRaised } from '../engine/lender';
@@ -77,6 +77,30 @@ describe('the officer’s other questions', () => {
     expect(q.eq).toBe('Lowest DSCR 1.60 on the new loan alone, 1.13 with existing loans');
     expect(q.is).toBeCloseTo(657812.5 / 581250, 9);
     expect(q.by).toBeCloseTo(175000, 2);
+  });
+  it('existing and proposed loans side by side: each lot by hand, and the two make the year’s debt service', () => {
+    // The hand-worked loan beside ₹6,00,000 at 12% drawn April 2025, 24 equal principal months of ₹25,000. In 2026-27 it opens at
+    // ₹3,00,000: principal 3,00,000, interest 1% × 25,000 × (12 + 11 + … + 1) = 1% × 25,000 × 78 = 19,500; nothing after.
+    const c: DscrCase = { ...HAND, loan: { ...LOAN, alongside: { running: [{ amount: 6_00_000, ratePct: 12, start: '2025-04', holidayMonths: 0, tenureMonths: 24, frequency: 'monthly', style: 'equal-principal' }] } } };
+    const { rows, total } = debtByYear(c, planOf(c))!;
+    expect(total!.existing).toBeCloseTo(3_19_500, 2);
+    expect(total!.proposed).toBeCloseTo(14_45_000, 2);
+    expect(rows.map((r) => r.fy)).toEqual(planOf(c).statement.rows.map((r) => r.fy));
+    expect(rows[0].existing.interest).toBeCloseTo(19_500, 2);
+    expect(rows[0].existing.principal).toBeCloseTo(3_00_000, 2);
+    expect(rows[0].proposed.service).toBeCloseTo(4_06_250, 2);
+    expect(rows[0].total.service).toBeCloseTo(7_25_750, 2);
+    expect(rows.slice(0, 4).map((r) => Math.round(r.total.owed!))).toEqual([9_00_000, 6_00_000, 3_00_000, 0]);
+    expect(rows[1].existing.service).toBe(0);
+    // Alone, the year is the hand-worked one; together, the interest saves its quarter in tax: 6,25,000 + 1,25,750 ÷ 4.
+    expect(rows[0].alone).toBeCloseTo(651562.5 / 406250, 9);
+    expect(rows[0].dscr).toBeCloseTo((6_25_000 + 1_25_750 / 4) / 7_25_750, 9);
+    expect(debtByYear(HAND, planOf(HAND))).toBeUndefined();
+  });
+  it('a loan given only by its instalment is counted whole, and no balance is stated for it', () => {
+    const c = { ...HAND, proj: years({ existingEmis: 1_20_000 }) }, { rows } = debtByYear(c, planOf(c))!;
+    expect(rows[0].existing).toEqual({ interest: 0, principal: 0, whole: 1_20_000, service: 1_20_000 });
+    expect(rows[0].total).toEqual({ service: planOf(c).statement.rows[0].service });
   });
   it('working-capital interest that sinks the ratio only when it is counted as debt service', () => {
     /* ₹2,00,000 of it: cash 6,51,562.50 − 1,50,000 = 5,01,562.50, over 4,06,250 = 1.2346; use ₹1,60,000: 5,31,562.50 ÷ 4,06,250

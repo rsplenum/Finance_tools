@@ -4,11 +4,11 @@
  * run again (`runSeat`, worked twice); levels and caps are in data/dscr-officer.json. Nothing here is a lender's norm.
  */
 import DATA from './data/dscr-officer.json';
-import { amortization, planStatement, shortfall, testedAverage, type Plan, type ProjectionYear, type Row, type Statement, type Target } from './dscr';
+import { amortization, planStatement, shortfall, testedAverage, type Amortization, type Plan, type ProjectionYear, type Row, type Statement, type Target } from './dscr';
 import { cashShort, type DscrCase } from './dscr-plan';
 import { LONGEST, SHORTEST, runSeat, seatRead, withDscrSeat, type DscrPress, type DscrRun, type DscrSeat, type DscrSeatId } from './dscr-seat';
 import { LENDER, allBorrowings, type Summary } from './lender';
-import type { LoanTerms, RepaymentStyle } from './loan';
+import { runningLoanTerms, type LoanTerms, type RepaymentStyle } from './loan';
 import { MOST } from './schedule';
 import { leastWhole, money, roomTone, rs, type RoomTone } from './util';
 
@@ -51,6 +51,40 @@ export function debtStack(c: DscrCase, r: Pick<Plan, 'statement'>): DebtStack {
   const all = allBorrowings(c.proj, c.loan, c.def, c.start);
   if (all && 'rows' in all) out.all = reading(all);
   return out;
+}
+
+/** What one lot of loans takes in a year and what is still owed at its end; `owed` only where every loan's terms are known. */
+export interface DebtYear { interest: number; principal: number; /** Instalments of loans whose interest is not known, whole. */ whole: number; service: number; owed?: number }
+export interface DebtByYear { fy: string; counted: boolean; proposed: DebtYear; existing: DebtYear; total: { service: number; owed?: number }; dscr?: number; /** The proposed loan's DSCR as if no other term loan ran. */ alone?: number }
+/**
+ * The proposed and the existing term loans side by side, a year a row, only when another term loan runs. Worked from the
+ * statement's own split and again from each loan's own schedule; where the two part by a rupee, or where the debt service
+ * holds more than term loans (rent on leases, working-capital interest), there is no table.
+ */
+export function debtByYear(c: DscrCase, r: Pick<Plan, 'statement' | 'split' | 'years'>, stack = debtStack(c, r)): { rows: DebtByYear[]; total?: { proposed: number; existing: number; service: number } } | undefined {
+  if (!stack.alone) return undefined;
+  const news = [{ ...c.loan, alongside: undefined }, ...(c.loan.alongside?.loans ?? [])].map(amortization), runs = (c.loan.alongside?.running ?? []).map((t) => amortization(runningLoanTerms(t)));
+  if (![...news, ...runs].every((a) => 'years' in a)) return undefined;
+  const last = (fy: string, a: Amortization) => a.years.filter((y) => y.fy <= fy).at(-1)?.closing ?? 0;
+  const sum = (as: unknown[], f: (a: Amortization) => number) => (as as Amortization[]).reduce((t, a) => t + f(a), 0);
+  const paid = (as: unknown[], fy: string) => sum(as, (a) => { const y = a.years.find((x) => x.fy === fy); return y ? y.interest - (y.added ?? 0) + y.principal : 0; });
+  const out = r.statement.rows.map((row): DebtByYear | undefined => {
+    const s = r.split.find((x) => x.fy === row.fy), p = c.proj.find((x) => x.fy === row.fy), whole = p?.existingEmis ?? 0;
+    if (!s || !p) return undefined;
+    const proposed: DebtYear = { interest: s.interestNew, principal: s.principalNew, whole: 0, service: s.interestNew + s.principalNew, owed: sum(news, (a) => last(row.fy, a)) };
+    // A loan given only by its instalment has no balance to state.
+    const known = !whole && !(p.otherLoansPrincipal || p.otherLoansInterest);
+    const existing: DebtYear = { interest: s.interestRunning, principal: s.principalRunning, whole, service: s.interestRunning + s.principalRunning + whole, ...(known ? { owed: sum(runs, (a) => last(row.fy, a)) } : {}) };
+    const again = paid(news, row.fy) - (p.interestFromCost ?? 0) + (p.addedFromCost ?? 0) + paid(runs, row.fy) + (p.otherLoansInterest ?? 0) + (p.otherLoansPrincipal ?? 0) + whole;
+    if (!money(proposed.service + existing.service, row.service) || !money(again, row.service)) return undefined;
+    const alone = stack.alone!.rows.find((x) => x.fy === row.fy)?.dscr;
+    return { fy: row.fy, counted: row.counted, proposed, existing, total: { service: row.service, ...(existing.owed !== undefined ? { owed: proposed.owed! + existing.owed } : {}) }, ...(row.dscr !== undefined ? { dscr: row.dscr } : {}), ...(alone !== undefined ? { alone } : {}) };
+  });
+  if (!out.every(Boolean)) return undefined;
+  const rows = out as DebtByYear[], t = r.statement.total;
+  if (!t) return { rows };
+  const counted = rows.filter((x) => x.counted), proposed = counted.reduce((a, x) => a + x.proposed.service, 0), existing = counted.reduce((a, x) => a + x.existing.service, 0);
+  return money(proposed + existing, t.service) ? { rows, total: { proposed, existing, service: t.service } } : undefined;
 }
 
 // ---- What the officer asks ----

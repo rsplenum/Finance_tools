@@ -19,6 +19,7 @@ import { LENDER, allBorrowings, answerBreaks, iscr, type Iscr, auditedOfBooks, a
 import { PERIOD_MONTHS, ScheduleRefused, addedInterest, fyOf, instalmentsIn, monthAfter, stepOf, termMonths, type Frequency, type HolidayInterest, type LoanPurpose, type LoanTerms, type YearDebt, type RunningTerms } from '../../../engine/loan';
 import { castIscr, castSchedule, castStatement, type DscrFigures } from '../../../engine/cast-dscr';
 import type { DscrCase } from '../../../engine/dscr-plan';
+import { stackView, type StackView } from './stack';
 import { dscrMisfits, type DscrMisfit } from '../../../engine/dscr-links';
 import { profitMoved } from '../../../engine/scenario';
 import { LEVER_REFUSED, TENURE_RANGE, groupRatio, leverFix, leverOf, leverText, leversSet, loanText, minus, plainNumber, scenarioName, type LeverBad, type LeverKey, signedPct, type ScenarioChange, type ScenarioText, type ScenarioView, type ScenariosView } from '../worked/scenarios';
@@ -895,6 +896,8 @@ export interface Preview {
   cashLine?: { text: string; checked: boolean; short?: boolean };
   /** DSCR8 B1, C1: how far the answer stands from the benchmark, the same on page 1 of the paper and in both modes. */
   reach?: ReachView;
+  /** The debt read whole (DESK-DSCR): the proposed loan alone beside every term loan, the average over full operating years, the profit's falls. */
+  stack?: StackView;
   /** DSCR row B: the past years from the books, a statement of their own before the projected one; never in the verdict. */
   past?: PastView;
   /** The largest loan on the last audited years (PAPER1d, point 8), while it is asked for: never in the verdict. */
@@ -1419,6 +1422,7 @@ export function preview(state: State, opt: { profitPct?: number; light?: boolean
     if (b.length) p.beforeStart = `Left out: ${andList(b.map((x) => x.fy))}, before your figures start. ${b.length > 1 ? 'Their' : 'Its'} interest `
       + `(${andList(b.map((x) => rs(x.interest)))}) is taken as paid from the project cost (capitalised), not from profits.`;
     p.lender = lenderView(s, proj, loan, def, y, r, target, cast);
+    p.stack = stackView({ proj, shown: y.years.length, loan: loan as LoanTerms, def, target, ...(y.start ? { start: y.start } : {}) }, r, cast.printed);
     const cash = p.lender.cash;
     p.cashLine = cash && 'rows' in cash ? { text: cash.text, checked: true, short: cash.rows.some((x) => x.short) } : { text: W.cashLine.open, checked: false };
     const reach = reachOf(r.statement, 'months' in am ? am : undefined, proj, loan, def, target, y.start);
