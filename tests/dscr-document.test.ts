@@ -157,7 +157,7 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       'Minimum DSCR (year of lowest DSCR, 2027-28): 0.84 ≥ 1.25 Falls short', 'Average DSCR (total cash available ÷ total debt service): 1.16 ≥ 1.50 Falls short', 'Term loan sought: ₹12,00,000 ≤ ₹7,61,539 Falls short',
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR over it. By hand:
       // 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
-      '₹ lakh', 'DSCR, cash available and debt service, year-wise', 'Cash available | Debt service | Cash needed for 1.25 | DSCR | Below the benchmark',
+      '₹ lakh', 'DSCR, cash available and debt service, year-wise', 'Cash available | Debt service | Cash needed for 1.25 | DSCR on top | Below the benchmark',
       '2026-27: 1.17 | 4.00 | 3.41', '2027-28: 0.84 | 4.23 | 5.02', '2028-29: 0.98 | 4.45 | 4.54', '2029-30: 2.26 | 4.73 | 2.09',
     ]);
     // Chapter 1 closes on the most the cash allows (Rahul's point 14), chapter 2 opens on how far the lowest year falls short

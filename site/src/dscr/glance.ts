@@ -83,7 +83,7 @@ export function glanceYears(p: Preview, l: GlanceLevels, long?: Chart): Block[] 
     return { label: b.fy, cash: b.cash, due: b.service, cashText: chartFigure(b.cash, sg), dueText: chartFigure(b.service, sg), ...(r && st.counted[i] && dscr?.n?.[i] !== undefined ? { ratio: r } : { note: 'not counted' }), ...(below(b.fy) ? { tight: true } : {}) };
   });
   const d: GlanceDscr = {
-    title: G.chart, unit: chartHead(sg), names: { cash: 'Cash available', due: 'Debt service', ratio: 'DSCR', level: G.level(l.lowest.figure), tight: 'Below the benchmark' }, level: l.lowest.n, rows,
+    title: G.chart, unit: chartHead(sg), names: { cash: 'Cash available', due: 'Debt service', ratio: 'DSCR on top', level: G.level(l.lowest.figure), tight: 'Below the benchmark' }, level: l.lowest.n, rows,
     spoken: `${G.chart}. ${bars.map((b, i) => `${b.fy}: cash available ${whole(b.cash)}, debt service ${whole(b.service)}, ${rows[i].ratio ? `DSCR ${rows[i].ratio}` : 'not counted'}`).join('; ')}`,
   };
   return [{ kind: 'glance', glance: { unit: d.unit!, tall: true, dscr: d, spoken: d.spoken! }, plain: [], drawn: true }];

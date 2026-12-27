@@ -178,7 +178,8 @@ export function glanceShapes(g: Glance, width: number): PlanShapes {
   const ink = (t: Tone) => `<a:solidFill><a:srgbClr val="${TONE[t]}"/></a:solidFill>`;
   marks.forEach((m, i) => {
     if (m.k === 'text') {
-      const font: Font = m.bold ? 'B' : 'R', w = textWidth(m.s, font, m.size) + 4, x = m.x - (m.anchor === 'middle' ? w / 2 : m.anchor === 'end' ? w : 0);
+      // A label from the left keeps a fifth of its width spare: a reader without the paper's font draws it wider, and a tight box cuts its last word.
+      const font: Font = m.bold ? 'B' : 'R', own = textWidth(m.s, font, m.size), w = Math.min(own * (m.anchor ? 1 : 1.2) + 4, m.anchor ? Infinity : Math.max(own + 4, width - m.x)), x = m.x - (m.anchor === 'middle' ? w / 2 : m.anchor === 'end' ? w : 0);
       texts.push({ name: `Label ${i + 1}`, x: e(x), y: e(m.y - m.size * 0.95), w: e(w), h: e(m.size * 1.25), text: m.s, size: m.size, bold: !!m.bold, color: TONE[m.tone], align: m.anchor === 'middle' ? 'ctr' : m.anchor === 'end' ? 'r' : 'l' });
     } else if (m.k === 'rect') shapes.push({ name: `Mark ${i + 1}`, spPr: `${at(m.x, m.y, m.w, m.h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${ink(m.tone)}<a:ln><a:noFill/></a:ln>` });
     else shapes.push({ name: `Mark ${i + 1}`, spPr: `${at(Math.min(m.x1, m.x2), Math.min(m.y1, m.y2), Math.abs(m.x2 - m.x1), Math.abs(m.y2 - m.y1))}<a:prstGeom prst="line"><a:avLst/></a:prstGeom><a:ln w="${e(m.w)}">${ink(m.tone)}</a:ln>` });
