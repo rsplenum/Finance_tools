@@ -106,7 +106,8 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
 // ---- Changing the benchmarks (BEN1, D-UX-101): the user's figure over the default, kept until reset ----
 
 /** The benchmarks as typed, by ratio. A ratio left blank takes its default. */
-export type BenchmarkText = Partial<Record<RatioId | 'iscr', string>>;
+/** `average` and `lowest` are the DSCR tool's own two. */
+export type BenchmarkText = Partial<Record<RatioId | 'iscr' | 'average' | 'lowest', string>>;
 /** A benchmark typed: a figure above nil, "5:1" read as 5; undefined when blank or not understood. */
 const benchmarkOf = (t = '') => {
   const v = t.trim() ? Number(t.trim().replace(/\s*:\s*1$/, '')) : NaN;
