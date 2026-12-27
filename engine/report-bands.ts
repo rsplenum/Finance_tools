@@ -11,9 +11,8 @@
  * and fixed costs over sales) and left out when the two disagree (money-maths-checks).
  */
 import DATA from './data/report/bands.json';
-import RATIO_DATA from './data/ratios.json';
 import { GOING_RATE } from './loan-share';
-import { REPO, REPO_TEXT } from './repo-rate';
+import { REPO, underRepo } from './repo-rate';
 import { SENSE } from './sense';
 import { costsOf, projectReport, type ReportInput } from './report';
 
@@ -90,8 +89,7 @@ function rateFlags(x: ReportInput): BandFlag[] {
   const rows = [['rate', 'loan.ratePct', 'Interest rate', x.loan.ratePct], ['wcRate', 'wcRatePct', 'Interest rate on the limit', x.wcRatePct]] as const;
   return rows.flatMap(([id, field, label, v]) => {
     if (!isNum(v) || v >= RATE_FLOOR || v < SENSE.monthRate.below) return [];
-    const eq = `${label} ${v}% < RBI’s repo rate ${REPO_TEXT}`, says = RATIO_DATA.rate.says, question = `Is ${v}% right?`;
-    return [{ id, field, typed: v, usual: [RATE_FLOOR, GOING_RATE.pct], eq, says, question, text: `${eq}. ${says} ${question}`, source: REPO_SOURCE, key: `${id}:${RATE_FLOOR}:${v}` }];
+    return [{ id, field, typed: v, usual: [RATE_FLOOR, GOING_RATE.pct], ...underRepo(label, v), source: REPO_SOURCE, key: `${id}:${RATE_FLOOR}:${v}` }];
   });
 }
 

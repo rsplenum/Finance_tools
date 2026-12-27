@@ -355,7 +355,7 @@ export function OfficerBar({ status, alert, tone, thumb, open, onOpen, onClose, 
       onPointerUp={() => { y0.current = undefined; }} onPointerCancel={() => { y0.current = undefined; }}
       onClick={() => { if (done.current) { done.current = false; return; } act(); }}>
       {thumb}
-      <span class="officer-says" aria-live={inPad ? undefined : 'polite'}>{alert ? <><svg class="officer-mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z M8 6.5v3.2 M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /></svg><span>{alert}</span></> : <span>{status}</span>}</span>
+      <span class="officer-says" aria-live={inPad ? undefined : 'polite'}>{alert ? <><svg class="officer-mark" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z M8 6.5v3.2 M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" /></svg><span>{alert.replace(/(₹[\d.,]+) (?=L\b|Cr\b|lakh|crore)/g, '$1\u00a0')}</span></> : <span>{status}</span>}</span>
       <span class="officer-pull">{alert && !inPad ? <span>Review</span> : <span class="sr-only">{inPad ? SAY.close : 'Open the notepad'}</span>}
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={inPad ? 'M3.5 10 8 5.5l4.5 4.5' : 'M3.5 6 8 10.5 12.5 6'} fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
     </button>

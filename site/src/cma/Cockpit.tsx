@@ -176,7 +176,7 @@ export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, ask
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers: yours }],
     under: subordinated > 0 ? <div class="mt-3"><CheckCard id="cma-desk-quasi" checked={a.quasi ?? s.quasi} onChange={(quasi) => set({ ...a, quasi })} label={`Promoters’ loans of ${inLakhs(subordinated)} subordinated to the bank, counted as quasi-equity`} /></div> : undefined,
-    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyCmaSeat(s, a); setKept({ of: n.changes, moves }); put(n.s, n.changes); },
+    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyCmaSeat(s, a); set(PLANNED); setKept({ of: n.changes, moves }); put(n.s, n.changes); },
     ...(moved ? { changes: moves, effects: effectsOf(tried?.changes ?? []).map(line) } : wrote?.length ? { changes: wrote, effects: effectsOf(used).map(line) } : { changes: used.filter((u) => u.key !== 'case').map(line) }), onUndo: undo, onKeep: keep,
     after: run && run.short > 1 ? <p data-testid="cma-plan-short" class="mt-2 text-sm font-medium text-bad">The year closes {inLakhs(run.short)} short of cash at this limit.</p>
       : (a.capitalNext ?? 0) > 0 ? <p data-testid="cma-plan-when" class="mt-2 text-sm text-ink">Own capital: {inLakhs(a.capital ?? 0)} by the end of {fyLabels(s.startYear).est}, {inLakhs(a.capitalNext ?? 0)} in {y.fy}.</p> : undefined,

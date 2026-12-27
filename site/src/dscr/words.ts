@@ -526,7 +526,7 @@ export const N = {
     leadOne: 'A loss or a tax credit? Type it with a minus.',
     /** The base year, worked by the engine from the lines above it (REV7): never asked again. */
     base: (fy: string) => `FY ${fy}, calculated from these`, pbdit: 'Before interest, depreciation and tax', wc: 'Working-capital interest',
-    need: { on: 'Pick Yes or No.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
+    need: { on: 'Choose the years that size the loan.', line: 'Type the figure, 0 if none.', value: 'Type the value of the security.', ltv: 'Type the LTV, like 75.' },
     /** The result, in the report. */
     title: 'Maximum eligible loan on the audited years', books: 'What the books support', security$: 'What the security allows', asked: 'What you apply for',
     lowest: 'The lowest', keeps: (min: string, years: string) => `Keeps each of ${years} at a DSCR of ${min} or more, with this loan’s EMI in it.`,
@@ -808,29 +808,3 @@ export const STORY = {
     hints: 'Where each figure comes from',
   },
 };
-
-/** The check's head (MEND1b, the project report's MEND1 words where they say the same): the count of the lender's tests
- * missed, the cause of the weakest year, what reaches the benchmark, and the locks. */
-export const MEND = {
-  count: (missed: number, read: number) => (missed ? `${missed} of ${read} benchmarks missed.` : 'Every benchmark is met.'),
-  part: 'A part year of instalments.',
-  /** The loan's own two figures over the plans, which say theirs against them. */
-  asked: 'The loan as applied for',
-  /** The cause as a ledger (UX-41.1: never an equation in a sentence): its head, a figure a row, the short under a rule,
-   * the reason in words. */
-  cause: {
-    head: (fy: string) => `${fy}, the lowest year`,
-    cash: 'Cash available for the loan', service: 'Loan payments due', running: 'Of which, existing loans', average: 'A full year’s payments',
-    before: (fy: string) => `Cash available in ${fy}`, times: 'Times the payments due', level: 'The benchmark',
-    why: {
-      running: 'The existing loans use up the headroom: without them the year would meet the benchmark.',
-      heavy: 'It is the year of the highest loan repayments.', falls: 'The cash available for the loan falls that year.',
-      thin: (below: boolean) => `The business has ${below ? 'less' : 'only a little more'} cash than the payments due on its loans.`,
-    },
-  },
-  profit: 'More profit needed that year', cash: 'More cash needed that year',
-  profitPct: (pct: string) => `That is ${pct} more profit.`,
-  plans: { one: 'This plan works.', some: (n: number) => `Any of these ${['', '', 'two', 'three', 'four', 'five'][n] ?? n} works, smallest change first.` },
-  locks: { money: 'I cannot contribute more margin money', terms: 'The loan’s terms stay as applied for' },
-  locked: 'Every plan changes something you have kept fixed. Untick one to see the plans.',
-} as const;

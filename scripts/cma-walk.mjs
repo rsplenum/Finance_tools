@@ -84,7 +84,7 @@ async function walk([w, h, dark]) {
   ok(await p.getByTestId('cma-effects').evaluate((e) => !e.open), 'Effect on statements is not folded');
   const now = await asked(p), n = (c) => Number(c.count.match(/(\d+) officer/)?.[1] ?? c.count.match(/· (\d+)/)?.[1] ?? 0);
   ok(!now.ids.includes('mpbf') && !now.ids.includes('fund'), 'a warning the trial clears still stands', now); ok(n(now) < n(before), 'the count does not follow the trial', [before.count, now.count]);
-  ok((await words(p, '[data-testid="pad-preview"]'))[0] === 'Previewing changes', 'no "Previewing changes" on the notepad'); ok(/^Use these changes to preview/.test((await words(p, '[data-testid="pad-gate"]'))[0] ?? ''), 'the gate still asks for the benchmarks a passing trial meets'); if (SHOTS) { await atLimit(p); shots.push(await png(p, 900)); }
+  ok((await words(p, '[data-testid="pad-preview"]'))[0] === 'Showing your entered figures · checks reflect the trial', 'Case notes does not say whose figures it shows'); ok(/^Use these changes to preview/.test((await words(p, '[data-testid="pad-gate"]'))[0] ?? ''), 'the gate still asks for the benchmarks a passing trial meets'); if (SHOTS) { await atLimit(p); shots.push(await png(p, 900)); }
   const lv = await levels(p); ok(JSON.stringify(lv.glance) === JSON.stringify(lv.cockpit) && Object.values(lv.glance).every(Boolean), 'At a glance and the cockpit show different benchmarks', lv);
   if (SHOTS) {
     await pad(p, 'glance');

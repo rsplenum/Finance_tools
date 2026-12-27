@@ -11,7 +11,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { isoDate } from '../download';
 import { fileName, statementDoc } from './document';
 import { readBack as amountRead } from '../amount';
-import { SHARED, beyond, plain } from '../words';
 import { afterDraw, useStart, BUTTON, STEP_HEAD, ToolTitle, Choice, focusBox, goTo, HINT, keepYears, LABEL, RequiredBox, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
@@ -22,11 +21,11 @@ import { storyOf } from './answer';
 import { Rupee } from './Case';
 import { Scenarios } from '../worked/Scenarios';
 import type { ScenarioText } from '../worked/scenarios';
-import { changedInPlace, DocFactsForm, InPlace, LenderLines, needLinks, type Update } from './Calculator';
+import { DocFactsForm, InPlace, LenderLines, needLinks, type Update } from './Calculator';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { ASSUMED_SET, BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, statusText, tidyAmount, type AssumedLine, type Preview, type State } from './model';
+import { BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, statusText, tidyAmount, type AssumedLine, type Preview, type State } from './model';
 import {
   blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, factProblem, factsOf, factText,
   GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
@@ -737,80 +736,6 @@ function Working({ s, p }: { s: State; p: Preview }) {
     {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
     {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
     {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-  </div>;
-}
-
-/** The assumptions in their data file's order, so a line changed in place keeps its place. */
-const IN_ORDER = DEFAULTS_FILE.assumptions.map((a) => a.id);
-
-/**
- * What we filled in, as a term sheet (PIC2, Rahul, 13-11-2026: "We still haven't figured out the 'We filled in the rest'
- * section"): under each group's head, a ruled line for each assumption, what it is on the left and as taken on the
- * right, the way a lender's key facts statement or a "check your answers" page lays out what was settled. A tap on a
- * line opens its reason and Change. With `edit` (Simple mode), Change opens the line's own control right under it
- * (Rahul, 21-11-2026: "the change should happen right where the change button appears"), with Done and Put it back
- * beside it; the answer above moves as it is typed, and a line changed stays listed as changed by you. Without it, or for
- * a line with no control here, Change goes to its box in Expert mode. A figure on a line is the data file's own.
- */
-function Assumed({ p, onChange, edit }: { p: Preview; onChange: (where?: string) => void; edit?: { s: State; update: Update } }) {
-  const F = N.filled;
-  // The line open for a change, and for each line changed here, the line as it was listed and the case when Change was tapped.
-  const [open, setOpen] = useState<string>();
-  const [was, setWas] = useState<Record<string, { line: AssumedLine; s: State }>>({});
-  const box = useRef<HTMLDivElement>(null);
-  // The line's control takes the focus as it is drawn; on a touch screen its box waits for a tap (focusBox).
-  useLayoutEffect(() => {
-    if (!open) return;
-    const first = box.current?.querySelector<HTMLElement>('input:not([type=radio]), input:checked, select, textarea, input');
-    focusBox(first, { preventScroll: true });
-    box.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [open]);
-  const held = new Set(p.assumed.map((a) => a.id));
-  const lines = [...p.assumed, ...Object.values(was).map((w) => w.line).filter((l) => !held.has(l.id))]
-    .sort((x, y) => IN_ORDER.indexOf(x.id) - IN_ORDER.indexOf(y.id));
-  const rows = lines.map((a) => ({ ...a, mine: !held.has(a.id), why: plain(a.why), what: F.plain[a.id]?.[0] ?? a.what, shown: F.plain[a.id]?.[1] ?? a.shown }));
-  if (!rows.length) return null;
-  const groups = (Object.keys(F.groups) as (keyof typeof F.groups)[]).map((g) => [g, rows.filter((a) => (F.of[a.id] ?? 'profit') === g)] as const).filter(([, r]) => r.length);
-  const row = (id: string) => document.querySelector<HTMLDetailsElement>(`[data-testid="assumed-${id}"] details`);
-  const change = (a: AssumedLine) => {
-    if (!edit || !changedInPlace(a.id)) { onChange(a.where); return; }
-    const line = p.assumed.find((x) => x.id === a.id) ?? was[a.id]?.line ?? a;
-    setWas((w) => ({ ...w, [a.id]: { line, s: edit.s } }));
-    setOpen(a.id);
-  };
-  const done = (id: string) => { setOpen(undefined); const d = row(id); if (d) { d.open = false; d.querySelector('summary')?.focus(); } };
-  return <div data-testid="dscr-assumed" class="terms">
-    {groups.map(([g, list]) => <section key={g} aria-labelledby={`assumed-${g}`}>
-      <h3 id={`assumed-${g}`} class="terms-head">{F.groups[g]}</h3>
-      <ul class="terms-list">
-        {list.map((a) => <li key={a.id} data-testid={`assumed-${a.id}`} data-mine={a.mine || undefined} class="terms-row">
-          <details class="assumed" onToggle={(e) => { if (!(e.currentTarget as HTMLDetailsElement).open && open === a.id) setOpen(undefined); }}>
-            <summary class="terms-line">
-              <span class="terms-what">{a.what}</span>{' '}
-              <span class="terms-value">{a.mine ? <span class="inline-flex items-center gap-1.5"><Tick />{F.mine}</span> : a.shown}</span>
-              <svg aria-hidden="true" viewBox="0 0 16 16" class="assumed-chev"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              {/* Why, in one sentence, at a glance; the whole of it and where it comes from on tap (NEW4). */}
-              {a.reason && !a.mine && <span data-testid={`assumed-${a.id}-reason`} class="terms-reason">{a.reason}</span>}
-            </summary>
-            <div class="terms-why">
-              {beyond(a.why, a.mine ? undefined : a.reason) && <p>{beyond(a.why, a.mine ? undefined : a.reason).replace(/\.?$/, '.')}</p>}
-              <p class="mt-1">{SHARED.ownSet(ASSUMED_SET)}</p>
-              {a.where && open !== a.id && (edit && changedInPlace(a.id)
-                ? <button type="button" data-testid={`change-${a.id}`} class={`${QUIET}`} onClick={() => change(a)}>{F.change1}<span class="sr-only">: {a.what}</span></button>
-                : <a href={`#${a.where}`} class={`${QUIET}`} onClick={(e) => { e.preventDefault(); change(a); }}>{F.change1}<span class="sr-only">: {a.what}</span></a>)}
-            </div>
-            {edit && open === a.id && <div ref={box} data-testid={`in-place-${a.id}`} role="group" aria-label={`${F.change1}: ${a.what}`} class="terms-edit">
-              <InPlace id={a.id} s={edit.s} update={edit.update} />
-              <div class="mt-4 flex flex-wrap items-center gap-2">
-                <button type="button" data-testid={`done-${a.id}`} onClick={() => done(a.id)}
-                  class="inline-flex min-h-11 items-center rounded-full bg-ink px-5 text-base font-semibold text-canvas hover:bg-ink/85">{F.done}</button>
-                {a.mine && was[a.id] && <button type="button" data-testid={`back-${a.id}`} class={QUIET} onClick={() => edit.update(() => was[a.id].s)}>{F.back}</button>}
-              </div>
-            </div>}
-          </details>
-        </li>)}
-      </ul>
-    </section>)}
   </div>;
 }
 

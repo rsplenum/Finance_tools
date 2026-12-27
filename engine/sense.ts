@@ -1,5 +1,6 @@
 import DATA from './data/sense.json';
 import { parseAmount } from './parse';
+import { REPO, underRepo } from './repo-rate';
 import { SQFT_PER_SQM } from './units';
 import { inr, lakhCrore } from './util';
 
@@ -14,6 +15,7 @@ export type SenseKind =
   | 'big' // sales, a cost, a loan or a value: a few rupees is lakh left off
   | 'positive' // a rupee figure that cannot be nil or below (a loan asked)
   | 'rate' // an interest rate, % a year
+  | 'loanRate' // a bank loan's rate, % a year: asked about once under RBI's repo rate
   | 'growth' // a rise or fall, % a year
   | 'share' // a part of a whole, 0 to 100%
   | 'months' // a tenure in months
@@ -69,6 +71,8 @@ export function senseOf(kind: SenseKind, text: string): Sense | undefined {
     return undefined;
   }
   switch (kind) {
+    case 'loanRate':
+      return senseOf('rate', text) ?? (v < REPO.pct ? check(underRepo('Interest rate', v).text) : undefined);
     case 'rate': {
       const [lo, hi] = D.rate.usual;
       if (v < 0) return wrong('A rate cannot be below zero.');

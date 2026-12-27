@@ -80,6 +80,8 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   // held down does nothing more.
   const [needed, setNeeded] = useState<string>();
   const onEnter = (e: KeyboardEvent) => {
+    // A step of cards alone has no box to take the focus: its question holds it, and Enter there moves on as Continue does.
+    if (e.key === 'Enter' && step !== c.answer && (e.target as HTMLElement).id === `step-${step}-h`) { e.preventDefault(); if (!e.repeat) press(); return; }
     const el = enterBox(e);
     if (!el) return;
     e.preventDefault();

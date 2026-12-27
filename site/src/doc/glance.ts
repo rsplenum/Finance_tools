@@ -141,9 +141,18 @@ function figureRows(marks: Mark[], top: number, cw: number, lines: { name: strin
   return top + (lines.length - 1) * ROW;
 }
 
+/** A panel's title with its unit at the right. A title too wide for both breaks at its words, the unit on its last line. Returns the room the extra lines take. */
+function titleRow(marks: Mark[], title: string, top: number, width: number, unit?: string): number {
+  const room = width - (unit ? roughWidth(unit, LABEL) + 10 : 0), lines: string[] = [''];
+  for (const w of title.split(' ')) { const on = `${lines[lines.length - 1]} ${w}`.trim(); if (lines[lines.length - 1] && roughWidth(on, TITLE, true) > room) lines.push(w); else lines[lines.length - 1] = on; }
+  const more = (lines.length - 1) * (TITLE + 4);
+  lines.forEach((s, i) => marks.push({ k: 'text', x: 0, y: top + 12 + i * (TITLE + 4), s, size: TITLE, bold: true, tone: 'ink' }));
+  if (unit) marks.push({ k: 'text', x: width, y: top + 12 + more, s: unit, size: LABEL, tone: 'muted', anchor: 'end' });
+  return more;
+}
+
 function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, unit?: string): number {
-  marks.push({ k: 'text', x: 0, y: top + 12, s: d.title, size: TITLE, bold: true, tone: 'ink' });
-  if (unit) marks.push({ k: 'text', x: width, y: top + 12, s: unit, size: LABEL, tone: 'muted', anchor: 'end' });
+  top += titleRow(marks, d.title, top, width, unit);
   const tight = d.rows.some((r) => r.tight);
   const kEnd = key(marks, top + 32, width, [
     { tone: 'g1', kind: 'box', text: d.names.cash }, { tone: 'navy', kind: 'box', text: d.names.due },
@@ -174,8 +183,7 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
 }
 
 function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: string): number {
-  marks.push({ k: 'text', x: 0, y: top + 12, s: p.title, size: TITLE, bold: true, tone: 'ink' });
-  if (unit) marks.push({ k: 'text', x: width, y: top + 12, s: unit, size: LABEL, tone: 'muted', anchor: 'end' });
+  top += titleRow(marks, p.title, top, width, unit);
   const present = segsOf(p);
   const kEnd = key(marks, top + 32, width, [...present.map((k) => ({ tone: TONES[k], kind: 'box' as const, text: p.names[k] })), { tone: 'marigold', kind: 'bracket', text: p.names.ebitda }]);
   const n = p.rows.length, cw = (width - GUTTER) / Math.max(1, n), bw = Math.min(cw * 0.46, 40), plot = kEnd + 14, base = plot + PH;

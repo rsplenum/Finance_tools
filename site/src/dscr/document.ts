@@ -74,7 +74,6 @@ export function fileName(s: State, p: Preview, ext: 'pdf' | 'xlsx' | 'docx'): st
 
 const dmy = (iso: string) => iso.split('-').reverse().join('-');
 const lower = (t: string) => (/^[A-Z]{2}/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
-const given = (t: string) => onPaper(t) || 'Still needed';
 
 /** A cell showing the view's words, with the engine's figure beside them for the Excel copy. */
 function cell(text: string, value: number | undefined, kind: Figure['kind']): Cell {

@@ -685,8 +685,6 @@ const IN_ROWS: Record<string, string[]> = {
 };
 /** Every assumption is changed where it is listed (DSCR7, point 2, as a class: tests/dscr-in-place.test.ts holds it). */
 export const IN_PLACE = new Set([...Object.keys(IN_ROWS), 'method', 'target', 'start', 'loanStart', 'promoters', 'pastSplit', 'losses', 'lossesBefore', 'drawings', 'drawingsFlat']);
-/** Whether an assumption is changed where it is listed. */
-export const changedInPlace = (id: string) => IN_PLACE.has(id);
 
 /**
  * An assumption changed where it is listed (Rahul, 21-11-2026: "the change should happen right where the Change button

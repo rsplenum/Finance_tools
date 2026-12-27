@@ -53,6 +53,12 @@ describe('a figure that alone makes the case absurd is said with its likely slip
     expect(senseOf('rate', '1.5')?.text).toContain('type 18.'); // 1.5 × 12
     expect(senseOf('rate', '10.5')).toBeUndefined();
   });
+  it('a bank loan under the repo rate is asked about once, softly; at it or over it says nothing', () => {
+    expect(senseOf('loanRate', '5')).toEqual({ level: 'check', text: 'Interest rate 5% < RBI’s repo rate 6.00%. Banks price a loan above the rate RBI lends to them at. Is 5% right?' });
+    expect(senseOf('loanRate', '1.5')?.text).toContain('type 18.'); // the month's rate still speaks first
+    expect(senseOf('loanRate', '6')).toBeUndefined();
+    expect(senseOf('rate', '5')).toBeUndefined();
+  });
   it('a tenure of 0 years is wrong; 99 years names 8.25 as months', () => {
     expect(senseOf('years', '0')?.level).toBe('wrong');
     expect(senseOf('years', '99')?.text).toContain('type 8.25'); // 99 / 12 = 8.25
@@ -87,7 +93,7 @@ describe('a figure that alone makes the case absurd is said with its likely slip
 
 describe('the boxes find their kind by id', () => {
   it.each([
-    ['fld-tl-rate', 'rate'], ['cell-rate-0', 'rate'], ['fld-tenure', 'months'], ['years-in', 'years'], ['fld-floors', 'count'],
+    ['fld-tl-rate', 'rate'], ['fld-fd-rate', 'loanRate'], ['loan-0-rate', 'loanRate'], ['fld-proj-wcRate', 'loanRate'], ['cell-rate-0', 'rate'], ['fld-tenure', 'months'], ['years-in', 'years'], ['fld-floors', 'count'],
     ['fld-cma-0-sales', 'big'], ['fld-amount', 'positive'], ['fld-tl-moratorium', 'holiday'], ['fld-salesGrowth', 'growth'],
   ])('%s is a %s box', (id, kind) => expect(kindOf(id)).toBe(kind));
   it('a box with its own check says that, and `false` says nothing', () => {

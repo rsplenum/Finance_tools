@@ -97,7 +97,7 @@ function Methods({ c, a, held, put }: { c: DscrCase; a: DscrSeat; held: boolean;
   const least = Math.min(...rows.map((r) => r.interest));
   return <fieldset class="cock-methods" data-testid="dscr-methods" disabled={held}>
     <legend>Repayment methods compared</legend>
-    <table>
+    <div class="cock-wide"><table>
       <thead><tr><th scope="col">Method</th><th scope="col">First instalment (₹)</th><th scope="col">Total interest (₹)</th><th scope="col">Lowest DSCR</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.style} data-testid={`dscr-method-${r.style}`} data-on={r.style === on || undefined}>
         <th scope="row"><label><input type="radio" name="dscr-method" checked={r.style === on} onChange={() => put({ style: r.style })} />{STYLE_WORDS[r.style]}</label></th>
@@ -105,7 +105,7 @@ function Methods({ c, a, held, put }: { c: DscrCase; a: DscrSeat; held: boolean;
         <td class="num" data-least={Math.round(r.interest) === Math.round(least) || undefined}>{inr(Math.round(r.interest))}</td>
         <td class={`num ${r.meets ? 'text-ok' : 'text-bad'}`}>{r.minimum ? ratio(r.minimum.dscr, c.target.minimum) : '—'} <span aria-hidden="true">{r.meets ? '✓' : '✗'}</span><span class="sr-only">{r.meets ? 'Meets both benchmarks' : 'Falls short'}</span></td>
       </tr>)}</tbody>
-    </table>
+    </table></div>
   </fieldset>;
 }
 
@@ -176,7 +176,7 @@ export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, w
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers }],
     under: <Methods c={c} a={a} held={held.has('style')} put={(k) => set({ ...a, ...k })} />,
-    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyDscrSeat(s, a); setKept({ of: n.changes, effects }); put(n.s, n.changes); },
+    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyDscrSeat(s, a); set(PLANNED); setKept({ of: n.changes, effects }); put(n.s, n.changes); },
     ...(moved ? { changes: moves, effects } : { changes: used, effects: kept?.of === used ? kept.effects : undefined }), onUndo: undo, onKeep: keep,
     checks, benchmarks: { fields: [...(c.target.average === undefined ? [] : [fieldOf('average', 'average DSCR', 'least', START.average, own)]), ...(c.target.minimum === undefined ? [] : [fieldOf('lowest', 'lowest DSCR', 'least', START.minimum, own)])], set: own,
       onSet: (n) => update((t) => ({ ...t, target: { average: n?.average ?? START.average.toFixed(2), minimum: n?.lowest ?? START.minimum.toFixed(2) } })) },
