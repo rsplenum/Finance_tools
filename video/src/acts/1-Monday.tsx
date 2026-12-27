@@ -52,7 +52,7 @@ export const Monday = () => {
       <div style={{ ...type(big, C.ink, 700), lineHeight: 0.8, transform: `translateY(${-50}%) scale(${1 + hit * 0.07})`, transformOrigin: tall ? '100% 50%' : '0 100%', marginBottom: tall ? 0 : -big * 0.3 }}>{count}</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: tall ? 8 : 10, transform: tall ? 'translateY(-50%)' : undefined }}>
         <Rise text="financial reports" at={F + 7} gap={5} size={tall ? 80 : 66} color={C.ink} weight={600} />
-        <div style={{ transform: `scale(${1 + (1 - Math.min(1, stamp)) * 0.35 + Math.exp(-Math.max(0, f - T.monday) / 5) * 0.04})`, transformOrigin: '0 50%', opacity: f >= T.monday - 1 ? 1 : 0 }}><div style={type(tall ? 124 : 96, C.bad, 700)}>{say('by Monday')}</div></div>
+        <div style={{ transform: `scale(${1 + (1 - Math.min(1, stamp)) * (tall ? -0.3 : 0.35) + Math.exp(-Math.max(0, f - T.monday) / 5) * 0.04})`, transformOrigin: '0 50%', opacity: f >= T.monday - 1 ? 1 : 0 }}><div style={type(tall ? 124 : 96, C.bad, 700)}>{say('by Monday')}</div></div>
       </div>
     </div></Smear>}
     <Light swingAt={swing(f, F)} />
