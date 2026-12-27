@@ -26,21 +26,21 @@ describe('the first limit from one fact (NEW3)', () => {
     expect(r.aboveLine).toBe(true);
   });
   /*
-   * CMA3: the line is tested on the need, not the limit. By hand, ₹22 crore of sales: need 22 × 25% = ₹5.5 crore, above
-   * the line; margin 22 × 5% = ₹1.1 crore; limit 5.5 − 1.1 = ₹4.4 crore, under it (the second route: 22 × 20% = 4.4).
-   * Before CMA3 the warning tested the limit and stayed silent here.
+   * D-POL-95 (Rahul, 27-12-2026): the ceiling is on the working-capital limit, the bank's finance, not on the requirement.
+   * By hand, ₹22 crore of sales: need 22 × 25% = ₹5.5 crore; margin 22 × 5% = ₹1.1 crore; limit 5.5 − 1.1 = ₹4.4 crore, within
+   * it (the second route: 22 × 20% = 4.4). Under CMA3 the need was tested, and the second method was named here in error.
    */
-  it('warns when the need is above ₹5 crore though the limit is under it (₹22 crore of sales)', () => {
+  it('keeps the turnover method when the limit is within ₹5 crore though the need is above it (₹22 crore of sales)', () => {
     const r = firstLimit(2200 * L) as FirstLimit;
     expect([r.need, r.margin, r.limit, r.check]).toEqual([550 * L, 110 * L, 440 * L, 440 * L]);
-    expect(r.aboveLine).toBe(true);
+    expect(r.aboveLine).toBe(false);
   });
-  // At the line: ₹20 crore of sales needs exactly ₹5 crore (20 × 25%), not above it, so no warning; one rupee of need
-  // more, from ₹20,00,00,004 of sales (2,00,00,00,004 × 25% = 5,00,00,001), and it shows.
-  it('is strict at the line: ₹20 crore of sales no, ₹20,00,00,004 yes', () => {
-    const at = firstLimit(2000 * L) as FirstLimit, over = firstLimit(2000 * L + 4) as FirstLimit;
-    expect([at.need, at.limit, at.aboveLine]).toEqual([500 * L, 400 * L, false]);
-    expect([over.need, over.aboveLine]).toEqual([500 * L + 1, true]);
+  // At the ceiling, Rahul's own figures: ₹25 crore of sales, a ₹6.25 crore need, a limit of exactly ₹5 crore, not above it;
+  // ₹25,00,00,005 of sales gives a limit of ₹5,00,00,001 (20%), and the second method takes over.
+  it('is strict at the ceiling: ₹25 crore of sales no, ₹25,00,00,005 yes', () => {
+    const at = firstLimit(2500 * L) as FirstLimit, over = firstLimit(2500 * L + 5) as FirstLimit;
+    expect([at.need, at.limit, at.aboveLine]).toEqual([625 * L, 500 * L, false]);
+    expect([over.limit, over.aboveLine]).toEqual([500 * L + 1, true]);
   });
   it('never takes a missing or odd figure as one', () => {
     for (const v of [0, -5, Number.NaN]) expect('needs' in firstLimit(v)).toBe(true);
@@ -178,18 +178,17 @@ describe('the years ahead as estimates (NEW3)', () => {
  *   2027-28: sales 560; stock (336 + 56 + 8.1) ÷ 3 = 133.36667, debtors 112, cash 135.26111, other 20: current assets 400.62777;
  *   current liabilities bank 100 + creditors 84 + term loan due 10 + other 25 = 219; net working capital 181.62777.
  *   Need 560 × 25% = 140; margin 560 × 5% = 28. The limit is the lower of 140 − 28 = 112 and 140 − 181.62777 = −41.62777,
- *   not below nil: ₹0. The firm's own working capital covers the need, so the turnover method leaves no bank limit; but
- *   the need, ₹140 crore, is far above ₹5 crore, where lenders work the limit out by the gap: the warning shows.
+ *   not below nil: ₹0. The firm's own working capital covers the need, so the turnover method leaves no bank limit. A nil
+ *   limit is within the ₹5 crore ceiling, which is on the limit (D-POL-95), so nothing is flagged on it.
  */
 describe('a big business with a nil limit (CMA3)', () => {
   const CR = 100 * L, N: CmaInput = { startYear: 2026, existingLimit: 0, figures: { a3: inRupees(Object.fromEntries(Object.entries(M).map(([k, v]) => [k, v * 500])) as Figures) } };
   const a = projectAhead(N, 560 * CR) as Ahead, r = cma({ ...N, figures: { ...N.figures, ...a.figures } }) as Cma, t = r.turnover.at(-1)!;
-  it('works case N by hand: need ₹140 crore, no bank limit, and the warning', () => {
+  it('works case N by hand: need ₹140 crore, no bank limit, so no ceiling to pass', () => {
     expect([t.turnover, t.need, t.margin]).toEqual([560 * CR, 140 * CR, 28 * CR]);
     expect(Math.abs(t.nwc - 181.62777 * CR)).toBeLessThan(1000); // whole rupees on each figure, against the hand route
     expect(r.limit).toBe(0);
-    expect(r.aboveLine).toBe(true);
-    expect(r.flags.find((f) => f.id === 'ceiling')?.text).toBe('This business needs ₹1,40,00,00,000 of working capital, more than ₹5 crore, so lenders work its limit out by the working-capital gap (the second method), not the turnover method');
+    expect([r.aboveLine, r.flags.some((f) => f.id === 'ceiling')]).toEqual([false, false]);
   });
   it('keeps the small business silent: case M at ₹121 lakh, need ₹30.25 lakh', () => {
     const m = projectAhead(CASE_M, 121 * L) as Ahead, rm = cma({ ...CASE_M, figures: { ...CASE_M.figures, ...m.figures } }) as Cma;

@@ -39,9 +39,10 @@ import type { Assumption, DeskConfig } from '../desk/contract';
 import { DeskFoot, useDesk } from '../desk/useDesk';
 import { OfficerAsks } from '../desk/OfficerAsks';
 import { HintsTick, hintsOn, inLakhs } from '../desk/inputs';
-import { reportPages } from '../desk/pages';
+import { glancePart, reportPages } from '../desk/pages';
 import { usePaid, viability } from '../desk/gate';
-import { Cockpit } from './Cockpit';
+import { Cockpit, type CmaTrial } from './Cockpit';
+import { cmaDoc } from './document';
 import { CmaFiles, assumedRows, briefOf, basisEdit, basisRows, caseNotes, usePadDoc } from './desk';
 import { WHY } from './hints';
 import { cmaAsks, cmaNotes } from './officer-notes';
@@ -342,6 +343,9 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const [explain, setExplain] = useState(false), hints = hintsOn(pro, explain);
   const whyOf = (id: Stop) => [id === 'figures' ? F.wayHint : id === 'statement' ? F.statementWhy : id === 'b-in' && way === 'read' ? F.bookWhy.read : undefined, hints ? WHY[id] : undefined].filter(Boolean).join(' ');
   const asks = useMemo(() => (books && pAll.view && !pAll.blocked ? cmaAsks(fit) : []), [fit, books, !!pAll.view, pAll.blocked]), notes = useMemo(() => cmaNotes(asks), [asks]);
+  // While the cockpit holds changes not used yet, the officer reads those: each query, the bar and At a glance (UX-98.2).
+  const [trial, setTrial] = useState<CmaTrial>(), tryAll = useMemo(() => trial && preview(trial.s), [trial]);
+  const live = useMemo(() => (trial ? cmaAsks(trial.s, trial.short) : asks), [trial, asks]);
   const section = (id: Exclude<Stop, 'check'>) => pop.place(id, <section key={id} data-step={id} hidden={head !== id && pop.at !== id} aria-labelledby={`step-${id}-h`} class="@container max-w-3xl">
     <h2 id={`step-${id}-h`} tabIndex={-1} class={pop.at === id ? 'sr-only' : STEP_HEAD}>{F.heads[id]}</h2>
     {whyOf(id) && <p data-testid={`cma-says-${id}`} class="mt-1 max-w-prose text-base text-ink-muted text-pretty">{whyOf(id)}</p>}
@@ -355,19 +359,19 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   // a lender's levels with what is left, how the gap is met, Forms I to VI, what is assumed and the files.
   const v = p.view, last = v?.limits.find((l) => l.key === 'limit');
   const lastFy = v?.years.at(-1)?.replace(/ \(.*$/, '') ?? '';
-  const above = v?.aboveNeed, penN = pencilCount(fit, ink);
+  const above = v?.aboveLimit, penN = pencilCount(fit, ink);
   const gapsLeft = way !== 'none' && !(books && v && last) ? gaps : undefined;
   const said = gapsLeft?.length ? gapWords(gapsLeft, (h) => lowerFirst(FULL[h]), F.nFigures) : undefined;
   const off = books ? p.needs[0] : shown.needs?.[0];
   const leaves = way === 'none' ? F.firstLeavesNone : !gapsLeft ? F.firstLeaves : said ? F.firstGaps(said.years, said.what) : off ? F.firstOff(off) : F.firstLeaves;
   const reading_ = v && last && books
     ? <Reading q={F.asked} state={above ? 'wait' : last.n > 0 ? 'carries' : 'cannot'} pencil={penN > 0}
-      text={above ? (last.n > 0 ? F.readingAbove(last.text, lastFy, above) : F.readingAboveNil(lastFy, above)) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy)} banker={F.banker}>
+      text={above ? F.readingAbove(above, lastFy) : last.n > 0 ? F.reading(last.text, lastFy) : F.readingNil(lastFy)} banker={F.banker}>
       {penN > 0 && <p data-testid="cma-pencil" class={`${HINT} mt-3`}>{F.pencil(penN)}</p>}
       {above && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={v.limits.filter((l) => !(noToday && l.key === 'today')).map((l) => ({ ...l, testid: `cma-front-${l.key}` }))} /></div>
     </Reading>
-    : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit), rs(one.need)) : F.firstReading(rs(one.limit))} banker={one.aboveLine ? F.above : F.firstBanker(rs(one.need), rs(one.margin))}>
+    : one ? <Reading q={F.asked} state="wait" pencil text={one.aboveLine ? F.firstAbove(rs(one.limit)) : F.firstReading(rs(one.limit))} banker={one.aboveLine ? F.above : F.firstBanker(rs(one.need), rs(one.margin))}>
       <p data-testid="cma-first-leaves" class={`${HINT} mt-3`}>{leaves}</p>
       {one.aboveLine && <p data-testid="cma-above" class={`${HINT} mt-1`}>{F.above}</p>}
       <div class="mt-6 max-w-xl"><AmountBars short unit={F.sampleNote} rows={[
@@ -388,7 +392,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
   const padPages = useMemo(() => (made ? reportPages(made.doc, paid || example) : []), [made, paid, example]);
   const totals: Record<string, { label: string; value: string }> = {
     ...(v && last && books ? { limit: { label: `Assessed limit, ${lastFy}`, value: last.text } } : one && !one.aboveLine ? { ahead: { label: F.review.bank, value: rs(one.limit) } } : {}) };
-  const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
+  const parts = caseNotes({ s, fit, pencil, way, stops, lefts, asks: live, whole: books, salesNow, salesBad, set: setS, setWay: pickWay, setSales, toBox, open: (id) => (head === LAST ? pop.open(id) : goHead(id)), totals });
   const basis = basisRows(fit, figures), ruleRows: Assumption[] = [...assumedRows(way, fit.quasi, toBox), ...(way === 'none' ? [] : rules.map((r) => ({ id: `rule-${r.id}`, what: r.what, why: r.why, ...briefOf(`rule-${r.id}`, r.shown, r.why) })))];
   const typed = (x: string) => (x.trim() ? `₹${tidyAmount(x)}` : undefined);
   const kpis: SheetKpi[] = [
@@ -397,13 +401,16 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     { id: 'last-sales', label: 'Last year’s sales', value: typed(s.figures[LATEST].sales) },
     { id: 'limit', label: 'Existing limit', value: typed(s.existingLimit) },
   ];
-  const pane = desk.pane({ queries: asks, parts, left: total, figures, stuck: pAll.blocked, gate: gated ? F.notes.gate : undefined, toNext: () => { const to = all[0]; if (to) toBox(to.to); },
-    ...(cmaLv ? { verdict: `${wordHead(workWords(misses, cmaLv.waiting))}${last ? ` · MPBF ${inLakhs(last.n)}` : ''}` } : {}),
+  const liveLimit = tryAll ? tryAll.view?.limits.find((l) => l.key === 'limit') : last;
+  const tryGlance = useMemo(() => { const d = trial && tryAll && today_ ? cmaDoc(trial.s, tryAll, today_, cmaAhead, way) : undefined; return d && glancePart(d); }, [trial, tryAll, today_, cmaAhead, way]);
+  const pane = desk.pane({ queries: live, parts, left: total, figures, stuck: pAll.blocked, gate: gated ? (trial?.lv.stands ? F.notes.gateTry : F.notes.gate) : undefined, toNext: () => { const to = all[0]; if (to) toBox(to.to); },
+    ...(cmaLv ? { verdict: `${wordHead(workWords((trial?.lv ?? cmaLv).missCount, (trial?.lv ?? cmaLv).waiting))}${liveLimit ? ` · MPBF ${inLakhs(liveLimit.n)}` : ''}` } : {}),
+    ...(trial ? { preview: { glance: tryGlance } } : {}),
     known: { kpis }, assumed: { lines: [], rows: [...basis, ...ruleRows], editLine: () => undefined, editRow: (a) => basisEdit(fit, a, put) },
     ...(made ? { paper: { doc: made.doc, pages: padPages, counted: made.pages, files: <CmaFiles s={fit} p={pAll} ahead={cmaAhead} way={way} total={made.pages.total} /> } } : {}),
   });
   const toBooks = (w: Way) => { setWay(w); const to = w === 'read' ? 'statement' : 'b-in'; if (head === LAST) pop.open(to); else goHead(to); };
-  const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} aria-labelledby={`step-${LAST}-h`} class="ans-page">
+  const answerPage = <section key={LAST} data-step={LAST} hidden={head !== LAST} data-answered={head === LAST && cmaLv ? '' : undefined} aria-labelledby={`step-${LAST}-h`} class="ans-page">
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{F.heads.check}</h2>
     <div class={MEASURE}>
     {!cmaLv && <div class="max-w-3xl" aria-live="polite">{reading_}</div>}
@@ -415,7 +422,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} undo={undoPlan} keep={() => setUsed([])} gated={gated} mend={misses > 0} asks={{ n: asks.length, onReview: () => desk.review() }} />
+      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} undo={undoPlan} keep={() => setUsed([])} gated={gated} mend={misses > 0} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />
         : <div class="mt-10"><Result s={fit} p={pAll} left={all} go={toBox} stopped={stopped} said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>}
       {pAll.view && !gated && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
     </>}

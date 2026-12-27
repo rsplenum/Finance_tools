@@ -91,6 +91,9 @@ export interface OfficerAdapter {
   verdict?: string;
   /** Said while the case does not stand: the report's pages are out of reach until it does. */
   gate?: string;
+  /** The sliders hold changes not used yet: the queries are the changed case's, and so is `glance`, its one-page summary. The
+   * forms and the files stay the case's own. */
+  preview?: { glance?: Part };
   /** Goes to the next question left. */
   toNext: () => void;
   /** What is known before the figures are ready. */

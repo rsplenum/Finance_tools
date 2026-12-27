@@ -11,7 +11,7 @@ import DATA from '../../../engine/data/cma-officer.json';
 import { fyLabels, type Figures } from '../../../engine/cma';
 import { inr } from '../../../engine/util';
 import { CheckCard, HINT, STATE, TextField } from '../fields';
-import { CockpitDesk, CompareTable, type CockpitAdapter, type CushionCell, type DeskLever } from '../desk/Cockpit';
+import { CockpitDesk, CompareTable, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
 import { STANCES } from '../desk/stances';
 import { inLakhs } from '../desk/inputs';
 import { lakhFig } from '../board-model';
@@ -21,7 +21,7 @@ import { misread } from '../words';
 import { lowerFirst } from '../clients/books';
 import { amountOf, cmaBench, inputOf, tidyAmount, type CmaState } from './model';
 import { benchmarksOf, readingOf, type CmaChange, type LevelsView } from './levers';
-import { PLANNED, applyCmaSeat, sameSeat, trim, type CmaVersion } from './seat';
+import { PLANNED, applyCmaSeat, effectsOf, sameSeat, trim, type CmaVersion } from './seat';
 import { WORDS, useStances, type StanceFor, type StanceSeat } from './stances';
 
 type Update = (f: (s: CmaState) => CmaState) => void;
@@ -69,6 +69,43 @@ function leversOf(s: CmaState, run: CmaRun, a: CmaSeat, held: Set<string>, put: 
   };
 }
 
+/** What the reader's own changes are, each from its slider: the limit, the capital, the promoters' loans, the days, the
+ * growth, the margin, then the drawings (Rahul, UX-98.3). */
+export function leverMoves(s: CmaState, a: CmaSeat): Moved[] {
+  const x = inputOf(s), at = seatRead(x), out: Moved[] = [], loans = withSeat(x, a).input.figures.proj?.promoterLoans ?? 0;
+  const add = (key: string, label: string, was: string, now: string) => { if (was !== now) out.push({ key, label, was, now }); };
+  const own = (a.capital ?? 0) + (a.capitalNext ?? 0), nil = (n: number) => (n ? money(n) : 'Nil'), days = (n: number) => `${Math.round(n)} days`;
+  if (a.limit !== undefined) add('limit', 'CC limit', money(at.limit ?? 0), money(a.limit));
+  if (own) add('own', 'Own capital infused', 'Nil', money(own));
+  if (a.quasi !== undefined && a.quasi !== s.quasi && loans) add('quasi', 'Promoters’ loans subordinated', nil(a.quasi ? 0 : loans), nil(a.quasi ? loans : 0));
+  for (const [k, label] of [['stockDays', 'Stock holding days'], ['debtorDays', 'Debtor days'], ['creditorDays', 'Creditor days']] as const) if (a[k] !== undefined) add(k, label, days(at[k] ?? 0), days(a[k]!));
+  for (const [k, label] of [['growth', 'Sales growth'], ['margin', 'Gross margin']] as const) if (a[k] !== undefined) add(k, label, pct((at[k] ?? 0) / 10), pct(a[k]! / 10));
+  if (a.drawings !== undefined) add('drawings', 'Drawings', nil(at.drawings ?? 0), nil(a.drawings));
+  return out;
+}
+
+/** What a stance does before it asks for capital, and the limit it cannot hold: said from its own seat (Rahul, UX-98.1). */
+export function stanceNotes(s: CmaState, f?: StanceSeat): { first?: string; below?: string } {
+  if (!f) return {};
+  const x = inputOf(s), loans = x.figures.proj?.promoterLoans ?? 0, held = x.existingLimit ?? 0, limit = f.seat.limit ?? seatRead(x).limit ?? 0, b = f.below;
+  const loan = f.seat.quasi && !s.quasi && loans > 0 ? `subordinates the promoters’ loans of ${inLakhs(loans)} first` : '', keeps = held > 0 && !b && limit >= held ? (limit > held ? `keeps the limit above the existing ${inLakhs(held)}` : `keeps the existing limit of ${inLakhs(held)}`) : '';
+  const does = [loan, keeps].filter(Boolean).join(' and ');
+  return {
+    ...(does ? { first: `It ${does}.` } : {}),
+    ...(b ? { below: `The figures support a limit of ${inLakhs(b.limit)}, less than the existing ${inLakhs(b.existing)}.${b.fails ? ` At the existing limit${b.pressed ? `, with ${WORDS[f.id].test}` : ''}, ${failSaid(b.fails)}.` : ''}` } : {}),
+  };
+}
+/** The benchmark that stops the existing limit, and by how much. */
+const failSaid = (b: NonNullable<NonNullable<StanceSeat['below']>['fails']>) => {
+  const by = b.short !== undefined ? inLakhs(b.short) : '';
+  switch (b.id) {
+    case 'mpbf': return `the limit is ${by} above the assessed MPBF`;
+    case 'cash': return `the year closes ${by} short of cash`;
+    case 'fund': return `${by} of short-term funds pays for long-term uses`;
+    default: return `${lowerFirst(b.label).replace(/^(tOL|dSCR|iSCR)/, (t) => t.toUpperCase())} is ${b.value === undefined ? 'missed' : `${b.value.toFixed(2)} against ${b.at === 'most' ? '≤' : '≥'} ${b.level.toFixed(2)}`}`;
+  }
+};
+
 /** The cushion's cells, each the engine's room: "over" where nothing failed in the range tried. */
 export function cushionCells(f?: CmaFragility): CushionCell[] {
   const tone = f ? cmaRoomTones(f) : {}, two = (n: number) => String(+n.toFixed(2));
@@ -89,31 +126,41 @@ export interface CockpitProps {
   s: CmaState; lv: LevelsView; update: Update;
   put: (at: CmaState, changes: CmaChange[]) => void; used: CmaChange[]; undo: () => void; keep: () => void;
   gated: boolean; mend: boolean; asks?: CockpitAdapter['asks']; why?: ComponentChildren;
+  /** The answers as the sliders would leave them while they hold changes, for the notepad; nothing once they do not. */
+  onTrial?: (t: CmaTrial | undefined) => void;
 }
+/** An arrangement being tried: the answers it would write, the cash it lacks at its limit, and its reading. */
+export interface CmaTrial { s: CmaState; short: number; lv: LevelsView }
 
-export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, asks, why }: CockpitProps) {
+export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, asks, why, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: CmaSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<CmaLock[]>([]);
   const a = arr.on === key ? arr.a : PLANNED, set = (n: CmaSeat) => setArr({ on: key, a: trim(s, n) });
-  const { c, levels } = useMemo(() => cmaBench(s), [fig]), x = useMemo(() => inputOf(s), [fig]), base = useMemo(() => seatRun(x), [fig]);
+  const { levels } = useMemo(() => cmaBench(s), [fig]), asked = s.loanCase || undefined, x = useMemo(() => inputOf(s), [fig]), base = useMemo(() => seatRun(x), [fig]);
   const moved = Object.keys(a).length > 0, run = useMemo(() => (moved ? seatRun(x, a) : base), [fig, a]);
   const now = useMemo(() => (moved ? run && readingOf(run, s) : lv), [run, lv]);
   const [rested, setRested] = useState<{ room?: CmaFragility; on: CmaSeat }>();
-  useEffect(() => { const t = setTimeout(() => setRested({ on: a, room: cmaFragilityOf(x, a, { case: c, levels }) }), 180); return () => clearTimeout(t); }, [a, fig]);
+  useEffect(() => { const t = setTimeout(() => setRested({ on: a, room: cmaFragilityOf(x, a, { case: asked, levels }) }), 180); return () => clearTimeout(t); }, [a, fig]);
 
   const has = base && leversOf(s, base, a, new Set(), () => undefined, base.r.limit), there = new Set(has ? has.yours.map((l) => l.id) : []);
   const locked = KEEPS.filter((k) => locks.includes(k.id) && k.levers.some((id) => there.has(id))), lockedAt = locked.map((k) => k.id).join();
-  const most = amountOf(s.promotersMost), ask = useMemo<StanceFor | undefined>(() => (base ? { x, ask: { case: c, levels, locked: [...locked.flatMap((k) => [...k.holds]), 'months'] as MakeAsk['locked'], ...(most !== undefined && most >= 0 ? { capitalMost: most } : {}) } } : undefined), [fig, lockedAt]);
+  const most = amountOf(s.promotersMost), ask = useMemo<StanceFor | undefined>(() => (base ? { x, ask: { case: asked, levels, locked: [...locked.flatMap((k) => [...k.holds]), 'months'] as MakeAsk['locked'], ...(most !== undefined && most >= 0 ? { capitalMost: most } : {}) } } : undefined), [fig, lockedAt]);
   const st = useStances(ask);
-  const changes = useMemo(() => (moved ? applyCmaSeat(s, a).changes : used), [a, fig, used]);
+  const tried = useMemo(() => (moved ? applyCmaSeat(s, a) : undefined), [a, fig]), moves = useMemo(() => leverMoves(s, a), [a, fig]);
+  // The notepad follows a slider a beat behind it, and lets go at once.
+  useEffect(() => { if (!tried || !run || !now) { onTrial?.(undefined); return; } const t = setTimeout(() => onTrial?.({ s: tried.s, short: run.short, lv: now }), 90); return () => clearTimeout(t); }, [tried, now]);
+  useEffect(() => () => onTrial?.(undefined), []);
+  // What was used keeps the words it had on the sliders; changes written by another way are told apart by their line.
+  const [kept, setKept] = useState<{ of: CmaChange[]; moves: Moved[] }>(), wrote = kept?.of === used ? kept.moves : undefined;
   if (!base || !now) return null;
 
   const heldLevers = new Set<string>(locked.flatMap((k) => [...k.holds])), { yours } = leversOf(s, base, a, heldLevers, (k) => set({ ...a, ...k }), base.r.limit);
   const vs = s.versions ?? [], here = vs.find((v) => sameSeat(trim(s, v.seat), a)), on = (f?: StanceSeat) => !!f && !f.asIs && moved && sameSeat(trim(s, f.seat), a), stance = STANCES.find((d) => on(st.seats[d.id]));
+  const picked = stance && st.seats[stance.id], note = stanceNotes(s, picked);
   const subordinated = (run ?? base).input.figures.proj?.promoterLoans ?? 0;
   const ok = now.stands, y = lastOf((run ?? base).r);
-  const said = (t: string) => { const n = amountOf(t); return n === undefined ? t || 'Not entered' : `₹${inr(n)}`; };
+  const said = (t: string) => { const n = amountOf(t); return n === undefined ? t || 'Not entered' : `₹${inr(n)}`; }, line = (k: CmaChange): Moved => ({ key: k.key, label: k.label, was: said(k.was), now: said(k.now) });
 
   const officer: CockpitAdapter = {
     pre: 'cma', id: mend ? 'make-it-work' : 'fine-tune', title: mend ? 'Make it work' : 'Fine-tune', paper: 'CMA data', mend, gated, ok, count: verdictWords('benchmark', now.counted, now.missCount, now.waiting), why,
@@ -123,17 +170,17 @@ export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, ask
       make: (name) => ({ id: `v${Date.now().toString(36)}`, name, seat: { ...seatRead(x), quasi: s.quasi, ...a } }) as CmaVersion,
       onList: (f) => update((t) => { const l = f(t.versions ?? []) as CmaVersion[]; return { ...t, versions: l.length ? l : undefined }; }),
       compare: () => <Compare s={s} vs={vs} seat={!moved || here ? undefined : a} /> },
-    stances: st.waits ? undefined : { words: WORDS, thin: fragileOf(stance && st.seats[stance.id]), found: Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs }])), done: st.done, now: stance?.id, moved, onPick: (id) => { const f = st.seats[id]; if (f) set(f.asIs ? PLANNED : f.seat); },
+    stances: st.waits ? undefined : { words: WORDS, thin: [note.below, fragileOf(picked)].filter(Boolean).join(' ') || undefined, first: note.first, found: Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs }])), done: st.done, now: stance?.id, moved, onPick: (id) => { const f = st.seats[id]; if (f) set(f.asIs ? PLANNED : f.seat); },
       keeps: KEEPS.map((k) => ({ id: k.id, name: k.name, levers: [...k.levers], on: locks.includes(k.id),
         toggle: () => { if (!locks.includes(k.id)) set(without(a, k.holds)); setLocks(locks.includes(k.id) ? locks.filter((l) => l !== k.id) : [...locks, k.id]); } })) },
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers: yours }],
     under: subordinated > 0 ? <div class="mt-3"><CheckCard id="cma-desk-quasi" checked={a.quasi ?? s.quasi} onChange={(quasi) => set({ ...a, quasi })} label={`Promoters’ loans of ${inLakhs(subordinated)} subordinated to the bank, counted as quasi-equity`} /></div> : undefined,
-    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyCmaSeat(s, a); put(n.s, n.changes); },
-    changes: changes.map((k) => ({ key: k.key, label: k.label, was: said(k.was), now: said(k.now) })), onUndo: undo, onKeep: keep,
+    moved, onBack: () => set(PLANNED), onUse: () => { const n = applyCmaSeat(s, a); setKept({ of: n.changes, moves }); put(n.s, n.changes); },
+    ...(moved ? { changes: moves, effects: effectsOf(tried?.changes ?? []).map(line) } : wrote?.length ? { changes: wrote, effects: effectsOf(used).map(line) } : { changes: used.filter((u) => u.key !== 'case').map(line) }), onUndo: undo, onKeep: keep,
     after: run && run.short > 1 ? <p data-testid="cma-plan-short" class="mt-2 text-sm font-medium text-bad">The year closes {inLakhs(run.short)} short of cash at this limit.</p>
       : (a.capitalNext ?? 0) > 0 ? <p data-testid="cma-plan-when" class="mt-2 text-sm text-ink">Own capital: {inLakhs(a.capital ?? 0)} by the end of {fyLabels(s.startYear).est}, {inLakhs(a.capitalNext ?? 0)} in {y.fy}.</p> : undefined,
-    checks: now.checks, benchmarks: { of: c, fields: benchmarksOf(s), set: s.benchmarks, onSet: (benchmarks) => update((t) => ({ ...t, benchmarks })), note: now.benchmarks },
+    checks: now.checks, benchmarks: { of: cmaBench(s, (run ?? base).input).c, fields: benchmarksOf(s, (run ?? base).input), set: s.benchmarks, onSet: (benchmarks) => update((t) => ({ ...t, benchmarks })), note: now.benchmarks },
     notes: now.collateralNote && <p data-testid="cma-collateral-note" class={HINT}>{now.collateralNote}</p>,
     cushion: { waiting: !rested || rested.on !== a, cells: cushionCells(rested?.on === a ? rested.room : undefined) },
     foot: <details class="cock-fold" data-testid="cma-limits">
@@ -150,13 +197,13 @@ export function Cockpit({ s, lv, update, put, used, undo, keep, gated, mend, ask
 
 /** The versions side by side: the limit, the capital, how far sales can fall and every ratio, each the engine's own run. */
 function Compare({ s, vs, seat }: { s: CmaState; vs: CmaVersion[]; seat?: CmaSeat }) {
-  const x = inputOf(s), { c, levels } = cmaBench(s);
+  const x = inputOf(s), { levels } = cmaBench(s), asked = s.loanCase || undefined;
   const cols = useMemo(() => [{ id: 'planned', name: 'As planned', at: PLANNED }, ...vs.map((v) => ({ id: v.id, name: v.name, at: trim(s, v.seat) })), ...(seat ? [{ id: 'now', name: 'On the sliders', at: seat }] : [])]
     .map((k) => { const run = seatRun(x, k.at); return { ...k, checks: run && readingOf(run, s).checks, limit: withSeat(x, k.at).input.figures.proj?.bankWc }; }), [figuresOf(s), JSON.stringify([s.benchmarks, vs, seat])]);
   const [rooms, setRooms] = useState<Record<string, string>>({});
   useEffect(() => {
     let live = true;
-    const next = (i: number) => { const k = cols[i]; if (!live || !k) return; const f = cmaFragilityOf(x, k.at, { case: c, levels }); setRooms((r) => ({ ...r, [k.id]: cushionCells(f)[0].text ?? '—' })); setTimeout(() => next(i + 1), 20); };
+    const next = (i: number) => { const k = cols[i]; if (!live || !k) return; const f = cmaFragilityOf(x, k.at, { case: asked, levels }); setRooms((r) => ({ ...r, [k.id]: cushionCells(f)[0].text ?? '—' })); setTimeout(() => next(i + 1), 20); };
     setRooms({}); const t = setTimeout(() => next(0), 60);
     return () => { live = false; clearTimeout(t); };
   }, [cols]);

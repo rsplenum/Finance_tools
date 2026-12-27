@@ -135,6 +135,8 @@ export const W = {
   room: 'Sensitivity analysis',
   // The download when a benchmark misses or cash runs out: said plainly, the way to mend it first (D-DOC-03: not blocked).
   gate: 'Make the project viable first to preview and download the report.',
+  /** The gate while changes that pass are being previewed. */
+  gateTry: 'Use these changes to preview and download the report.',
   docAs: 'Or download it as it stands',
   adjust: 'Try your own changes',
   bars: 'Each ratio in its worst year. The line is the benchmark, the level lenders commonly look for.',

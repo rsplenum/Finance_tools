@@ -6,7 +6,7 @@
  */
 import { createContext, type ComponentChildren } from 'preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fenced, wordsOnArt, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
+import { bound, fenced, wordsOnArt, limitScale, limitsShort, rowsKey, shortOnTiles, signed, testsKey, type Block, type Doc, type Part, type Row, type Table } from './doc/doc';
 import { Bars } from './worked/Bars';
 import { Levels } from './worked/Levels';
 import { TierBlocks } from './worked/TierBlocks';
@@ -161,7 +161,7 @@ function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [str
       {/* PR-33: four to a line, as the PDF sets them: the name, the figure with its benchmark, the year. */}
       <dl class="sheet-ratios">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
         <dt>{t.label}</dt>
-        <dd><span class="sheet-figure"><Fresh text={t.value} /></span> <Mark ok={t.ok} small /> <span class="sheet-muted">{t.target}</span></dd>
+        <dd><span class="sheet-figure"><Fresh text={t.value} /></span> <Mark ok={t.ok} small /> <span class="sheet-muted">{bound(t.target)}</span></dd>
         <dd class="sheet-muted">{!t.ok && <><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}{t.sub && ', '}</strong></>}{t.sub && keepYears(t.sub)}</dd>
       </div>)}</dl>
       {b.said && <p class="sheet-muted sheet-ratios-said"><Fresh text={b.said} /></p>}
@@ -172,7 +172,7 @@ function BlockOf({ b, doc, pages, contents }: { b: Block; doc: Doc; pages?: [str
       <dl class="sheet-figures">{b.items.map((t) => <div key={t.label} class={t.ok ? '' : 'sheet-short'}>
         <dt>{t.label}{t.sub && <span class="sheet-sub">{keepYears(t.sub)}</span>}</dt>
         <dd class="sheet-figure"><Fresh text={t.value} /></dd>
-        <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong></>}<span class="sheet-muted">{t.target}</span></dd>
+        <dd class="sheet-answer">{!t.ok && <><Mark ok={false} small /><strong class={shortOnTiles(b) ? '' : 'sr-only'}>{t.word}</strong></>}<span class="sheet-muted">{bound(t.target)}</span></dd>
       </div>)}</dl>
       {b.said && <p class="sheet-text"><Fresh text={b.said} /></p>}
     </div>;

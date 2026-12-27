@@ -83,7 +83,7 @@ const data = answerData(String(Astro.site), '/cma/excel/', NAME, DESCRIPTION, { 
       {p.short > 0 && (
         <p class="mt-4 max-w-2xl text-pretty text-ink-muted">Its net working capital, {p.texts.nwc}, falls {p.texts.short} short of the 5% margin, so the limit is the working capital needed less the margin. The gap is met from long-term funds: capital or a term loan.</p>
       )}
-      <p data-source class="mt-6 max-w-2xl border-t border-line pt-4 text-sm text-ink-muted">The turnover method: {TURNOVER.needPct}% of the projected sales as the working capital needed, at least {TURNOVER.marginPct}% of the sales from the business itself, for working capital needed of up to ₹{TURNOVER.maxLimit / 1e7} crore. From the Nayak Committee’s norms, which RBI adopted in March 2001; set in this site’s rules on {ASSUMED_SET}.</p>
+      <p data-source class="mt-6 max-w-2xl border-t border-line pt-4 text-sm text-ink-muted">The turnover method: {TURNOVER.needPct}% of the projected sales as the working capital needed, at least {TURNOVER.marginPct}% of the sales from the business itself, for working-capital limits of up to ₹{TURNOVER.maxLimit / 1e7} crore. From the Nayak Committee’s norms, which RBI adopted in March 2001; set in this site’s rules on {ASSUMED_SET}.</p>
     </section>
 
     <section aria-labelledby="h-formulas" class="mt-16 max-w-3xl">

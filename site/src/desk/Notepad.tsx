@@ -22,7 +22,7 @@ const SAY = {
   noAnswers: 'Your answers appear here as you give them, and you can change them at any time.',
   empty: (on: boolean) => (on ? 'Hide empty fields' : 'Show empty fields'), answered: (n: number, of: number) => `${n}/${of} answered`, consistent: 'Consistent',
   queries: (n: number) => `${n} ${n === 1 ? 'query' : 'queries'}`, wait: (n: number) => `This page fills once ${n === 1 ? '1 more answer is' : `${n} more answers are`} in.`, toNext: 'Go to the next question',
-  noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
+  preview: 'Previewing changes', noPage: 'No figures yet for this page.', soFar: 'Known so far', alsoAssumed: 'Also assumed', cost: 'Cost of project', finance: 'Means of finance',
   opens: (page?: number) => (page ? `Page ${page} of the report. Shown in full in the download.` : 'Shown in full in the download.'), holds: 'In this chapter',
 };
 
@@ -298,7 +298,9 @@ export function Notepad(p: NotepadProps) {
   // The glance is one page wherever it is read: At a glance and the document's own page are the same drawing.
   // A limit the loan passes is said beside the means of finance, so At a glance and the case notes read the same (UX-97.1).
   const limits = queries.flatMap((q) => (q.glance ? [q.glance] : [])), under = limits.length > 0 && limits.map((t) => <p key={t} class="pad-under" data-testid="pad-under">{t}</p>);
-  const glancePage = glance && doc ? <div class="pad-glance"><PaperPart doc={{ ...doc, header: '', parts: [glance] }} part={glance.name} testid="pad-glance" under={under} /></div> : undefined;
+  // While the sliders hold changes, At a glance shows them; the document's own page stays the case as it is, as its files do.
+  const trying = p.officer.preview && (p.tab === 'glance' || p.tab === 'notes'), shown = p.tab === 'glance' ? p.officer.preview?.glance ?? glance : glance;
+  const glancePage = shown && doc ? <div class="pad-glance"><PaperPart doc={{ ...doc, header: '', parts: [shown] }} part={shown.name} testid="pad-glance" under={under} /></div> : undefined;
   const waiting = <Waiting left={left} stuck={stuck} kpis={known.kpis} sides={known.sides} under={under} onNext={() => leave(p.officer.toNext)} />;
   const body = p.tab === 'notes' ? <CaseNotes parts={parts} answered={p.answered} of={p.of} queries={queries.length} step={p.step} lit={p.lit} onLit={p.onLit} leave={leave} />
     : p.tab === 'glance' ? (glancePage ?? waiting)
@@ -323,7 +325,7 @@ export function Notepad(p: NotepadProps) {
     <div role="tablist" aria-label={SAY.pages} class="pad-tabs" onKeyDown={onKeys}>{p.tabs.map((t) => <button key={t.id} type="button" role="tab" id={`pad-tab-${t.id}`} data-testid={`pad-tab-${t.id}`} aria-selected={t.id === p.tab} aria-controls="pad-page"
       aria-disabled={shutTab(t.id) || undefined} aria-describedby={shutTab(t.id) ? 'pad-gate' : undefined}
       tabIndex={t.id === p.tab ? 0 : -1} onClick={() => turnTo(t.id)}>{t.name}</button>)}</div>
-    {gate && <p id="pad-gate" data-testid="pad-gate" class="pad-gate">{gate}</p>}
+    {(gate || trying) && <div class="pad-gate">{gate && <p id="pad-gate" data-testid="pad-gate">{gate}</p>}{trying && <p data-testid="pad-preview" role="status" class="pad-preview">{SAY.preview}</p>}</div>}
     <div ref={view} class="pad-view" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <div ref={ghost} class="pad-ghost" aria-hidden="true" inert />
       <div key={at} ref={page} id="pad-page" role="tabpanel" aria-labelledby={`pad-tab-${p.tab}`} tabIndex={0} class="pad-page" data-page={at} data-kind={now?.kind}>{body}</div>

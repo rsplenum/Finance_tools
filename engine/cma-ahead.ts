@@ -10,7 +10,7 @@
  * returned unless both agree.
  */
 import DATA from './data/cma.json';
-import { HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
+import { aboveCeiling, HEADS, TURNOVER, YEARS, fyLabels, refuses, type CmaInput, type Figures, type HeadId, type YearId } from './cma';
 import { lossesNeedsOf, type Blocked, type Needs } from './dscr';
 import { duesCheck, lossesCheck, partnersCheck } from './dscr-check';
 import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, partnersTotal, setOffLosses, taxOn, withTaxedAsBooked, type Dues, type LossInput, type SetOffYear } from './tax';
@@ -31,7 +31,7 @@ export interface FirstLimit {
   sales: number; need: number; margin: number; limit: number;
   /** Second route: the bank's share of sales straight, (25% − 5%) of it. */
   check: number;
-  /** CMA3: the need is above ₹5 crore, so lenders assess by the working-capital gap instead (the limit may be under it). */
+  /** The limit is above the turnover method's ₹5 crore ceiling, so lenders assess by the working-capital gap instead (D-POL-95). */
   aboveLine: boolean;
 }
 
@@ -41,7 +41,7 @@ export function firstLimit(sales: number): FirstLimit | Needs | Blocked {
   const T = TURNOVER, need = (sales * T.needPct) / 100, margin = (sales * T.marginPct) / 100, limit = need - margin;
   const check = (sales * (T.needPct - T.marginPct)) / 100;
   if (Math.abs(limit - check) > 0.01) return { blocked: 'The two independent calculations do not agree on the first limit, so no figure is shown.' };
-  return { sales, need, margin, limit, check, aboveLine: need > T.maxLimit };
+  return { sales, need, margin, limit, check, aboveLine: aboveCeiling(limit) };
 }
 
 const AUDITED: YearId[] = YEARS.filter((y) => y.kind === 'audited').map((y) => y.id as YearId);

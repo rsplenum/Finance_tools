@@ -10,7 +10,7 @@ import { ALL_ANSWERED, questionsLeft } from '../verdict';
 import { ratioRows, type RatioRow } from '../../../engine/ratio-set';
 import { levelsOf as levelsTyped } from '../board-model';
 import type { Case } from '../../../engine/ratios';
-import { caseOf, cmaLevels, secondPrinted, secondYears, tieOut, type CmaLevels } from '../../../engine/cma-officer';
+import { caseAt, cmaLevels, secondPrinted, secondYears, tieOut, type CmaLevels } from '../../../engine/cma-officer';
 import type { CmaVersion } from './seat';
 import { ASSUMED_SET, ASSUMPTIONS, HEADS, TURNOVER, YEARS, cma, fyLabels, subtotalsOf, yearName, type Cma, type CmaInput, type CmaYear, type FlowYear, type HeadId, type Subtotals, type Turnover, type YearId, type YearKind } from '../../../engine/cma';
 import { castCma } from '../../../engine/cast-cma';
@@ -130,8 +130,8 @@ export interface CmaView {
   dscr?: DscrView; tables: ViewTable[]; key: { label: string; value: string; note?: string }[]; flags: string[]; years: string[]; funding: FundingYear[]; marginPct: number; limits: LimitBar[];
   /** The engine’s gap of the borrowing planned above the limit (`Cma.over`), as text; none when within it. */
   over?: string;
-  /** CMA3: the projected year's need, as rupee text, when it is above the turnover method's ₹5 crore line; else absent. */
-  aboveNeed?: string;
+  /** The turnover method's limit for the projected year, as rupee text, when it is above the method's ₹5 crore ceiling; else absent (D-POL-95). */
+  aboveLimit?: string;
   /** Every ratio, year by year (RATIOS), from the one ratio set the project report shares; read against the benchmarks once
    *  the case is told. */
   ratios: RatioRow[] }
@@ -147,7 +147,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
       { label: `Assessed by the second method of lending for ${ys.at(-1)?.fy}`, values: [inr(secondPrinted(printed).at(-1)?.limit ?? 0)], n: [secondYears(r).at(-1)?.limit ?? 0] },
       { label: `Assessed by the turnover method for ${ys.at(-1)?.fy}`, values: [inr(printed.limit)], n: [r.limit], kind: 'total' },
       // P1-24: above the turnover method's line the lender sets the maximum permissible bank finance (MPBF) by the gap method.
-      ...(r.aboveLine ? [{ label: `The requirement is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
+      ...(r.aboveLine ? [{ label: `The turnover method’s limit is over ${lakhCrore(TURNOVER.maxLimit)}: lenders set the maximum permissible bank finance (MPBF) by the working-capital gap method`, values: [''] }] : []),
     ],
   };
   const formII: ViewTable = {
@@ -299,7 +299,7 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
     marginPct: TURNOVER.marginPct,
     ratios: ratioRows(ys.map((y) => y.books), 'cma', bench?.c ?? (s?.loanCase || null), bench?.levels ?? levelsTyped(s?.benchmarks))
       .map(({ byDefault, ...k }) => { if (!bench) return { ...k, ...(byDefault !== undefined ? { byDefault } : {}) }; const t = bench.typed[k.id as 'currentRatio']; return { ...k, ...(t === undefined ? {} : k.id === 'currentRatio' ? { byDefault: cmaLevels(bench.c).currentRatio as number } : byDefault !== undefined ? { byDefault } : {}) }; }),
-    ...(r.aboveLine ? { aboveNeed: `₹${inr((r.turnover.at(-1) as { need: number }).need)}` } : {}),
+    ...(r.aboveLine ? { aboveLimit: `₹${inr(r.limit)}` } : {}),
     // A difference in its own unit, never ₹0.16 crore under a crore headline.
     ...(r.over ? { over: inScale(r.over, scaleOf(r.over)) } : {}),
     limits: [
@@ -311,10 +311,10 @@ export function viewOf(r: Cma, quasi: boolean, s?: Pick<CmaState, 'loanCase' | '
 }
 
 /** The benchmarks this case is read against: a renewal's or a fresh limit's, as said, else by the limit held and the one
- * sought (engine/cma-officer.ts `caseOf`); the user's own where one was typed. */
+ * sought (engine/cma-officer.ts `caseOf`); the user's own where one was typed. `at`, an arrangement of it being tried. */
 export interface CmaBench { c: Case; typed: CmaLevels; levels: CmaLevels }
-export function cmaBench(s: CmaState): CmaBench {
-  const c = caseOf(inputOf(s), s.loanCase || undefined), typed = levelsTyped(s.benchmarks) as CmaLevels;
+export function cmaBench(s: CmaState, at?: CmaInput): CmaBench {
+  const x = inputOf(s), c = caseAt(x, at ?? x, s.loanCase || undefined), typed = levelsTyped(s.benchmarks) as CmaLevels;
   return { c, typed, levels: cmaLevels(c, typed) };
 }
 

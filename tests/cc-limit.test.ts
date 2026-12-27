@@ -24,7 +24,7 @@ const hand = (sales: number, nwc: number, ca: number, ocl: number) => {
   const need = sales / 4, margin = sales / 20;
   const tLimit = Math.max(0, need - Math.max(margin, nwc)), tShort = Math.max(0, margin - nwc);
   const sLimit = Math.max(0, Math.min(0.75 * ca - ocl, ca - ocl - nwc)), sShort = Math.max(0, ca / 4 - nwc);
-  return { need, tLimit, tShort, gap: ca - ocl, sLimit, sShort, above: need > 50000000 };
+  return { need, tLimit, tShort, gap: ca - ocl, sLimit, sShort, above: tLimit > 50000000 };
 };
 
 describe('case K by hand', () => {
@@ -55,12 +55,14 @@ describe('the table, each row by hand', () => {
       if (!h.above) { expect(l.turnover.limit).toBeCloseTo(h.tLimit, 6); expect(l.turnover.short).toBeCloseTo(h.tShort, 6); }
     }
   });
-  it('quotes the quarter size and the line', () => {
+  it('quotes the quarter size and the ceiling', () => {
     // A quarter: sales 1.3 Cr, need 32.5 L, margin 6.5 L, so 32.5 L − 23.8 L = 8,70,000; CA 45.2 L, OCL 15.5 L, 75% × 45.2 L − 15.5 L = 18.4 L,
-    // gap less NWC 29.7 L − 23.8 L = 5,90,000. Four times: need 5.2 Cr, above the ₹5 Cr line.
+    // gap less NWC 29.7 L − 23.8 L = 5,90,000. Five times: sales 26 Cr, need 6.5 Cr, limit 6.5 − 1.3 = 5.2 Cr, above
+    // the ₹5 Cr ceiling; four times gives 4.16 Cr, within it though its need is 5.2 Cr (D-POL-95).
     expect(ccRow(c, 0.25).l.turnover.limit).toBe(870000);
     expect(ccRow(c, 0.25).l.second.limit).toBe(590000);
-    expect(ccRow(c, 4).l.aboveLine).toBe(true);
+    expect([ccRow(c, 5).l.turnover.limit, ccRow(c, 5).l.aboveLine]).toEqual([52000000, true]);
+    expect([ccRow(c, 4).l.turnover.limit, ccRow(c, 4).l.aboveLine]).toEqual([41600000, false]);
     const rows = ccLimitGuide().bench!.table.rows;
     expect(rows).toHaveLength(5);
     expect(rows[4].cells[1]).toBe('Not used');

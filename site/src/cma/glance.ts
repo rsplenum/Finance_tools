@@ -35,8 +35,8 @@ export function assessedSide(r: Cma, printed: Cma): Block[] {
         ['Bank borrowing for working capital', a.sought, p.sought], ['Net working capital', y.nwc, q.nwc, true]]) },
     ] },
     { kind: 'text', small: true, text: a.by === 'second'
-      ? `The working-capital requirement exceeds ${lakhCrore(TURNOVER.maxLimit)}, so the ${by} governs.`
-      : `The working-capital requirement is within ${lakhCrore(TURNOVER.maxLimit)}, so the ${by} governs.` },
+      ? `The turnover method’s working-capital limit exceeds ${lakhCrore(TURNOVER.maxLimit)}, so the ${by} governs.`
+      : `The working-capital limit is within ${lakhCrore(TURNOVER.maxLimit)}, so the ${by} governs.` },
   ];
 }
 

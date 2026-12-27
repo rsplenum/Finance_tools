@@ -279,7 +279,7 @@ export function ProjectionsPage() {
     const gap = v.gap.length ? [`${P.gapTitle}: ${v.gap.map((g) => `${g.text} in ${g.fy}`).join('; ')}`] : [];
     return { ask: P.asked, word: wordHead(work), tone: work.startsWith('Does not') ? 'bad' : waiting || v.gap.length ? 'warn' : 'good',
       most: { label: P.limitLabel(v.limit.fy), value: v.limit.text }, ...(plan ? { asked: `${plan.label}: ${plan.text}` } : {}),
-      ...(short ? { stops: [v.verdict, ...gap] } : { note: v.verdict }), ...(v.aboveNeed && !short ? { note: `${v.verdict} ${P.above(v.aboveNeed)}` } : {}),
+      ...(short ? { stops: [v.verdict, ...gap] } : { note: v.verdict }), ...(v.aboveLimit && !short ? { note: `${v.verdict} ${P.above(v.aboveLimit)}` } : {}),
       testid: 'proj-verdict' } as SheetVerdict;
   })() : undefined;
   const benchOf = (level: string) => level.startsWith('≥') ? `(${level.slice(1).trim()}+)` : level.startsWith('≤') ? `(${level.slice(1).trim()} max)` : `(${level})`;
@@ -580,7 +580,7 @@ function Result({ s, p, update, mark, first, inSheet = false }: { s: ProjState; 
         <p class="text-sm text-ink-muted">{P.limitLabel(v.limit.fy)}</p>
         {/* As large as the column lets it stand on one line (MEASURE1: the side is 20rem at 1024 px), as the answers' figures (Headline.tsx). */}
         <p data-testid="proj-limit" class="figure text-figure whitespace-nowrap text-ink" style={{ fontSize: `min(var(--text-figure), ${(100 / (v.limit.text.length * 0.6)).toFixed(2)}cqi)` }}>{v.limit.text}</p>
-        {v.aboveNeed && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveNeed)}</p>}
+        {v.aboveLimit && <p data-testid="proj-above" class={HINT}>{P.above(v.aboveLimit)}</p>}
         {v.limits.length > 1 && <div class="mt-4"><AmountBars short unit="" rows={v.limits.map((l) => ({ ...l, testid: `proj-bar-${l.key}` }))} /></div>}
         {/* The words every row shares said once, in a header the rows line up under (FLOW1, as the DSCR's schedule); a
             screen reader hears each row whole. A benchmark with nothing to read in this case says so, never a figure. */}

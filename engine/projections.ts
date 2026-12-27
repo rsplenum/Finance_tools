@@ -11,7 +11,7 @@
 import DATA from './data/projections.json';
 import LEVELS from './data/ratios.json';
 import CMA from './data/cma.json';
-import { analyse, aboveLineText, inYears, marginFlags, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
+import { analyse, aboveCeiling, aboveLineText, inYears, marginFlags, rsText, HEADS, TURNOVER, yearNeeds, type CmaYear, type Figures, type Flag, type FlowYear, type HeadId, type Turnover, type YearIn } from './cma';
 import type { Case } from './ratio-set';
 import { anyLoss, borrowerOf, duesAddBack, duesNeeds, partnersAddBack, partnersNeeds, setOffLosses, taxOn, type Borrower, type Dues, type LossInput, type Partners, type SetOffYear } from './tax';
 import { duesCheck, lossesCheck, partnersCheck } from './dscr-check';
@@ -338,7 +338,7 @@ function fill(x: ProjInput, L: Figures): Pick<Projection, 'figures' | 'gap' | 'b
 }
 
 interface FlagsIn { years: ProjYear[]; turnover: Turnover[]; gap: Record<AheadId, number>; repaid: Record<AheadId, number>; loans: Projection['loans']; losses?: SetOffYear[] }
-function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
+function flagsOf(p: FlagsIn, x: ProjInput, limit: number): Flag[] {
   const flags: Flag[] = [], past = p.years.filter((y) => y.kind === 'audited' || y.kind === 'unaudited');
   const was = past.map((y) => y.growthPct).filter(isNum), ahead = p.years.filter((y) => y.kind === 'estimate' || y.kind === 'projection');
   // Say it once (REP1): past three years, one flag for the run, never "sales grow" on four lines.
@@ -373,7 +373,7 @@ function flagsOf(p: FlagsIn, x: ProjInput, need: number): Flag[] {
     flags.push({ id: `loss-${y.fy}`, text: `${y.fy}: ${rs(y.setOff)} of loss carried forward is set off against the profit before it is taxed` });
   const end = p.losses?.at(-1);
   if (end && end.carried > 0) flags.push({ id: 'loss-left', text: `${end.fy}: ${rs(end.carried)} of loss is still to set off against later profit` });
-  if (need > TURNOVER.maxLimit) flags.push({ id: 'ceiling', text: aboveLineText(rs(need)) });
+  if (aboveCeiling(limit)) flags.push({ id: 'ceiling', text: aboveLineText(rs(limit)) });
   for (const y of p.years) if (y.netWorth <= 0) flags.push({ id: `worth-${y.id}`, text: `${y.fy}: the net worth is nil or less, so the ratios on it are not worked out` });
   return flags;
 }
@@ -400,7 +400,7 @@ export function project(x: ProjInput): Projection | Needs | Blocked {
     ...rest, years: a.years, turnover: a.turnover, flow: a.flow, limit: first.limit, limitFy: first.fy,
     ...(isNum(x.existingLimit) ? { existingLimit: x.existingLimit } : {}),
     estGrowthPct: estG * 100, growthPct: x.growthPct as number, borrower: (borrowerOf(x.borrower) as Borrower).id,
-    flags: flagsOf({ years: a.years, turnover: a.turnover, gap: filled.gap, repaid: filled.repaid, loans: filled.loans, losses: filled.losses }, x, first.need),
-    aboveLine: first.need > TURNOVER.maxLimit, case: x.fresh ? 'fresh' : 'renewal',
+    flags: flagsOf({ years: a.years, turnover: a.turnover, gap: filled.gap, repaid: filled.repaid, loans: filled.loans, losses: filled.losses }, x, first.limit),
+    aboveLine: aboveCeiling(first.limit), case: x.fresh ? 'fresh' : 'renewal',
   };
 }
