@@ -9,7 +9,7 @@
 .dark .sheet { --fresh: color-mix(in oklab, var(--marigold) 20%, transparent); --sh-navy: var(--sh-ink); --sh-head: oklch(0.4 0.06 266); }
 .sheet::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; border-radius: 2px 0 0 2px; background: var(--sh-head); }
 .sh-in { --pad: 1.125rem; --pt: calc((100cqw - 2 * var(--pad)) / 493.23); --small: 10px; position: relative; display: flex; min-height: 141.4cqw; flex-direction: column; padding: calc(24 * var(--pt)) var(--pad) calc(18 * var(--pt));
-  font-family: 'AG Paper', var(--font-sans, Inter), sans-serif; font-size: calc(10 * var(--pt)); font-variant-numeric: tabular-nums; line-height: 1.45; color: var(--sh-ink); }
+  font-family: 'AG Sheet', var(--font-sans, Inter), sans-serif; font-size: calc(10 * var(--pt)); font-variant-numeric: tabular-nums; line-height: 1.45; color: var(--sh-ink); }
 .sheet[data-narrow] > .sh-in { --pad: 1rem; --pt: 1.2px; min-height: 0; padding-block: 1rem; }
 /* A picture of a page, at any size: the paper's own margins and proportions. */
 .sheet[data-small] { overflow: hidden; }
@@ -19,8 +19,8 @@
 .sheet[data-leaf] > .sh-in { padding: 0; }
 .sheet[data-leaf] .sh-run { position: absolute; z-index: 1; inset: calc(26 * var(--pt)) var(--pad) auto; margin: 0; }
 .sheet[data-leaf] .sh-run strong { background: var(--sh-paper); padding: 0.2em 0.6em; }
-.sh-leaf { display: block; width: 100%; height: auto; }
-.sh-serif, .sh-no, .sh-heading, .sheet .sh-in :is(h3, h4) { font-family: 'AG Paper Serif', 'AG Serif', Georgia, serif; font-weight: 400; letter-spacing: 0; }
+.sh-body .sh-art.sh-leaf { display: block; width: 100%; height: auto; margin: 0; }
+.sh-serif, .sh-no, .sh-heading, .sheet .sh-in :is(h3, h4) { font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-weight: 400; letter-spacing: 0; }
 .sh-muted { color: var(--sh-muted); }
 .sh-small { font-size: max(var(--small), 1em); }
 .sh-fresh { border-radius: 0.2em; }
@@ -61,7 +61,7 @@
 .sh-title h3 { font-size: calc(18 * var(--pt)); line-height: 1.15; }
 .sh-title[data-lead] h3 { font-size: calc(24 * var(--pt)); }
 .sh-heading { margin: calc(14 * var(--pt)) 0 calc(5 * var(--pt)); font-size: calc(12.5 * var(--pt)); line-height: 1.25; }
-.sh-heading small { font-family: 'AG Paper', var(--font-sans, Inter), sans-serif; font-size: max(var(--small), calc(9 * var(--pt))); color: var(--sh-muted); }
+.sh-heading small { margin-left: calc(6 * var(--pt)); font-family: 'AG Sheet', var(--font-sans, Inter), sans-serif; font-size: max(var(--small), calc(9 * var(--pt))); color: var(--sh-muted); }
 .sh-body > .sh-heading:first-child, .sh-col > .sh-heading:first-child, .sh-body > .sh-ratios:first-child .sh-heading { margin-top: 0; }
 .sh-words { margin-bottom: calc(7 * var(--pt)); font-size: max(var(--small), calc(var(--size, 10) * var(--pt))); }
 .sh-list { margin: 0 0 calc(8 * var(--pt)); padding-left: calc(14 * var(--pt)); list-style: disc; }
@@ -151,6 +151,7 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-art { display: block; max-width: none; overflow: visible; font-family: inherit; }
 .sh-body .sh-art { margin-bottom: calc(8 * var(--pt)); }
 .sh-scroll { overflow-x: auto; }
+.sh-scroll[data-more] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent); }
 
 /* Cover and contents. */
 .sh-head { margin-bottom: calc(12 * var(--pt)); }
@@ -159,12 +160,12 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-cover { display: flex; min-height: 100%; flex-direction: column; padding-top: calc(66 * var(--pt)); }
 .sh-body:has(> .sh-cover) { display: grid; }
 .sh-cover h3 { margin-top: calc(18 * var(--pt)); font-size: calc(32 * var(--pt)); line-height: 1.12; text-wrap: balance; }
-.sh-cover-sub { max-width: calc(397 * var(--pt)); margin-top: 0.5em; font-family: 'AG Paper Serif', 'AG Serif', Georgia, serif; font-size: calc(13 * var(--pt)); line-height: 1.4; color: var(--sh-muted); }
+.sh-cover-sub { max-width: calc(397 * var(--pt)); margin-top: 0.5em; font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-size: calc(13 * var(--pt)); line-height: 1.4; color: var(--sh-muted); }
 .sh-cover hr { width: 100%; margin: calc(17 * var(--pt)) 0 calc(22 * var(--pt)); border: 0; border-top: 1.5px solid var(--sh-navy); }
-.sh-cover-line { max-width: calc(397 * var(--pt)); margin-bottom: 0.4em; font-family: 'AG Paper Serif', 'AG Serif', Georgia, serif; font-size: calc(12 * var(--pt)); }
+.sh-cover-line { max-width: calc(397 * var(--pt)); margin-bottom: 0.4em; font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-size: calc(12 * var(--pt)); }
 .sh-cover-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(22 * var(--pt)); margin: calc(14 * var(--pt)) 0 calc(16 * var(--pt)); }
 .sh-cover-figures li { display: flex; flex-direction: column; border-top: 1px solid var(--sh-steel); padding-top: calc(8 * var(--pt)); }
-.sh-cover-figures strong { margin-top: calc(4 * var(--pt)); font-family: 'AG Paper Serif', 'AG Serif', Georgia, serif; font-size: calc(20 * var(--pt)); font-weight: 400; line-height: 1.25; white-space: nowrap; }
+.sh-cover-figures strong { margin-top: calc(4 * var(--pt)); font-family: 'AG Sheet Serif', 'AG Serif', Georgia, serif; font-size: calc(20 * var(--pt)); font-weight: 400; line-height: 1.25; white-space: nowrap; }
 .sh-cover-figures .sh-cap, .sh-cover-foot .sh-cap { font-size: max(var(--small) - 1.5px, calc(7 * var(--pt))); }
 .sh-cover-foot { margin-top: auto; padding-block: calc(24 * var(--pt)) calc(22 * var(--pt)); }
 .sh-meta { display: flex; flex-wrap: wrap; gap: calc(10 * var(--pt)) calc(22 * var(--pt)); margin-top: calc(20 * var(--pt)); }
@@ -173,10 +174,12 @@ li[data-ok='false'] :is(.sh-ratio-line, .sh-target, .sh-ratio-line strong, .sh-v
 .sh-contents[data-two] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: calc(28 * var(--pt)); }
 .sh-contents-title { grid-column: 1 / -1; margin-bottom: 0.4em; font-size: calc(11 * var(--pt)); font-weight: 700; }
 .sh-contents.sh-caps .sh-contents-col { border-top: 1px solid var(--sh-rule); padding-top: calc(6 * var(--pt)); }
-.sh-contents.sh-caps .sh-contents-col:not(:has(> .sh-cap)) > ol { margin-top: calc(11 * var(--pt)); }
+/* A second column with no head of its own keeps the head's line, so its rows stand level with the first's. */
+.sh-contents.sh-caps .sh-contents-col:not(:has(> .sh-cap))::before { content: '\00a0'; display: block; font-size: max(var(--small) - 1px, calc(8 * var(--pt))); }
 .sh-contents li > * { display: grid; grid-template-columns: calc(23 * var(--pt)) minmax(0, 1fr) auto; gap: 0 0.5em; width: 100%; align-items: baseline; border-radius: 2px; padding: 0.22em 0; text-align: left; }
 .sh-contents:not(.sh-caps) li { border-bottom: 1px solid var(--sh-faint); }
-.sh-contents button { cursor: pointer; }
+/* A line is a tap: 24 px at the least (WCAG 2.5.8), however small the page is fitted. */
+.sh-contents button { min-height: 24px; align-content: center; cursor: pointer; }
 .sh-contents button:hover > span:nth-child(2) { text-decoration: underline; text-underline-offset: 0.2em; }
 .sh-page { color: var(--sh-muted); }
 .sh-sign { display: grid; grid-template-columns: 1fr 1fr; gap: calc(28 * var(--pt)); align-items: end; margin-top: calc(16 * var(--pt)); color: var(--sh-muted); }

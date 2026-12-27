@@ -12,6 +12,19 @@ One kit, `site/src/desk/`, taken from the project report (ARCH3, D-TECH-156). On
    - Each lock in `stances.keeps` names its `levers`; the kit hides a lock with none of them on the desk (D-UX-460). Pass a locked slider as `held: true`, at 0, so it stays in view and does not move.
 5. **Shared words**: `viability`, `paperOpen`, `inLakhs`, `monthRead`, `HintsTick`, `OfficerAsks`. Never a second copy in a tool.
 
+6. **The Report tab is the kit's, never the tool's** (UX-100, D-DOC-49). Pass `paper: { doc }` and the tab draws the paper by itself: the section below.
+
+## One report on screen, for every tool
+
+Rahul, 27-12-2026: no PDF viewer, the PDF's design is frozen, and one HTML renderer for all seven tools. **A tool still to come writes no report-preview HTML**: not a cover, a contents list, a glance page, a table or a footer.
+
+- **How it works.** `lay()` in `site/src/doc/layout.ts` breaks a `Doc` into pages for the PDF and notes, as it goes, what each page holds. `reportOf(doc)` (`doc/sheets.ts`) reads those notes; `doc/Sheets.tsx` writes them as HTML text and tables with SVG charts, in the theme's colours (`doc/sheets.css`). A page break, a running head, a chart or "Page 4 of 9" is the PDF's because it comes from the same pass.
+- **What each tool gives**: its `Doc`, the one its PDF, Word and Excel copies are made from. Nothing else.
+- **What it gets**: the cover and its drawings, the contents with each line a tap, the glance, every page with its head and foot, the chapter marks, locked pages with their numbers until the download is paid for, one column on a phone.
+- **A new kind of block** is drawn once in `layout.ts` and once in `Sheets.tsx`, never in a tool's folder.
+- **Where the four stand**: Projections, Estimate and Schedule already show their pages through `Sheets` in their preview pile, and need only `paper` on the desk. Eligibility's cover and its reader do too; the pile of contents, glance and details in `eligibility/Report.tsx` is its own and is deleted when DESK-ELIG moves it to the desk.
+- **What holds it**: `tests/report-sheets.test.ts` reads every tool's paper page by page, screen against PDF, and fails on a second renderer or a PDF viewer.
+
 A query is tied to a box: `{ id, step, box, tone: 'stop' | 'ask', brief, eq, says, question }`. Where it passes a limit on the loan's share or the margin, `glance` says so under At a glance's means of finance. Review in the bar opens Case notes at the first query's card, so every query needs its line or `loose` place in `parts`. The engine finds it, `site/src/<tool>/officer-notes.ts` words it, as in `report/officer-notes.ts`. The kit's phone layout runs to 1,023 px, as the project report's did.
 
 ## The order

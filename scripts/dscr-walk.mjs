@@ -58,7 +58,7 @@ async function walk([w, h, dark]) {
   // Reset, then Use: one step, with nothing left to confirm.
   await p.getByTestId('dscr-plan-back').click(); await p.waitForTimeout(400); ok(JSON.stringify(await asked(p)) === JSON.stringify(before), 'Back does not restore the case'); await shut(p);
   await stance(p, 'balanced'); const took = await low(p); await p.getByTestId('dscr-plan-use').click(); await p.waitForTimeout(700); ok((await low(p)) === took, 'Use does not write the plan', [took, await low(p)]);
-  ok(await p.getByTestId('dscr-plan-use').isDisabled() && !(await p.locator('[data-testid="dscr-undo"]').count()), 'Use asks a second time');
+  ok(!(await p.locator('[data-testid="dscr-plan-use"], [data-testid="dscr-plan-back"]').count()) && !(await p.locator('[data-testid="dscr-undo"]').count()), 'Use asks a second time');
 
   // Every lever kept.
   for (const b of await p.locator('.cock-chip').all()) await b.click(); await p.waitForTimeout(300);

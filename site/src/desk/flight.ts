@@ -37,7 +37,8 @@ function finished({ sheet, art, cover }: Flight, w: number, h: number): Uint32Ar
 
 /** Flies the cover from its small picture to the page. Returns what calls it off, clearing the canvas. */
 export function flyCover(f: Flight): () => void {
-  const A = f.from.getBoundingClientRect(), B = f.sheet.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), pw = Math.round(B.width * d), ph = Math.round(B.height * d);
+  // The page a drawing covers is A4, however long the typeset cover it takes the place of runs on a phone.
+  const A = f.from.getBoundingClientRect(), at = f.sheet.getBoundingClientRect(), B = new DOMRect(at.left, at.top, at.width, at.width * 841.89 / 595.28), d = Math.min(2, devicePixelRatio || 1), pw = Math.round(B.width * d), ph = Math.round(B.height * d);
   if (still() || !A.width || !pw || !ph) { f.land(); return () => {}; }
   // One canvas over the small picture and the page, and nothing past them.
   const left = Math.min(A.left, B.left), top = Math.min(A.top, B.top), wide = Math.max(A.right, B.right) - left, high = Math.max(A.bottom, B.bottom) - top;
@@ -56,8 +57,9 @@ export function flyCover(f: Flight): () => void {
     for (let r = 0; r < h; r++) { const from = Math.min(ph - 1, sy + Math.floor(r * step)) * pw, row = (y + r) * W + x; for (let c = 0; c < w; c++) { const u = sx + Math.floor(c * step); if (u < pw && (!inPage || x + c < bx + pw)) to[row + c] = art[from + u]; } }
   };
   let raf = 0, over = false;
-  const off = () => { over = true; cancelAnimationFrame(raf); removeEventListener('resize', end); removeEventListener('scroll', end, true); requestAnimationFrame(() => air.remove()); };
-  // Landed, or the page under it moved: the page wears the cover, and then the canvas goes.
+  const off = () => { over = true; cancelAnimationFrame(raf); removeEventListener('resize', end); removeEventListener('scroll', end, true); air.remove(); };
+  // Landed, or the page under it moved: the page wears the cover, and the canvas goes in the same frame, never after the
+  // report's own remaking, which would hold it on the screen.
   const end = () => { if (over) return; over = true; f.land(); };
   const t0 = performance.now(), frame = (now: number) => {
     if (over) return;

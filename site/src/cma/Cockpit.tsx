@@ -137,8 +137,8 @@ export interface CmaTrial { s: CmaState; short: number; lv: LevelsView }
 /** How far the sliders and the arrangements go, as the assumptions say it (UX-100). */
 export const LIMITS = {
   what: 'Range of the sliders',
-  shown: `Debtors at least ${DATA.caps.debtorLeast} days, stock at least ${DATA.caps.stockLeast}, creditors at most ${DATA.caps.creditorMost}`,
-  brief: `Sales growth up to twice the audited years’, gross margin up to ${DATA.stances[2].marginPoints} points above the best audited year.`,
+  shown: `Debtors at least ${DATA.caps.debtorLeast} days, stock at least ${DATA.caps.stockLeast} days, creditors at most ${DATA.caps.creditorMost} days`,
+  brief: `Sales growth up to twice the growth in the audited years. Gross margin up to ${DATA.stances[2].marginPoints} percentage points above the best audited year.`,
 };
 
 export function Cockpit({ s, lv, update, put, used, gated, mend, asks, onTrial }: CockpitProps) {

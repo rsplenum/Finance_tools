@@ -10,11 +10,13 @@ import { h } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
 import type { Doc } from '../site/src/doc/doc';
-import { paperPages } from '../site/src/doc/layout';
+import { laidAt, paperPages } from '../site/src/doc/layout';
 import { pdfOf } from '../site/src/doc/pdf';
 import { drawnOf } from '../site/src/doc/art-svg';
 import { reportOf, type Sheet } from '../site/src/doc/sheets';
 import { SheetPage } from '../site/src/doc/Sheets';
+import { textWidth } from '../site/src/doc/face';
+import type { Art, Frag } from '../site/src/doc/frag';
 import { pdfPages } from '../scripts/read-doc.mjs';
 import { papers } from './papers';
 import { reportCases } from './report-cases';
@@ -64,5 +66,29 @@ describe('one renderer', () => {
     expect(page.length).toBeGreaterThan(20);
     expect(page.filter(([, t]) => /(from |import\()['"]pdfjs|<embed\b|<object\b|<iframe\b/i.test(t)).map(([f]) => f)).toEqual([]);
     expect(page.filter(([f, t]) => /src\/doc\//.test(f) && /<canvas\b|createElement\('canvas'\)/.test(t)).map(([f]) => f)).toEqual([]);
+  });
+});
+
+describe('a picture drawn again for a phone', () => {
+  // The column's points on a 360 and a 390 px screen: the picture's words and marks all end inside it, none past the page's edge.
+  it.each(ALL)('%s', (_, doc) => {
+    const r = reportOf(doc, true), past: string[] = [];
+    const pics = (fs: Frag[]): Art[] => fs.flatMap((f) => (f.k === 'art' ? (f.whole && !f.leaf && f.block.kind !== 'cover' ? [f] : []) : f.k === 'row' ? f.cols.flatMap((c) => pics(c.frags)) : []));
+    for (const s of r.sheets) for (const f of pics(s.frags)) for (const w of [265, 296]) {
+      const again = pics(laidAt(f.block, w, r.compact));
+      expect(again.length, f.block.kind).toBeGreaterThan(0);
+      for (const g of again) for (const x of drawnOf(g).items) {
+        // Hatching cut by its own frame, and a chart of many years, which keeps its room and scrolls.
+        if (x.k === 'path' && x.clip !== undefined) continue;
+        const end = x.k === 'text' ? (x.end ? x.x : x.x + textWidth(x.t, x.bold ? 'B' : 'R', x.size)) : Math.max(...[...x.d.matchAll(/[ML](-?[\d.]+) /g)].map((m) => +m[1]));
+        // A centred figure may lean into the page's margin (15 px), never to its edge.
+        if (end > (g.block.kind === 'glance' ? Math.max(w, g.w) : w) + 6) past.push(`page ${s.n} ${f.block.kind} at ${w}: ${x.k === 'text' ? x.t : 'a line'} ends at ${Math.round(end)}`);
+      }
+      for (const g of again) if (g.block.kind !== 'plan') {
+        const words = drawnOf(g).items.flatMap((x) => { if (x.k !== 'text') return []; const wide = textWidth(x.t, x.bold ? 'B' : 'R', x.size), a = x.end ? x.x - wide : x.x; return [{ t: x.t, y: x.y, a, b: a + wide }]; });
+        words.forEach((x, i) => words.slice(i + 1).forEach((n) => { if (Math.abs(n.y - x.y) < 5 && Math.min(n.b, x.b) - Math.max(n.a, x.a) > 0.5) past.push(`page ${s.n} ${f.block.kind} at ${w}: ${x.t} runs into ${n.t}`); }));
+      }
+    }
+    expect(past).toEqual([]);
   });
 });

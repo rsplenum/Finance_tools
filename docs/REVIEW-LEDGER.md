@@ -35,16 +35,18 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 | # | In Rahul's words | Seen before | Answer | Skill | State |
 |---|---|---|---|---|---|
-| 1 | "the on-screen `Report` tab renders a separate loose HTML interpretation instead of our perfected PDF design" | UX-99 (the report's own pages in the pad) | | lender-documents | open |
-| 1a | "Never mash 4 PDF pages of a schedule into one unpaginated scrolling wall" | | | lender-documents | open |
-| 1b | "exact same inline SVG charts in the exact same positions … never flipping chart types" | | | show-dont-tell | open |
-| 1c | "unpaid pages render clean locked-page cards with exact page numbers" | UX-83 | | smooth-flow | open |
-| 1d | "generated PDF files across modules remain design-identical" | | | lender-documents | open |
-| 2 | "Remove `Shortfall, year by year` from the Middle Pane" | say it once | | show-dont-tell | open |
-| 3 | "Remove `Limits on the sliders` … reads like internal engineering notes" | | | show-dont-tell | open |
-| 4 | "replace the jarring yellow outline (dark mode) / blue outline (light mode)" on the drawings callout | | | walk-and-space | open |
-| 4a | "hide the disabled `Use these changes` and `Reset` buttons whenever no unsaved slider/stance trial is active" | | | smooth-flow | open |
-| 5 | "Always compute the diagnosis sentence from actual post-drawings CFADS" | | | money-maths-checks | open |
+| 1 | "the on-screen `Report` tab renders a separate loose HTML interpretation instead of our perfected PDF design" | UX-99 (the report's own pages in the pad) | The page breaker that writes the PDF (`doc/layout.ts`) now notes what each page holds, and one renderer (`doc/Sheets.tsx`) writes those pages as HTML and SVG in the light or dark theme. `Paper.tsx` is deleted. Reaches all seven tools; Eligibility keeps its own contents and glance pile until DESK-ELIG | lender-documents | done |
+| 1a | "Never mash 4 PDF pages of a schedule into one unpaginated scrolling wall" | | Each PDF page is a page on screen, with its head and “Page X of N”; `tests/report-sheets.test.ts` reads every page of every tool’s paper against the PDF’s | lender-documents | done |
+| 1b | "exact same inline SVG charts in the exact same positions … never flipping chart types" | | The charts are the PDF’s drawing instructions written as SVG, so they cannot differ in type or place. On a phone a wide chart is laid out again for the narrow page, same type | show-dont-tell | done |
+| 1c | "unpaid pages render clean locked-page cards with exact page numbers" | UX-83 | A locked page is a card with its number and what it holds; no figure of it is in the page. `scripts/pay-walk.mjs` buys and opens it at both widths | smooth-flow | done |
+| 1d | "generated PDF files across modules remain design-identical" | | Every paper written before and after this pass, 50 cases, PDF, Word and Excel: the same files | lender-documents | done |
+| 1e | "zero `<th>`/`<td>` text overlaps at 390 px" | UX-99.4 | A picture too wide for a phone folds or scales to the column; a chart of many years keeps its bars upright and scrolls, its right edge faded while more years follow. `tests/report-sheets.test.ts` draws every picture of every paper at two phone widths: nothing past the column, no two words overlapping | walk-and-space | done |
+| 1f | (found while checking) the picked cover’s grains stayed up to 1.6 s on the new pages | UX-96.1 | The canvas goes in the frame the grains land, 0.6 s, and the three small covers are laid out once, not on each render | smooth-flow | done |
+| 2 | "Remove `Shortfall, year by year` from the Middle Pane" | say it once | Gone from the three desks; At a glance beside it has the years | show-dont-tell | done |
+| 3 | "Remove `Limits on the sliders` … reads like internal engineering notes" | | Gone from the three desks; one line in Assumptions says what a plan searches within | show-dont-tell | done |
+| 4 | "replace the jarring yellow outline (dark mode) / blue outline (light mode)" on the drawings callout | | A faint tint and a 1 px line, and the box every other input uses, light and dark | walk-and-space | done |
+| 4a | "hide the disabled `Use these changes` and `Reset` buttons whenever no unsaved slider/stance trial is active" | | Both buttons show only while a trial differs from the case; after, “✓ Changes used in your DSCR statement.” Reaches all three desks | smooth-flow | done |
+| 5 | "Always compute the diagnosis sentence from actual post-drawings CFADS" | | The sentence reads the cash after drawings and names them. On `press` with ₹20,000 a month: “After ₹2.40 L of drawings, cash flow is ₹9.51 L in 2027-28, short of the ₹10.44 L loan instalments.” ₹11.91 L less ₹2.40 L is ₹9.51 L, DSCR 0.91; the ₹8.91 L and 0.85 in the review are ₹25,000 a month. Both tested | money-maths-checks | done |
 
 **UX-99 (27-12-2026), Rahul's review of PR #704 (DESK-DSCR), a full phone walkthrough.** "fix EVERY shared defect inside `site/src/desk/` … so **Project Report, CMA Data, and DSCR are ALL fixed and verified together** in this pass." Rulings with it: the longest tenure (84, 120, 120 months) and the largest rise in profit (none, none, 10%) approved; the longest moratorium 6, 12 and 18 months; the largest cut in drawings none, 15% and 20%, the drawings trimmed before any higher profit.
 

@@ -29,6 +29,9 @@ export function CoverPage({ doc, report, cover, guess, onCover, onGo }: { doc: D
   const drawn = (art: CoverPicked): Doc => ({ ...doc, mark: undefined, parts: [{ name: `cover-${art.style}`, blocks: [{ ...base!, mark: undefined, art } as Cover & { kind: 'cover' }] }] });
   const own = JSON.stringify(base?.art) === JSON.stringify(worn);
   const page1 = useMemo(() => (own || !base ? report : reportOf(worn ? drawn(worn) : { ...doc, parts: doc.parts.map((x, i) => (i ? x : { ...x, blocks: x.blocks.map((b) => (b.kind === 'cover' ? { ...b, art: undefined } : b)) })) }, true)), [own, report, worn?.style, worn?.trade]);
+  // The three small pictures are laid out again only for other words or another trade, never on each render.
+  const small = JSON.stringify([base && { ...base, art: undefined }, { ...doc, parts: undefined, mark: undefined }, trade]);
+  const thumbs = useMemo(() => (base ? COVER_STYLES.map((c) => drawn({ style: c.id, trade })) : []), [small]);
   if (!base) return null;
   const pick = (style: CoverStyle, at: HTMLElement) => {
     if (cover?.style === style && cover.trade === trade) return;
@@ -42,9 +45,9 @@ export function CoverPage({ doc, report, cover, guess, onCover, onGo }: { doc: D
         <select data-testid="cover-trade" value={trade} onChange={(e) => { const t = (e.currentTarget as HTMLSelectElement).value as Trade; setAsked(t); setFlight(undefined); if (cover) onCover({ ...cover, trade: t }); }}>
           {TRADES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
       {cover && <button type="button" class="pad-quiet-button" data-testid="cover-none" aria-label="Remove the drawing" onClick={() => { setFlight(undefined); onCover(undefined); }}>Remove</button>}
-      <div role="group" aria-label="Cover" class="cover-pick-styles">{COVER_STYLES.map((c) => <button key={c.id} type="button" data-testid={`cover-style-${c.id}`} title={c.hint}
+      <div role="group" aria-label="Cover" class="cover-pick-styles">{COVER_STYLES.map((c, i) => <button key={c.id} type="button" data-testid={`cover-style-${c.id}`} title={c.hint}
         aria-pressed={cover?.style === c.id} onClick={(e) => pick(c.id, e.currentTarget as HTMLElement)}>
-        <span class="cover-thumb" aria-hidden="true"><Sheets doc={drawn({ style: c.id, trade })} label="" cut small only={1} /></span>{c.label}</button>)}</div>
+        <span class="cover-thumb" aria-hidden="true"><Sheets doc={thumbs[i]} label="" cut small only={1} /></span>{c.label}</button>)}</div>
     </div>
     <div class="pad-cover-room"><div ref={page} class="pad-cover-sheet" data-pad-cover data-flying={flight ? '' : undefined}>
       <SheetPage r={page1} n={1} wide={wide} onGo={onGo} testid="pad-part" /></div></div>

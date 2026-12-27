@@ -2,7 +2,7 @@
  * The CMA's parts (C1, made one form in heads by MODE4c, ledger UX-24): the figures typed in, heads down and years across
  * (`Grid`: the three audited years under the books, the estimate for the year now running and the projection for the next
  * under the sales), the boxes Professional adds under each head, and the check: the verdict against a lender's levels
- * (Levels.tsx, MV4), the counter of what is left, how the gap is met, Forms I to VI and the ratios, what is assumed and the
+ * (MV4), the counter of what is left, how the gap is met, Forms I to VI and the ratios, what is assumed and the
  * downloads. The page that puts them in heads is `Front.tsx`. Figures: engine/cma.ts and engine/cma-plan.ts only, via
  * model.ts and levers.ts.
  */

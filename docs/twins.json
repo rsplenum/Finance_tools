@@ -490,11 +490,6 @@
           "file": "site/src/doc/voice.ts",
           "kind": "shared",
           "where": "the papers’ print-time words (D-UX-455): a screen’s \"year by year\" prints as \"year-wise\" on an issued paper"
-        },
-        {
-          "file": "site/src/desk/Cockpit.tsx",
-          "kind": "copy",
-          "where": "project report: the checks’ line that says which year is the lowest, and the way to the yearly table"
         }
       ],
       "skip": [
@@ -2460,6 +2455,11 @@
           "file": "site/src/desk/OfficerAsks.tsx",
           "kind": "shared",
           "where": "the desk kit: the officer’s questions under a step"
+        },
+        {
+          "file": "site/src/doc/Sheets.tsx",
+          "kind": "shared",
+          "where": "every tool's report on screen: the paper's own titles, chapters and section heads, as the PDF prints them (UX-100)"
         }
       ],
       "skip": [
@@ -2538,11 +2538,6 @@
           "where": "the year cards: the wheel's scroll, still under reduced motion"
         },
         {
-          "file": "site/src/worked/Levels.tsx",
-          "kind": "shared",
-          "where": "the benchmark bars on paper"
-        },
-        {
           "file": "site/src/worked/YearChart.tsx",
           "kind": "shared",
           "where": "the year by year chart"
@@ -2558,7 +2553,7 @@
           "where": "the worked pages' parts"
         },
         {
-          "file": "site/src/Paper.tsx",
+          "file": "site/src/doc/Sheets.tsx",
           "kind": "copy",
           "where": "the paper on screen",
           "at": "still"
@@ -2722,7 +2717,7 @@
         "D-4 9",
         "PR-5 16"
       ],
-      "merge": "Four drawings of one bar: worked/Levels.tsx (paper), worked/Bars.tsx (project report), Board.tsx's `Bar` (CMA) and dscr/Levels.tsx (old board). Keep worked/Levels.tsx and its scale.",
+      "merge": "A paper's bars are drawn once, in doc/layout.ts, and the report on screen shows the same drawing (UX-100). The page's own: worked/Bars.tsx (project report) and Board.tsx's `Bar` (CMA). Keep worked/level-scale.ts.",
       "signatures": [
         "\\blevelScale\\b",
         "\\blevelShare\\b",
@@ -2736,24 +2731,9 @@
       ],
       "places": [
         {
-          "file": "site/src/worked/Levels.tsx",
-          "kind": "part",
-          "where": "the part"
-        },
-        {
           "file": "site/src/worked/level-scale.ts",
           "kind": "part",
           "where": "the part: the scale"
-        },
-        {
-          "file": "site/src/worked/answer/parts.tsx",
-          "kind": "shared",
-          "where": "DSCR answer: Every year, a thin bar a year on the level scale, the year tapped weighed above (YRS1)"
-        },
-        {
-          "file": "site/src/Paper.tsx",
-          "kind": "shared",
-          "where": "the paper on screen"
         },
         {
           "file": "site/src/worked/Bars.tsx",
@@ -3439,12 +3419,6 @@
       ],
       "places": [
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes: how far it reaches, each tile and the sum to repay, through keepYears",
-          "at": "Reach"
-        },
-        {
           "file": "site/src/dscr/LoanAsk.tsx",
           "kind": "shared",
           "where": "DSCR, both modes: the new loan's read-back (\"The loan runs over 2026-27 to 2029-30\") under its years and its repayment, through keepYears"
@@ -3514,15 +3488,10 @@
           "at": "Shape"
         },
         {
-          "file": "site/src/Paper.tsx",
+          "file": "site/src/doc/Sheets.tsx",
           "kind": "shared",
           "where": "the paper on the page, live or scaled: each text it prints (Fresh) through keepYears (CHECK2)",
           "at": "Fresh"
-        },
-        {
-          "file": "site/src/worked/Levels.tsx",
-          "kind": "shared",
-          "where": "the benchmark bars on paper: a year kept whole through the part (keepYears from fields.tsx)"
         },
         {
           "file": "site/src/report/Cockpit.tsx",
@@ -5472,7 +5441,7 @@
     {
       "id": "year-tables",
       "name": "Tables of years in ₹ lakh",
-      "what": "A table of two financial years or more: ₹ lakh to two places on the screen, the PDF and the Word copy, the exact rupees in the Excel copy (UX-99.3, D-DOC-48). `site/src/Paper.tsx` writes its years short and sets its bands on the page; `scripts/overlap.mjs` reads every cell of every Report table in the smoke check.",
+      "what": "A table of two financial years or more: ₹ lakh to two places on the screen, the PDF and the Word copy, the exact rupees in the Excel copy (UX-99.3, D-DOC-48). `site/src/doc/Sheets.tsx` writes its years short and sets its bands on the page; `scripts/overlap.mjs` reads every cell of every Report table in the smoke check.",
       "raised": [
         "UX-99"
       ],

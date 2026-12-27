@@ -22,14 +22,14 @@ const pt = (n: number) => `calc(${Math.round(n * 100) / 100} * var(--pt))`;
 const NARROW = 400, NARROW_PT = 1.2;
 /** Turns to a page of the report, at a part of it. */
 export type Go = (page: number, part?: string) => void;
-interface Ctx { narrow: boolean; px?: number; compact: boolean; entries: Entry[]; free: number; onGo?: Go; under?: ComponentChildren }
+interface Ctx { narrow: boolean; /** A small picture of the page, hidden from a reader: nothing in it takes the keyboard. */ still?: boolean; px?: number; compact: boolean; entries: Entry[]; free: number; onGo?: Go; under?: ComponentChildren }
 const Page = createContext<Ctx>({ narrow: false, compact: false, entries: [], free: Infinity });
 
 /** The paper's own faces, asked for once, when a report is first on the screen; the site's stand in until they come. */
 let faces: Promise<void> | undefined;
 const loadFaces = () => (faces ??= Promise.all([import('./face-bytes'), import('./serif-bytes')]).then(async ([f, s]) => {
   const bytes = (b: string) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
-  for (const [name, file, weight] of [['AG Paper', f.FACE_FILES.R, '400'], ['AG Paper', f.FACE_FILES.B, '700'], ['AG Paper Serif', s.SERIF_FILE, '400']]) document.fonts.add(await new FontFace(name, bytes(file), { weight }).load());
+  for (const [name, file, weight] of [['AG Sheet', f.FACE_FILES.R, '400'], ['AG Sheet', f.FACE_FILES.B, '700'], ['AG Sheet Serif', s.SERIF_FILE, '400']]) document.fonts.add(await new FontFace(name, bytes(file), { weight }).load());
 }).catch(() => { /* the site's own faces stand in */ }));
 
 /** Words or a figure that light up once when they change, never when first drawn: the paper answering the hand. */
@@ -58,20 +58,26 @@ function Picture({ f, label }: { f: Art; label: string }) {
         style={{ fill: paint(x.fill), fontSize: `${x.size}px`, ...(x.bold ? { fontWeight: 700 } : {}), ...(x.spacing ? { letterSpacing: `${n(x.spacing)}px` } : {}), ...(x.halo ? { stroke: 'var(--sh-paper)', strokeWidth: 2.4, paintOrder: 'stroke', strokeLinejoin: 'round' } : {}) }}>{x.t}</text>))}
   </svg>;
 }
+/** A picture wider than its column, scrolled in its box; the edge fades while more of it lies past there. */
+function Wide({ children }: { children: ComponentChildren }) {
+  const [end, setEnd] = useState(false);
+  return <div class="sh-scroll" data-more={!end || undefined} tabIndex={0} role="region" aria-label="Chart" onScroll={(e) => { const x = e.currentTarget; setEnd(x.scrollLeft + x.clientWidth >= x.scrollWidth - 4); }}>{children}</div>;
+}
 function ArtOf({ f }: { f: Art }) {
-  const { narrow, px, compact } = useContext(Page), again = useMemo(() => (narrow && px && f.whole && !f.leaf ? laidAt(f.block, px / NARROW_PT, compact) : undefined), [f, narrow, px, compact]);
+  const { narrow, still, px, compact } = useContext(Page), again = useMemo(() => (narrow && px && f.whole && !f.leaf ? laidAt(f.block, px / NARROW_PT, compact) : undefined), [f, narrow, px, compact]);
   if (f.block.kind === 'cover') { const w = wordsOnArt(f.block); return <Picture f={f} label={[w.kicker, w.title, w.sub, ...w.lines, ...w.facts.map(([k, v]) => `${k}: ${v}`)].filter(Boolean).join('. ')} />; }
-  if (again) return <>{again.map((g, i) => (g.k === 'art' ? <Picture key={i} f={g} label={artText(g)} /> : <FragOf key={i} f={g} />))}</>;
-  return <div class={narrow ? 'sh-scroll' : undefined} {...(narrow ? { tabIndex: 0, role: 'region', 'aria-label': 'Chart' } : {})}><Picture f={f} label={artText(f)} /></div>;
+  // A chart of many years keeps its years' room and scrolls in its box, which the keyboard reaches too.
+  if (again) return <>{again.map((g, i) => (g.k !== 'art' ? <FragOf key={i} f={g} /> : g.w > px! / NARROW_PT + 1 && !still ? <Wide key={i}><Picture f={g} label={artText(g)} /></Wide> : <Picture key={i} f={g} label={artText(g)} />))}</>;
+  return <div class={narrow ? 'sh-scroll' : undefined} {...(narrow && !still ? { tabIndex: 0, role: 'region', 'aria-label': 'Chart' } : {})}><Picture f={f} label={artText(f)} /></div>;
 }
 
 const cell = (r: Row, k: number) => r.cells[k]?.text ?? '';
 function TableOf({ f }: { f: TableSlice }) {
-  const { narrow, px } = useContext(Page), t = useMemo(() => (narrow ? slimYears(f.table) : f.table), [f.table, narrow]);
+  const { narrow, still, px } = useContext(Page), t = useMemo(() => (narrow ? slimYears(f.table) : f.table), [f.table, narrow]);
   // A month or a year keeps its line; a level table gives its names what the rupees leave.
   const name = f.rows.every(({ r }) => cell(r, 0).length <= 12) ? 'sh-name sh-short' : 'sh-name', wraps = f.g.some((k) => t.columns[k + 1].wrap), level = !wraps && f.g.length < 2;
   const runs = narrow ? runsOf(t, f.g.map((k) => k + 1), px) : [f.g.map((k) => k + 1)];
-  return <>{runs.map((run, n) => <div key={n} class="sh-table-box" tabIndex={0} role="region" aria-label={t.columns[0].label || 'Table'}>
+  return <>{runs.map((run, n) => <div key={n} class="sh-table-box" {...(still ? {} : { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label || 'Table' })}>
     <table class="sh-table" data-level={level || undefined} data-dense={(!narrow && run.length > 6) || undefined} style={{ '--size': f.size }}>
       {!narrow && !level && <colgroup><col style={{ width: pt(f.keyW) }} />{run.map((k) => <col key={k} style={wraps ? { width: pt(f.colW[k - 1]) } : undefined} />)}</colgroup>}
       <thead><tr>
@@ -90,13 +96,13 @@ function TableOf({ f }: { f: TableSlice }) {
 
 const Tick = ({ ok }: { ok: boolean }) => <svg class="sh-tick" data-ok={ok} viewBox="0 0 8 8" aria-hidden="true"><path d={ok ? 'M.6 4.6 3 7.2 7.4 1' : 'M1 1 7 7M7 1 1 7'} /></svg>;
 function RatioCell({ t, word }: { t: Test; word: string }) {
-  return <li data-ok={t.ok}><p class="sh-ratio-name">{t.label}</p>
+  return <li data-ok={t.ok}><p class="sh-ratio-name">{keepYears(t.label)}</p>
     <p class="sh-ratio-line" data-long={t.value.length + bound(t.target).length > 15 || undefined}><strong><Fresh text={t.value} /></strong><Tick ok={t.ok} />{!word && !t.ok && <span class="sr-only">{t.word}</span>}<span>{bound(t.target)}</span></p>
     <p class="sh-ratio-sub">{word && <b>{word}{t.sub ? ', ' : ''}</b>}{t.sub && keepYears(t.sub)}</p></li>;
 }
 const FigureOf = ({ i }: { i: Extract<Frag, { k: 'figures' }>['items'][number] }) => {
   const about = /^about\s+/i.exec(i.value)?.[0].trim(), value = about ? i.value.slice(about.length).trim() : i.value;
-  return <li><span class="sh-label">{i.label}</span><strong class="sh-value">{about && <small>{about}</small>}<Fresh text={value} /></strong>{i.level && <b class="sh-level">{i.level}</b>}{i.note && <span class="sh-label">{i.note}</span>}</li>;
+  return <li><span class="sh-label">{keepYears(i.label)}</span><strong class="sh-value">{about && <small>{about}</small>}<Fresh text={value} /></strong>{i.level && <b class="sh-level">{i.level}</b>}{i.note && <span class="sh-label">{keepYears(i.note)}</span>}</li>;
 };
 const Lines = ({ lines, muted, size }: { lines: string[]; muted?: boolean; size?: number }) => <p class={`sh-words${muted ? ' sh-muted' : ''}`} style={size ? { '--size': size } : undefined}>{keepYears(lines.join(' '))}</p>;
 const Pairs = ({ pairs }: { pairs: [string, string][] }) => <dl class="sh-pairs">{pairs.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd>{keepYears(v)}</dd></div>)}</dl>;
@@ -123,8 +129,8 @@ function RowOf({ f, under }: { f: Extract<Frag, { k: 'row' }>; under?: Component
 function FragOf({ f, under }: { f: Frag; under?: ComponentChildren }): JSX.Element | null {
   switch (f.k) {
     case 'chapter': return <header class="sh-chapter" data-ruled={f.ruled || undefined}><h3>{f.n && <span class="sh-no">{f.n}</span>}<span>{f.words}</span></h3>{f.sub && <p>{keepYears(f.sub)}</p>}</header>;
-    case 'title': return <header class="sh-title" data-lead={f.lead || undefined}><h3>{f.text}</h3>{f.sub && <p>{keepYears(f.sub)}</p>}</header>;
-    case 'heading': return <h4 class="sh-heading">{f.text}</h4>;
+    case 'title': return <header class="sh-title" data-lead={f.lead || undefined}><h3>{keepYears(f.text)}</h3>{f.sub && <p>{keepYears(f.sub)}</p>}</header>;
+    case 'heading': return <h4 class="sh-heading">{keepYears(f.text)}</h4>;
     case 'words': return <Lines lines={f.lines} muted={f.muted} size={f.size} />;
     case 'list': return <ul class="sh-list" data-small={f.small || undefined}>{f.items.map((x, i) => <li key={i} data-cont={x.cont || undefined}>{keepYears(x.lines.join(' '))}</li>)}</ul>;
     case 'pairs': return <Pairs pairs={f.pairs} />;
@@ -135,13 +141,13 @@ function FragOf({ f, under }: { f: Frag; under?: ComponentChildren }): JSX.Eleme
     case 'table': return <TableOf f={f} />;
     case 'ratios': return <section class="sh-ratios"><h4 class="sh-heading">{f.b.title} <small>{f.key}</small></h4><ul>{f.b.items.map((t, i) => <RatioCell key={i} t={t} word={!t.ok && shortOnTiles(f.b) ? t.word : ''} />)}</ul></section>;
     case 'tests': return <section class="sh-tests">{f.head && <p class="sh-tests-head"><b>{f.b.title}</b> <span class="sh-muted">{testsSaid(f.b)}</span></p>}
-      <ul data-many={f.b.items.length > 3 || undefined}>{f.items.map((t, i) => <li key={i} data-ok={t.ok}><p class="sh-ratio-name">{t.label}</p>{t.sub && <p class="sh-label">{keepYears(t.sub)}</p>}<strong class="sh-value"><Fresh text={t.value} /></strong>
+      <ul data-many={f.b.items.length > 3 || undefined}>{f.items.map((t, i) => <li key={i} data-ok={t.ok}><p class="sh-ratio-name">{keepYears(t.label)}</p>{t.sub && <p class="sh-label">{keepYears(t.sub)}</p>}<strong class="sh-value"><Fresh text={t.value} /></strong>
         <p class="sh-target"><Tick ok={t.ok} /><span>{bound(t.target)}{!t.ok && (shortOnTiles(f.b) ? <b> {t.word}</b> : <span class="sr-only"> {t.word}</span>)}</span></p></li>)}</ul></section>;
     case 'limits': {
       const { l } = f, two = l.rows.length === 1 && l.marker, [k, ...v] = l.marker?.text.split(':') ?? [''];
       return <section class="sh-limits"><p class="sh-tests-head"><b>{l.title}</b></p>
         {two ? <ul class="sh-figures" style={{ '--per': 2, '--cell': 125 }}><FigureOf i={{ label: l.rows[0].label, value: l.rows[0].text }} /><FigureOf i={{ label: k, value: v.join(':').trim() || l.marker!.text }} /></ul>
-          : <><table class="sh-limit"><tbody>{l.rows.map((r, i) => <tr key={i} data-sets={r.sets || undefined}><th scope="row">{r.label}</th><td><Fresh text={r.text} /></td>{l.rows.length > 1 && <td class="sh-sets">{r.sets ? l.setsName : ''}</td>}</tr>)}</tbody></table>
+          : <><table class="sh-limit"><tbody>{l.rows.map((r, i) => <tr key={i} data-sets={r.sets || undefined}><th scope="row">{keepYears(r.label)}</th><td><Fresh text={r.text} /></td>{l.rows.length > 1 && <td class="sh-sets">{r.sets ? l.setsName : ''}</td>}</tr>)}</tbody></table>
             {l.marker && <p class="sh-words sh-muted">{l.marker.text}</p>}</>}</section>;
     }
     case 'sign': return <div class="sh-sign"><div>{f.extra.map((x, i) => <p key={i}>{x}</p>)}{['Date:', 'Place:'].map((k) => <p key={k} class="sh-sign-blank"><span>{k}</span><i /></p>)}</div><div><p>{f.said}</p><p class="sh-sign-line">{f.forLine}</p><p>{f.role}</p></div></div>;
@@ -166,7 +172,7 @@ function CoverOf({ c }: { c: Extract<Frag, { k: 'cover' }>['c'] }) {
     {c.sub && <p class="sh-cover-sub">{keepYears(c.sub)}</p>}
     <hr />
     {c.lines.map((x, i) => <p key={i} class="sh-cover-line">{keepYears(x)}</p>)}
-    {!!c.figures?.length && <ul class="sh-cover-figures">{c.figures.slice(0, 3).map((x, i) => <li key={i}><span class="sh-cap">{x.label}</span><strong>{x.value}</strong>{x.note && <span class="sh-muted">{keepYears(x.note)}</span>}</li>)}</ul>}
+    {!!c.figures?.length && <ul class="sh-cover-figures">{c.figures.slice(0, 3).map((x, i) => <li key={i}><span class="sh-cap">{keepYears(x.label)}</span><strong>{x.value}</strong>{x.note && <span class="sh-muted">{keepYears(x.note)}</span>}</li>)}</ul>}
     {c.mark && <aside class="sh-box"><p>{c.mark.title}</p><p>{c.mark.text}</p></aside>}
     {c.facts.length > 0 && <Pairs pairs={c.facts} />}
     {c.notes?.map((x, i) => <p key={i} class="sh-words sh-muted sh-small">{keepYears(x)}</p>)}
@@ -222,7 +228,7 @@ export function SheetPage({ r, n, small, wide, onGo, testid, id, total }: { r: R
     class="sheet paper" style={r.accent ? { '--sh-accent': colour(r.accent) } : undefined}>
     <div class="sh-in" ref={room.ref}>
       {s.locked ? <div class="sh-lock"><p>{lockedSaid(n)}</p>{s.chapters.length > 0 && <p class="sh-lock-in">{s.chapters.join(', ')}</p>}{s.holds.length > 0 && <ul>{s.holds.map((x) => <li key={x}>{x}</li>)}</ul>}</div> : <>
-        <Page.Provider value={{ narrow: room.narrow, px: room.px, compact: r.compact, entries: r.entries, free: r.free, onGo }}>
+        <Page.Provider value={{ narrow: room.narrow, still: small, px: room.px, compact: r.compact, entries: r.entries, free: r.free, onGo }}>
           <Top r={r} s={s} />
           <div class="sh-body"><Frags frags={s.frags} starts={s.parts} /></div>
         </Page.Provider>

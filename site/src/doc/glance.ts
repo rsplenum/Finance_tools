@@ -223,13 +223,12 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, view: n
   ]);
 }
 
-/** The room a chart of many years needs, in points: past seven years each keeps a column its ratio and figures read in, so
- * on a phone the drawing is wider than its box and scrolls; the bars stay upright at every tenure (UX-99.4). Nil: it fits. */
-const FEW = 7, YEAR_ROOM = 32;
-export const glanceRoom = (g: Glance): number => {
-  const n = Math.max(g.dscr?.rows.length ?? 0, g.pl?.rows.length ?? 0);
-  return n > FEW ? 75 + n * YEAR_ROOM : 0;
-};
+/** The room a chart needs, in points: each year keeps a column its widest figure reads in, so on a phone a chart of many
+ * years is wider than its box and scrolls; the bars stay upright and the figures 10 pt at every tenure (UX-99.4). */
+const NAMES = 80, YEAR_ROOM = 32;
+export const glanceRoom = (g: Glance): number => Math.max(0, ...[
+  g.dscr?.rows.map((r) => [r.ratio, r.note, r.cashText, r.dueText, r.markText]), g.pl?.rows.map((r) => [r.salesText, r.ebitdaText, r.patText]),
+].map((rows) => (rows ? NAMES + rows.length * Math.max(YEAR_ROOM, ...rows.flat().map((s) => roughWidth(s ?? '', FIG, true) + 5)) : 0)));
 
 /** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's.
  * `view`: how much of it shows at once, where it scrolls: the title, its unit and the key stay inside that. */
@@ -245,7 +244,8 @@ export function glanceMarks(g: Glance, width: number, title = 14, view = width):
   PH = g.tall ? 132 : 72;
   const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])].map((n) => SHORT[n] ?? n);
   GUTTER = Math.min(view * (view < SLIM ? 0.42 : 0.3), Math.max(width < SLIM ? 0 : 66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
-  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, view, g.dscr.unit ?? g.unit) + 22;
-  if (g.pl) y = plPanel(marks, g.pl, y, width, view, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
+  const head = view < width ? view - 24 : view; // the unit stands clear of the scrolling edge's fade
+  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, head, g.dscr.unit ?? g.unit) + 22;
+  if (g.pl) y = plPanel(marks, g.pl, y, width, head, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };
 }

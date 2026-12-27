@@ -131,7 +131,7 @@ export interface CockpitProps {
 export const LIMITS = {
   what: 'Range of the sliders',
   shown: `Loan ${DATA.caps.loanLeastPct}% to ${DATA.caps.loanMostPct}% of the amount entered; tenure up to ${termWords(MOST.tenureMost)}; moratorium up to ${MOST.moratoriumMost} months; rate from ${REPO.pct.toFixed(2)}%, the RBI repo rate`,
-  brief: `Longer terms stay where entered, with at least ${SHORTEST} months of instalments. An arrangement never raises the profit by more than ${MOST.profitPct}% or lowers the drawings by more than ${MOST.drawingsPct}%.`,
+  brief: `A longer tenure or moratorium already entered is kept. The tenure leaves at least ${SHORTEST} months for instalments. No option raises the profit by more than ${MOST.profitPct}% or lowers the drawings by more than ${MOST.drawingsPct}%.`,
 };
 
 /** A proprietor's or a firm's drawings at nil: the most a bank deducts first, asked on the spot. */

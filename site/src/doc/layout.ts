@@ -7,7 +7,7 @@
 import { bound, freeParts, once, wordsOnArt, shortOnTiles, type Block, type Chart, type Cover, type Doc, type Drawing, type Limits, type Part, type Row, type Table, type Test, type TierDrawing, signed, tierScale, tightInKey } from './doc';
 import { glyphs, pt, textWidth, wrap, type Font, atTableFloor, TABLE_FLOOR as FINE } from './face';
 import { ASCENT, coverPlan, type Cmd, type Ink, type Item, type WordInk } from './cover-art';
-import { glanceMarks, type Tone } from './glance';
+import { glanceMarks, glanceRoom, type Tone } from './glance';
 import type { Art, Frag, TableSlice, TextMark } from './frag';
 import { inkOf, marksSegs, textAt, type PlanFloor, type Seg } from './plan-sheet';
 
@@ -56,6 +56,8 @@ export class Layout {
   w = WIDTH;
   /** Drawing inside a row of narrow blocks (key figures two to a line there). */
   inRow = false;
+  /** Drawn again for a phone's column (`laidAt`): what is wider than it folds, and never runs past it. No paper sets this. */
+  phone = false;
   /** The next title is the document's own (24 pt). */
   lead = false;
   /** Pages without the running header and footer (a cover). */
@@ -152,7 +154,7 @@ export class Layout {
   /** A part not yet begun: its first word drawn sets the page and height it starts at, after any move to a new page. */
   opening?: { part: Part; starts: Map<Part, number> };
   text(x: number, baseline: number, t: string, font: Font, size: number, color = INK, spacing = 0, end = false) {
-    this.marks?.push({ at: this.ops.length, x: end ? x + textWidth(t, font, size) : x, y: baseline, t, font, size, color, end, spacing });
+    this.marks?.push({ at: this.ops.length, x: end ? x + textWidth(t, font, size) : x, y: baseline, t, font, size: pt(size), color, end, spacing });
     this.low = Math.min(this.low, baseline - size * 0.25);
     if (this.opening) {
       const { part, starts } = this.opening, page = this.pages.length - 1;
@@ -1130,16 +1132,17 @@ function widths(cols: Omit<Col, 'w'>[], rows: GridRow[]): Col[] {
 }
 
 /** A table of lines with an optional drawn column at its right; its header repeated on a new page. */
-function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow[], scale?: (x: number, base: number) => void, after = 0, draw = TRACK) {
+function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow[], scale?: (x: number, base: number) => void, after = 0, draw = TRACK, fold = 0) {
   const long = rows.length > 24 || (CLOSE && rows.length >= 6), lh = LABEL * (long ? 1.25 : 1.35), pad = (long ? 0.3 : 0.75) * MM, drawn = rows.some((r) => r.draw);
-  const width = sum(cols.map((c) => c.w)) + (drawn ? DRAW_GAP + draw : 0) + after, end = L.x + width;
+  const width = fold ? L.w : sum(cols.map((c) => c.w)) + (drawn ? DRAW_GAP + draw : 0) + after, end = L.x + width;
   const xs: number[] = [];
   cols.reduce((x, c) => { xs.push(x); return x + c.w; }, L.x);
-  const dx = L.x + sum(cols.map((c) => c.w)) + DRAW_GAP;
-  const hOf = (r: GridRow) => (r.group ? lh + 3 * MM : Math.max(1, ...r.cells.map((c) => c.length)) * lh + 2 * pad);
-  const headH = lh + 1.2 * MM + (scale ? 2 : 0);
+  // Folded for a phone, the drawn column stands on a line of its own under the row's figures, and the scale under the heads.
+  const dx = fold ? L.x + fold : L.x + sum(cols.map((c) => c.w)) + DRAW_GAP, under2 = fold && drawn ? lh : 0;
+  const hOf = (r: GridRow) => (r.group ? lh + 3 * MM : Math.max(1, ...r.cells.map((c) => c.length)) * lh + 2 * pad + (r.draw ? under2 : 0));
+  const headH = lh + 1.2 * MM + (scale ? 2 + under2 : 0);
   // Beside another block (a row, a `side`), a title wider than its column breaks at its words.
-  const titled = L.inRow && textWidth(title, 'B', SIZE) > L.w ? wrap(title, 'B', SIZE, L.w) : [title];
+  const titled = (L.inRow || L.phone) && textWidth(title, 'B', SIZE) > L.w ? wrap(title, 'B', SIZE, L.w) : [title];
   const whole = titled.length * LH + 2 * MM + 13 + headH + sum(rows.map(hOf));
   L.y -= 1 * MM;
   L.room(whole < KEEP ? whole + L.trail : titled.length * LH + 2 * MM + 13 + headH + 3 * lh);
@@ -1157,7 +1160,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       if (c.swatch) L.ops.push(`${c.swatch} ${num(x)} ${num(base + 0.5)} 6 6 re f`);
       L.text(x + sw, base, c.head, 'R', LABEL, MUTED);
     });
-    if (scale) scale(dx, base);
+    if (scale) scale(dx, base - under2);
     L.y -= headH;
     L.hair(L.x, end, L.y, 0.75, INK_RGB);
   };
@@ -1171,7 +1174,7 @@ function grid(L: Layout, title: string, unit: string, cols: Col[], rows: GridRow
       const y = top - LABEL - n * lh + 1.5;
       if (cols[k].right) L.right(xs[k] + cols[k].w, y, l.t, l.f, LABEL, l.c); else L.text(xs[k] + (k ? GUTTER : 0), y, l.t, l.f, LABEL, l.c);
     }));
-    r.draw?.(dx, top - lh / 2 + 1);
+    r.draw?.(dx, fold ? L.y - h + pad + lh / 2 : top - lh / 2 + 1);
     L.y -= h;
     if (i < rows.length - 1 && !rows[i + 1].group) L.hair(L.x, end, L.y, 0.5, FAINT);
   });
@@ -1304,8 +1307,9 @@ function casesAcross(L: Layout, c: Chart): boolean {
 function chart(L: Layout, c: Chart) {
   if (casesAcross(L, c)) return;
   // As wide as the measure (PR-35): the drawn column first, then the figures' columns, each the same.
-  const spare = Math.max(0, L.w - chartWidth(c)), DRAW = Math.min(DRAW_MOST, TRACK + spare), g = chartGrid(c, L, DRAW);
-  const each = Math.max(0, spare - (DRAW - TRACK)) / Math.max(1, g.cols.length - 1);
+  const spare = Math.max(0, L.w - chartWidth(c)), fold = L.phone && chartWidth(c) > L.w ? textWidth('0', 'R', LABEL) / 2 + 1 : 0, noted = fold ? chartGrid(c).notes ?? 0 : 0;
+  const DRAW = fold ? L.w - 2 * fold - (noted ? noted + DRAW_GAP : 0) : Math.min(DRAW_MOST, TRACK + spare), g = chartGrid(c, L, DRAW);
+  const each = fold ? (L.w - sum(g.cols.map((x) => x.w))) / Math.max(1, g.cols.length - 1) : Math.max(0, spare - (DRAW - TRACK)) / Math.max(1, g.cols.length - 1);
   g.cols.forEach((col, i) => { if (i) col.w += each; });
   let rows = g.rows;
   if (g.notes) {
@@ -1318,7 +1322,7 @@ function chart(L: Layout, c: Chart) {
       return { ...r, draw: (x: number, mid: number) => { draw?.(x, mid); if (row.note) L.right(x + DRAW + DRAW_GAP + nw, mid - 3.5, row.note, 'R', LABEL, MUTED); } };
     });
   }
-  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW);
+  grid(L, c.title, c.unit, g.cols, rows, g.scale, g.notes ? g.notes + DRAW_GAP : 0, DRAW, fold);
 }
 
 const asStroke = (fill: string) => fill.replace(/ rg$/, ' RG').replace(/ g$/, ' G');
@@ -1634,7 +1638,7 @@ function layOut(doc: Doc, lift?: { page: number; by: number }, snug?: Map<number
 export function laidAt(b: Block, w: number, compact: boolean): Frag[] {
   const was = CLOSE;
   CLOSE = compact;
-  try { const L = new Layout(); L.compact = compact; L.w = w; block(L, b, undefined, []); return L.frags.flat(); } finally { CLOSE = was; }
+  try { const L = new Layout(); L.compact = compact; L.phone = true; L.w = w; block(L, b, undefined, []); return L.frags.flat(); } finally { CLOSE = was; }
 }
 
 /** Where a free preview stops (UX-83.1), in a paper laid as `once` gives it: the parts behind payment, where the first of them begins, and the pages kept. */
@@ -1916,7 +1920,10 @@ const stroke = (t: Tone) => FILL[t].replace(/ rg$/, ' RG').replace(/ g$/, ' G');
 
 /** The glance's marks (glance.ts) from the cursor down, kept on one page; its plain tables instead where they would not fit. */
 function glance(L: Layout, b: Extract<Block, { kind: 'glance' }>, entries: string[]) {
-  const { h, marks } = glanceMarks(b.glance, L.w);
+  // A chart of many years on a phone keeps its years' room and scrolls in its box, the bars upright (UX-99.4).
+  const view = L.w, need = L.phone ? glanceRoom(b.glance) : 0, wide = need > view + 6;
+  if (wide) L.w = need;
+  const { h, marks } = glanceMarks(wide ? { ...b.glance, beside: undefined } : b.glance, L.w, undefined, view);
   if (h > TOP - BOTTOM - 20) { b.plain.forEach((x, i) => block(L, x, b.plain[i + 1], entries)); return; }
   L.art(b, () => {
   L.y -= 12;
@@ -1983,26 +1990,27 @@ function flow(L: Layout, d: Kind<'flow'>): Plan {
 
 /** A column for each level, firmer to looser: its name over a band shaded from navy to light, its buyers as cards under it. */
 function firmness(L: Layout, d: Kind<'firmness'>): Plan {
-  const k = d.levels.length, gap = 6, pad = 6, cw = (L.w - (k - 1) * gap) / k, tw = cw - 2 * pad, strip = d.axis ? 15 : 0;
+  // On a phone the levels stand one under the other, firmest first, each as wide as the column.
+  const fold = L.phone, k = d.levels.length, gap = 6, pad = 6, cw = fold ? L.w : (L.w - (k - 1) * gap) / k, tw = cw - 2 * pad, strip = d.axis ? 15 : 0;
   const heads = d.levels.map((l) => ({ name: wrap(l.name, 'B', 8.5, tw), means: l.means ? wrap(l.means, 'R', 7, tw) : [] }));
-  const headH = Math.max(...heads.map((x) => 2 * pad + x.name.length * 12.5 + x.means.length * 12.5));
+  const headHs = heads.map((x) => 2 * pad + x.name.length * 12.5 + x.means.length * 12.5), tallest = Math.max(...headHs);
   const cards = d.levels.map((l) => l.cards.map((c) => ({ who: wrap(c.who, 'B', 8, tw), said: wrap(c.said, 'R', 7.5, tw), date: c.date })));
   const cardH = (c: (typeof cards)[number][number]) => 2 * pad - 1 + c.who.length * 12.5 + c.said.length * 12.5 + (c.date ? 12.5 : 0);
   const colH = cards.map((cs) => cs.reduce((a, c) => a + cardH(c) + 4, 0));
   // From navy (the firmest) to a light grey-blue (the loosest): white words on the dark half, ink on the light.
   const tint = (i: number) => { const t = k > 1 ? i / (k - 1) : 0, c = [0.11, 0.2, 0.36].map((v, j) => v + ([0.86, 0.88, 0.92][j] - v) * t); return { fill: `${c.map(num).join(' ')} rg`, dark: t < 0.5 }; };
   return {
-    h: strip + headH + 4 + Math.max(...colH),
+    h: fold ? 2 * strip + headHs.reduce((a, x, i) => a + x + 4 + colH[i] + 4, 0) : strip + tallest + 4 + Math.max(...colH),
     draw: (top) => {
-      if (d.axis) {
+      if (d.axis && fold) d.axis.forEach((s, i) => L.text(L.x, i ? top - 2 * strip - headHs.reduce((a, x, j) => a + x + 8 + colH[j], 0) + 6 : top - 8, s, 'B', 7.5, MUTED));
+      else if (d.axis) {
         const [a, b] = d.axis, x1 = L.x + textWidth(a, 'B', 7.5) + 6, x2 = L.x + L.w - textWidth(b, 'B', 7.5) - 6;
         L.text(L.x, top - 8, a, 'B', 7.5, MUTED);
         L.right(L.x + L.w, top - 8, b, 'B', 7.5, MUTED);
         L.ops.push(`q 0.6 G 0.6 w ${num(x1)} ${num(top - 5.5)} m ${num(x2 - 5)} ${num(top - 5.5)} l S Q`, `${ARROW} ${num(x2 - 6)} ${num(top - 2.5)} m ${num(x2 - 6)} ${num(top - 8.5)} l ${num(x2)} ${num(top - 5.5)} l f`);
       }
-      const t0 = top - strip;
       d.levels.forEach((_, i) => {
-        const x = L.x + i * (cw + gap), { fill, dark } = tint(i);
+        const x = fold ? L.x : L.x + i * (cw + gap), t0 = top - strip - (fold ? headHs.slice(0, i).reduce((a, h, j) => a + h + 8 + colH[j], 0) : 0), headH = fold ? headHs[i] : tallest, { fill, dark } = tint(i);
         L.ops.push(box(x, t0, cw, headH, fill));
         let y = t0 - pad - 9;
         for (const line of heads[i].name) { L.text(x + pad, y, line, 'B', 8.5, dark ? '1 g' : INK); y -= 12.5; }
@@ -2052,10 +2060,11 @@ const LONG_TIMELINE = 11;
 
 /** Months across, shaded in turn; each row's label and its "when" as written, a bar over its months or a dot on its day. */
 function timeline(L: Layout, d: Kind<'timeline'>): Plan {
-  const label = 170, m = d.months.length, cw = (L.w - label) / m, x0 = L.x + label, head = 30, ms = 10;
-  const ticks = m > LONG_TIMELINE ? timelineTicks(d.months, x0, L.x + L.w) : undefined;
-  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, label - 12), when: wrap(r.when, 'R', 7, label - 12) }));
-  const hOf = (x: (typeof rows)[number]) => Math.max(24, 7 + x.label.length * 12.5 + x.when.length * 12.5 + 3), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
+  // On a phone each row's name runs the whole column, its track on a line of its own under it.
+  const fold = L.phone, label = fold ? 0 : 170, m = d.months.length, cw = (L.w - label) / m, x0 = L.x + label, head = 30, ms = 10, room = fold ? L.w : label - 12;
+  const ticks = m > LONG_TIMELINE || (fold && cw < 30) ? timelineTicks(d.months, x0, L.x + L.w) : undefined;
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, r.mark ? 'B' : 'R', 8.5, room), when: wrap(r.when, 'R', 7, room) }));
+  const hOf = (x: (typeof rows)[number]) => Math.max(24, 7 + x.label.length * 12.5 + x.when.length * 12.5 + 3) + (fold && x.r.at ? 14 : 0), hs = rows.map(hOf), body = hs.reduce((a, b) => a + b, 0);
   return {
     h: head + body,
     draw: (top) => {
@@ -2073,7 +2082,7 @@ function timeline(L: Layout, d: Kind<'timeline'>): Plan {
       });
       let t = top - head;
       rows.forEach((x, i) => {
-        const h = hs[i], mid = t - 10;
+        const h = hs[i], mid = fold ? t - h + 9 : t - 10;
         L.ops.push(`q ${HAIR} 0.4 w ${num(L.x)} ${num(t)} m ${num(L.x + L.w)} ${num(t)} l S Q`);
         let y = t - 13;
         for (const line of x.label) { L.text(L.x, y, line, x.r.mark ? 'B' : 'R', 8.5); y -= 12.5; }
@@ -2089,12 +2098,13 @@ function timeline(L: Layout, d: Kind<'timeline'>): Plan {
 
 /** The price bands on one scale from nought, each with its price as written; our prices as marigold lines across them. */
 function bands(L: Layout, d: Kind<'bands'>): Plan {
-  const label = 170, x0 = L.x + label, span = L.w - label - 4, markH = d.marks.length ? d.marks.length * 13 + 4 : 0;
+  // On a phone a band's name runs the whole column, its price and its track under it (`drop`).
+  const fold = L.phone, label = fold ? 0 : 170, room = fold ? L.w : label - 12, x0 = L.x + label, span = L.w - label - 4, markH = d.marks.length ? d.marks.length * 13 + 4 : 0;
   // An open band ("Above ₹400 a kg") gets a third past its start, so it reads as running on rather than as a sliver.
   const most = Math.max(1, ...d.rows.flatMap((r) => (r.open ? [r.lo * 1.35] : [r.lo * 1.15, r.hi * 1.15])), ...d.marks.map((m) => m.value * 1.15));
   const at = (v: number) => x0 + (Math.max(0, v) / most) * span;
-  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, 'B', 8.5, label - 12), how: r.how ? wrap(r.how, 'R', 7, label - 12) : [] }));
-  const hs = rows.map((x) => Math.max(32, 6 + x.label.length * 12.5 + x.how.length * 12.5 + 4)), body = hs.reduce((a, b) => a + b, 0);
+  const rows = d.rows.map((r) => ({ r, label: wrap(r.label, 'B', 8.5, room), how: r.how ? wrap(r.how, 'R', 7, room) : [] })), drop = rows.map((x) => (fold ? x.label.length * 12.5 + x.how.length * 12.5 + 2 : 0));
+  const hs = rows.map((x, i) => (fold ? drop[i] + 30 : Math.max(32, 6 + x.label.length * 12.5 + x.how.length * 12.5 + 4))), body = hs.reduce((a, b) => a + b, 0);
   const tops = hs.map((_, i) => hs.slice(0, i).reduce((a, b) => a + b, 0));
   return {
     h: markH + body,
@@ -2102,14 +2112,14 @@ function bands(L: Layout, d: Kind<'bands'>): Plan {
       const b0 = top - markH, end = b0 - body;
       // The tracks and bars, then the marks' lines over them, then the words on white so no line crosses a price.
       rows.forEach(({ r }, i) => {
-        const t = b0 - tops[i], lo = at(r.lo), hi = r.open ? x0 + span : Math.max(at(r.hi), lo + 3);
+        const t = b0 - tops[i] - drop[i], lo = at(r.lo), hi = r.open ? x0 + span : Math.max(at(r.hi), lo + 3);
         L.ops.push(`0.95 g ${num(x0)} ${num(t - 22)} ${num(span)} 8 re f`);
         if (r.open) {
           const solid = Math.max(3, hi - lo - 3 * 9);
           L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(solid)} 8 re f`);
           FADE.forEach((f, k) => L.ops.push(`${f} ${num(lo + solid + k * 9)} ${num(t - 22)} 9 8 re f`));
         } else L.ops.push(`${BAR_B} ${num(lo)} ${num(t - 22)} ${num(hi - lo)} 8 re f`);
-        L.ops.push(`q ${HAIR} 0.4 w ${num(L.x)} ${num(t - hs[i])} m ${num(L.x + L.w)} ${num(t - hs[i])} l S Q`);
+        L.ops.push(`q ${HAIR} 0.4 w ${num(L.x)} ${num(b0 - tops[i] - hs[i])} m ${num(L.x + L.w)} ${num(b0 - tops[i] - hs[i])} l S Q`);
       });
       d.marks.forEach((mk, i) => {
         const mx = at(mk.value), base = top - 10 - i * 13;
@@ -2120,8 +2130,8 @@ function bands(L: Layout, d: Kind<'bands'>): Plan {
         let y = t - 11;
         for (const line of x.label) { L.text(L.x, y, line, 'B', 8.5); y -= 12.5; }
         for (const line of x.how) { L.text(L.x, y + 1, line, 'R', 7, MUTED); y -= 12.5; }
-        L.shade(tx - 2, t - 2.5, tw + 4, 9.5, '1 g');
-        L.text(tx, t - 9.5, r.text, 'R', 7.5);
+        L.shade(tx - 2, t - drop[i] - 2.5, tw + 4, 9.5, '1 g');
+        L.text(tx, t - drop[i] - 9.5, r.text, 'R', 7.5);
       });
       // Each mark named on a line of its own above the bands, its line running from there down through them all.
       d.marks.forEach((mk, i) => {
@@ -2162,7 +2172,9 @@ const rgbOf = (hex: string) => [0, 2, 4].map((i) => num(parseInt(hex.slice(i, i 
 
 /** One floor under its name, kept on one page, drawn at its scale from the text's left edge: the rooms, walls, doors and
  * windows as the page draws them (drawing.ts), in the paper's greys (plan-sheet.ts), each label on a white halo. */
-function planFloor(L: Layout, f: PlanFloor) {
+function planFloor(L: Layout, given: PlanFloor) {
+  // On a phone the whole plan stands in the column, smaller; never half of it.
+  const f = L.phone && given.w * given.px > L.w ? { ...given, px: L.w / given.w } : given;
   const head = f.name ? 22 : 0, h = f.h * f.px;
   L.y -= 10;
   L.room(head + h);

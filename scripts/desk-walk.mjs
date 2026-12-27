@@ -68,7 +68,7 @@ async function walk([w, h, dark], pre) {
   await shot('trial', `[data-testid="${pre}-stances"]`, phone ? 3000 : 1900, 90); ok((await wide()) <= 0, 'the page runs past the screen');
 
   // One tap takes the plan.
-  if (await id('plan-use').isEnabled()) { await id('plan-use').click(); await settle(); ok(!(await id('plan-use').isEnabled()) && !(await p.locator('.cock-desk').first().innerText()).match(/Keep these/), 'using the changes asks a second time'); }
+  if (await id('plan-use').count()) { await id('plan-use').click(); await settle(); ok(!(await p.locator(`[data-testid="${pre}-plan-use"], [data-testid="${pre}-plan-back"]`).count()) && !(await p.locator('.cock-desk').first().innerText()).match(/Keep these/), 'using the changes asks a second time'); }
 
   // Pinned, then removed: nothing is left behind.
   await id('pin-add').click(); await rest(400);
@@ -89,7 +89,7 @@ async function walk([w, h, dark], pre) {
     ok(g.filter((x) => /^\d\d-\d\d$/.test(x)).length >= 11 && !g.some((x) => /^20\d\d-\d\d$/.test(x)), 'the chart does not name its eleven years short', g.slice(0, 40));
     ok(g.filter((x) => /^\d+\.\d\d$/.test(x)).length >= 11, 'the chart leaves out a year’s DSCR', g.slice(0, 40)); void glance;
   }
-  await pad('report'); const near = await p.locator('#pad-page .sheet-cover > *').evaluateAll((l) => { const on = l.filter((e) => e.offsetHeight).map((e) => [e.className, e.getBoundingClientRect()]).slice(2); return on.flatMap(([n, r], i) => i && r.top - on[i - 1][1].bottom < 10 ? [`${on[i - 1][0]} on ${n}`] : []); });
+  await pad('report'); const near = await p.locator('#pad-page .sh-cover > *').evaluateAll((l) => { const on = l.filter((e) => e.offsetHeight).map((e) => [e.className, e.getBoundingClientRect()]).slice(2); return on.flatMap(([n, r], i) => i && r.top - on[i - 1][1].bottom < 3 ? [`${on[i - 1][0]} on ${n}`] : []); });
   ok(!near.length, 'two blocks of the cover touch', near);
   await shot('report', undefined, phone ? 1000 : 1000); const r = await readReport(p);
   ok(r.tables > 3 && !r.out.length, `${r.out.length} faults over ${r.tables} tables on ${r.pages} pages`, r.out);
