@@ -27,15 +27,11 @@ import { BORROWERS, TAX_STATUS, borrowerOf } from '../../../engine/tax';
 import { CompanyRegime } from '../CompanyRegime';
 import { LoanDraws } from '../LoanDraws';
 import TAX_FILE from '../../../engine/data/tax.json';
-import { autofill, BUTTON, CellInput, Choice, docLink, focusBox, Folded, HINT, Section, SelectField, SourceNote, STATE, TextField, Tick, InAppNote, yearsIn } from '../fields';
-import { Downloads } from '../Downloads';
-import { Stack, previewStackDoc } from '../worked/Stack';
+import { autofill, BUTTON, CellInput, Choice, focusBox, HINT, Section, SourceNote, TextField, yearsIn } from '../fields';
 import { boxSaid } from '../ids';
 import { isoDate } from '../download';
 import { Cases } from '../worked/Cases';
 import { minus } from '../worked/scenarios';
-import { allNeeds, docNeeds, docStatus, fileName, statementDoc } from './document';
-import type { CaseView } from './case-view';
 import {
   ASSUMED, BORROWER_CHOICES, dscrMarks, GROUP_TITLES, NO_LENDER, NO_PAST, NO_SIZING, latestChoices, type SizingText, definitionOf, PAST_KEYS, pastCell, pastYearsOf, type PastKey, type PastText, OPTION_KEYS, NO_RUNNING_TERMS, amountOf, choicesOf, emisAsk, modeOf, monthText, numberOf,
   preview, rowValues, rowsOf, sureLine, tidyAmount, withFrontNeeds, FRONT, frontAt, withPlanStart, yearsOf,
@@ -835,68 +831,28 @@ function LenderHere({ s, update, id }: { s: State; update: Update; id: string })
   </div>;
 }
 
-/** The statement to download: first what only the document needs, asked once; then the PDF, the Excel copy and the Word copy. */
-/** The statement's missing facts, each a link to its box (UXR7, as on the CMA and the report). */
-const DOC_LINK = docLink([['The borrower', 'fld-borrower'], ['The lender', 'fld-lender'], ['Prepared by', 'fld-preparedBy'],
-  ["The business's work", 'fld-activity'], ['The address', 'fld-address'], ['The loan', 'fld-purpose']]);
-/** `asked`: the questions not yet answered, listed as needed, so every file is Provisional (rule 14); `bare`, inside the page's own fold. */
-export function DownloadSection({ s, p: page, update, asked = [], bare, cased }: { s: State; p: Preview; update: Update; asked?: string[]; bare?: boolean; cased?: CaseView }) {
-  const p = asked.length ? { ...page, needs: [...page.needs, ...asked] } : page;
+/** The names the statement carries, on the answer's page (DESK-DSCR): the files, what is still needed and the pages themselves stand in the notepad's Report. */
+export function DocFactsForm({ s, update }: { s: State; update: Update }) {
   const f = s.doc, set = (patch: Partial<DocFacts>) => update((x) => ({ ...x, doc: { ...x.doc, ...patch } }));
-  const own = docNeeds(f), provisional = allNeeds(s, p).length > 0, ready = !!p.statement && !p.blocked;
   const field = (id: keyof DocFacts, label: string, hint?: string) =>
     <TextField id={`fld-${id}`} autoComplete={autofill(id)} label={label} hint={hint} value={f[id] ?? ''} onCommit={(t) => set({ [id]: t })}
       said={boxSaid(f[id])} invalid={!!boxSaid(f[id])} />;
-  // Before the statement shows figures the section is one line (UX8, review finding 9).
-  const wait = <span data-testid="doc-wait">{p.blocked ? 'No document while the two independent calculations do not agree.' : SHARED.wait}</span>;
-  if (!ready) return bare ? <div id="download"><p class={HINT}>{wait}</p></div> : <Folded id="download" title="Download the statement">{wait}</Folded>;
-  // A plain element either way, never a component made here, so a field keeps its focus across a render.
-  const body = <>
-    <p class={`mt-2 ${HINT}`}>{SHARED.files}</p>
-    {ready
-      ? <div class="mt-6">
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {field('borrower', W.borrowerName, W.borrowerLike)}
-          {field('lender', W.lender, SHARED.lender)}
-          {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
-        </div>
-        <details id="doc-more" class="mt-4">
-          <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
-          <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
-            {field('activity', 'What the business does', 'For example: makes auto parts for car makers.')}
-            {field('address', 'Address', 'The business’s address.')}
-            {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
-            {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
-          </div>
-        </details>
-        <div class="mt-6">
-        <p data-testid="doc-status" class={`${STATE} ${provisional ? 'text-warn' : 'text-ink'}`}>
-          {!provisional && <Tick />}{docStatus(s, p)}
-        </p>
-        {provisional && <p class={HINT}>The document says so on every page and lists what is still needed{own.length ? ':' : '.'}</p>}
-        {own.length > 0 && <ul data-testid="doc-needs" class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink-muted">{own.map(DOC_LINK)}</ul>}
-        <Stack
-          doc={previewStackDoc(statementDoc(s, p, isoDate(new Date()), cased), {
-            kicker: 'DSCR statement',
-            title: f.borrower?.trim() || 'DSCR Statement',
-            sub: f.purpose?.trim() || undefined,
-            facts: [
-              ['Borrower', f.borrower ?? ''],
-              ['Lender', f.lender ?? ''],
-              ['Prepared by', f.preparedBy ?? ''],
-            ],
-          })}
-          pages={[]}
-          tid="dscr-stack"
-        >
-          <Downloads pre="" cards doc={(today) => statementDoc(s, p, today, cased)} name={(kind) => fileName(s, p, kind)} />
-          <InAppNote id="in-app" />
-        </Stack>
-        </div>
+  return <Section id="dscr-doc" title={W.docNames}>
+    <div class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {field('borrower', W.borrowerName, W.borrowerLike)}
+      {field('lender', W.lender, SHARED.lender)}
+      {field('preparedBy', W.preparedBy, SHARED.preparedBy)}
+    </div>
+    <details id="doc-more" class="mt-4">
+      <summary class="flex min-h-11 cursor-pointer items-center rounded-card border border-line bg-field px-4 py-3 font-medium text-link">{W.docMore}</summary>
+      <div class="grid gap-4 pt-2 pb-4 sm:grid-cols-2">
+        {field('activity', 'What the business does', 'For example: makes auto parts for car makers.')}
+        {field('address', 'Address', 'The business’s address.')}
+        {/* MODE2c: the loan's step already said what it buys; the paper's line names it, never asks again. */}
+        {field('purpose', 'Purpose of the loan', s.loan.purpose === 'new-asset' ? 'You said it buys an asset first used after the moratorium: name it, like a new CNC machine.' : 'Like a new CNC machine.')}
       </div>
-      : null}
-  </>;
-  return bare ? <div id="download">{body}</div> : <Section id="download" title="Download the statement">{body}</Section>;
+    </details>
+  </Section>;
 }
 
 const lineClass = (kind?: string) => kind === 'total' || kind === 'ratio'

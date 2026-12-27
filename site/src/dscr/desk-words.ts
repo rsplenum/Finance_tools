@@ -1,0 +1,22 @@
+/** The words of the DSCR's desk: the notepad's own, and why each step asks what it asks (the Simple way's hints; a tick in the Professional). */
+import type { StepId } from './steps';
+
+export const D = {
+  parts: { who: 'The borrower', books: 'Latest audited year', ahead: 'Profit in the years ahead', running: 'Loans already running', loan: 'The new loan' },
+  instalment: 'Instalment', done: 'Done', see: 'See the statement',
+  gate: 'The statement opens once the case meets the benchmark.',
+  gateTry: 'These changes meet the benchmark. Use them to open the statement.',
+  works: 'Works', short: 'Falls short', lowest: (x: string) => `Lowest DSCR ${x}`, working: 'The working, line by line',
+};
+
+export const WHY: Partial<Record<StepId, string>> = {
+  who: 'A bank reads the cash left to pay the loan. In a proprietorship or a partnership the household lives on the same cash, so what the owners take out comes off first. A company pays its directors a salary, which is already a cost.',
+  pl: 'The cash that can pay the loan starts from profit after tax. Depreciation is added back because no money leaves the business for it.',
+  lb: 'Term-loan interest is added back to the cash and counted in what is due with the principal, so it is neither missed nor taken twice. Interest on a cash-credit limit stays a cost.',
+  ahead: 'Loans are repaid from profits still to come. The bank checks that the years ahead follow from the audited one.',
+  plan: 'Profit before interest, depreciation and tax is where the cash to repay starts. Interest on a cash-credit limit and tax come off it.',
+  growth: 'A bank accepts growth the business has already shown. A higher figure needs orders or added capacity behind it.',
+  running: 'The bank tests the new loan alone, then every loan together. An instalment already running takes its share of the cash first.',
+  loan: 'The amount, the rate and the tenure set the instalment. The instalments of one year are what that year’s cash must cover.',
+  repay: 'Equal instalments cost the same each month. Equal principal starts higher, falls every month and costs less interest in all.',
+};

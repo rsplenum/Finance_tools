@@ -102,7 +102,7 @@ describe('the cockpit without its extras', () => {
   it('says the checks still open under a full pass, and nothing when none is or a ratio misses (UX-97.1c)', () => {
     const row = (id: string, verdict: 'meets' | 'misses') => ({ id, label: id, level: '1.25 or more', worst: '1.50', verdict, bar: undefined, at: '' }) as never;
     const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, checks: [row('a', 'meets'), row('b', 'meets')], asks: { n: 1, onReview: () => {} }, ...o }));
-    expect(with_({}).replace(/<[^>]+>/g, '')).toContain('All 2 ratios pass · 1 officer check open above');
+    expect(with_({}).replace(/<[^>]+>/g, '')).toContain('Both ratios pass · 1 officer check open above');
     expect(with_({ asks: { n: 0, onReview: () => {} } })).not.toContain('lite-plan-asks');
     expect(with_({ ok: false, checks: [row('a', 'meets'), row('b', 'misses')] })).not.toContain('lite-plan-asks');
     expect([openSaid(8, 1), openSaid(8, 2), openSaid(1, 1)]).toEqual(['All 8 ratios pass · 1 officer check open', 'All 8 ratios pass · 2 officer checks open', 'The ratio passes · 1 officer check open']);

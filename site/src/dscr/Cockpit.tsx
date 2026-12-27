@@ -95,17 +95,17 @@ function Methods({ c, a, held, put }: { c: DscrCase; a: DscrSeat; held: boolean;
   const rows = useMemo(() => dscrMethods(c, a), [c, a]), on = a.style ?? c.loan.style;
   if (rows.length < 2) return null;
   const least = Math.min(...rows.map((r) => r.interest));
-  return <fieldset class="cock-ways" data-testid="dscr-methods" disabled={held}>
+  return <fieldset class="cock-methods" data-testid="dscr-methods" disabled={held}>
     <legend>Repayment methods compared</legend>
-    <div>{rows.map((r) => <label key={r.style} data-testid={`dscr-method-${r.style}`} data-on={r.style === on || undefined}>
-      <input type="radio" name="dscr-method" checked={r.style === on} onChange={() => put({ style: r.style })} />
-      <b>{STYLE_WORDS[r.style]}</b><span class="cock-way-mark">{MARK(r.meets)}</span>
-      <dl>
-        <div><dt>{r.style === 'emi' ? 'EMI' : 'First instalment'}</dt><dd class="num">{rupees(r.first)}</dd></div>
-        <div><dt>Total interest</dt><dd class="num">{rupees(r.interest)}{Math.round(r.interest) === Math.round(least) && <small>Least</small>}</dd></div>
-        <div><dt>Lowest DSCR</dt><dd class="num">{r.minimum ? ratio(r.minimum.dscr, c.target.minimum) : '—'}</dd></div>
-      </dl>
-    </label>)}</div>
+    <table>
+      <thead><tr><th scope="col">Method</th><th scope="col">First instalment (₹)</th><th scope="col">Total interest (₹)</th><th scope="col">Lowest DSCR</th></tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.style} data-testid={`dscr-method-${r.style}`} data-on={r.style === on || undefined}>
+        <th scope="row"><label><input type="radio" name="dscr-method" checked={r.style === on} onChange={() => put({ style: r.style })} />{STYLE_WORDS[r.style]}</label></th>
+        <td class="num">{inr(Math.round(r.first))}</td>
+        <td class="num" data-least={Math.round(r.interest) === Math.round(least) || undefined}>{inr(Math.round(r.interest))}</td>
+        <td class={`num ${r.meets ? 'text-ok' : 'text-bad'}`}>{r.minimum ? ratio(r.minimum.dscr, c.target.minimum) : '—'} <span aria-hidden="true">{r.meets ? '✓' : '✗'}</span><span class="sr-only">{r.meets ? 'Meets both benchmarks' : 'Falls short'}</span></td>
+      </tr>)}</tbody>
+    </table>
   </fieldset>;
 }
 
@@ -138,7 +138,7 @@ export interface CockpitProps {
 export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, why, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), fig = key + JSON.stringify(s.target), c = useMemo(() => dscrCaseOf(s), [fig]);
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
-  const [arr, setArr] = useState<{ on: string; a: DscrSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<DscrLock[]>([]);
+  const [arr, setArr] = useState<{ on: string; a: DscrSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<DscrLock[]>([]), [picked, setPicked] = useState<string>();
   const a = arr.on === key ? arr.a : PLANNED, set = (n: DscrSeat) => setArr({ on: key, a: c ? trim(c, n) : PLANNED });
   const moved = Object.keys(a).length > 0, run = useMemo(() => (c ? runSeat(c, a) : undefined), [c, a]);
   const checks = useMemo<CheckRow[]>(() => (c && run ? targetRows(run.statement, c.target, run.c).map((k) => { const d = k.id === 'average' ? START.average : START.minimum, at = k.id === 'average' ? c.target.average : c.target.minimum;
@@ -158,7 +158,7 @@ export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, w
   if (!c || !run) return null;
 
   const held = new Set<string>(locked.flatMap((k) => [...k.holds])), levers = leversOf(c, drawn, a, held, (k) => set({ ...a, ...k }));
-  const vs = s.versions ?? [], here = vs.find((v) => sameSeat(trim(c, v.seat), a)), on = (f?: StanceSeat) => !!f && !f.asIs && moved && sameSeat(trim(c, f.seat), a), stance = STANCES.find((d) => on(st.seats[d.id]));
+  const vs = s.versions ?? [], here = vs.find((v) => sameSeat(trim(c, v.seat), a)), on = (f?: StanceSeat) => !!f && !f.asIs && moved && sameSeat(trim(c, f.seat), a), both = STANCES.filter((d) => on(st.seats[d.id])), stance = both.find((d) => d.id === picked) ?? both[0];
   const own = benchText(s), missing = checks.filter((k) => k.verdict === 'misses').length, waiting = checks.filter((k) => k.verdict === 'wait').length, room = rested?.on === a && rested.of === c ? rested : undefined;
 
   const officer: CockpitAdapter = {
@@ -170,7 +170,7 @@ export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, w
       onList: (f) => update((t) => { const l = f(t.versions ?? []) as DscrVersion[]; return { ...t, versions: l.length ? l : undefined }; }),
       compare: () => <Compare c={c} vs={vs} seat={!moved || here ? undefined : a} /> },
     stances: st.waits ? undefined : { words: WORDS, thin: fragileOf(stance && st.seats[stance.id]), found: Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs }])), done: st.done, now: stance?.id, moved,
-      onPick: (id) => { const f = st.seats[id]; if (f) set(f.asIs ? PLANNED : f.seat); },
+      onPick: (id) => { const f = st.seats[id]; setPicked(id); if (f) set(f.asIs ? PLANNED : f.seat); },
       keeps: KEEPS.map((k) => ({ id: k.id, name: k.name, levers: [...k.levers], on: locks.includes(k.id),
         toggle: () => { if (!locks.includes(k.id)) set(without(a, k.holds)); setLocks(locks.includes(k.id) ? locks.filter((l) => l !== k.id) : [...locks, k.id]); } })) },
     asks,

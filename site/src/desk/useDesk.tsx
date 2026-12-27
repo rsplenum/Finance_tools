@@ -26,6 +26,8 @@ export interface DeskWalk<Id extends string> {
   empty: () => EmptyBox[];
   /** Keeps the step on this device, where the tool does. */
   keep?: (id: Id) => void;
+  /** Writes what a step's own cards still hold (a loan's card, the books' table), before the step is left or Continue reads what is empty. */
+  save?: () => void;
 }
 
 /** The page the notepad is on: the reader's own pick, else the answer's page at the answer and the case notes before it. */
@@ -52,7 +54,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   const [lit, setLit] = useState<Lit>();
   // Continue (FLOW3; walk-and-space, repeat 2): it names the step's empty boxes first, one tap to each; a second press carries on.
   const [push, setPush] = useState(0), [warned, setWarned] = useState<Id>();
-  const press = () => setPush((n) => n + 1);
+  const press = () => { live.current.save?.(); setPush((n) => n + 1); };
 
   // Shown at once, in the page itself, so a link's own jump and focus land on a box that is there; the state follows.
   const flip = (id: Id, keep = true) => {
@@ -63,7 +65,7 @@ export function useDesk<Id extends string>(c: DeskConfig<Id>, walk: DeskWalk<Id>
   };
   // Come by Continue or by Enter (`on`, UX-96.12), the step's top comes up under the site's bar and its first box takes the
   // focus, so the reader types on; by the rail or Back, its question does.
-  const go = (id: Id, on = false) => { flip(id); afterDraw(() => { headInView(root.current, id, on || id === c.answer);
+  const go = (id: Id, on = false) => { if (!on && id !== step) live.current.save?.(); flip(id); afterDraw(() => { headInView(root.current, id, on || id === c.answer);
     const at = on && id !== c.answer && root.current?.querySelector<HTMLElement>(`[data-step="${id}"]`); if (at) firstBox(at)?.focus({ preventScroll: true }); }); };
   useEffect(() => {
     if (!push || step === c.answer) return;

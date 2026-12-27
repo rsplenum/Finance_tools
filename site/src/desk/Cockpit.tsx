@@ -37,8 +37,8 @@ export interface VersionsProps<V extends Pinned = Pinned> {
  * at least; `asIs`, the plan already holds it. */
 export interface StanceFound { works: boolean; meets: boolean; asIs: boolean; room?: Fragility }
 /** A stance in the tool's own words, where its levers and tests are not the report's: what it is tested against, the fall in
- * sales it holds, and what one with no such fall offers. */
-export interface StanceWords { says: string; test: string; shock?: number; bare?: string }
+ * sales it holds, and what one with no such fall offers. `card` is the whole line on its card, for a tool that tests no sales. */
+export interface StanceWords { says: string; test: string; shock?: number; bare?: string; card?: string }
 export interface StancesProps {
   words?: Record<StanceId, StanceWords>;
   /** What makes the stance in hand fragile, in the tool's words; left out, it is read off its room. */
@@ -107,7 +107,7 @@ export interface CockpitAdapter {
 /** What may be kept as entered: only that with a slider of its own on the desk, never a lock over nothing (Rahul, UX-97.3). */
 export const keepsOn = (keeps: StancesProps['keeps'], groups: LeverGroup[]) => { const on = new Set(groups.flatMap((g) => g.levers.map((l) => l.id))); return keeps.filter((k) => k.levers.some((id) => on.has(id))); };
 /** Every ratio met with a query still open: both said together. */
-export const openSaid = (met: number, n: number) => `${met === 1 ? 'The ratio passes' : `All ${met} ratios pass`} · ${n} officer check${n === 1 ? '' : 's'} open`;
+export const openSaid = (met: number, n: number) => `${met === 1 ? 'The ratio passes' : met === 2 ? 'Both ratios pass' : `All ${met} ratios pass`} · ${n} officer check${n === 1 ? '' : 's'} open`;
 
 const MovedList = ({ of }: { of: Moved[] }) => <dl>{of.map((x) => <div key={x.key}>
   {x.text ? <dt class="cock-whole">{x.text}</dt> : <><dt>{x.label}</dt><dd class="num"><span class="text-ink-muted">{x.was}</span> <span aria-label="to">→</span> <b>{x.now}</b></dd></>}
@@ -212,7 +212,7 @@ function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin:
   // Every lever kept as entered: there is nothing to search, so the cards say what to do and never wait on a worker.
   const shut = keeps.length > 0 && keeps.every((k) => k.on);
   const cards = all.map((d) => { const x = shut ? undefined : found[d.id];
-    return { ...d, x, on: d.id === at, sub: shut ? UNLOCK : !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : d.bare ?? 'Bare minimum' }; });
+    return { ...d, x, on: d.id === at, sub: shut ? UNLOCK : !x ? (done ? 'No plan found' : 'Working it out…') : x.asIs && x.works ? 'Already met' : !x.meets ? 'Out of reach' : !x.works ? 'Meets as planned only' : d.card ? d.card : d.shock ? `Meets with sales ${Math.abs(d.shock)}% lower` : d.bare ?? 'Bare minimum' }; });
   // A stance the plan already holds moves nothing: the tap says so, or it would look dead.
   const [tap, setTap] = useState<StanceId>(), same = !moved && tap ? found[tap] : undefined;
   const said = same?.asIs && same.works ? 'Your plan already meets this, so nothing changes.' : !now || !seat ? undefined : !seat.meets ? 'The closest arrangement found still misses a benchmark.' : !seat.works ? `Meets every benchmark as planned, but misses one with ${now.test}.` : now.says;
