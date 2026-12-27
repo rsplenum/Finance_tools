@@ -27,3 +27,8 @@ docs/TWINS.md
 
 # the page register as the last build wrote it (site/sitemap.mjs, CAT1), read by scripts/seo-guard.mjs
 site/.catalog-built.json
+
+# the film workspace (VIDEO1): renders, and the pictures `npm run prepare:assets` makes again from the real report
+video/out/
+video/public/assets/
+video/public/voiceover.*

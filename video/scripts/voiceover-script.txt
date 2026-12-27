@@ -1,0 +1,27 @@
+ARTHAGANIT, 42-SECOND FILM: VOICEOVER
+
+For Sarvam AI Bulbul. Indian English, one speaker, confident and unhurried, pace 1.0 to 1.1.
+93 words in nine lines. Each line starts at the time beside it, counted from the start of the film, and ends before the next.
+Read only the words after the time. Leave silence between two lines: the sounds under them stay audible.
+Save the whole track as video/public/voiceover.mp3 (it plays from 0:00.2 and must be under 41.8 seconds), then run: npm run render:both
+The sounds drop to under half their level by themselves when the file is there.
+
+----------------------------------------------------------------
+
+0:00.2   Seven bank documents. Zero broken formulas.
+
+0:03.7   From the project report to the repayment schedule, on Arthaganit.
+
+0:08.3   One bank query shouldn't break six sheets.
+
+0:12.0   Change the moratorium, or raise the loan. DSCR, current ratio, TOL by TNW and project IRR follow at once.
+
+0:20.3   Cost of project matches means of finance, to the rupee. Three cases tested. All eighty-four instalments, month by month.
+
+0:27.8   Three hundred and eighty-seven live formulas. Variance: zero rupees.
+
+0:33.2   Print the PDF. Check the Excel. Edit the Word copy.
+
+0:36.6   No sign-up. No OTP. In your browser.
+
+0:39.2   Arthaganit dot com. Bank-ready loan files.
