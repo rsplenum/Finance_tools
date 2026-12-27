@@ -1,4 +1,4 @@
-import kiran from './kiran.json';
+import { kiran } from './kiran';
 import { T } from './timing';
 
 /**

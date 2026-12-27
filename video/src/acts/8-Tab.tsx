@@ -6,16 +6,16 @@ import { PACKED } from './7-Folio';
 
 /** The folded sheet turns into a tab, its window opens under it, then the window's paper becomes the last frame. */
 const TURNED = PACKED + 8;
-export const OPEN = PACKED + 3, CARD = T.close - 5, BUTTON = T.preview - 5, PRESS = T.hit;
+export const OPEN = PACKED + 3, CARD = T.close - 5, BUTTON = T.preview - 5, PRESS = T.closeEnd + 14;
 
 export const Tab = () => {
   const { f, tall, w: W, h: H } = useShot();
   if (f <= PACKED || f > TOTAL) return null;
-  const card = cardSize(tall), tab = tall ? { w: 660, h: 126, mark: 70, size: 60 } : { w: 620, h: 104, mark: 58, size: 50 }, win = tall ? { w: 960, h: 740, y: -110 } : { w: 1500, h: 590, y: 48 };
+  const card = cardSize(tall), tab = tall ? { w: 660, h: 126, mark: 70, size: 60 } : { w: 620, h: 104, mark: 58, size: 50 }, win = tall ? { w: 960, h: 960, y: 60 } : { w: 1500, h: 590, y: 48 };
   const pack = snap(f, PACKED), turn = go(f, PACKED, TURNED, 0, 1), white = turn > 0.5, open = snap(f, OPEN), end = go(f, CARD, CARD + 16, 0, 1, OUT), leave = go(f, CARD - 4, CARD + 5, 0, 1, IN), k = snap(f, CARD);
   const calm = 1 + go(f, PACKED, CARD, 0, 0.03, (t) => t) * (1 - end) + go(f, CARD, TOTAL, 0, 0.03, (t) => t), top = win.y - win.h / 2, left = -win.w / 2;
   const w = mix(card.w, tab.w, pack), h = mix(card.h, tab.h, pack), x = mix(0, left + 44 + tab.w / 2, pack), y = mix(0, top - tab.h / 2 + 1, pack), bar = tall ? 0 : 0;
-  const lines = [{ t: 'No sign-up required.', at: Math.max(T.signup + 4, OPEN + 4), size: tall ? 88 : 116, color: C.ink, weight: 700, y: win.y + (tall ? -110 : -70) }, { t: tall ? 'Sign in only if you want' : 'Sign in only if you want to save your work.', at: T.signin - 1, size: tall ? 66 : 60, color: C.body, weight: 600, y: win.y + (tall ? 60 : 82) }, ...(tall ? [{ t: 'to save your work.', at: T.signin + 7, size: 66, color: C.body, weight: 600, y: win.y + 146 }] : [])];
+  const lines = [{ t: 'No sign-up required.', at: Math.max(T.signup + 4, OPEN + 4), size: tall ? 94 : 116, color: C.ink, weight: 700, y: win.y + (tall ? -130 : -70) }, { t: tall ? 'Sign in only if you want' : 'Sign in only if you want to save your work.', at: T.signin - 1, size: tall ? 72 : 60, color: C.body, weight: 600, y: win.y + (tall ? 66 : 82) }, ...(tall ? [{ t: 'to save your work.', at: T.signin + 7, size: 72, color: C.body, weight: 600, y: win.y + 160 }] : [])];
   const press = f >= PRESS - 1 ? Math.exp(-(f - PRESS) / 5) : 0, btn = snap(f, BUTTON), hand = tall ? swing(f, PRESS - 16) : swing(f, T.dot - 14), by = tall ? 330 : 300;
   return <div style={{ position: 'absolute', inset: 0, transform: `scale(${calm})` }}>
     {/* the browser's window under its one tab */}

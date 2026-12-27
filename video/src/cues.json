@@ -1,5 +1,5 @@
 {"files":{"voice":"f6827aafecbd5b6d",
-"music":"d06796d187c24caa","script":"1d67366c698460ef"},
+"music":"d06796d187c24caa","script":"1d67366c698460ef","cut":2},
 "length":64.368,
 "phrases":[
 {"text":"Meet Artha Ganit.","from":0,"to":1.262,"words":[{"t":"Meet","from":0,"to":0.375},{"t":"Artha","from":0.375,"to":0.819},{"t":"Ganit.","from":0.819,"to":1.262}]},
@@ -30,4 +30,4 @@
 {"text":"No sign-up required.","from":58.141,"to":59.041,"words":[{"t":"No","from":58.141,"to":58.3},{"t":"sign-up","from":58.3,"to":58.639},{"t":"required.","from":58.639,"to":59.041}]},
 {"text":"Sign in only if you want to save your work.","from":59.279,"to":61.373,"words":[{"t":"Sign","from":59.279,"to":59.494},{"t":"in","from":59.494,"to":59.768},{"t":"only","from":59.768,"to":60.081},{"t":"if","from":60.081,"to":60.199},{"t":"you","from":60.199,"to":60.336},{"t":"want","from":60.336,"to":60.473},{"t":"to","from":60.473,"to":60.629},{"t":"save","from":60.629,"to":60.805},{"t":"your","from":60.805,"to":61.02},{"t":"work.","from":61.02,"to":61.373}]},
 {"text":"Try a free preview at Artha Ganit dot com.","from":61.989,"to":64.225,"words":[{"t":"Try","from":61.989,"to":62.172},{"t":"a","from":62.172,"to":62.355},{"t":"free","from":62.355,"to":62.721},{"t":"preview","from":62.721,"to":63.067},{"t":"at","from":63.067,"to":63.192},{"t":"Artha","from":63.192,"to":63.425},{"t":"Ganit","from":63.425,"to":63.658},{"t":"dot","from":63.658,"to":63.819},{"t":"com.","from":63.819,"to":64.225}]}],
-"music":{"length":119.014,"bar":2.0339,"brass":8,"bass":24,"back":32,"last":56.5,"cut":[{"film":0,"bar":1.496,"to":7.126},{"film":7.126,"bar":1,"to":21.363},{"film":21.363,"bar":8,"to":39.668},{"film":39.668,"bar":15,"to":57.974},{"film":57.974,"bar":24,"to":65.092},{"film":65.092,"bar":56.5,"to":66.368}]}}
+"music":{"length":119.014,"bar":2.0339,"brass":8,"bass":24,"back":32,"cut":[{"film":0,"bar":1.496,"to":7.126},{"film":7.126,"bar":1,"to":21.363},{"film":21.363,"bar":8,"to":39.668},{"film":39.668,"bar":15,"to":57.974},{"film":57.974,"bar":24,"to":66.368}]}}

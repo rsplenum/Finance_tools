@@ -3,19 +3,26 @@ import { C, card, Crop, go, kiran, lift, mix, PAGE, say, Sheen, snap, Solid, Sta
 import { T } from '../timing';
 import { CLEAR } from './5-Cockpit';
 
-/** The sheet comes up from below the frame, the glass stops on the total and holds it while the one that matches it lights up below, then the night opens out of the glass. */
-export const SHOW = CLEAR - 1, COST = SHOW + 9, MEANS = COST + 18, THROUGH = T.live - 7;
+/** The sheet comes up from below the frame, the glass stops on the total cost, the total means lights up beside it, and one line says they are the same sum; the line is gone before the night opens out of the glass. */
+export const SHOW = CLEAR - 1, COST = SHOW + 6, THROUGH = T.live - 7;
 /** The night fills the frame in 10 frames; the formulas' clock starts 6 before that, so their card rises the moment nothing of the sheet is left. */
 export const FILLED = 10, INSIDE = THROUGH + FILLED - 6;
-const spots = kiran.spots.totals, Y0 = 0.045, Y1 = 0.415, DEEP = 90, REST = 24;
-const view = (tall: boolean) => { const of = tall ? 1010 : 1500; return { of, w: of * 0.94, h: (Y1 - Y0) * of * PAGE, y: tall ? -330 : -96, d: tall ? 430 : 384, zoom: tall ? 3.15 : 2.1 }; };
+const spots = kiran.spots.totals, Y0 = 0.045, DEEP = 90, REST = 24;
+const view = (tall: boolean) => { const of = tall ? 1010 : 1500; const y1 = tall ? 0.725 : 0.41; return { of, y1, w: of * 0.94, h: (y1 - Y0) * of * PAGE, y: tall ? -215 : -118, d: tall ? 460 : 330, zoom: tall ? 3.15 : 2.1 }; };
 /** A spot on the page, in the frame. */
 const on = (s: { x0: number; y0: number; x1: number; y1: number }, tall: boolean) => { const v = view(tall); return { x: ((s.x0 + s.x1) / 2 - 0.5) * v.of, y: v.y - v.h / 2 + ((s.y0 + s.y1) / 2 - Y0) * v.of * PAGE }; };
 const lens = (f: number, tall: boolean) => { const at = on(spots.cost, tall), come = swing(f, SHOW + 2) * 0.3 + snap(f, SHOW + 1) * 0.7; return { x: at.x - (tall ? 160 : 900) * (1 - come) + Math.sin(f / 9) * 4, y: at.y + (tall ? 1380 : 700) * (1 - come) }; };
 /** Where the glass is seen, the camera at rest: the circle the night opens from. */
 export const lensAt = (f: number, tall: boolean) => { const p = lens(f, tall), k = 1600 / (1600 - DEEP - REST); return { x: p.x * k, y: p.y * k }; };
 
-const Chip = ({ at, x, y, label, tall }: { at: number; x: number; y: number; label: string; tall: boolean }) => { const { f } = useShot(), up = snap(f, at); return up <= 0 ? null : <Solid w={tall ? 900 : 660} h={tall ? 122 : 96} x={x} y={y + (1 - up) * 70} z={40} scale={mix(0.86, 1, up)} style={{ borderRadius: 24, background: C.navy, boxShadow: `inset 0 1px 0 rgba(214,230,250,.35), 0 0 ${50 * Math.exp(-(f - at) / 8)}px rgba(110,155,255,.8), ${lift(0.7)}`, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 34px', opacity: Math.min(1, up * 3) }}><span style={type(tall ? 42 : 34, C.pale, 600)}>{say(label)}</span><span style={type(tall ? 60 : 50, '#fff', 700)}>{say(kiran.outlay)}</span></Solid>; };
+/** One line for both: on a phone the sum stands under its words. It drops away as the night starts to open, so the circle never cuts it. */
+const Same = ({ tall }: { tall: boolean }) => {
+  const { f } = useShot(), up = snap(f, COST + (tall ? 2 : 0)), off = go(f, THROUGH - 4, THROUGH + 1, 0, 1, (t) => t * t), k = tall ? { w: 960, h: 230, y: 452 } : { w: 1290, h: 100, y: 438 };
+  return up <= 0 || off >= 1 ? null : <Solid w={k.w} h={k.h} y={k.y + (1 - up) * 70 + off * 60} z={40} scale={mix(0.86, 1, up)} style={{ borderRadius: 30, background: C.navy, boxShadow: `inset 0 1px 0 rgba(214,230,250,.35), 0 0 ${50 * Math.exp(-Math.max(0, f - COST) / 8)}px rgba(110,155,255,.8), ${lift(0.7)}`, display: 'flex', flexDirection: tall ? 'column' : 'row', alignItems: 'center', justifyContent: 'center', gap: tall ? 16 : 22, opacity: Math.min(1, up * 3) * (1 - off) }}>
+    <span style={type(tall ? 54 : 44, C.pale, 600)}>{say('Cost of project = Means of finance')}</span>{!tall && <span style={type(44, C.pale, 600)}>·</span>}<span style={type(tall ? 92 : 58, '#fff', 700)}>{say(kiran.outlay)}</span></Solid>;
+};
+/** The total means, lit on the page itself. */
+const Lit = ({ tall }: { tall: boolean }) => { const { f } = useShot(), v = view(tall), s = spots.means, t = snap(f, COST + 3), pad = v.of * 0.012; return t <= 0 ? null : <div style={{ position: 'absolute', left: s.x0 * v.of - (v.of - v.w) / 2 - pad, top: (s.y0 - Y0) * v.of * PAGE - pad * 0.6, width: (s.x1 - s.x0) * v.of + pad * 2, height: (s.y1 - s.y0) * v.of * PAGE + pad * 1.2, borderRadius: 10, background: 'rgba(37,99,235,.16)', boxShadow: `0 0 0 3.5px ${C.cobalt}, 0 0 0 ${11 * t}px rgba(37,99,235,.16)`, opacity: t }} />; };
 
 export const Loupe = () => {
   const { f, tall } = useShot();
@@ -24,8 +31,8 @@ export const Loupe = () => {
   /* what the glass shows: as it arrives it takes hold of the total, so the whole number stands in its middle */
   const px = mix(p.x, at.x, held) / v.of + 0.5, py = (mix(p.y, at.y, held) - v.y + v.h / 2) / (v.of * PAGE) + Y0;
   return <Stage cam={travel(f, { rx: 10, ry: -7 }, [[SHOW + 2, { rx: 2, ry: -3 }], [COST, { rx: 0, ry: 0, z: REST }]])}>
-    <Solid w={v.w} h={v.h} y={v.y + (1 - rise) * (tall ? 1760 : 900)} z={(1 - rise) * -300} rx={(1 - rise) * 30} style={{ ...card(18, 1.2), overflow: 'hidden' }}><div style={{ position: 'absolute', left: -(v.of - v.w) / 2, top: 0 }}><Crop name="pdf-glance" of={v.of} x0={0} x1={1} y0={Y0} y1={Y1} /></div><Sheen t={go(f, SHOW + 4, SHOW + 34, 0, 1)} strength={0.35} /></Solid>
-    <Chip at={COST + 1} x={tall ? 0 : -350} y={tall ? 180 : 452} label="Cost of project" tall={tall} /><Chip at={MEANS + 1} x={tall ? 0 : 350} y={tall ? 322 : 452} label="Means of finance" tall={tall} />
+    <Solid w={v.w} h={v.h} y={v.y + (1 - rise) * (tall ? 1760 : 900)} z={(1 - rise) * -300} rx={(1 - rise) * 30} style={{ ...card(18, 1.2), overflow: 'hidden' }}><div style={{ position: 'absolute', left: -(v.of - v.w) / 2, top: 0 }}><Crop name="pdf-glance" of={v.of} x0={0} x1={1} y0={Y0} y1={v.y1} /></div><Lit tall={tall} /><Sheen t={go(f, SHOW + 4, SHOW + 34, 0, 1)} strength={0.35} /></Solid>
+    <Same tall={tall} />
     {/* the glass: the page beneath it, larger, inside a rim that bends the light */}
     <Solid w={v.d} h={v.d} x={p.x} y={p.y} z={DEEP} style={{ borderRadius: '50%' }}>
       <div style={{ position: 'absolute', inset: -26, borderRadius: '50%', background: 'linear-gradient(150deg, rgba(255,255,255,.75), rgba(190,210,235,.35) 45%, rgba(120,150,190,.5))', boxShadow: `inset 0 2px 3px #fff, inset 0 -3px 8px rgba(30,58,95,.35), 0 40px 70px -20px rgba(9,20,34,.55), 0 12px 24px -8px rgba(9,20,34,.4)`, backdropFilter: 'blur(9px)' }} />

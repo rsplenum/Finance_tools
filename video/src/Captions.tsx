@@ -15,11 +15,11 @@ const PIECES = PHRASES.filter((p) => !SHOWN.test(p.text)).flatMap((p) => {
   return pieces.map((ws) => { const from = p.words[at].from; at += ws.length; return { text: ws.join(' ').replace('Artha Ganit', 'Arthaganit').replace(/[.,:]$/, ''), from, to: p.words[at]?.from ?? p.to + 5 }; });
 });
 
-/** Lower-third captions for the vertical film, above what an app covers and clear of its buttons. */
+/** Captions for the vertical film when src/timing.ts turns them on: small, see-through, laid over the picture near its foot. No act knows of them. */
 export const Captions = () => {
   const { f, tall } = useShot(), c = tall && SHOW_CAPTIONS ? PIECES.find((p) => f >= p.from - 1 && f < p.to - 1) : undefined;
   return <>
-    {c && <div style={{ position: 'absolute', left: 0, right: 0, top: 1420, height: 92, display: 'flex', justifyContent: 'center' }}><span style={{ ...type(50, '#fff', 600), letterSpacing: '-0.015em', display: 'flex', alignItems: 'center', height: 92, padding: '0 34px', borderRadius: 24, background: 'rgba(9,20,34,.94)', boxShadow: '0 0 0 1.5px rgba(160,195,235,.2), 0 18px 40px -14px rgba(9,20,34,.5)', transform: `scale(${0.94 + 0.06 * snap(f, c.from - 2)})` }}>{say(c.text)}</span></div>}
+    {c && <div style={{ position: 'absolute', left: 0, right: 0, bottom: '14%', display: 'flex', justifyContent: 'center' }}><span style={{ ...type(38, 'rgba(255,255,255,.96)', 600), padding: '9px 18px 11px', borderRadius: 12, background: 'rgba(9,20,34,.52)', opacity: snap(f, c.from - 2) }}>{say(c.text)}</span></div>}
     {DEBUG_SAFE_ZONE && tall && <><div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '20%', background: 'rgba(255,0,0,.25)' }} /><div style={{ position: 'absolute', right: 0, top: '50%', bottom: 0, width: '15%', background: 'rgba(255,0,0,.25)' }} /></>}
   </>;
 };

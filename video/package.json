@@ -8,6 +8,7 @@
   "scripts": {
     "studio": "remotion studio",
     "typecheck": "tsc --noEmit",
+    "test": "node --test scripts/test-figures.mjs",
     "analyze": "node scripts/analyze-audio.mjs",
     "prepare:assets": "node scripts/prepare-assets.mjs",
     "sfx": "node scripts/generate-sfx.mjs",

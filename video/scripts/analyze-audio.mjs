@@ -65,14 +65,12 @@ const shapeOf = (file) => {
   const bar = best[1] / 4 / R, high = samples(file, R, 'highpass=f=400'), loud = (k) => { let s = 0; const from = Math.round(k * 8 * bar * R), n = Math.round(7 * bar * R); for (let i = from; i < from + n; i++) s += (high[i] ?? 0) ** 2; return 10 * Math.log10(s / n + 1e-9); };
   const e = Array.from({ length: Math.floor(x.length / R / bar / 8) }, (_, k) => loud(k)), rise = (from) => { for (let k = from; k < e.length; k++) if (e[k] - e[k - 1] > 4) return k; }, fall = (from) => { for (let k = from; k < e.length; k++) if (e[k - 1] - e[k] > 4) return k; };
   const brass = rise(1), bass = fall(brass + 1), back = rise(bass + 1); if (!brass || !bass || !back) throw new Error(`the track is not intro, brass, breakdown, brass: ${e.map((v) => v.toFixed(1))}`);
-  /* where the last beat of the track lands: the last loud 50 ms before it rings out */
-  let last = x.length; const n = Math.round(0.05 * R); for (let i = x.length - n; i > 0; i -= n) { let s = 0; for (let k = 0; k < n; k++) s += x[i + k] ** 2; if (Math.sqrt(s / n) > 0.4) { last = i / R; break; } }
-  return { bar: Math.round(bar * 1e5) / 1e5, brass: brass * 8, bass: bass * 8, back: back * 8, last: Math.round((last / bar) * 2) / 2, like: (a, b) => like(Math.round((a - 0.5) * bar * R), Math.round((b - a) * bar * R), Math.round(bar * R)) };
+  return { bar: Math.round(bar * 1e5) / 1e5, brass: brass * 8, bass: bass * 8, back: back * 8, like: (a, b) => like(Math.round((a - 0.5) * bar * R), Math.round((b - a) * bar * R), Math.round(bar * R)) };
 };
 /**
  * The track cut to the film, every join on a bar line: the bass intro (its middle first, then from its first full bar) under Act I, the brass in on the
  * first word of Act II, two bars of the groove played twice so that its breakdown falls in the breath before Act III,
- * and the track's own last beat after the last word. One file, exact to the sample; it stays out of git with the rest.
+ * which then plays on under the last words, for src/timing.ts to fade: the track's own last beat, a horn, is left out. One file, exact to the sample; it stays out of git with the rest.
  */
 const LEAD = 1 / 3, TAIL = 5 / 3;
 /** The bed only: a dip where consonants are heard and a little off the top, so the brass keeps its beat and leaves the words alone. */
@@ -82,16 +80,17 @@ const cutMusic = (m, phrases, length) => {
   const run = Math.floor((act3 - 0.1 - act2) / bar), extra = run - (m.bass - m.brass), intro = m.brass - act2 / bar; // the bar of the track at the film's first frame, were the intro long enough
   if (extra < 0 || extra > 4) throw new Error(`Act II is ${run} bars and the groove ${m.bass - m.brass}`);
   let join = [-1, m.brass + 6]; for (let k = m.brass + 6; k < m.bass - 2; k++) { const r = m.like(k + extra, k); if (r > join[0]) join = [r, k]; }
-  const end = act2 + run * bar, lastWord = phrases.at(-1).to + LEAD, hit = end + Math.ceil(((lastWord + 0.3 - end) / bar) * 2) / 2 * bar;
+  const end = act2 + run * bar;
+  if (total - end > (m.back - m.bass) * bar) throw new Error('the last act is longer than the breakdown');
   /* [film second it starts, the bar of the track it starts from] */
-  const parts = [[0, intro + 4], [act2 - (m.brass - 1) * bar, 1], [act2, m.brass], ...(extra ? [[act2 + (join[1] + extra - m.brass) * bar, join[1]]] : []), [end, m.bass], [hit, m.last]].map(([film, from], i, all) => ({ film, from: from * bar, to: all[i + 1]?.[0] ?? total }));
+  const parts = [[0, intro + 4], [act2 - (m.brass - 1) * bar, 1], [act2, m.brass], ...(extra ? [[act2 + (join[1] + extra - m.brass) * bar, join[1]]] : []), [end, m.bass]].map(([film, from], i, all) => ({ film, from: from * bar, to: all[i + 1]?.[0] ?? total }));
   const x = 0.012, f = parts.map((p, i) => { const a = Math.max(0, p.from - (i ? x : 0)), d = p.to - p.film + (i ? x : 0) + (i < parts.length - 1 ? x : 0), delay = Math.max(0, p.film - (i ? x : 0)); return `[0:a]atrim=start=${a.toFixed(5)}:duration=${d.toFixed(5)},asetpts=PTS-STARTPTS,afade=t=in:d=${i ? 2 * x : 0.004},afade=t=out:st=${(d - 2 * x).toFixed(5)}:d=${2 * x},adelay=${Math.round(delay * 48000)}S:all=1[p${i}]`; });
   ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest,${POCKET}`, '-c:a', 'pcm_s16le', EDIT]);
   return parts.map((p) => ({ film: r3(p.film), bar: Math.round((p.from / bar) * 1000) / 1000, to: r3(p.to) }));
 };
 
 export const analyze = async ({ force = false } = {}) => {
-  const files = { voice: sha(VOICE), music: sha(MUSIC), script: sha(SCRIPT) }, had = existsSync(CUES) ? JSON.parse(readFileSync(CUES, 'utf8')) : undefined;
+  const files = { voice: sha(VOICE), music: sha(MUSIC), script: sha(SCRIPT), cut: 2 }, had = existsSync(CUES) ? JSON.parse(readFileSync(CUES, 'utf8')) : undefined;
   if (!force && had && (!files.music || existsSync(EDIT)) && JSON.stringify(had.files) === JSON.stringify(files)) return had;
   const said = lines(); let phrases, length = LENGTH, how;
   if (!files.voice || !files.music) console.log(`analyze-audio: ${[!files.voice && 'voiceover_v2.mp3', !files.music && 'music_v2.mp3'].filter(Boolean).join(' and ')} not found: drop voiceover_v2.mp3 and music_v2.mp3 into video/public/audio/ and run this again${files.voice ? '' : `; using the scripted ${LENGTH} s timing`}`);
@@ -105,7 +104,7 @@ export const analyze = async ({ force = false } = {}) => {
     const pace = said.map((l) => Math.max(0.35, letters(l.text) / 15)), gaps = said.map((l, i) => (i ? (l.gap ? 0.6 : 0.25) : 0)), rest = gaps.reduce((a, b) => a + b, 0) + 0.4, k = (LENGTH - rest) / pace.reduce((a, b) => a + b, 0); let t = 0;
     phrases = said.map((l, i) => { const from = t + gaps[i], to = from + pace[i] * k; t = to; return { text: l.text, from: r3(from), to: r3(to), words: byLetters(l.text, from, to) }; }); how = `the scripted ${LENGTH} s map`;
   }
-  const shape = files.music ? shapeOf(MUSIC) : undefined, cues = { files, length: r3(length), phrases, music: shape ? { length: r3(seconds(MUSIC)), bar: shape.bar, brass: shape.brass, bass: shape.bass, back: shape.back, last: shape.last, cut: cutMusic(shape, phrases, length) } : null };
+  const shape = files.music ? shapeOf(MUSIC) : undefined, cues = { files, length: r3(length), phrases, music: shape ? { length: r3(seconds(MUSIC)), bar: shape.bar, brass: shape.brass, bass: shape.bass, back: shape.back, cut: cutMusic(shape, phrases, length) } : null };
   writeFileSync(CUES, JSON.stringify(cues).replace(/\{"text"/g, '\n{"text"').replace(/,"(length|phrases|music)"/g, ',\n"$1"') + '\n');
   console.log(`analyze-audio: ${how}; voice ${cues.length} s${cues.music ? `, music ${cues.music.length} s at ${(240 / cues.music.bar).toFixed(1)} beats a minute, cut at ${cues.music.cut.map((c) => `${c.film} s (bar ${c.bar})`).join(', ')}` : ''}`);
   return cues;

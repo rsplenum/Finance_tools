@@ -1,7 +1,7 @@
 import { loadFont, getInfo } from '@remotion/google-fonts/Inter';
 import { createContext, useContext, useId, type CSSProperties, type ReactNode } from 'react';
 import { Easing, Img, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
-import kiran from './kiran.json';
+import { kiran } from './kiran';
 
 /** Inter, held back until loaded: Remotion waits for it before the first frame. The rupee sign is in `latin-ext`. */
 const SUBSETS = ['latin', 'latin-ext'] as const;

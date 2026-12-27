@@ -7,8 +7,8 @@ import cues from './cues.json';
 export const FPS = 30;
 /** Frames before the voice starts, and after it ends. */
 export const LEAD = 10, TAIL = 50;
-/** Clean lower-third captions, on the vertical film only: Shorts and Reels are often watched with the sound off. */
-export const SHOW_CAPTIONS = true;
+/** Off in both films: Shorts, Reels and LinkedIn lay their own captions over a clean picture. On, the vertical film gets small light words 14% up from its foot; nothing else in the picture moves. */
+export const SHOW_CAPTIONS: boolean = false;
 /** Guides for the parts of a phone's screen an app covers (the bottom 20%, the right 15% lower down). Never on in a render. */
 export const DEBUG_SAFE_ZONE = false;
 
@@ -26,7 +26,7 @@ const word = (start: string, w: string) => (line(start).words.find((x) => x.t.to
 const at = (start: string) => (w: string) => word(start, w);
 const we = at('We make financial'), file = at('A bank-ready'), first = at('cash flow'), few = at('We make these'), ask = at('by asking'), any = at('Any tool'), hard = at('The hard'), comply = at('that comply'), engine = at('Our engine'), raises = at('and raises'), need = at('Need'), costs = at('costs'), even = at('Even the'), every = at('Every projected'), count = at('Three hundred'), print = at('Print-ready'), excel = at('formula-checked'), doc = at('and a Word'), sign = at('Sign in'), last = at('Try a free');
 export const T = {
-  we: we('we'), reports: we('reports'), banks: we('banks'), sanction: we('sanction'), loanEnd: line('We make financial').to,
+  we: we('we'), financial: we('financial'), reports: we('reports'), banks: we('banks'), sanction: we('sanction'), loanEnd: line('We make financial').to,
   file: file('a'), one: file('one'), seven: file('seven'), partsWord: file('parts'),
   parts: [first('cash'), first('ratios'), first('projections'), line('CMA').from, line('schedules').from, line('eligibility').from, word('eligibility', 'estimates')], partsEnd: line('eligibility').to,
   make: few('we'), minutes: few('minutes'), asking: ask('asking'), few: ask('few'), questions: ask('questions'), questionsEnd: line('by asking').to,
@@ -39,23 +39,23 @@ export const T = {
   pdf: print('print-ready'), excel: excel('formula-checked'), word: doc('word'), letterhead: doc('letterhead'), wordEnd: line('and a Word').to,
   signup: line('No sign-up').from, signupEnd: line('No sign-up').to, signin: sign('sign'), save: sign('save'), signinEnd: line('Sign in').to,
   close: last('try'), preview: last('preview'), dot: last('dot'), closeEnd: line('Try a free').to,
-  /** the music's own last hit, ringing out under the end card */
-  hit: Math.round(cues.music.cut[cues.music.cut.length - 1].film * FPS),
 };
 
-/** The music's levels: a bed well under speech, up in the breath between two thoughts (half a second or more), and full again for the last two seconds. The edit is cut to the film, with its vocal pocket (scripts/analyze-audio.mjs). */
+/** The music's levels: a bed well under speech, up in the breath between two thoughts (half a second or more). It never rises after the last word: it dies away there over one second. The edit is cut to the film, with its vocal pocket (scripts/analyze-audio.mjs). */
 export const MUSIC = { under: 0.09, open: 0.26 };
 const BREATH = 14, RISE = 7, FALL = 7;
 const LEVELS: [number, number][] = (() => {
   const out: [number, number][] = [[0, MUSIC.open]];
   PHRASES.forEach((p, i) => {
-    const next = PHRASES[i + 1]?.from ?? TOTAL;
+    const next = PHRASES[i + 1]?.from ?? p.to;
     if (i === 0) out.push([Math.max(1, p.from - FALL), MUSIC.open], [p.from, MUSIC.under]);
     if (next - p.to >= BREATH) out.push([p.to, MUSIC.under], [p.to + RISE, MUSIC.open], [next - FALL, MUSIC.open], [next, MUSIC.under]);
   });
   return out.filter(([f], i) => f < TOTAL && (i === 0 || f > out[i - 1][0]));
 })();
+/** The way out: one second from the end of "arthaganit.com", falling by the same share each frame (40 dB over the second), then silence. */
+const FADE = FPS, fade = (f: number) => { const t = Math.min(1, Math.max(0, (f - T.closeEnd) / FADE)); return (10 ** (-2 * t) - 0.01) / 0.99; };
 export const musicAt = (f: number): number => {
   const i = LEVELS.findIndex(([x]) => x > f), [f0, a] = LEVELS[i < 0 ? LEVELS.length - 1 : i - 1], [f1, b] = LEVELS[i < 0 ? LEVELS.length - 1 : i], t = f1 > f0 ? (f - f0) / (f1 - f0) : 1, v = a + (b - a) * t * t * (3 - 2 * t);
-  return v * Math.min(1, Math.max(0, (TOTAL - 1 - f) / 24)) * Math.min(1, (f + 3) / 8);
+  return v * fade(f) * Math.min(1, (f + 3) / 8);
 };
