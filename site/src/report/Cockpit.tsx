@@ -48,10 +48,12 @@ export interface CockpitProps {
   gated: boolean;
   /** The officer's queries open on the answers, and the way to them. */
   asks?: CockpitAdapter['asks'];
+  /** The answers as the sliders would leave them while they hold changes, for the notepad; nothing once they do not. */
+  onTrial?: (t: ReportState | undefined) => void;
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, asks, collateral }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, asks, collateral, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
@@ -62,6 +64,9 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   useEffect(() => { if (plan && a !== PLANNED) set({ over: a.over, lv: plan.levers }); }, [s.promotersMost]);
   const b = useMemo(() => (plan ? boardOf(plan, a.lv) : undefined), [plan, a]);
   const moved = seat.changes.length > 0, trial = useMemo(() => (moved ? trialOf(s, seat.s) : undefined), [fig, seat]);
+  // The notepad follows a slider a beat behind it, and lets go at once.
+  useEffect(() => { if (!moved) { onTrial?.(undefined); return; } const t = setTimeout(() => onTrial?.(seat.s), 120); return () => clearTimeout(t); }, [seat]);
+  useEffect(() => () => onTrial?.(undefined), []);
   const ic = moved ? trial?.iscr : p.readings?.iscr;
 
   // The slower readings (the cushion's search, the ways to repay) follow once the sliders rest.

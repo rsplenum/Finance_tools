@@ -144,9 +144,9 @@ export interface ProjMendView { head: MendHeadView; plans: ProjPlanView[]; what:
 /** A benchmark in its worst year ahead. `na`: FLOW1, the ratio has nothing to read in this case (no term loan, no interest),
  * so it is not counted: its reason shown, never a figure. */
 export interface CheckView { id: string; label: string; level: string; worst: string; fy: string; verdict: 'meets' | 'misses' | 'wait' | 'na'; na?: string; near?: boolean }
-export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveNeed'> {
+export interface ProjView extends Omit<CmaView, 'limits' | 'key' | 'aboveLimit'> {
   /** The first projected year's need, as rupee text, when it is above the turnover method's line; else absent. */
-  aboveNeed?: string;
+  aboveLimit?: string;
   limit: { n: number; text: string; fy: string };
   limits: LimitBar[];
   checks: CheckView[]; misses: number; verdict: string;
@@ -223,7 +223,7 @@ function asCma(p: Projection, x: ProjInput): Cma {
 }
 
 function viewOfProj(p: Projection, x: ProjInput): ProjView {
-  const c = asCma(p, x), { key: _key, aboveNeed: _above, ...v } = viewOf(c, !!x.quasiEquity, { loanCase: p.case }, castCma(c, !!x.quasiEquity));
+  const c = asCma(p, x), { key: _key, aboveLimit: _above, ...v } = viewOf(c, !!x.quasiEquity, { loanCase: p.case }, castCma(c, !!x.quasiEquity));
   const t1 = p.turnover.find((t) => t.fy === p.limitFy);
   const byFy = new Map(p.years.map((y) => [y.fy, projYearName(y.fy, y.kind)]));
   const rename = (c: string) => byFy.get(c.slice(0, 7)) ?? c;
@@ -271,7 +271,7 @@ function viewOfProj(p: Projection, x: ProjInput): ProjView {
   return {
     ...v, tables, years: v.years.map(rename), funding: v.funding.map((y) => ({ ...y, year: rename(y.year) })),
     ...(v.dscr ? { dscr: { ...v.dscr, columns: v.dscr.columns.map(rename) } } : {}),
-    ...(p.aboveLine && t1 ? { aboveNeed: rs(t1.need) } : {}),
+    ...(p.aboveLine && t1 ? { aboveLimit: rs(t1.limit) } : {}),
     limit: { n: p.limit, text: rs(p.limit), fy: fy.p1 },
     // The bank borrowing projected is the limit (projections.json `bank`), so only a lower one picked is drawn beside it;
     // the bars show only with something to set against the limit (the page draws none for the limit alone).

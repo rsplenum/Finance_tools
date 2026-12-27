@@ -91,9 +91,9 @@ export const F = {
   tooLarge: 'That is more than this page accepts. Check the figure.',
   salesPencil: 'Filled in from your books’ growth so far. Type your own figure to change it.',
   firstReading: (limit: string) => `The working-capital limit your sales support, from all banks together: about ${limit}`,
-  // CMA3: when the need (25% of sales) is above ₹5 crore the turnover method is not the lender's (engine/data/cma.json,
-  // turnover.maxLimit), whatever the limit: the figure is shown as the turnover method's, never as what a bank may lend.
-  firstAbove: (limit: string, need: string) => `By the turnover method about ${limit}, but this business needs ${need} of working capital, over ${LINE}, so lenders assess the limit by the working-capital gap method instead`,
+  // When the turnover method's limit is above ₹5 crore the method is not the lender's (engine/data/cma.json,
+  // turnover.maxLimit, D-POL-95): the figure is shown as the turnover method's, never as what a bank may lend.
+  firstAbove: (limit: string) => `The turnover method gives about ${limit}. This is above its ceiling of ${LINE}, so lenders assess the limit by the working-capital gap method`,
   firstBanker: (need: string, margin: string) => `By the turnover method, ${NEED} of your sales is needed, ${need}. Your margin is ${MARGIN} of sales, ${margin}, and the bank finances the rest.`,
   firstLeaves: 'This leaves out the working capital already in your books, which can only lower the limit. Add last year’s audited figures to include it.',
   /** What the books still lack for the limit by them, named (Orchestrator 22's walk of cb2725c: the words say what is missing). */
@@ -113,8 +113,7 @@ export const F = {
   todayBad: misread.amount('the existing limit', '70,00,000 or 70 L'),
   todayNegative: fault('Type the existing limit as 0 or more.'),
   reading: (limit: string, fy: string) => `The working-capital limit the figures support for ${fy}, from all banks together: ${limit}`,
-  readingAbove: (limit: string, fy: string, need: string) => `By the turnover method ${limit} for ${fy}, but the business needs ${need}, over ${LINE}, so lenders assess the limit by the working-capital gap method instead`,
-  readingAboveNil: (fy: string, need: string) => `By the turnover method there is no bank limit for ${fy}, but the business needs ${need}, more than ${LINE}, so lenders assess the limit by the working-capital gap method instead`,
+  readingAbove: (limit: string, fy: string) => `The turnover method gives ${limit} for ${fy}. This is above its ceiling of ${LINE}, so lenders assess the limit by the working-capital gap method`,
   readingNil: (fy: string) => `Your net working capital covers the requirement in ${fy}: the turnover method leaves no bank limit`,
   banker: 'By the turnover method (Form V), from your audited books and the years ahead.',
   pencil: (n: number) => `${n} figure${n === 1 ? '' : 's'} of the years ahead ${n === 1 ? 'is' : 'are'} estimated from the trend in your books: grey and in italics in Expert until you type your own.`,
@@ -149,7 +148,7 @@ export const F = {
   notes: {
     source: 'Source of figures', pl: (fy: string) => `Profit and loss, ${fy} (Form II)`, bs: (fy: string) => `Balance sheet, ${fy} (Form III)`, ahead: (fy: string) => `Projected year, ${fy}`, limit: 'Limit and security',
     carried: 'Carried forward from the books', sought: 'Cash credit limit sought', quasi: 'Loans from promoters', quasiYes: 'Subordinated to the bank', collateral: 'Collateral offered',
-    see: 'See the CMA data', gate: 'Meet the benchmarks first to preview and download the CMA data.',
+    see: 'See the CMA data', gate: 'Meet the benchmarks first to preview and download the CMA data.', gateTry: 'Use these changes to preview and download the CMA data.',
   },
   basis: {
     growth: { what: 'Sales growth next year', why: 'How much next year’s sales grow over this year’s. The lender compares it with the growth in the audited years.' },

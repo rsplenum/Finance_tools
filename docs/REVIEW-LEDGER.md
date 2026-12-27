@@ -31,6 +31,19 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-98 (27-12-2026), Rahul's review of PR #701 (DESK-CMA), on screenshots.** "Strong engineering … Fix these 5 concrete bugs caught in my review before we merge PR #701." #701 had merged by the time the review was taken, so the fixes are a follow-up PR.
+
+| # | Point | Status | Reaches |
+|---|---|---|---|
+| 0 | "the ₹5 crore ceiling applies to the aggregate **working-capital limit** (bank finance), NOT the working-capital *requirement* (₹5 Cr limit = ₹6.25 Cr requirement / ₹25 Cr sales)" | **Done.** `aboveCeiling` and `aboveLineText` in `engine/cma.ts` read the limit: ₹5 crore of limit is ₹6.25 crore of requirement and ₹25 crore of sales. D-POL-95 | The CMA, the projections, the cash-credit guide, the working-capital calculator, the data's note, every copy (loan-cash-model) |
+| 1 | "**subordinating existing promoter loans as quasi-equity FIRST** (costs ₹0 fresh cash, standard #1 bank appraisal step)"; "avoid having `Balanced` slash the CC limit *below* the existing ₹70 lakh limit … (or explain clearly if even the existing limit is unsupported by MPBF)" | **Done.** The plans subordinate the promoters’ loans first, then find the least fresh capital at the existing limit. On the over-asking case Conservative and Balanced hold ₹70 lakh, and each plan says so. A limit the figures cannot carry comes down only as far as they make it, with the benchmark that stops it and by how much. `tests/cma-trial.test.ts` | `engine/cma-officer.ts` (loan-cash-model) |
+| 2 | "Run `cmaOfficerQueries` against the **active trial arrangement** … (showing a quiet `"Previewing changes"` tag on the Notepad)" | **Done.** Queries, their count, the bar, At a glance and the notepad’s gate line read the trial; Back restores the case’s own. The forms and the downloads stay the case’s own until "Use these changes" | The CMA's desk; the project report's desk has the same stale notes (smooth-flow) |
+| 3 | "list the **borrower-controlled levers first** … tuck derived accounting effects … into a quiet collapsed `"Effect on statements"` line"; "Fold away `"Your answers are saved on this device…"` on the final `Your CMA` step" | **Done.** `leverMoves` and `effectsOf` in `site/src/cma/seat.ts`; the saved line folds away on the last step | The desk's Changes list, the CMA's last step (smooth-flow, walk-and-space) |
+| 4 | "crisp `≤` / `≥` symbols matching the cockpit and the PDF"; "the exact same case ALWAYS displays the exact same benchmarks across `At a glance`, the cockpit adjusters, and the PDF" | **Done.** One set of levels for a case, fixed by its nature (fresh, renewal or enhancement), read by the glance, the cockpit and every paper. They no longer ease when a trial changes the limit, which is how 5.00 met 6.00 and 1.50 met 1.25 | `doc/glance.ts` on screen, every tool that prints it; the CMA's levels (show-dont-tell) |
+| 5 | "`Keep as entered` pill row … wraps cleanly at 390 px in ALL states, and retake the stressed dark mobile screenshot" | **Done.** The cause was a phone rule, `flex-wrap: nowrap`, removed in `f1531bb`, the last but one commit of #701; `image (15).jpg` came from the preview before it. The pills are now measured in three states, dark and light | The desk kit's pills (walk-and-space) |
+
+Proof in a browser: `npm run build && node scripts/cma-walk.mjs` (all six rows, 390 and 1440 px, light and dark; `SHOTS=<folder>` retakes the pictures in `docs/rows/desk-cma/`). The project report’s desk took rows 2 and 3 with it.
+
 **UX-97 (26-12-2026), Rahul's review of PR #699 (ARCH3, the desk kit), on a real phone.** "fix these 3 real-phone UX bugs directly inside `site/src/desk/` … so all 6 upcoming modules inherit them cleanly from Day 1." The proof of each is in `tests/desk.test.ts` and `tests/report-wave4.test.ts` under UX-97 and in `scripts/report-walk.mjs`.
 
 | # | Point | Status | Reaches |

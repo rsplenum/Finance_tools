@@ -126,7 +126,7 @@ function WcCalc({ c, who }: { c: Extract<Calc, { kind: 'wc' }>; who: string }) {
     <div aria-live="polite" class="mt-6 border-t border-line pt-5">
       {!w ? <p class="text-ink">{HELP}</p> : (<>
         <Out items={[['Limit (the lower of the two)', rs(w.lower), true], ['By the turnover method', rs(w.turnover.limit)], ['Against stock and debtors', rs(Math.max(0, w.mpbf))]]} />
-        {w.aboveLine && <p class="mt-4 text-sm text-ink-muted">The working capital needed is above {rs(WC_RULES.turnover.maxLimit)}: at this size a bank works the limit on stock and debtors alone.</p>}
+        {w.aboveLine && <p class="mt-4 text-sm text-ink-muted">The turnover method’s limit is above {rs(WC_RULES.turnover.maxLimit)}: at this size a bank works the limit on stock and debtors alone.</p>}
       </>)}
     </div>
   </Shell>);

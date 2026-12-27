@@ -83,7 +83,7 @@ function projDocWhole(s: ProjState, p: ProjPreview, today: string): Doc | undefi
     { kind: 'limits', limits: { title: limitsTitle(v.limits), unit: 'Rupees', setsName: 'Assessed limit',
       // The drawing's figure is short and says its unit; the Word and Excel copies print rupees in full under "Rupees" (PAPER-TAGS).
       rows: v.limits.map((l) => ({ label: l.label, value: l.n, text: l.text.replace('₹', ''), plain: inr(l.n), ...(l.main ? { sets: true } : {}) })) } },
-    ...(v.aboveNeed ? [{ kind: 'text', text: P.above(v.aboveNeed), small: true } as Block] : []),
+    ...(v.aboveLimit ? [{ kind: 'text', text: P.above(v.aboveLimit), small: true } as Block] : []),
     { kind: 'heading', text: 'Projected ratios against benchmarks' },
     { kind: 'text', text: paperVerdict(v.verdict) },
     { kind: 'table', table: checks },

@@ -42,5 +42,6 @@ Stances and the cushion need a search and a shock in that tool's own engine (`en
 
 - The tool's own rail, sheet, phone bar, Enter handler and Make it work are deleted, not kept beside the kit.
 - Its figures, files and inputs have not moved: no box added (rule 17), the papers' tests as they were.
-- What it needs and the kit lacks goes into the kit as an optional field, and `tests/desk.test.ts` and `scripts/report-walk.mjs` still pass.
+- What it needs and the kit lacks goes into the kit as an optional field, and `tests/desk.test.ts`, `scripts/report-walk.mjs` and `scripts/cma-walk.mjs` still pass.
+- While its cockpit holds changes not used yet, the queries, their count, the bar and At a glance read those changes (`preview` in `contract.ts`); its Changes list puts the borrower’s own levers first (`first`, `effects`).
 - It is walked at 390 and 1440 px, light and dark: empty, half filled, a loss, a pass; and Rahul has seen it.

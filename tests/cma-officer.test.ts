@@ -53,12 +53,14 @@ describe('the two assessments', () => {
     expect(ask(D, 'mpbf')).toMatchObject({ tone: 'stop', field: 'proj.bankWc', is: 125 * L, norm: 104 * L, by: 21 * L });
     expect(ask(E, 'mpbf')?.by).toBeCloseTo(51 * L, 0);
   });
-  it('is governed by the second method once 25% of the sales is above ₹5 crore', () => {
+  it('is governed by the second method once the turnover method’s limit is above ₹5 crore', () => {
     const big = make({}, {}, 5e5), a = assessed(run(big));
-    // Five times K: a need of 6.5 crore. The second limit 5 × 73.6 = 368 lakh against 475 sought.
+    // Five times K: a need of 6.5 crore less the 1.3 crore margin, a limit of 5.2 crore. The second limit 5 × 73.6 = 368 lakh against 475 sought.
     expect(a.by).toBe('second');
     expect(a.over).toBeCloseTo((475 - 368) * L, 0);
-    expect(ask(big, 'mpbf')?.says).toContain('above ₹5 crore');
+    expect(ask(big, 'mpbf')?.says).toContain('a limit above ₹5 crore');
+    // Four times K: a need of 5.2 crore but a limit of 4.16 crore, so the turnover method still governs (D-POL-95).
+    expect(assessed(run(make({}, {}, 4e5)))).toMatchObject({ by: 'turnover', limit: 416 * L });
   });
   it('states the margin short in rupees, for the worse year', () => {
     // The estimate: 25% of 140.8 = 35.2, less 17.8 = 17.4.
@@ -214,7 +216,7 @@ describe('the three arrangements', () => {
   it('says what still falls short when nothing within the caps clears it', () => {
     const all = cmaMakeItWork(E);
     expect(all.map((s) => s.works)).toEqual([false, true, false]);
-    for (const s of all) { expect(s.held).toBe(false); expect(s.still).toEqual(s.works ? [] : ['fund']); expect(!!s.room).toBe(s.works); expect(s.own).toBeLessThanOrEqual(run(E).years[2].netWorth + 1); }
+    for (const s of all) { expect(s.held).toBe(false); if (s.works) expect(s.still).toEqual([]); else { expect(s.still[0]).toBe('fund'); expect((s.run.input.figures.proj as Figures).bankWc).toBe(E.existingLimit); } expect(!!s.room).toBe(s.works); expect(s.own).toBeLessThanOrEqual(run(E).years[2].netWorth + 1); }
   });
   it('never goes past what a bank would believe', () => {
     const hype = make({ sales: 712, netBlock: 64, cash: 290.8, reserves: 244.8 });

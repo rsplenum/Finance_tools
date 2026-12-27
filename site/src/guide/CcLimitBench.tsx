@@ -90,7 +90,7 @@ export default function CcLimitBench({ calc: c, who, rows, go }: { calc: C; who:
             tone={lead.short > 0 ? 'bad' : 'good'}
             badge={lead.short > 0 ? `Net working capital ${whole(lead.short)} short of the ${leadMargin}% margin` : `Net working capital covers the ${leadMargin}% margin`} />
           <MethodBar title={`Turnover method: ${T.needPct}% of sales`} base={t.need} limit={t.limit} own={t.need - t.limit} nwc={t.nwc} short={t.short} scale={scale}
-            note={above ? `Not used: the need is above ${whole(T.maxLimit)}` : undefined} />
+            note={above ? `Not used: the limit is above ${whole(T.maxLimit)}` : undefined} />
           <MethodBar title="Second method: the working capital gap" base={m.gap} limit={m.limit} own={Math.max(0, m.gap) - m.limit} nwc={m.nwc} short={m.short} scale={scale} />
           {above
             ? <Sum name="Limit" op="−" terms={[`gap ${whole(m.gap)}`, taken(m)]} result={whole(m.limit)} />

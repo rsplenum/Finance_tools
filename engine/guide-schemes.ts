@@ -8,7 +8,7 @@ import LIST from './data/pmegp-list.json';
 import { guaranteeFeeCheck, pmegpCheck, pmfmeCheck } from './report-check';
 import { emi, outstandingAfter } from './util';
 import { repaymentSchedule, isSchedule, type Year } from './schedule';
-import { secondLimit, turnoverLimit, SECOND, TURNOVER } from './cma';
+import { aboveCeiling, secondLimit, turnoverLimit, SECOND, TURNOVER } from './cma';
 import { GUARANTEES, cgtmseRate, guaranteeFee, type FeeYear } from './guarantee';
 import { amortization, loanTimeline } from './dscr';
 import { monthAfter, type LoanTerms } from './loan';
@@ -101,7 +101,7 @@ const WC = DATA.workingCapital;
 export interface WorkingCapital {
   /** The CMA's turnover method (engine/cma.ts `turnoverLimit`): its need, margin, limit and the margin short. */
   turnover: ReturnType<typeof turnoverLimit>;
-  /** Above the turnover method's ₹5 crore line, lenders work the limit by the gap instead (CMA3). */
+  /** The turnover method's limit is above its ₹5 crore ceiling, so lenders work the limit by the gap instead (D-POL-95). */
   aboveLine: boolean;
   /** Stock and debtors, and the gap they leave once creditors are paid. */
   currentAssets: number; gap: number;
@@ -120,7 +120,7 @@ export function workingCapital(sales: number, stock: number, debtors: number, cr
   if (!same(t.limit, Math.max(0, need - Math.max((sales * TURNOVER.marginPct) / 100, own)))) return undefined;
   const currentAssets = stock + debtors, gap = currentAssets - creditors, mpbf = (currentAssets * WC.mpbfSharePct) / 100 - creditors;
   if (!same(mpbf, (gap * WC.mpbfSharePct) / 100 - (creditors * (100 - WC.mpbfSharePct)) / 100)) return undefined;
-  return { turnover: t, aboveLine: t.need > TURNOVER.maxLimit, currentAssets, gap, mpbf, sharePct: WC.mpbfSharePct, lower: Math.max(0, Math.min(t.limit, mpbf)) };
+  return { turnover: t, aboveLine: aboveCeiling(t.limit), currentAssets, gap, mpbf, sharePct: WC.mpbfSharePct, lower: Math.max(0, Math.min(t.limit, mpbf)) };
 }
 export const WC_RULES = { turnover: TURNOVER, mpbfSharePct: WC.mpbfSharePct };
 
@@ -129,7 +129,7 @@ export interface CcLimit {
   turnover: ReturnType<typeof turnoverLimit>;
   /** The second method (engine/cma.ts `secondLimit`) on the current assets, the other current liabilities and the same NWC. */
   second: ReturnType<typeof secondLimit>;
-  /** The need is above the ₹5 crore line, so the second method is the one lenders read (CMA3). */
+  /** The turnover method's limit is above its ₹5 crore ceiling, so the second method is the one lenders read (D-POL-95). */
   aboveLine: boolean;
 }
 /** A cash credit limit both ways (B1-2): the turnover method on the year's sales, and the second method on the year's
@@ -146,7 +146,7 @@ export function ccLimit(sales: number, nwc: number, currentAssets: number, other
   const keep = 1 - SECOND.marginPct / 100, sMargin = currentAssets - currentAssets * keep;
   if (!same(second.limit, Math.max(0, Math.min(currentAssets * keep - otherCl, currentAssets - otherCl - nwc)))) return undefined;
   if (!same(second.short, sMargin > nwc ? sMargin - nwc : 0)) return undefined;
-  return { turnover, second, aboveLine: turnover.need > TURNOVER.maxLimit };
+  return { turnover, second, aboveLine: aboveCeiling(turnover.limit) };
 }
 export const CC_RULES = { turnover: TURNOVER, second: SECOND };
 

@@ -4,7 +4,7 @@
  * (`cmaFragilityOf`). No figure is worked on a page.
  *
  * The limit sought is the bank borrowing at the projected year's end. Both assessments are always worked: the turnover
- * method (20% of the projected sales) governs up to its ₹5 crore line, the second method (75% of the current assets less the
+ * method (20% of the projected sales) governs while its limit is within ₹5 crore, the second method (75% of the current assets less the
  * other current liabilities) above it (engine/cma.ts). Form VI ties to Form III with no balancing figure: what the
  * long-term funds leave after the long-term uses is the change in the net working capital, worked by both routes for every
  * year (`tieOut`).
@@ -41,6 +41,10 @@ export const caseOf = (x: Pick<CmaInput, 'existingLimit' | 'figures'>, said?: Ca
   const held = x.existingLimit ?? 0, sought = (x.figures.proj as Figures | undefined)?.bankWc ?? 0;
   return said ?? (held > 0 && sought <= held + 1 ? 'renewal' : 'fresh');
 };
+
+/** The case an arrangement is read as: the borrower's own, never eased. An increase cut back to the limit held keeps the
+ * levels of the increase it was made on, and a renewal raised past it takes an increase's (Rahul, 27-12-2026, UX-98.4). */
+export const caseAt = (x: Pick<CmaInput, 'existingLimit' | 'figures'>, at: Pick<CmaInput, 'existingLimit' | 'figures'>, said?: Case): Case => (caseOf(x, said) === 'fresh' ? 'fresh' : caseOf(at, said));
 
 export interface CmaBar { id: BarId; label: string; unit: 'times' | 'rupees'; at: 'least' | 'most'; level: number; value?: number; fy?: string; /** Undefined when it is not read (no term loan, no interest, no collateral said). */ meets?: boolean; /** How far it falls short, in rupees, where it is a sum of money. */ short?: number; na?: string }
 
@@ -144,7 +148,7 @@ export function cmaOfficerQueries(x: CmaInput, r: Cma | undefined, ask: QueryAsk
   // 1. The limit sought above the assessed one.
   if (a.over > 1) {
     const [own, other, theirs] = a.by === 'turnover' ? ['turnover method', 'second method', a.second] as const : ['second method', 'turnover method', a.turnover] as const;
-    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `The ${own} supports ${rs(a.limit)} for ${a.fy}, ${rs(a.over)} less than the limit sought. ${a.by === 'turnover' ? `The ${other} gives ${rs(theirs)}.` : `The working-capital requirement is above ₹5 crore, so the ${other} does not apply.`}`,
+    add({ id: 'mpbf', field: 'proj.bankWc', tone: 'stop', eq: `Limit sought ${rs(a.sought)} > ${rs(a.limit)} assessed`, says: `The ${own} supports ${rs(a.limit)} for ${a.fy}, ${rs(a.over)} less than the limit sought. ${a.by === 'turnover' ? `The ${other} gives ${rs(theirs)}.` : `The ${other} gives a limit above ₹5 crore, its ceiling, so it does not apply.`}`,
       question: `What supports the extra ${rs(a.over)}, or can the limit come down to ${rs(a.limit)}?`, fy: a.fy, is: a.sought, norm: a.limit, by: a.over, unit: 'rupees' });
   }
   // 2. The margin from long-term funds.
@@ -238,7 +242,7 @@ const PRESSES = [
 /** How far sales may fall, debtors slip, the gross margin fall and the rate rise, each alone, at the same limit, before a
  * benchmark fails. Nothing when the arrangement does not meet them all as it stands. */
 export function cmaFragilityOf(x: CmaInput, seat: CmaSeat = {}, ask: OfficerAsk = {}): CmaFragility | undefined {
-  const c = caseOf(x, ask.case), missed = (press: CmaPress) => { const run = seatRun(x, seat, press); return run ? cmaMisses(cmaBars(run, c, ask.levels)) : undefined; };
+  const missed = (press: CmaPress) => { const run = seatRun(x, seat, press); return run ? cmaMisses(cmaBars(run, caseAt(x, run.input, ask.case), ask.levels)) : undefined; };
   const now = missed({});
   if (!now || now.length) return undefined;
   const out: CmaFragility = {}, P = x.figures.proj as Figures, pays = P.wcInterest + P.tlInterest > 0 || P.bankWc + P.termLoans > 0;
@@ -263,6 +267,8 @@ export interface CmaMove { id: SeatId | 'quasi'; from: number; to: number }
 export interface CmaStance {
   id: CmaStanceId; label: string; says: string; seat: CmaSeat; run: CmaRun; bars: CmaBar[]; works: boolean; /** It also clears them under every press it holds. */ held: boolean; still: BarId[];
   moves: CmaMove[]; holds: CmaPress[]; room?: CmaFragility; /** Money the promoters bring in, over both years. */ own: number;
+  /** The limit held today, when the arrangement comes to less: the benchmark that fails at that limit, and whether only under a press it holds. */
+  below?: { existing: number; limit: number; fails?: CmaBar; pressed: boolean };
 }
 export interface MakeAsk extends OfficerAsk { /** The levers the borrower keeps as entered. */ locked?: (SeatId | 'quasi')[]; /** The most the promoters can bring in. */ capitalMost?: number }
 
@@ -277,12 +283,14 @@ export function capitalMostOf(x: CmaInput, r: Cma, most?: number): number {
 
 /** One stance: its own caps first, then the least capital that clears every benchmark as it stands and under each press it
  * holds, then the limit: the one sought where it fits, else the largest that does; the largest of all for the Aggressive, with
- * more capital where that carries the limit nearer the one sought, never more to go past it. */
+ * more capital where that carries the limit nearer the one sought, never more to go past it. Promoters' loans already in the
+ * books are subordinated before any new money or any cut (it costs no cash), and on a renewal or an enhancement the limit
+ * held today is kept wherever any of its ways can carry it (Rahul, 27-12-2026, D-POL-95). */
 function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], ask: MakeAsk): CmaStance {
   const c = caseOf(x, ask.case), typed = seatRead(x), P = x.figures.proj as Figures, locked = new Set<string>(ask.locked ?? []), step = stepOf(P.sales);
   const holds = d.holds as CmaPress[], presses: CmaPress[] = [{}, ...holds], T = P.bankWc, r0 = base.r, old = lastAudited(r0);
   const seat: CmaSeat = {}, free = (id: string) => !locked.has(id);
-  const missed = (s: CmaSeat, press: CmaPress) => { const run = seatRun(x, s, press); return run ? cmaMisses(cmaBars(run, c, ask.levels)) : undefined; };
+  const missed = (s: CmaSeat, press: CmaPress) => { const run = seatRun(x, s, press); return run ? cmaMisses(cmaBars(run, caseAt(x, run.input, ask.case), ask.levels)) : undefined; };
   const holdsAll = (s: CmaSeat) => presses.every((p) => { const m = missed(s, p); return !!m && !m.length; });
 
   // The plans first brought within what the audited years support.
@@ -301,7 +309,7 @@ function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], a
   }
   const profit = Math.max(0, lastOf(r0).netProfit);
   if (free('drawings') && P.drawings > profit && d.limit !== 'most') seat.drawings = Math.floor(profit);
-  if (P.promoterLoans > 0 && !x.quasiEquity && free('quasi') && base && cmaMisses(cmaBars(base, c, ask.levels)).some((b) => b.id === 'tolTnw' || b.id === 'debtEquity')) seat.quasi = true;
+  if (P.promoterLoans > 0 && !x.quasiEquity && free('quasi') && presses.some((p) => missed({ ...seat }, p)?.length !== 0)) seat.quasi = true;
 
   const most = free('capital') ? Math.floor(capitalMostOf(x, r0, ask.capitalMost) / step) : 0;
   // The least limit at which no press leaves the cash short: raised by the shortfall, or cut by the cash left over, until it settles.
@@ -402,21 +410,61 @@ function stanceOf(x: CmaInput, base: CmaRun, d: (typeof DATA.stances)[number], a
     // Holding days and drawings before new capital: the way that asks least of the promoters, the plainest on a tie.
     for (const w of [...ways].reverse()) { const q = solveOn(w); if (q && (!done || own(q) < own(done) - 0.5)) done = q; if (done && !own(done)) break; }
   } else for (const w of ways) if (!done) done = solveOn(w);
+  // The limit held today, kept: at that limit, the least capital that clears the rest (each only better with more of it), then
+  // the assessed limit read on it, which more capital lowers.
+  const floor = free('limit') && T >= (x.existingLimit ?? 0) - 0.5 ? x.existingLimit ?? 0 : 0;
+  const under = (q?: CmaSeat) => !!q && floor > 0 && (q.limit ?? T) < floor - 0.5;
+  const heldAt = (s: CmaSeat, k: number, L: number): CmaSeat | undefined => {
+    const first = { ...s, capital: k * step, limit: L }, next = free('capitalNext') && free('capital') ? nextOf(first, L) : 0;
+    return k * step + next > most * step + 0.5 ? undefined : { ...first, capitalNext: next };
+  };
+  const keepHeld = (s: CmaSeat, tests: CmaPress[], L: number): CmaSeat | undefined => {
+    const rest = (k: number) => { const q = heldAt(s, k, L); return !!q && tests.every((p) => { const m = missed(q, p); return !!m && !m.some((b) => b.id !== 'mpbf'); }); };
+    const hi = most - Math.ceil((heldAt(s, 0, L)?.capitalNext ?? 0) / step), k = rest(0) ? 0 : hi > 0 && rest(hi) ? leastWhole(0, hi, rest) : undefined;
+    const q = k === undefined ? undefined : heldAt(s, k, L);
+    return q && tests.every((p) => missed(q, p)?.length === 0) ? q : undefined;
+  };
   const last = longer(ways[d.id === 'balanced' ? 0 : ways.length - 1]);
   for (const w of last) if (!done) done = solveOn(w);
+  if (floor > 0 && (!done || under(done))) {
+    const leastOf = (list: CmaSeat[], tests: CmaPress[], L: number) => list.map((w) => keepHeld(w, tests, L)).reduce<CmaSeat | undefined>((m, q) => (q && (!m || own(q) < own(m) - 0.5) ? q : m), undefined);
+    // The Balanced keeps the limit held today even where its cushion cannot be kept with it: the page says so.
+    const least = (tests: CmaPress[], L = floor) => leastOf([...ways].reverse(), tests, L) ?? leastOf(last, tests, L);
+    // Where none of its ways carries that limit, it comes down only as far as the figures make it.
+    const nearest = () => {
+      const low = done?.limit ?? T, span = Math.floor((floor - low) / step);
+      if (!done || span < 1) return done;
+      const n = least(presses, low + span * step) ? span : leastWhole(0, span, (v) => v > 0 && !least(presses, low + v * step)) - 1;
+      return n > 0 ? least(presses, low + n * step) ?? done : done;
+    };
+    done = least(presses) ?? (d.id === 'balanced' ? least([{}]) : undefined) ?? (d.limit === 'most' ? done : nearest());
+  }
   // Nothing within the caps clears them all: the most capital, all of it early or the estimate's need first and the rest in the
-  // projected year, on each way tried; the one with the fewest benchmarks missed, then the least money short.
+  // projected year, on each way tried; the one with the fewest benchmarks missed, then the least money short. The limit held
+  // today is never cut for an arrangement that still fails: it stays, or comes down to the most the assessment carries.
+  const uncut = (q: CmaSeat): CmaSeat => {
+    if (!under(q)) return q;
+    const over = (L: number) => (missed({ ...q, limit: L }, {}) ?? [{ id: 'mpbf' }]).some((b) => b.id === 'mpbf'), low = q.limit as number, span = Math.floor((floor - low) / step);
+    if (!over(floor)) return { ...q, limit: floor };
+    return span < 1 || over(low) ? q : { ...q, limit: low + (leastWhole(0, span + 1, (v) => v > span || over(low + v * step)) - 1) * step };
+  };
   const lean = (w: CmaSeat): CmaSeat[] => {
     const clear = (k: number) => { const run = seatRun(x, { ...w, capital: k * step }), e = run && run.r.years[run.r.years.length - 2]; return !!e && (e.currentRatio === undefined || e.currentRatio >= (cmaLevels(c, ask.levels).currentRatio as number) - EPS); };
     const k = most < 1 || clear(0) ? 0 : clear(most) ? leastWhole(0, most, clear) : most;
     return [{ ...w, capital: most * step }, { ...w, capital: k * step, capitalNext: (most - k) * step }].map((q) => ({ ...q, limit: free('limit') ? needOf(q) ?? T : T }));
   };
-  const ends = done ? [] : [...ways, ...last].flatMap(lean).map((q) => { const m = missed(q, {}); return { q, n: m?.length ?? 99, short: m?.reduce((t, v) => t + (v.short ?? 0), 0) ?? Infinity }; });
-  const end: CmaSeat = done ?? ends.reduce((m, v) => (v.n < m.n || (v.n === m.n && v.short < m.short) ? v : m)).q;
+  const nearestOf = (list: CmaSeat[]) => list.map((q) => { const m = missed(q, {}); return { q, n: m?.length ?? 99, short: m?.reduce((t, v) => t + (v.short ?? 0), 0) ?? Infinity }; }).reduce((m, v) => (v.n < m.n || (v.n === m.n && v.short < m.short) ? v : m));
+  const ends = done ? [] : [...ways, ...last].flatMap(lean), close = done ? undefined : nearestOf(ends);
+  const end: CmaSeat = done ?? (close!.n ? nearestOf(ends.map(uncut)).q : close!.q);
+  /** Why the limit held today cannot stand: what fails when this arrangement is worked at it, as it stands or under a press. */
+  const belowOf = (q: CmaSeat): CmaStance['below'] => {
+    const at0 = { ...q, limit: floor }, now = missed(at0, {}) ?? [], fails = now[0] ?? presses.map((p) => missed(at0, p) ?? []).find((v) => v.length)?.[0];
+    return { existing: floor, limit: q.limit ?? T, ...(fails ? { fails } : {}), pressed: !now.length };
+  };
   const tidy = Object.fromEntries(Object.entries(end).filter(([k, v]) => v !== undefined && !((k === 'capital' || k === 'capitalNext') && !v) && !(k === 'limit' && v === T))) as CmaSeat;
-  const run = seatRun(x, tidy) ?? base, bars = cmaBars(run, c, ask.levels), still = cmaMisses(bars).map((b) => b.id), works = !still.length, left = works ? cmaFragilityOf(x, tidy, ask) : undefined;
+  const run = seatRun(x, tidy) ?? base, bars = cmaBars(run, caseAt(x, run.input, ask.case), ask.levels), still = cmaMisses(bars).map((b) => b.id), works = !still.length, held = works && !!done && holdsAll(end), left = works ? cmaFragilityOf(x, tidy, ask) : undefined;
   const moves = (Object.entries(tidy) as [SeatId | 'quasi', number | boolean][]).map(([id, to]) => ({ id, from: id === 'quasi' ? Number(!!x.quasiEquity) : typed[id] ?? 0, to: Number(to) }));
-  return { id: d.id as CmaStanceId, label: d.label, says: d.says, seat: tidy, run, bars, works, held: works && !!done, still, moves, holds, ...(left ? { room: left } : {}), own: (tidy.capital ?? 0) + (tidy.capitalNext ?? 0) };
+  return { id: d.id as CmaStanceId, label: d.label, says: d.says, seat: tidy, run, bars, works, held, still, moves, holds, ...(left ? { room: left } : {}), ...(under(end) ? { below: belowOf(end) } : {}), own: (tidy.capital ?? 0) + (tidy.capitalNext ?? 0) };
 }
 
 /** The three arrangements, each a whole CMA worked again; none when the CMA itself cannot be worked yet. */

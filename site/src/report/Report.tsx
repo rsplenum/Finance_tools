@@ -12,6 +12,7 @@ import { lineMonth } from '../../../engine/sold-by';
 import { Business, OtherScheme, PrimarySecurity, Quotations, SecurityPick } from './Blocks';
 import { boxSays, explainOn, stepSays } from './explain';
 import { DeskFoot, HintsTick, monthSaid, OfficerAsks, reportPages, useDesk, usePaid, viability, type DeskConfig, type EmptyBox } from '../desk';
+import { glancePart } from '../desk/pages';
 import { tradeIn } from './trade';
 import { officerAsks, officerNotes } from './officer-notes';
 import { employeesOf, otherWorked, vehiclesOf } from './offers';
@@ -63,7 +64,7 @@ import { usePadDoc } from './pages';
 import { isoDate } from '../download';
 import { overdueNote, todayIso } from '../../../engine/review';
 import { sureLower, type Marked } from '../../../engine/sure';
-import { docNeeds, fileName } from './document';
+import { docNeeds, fileName, reportDoc } from './document';
 import { WriteUp } from './WriteUp';
 import { RunningLoans } from './Running';
 import { LossesBoxes } from '../Losses';
@@ -460,6 +461,8 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const back = steps[at - 1], next = steps[at + 1];
   const pageEmpty = () => emptyOf(s, p, step);
   const queries = useMemo(() => officerAsks(s), [s]), asks = useMemo(() => officerNotes(s, queries), [s, queries]);
+  // While the cockpit holds changes not used yet, the officer reads those: each query, the bar and At a glance (UX-98.2).
+  const [trial, setTrial] = useState<ReportState>(), tryP = useMemo(() => trial && preview(trial), [trial]), officer = useMemo(() => (trial ? officerAsks(trial) : queries), [trial, queries]);
   // The answers the figures wait on, as the panel beside counts them ("The figures show once 13 more answers are in").
   const total = p.needs.length;
   // What is left in all, as the rail counts it: the figures' answers, the first page's facts and the write-up's.
@@ -606,11 +609,12 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const reportSheet = { ...builtSheet, findings: builtSheet.findings && { ...builtSheet.findings, verdict: sheetVerdict } };
 
   // The officer's notepad (REPORT37-W4, PR-23): the case notes, the glance, the assumptions and the report, a page at a time.
-  const wanted = steps.flatMap((x) => (x.id === 'check' ? [] : emptyOf(s, p, x.id))), parts37 = buildCaseNotes(caseOf, queries, wanted);
-  const verdict = sheetVerdict && [sheetVerdict.word, cv?.most && `Max ${cv.most.value}`].filter(Boolean).join(' · ');
+  const wanted = steps.flatMap((x) => (x.id === 'check' ? [] : emptyOf(s, p, x.id))), parts37 = buildCaseNotes(caseOf, officer, wanted);
+  const tryGlance = useMemo(() => { const d = trial && tryP && today ? reportDoc(trial, tryP, today, true) : undefined; return d && glancePart(d); }, [trial, tryP, today]);
+  const tryVd = tryP?.checks?.length ? verdictOf(tryP) : undefined, verdict = tryVd ? wordHead(tryVd.work) : sheetVerdict && [sheetVerdict.word, cv?.most && `Max ${cv.most.value}`].filter(Boolean).join(' · ');
   const lacks = docNeeds(factsOf(s), s.words);
   const pane = desk.pane({
-    queries, parts: parts37, left: leftAll, figures, stuck: p.blocked, verdict, gate: gated ? W.gate : undefined,
+    queries: officer, parts: parts37, ...(trial ? { preview: { glance: tryGlance } } : {}), left: leftAll, figures, stuck: p.blocked, verdict, gate: gated ? (tryP && standsOf(tryP) ? W.gateTry : W.gate) : undefined,
     toNext: () => { const to = wanted[0]?.to; if (to) toRow(to); else if (next) go(next.id); },
     known: { kpis: builtSheet.kpis ?? [], sides: builtSheet.sideTables },
     assumed: { lines: made ? assumedLines(made.doc) : [], rows: assumedRows, editLine: inlineFor, editRow: inlineAssumedFor },
@@ -886,7 +890,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </fieldset>}
         </Group>)}
         {stepOf('check', <>
-          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} asks={{ n: queries.length, onReview: () => desk.review() }} sub={viable ? sub : undefined} onSub={toSub}
+          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} onTrial={setTrial} asks={{ n: officer.length, onReview: () => desk.review() }} sub={viable ? sub : undefined} onSub={toSub}
             write={viable && <><Facts s={s} update={update} /><WriteUp s={s} p={p} update={update} /></>}>
           <Misfits ms={misfits} update={update} />
           </Result>
@@ -923,9 +927,9 @@ function SubTabs({ at, onPick }: { at: Sub; onPick: (id: Sub) => void }) {
 /** The Check step (CHECK1, D-UX-347; REPORT37-W4): one flow, each thing said once. The answer, then the cockpit
  * (`Cockpit.tsx`): why it misses, the stances, the sliders, the benchmarks, the cushion and the ways to repay on one
  * arrangement; then the write-up. */
-function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, asks, sub, onSub, write, children }: {
+function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, asks, onTrial, sub, onSub, write, children }: {
   /** The officer's queries still open, and the way to them. */
-  asks: { n: number; onReview: () => void };
+  asks: { n: number; onReview: () => void }; onTrial: (t: ReportState | undefined) => void;
   s: ReportState; p: ReportPreview; update: Update; put: (at: ReportState, changes: PlanChange[]) => void; useWay: (w: WorkCard) => void;
   toCollateral: (e: Event) => void; used: PlanChange[]; undo: () => void; keep: () => void;
   /** The answer, at the head of the page. */
@@ -958,7 +962,7 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep
       <div {...panel('tune', sub)}>
       {schemeNotes}
       {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} undo={undo} keep={keep} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
-        why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} collateral={collateral} />}
+        why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} onTrial={onTrial} collateral={collateral} />}
       {children}
       </div>
       {sub && <div {...panel('write', sub)}>{write}</div>}

@@ -104,7 +104,7 @@ A row with two words is counted by its first.
 | 66 | Interest cover | Since CONV2: profit before interest and tax, after depreciation, ÷ interest; other income left out | D-POL-57 (Rahul, Q8; row 41) | **Right** (CONV2, D-POL-74) |
 | 67 | Sales | Without GST (the label); GST nowhere else | Row 29 | A choice, ask (Q4) |
 | 68 | Days | Stock on cost of sales, debtors on sales, creditors on materials used; 365 days | Practice | A choice, said |
-| 69 | The turnover method | Need 25% of sales, own 5%, the limit the lower of need less margin and need less net working capital; ₹5 crore flagged | RBI-MSME para 6.1 only names the circular (row 33) | Not sure: a source to find |
+| 69 | The turnover method | Need 25% of sales, own 5%, the limit the lower of need less margin and need less net working capital; a limit above ₹5 crore goes to the second method (D-POL-95) | RBI-MSME para 6.1 only names the circular (row 33) | Not sure: a source to find |
 | 70 | The benchmarks | Current ratio 1.10 (1.00 at renewal), outside debt 5 to 6 times net worth, and the rest | Rahul's levels; no public source | A choice, settled: a lender's own |
 | 71 | Interest in the plan | Moves with the borrowing: each year’s interest is the typed figure plus the year’s own rate on what its average borrowing moved by, settled as the profit and borrowing move together | `loan-cash-model` rule 6 | **Right** since CONV3b (D-POL-73) |
 | 72 | Losses of the audited years | Not carried into the years ahead | IT s.112(1): eight years | **Wrong**: TAX1 (its Left). Errs careful |

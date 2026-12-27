@@ -208,7 +208,7 @@ describe('6. the labels of the audit after the merge (UX-78)', () => {
       'Projected bank borrowings, 2027-28 | 95,00,000 | ', 'Existing working-capital limit | 70,00,000 | ']);
     // No short figure in the Word copy’s tables: every amount stands under a head that says rupees. The glance’s rupee benchmarks and
     // its turnover line (DESK-CMA) say their own unit beside each figure.
-    expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l) && !/^The working-capital requirement is within ₹5 crore|^Limit within the assessed MPBF ₹/.test(l))).toEqual([]);
+    expect(f.word.filter((l) => /\d (lakh|crore)\b/.test(l) && !/^The working-capital limit is within ₹5 crore|^Limit within the assessed MPBF ₹/.test(l))).toEqual([]);
     expect(f.pdf).toContain('Limit by the turnover method, 2027-28 1.04 crore Assessed limit');
     // The Excel copy holds the same three as numbers, under the same head.
     const summary = ((await workbook(xlsxOf(caseK(), DAY))) as { sheet: string; data: unknown[][] }[]).find((x) => x.sheet === 'Form I')!.data;

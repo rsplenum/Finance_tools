@@ -63,7 +63,7 @@ const rupeeRow = (b: CmaBar): CheckRow => {
 const ownDefault = (id: string, k: RatioCheck, c: Case) => (id === 'currentRatio' ? (cmaLevels(c).currentRatio as number) : k.byDefault);
 /** Every check on one run of the CMA, in the officer's order: the limit, the cash and the long-term funds, then each ratio. */
 export function checksOf(run: CmaRun, s: CmaState): { rows: CheckRow[]; ratios: RatioCheck[]; stands: boolean } {
-  const { c, typed, levels } = cmaBench(s), bars = cmaBars(run, c, levels), { e, p } = fyOf(s);
+  const { c, typed, levels } = cmaBench(s, run.input), bars = cmaBars(run, c, levels), { e, p } = fyOf(s);
   const ratios = cmaDiagnose(run.r, run.input, c, levels).checks.map(({ byDefault, ...k }): RatioCheck => {
     const d = typed[k.id] === undefined ? undefined : ownDefault(k.id, { ...k, ...(byDefault !== undefined ? { byDefault } : {}) }, c);
     return { ...k, ...(d !== undefined && Math.abs(d - k.level) > 1e-9 ? { byDefault: d } : {}) };
@@ -80,7 +80,7 @@ export function levelsOf(s: CmaState): LevelsView | undefined {
 }
 /** The same reading of any arrangement of the case: the sliders, a pinned version. */
 export function readingOf(run: CmaRun, s: CmaState): LevelsView {
-  const { c, levels, typed } = cmaBench(s), { rows, ratios, stands } = checksOf(run, s), sc = ratios.find((k) => k.id === 'securityCover') as RatioCheck;
+  const { c, levels, typed } = cmaBench(s, run.input), { rows, ratios, stands } = checksOf(run, s), sc = ratios.find((k) => k.id === 'securityCover') as RatioCheck;
   const need = sc.meets ? undefined : cmaCollateralNeeded(run.r, run.input, c, levels), own = benchmarksNote(ratios);
   const applies = rows.filter((k) => !(k.verdict === 'wait' && ratios.some((q) => q.id === k.id && q.na))), waiting = applies.filter((k) => k.verdict === 'wait').length;
   const missed = applies.filter((k) => k.verdict === 'misses');
@@ -93,8 +93,8 @@ export function readingOf(run: CmaRun, s: CmaState): LevelsView {
   };
 }
 /** The CMA's benchmarks to change: the shared ratios', the current ratio and the ISCR at the officer's own levels. */
-export function benchmarksOf(s: CmaState): BenchmarkField[] {
-  const { c } = cmaBench(s), std = cmaLevels(c), t = s.benchmarks ?? {}, out = benchmarkFields(c, t).map((f) => (f.id === 'currentRatio' ? fieldOf('currentRatio', f.label, 'least', std.currentRatio as number, t) : f));
+export function benchmarksOf(s: CmaState, at?: CmaInput): BenchmarkField[] {
+  const { c } = cmaBench(s, at), std = cmaLevels(c), t = s.benchmarks ?? {}, out = benchmarkFields(c, t).map((f) => (f.id === 'currentRatio' ? fieldOf('currentRatio', f.label, 'least', std.currentRatio as number, t) : f));
   out.splice(out.findIndex((f) => f.id === 'interestCover'), 0, fieldOf('iscr', 'ISCR', 'least', std.iscr as number, t));
   return out;
 }
@@ -169,12 +169,14 @@ const QUASI = 'Counted as quasi-equity';
 const get = (s: CmaState, k: string) => {
   if (k === 'quasi') return s.quasi ? QUASI : 'As loans';
   if (k === 'collateral') return s.collateral;
+  if (k === 'case') return s.loanCase;
   const [id, h] = k.split('.') as ['est' | 'proj', keyof Figures];
   return s.figures[id][h];
 };
 const put = (s: CmaState, k: string, t: string): CmaState => {
   if (k === 'quasi') return { ...s, quasi: t === QUASI };
   if (k === 'collateral') return { ...s, collateral: t };
+  if (k === 'case') return { ...s, loanCase: t as CmaState['loanCase'] };
   const [id, h] = k.split('.') as ['est' | 'proj', keyof Figures];
   return { ...s, figures: { ...s.figures, [id]: { ...s.figures[id], [h]: t } } };
 };
@@ -190,6 +192,8 @@ export function writeCma(s: CmaState, y: CmaInput, also: { quasi?: boolean; coll
   }
   if (also.quasi !== undefined && also.quasi !== s.quasi) changes.push({ key: 'quasi', field: 'fld-cma-quasi', label: 'Promoters’ loans', was: get(s, 'quasi'), now: also.quasi ? QUASI : 'As loans' });
   if (also.collateral) changes.push({ key: 'collateral', field: 'fld-cma-collateral', label: 'Collateral', was: s.collateral, now: text(y.collateral ?? 0) });
+  // An increase cut back to the limit held stays read as the increase it was asked as: its benchmarks never ease (UX-98.4).
+  if (!s.loanCase && cmaBench(s).c === 'fresh' && y.existingLimit && (fig(y, 'proj').bankWc ?? 0) <= y.existingLimit + 1) changes.push({ key: 'case', field: 'fld-cma-case', label: 'Limit applied for', was: '', now: 'fresh' });
   return { s: changes.reduce((t, c) => put(t, c.key, c.now), s), changes };
 }
 export type { CmaLevers };

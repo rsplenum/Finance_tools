@@ -42,6 +42,8 @@ export interface StancesProps {
   words?: Record<StanceId, StanceWords>;
   /** What makes the stance in hand fragile, in the tool's words; left out, it is read off its room. */
   thin?: string;
+  /** What the stance in hand does first, said after its words. */
+  first?: string;
   found: Partial<Record<StanceId, StanceFound>>;
   /** The search is over: a stance still missing has no plan. */
   done: boolean;
@@ -88,6 +90,8 @@ export interface CockpitAdapter {
   moved: boolean; onBack: () => void; onUse: () => void;
   /** The changes at the sliders, or those last written into the answers with their way back. */
   changes: Moved[]; onUndo?: () => void; onKeep?: () => void;
+  /** What those changes move in the statements, closed under them: tax, interest, reserves. */
+  effects?: Moved[];
   /** A line under the changes. */
   after?: ComponentChildren;
   checks: CheckRow[]; benchmarks: BenchmarksProps;
@@ -103,6 +107,10 @@ export interface CockpitAdapter {
 export const keepsOn = (keeps: StancesProps['keeps'], groups: LeverGroup[]) => { const on = new Set(groups.flatMap((g) => g.levers.map((l) => l.id))); return keeps.filter((k) => k.levers.some((id) => on.has(id))); };
 /** Every ratio met with a query still open: both said together. */
 export const openSaid = (met: number, n: number) => `${met === 1 ? 'The ratio passes' : `All ${met} ratios pass`} · ${n} officer check${n === 1 ? '' : 's'} open`;
+
+const MovedList = ({ of }: { of: Moved[] }) => <dl>{of.map((x) => <div key={x.key}>
+  {x.text ? <dt class="cock-whole">{x.text}</dt> : <><dt>{x.label}</dt><dd class="num"><span class="text-ink-muted">{x.was}</span> <span aria-label="to">→</span> <b>{x.now}</b></dd></>}
+</div>)}</dl>;
 
 export function CockpitDesk(c: CockpitAdapter) {
   const { pre, gated, ok, moved, checks } = c, met = checks.filter((x) => x.verdict === 'meets').length, loss = c.loss !== undefined, whole = !gated || ok, last = !moved && c.changes.length > 0;
@@ -130,10 +138,9 @@ export function CockpitDesk(c: CockpitAdapter) {
     <RatioGrid pre={pre} checks={checks} benchmarks={c.benchmarks} />
     {(moved || last) && <div data-testid={moved ? `${pre}-plan-steps` : `${pre}-used`} role={moved ? undefined : 'status'} class="cock-moves">
       <p class="font-medium text-ink">{moved ? 'Changes' : `Now in your ${c.paper}`}</p>
-      <dl>{c.changes.map((x) => <div key={x.key}>
-        {x.text ? <dt class="cock-whole">{x.text}</dt> : <><dt>{x.label}</dt><dd class="num"><span class="text-ink-muted">{x.was}</span> <span aria-label="to">→</span> <b>{x.now}</b></dd></>}
-      </div>)}</dl>
+      <MovedList of={c.changes} />
       {c.after}
+      {!!c.effects?.length && <details class="cock-effects" data-testid={`${pre}-effects`}><summary><span>Effect on statements</span></summary><MovedList of={c.effects} /></details>}
     </div>}
     <div class="cock-notes">
       {c.notes}
@@ -197,7 +204,7 @@ export function CompareTable<C extends { id: string; name: string; checks?: Chec
 }
 
 /** The three stances (PR-25): a tap sets the sliders; what a side is kept out of them is said under them, once. */
-function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin: own }: StancesProps & { pre: string }) {
+function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin: own, first }: StancesProps & { pre: string }) {
   const all: (StanceWords & { id: StanceId; label: string })[] = STANCES.map((d) => ({ ...d, ...words?.[d.id] }));
   const now = all.find((d) => d.id === at), seat = now && found[now.id], pct = (n: number) => String(+n.toFixed(1));
   const cards = all.map((d) => { const x = found[d.id];
@@ -211,7 +218,7 @@ function Stances({ pre, found, done, now: at, moved, onPick, keeps, words, thin:
       {cards.map((c) => <button key={c.id} type="button" data-testid={`${pre}-stance-${c.id}`} class="cock-card" aria-pressed={c.on} disabled={!c.x} data-state={!c.x ? 'wait' : c.x.works ? 'works' : 'short'}
         onClick={() => { if (!c.x) return; setTap(c.id); onPick(c.id); }}><b>{c.label}</b><span>{c.sub}</span></button>)}
     </div>
-    <p class="cock-said" aria-live="polite" data-testid={`${pre}-stance-says`}>{said ?? 'Choose one to set the sliders.'}{thin && <span class="text-warn"> {thin}</span>}</p>
+    <p class="cock-said" aria-live="polite" data-testid={`${pre}-stance-says`}>{said ?? 'Choose one to set the sliders.'}{first && <> {first}</>}{thin && <span class="text-warn"> {thin}</span>}</p>
     {keeps.length > 0 && <div class="cock-keep" role="group" aria-label="Keep as entered"><span aria-hidden="true">Keep as entered</span>
       {keeps.map((k) => <button key={k.id} type="button" data-testid={`${pre}-lock-${k.id}`} aria-pressed={k.on} class="cock-chip" onClick={k.toggle}>{k.on && <Tick />}{k.name}</button>)}
     </div>}

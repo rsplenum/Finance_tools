@@ -30,11 +30,12 @@ export function briefOf(q: CmaQuery): string {
 const boxOf = (field: string) => (field === 'quasi' ? 'fld-cma-quasi' : `fld-cma-${field.replace('.', '-')}`);
 const stepOf = (field: string): Stop => (field === 'quasi' ? 'limit' : 'sales');
 
-/** Every query on the case as it stands, the ones that stop it first; none before the figures are in. */
-export function cmaAsks(s: CmaState): CmaAsked[] {
+/** Every query on the case as it stands, the ones that stop it first; none before the figures are in. `short`: the closing
+ * cash an arrangement being tried lacks at its limit. */
+export function cmaAsks(s: CmaState, short?: number): CmaAsked[] {
   const x = inputOf(s), r = cma(x), { c, levels } = cmaBench(s);
   if ('needs' in r) return [];
-  return cmaOfficerQueries(x, isCma(r) ? r : undefined, { case: c, levels }).map((q) => ({ id: q.id, step: stepOf(q.field), box: boxOf(q.field), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question,
+  return cmaOfficerQueries(x, isCma(r) ? r : undefined, { case: c, levels, ...(short ? { short } : {}) }).map((q) => ({ id: q.id, step: stepOf(q.field), box: boxOf(q.field), tone: q.tone, brief: briefOf(q), eq: q.eq, says: q.says, question: q.question,
     ...(q.id === 'mpbf' ? { glance: briefOf(q) } : {}) }));
 }
 export function cmaNotes(asks: CmaAsked[]): Partial<Record<Stop, OfficerNote[]>> {
