@@ -3,7 +3,7 @@ import { C, card, Crop, go, kiran, lift, mix, PAGE, say, Sheen, snap, Solid, Sta
 import { T } from '../timing';
 import { CLEAR } from './5-Cockpit';
 
-/** The sheet comes up, the glass stops on the total and holds it while the one that matches it lights up below, then the night opens out of the glass. */
+/** The sheet comes up from below the frame, the glass stops on the total and holds it while the one that matches it lights up below, then the night opens out of the glass. */
 export const SHOW = CLEAR - 1, COST = SHOW + 9, MEANS = COST + 18, THROUGH = T.live - 7;
 /** The night fills the frame in 10 frames; the formulas' clock starts 6 before that, so their card rises the moment nothing of the sheet is left. */
 export const FILLED = 10, INSIDE = THROUGH + FILLED - 6;
@@ -11,7 +11,7 @@ const spots = kiran.spots.totals, Y0 = 0.045, Y1 = 0.415, DEEP = 90, REST = 24;
 const view = (tall: boolean) => { const of = tall ? 1010 : 1500; return { of, w: of * 0.94, h: (Y1 - Y0) * of * PAGE, y: tall ? -330 : -96, d: tall ? 430 : 384, zoom: tall ? 3.15 : 2.1 }; };
 /** A spot on the page, in the frame. */
 const on = (s: { x0: number; y0: number; x1: number; y1: number }, tall: boolean) => { const v = view(tall); return { x: ((s.x0 + s.x1) / 2 - 0.5) * v.of, y: v.y - v.h / 2 + ((s.y0 + s.y1) / 2 - Y0) * v.of * PAGE }; };
-const lens = (f: number, tall: boolean) => { const at = on(spots.cost, tall), come = swing(f, SHOW + 2) * 0.3 + snap(f, SHOW + 1) * 0.7; return { x: at.x - (tall ? 420 : 900) * (1 - come) + Math.sin(f / 9) * 4, y: at.y + (tall ? 560 : 700) * (1 - come) }; };
+const lens = (f: number, tall: boolean) => { const at = on(spots.cost, tall), come = swing(f, SHOW + 2) * 0.3 + snap(f, SHOW + 1) * 0.7; return { x: at.x - (tall ? 160 : 900) * (1 - come) + Math.sin(f / 9) * 4, y: at.y + (tall ? 1380 : 700) * (1 - come) }; };
 /** Where the glass is seen, the camera at rest: the circle the night opens from. */
 export const lensAt = (f: number, tall: boolean) => { const p = lens(f, tall), k = 1600 / (1600 - DEEP - REST); return { x: p.x * k, y: p.y * k }; };
 
@@ -24,7 +24,7 @@ export const Loupe = () => {
   /* what the glass shows: as it arrives it takes hold of the total, so the whole number stands in its middle */
   const px = mix(p.x, at.x, held) / v.of + 0.5, py = (mix(p.y, at.y, held) - v.y + v.h / 2) / (v.of * PAGE) + Y0;
   return <Stage cam={travel(f, { rx: 10, ry: -7 }, [[SHOW + 2, { rx: 2, ry: -3 }], [COST, { rx: 0, ry: 0, z: REST }]])}>
-    <Solid w={v.w} h={v.h} y={v.y + (1 - rise) * 900} z={(1 - rise) * -300} rx={(1 - rise) * 30} style={{ ...card(18, 1.2), overflow: 'hidden' }}><div style={{ position: 'absolute', left: -(v.of - v.w) / 2, top: 0 }}><Crop name="pdf-glance" of={v.of} x0={0} x1={1} y0={Y0} y1={Y1} /></div><Sheen t={go(f, SHOW + 4, SHOW + 34, 0, 1)} strength={0.35} /></Solid>
+    <Solid w={v.w} h={v.h} y={v.y + (1 - rise) * (tall ? 1760 : 900)} z={(1 - rise) * -300} rx={(1 - rise) * 30} style={{ ...card(18, 1.2), overflow: 'hidden' }}><div style={{ position: 'absolute', left: -(v.of - v.w) / 2, top: 0 }}><Crop name="pdf-glance" of={v.of} x0={0} x1={1} y0={Y0} y1={Y1} /></div><Sheen t={go(f, SHOW + 4, SHOW + 34, 0, 1)} strength={0.35} /></Solid>
     <Chip at={COST + 1} x={tall ? 0 : -350} y={tall ? 180 : 452} label="Cost of project" tall={tall} /><Chip at={MEANS + 1} x={tall ? 0 : 350} y={tall ? 322 : 452} label="Means of finance" tall={tall} />
     {/* the glass: the page beneath it, larger, inside a rim that bends the light */}
     <Solid w={v.d} h={v.d} x={p.x} y={p.y} z={DEEP} style={{ borderRadius: '50%' }}>
