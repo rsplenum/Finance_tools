@@ -26,7 +26,7 @@ const film = await openFilm();
 for (const shape of shapes) {
   const composition = await film.pick(shape), done = `${HERE}out/${SHAPES[shape].file}.mp4`, raw = `${HERE}out/${SHAPES[shape].file}.raw.mp4`, t = Date.now(), { voice, music } = composition.props;
   let told = 0;
-  await renderMedia({ composition, serveUrl: film.serveUrl, inputProps: film.inputProps, codec: 'h264', crf: 17, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'png', x264Preset: 'medium', audioCodec: 'aac', audioBitrate: '320k', enforceAudioTrack: true, outputLocation: raw, concurrency, onBrowserLog, logLevel: 'error', ...browser,
+  await renderMedia({ composition, serveUrl: film.serveUrl, inputProps: film.inputProps, codec: 'h264', crf: 22, pixelFormat: 'yuv420p', colorSpace: 'bt709', imageFormat: 'png', x264Preset: 'medium', audioCodec: 'aac', audioBitrate: '320k', enforceAudioTrack: true, outputLocation: raw, concurrency, onBrowserLog, logLevel: 'error', ...browser,
     onProgress: ({ progress }) => { if (progress >= told + 0.25) { told += 0.25; console.log(`${shape} ${Math.round(told * 100)}%`); } } });
   if (said.length) throw new Error(`the page reported ${said.length}:\n${[...new Set(said)].join('\n')}`);
   const before = heard(raw), gain = voice ? LOUD - before.loud : 0;
