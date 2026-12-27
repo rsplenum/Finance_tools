@@ -31,6 +31,21 @@ Every point of every review, one line each, so none is lost and none need be sai
 
 ## Every tool
 
+**UX-100 (27-12-2026), Rahul's review of PR #704: one HTML report, drawn from the PDF's own pages, and a cleaner middle pane.** "Hold PR #704 for one focused architecture + polish pass." Three lines that do not bend: "NO PDF VIEWER … dark in dark mode, light in light mode"; "DO NOT CHANGE THE PDF DESIGN: Our PDF report design is the frozen visual master"; "ONE SHARED HTML RENDERER FOR ALL MODULES".
+
+| # | In Rahul's words | Seen before | Answer | Skill | State |
+|---|---|---|---|---|---|
+| 1 | "the on-screen `Report` tab renders a separate loose HTML interpretation instead of our perfected PDF design" | UX-99 (the report's own pages in the pad) | | lender-documents | open |
+| 1a | "Never mash 4 PDF pages of a schedule into one unpaginated scrolling wall" | | | lender-documents | open |
+| 1b | "exact same inline SVG charts in the exact same positions … never flipping chart types" | | | show-dont-tell | open |
+| 1c | "unpaid pages render clean locked-page cards with exact page numbers" | UX-83 | | smooth-flow | open |
+| 1d | "generated PDF files across modules remain design-identical" | | | lender-documents | open |
+| 2 | "Remove `Shortfall, year by year` from the Middle Pane" | say it once | | show-dont-tell | open |
+| 3 | "Remove `Limits on the sliders` … reads like internal engineering notes" | | | show-dont-tell | open |
+| 4 | "replace the jarring yellow outline (dark mode) / blue outline (light mode)" on the drawings callout | | | walk-and-space | open |
+| 4a | "hide the disabled `Use these changes` and `Reset` buttons whenever no unsaved slider/stance trial is active" | | | smooth-flow | open |
+| 5 | "Always compute the diagnosis sentence from actual post-drawings CFADS" | | | money-maths-checks | open |
+
 **UX-99 (27-12-2026), Rahul's review of PR #704 (DESK-DSCR), a full phone walkthrough.** "fix EVERY shared defect inside `site/src/desk/` … so **Project Report, CMA Data, and DSCR are ALL fixed and verified together** in this pass." Rulings with it: the longest tenure (84, 120, 120 months) and the largest rise in profit (none, none, 10%) approved; the longest moratorium 6, 12 and 18 months; the largest cut in drawings none, 15% and 20%, the drawings trimmed before any higher profit.
 
 | # | Point | Status | Reaches |
