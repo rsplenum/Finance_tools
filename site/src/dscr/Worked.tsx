@@ -58,7 +58,7 @@ import { DeskFoot, HintsTick, OfficerAsks, assumedLines, glancePart, hintsOn, re
 import type { DeskConfig } from '../desk/contract';
 import type { Moved } from '../desk/Cockpit';
 import { Cockpit, type DscrTrial } from './Cockpit';
-import { DscrFiles, assumedEdit, assumedRows, boxOf, caseNotes, usePadDoc } from './desk';
+import { DscrFiles, assumedEdit, assumedRows, boxOf, caseNotes, termRows, usePadDoc } from './desk';
 import { D, WHY } from './desk-words';
 import { dscrAsks, dscrNotes } from './officer-notes';
 import { MoreLine, ProSlot, keepPlace } from '../worked/Assumed';
@@ -600,7 +600,8 @@ export function DscrWorked() {
   // Drawings nobody gave are no gap in the form, but the officer's question about them needs their box beside it.
   const drawRow = rowsAll.find((r) => r.key === 'slot-drawings');
   if (drawRow?.whose === 'assumed') parts.find((x) => x.id === 'who')?.blanks.push({ key: boxOf(drawRow.key), label: drawRow.label, wanted: false, inline: padRow(drawRow), go: () => openRow(drawRow) });
-  const assumedList = assumedRows(view, (key) => key === inPad?.key || !!kept[key.replace('assumed-', '')], (id) => { const a = p.assumed.find((x) => x.id === id) ?? BY_ID.get(id); return a && { why: a.why, ...(a.reason ? { reason: a.reason } : {}) }; });
+  const stated = assumedRows(view, (key) => key === inPad?.key || !!kept[key.replace('assumed-', '')], (id) => { const a = p.assumed.find((x) => x.id === id) ?? BY_ID.get(id); return a && { why: a.why, ...(a.reason ? { reason: a.reason } : {}) }; });
+  const assumedList = [...stated, ...termRows(c.s, view, stated)];
   const tryP = useMemo(() => trial && previewOf(trial.s), [trial]);
   const tryGlance = useMemo(() => { const d = trial && tryP && today ? statementDoc(trial.s, tryP, today, caseOf({ ...c, s: trial.s }, tryP, [])) : undefined; return d && glancePart(d); }, [trial, tryP, today]);
   const ok = trial ? trial.ok : r.state === 'carries', now_ = tryP ?? p;

@@ -165,7 +165,7 @@ function levelsOf(s: State) {
  * benchmark is marked, as the page marks it (`marks`); none when all is well (Rahul: no "tightest" year).
  */
 function coverOf(s: State, p: Preview, level?: number, levelText?: string, past = pastBarsOf(p)): Chart | undefined {
-  const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), bars = barsOf(p), plan = s.source === 'plan';
+  const st = p.statement, line = st?.lines.find((l) => l.id === 'dscr'), bars = barsOf(p);
   if (!st || !bars.length) return undefined;
   const below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
   // UX-43.10: the amounts in lakh or crore as the bars write them (`barsOf`), one unit for the chart said once in its head.

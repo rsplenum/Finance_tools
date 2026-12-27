@@ -6,6 +6,13 @@ export const D = {
   instalment: 'Instalment', done: 'Done', see: 'See the statement',
   gate: 'The statement opens once the case meets the benchmark.',
   gateTry: 'These changes meet the benchmark. Use them to open the statement.',
+  terms: {
+    tax: 'Tax rate', taxBy: 'By the kind of borrower chosen',
+    holiday: 'Interest during the moratorium', months: (n: number) => `${n} month${n === 1 ? '' : 's'} before the first instalment`,
+    how: { paid: 'Paid each month', added: 'Added to the loan', lump: 'Paid in one sum at its end' } as Record<'paid' | 'added' | 'lump', string>,
+    loan: (n: number, of: number) => (of > 1 ? `Existing loan ${n}` : 'Existing loan'),
+    sum: (amount: string, rate: string) => `${amount} at ${rate}`, term: (taken: string, tenure: string) => `Disbursed in ${taken}, repaid over ${tenure}`,
+  },
   works: 'Works', short: 'Falls short', lowest: (x: string) => `Lowest DSCR ${x}`, working: 'The working, line by line',
 };
 

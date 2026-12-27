@@ -352,7 +352,7 @@ export const N = {
     count: (all: number) => `${all} ${all === 1 ? 'fact' : 'facts'}`,
     whose: { yours: 'Yours', assumed: 'Assumed', needed: 'Needed' },
     whoseLong: { yours: 'yours', assumed: 'assumed', needed: 'still needed' },
-    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', none: 'None',
+    add: 'Add', change: 'Change', done: 'Done', print: 'Print your case', mine: 'Set by you', aMonth: (x: string) => `${x} a month`, none: 'None',
     sheet: (what: string) => `Change: ${what}`,
     years: 'The audited years', yearHead: 'Line', loans: 'Existing loans', loanHead: (i: number) => `Loan ${i}`,
     loan: { amount: 'Original amount', rate: 'Rate', taken: 'Disbursed in', tenure: 'Tenure' },

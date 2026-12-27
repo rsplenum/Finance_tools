@@ -110,7 +110,8 @@ export function caseOf(c: Case, p: Preview, kept: AssumedLine[] = []): CaseView 
       const label = P[x.assumption]?.[0] ?? a?.what ?? x.id;
       // A box whose assumption the engine does not take for this case (the fact was given another way) is no row.
       if (!x.mine(s) && !line) continue;
-      if (x.mine(s)) rows.push({ key: `slot-${x.id}`, label, value: N.yourCase.mine, whose: 'yours', edit: { kind: 'slot', id: x.id } });
+      const month = x.id === 'drawings' ? amountOf(s.drawings ?? '') : undefined;
+      if (x.mine(s)) rows.push({ key: `slot-${x.id}`, label, value: month !== undefined ? N.yourCase.aMonth(money(month)) : N.yourCase.mine, whose: 'yours', edit: { kind: 'slot', id: x.id } });
       else rows.push({ key: `slot-${x.id}`, label, value: line ? P[line.id]?.[1] ?? line.brief ?? line.shown : N.yourCase.none, whose: 'assumed',
         reason: line?.reason ?? a?.reason, edit: { kind: 'slot', id: x.id } });
     }
