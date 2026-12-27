@@ -1,46 +1,44 @@
-# ARTHAGANIT, FLAGSHIP FILM: VOICEOVER
+# ARTHAGANIT, FLAGSHIP FILM V4: VOICEOVER
 #
-# Indian English, one speaker, confident and unhurried. Read one line at a time, with a short breath between
-# lines and a longer one (about half a second) at each blank line. Lines that start with # are notes, never read.
-# Save the take as public/audio/voiceover.mp3 and the music as public/audio/music.mp3, then: npm run render:both
+# The words of public/audio/voiceover_v2.mp3 exactly as spoken, one line a breath, a blank line between sentences.
+# "Artha Ganit" is written as it is said. Lines that start with # are notes, never read.
 # scripts/analyze-audio.mjs finds each line in the take by the silences between them, and the film follows it.
 
-You built a solid business,
-now the bank wants seven financial reports
-by Monday.
+Meet Artha Ganit.
+We make financial reports that banks require before they sanction a loan.
 
-You change one moratorium date and six Excel sheets explode.
-REF error.
-DIV zero.
+A bank-ready loan file has one or more of these seven parts:
+cash flow, ratios, projections,
+CMA forms,
+schedules,
+eligibility, and estimates.
 
-Say hello to Arthaganit.
+We make these reports in a few minutes,
+by asking only a few simple questions.
 
-Shift the moratorium.
-Scale the loan.
-Every ratio, every stress case, all eighty-four instalments
-rebuilt in a heartbeat.
+Any tool can build an EMI schedule.
+The hard part is projected financials
+that comply with bank benchmarks.
 
-Project report.
-CMA forms one to six.
-DSCR.
-Projections.
-Eligibility.
-Estimates.
-Schedules.
-Matched to the exact rupee.
+Our engine analyses your information against set rules in real time,
+and raises queries on anything that may make your project unviable.
 
-Three hundred and eighty-seven live formulas.
-Variance.
-Zero.
+Need to make the numbers work?
+Fine-tune your loan,
+costs, and timelines with live sliders.
+Even the benchmarks can be set to your requirement.
 
-Print-ready PDF.
-Formula-checked
-Excel.
-Editable Word for your letterhead.
+Every projected statement, ratio, and three-case sensitivity test updates together.
 
-All that horsepower.
-No sign-up.
-No OTP.
-Sitting quietly inside one browser tab.
+Three hundred eighty-seven live formulas in Excel.
+Variance...
+zero.
 
-Arthaganit dot com.
+Print-ready PDF,
+formula-checked Excel,
+and a Word file ready for your letterhead.
+
+No sign-up required.
+Sign in only if you want to save your work.
+
+Try a free preview at Artha Ganit dot com.

@@ -14,7 +14,7 @@ export const DEBUG_SAFE_ZONE = false;
 
 export const frameOf = (seconds: number) => Math.round(LEAD + seconds * FPS);
 export const TOTAL = frameOf(cues.length) + TAIL;
-export const FILES = { voice: 'audio/voiceover.mp3', music: 'audio/music.mp3' };
+export const FILES = { voice: 'audio/voiceover_v2.mp3', music: 'audio/music_v2_edit.wav' };
 
 export interface Said { text: string; from: number; to: number; words: { t: string; from: number; to: number }[] }
 export const PHRASES: Said[] = cues.phrases.map((p) => ({ text: p.text, from: frameOf(p.from), to: frameOf(p.to), words: p.words.map((w) => ({ t: w.t, from: frameOf(w.from), to: frameOf(w.to) })) }));
@@ -23,34 +23,38 @@ const line = (start: string) => PHRASES.find((p) => p.text.startsWith(start)) ??
 const word = (start: string, w: string) => (line(start).words.find((x) => x.t.toLowerCase().startsWith(w)) ?? (() => { throw new Error(`"${start}" has no word "${w}"`); })()).from;
 
 /** Every beat of the film, by the words it lands on. */
+const at = (start: string) => (w: string) => word(start, w);
+const we = at('We make financial'), file = at('A bank-ready'), first = at('cash flow'), few = at('We make these'), ask = at('by asking'), any = at('Any tool'), hard = at('The hard'), comply = at('that comply'), engine = at('Our engine'), raises = at('and raises'), need = at('Need'), costs = at('costs'), even = at('Even the'), every = at('Every projected'), count = at('Three hundred'), print = at('Print-ready'), excel = at('formula-checked'), doc = at('and a Word'), sign = at('Sign in'), last = at('Try a free');
 export const T = {
-  business: word('You built', 'solid'), seven: word('now the bank', 'seven'), reports: word('now the bank', 'reports'), reportsEnd: line('now the bank').to, monday: word('by Monday', 'monday'), mondayEnd: line('by Monday').to,
-  change: line('You change').from, moratorium: word('You change', 'moratorium'), date: word('You change', 'date'), six: word('You change', 'six'), explode: word('You change', 'explode'), ref: line('REF').from, div: line('DIV').from, divEnd: line('DIV').to,
-  hello: line('Say hello').from, name: word('Say hello', 'arthaganit'), nameEnd: line('Say hello').to,
-  shift: line('Shift').from, shiftEnd: line('Shift').to, scale: line('Scale').from, scaleEnd: line('Scale').to, ratio: line('Every ratio').from, stress: word('Every ratio', 'stress'), all: word('Every ratio', 'all'), eighty: word('Every ratio', 'eighty'), allEnd: line('Every ratio').to, rebuilt: line('rebuilt').from, rebuiltEnd: line('rebuilt').to,
-  docs: ['Project report', 'CMA', 'DSCR', 'Projections', 'Eligibility', 'Estimates', 'Schedules'].map((d) => line(d).from),
-  matched: line('Matched').from, exact: word('Matched', 'exact'), rupee: word('Matched', 'rupee'), rupeeEnd: line('Matched').to,
-  formulas: line('Three hundred').from, live: word('Three hundred', 'live'), formulasEnd: line('Three hundred').to, variance: line('Variance').from, zero: line('Zero').from, zeroEnd: line('Zero').to,
-  pdf: line('Print-ready').from, excel: line('Formula-checked').from, word: line('Editable').from, letterhead: word('Editable', 'letterhead'), wordEnd: line('Editable').to,
-  power: line('All that').from, powerEnd: line('All that').to, signup: line('No sign-up').from, otp: line('No OTP').from, quiet: line('Sitting').from, tab: word('Sitting', 'browser'), quietEnd: line('Sitting').to, dotcom: line('Arthaganit').from,
+  we: we('we'), reports: we('reports'), banks: we('banks'), sanction: we('sanction'), loanEnd: line('We make financial').to,
+  file: file('a'), one: file('one'), seven: file('seven'), partsWord: file('parts'),
+  parts: [first('cash'), first('ratios'), first('projections'), line('CMA').from, line('schedules').from, line('eligibility').from, word('eligibility', 'estimates')], partsEnd: line('eligibility').to,
+  make: few('we'), minutes: few('minutes'), asking: ask('asking'), few: ask('few'), questions: ask('questions'), questionsEnd: line('by asking').to,
+  any: any('any'), emi: any('emi'), hard: hard('the'), projected: hard('projected'), financials: hard('financials'), comply: comply('comply'), bank: comply('bank'), benchmarks: comply('benchmarks'), benchmarksEnd: line('that comply').to,
+  engine: engine('our'), analyses: engine('analyses'), information: engine('information'), set: engine('set'), real: engine('real'), engineEnd: line('Our engine').to, raises: raises('raises'), queries: raises('queries'), anything: raises('anything'), unviable: raises('unviable'), unviableEnd: line('and raises').to,
+  need: need('need'), numbers: need('numbers'), work: need('work'), tune: line('Fine-tune').from, loan: word('Fine-tune', 'loan'), costs: costs('costs'), timelines: costs('timelines'), sliders: costs('sliders'), slidersEnd: line('costs').to,
+  even: even('even'), level: even('benchmarks'), set2: even('set'), requirement: even('requirement'), requirementEnd: line('Even the').to,
+  every: every('every'), statement: every('statement'), ratio: every('ratio'), three: every('three-case'), sensitivity: every('sensitivity'), together: every('together'), togetherEnd: line('Every projected').to,
+  count: count('three'), live: count('live'), formulas: count('formulas'), excelWord: count('excel'), countEnd: line('Three hundred').to, variance: line('Variance').from, zero: line('zero').from, zeroEnd: line('zero').to,
+  pdf: print('print-ready'), excel: excel('formula-checked'), word: doc('word'), letterhead: doc('letterhead'), wordEnd: line('and a Word').to,
+  signup: line('No sign-up').from, signupEnd: line('No sign-up').to, signin: sign('sign'), save: sign('save'), signinEnd: line('Sign in').to,
+  close: last('try'), preview: last('preview'), dot: last('dot'), closeEnd: line('Try a free').to,
+  /** the music's own last hit, ringing out under the end card */
+  hit: Math.round(cues.music.cut[cues.music.cut.length - 1].film * FPS),
 };
 
-/** The music: its drop lands on "Say hello", under speech it sits low, in each pause of a third of a second or more it rises. */
-export const MUSIC = { under: 0.18, open: 0.42, from: cues.music ? Math.max(0, Math.round(cues.music.drop * FPS) - T.hello) : 0 };
-/** The one silence: from the last word about the files until "All that horsepower". */
-export const HUSH = { from: T.wordEnd, to: T.power };
+/** The music's levels: low under speech, up in each pause of a third of a second or more. The edit is cut to the film (scripts/analyze-audio.mjs). */
+export const MUSIC = { under: 0.16, open: 0.36 };
 const LEVELS: [number, number][] = (() => {
   const out: [number, number][] = [[0, MUSIC.open]];
   PHRASES.forEach((p, i) => {
     const next = PHRASES[i + 1]?.from ?? TOTAL;
     if (p.from > out[out.length - 1][0]) out.push([Math.max(out[out.length - 1][0] + 1, p.from - 1), MUSIC.under]);
-    if (next - p.to >= 10) out.push([p.to, MUSIC.under], [p.to + 5, MUSIC.open], [next - 6, MUSIC.open]);
+    if (next - p.to >= 10) out.push([p.to, MUSIC.under], [p.to + 6, MUSIC.open], [next - 6, MUSIC.open]);
   });
   return out.filter(([f], i) => i === 0 || f > out[i - 1][0]);
 })();
 export const musicAt = (f: number): number => {
-  const i = LEVELS.findIndex(([at]) => at > f), [f0, a] = LEVELS[i < 0 ? LEVELS.length - 1 : i - 1], [f1, b] = LEVELS[i < 0 ? LEVELS.length - 1 : i], t = f1 > f0 ? (f - f0) / (f1 - f0) : 1, v = a + (b - a) * t * t * (3 - 2 * t);
-  /* out at the hush in four frames, back low under the last lines, and away over the last second */
-  const hush = f < HUSH.from ? 1 : f < HUSH.to ? Math.max(0, 1 - (f - HUSH.from) / 4) : Math.min(1, 0.7 + 0.3 * Math.max(0, (f - T.quietEnd) / 14)) * Math.min(1, (f - HUSH.to) / 10);
-  return v * hush * Math.min(1, Math.max(0, (TOTAL - 2 - f) / 32)) * Math.min(1, (f + 3) / 8);
+  const i = LEVELS.findIndex(([x]) => x > f), [f0, a] = LEVELS[i < 0 ? LEVELS.length - 1 : i - 1], [f1, b] = LEVELS[i < 0 ? LEVELS.length - 1 : i], t = f1 > f0 ? (f - f0) / (f1 - f0) : 1, v = a + (b - a) * t * t * (3 - 2 * t);
+  return v * Math.min(1, Math.max(0, (TOTAL - 1 - f) / 24)) * Math.min(1, (f + 3) / 8);
 };

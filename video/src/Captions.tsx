@@ -2,7 +2,7 @@ import { say, snap, type, useShot } from './kit';
 import { DEBUG_SAFE_ZONE, PHRASES, SHOW_CAPTIONS } from './timing';
 
 /** Lines whose words already stand on the screen as they are said: a caption would say them twice. */
-const SHOWN = /^(by Monday|REF|DIV|Project report|CMA|DSCR|Projections|Eligibility|Estimates|Schedules|Three hundred|Variance|Zero|Print-ready|Formula-checked|Excel|Editable|No |Arthaganit|Say hello)/;
+const SHOWN = /^(Meet|A bank-ready|cash flow|CMA|schedules|eligibility|Three hundred|Variance|zero|Print-ready|formula-checked|and a Word|No sign-up|Sign in|Try a free)/;
 /** Short pieces of a line, each up from its first word until the next begins. */
 const PIECES = PHRASES.filter((p) => !SHOWN.test(p.text)).flatMap((p) => {
   const words = p.words.map((w) => w.t.trim());
@@ -11,8 +11,8 @@ const PIECES = PHRASES.filter((p) => !SHOWN.test(p.text)).flatMap((p) => {
   /* the fewest pieces that fit, then as even as they come: never one word left over */
   const n = cut(30).length; let most = 8; while (cut(most).length > n) most++;
   let at = 0;
-  return cut(most).map((ws) => { const from = p.words[at].from; at += ws.length; return { text: ws.join(' ').replace(/[.,]$/, ''), from, to: p.words[at]?.from ?? p.to + 5 }; });
-}).filter((c) => !/^(wants )?seven|^financial reports/.test(c.text));
+  return cut(most).map((ws) => { const from = p.words[at].from; at += ws.length; return { text: ws.join(' ').replace('Artha Ganit', 'Arthaganit').replace(/[.,:]$/, ''), from, to: p.words[at]?.from ?? p.to + 5 }; });
+});
 
 /** Lower-third captions for the vertical film, above what an app covers and clear of its buttons. */
 export const Captions = () => {

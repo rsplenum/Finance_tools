@@ -6,16 +6,17 @@
  * The voice: ffmpeg finds the silences; there must be one stretch of speech for each line of voiceover-script.txt.
  * Inside a line, each word is placed by Whisper (on this machine, no upload) and stretched to the line's true start and
  * end, since Whisper alone runs a quarter of a second late; with no Whisper, by the length of its letters.
- * The music: the moment its bass comes back after the breakdown, which the film lands on "Say hello to Arthaganit".
- * With no voice file the film falls back to the script at a steady reading pace, 45 seconds, and says so in one line.
+ * The music: its bar, its brass and its bass breakdown, then one cut of it on bar lines to fit the film's three acts
+ * (public/audio/music_v2_edit.wav, made again whenever it is missing).
+ * With no voice file the film falls back to the script at a steady reading pace, 64 seconds, and says so in one line.
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-const HERE = fileURLToPath(new URL('../', import.meta.url)), VOICE = `${HERE}public/audio/voiceover.mp3`, MUSIC = `${HERE}public/audio/music.mp3`, CUES = `${HERE}src/cues.json`;
-const SCRIPT = `${HERE}scripts/voiceover-script.txt`, LENGTH = 45;
+const HERE = fileURLToPath(new URL('../', import.meta.url)), VOICE = `${HERE}public/audio/voiceover_v2.mp3`, MUSIC = `${HERE}public/audio/music_v2.mp3`, EDIT = `${HERE}public/audio/music_v2_edit.wav`, CUES = `${HERE}src/cues.json`;
+const SCRIPT = `${HERE}scripts/voiceover-script.txt`, LENGTH = 64.4;
 const r3 = (x) => Math.round(x * 1000) / 1000, sha = (f) => (existsSync(f) ? createHash('sha256').update(readFileSync(f)).digest('hex').slice(0, 16) : '');
 const ff = (cmd, args) => { const r = spawnSync(cmd, args, { maxBuffer: 1 << 28 }); if (r.error || r.status) throw new Error(`${cmd}: ${r.error?.message ?? String(r.stderr).slice(-300)}`); return r; };
 const seconds = (f) => Number(String(ff('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).stdout));
@@ -52,23 +53,49 @@ const place = (text, from, to, heard) => {
   for (let k = 1; k < pins.length; k++) { const [i0, t0] = pins[k - 1], [i1, t1] = pins[k]; byLetters(out.slice(i0, i1).map((w) => w.t).join(' '), t0, t1).forEach((w, j) => { out[i0 + j] = w; }); }
   return out;
 };
-/** Where the bass comes back for good after its longest gap: the drop. */
-const dropOf = (file) => {
-  const x = samples(file, 4000, 'lowpass=f=110,lowpass=f=110'), n = 200, e = []; for (let i = 0; i + n <= x.length; i += n) { let s = 0; for (let k = 0; k < n; k++) s += x[i + k] ** 2; e.push(Math.sqrt(s / n)); }
-  const sum = e.reduce((o, v) => (o.push(o.at(-1) + v), o), [0]), mean = (a, b) => (sum[b] - sum[a]) / (b - a), W = 160; let best = [0, 0];
-  for (let i = W; i + W < e.length; i++) { const d = mean(i, i + W) - mean(i - W, i); if (d > best[1] && i / 20 > 13) best = [i, d]; }
-  let i = best[0] - 10, top = 0; for (let k = i; k < best[0] + 10; k++) if (e[k + 1] - e[k] > top) { top = e[k + 1] - e[k]; i = k + 1; }
-  return i / 20;
+/**
+ * The track's own shape: the length of a bar, found where the sound best repeats itself four bars on, and the eight-bar
+ * blocks where the brass comes in, drops out for the bass and comes back.
+ */
+const shapeOf = (file) => {
+  const R = 11025, x = samples(file, R), like = (a, lag, n) => { let s = 0, p = 0, q = 0; for (let i = 0; i < n; i++) { const u = x[a + i], v = x[a + lag + i] ?? 0; s += u * v; p += u * u; q += v * v; } return s / Math.sqrt(p * q + 1e-9); };
+  let best = [-1, 0]; for (let lag = Math.round(7.4 * R); lag < 9 * R; lag++) { const r = like(Math.round(4 * R), lag, 2 * R); if (r > best[0]) best = [r, lag]; }
+  /* the first pass finds the repeat; the second, over a long stretch, its exact length */
+  const near = best[1]; best = [-1, near]; for (let lag = near - 40; lag <= near + 40; lag++) { const r = like(Math.round(4 * R), lag, 6 * R); if (r > best[0]) best = [r, lag]; }
+  const bar = best[1] / 4 / R, high = samples(file, R, 'highpass=f=400'), loud = (k) => { let s = 0; const from = Math.round(k * 8 * bar * R), n = Math.round(7 * bar * R); for (let i = from; i < from + n; i++) s += (high[i] ?? 0) ** 2; return 10 * Math.log10(s / n + 1e-9); };
+  const e = Array.from({ length: Math.floor(x.length / R / bar / 8) }, (_, k) => loud(k)), rise = (from) => { for (let k = from; k < e.length; k++) if (e[k] - e[k - 1] > 4) return k; }, fall = (from) => { for (let k = from; k < e.length; k++) if (e[k - 1] - e[k] > 4) return k; };
+  const brass = rise(1), bass = fall(brass + 1), back = rise(bass + 1); if (!brass || !bass || !back) throw new Error(`the track is not intro, brass, breakdown, brass: ${e.map((v) => v.toFixed(1))}`);
+  /* where the last beat of the track lands: the last loud 50 ms before it rings out */
+  let last = x.length; const n = Math.round(0.05 * R); for (let i = x.length - n; i > 0; i -= n) { let s = 0; for (let k = 0; k < n; k++) s += x[i + k] ** 2; if (Math.sqrt(s / n) > 0.4) { last = i / R; break; } }
+  return { bar: Math.round(bar * 1e5) / 1e5, brass: brass * 8, bass: bass * 8, back: back * 8, last: Math.round((last / bar) * 2) / 2, like: (a, b) => like(Math.round((a - 0.5) * bar * R), Math.round((b - a) * bar * R), Math.round(bar * R)) };
+};
+/**
+ * The track cut to the film, every join on a bar line: the bass intro (its middle first, then from its first full bar) under Act I, the brass in on the
+ * first word of Act II, two bars of the groove played twice so that its breakdown falls in the breath before Act III,
+ * and the track's own last beat after the last word. One file, exact to the sample; it stays out of git with the rest.
+ */
+const LEAD = 1 / 3, TAIL = 5 / 3;
+const cutMusic = (m, phrases, length) => {
+  const at = (start) => phrases.find((p) => p.text.startsWith(start))?.from + LEAD, act2 = at('Any tool'), act3 = at('No sign-up'), total = length + LEAD + TAIL, { bar } = m;
+  const run = Math.floor((act3 - 0.1 - act2) / bar), extra = run - (m.bass - m.brass), intro = m.brass - act2 / bar; // the bar of the track at the film's first frame, were the intro long enough
+  if (extra < 0 || extra > 4) throw new Error(`Act II is ${run} bars and the groove ${m.bass - m.brass}`);
+  let join = [-1, m.brass + 6]; for (let k = m.brass + 6; k < m.bass - 2; k++) { const r = m.like(k + extra, k); if (r > join[0]) join = [r, k]; }
+  const end = act2 + run * bar, lastWord = phrases.at(-1).to + LEAD, hit = end + Math.ceil(((lastWord + 0.3 - end) / bar) * 2) / 2 * bar;
+  /* [film second it starts, the bar of the track it starts from] */
+  const parts = [[0, intro + 4], [act2 - (m.brass - 1) * bar, 1], [act2, m.brass], ...(extra ? [[act2 + (join[1] + extra - m.brass) * bar, join[1]]] : []), [end, m.bass], [hit, m.last]].map(([film, from], i, all) => ({ film, from: from * bar, to: all[i + 1]?.[0] ?? total }));
+  const x = 0.012, f = parts.map((p, i) => { const a = Math.max(0, p.from - (i ? x : 0)), d = p.to - p.film + (i ? x : 0) + (i < parts.length - 1 ? x : 0), delay = Math.max(0, p.film - (i ? x : 0)); return `[0:a]atrim=start=${a.toFixed(5)}:duration=${d.toFixed(5)},asetpts=PTS-STARTPTS,afade=t=in:d=${i ? 2 * x : 0.004},afade=t=out:st=${(d - 2 * x).toFixed(5)}:d=${2 * x},adelay=${Math.round(delay * 48000)}S:all=1[p${i}]`; });
+  ff('ffmpeg', ['-v', 'error', '-y', '-i', MUSIC, '-filter_complex', `${f.join(';').replace(/\[0:a\]/g, '[0:a]aresample=48000,')};${parts.map((_, i) => `[p${i}]`).join('')}amix=inputs=${parts.length}:normalize=0:duration=longest`, '-c:a', 'pcm_s16le', EDIT]);
+  return parts.map((p) => ({ film: r3(p.film), bar: Math.round((p.from / bar) * 1000) / 1000, to: r3(p.to) }));
 };
 
 export const analyze = async ({ force = false } = {}) => {
   const files = { voice: sha(VOICE), music: sha(MUSIC), script: sha(SCRIPT) }, had = existsSync(CUES) ? JSON.parse(readFileSync(CUES, 'utf8')) : undefined;
-  if (!force && had && JSON.stringify(had.files) === JSON.stringify(files)) return had;
+  if (!force && had && (!files.music || existsSync(EDIT)) && JSON.stringify(had.files) === JSON.stringify(files)) return had;
   const said = lines(); let phrases, length = LENGTH, how;
-  if (!files.voice || !files.music) console.log(`analyze-audio: ${[!files.voice && 'voiceover.mp3', !files.music && 'music.mp3'].filter(Boolean).join(' and ')} not found: drop voiceover.mp3 and music.mp3 into video/public/audio/ and run this again${files.voice ? '' : `; using the scripted ${LENGTH} s timing`}`);
+  if (!files.voice || !files.music) console.log(`analyze-audio: ${[!files.voice && 'voiceover_v2.mp3', !files.music && 'music_v2.mp3'].filter(Boolean).join(' and ')} not found: drop voiceover_v2.mp3 and music_v2.mp3 into video/public/audio/ and run this again${files.voice ? '' : `; using the scripted ${LENGTH} s timing`}`);
   if (files.voice) {
     length = seconds(VOICE); const found = inLines(said.length, length);
-    if (!found) throw new Error(`no silence setting splits voiceover.mp3 into the ${said.length} lines of voiceover-script.txt: does the script hold the words as spoken, one line a breath?`);
+    if (!found) throw new Error(`no silence setting splits voiceover_v2.mp3 into the ${said.length} lines of voiceover-script.txt: does the script hold the words as spoken, one line a breath?`);
     const heard = await heardBy(); phrases = said.map((l, i) => { const [from, to] = found.s[i]; return { text: l.text, from: r3(from), to: r3(to), words: place(l.text, from, to, heard) }; });
     how = `${said.length} lines split at ${found.noise} dB over ${found.d} s, ${heard.length} words heard`;
   } else {
@@ -76,9 +103,9 @@ export const analyze = async ({ force = false } = {}) => {
     const pace = said.map((l) => Math.max(0.35, letters(l.text) / 15)), gaps = said.map((l, i) => (i ? (l.gap ? 0.6 : 0.25) : 0)), rest = gaps.reduce((a, b) => a + b, 0) + 0.4, k = (LENGTH - rest) / pace.reduce((a, b) => a + b, 0); let t = 0;
     phrases = said.map((l, i) => { const from = t + gaps[i], to = from + pace[i] * k; t = to; return { text: l.text, from: r3(from), to: r3(to), words: byLetters(l.text, from, to) }; }); how = `the scripted ${LENGTH} s map`;
   }
-  const cues = { files, length: r3(length), phrases, music: files.music ? { length: r3(seconds(MUSIC)), drop: dropOf(MUSIC) } : null };
+  const shape = files.music ? shapeOf(MUSIC) : undefined, cues = { files, length: r3(length), phrases, music: shape ? { length: r3(seconds(MUSIC)), bar: shape.bar, brass: shape.brass, bass: shape.bass, back: shape.back, last: shape.last, cut: cutMusic(shape, phrases, length) } : null };
   writeFileSync(CUES, JSON.stringify(cues).replace(/\{"text"/g, '\n{"text"').replace(/,"(length|phrases|music)"/g, ',\n"$1"') + '\n');
-  console.log(`analyze-audio: ${how}; voice ${cues.length} s${cues.music ? `, music ${cues.music.length} s with its drop at ${cues.music.drop} s` : ''}`);
+  console.log(`analyze-audio: ${how}; voice ${cues.length} s${cues.music ? `, music ${cues.music.length} s at ${(240 / cues.music.bar).toFixed(1)} beats a minute, cut at ${cues.music.cut.map((c) => `${c.film} s (bar ${c.bar})`).join(', ')}` : ''}`);
   return cues;
 };
 if (process.argv[1] === fileURLToPath(import.meta.url)) await analyze({ force: true });

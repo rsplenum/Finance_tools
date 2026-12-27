@@ -1,6 +1,6 @@
 /**
  * The film's sounds, worked out from plain maths and written as 16-bit WAV into public/sfx: nothing is downloaded and
- * two runs give the same bytes. `npm run sfx`; the render runs it too. Six small hits and no tune: the
+ * two runs give the same bytes. `npm run sfx`; the render runs it too. Three small sounds (a click, paper, a lock) and no tune: the
  * music is a real track. Where each one plays is in src/Sound.tsx.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -14,14 +14,9 @@ const noise = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imu
 const filter = (kind, q) => { let a = 0, b = 0; return (x, hz) => { const g = Math.tan(Math.PI * Math.min(hz, RATE * 0.45) / RATE), k = 1 / q, h = 1 / (1 + g * (g + k)), v1 = (a + g * (x - b)) * h, v2 = b + g * v1; a = 2 * v1 - a; b = 2 * v2 - b; return kind === 'band' ? v1 * k : v2; }; };
 const make = (seconds, at) => Float64Array.from({ length: Math.round(seconds * RATE) }, (_, i) => at(i / RATE, i));
 const ease = (t, a) => (t < a ? Math.sin((t / a) * Math.PI / 2) ** 2 : 1);
-/** A sine whose pitch falls from `from` to `to`: its phase is the running sum, so it never clicks. */
-const fall = (from, to, speed) => (t) => Math.sin(TAU * (to * t + ((from - to) / speed) * (1 - Math.exp(-speed * t))));
 
-const thump = () => { const body = fall(96, 41, 16), over = fall(192, 82, 16), n = noise(11), lp = filter('low', 0.7); return make(0.7, (t) => Math.tanh(1.5 * ease(t, 0.004) * (body(t) * Math.exp(-6.2 * t) + 0.22 * over(t) * Math.exp(-11 * t))) + lp(n(), 420) * 0.25 * Math.exp(-46 * t)); };
-const hit = () => { const body = fall(170, 62, 34), n = noise(23), bp = filter('band', 0.9); return make(0.42, (t) => ease(t, 0.002) * body(t) * Math.exp(-11 * t) + bp(n(), 1900) * 0.5 * Math.exp(-85 * t)); };
 /* the click of a detent: a short knock of two ringing parts over a small wooden body */
 const tick = () => { const n = noise(37), a = filter('band', 9), b = filter('band', 6); return make(0.07, (t) => { const x = n() * Math.exp(-900 * t); return a(x, 3300) * 2.2 + b(x, 1750) * 1.8 + 0.35 * Math.sin(TAU * 260 * t) * ease(t, 0.001) * Math.exp(-95 * t); }); };
-const whoosh = () => { const n = noise(41), bp = filter('band', 1.1), lp = filter('low', 0.7), D = 0.62; return make(D, (t) => { const p = t / D, env = Math.sin(Math.PI * p ** 0.62) ** 2.2; return lp(bp(n(), 380 + 2300 * Math.sin(Math.PI * p ** 0.7) ** 2), 5200) * env; }); };
 /* paper: bright noise in quick uneven flutters, over a softer breath of air */
 const paper = () => { const n = noise(53), m = noise(59), hi = filter('band', 0.8), air = filter('band', 0.9), D = 0.5, flicks = [0.012, 0.055, 0.088, 0.135, 0.17, 0.225, 0.29].map((at, i) => [at, [0.9, 0.55, 1, 0.6, 0.8, 0.45, 0.3][i]]); return make(D, (t) => { const flutter = flicks.reduce((s, [at, g]) => s + (t < at ? 0 : g * ease(t - at, 0.003) * Math.exp(-(t - at) * 58)), 0); return hi(n(), 4300 - 1500 * (t / D)) * flutter + air(m(), 1100 + 900 * t) * 0.42 * Math.sin(Math.PI * Math.min(1, t / D)) ** 2; }); };
 /* a lock closing: two small knocks of metal, then one short clear ring that dies at once; one note, never a tune */
@@ -32,7 +27,7 @@ const peak = (x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0), rms = (x) =
 
 export const makeSounds = () => {
   mkdirSync(OUT, { recursive: true });
-  return Object.entries({ thump, hit, tick, whoosh, paper, lock }).map(([name, sound]) => {
+  return Object.entries({ tick, paper, lock }).map(([name, sound]) => {
     const x = sound(), last = Math.round(0.012 * RATE);
     for (let i = 0; i < last; i++) x[x.length - 1 - i] *= i / last;
     const gain = db(-4) / peak(x), y = x.map((v) => v * gain);
