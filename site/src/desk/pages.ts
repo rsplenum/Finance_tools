@@ -48,6 +48,12 @@ export function assumedLines(doc: Doc, boxOf: (what: string) => string | undefin
 const GLANCE = new Set(['Project at a glance', 'CMA at a glance', 'DSCR at a glance']);
 /** The front of the report: free to read, and always in reach on the chapter bar (UX-96.8). */
 export const isFront = (x: PadPage) => x.kind !== 'part' || x.mark === 'Glance';
+/** A chapter with no number, by a word or two on the bar, so that no chip is cut on a phone (Rahul, 27-12-2026, UX-99.5b); its page keeps the whole heading. */
+const CHIPS: Record<string, string> = {
+  'Borrower and loan particulars': 'Particulars', 'Limits sought and assessed': 'Limits', 'Operating statement and balance sheet': 'Statements',
+  'Working capital, MPBF and fund flow': 'Working capital', 'Selected financial ratios': 'Ratios', 'Annex. Basis of computation and sources': 'Basis',
+};
+const chipOf = (title: string) => CHIPS[title] ?? (/^Documents to submit\b/.test(title) ? 'Documents' : undefined);
 const markOf = (title: string) => GLANCE.has(title) ? 'Glance' : /^(\d+)\.\s/.exec(title)?.[1] ?? /^Annexure ([A-Z]+)\b/.exec(title)?.[1] ?? title;
 const bareName = (title: string) => title.replace(/^\d+\.\s+/, '').replace(/^Annexure [A-Z]+\s*·\s*/, '');
 /** What a chapter holds, for its page behind payment: its own headings and drawings by name, else the names of its tables' lines. Never a figure. */
@@ -72,8 +78,8 @@ export function reportPages(whole: Doc, open: boolean): PadPage[] {
       return;
     }
     // The glance is the page beside it on the screen, free whole there, so never a stub here (UX-96.2).
-    const title = partTitle(part), shown = open || i < free || GLANCE.has(title);
-    out.push({ id: part.name, mark: markOf(title), title, name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
+    const title = partTitle(part), chip = chipOf(title), shown = open || i < free || GLANCE.has(title);
+    out.push({ id: part.name, mark: markOf(title), ...(chip ? { chip } : {}), title, name: bareName(title), kind: 'part', part: shown ? part : { name: part.name, blocks: [] }, open: shown,
       holds: shown ? [] : holdsOf(part.blocks) });
   });
   return out;

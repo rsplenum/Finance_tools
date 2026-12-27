@@ -109,8 +109,8 @@ export const W = {
     table: { title: 'Existing and proposed term loans, year-wise', service: 'Debt service', proposed: 'Proposed term loan', existing: 'Existing term loans', due: 'Total debt service', balance: 'Outstanding at year end', owed: 'Total outstanding', alone: 'Proposed term loan alone', both: 'Existing and proposed term loans' } },
   /** DSCR at a glance, in the notepad and on page 2 of the paper (glance.ts). */
   glance: {
-    title: 'DSCR at a glance', lowest: 'Minimum DSCR', average: 'Average DSCR', full: 'Average DSCR, full years', iscr: 'Minimum ISCR', most: 'Maximum eligible loan',
-    counted: 'all years counted', allYears: (x: string) => `all years counted: ${x}`, iscrNote: (fy: string, avg: string) => `in ${fy}; average ${avg}`, sought: (x: string) => `${x} sought`,
+    title: 'DSCR at a glance', lowest: 'Minimum DSCR', average: 'Average DSCR', iscr: 'Minimum ISCR', most: 'Maximum eligible loan',
+    counted: 'all years counted', without: (fy: string, all: string) => `without ${fy}; ${all} over all years`, iscrNote: (fy: string, avg: string) => `in ${fy}; average ${avg}`, sought: (x: string) => `${x} sought`,
     loan: 'Term loan sought', interest: 'Total interest', cash: 'Cash available, all years (A)', service: 'Debt service, all years (B)', summary: 'Loan and facility summary', totals: 'Cash and debt service',
     against: 'Proposed loan against all borrowings', proForma: 'Past years with the proposed term loan, pro forma', actual: (x: string) => `actual ${x}`, terms: 'Terms sought', reading: 'DSCR by years counted', stressed: 'DSCR, as projected and stressed', asEntered: 'All years counted', fullRow: 'Full operating years',
     partYears: (fys: string[]) => `Full operating years exclude ${fys.join(' and ')}, with less than a full year’s instalments.`,

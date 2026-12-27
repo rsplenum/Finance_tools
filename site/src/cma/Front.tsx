@@ -49,7 +49,7 @@ import { cmaAsks, cmaNotes } from './officer-notes';
 import { FULL, gapWords, gapsOf, type Gap } from './gaps';
 import { fitted, rulesFor, type CmaWay } from './choices';
 import { first, isPencil, MOST, pencilCount, salesText, withAhead, type Pencil } from './ahead';
-import { levelsOf, undoCmaPlan, type CmaChange } from './levers';
+import { levelsOf, type CmaChange } from './levers';
 import { BOOK_IDS, cellInto, doneOf, isBook, keptWay, leftOf, moreOf, openAt, salesInto, stopsOf, waitsOn, type BookStop, type Left, type Stop } from './heads';
 import { ExampleLink, ExampleScope, caseIn, type ExampleCase, type ExampleLibrary } from '../LoadExample';
 import { CMA_HOME } from './home-case';
@@ -198,11 +198,10 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
     keep: () => setRemoved(undefined) });
   const { root, step: head, flip, go: goHead } = desk;
 
-  // The plan from the answer (MV4): one change, undone in one step, each box it wrote saying what it was.
+  // The plan from the answer (MV4): one change, each box it wrote saying what it was.
   const yearOf = (id: string) => columnsOf(s.startYear).find((c) => id.startsWith(`fld-cma-${c.id}-`))?.id;
   const showYear = (y?: YearId) => { if (y && !BOOKS.includes(y)) setYearA(y); };
   const put = (at: CmaState, changes: CmaChange[]) => { setS(at); setUsed(changes); showYear(changes.map((c) => yearOf(c.field)).find(Boolean)); };
-  const undoPlan = () => { setS((x) => undoCmaPlan(x, used)); setUsed([]); };
   const was: Was = (field) => { const c = used.find((u) => u.field === field); return c ? `Changed by the plan; it was ${c.was || 'empty'}.` : undefined; };
 
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (!at?.hidden) return; if (head === LAST) pop.open(at.dataset.step!, el.id || undefined); else flip(at.dataset.step as Stop); };
@@ -422,7 +421,7 @@ function CmaOne({ example: exId, back, then, carry, onCarried, onLoad, onReset, 
         <button type="button" data-testid="cma-to-type" class={QUIET} onClick={() => toBooks('type')}>{F.toType}</button>
       </div>
     </div> : <>
-      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} undo={undoPlan} keep={() => setUsed([])} gated={gated} mend={misses > 0} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />
+      {cmaLv ? <Cockpit s={fit} lv={cmaLv} update={update} put={put} used={used} gated={gated} mend={misses > 0} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} />
         : <div class="mt-10"><Result s={fit} p={pAll} left={all} go={toBox} stopped={stopped} said={v && last && books ? (noToday ? ['limit'] : ['limit', 'today']) : []} /></div>}
       {pAll.view && !gated && <div class="mt-10 max-w-3xl"><Lead v={pAll.view} /></div>}
     </>}

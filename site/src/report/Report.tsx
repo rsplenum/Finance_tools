@@ -79,7 +79,7 @@ import { Cockpit } from './Cockpit';
 import {
   CGFMU, CGTMSE, MUDRA, PMEGP, PMEGP_SHED, PMFME, PMFME_CIVIL, REPORT_REVIEW_BY, pmegpConditions, pmfmeConditions, activityOf, costLabel, lineWord, simpleCostOf, withPurpose, KIND_CHOICES, PURPOSE_CHOICES, ACTIVITY_CHOICES, AREA_CHOICES, BORROWER_CHOICES, CATEGORY_CHOICES, EMPTY, HEADS, NO_PRODUCT, REPAYMENT_CHOICES, HOLIDAY_INTEREST_CHOICES, SCHEME_CHOICES,
   COST_HEADS, MODE_WAYS, WC_CHOICES, ASSUMED_IN, canon, fixedMonthText, reasonOf, headsSum, holidayAssumed, periodLine, tenureLine, tenureText, withTenure, periodParts, duesYearsOf, standsOf, wcByOf, workedBars, workedLine, aboveGapView, besideLine, type Mode,
-  COLLATERAL_HINT, withProperty, amountOf, assumptionsOf, applyWay, answerPending, pendingOf, pendingIn, workView, guaranteeOf, mudraLine, plainOf, preview, statusText, tarunAsked, tidyAmount, undoPlan, 
+  COLLATERAL_HINT, withProperty, amountOf, assumptionsOf, applyWay, answerPending, pendingOf, pendingIn, workView, guaranteeOf, mudraLine, plainOf, preview, statusText, tarunAsked, tidyAmount, 
   carryView, heldOf, type CheckRow, type Repayment, type CarryView, type PlanChange, type WorkCard, type WorkView, type ReportFacts, type ReportPreview, type ReportState,
   inputOf, type Scheme, type WcBy, 
 } from './model';
@@ -332,7 +332,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const atCheck = ex.on ? exAt : keptAt, setAtCheck = ex.on ? setExAt : setKeptAt;
   const setUsed = (u: PlanChange[]) => { setUsed0(u); setAtCheck((a) => [...a, ...u.filter((c) => c.key !== 'pending' && !a.some((x) => x.field === c.field))]); };
   // The cockpit's arrangement written into the answers (REPORT37-W4): the reader stays where they tapped, Undo under the finger.
-  const putAt = (at: ReportState, changes: PlanChange[]) => { setS(at); setUsed(changes); afterDraw(() => document.querySelector<HTMLElement>('[data-testid="rep-undo"]')?.focus({ preventScroll: true })); };
+  const putAt = (at: ReportState, changes: PlanChange[]) => { setS(at); setUsed(changes); };
   // Make it work's Use this (OR11d): one way's figures, with the same undo.
   const useWay = (w: WorkCard) => { const a = applyWay(s, w); setS(a.s); setUsed(a.changes); focusNext(a.s.pending ? '#fld-pending' : '#rep-cockpit-h'); };
   // What the business can carry (CAP1): the whole report run a few dozen times, so worked once the figures rest, shown only
@@ -350,7 +350,6 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const answer = (t: string) => { const a = answerPending(s, t); setS(a.s); setUsed0((u) => [...u.filter((c) => c.key !== 'pending'), ...a.changes]); };
   // No "These are right" (UX-43.11: "what is right?"): the files stand once the figures do; each figure is changed in place.
   const ok = !!p.view && !p.blocked;
-  const undo = () => { setS((x) => undoPlan(x, used)); setUsed0([]); setAtCheck((a) => a.filter((c) => !used.some((u) => u.field === c.field && u.was === c.was))); };
   // Reset, with an Undo until the next figure is typed (review finding 5), as on every tool (UXR5b, S16).
   // A cleared form starts at its first head (ledger UX-24.1), and its Undo brings back the head the reader was on.
   const clearedAt = useRef<StepId>();
@@ -453,8 +452,7 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
   const padPages = useMemo(() => (made ? reportPages(made.doc, open) : []), [made, open]);
   const [format, setFormat] = useState<Format>('pdf');
   // The answer heads the report's own page at every width (FLOW3, D-UX-433: the answer at the end, as on the DSCR).
-  const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} undo={undo}
-    keep={() => setUsed0([])} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
+  const answerEl = <Answer s={s} p={p} cv={cv} update={update} used={used} answer={answer} toBox={toBox} ok={ok} beside={false} pro={pro} />;
   // The steps this case is asked (steps.ts): PMEGP's only under PMEGP, none for security under Mudra.
   const steps = stepsOf(s), left = leftOf(s, p), at = Math.max(0, steps.findIndex((x) => x.id === step));
   // One step a page in both ways: Professional differs in what it shows and assumes, never in the walk (D-UX-435).
@@ -890,13 +888,13 @@ export function ReportCalculator({ children }: { children?: ComponentChildren })
           </fieldset>}
         </Group>)}
         {stepOf('check', <>
-          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} undo={undo} keep={() => setUsed0([])} top={answerEl} gated={gated} onTrial={setTrial} asks={{ n: officer.length, onReview: () => desk.review() }} sub={viable ? sub : undefined} onSub={toSub}
+          <Result s={s} p={p} update={update} put={putAt} useWay={useWay} toCollateral={toCollateral} used={used} top={answerEl} gated={gated} onTrial={setTrial} asks={{ n: officer.length, onReview: () => desk.review() }} sub={viable ? sub : undefined} onSub={toSub}
             write={viable && <><Facts s={s} update={update} /><WriteUp s={s} p={p} update={update} /></>}>
           <Misfits ms={misfits} update={update} />
           </Result>
         </>)}
       </div>
-      <DeskFoot pre="rep" desk={desk} next={next?.id} back={back?.id} status={step === 'check' && <BarStatus s={s} p={p} />}>
+      <DeskFoot pre="rep" desk={desk} next={next?.id} back={back?.id} status={step === 'check' && !trial && <BarStatus s={s} p={p} />}>
         {/* UXR1 B9: no Download here; the files are in one place, at the end of the report. */}
         {step === 'check' && viable && !p.needs.length && <button type="button" data-testid="rep-peek" class={BUTTON} onClick={() => openPaper()}>See the report</button>}
       </DeskFoot>
@@ -927,11 +925,11 @@ function SubTabs({ at, onPick }: { at: Sub; onPick: (id: Sub) => void }) {
 /** The Check step (CHECK1, D-UX-347; REPORT37-W4): one flow, each thing said once. The answer, then the cockpit
  * (`Cockpit.tsx`): why it misses, the stances, the sliders, the benchmarks, the cushion and the ways to repay on one
  * arrangement; then the write-up. */
-function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep, gated, asks, onTrial, sub, onSub, write, children }: {
+function Result({ s, p, update, put, useWay, toCollateral, top, used, gated, asks, onTrial, sub, onSub, write, children }: {
   /** The officer's queries still open, and the way to them. */
   asks: { n: number; onReview: () => void }; onTrial: (t: ReportState | undefined) => void;
   s: ReportState; p: ReportPreview; update: Update; put: (at: ReportState, changes: PlanChange[]) => void; useWay: (w: WorkCard) => void;
-  toCollateral: (e: Event) => void; used: PlanChange[]; undo: () => void; keep: () => void;
+  toCollateral: (e: Event) => void; used: PlanChange[];
   /** The answer, at the head of the page. */
   top?: ComponentChildren; children: ComponentChildren;
   /** Not viable yet: only why, the fixes and the sliders (UX-96.1). */
@@ -961,7 +959,7 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep
       {sub && <SubTabs at={sub} onPick={onSub} />}
       <div {...panel('tune', sub)}>
       {schemeNotes}
-      {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} undo={undo} keep={keep} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
+      {figures && p.checks && <Cockpit s={s} p={p} update={update} put={put} used={used} locks={locks} setLocks={setLocks} mend={ask || gated} gated={gated} loss={loss}
         why={mend && <MendHead v={mend} />} alone={ask ? <Alone s={s} p={p} loss={loss} useWay={useWay} /> : undefined} asks={asks} onTrial={onTrial} collateral={collateral} />}
       {children}
       </div>
@@ -974,8 +972,8 @@ function Result({ s, p, update, put, useWay, toCollateral, top, used, undo, keep
  * "Scroll to find out", then what to keep ready; one tone a meaning, never green under a miss. Above it what a way just
  * used changed, and a question it left open. On a phone it heads the check page; from 1024 px it heads the "Your report"
  * panel, which stands beside every step (Rahul's desktop note, 15-11-2026, D-UX-374: the panel no longer gives way). */
-function Answer({ s, p, cv, update, used, undo, keep, answer, toBox, ok, beside, pro }: {
-  s: ReportState; p: ReportPreview; cv?: CarryView; update: Update; used: PlanChange[]; undo: () => void; keep: () => void;
+function Answer({ s, p, cv, update, used, answer, toBox, ok, beside, pro }: {
+  s: ReportState; p: ReportPreview; cv?: CarryView; update: Update; used: PlanChange[];
   answer: (t: string) => void; toBox: (need: string) => (e: Event) => void; ok: boolean;
   /** In the panel beside the figures, not above them. */
   beside: boolean;
@@ -994,10 +992,6 @@ function Answer({ s, p, cv, update, used, undo, keep, answer, toBox, ok, beside,
       {used.length > 0 && !figures && <div data-testid="rep-used" role="status" class="mb-3 border-l-2 border-ink py-1 pl-4">
         <p class="font-medium text-ink">Used: these figures changed.</p>
         <ul class="mt-1 list-disc space-y-0.5 pl-5 text-sm text-ink num">{used.map((c) => <li key={c.key}>{c.text ?? `${c.label}: ${c.was || 'none'} → ${c.now}`}</li>)}</ul>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" data-testid="rep-undo" class={BUTTON} onClick={undo}>Undo</button>
-          <button type="button" data-testid="rep-keep" class={BUTTON} onClick={keep}>Keep these</button>
-        </div>
       </div>}
       {/* A question the way just used left open (D-UX-252 (1)): asked at once, above the answer it holds back. */}
       {pending && <div data-testid="rep-pending" class="mb-3 border-l-2 border-warn py-1 pl-4">

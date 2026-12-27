@@ -29,7 +29,7 @@ describe('case S on the front door', () => {
     const l = dscrLevelsOf(S)!;
     expect(l.misses).toBe(true);
     expect(l.checks.map((k) => [k.id, k.worst, k.verdict, k.short])).toEqual([
-      ['average', '1.24 over the loan', 'misses', 'Short by ₹4,19,502 of cash to pay the loan, in total over the loan.'],
+      ['average', '1.16 over the loan without 2031-32, the last part year; 1.24 over all years', 'misses', 'Short by ₹4,19,502 of cash to pay the loan, in total over the loan.'],
       ['lowest', '1.00 in 2030-31', 'misses', 'Short by ₹63,148 of cash to pay the loan in 2030-31.'],
     ]);
   });

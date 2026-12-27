@@ -22,6 +22,7 @@ import { forDocument, PROOFS_NOTE, HOLIDAY_BAND, INSTALMENTS_BAND } from '../doc
 import { onPaper, textNeed } from '../ids';
 import { SITE_NAME } from '../site';
 import { DSCR_TITLES } from '../doc/headings';
+import { yearsInLakh } from '../doc/lakh';
 import {
   ASSUMED_SET, BORROWER_CHOICES, GROUP_TITLES, amountOf, definitionOf, runningTermsOf, loanRead, modeOf, monthText, numberOf, presetOf, rowsOf, runningLoan, statusText,
   drawingsOfState, targetOf, tenureText, tidyAmount, yearsOf, runOf, estimateFy, growthAt, growthOf, setOf, pctText, reachItems,
@@ -30,7 +31,7 @@ import {
 import { rupees } from '../money';
 import { barsOf, barsScale, pastBarsOf } from './worked';
 import { chartHead, chartPer } from '../money';
-import { glanceFigures, glanceSide, glanceTests, glanceYears } from './glance';
+import { testedOf, glanceFigures, glanceSide, glanceTests, glanceYears } from './glance';
 import { N, W } from './words';
 import type { CaseRow, CaseView } from './case-view';
 import { rs } from '../../../engine/util';
@@ -145,7 +146,7 @@ function keyFigures(s: State, def: Definition, p: Preview): KeyFigure[] {
   if (p.average === undefined) return [];
   const l = levelsOf(s);
   return [
-    { label: 'Average DSCR', value: p.average, level: l.average.text, note: lower(choiceLabel(def, 'average')) },
+    { label: testedOf(p) ? 'Average DSCR, all years' : 'Average DSCR', value: p.average, level: l.average.text, note: lower(choiceLabel(def, 'average')) },
     { label: 'Minimum DSCR', value: p.lowest ?? '', level: l.lowest.text, note: `in ${p.lowestYear}` },
   ];
 }
@@ -221,11 +222,14 @@ export function breakFigures(b: NonNullable<ReachView['breaks']>): Block {
 function benchmarkTests(def: Definition, p: Preview): Test[] | undefined {
   const v = p.verdict;
   if (!v?.rows?.length) return undefined;
-  return v.rows.map((r) => ({
+  return v.rows.map((r) => {
+    const w = r.without && r.without.value < r.value ? r.without : undefined; // The average is shown on the footing its benchmark is read on (UX-99.8).
+    return {
     label: r.id === 'minimum' ? 'Minimum DSCR' : 'Average DSCR',
-    sub: r.id === 'minimum' ? `year of lowest DSCR, ${r.fy}` : `${lower(choiceLabel(def, 'average'))}${r.without && !r.ok && r.value >= r.target ? `; ${N.tiles.without(r.without.text, r.without.fy)}` : ''}`,
-    value: r.text, n: r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok, r.near),
-  }));
+    sub: r.id === 'minimum' ? `year of lowest DSCR, ${r.fy}` : w ? W.glance.without(w.fy, r.text) : lower(choiceLabel(def, 'average')),
+    value: w?.text ?? r.text, n: w?.value ?? r.value, target: `≥ ${r.targetText}`, targetN: r.target, ok: r.ok, word: answer(r.ok, r.near),
+    };
+  });
 }
 
 /**
@@ -703,7 +707,6 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
   ];
 
   // Page 2, DSCR at a glance: the same blocks the notepad and a trial on the cockpit show (glance.ts, `glancePart`).
-  const long = coverOf(s, p, l.lowest.n, l.lowest.figure, []);
   const glance: Block[] = [
     { kind: 'title', text: W.glance.title, small: true },
     ...(needs.length ? [{ kind: 'box', title: `Provisional: ${needs.length} still needed`, items: needs } as Block] : []),
@@ -712,7 +715,7 @@ function statementDocWhole(s: State, p: Preview, today: string, cased?: CaseView
     ...(terms ? [{ kind: 'facts', lines: [[[W.glance.terms, terms]]] } as Block] : []),
     ...(reach ? [{ kind: 'facts', lines: [[[W.reach.loanLabel, W.reach.loan(reach.drawn, reach.repay, reach.added)]]] } as Block] : []),
     ...glanceTests(p, tests ?? []),
-    ...glanceYears(p, l, long),
+    ...glanceYears(p, l),
   ];
   // DSCR8 C3 (D-12 points 6, 25): cash available is not free cash; the line closes the computation it speaks of.
   const cash = p.cashLine ? `${p.cashLine.text}${p.cashLine.checked && lender ? ` ${W.cashLine.paper}` : ''}` : '';
@@ -774,4 +777,4 @@ function loanAsked(s: State): string | undefined {
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const statementDoc = issued(briefed(statementDocWhole));
+export const statementDoc = issued(briefed((...a: Parameters<typeof statementDocWhole>) => { const d = statementDocWhole(...a); return d && yearsInLakh(d); }));

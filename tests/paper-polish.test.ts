@@ -153,18 +153,18 @@ describe('4. the DSCR statement as issued (UX-77.4)', () => {
   /** A line's figures: the projected years' line, the longest of that name (a past year's line of the same name is one figure). */
   const figures = (lines: string[], label: string) => lines.filter((l) => l.startsWith(`${label} `)).map((l) => l.slice(label.length).trim().split(/\s+/)).sort((p, q) => q.length - p.length)[0] ?? [];
   const num = (t: string) => Number(t.replace(/,/g, ''));
-  it('(c) the interest service cover prints the statement’s own rupees, and its ratio is still theirs', async () => {
+  it('(c) the interest service cover prints the statement’s own figures, and its ratio is still theirs', async () => {
     const f = await read(PAPERS[1][0], () => llp().doc);
-    const cash = figures(f.pdf, 'Cash available (A)'), interest = figures(f.pdf, 'Interest on proposed term');
+    const cash = figures(f.pdf, 'Cash available (A)'), interest = figures(f.pdf, 'Interest on proposed');
     const a = figures(f.pdf, 'Cash before interest (A)'), b = figures(f.pdf, 'Interest charged (B)'), ratio = figures(f.pdf, 'ISCR (A ÷ B)');
     expect(a.length).toBe(6);
-    // The statement's line carries its total last; the cover has none. Hand-read from the statement: 2,07,830 and 31,13,610.
+    // The statement's line carries its total last; the cover has none. By hand from its rupees, 2,07,830 and 31,13,610: 2.08 and 31.14 lakh.
     expect(a).toEqual(cash.slice(0, 6));
     expect(b).toEqual(interest.slice(0, 6));
-    expect([b[1], a[5]]).toEqual(['2,07,830', '31,13,610']);
-    // A second route for the ratio: the printed rupees divide to the printed cover, to its two decimals and the rupee
-    // each side was cast by (a cover of 206 on interest of ₹15,088 moves 0.014 a rupee).
-    a.forEach((x, i) => expect(Math.abs(num(x) / num(b[i]) - num(ratio[i])), `year ${i + 1}`).toBeLessThan(0.006 + (1.5 * num(ratio[i])) / num(b[i])));
+    expect([b[1], a[5]]).toEqual(['2.08', '31.14']);
+    // A second route for the ratio: the printed lakhs divide to the printed cover, to its two decimals and the half of a
+    // hundredth of a lakh each side was rounded by.
+    a.forEach((x, i) => expect(Math.abs(num(x) / num(b[i]) - num(ratio[i])), `year ${i + 1}`).toBeLessThan(0.006 + (0.0051 * (1 + num(ratio[i]))) / num(b[i])));
   }, 120_000);
 
   it('(c) a year the statement’s lines do not make keeps the engine’s figure', () => {

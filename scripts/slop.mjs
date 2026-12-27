@@ -92,6 +92,10 @@ const RS = /\bRs\.\s?\d/;
  * pass. Sealed packing ("sealed and coded") and a signature and seal are a trade's own words and pass.
  */
 export const IDIOM = [
+  // UX-99's slop-reader (27-12-2026): each reads as something else, or says less than it means.
+  [/\bany slip misses\b/i, 'say any drop misses a benchmark'],
+  [/\binstalments fall too fast\b/i, 'say each year’s instalments are too high'],
+  [/\bstands? against no cash\b/i, 'say when no cash is left to pay them'],
   [/\bThe limit[’']s rate\b/, 'the box is named "Interest rate on the limit"'],
   // UX-96's slop-reader (26-12-2026): it does not say what is capped.
   [/, the whole within\b/i, 'name what stays within the limit: Remaining tenure stays within 180 months'],

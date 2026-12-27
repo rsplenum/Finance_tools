@@ -13,7 +13,7 @@ import { TierBlocks } from './worked/TierBlocks';
 import { Mark } from './dscr/Pictures';
 import { keepYears } from './fields';
 import { rupees } from './money';
-import { glanceMarks, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
+import { glanceMarks, glanceRoom, glanceText, type Glance as GlanceData, type Tone } from './doc/glance';
 import { inkOf, type PlanFloor } from './doc/plan-sheet';
 import { coverArt, coverPlan, paintArt, type CoverStyle, type CoverWords, type Trade, type WordInk } from './doc/cover-art';
 import { PAGE } from './doc/cover-pen';
@@ -44,22 +44,26 @@ const GLANCE_W = 595.28 - 84;
 /** `fit` (CHECK2): drawn for the width it has, never the A4's scaled down, so on a phone its 7 pt figures read at about
  * 10 px: the same marks (glance.ts lays them out for any width), the bars and the key closer, the figures no smaller. */
 function Glance({ g, fit }: { g: GlanceData; fit?: boolean }) {
-  const ref = useRef<SVGSVGElement>(null), [w, setW] = useState(GLANCE_W);
+  const ref = useRef<HTMLDivElement>(null), [view, setView] = useState(GLANCE_W);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!fit || !el) return;
-    const size = () => { const px = el.parentElement?.clientWidth ?? 0; if (px) setW(Math.round(Math.max(250, Math.min(GLANCE_W, px / 1.35)))); };
+    const size = () => { const px = el.clientWidth; if (px) setView(Math.round(Math.max(250, Math.min(GLANCE_W, px / 1.35)))); };
     size();
     const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(size);
-    if (el.parentElement) ro?.observe(el.parentElement);
+    ro?.observe(el);
     return () => ro?.disconnect();
   }, [fit]);
-  const { h, marks } = glanceMarks(g, w);
-  return <svg ref={ref} class="sheet-glance" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={g.spoken ?? glanceText(g).join('. ')}>
+  // Past seven years on a phone the drawing keeps its years' room and scrolls in its box, never a chart turned on its side (UX-99.4).
+  // A chart an eighth too wide is drawn a little closer rather than cut at its last year.
+  const need = fit ? glanceRoom(g) : 0, wide = need * 0.88 > view, w = wide ? need : view;
+  const { h, marks } = glanceMarks(wide ? { ...g, beside: undefined } : g, w, undefined, view), name = g.spoken ?? glanceText(g).join('. ');
+  return <div ref={ref} class="sheet-chart" {...(wide ? { tabIndex: 0, role: 'region', 'aria-label': [g.dscr?.title, g.pl?.title].filter(Boolean).join('; ') } : {})}>
+  <svg class="sheet-glance" {...(wide ? { style: { width: `${((w / view) * 100).toFixed(2)}%`, maxWidth: 'none' } } : {})} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={name}>
     {marks.map((m, i) => (m.k === 'rect' ? <rect key={i} x={m.x} y={m.y} width={m.w} height={m.h} fill={TONE[m.tone]} />
       : m.k === 'line' ? <line key={i} x1={m.x1} y1={m.y1} x2={m.x2} y2={m.y2} stroke={TONE[m.tone]} stroke-width={m.w} />
         : <text key={i} x={m.x} y={m.y} font-size={m.size} font-weight={m.bold ? 600 : 400} fill={TONE[m.tone]} text-anchor={m.anchor ?? 'start'}>{m.s}</text>))}
-  </svg>;
+  </svg></div>;
 }
 
 /** The most columns of figures a sheet holds beside the names; more run on in a second table, the names repeated, as the PDF does. */
@@ -71,10 +75,10 @@ const ROOM = 86 / (1.62 * 0.95), PAD = 1;
 /** Where the years run on in a second table (Rahul, 26-12-2026, UX-93): one width for the names and one for each year in
  * every run, so the later years stand beside the names, under the years above, and the room they leave is at the right.
  * `fits`: every figure and every word of a name is inside its width, so the widths are held; else they are shares only. */
-export function splitWidths(t: Table): { name: number; year: number; fits: boolean } {
+export function splitWidths(t: Table, band = MOST): { name: number; year: number; fits: boolean } {
   const rows = t.rows.filter((r) => r.kind !== 'head'), most = (xs: string[]) => Math.max(0, ...xs.map(ems));
   const year = most(t.columns.slice(1).flatMap((c, i) => [c.label, c.sub ?? '', ...rows.map((r) => r.cells[i + 1]?.text ?? '')])) + PAD;
-  const names = [t.columns[0].label, ...rows.map((r) => r.cells[0]?.text ?? '')], left = ROOM - MOST * year;
+  const names = [t.columns[0].label, ...rows.map((r) => r.cells[0]?.text ?? '')], left = ROOM - band * year;
   const word = most(names.flatMap((x) => x.split(/\s+/))) + PAD / 2, name = Math.max(left, ROOM * 0.18);
   return { name, year, fits: left >= word };
 }
@@ -82,17 +86,45 @@ export function splitWidths(t: Table): { name: number; year: number; fits: boole
 const Live = createContext(false);
 /** A note of the screen's own under the second of two level tables (the means of finance), on a part shown live; never in a download. */
 const Under = createContext<ComponentChildren>(undefined);
-function TableOf({ t }: { t: Table }) {
-  const live = useContext(Live);
-  const words = t.columns.some((c) => c.wrap), n = t.columns.length - 1;
+/** A table with its years short, "2026-27" as "26-27", and what a year is (audited, projection) on a line under it, where a
+ * table has many years or little room (Rahul, 27-12-2026, UX-99.3a). */
+export const slimYears = (t: Table): Table => ({ ...t, columns: t.columns.map((c, i) => {
+  const m = i ? /^(?:20)(\d\d-\d\d)(?: \((.+)\))?$/.exec(c.label) : null, sub = [m?.[2], c.sub].filter(Boolean).join('; ');
+  return m ? { ...c, label: m[1], ...(sub ? { sub: sub.replace(/\b20(\d\d-\d\d)\b/g, '$1') } : {}) } : c;
+}) });
+/** On the page: past this many years, or up to this width (px), the years are short; on a phone, at most five a band. */
+const MANY = 6, SLIM = 640, PHONE = 480, BAND = 5;
+/** The least width, in px, a live table's names keep beside its years. */
+const NAMES = 112;
+/** How many years one band holds in `w` px: as many as stand in their own widths beside the names, never past the sheet's own. */
+export function bandOf(t: Table, w: number | undefined, px = 12): number {
+  if (!w) return MOST;
+  const year = Math.max(0, ...t.columns.slice(1).flatMap((c, i) => [c.label, ...(c.sub?.split(' ') ?? []), ...t.rows.map((r) => (r.kind === 'head' ? '' : r.cells[i + 1]?.text ?? ''))]).map(ems)) + PAD;
+  return Math.max(2, Math.min(w <= PHONE ? BAND : MOST, Math.floor((w - NAMES) / (year * px))));
+}
+function TableOf({ t: whole }: { t: Table }) {
+  const live = useContext(Live), ref = useRef<HTMLDivElement>(null), [box, setBox] = useState<number>();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!live || !el) return;
+    const size = () => setBox(el.clientWidth || undefined);
+    size();
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(size);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [live]);
+  const n = whole.columns.length - 1, t = live && (n > MANY || (box !== undefined && box <= SLIM)) ? slimYears(whole) : whole;
+  const words = t.columns.some((c) => c.wrap), room = live ? bandOf(t, box) : MOST, most = live && n > room ? Math.ceil(n / Math.ceil(n / room)) : room; // live bands are even: eleven years as 4, 4, 3
   const runs: number[][] = [];
-  if (words || n <= MOST) runs.push(t.columns.map((_, i) => i).slice(1));
-  else for (let i = 1; i <= n; i += MOST) runs.push(Array.from({ length: Math.min(MOST, n - i + 1) }, (_, k) => i + k));
+  if (words || n <= most) runs.push(t.columns.map((_, i) => i).slice(1));
+  else for (let i = 1; i <= n; i += most) runs.push(Array.from({ length: Math.min(most, n - i + 1) }, (_, k) => i + k));
   const cell = (r: Row, i: number) => r.cells[i]?.text ?? '';
-  const w = runs.length > 1 ? splitWidths(t) : undefined, wide = (run: number[]) => (w ? w.name + run.length * w.year : 1), share = (x: number, of: number) => `${((x / of) * 100).toFixed(2)}%`;
-  return <>{runs.map((run, k) => <div key={k} class="sheet-table-box" {...(live ? { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label } : {})}>
+  const w = runs.length > 1 ? splitWidths(t, most) : undefined, wide = (run: number[]) => (w ? w.name + run.length * w.year : 1), share = (x: number, of: number) => `${((x / of) * 100).toFixed(2)}%`;
+  const all = runs.map((run, k) => <div key={k} class="sheet-table-box" {...(live ? { tabIndex: 0, role: 'region', 'aria-label': t.columns[0].label } : {})}>
     {t.unit && <p class="sheet-unit">{t.unit}</p>}
-    <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`} {...(w ? { style: { width: share(wide(run), wide(runs[0])), ...(w.fits ? { tableLayout: 'fixed' } : {}) } } : {})}>
+    <table class={`sheet-table${t.size === 'small' ? ' sheet-small' : ''}`} {...(w ? { style: { width: share(wide(run), wide(runs[0])),
+      // On the page the browser sets each column no narrower than its figures; held widths are the A4 sheet's alone (UX-99.3c).
+      ...(w.fits && !live ? { tableLayout: 'fixed' } : {}) } } : {})}>
       {w && <colgroup><col style={{ width: share(w.name, wide(run)) }} />{run.map((i) => <col key={i} style={{ width: share(w.year, wide(run)) }} />)}</colgroup>}
       <thead><tr>
         <th scope="col" class="sheet-name">{t.columns[0].label}</th>
@@ -105,7 +137,8 @@ function TableOf({ t }: { t: Table }) {
           {run.map((i) => <td key={i} class={t.columns[i].wrap ? 'sheet-name' : ''}><Fresh text={cell(r, i)} /></td>)}
         </tr>)}</tbody>
     </table>
-  </div>)}</>;
+  </div>);
+  return live ? <div ref={ref} class="sheet-bands">{all}</div> : <>{all}</>;
 }
 
 /** Two strips of key figures in a row stand as one where together they fill lines of four, or fit one line (PR-33): eight figures, four by two, with no gap. */

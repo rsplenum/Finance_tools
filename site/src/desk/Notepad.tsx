@@ -316,8 +316,8 @@ export function Notepad(p: NotepadProps) {
     if (!t) return; e.preventDefault(); turnTo(t.id); root.current?.querySelector<HTMLElement>(`#pad-tab-${t.id}`)?.focus(); };
   const shutTab = (t: PadTab) => !!gate && t === 'report';
   const turnTo = (t: PadTab) => shutTab(t) ? undefined : go(t === 'report' ? reportAt() : t);
-  const chip = (x: PadPage) => <li key={x.id}><button type="button" aria-current={`r:${x.id}` === at ? 'page' : undefined} data-locked={!x.open || undefined} title={x.name} aria-label={x.mark === x.name || x.mark === 'Glance' ? x.name : `${x.mark}, ${x.name}`} onClick={() => go(`r:${x.id}`)}>
-    {x.mark}</button></li>;
+  const chip = (x: PadPage) => <li key={x.id}><button type="button" aria-current={`r:${x.id}` === at ? 'page' : undefined} data-locked={!x.open || undefined} title={x.name} aria-label={x.chip ? `${x.chip}, ${x.name}` : x.mark === x.name || x.mark === 'Glance' ? x.name : `${x.mark}, ${x.name}`} onClick={() => go(`r:${x.id}`)}>
+    {x.chip ?? x.mark}</button></li>;
   const turnKey = (n: 1 | -1, says: string, d: string) => <button type="button" class="pad-arrow" aria-label={says} disabled={!seq[here + n] || !seq[here + n].startsWith('r:')} onClick={() => step(n)}>
     <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={d} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></button>;
   return <div ref={root} class="pad" data-testid="pad" data-open={p.open || undefined} data-tab={p.tab} {...(p.open ? { role: 'dialog', 'aria-modal': true } : { role: 'region' })} aria-label={SAY.notepad}>

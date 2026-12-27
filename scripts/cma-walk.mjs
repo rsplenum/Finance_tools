@@ -55,7 +55,7 @@ async function walk([w, h, dark]) {
   const png = async (p, tall = h) => { await p.setViewportSize({ width: w, height: tall }); await p.waitForTimeout(150); const s = { w, h: tall, png: await p.screenshot() }; await p.setViewportSize({ width: w, height: h }); return s; };
   const top = (p, sel, off = 90) => p.evaluate(([q, o]) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); scrollTo(0, e.getBoundingClientRect().top + scrollY - o); }, [sel, off]);
   /** Bug 5: every pill whole, inside its row and the screen, on as many lines as it takes. */
-  const pills = async (p, state) => { const got = await p.evaluate(() => { const row = document.querySelector('.cock-keep'), r = row.getBoundingClientRect(), all = [...row.querySelectorAll('.cock-chip')];
+  const pills = async (p, state) => { const got = await p.evaluate(() => { const row = (document.querySelectorAll('.cock-locks').forEach((d) => { d.open = true; }), document.querySelector('.cock-keep')), r = row.getBoundingClientRect(), all = [...row.querySelectorAll('.cock-chip')];
     const cut = all.filter((b) => { const x = b.getBoundingClientRect(); return x.right > Math.min(r.right, innerWidth) + 1 || x.left < r.left - 1 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.innerText);
     return { n: all.length, cut, over: Math.max(row.scrollWidth - row.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth) }; });
     ok(got.n === 6 && !got.cut.length && got.over <= 0, `${state}: a Keep as entered pill is cut`, got); };

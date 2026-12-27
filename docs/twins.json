@@ -668,9 +668,9 @@
           "where": "the project report: the preview’s list of chapters names the repayment schedule (matched on its words)"
         },
         {
-          "file": "site/src/dscr/Cockpit.tsx",
-          "kind": "copy",
-          "where": "DSCR: the repayment methods side by side, each the whole statement run again"
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: the ways to repay as rows (`RepayWays`), on the project report and the DSCR"
         }
       ],
       "skip": [
@@ -2703,6 +2703,11 @@
           "file": "site/src/report/pages.ts",
           "kind": "shared",
           "where": "project report: the notepad’s report waits for the grains to land before it is made again"
+        },
+        {
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: the page brings the trial line into view, at once under reduced motion"
         }
       ]
     },
@@ -3407,6 +3412,11 @@
           "file": "site/src/desk/useDesk.tsx",
           "kind": "shared",
           "where": "the desk kit: Enter, Continue and an empty box’s name land on the box"
+        },
+        {
+          "file": "site/src/desk/Cockpit.tsx",
+          "kind": "shared",
+          "where": "the desk kit: once a trial is used, the focus stays on its line"
         }
       ],
       "skip": [
@@ -3694,6 +3704,11 @@
           "file": "site/src/cma/desk.tsx",
           "kind": "shared",
           "where": "the CMA’s case notes and assumptions, changed in place"
+        },
+        {
+          "file": "site/src/dscr/Cockpit.tsx",
+          "kind": "shared",
+          "where": "DSCR: the drawings a month, in the amber box over the plans"
         }
       ],
       "skip": [
@@ -5142,11 +5157,6 @@
           "at": "scenariosOf"
         },
         {
-          "file": "site/src/dscr/Worked.tsx",
-          "kind": "shared",
-          "where": "DSCR, both modes: after the bank's other checks"
-        },
-        {
           "file": "site/src/report/model.ts",
           "kind": "shared",
           "where": "project report: the scenarios worked as What if moves its cases",
@@ -5456,6 +5466,46 @@
           "file": "site/src/guide/bs-projected.ts",
           "kind": "shared",
           "where": "/projections/balance-sheet-for-bank-loan/’s bench: five growth rates, each row the same engine call its tap makes"
+        }
+      ]
+    },
+    {
+      "id": "year-tables",
+      "name": "Tables of years in ₹ lakh",
+      "what": "A table of two financial years or more: ₹ lakh to two places on the screen, the PDF and the Word copy, the exact rupees in the Excel copy (UX-99.3, D-DOC-48). `site/src/Paper.tsx` writes its years short and sets its bands on the page; `scripts/overlap.mjs` reads every cell of every Report table in the smoke check.",
+      "raised": [
+        "UX-99"
+      ],
+      "merge": "One copy, `site/src/doc/lakh.ts`; the projections’ own forms keep their rupees.",
+      "signatures": [
+        "\\byearsInLakh\\b",
+        "\\blakhTwin\\b"
+      ],
+      "places": [
+        {
+          "file": "site/src/doc/lakh.ts",
+          "kind": "shared",
+          "where": "the one copy"
+        },
+        {
+          "file": "site/src/report/document.ts",
+          "kind": "shared",
+          "where": "project report, the issued report and the short one"
+        },
+        {
+          "file": "site/src/dscr/document.ts",
+          "kind": "shared",
+          "where": "DSCR statement"
+        },
+        {
+          "file": "site/src/cma/document.ts",
+          "kind": "shared",
+          "where": "CMA data"
+        },
+        {
+          "file": "site/src/report/paper.ts",
+          "kind": "shared",
+          "where": "project report, the annexures of the issued report"
         }
       ]
     }

@@ -125,6 +125,7 @@ async function walk([w, h, dark]) {
   ok(/^All 8 ratios pass · \d officer checks? open/.test(await id(r, 'rep-plan-asks').innerText()), 'the pass does not say the officer’s checks are open');
   const levers = await r.locator('[data-testid^="rep-lever-"]').evaluateAll((l) => l.map((x) => x.dataset.testid.slice(10))), locks = { money: ['promoters', 'unsecured', 'wc'], sales: ['sales'], terms: ['moratorium', 'instalments'] };
   ok(levers.includes('sales') && !levers.includes('wc') && !levers.includes('collateral'), 'the wrong sliders for a dairy at full use with no limit', levers);
+  await id(r, 'rep-locks').locator('summary').click();
   for (const [k, of] of Object.entries(locks)) ok(await id(r, `rep-lock-${k}`).isVisible() === of.some((x) => levers.includes(x)), `the lock ${k} and its sliders do not agree`, levers);
   await id(r, 'rep-lock-sales').click(); ok(await id(r, 'rep-lever-sales').getByRole('slider').getAttribute('aria-disabled') === 'true', 'a kept slider still moves'); await id(r, 'rep-lock-sales').click();
   const ways = await r.locator('.cock-way').evaluateAll((l) => l.map((x) => ({ pad: getComputedStyle(x).padding, top: x.getBoundingClientRect().top, low: x.getBoundingClientRect().bottom })));

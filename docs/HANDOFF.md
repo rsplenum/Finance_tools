@@ -3,6 +3,7 @@ State at 27-12-2026: DESK-DSCR is built, draft PR #704, which waits for Rahul’
 
 ## Draft PR, waits for Rahul: DESK-DSCR (PR #704, 27-12-2026, D-POL-96, D-DOC-47)
 
+- **Rahul’s phone review is taken** (ledger UX-99, all 18 points; D-POL-97, D-DOC-48, D-UX-461), on the project report, the CMA and the DSCR together. `node scripts/desk-walk.mjs` walks the three desks at 390 and 1440 px, light and dark; `scripts/overlap.mjs` reads every Report table, in `npm run smoke`.
 - **The brain**: `engine/dscr-officer.ts` over `engine/dscr-seat.ts`; levels and caps in `engine/data/dscr-officer.json` (placeholders until read in a lender’s policy), documents in `engine/data/dscr-documents.json`. Three plans searched in a worker; every plan is the whole statement run again. The freeze guard is tested at 10¹⁵.
 - **The screen**: `site/src/dscr/desk.tsx`, `Cockpit.tsx`, `officer-notes.ts`. The DSCR’s old rail, phone bar, Enter and Make it work are deleted. `node scripts/dscr-walk.mjs` walks it.
 - **The paper**: cover, DSCR at a glance (as on the screen), the statement, the shocks, the basis, the repayment schedule with existing loans, documents to submit, signature.

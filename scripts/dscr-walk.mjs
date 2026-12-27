@@ -4,7 +4,7 @@
  *   1. The officer's checks and their count follow a trial, the notes saying they show the entered figures; Back restores them.
  *   2. At a glance shows the trial's own figures while one is on: its lowest DSCR is the cockpit's.
  *   3. Every lever kept as entered: the plans say to unlock one, and never stand on "Working it out".
- *   4. Each plan marked as meeting the benchmarks meets them on the cockpit, and Use writes it into the answers; Undo takes it back.
+ *   4. Each plan marked as meeting the benchmarks meets them on the cockpit, and Use writes it into the answers in one step.
  *   5. Review opens the very check, marked; the Keep as entered pills wrap inside the screen, at larger text too.
  *   6. Nothing typed: Continue names the empty boxes; Enter moves on and puts the cursor in the next step's first box.
  *   7. The four pages of the notepad open with no error and nothing past the screen's edge.
@@ -32,7 +32,7 @@ async function walk([w, h, dark]) {
   const stance = async (p, id) => { await p.getByTestId(`dscr-stance-${id}`).click(); await p.waitForTimeout(600); };
   const shot = async (p, name, tall = h, sel) => { if (!SHOTS) return; await p.setViewportSize({ width: w, height: tall }); if (sel) await p.evaluate((q) => { const e = [...document.querySelectorAll(q)].find((x) => x.getClientRects().length); scrollTo(0, e.getBoundingClientRect().top + scrollY - 110); }, sel); await p.waitForTimeout(200); await p.screenshot({ path: join(SHOTS, `${name}-${w}-${theme}.png`) }); await p.setViewportSize({ width: w, height: h }); };
   const over = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  const pills = async (p, state) => { const got = await p.evaluate(() => { const row = document.querySelector('.cock-keep'), r = row.getBoundingClientRect(), all = [...row.querySelectorAll('.cock-chip')];
+  const pills = async (p, state) => { const got = await p.evaluate(() => { const row = (document.querySelectorAll('.cock-locks').forEach((d) => { d.open = true; }), document.querySelector('.cock-keep')), r = row.getBoundingClientRect(), all = [...row.querySelectorAll('.cock-chip')];
     return { n: all.length, cut: all.filter((b) => { const x = b.getBoundingClientRect(); return x.right > Math.min(r.right, innerWidth) + 1 || x.left < r.left - 1 || b.scrollWidth > b.clientWidth + 1; }).map((b) => b.innerText) }; });
     ok(got.n === 7 && !got.cut.length && (await over(p)) <= 0, `${state}: a Keep as entered pill is cut`, got); };
   const asked = async (p) => { await pad(p, 'notes'); return { count: (await words(p, '[data-testid="pad-count"]'))[0], ids: await p.locator('[data-testid^="pad-ask-"]').evaluateAll((l) => l.map((e) => e.dataset.testid.slice(8))) }; };
@@ -55,10 +55,10 @@ async function walk([w, h, dark]) {
   const g = await glanceLow(p); await shot(p, 'trial-glance', phone ? 1500 : 1150); await shut(p); ok(g === (await low(p)), 'At a glance does not show the trial', [g, await low(p)]);
   await shot(p, 'trial-cockpit', phone ? 2100 : 1700, '[data-testid="dscr-stances"]');
 
-  // Back, then Use and Undo.
+  // Reset, then Use: one step, with nothing left to confirm.
   await p.getByTestId('dscr-plan-back').click(); await p.waitForTimeout(400); ok(JSON.stringify(await asked(p)) === JSON.stringify(before), 'Back does not restore the case'); await shut(p);
   await stance(p, 'balanced'); const took = await low(p); await p.getByTestId('dscr-plan-use').click(); await p.waitForTimeout(700); ok((await low(p)) === took, 'Use does not write the plan', [took, await low(p)]);
-  await p.getByTestId('dscr-undo').first().click(); await p.waitForTimeout(700); ok((await low(p)) === was, 'Undo does not take the plan back', [was, await low(p)]);
+  ok(await p.getByTestId('dscr-plan-use').isDisabled() && !(await p.locator('[data-testid="dscr-undo"]').count()), 'Use asks a second time');
 
   // Every lever kept.
   for (const b of await p.locator('.cock-chip').all()) await b.click(); await p.waitForTimeout(300);

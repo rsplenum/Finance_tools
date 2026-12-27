@@ -14,7 +14,7 @@ const rowsOf = (id: string, change: (s: ReturnType<(typeof DSCR_EXAMPLES)[number
 
 test('a running loan, a moratorium and the tax of the borrower stand among the assumptions, only where the case has them', () => {
   const firm = rowsOf('firm'), llp = rowsOf('llp'), asha = rowsOf('asha');
-  expect(firm.find((r) => r.id === 'terms-loan-0')).toMatchObject({ what: 'Existing loan', shown: '₹8 lakh at 9%', brief: 'Disbursed in October 2024, repaid over 5 years' });
+  expect(firm.find((r) => r.id === 'terms-loan-0')).toMatchObject({ what: 'Existing loan', shown: '₹8,00,000 at 9%', brief: 'Disbursed in October 2024, repaid over 5 years' });
   expect(firm.find((r) => r.id === 'terms-tax')!.shown).toMatch(/^31\.2%/);
   expect(llp.find((r) => r.id === 'terms-holiday')).toMatchObject({ shown: 'Paid each month', brief: '6 months before the first instalment' });
   expect(asha.filter((r) => /^terms-(loan|holiday)/.test(r.id))).toEqual([]);

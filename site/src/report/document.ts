@@ -51,6 +51,7 @@ import { OWN_TEXT_MOST, OWN_TITLE_MOST } from '../../../engine/report-own';
 import MANUFACTURING from '../../../engine/data/report/rules/manufacturing.json';
 import SERVICE from '../../../engine/data/report/rules/service.json';
 import { issuedDoc } from '../doc/headings';
+import { yearsInLakh } from '../doc/lakh';
 import { issued, preparedLine, voiced, signsOf } from '../doc/voice';
 
 /** What the document still needs of the page's own fields, then of the report's words (words.ts). */
@@ -864,8 +865,8 @@ function reportDocWhole(s: ReportState, p: ReportPreview, today: string, preview
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const reportDoc = issued(briefed(reportDocWhole));
+export const reportDoc = issued(briefed((...a: Parameters<typeof reportDocWhole>) => { const d = reportDocWhole(...a); return d && yearsInLakh(d); }));
 
 /** The paper on the screen: as brief, in the website's words, its figures signed as the PDF's are (PR-37). */
 const brief = briefed(pageDocWhole);
-export const pageDoc = (...a: Parameters<typeof brief>): Doc | undefined => { const d = brief(...a); return d && signsOf(d); };
+export const pageDoc = (...a: Parameters<typeof brief>): Doc | undefined => { const d = brief(...a); return d && signsOf(yearsInLakh(d)); };

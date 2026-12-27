@@ -20,13 +20,20 @@ const ratio = (text: string, value: number | undefined): Cell => (value === unde
 /** The benchmark each figure is read against, as the paper writes it ("Benchmark 1.25"). */
 export interface GlanceLevels { average: { text: string; n: number; figure: string }; lowest: { text: string; n: number; figure: string } }
 
+/** The average the benchmark is read against: without a last part year that lifts it, as the cockpit's own box shows it (UX-99.8). With no benchmark typed there is no verdict to read it from: the case's own two averages say it. */
+export const testedOf = (p: Preview) => { const r = p.verdict?.rows?.find((x) => x.id === 'average'), w = r?.without;
+  if (r) return w && w.value < r.value ? w : undefined;
+  const a = p.reach?.averages, all = a?.find((x) => x.id === 'all'), last = a?.find((x) => x.id === 'last');
+  return all && last?.fy && last.n < all.n ? { fy: last.fy, text: last.value, value: last.n } : undefined;
+};
+
 /** The four figures of the page: a part year's effect on the average is said under it, never left to the reader. */
 export function glanceFigures(p: Preview, l: GlanceLevels): KeyFigure[] {
   if (p.average === undefined || p.lowest === undefined) return [];
-  const full = p.stack?.full, i = p.lender?.iscr, o = p.one;
+  const tested = testedOf(p), i = p.lender?.iscr, o = p.one;
   return [
     { label: G.lowest, value: p.lowest, level: l.lowest.text, note: `in ${p.lowestYear}` },
-    full?.parts.length ? { label: G.full, value: full.average, level: l.average.text, note: G.allYears(p.average) } : { label: G.average, value: p.average, level: l.average.text, note: G.counted },
+    tested ? { label: G.average, value: tested.text, level: l.average.text, note: G.without(tested.fy, p.average) } : { label: G.average, value: p.average, level: l.average.text, note: G.counted },
     ...(i ? [{ label: G.iscr, value: i.lowest, note: G.iscrNote(i.lowestYear, i.average) }] : []),
     ...(o?.limits.length ? [{ label: G.most, value: rs(o.amount), ...(o.asked !== undefined ? { note: G.sought(rs(o.asked)) } : {}) }] : []),
   ];
@@ -70,13 +77,10 @@ export function glanceTests(p: Preview, dscr: Test[]): Block[] {
   return dscr.length ? [{ kind: 'tests', rows: true, title: 'Benchmarks', figureName: 'Figure', targetName: 'Benchmark', items }] : [];
 }
 
-/** The most years a row of bars holds on an A4 page and in the notepad; a longer loan keeps the chart a year to a line. */
-const ACROSS = 10;
-/** Each projected year's cash and debt service as one bar, the DSCR on top, the cash the benchmark needs marked on it. */
-export function glanceYears(p: Preview, l: GlanceLevels, long?: Chart): Block[] {
+/** At every tenure, upright (Rahul, 27-12-2026, UX-99.4): each projected year's cash and debt service as one bar, the DSCR on top, the cash the benchmark needs marked on it. */
+export function glanceYears(p: Preview, l: GlanceLevels): Block[] {
   const st = p.statement, dscr = st?.lines.find((x) => x.id === 'dscr'), bars = barsOf(p);
   if (!st || !bars.length || p.average === undefined) return [];
-  if (bars.length > ACROSS) return long ? [{ kind: 'chart', chart: long }] : [];
   const sg = chartScale(bars.flatMap((b) => [b.cash, b.service])), below = (fy: string) => p.marks?.some((m) => m.fy === fy && m.counted && !m.meets) === true;
   const rows: GlanceDscr['rows'] = bars.map((b) => {
     const i = st.years.indexOf(b.fy), r = dscr?.values[i];

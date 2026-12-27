@@ -25,5 +25,4 @@ const points = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 /** What each is tested against, said from its own figures in the data. */
 const testOf = (holds: { salesPct?: number; debtorDays?: number; marginPoints?: number }[]) => holds.map((h) => (h.salesPct !== undefined ? `sales ${h.salesPct}% lower`
   : h.debtorDays !== undefined ? `debtors paying ${h.debtorDays} days late` : `the gross margin ${points(h.marginPoints ?? 0)} lower`)).join(', ').replace(/, ([^,]*)$/, ' or $1');
-export const WORDS = Object.fromEntries(DATA.stances.map((d) => { const holds = d.holds as { salesPct?: number }[], shock = holds.find((h) => h.salesPct !== undefined)?.salesPct;
-  return [d.id, { says: d.says, test: testOf(holds), ...(shock ? { shock } : {}), bare: 'Largest limit that passes' }]; })) as Record<StanceId, StanceWords>;
+export const WORDS = Object.fromEntries(DATA.stances.map((d) => { return [d.id, { says: d.says, test: testOf(d.holds) }]; })) as Record<StanceId, StanceWords>;

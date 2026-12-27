@@ -226,6 +226,9 @@ export function money(n: number): string {
   return `₹${inr(r)}`;
 }
 
+/** An amount among the facts read back: every rupee, so that a column of them holds one form (Rahul, 27-12-2026, UX-99.5a). */
+export const rupees = (n: number) => `₹${inr(Math.round(n))}`;
+
 export type Kind = 'ink' | 'open' | 'assumed';
 export interface FactView {
   id: FactId; kind: Kind; text: string; label: string; spoken: string;
@@ -253,14 +256,14 @@ export function factsOf(c: Case): FactView[] {
   const g = growthAt(s);
   const shown: Partial<Record<FactId, { text: string; before?: string; after?: string }>> = {
     borrower: { text: who ? N.who[who.id as keyof typeof N.who] : N.who.none },
-    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : money(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
+    profit: own ? { text: N.facts.ownYears, before: ' with ' } : { text: n(factText(s, 'profit')) === undefined ? '—' : rupees(n(factText(s, 'profit'))!), before: ' making ', after: N.facts.before },
     fy: { text: s.latestFy ? `FY ${s.latestFy}` : '—', before: ' in ' },
     growth: { text: g === undefined ? '—%' : pctText(g), before: ', growing ', after: ' a year' },
-    interest: wc ? { text: money(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
-    depreciation: dep ? { text: money(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
-    emis: s.modes.otherLoans === 'emi' ? { text: `${money(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
+    interest: wc ? { text: rupees(wc), before: '; ', after: N.facts.wc } : { text: N.facts.noWc, before: '; ' },
+    depreciation: dep ? { text: rupees(dep), before: ' and ', after: N.facts.depreciation } : { text: N.facts.noDep, before: ' and ' },
+    emis: s.modes.otherLoans === 'emi' ? { text: `${rupees(n(s.running[0]?.emi ?? '') ?? 0)} a month`, before: '; ', after: `${N.facts.onOther}.` }
       : { text: loans ? N.facts.loans(loans) : N.facts.noLoans, before: '; ', after: '.' },
-    amount: { text: n(s.loan.amount) === undefined ? '—' : money(n(s.loan.amount)!), before: ' It borrows ' },
+    amount: { text: n(s.loan.amount) === undefined ? '—' : rupees(n(s.loan.amount)!), before: ' It borrows ' },
     rate: { text: `${s.loan.ratePct || '—'}%`, before: ' at ' },
     years: { text: months === undefined ? '—' : termWords(months), before: ' over ' },
     repayment: { text: first ? N.facts.from(how, hol, monthShort(first)) : how, before: ', ', after: '.' },

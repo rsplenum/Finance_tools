@@ -124,9 +124,11 @@ function key(marks: Mark[], top: number, width: number, items: { tone: Tone; kin
 /** A figure's size in its column: 10 pt, smaller only where a phone's column is too narrow for the widest of them (the PDF raises it to 10). */
 const fitSize = (texts: string[], cw: number, bold = false) => Math.max(6, Math.min(FIG, ...texts.map((t) => (FIG * (cw - 4)) / Math.max(1, roughWidth(t, FIG, bold)))));
 
-/** The years under the bars. Many of them (ten years, or a phone) are written short, "28-29", so that none touches the next. */
+/** Past this many years a chart writes them short, "28-29" (Rahul, 27-12-2026, UX-99.4). */
+const FULL_YEARS = 6;
+/** The years under the bars. Many of them, or a phone's few, are written short, so that none touches the next. */
 function yearRow(marks: Mark[], y: number, cw: number, labels: string[]) {
-  const said = fitSize(labels, cw, true) < 9 ? labels.map((l) => l.replace(/^20(\d\d-\d\d)$/, '$1')) : labels, size = fitSize(said, cw, true);
+  const said = labels.length > FULL_YEARS || fitSize(labels, cw, true) < 9 ? labels.map((l) => l.replace(/^20(\d\d-\d\d)$/, '$1')) : labels, size = fitSize(said, cw, true);
   said.forEach((s, i) => marks.push({ k: 'text', x: GUTTER + cw * (i + 0.5), y, s, size, bold: true, tone: 'ink', anchor: 'middle' }));
 }
 
@@ -151,10 +153,10 @@ function titleRow(marks: Mark[], title: string, top: number, width: number, unit
   return more;
 }
 
-function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, unit?: string): number {
-  top += titleRow(marks, d.title, top, width, unit);
+function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, view: number, unit?: string): number {
+  top += titleRow(marks, d.title, top, view, unit);
   const tight = d.rows.some((r) => r.tight);
-  const kEnd = key(marks, top + 32, width, [
+  const kEnd = key(marks, top + 32, view, [
     { tone: 'g1', kind: 'box', text: d.names.cash }, { tone: 'navy', kind: 'box', text: d.names.due },
     ...((d.level !== undefined || d.rows.some((r) => r.mark !== undefined)) && d.names.level ? [{ tone: 'marigold' as Tone, kind: 'tick' as const, text: d.names.level }] : []),
     { tone: 'ink', kind: 'none', text: d.names.ratio },
@@ -182,10 +184,10 @@ function dscrPanel(marks: Mark[], d: GlanceDscr, top: number, width: number, uni
     ...(d.rows.some((r) => r.markText) && d.names.level ? [{ name: d.names.level, texts: d.rows.map((r) => r.markText ?? '—') }] : [])]);
 }
 
-function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: string): number {
-  top += titleRow(marks, p.title, top, width, unit);
+function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, view: number, unit?: string): number {
+  top += titleRow(marks, p.title, top, view, unit);
   const present = segsOf(p);
-  const kEnd = key(marks, top + 32, width, [...present.map((k) => ({ tone: TONES[k], kind: 'box' as const, text: p.names[k] })), { tone: 'marigold', kind: 'bracket', text: p.names.ebitda }]);
+  const kEnd = key(marks, top + 32, view, [...present.map((k) => ({ tone: TONES[k], kind: 'box' as const, text: p.names[k] })), { tone: 'marigold', kind: 'bracket', text: p.names.ebitda }]);
   const n = p.rows.length, cw = (width - GUTTER) / Math.max(1, n), bw = Math.min(cw * 0.46, 40), plot = kEnd + 14, base = plot + PH;
   // The stack, bottom up: each line's part, then the profit's where there is one.
   const stacks = p.rows.map((r) => [...r.parts.filter((x) => x.value > 0), ...(r.pat > 0 ? [{ seg: 'profit' as Seg, value: r.pat }] : [])]);
@@ -221,8 +223,17 @@ function plPanel(marks: Mark[], p: GlancePl, top: number, width: number, unit?: 
   ]);
 }
 
-/** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's. */
-export function glanceMarks(g: Glance, width: number, title = 14): { h: number; marks: Mark[] } {
+/** The room a chart of many years needs, in points: past seven years each keeps a column its ratio and figures read in, so
+ * on a phone the drawing is wider than its box and scrolls; the bars stay upright at every tenure (UX-99.4). Nil: it fits. */
+const FEW = 7, YEAR_ROOM = 32;
+export const glanceRoom = (g: Glance): number => {
+  const n = Math.max(g.dscr?.rows.length ?? 0, g.pl?.rows.length ?? 0);
+  return n > FEW ? 75 + n * YEAR_ROOM : 0;
+};
+
+/** The marks, and the height they take, for a drawing `width` points wide: the DSCR's panel over the profit and loss's.
+ * `view`: how much of it shows at once, where it scrolls: the title, its unit and the key stay inside that. */
+export function glanceMarks(g: Glance, width: number, title = 14, view = width): { h: number; marks: Mark[] } {
   if (g.beside && g.dscr && g.pl && width >= BESIDE) {
     const w = (width - BESIDE_GAP) / 2, size = w < SLIM ? 9.6 : 12, left = glanceMarks({ ...g, pl: undefined }, w, size), right = glanceMarks({ ...g, dscr: undefined }, w, size), by = w + BESIDE_GAP;
     return { h: Math.max(left.h, right.h), marks: [...left.marks, ...right.marks.map((m) => (m.k === 'line' ? { ...m, x1: m.x1 + by, x2: m.x2 + by } : { ...m, x: m.x + by }))] };
@@ -233,8 +244,8 @@ export function glanceMarks(g: Glance, width: number, title = 14): { h: number; 
   SHORT = width < SLIM ? g.slim ?? {} : {};
   PH = g.tall ? 132 : 72;
   const names = [...(g.dscr ? [g.dscr.names.cash, g.dscr.names.due] : []), ...(g.pl ? [g.pl.names.sales, g.pl.names.ebitda, g.pl.names.profit] : [])].map((n) => SHORT[n] ?? n);
-  GUTTER = Math.min(width * (width < SLIM ? 0.42 : 0.3), Math.max(width < SLIM ? 0 : 66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
-  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, g.dscr.unit ?? g.unit) + 22;
-  if (g.pl) y = plPanel(marks, g.pl, y, width, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
+  GUTTER = Math.min(view * (view < SLIM ? 0.42 : 0.3), Math.max(width < SLIM ? 0 : 66, ...names.map((n) => roughWidth(n, LABEL) + 8)));
+  if (g.dscr) y = dscrPanel(marks, g.dscr, y, width, view, g.dscr.unit ?? g.unit) + 22;
+  if (g.pl) y = plPanel(marks, g.pl, y, width, view, g.pl.unit ?? (g.dscr ? undefined : g.unit)) + 22;
   return { h: Math.max(0, y - 18), marks };
 }

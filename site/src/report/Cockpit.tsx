@@ -12,11 +12,13 @@ import { lockedMoves, type LockId } from '../../../engine/mend';
 import { Desk } from '../MakeItWork';
 import { levelsOf, type CheckRow } from '../board-model';
 import { BUTTON, HINT, STATE, TextField, keepYears } from '../fields';
-import { CockpitDesk, CompareTable, RatioGrid, type CockpitAdapter, type DeskLever } from '../desk/Cockpit';
+import { CockpitDesk, CompareTable, RatioGrid, RepayWays, type CockpitAdapter, type DeskLever } from '../desk/Cockpit';
+import { brief } from '../desk/inputs';
 import { STANCES } from '../desk/stances';
+import { ratio } from '../worked/Mend';
 import { misread } from '../words';
 import { STRESS_START, STRESS_TOP, amountOf, boardOf, broughtText, inputOf, planOf, repaymentView, stressOf, tidyAmount, trialOf, type PlanChange, type PlanView, type ReportPreview, type ReportState, type Stress } from './model';
-import { PLANNED, VERSIONS_MOST, VERSION_NAME_MOST, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged, type Version } from './arrange';
+import { PLANNED, VERSIONS_MOST, VERSION_NAME_MOST, briefMove, figureText, isAt, ofStance, ofVersion, seatOf, versionOf, type Arranged, type Version } from './arrange';
 import { LOCK_LEVERS, keptOn, moves } from './Mend';
 import { useStances, type StanceFor, type StanceSeat } from './stances';
 import { W } from './words';
@@ -36,7 +38,7 @@ const sayMoves = (cs: PlanChange[]) => JSON.stringify(cs.map((c) => [c.key, c.no
 export interface CockpitProps {
   s: ReportState; p: ReportPreview; update: Update;
   /** The arrangement written into the answers, and each figure it changed; what the last one changed, with its way back. */
-  put: (at: ReportState, changes: PlanChange[]) => void; used: PlanChange[]; undo: () => void; keep: () => void;
+  put: (at: ReportState, changes: PlanChange[]) => void; used: PlanChange[];
   locks: LockId[]; setLocks: (l: LockId[]) => void;
   /** Why the plan misses, over the controls; the ways that mend it alone, under them. */
   why?: ComponentChildren; alone?: ComponentChildren;
@@ -53,10 +55,10 @@ export interface CockpitProps {
   collateral: (c: CheckRow) => ComponentChildren;
 }
 
-export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, why, alone, loss, mend, gated, asks, collateral, onTrial }: CockpitProps) {
+export function Cockpit({ s, p, update, put, used, locks, setLocks, why, alone, loss, mend, gated, asks, collateral, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), marks = JSON.stringify([s.benchmarks, s.promotersMost]), fig = key + marks;
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
-  const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED });
+  const [arr, setArr] = useState<{ on: string; a: Arranged }>({ on: '', a: PLANNED }), [tapped, setTapped] = useState<string>();
   const a = arr.on === key ? arr.a : PLANNED, set = (n: Arranged) => setArr({ on: key, a: n });
   const seat = useMemo(() => seatOf(s, a), [fig, a]);
   const plan = useMemo<PlanView | undefined>(() => planOf(seat.base, Object.fromEntries(Object.entries(a.lv).filter(([, n]) => n))) ?? planOf(s), [fig, a.over]);
@@ -83,6 +85,8 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
     x: inputOf(s), levels: levelsOf(s.benchmarks), ...(most !== undefined && most >= 0 ? { promotersMost: most } : {}), locked: lockedMoves(locked) }), [fig, lockedAt, loss]);
   const st = useStances(ask);
 
+  const cards = useMemo(() => Object.fromEntries(Object.entries(st.seats).map(([k, x]) => [k, { ...x, key: x.asIs ? '' : sayMoves(seatOf(s, ofStance(s, x.on)).changes), facts: [
+    ...(x.at.loan ? [`Loan ${brief(x.at.loan)}`] : []), ...(x.at.promoters ? [`Own ${brief(x.at.promoters)}`] : []), ...(x.at.months ? [`${x.at.months}m tenure`] : []), ...(x.at.lowest ? [`Min DSCR ${ratio(x.at.lowest, levelsOf(s.benchmarks)?.lowest)}`] : [])] }])), [fig, st.seats]);
   if (!plan || !b) return null;
   const heldLevers = new Set(locked.flatMap((l) => LOCK_LEVERS[l]));
   const move = (id: LeverId, n: number) => set({ over: a.over, lv: { ...a.lv, [id]: n } as Levers });
@@ -93,7 +97,7 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
   if (tl >= 0) yours.splice(tl, 0, { ...yours[tl], id: 'own', head: 'Higher promoters’ contribution, the term loan lower by the same amount', short: 'Own capital', m: b.own, down: false });
   const theirs = group('lender');
   const vs = s.versions ?? [], here = vs.find((v) => isAt(seat.s, v)), at = moved ? sayMoves(seat.changes) : '';
-  const on = (x: StanceSeat | undefined) => !!x && !x.asIs && !!at && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === at, stance = STANCES.find((d) => on(st.seats[d.id]));
+  const on = (x: StanceSeat | undefined) => !!x && !x.asIs && !!at && sayMoves(seatOf(s, ofStance(s, x.on)).changes) === at, both = STANCES.filter((d) => on(st.seats[d.id])), stance = both.find((d) => d.id === tapped) ?? both[0];
   const ok = b.works && !b.cash, checks = b.checks ?? [];
 
   const officer: CockpitAdapter = {
@@ -104,19 +108,20 @@ export function Cockpit({ s, p, update, put, used, undo, keep, locks, setLocks, 
       make: (name) => versionOf(s, a, `v${Date.now().toString(36)}`, name),
       onList: (f) => update((x) => { const l = f(x.versions ?? []) as Version[]; return { ...x, versions: l.length ? l : undefined }; }),
       compare: () => <Compare s={s} vs={vs} seat={!moved || here ? undefined : seat.s} /> },
-    stances: st.waits ? undefined : { found: st.seats, done: st.done, now: stance?.id, moved, onPick: (id) => { const x = st.seats[id]; if (x) set(x.asIs ? PLANNED : ofStance(s, x.on)); },
+    stances: st.waits ? undefined : { found: cards, done: st.done, now: stance?.id, moved, onPick: (id) => { const x = st.seats[id]; setTapped(id); if (x) set(x.asIs ? PLANNED : ofStance(s, x.on)); },
       keeps: (Object.keys(KEEP) as LockId[]).map((l) => ({ id: l, name: KEEP[l], levers: LOCK_LEVERS[l], on: locked.includes(l),
         toggle: () => { if (locked.includes(l)) setLocks(locks.filter((x) => x !== l)); else { if (moves(a, l)) set(keptOn(a, l)); setLocks([...locks.filter((x) => x !== l), l]); } } })) },
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers: yours }, { id: 'lender', name: 'Bank discretion', levers: theirs }],
     moved, onBack: () => set(PLANNED), onUse: () => { const n = seatOf(s, a); set(PLANNED); put(n.s, n.changes); },
-    changes: (moved ? seat.changes : used).map((c) => ({ key: c.key, label: c.label, text: c.text, was: figureText(c.key, c.was), now: figureText(c.key, c.now) })), onUndo: undo, onKeep: keep,
+    changes: (moved ? seat.changes : used).map((c) => ({ key: c.key, label: c.label, text: c.text, brief: c.text ?? briefMove(c), was: figureText(c.key, c.was), now: figureText(c.key, c.now) })),
     after: trial && <p data-testid="rep-plan-promoters" class={`mt-2 text-sm ${trial.over ? 'font-medium text-bad' : 'text-ink'}`}>{trial.promoters}</p>,
-    checks, benchmarks: { set: s.benchmarks, onSet: (benchmarks) => update((x) => ({ ...x, benchmarks })), note: p.benchmarks },
+    checks, before: boardOf(plan, AS_TYPED)?.checks, benchmarks: { set: s.benchmarks, onSet: (benchmarks) => update((x) => ({ ...x, benchmarks })), note: p.benchmarks },
     notes: checks.filter((c) => c.id === 'securityCover').map((c) => <div key={c.id}>{collateral(c)}</div>),
     reading: ic && <p data-testid="rep-iscr">{keepYears(`${ic.label}: ${ic.average} on average, ${ic.lowest} in the lowest year, ${ic.lowestYear}. ${LENDER.iscr.level}.`)}</p>,
     cushion: { room: rested?.room, waiting: !rested },
-    more: <><StressDrawer s={settled} on={rested?.on ?? ''} /><Repay s={settled} mine={s} on={rested?.on ?? ''} a={a} set={set} /></>,
+    ways: <Repay s={settled} mine={s} on={rested?.on ?? ''} a={a} set={set} />,
+    more: <StressDrawer s={settled} on={rested?.on ?? ''} />,
     foot: <details class="cock-fold" data-testid="rep-limits">
       <summary><span>Limits on the sliders</span></summary>
       <div class="cock-fold-in">
@@ -177,12 +182,7 @@ function Repay({ s, mine, on, a, set }: { s: ReportState; mine: ReportState; on:
   const v = useMemo(() => repaymentView(s), [on]), picked = a.over.find((w) => w.key === 'loan.repayment')?.now ?? (mine.loan.repayment || 'emi');
   if (!v) return null;
   const pick = (t: string) => set({ lv: a.lv, over: [...a.over.filter((w) => w.key !== 'loan.repayment'), ...(t === (mine.loan.repayment || 'emi') ? [] : [{ key: 'loan.repayment' as const, now: t }])] });
-  return <section class="cock-repay" data-testid="rep-repayment" aria-labelledby="rep-repay-h">
-    <h4 id="rep-repay-h">{W.ways}</h4>
-    <div role="group" aria-labelledby="rep-repay-h" class="cock-ways">{v.rows.slice().sort((x, y) => Object.keys(WAY).indexOf(x.value) - Object.keys(WAY).indexOf(y.value)).map((r) => <button key={r.value} type="button"
-      data-testid={`rep-way-${r.value}`} aria-pressed={r.value === picked} class="cock-way" onClick={() => pick(r.value)}>
-      <b>{WAY[r.value] ?? r.label}</b> <span class="cock-pay num">{r.pay}</span> <span class="cock-int"><span class="num">{r.cost}</span> total interest</span> <span class={`cock-pass ${r.meets ? 'text-good' : 'text-bad'}`}>{!r.meets ? '✗ Misses' : r.proposed && v.rows.length > 1 ? '✓ Lowest interest' : '✓ Meets'}</span>
-    </button>)}</div>
+  return <RepayWays pre="rep" title={W.ways} picked={picked} onPick={pick} rows={v.rows.slice().sort((x, y) => Object.keys(WAY).indexOf(x.value) - Object.keys(WAY).indexOf(y.value)).map((r) => ({ value: r.value, name: WAY[r.value] ?? r.label, pay: r.pay, cost: r.cost, meets: r.meets, least: r.proposed && v.rows.every((o) => o.interestN >= r.interestN) }))}>
     {picked === 'stepped' && v.notes.map((n) => <p key={n} class={HINT}>{n}</p>)}
-  </section>;
+  </RepayWays>;
 }

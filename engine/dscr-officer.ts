@@ -12,7 +12,7 @@ import { runningLoanTerms, type LoanTerms, type RepaymentStyle } from './loan';
 import { MOST } from './schedule';
 import { leastWhole, money, roomTone, rs, type RoomTone } from './util';
 
-const Q = DATA.queries, CAPS = DATA.caps;
+const Q = DATA.queries, CAPS = DATA.caps, CAPS_TENURE = Math.max(...DATA.stances.map((d) => d.tenureMost)), Q_SHARE = DATA.diagnosis.sharePct;
 /** Two places, four where two would put it on its benchmark. */
 const x2 = (n: number, level?: number) => (level !== undefined && Math.abs(+n.toFixed(2) - level) < 1e-9 && Math.abs(n - level) > 1e-9 ? n.toFixed(4) : n.toFixed(2));
 const at = (n: number) => n.toFixed(2);
@@ -288,6 +288,57 @@ export function dscrMethods(c: DscrCase, seat: DscrSeat = {}): DscrMethod[] {
   });
 }
 
+// ---- Why the DSCR falls short ----
+
+/** What pulls the lowest year under: loans already running, the owner's drawings, the profit itself, or the new loan's own
+ * instalments; the last is a tenure too short when a longer one alone would meet the benchmarks, else a loan too large. */
+export type DscrDriver = 'no-cash' | 'existing' | 'drawings' | 'tenure' | 'interest' | 'loan';
+export interface DscrDiagnosis {
+  /** The main driver first, then one that adds to it. */
+  drivers: DscrDriver[]; fy: string; dscr?: number;
+  /** The year's cash for debt service, and before the drawings came out of it. */
+  cash: number; before: number;
+  drawings: number; existing: number; proposed: number;
+  /** The year's whole debt service, and the cash the existing loans leave for the new one. */
+  service: number; left: number; /** The new loan's interest in the year. */ interest: number;
+  /** The year's debt service as a share of the cash, the drawings of the cash before them, percent. */
+  loadPct?: number; drawingsPct?: number;
+  /** Months: as arranged, the longest tried, and the shortest whole years that alone meet the benchmarks. */
+  tenure: number; longest: number; enough?: number;
+}
+/** Read in the lowest year of a statement that misses a benchmark; nothing when it meets both, or when the year's own lines,
+ * added up again from the profit, do not come to the statement's cash and debt service. */
+export function dscrDiagnosisOf(c: DscrCase, a: DscrSeat = {}, r = runSeat(c, a)): DscrDiagnosis | undefined {
+  const t = c.target, year = r?.statement.minimum?.fy, row = r?.statement.rows.find((x) => x.fy === year) ?? r?.statement.rows.find((x) => x.counted && x.available <= 0);
+  if (!r || !row || !shortfall(r.statement, t)) return undefined;
+  const y = r.plan.split.find((x) => x.fy === row.fy), p = r.c.proj.find((x) => x.fy === row.fy), now = seatRead(r.c);
+  if (!y || !p) return undefined;
+  const drawings = p.drawings ?? 0, existing = y.interestRunning + y.principalRunning + (p.existingEmis ?? 0), proposed = y.interestNew + y.principalNew, before = row.available + drawings;
+  // The year's debt service again, the new loan's off its own schedule and the rest from the loans running.
+  const own = [{ ...r.c.loan, alongside: undefined }, ...(r.c.loan.alongside?.loans ?? [])].map(amortization);
+  const paid = own.reduce((n, m) => { const v = 'years' in m ? m.years.find((x) => x.fy === row.fy) : undefined; return n + (v ? v.interest - (v.added ?? 0) + v.principal : 0); }, 0) - (p.interestFromCost ?? 0) + (p.addedFromCost ?? 0);
+  if (!money(paid, proposed)) return undefined;
+  const longest = Math.min(LONGEST, Math.max(CAPS_TENURE, now.tenure)), meets = (s: DscrSeat, x = c) => { const g = runSeat(x, { ...a, ...s }); return !!g && !shortfall(g.statement, t); };
+  let enough: number | undefined;
+  for (let m = Math.floor(now.tenure / 12) * 12 + 12; m <= longest && enough === undefined; m += 12) if (meets({ tenure: m })) enough = m;
+  const none = { ...c, proj: c.proj.map((v) => ({ ...v, existingEmis: 0, otherLoansInterest: 0, otherLoansPrincipal: 0 })), loan: { ...c.loan, alongside: { ...c.loan.alongside, running: [] } } } as DscrCase;
+  const loadPct = row.available > 0 ? (row.service / row.available) * 100 : undefined, drawingsPct = drawings > 0 && before > 0 ? (drawings / before) * 100 : undefined;
+  const all: [DscrDriver, boolean][] = [
+    ['no-cash', before <= 0],
+    // Each alone decides it when the benchmarks are met without it.
+    ['existing', existing > 0 && meets({}, none)],
+    ['drawings', drawings > 0 && meets({ drawings: 0 })],
+    ['tenure', enough !== undefined],
+    ['loan', before > 0],
+  ];
+  const main = all.find(([, is]) => is)?.[0] ?? 'loan';
+  // One that adds to it: a quarter of the cash or of the debt service, or interest above half the instalments.
+  const adds: DscrDriver | undefined = main !== 'drawings' && (drawingsPct ?? 0) >= Q_SHARE ? 'drawings' : main !== 'existing' && existing >= (row.service * Q_SHARE) / 100 ? 'existing'
+    : main === 'loan' && y.interestNew > proposed / 2 ? 'interest' : main === 'existing' || main === 'drawings' ? (enough !== undefined ? 'tenure' : undefined) : undefined;
+  return { drivers: adds ? [main, adds] : [main], fy: row.fy, ...(row.dscr === undefined ? {} : { dscr: row.dscr }), cash: row.available, before, drawings, existing, proposed, service: row.service, left: Math.max(0, row.available - existing), interest: y.interestNew,
+    ...(loadPct === undefined ? {} : { loadPct }), ...(drawingsPct === undefined ? {} : { drawingsPct }), tenure: now.tenure, longest, ...(enough === undefined ? {} : { enough }) };
+}
+
 // ---- The three arrangements ----
 
 export type DscrStanceId = 'conservative' | 'balanced' | 'aggressive';
@@ -321,9 +372,15 @@ function stanceOf(c: DscrCase, base: DscrRun, d: (typeof DATA.stances)[number], 
   const cuts = free('drawings') && d.drawingsPct && typed.drawings > 0 ? [0, d.drawingsPct] : [0];
   const raised = (p: number) => Math.round(typed.profit * (1 + p / 100));
   const ups = free('profit') && d.profitPct && typed.profit > 0 ? [0, d.profitPct] : [0];
+  /** Nothing of the owner's own first, then less drawn, then more profit on top of that: never more profit with the drawings untouched. */
+  const asks = [...cuts.map((cut) => ({ cut, up: 0 })), ...ups.filter(Boolean).map((up) => ({ cut: cuts[cuts.length - 1], up }))];
   const own = (cut: number, up: number): DscrSeat => ({ ...(cut ? { drawings: taken(cut) } : {}), ...(up ? { profit: raised(up) } : {}) });
   /** The fewest whole points of a lever that still hold, given that the most does. */
   const fewest = (most: number, seat: (n: number) => DscrSeat) => (most ? leastWhole(0, most, (n) => holdsAll(seat(n))) : 0);
+
+  /** The least of the owner's own that holds: the drawings are cut in full before a higher profit is assumed (Rahul, UX-99),
+   * then as much of the cut given back as that profit leaves room for. */
+  const leastOwn = (s: DscrSeat, cut: number, up: number) => { const u = fewest(up, (n) => ({ ...s, ...own(cut, n) })); return own(fewest(cut, (n) => ({ ...s, ...own(n, u) })), u); };
 
   const step = loanStep(typed.amount), low = Math.ceil((typed.amount * CAPS.loanLeastPct) / 100 / step), asked = Math.floor(typed.amount / step);
   /** The largest loan, in round steps, a shape holds between two; nothing when even the least fails. */
@@ -333,16 +390,15 @@ function stanceOf(c: DscrCase, base: DscrRun, d: (typeof DATA.stances)[number], 
   };
 
   const asIs = (): DscrSeat | undefined => {
-    for (const up of ups) for (const cut of cuts) for (const shape of shapes) if (holdsAll({ ...shape, ...own(cut, up) })) {
-      const c1 = fewest(cut, (n) => ({ ...shape, ...own(n, up) })), u1 = fewest(up, (n) => ({ ...shape, ...own(c1, n) }));
-      return { ...shape, ...own(c1, u1) };
+    for (const { cut, up } of asks) for (const shape of shapes) if (holdsAll({ ...shape, ...own(cut, up) })) {
+      return { ...shape, ...leastOwn(shape, cut, up) };
     }
     return undefined;
   };
   const most = (from: number, to: number): DscrSeat | undefined => {
     // Less drawn and more profit come in only to carry the loan asked, never one above it, and only as much as that takes.
     let best: { shape: DscrSeat; cut: number; up: number; n: number } | undefined;
-    for (const up of ups) for (const cut of cuts) {
+    for (const { cut, up } of asks) {
       if (best && best.n >= asked) break;
       const end = cut || up ? Math.min(to, asked) : to;
       for (const shape of shapes) {
@@ -352,8 +408,7 @@ function stanceOf(c: DscrCase, base: DscrRun, d: (typeof DATA.stances)[number], 
     }
     if (!best) return undefined;
     const { shape, cut, up, n } = best, amount = n * step;
-    const c1 = fewest(cut, (k) => ({ ...shape, amount, ...own(k, up) })), u1 = fewest(up, (k) => ({ ...shape, amount, ...own(c1, k) }));
-    return { ...shape, amount, ...own(c1, u1) };
+    return { ...shape, amount, ...leastOwn({ ...shape, amount }, cut, up) };
   };
 
   const canSize = free('amount') && low < asked, fits = asIs();

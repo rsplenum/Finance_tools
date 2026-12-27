@@ -35,15 +35,16 @@ const read = async (id: keyof typeof S): Promise<string[]> => pdfPages(pdfOf(S[i
 function dscrByHand() {
   const L = 12_00_000, r = 0.01, n = 96, g = (1 + r) ** n, emi = (L * r * g) / (g - 1);
   const B = (k: number) => L * (1 + r) ** k - (emi * ((1 + r) ** k - 1)) / r;
-  let at = 0, cash = 0, due = 0, lowest = { fy: '', dscr: Infinity };
+  let at = 0, cash = 0, due = 0, tested = 0, lowest = { fy: '', dscr: Infinity };
   for (let k = 0; k < 9; k++) {
     const count = k === 0 || k === 8 ? 6 : 12, interest = count * emi - (B(at) - B(at + count));
     const pbt = 4_50_000 - interest, available = pbt - 0.312 * pbt + interest, service = count * emi;
     const fy = `${2026 + k}-${String(27 + k).padStart(2, '0')}`;
     if (available / service < lowest.dscr) lowest = { fy, dscr: available / service };
     cash += available; due += service; at += count;
+    if (k === 7) tested = cash / due; // without 2034-35, the last part year (D-POL-25)
   }
-  return { emi, lowest, average: cash / due };
+  return { emi, lowest, average: cash / due, tested };
 }
 
 describe('the sample papers', () => {
@@ -66,11 +67,11 @@ describe('the sample papers', () => {
     expect(cover).toContain('₹12,00,000');
     expect(first).toContain('DSCR at a glance');
     expect(first).toContain('Term loan sought 12,00,000');
-    expect(first).toContain(`year of lowest DSCR, total cash available ÷ total\n${h.lowest.fy} debt service`);
+    expect(first).toContain(`year of lowest DSCR, without 2034-35; ${h.average.toFixed(2)} over\n${h.lowest.fy} all years`);
     expect(first).toContain(`All years counted ${h.lowest.dscr.toFixed(2)} ${h.average.toFixed(2)}`);
     // Both meet: said once beside the title (REP1), each tile its benchmark under it (PAPER3).
     expect(first).toContain('Benchmarks Each against the benchmark\n');
-    expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ≥ 1.25 ${h.average.toFixed(2)} ≥ 1.50`);
+    expect(first).toContain(`${h.lowest.dscr.toFixed(2)} ≥ 1.25 ${h.tested.toFixed(2)} ≥ 1.50`);
   });
 
   it('the project report: the lowest DSCR in its first year, as worked by hand', async () => {

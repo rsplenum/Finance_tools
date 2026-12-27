@@ -4,14 +4,16 @@
  * runs an arrangement (engine/dscr-seat.ts), and this turns it into the text the boxes hold. The audited books are never
  * rewritten: over them a set profit is kept apart (`set` in model.ts) and falls away once an answer under it changes.
  */
+import { dscrDiagnosisOf, type DscrDriver } from '../../../engine/dscr-officer';
 import { growthIn, runSeat, seatRead, withDscrSeat, type DscrSeat, type DscrSeatId } from '../../../engine/dscr-seat';
 import type { DscrCase } from '../../../engine/dscr-plan';
 import { amortization } from '../../../engine/dscr';
-import { inr } from '../../../engine/util';
+import { inr, lakhCrore } from '../../../engine/util';
 import type { Moved } from '../desk/Cockpit';
 import { rupees } from '../money';
 import { auditedGap, changeLoan, dscrCaseOf, growthOf, setOver, yearsOf, type Repayment, type State } from './model';
 import { termWords } from './rounds';
+import { brief } from '../desk/inputs';
 
 /** An arrangement kept by name with the case. */
 export interface DscrVersion { id: string; name: string; seat: DscrSeat }
@@ -86,10 +88,13 @@ export function said(id: DscrSeatId, v: DscrSeat[DscrSeatId]): string {
   return id === 'ratePct' || id === 'growth' ? pct(n) : id === 'tenure' || id === 'moratorium' ? months(n) : rupees(n);
 }
 
+/** "60 → 84m", "₹40 L → ₹60 L": a move as the plan cards write its figures; a figure never typed before, "to 5%". */
+const briefMove = (id: DscrSeatId, was: number | undefined, now: number) => (was === undefined ? `to ${id === 'ratePct' || id === 'growth' ? pct(now) : id === 'tenure' || id === 'moratorium' ? `${now}m` : brief(now)}` : id === 'ratePct' || id === 'growth' ? `${pct(was)} → ${pct(now)}` : id === 'tenure' || id === 'moratorium' ? `${was} → ${now}m` : `${brief(was)} → ${brief(now)}`);
+
 /** What the reader set, a row a slider. */
 export function movesOf(c: DscrCase, seat: DscrSeat): Moved[] {
   const at = seatRead(c) as DscrSeat;
-  return IDS.filter((k) => seat[k] !== undefined && seat[k] !== at[k]).map((k) => ({ key: k, label: SEAT_WORDS[k].head, was: said(k, at[k]), now: said(k, seat[k]) }));
+  return IDS.filter((k) => seat[k] !== undefined && seat[k] !== at[k]).map((k) => ({ key: k, label: SEAT_WORDS[k].head, was: said(k, at[k]), now: said(k, seat[k]), ...(k === 'style' ? {} : { brief: `${SEAT_WORDS[k].short} ${briefMove(k, at[k] as number | undefined, seat[k] as number)}` }) }));
 }
 
 /** What follows from it, on the statement: the instalment, the interest over the loan, the tax, the cash and the debt service. */
@@ -106,4 +111,25 @@ export function effectsOf(c: DscrCase, seat: DscrSeat): Moved[] {
     ...row('available', 'Cash available for debt service, total', a.statement.total?.available, b.statement.total?.available),
     ...row('service', 'Debt service, total', a.statement.total?.service, b.statement.total?.service),
   ];
+}
+
+/** Money as a sentence says it: "₹10.44 L", "₹1.25 Cr". */
+const short = (n: number) => lakhCrore(n, { about: false }).replace(/ lakh$/, ' L').replace(/ crore$/, ' Cr');
+/** Why the DSCR falls short (UX-99.6), one sentence or two from the engine's own reading of the lowest year. */
+export function diagnosisOf(s: State, c: DscrCase): string | undefined {
+  const d = dscrDiagnosisOf(c);
+  if (!d) return undefined;
+  const pct = (n?: number) => `${Math.round(n ?? 0)}%`, firm = s.borrower === 'firm', who = firm ? 'Partners’ drawings' : 'Household drawings';
+  const load = d.existing > 0 ? `Instalments on all loans, ${short(d.service)},` : `Loan instalments of ${short(d.service)}`, takes = d.loadPct === undefined ? `fall due in ${d.fy}, when no cash is left to pay them` : `take ${pct(d.loadPct)} of the ${short(d.cash)} cash flow in ${d.fy}`;
+  const say: Record<DscrDriver, string> = {
+    'no-cash': `After tax, the business has no cash left for any loan in ${d.fy}: the profit is too low.`,
+    existing: `Existing loan repayments of ${short(d.existing)} in ${d.fy} leave only ${short(d.left)} for the new loan’s instalments of ${short(d.proposed)}.`,
+    drawings: `${who} of ${short(d.drawings)} a year take ${pct(d.drawingsPct)} of the cash flow before any loan instalment.`,
+    tenure: `${load} ${takes}. A tenure of ${termWords(d.tenure)} is too short for this loan.`,
+    interest: `Of these instalments, ${short(d.interest)} is interest on the new loan.`,
+    loan: `${load} ${takes}. The loan is too large for this cash flow, even with a tenure of ${termWords(d.longest)}.`,
+  };
+  // As the second reason, the tenure and the loans running say less: the year's own figures are already given.
+  const also: Partial<Record<DscrDriver, string>> = { tenure: `The tenure of ${termWords(d.tenure)} is also too short: each year’s instalments are too high.`, existing: `Of the year’s loan instalments, ${short(d.existing)} is on existing loans.` };
+  return d.drivers.map((k, i) => (i ? also[k] ?? say[k] : say[k])).join(' ');
 }

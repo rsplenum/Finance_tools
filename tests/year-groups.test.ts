@@ -17,7 +17,7 @@ const YEAR = /\b(20\d\d)-(\d\d)\b/g;
 /** A table's head of years ("Rupees 2031-32 2032-33 2033-34 Total"): its years, or nothing for any other line. */
 export function yearsHead(line: string): number[] | undefined {
   const years = [...line.matchAll(YEAR)].map((m) => +m[1]);
-  const rest = line.replace(YEAR, '').replace(/\b(Rupees|₹ lakh|Total|years counted|Particulars|\((audited|projection|estimate)\))/g, '').replace(/[^A-Za-z0-9]/g, '');
+  const rest = line.replace(YEAR, '').replace(/(₹ lakh|\bRupees|\bTotal|\byears counted|\bnot counted|\bParticulars|\((audited|projection|estimate)\))/g, '').replace(/[^A-Za-z0-9]/g, '');
   return years.length >= 2 && !rest ? years : undefined;
 }
 /**
@@ -41,6 +41,7 @@ const built = Promise.all(ALL.map(async ([id, doc]) => ({ id, pages: ((await pdf
 describe('a later table of years is never broken across two pages', () => {
   it('reads a head of years, and nothing else, as one', () => {
     expect(yearsHead('Rupees 2031-32 2032-33 2033-34 Total')).toEqual([2031, 2032, 2033]);
+    expect(yearsHead('₹ lakh 2031-32 2032-33 2033-34 2034-35 Total')).toEqual([2031, 2032, 2033, 2034]);
     expect(yearsHead('Rupees 2034-35 2035-36 2036-37 years counted')).toEqual([2034, 2035, 2036]);
     expect(yearsHead('Profit before tax 24,23,611 26,11,915')).toBeUndefined();
     expect(yearsHead('Projections for 2027-28 to 2031-32')).toBeUndefined();

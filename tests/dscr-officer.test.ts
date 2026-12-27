@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { debtStack, debtByYear, dscrBars, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
+import DATA from '../engine/data/dscr-officer.json';
+import { debtStack, debtByYear, dscrBars, dscrDiagnosisOf, dscrFragilityOf, dscrMakeItWork, dscrMethods, dscrOfficerQueries, dscrRoomTones, dscrStress, fullYearsOf, holidayBurden, loanStep, runSeat, seatRead, withDscrSeat, type DscrQueryId, type DscrSeat } from '../engine/dscr-officer';
 import { planStatement, shortfall, type Plan, type ProjectionYear } from '../engine/dscr';
 import type { DscrCase } from '../engine/dscr-plan';
 import { breakPoints, rateRaised } from '../engine/lender';
@@ -209,7 +210,9 @@ describe('the three arrangements', () => {
       expect(shortfall(planOf(y).statement, c.target)).toBeUndefined();
       expect(tenure).toBeLessThanOrEqual(s.id === 'conservative' ? 84 : 120);
       expect(s.seat.profit ?? typed.profit).toBeLessThanOrEqual(typed.profit * (s.id === 'aggressive' ? 1.1 : 1) + 1);
-      expect(s.seat.drawings ?? typed.drawings).toBeGreaterThanOrEqual(typed.drawings * 0.85 - 100);
+      expect(s.seat.drawings ?? typed.drawings).toBeGreaterThanOrEqual(typed.drawings * (s.id === 'aggressive' ? 0.8 : s.id === 'balanced' ? 0.85 : 1) - 100);
+      // Rahul, UX-99: the drawings come down before a higher profit is assumed, never beside drawings left as entered.
+      if (s.seat.profit !== undefined && typed.drawings) expect(s.seat.drawings, s.id).toBeLessThan(typed.drawings);
       expect(s.room).toBeDefined();
     }
     const safe = withDscrSeat(c, got[0].seat)!;
@@ -237,6 +240,46 @@ describe('the three arrangements', () => {
     expect(safe).toMatchObject({ works: true, held: false });
   });
   it('the bars take the cash fall off every ratio', () => expect(dscrBars(planOf(HAND).statement, HAND.target, 10)[0].value).toBeCloseTo((651562.5 / 406250) * 0.9, 9));
+});
+
+describe('the caps Rahul ruled (UX-99)', () => {
+  it('tenure 84, 120, 120; moratorium 6, 12, 18; drawings 0, 15, 20; profit 0, 0, 10', () =>
+    expect(DATA.stances.map((d) => [d.tenureMost, d.moratoriumMost, d.drawingsPct, d.profitPct])).toEqual([[84, 6, 0, 0], [120, 12, 15, 0], [120, 18, 20, 10]]));
+  it('drawings first, then the profit: a loan asked that needs both takes the drawings down in full before the profit moves', () => {
+    /* Every other lever kept. The average binds: 25,61,250 less four years' drawings must be 1.5 × 14,45,000 = 21,67,500, so
+     * at most ₹98,437 a year may be drawn. Of ₹1,20,000 a fifth off leaves 96,000: the cut alone does it. Of ₹1,60,000 it
+     * leaves 1,28,000: the profit must bring 29,563 a year more after 25% tax, 39,417 on 8,00,000, or 5 whole points. */
+    const keep = { locked: ['amount', 'tenure', 'moratorium', 'style'] as const }, of = (d: number) => dscrMakeItWork({ ...HAND, proj: years({ drawings: d }) }, { locked: [...keep.locked] }, 'aggressive')[0];
+    const both = of(1_60_000), one = of(1_20_000);
+    expect(both.works).toBe(true); expect(both.seat.profit).toBe(8_40_000); expect(both.seat.drawings! * 12).toBeLessThanOrEqual(1_60_000 * 0.82);
+    expect(one.works).toBe(true); expect(one.seat.profit).toBeUndefined(); expect(one.seat.drawings! * 12).toBeLessThanOrEqual(98_437);
+  });
+});
+
+describe('why the DSCR falls short, worked by hand', () => {
+  it('a sound case has no reason', () => expect(dscrDiagnosisOf(HAND)).toBeUndefined());
+  it('the drawings: 2,40,000 of 6,51,562.50 is 36.8%, and without them both benchmarks are met', () => {
+    const d = dscrDiagnosisOf({ ...HAND, proj: years({ drawings: 2_40_000 }) })!;
+    expect(d.drivers[0]).toBe('drawings'); expect(d).toMatchObject({ fy: '2026-27', drawings: 240000, existing: 0 });
+    expect(d.before).toBeCloseTo(651562.5, 2); expect(d.cash).toBeCloseTo(411562.5, 2); expect(d.proposed).toBeCloseTo(406250, 2);
+    expect(d.drawingsPct).toBeCloseTo((240000 / 651562.5) * 100, 6); expect(d.loadPct).toBeCloseTo((406250 / 411562.5) * 100, 6);
+  });
+  it('the loans already running: 2,50,000 a year beside it, and alone the new loan passes', () => {
+    /* Interest of 25,000 of the older loan costs the profit 75% of it after tax and is added back: cash 6,57,812.50;
+     * debt service 4,06,250 + 2,50,000 = 6,56,250. */
+    const d = dscrDiagnosisOf({ ...HAND, proj: years({ otherLoansInterest: 25_000, otherLoansPrincipal: 2_25_000 }) })!;
+    expect(d.drivers[0]).toBe('existing'); expect(d.existing).toBeCloseTo(250000, 2); expect(d.cash).toBeCloseTo(657812.5, 2); expect(d.loadPct).toBeCloseTo((656250 / 657812.5) * 100, 6);
+  });
+  it('the tenure: 48 months too short, a longer one alone meets both, and the shortest whole years that do', () => {
+    const c = { ...HAND, proj: years({ pbdit: 6_00_000 }) }, d = dscrDiagnosisOf(c)!;
+    expect(d.drivers).toEqual(['tenure']); expect(d.enough! % 12).toBe(0);
+    const met = (tenure: number) => !shortfall(runSeat(c, { tenure })!.statement, c.target);
+    expect(met(d.enough!)).toBe(true); expect(met(d.enough! - 12)).toBe(false);
+  });
+  it('the loan: too large over any tenure tried, and nothing left when the business makes a loss', () => {
+    const d = dscrDiagnosisOf({ ...HAND, proj: years({ pbdit: 2_00_000 }) })!; expect(d.drivers[0]).toBe('loan'); expect(d.enough).toBeUndefined(); expect(d.longest).toBe(120);
+    expect(dscrDiagnosisOf({ ...HAND, proj: years({ pbdit: -2_00_000 }) })!.drivers[0]).toBe('no-cash');
+  });
 });
 
 describe('it always ends', () => {

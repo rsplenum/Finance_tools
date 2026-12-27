@@ -8,6 +8,7 @@ import { AS_TYPED, salesByPrice, type Levers } from '../../../engine/plan';
 import { PERIOD_MONTHS, emisOf } from '../../../engine/loan';
 import type { OnLevers } from '../../../engine/officer';
 import type { Change } from '../../../engine/work';
+import { brief } from '../desk/inputs';
 import { rupees } from '../money';
 import { MONEY_KEYS, REPAYMENT_CHOICES, WRITES, amountOf, applyPlan, applyWay, get, inputOf, productKey, put, same, usesOf, wcByOf, type Key, type PlanChange, type ReportState } from './model';
 
@@ -59,6 +60,15 @@ export function figureText(k: Key, t: string): string {
   if (k === 'utilisation') return usesOf(t.split(',').map(Number));
   if (k === 'priceGrowth') return `${t}%`;
   return k === 'tenure' || k === 'loan.moratoriumMonths' ? `${t} month${t.trim() === '1' ? '' : 's'}` : t;
+}
+
+/** The same move on the trial line: a short name, rupees in lakh and months as "60 → 84m". */
+const SHORT_NAME: Partial<Record<string, string>> = { 'loan.amount': 'Loan', tenure: 'Tenure', 'loan.moratoriumMonths': 'Moratorium', wcLimit: 'WC limit', cashAtStart: 'Cash buffer', drawings: 'Drawings', 'loan.repayment': 'Repayment' };
+export function briefMove({ key, label, was, now }: PlanChange): string {
+  const name = SHORT_NAME[key] ?? label, n = (t: string) => (t.trim() ? amountOf(t) : undefined);
+  if (key === 'tenure' || key === 'loan.moratoriumMonths') return `${name} ${was.trim() || 'none'} → ${now}m`;
+  const short = (t: string) => { const v = MONEY_KEYS.has(key) ? n(t) : undefined; return v !== undefined && Number.isFinite(v) ? brief(v) : figureText(key, t); };
+  return `${name} ${short(was)} → ${short(now)}`;
 }
 
 /** A stance the engine set on the sliders, its other figures written as the answers hold them. */

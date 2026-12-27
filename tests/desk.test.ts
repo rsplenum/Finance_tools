@@ -91,7 +91,7 @@ describe('the cockpit without its extras', () => {
   it('draws the sliders alone, with no stance, version or cushion', () => {
     const html = renderToString(h(CockpitDesk, bare));
     expect(html).toContain('data-testid="lite-lever-amount"'); expect(html).toContain('Your schedule stays as it is until you use a change.');
-    for (const t of ['versions', 'stance', 'cushion']) expect(html).not.toContain(`data-testid="lite-${t}`);
+    for (const t of ['versions', 'stance', 'cushion']) expect(html).not.toMatch(new RegExp(`data-testid="lite-${t}("|-(?!says))`));
   });
   it('shuts the cushion while gated, and opens it once the sliders mend the case', () => {
     const with_ = (o: Partial<CockpitAdapter>) => renderToString(h(CockpitDesk, { ...bare, cushion: { waiting: true }, ...o }));

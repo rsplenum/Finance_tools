@@ -207,7 +207,8 @@ function partYear(r: Report): { fy: string; months: number; dscr: number } | und
 }
 
 /** The paper's own forms, on purpose: two places in lakh with the true minus (−), never 'about' (util `lakhCrore`); the unit is util's. */
-const lk = (v: number) => `${v < -0.005 * LAKH ? '−' : ''}${(Math.abs(v) / LAKH).toFixed(2)}`;
+/** Rounded on hundredths of a lakh, ₹1,000 each, so ₹59,500 reads 0.60: 0.595 is held just under itself and would print 0.59. */
+const lk = (v: number) => { const n = Math.round(Math.abs(v) / (LAKH / 100)); return `${v < 0 && n ? '−' : ''}${(n / 100).toFixed(2)}`; };
 /** An amount as the report prints it in ₹ lakh, to two places: the one form, for the chapters here and the annexures' statements on paper (site/src/report/paper.ts). */
 export const lakhFigure = lk;
 const lakh = (v: number) => `₹${lk(v)} lakh`;

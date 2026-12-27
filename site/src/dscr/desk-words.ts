@@ -13,7 +13,10 @@ export const D = {
     loan: (n: number, of: number) => (of > 1 ? `Existing loan ${n}` : 'Existing loan'),
     sum: (amount: string, rate: string) => `${amount} at ${rate}`, term: (taken: string, tenure: string) => `Disbursed in ${taken}, repaid over ${tenure}`,
   },
-  works: 'Works', short: 'Falls short', lowest: (x: string) => `Lowest DSCR ${x}`, working: 'The working, line by line',
+  works: 'Works', short: 'Falls short', lowest: (x: string) => `Lowest DSCR ${x}`,
+  /** Drawings at nil in the cockpit (UX-99.7). */
+  noDrawings: 'Drawings are ₹0. The borrowing capacity below is overstated until living expenses are deducted.',
+  drawingsBox: 'Drawings a month', drawingsSet: 'Deduct drawings',
 };
 
 export const WHY: Partial<Record<StepId, string>> = {

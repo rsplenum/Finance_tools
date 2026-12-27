@@ -19,6 +19,8 @@ export interface CheckRow {
   value?: string;
   /** The last part year `value` leaves out, when it is the average DSCR without that year (D-POL-25), to say in its label. */
   part?: string;
+  /** Beside `value` when it leaves a part year out: which one, and the average over every year (UX-99.8). */
+  aside?: string;
   /** The bar (MV2b): the ratio's length on a track from 0 to twice its level, so the level sits at the middle; 0 to 100. */
   bar: number; at: 'least' | 'most';
   /** When it misses: the rupees its worst year needs, in words (engine/ratios.ts). */
@@ -73,6 +75,8 @@ const averageText = (k: RatioCheck, w: NonNullable<RatioCheck['without']>, over:
 };
 export const labelOf = (id: RatioId) => inSentence(LEVELS.ratios.find((r) => r.id === id)?.label ?? id);
 
+/** The tested average's own years, then every year's: "without 2036-37 · 1.56 all years". */
+export const asideOf = (fy: string, all: string) => `without ${fy} · ${all} all years`;
 /** A ratio's row; `over`, the years an average is read over, in words. */
 /** A new unit's part first year of sales, beside a cover or a balance-sheet ratio read from the first full year (SIM1p,
  * D-POL-47, D-POL-49): the year and its figure on the row; why it is not judged, once for the table (`partNote`, POL4b). */
@@ -96,7 +100,7 @@ export const rowOf = (k: RatioCheck, over = 'over the loan'): CheckRow => ({
   verdict: k.meets === undefined ? 'wait' : k.meets ? 'meets' : 'misses', bar: barOf(k), at: k.at,
   ...(nearCheck(k) ? { near: true } : {}),
   ...(k.na || k.why || k.worst === undefined ? {} : { value: ratioAt(decides(k) as number, k) }),
-  ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy } : {}),
+  ...(k.without && k.worst !== undefined && k.without.average < k.worst ? { part: k.without.fy, aside: asideOf(k.without.fy, ratioAt(k.worst, k)) } : {}),
   ...(shortText(k, over) ? { short: shortText(k, over) } : {}),
   ...(k.byDefault !== undefined ? { byDefault: k.byDefault.toFixed(2), looser: looser(k) } : {}),
   // The part year's months said once, in the note under the table (partNote), never on each row (UX-32 §4).

@@ -82,7 +82,8 @@ export function ModuleShell(p: ModuleShellProps) {
       {/* Column 2, Row 1: Tool header & controls */}
       <div data-desk-head class="min-w-0">
         {p.head}
-        <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{p.kept ?? KEPT_LINE}</p>
+        {/* Said while the reader is typing, never over the answer (Rahul, 27-12-2026, UX-99.5c). */}
+        {!p.wide && <p data-tool-intro data-testid="kept-line" class="mt-1 max-w-prose text-sm text-ink-muted text-pretty">{p.kept ?? KEPT_LINE}</p>}
       </div>
 
       {/* Mobile sticky bar stays direct child of ModuleShell so it sticks across the entire form scroll height */}

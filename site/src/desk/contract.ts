@@ -65,6 +65,8 @@ export interface PadPage {
   id: string;
   /** Its bookmark: a word for the front pages, the chapter's number or the annexure's letter after them. */
   mark: string;
+  /** The word on the chapter bar, where the heading is too long for a chip. */
+  chip?: string;
   /** Its heading whole, as the contents and the page count name it. */
   title: string;
   name: string;

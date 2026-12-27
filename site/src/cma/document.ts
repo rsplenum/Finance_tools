@@ -21,6 +21,7 @@ import { assessedSide, glanceCharts, testsBlock } from './glance';
 import { levelsOf } from './levers';
 import { inputOf, statusText, type CmaFacts, type CmaPreview, type CmaState, type CmaView, type ViewTable } from './model';
 import { CMA_FORMS } from '../doc/headings';
+import { yearsInLakh } from '../doc/lakh';
 
 const DOCUMENTS = 'Documents to submit for CC / working-capital assessment';
 const F = DSCR_FILE.basis.items.framework;
@@ -152,4 +153,4 @@ function cmaDocWhole(s: CmaState, p: CmaPreview, today: string, ahead: boolean |
 }
 
 /** The paper as it goes out: no assumptions, the method its equations (D-DOC-36). */
-export const cmaDoc = issued(briefed(cmaDocWhole));
+export const cmaDoc = issued(briefed((...a: Parameters<typeof cmaDocWhole>) => { const d = cmaDocWhole(...a); return d && yearsInLakh(d); }));

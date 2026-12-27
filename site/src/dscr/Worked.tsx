@@ -7,25 +7,23 @@
  * would make it work, the bank's other tests, and the paper. Figures: the engine only, by way of `worked.ts` and `model.ts`.
  */
 import type { ComponentChildren } from 'preact';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { isoDate } from '../download';
 import { fileName, statementDoc } from './document';
 import { readBack as amountRead } from '../amount';
 import { afterDraw, useStart, BUTTON, STEP_HEAD, ToolTitle, Choice, focusBox, goTo, HINT, keepYears, LABEL, RequiredBox, TextField, Tick } from '../fields';
 import { keepMarks, keptMarks, useWorkedKept, over } from '../worked/kept';
 import { MAIN, QUIET } from '../worked/parts';
-import { Stop as EngineStop, TellUs } from '../worked/Stop';
+import { Stop as EngineStop } from '../worked/Stop';
 import { STOP } from '../worked/stop-words';
 import { Asked, Pin, Tests, toBlock, Weigh, YearBars } from '../worked/answer/parts';
 import { storyOf } from './answer';
 import { Rupee } from './Case';
-import { Scenarios } from '../worked/Scenarios';
-import type { ScenarioText } from '../worked/scenarios';
-import { DocFactsForm, InPlace, LenderLines, needLinks, type Update } from './Calculator';
+import { DocFactsForm, InPlace, needLinks, type Update } from './Calculator';
 import { InlineChoice, InlineText } from '../worked/InlineEdit';
 import DEFAULTS_FILE from '../../../engine/data/defaults.json';
 import { inr } from '../../../engine/util';
-import { BORROWER_CHOICES, frontDoor, scenariosOf, latestChoices, statusText, tidyAmount, type AssumedLine, type Preview, type State } from './model';
+import { BORROWER_CHOICES, frontDoor, latestChoices, tidyAmount, type AssumedLine, type Preview, type State } from './model';
 import {
   blankCase, cardsOf, changedFacts, unanswered, unansweredNeeds, withoutExample, factProblem, factsOf, factText,
   GIVES, interestProblem, markOf, money, NEW_BUSINESS, NONE_FACTS, previewOf, profitParts, readingOf, walkOf, withMine, writeAhead, writeBooks,
@@ -49,7 +47,7 @@ import { flagged } from '../account/local';
 import { ModeRow, ModeSwitch } from '../worked/ModeSwitch';
 import { StartRow } from '../worked/StartRow';
 import { useProWay } from '../worked/ProFields';
-import { FlowMark, may, type Flow } from '../worked/Flow';
+import { FlowMark, type Flow } from '../worked/Flow';
 import type { ReviewChapter, ReviewLine } from '../worked/Review';
 import { ModuleShell } from '../worked/ModuleShell';
 import type { SheetKpi } from '../worked/LiveSheet';
@@ -149,7 +147,6 @@ export function DscrWorked() {
   // Start fresh (Rahul, 22-11-2026, point 1: nothing fills itself on opening).
   const [ownCase, setOwnCase] = useState<Case>(() => blankCase(thisMonth()));
   const [held, setHeld] = useState<Held>();
-  const [past, setPast] = useState<Case[]>([]), last = useRef(0);
   // What the last change used from the cockpit moved, each with what it was (UX-98).
   const [used, setUsed] = useState<Moved[]>([]);
   // The year weighed (Demo B): the lowest until another is tapped in the strip.
@@ -170,23 +167,23 @@ export function DscrWorked() {
   // The worked example (EXAMPLE1): loaded on a tap, a case of its own the page reads and changes while it is loaded; the
   // borrower's own case and their kept draft wait untouched, and Clear puts the page back as it was.
   const heldBefore = useRef(false);
-  const ex = useExample<Case, { past: Case[]; used: Moved[]; head: Stop; held?: Held }>(ownCase, setOwnCase, {
+  const ex = useExample<Case, { used: Moved[]; head: Stop; held?: Held }>(ownCase, setOwnCase, {
     // DSCR-WB: a guide's workbench opens its own case here (`?example=guide-<slug>`), drawn in the guide's month with the
     // reader's figures in place, so the statement and the guide agree to the rupee.
     make: (id) => { const g = carriedDscr(id); return g ? carriedDscrCase(g, location.search) : entryOf(DSCR_EXAMPLES, id).make(thisMonth()); },
-    snap: () => { heldBefore.current = !!held; return { past, used, head: headNow.current, held }; },
-    restore: (v) => { setPast(v.past); setUsed(v.used); setHead(v.head); setHeld(v.held); bump(); },
+    snap: () => { heldBefore.current = !!held; return { used, head: headNow.current, held }; },
+    restore: (v) => { setUsed(v.used); setHead(v.head); setHeld(v.held); bump(); },
     // Loaded, every answer is in: it opens on the answer's page, the verdict first and the statement under it (UX-29.2, UX-30.1).
-    enter: () => { setPast([]); setUsed([]); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
+    enter: () => { setUsed([]); setHeld(undefined); setHead(LAST); bump(); toBlock('answer'); },
     // A kept draft waiting on its card is answers to return to: Clear puts its card back, never the empty start.
     blank: (x: Case): boolean => isBlank(x) && !heldBefore.current,
-    home: () => { setPast([]); setUsed([]); setHead('who'); bump(); },
+    home: () => { setUsed([]); setHead('who'); bump(); },
   });
   // DSCR-WB: a guide's link opens its case, once, as the library's own link would; the reader's own case waits for Clear.
   useEffect(() => { const id = new URLSearchParams(location.search).get('example'); if (id && (DSCR_EXAMPLES.some((e) => e.case.id === id) || carriedDscr(id))) ex.load(id); }, []);
   const exCase = () => { const g = carriedDscr(ex.id); return g ? carriedDscrExample(g, /[?&](?!example=)[a-z]+=/.test(location.search)) : caseIn(LIB, ex.id); };
   // Reset (UX-60): the borrower's case and any sample emptied, back to the first question, with Undo until the next change.
-  const fresh = () => { setPast([]); setUsed([]); setHeld(undefined); bump(); setHead('who'); };
+  const fresh = () => { setUsed([]); setHeld(undefined); bump(); setHead('who'); };
   const start = useStart('dscr', ownCase, setOwnCase, () => blankCase(thisMonth()), fresh, { ex, typed: ownCase.mine.length > 0, undone: bump });
   const c = ex.s, setC = ex.set;
   const steps = stepsOf(c.s), STOPS = stopsOf(c.s);
@@ -205,13 +202,13 @@ export function DscrWorked() {
   // The fix in use, with the case before it (so Take back still works), kept across a reload with the borrower's own case
   // (MEND1d): written as it changes while that case shows, never the example's nor while kept answers wait on their card.
   const marksReady = useRef(false);
-  useEffect(() => { if (!marksReady.current) { marksReady.current = true; return; } if (!ex.on && !held) keepMarks('dscr', used.length ? { used, before: past[past.length - 1] } : undefined); }, [used]);
+  useEffect(() => { if (!marksReady.current) { marksReady.current = true; return; } if (!ex.on && !held) keepMarks('dscr', used.length ? { used } : undefined); }, [used]);
   // Kept answers put aside by typing a new case: their marks go with them, never to come back on the new one (review MUST).
   const release = () => { if (held && !ex.on) keepMarks('dscr', undefined); setHeld(undefined); };
   // Carry on: the kept answers back on the page, with the fix they were using and the way they were asked.
   const carryOn = (h: Held) => {
     const m = keptMarks<{ used: Moved[]; before?: Case }>('dscr');
-    setHeld(undefined); setOwnCase(h.c); if (Array.isArray(m?.used)) { setUsed(m.used); if (m.before) setPast([canon(m.before)]); } if (h.pro) setProWay(true); bump();
+    setHeld(undefined); setOwnCase(h.c); if (Array.isArray(m?.used)) setUsed(m.used); if (h.pro) setProWay(true); bump();
   };
   // For a client (SUBS2): who runs it, its latest year and that year's books from the card, over the borrower's own case.
   const cf = useClientFor<Case>('dscr', ownCase, setOwnCase, () => import('../clients/map-dscr').then((m) => m.toDscr), () => blankCase(thisMonth()));
@@ -221,26 +218,17 @@ export function DscrWorked() {
   const r = readingOf(c, p);
   const now = thisMonth();
 
-  // Undo: every change, the last twenty; typing counts as one change a pause.
-  const remember = (x: Case, typing = false) => {
-    const t = Date.now();
-    if (typing && t - last.current < 1500) { last.current = t; return; }
-    last.current = typing ? t : 0;
-    setPast((h) => [...h.slice(-19), x]);
-  };
-  // Saved again as it stood (a card left by Back) is no change: nothing to undo, and a plan in use stays marked.
-  const write = (f: (x: Case) => Case, typing = false) => { if (JSON.stringify(f(c)) === JSON.stringify(c)) return; remember(c, typing); setC(f); setUsed([]); release(); };
-  const undo = () => { const h = past[past.length - 1]; if (!h) return; setPast(past.slice(0, -1)); setC(h); setUsed([]); last.current = 0; bump(); };
+  // Saved again as it stood (a card left by Back) is no change: a plan in use stays marked.
+  const write = (f: (x: Case) => Case) => { if (JSON.stringify(f(c)) === JSON.stringify(c)) return; setC(f); setUsed([]); release(); };
   // A change in a Professional box: whatever fact it touched becomes the borrower's, and so does a question whose box the
   // reader's own way of giving the row has put away; one put back opens its question again, empty, if it holds nothing.
   const update: Update = (f) => write((x) => {
     const s = f(x.s), was = hiddenFacts(x.s), hid = hiddenFacts(s), open = was.filter((id) => !hid.includes(id) && !factText(s, id).trim());
     return { ...x, s, mine: withMine(x.mine, [...changedFacts(x.s, s), ...hid]).filter((id) => !open.includes(id)) };
-  }, true);
-  // A change from the answer: one change, undone in one step.
-  const change: Update = (f) => { remember(c); setC((x) => { const s = f(x.s); return { ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); setUsed([]); release(); bump(); };
+  });
+  const change: Update = (f) => { setC((x) => { const s = f(x.s); return { ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) }; }); setUsed([]); release(); bump(); };
   // A trial put to use, or a stance taken: every answer it moved is the borrower's, and one Undo puts them all back.
-  const put = (s: State, moved: Moved[]) => { remember(c); setC((x) => ({ ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) })); setUsed(moved); release(); bump(); };
+  const put = (s: State, moved: Moved[]) => { setC((x) => ({ ...x, s, mine: withMine(x.mine, changedFacts(x.s, s)) })); setUsed(moved); release(); bump(); };
   // A question's box: checked by the engine's own reading; a blank box never answers a question not yet answered, but
   // "None" does, where none is an answer (`none`: interest, depreciation, EMIs).
   const setFact = (id: FactId, t: string, none = false) => {
@@ -255,7 +243,7 @@ export function DscrWorked() {
       // A figure cleared is a question open again; "none" is an answer where none is one (interest, depreciation).
       const open = !t.trim() && !NONE_FACTS.includes(id);
       return { ...rest, s: writeFact(x.s, id, t), mine: open ? x.mine.filter((m) => m !== id) : withMine(x.mine, [id]), ...(kept ? { parts: kept } : {}) };
-    }, true);
+    });
   };
   const fromParts = (total: string, parts: string[]) => {
     const dep = parts[2]?.trim();
@@ -263,7 +251,6 @@ export function DscrWorked() {
     setBad((b) => { const { profit: _, depreciation: __, ...rest } = b; return rest; });
     write((x) => { const s = writeFact(x.s, 'profit', total); return { ...x, s: dep ? writeFact(s, 'depreciation', dep) : s, mine: withMine(x.mine, dep ? ['profit', 'depreciation'] : ['profit']), parts }; });
   };
-  const scView = useCallback((l: ScenarioText[]) => scenariosOf({ ...c.s, scenarios: l }), [c.s]);
 
   const into = (el: Element) => { const at = el.closest<HTMLElement>('[data-step]'); if (at?.hidden) flip(at.dataset.step as Stop); };
   // A buyer back from paying lands at the downloads, the kept answers restored (UX-79.1a); the payment's note on any
@@ -303,7 +290,7 @@ export function DscrWorked() {
 
   const left = unanswered(c), pencil = left.length > 0;
   const mark = pencil ? markOf(c) : undefined;
-  const target = c.s.target, levelN = Number(target.minimum);
+  const target = c.s.target;
   // The picture and all that rests on every fact wait for them (Rahul, 21-11-2026, point 1): never while a question is
   // unanswered, whichever view is on. A missing benchmark alone leaves the figures right and the verdict open.
   const waiting = r.state === 'wait' && !p.blocked && !p.average, whole = !waiting && !p.blocked && !pencil;
@@ -346,6 +333,8 @@ export function DscrWorked() {
       <p class="ans-note mt-2">{S.why.iscr.level}{ic.whole ? ` ${S.why.iscr.whole}` : ''}</p>
     </div>}
   </>;
+  // The years before any loan is repaid have no debt service to weigh: the picture starts at the first that has (UX-99.6).
+  const firstDue = w ? w.years.findIndex((y) => y.due > 0) : 0, dueYears = w ? w.years.slice(Math.max(0, firstDue)) : [];
   const yearsIn = w && <><p class="ans-note mt-1 text-ink">{w.a}</p>
     <div class="ans-why">
       <div class="min-w-0">
@@ -357,7 +346,7 @@ export function DscrWorked() {
       <div class="min-w-0">
         <h3 class="ans-h3">{S.why.every}</h3>
         <p class="ans-note mt-1">{S.why.tap}</p>
-        {w.years.length > 0 && atYear && <YearBars rows={w.years} low={w.low} at={atYear.key} level={w.level} levelText={w.levelText} label={S.why.picture(w.years.length)} onPick={setYr} />}
+        {dueYears.length > 0 && atYear && <YearBars rows={dueYears} low={w.low} at={atYear.key} level={w.level} levelText={w.levelText} label={S.why.picture(dueYears.length)} onPick={setYr} />}
         <div class="ans-note space-y-1">
           {yearNote && <p data-testid="part-line">{keepYears(yearNote)}</p>}
           {pastYear && <p>{W.kindLead}</p>}
@@ -367,19 +356,9 @@ export function DscrWorked() {
       </div>
     </div>
   </>;
-  // The loan's instalment and interest stand once, in the cockpit's ways to repay.
-  const why = yearsIn && <details id="why" data-testid="years-band" class="ans-fold"><summary>{S.why.stand}</summary><div class="mt-3">{yearsIn}</div></details>;
 
-  // The bank's other tests, benchmark controls, and the loan taken other ways: in view once the answer is whole.
-  const others = whole && <>
-    {p.lender && <section aria-label={W.worse} class="mt-8"><LenderLines v={p.lender} edit={{ s: c.s, update }} head="h3" level={Number.isFinite(levelN) ? { n: levelN, text: target.minimum } : undefined} /></section>}
-    <Scenarios list={c.s.scenarios ?? []} view={scView} head="h3" quiet onChange={(l) => change((x) => ({ ...x, scenarios: l }))} />
-  </>;
-  const more = others && (pro ? others : <details data-testid="more-tests" class="ans-fold"><summary>{S.room.more}</summary>{others}</details>);
   // Your case (FLOW2): every fact, whose it is; the stop and the paper's first part read it alike.
   const view = useMemo(() => caseOf(c, p, Object.values(kept).map((k) => k.line)), [c, p, kept]);
-  // The statement line by line, on the page itself, under the cockpit: the paper's own pages stand in the notepad.
-  const working = may.working(flow) && <div data-flow-working><details id="working" data-testid="dscr-working" class="ans-fold"><summary>{D.working}</summary><div class="mt-3"><Working p={p} s={c.s} /></div></details></div>;
 
   // The form: each head's questions, then in Expert its other boxes, each filled with the engine's assumption.
   const extras = extrasOf(c.s), skip = useMemo(() => skipOf(c.s), [c.s]);
@@ -535,10 +514,9 @@ export function DscrWorked() {
     <h2 id={`step-${LAST}-h`} tabIndex={-1} class="sr-only">{N.form.answer}</h2>
     <div class={MEASURE}>
       {!whole && <div class="max-w-3xl" aria-live="polite">{can}</div>}
-      {whole && <div id="answer"><Cockpit s={c.s} update={change} put={put} used={used} undo={undo} keep={() => setUsed([])} gated={gated} mend={!viable} why={gated && !trial ? yearsIn : undefined} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} /></div>}
+      {whole && <div id="answer"><Cockpit s={c.s} update={change} put={put} used={used} gated={gated} mend={!viable} why={gated && !trial ? yearsIn : undefined} onTrial={setTrial} asks={{ n: live.length, onReview: () => desk.review() }} /></div>}
       <Misfits ms={misfits} update={change} />
-      {whole && !gated && <>{why}{more}{working}<div class="mt-10 max-w-3xl"><DocFactsForm s={c.s} update={update} /></div></>}
-      {head === LAST && <p data-testid="dscr-kept" class="mt-8 text-sm text-ink-muted"><Kept /></p>}
+      {whole && !gated && <><div class="mt-10 max-w-3xl"><DocFactsForm s={c.s} update={update} /></div></>}
     </div>
   </section>;
 
@@ -614,7 +592,7 @@ export function DscrWorked() {
   return <ExampleScope c={ex.on ? exCase() : caseIn(LIB, ex.id)} on={ex.on}><div ref={root} data-testid="report" data-across data-mode={pro ? 'pro' : 'simple'} data-example={ex.on || undefined} class="pb-6" onKeyDown={desk.onEnter} onClickCapture={linked}>
     <FlowMark f={flow} />
     {!ex.on && <ClientBand key="client" f={cf} />}
-    <ModuleShell kept={head === LAST ? '' : <Kept />}
+    <ModuleShell kept={<Kept />}
       wide={head === LAST}
       steps={STOPS.map(([id, name, short], idx) => ({ id, name: short, full: name, done: !!chapters[idx]?.done }))}
       at={at}
@@ -733,18 +711,6 @@ function Needs({ c, p, go }: { c: Case; p: Preview; go: (to: string) => void }) 
   </div>;
 }
 
-
-function Working({ s, p }: { s: State; p: Preview }) {
-  return <div class="mb-4">
-    <p data-testid="dscr-status" data-result={p.blocked ? 'blocked' : p.needs.length ? 'provisional' : 'ready'} class="ans-status mb-1 text-base text-ink">{statusText(p)}</p>
-    {p.needs.length > 0 && <ul data-testid="dscr-needs" aria-label={N.todo.label} class="mb-3 flex flex-wrap gap-2">{needLinks(s, p).map((l) => <li key={l.full} title={l.full} class={`${EMPTY} text-sm`}>{l.text}</li>)}</ul>}
-    {p.blocked && <><p data-testid="dscr-blocked" role="alert" class="text-bad">{p.blocked}</p><TellUs /></>}
-    {p.past?.reconcile && <p data-testid="dscr-reconcile" class="mt-2 text-sm text-ink-muted">{keepYears(p.past.reconcile)}</p>}
-    {p.beforeStart && <p data-testid="dscr-before-start" class="mt-2 text-sm text-ink-muted">{p.beforeStart}</p>}
-    {p.notCounted && <p data-testid="dscr-not-counted" class="mt-2 text-sm text-ink-muted">{p.notCounted}</p>}
-    {p.notes.length > 0 && <ul data-testid="dscr-notes" class="mt-2 space-y-0.5 text-sm text-warn">{p.notes.map((n) => <li key={n}>{n}</li>)}</ul>}
-  </div>;
-}
 
 /** Answers kept from a last visit (point 1): the start shows them as one card to pick up, never as the report. */
 function Resume({ c, p, r, onGo, onFresh }: { c: Case; p: Preview; r: ReturnType<typeof readingOf>; onGo: () => void; onFresh: () => void }) {

@@ -23,7 +23,7 @@ import { ASSUMED, ASSUMED_SET, BORROWER_CHOICES, START, preview, tidyAmount, wit
 import { barsOf, exampleState, pastBarsOf, readingOf } from '../site/src/dscr/worked';
 import { W } from '../site/src/dscr/words';
 import { SITE_NAME } from '../site/src/site';
-import { shortFigures } from './chart-sources';
+import { lakhCells, lakhFigures, shortFigures } from './chart-sources';
 import { docxLines, docxPart, formulaParts, pdfPages, workbook, zipPart } from '../scripts/read-doc.mjs';
 
 const TODAY = '2026-09-30', MADE = new Date('2026-09-30T10:00:00Z');
@@ -77,7 +77,7 @@ const build = (s: State) => {
  */
 const sourcesOf = (s: State, p: Preview, more: string[] = []) => [JSON.stringify(p), JSON.stringify(s), JSON.stringify(DSCR), JSON.stringify(DEFAULTS),
   JSON.stringify(barsOf(p)), JSON.stringify(pastBarsOf(p)), levelFor('dscrAverage', 'fresh').toFixed(2), levelFor('dscrLowest', 'fresh').toFixed(2), tidyAmount(s.loan.amount),
-  ...Object.values(s.cells).flat().map(tidyAmount), '30-09-2026', SITE_NAME, ...shortFigures(statementDoc(s, p, TODAY)!), ...more].join('\n');
+  ...Object.values(s.cells).flat().map(tidyAmount), '30-09-2026', SITE_NAME, ...shortFigures(statementDoc(s, p, TODAY)!), ...lakhFigures(statementDoc(s, p, TODAY)!), ...more].join('\n');
 /** The one line naming a target: the assumption, printed whole in chapter 3 (DSCR8 B4). */
 const TARGET_ASSUMED = 'The benchmarks: Average 1.50, lowest year 1.25. The figures lenders most often quote.';
 const figuresIn = (t: string) => t.match(/\d+(?:,\d+)*(?:\.\d+)?/g) ?? [];
@@ -133,17 +133,17 @@ describe('fictional case A′, complete: the statement for the lender', () => {
   it('opens with a cover and its contents, then DSCR at a glance: the four figures, the loan beside every borrowing, the benchmarks tested, each year against its benchmark', () => {
     const contents = ['Contents', 'DSCR at a glance', '1. Debt service coverage computation', '2. Sensitivity analysis', '3. Basis of computation and assumptions', '4. Term loan repayment schedule', '5. Documents to submit for DSCR and repayment appraisal'];
     const terms = 'Terms sought: 12% a year, repayable in 12 quarterly instalments of equal principal';
-    // The cover (DESK-DSCR): the loan and the two DSCRs, the average on full years alone. By hand: without 2026-27 and
-    // 2029-30, which carry two instalments of four, (4,22,624 + 4,45,488) ÷ (5,02,000 + 4,54,000) = 8,68,112 ÷ 9,56,000 = 0.908.
+    // The cover: the loan and the two DSCRs, the average the one the benchmark tests (UX-99.8). By hand: without 2029-30, the
+    // last part year, (4,00,392 + 4,22,624 + 4,45,488) ÷ (3,41,000 + 5,02,000 + 4,54,000) = 12,68,504 ÷ 12,97,000 = 0.978.
     const cover = lines.slice(3, lines.indexOf('Minimum DSCR: 0.84 Benchmark 1.25 in 2027-28'));
     expect(cover).toEqual([
       'DSCR statement', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender: Example Bank, Pune branch',
-      'Term loan sought', '₹12,00,000', 'Minimum DSCR', '0.84', 'Average DSCR, full years', '0.91', ...contents, terms, 'Prepared on: 30-09-2026', ...contents, 'DSCR at a glance',
+      'Term loan sought', '₹12,00,000', 'Minimum DSCR', '0.84', 'Average DSCR', '0.98', ...contents, terms, 'Prepared on: 30-09-2026', ...contents, 'DSCR at a glance',
     ]);
     const glance = lines.slice(3 + cover.length, lines.lastIndexOf('1. Debt service coverage computation'));
     expect(glance).toEqual([
-      // Every year's average, by hand: 17,41,576 ÷ 15,06,000 = 1.156, said under the full years' because a part year lifts it.
-      'Minimum DSCR: 0.84 Benchmark 1.25 in 2027-28', 'Average DSCR, full years: 0.91 Benchmark 1.50 all years counted: 1.16',
+      // Every year's average, by hand: 17,41,576 ÷ 15,06,000 = 1.156, said under the tested one because the last part year lifts it.
+      'Minimum DSCR: 0.84 Benchmark 1.25 in 2027-28', 'Average DSCR: 0.98 Benchmark 1.50 without 2029-30; 1.16 over all years',
       // By hand: 4,50,392 ÷ 1,91,000 = 2.358; 19,41,576 ÷ 5,06,000 = 3.837.
       'Minimum ISCR: 2.36 in 2026-27; average 3.84', 'Maximum eligible loan: ₹7,61,539 ₹12,00,000 sought',
       'Loan and facility summary', 'Particulars | Rupees', 'Term loan sought | 12,00,000', 'Total interest | 3,06,000', 'Cash available, all years (A) | 17,41,576', 'Debt service, all years (B) | 15,06,000',
@@ -151,10 +151,10 @@ describe('fictional case A′, complete: the statement for the lender', () => {
       // At 14%: 2027-28 pays interest of 1,19,000 and tax of 31.2% × 2,31,000, so 4,27,928 ÷ 5,19,000 = 0.825; 17,57,488 ÷ 15,57,000 = 1.129.
       'Proposed loan against all borrowings', 'DSCR | Minimum | Average', 'Proposed term loan | 0.84 | 1.16', 'With working-capital interest | 0.86 | 1.14', 'Full operating years | 0.84 | 0.91', 'Rate 2 points higher | 0.82 | 1.13',
       'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.', terms,
-      // Rahul's point 2 (PAPER1f): each benchmark with its answer. By hand: lowest 0.84 < 1.25, average 1.16 < 1.50, and
+      // Rahul's point 2 (PAPER1f): each benchmark with its answer. By hand: lowest 0.84 < 1.25, average 0.98 < 1.50, and
       // ₹12,00,000 above the ₹7,61,539 the cash allows, so all three fall short.
       'Benchmarks', 'Beside each figure, its benchmark',
-      'Minimum DSCR (year of lowest DSCR, 2027-28): 0.84 ≥ 1.25 Falls short', 'Average DSCR (total cash available ÷ total debt service): 1.16 ≥ 1.50 Falls short', 'Term loan sought: ₹12,00,000 ≤ ₹7,61,539 Falls short',
+      'Minimum DSCR (year of lowest DSCR, 2027-28): 0.84 ≥ 1.25 Falls short', 'Average DSCR (without 2029-30; 1.16 over all years): 0.98 ≥ 1.50 Falls short', 'Term loan sought: ₹12,00,000 ≤ ₹7,61,539 Falls short',
       // Rahul's fifth review, point 5: each year's cash and what is due in one picture, its DSCR over it. By hand:
       // 4.00 ÷ 3.41 = 1.17, 4.23 ÷ 5.02 = 0.84, 4.45 ÷ 4.54 = 0.98, 4.73 ÷ 2.09 = 2.26.
       '₹ lakh', 'DSCR, cash available and debt service, year-wise', 'Cash available | Debt service | Cash needed for 1.25 | DSCR on top | Below the benchmark',
@@ -185,9 +185,9 @@ describe('fictional case A′, complete: the statement for the lender', () => {
   });
   it('gives the average and the lowest year again under the working; no verdict, and the largest loan, the fewest instalments and the target stay on the page', () => {
     const at = (l: string) => lines.lastIndexOf(l);
-    expect(lines).toContain('Average DSCR: 1.16 total cash available ÷ total debt service');
+    expect(lines).toContain('Average DSCR, all years: 1.16 total cash available ÷ total debt service');
     expect(lines).toContain('Minimum DSCR: 0.84 in 2027-28');
-    expect(at('Average DSCR: 1.16 total cash available ÷ total debt service')).toBeGreaterThan(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16'));
+    expect(at('Average DSCR, all years: 1.16 total cash available ÷ total debt service')).toBeGreaterThan(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16'));
     expect(at('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26 | 1.16')).toBeGreaterThan(at('1. Debt service coverage computation'));
     expect(at('For Asha Traders')).toBeGreaterThan(at('Minimum DSCR: 0.84 in 2027-28'));
     for (const t of [p.verdict?.text, p.largest?.text, p.fewest?.text]) {
@@ -202,9 +202,11 @@ describe('fictional case A′, complete: the statement for the lender', () => {
     expect(text).toContain('Cash available (A) | 4,00,392 | 4,22,624 | 4,45,488 | 4,73,072');
     expect(text).toContain('Debt service (B) | 3,41,000 | 5,02,000 | 4,54,000 | 2,09,000');
     expect(text).toContain('DSCR (A ÷ B) | 1.17 | 0.84 | 0.98 | 2.26');
+    // The screen's and the paper's copy, in ₹ lakh (UX-99.3b): the same four years by hand, 4,00,392 ÷ 1,00,000 = 4.00 and so on.
+    for (const l of ['₹ lakh | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total', 'Cash available (A) | 4.00 | 4.23 | 4.45 | 4.73 | 17.42', 'Debt service (B) | 3.41 | 5.02 | 4.54 | 2.09 | 15.06']) expect(lines).toContain(l);
     // Each line of the page, in the paper's voice (the loan rows: the proposed term loan, existing term loans).
     for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? voiceOf(l.label) : [voiceOf(l.label), ...l.values, l.total?.text].join(' | '));
-    expect(lines.filter((l) => /^(Less|Add): interest on proposed term loan \| |^Principal, proposed term loan \| /.test(l))).toHaveLength(3);
+    expect(lines.filter((l) => /^(Less|Add): interest on proposed term loan \| |^Principal, proposed term loan \| /.test(l))).toHaveLength(6); // three lines, in rupees for the Excel copy and in lakh for the paper
     expect(text).not.toMatch(/the new term loan|loans already running/);
     // The Total column, worked by hand: 4,00,392 + 4,22,624 + 4,45,488 + 4,73,072 = 17,41,576; 3,41,000 + 5,02,000 +
     // 4,54,000 + 2,09,000 = 15,06,000; 17,41,576 ÷ 15,06,000 = 1.1564, the average.
@@ -277,17 +279,17 @@ describe('the PDF, read back by pdf.js', () => {
     // The contents close the cover in two columns, each chapter's number hanging, its words and its page.
     expect(pages[0].split('\n')).toEqual([
       'DSCR STATEMENT', 'Asha Traders', 'Debt service coverage ratio (DSCR), 2026-27 to 2029-30', 'Lender: Example Bank, Pune branch',
-      'TERM LOAN SOUGHT MINIMUM DSCR AVERAGE DSCR, FULL YEARS', '₹12,00,000 0.84 0.91',
+      'TERM LOAN SOUGHT MINIMUM DSCR AVERAGE DSCR', '₹12,00,000 0.84 0.98',
       'CONTENTS', 'DSCR at a glance 2 03 Basis of computation and assumptions 4', '01 Debt service coverage computation 3 04 Term loan repayment schedule 5', '02 Sensitivity analysis 4 05 Documents to submit for DSCR and 6', 'repayment appraisal',
       'TERMS SOUGHT PREPARED ON', '12% a year, repayable in 12 quarterly instalments of equal principal 30-09-2026',
     ]);
     const glance = pages[1].split('\n'), after = (l: string, n: number) => glance.slice(glance.indexOf(l), glance.indexOf(l) + n);
-    expect(glance.slice(0, 4)).toEqual(['DSCR statement · Asha Traders · DSCR at a glance', 'DSCR at a glance', 'Minimum DSCR Average DSCR, full years Minimum ISCR Maximum eligible loan', '0.84 0.91 2.36 ₹7,61,539']);
+    expect(glance.slice(0, 4)).toEqual(['DSCR statement · Asha Traders · DSCR at a glance', 'DSCR at a glance', 'Minimum DSCR Average DSCR Minimum ISCR Maximum eligible loan', '0.84 0.98 2.36 ₹7,61,539']);
     // The loan beside the DSCR on each footing, the two tables line for line.
     expect(after('Loan and facility summary Proposed loan against all borrowings', 6)).toEqual(['Loan and facility summary Proposed loan against all borrowings', 'Particulars Rupees DSCR Minimum Average',
       'Term loan sought 12,00,000 Proposed term loan 0.84 1.16', 'Total interest 3,06,000 With working-capital interest 0.86 1.14', 'Cash available, all years (A) 17,41,576 Full operating years 0.84 0.91', 'Debt service, all years (B) 15,06,000 Rate 2 points higher 0.82 1.13']);
     // Three tiles side by side, each with its answer under its benchmark.
-    expect(after('Benchmarks 3 of 3 fall short of the benchmark', 3)).toEqual(['Benchmarks 3 of 3 fall short of the benchmark', 'Minimum DSCR Average DSCR Term loan sought', '0.84 ≥ 1.25 1.16 ≥ 1.50 ₹12,00,000 ≤ ₹7,61,539']);
+    expect(after('Benchmarks 3 of 3 fall short of the benchmark', 3)).toEqual(['Benchmarks 3 of 3 fall short of the benchmark', 'Minimum DSCR Average DSCR Term loan sought', '0.84 ≥ 1.25 0.98 ≥ 1.50 ₹12,00,000 ≤ ₹7,61,539']);
     // The chart: a bar a year, its DSCR over it, the two amounts under it in lakh.
     expect(glance).toContain('DSCR, cash available and debt service, year-wise ₹ lakh');
     expect(after('2026-27 2027-28 2028-29 2029-30', 3)).toEqual(['2026-27 2027-28 2028-29 2029-30', 'Cash available 4.00 4.23 4.45 4.73', 'Debt service 3.41 5.02 4.54 2.09']);
@@ -295,13 +297,13 @@ describe('the PDF, read back by pdf.js', () => {
     const third = pages[2].split('\n');
     expect(third.slice(0, 2)).toEqual(['DSCR statement · Asha Traders · 1 Debt service coverage computation', '01 Debt service coverage computation']);
     expect(third).toContain('Loan amount ₹12,00,000 Rate of interest 12% a year');
-    expect(third).toContain('Rupees 2026-27 2027-28 2028-29 2029-30 Total');
-    expect(third).toContain('Cash available (A) 4,00,392 4,22,624 4,45,488 4,73,072 17,41,576');
+    expect(third).toContain('₹ lakh 2026-27 2027-28 2028-29 2029-30 Total');
+    expect(third).toContain('Cash available (A) 4.00 4.23 4.45 4.73 17.42');
     const dscr = third.indexOf('DSCR (A ÷ B) 1.17 0.84 0.98 2.26 1.16');
-    expect(third[dscr - 1]).toBe('Debt service (B) 3,41,000 5,02,000 4,54,000 2,09,000 15,06,000');
+    expect(third[dscr - 1]).toBe('Debt service (B) 3.41 5.02 4.54 2.09 15.06');
     // Every figure of the statement, in the order the page shows it, with its total.
-    for (const l of p.statement!.lines) if (l.values.length) expect(third.some((x) => x.endsWith([...l.values, l.total?.text].join(' ')))).toBe(true);
-    expect(third.slice(dscr + 1, dscr + 9)).toEqual(['Average DSCR Minimum DSCR', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service',
+    for (const l of p.statement!.lines) if (l.values.length) expect(third.some((x) => x.endsWith(lakhCells([...l.values, l.total?.text]).join(' ')))).toBe(true);
+    expect(third.slice(dscr + 1, dscr + 10)).toEqual(['Annual statements are in ₹ lakh, rounded to two decimals; exact rupee totals are in the Excel workbook.', 'Average DSCR, all years Minimum DSCR', '1.16 0.84', 'total cash available ÷ in 2027-28', 'total debt service',
       'Maximum eligible loan', 'On projected cash flows Term loan sought', '₹7,61,539 ₹12,00,000', 'Cash available is stated before the increase in working capital and replacement capital expenditure.']);
     const fourth = pages[3].split('\n');
     expect(fourth[1]).toBe('02 Sensitivity analysis');
@@ -340,11 +342,11 @@ describe('the PDF, read back by pdf.js', () => {
     expect(lines.find((l) => l.startsWith('2027-28: 1.16 | 5.8 | 5.0'))).toBeTruthy();
     expect(lines).not.toContain('DSCR against benchmarks');
     expect(lines.join('\n')).not.toMatch(/Meets|Falls short|below the benchmark/);
-    // The full years, 2027-28 and 2028-29, by hand: (5,83,000 + 6,03,500) ÷ (5,02,000 + 4,54,000) = 11,86,500 ÷ 9,56,000 = 1.24.
+    // Without 2029-30, the last part year, by hand: (4,10,250 + 5,83,000 + 6,03,500) ÷ 12,97,000 = 15,96,750 ÷ 12,97,000 = 1.23.
     expect(lines).toContain(`Minimum DSCR: 1.16 Usual level ${levelFor('dscrLowest', 'fresh').toFixed(2)} in 2027-28`);
-    expect(lines).toContain(`Average DSCR, full years: 1.24 Usual level ${levelFor('dscrAverage', 'fresh').toFixed(2)} all years counted: 1.45`);
+    expect(lines).toContain(`Average DSCR: 1.23 Usual level ${levelFor('dscrAverage', 'fresh').toFixed(2)} without 2029-30; 1.45 over all years`);
     // Under the working, the strip as before, without the levels.
-    expect(lines).toContain('Average DSCR: 1.45 total cash available ÷ total debt service');
+    expect(lines).toContain('Average DSCR, all years: 1.45 total cash available ÷ total debt service');
     expect(lines).toContain('Minimum DSCR: 1.16 in 2027-28');
     // The page still asks for a target (for its verdict); the document is complete without one.
     expect(preview(CASE_A).needs).toEqual(['A benchmark DSCR for the average, the lowest year, or both']);
@@ -360,7 +362,7 @@ describe('the PDF, read back by pdf.js', () => {
     expect(pages[1]).toContain('1.16');
     // Case A by hand (tests/dscr.test.ts): cash available 4,10,250 and 5,83,000 against 3,41,000 and 5,02,000 in the
     // first two years; DSCR 1.2031, 1.1614, 1.3293 and 2.8218; average 1.45, lowest 1.16 in 2027-28.
-    expect(pages[2]).toContain('Cash available (A) 4,10,250 5,83,000 6,03,500 5,89,750');
+    expect(pages[2]).toContain('Cash available (A) 4.10 5.83 6.04 5.90');
     expect(pages[2]).toContain('DSCR (A ÷ B) 1.20 1.16 1.33 2.82');
   });
   it('a long loan: the year columns split into tables that fit the page, every year kept', async () => {
@@ -445,11 +447,11 @@ describe('the Word copy, read back by mammoth', () => {
       'Asha Traders',
       'Debt service coverage ratio (DSCR), 2026-27 to 2029-30',
       'Lender: Example Bank, Pune branch',
-      'Term loan sought ₹12,00,000 | Minimum DSCR 0.84 | Average DSCR, full years 0.91',
+      'Term loan sought ₹12,00,000 | Minimum DSCR 0.84 | Average DSCR 0.98',
       'CONTENTS DSCR at a glance 2 01 Debt service coverage computation 3 02 Sensitivity analysis 4 |  | 03 Basis of computation and assumptions 4 04 Term loan repayment schedule 5 05 Documents to submit for DSCR and repayment appraisal 6',
       'TERMS SOUGHT 12% a year, repayable in 12 quarterly instalments of equal principal | PREPARED ON 30-09-2026 | ',
       'DSCR at a glance',
-      'Minimum DSCR 0.84 Benchmark 1.25 in 2027-28 | Average DSCR, full years 0.91 Benchmark 1.50 all years counted: 1.16 | Minimum ISCR 2.36 in 2026-27; average 3.84 | Maximum eligible loan ₹7,61,539 ₹12,00,000 sought',
+      'Minimum DSCR 0.84 Benchmark 1.25 in 2027-28 | Average DSCR 0.98 Benchmark 1.50 without 2029-30; 1.16 over all years | Minimum ISCR 2.36 in 2026-27; average 3.84 | Maximum eligible loan ₹7,61,539 ₹12,00,000 sought',
       'Loan and facility summary |  | Proposed loan against all borrowings',
       'Particulars | Rupees |  | DSCR | Minimum | Average',
       'Term loan sought | 12,00,000 |  | Proposed term loan | 0.84 | 1.16',
@@ -459,16 +461,16 @@ describe('the Word copy, read back by mammoth', () => {
       'Full operating years exclude 2026-27 and 2029-30, with less than a full year’s instalments.',
       'Terms sought | 12% a year, repayable in 12 quarterly instalments of equal principal',
       'Benchmarks 3 of 3 fall short of the benchmark',
-      'Minimum DSCR 0.84 ≥ 1.25 Falls short, year of lowest DSCR, 2027-28 | Average DSCR 1.16 ≥ 1.50 Falls short, total cash available ÷ total debt service | Term loan sought ₹12,00,000 ≤ ₹7,61,539 Falls short | ',
+      'Minimum DSCR 0.84 ≥ 1.25 Falls short, year of lowest DSCR, 2027-28 | Average DSCR 0.98 ≥ 1.50 Falls short, without 2029-30; 1.16 over all years | Term loan sought ₹12,00,000 ≤ ₹7,61,539 Falls short | ',
       '1. Debt service coverage computation',
       'Terms of the term loan',
     ]);
     expect(lines).toContain('Loan amount | ₹12,00,000 | Rate of interest | 12% a year');
-    expect(lines).toContain('Rupees | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
+    expect(lines).toContain('₹ lakh | 2026-27 | 2027-28 | 2028-29 | 2029-30 | Total');
     // Past three Less:/Add: lines, each drawn as its sign (REP1, say it once; `signed` in doc.ts).
     const sign = (t: string) => t.replace(/^Less: /, '− ').replace(/^Add: /, '+ ');
-    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? voiceOf(l.label) : [sign(voiceOf(l.label)), ...l.values, l.total?.text].join(' | '));
-    expect(lines).toContain('Average DSCR 1.16 total cash available ÷ total debt service | Minimum DSCR 0.84 in 2027-28');
+    for (const l of p.statement!.lines) expect(lines).toContain(l.kind === 'head' ? voiceOf(l.label) : [sign(voiceOf(l.label)), ...lakhCells([...l.values, l.total?.text])].join(' | '));
+    expect(lines).toContain('Average DSCR, all years 1.16 total cash available ÷ total debt service | Minimum DSCR 0.84 in 2027-28');
     expect(lines).toContain('3. Basis of computation and assumptions');
     expect(lines).toContain('Month | No. | Interest | Principal | Balance');
     expect(lines).toContain('Dec 2026 | 1 | 12,000 | 1,00,000 | 11,00,000');
@@ -634,7 +636,7 @@ describe('fictional case A with the lenders\' tests: the sensitivity analysis (D
     // The cash check runs on to the page after, under the running head that says so (D-DOC-41).
     expect(pages[3]).toContain('\nPromoters’ loans repaid, year-wise\n');
     expect(pages[4].split('\n')[0]).toBe('DSCR statement · Asha Traders · 2 Sensitivity analysis · Continued');
-    expect(pages[4]).toContain('Net cash after debt service −40,750 −69,000 59,500 3,30,750');
+    expect(pages[4]).toContain('Net cash after debt service −0.41 −0.69 0.60 3.31');
     expect(all).not.toMatch(/redone/);
     const word = (await docxLines(docxOf(doc, MADE))).lines.join('\n');
     expect(word).toContain('2. Sensitivity analysis');
@@ -755,16 +757,15 @@ describe('fictional case H: the past years from the books before the projected o
 });
 
 // Case H's past years before case A's, with the benchmarks typed (PAPER1f, Rahul's points 2 and 14). By hand (case A,
-// above): lowest 4,10,250… 5,83,000 ÷ 5,02,000 = 1.16 in 2027-28, below 1.25; average 1.45, below 1.50: both fall short.
+// above): lowest 4,10,250… 5,83,000 ÷ 5,02,000 = 1.16 in 2027-28, below 1.25; average 1.23 without 2029-30 (15,96,750 ÷ 12,97,000), below 1.50: both fall short.
 describe('fictional case H then A, benchmarks typed: the glance states the tests and the answers, the chapters the debt it can service, in every file', () => {
   const s: State = { ...WITH_H, target: { average: '1.5', minimum: '1.25' } }, { p, doc, lines } = build(s);
   const said = ['Maximum eligible loan', 'Term loan sought: ₹12,00,000', 'Cash available is stated before the increase in working capital and replacement capital expenditure.'];
   it('in the text: the tests on the glance, the limit in chapter 1, the shortfall in chapter 2', () => {
     const at1 = lines.lastIndexOf('1. Debt service coverage computation'), at2 = lines.lastIndexOf('2. Sensitivity analysis'), at3 = lines.lastIndexOf('3. Basis of computation and assumptions');
     const within = (l: string, from: number, to: number) => { const at = lines.indexOf(l, from); expect(at, l).toBeGreaterThan(from); expect(at, l).toBeLessThan(to); };
-    for (const l of ['Minimum DSCR (year of lowest DSCR, 2027-28): 1.16 ≥ 1.25 Falls short', 'Average DSCR (total cash available ÷ total debt service): 1.45 ≥ 1.50 Falls short',
-      // The full years' average beside the whole one: 11,86,500 ÷ 9,56,000 = 1.241.
-      'Average DSCR, full years: 1.24 Benchmark 1.50 all years counted: 1.45', 'Maximum eligible loan: ₹9,76,352 ₹12,00,000 sought']) within(l, 0, at1);
+    for (const l of ['Minimum DSCR (year of lowest DSCR, 2027-28): 1.16 ≥ 1.25 Falls short', 'Average DSCR (without 2029-30; 1.45 over all years): 1.23 ≥ 1.50 Falls short',
+      'Average DSCR: 1.23 Benchmark 1.50 without 2029-30; 1.45 over all years', 'Maximum eligible loan: ₹9,76,352 ₹12,00,000 sought']) within(l, 0, at1);
     for (const l of [...said, 'On projected cash flows: ₹9,76,352']) within(l, at1, at2);
     for (const l of [
       // DSCR8 B1, by hand from case A's cash above. Short in 2027-28: 1.25 × 5,02,000 − 5,83,000 = 44,500, PBDIT 44,500 ÷ 0.75 = 59,333,
@@ -782,9 +783,10 @@ describe('fictional case H then A, benchmarks typed: the glance states the tests
   });
   it('on the glance of the PDF, in the Word copy, and in the Excel copy as exact figures with no formula but the checks', async () => {
     const pages = await pdfPages(pdfOf(doc, MADE)), word = (await docxLines(docxOf(doc, MADE))).lines;
-    for (const t of ['Benchmarks 3 of 3 fall short of the benchmark', '1.16 ≥ 1.25 1.45 ≥ 1.50 ₹12,00,000 ≤ ₹9,76,352']) expect(pages[1]).toContain(t);
-    // Three past years and the largest loan, its two figures as tiles.
-    for (const t of ['Maximum eligible loan', 'On projected cash flows Term loan sought\n₹9,76,352 ₹12,00,000']) expect(pages[3]).toContain(t);
+    for (const t of ['Benchmarks 3 of 3 fall short of the benchmark', '1.16 ≥ 1.25 1.23 ≥ 1.50 ₹12,00,000 ≤ ₹9,76,352']) expect(pages[1]).toContain(t);
+    // The largest loan, its two figures as tiles, whole on one page.
+    const most = pages.find((x) => x.includes('On projected cash flows Term loan sought\n₹9,76,352 ₹12,00,000'))!;
+    for (const t of ['Maximum eligible loan', 'Cash available is stated before the increase in working capital and replacement capital expenditure.']) expect(most).toContain(t);
     for (const t of [...said, 'On projected cash flows | ₹9,76,352']) expect(word).toContain(t);
     expect(word.find((l) => l.startsWith('Minimum DSCR 1.16 ≥ 1.25 Falls short, year of lowest DSCR, 2027-28'))).toBeDefined();
     const bytes = xlsxOf(doc, MADE), book: Sheet[] = await workbook(bytes), glance = sheetOf(book, 'DSCR at a glance');
@@ -818,7 +820,7 @@ describe('Tripadi Enterprises, a moratorium with its interest added: the glance 
   const said = ['Amount repayable: ₹4,61,91,465: ₹4,22,30,000 disbursed and ₹39,61,465 of interest capitalised during the moratorium',
     'Headroom in 2028-29: about ₹7.14 lakh above the cash required for a DSCR of 1.25', 'Profit can fall by: about ₹9.54 lakh 7.9%, in 2028-29',
     'Interest rate can rise by: 2.37 points before a year falls to 1.25', 'Tax rate can rise to: 35.0% 2029-30 reaches 1.25 first', 'Depreciation can fall to: nil 2028-29 still 1.31',
-    'Average DSCR (total cash available ÷ total debt service): 1.88 ≥ 1.50', 'Average DSCR, full years: 1.68 Benchmark 1.50 all years counted: 1.88'];
+    'Average DSCR (without 2036-37; 1.88 over all years): 1.75 ≥ 1.50', 'Average DSCR: 1.75 Benchmark 1.50 without 2036-37; 1.88 over all years']; // 1.745629, the hand script's `last` below
   it('in the text, before the basis, each figure the hand script\'s', () => {
     const basis = lines.lastIndexOf('3. Basis of computation and assumptions');
     for (const l of said) {

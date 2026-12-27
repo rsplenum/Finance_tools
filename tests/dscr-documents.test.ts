@@ -68,7 +68,7 @@ describe('the workbook ties each DSCR to its two sides', () => {
       // Worked again from the two figures printed above it, never from the formula.
       expect(Number(data[at][i])).toBeCloseTo(Number(data[a][i]) / Number(data[b][i]), 9);
     }
-    expect(data.find((r) => r[0] === 'Average DSCR')![1]).toBeCloseTo(Number(data[at][cols[cols.length - 1]]), 2);
+    expect(data.find((r) => r[0] === 'Average DSCR, all years' || r[0] === 'Average DSCR')![1]).toBeCloseTo(Number(data[at][cols[cols.length - 1]]), 2);
     // The proposed and the existing loans' debt service add up to (B) in every year, each total checked by a formula.
     const debts = p.stack?.debts;
     expect(!!debts).toBe(e.case.id === 'machine' || e.case.id === 'firm');

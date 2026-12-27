@@ -11,19 +11,21 @@ import DATA from '../../../engine/data/dscr-officer.json';
 import DEFAULTS from '../../../engine/data/defaults.json';
 import REPO from '../../../engine/data/repo-rate.json';
 import { inr } from '../../../engine/util';
-import { HINT, STATE } from '../fields';
-import { CockpitDesk, CompareTable, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
+import { BUTTON, HINT, STATE } from '../fields';
+import { CockpitDesk, CompareTable, RepayWays, type CockpitAdapter, type CushionCell, type DeskLever, type Moved } from '../desk/Cockpit';
+import { brief } from '../desk/inputs';
 import { STANCES } from '../desk/stances';
 import { fieldOf, lakhFig, type BenchmarkText, type CheckRow } from '../board-model';
 import { VERSIONS_MOST, VERSION_NAME_MOST } from '../report/arrange';
 import { verdictWords } from '../verdict';
 import { ratio } from '../worked/Mend';
-import { lowerFirst } from '../clients/books';
 import { rupees } from '../money';
 import { termWords } from '../term';
-import { dscrCaseOf, drawsOut, type State } from './model';
+import { amountOf, dscrCaseOf, drawsOut, tidyAmount, type State } from './model';
+import { D } from './desk-words';
+import { W } from './words';
 import { targetRows } from './levers';
-import { PLANNED, SEAT_WORDS, STYLE_WORDS, applyDscrSeat, effectsOf, movesOf, said, sameSeat, trim, type DscrVersion } from './seat';
+import { PLANNED, SEAT_WORDS, STYLE_WORDS, applyDscrSeat, diagnosisOf, effectsOf, movesOf, said, sameSeat, trim, type DscrVersion } from './seat';
 import { WORDS, useStances, type StanceFor, type StanceSeat } from './stances';
 
 type Key = keyof DscrSeat;
@@ -76,37 +78,28 @@ export function cushionCells(f?: DscrFragility): CushionCell[] {
   const least = (r: DscrRoom) => Math.min(r.room, r.sooner?.room ?? Infinity), over = (r: DscrRoom) => (r.beyond && !r.sooner ? 'over ' : '');
   const drawings = f?.outgo?.of === 'drawings';
   const cell = (id: keyof DscrFragility, name: string, say: (n: number) => string): CushionCell => { const v = f?.[id];
-    return { id, name, ...(v ? { text: over(v) + (least(v) ? say(least(v)) : '0'), ...(tone[id] ? { tone: tone[id] } : {}) } : {}) }; };
-  return [cell('profit', 'Profit drop', (n) => `−${two(n)}%`), cell('rate', 'Interest rate rise', (n) => `+${two(n)}%`),
-    cell('outgo', f && !drawings ? 'Monthly cost rise' : 'Monthly drawings rise', (n) => `+${rupees(Math.floor(n))}`)];
+    return { id, name, ...(v ? { text: over(v) + say(least(v)), nil: !least(v), ...(tone[id] ? { tone: tone[id] } : {}) } : {}) }; };
+  return [cell('profit', 'Profit drop', (n) => (n ? `−${two(n)}%` : '0%')), cell('rate', 'Interest rate rise', (n) => `+${n ? two(n) : '0.0'}%`),
+    cell('outgo', f && !drawings ? 'Monthly cost rise' : 'Monthly drawings rise', (n) => (Math.floor(n) ? `+${rupees(Math.floor(n))}` : rupees(0)))];
 }
 
-/** What makes the largest loan fragile, from its own rooms; nothing for a stance that keeps some. */
-function fragileOf(f?: StanceSeat): string | undefined {
-  if (!f?.room || !f.meets || f.id !== 'aggressive') return undefined;
-  const cs = cushionCells(f.room).filter((x) => x.text !== undefined).map((x) => `${lowerFirst(x.name)} ${x.text}`);
-  return `Little margin of safety. A benchmark is missed once any of these is exceeded: ${cs.join(', ')}.`;
+/** An arrangement on its card: what it moves first, then the tenure, the instalment and the lowest year. */
+function factsOf(c: DscrCase, seat: DscrSeat): { facts: string[]; key: string } {
+  const n = trim(c, seat), at = { ...seatRead(c), ...n } as DscrSeat, way = dscrMethods(c, n).find((w) => w.style === (at.style ?? c.loan.style)), low = runSeat(c, n)?.statement.minimum;
+  return { key: JSON.stringify(Object.entries(n).sort()), facts: [
+    ...(n.amount === undefined ? [] : [`Loan ${brief(n.amount)}`]), `${at.tenure}m tenure`, ...(n.moratorium === undefined ? [] : [`${n.moratorium}m moratorium`]),
+    ...(n.ratePct === undefined ? [] : [`Rate ${n.ratePct}%`]), ...(n.profit === undefined ? [] : [`Profit ${brief(n.profit)}`]), ...(n.drawings === undefined ? [] : [`Drawings ${brief(n.drawings)}/mo`]),
+    ...(way ? [`${way.style === 'emi' ? 'EMI' : 'First'} ${brief(Math.round(way.first))}`] : []), ...(low ? [`Min DSCR ${ratio(low.dscr, c.target.minimum)}`] : [])] };
 }
 
 const MARK = (ok: boolean) => <span class={ok ? 'text-ok' : 'text-bad'}><span aria-hidden="true">{ok ? '✓' : '✗'}</span> {ok ? 'Meets' : 'Falls short'}</span>;
 
-/** The same loan repaid each way, side by side: a tap sets the method. */
+/** The same loan repaid each way: a tap sets the method. */
 function Methods({ c, a, held, put }: { c: DscrCase; a: DscrSeat; held: boolean; put: (k: DscrSeat) => void }) {
-  const rows = useMemo(() => dscrMethods(c, a), [c, a]), on = a.style ?? c.loan.style;
-  if (rows.length < 2) return null;
-  const least = Math.min(...rows.map((r) => r.interest));
-  return <fieldset class="cock-methods" data-testid="dscr-methods" disabled={held}>
-    <legend>Repayment methods compared</legend>
-    <div class="cock-wide"><table>
-      <thead><tr><th scope="col">Method</th><th scope="col">First instalment (₹)</th><th scope="col">Total interest (₹)</th><th scope="col">Lowest DSCR</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.style} data-testid={`dscr-method-${r.style}`} data-on={r.style === on || undefined}>
-        <th scope="row"><label><input type="radio" name="dscr-method" checked={r.style === on} onChange={() => put({ style: r.style })} />{STYLE_WORDS[r.style]}</label></th>
-        <td class="num">{inr(Math.round(r.first))}</td>
-        <td class="num" data-least={Math.round(r.interest) === Math.round(least) || undefined}>{inr(Math.round(r.interest))}</td>
-        <td class={`num ${r.meets ? 'text-ok' : 'text-bad'}`}>{r.minimum ? ratio(r.minimum.dscr, c.target.minimum) : '—'} <span aria-hidden="true">{r.meets ? '✓' : '✗'}</span><span class="sr-only">{r.meets ? 'Meets both benchmarks' : 'Falls short'}</span></td>
-      </tr>)}</tbody>
-    </table></div>
-  </fieldset>;
+  const rows = useMemo(() => dscrMethods(c, a), [c, a]), least = Math.min(...rows.map((r) => r.interest));
+  const per = (style: string) => (style === 'equal-principal' && c.loan.frequency === 'quarterly' ? '/quarter' : '/mo');
+  return <RepayWays pre="dscr" picked={a.style ?? c.loan.style} held={held} onPick={(v) => put({ style: v as DscrSeat['style'] })}
+    rows={rows.map((r) => ({ value: r.style, name: STYLE_WORDS[r.style], pay: `${rupees(Math.round(r.first))}${r.style === 'emi' ? '' : ' first'}${per(r.style)}`, cost: brief(Math.round(r.interest)), meets: r.meets, least: r.meets && r.interest === least }))} />;
 }
 
 /** The rate raised and the profit lowered by the steps lenders try, each run through the whole statement. */
@@ -129,20 +122,35 @@ const benchText = (s: State): BenchmarkText => ({ ...(Number(s.target.average) =
 export interface DscrTrial { s: State; ok: boolean; checks: CheckRow[] }
 export interface CockpitProps {
   s: State; update: (f: (s: State) => State) => void;
-  put: (s: State, changes: Moved[]) => void; used: Moved[]; undo: () => void; keep: () => void;
+  put: (s: State, changes: Moved[]) => void; used: Moved[];
   gated: boolean; mend: boolean; asks?: CockpitAdapter['asks']; why?: ComponentChildren;
   /** The answers as the sliders would leave them while they hold changes, for the notepad; nothing once they do not. */
   onTrial?: (t: DscrTrial | undefined) => void;
 }
 
-export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, why, onTrial }: CockpitProps) {
+/** A proprietor's or a firm's drawings at nil: the most a bank deducts first, asked on the spot. */
+function NoDrawings({ onSet }: { onSet: (t: string) => void }) {
+  const [t, setT] = useState(''), n = amountOf(t), bad = !!t.trim() && !(n !== undefined && n > 0);
+  return <div class="cock-callout" data-testid="dscr-no-drawings" role="note">
+    <p><span aria-hidden="true">⚠ </span>{D.noDrawings}</p>
+    <form onSubmit={(e) => { e.preventDefault(); if (t.trim() && !bad) onSet(tidyAmount(t)); }}>
+      <label><span>{D.drawingsBox}</span><span>₹<input id="fld-desk-drawings" class="num" type="text" inputMode="decimal" autoComplete="off" value={t} aria-invalid={bad || undefined}
+        onInput={(e) => setT((e.currentTarget as HTMLInputElement).value)} /></span></label>
+      <button type="submit" class={BUTTON}>{D.drawingsSet}</button>
+    </form>
+    {bad && <p role="alert" class="text-bad">{W.drawings.need}</p>}
+  </div>;
+}
+
+export function Cockpit({ s, update, put, used, gated, mend, asks, why, onTrial }: CockpitProps) {
   const key = useMemo(() => figuresOf(s), [s]), fig = key + JSON.stringify(s.target), c = useMemo(() => dscrCaseOf(s), [fig]);
   // The arrangement stands only on the figures it was made on: change an answer, and the cockpit is back at the plan.
   const [arr, setArr] = useState<{ on: string; a: DscrSeat }>({ on: '', a: PLANNED }), [locks, setLocks] = useState<DscrLock[]>([]), [picked, setPicked] = useState<string>();
   const a = arr.on === key ? arr.a : PLANNED, set = (n: DscrSeat) => setArr({ on: key, a: c ? trim(c, n) : PLANNED });
   const moved = Object.keys(a).length > 0, run = useMemo(() => (c ? runSeat(c, a) : undefined), [c, a]);
-  const checks = useMemo<CheckRow[]>(() => (c && run ? targetRows(run.statement, c.target, run.c).map((k) => { const d = k.id === 'average' ? START.average : START.minimum, at = k.id === 'average' ? c.target.average : c.target.minimum;
-    return at === d ? k : { ...k, byDefault: d.toFixed(2), looser: (at ?? d) < d }; }) : []), [c, run]);
+  const read = (r: ReturnType<typeof runSeat>): CheckRow[] => (c && r ? targetRows(r.statement, c.target, r.c).map((k) => { const d = k.id === 'average' ? START.average : START.minimum, at = k.id === 'average' ? c.target.average : c.target.minimum;
+    return at === d ? k : { ...k, byDefault: d.toFixed(2), looser: (at ?? d) < d }; }) : []);
+  const checks = useMemo(() => read(run), [c, run]), before = useMemo(() => (c ? read(runSeat(c)) : []), [c]);
   const [rested, setRested] = useState<{ on: DscrSeat; of?: DscrCase; room?: DscrFragility; stress: DscrStress[] }>();
   useEffect(() => { if (!c) return; const t = setTimeout(() => setRested({ on: a, of: c, room: dscrFragilityOf(c, a), stress: dscrStress(c, a) }), 180); return () => clearTimeout(t); }, [a, c]);
 
@@ -155,6 +163,8 @@ export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, w
   useEffect(() => () => onTrial?.(undefined), []);
   // What was used keeps what it moved in the statement beside it, as it read on the sliders.
   const [kept, setKept] = useState<{ of: Moved[]; effects: Moved[] }>();
+  const cards = useMemo(() => (c ? Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs, ...factsOf(c, f.asIs ? PLANNED : f.seat) }])) : {}), [c, st.seats]);
+  const diagnosis = useMemo(() => (c && !moved ? diagnosisOf(s, c) : undefined), [c, moved]);
   if (!c || !run) return null;
 
   const held = new Set<string>(locked.flatMap((k) => [...k.holds])), levers = leversOf(c, drawn, a, held, (k) => set({ ...a, ...k }));
@@ -169,18 +179,21 @@ export function Cockpit({ s, update, put, used, undo, keep, gated, mend, asks, w
       make: (name) => ({ id: `v${Date.now().toString(36)}`, name, seat: { ...seatRead(c), ...a } }) as DscrVersion,
       onList: (f) => update((t) => { const l = f(t.versions ?? []) as DscrVersion[]; return { ...t, versions: l.length ? l : undefined }; }),
       compare: () => <Compare c={c} vs={vs} seat={!moved || here ? undefined : a} /> },
-    stances: st.waits ? undefined : { words: WORDS, thin: fragileOf(stance && st.seats[stance.id]), found: Object.fromEntries(Object.entries(st.seats).map(([k, f]) => [k, { works: f.works, meets: f.meets, asIs: f.asIs }])), done: st.done, now: stance?.id, moved,
+    diagnosis,
+    // Drawings at nil lift every figure under them (UX-99.7): said over the arrangements, with the box that puts it right.
+    callout: drawn && !(a.drawings ?? seatRead(c).drawings) ? <NoDrawings onSet={(t) => update((x) => ({ ...x, drawings: t }))} /> : undefined,
+    stances: st.waits ? undefined : { words: WORDS, found: cards, done: st.done, now: stance?.id, moved,
       onPick: (id) => { const f = st.seats[id]; setPicked(id); if (f) set(f.asIs ? PLANNED : f.seat); },
       keeps: KEEPS.map((k) => ({ id: k.id, name: k.name, levers: [...k.levers], on: locks.includes(k.id),
         toggle: () => { if (!locks.includes(k.id)) set(without(a, k.holds)); setLocks(locks.includes(k.id) ? locks.filter((l) => l !== k.id) : [...locks, k.id]); } })) },
     asks,
     levers: [{ id: 'borrower', name: 'Yours to change', levers }],
-    under: <Methods c={c} a={a} held={held.has('style')} put={(k) => set({ ...a, ...k })} />,
     moved, onBack: () => set(PLANNED), onUse: () => { const n = applyDscrSeat(s, a); set(PLANNED); setKept({ of: n.changes, effects }); put(n.s, n.changes); },
-    ...(moved ? { changes: moves, effects } : { changes: used, effects: kept?.of === used ? kept.effects : undefined }), onUndo: undo, onKeep: keep,
-    checks, benchmarks: { fields: [...(c.target.average === undefined ? [] : [fieldOf('average', 'average DSCR', 'least', START.average, own)]), ...(c.target.minimum === undefined ? [] : [fieldOf('lowest', 'lowest DSCR', 'least', START.minimum, own)])], set: own,
+    ...(moved ? { changes: moves, effects } : { changes: used, effects: kept?.of === used ? kept.effects : undefined }),
+    checks, before, benchmarks: { fields: [...(c.target.average === undefined ? [] : [fieldOf('average', 'average DSCR', 'least', START.average, own)]), ...(c.target.minimum === undefined ? [] : [fieldOf('lowest', 'lowest DSCR', 'least', START.minimum, own)])], set: own,
       onSet: (n) => update((t) => ({ ...t, target: { average: n?.average ?? START.average.toFixed(2), minimum: n?.lowest ?? START.minimum.toFixed(2) } })) },
     cushion: { waiting: !room, cells: cushionCells(room?.room) },
+    ways: <Methods c={c} a={a} held={held.has('style')} put={(k) => set({ ...a, ...k })} />,
     more: <Stress rows={room?.stress ?? rested?.stress ?? []} c={c} />,
     foot: <details class="cock-fold" data-testid="dscr-limits">
       <summary><span>Limits on the sliders</span></summary>

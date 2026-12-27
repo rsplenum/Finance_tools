@@ -78,7 +78,8 @@ export function Ways<W extends Way>({ ways, tid, use, onUse, onLeast, h, testid,
  * top. Its whole head and where it takes the figure are its accessible name and value. */
 export interface DeskLever { id: string; head: string; short: string; m: BoardMove; value: number; set: (n: number) => void;
   /** The lever lowers the figure the knob shows. */ down?: boolean; /** One key press, in the lever's own unit. */ step?: number;
-  /** Kept as entered: it stands on the desk at its figure and does not move. */ held?: boolean }
+  /** Kept as entered: it stands on the desk at its figure and does not move. */ held?: boolean;
+  /** It stands off the figure entered. */ moved?: boolean }
 
 function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   const { id, head, short, m, value, set, down = false, step = 1, held = false } = x;
@@ -95,7 +96,7 @@ function Fader({ x, pre }: { x: DeskLever; pre: string }) {
   const page = Math.max(step, Math.round((hi - lo) / 10 / step) * step);
   const keys: Record<string, () => void> = { ArrowUp: () => by(step), ArrowRight: () => by(step), ArrowDown: () => by(-step), ArrowLeft: () => by(-step),
     PageUp: () => by(page), PageDown: () => by(-page), Home: () => set(down ? hi : lo), End: () => set(down ? lo : hi) };
-  return <div role="listitem" data-testid={`${pre}-lever-${id}`} data-held={held || undefined} class="fader">
+  return <div role="listitem" data-testid={`${pre}-lever-${id}`} data-held={held || undefined} data-moved={x.moved || undefined} class="fader">
     <span aria-hidden="true" class="fader-val num">{m.fig?.n.startsWith('₹') ? <><i>₹</i>{m.fig.n.slice(1)}</> : m.fig?.n ?? m.move}<small>{m.fig?.unit ?? ' '}</small></span>
     <div ref={rail} id={`${pre}-slider-${id}`} class="fader-rail" role="slider" aria-orientation="vertical" aria-label={head}
       aria-valuemin={lo} aria-valuemax={hi} aria-valuenow={down ? hi + lo - value : value} aria-valuetext={`${held ? 'Kept as entered' : m.move}: ${m.to}`}

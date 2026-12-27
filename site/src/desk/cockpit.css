@@ -18,7 +18,6 @@
 .cock-name:focus { outline: none; border-bottom-style: solid; border-bottom-color: var(--focus); box-shadow: 0 1px 0 var(--focus); }
 .cock-x { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-left: 0.25rem; border-radius: 999px; font-size: 1.125rem; line-height: 1; color: var(--ink-muted); }
 .cock-x:hover { background: color-mix(in oklch, var(--ink) 8%, transparent); color: var(--ink); }
-.cock-gone { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; font-size: 0.875rem; color: var(--ink-muted); }
 
 /* Versions side by side: the figure's name stays put while the versions slide under a finger. */
 .cock-compare { margin-top: 0.75rem; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: 12px; }
@@ -34,14 +33,38 @@
 .cock-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .cock-card { display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; min-height: 3.5rem; padding: 0.5rem 0.625rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); text-align: left; color: var(--ink); }
 .cock-card b { font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
-.cock-card span { font-size: 0.75rem; line-height: 1.3; letter-spacing: -0.01em; color: var(--ink-muted); }
+.cock-card span { font-size: 0.75rem; line-height: 1.35; letter-spacing: -0.01em; color: var(--ink); }
+.cock-card .cock-state { color: var(--ink-muted); }
+.cock-card[data-state='short'] .cock-state { color: var(--warn); }
+.cock-card[data-state='works'] .cock-state { color: var(--good); }
 .cock-card:hover:not(:disabled) { border-color: var(--ink-muted); }
 .cock-card[aria-pressed='true'] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
 .cock-card:disabled { cursor: default; }
 .cock-reason { margin-top: 0.375rem; max-width: 36rem; font-size: 0.9375rem; font-weight: 550; line-height: 1.45; color: var(--bad); }
-.cock-said { margin-top: 0.5rem; min-height: 1.25rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
-.cock-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin-top: 0.375rem; font-size: 0.8125rem; color: var(--ink-muted); }
-.cock-keep > span { margin-right: 0.25rem; white-space: nowrap; }
+.cock-said { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
+/* Why the case falls short, in a sentence or two: the first thing read. */
+.cock-diagnosis { margin-top: 0.5rem; padding-left: 0.75rem; border-left: 2px solid var(--bad); font-size: 0.9375rem; line-height: 1.5; color: var(--ink); }
+/* A figure left at nil that makes everything under it read too high, with its box (UX-99.7). */
+.cock-callout { display: grid; gap: 0.5rem; margin-top: 0.75rem; padding: 0.75rem; border: 1px solid var(--warn); border-radius: 12px; background: color-mix(in oklch, var(--warn) 8%, transparent); }
+.cock-callout > p { font-size: 0.875rem; line-height: 1.45; color: var(--ink); }
+.cock-callout form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 0.875rem; }
+.cock-callout label { display: flex; flex: 1 1 14rem; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+.cock-callout label > span:last-child { display: flex; align-items: center; gap: 0.25rem; min-width: 0; padding-left: 0.625rem; border: 1px solid var(--field-line, var(--ink-muted)); border-radius: 8px; background: var(--field); }
+.cock-callout input { width: 6.5rem; min-width: 0; height: 2.75rem; padding: 0 0.5rem; border: 0; background: transparent; font-size: 1rem; color: var(--ink); }
+/* What is being tried (UX-99.2b): one height with or without a trial, so no slider moves under a finger. */
+.cock-trial { display: grid; align-content: space-between; gap: 0.5rem; min-height: 6.75rem; margin-top: 0.75rem; padding: 0.625rem 0.75rem; border: 1px solid var(--line); border-radius: 12px; }
+.cock-trial[data-on] { border-color: var(--ink); }
+.cock-trial:focus { outline: none; }
+.cock-trial-say { font-size: 0.8125rem; line-height: 1.4; color: var(--ink-muted); }
+.cock-trial[data-on] .cock-trial-say { color: var(--ink); }
+.cock-trial .cock-buttons :disabled { opacity: 0.45; cursor: default; }
+/* The levers kept as entered: one closed row. */
+.cock-locks { margin-top: 0.375rem; }
+.cock-locks > summary { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; cursor: pointer; list-style: none; font-size: 0.8125rem; color: var(--ink); }
+.cock-locks > summary::-webkit-details-marker { display: none; }
+.cock-locks > summary::after { content: ''; width: 0.4375rem; height: 0.4375rem; margin: 0 0.25rem 0 auto; border-right: 1.5px solid var(--ink-muted); border-bottom: 1.5px solid var(--ink-muted); transform: translateY(-2px) rotate(45deg); }
+.cock-locks[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.cock-keep { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; padding-bottom: 0.25rem; font-size: 0.8125rem; color: var(--ink-muted); }
 @container (max-width: 26rem) { .cock-keep { gap: 0.25rem; font-size: 0.75rem; } .cock-keep .cock-chip { padding-inline: 0.5625rem; white-space: nowrap; font-size: 0.75rem; } }
 .cock-chip { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 1.75rem; padding: 0 0.625rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); }
 .cock-chip[aria-pressed='true'] { border-color: var(--ink); background: color-mix(in oklch, var(--ink) 7%, transparent); }
@@ -52,8 +75,10 @@
   .cock-card b { font-size: 0.8125rem; }
 }
 
-/* The sliders: names in whole words, never broken inside one. */
-.cock-desk { margin-top: 1rem; }
+/* The sliders: names in whole words, never broken inside one; one that stands off the figure entered has its figure and name in full ink. */
+.cock-desk { margin-top: 0.5rem; }
+.cock-desk .fader[data-moved] .fader-name { font-weight: 650; color: var(--ink); }
+.cock-desk .fader[data-moved] .fader-rail { border-radius: 10px; background: color-mix(in oklch, var(--ink) 8%, transparent); box-shadow: inset 0 0 0 1.5px var(--ink); }
 .cock-desk .fader-desk, .cock-stress .fader-desk { max-width: none; margin-top: 0; }
 /* A long name's slider has the wider column, so no two names meet (UX-96.9). */
 .cock-desk .fader-desk { --long: 1.4fr; --mid: 1.1fr; grid-template-columns: var(--cols); }
@@ -63,8 +88,8 @@
   .cock-desk .fader-desk { --long: 1.7fr; --mid: 1.25fr; }
   .cock-desk .fader-desk[data-n='9'] :is(.fader-name, .fader-group-name) { letter-spacing: -0.03em; } }
 
-/* The count and the two ways on: room held for the buttons, so nothing under them moves as a slider does. */
-.cock-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; min-height: 2.75rem; margin-top: 0.75rem; }
+/* The verdict, straight under the sliders. */
+.cock-act { margin-top: 0.75rem; }
 .cock-count { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; }
 .cock-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .cock-buttons:empty { display: none; }
@@ -91,13 +116,14 @@
 .cock-moves .cock-effects dt { color: var(--ink-muted); }
 
 /* The eight ratios as one grid of cells parted by hairlines, each with its benchmark to step under it. */
-.cock-ratios { margin-top: 1.25rem; }
+.cock-ratios { margin-top: 0.625rem; }
 /* A ratio a line (UX-96.7): its name, the figure, the benchmark to step; two columns, and on a phone the benchmark goes under. */
 .cock-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
 .cock-grid > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 5.75rem; align-items: center; column-gap: 0.375rem; min-width: 0; min-height: 1.8125rem; padding: 0 0.125rem 0 0.75rem; background: var(--surface); }
 .cock-ratio { font-size: 0.78125rem; line-height: 1.2; color: var(--ink-muted); }
 .cock-value { display: flex; align-items: baseline; gap: 0.25em; font-size: 0.9375rem; font-weight: 650; line-height: 1.25; white-space: nowrap; }
 .cock-value > span[aria-hidden] { font-size: 0.8125rem; }
+.cock-aside { grid-column: 1 / -1; font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
 .cock-step, .cock-level { white-space: nowrap; }
 .cock-step { display: flex; align-items: center; justify-content: flex-end; font-size: 0.8125rem; color: var(--ink-muted); }
 .cock-step button { display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 8px; font-size: 1rem; line-height: 1; color: var(--ink); }
@@ -124,11 +150,13 @@
 .cock-cushion dl > div { padding: 0.625rem 0.75rem; background: var(--surface); }
 .cock-cushion dt { font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
 .cock-cushion dd { margin: 0; font-size: 1.125rem; font-weight: 650; line-height: 1.35; color: var(--ink); }
-.cock-cushion small { display: inline-block; margin-left: 0.4em; font-size: 0.75rem; font-weight: 500; }
+.cock-cushion small { display: block; font-size: 0.75rem; font-weight: 500; }
 .cock-cushion [data-tone='thin'] { background: var(--color-bad-tint); }
 .cock-cushion [data-tone='thin'] dd { color: var(--bad); }
 .cock-cushion [data-tone='low'] { background: var(--color-warn-tint); }
 .cock-cushion [data-tone='low'] dd { color: var(--warn); }
+
+.cock-floor { margin-top: 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--ink); }
 
 /* A quiet fold: a hairline, its words, a chevron. */
 .cock-fold { margin-top: 0.75rem; border-top: 1px solid var(--line); }
@@ -149,6 +177,7 @@
 .cock-way { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem 1rem; align-items: baseline; padding: 0.75rem 0.875rem; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); text-align: left; font-size: 0.8125rem; line-height: 1.4; color: var(--ink); }
 .cock-way > :nth-child(2n) { justify-self: end; text-align: right; }
 .cock-way:hover { box-shadow: inset 0 0 0 1px var(--ink-muted); }
+.cock-way:disabled { opacity: 0.55; cursor: default; }
 .cock-way[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--ink); }
 .cock-way b { font-size: 0.875rem; font-weight: 600; white-space: nowrap; }
 .cock-pay { font-size: 0.9375rem; font-weight: 650; white-space: nowrap; }
@@ -188,21 +217,3 @@
 .check-tabs button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 4px; }
 .check-cover { container-type: inline-size; margin: 1.25rem 0 1.5rem; }
 
-/* The ways to repay (DESK-DSCR): a row a way under one head, the one in hand marked. */
-.cock-methods { min-width: 0; margin: 1.5rem 0 0; padding: 0; border: 0; }
-/* Larger text: the table scrolls in its own box, never the page. */
-.cock-wide { position: relative; overflow-x: auto; }
-.cock-methods legend { padding: 0; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
-.cock-methods table { width: 100%; margin-top: 0.5rem; border-collapse: collapse; font-size: 0.8125rem; color: var(--ink); }
-.cock-methods th, .cock-methods td { padding: 0 0.5rem; text-align: right; }
-.cock-methods thead th { padding-bottom: 0.375rem; vertical-align: bottom; font-weight: 500; font-size: 0.75rem; line-height: 1.3; color: var(--ink-muted); }
-.cock-methods :is(th, td):first-child { padding-left: 0; text-align: left; }
-.cock-methods tbody tr { border-top: 1px solid var(--line); }
-.cock-methods tbody tr[data-on] { background: var(--surface); font-weight: 600; }
-.cock-methods tbody th { font-weight: inherit; }
-.cock-methods td { white-space: nowrap; }
-.cock-methods label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding-left: 0.5rem; line-height: 1.25; cursor: pointer; }
-.cock-methods input { flex: none; accent-color: var(--ink); width: 1rem; height: 1rem; margin: 0; }
-.cock-methods [data-least] { text-decoration: underline; text-decoration-color: var(--good); text-underline-offset: 0.25rem; text-decoration-thickness: 2px; }
-.cock-methods[disabled] table { opacity: 0.55; }
-.cock-methods[disabled] label { cursor: default; }
