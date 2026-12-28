@@ -47,7 +47,7 @@ export function assumedLines(doc: Doc, boxOf: (what: string) => string | undefin
 }
 
 /** The one-page summary, by the name each tool's paper gives it: the report's project, the CMA's limit. */
-const GLANCE = new Set(['Project at a glance', 'CMA at a glance', 'DSCR at a glance']);
+const GLANCE = new Set(['Project at a glance', 'CMA at a glance', 'DSCR at a glance', 'Eligibility at a glance']);
 /** A chapter with no number, by a word or two on the bar, so that no chip is cut on a phone (Rahul, 27-12-2026, UX-99.5b); its page keeps the whole heading. */
 const CHIPS: Record<string, string> = {
   'Borrower and loan particulars': 'Particulars', 'Limits sought and assessed': 'Limits', 'Operating statement and balance sheet': 'Statements',
