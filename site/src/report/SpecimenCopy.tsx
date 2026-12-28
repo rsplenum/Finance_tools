@@ -8,7 +8,8 @@ import type { ComponentChildren } from 'preact';
 import type { Block, Cell, Composed, Span } from '../../../engine/report-compose';
 import { keepYears } from '../fields';
 
-const hasText = (s?: Span[]) => !!s?.some((p) => p.t !== 'br' && p.s.trim());
+/** Something to read: a lone pair of quotes or a ditto mark is none, since on a screen it reads as an empty answer. */
+const hasText = (s?: Span[]) => !!s?.some((p) => p.t !== 'br' && /[^\s"“”″]/.test(p.s));
 
 function Spans({ s, marked }: { s?: Span[]; marked: boolean }) {
   return <>{(s ?? []).map((p) => {
@@ -61,30 +62,54 @@ function unitOnce(b: Extract<Block, { kind: 'table' | 'picture' }>): Extract<Blo
   return { ...b, head, rows };
 }
 
+/** A ratio's first cell in two parts (UX-103): its name and how it reads stay beside the years; what it measures goes under the table. */
+const lines = (c: Cell): Cell[] => c.reduce<Cell[]>((out, p) => { if (p.t === 'br') out.push([]); else out[out.length - 1].push(p); return out; }, [[]]);
+/** "≥ 1.10" and "≤ 4.00" stay on one line in a narrow cell. */
+const held = (c: Cell): Cell => c.map((p) => (p.t === 'br' ? p : { ...p, s: p.s.replace(/^ $/, '\u00a0') }));
+function ratioWords(b: Extract<Block, { kind: 'table' | 'picture' }>): { b: typeof b; says: [Cell, Cell][] } {
+  if (b.name !== 'ratios') return { b, says: [] };
+  const says: [Cell, Cell][] = [], br: Span = { t: 'br' };
+  const rows = b.rows.map((w) => {
+    if (w.kind) return w;
+    const [name, reads, what, ...why] = lines(w.cells[0]);
+    if (what) says.push([name, what]);
+    return { ...w, cells: [[name, held(reads), ...why].filter(Boolean).flatMap((l, i) => (i ? [br, ...l] : l)), ...w.cells.slice(1)] };
+  });
+  return { b: { ...b, rows }, says };
+}
+
+/** Rows enough that the heads leave the screen before the last of them: these keep their heads in view (pin-head.ts). */
+const LONG = 8;
+
 function Table({ b: given, marked }: { b: Extract<Block, { kind: 'table' | 'picture' }>; marked: boolean }) {
-  const b = unitOnce(given), signs = b.rows.filter((w) => sign(w.cells[0] ?? []) !== w.cells[0]).length > 3;
+  const { b, says } = ratioWords(unitOnce(given)), signs = b.rows.filter((w) => sign(w.cells[0] ?? []) !== w.cells[0]).length > 3;
   const label = [b.no, ...(b.title ?? []).map((p) => (p.t === 'br' ? ' ' : p.s))].filter(Boolean).join(' ');
-  // A column of figures (every cell a figure, a dash or empty) is set right and kept on one line; a column of words wraps.
-  const figs = (b.rows[0]?.cells ?? b.head).map((_, i) => i > 0 && b.rows.every((w) => (w.cells[i] ?? []).every((p) => p.t === 'fig' || p.t === 'br' || !/[^\s—–-]/.test(p.s))));
+  // A column of figures (every cell a figure, a dash, a ratio's ↓ or ↑ before its figure, or empty) is set right and kept on one line; a column of words wraps.
+  const figs = (b.rows[0]?.cells ?? b.head).map((_, i) => i > 0 && b.rows.every((w) => (w.cells[i] ?? []).every((p) => p.t === 'fig' || p.t === 'br' || !/[^\s—–↓↑-]/.test(p.s))));
   // Two columns of words or more beside the label: on a phone each row stands as a block, its column's name before each entry.
   const words = b.head.length > 2 && figs.filter((f) => !f).length > 2;
   const long = (c: Cell) => c.map((p) => (p.t === 'br' ? ' ' : p.s)).join('').length > 14;
-  const cell = (c: Cell, i: number, head: boolean, kind?: string) => {
+  const cell = (given: Cell, i: number, head: boolean, kind?: string) => {
+    const c = hasText(given) ? given : [];
     const cls = `px-2 py-1 align-top ${i ? '' : 'bg-paper '}${figs[i] ? 'text-right figure whitespace-nowrap' : 'text-left'} ${kind === 'total' ? 'border-t border-on-paper/40 font-semibold' : ''} ${kind === 'mark' ? 'italic' : ''}`;
-    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold max-sm:whitespace-normal`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}>{words && i > 0 && hasText(c) && <span class="text-paper-muted sm:hidden">{b.head[i]?.map((p) => (p.t === 'br' ? ' ' : p.s)).join('')}: </span>}{i === 0 && !words && long(c) ? <span class="whole-label"><Spans s={signs ? sign(c) : c} marked={marked} /></span> : <Spans s={i === 0 && signs ? sign(c) : c} marked={marked} />}</td>;
+    return head || kind === 'head' ? <th scope="col" class={`${cls} font-semibold max-sm:whitespace-normal`}>{<Spans s={c} marked={marked} />}</th> : <td class={cls}>{words && i > 0 && hasText(c) && <span class="text-paper-muted sm:hidden">{b.head[i]?.map((p) => (p.t === 'br' ? ' ' : p.s)).join('')}: </span>}{i === 0 && !words && long(c) ? <span class="whole-label">{says.length ? lines(c).map((l, n) => <span class={n ? 'block text-paper-muted' : 'block font-semibold'}><Spans s={l} marked={marked} /></span>) : <Spans s={signs ? sign(c) : c} marked={marked} />}</span> : <Spans s={i === 0 && signs ? sign(c) : c} marked={marked} />}</td>;
   };
   return (
     <div class="space-y-2">
       {hasText(b.title) && <p class="font-semibold text-on-paper">{b.no && <><span class="mr-2 text-paper-muted">{b.no}</span>{' '}</>}<Spans s={b.title} marked={marked} /></p>}
       {!words && <p data-swipe class={`swipe-line${figs.length > 4 ? ' swipe-likely' : ''}`} aria-hidden="true"><span class="swipe-touch">Swipe</span><span class="swipe-mouse">Scroll</span> for {/^20\d\d/.test(b.head[1]?.[0]?.t === 'br' ? '' : b.head[1]?.[0]?.s ?? '') ? 'more years' : 'more columns'} →</p>}
-      <div data-whole-cols={words ? undefined : ''} class="overflow-x-auto" tabindex={0} role="region" aria-label={label || 'Table'}>
+      <div data-pin-head={!words && b.head.length > 0 && b.rows.length >= LONG ? '' : undefined}><div data-whole-cols={words ? undefined : ''} class="overflow-x-auto" tabindex={0} role="region" aria-label={label || 'Table'}>
         <table class={`min-w-full text-sm ${words ? 'words-table' : 'pin-table'}`}>
           {b.head.length > 0 && <thead class="border-b border-on-paper/40"><tr>{b.head.map((c, i) => cell(c, i, true))}</tr></thead>}
           <tbody>{b.rows.map((w) => <tr>{w.cells.map((c, i) => cell(c, i, false, w.kind))}</tr>)}</tbody>
         </table>
-      </div>
+      </div></div>
       {b.axis && <p class="text-sm text-paper-muted"><Spans s={b.axis[0]} marked={marked} /> · <Spans s={b.axis[1]} marked={marked} /></p>}
       {hasText(b.note) && <p class="max-w-[30em] text-sm text-paper-muted"><Spans s={b.note} marked={marked} /></p>}
+      {says.length > 0 && <details class="text-sm">
+        <summary class="cursor-pointer py-3 font-semibold text-on-paper">Meaning of each ratio</summary>
+        <dl class="grid gap-x-8 gap-y-3 pt-1 pb-2 sm:grid-cols-2">{says.map(([a, v]) => <div><dt class="font-semibold text-on-paper"><Spans s={a} marked={marked} /></dt><dd class="text-pretty text-paper-muted"><Spans s={v} marked={marked} /></dd></div>)}</dl>
+      </details>}
     </div>
   );
 }

@@ -110,6 +110,9 @@ export interface ComposeInput {
   keep?: string[];
   /** Paragraphs the owners rewrote, by their name in the chapter (PR-29), and the chapters they add (PR-30): before the declaration. */
   edits?: Record<string, TextEdit>; own?: OwnChapter[];
+  /** The specimen on the website, never an issued paper: a cell that repeats the one above says it in full, since on a screen
+   *  the ditto mark reads as an empty pair of quotes, and one owner's share is said as "The proprietor’s contribution is …". */
+  web?: boolean;
 }
 /** The levels of report, from the short to the fullest: one engine, each level choosing its chapters and parts. */
 export type LevelId = 'basic' | 'advanced' | 'professional';
@@ -238,6 +241,7 @@ type Slot = { t: 'text' | 'fig' | 'typed'; s: string } | Span[];
 type Extra = Record<string, Slot | undefined>;
 
 class Composer {
+  web = false;
   used = new Set<string>();
   needs: string[] = [];
   conds: Record<Condition, boolean>;
@@ -683,7 +687,7 @@ class Composer {
     return [
       ...this.story.promoters.map((q): Block => ({ ...this.mark(p), kind: 'facts', title: [typed(q.name)],
         rows: ([[s('role'), typedCell(q.role)], [s('past'), typedCell(q.past)], [s('brings'), typedCell(q.brings)]] as [Cell, Cell][]).filter(([, v]) => v.length) })),
-      this.para('promoters.share'),
+      this.para('promoters.share', this.web && this.conds.one ? 'web' : 'text'),
       this.facts('table.enterprise', this.say('table.enterprise', 'title'), this.story.enterprise),
       this.para('fact.privacy'),
     ];
@@ -990,6 +994,8 @@ class Composer {
     }
     return { ...this.mark(p), kind: 'table', name: 'ratios', title: s('title'), note: s('note'), head: [s('head.what'), ...fys.map((f) => fig(f))], rows: out };
   }
+  /** A cell under one that says the same: a ditto on the paper, the words again on the website. */
+  under(s: string, above?: string): Cell { return this.web ? typedCell(s) : dittoCell(s, above); }
   casesChapter(): (Block | undefined)[] {
     const id = 'picture.three-cases', p = this.piece(id) as Piece, s = (k: string) => this.say(id, k) ?? [];
     const tid = 'table.cases', tp = this.piece(tid) as Piece, t = (k: string) => this.say(tid, k) ?? [];
@@ -1099,7 +1105,7 @@ class Composer {
     const dl = 'declaration', dp = this.piece(dl) as Piece, d = (k: string) => this.say(dl, k) ?? [];
     return [
       this.para('close'),
-      { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c], i, all) => ({ cells: [typedCell(a), dittoCell(b, all[i - 1]?.[1]), typedCell(c)] })) },
+      { ...this.mark(op), kind: 'table', title: t('title'), head: [t('head.what'), t('head.who'), t('head.by')], rows: this.story.open.map(([a, b, c], i, all) => ({ cells: [typedCell(a), this.under(b, all[i - 1]?.[1]), typedCell(c)] })) },
       { ...this.mark(pa), kind: 'table', title: q('title'), head: [q('head.what'), q('head.date')], rows: this.story.papers.map((k) => ({ cells: [typedCell(k.what), typedCell(k.date)] })) },
       this.para('is-and-is-not', 'is', { head: 'is.title' }),
       { ...this.mark(dp), kind: 'para', head: d('title'), spans: d('text') },
@@ -1183,7 +1189,7 @@ class Composer {
     const id = 'table.machines', p = this.piece(id), s = (k: string) => this.say(id, k) ?? [];
     const ph = 'photos', pp = this.piece(ph), q = (k: string) => this.say(ph, k) ?? [];
     return [
-      p && { ...this.mark(p), kind: 'table', head: [s('head.what'), s('head.does'), s('head.priced')], rows: this.story.machines.map(([a, b, c], i, all) => ({ cells: [typedCell(a), typedCell(b), dittoCell(c, all[i - 1]?.[2])] })) },
+      p && { ...this.mark(p), kind: 'table', head: [s('head.what'), s('head.does'), s('head.priced')], rows: this.story.machines.map(([a, b, c], i, all) => ({ cells: [typedCell(a), typedCell(b), this.under(c, all[i - 1]?.[2])] })) },
       pp && { ...this.mark(pp), kind: 'list', title: q('title'), items: (this.story.photos.length ? this.story.photos : ['']).map((c) => ({ spans: [...(c ? [typed(c), { t: 'br' } as Span] : []), ...q('none')] })) },
     ];
   }
@@ -1230,11 +1236,13 @@ function prepare(c: ComposeInput): Composer | Needs | Blocked {
 export function composeReport(c: ComposeInput): Composed | Needs | Blocked {
   const m = prepare(c);
   if (!(m instanceof Composer)) return m;
+  m.web = !!c.web;
   const first = m.chapterDefs().map((d) => m.chapter(d));
   // REV46 (UX-46.4): a chapter with nothing to say from the answers is not printed, and the rest are numbered without a gap:
   // put together again without it, so every "Chapter 6" in the words names the chapter as printed. Its needs still stand.
   const empty = first.filter((ch) => !ch.blocks.length && !/^[A-Z]$/.test(ch.no) && !c.keep?.includes(ch.id)).map((ch) => ch.id);
   const k = empty.length ? new Composer(m.x, m.r, m.story, m.trade, m.worth, m.cases, m.statements, m.tier, m.months, new Set(empty), m.filing, m.own) : m;
+  k.web = m.web;
   const cover = k.cover(), summary = k.summary().filter((b) => !hollow(b)), chapters = k === m ? first : k.chapterDefs().map((d) => k.chapter(d));
   if (k !== m) for (const n of m.needs) if (!k.needs.includes(n)) k.needs.push(n);
   return { cover, summary, chapters: withEdits(chapters, c.edits), reading: k.conds['reading.comfortable'] ? 'comfortable' : k.conds['reading.tight'] ? 'tight' : 'short', used: [...k.used].sort(), missing: k.needs };

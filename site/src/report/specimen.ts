@@ -29,7 +29,7 @@ export const SPECIMEN_STATES: Record<SpecimenId, ReportState> = {
     ],
     sellFrom: '2027-04', variablePct: '40', fixedMonth: '1.3 L', loan: { ...EMPTY.loan, amount: '26 L', ratePct: '10.5', disbursed: '2026-11' },
     years: '6', wcBy: 'worked', security: 'neither',
-    doc: { name: 'Nirmal Linen Care', activity: 'Commercial laundry', address: 'Example nagar, Indore', lender: '', preparedBy: '' },
+    doc: { name: 'Nirmal Linen Care', activity: 'Commercial laundry', address: 'Sanwer Road Industrial Area, Indore', lender: '', preparedBy: '' },
   },
   boxes: {
     ...EMPTY, mode: 'simple', borrower: 'firm', cost: { ...EMPTY.cost, building: '12 L', machinery: '36 L' },
@@ -39,7 +39,7 @@ export const SPECIMEN_STATES: Record<SpecimenId, ReportState> = {
     ],
     sellFrom: '2027-04', variablePct: '68', fixedMonth: '1.6 L', loan: { ...EMPTY.loan, amount: '34 L', ratePct: '10.5', disbursed: '2026-11' },
     years: '6', wcBy: 'worked', security: 'neither',
-    doc: { name: 'Sahyadri Corrugators', activity: 'Corrugated boxes', address: 'Example MIDC, Ahilyanagar', lender: '', preparedBy: '' },
+    doc: { name: 'Sahyadri Corrugators', activity: 'Corrugated boxes', address: 'MIDC Industrial Area, Ahilyanagar', lender: '', preparedBy: '' },
   },
 };
 const TRADE: Record<SpecimenId, TradeRules> = { snacks: MANUFACTURING as TradeRules, boxes: MANUFACTURING as TradeRules, laundry: SERVICE as TradeRules };
@@ -65,7 +65,7 @@ export function specimenInput(id: SpecimenId, s: ReportState = SPECIMEN_STATES[i
 }
 
 export function specimen(id: SpecimenId): Composed {
-  const c = composeReport(specimenInput(id));
+  const c = composeReport({ ...specimenInput(id), web: true });
   if ('needs' in c || 'blocked' in c) throw new Error(`The ${id} specimen does not compose: ${JSON.stringify(c)}`);
   return c;
 }

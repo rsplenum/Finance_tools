@@ -360,12 +360,12 @@
       ],
       "why": {
         "this": "The partners know both sides of a box: how it is made, and what a factory’s buyer asks of it. Factories in the area buy most of their boxes from plants a day’s drive away and wait for them; a plant inside the area can deliver the same day.",
-        "here": "Example MIDC has some sixty factories making parts, food and medicines, most of which ship in corrugated boxes. The plot is on the area’s main road, close to the paper dealers in the city.",
+        "here": "The factories in the MIDC industrial area make parts, food and medicines, most of which ship in corrugated boxes. The plot is on the area’s main road, close to the paper dealers in the city.",
         "now": "Two factories have put their orders in writing (Chapter 3), the shed on the leased plot can be ready by January 2027, and the machine maker’s quotation holds until February 2027."
       },
       "buyers": [
         {
-          "who": "An auto-parts maker in Example MIDC",
+          "who": "An auto-parts maker in the MIDC industrial area",
           "firm": "order",
           "said": "Purchase order for 8,000 kg of five-layer boxes a month for a year, from the first sale",
           "date": "04-11-2026"
@@ -428,7 +428,7 @@
       "site": [
         [
           "Land",
-          "A plot in Example MIDC leased to the firm, lease dated 15-10-2026"
+          "A plot in the MIDC industrial area leased to the firm, lease dated 15-10-2026"
         ],
         [
           "Building",
@@ -619,7 +619,7 @@
         ]
       ],
       "photos": [
-        "The plot in Example MIDC",
+        "The plot in the MIDC industrial area",
         "The single facer, from the maker’s brochure",
         "Sample boxes from the maker’s trial"
       ],
@@ -640,7 +640,7 @@
           "name": "Farida Shaikh",
           "role": "Proprietor · runs the unit, sales to hotels and hospitals",
           "past": "Ten years as housekeeping supervisor at a hotel in Indore, in charge of its linen and its outside laundry.",
-          "brings": "The promoters’ contribution, from savings and the sale of a plot"
+          "brings": "Savings and the sale of a plot"
         }
       ],
       "enterprise": [
@@ -663,8 +663,8 @@
       ],
       "why": {
         "this": "Hotels and small hospitals in Indore send their linen to outside laundries but complain of late returns and torn sheets. Farida has run the buying side of that work and knows what the buyers check.",
-        "here": "Example nagar is on the ring road, within a short drive of the hotels near the station and the hospitals on the bypass; a laundry needs a daily pickup and drop, so distance is the cost.",
-        "now": "Two buyers have written to say they would send linen (Chapter 3); a shed on the ring road is offered on rent from January 2027."
+        "here": "Sanwer Road Industrial Area is within a short drive of the hotels near the station and the hospitals on the bypass; a laundry needs a daily pickup and drop, so distance is the cost.",
+        "now": "Two buyers have written to say they would send linen (Chapter 3); a shed in the industrial area is offered on rent from January 2027."
       },
       "buyers": [
         {
@@ -798,17 +798,17 @@
         [
           "Washer-extractors, two",
           "Wash and spin by programme; hospital linen in its own machine",
-          "Maker’s quotation, 30-10-2026"
+          "Laundry machine maker’s quotation, 30-10-2026"
         ],
         [
           "Tumble dryer",
           "Dries towels and covers",
-          "Maker’s quotation, 30-10-2026"
+          "Laundry machine maker’s quotation, 30-10-2026"
         ],
         [
           "Flatwork ironer",
           "Dries and presses sheets in one pass; sets the day’s output",
-          "Maker’s quotation, 30-10-2026"
+          "Laundry machine maker’s quotation, 30-10-2026"
         ],
         [
           "Boiler",
@@ -922,7 +922,7 @@
         ]
       ],
       "photos": [
-        "The shed at Example nagar",
+        "The shed at Sanwer Road Industrial Area, Indore",
         "The washer-extractor, from the maker’s brochure",
         "The hotel’s linen room today"
       ],

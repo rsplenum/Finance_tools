@@ -5550,7 +5550,8 @@
       "raised": [
         "UX-73",
         "UX-101",
-        "UX-102"
+        "UX-102",
+        "UX-103"
       ],
       "merge": "One script (`guide/whole-cols.ts`), one line (`guide/Swipe.astro`) and one block of CSS, the industry pages and the specimen included. A table that fits on a phone pins nothing; `npm run clip` measures every guide.",
       "signatures": [
@@ -5562,6 +5563,11 @@
           "file": "site/src/guide/whole-cols.ts",
           "kind": "part",
           "where": "the part: how many columns fit, and how a cell wraps"
+        },
+        {
+          "file": "site/src/guide/pin-head.ts",
+          "kind": "part",
+          "where": "the part that keeps a long table’s heads in view (the specimen’s, so far)"
         },
         {
           "file": "site/src/guide/Swipe.astro",

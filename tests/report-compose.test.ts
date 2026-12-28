@@ -30,6 +30,20 @@ const chapter = (c: Composed, id: string) => c.chapters.find((h) => h.id === id)
 const report = (c: ComposeInput) => projectReport(c.input) as Report;
 const rupees = (s: string) => Number(s.replace(/,/g, '').replace('−', '-'));
 
+describe('a cell that repeats the one above (UX-103)', () => {
+  it('says it in full on the website, where a ditto reads as an empty pair of quotes', () => {
+    for (const id of ['snacks', 'laundry', 'boxes'] as const) expect(plainText(specimen(id)), id).not.toContain('″');
+    const open = plainText(specimen('laundry'));
+    expect(open).toContain('Laundry machine maker’s quotation, 30-10-2026');
+    expect(open).toContain('The proprietor’s contribution is ₹9.93 lakh, 27.6% of the cost of project.');
+  });
+  it('keeps its ditto on an issued paper, which stays as it was', () => {
+    const paper = plainText(composeReport(L) as Composed);
+    expect(paper).toContain('″');
+    expect(paper).toContain('The proprietor contributes ₹9.93 lakh');
+  });
+});
+
 describe('the specimens compose, the same every time', () => {
   it('reads the same twice over, with nothing missing', () => {
     for (const id of ['snacks', 'boxes', 'laundry'] as const) {

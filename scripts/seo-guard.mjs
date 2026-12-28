@@ -13,6 +13,8 @@
  *  e. structured data that does not parse, or a page with questions marked up (FAQPage) whose name, answer, calculator or
  *     any question or answer is not in its text before any script runs, word for word (Rahul, 28-12-2026); and a page that
  *     holds back its text from search: `nosnippet`, `data-nosnippet` or a `max-snippet` other than -1.
+ *  f. an answer that reads as empty (`""`, or a cell holding only a ditto mark), and a stand-in place ("Example nagar",
+ *     "Example Street"), on any built page (`blanksIn`, UX-103).
  * `seoGuardViolations` is pure, for tests/seo-guard.test.ts. The fix is on the page or in the register, never here.
  */
 import { readFile, readdir } from 'node:fs/promises';
@@ -77,6 +79,20 @@ export const LEAKS = [
 /** What a page says to a reader or a search engine: its text, the words in its attributes and its structured data. */
 const told = (h) => [visible(h), ...[...h.matchAll(/\s(?:content|title|alt|aria-label|placeholder)="([^"]*)"/g)].map((m) => m[1]), ...[...h.matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1])].join(' \n ').replace(/&#39;/g, "'");
 export const leaksIn = (html) => { const t = told(html); return LEAKS.flatMap((re) => { const m = t.match(re); return m ? [m[0]] : []; }); };
+/** Stand-in places that must never reach a page (Rahul, 28-12-2026, UX-103): a specimen names a town a reader knows. */
+const STAND_INS = /\bExample[\s-]+(?:nagar|street)\b/i;
+/** An answer that reads as empty: a pair of quotes with nothing in it, or a cell, alone or after its label, that holds only a
+ *  quote or a ditto mark, which on a screen looks the same. An inch mark after a figure and quoted words pass. */
+const EMPTY_QUOTES = /""|“\s*”|"\s+"(?=\s*$)/, ONLY_MARK = /(?:^|:\s*)["“”″]{1,2}$/;
+export function blanksIn(html) {
+  const out = [], place = told(html).match(STAND_INS);
+  if (place) out.push(place[0]);
+  const cells = [...html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').matchAll(/<(td|th|dd|dt|li|p|h[1-6]|figcaption|caption)\b[^>]*>([\s\S]*?)<\/\1>/gi)].map((m) => said(m[2]));
+  const cell = cells.find((c) => ONLY_MARK.test(c) || EMPTY_QUOTES.test(c)), text = said(html).match(EMPTY_QUOTES);
+  if (cell) out.push(cell.slice(-60));
+  else if (text) out.push(text[0]);
+  return out;
+}
 /** The team's own page (noindex): it names our files on purpose. */
 const TEAM = new Set(['/cases/']);
 
@@ -89,6 +105,7 @@ export function seoGuardViolations({ pages, entries, site, address, sitemap }) {
     const raw = stripB64(html);
     if (path !== '/about/' && (CREDENTIAL.test(raw))) out.push(`${path}: says the maker's credential ("${raw.match(CREDENTIAL)[0]}"), which lives on /about/ alone (D-BIZ-82)`);
     if (!TEAM.has(path) && (path.endsWith('.html') || path.endsWith('/'))) for (const x of leaksIn(html)) out.push(`${path}: prints a note to ourselves ("${x}"): say it in plain words (site/src/guide/source-words.ts)`);
+    if (path.endsWith('.html') || path.endsWith('/')) for (const x of blanksIn(html)) out.push(`${path}: prints an empty answer or a stand-in place (${x}): write the answer in full, or leave its label out`);
     if (REAL_FIRMS.test(raw)) out.push(`${path}: names a real firm ("${raw.match(REAL_FIRMS)[0]}"): use a fictional one, as Asha Traders or Kiran Packaging`);
     if (street && path !== '/contact/' && raw.includes(street)) out.push(`${path}: prints the postal address, which belongs on /contact/ alone`);
     const bank = words.match(BANK);
